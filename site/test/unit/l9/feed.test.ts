@@ -63,8 +63,8 @@ describe("toPlainText", () => {
   it("compares the whole address, so link text inside the URL does not drop it", () => {
     expect(toPlainText("Read it [here](https://x.com/where).")).toBe("Read it here (https://x.com/where).");
     expect(toPlainText("[x.com](https://x.com/where)")).toBe("x.com (https://x.com/where)");
-    expect(toPlainText("[paul@coloradostartups.org](mailto:paul@coloradostartups.org)")).toBe(
-      "paul@coloradostartups.org",
+    expect(toPlainText("[support@coloradostartups.org](mailto:support@coloradostartups.org)")).toBe(
+      "support@coloradostartups.org",
     );
   });
 

@@ -54,7 +54,7 @@ describe("server.json for the MCP Registry", () => {
   });
 
   it("links this repository", () => {
-    expect(listing.repository).toEqual({ url: "https://github.com/Colorado-Startups/coloradostartups.org", source: "github" });
+    expect(listing.repository).toEqual({ url: "https://github.com/Colorado-Startups/website", source: "github" });
   });
 });
 

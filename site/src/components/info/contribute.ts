@@ -15,7 +15,7 @@ export function contributePaths(live: boolean): { params: { path: undefined } }[
 }
 
 /** The public repo. */
-export const REPO_URL = "https://github.com/Colorado-Startups/coloradostartups.org";
+export const REPO_URL = "https://github.com/Colorado-Startups/website";
 export const DISCUSSIONS_URL = `${REPO_URL}/discussions/categories/ideas`;
 export const GOOD_FIRST_ISSUES_URL = `${REPO_URL}/labels/good%20first%20issue`;
 export const CONTRIBUTING_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md`;

@@ -63,10 +63,10 @@ describe("buildEmailRaw", () => {
     expect(raw.endsWith("Content-Transfer-Encoding: base64\r\n\r\n")).toBe(true);
   });
 
-  it("sends from the forms address to Paul, with no separate Reply-To", () => {
+  it("sends from the forms address to support, with no separate Reply-To", () => {
     const raw = buildEmailRaw("Subject", "Line one\nLine two");
     expect(raw).toMatch(/^From: .*<forms@email\.coloradostartups\.org>/m);
-    expect(raw).toMatch(/^To: .*paul@coloradostartups\.org/m);
+    expect(raw).toMatch(/^To: .*support@coloradostartups\.org/m);
     expect(raw).not.toMatch(/^Reply-To:/im);
   });
 });

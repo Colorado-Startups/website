@@ -1,12 +1,12 @@
 {
-  "comment": "coloradostartups.org Process page config and maps file, from Git Crafter v7.0.0 templates/process/config.json. Ten library maps plus Guard and Decide from the Claudius pack that quality/config.json names. Deploy reads Cloudflare metrics, not measured in CI yet. Keys: Git Crafter actions/pages/action.yml; maps: pages/maps/README.md.",
+  "comment": "Colorado-Startups/website Process page config and maps file, built with Bastion v7.2.0. Ten library maps, Guard and Decide from Tekton, plus Lighthouse's four website maps (media, stage, reveal, open). Keys: Bastion actions/pages/action.yml; maps: pages/maps/README.md.",
   "repos": [
-    "coloradostartups.org"
+    "website"
   ],
   "docs": {
     "maps": "quality/process/config.json"
   },
-  "repo_url": "https://github.com/Colorado-Startups/coloradostartups.org/blob/main",
+  "repo_url": "https://github.com/Colorado-Startups/website/blob/main",
   "maps": [
     {
       "use": "delivery"
@@ -43,6 +43,18 @@
     },
     {
       "use": "decide"
+    },
+    {
+      "use": "media"
+    },
+    {
+      "use": "stage"
+    },
+    {
+      "use": "reveal"
+    },
+    {
+      "use": "open"
     }
   ],
   "data": "quality/process/data/org.json",
@@ -56,8 +68,8 @@
     "ci",
     "testing"
   ],
-  "heading": "coloradostartups.org",
-  "collector": "Git Crafter actions/pages",
+  "heading": "website",
+  "collector": "Bastion actions/pages",
   "nav": [
     {
       "href": "index.html",

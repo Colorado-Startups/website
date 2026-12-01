@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# coloradostartups-site pre-push. Deliberately redundant with pre-commit.
+# Colorado Startups website pre-push. Deliberately redundant with pre-commit.
 #
 # `git commit --no-verify` skips pre-commit entirely. The org ruleset on main
 # ("Protect default branches") requires a pull request but no status check
-# (gh api repos/Colorado-Startups/coloradostartups-site/rulesets, 2026-11-02).
+# (gh api repos/Colorado-Startups/website/rulesets, 2026-11-02).
 # So CI cannot block a merge, and a single bypassable hook would be the whole
 # defence. pre-push runs the same per-file gates again on what is about to
 # leave the machine, and:

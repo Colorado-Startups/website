@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coloradostartups-site: content guard. ADVISORY.
+# Colorado Startups website: content guard. ADVISORY.
 #
 # Wired in .claude/settings.json under PostToolUse, matcher "Write|Edit".
 # FIRES on every Write and Edit. (The settings file is the authority on that

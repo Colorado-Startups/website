@@ -2,7 +2,7 @@
   {
     "id": "issues.open_bugs",
     "params": {
-      "repo": "Colorado-Startups/coloradostartups.org",
+      "repo": "Colorado-Startups/website",
       "area_labels": [
         "code",
         "documentation",

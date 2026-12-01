@@ -7,7 +7,7 @@
 | Checker | Run | Exits | Guards |
 | --- | --- | --- | --- |
 | [`cs_site_lint.py`](cs_site_lint.py) | `python3 04_tools/cs_site_lint.py [FILE...]`, `--built site/dist` | contract | Site words and dates; the one definition every call site runs |
-| [`voice_lint.py`](voice_lint.py) | `python3 04_tools/voice_lint.py FILE` | contract | Prose. Vendored verbatim from `SoulCraft-Org/git-crafter` `tools/voice_lint.py`, whose commit its first lines name; never edited |
+| [`voice_lint.py`](voice_lint.py) | `python3 04_tools/voice_lint.py FILE` | contract | Prose. Vendored verbatim from `SoulCraft-Org/bastion` `tools/voice_lint.py`, whose commit its first lines name; never edited |
 | [`contract_test.py`](contract_test.py) | `python3 04_tools/contract_test.py` | contract | Rules, settings, hooks, workflows and gate table agree |
 | [`hook_selftest.sh`](hook_selftest.sh) | `bash 04_tools/hook_selftest.sh` | contract | Hooks block a bad file and a push to `main`; pre-push runs no `npm` |
 | [`ci_gate.sh`](ci_gate.sh) | `bash 04_tools/ci_gate.sh npm run lint:built` | 3 becomes a warning | Runs one checker in CI; routes, never decides |

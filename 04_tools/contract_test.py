@@ -721,7 +721,7 @@ def c11_private_split(rules, overlay_path):
 
 def main():
     """Run every contract; returns the exit code."""
-    print("coloradostartups-site contract test")
+    print("Colorado Startups website contract test")
     try:
         lint = import_lint()
         # enforce=False: a missing or short overlay is C11's FAIL, which the

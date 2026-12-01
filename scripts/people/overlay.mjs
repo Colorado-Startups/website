@@ -64,7 +64,7 @@ const DEFAULT_OBJECT = "cs-people/people.json";
 /** The tracked file that marks this checkout as the private archive repo (#624). */
 export const ARCHIVE_MARKER = "04_tools/.private-overlay-required";
 /** The archive repo, the one place ARCHIVE_MARKER may be (#552: the public repo is a fresh one). */
-export const ARCHIVE_REPO = "Colorado-Startups/coloradostartups-site";
+export const ARCHIVE_REPO = "Colorado-Startups/website-private";
 
 export const PATHS = {
   people: "data/team/people.yaml",

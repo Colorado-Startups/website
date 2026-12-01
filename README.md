@@ -1,4 +1,4 @@
-# coloradostartups.org
+# Colorado Startups website (`coloradostartups.org`)
 
 The [Colorado Startups](https://coloradostartups.org) website, for founders building companies in Colorado. Its art paints real Colorado places, Boulder, Golden, Denver, Colorado Springs and Fort Collins, as a fantasy world. Anyone can improve it: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -8,7 +8,7 @@ Brand: [Colorado Startups brand guide](https://colorado-startups.github.io/brand
 
 Each region's line follows named roads and is about the size of Silicon Valley: [`data/geo/`](data/geo/README.md).
 
-| Scores | [Quality, Speed and Consumption](https://colorado-startups.github.io/coloradostartups.org/) · [Process maps](https://colorado-startups.github.io/coloradostartups.org/process.html) · [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/Colorado-Startups/coloradostartups.org) |
+| Scores | [Quality, Speed and Consumption](https://colorado-startups.github.io/website/) · [Process maps](https://colorado-startups.github.io/website/process.html) · [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/Colorado-Startups/website) |
 | --- | --- |
 
 | Section | What | Content |
@@ -87,7 +87,7 @@ Not ours to give away; each keeps its own license.
 | MapLibre GL JS, the map engine | npm `maplibre-gl` 6.16.0, loaded only when a map nears the screen | BSD-3-Clause |
 | Map tiles | OpenFreeMap, and Mapterhorn for shaded relief, fetched in the browser when a visitor opens the live map and credited on it; the repo stores none | © OpenMapTiles, data © OpenStreetMap contributors (ODbL); © Mapterhorn |
 | Colorado places, outline, roads, zones and relief | `data/geo/` and `site/src/assets/maps/`, built from US Census TIGERweb and USGS 3DEP by `scripts/geo/`; each zone follows named roads | Federal data is not copyrighted (17 U.S.C. §105); our derived files are CC0 1.0 |
-| `04_tools/voice_lint.py` | Vendored from `SoulCraft-Org/git-crafter` | Apache 2.0 ([`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)) |
+| `04_tools/voice_lint.py` | Vendored from `SoulCraft-Org/bastion` | Apache 2.0 ([`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)) |
 | The Code of Conduct's Covenant text | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | CC BY-SA 4.0, from the Contributor Covenant |
 | gitleaks, the secret scanner | CI downloads the release binary | MIT |
 | Other companies' names and marks | `data/` | Theirs |

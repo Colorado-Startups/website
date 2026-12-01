@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coloradostartups-site pre-commit. Routes to 04_tools/ via .githooks/cs-site-route.sh.
+# Colorado Startups website pre-commit. Routes to 04_tools/ via .githooks/cs-site-route.sh.
 # Fires on every commit once core.hooksPath is .githooks. The SessionStart
 # hook sets that in Claude Code sessions; elsewhere run once per clone:
 #   git config core.hooksPath .githooks

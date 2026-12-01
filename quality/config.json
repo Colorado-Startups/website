@@ -1,5 +1,5 @@
 {
- "comment": "coloradostartups.org's Quality, Speed and Consumption config, from Git Crafter v7.0.0 templates/quality/config.json: all 13 tabs (web: true turns on Pages, the tab that scores the live site). The six Claude tabs come from the Claudius pack, pinned at a full commit SHA and named as [id, Name] pairs because actions/pages reads this list before it checks the pack out (as Colorado-Startups/linken does). Engagement is this repo's own tab (engagement plan step M2): quality/collectors/engagement/ reads it from quality/targets/engagement.json, and quality/ideals/engagement.json holds its ideal. Keys: Git Crafter quality/CONFIG.md.",
+ "comment": "Colorado-Startups/website Quality, Speed and Consumption config, using Bastion v7.2.0: all 13 core tabs plus Engagement and Tekton's six Claude tabs, plus Lighthouse's four website Process maps. Keys: Bastion quality/CONFIG.md.",
  "tabs": [
   "code", "documentation", "issues", "pull-requests", "discussions", "actions", "projects",
   "security", "dependabot", "scanning", "insights", "settings", "pages", ["engagement", "Engagement"],
@@ -7,5 +7,8 @@
   ["blockers", "Blockers"], ["tokens", "Tokens"], ["instructions", "Instructions"]
  ],
  "web": true,
- "packs": ["Colorado-Startups/claudius@ed5876190fa37fdffc2fd4a7467741891c5188b2"]
+ "packs": [
+  "SoulCraft-Org/tekton@a869ce0fe11410fb4a63f33b54a3db9ce8060abe",
+  "SoulCraft-Org/lighthouse@137a78e6020313e6834c35c738423c2b7b083ad0"
+ ]
 }
