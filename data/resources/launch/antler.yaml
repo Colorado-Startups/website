@@ -5,7 +5,7 @@ stage: launch
 substage: develop
 city: Boulder
 type: incubator
-description: Early-stage venture investor that backs founders from inception, with in-person founder communities at its New York, San Francisco and Austin offices.
+description: Early-stage venture investor backing founders from day one. Runs in-person founder communities in New York, San Francisco and Austin.
 tags:
   - incubator
 source: canvas-2026

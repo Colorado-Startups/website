@@ -5,7 +5,7 @@ stage: launch
 substage: investors
 city: Boulder
 type: investor
-description: Seed-stage venture capital firm in Boulder.
+description: Boulder seed-stage venture capital firm.
 tags:
   - seed
   - venture-capital

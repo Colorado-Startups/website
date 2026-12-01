@@ -5,7 +5,7 @@ stage: idea
 substage: educate
 city: Denver
 type: community
-description: A product community in Boulder and Denver. It is part of the Rocky Mountain AI Interest Group. It holds monthly events for product managers, founders and builders. The events cover how AI changes product work.
+description: Boulder and Denver product community in the Rocky Mountain AI Interest Group. Holds monthly events for founders, product managers and builders on how AI changes product work.
 tags:
   - meetup
 source: canvas-2026

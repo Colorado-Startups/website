@@ -5,7 +5,7 @@ stage: launch
 substage: service-providers
 city: Fort Collins
 type: service-provider
-description: A digital marketing agency in Fort Collins. It offers account-based marketing, SEO, lead funnels and paid advertising.
+description: Fort Collins digital marketing agency offering account-based marketing, SEO, lead funnels and paid ads.
 tags:
   - marketing
 source: canvas-2026
