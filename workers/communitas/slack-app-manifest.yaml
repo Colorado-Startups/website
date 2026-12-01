@@ -26,7 +26,7 @@ display_information:
     Workers. It is not connected to any Claude account. It never moderates, and it
     never messages you unprompted after the welcome. It can make mistakes, and a
     person reviews its work.
-  background_color: "#12182B"
+  background_color: "#001970"
 
 features:
   app_home:

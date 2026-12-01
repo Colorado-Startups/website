@@ -57,12 +57,10 @@ describe.skipIf(ON_FIXTURES)("photo crops (#256)", () => {
   });
 });
 
-describe("one photo treatment (#256)", () => {
-  it("sets one filter in PersonCard, on the rule every photo matches", () => {
+describe("color portraits as taken (brand decision 98, #150)", () => {
+  it("sets no grayscale or sepia filter on team portraits in PersonCard", () => {
     const filters = [...STYLE.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => /(^|;|\s)filter:/.test(r[2]!));
-    expect(filters).toHaveLength(1);
-    expect(filters[0]![1]!.trim()).toBe(":global(.hall-card__media--inset img.person__photo)");
-    expect(filters[0]![2]).toMatch(/filter:\s*grayscale\(1\)/);
+    expect(filters).toHaveLength(0);
   });
 
   it("draws the ring on the frame, which clips the zoomed photo", () => {

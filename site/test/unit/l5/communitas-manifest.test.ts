@@ -67,6 +67,10 @@ describe("Communitas Slack app manifest", () => {
     expect(long_description).toMatch(/own Slack app with its own bot token/);
   });
 
+  it("uses State Blue on the app icon background (#148)", () => {
+    expect(manifest.display_information.background_color).toBe("#001970");
+  });
+
   it("fits Slack's display field limits", () => {
     const { name, description, long_description } = manifest.display_information;
     expect(name.length).toBeLessThanOrEqual(35);

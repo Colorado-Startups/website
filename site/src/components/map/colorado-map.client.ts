@@ -13,7 +13,7 @@
 // - cooperativeGestures: the page scrolls past the map; a pinch or a held
 //   key zooms it. Zoom buttons cover single-pointer use (WCAG 2.5.1).
 // - Zone colors are the region tokens, read off the page, so they follow the theme. Each
-//   zone line is three strokes, as in the drawing: a glow, a dark casing, the line.
+//   zone line is three strokes, as in the drawing: a glow, a navy casing, the line with its dash.
 // - A figure with data-zone (ColoradoMap's `zone`) fits that zone's bounds and
 //   dims the other two. The basemap names its towns, and the zone fills the
 //   frame, so it draws no zone names.
@@ -55,6 +55,12 @@ function firstSymbolId(map: MlMap): string | undefined {
 function byFocus(zone: RegionId | undefined, on: number, off: number): number | ExpressionSpecification {
   return zone ? ["case", ["==", ["get", "id"], zone], on, off] : on;
 }
+
+const ZONE_DASHES: ReadonlyArray<{ id: RegionId; dash?: number[] }> = [
+  { id: "photon-mountain" },
+  { id: "fusion-canyon", dash: [8, 4] },
+  { id: "space-peak", dash: [2, 3] },
+];
 
 function addOverlay(map: MlMap, zone: RegionId | undefined) {
   if (map.getSource("cs-zones")) return;
@@ -117,20 +123,28 @@ function addOverlay(map: MlMap, zone: RegionId | undefined) {
       type: "line",
       source: "cs-zones",
       layout: round,
-      paint: { "line-color": token("--c-night"), "line-width": zone ? 5.5 : 4.5, "line-opacity": byFocus(zone, 0.6, 0) },
+      paint: { "line-color": token("--c-text"), "line-width": zone ? 5.5 : 4.5, "line-opacity": byFocus(zone, 0.7, 0) },
     },
     below,
   );
-  map.addLayer(
-    {
-      id: "cs-zones-line",
-      type: "line",
-      source: "cs-zones",
-      layout: round,
-      paint: { "line-color": ["get", "color"], "line-width": byFocus(zone, zone ? 3 : 2.5, 1.5), "line-opacity": byFocus(zone, 1, DIM.line) },
-    },
-    below,
-  );
+  for (const { id, dash } of ZONE_DASHES) {
+    map.addLayer(
+      {
+        id: `cs-zones-line-${id}`,
+        type: "line",
+        source: "cs-zones",
+        filter: ["==", ["get", "id"], id],
+        layout: round,
+        paint: {
+          "line-color": ["get", "color"],
+          "line-width": byFocus(zone, zone ? 3 : 2.5, 1.5),
+          "line-opacity": byFocus(zone, 1, DIM.line),
+          ...(dash ? { "line-dasharray": dash } : {}),
+        },
+      },
+      below,
+    );
+  }
   map.addLayer({
     id: "cs-cities",
     type: "circle",

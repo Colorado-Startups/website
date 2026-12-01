@@ -101,12 +101,11 @@ const widths = photo ? photoWidths(person.photo, [176, 352], photo.width) : [];
     aspect-ratio: 1;
     object-fit: cover;
   }
-  /* One treatment for every photo (#256). Paul's photo is black and white, so
-     the color photos show in black and white too, warmed a little. A crop from photo-crops.ts zooms the photo from its top-left
-     corner: --photo-x and --photo-y move the crop's corner to the frame's,
-     then --photo-zoom scales the crop to fill the frame. */
+  /* Real photos stay in full color as taken (brand decision 98, #150). A crop from
+     photo-crops.ts zooms the photo from its top-left corner: --photo-x and
+     --photo-y move the crop's corner to the frame's, then --photo-zoom scales
+     the crop to fill the frame. */
   :global(.hall-card__media--inset img.person__photo) {
-    filter: grayscale(1) sepia(0.2);
     transform-origin: 0 0;
     transform: scale(var(--photo-zoom, 1)) translate(var(--photo-x, 0), var(--photo-y, 0));
   }
