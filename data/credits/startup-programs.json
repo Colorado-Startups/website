@@ -1,14 +1,14 @@
 {
   "_README": [
-    "Startup credit programs for /guides/startup-credits/: a dated copy of the Colorado Startups Compute repo's public export. site/src/lib/guides/credits.ts parses it with zod, and a bad file fails the build.",
-    "'export' is the export file verbatim. Never edit it by hand: fix the source in the Compute repo (free-compute/startup-programs.json, built by free-compute/build_public.py) and copy again.",
-    "Refresh: replace 'export' with the contents of the Compute repo's free-compute/public/startup-programs.public.json, set 'from.commit' to the Compute commit it came from, then run the site tests. A test fails when an 'omit' id is gone or a new provider has not been checked against the China rule.",
-    "'omit' lists rows the guide leaves out, each with its reason. The page shows every other row."
+    "Startup credit programs for /guides/startup-credits/: a dated copy of Colorado-Startups/startup-credits (catalog/programs.json). site/src/lib/guides/credits.ts parses it with zod, and a bad file fails the build.",
+    "export is the catalog/programs.json file verbatim. Never edit it by hand: fix the source in Colorado-Startups/startup-credits by pull request and copy again.",
+    "Refresh: replace export with the contents of catalog/programs.json, set from.commit to the Colorado-Startups/startup-credits commit it came from, then run the site tests. Individual non-company free tiers live in SoulCraft-Org/pylon.",
+    "omit lists rows the guide leaves out, each with its reason. The page shows every other row."
   ],
   "from": {
-    "repo": "Colorado-Startups/compute",
-    "path": "free-compute/public/startup-programs.public.json",
-    "commit": "66df7e6",
+    "repo": "Colorado-Startups/startup-credits",
+    "path": "catalog/programs.json",
+    "commit": "8616a6bb2bb8486bf6a54adda024be1b84fe6117",
     "pr": null
   },
   "omit": [
@@ -35,396 +35,13 @@
   ],
   "export": {
     "version": 1,
-    "about": "Startup credit programs for founders, public fields only. Built by free-compute/build_public.py from free-compute/startup-programs.json; edit that file, never this one. Programs change: each row carries the first-party page it was read on and the date.",
-    "checked": "2026-11-02",
+    "about": "Startup credit programs a founder can apply to. Each row was read on the provider's own page on its checked date, and link is where the application or sign-up starts. Programs change: read the source page before you apply. Edit this file by pull request; catalog/check.py guards it.",
+    "checked": "2026-11-27",
     "buckets": [
-      "no_incorporation",
       "incorporated",
       "funded_or_partner"
     ],
     "rows": [
-      {
-        "id": "aws-free-plan",
-        "program": "AWS Free Tier credits (Free plan)",
-        "provider": "Amazon Web Services",
-        "bucket": "no_incorporation",
-        "credit_first": 100,
-        "credit_first_computed": false,
-        "credit_max": 200,
-        "credit_max_computed": false,
-        "amount_note": "New accounts get $100 in credits at sign-up. Completing activities in the console earns up to $100 more. New customers who pick the Paid plan get the same credits.",
-        "covers": [
-          "cpu",
-          "inference",
-          "other"
-        ],
-        "requirements": [
-          "New AWS customer who has never had an AWS account",
-          "Free Tier credits for one account per person",
-          "Complete the Explore AWS activities within 6 months to earn the second $100"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "6 months on the Free plan, or until the credits run out",
-        "traps": {
-          "card_required": false,
-          "expiry": "The Free plan ends 6 months after sign-up or when credits run out. After an upgrade, leftover credits apply to bills until they expire; AWS pages give both 6 and 12 months from account creation.",
-          "overage": "stops",
-          "trains_on_data": null,
-          "other": [
-            "A Free plan account cannot receive other promotional credits, AWS Activate included. Upgrading to the Paid plan lifts that block.",
-            "The Free plan excludes services that would use the whole credit at once or need hardware purchases.",
-            "GPU use on the Free plan is not stated. None of the six Free tier eligible EC2 instance types is a GPU type.",
-            "When the Free plan expires, AWS suspends the account and deletes it after 90 days unless you upgrade.",
-            "AWS may ask some new customers for a payment method to verify identity.",
-            "Joining AWS Organizations or setting up Control Tower, among other actions, moves the account to the Paid plan."
-          ]
-        },
-        "link": "https://aws.amazon.com/free/",
-        "source": "https://aws.amazon.com/free/",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "amd-dev-cloud",
-        "program": "AMD Developer Cloud complimentary credit",
-        "provider": "AMD (runs on DigitalOcean)",
-        "bucket": "no_incorporation",
-        "credit_first": 100,
-        "credit_first_computed": false,
-        "credit_max": 100,
-        "credit_max_computed": false,
-        "amount_note": "A $100 credit for AMD Instinct MI300X GPU Droplets. At DigitalOcean's listed $2.59 per GPU hour, that buys about 38 hours on one MI300X (computed here).",
-        "covers": [
-          "gpu"
-        ],
-        "requirements": [
-          "Join the free AMD AI Developer Program",
-          "Describe the intended use case and planned GPU use; AMD decides allocation at its discretion",
-          "Valid payment method on the DigitalOcean-run account",
-          "A new AMD Developer Cloud account; the credit cannot be used on an existing DigitalOcean account",
-          "Testing or development only; no production workloads or crypto mining"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "30 days from deposit, unless the credit confirmation email says otherwise",
-        "traps": {
-          "card_required": true,
-          "expiry": "The credit expires 30 days from its deposit in the developer cloud account.",
-          "overage": "bills",
-          "trains_on_data": null,
-          "other": [
-            "A powered-off GPU VM still bills or burns credit until it is destroyed.",
-            "With no payment method on file, the GPU VM and its data are destroyed when the credit expires or runs out.",
-            "The credit covers MI300X GPUs only. Volumes, object storage and backups are not covered.",
-            "The credit can be used one time per account.",
-            "The credit allows up to eight single-GPU MI300X Droplets or one 8x Droplet."
-          ]
-        },
-        "link": "https://www.amd.com/en/developer/resources/cloud-access/amd-developer-cloud.html",
-        "source": "https://www.amd.com/en/developer/resources/cloud-access/amd-developer-cloud.html",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "baseten-250",
-        "program": "Baseten new-customer credit (credit referral)",
-        "provider": "Baseten",
-        "bucket": "no_incorporation",
-        "credit_first": 250,
-        "credit_first_computed": false,
-        "credit_max": 250,
-        "credit_max_computed": false,
-        "amount_note": "$250 of Dedicated Inference or $100 of Model API credits, expiring in 1 month. The page does not say you get both.",
-        "covers": [
-          "gpu",
-          "inference"
-        ],
-        "requirements": [
-          "New Baseten customer",
-          "A valid business email and a business use case"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "1 month",
-        "traps": {
-          "card_required": null,
-          "expiry": "credits expire 1 month after issue",
-          "overage": "unknown",
-          "trains_on_data": false,
-          "other": [
-            "Taking this credit blocks the Baseten AI Startup Program, which only enrolls companies that never received Baseten credits.",
-            "A personal email address does not qualify."
-          ]
-        },
-        "link": "https://www.baseten.co/talk-to-us/credit-referral/",
-        "source": "https://www.baseten.co/talk-to-us/credit-referral/",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "new-cerebras-signup-credit",
-        "program": "Cerebras Inference promotional credit",
-        "provider": "Cerebras",
-        "bucket": "no_incorporation",
-        "credit_first": 5,
-        "credit_first_computed": false,
-        "credit_max": 5,
-        "credit_max_computed": false,
-        "amount_note": "A one-time $5 promotional credit after adding a valid payment method.",
-        "covers": [
-          "inference"
-        ],
-        "requirements": [
-          "Cerebras Cloud account",
-          "Add a valid payment method"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "30 days after activation",
-        "traps": {
-          "card_required": true,
-          "expiry": "The credit expires 30 days after activation.",
-          "overage": "stops",
-          "trains_on_data": null,
-          "other": [
-            "API and Playground access pause when the credit expires or runs out, unless you buy PayGo credits.",
-            "Cerebras can withhold or revoke credits for fraud, abuse or duplicate accounts."
-          ]
-        },
-        "link": "https://cloud.cerebras.ai/",
-        "source": "https://www.cerebras.ai/pricing",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "deepgram",
-        "program": "Deepgram Startup Program",
-        "provider": "Deepgram",
-        "bucket": "no_incorporation",
-        "credit_first": 1000,
-        "credit_first_computed": false,
-        "credit_max": 100000,
-        "credit_max_computed": false,
-        "amount_note": "Direct applicants start at $1,000 in credits and can move to tiers worth up to $100,000 as usage grows. Partner-referred startups get the offer on their partner's perks page.",
-        "covers": [
-          "inference",
-          "other"
-        ],
-        "requirements": [
-          "An AI builder or early-stage startup",
-          "In production or launching within 6 months",
-          "An active Deepgram account",
-          "Building its own voice AI product (agencies and consultants are excluded)",
-          "Committed to building and engaging with the Deepgram community"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "12 months per credit grant",
-        "traps": {
-          "card_required": null,
-          "expiry": "each credit grant expires 12 months after issue",
-          "overage": "unknown",
-          "trains_on_data": true,
-          "other": [
-            "Credits work only on the Pay As You Go plan.",
-            "Credits start only after the standard sign-up credits are used up.",
-            "Requests join Deepgram's Model Improvement Program unless each one sets mip_opt_out=true.",
-            "The terms let Deepgram use your company name and logo in its marketing."
-          ]
-        },
-        "link": "https://deepgram.com/startup-program",
-        "source": "https://deepgram.com/startup-program",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "google-cloud-trial",
-        "program": "Google Cloud Free Trial",
-        "provider": "Google",
-        "bucket": "no_incorporation",
-        "credit_first": 300,
-        "credit_first_computed": false,
-        "credit_max": 300,
-        "credit_max_computed": false,
-        "amount_note": "A Free Trial billing account comes with $300 in Welcome credit. The credit is valid for 90 days from sign-up.",
-        "covers": [
-          "cpu",
-          "inference",
-          "other"
-        ],
-        "requirements": [
-          "Never a paying user of Google Cloud, Google Maps Platform or Firebase",
-          "Never signed up for the Free Trial before",
-          "Credit card or other payment method valid for the trial period",
-          "Bank account verification in some countries"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "90 days",
-        "traps": {
-          "card_required": true,
-          "expiry": "Credit expires 90 days after sign-up, also after an upgrade to a Paid billing account.",
-          "overage": "stops",
-          "trains_on_data": null,
-          "other": [
-            "A Free Trial billing account cannot add GPUs to VMs. Upgrading unlocks GPUs and the remaining credit still applies.",
-            "No quota increases, no Cloud Marketplace and no Windows Server VMs during the trial.",
-            "The credit cannot pay for the Gemini API in AI Studio or for managed third-party models.",
-            "Without an upgrade, the billing account closes and its resources stop when the credit or the 90 days run out.",
-            "Crypto mining is prohibited during the trial."
-          ]
-        },
-        "link": "https://cloud.google.com/free",
-        "source": "https://docs.cloud.google.com/free/docs/free-cloud-features",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "google-build-prototype",
-        "program": "Google for Startups Cloud Program: Build your prototype",
-        "provider": "Google",
-        "bucket": "no_incorporation",
-        "credit_first": null,
-        "credit_first_computed": false,
-        "credit_max": null,
-        "credit_max_computed": false,
-        "amount_note": "No cash credit. The offer is free access to the Gemini API and Google models in Google AI Studio.",
-        "covers": [
-          "inference"
-        ],
-        "requirements": [
-          "A Google account to use Google AI Studio",
-          "Aimed at developers and builders on small businesses, bootstrapped startups and self-funded ideas"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": null,
-        "traps": {
-          "card_required": null,
-          "expiry": null,
-          "overage": "unknown",
-          "trains_on_data": true,
-          "other": [
-            "AI Studio terms say content sent to the unpaid tier is used to improve Google products and machine learning.",
-            "AI Studio terms say human reviewers may read unpaid-tier API input and output."
-          ]
-        },
-        "link": "https://aistudio.google.com/",
-        "source": "https://startup.google.com/cloud/",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "azure-free",
-        "program": "Azure free account",
-        "provider": "Microsoft",
-        "bucket": "no_incorporation",
-        "credit_first": 200,
-        "credit_first_computed": false,
-        "credit_max": 200,
-        "credit_max_computed": false,
-        "amount_note": "A $200 credit to use within 30 days. New customers also get free monthly amounts of 20+ services for 12 months and 65+ always-free services.",
-        "covers": [
-          "cpu",
-          "inference",
-          "other"
-        ],
-        "requirements": [
-          "New Azure customers only, one free account per new customer",
-          "Phone number for identity verification",
-          "Credit or debit card that is not prepaid",
-          "A Microsoft account or a GitHub account"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "30 days for the credit, 12 months for the free service amounts",
-        "traps": {
-          "card_required": true,
-          "expiry": "The credit expires 30 days after sign-up.",
-          "overage": "stops",
-          "trains_on_data": null,
-          "other": [
-            "After 30 days or when the credit is used, the account and services are disabled unless you move to pay as you go.",
-            "The credit cannot be spent on Spot VMs or Azure Marketplace offers.",
-            "Free Trial subscriptions cannot get quota increases. GPU access is not stated.",
-            "A Microsoft account used for the Azure Free Trial cannot get Microsoft for Startups credits. The startup program needs a new Microsoft account.",
-            "Azure Hybrid Benefit cannot be combined with the free account credit.",
-            "A temporary $1 authorization may appear on the card at sign-up."
-          ]
-        },
-        "link": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
-        "source": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "modal-free",
-        "program": "Modal Starter plan monthly credit",
-        "provider": "Modal",
-        "bucket": "no_incorporation",
-        "credit_first": 30,
-        "credit_first_computed": false,
-        "credit_max": null,
-        "credit_max_computed": false,
-        "amount_note": "$30 of compute credit every month on the $0 Starter plan, with no stated end date. That is $360 a year (computed here). At Modal's listed RTX PRO 6000 rate of $0.000842 a second, $30 buys about 9.9 GPU hours (computed here).",
-        "covers": [
-          "cpu",
-          "gpu",
-          "inference"
-        ],
-        "requirements": [
-          "A Modal account",
-          "A payment method on file"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "monthly, recurring",
-        "traps": {
-          "card_required": true,
-          "expiry": "monthly allotment; the pages do not say whether unused credit rolls over",
-          "overage": "bills",
-          "trains_on_data": false,
-          "other": [
-            "Starter includes 3 workspace seats, 100 containers and 10 GPU concurrency.",
-            "Usage past the free credit is auto-charged, with extra charges the first time usage crosses set thresholds."
-          ]
-        },
-        "link": "https://modal.com/pricing",
-        "source": "https://modal.com/pricing",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "oracle-trial",
-        "program": "Oracle Cloud Free Tier (Free Trial credit)",
-        "provider": "Oracle",
-        "bucket": "no_incorporation",
-        "credit_first": 300,
-        "credit_first_computed": false,
-        "credit_max": 300,
-        "credit_max_computed": false,
-        "amount_note": "US$300 of credit for eligible OCI services, usable for up to 30 days. Always Free services continue with no time limit.",
-        "covers": [
-          "cpu",
-          "other"
-        ],
-        "requirements": [
-          "One Free Trial or Always Free account per person",
-          "Credit card, or a debit card that works like a credit card",
-          "Accurate contact and billing information"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "30 days",
-        "traps": {
-          "card_required": true,
-          "expiry": "Unused credit expires 30 days after sign-up.",
-          "overage": "stops",
-          "trains_on_data": null,
-          "other": [
-            "PIN debit, virtual, single-use and prepaid cards are not accepted.",
-            "Paid resources created on the trial are reclaimed after a 30-day grace period unless you upgrade. Always Free resources stay.",
-            "Some special trial offers suspend the account when the trial ends and delete it 30 days later.",
-            "OCI's limits table lists GPU limits for Pay As You Go or Trial accounts as Contact Us, so a GPU needs a limit request.",
-            "The US$300 credit is offered in select countries only."
-          ]
-        },
-        "link": "https://www.oracle.com/cloud/free/",
-        "source": "https://www.oracle.com/cloud/free/faq/",
-        "checked": "2026-11-02"
-      },
       {
         "id": "akamai-rise",
         "program": "Rise (Akamai Cloud start-up program)",
@@ -463,7 +80,13 @@
         },
         "link": "https://www.akamai.com/cloud/start-ups/rise",
         "source": "https://www.akamai.com/cloud/start-ups/rise",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Create a new Akamai Cloud account with a company-domain email, a valid credit card and your corporate entity in the Company field.",
+          "Submit the Rise intake form on the program page with your startup and cloud needs.",
+          "Wait for review; the page promises a status update within two weeks.",
+          "Join the discovery call if invited, then onboard once accepted."
+        ]
       },
       {
         "id": "aws-activate",
@@ -506,9 +129,15 @@
             "Kiro startup credits exclude startups with active Activate Credits, so apply for Kiro first if you want both"
           ]
         },
-        "link": "https://aws.amazon.com/startups/credits",
+        "link": "https://aws.amazon.com/startups/join?destination=/credits/apply",
         "source": "https://aws.amazon.com/startups/credits",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Upgrade your AWS account to a Paid Tier Plan.",
+          "Open the Activate apply link and sign in or join AWS Startups.",
+          "Use an AWS account email on the same domain as your application.",
+          "Submit the Founders application for self-funded or bootstrapped companies."
+        ]
       },
       {
         "id": "kiro-startup",
@@ -528,8 +157,9 @@
           "Official business email matching the startup's domain",
           "An AWS account ID using a matching email",
           "No active AWS Activate Credits",
-          "Not in an excluded country (the list includes Argentina, Brazil, China, France, Germany, Italy, Spain, UAE)",
-          "Sign in to Kiro with AWS IAM Identity Center, not Builder ID or GitHub or Google logins"
+          "Not in an excluded country or region: Argentina, Belarus, Brazil, China, Cuba, France, Germany, Iran, Italy, Mexico, Poland, Russia, Spain, Syria, UAE, North Korea, and the Crimea, DNR and LNR regions",
+          "Sign in to Kiro with AWS IAM Identity Center, not Builder ID or social logins",
+          "The application form sits behind AWS sign-in"
         ],
         "max_age_years": null,
         "funding_rule": "pre-Series B",
@@ -546,9 +176,16 @@
             "AWS suggests Kiro credits first, then Activate Credits"
           ]
         },
-        "link": "https://kiro.dev/startups/",
+        "link": "https://aws.amazon.com/startups/credits/kiro",
         "source": "https://kiro.dev/startups/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm you are an early stage to Series A startup with an official business email on your startup's domain.",
+          "Make sure you have an AWS account ID that uses a matching email, and no active AWS Activate credits.",
+          "Submit the application form linked from the Kiro startups page.",
+          "Wait for the rolling-review email; approved credits are added to your AWS account automatically.",
+          "Sign in to Kiro with AWS IAM Identity Center, not Builder ID or social logins."
+        ]
       },
       {
         "id": "aws-activate-mercury",
@@ -587,7 +224,12 @@
         },
         "link": "https://mercury.com/perks/aws",
         "source": "https://mercury.com/perks/aws",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open a Mercury business account.",
+          "Open the AWS perk page in your Mercury dashboard and follow its redeem steps.",
+          "Apply to AWS Activate with a business name and email that match the Mercury account."
+        ]
       },
       {
         "id": "assemblyai",
@@ -623,7 +265,61 @@
         },
         "link": "https://www.assemblyai.com/contact/startup-program/apply",
         "source": "https://www.assemblyai.com/contact/startup-program",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the AssemblyAI Startup Program page and choose Continue.",
+          "Answer the form: products, company status, product category, customer stage and fundraising stage.",
+          "Give expected usage over the next four months and what would prompt integration in 30 to 60 days.",
+          "Submit and wait for the review email.",
+          "Use the credits that arrive in your console after approval."
+        ]
+      },
+      {
+        "id": "autodesk-fusion-startups",
+        "program": "Autodesk Fusion for startups",
+        "provider": "Autodesk",
+        "bucket": "incorporated",
+        "credit_first": null,
+        "credit_first_computed": false,
+        "credit_max": null,
+        "credit_max_computed": false,
+        "amount_note": "A discounted license, not a credit: Autodesk Fusion for $150 per user for 3 years, for up to 10 users per startup. Autodesk calls its prices estimates and says your reseller sets the actual price.",
+        "covers": [
+          "other"
+        ],
+        "requirements": [
+          "A registered company, such as an LLC",
+          "A professional email domain and a valid company website",
+          "Venture, angel-backed or bootstrapped",
+          "No previous subscription to Autodesk Fusion",
+          "A focus on designing or manufacturing physical products",
+          "Not a nonprofit. Service providers, resellers, contract manufacturers, consultants, makerspaces and design agencies are also not eligible",
+          "Autodesk reviews each application and emails approved applicants a link to subscribe",
+          "Not offered to all companies or in all countries"
+        ],
+        "max_age_years": null,
+        "funding_rule": "none",
+        "term": "3 years",
+        "traps": {
+          "card_required": null,
+          "expiry": "Access lasts 3 years. The page does not say what happens after that.",
+          "overage": "unknown",
+          "trains_on_data": null,
+          "other": [
+            "You pay $150 per user for the 3 years. It is a paid license, not free credit.",
+            "A company that completes the program, or is removed from it, may not re-apply.",
+            "The page does not say whether a Fusion free trial counts as a previous subscription."
+          ]
+        },
+        "link": "https://www.autodesk.com/products/fusion-360/startups-form",
+        "source": "https://www.autodesk.com/products/fusion-360/startups",
+        "checked": "2026-11-27",
+        "apply_steps": [
+          "Confirm the company is registered, designs or makes physical products, and has never subscribed to Autodesk Fusion.",
+          "Apply on Autodesk's startup form with a company email domain and website.",
+          "Wait for Autodesk's review, which the page says takes 24 to 48 hours.",
+          "Subscribe through the emailed link at $150 per user for 3 years."
+        ]
       },
       {
         "id": "cloudflare-tier3",
@@ -634,7 +330,7 @@
         "credit_first_computed": false,
         "credit_max": 10000,
         "credit_max_computed": false,
-        "amount_note": "$10,000 in Cloudflare credits for usage-based services, with no minimum funding. Inside that, Workers AI is capped at $2,500 and R2 at $10,000, and core security and networking features are free.",
+        "amount_note": "$10,000 in Cloudflare credits for usage-based services, with no minimum funding. R2 is capped at $10,000, and core security and networking features are free. Workers AI is not covered for incoming startups; its $2,500 cap applies to existing startups until December 1, per the page.",
         "covers": [
           "cpu",
           "inference",
@@ -660,17 +356,22 @@
           "overage": "bills",
           "trains_on_data": null,
           "other": [
-            "The FAQ caps Workers AI at $2,500 for Tier 3, while the terms say $50,000 for Workers AI and add that the actual amount depends on tier.",
-            "The covered-products list shows Workers AI as up to $50,000, which is the Tier 1 cap.",
+            "The terms block still names $50,000 for Workers AI without tiers, which conflicts with the program page.",
             "The general eligibility list also says funded up to Series B and funded within the last 12 months, which conflicts with the Tier 3 bootstrapped criterion.",
             "AI Gateway and Registrar fees are not covered by credits.",
             "Existing Cloudflare enterprise customers cannot use the Startup Plan.",
             "After the credits expire, Cloudflare bills the card on file."
           ]
         },
-        "link": "https://www.cloudflare.com/startups/",
+        "link": "https://www.cloudflare.com/lp/startups",
         "source": "https://www.cloudflare.com/startups/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm you are for-profit, under 10 years old, under $1M raised, with a live website and a company-domain email.",
+          "Open the Cloudflare for Startups application page.",
+          "Submit the application with your Cloudflare account details.",
+          "Wait for the confirmation email; Cloudflare says review takes up to 48 hours."
+        ]
       },
       {
         "id": "denvr-ascend",
@@ -681,7 +382,7 @@
         "credit_first_computed": false,
         "credit_max": 500000,
         "credit_max_computed": false,
-        "amount_note": "An initial $1,000 of start-up credits for Denvr AI Compute Services. Eligible teams can receive up to $500,000 in production credits based on needs and potential.",
+        "amount_note": "Kick-off credits of $1,000 to $25,000 for Denvr AI Compute Services. Up to $500,000 more in reward credits, earned from compute spend.",
         "covers": [
           "gpu",
           "inference"
@@ -689,7 +390,7 @@
         "requirements": [
           "AI startup, research team, enterprise or other qualified team building AI applications",
           "Denvr evaluates fit with program goals, AI development focus and resource requirements",
-          "Application form asks for company name, position, phone and email; incorporation is not stated",
+          "Application form asks for company name, position, phone, email, website and address; incorporation is not stated",
           "Agree to Denvr's Terms of Service and Privacy Policy"
         ],
         "max_age_years": null,
@@ -701,13 +402,19 @@
           "overage": "unknown",
           "trains_on_data": null,
           "other": [
-            "The $500,000 figure is a ceiling for production credits, granted by need and potential.",
+            "The $500,000 figure is a ceiling for reward credits, earned from compute spend.",
             "Existing customers earn credits through referrals, co-marketing and feedback rather than the start-up grant."
           ]
         },
         "link": "https://www.denvr.com/ai-ascend",
         "source": "https://www.denvr.com/ai-ascend",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the AI Ascend page and fill the application form.",
+          "Enter contact details, company name, position and website.",
+          "Agree to the Terms of Service and Privacy Policy, then submit.",
+          "Wait for Denvr to review fit, then follow onboarding."
+        ]
       },
       {
         "id": "elevenlabs",
@@ -745,9 +452,14 @@
             "Characters cannot be resold or exchanged."
           ]
         },
-        "link": "https://elevenlabs.io/startup-grants",
+        "link": "https://elevenlabs.io/grants-application",
         "source": "https://elevenlabs.io/startup-grants",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm your company has fewer than 25 employees and a long-term product.",
+          "Open the grants application page and apply with a business email.",
+          "Wait for a decision, which ElevenLabs says comes within one week."
+        ]
       },
       {
         "id": "fal-startup",
@@ -785,9 +497,16 @@
             "The terms let fal use anonymized or aggregated data derived from your inputs to develop AI models."
           ]
         },
-        "link": "https://fal.ai/startup-program",
+        "link": "https://fal.ai/startup-program#apply",
         "source": "https://fal.ai/startup-program",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm your team is based in Europe or Asia.",
+          "Open the apply form on the fal Startup Program page.",
+          "Share your traction or funding and your plans for fal.",
+          "Add a partner referral code if you have one.",
+          "Meet the fal team for a short intro call."
+        ]
       },
       {
         "id": "founderpass-aws",
@@ -828,54 +547,15 @@
             "The 20% to 60% savings depend on partner agreements and approval"
           ]
         },
-        "link": "https://www.founderpass.com/partners/aws",
+        "link": "https://www.founderpass.com/request-aws",
         "source": "https://www.founderpass.com/partners/aws",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "google-start",
-        "program": "Google for Startups Cloud Program: Start tier",
-        "provider": "Google",
-        "bucket": "incorporated",
-        "credit_first": 2000,
-        "credit_first_computed": false,
-        "credit_max": 2000,
-        "credit_max_computed": false,
-        "amount_note": "$2,000 of Google Cloud credits, valid for 12 months. Extras listed on the same page: $200 of Google Skills credits and 12 months of Google Workspace Business Plus.",
-        "covers": [
-          "cpu",
-          "gpu",
-          "inference"
-        ],
-        "requirements": [
-          "Digital-native technology startup with a working MVP, a clear business model and plans to seek venture funding soon",
-          "Founded within the last 24 months",
-          "No Google Cloud credits received beyond the free trial",
-          "Business email on the same domain as the public company website",
-          "Google Cloud billing account (18-character ID) owned and administered by a user on the company domain",
-          "Active website that describes the company, team and product; empty or placeholder sites are rejected",
-          "Located where Google Cloud is sold through self-service purchasing",
-          "Not a nonprofit, educational institution, government entity, dev shop, consultancy, agency or traditional small business"
-        ],
-        "max_age_years": 2,
-        "funding_rule": "none",
-        "term": "12 months",
-        "traps": {
-          "card_required": true,
-          "expiry": "credits are valid for 12 months",
-          "overage": "bills",
-          "trains_on_data": null,
-          "other": [
-            "A Cloud Billing account with a payment method is needed before applying; the program terms make the company pay all usage beyond the credits.",
-            "Google says it will not notify you when the credit is exhausted.",
-            "Third-party models (Anthropic included) are billed directly and are not covered by the credits.",
-            "Google screens applicant websites for AI-generated content and may reject on that basis.",
-            "The free Workspace benefit requires that the domain had no paid Workspace plan within 31 days of applying; this rule limits the Workspace benefit, not the credits."
-          ]
-        },
-        "link": "https://cloud.google.com/startup/apply",
-        "source": "https://cloud.google.com/startup/pre-funded",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Join FounderPass for free.",
+          "Open the request link and complete the short form.",
+          "Check your email for instructions.",
+          "Schedule a short meeting with the partner, who confirms your credit amount."
+        ]
       },
       {
         "id": "hyperstack-inception",
@@ -906,9 +586,14 @@
             "The page's member price tables disagree with each other, so per-hour rates are left out."
           ]
         },
-        "link": "https://www.hyperstack.cloud/inception-program",
+        "link": "https://nvidia.my.site.com/Inception/s/NVIDIA-Inception-for-Startups",
         "source": "https://www.hyperstack.cloud/inception-program",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Join NVIDIA Inception through NVIDIA's form linked from the Hyperstack page.",
+          "Wait for acceptance into Inception.",
+          "Use the Inception discount on Hyperstack on-demand services."
+        ]
       },
       {
         "id": "jetbrains-startups",
@@ -943,9 +628,15 @@
             "You still pay half of list price."
           ]
         },
-        "link": "https://www.jetbrains.com/startups/",
+        "link": "https://www.jetbrains.com/startups/#apply-for-startup-program",
         "source": "https://www.jetbrains.com/startups/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm your company is privately owned and was established within the last five years.",
+          "Gather evidence of your company's founding date and a website or online presence.",
+          "Open the apply section on the JetBrains Startups page and submit the form.",
+          "Buy up to 10 licenses of each type at 50% off."
+        ]
       },
       {
         "id": "lambda",
@@ -981,9 +672,14 @@
             "The age limit comes from Inception membership, not from Lambda's page."
           ]
         },
-        "link": "https://lambda.ai/nvidia-inception",
-        "source": "https://lambda.ai/nvidia-inception",
-        "checked": "2026-11-02"
+        "link": "https://lambda.com/nvidia-inception",
+        "source": "https://lambda.com/nvidia-inception",
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Join NVIDIA Inception first.",
+          "Open the Lambda offer page and apply for the Inception credits.",
+          "Have a valid credit card from a listed country ready for the review."
+        ]
       },
       {
         "id": "mercury-perks",
@@ -1013,13 +709,18 @@
           "overage": "unknown",
           "trains_on_data": null,
           "other": [
-            "Google Cloud perk is temporarily unavailable",
             "Each partner applies its own terms"
           ]
         },
         "link": "https://mercury.com/perks",
         "source": "https://mercury.com/perks",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open a Mercury business banking account; Mercury lists business banking at $0 per month.",
+          "Open the Mercury perks page and choose the Supabase perk.",
+          "Follow the redeem steps on that perk page as a new Supabase customer.",
+          "For ElevenLabs, confirm you are a full-time founder with fewer than 25 employees, then redeem the same way."
+        ]
       },
       {
         "id": "microsoft",
@@ -1066,7 +767,14 @@
         },
         "link": "https://www.microsoft.com/en-us/startups",
         "source": "https://learn.microsoft.com/en-us/startups/standard-benefits/unlock-more-benefits",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Create or use a new personal Microsoft account with no prior Azure offer; company-domain accounts are refused.",
+          "On the Microsoft for Startups page, choose Get started now, then Continue without a code.",
+          "Verify your identity with a personal LinkedIn account.",
+          "Create your Azure account with profile, billing address and a payment card to unlock $200.",
+          "Complete business verification within 90 days to reach the $5,000 milestone."
+        ]
       },
       {
         "id": "mongodb-startups",
@@ -1075,27 +783,26 @@
         "bucket": "incorporated",
         "credit_first": null,
         "credit_first_computed": false,
-        "credit_max": null,
+        "credit_max": 15000,
         "credit_max_computed": false,
-        "amount_note": "MongoDB Atlas credits and Voyage AI embedding and reranker tokens, in four tiers: Inspire (bootstrapped), Grow (early-funded), Innovate (VC-backed) and Scale. MongoDB does not publish the amounts.",
+        "amount_note": "Up to $15,000 in MongoDB Atlas credits. The amount depends on stage and investment partner, and MongoDB does not list per-tier amounts. The tiers are Inspire, Grow, Innovate and Scale.",
         "covers": [
-          "inference",
           "other"
         ],
         "requirements": [
-          "Less than 7 years old",
-          "Series A or earlier",
+          "7 years old or younger",
+          "Series B or earlier",
           "Focused on a single software product or service (no development shops or agencies)",
-          "Not previously accepted into the program",
+          "Not previously accepted for the maximum credit offer; past participants may get top-ups",
           "Active company website and LinkedIn profile",
           "Apply through a VC or accelerator partner, or directly if you have none"
         ],
         "max_age_years": 7,
-        "funding_rule": "pre-Series B",
-        "term": "Activate within 12 months, then use within 12 months",
+        "funding_rule": "none",
+        "term": "Activate within 30 days. Credits of $500 last 6 months; larger credits last 12 months",
         "traps": {
           "card_required": null,
-          "expiry": "the promo code must be activated within 12 months, and credits expire 12 months after activation (extensions case by case)",
+          "expiry": "the promo code must be activated within 30 days; credits of $500 expire after 6 months and larger credits after 12 months",
           "overage": "unknown",
           "trains_on_data": null,
           "other": [
@@ -1105,7 +812,13 @@
         },
         "link": "https://www.mongodb.com/solutions/startups",
         "source": "https://www.mongodb.com/solutions/startups",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the MongoDB for Startups page and check you meet the eligibility list.",
+          "Select Apply Now and complete the application form.",
+          "Name your VC or accelerator partner if you have one.",
+          "Activate the promo code within 30 days of receiving it."
+        ]
       },
       {
         "id": "notion-startups",
@@ -1138,12 +851,19 @@
           "trains_on_data": null,
           "other": [
             "Companies under 10 employees get the 1-month trial, so most early startups get 1 month unless a partner refers them.",
-            "Solo applicants, parked websites and personal-only social profiles also drop to the 1-month trial."
+            "Solo applicants, parked websites and personal-only social profiles also drop to the 1-month trial.",
+            "Incomplete business information also drops the offer to 1 month."
           ]
         },
         "link": "https://www.notion.com/startups-apply",
         "source": "https://www.notion.com/startups",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Use a work email on your company domain, not Gmail or Outlook.",
+          "Open the Notion startups application and enter your company website and employee count.",
+          "Name your Notion startup partner if you have one, for the 6 month offer.",
+          "Submit the form and wait for the offer."
+        ]
       },
       {
         "id": "inception",
@@ -1154,7 +874,7 @@
         "credit_first_computed": false,
         "credit_max": null,
         "credit_max_computed": false,
-        "amount_note": "No cash grant. The page promises free cloud credits from the GPU vendor and cloud partners but names no partner and no amount; members request benefits in the member portal.",
+        "amount_note": "No cash grant. The page promises free cloud credits from NVIDIA and partners but names no partner and no amount; members request benefits in the member portal.",
         "covers": [
           "gpu",
           "other"
@@ -1182,9 +902,14 @@
             "Scaleway's NVIDIA page still says Inception requires at least one developer; NVIDIA's own page now says at least one founder."
           ]
         },
-        "link": "https://www.nvidia.com/en-us/startups/",
+        "link": "https://programs.nvidia.com/phoenix/application",
         "source": "https://www.nvidia.com/en-us/startups/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm the company is incorporated, under 10 years old, with a working website.",
+          "Open the Apply Now link and enter business and product details plus the incorporation date.",
+          "Submit the application and wait for approval."
+        ]
       },
       {
         "id": "ovhcloud",
@@ -1225,87 +950,58 @@
             "Invoices above the remaining voucher balance are not paid by vouchers automatically."
           ]
         },
-        "link": "https://us.ovhcloud.com/startup-program/",
+        "link": "https://us.ovhcloud.com/startup-program/#join-our-program",
         "source": "https://us.ovhcloud.com/startup-program/",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "ramp-perks",
-        "program": "Ramp partner rewards",
-        "provider": "Ramp",
-        "bucket": "incorporated",
-        "credit_first": 350,
-        "credit_first_computed": false,
-        "credit_max": 350,
-        "credit_max_computed": false,
-        "amount_note": "$350 in Google Cloud credits at sign-up. Ramp also lists AWS Activate and OpenAI API credits with no amount, and non-compute credits such as Datadog up to $100,000 and Retool $25,000.",
-        "covers": [
-          "cpu",
-          "gpu",
-          "inference",
-          "other"
-        ],
-        "requirements": [
-          "A Ramp account; rewards are redeemed in the Ramp dashboard",
-          "Registered in the US as a corporation, LLC or LP (nonprofits welcome); no sole proprietors",
-          "At least $25,000 in cash in a linked US business bank account",
-          "Most operations and corporate spending in the US"
-        ],
-        "max_age_years": null,
-        "funding_rule": "none",
-        "term": "varies by perk",
-        "traps": {
-          "card_required": null,
-          "expiry": null,
-          "overage": "unknown",
-          "trains_on_data": null,
-          "other": [
-            "The $25,000 cash minimum blocks very early startups",
-            "AWS and OpenAI rewards state no amount"
-          ]
-        },
-        "link": "https://ramp.com/rewards",
-        "source": "https://ramp.com/rewards/google-cloud-platform",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the program page and fill out the form.",
+          "Submit it, then watch email for a request for more information.",
+          "Reply promptly with the details asked."
+        ]
       },
       {
         "id": "runpod-startup",
-        "program": "Runpod Startup Program, Starter Tier",
+        "program": "Runpod Startup Program, Starter and Venture tiers",
         "provider": "RunPod",
         "bucket": "incorporated",
         "credit_first": 1000,
         "credit_first_computed": false,
-        "credit_max": 1000,
+        "credit_max": 5000,
         "credit_max_computed": false,
-        "amount_note": "The Starter Tier gives $1,000 in credits usable across Pods, Serverless, Clusters, Public Endpoints and Storage. The Growth Tier is a spend match: commit $50,000 and Runpod adds $25,000 in bonus credits under a 12-month agreement.",
+        "amount_note": "The Starter tier gives $1,000 in credits and the Venture tier gives $5,000. Credits work on Pods, Serverless, Clusters and Storage. Growth Track is a spend match: a $25,000 commit adds $10,000 in bonus credits, and a $50,000 commit adds $25,000.",
         "covers": [
           "gpu",
           "inference",
           "other"
         ],
         "requirements": [
-          "Startup with a working product and near-term GPU needs (best fit: pre-Series A)",
-          "Venture backing strongly preferred but not required",
-          "New to Runpod (existing customers are reviewed case by case)",
-          "Selective: Runpod cannot accept every applicant",
-          "Incorporation is not stated"
+          "Starter: raised under $1M",
+          "Venture: a portfolio company of a verified VC (the page names a16z, Neo and South Park Commons) that raised under $5M",
+          "Growth Track: raised over $5M",
+          "Tiers are based on funding raised, which Runpod may verify",
+          "Existing customers are not eligible for Starter or Venture credits; they can still apply for Growth Track"
         ],
         "max_age_years": null,
         "funding_rule": "none",
-        "term": "Starter: not stated. Growth: 12-month agreement",
+        "term": "Credits expire 1 year after issue in every tier",
         "traps": {
           "card_required": null,
-          "expiry": "Starter credit expiry is not stated",
+          "expiry": "credits expire 1 year after issue",
           "overage": "unknown",
           "trains_on_data": null,
           "other": [
-            "The page headline calls it a program for venture-backed AI startups, and most accepted startups have raised Seed or later.",
-            "The Growth bonus requires a $50,000 upfront commitment and has no reload."
+            "The Growth Track bonus needs an upfront commitment of $25,000 or $50,000."
           ]
         },
         "link": "https://www.runpod.io/startup-program",
         "source": "https://www.runpod.io/startup-program",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the application form from the Runpod Startup Program page; no Runpod account is needed.",
+          "Use your company email and enter your funding, workload, website and LinkedIn.",
+          "Choose Starter, or name your verified VC for the Venture tier.",
+          "If approved, redeem the emailed credit code on your Runpod billing page."
+        ]
       },
       {
         "id": "new-scaleway-early-stage",
@@ -1316,7 +1012,7 @@
         "credit_first_computed": false,
         "credit_max": null,
         "credit_max_computed": false,
-        "amount_note": "EUR 9,000 in cloud credits over 6 months, not renewable, with on-demand access to a customer success manager. USD fields are null because the page states EUR only.",
+        "amount_note": "EUR 9,000 in cloud credits over 6 months, not renewable, with on-demand access to a customer success manager. No dollar amount is shown because the page states euros only.",
         "covers": [
           "cpu",
           "gpu"
@@ -1343,7 +1039,13 @@
         },
         "link": "https://www.scaleway.com/en/startup-program/early-stage-program/",
         "source": "https://www.scaleway.com/en/startup-program/early-stage-program/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm your entity is under 5 years old, has fewer than 50 employees and has a validated proof of concept.",
+          "Plan for the minimum cloud spend of EUR 500 a month.",
+          "Open the Early Stage Program page and choose Apply to this Program.",
+          "Wait for review, which Scaleway says takes up to 21 business days."
+        ]
       },
       {
         "id": "scaleway-founders",
@@ -1354,7 +1056,7 @@
         "credit_first_computed": false,
         "credit_max": null,
         "credit_max_computed": false,
-        "amount_note": "EUR 1,000 in cloud credits, valid 12 months and not renewable, usable on Scaleway's cloud products. USD fields are null because the page states EUR only.",
+        "amount_note": "EUR 1,000 in cloud credits, valid 12 months and not renewable, usable on Scaleway's cloud products. No dollar amount is shown because the page states euros only.",
         "covers": [
           "cpu",
           "gpu"
@@ -1380,7 +1082,13 @@
         },
         "link": "https://www.scaleway.com/en/startup-program/founders-program/",
         "source": "https://www.scaleway.com/en/startup-program/founders-program/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm your entity is under 5 years old, has fewer than 50 employees and is new to Scaleway.",
+          "Open the Founders Program page and choose Apply to this Program.",
+          "Complete the application form.",
+          "Wait for review, which Scaleway says takes up to 21 business days."
+        ]
       },
       {
         "id": "scaleway-inception",
@@ -1391,7 +1099,7 @@
         "credit_first_computed": false,
         "credit_max": null,
         "credit_max_computed": false,
-        "amount_note": "Up to EUR 42,000 in cloud credits for Inception members, against EUR 36,000 for regular members. The page also gives 12 months of Advanced Support (about EUR 700 a year), one certification and one social media mention. USD fields are null because the page states EUR only.",
+        "amount_note": "Up to EUR 42,000 in cloud credits for Inception members, against EUR 36,000 for regular members. The page also gives 12 months of Advanced Support (about EUR 700 a year), one certification and one social media mention. No dollar amount is shown because the page states euros only.",
         "covers": [
           "cpu",
           "gpu"
@@ -1417,7 +1125,13 @@
         },
         "link": "https://www.scaleway.com/en/scaleway-startup-program-for-nvidia-inception-members/",
         "source": "https://www.scaleway.com/en/scaleway-startup-program-for-nvidia-inception-members/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Join NVIDIA Inception first.",
+          "Confirm you are new to the Scaleway Startup Program.",
+          "Open the Scaleway page for Inception members and choose Apply to this Program.",
+          "Complete the application form and wait for review."
+        ]
       },
       {
         "id": "secret-aws",
@@ -1457,7 +1171,13 @@
         },
         "link": "https://www.joinsecret.com/aws-activate",
         "source": "https://www.joinsecret.com/aws-activate",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the deal page and select Get deal for free.",
+          "Sign up or sign in to Secret.",
+          "Enter your website, your LinkedIn or Crunchbase profile and last month's AWS spend.",
+          "Wait for manual approval by Secret's team."
+        ]
       },
       {
         "id": "stripe-atlas",
@@ -1494,9 +1214,15 @@
             "The Treasury bonus is $500 for opening a Treasury account within 7 days, not a fee refund"
           ]
         },
-        "link": "https://stripe.com/atlas",
+        "link": "https://dashboard.stripe.com/register/atlas",
         "source": "https://support.stripe.com/questions/stripe-atlas-perks-partners",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the Atlas page and choose Start your company.",
+          "Apply to form your company; the setup fee is $500, then $100 per year.",
+          "Wait for your Atlas application approval.",
+          "Open the Perks tab in your Atlas Dashboard and claim the AWS, Azure or Cloudflare perk."
+        ]
       },
       {
         "id": "tenki",
@@ -1532,7 +1258,13 @@
         },
         "link": "https://tenki.cloud/startups",
         "source": "https://tenki.cloud/startups",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Sign up for Tenki and try it.",
+          "Upgrade your workspace from Starter to Team.",
+          "Submit the startup application form.",
+          "Wait for a reply, usually within a week, then receive $10K in credits."
+        ]
       },
       {
         "id": "vast",
@@ -1569,7 +1301,13 @@
         },
         "link": "https://vast.ai/startup",
         "source": "https://vast.ai/startup",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the Vast.ai startup page and use the Apply Now form.",
+          "Describe your company stage and workload; Vast reviews every application.",
+          "If approved, accept the offer with its credit cap.",
+          "Spend on Vast; Vast matches verified spend dollar for dollar in credits."
+        ]
       },
       {
         "id": "aws-activate-portfolio",
@@ -1609,9 +1347,15 @@
             "Upfront fees for Savings Plans and Reserved Instances are not covered"
           ]
         },
-        "link": "https://aws.amazon.com/startups/credits",
+        "link": "https://aws.amazon.com/startups/join?destination=/credits/apply",
         "source": "https://aws.amazon.com/startups/credits",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Get an Org ID from your Activate Provider, such as an accelerator, angel or VC firm.",
+          "Upgrade your AWS account to a Paid Tier Plan.",
+          "Apply at the Activate apply link using the Org ID and the email your provider has on file.",
+          "Ask your provider to confirm your affiliation within 30 days."
+        ]
       },
       {
         "id": "new-aws-ai-startups",
@@ -1646,9 +1390,14 @@
             "No public application"
           ]
         },
-        "link": "https://aws.amazon.com/startups/credits",
+        "link": "https://aws.amazon.com/startups/contact-us",
         "source": "https://aws.amazon.com/startups/credits",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Join AWS Activate and use up your Portfolio credits first.",
+          "Talk to your AWS account manager about the AI Startups credits.",
+          "If you have no account manager, use the AWS startups contact page."
+        ]
       },
       {
         "id": "amd-instinct-eval",
@@ -1684,7 +1433,13 @@
         },
         "link": "https://www.amd.com/en/products/accelerators/instinct/eval-request.html",
         "source": "https://www.amd.com/en/products/accelerators/instinct/eval-request.html",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the AMD Instinct GPU Evaluation Program page.",
+          "Request an evaluation from a partner card on the page.",
+          "Accept AMD's evaluation program terms.",
+          "Wait for AMD's reply, expected within two weeks."
+        ]
       },
       {
         "id": "new-anthropic-vc-credits",
@@ -1719,7 +1474,12 @@
         },
         "link": "https://claude.com/programs/startups",
         "source": "https://claude.com/programs/startups",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Check that your VC is in Anthropic's partner network.",
+          "Ask your VC to claim the API credits for you.",
+          "Use the credits on the first-party Claude API through Claude Console."
+        ]
       },
       {
         "id": "baseten-startup",
@@ -1736,27 +1496,32 @@
           "inference"
         ],
         "requirements": [
-          "AI is core to the primary product",
-          "Funding stage Seed to Series A (the program targets VC-funded startups)",
-          "Company started less than 5 years ago",
           "Net new customer that never received Baseten credits",
-          "Admission by application"
+          "No paid Baseten plan on the same domain in the prior 31 days",
+          "Not IPO'd or acquired",
+          "Not an agency, consultancy, dev shop or nonprofit",
+          "Baseten accepts or rejects each application at its sole discretion"
         ],
-        "max_age_years": 5,
-        "funding_rule": "pre-Series B",
-        "term": null,
+        "max_age_years": null,
+        "funding_rule": "none",
+        "term": "Use within 6 months of the grant date",
         "traps": {
           "card_required": null,
-          "expiry": null,
+          "expiry": "credits should be used within 6 months of their grant date",
           "overage": "unknown",
           "trains_on_data": false,
           "other": [
             "Any earlier Baseten credit, including the $250 referral credit, makes a company ineligible."
           ]
         },
-        "link": "https://www.baseten.co/startup-program/",
-        "source": "https://www.baseten.co/startup-program/",
-        "checked": "2026-11-02"
+        "link": "https://www.baseten.co/talk-to-us/startup-program",
+        "source": "https://www.baseten.co/talk-to-us/startup-program",
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the Baseten startup program page and fill in the application form.",
+          "Check the legal disclaimers for exclusions before you apply.",
+          "Wait for Baseten to accept or reject the application."
+        ]
       },
       {
         "id": "cerebras-early-access",
@@ -1787,9 +1552,14 @@
             "cerebras.ai/startups now redirects to a general landing page that offers a free trial. No startup program page was found."
           ]
         },
-        "link": "https://www.cerebras.ai/early-access",
+        "link": "https://forms.cloud.microsoft/r/zUw2W8LEiY",
         "source": "https://www.cerebras.ai/early-access",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the Early Access page on cerebras.ai and select the apply button.",
+          "Fill in the application form with your project details.",
+          "Wait for Cerebras to select builders; the page lists no criteria."
+        ]
       },
       {
         "id": "cloudflare-tier2-1",
@@ -1800,7 +1570,7 @@
         "credit_first_computed": false,
         "credit_max": 350000,
         "credit_max_computed": false,
-        "amount_note": "Tier 2 gives $100,000 in credits and Tier 1 gives $350,000. Workers AI is capped at $10,000 (Tier 2) or $50,000 (Tier 1), and R2 at $10,000.",
+        "amount_note": "Tier 2 gives $100,000 in credits and Tier 1 gives $350,000. R2 is capped at $10,000. Workers AI is not covered for incoming startups; the caps of $10,000 (Tier 2) and $50,000 (Tier 1) apply to existing startups until December 1, per the page.",
         "covers": [
           "cpu",
           "inference",
@@ -1831,9 +1601,15 @@
             "After the credits expire, Cloudflare bills the card on file."
           ]
         },
-        "link": "https://www.cloudflare.com/startups/",
+        "link": "https://www.cloudflare.com/lp/startups",
         "source": "https://www.cloudflare.com/startups/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm a Cloudflare affiliated partner funded you, up to Series B, within the last 12 months.",
+          "Open the Cloudflare for Startups application page.",
+          "Submit the application and pick your funding level (under $5M or $5M and over).",
+          "Wait for the confirmation email; Cloudflare says review takes up to 48 hours."
+        ]
       },
       {
         "id": "github-startups",
@@ -1853,7 +1629,6 @@
         "requirements": [
           "Affiliated with a GitHub for Startups partner (investor, incubator or accelerator)",
           "Received outside funding, up to Series B or earlier (non-equity credits do not count)",
-          "New to GitHub Enterprise: not on an Enterprise plan in the past six months",
           "Never received GitHub credits or GitHub Enterprise licenses before",
           "Enterprise Cloud on GitHub.com only (no Enterprise Server, no data residency)",
           "Valid payment method on file"
@@ -1875,134 +1650,13 @@
         },
         "link": "https://github.com/enterprise/startups/partners?locale=en-US",
         "source": "https://github.com/enterprise/startups",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "google-ai",
-        "program": "Google for Startups Cloud Program: AI tier (Scale AI)",
-        "provider": "Google",
-        "bucket": "funded_or_partner",
-        "credit_first": 250000,
-        "credit_first_computed": false,
-        "credit_max": 350000,
-        "credit_max_computed": false,
-        "amount_note": "Year 1: credits cover 100% of usage up to $250,000. Year 2: a 20% credit on year-2 spend, up to another $100,000. Under Google's 20% rule, the full $100,000 year-2 credit takes $500,000 of year-2 spend (computed here).",
-        "covers": [
-          "cpu",
-          "gpu",
-          "inference"
-        ],
-        "requirements": [
-          "AI-first startup: AI is built into the company's foundation, not added as a productivity layer",
-          "Pre-Seed or Seed round raised within the last 5 years, or a Series A raised within the last 12 months",
-          "Funding from institutional investors or venture capital firms (SAFEs count); angel, friends and family, crowdfunding, grants, prize money and private equity do not qualify",
-          "Founded within the last five years",
-          "No more than $5,000 of Google Cloud credits received before",
-          "Business email on the website's domain; billing account administered by a user on that domain",
-          "Not a nonprofit, educational institution, government entity, dev shop, consultancy or agency"
-        ],
-        "max_age_years": 5,
-        "funding_rule": "pre-Series B",
-        "term": "2 years",
-        "traps": {
-          "card_required": true,
-          "expiry": "credits expire on the date Google sets when it issues them",
-          "overage": "bills",
-          "trains_on_data": null,
-          "other": [
-            "Year 2 is a 20% match on spend, not a grant.",
-            "Third-party models (Anthropic included) are billed directly and are not covered by the credits.",
-            "Google decides AI-first status case by case."
-          ]
-        },
-        "link": "https://cloud.google.com/startup/apply",
-        "source": "https://startup.google.com/cloud/",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "google-scale",
-        "program": "Google for Startups Cloud Program: Scale tier",
-        "provider": "Google",
-        "bucket": "funded_or_partner",
-        "credit_first": 100000,
-        "credit_first_computed": false,
-        "credit_max": 200000,
-        "credit_max_computed": false,
-        "amount_note": "Year 1: credits cover 100% of usage up to $100,000. Year 2: a 20% credit on year-2 spend, up to another $100,000. Under Google's 20% rule, the full $100,000 year-2 credit takes $500,000 of year-2 spend (computed here). The benefits page also lists up to $12,000 of Enhanced Support credits and $600 a month of Maps credits (separate application). It also lists 12 months of Workspace Business Plus.",
-        "covers": [
-          "cpu",
-          "gpu",
-          "inference"
-        ],
-        "requirements": [
-          "Pre-Seed or Seed round raised within the last 5 years, or a Series A raised within the last 12 months",
-          "Funding from institutional investors or venture capital firms (SAFEs count); angel, friends and family, crowdfunding, grants, prize money and private equity do not qualify",
-          "Links to public sources that show the equity investment",
-          "Founded within the last five years",
-          "No more than $5,000 of Google Cloud credits received before",
-          "Working MVP, clear roadmap and a verified company domain",
-          "Business email on the website's domain; billing account administered by a user on that domain",
-          "Not a nonprofit, educational institution, government entity, dev shop, consultancy or agency"
-        ],
-        "max_age_years": 5,
-        "funding_rule": "pre-Series B",
-        "term": "2 years",
-        "traps": {
-          "card_required": true,
-          "expiry": "credits expire on the date Google sets when it issues them",
-          "overage": "bills",
-          "trains_on_data": null,
-          "other": [
-            "Year 2 is a 20% match on spend, not a grant.",
-            "The landing pages give the age limit as 3 to 5 years depending on program tier, without naming the tier that uses 3 years.",
-            "Third-party models (Anthropic included) are billed directly and are not covered by the credits.",
-            "Subscription, prepay, annual-license and Marketplace products are excluded."
-          ]
-        },
-        "link": "https://cloud.google.com/startup/apply",
-        "source": "https://cloud.google.com/startup/benefits",
-        "checked": "2026-11-02"
-      },
-      {
-        "id": "new-google-web3-scale",
-        "program": "Google for Startups Cloud Program: Web3 Scale tier",
-        "provider": "Google",
-        "bucket": "funded_or_partner",
-        "credit_first": 100000,
-        "credit_first_computed": false,
-        "credit_max": 200000,
-        "credit_max_computed": false,
-        "amount_note": "Up to $200,000 over 2 years for Google Cloud and Firebase. Year 1 covers 100% of usage up to $100,000. Year 2 gives a 20% credit on year-2 spend, up to another $100,000. The page also lists $12,000 of Enhanced Support credits for one year.",
-        "covers": [
-          "cpu",
-          "gpu",
-          "other"
-        ],
-        "requirements": [
-          "Web3 project or startup",
-          "Pre-Seed or Seed round within the last 5 years, or Series A within the last 12 months",
-          "Qualifying funding includes VC, accelerator, incubator and accredited angel equity, SAFEs, convertible notes, verifiable token raises and blockchain foundation grants",
-          "Founded within the last five years",
-          "No more than $4,000 of Google Cloud credits received before",
-          "Business email on the website's domain",
-          "Not a nonprofit, cryptocurrency mining company or token distributor acting contrary to local regulatory guidance"
-        ],
-        "max_age_years": 5,
-        "funding_rule": "pre-Series B",
-        "term": "2 years",
-        "traps": {
-          "card_required": true,
-          "expiry": "credits expire on the date Google sets when it issues them",
-          "overage": "bills",
-          "trains_on_data": null,
-          "other": [
-            "Year 2 is a 20% match on spend, not a grant.",
-            "The prior-credit cap is $4,000 here, lower than the $5,000 on the general Scale tier."
-          ]
-        },
-        "link": "https://cloud.google.com/startup/apply",
-        "source": "https://cloud.google.com/startup/web3",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Check that you never received GitHub credits or GitHub Enterprise licenses.",
+          "Open the GitHub for Startups partner list and find your investor, incubator or accelerator.",
+          "Apply through that partner.",
+          "Watch for the approval email, which GitHub says arrives within 2 to 3 business days."
+        ]
       },
       {
         "id": "intel",
@@ -2040,7 +1694,13 @@
         },
         "link": "https://cloud.intel.com/",
         "source": "https://cloud.intel.com/docs/how_to_request.html",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Register at Intel Cloud Services with a corporate email address.",
+          "Verify your email with the code and accept the license agreement.",
+          "Submit a request with instance name and intended use.",
+          "Wait for approval, rejection or waitlist, usually in 2 to 3 business days."
+        ]
       },
       {
         "id": "koyeb-startup",
@@ -2076,9 +1736,15 @@
             "The application form is hosted on tally.so, linked from the 2024 announcement post."
           ]
         },
-        "link": "https://www.koyeb.com/blog/koyeb-for-startups-accelerate-with-credits-for-high-performance-infrastructure",
+        "link": "https://tally.so/r/w4kzad",
         "source": "https://www.koyeb.com/blog/koyeb-for-startups-accelerate-with-credits-for-high-performance-infrastructure",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open Koyeb's startup application form, linked from its startup blog post.",
+          "Enter company details: website, founding year, total funding raised, funding stage and region.",
+          "Say what you want to use Koyeb for, and name a referring company if you have one.",
+          "Submit the form and wait; Koyeb says it replies within the week."
+        ]
       },
       {
         "id": "microsoft-investor-network",
@@ -2119,7 +1785,14 @@
         },
         "link": "https://www.microsoft.com/en-us/startups",
         "source": "https://learn.microsoft.com/en-us/startups/standard-benefits/unlock-more-benefits",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Get a 10-character referral code from your VC, accelerator, incubator, angel network or university in the Investor Network.",
+          "Use a new personal Microsoft account and choose Get started now on the Microsoft for Startups page.",
+          "Enter the code, then your contact email, phone, time zone and registered business details.",
+          "Create your Azure account with a payment card to get $1,000 of starter credits.",
+          "Wait for approval, about three business days, to unlock expanded credits."
+        ]
       },
       {
         "id": "modal-startup",
@@ -2137,7 +1810,7 @@
           "inference"
         ],
         "requirements": [
-          "New to Modal",
+          "New to Modal; credits are a one-time grant per tier with no reapplying",
           "Seed to Series A tier: any VC funding from a Modal partner fund, or more than $1M of VC from any fund",
           "Scaling and Series B+ tier: more than $30M raised or post-Series B, and a VC in Modal's partner network"
         ],
@@ -2155,9 +1828,14 @@
             "The FAQ asks why Modal requires a payment method, and the billing docs require one."
           ]
         },
-        "link": "https://modal.com/startups",
+        "link": "https://modal.com/startups#apply",
         "source": "https://modal.com/startups",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Check that you are new to Modal and meet a tier's funding rule.",
+          "Open the Modal for Startups page and click Apply Now.",
+          "Complete the application for your tier (Seed to Series A, or Scaling and Series B+)."
+        ]
       },
       {
         "id": "nebius",
@@ -2197,7 +1875,13 @@
         },
         "link": "https://nebius.com/startups",
         "source": "https://nebius.com/startups",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Ask your VC's platform team whether the fund is a qualified Nebius partner.",
+          "Apply through that VC partner; Nebius accepts applications only this way.",
+          "Expect a waitlist, since Nebius cannot guarantee response times.",
+          "If your investor is not a partner, join the free founder community with the page form."
+        ]
       },
       {
         "id": "oracle-growth-engine",
@@ -2239,7 +1923,13 @@
         },
         "link": "https://www.oracle.com/uk/artificial-intelligence/startup-growth-engine/",
         "source": "https://www.oracle.com/uk/artificial-intelligence/startup-growth-engine/terms/",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Read the programme terms and conditions; submitting the application accepts them.",
+          "Choose Start your application on the Oracle UK programme page.",
+          "Describe your company, founders, product, customers, workload and growth plans.",
+          "Expect due diligence on identity, ownership and sanctions, then Oracle selection."
+        ]
       },
       {
         "id": "tensorwave-trial",
@@ -2273,7 +1963,12 @@
         },
         "link": "https://www.amd.com/en/forms/sign-up/mi-300x-trial-on-tensorwave.html",
         "source": "https://www.amd.com/en/forms/sign-up/mi-300x-trial-on-tensorwave.html",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open AMD's MI300X trial form for TensorWave.",
+          "Complete the form with the information requested.",
+          "Submit it and wait; TensorWave decides allocation from your answers."
+        ]
       },
       {
         "id": "together",
@@ -2310,7 +2005,12 @@
         },
         "link": "https://www.together.ai/startup-accelerator",
         "source": "https://www.together.ai/startup-accelerator",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the accelerator page and find the Submit your application section.",
+          "Fill in the form with your company details and funding raised; funding sets your tier.",
+          "Wait for Together AI to review and reply."
+        ]
       },
       {
         "id": "vercel-startups",
@@ -2345,9 +2045,15 @@
             "The separate Vercel AI Accelerator closed applications on February 16 for its 2026 cohort, so it is not added here."
           ]
         },
-        "link": "https://vercel.com/startups",
+        "link": "https://vercel.com/startups#interest-form",
         "source": "https://vercel.com/startups",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Open the Vercel for Startups page.",
+          "Click the Contact the Startups Team button.",
+          "Fill in the interest form and submit it.",
+          "Ask your VC or accelerator whether it is a Vercel partner."
+        ]
       },
       {
         "id": "vultr-startup",
@@ -2384,7 +2090,13 @@
         },
         "link": "https://discover.vultr.com/startup-program",
         "source": "https://discover.vultr.com/startup-program",
-        "checked": "2026-11-02"
+        "checked": "2026-11-12",
+        "apply_steps": [
+          "Confirm you closed a recent Series A, B, C, D or E round.",
+          "Gather the name and contact details of your top technical executive and your cloud infrastructure lead.",
+          "Collect your last 6 months of cloud compute invoices.",
+          "Use the Join Now button on the program page and agree to be publicly referenceable."
+        ]
       }
     ]
   }

@@ -12,9 +12,9 @@
 // is the one this follows.
 //
 // Some programs restate another company's credit: FounderPass and Secret
-// list AWS credits, Stripe Atlas lists Cloudflare's, Ramp lists Google
-// Cloud's and Mercury lists Supabase's. The total counts each credit once,
-// by whose credit it is (creditOf), not by who lists it (review of PR #81).
+// list AWS credits, Stripe Atlas lists Cloudflare's, and Mercury lists
+// Supabase's. The total counts each credit once, by whose credit it is
+// (creditOf), not by who lists it (review of PR #81).
 import type { Cover, Program } from "../../lib/guides/credits";
 
 export type Bucket = Program["bucket"];
@@ -81,8 +81,6 @@ export const CREDIT_OF: Readonly<Record<string, string>> = {
   "secret-aws": "aws",
   // Its largest stated figure is "$100,000 of Cloudflare product credits".
   "stripe-atlas": "cloudflare",
-  // "$350 in Google Cloud credits at sign-up."
-  "ramp-perks": "google",
   // "$300 in Supabase credits over one year."
   "mercury-perks": "supabase",
   // Kiro seats, not AWS cloud credits; the provider reads "Amazon Web Services (Kiro)".
@@ -101,12 +99,12 @@ function slug(provider: string): string {
 }
 
 /**
- * The groups a founder can apply to. Anyone can claim the first; a company
- * opens the second; a round or partner code opens the third, and counts as a
+ * The groups a startup company can apply to. Forming a company opens the
+ * first group; a round or partner code opens the second and counts as a
  * company too, since those programs check for one.
  */
 export function eligibleBuckets(sel: Pick<Selection, "company" | "funded">): Set<Bucket> {
-  const out = new Set<Bucket>(["no_incorporation"]);
+  const out = new Set<Bucket>();
   if (sel.company || sel.funded) out.add("incorporated");
   if (sel.funded) out.add("funded_or_partner");
   return out;
@@ -144,6 +142,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * source in the same sentence ("computed here", "per each provider's page").
  */
 export function summary(r: CalcResult, sel: Selection, checked: string): string {
+  if (!sel.company && !sel.funded) {
+    return "Tick where your company is to see startup programs that may fit. No company yet? See Pylon below for individual free tiers.";
+  }
   if (sel.covers.length === 0) return "Tick at least one kind of tool to see the programs that may fit.";
   if (r.programs.length === 0) return "No program on this page may fit those choices. Try ticking another kind of tool.";
   const fit = `${plural(r.programs.length, "program may fit", "programs may fit")}.`;

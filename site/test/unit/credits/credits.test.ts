@@ -40,7 +40,7 @@ const hasPython = spawnSync("python3", ["--version"]).status === 0;
 // (S7 brief; decision 80). A new provider joins this set only after that
 // check, so a refresh that brings one in fails here until someone makes it.
 const REVIEWED_PROVIDERS = new Set([
-  "AMD", "Akamai", "Amazon Web Services", "Anthropic", "AssemblyAI", "Baseten", "Cerebras", "Cloudflare",
+  "AMD", "Akamai", "Amazon Web Services", "Anthropic", "AssemblyAI", "Autodesk", "Baseten", "Cerebras", "Cloudflare",
   "Deepgram", "Denvr Dataworks", "ElevenLabs", "FounderPass", "GitHub", "Google", "Intel", "JetBrains", "Koyeb",
   "Mercury", "Microsoft", "Modal", "MongoDB", "Nebius", "Notion", "OVHcloud", "Oracle", "Ramp", "RunPod",
   "Scaleway", "Secret", "Stripe", "Tenki", "TensorWave", "Together AI", "Vast.ai", "Vercel", "Vultr",
@@ -50,7 +50,7 @@ const program = (over: Partial<Program> = {}): Program => ({
   id: "x",
   program: "X",
   provider: "Google",
-  bucket: "no_incorporation",
+  bucket: "incorporated",
   credit_first: 100,
   credit_max: 100,
   credit_first_computed: false,
@@ -239,8 +239,10 @@ describe("the snapshot in data/credits/", () => {
     }
   });
 
-  it("documents how to refresh it from the Compute repo's public export", () => {
-    expect(JSON.parse(raw)._README.join(" ")).toMatch(/startup-programs\.public\.json/);
+  it("documents how to refresh it from Colorado-Startups/startup-credits", () => {
+    const readme = JSON.parse(raw)._README.join(" ");
+    expect(readme).toMatch(/Colorado-Startups\/startup-credits/);
+    expect(readme).toMatch(/catalog\/programs\.json/);
   });
 });
 
@@ -268,10 +270,13 @@ describe("shownPrograms, byBucket and programsCovering", () => {
   it("drops omitted rows and keeps export order inside a group", () => {
     const a = program({ id: "a", bucket: "incorporated" });
     const b = program({ id: "b" });
-    const c = program({ id: "c", bucket: "incorporated" });
+    const c = program({ id: "c", bucket: "funded_or_partner" });
     const s = CreditsSnapshotSchema.parse(snap([a, b, c], [{ id: "b", why: "test" }]));
     expect(shownPrograms(s).map((p) => p.id)).toEqual(["a", "c"]);
-    expect(byBucket(shownPrograms(s)).map((g) => [g.id, g.programs.map((p) => p.id)])).toEqual([["company", ["a", "c"]]]);
+    expect(byBucket(shownPrograms(s)).map((g) => [g.id, g.programs.map((p) => p.id)])).toEqual([
+      ["company", ["a"]],
+      ["funded", ["c"]],
+    ]);
   });
 
   it("finds the programs that name a kind of compute", () => {
