@@ -104,7 +104,7 @@ dependencies:
         owner_id: 71096353
         repo_id: 351211695
     'soulcraft-org/bastion@feedd40e028a73d4eca485d455bdd20b8fa21a5a':
-        ref: 'v7.2.0'
+        ref: 'main'
         commit: 'sha1-feedd40e028a73d4eca485d455bdd20b8fa21a5a'
         owner_id: 343296826
         repo_id: 1454989683
