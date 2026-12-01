@@ -149,7 +149,7 @@ describe("card dates, places and JSON-LD", () => {
     expect(placeName("1515 Walnut St #200, Boulder, CO 80302")).toBe("1515 Walnut St #200, Boulder, CO 80302");
   });
 
-  it("describes only in-person events with a place, in one block", () => {
+  it("describes only in-person events with a card-level place, in one block", () => {
     const online = event({ id: "online", title: "Webinar", location: "Virtual event", inPerson: false, url: null });
     const ld = eventsJsonLd([event({}), online]) as { "@context": string; "@graph": Record<string, unknown>[] };
     expect(ld["@context"]).toBe("https://schema.org");
@@ -161,10 +161,14 @@ describe("card dates, places and JSON-LD", () => {
         endDate: "2026-10-21T20:00:00-06:00",
         eventStatus: "https://schema.org/EventScheduled",
         eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-        location: { "@type": "Place", name: "ID345", address: "ID345, 3960 High St, Denver, CO 80205" },
+        location: { "@type": "Place", name: "ID345", address: "ID345, Denver" },
         url: "https://lu.ma/x",
       },
     ]);
+    const streetOnly = event({ id: "street", location: "1515 Walnut St #200, Boulder, CO 80302" });
+    expect(eventsJsonLd([streetOnly])).toMatchObject({
+      "@graph": [{ location: { "@type": "Place", name: "Boulder", address: "Boulder" } }],
+    });
     expect(eventsJsonLd([online])).toBeUndefined();
     expect(eventsJsonLd([])).toBeUndefined();
   });

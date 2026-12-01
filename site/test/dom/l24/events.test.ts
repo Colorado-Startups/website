@@ -4,7 +4,7 @@
 // `npm run build` first (test:content does).
 import { describe, expect, it } from "vitest";
 
-import { cardPlace, dateParts, endsAt, NEXT_COUNT, SNAPSHOT, shownLocation, whenText } from "../../../src/components/events/events";
+import { cardPlace, dateParts, endsAt, NEXT_COUNT, SNAPSHOT, whenText } from "../../../src/components/events/events";
 import { readDist } from "../pages";
 
 const page = new DOMParser().parseFromString(readDist("event-calendar/index.html"), "text/html");
@@ -92,7 +92,7 @@ describe("/event-calendar/ Event JSON-LD", () => {
     expect(blocks.length).toBe(inPersonShown.length > 0 ? 1 : 0);
   });
 
-  it("describes each shown in-person event, with name, start date and its full address", () => {
+  it("describes each shown in-person event, with name, start date and card-level place", () => {
     expect(graph.length).toBe(inPersonShown.length);
     for (const node of graph) {
       expect(node["@type"]).toBe("Event");
@@ -101,7 +101,7 @@ describe("/event-calendar/ Event JSON-LD", () => {
       expect(card, String(node.name)).toBeDefined();
       const place = node.location as Record<string, string>;
       expect(place["@type"]).toBe("Place");
-      expect(place.address).toBe(shownLocation(eventOf(card!)));
+      expect(place.address).toBe(cardPlace(eventOf(card!).location!));
     }
   });
 
