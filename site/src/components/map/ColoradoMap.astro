@@ -98,6 +98,7 @@ const description = focus
   : ZONES.features.map((z) => `${z.properties.name} covers ${andList(z.properties.cities)}.`).join(" ");
 const view = viewOf({ zone, variant });
 const svg = coloradoMapSvg({ label, description }, { zone, variant });
+const narrowSvg = coloradoMapSvg({ label, description }, { zone, variant, narrow: true });
 
 const reliefs = import.meta.glob<{ default: ImageMetadata }>("../../assets/maps/relief-*.jpg", { eager: true });
 const relief = reliefs[`../../assets/maps/relief-${view.id}.jpg`]?.default;
@@ -140,7 +141,10 @@ const hits = zone
           alt=""
           loading="lazy"
         />
-        <span class="colorado-map__drawing" set:html={svg} />
+        <span class="colorado-map__drawing colorado-map__drawing--thumb">
+          <span class="colorado-map__wide" set:html={svg} />
+          <span class="colorado-map__narrow" set:html={narrowSvg} />
+        </span>
       </span>
     </a>
   ) : (
@@ -157,7 +161,10 @@ const hits = zone
           loading={priority ? "eager" : "lazy"}
           fetchpriority={priority ? "high" : undefined}
         />
-        <div class="colorado-map__drawing" set:html={svg} />
+        <div class="colorado-map__drawing colorado-map__drawing--full">
+          <span class="colorado-map__wide" set:html={svg} />
+          <span class="colorado-map__narrow" set:html={narrowSvg} />
+        </div>
         {hits.map((h) =>
           h.counts && h.crest ? (
             <>
@@ -209,6 +216,7 @@ const hits = zone
   .colorado-map__box {
     display: block;
     position: relative;
+    container-type: inline-size;
     aspect-ratio: var(--map-ratio);
     border-radius: var(--r-card);
     overflow: hidden;
@@ -249,10 +257,39 @@ const hits = zone
   .colorado-map__drawing {
     display: block;
   }
+  .colorado-map__wide,
+  .colorado-map__narrow {
+    width: 100%;
+    height: 100%;
+  }
+  .colorado-map__wide {
+    display: block;
+  }
+  .colorado-map__narrow {
+    display: none;
+  }
   .colorado-map__drawing :global(svg) {
     display: block;
     width: 100%;
     height: 100%;
+  }
+  /* Swap to the phone drawing whenever the wide drawing would shrink below its
+     own units, so every 15-unit label renders at 15 px or more (#54, #329). */
+  @container (max-width: 40rem) {
+    .colorado-map__drawing--full .colorado-map__wide {
+      display: none;
+    }
+    .colorado-map__drawing--full .colorado-map__narrow {
+      display: block;
+    }
+  }
+  @container (max-width: 23rem) {
+    .colorado-map__drawing--thumb .colorado-map__wide {
+      display: none;
+    }
+    .colorado-map__drawing--thumb .colorado-map__narrow {
+      display: block;
+    }
   }
   /* Until the live map loads, its empty layer must not take the drawing's clicks. */
   .colorado-map:not(.is-live) .colorado-map__live {

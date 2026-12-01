@@ -67,7 +67,8 @@ describe("home leads with the Colorado map", () => {
     // A statewide map is a full ColoradoMap with no zone; each Why Colorado
     // panel's map is zoomed to its region (data-zone).
     expect(main.querySelectorAll(".colorado-map:not([data-zone])")).toHaveLength(1);
-    expect(main.querySelectorAll(".colorado-map svg[aria-label^='Map of Colorado']")).toHaveLength(1);
+    expect(main.querySelectorAll(".colorado-map__wide svg[aria-label^='Map of Colorado']")).toHaveLength(1);
+    expect(main.querySelectorAll(".colorado-map__narrow svg[aria-label^='Map of Colorado']")).toHaveLength(1);
     expect(main.querySelectorAll("table[data-zone-counts]")).toHaveLength(1);
   });
 
