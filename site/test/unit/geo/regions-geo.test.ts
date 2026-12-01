@@ -29,7 +29,7 @@ import {
 } from "../../../../scripts/geo/build.mjs";
 import { buildViews } from "../../../../scripts/geo/views.mjs";
 import { COLORADO, COLORADO_BOUNDS, ZONES, zoneBounds, zoneById } from "../../../src/lib/regions/colorado-geo";
-import { clockwise, coloradoMapSvg, signedArea, viewOf } from "../../../src/lib/regions/colorado-map";
+import { clockwise, coloradoMapSvg, NARROW_FULL_WIDTH, NARROW_THUMB_WIDTH, signedArea, SMALL_PX, viewOf } from "../../../src/lib/regions/colorado-map";
 import { HIGHWAYS, inFrame, LOOP_ROADS, VIEWS, YARDSTICK } from "../../../src/lib/regions/colorado-views";
 import { REGION_COLORS as REGION_COLOR } from "../../../src/lib/regions/map";
 import { mapFileSvg } from "../../../src/lib/regions/map-file";
@@ -303,6 +303,43 @@ describe.each(REGION_IDS)("coloradoMapSvg thumbnail of %s", (id) => {
     // The locator: a rounded box with the state's outline and one dot in the region's color.
     expect(root.querySelectorAll("rect[rx]")).toHaveLength(1);
     expect(root.querySelectorAll(`circle[fill="${REGION_COLOR[id]}"]`)).toHaveLength(1);
+  });
+});
+
+describe("coloradoMapSvg narrow (phone) drawings (#54)", () => {
+  it("keeps 15-unit text at 15 px or more inside a 360 px viewport", () => {
+    // .wrap at 360 px has 48 px gutters (312 px); thumbnails inside .panel also lose 4 px of border (308 px).
+    expect((312 / NARROW_FULL_WIDTH) * SMALL_PX).toBeGreaterThanOrEqual(SMALL_PX);
+    expect((308 / NARROW_THUMB_WIDTH) * SMALL_PX).toBeGreaterThanOrEqual(SMALL_PX);
+  });
+
+  it("draws the statewide map at phone width and still names every region", () => {
+    const { frame } = viewOf({ narrow: true });
+    expect(frame.width).toBe(NARROW_FULL_WIDTH);
+    const svg = coloradoMapSvg({ label: "Map label", description: "Map description" }, { narrow: true });
+    const root = new JSDOM(svg, { contentType: "image/svg+xml" }).window.document.documentElement;
+    const text = [...root.querySelectorAll("text")].map((t) => t.textContent);
+    expect(root.getAttribute("viewBox")).toBe(`0 0 ${frame.width} ${frame.height}`);
+    expect(root.getAttribute("style")).toContain("font-size: var(--t-step--1)");
+    for (const z of ZONES.features) expect(text, z.id).toContain(z.properties.name);
+    expect(text).toContain("100 mi");
+  });
+
+  it.each(REGION_IDS)("draws %s zoomed and thumbnail phone maps with all core cities", (id) => {
+    const zone = zoneById(id);
+    const zoomed = coloradoMapSvg({ label: "Zone label", description: "Zone description" }, { zone: id, narrow: true });
+    const zoomRoot = new JSDOM(zoomed, { contentType: "image/svg+xml" }).window.document.documentElement;
+    const zoomText = [...zoomRoot.querySelectorAll("text")].map((t) => t.textContent);
+    expect(zoomRoot.getAttribute("viewBox")).toBe(`0 0 ${NARROW_FULL_WIDTH} 228`);
+    for (const c of zone.properties.cityPoints) expect(zoomText, c.name).toContain(c.name);
+    expect(zoomText).toContain("5 mi");
+
+    const thumb = coloradoMapSvg({ label: "Thumb label", description: "Thumb description" }, { zone: id, variant: "thumb", narrow: true });
+    const thumbRoot = new JSDOM(thumb, { contentType: "image/svg+xml" }).window.document.documentElement;
+    const thumbText = [...thumbRoot.querySelectorAll("text")].map((t) => t.textContent);
+    expect(thumbRoot.getAttribute("viewBox")).toBe(`0 0 ${NARROW_THUMB_WIDTH} 160`);
+    expect(thumbText.sort()).toEqual(zone.properties.cityPoints.map((c) => c.name).sort());
+    expect(thumbRoot.querySelectorAll("rect[rx]")).toHaveLength(1);
   });
 });
 

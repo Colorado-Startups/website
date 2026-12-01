@@ -6,8 +6,9 @@
 // Step H (2026-11-15) replaced the Front Range Plot map with ColoradoMap. The
 // old map's peak-triangle check went with the old map. Three rules carry over
 // to the new drawing: labels inside the map, no label over another label or
-// another city's dot, and labels at 15 px or more (#329). The drawing scales
-// to about half on a phone, so the 15 px rule is fixme there until #54.
+// another city's dot, and labels at 15 px or more (#329). Below the wide
+// viewBox width, ColoradoMap swaps in a narrow phone drawing (#54) so labels
+// stay at 15 px or more without scaling below their SVG font size.
 // /regions/ has four drawings (the state map and each theme panel's map
 // thumbnail), so each check reads every drawing on the page.
 import AxeBuilder from "@axe-core/playwright";
@@ -29,7 +30,9 @@ for (const width of [360, 375, 480, 1280]) {
     for (const path of PAGES) {
       test(`${path} keeps every label inside the map`, async ({ page }) => {
         await page.goto(path);
-        const outside = await page.locator(".colorado-map__drawing svg").evaluateAll((svgs) =>
+        const visible = page.locator(".colorado-map__drawing svg:visible");
+        expect(await visible.count()).toBeGreaterThan(0);
+        const outside = await visible.evaluateAll((svgs) =>
           svgs.flatMap((svg) => {
             const box = svg.getBoundingClientRect();
             return [...svg.querySelectorAll("text")]
@@ -43,7 +46,9 @@ for (const width of [360, 375, 480, 1280]) {
 
       test(`${path} keeps every label off the other labels and off the dots`, async ({ page }) => {
         await page.goto(path);
-        const clashes = await page.locator(".colorado-map__drawing svg").evaluateAll((svgs) =>
+        const visible = page.locator(".colorado-map__drawing svg:visible");
+        expect(await visible.count()).toBeGreaterThan(0);
+        const clashes = await visible.evaluateAll((svgs) =>
           svgs.flatMap((svg) => {
             const labels = [...svg.querySelectorAll("text")].map((t) => ({ text: t.textContent ?? "", r: t.getBoundingClientRect() }));
             const dots = [...svg.querySelectorAll("circle")].map((c) => {
@@ -63,9 +68,10 @@ for (const width of [360, 375, 480, 1280]) {
       });
 
       test(`${path} draws its labels at 15 px or more`, async ({ page }) => {
-        test.fixme(width < 900, "#54: the drawing scales to about half on a phone");
         await page.goto(path);
-        const small = await page.locator(".colorado-map__drawing svg").evaluateAll((svgs) =>
+        const visible = page.locator(".colorado-map__drawing svg:visible");
+        expect(await visible.count()).toBeGreaterThan(0);
+        const small = await visible.evaluateAll((svgs) =>
           svgs.flatMap((svg) => {
             const scale = svg.getBoundingClientRect().width / ((svg as SVGSVGElement).viewBox.baseVal.width || svg.getBoundingClientRect().width);
             return [...svg.querySelectorAll("text")]

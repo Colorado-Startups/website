@@ -40,18 +40,26 @@ export function clockwise<F extends { geometry: { coordinates: LonLat[][] } }>(f
 
 export const MAP_WIDTH = VIEWS.state.width;
 export const MAP_HEIGHT = VIEWS.state.height;
+/** Narrow phone widths (px) so 15-unit labels render at >= 15 px inside 360 px viewports (#54, #329). */
+export const NARROW_FULL_WIDTH = 310;
+export const NARROW_THUMB_WIDTH = 284;
 
 export interface MapView {
   /** Zoom to one zone. Omit for the whole state. */
   zone?: RegionId;
   /** "thumb": the zone at 16:9 with a state locator, for a card header. Needs `zone`. */
   variant?: "full" | "thumb";
+  /** True when rendered at phone scale: uses compact coordinates so labels keep >= 15 px height. */
+  narrow?: boolean;
 }
 
-/** The frame a view draws in: data/geo/views.json. */
-export function viewOf({ zone, variant }: MapView = {}): { id: ViewId; frame: Frame } {
+/** The frame a view draws in: data/geo/views.json, scaled to narrow width when requested. */
+export function viewOf({ zone, variant, narrow }: MapView = {}): { id: ViewId; frame: Frame } {
   const id: ViewId = zone ? (variant === "thumb" ? `thumb-${zone}` : `zone-${zone}`) : "state";
-  return { id, frame: VIEWS[id] };
+  const base = VIEWS[id];
+  if (!narrow) return { id, frame: base };
+  const width = zone && variant === "thumb" ? NARROW_THUMB_WIDTH : NARROW_FULL_WIDTH;
+  return { id, frame: { ...base, width, height: Math.round((width * base.height) / base.width) } };
 }
 
 const TEXT = "var(--c-text)";
@@ -143,10 +151,11 @@ const toPx = (frame: Frame, p: LonLat): Px => {
   const [x, y] = inFrame(frame, p);
   return [x * frame.width, y * frame.height];
 };
-function textBox([x, y]: Px, text: string, size: number, anchor: "start" | "middle" | "end", dx = 0): Box {
+function textBox([x, y]: Px, text: string, size: number, anchor: "start" | "middle" | "end", dx = 0, dy = 0): Box {
   const w = text.length * size * CHAR_EM;
-  const left = anchor === "start" ? x + dx : anchor === "end" ? x + dx - w : x - w / 2;
-  return { left, right: left + w, top: y - size * 0.62, bottom: y + size * 0.62 };
+  const left = anchor === "start" ? x + dx : anchor === "end" ? x + dx - w : x + dx - w / 2;
+  const cy = y + dy;
+  return { left, right: left + w, top: cy - size * 0.62, bottom: cy + size * 0.62 };
 }
 const overlap = (a: Box, b: Box, gap = 3) => a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
 const covers = (b: Box, [x, y]: Px, gap = 5) => x > b.left - gap && x < b.right + gap && y > b.top - gap && y < b.bottom + gap;
@@ -172,25 +181,46 @@ function claim(layout: Layout, box: Box, own?: Px): boolean {
  * beside the map still names the place.
  */
 function nameMarks(layout: Layout, places: readonly CityPoint[], r: number, away: number, size: number): Plot.Markish[] {
-  const sides: Record<"start" | "end", CityPoint[]> = { start: [], end: [] };
+  const groups = new Map<string, { anchor: "start" | "middle" | "end"; dx: number; dy: number; items: CityPoint[] }>();
+  const vertical = r + 13;
   for (const p of places) {
     const at = toPx(layout.frame, [p.lon, p.lat]);
     const own = layout.dots.find((d) => d[0] === at[0] && d[1] === at[1]);
     const first = p.lon < away ? "end" : "start";
-    for (const side of [first, first === "end" ? "start" : "end"] as const) {
-      if (claim(layout, textBox(at, p.name, size, side, side === "start" ? r + 5 : -(r + 5)), own)) {
-        sides[side].push(p);
+    const other = first === "end" ? "start" : "end";
+    const candidates: readonly { anchor: "start" | "middle" | "end"; dx: number; dy: number }[] = [
+      { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: 0 },
+      { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: 0 },
+      { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: 6 },
+      { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: 6 },
+      { anchor: "middle", dx: 0, dy: -vertical },
+      { anchor: "middle", dx: 0, dy: vertical },
+      { anchor: "start", dx: 0, dy: -vertical },
+      { anchor: "end", dx: 0, dy: -vertical },
+      { anchor: "start", dx: 0, dy: vertical },
+      { anchor: "end", dx: 0, dy: vertical },
+    ];
+    for (const c of candidates) {
+      if (claim(layout, textBox(at, p.name, size, c.anchor, c.dx, c.dy), Math.abs(c.dy) <= 6 ? own : undefined)) {
+        const key = `${c.anchor}|${c.dx}|${c.dy}`;
+        let bucket = groups.get(key);
+        if (!bucket) {
+          bucket = { ...c, items: [] };
+          groups.set(key, bucket);
+        }
+        bucket.items.push(p);
         break;
       }
     }
   }
-  return (["start", "end"] as const).map((anchor) =>
-    Plot.text(sides[anchor], {
+  return [...groups.values()].map((g) =>
+    Plot.text(g.items, {
       x: "lon",
       y: "lat",
       text: "name",
-      textAnchor: anchor,
-      dx: anchor === "start" ? r + 5 : -(r + 5),
+      textAnchor: g.anchor,
+      ...(g.dx ? { dx: g.dx } : {}),
+      ...(g.dy ? { dy: g.dy } : {}),
       fontWeight: 700,
       fontSize: token(size === NAME_PX ? "--t-step-0" : "--t-step--1"),
       fill: TEXT,
@@ -236,7 +266,9 @@ function scaleBar(layout: Layout, miles: number): Plot.Markish[] {
   const end = lon + miles / (69.172 * Math.cos((lat * Math.PI) / 180));
   const [x0, y] = toPx(frame, [lon, lat]);
   const [x1] = toPx(frame, [end, lat]);
-  layout.boxes.push({ left: x0 - 4, right: x1 + 4, top: y - 26, bottom: y + 6 });
+  const mid = (x0 + x1) / 2;
+  const half = (`${miles} mi`.length * SMALL_PX * CHAR_EM) / 2;
+  layout.boxes.push({ left: Math.min(x0, mid - half) - 4, right: Math.max(x1, mid + half) + 4, top: y - 26, bottom: y + 6 });
   return [
     Plot.line(
       [
@@ -252,16 +284,16 @@ function scaleBar(layout: Layout, miles: number): Plot.Markish[] {
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** A thumbnail's locator: the state in miniature, top right (clear of every city's name), with a dot where the zone is. */
-function locator(layout: Layout, zone: ZoneFeature): Plot.Markish {
+function locator(layout: Layout, zone: ZoneFeature, narrow = false): Plot.Markish {
   const { frame } = layout;
-  const [w, h, pad] = [78, 58, 8];
+  const [w, h, pad, inset, r, rx] = narrow ? [52, 39, 6, 4, 4, 4] : [78, 58, 8, 6, 5, 6];
   const state = COLORADO.features[0]!.geometry.coordinates[0]!;
   const lons = state.map((p) => p[0]);
   const lats = state.map((p) => p[1]);
   const [west, east, south, north] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
   const [x0, y0] = [frame.width - w - pad, pad];
   layout.boxes.push({ left: x0, right: x0 + w, top: y0, bottom: y0 + h });
-  const at = ([lon, lat]: LonLat) => [x0 + 6 + ((lon - west) / (east - west)) * (w - 12), y0 + 6 + ((north - lat) / (north - south)) * (h - 12)] as const;
+  const at = ([lon, lat]: LonLat) => [x0 + inset + ((lon - west) / (east - west)) * (w - inset * 2), y0 + inset + ((north - lat) / (north - south)) * (h - inset * 2)] as const;
   const ring = zone.geometry.coordinates[0]!;
   const centre = at([ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length]);
   return (_index: unknown, _scales: unknown, _values: unknown, _dimensions: unknown, context: { document: Document }) => {
@@ -272,14 +304,14 @@ function locator(layout: Layout, zone: ZoneFeature): Plot.Markish {
     };
     const g = el("g", {});
     for (const part of [
-      el("rect", { x: x0, y: y0, width: w, height: h, rx: 6, fill: GROUND, "fill-opacity": 0.88, stroke: "var(--c-border)", "stroke-width": 1 }),
+      el("rect", { x: x0, y: y0, width: w, height: h, rx, fill: GROUND, "fill-opacity": 0.88, stroke: "var(--c-border)", "stroke-width": 1 }),
       el("path", {
         d: `M${state.map((p) => at(p).map((v) => v.toFixed(1)).join(",")).join("L")}Z`,
         fill: "var(--c-surface)",
         stroke: DIM,
         "stroke-width": 1,
       }),
-      el("circle", { cx: centre[0].toFixed(1), cy: centre[1].toFixed(1), r: 5, fill: REGION_COLORS[zone.id], stroke: "var(--c-night)", "stroke-width": 1.5 }),
+      el("circle", { cx: centre[0].toFixed(1), cy: centre[1].toFixed(1), r, fill: REGION_COLORS[zone.id], stroke: "var(--c-night)", "stroke-width": 1.5 }),
     ]) {
       g.appendChild(part);
     }
@@ -292,6 +324,7 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
   const { frame } = viewOf(view);
   const focus = ZONES.features.find((z) => z.id === view.zone);
   const thumb = Boolean(focus) && view.variant === "thumb";
+  const narrow = Boolean(view.narrow);
   const roads = HIGHWAYS.filter((h) => h.view === (focus?.id ?? "state") && (!thumb || h.kind !== "state"));
   const marks: Plot.Markish[] = [];
 
@@ -321,8 +354,8 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
     const ring = focus.geometry.coordinates[0]!;
     const middle = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
     // Order matters: the mile bar and the locator hold their corners, then the cities, then the roads.
-    const corner = thumb ? [locator(layout, focus)] : scaleBar(layout, SCALE_BAR_MI.zone);
-    const names = nameMarks(layout, cities, r, middle, thumb ? SMALL_PX : NAME_PX);
+    const corner = thumb ? [locator(layout, focus, narrow)] : scaleBar(layout, SCALE_BAR_MI.zone);
+    const names = nameMarks(layout, cities, r, middle, thumb || narrow ? SMALL_PX : NAME_PX);
     marks.push(Plot.dot(towns, { x: "lon", y: "lat", r: 2.5, fill: DIM, stroke: GROUND, strokeWidth: 1, title: "name" }));
     // Name each long road the line follows, on the line.
     if (!thumb) marks.push(Plot.text(roadNames(layout, focus.id), { x: "lon", y: "lat", text: "name", fontWeight: 700, fill: DIM, ...halo }));
@@ -331,15 +364,27 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
     const cities = ZONES.features.flatMap((z) => z.properties.cityPoints);
     layout.dots = cities.map((p) => toPx(frame, [p.lon, p.lat]));
     const bar = scaleBar(layout, SCALE_BAR_MI.state);
+    const zoneSize = narrow ? SMALL_PX : NAME_PX;
     // Each zone's name east of it, on the open plains; west of it when that spot is taken.
-    const zoneNames = ZONES.features.flatMap((z) => {
-      for (const side of ["east", "west"] as const) {
+    const zoneGroups = new Map<string, { anchor: "start" | "end"; dx: number; items: { lon: number; lat: number; name: string }[] }>();
+    for (const z of ZONES.features) {
+      for (const [side, anchor, dx] of [
+        ["east", "start", 0],
+        ["west", "end", narrow ? -6 : 0],
+      ] as const) {
         const [lon, lat] = zoneLabelPoint(z, side);
-        const anchor = side === "east" ? "start" : "end";
-        if (claim(layout, textBox(toPx(frame, [lon, lat]), z.properties.name, NAME_PX, anchor))) return [{ lon, lat, name: z.properties.name, anchor }];
+        if (claim(layout, textBox(toPx(frame, [lon, lat]), z.properties.name, zoneSize, anchor, dx))) {
+          const key = `${anchor}|${dx}`;
+          let group = zoneGroups.get(key);
+          if (!group) {
+            group = { anchor, dx, items: [] };
+            zoneGroups.set(key, group);
+          }
+          group.items.push({ lon, lat, name: z.properties.name });
+          break;
+        }
       }
-      return [];
-    });
+    }
     const peaks = loadGeo().peaks.filter((p) => claim(layout, textBox(toPx(frame, [p.lon, p.lat]), p.name, SMALL_PX, "end", -8)));
     const interstates = INTERSTATE_LABELS.flatMap(([name, near]) => {
       const road = roads.find((h) => h.name === name);
@@ -356,11 +401,18 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
       Plot.dot(peaks, { x: "lon", y: "lat", r: 4, symbol: "triangle", fill: DIM, stroke: GROUND, strokeWidth: 1 }),
       Plot.text(peaks, { x: "lon", y: "lat", text: "name", textAnchor: "end", dx: -8, fill: DIM, ...halo }),
       Plot.dot(cities, { x: "lon", y: "lat", r: 3, fill: TEXT, stroke: GROUND, strokeWidth: 1.5 }),
-      ...(["start", "end"] as const).map((anchor) =>
-        Plot.text(
-          zoneNames.filter((n) => n.anchor === anchor),
-          { x: "lon", y: "lat", text: "name", textAnchor: anchor, fontWeight: 700, fontSize: token("--t-step-0"), fill: TEXT, ...halo },
-        ),
+      ...[...zoneGroups.values()].map((g) =>
+        Plot.text(g.items, {
+          x: "lon",
+          y: "lat",
+          text: "name",
+          textAnchor: g.anchor,
+          ...(g.dx ? { dx: g.dx } : {}),
+          fontWeight: 700,
+          fontSize: token(zoneSize === NAME_PX ? "--t-step-0" : "--t-step--1"),
+          fill: TEXT,
+          ...halo,
+        }),
       ),
       ...bar,
     );

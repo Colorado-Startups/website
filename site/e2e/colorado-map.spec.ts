@@ -20,8 +20,8 @@ for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/styleguide/");
     const map = page.locator(MAP);
-    await expect(map.locator(".colorado-map__drawing svg[role='img']")).toHaveCount(1);
-    for (const name of ["Photon Mountain", "Fusion Canyon", "Space Peak"]) await expect(map.locator(".colorado-map__drawing")).toContainText(name);
+    await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toHaveCount(1);
+    for (const name of ["Photon Mountain", "Fusion Canyon", "Space Peak"]) await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toContainText(name);
     // The button lives under the drawing, never in its box: in a corner it covered the names beneath it on a phone.
     await expect(map.locator("[data-map-open]")).toHaveCount(1);
     await expect(map.locator(".colorado-map__box [data-map-open]")).toHaveCount(0);
@@ -67,7 +67,7 @@ test("/regions/fusion-canyon/ map: zoomed to the zone, drawing then live map", a
   await page.goto("/regions/fusion-canyon/");
   const map = page.locator("#region-map");
   await expect(map).toHaveAttribute("data-zone", "fusion-canyon");
-  for (const city of ["Fort Collins", "Loveland", "Windsor"]) await expect(map.locator(".colorado-map__drawing")).toContainText(city);
+  for (const city of ["Fort Collins", "Loveland", "Windsor"]) await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toContainText(city);
   const webgl2 = await page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")));
   test.skip(!webgl2, "no WebGL2 in this browser: the drawing is the map");
   await map.scrollIntoViewIfNeeded();
