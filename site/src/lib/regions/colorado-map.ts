@@ -119,15 +119,28 @@ function nearest(lines: readonly LonLat[][], to: LonLat): LonLat {
   return best;
 }
 
-/** A zone's three strokes: a soft glow, a dark casing so a light color holds on light ground, and the line itself. */
+const ZONE_DASH: Partial<Record<RegionId, string>> = {
+  "fusion-canyon": "8 4",
+  "space-peak": "2 3",
+};
+
+/** A zone's three strokes: a soft glow, a navy casing so a light color holds on light ground, and the line itself. */
 function zoneMarks(z: ZoneFeature, focus: boolean): Plot.Markish[] {
   const shape = clockwise(z);
   const color = REGION_COLORS[z.id];
+  const dash = ZONE_DASH[z.id];
   const line = { fill: "none", strokeLinejoin: "round", clip: "frame" } as const;
   return [
     Plot.geo(shape, { ...line, stroke: color, strokeWidth: focus ? 13 : 9, strokeOpacity: 0.22 }),
-    Plot.geo(shape, { ...line, stroke: "var(--c-night)", strokeWidth: focus ? 5.5 : 4.5, strokeOpacity: 0.6 }),
-    Plot.geo(shape, { ...line, fill: color, fillOpacity: 0.18, stroke: color, strokeWidth: focus ? 3 : 2.5 }),
+    Plot.geo(shape, { ...line, stroke: TEXT, strokeWidth: focus ? 5.5 : 4.5, strokeOpacity: 0.7 }),
+    Plot.geo(shape, {
+      ...line,
+      fill: color,
+      fillOpacity: 0.18,
+      stroke: color,
+      strokeWidth: focus ? 3 : 2.5,
+      ...(dash ? { strokeDasharray: dash } : {}),
+    }),
   ];
 }
 
@@ -311,7 +324,7 @@ function locator(layout: Layout, zone: ZoneFeature, narrow = false): Plot.Markis
         stroke: DIM,
         "stroke-width": 1,
       }),
-      el("circle", { cx: centre[0].toFixed(1), cy: centre[1].toFixed(1), r, fill: REGION_COLORS[zone.id], stroke: "var(--c-night)", "stroke-width": 1.5 }),
+      el("circle", { cx: centre[0].toFixed(1), cy: centre[1].toFixed(1), r, fill: REGION_COLORS[zone.id], stroke: TEXT, "stroke-width": 1.5 }),
     ]) {
       g.appendChild(part);
     }

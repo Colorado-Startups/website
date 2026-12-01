@@ -264,9 +264,12 @@ describe.each(REGION_IDS)("coloradoMapSvg zoomed to %s", (id) => {
     expect(text).toContain("5 mi");
   });
 
-  it("draws this zone only, in its color, over a dark casing", () => {
+  it("draws this zone only, in its color, over a navy casing with its dash pattern", () => {
     expect(svg).toContain(`fill="${REGION_COLOR[id]}" fill-opacity="0.18"`);
-    expect(svg).toContain('stroke="var(--c-night)"');
+    expect(svg).toContain('stroke="var(--c-text)"');
+    expect(svg).not.toContain('stroke="var(--c-night)"');
+    if (id === "fusion-canyon") expect(svg).toContain('stroke-dasharray="8 4"');
+    if (id === "space-peak") expect(svg).toContain('stroke-dasharray="2 3"');
     for (const other of REGION_IDS.filter((o) => o !== id)) expect(svg).not.toContain(REGION_COLOR[other]);
   });
 
