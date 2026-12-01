@@ -38,8 +38,8 @@ export function portraitAlt(id: KeeperId, name: string, title: string): string {
  * (portraitAlt above). One constant per picture, so the alts never drift apart.
  */
 export const PLACE_ART_ALT = {
-  boulder: "The Flatirons as an elven city of waterfalls, moon portals and a great tree, with dragons.",
-  golden: "Table Mountain as a dwarven kingdom's forge gate, with steam carts and a boulder wyrm.",
+  boulder: "The Flatirons above a sunlit sandstone, timber and solar-glass Colorado innovation campus with photonic energy arcs.",
+  golden: "North and South Table Mountains above a terraced Colorado clean-energy and robotics campus in sandstone, timber and solar glass.",
   denver: "The Denver skyline behind a walled castle town, with knights on white horses and white gryphons.",
   springs: "Pikes Peak's rock spires as tower aeries, with gyrocopters and a gryphon.",
   fortcollins:

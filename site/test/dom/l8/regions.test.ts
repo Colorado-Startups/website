@@ -189,7 +189,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     const section = sections[painting]!;
     expect(section.getAttribute("aria-labelledby")).toBe("painting");
     expect(text(section.querySelector("#painting"))).toBe(`${region.name} as a painting`);
-    expect(text(section)).toMatch(/fantasy Colorado/);
+    expect(text(section)).toMatch(/Colorado tech frontier/);
     const img = section.querySelector(".region-art--hero img")!;
     expect(img.getAttribute("loading")).toBe("lazy");
     expect(img.getAttribute("fetchpriority")).not.toBe("high");
