@@ -1,9 +1,9 @@
 // Credits for the brand pictures on the site. The place pictures come first,
 // from the brand's own record (Colorado-Startups/brand data/world.yaml
 // place_art and dist/README.md, at the tag in brand.lock.json). Each picture is
-// AI-made with FIBO 2.0 or Qwen-Image-Edit (Apache-2.0) from a real photo;
+// AI-made with FIBO 2.0 or Gemini Image Generation (Google) from a real photo;
 // the photo's credit and the AI-made label also ride in the file's
-// metadata (brand decisions 46 and 100). /credits/ renders this list.
+// metadata (brand decisions 46 and 101). /credits/ renders this list.
 export const BRAND_CREDITS_URL = "https://github.com/Colorado-Startups/brand/blob/main/dist/README.md";
 
 export interface PlaceCredit {
@@ -14,11 +14,11 @@ export interface PlaceCredit {
 }
 
 const FIBO_PLACE = "AI-made with FIBO 2.0.";
-const QWEN_PLACE = "AI-made with Qwen-Image-Edit (Apache-2.0).";
+const GEMINI_PLACE = "AI-made with Gemini Image Generation (Google).";
 
 export const PLACE_CREDITS: Record<"boulder" | "golden" | "denver" | "springs" | "fortcollins", PlaceCredit> = {
-  boulder: { town: "Boulder", region: "Photon Mountain", credit: "Public-domain photo by Jimbo Herndan, edited", made: QWEN_PLACE },
-  golden: { town: "Golden", region: "Photon Mountain", credit: "Photo by James St. John, CC BY 2.0, edited", made: QWEN_PLACE },
+  boulder: { town: "Boulder", region: "Photon Mountain", credit: "Public-domain photo by Jimbo Herndan, edited", made: GEMINI_PLACE },
+  golden: { town: "Golden", region: "Photon Mountain", credit: "Photo by James St. John, CC BY 2.0, edited", made: GEMINI_PLACE },
   denver: { town: "Denver", region: "Photon Mountain", credit: "Public-domain photo by USFWS Mountain-Prairie", made: FIBO_PLACE },
   springs: { town: "Colorado Springs", region: "Space Peak", credit: "Photo by Huttarl, CC BY 2.5, edited", made: FIBO_PLACE },
   fortcollins: { town: "Fort Collins", region: "Fusion Canyon", credit: "Photo by Charles Willgren, CC BY 2.0, edited", made: FIBO_PLACE },
