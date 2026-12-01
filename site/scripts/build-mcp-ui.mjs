@@ -45,25 +45,18 @@ export const COLOR_ROLES = [
 export const SPACE_STEPS = ["1", "2", "3", "4", "5"];
 export const RADII = ["chisel", "card"];
 
-/** The CSS custom properties for the light set, the night set and the lengths. */
+/** The CSS custom properties for the light set and the lengths (light only, decision 69). */
 export function tokenCss(doc) {
   const light = COLOR_ROLES.map((r) => {
     const v = doc.color?.[r];
     if (typeof v !== "string") throw new Error(`brand_tokens.yaml has no color.${r}`);
     return `--c-${r}:${v};`;
   });
-  const night = COLOR_ROLES.filter((r) => doc.night?.[r] !== undefined).map((r) => `--c-${r}:${doc.night[r]};`);
   const lengths = [
     ...SPACE_STEPS.map((s) => `--s-${s}:${doc.space[s]};`),
     ...RADII.map((r) => `--r-${r}:${doc.radius[r]};`),
   ];
-  const nightBlock = `color-scheme:dark;${night.join("")}`;
-  return [
-    `:root{color-scheme:light;${light.join("")}${lengths.join("")}}`,
-    // Dark when the host says so; without a host theme, the reader's system setting decides.
-    `@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${nightBlock}}}`,
-    `:root[data-theme="dark"]{${nightBlock}}`,
-  ].join("");
+  return `:root{color-scheme:only light;${light.join("")}${lengths.join("")}}`;
 }
 
 // Map label sizing. A label is LABEL_PX in the map's own units; the map is

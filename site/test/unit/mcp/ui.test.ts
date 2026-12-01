@@ -69,18 +69,16 @@ describe("generated cards", () => {
       expect(() => new Function(scripts[0]![2]!)).not.toThrow();
     });
 
-    it(`${name}: its colors and lengths are the brand tokens, light and night`, () => {
-      const root = /:root\{color-scheme:light;([^}]*)\}/.exec(html)?.[1] ?? "";
+    it(`${name}: its colors and lengths are the brand tokens (light only)`, () => {
+      const root = /:root\{color-scheme:only light;([^}]*)\}/.exec(html)?.[1] ?? "";
       const vars = Object.fromEntries([...root.matchAll(/--([\w-]+):([^;]+);/g)].map((m) => [m[1], m[2]]));
       const colors = Object.entries(vars).filter(([k]) => k.startsWith("c-"));
       expect(colors.length).toBeGreaterThan(8);
       for (const [k, v] of colors) expect(v, k).toBe(TOKENS.color[k.slice(2)]);
       for (const [k, v] of Object.entries(vars).filter(([k]) => k.startsWith("s-"))) expect(v, k).toBe(TOKENS.space[k.slice(2)]);
       for (const [k, v] of Object.entries(vars).filter(([k]) => k.startsWith("r-"))) expect(v, k).toBe(TOKENS.radius[k.slice(2)]);
-      const night = /:root\[data-theme="dark"\]\{color-scheme:dark;([^}]*)\}/.exec(html)?.[1] ?? "";
-      const nightVars = [...night.matchAll(/--c-([\w-]+):([^;]+);/g)];
-      expect(nightVars.length).toBeGreaterThan(4);
-      for (const [, k, v] of nightVars) expect(v, k).toBe(TOKENS.night[k!]);
+      expect(html).not.toContain('[data-theme="dark"]');
+      expect(html).not.toContain("prefers-color-scheme:dark");
       // Every color the CSS names is one it defines.
       for (const [, used] of html.matchAll(/var\(--(c-[\w-]+)\)/g)) expect(vars, used).toHaveProperty(used!);
     });

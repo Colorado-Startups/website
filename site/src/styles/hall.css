@@ -76,7 +76,7 @@
 .panel--stone {
   --_face: var(--c-stone);
   --_tex: var(--tex-stone, none);
-  --_veil: color-mix(in oklab, var(--c-stone) 50%, transparent);
+  --_veil: color-mix(in oklab, var(--c-stone) 75%, transparent);
 }
 .panel--raised {
   box-shadow: var(--sh-edge), 0 var(--size-ledge) 0 var(--_edge), var(--sh-glow);
@@ -571,7 +571,7 @@
 .hall-banner--sky {
   --_cloth-hi: var(--c-community);
   --_cloth: var(--c-community);
-  --_cloth-lo: color-mix(in oklab, var(--c-community) 78%, var(--c-night));
+  --_cloth-lo: color-mix(in oklab, var(--c-community) 78%, var(--c-bronze-deep));
   --_ink: var(--c-ground);
   --_trim: var(--c-molten);
 }

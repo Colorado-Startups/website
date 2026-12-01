@@ -23,10 +23,7 @@ import type { ExpressionSpecification, GeoJSONSourceSpecification, Map as MlMap,
 import { COLORADO, COLORADO_BOUNDS, DIM, ZONES, zoneBounds, zoneLabelPoint } from "../../lib/regions/colorado-geo";
 import { REGION_TOKENS } from "../../lib/regions/map";
 
-const STYLES = {
-  light: "https://tiles.openfreemap.org/styles/positron",
-  dark: "https://tiles.openfreemap.org/styles/dark",
-} as const;
+const LIGHT_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 // Shaded relief: Mapterhorn's open terrain tiles, as Fusion Canyon's map uses them.
 const TERRAIN: RasterDEMSourceSpecification = {
@@ -37,12 +34,6 @@ const TERRAIN: RasterDEMSourceSpecification = {
   maxzoom: 14,
   attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
 };
-
-function scheme(): keyof typeof STYLES {
-  const forced = document.documentElement.dataset.theme;
-  if (forced === "dark" || forced === "light") return forced;
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -82,7 +73,6 @@ function addOverlay(map: MlMap, zone: RegionId | undefined) {
         })),
       ),
   };
-  const dark = scheme() === "dark";
   map.addSource("cs-terrain", TERRAIN);
   map.addSource("cs-state", { type: "geojson", data: COLORADO as unknown as GeoJSONSourceSpecification["data"] });
   map.addSource("cs-zones", { type: "geojson", data: zones as unknown as GeoJSONSourceSpecification["data"] });
@@ -93,10 +83,10 @@ function addOverlay(map: MlMap, zone: RegionId | undefined) {
       type: "hillshade",
       source: "cs-terrain",
       paint: {
-        "hillshade-exaggeration": dark ? 0.7 : 0.45,
-        "hillshade-shadow-color": dark ? "#000000" : token("--c-text-dim"),
-        "hillshade-highlight-color": dark ? token("--c-border") : "#ffffff",
-        "hillshade-accent-color": dark ? "#000000" : token("--c-text-dim"),
+        "hillshade-exaggeration": 0.45,
+        "hillshade-shadow-color": token("--c-text-dim"),
+        "hillshade-highlight-color": "#ffffff",
+        "hillshade-accent-color": token("--c-text-dim"),
       },
     },
     below,
@@ -169,7 +159,7 @@ async function mount(figure: HTMLElement) {
   const zone = figure.dataset.zone as RegionId | undefined;
   const map = new maplibregl.Map({
     container: host,
-    style: STYLES[scheme()],
+    style: LIGHT_STYLE,
     bounds: zone ? zoneBounds(zone) : COLORADO_BOUNDS,
     fitBoundsOptions: { padding: zone ? 32 : 16 },
     cooperativeGestures: true,
@@ -205,7 +195,6 @@ async function mount(figure: HTMLElement) {
     throw err;
   }
   figure.classList.add("is-live");
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => map.setStyle(STYLES[scheme()], { diff: false }));
 }
 
 /**
