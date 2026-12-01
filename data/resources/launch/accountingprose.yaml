@@ -5,7 +5,7 @@ stage: launch
 substage: service-providers
 city: Denver
 type: service-provider
-description: An accounting firm. It offers outsourced accounting, payroll and HR support to startups and small businesses.
+description: Denver firm offering outsourced accounting, payroll and HR support for startups and small businesses.
 tags:
   - accounting
 source: canvas-2026

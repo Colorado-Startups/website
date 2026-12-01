@@ -5,7 +5,7 @@ stage: launch
 substage: investors
 city: Denver
 type: investor
-description: An early-stage venture capital firm in Denver and Dallas. It invests in startups with AI and disruptive software at their core. It covers the future of work, enterprise and industry.
+description: Early-stage VC firm in Denver and Dallas. Backs startups built on AI and disruptive software across the future of work, enterprise and industry.
 tags:
   - seed
   - venture-capital

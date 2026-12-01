@@ -5,7 +5,7 @@ stage: launch
 substage: investors
 city: statewide
 type: investor
-description: Seed-stage venture capital firm. Listed in the Ecosystem Canvas for founders at the launch stage.
+description: Seed-stage venture capital firm for launch-stage founders in Colorado.
 tags:
   - seed
   - venture-capital

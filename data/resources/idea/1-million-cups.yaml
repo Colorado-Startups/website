@@ -5,7 +5,7 @@ stage: idea
 substage: educate
 city: statewide
 type: event
-description: An open startup gathering.
+description: Open startup gathering held across Colorado.
 tags:
   - events
 source: canvas-2026

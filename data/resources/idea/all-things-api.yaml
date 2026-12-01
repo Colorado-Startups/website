@@ -5,7 +5,7 @@ stage: idea
 substage: validate
 city: statewide
 type: community
-description: Meetup for people who build products in Boulder and Denver.
+description: Boulder and Denver meetup for product builders.
 tags:
   - product
   - meetup

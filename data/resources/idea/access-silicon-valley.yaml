@@ -5,7 +5,7 @@ stage: idea
 substage: educate
 city: Boulder
 type: community
-description: A Boulder meetup. It links startup founders with Silicon Valley angels. It also links them with investors and seasoned entrepreneurs.
+description: Boulder meetup connecting startup founders with Silicon Valley angels, investors and experienced entrepreneurs.
 tags:
   - meetup
 source: canvas-2026
