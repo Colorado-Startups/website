@@ -1,22 +1,27 @@
-// Credits for the brand pictures on the site. The place paintings come first,
+// Credits for the brand pictures on the site. The place pictures come first,
 // from the brand's own record (Colorado-Startups/brand data/world.yaml
-// place_art and dist/README.md, at the tag in brand.lock.json). Each painting is AI-made with FIBO 2.0 from a
-// real photo; the photo's credit and the AI-made label also ride in the file's
-// metadata (brand decision 46). /credits/ renders this list.
+// place_art and dist/README.md, at the tag in brand.lock.json). Each picture is
+// AI-made with FIBO 2.0 or Qwen-Image-Edit (Apache-2.0) from a real photo;
+// the photo's credit and the AI-made label also ride in the file's
+// metadata (brand decisions 46 and 100). /credits/ renders this list.
 export const BRAND_CREDITS_URL = "https://github.com/Colorado-Startups/brand/blob/main/dist/README.md";
 
 export interface PlaceCredit {
   town: string;
   region: string;
   credit: string;
+  made: string;
 }
 
+const FIBO_PLACE = "AI-made with FIBO 2.0.";
+const QWEN_PLACE = "AI-made with Qwen-Image-Edit (Apache-2.0).";
+
 export const PLACE_CREDITS: Record<"boulder" | "golden" | "denver" | "springs" | "fortcollins", PlaceCredit> = {
-  boulder: { town: "Boulder", region: "Photon Mountain", credit: "Public-domain photo by Jimbo Herndan" },
-  golden: { town: "Golden", region: "Photon Mountain", credit: "Photo by James St. John, CC BY 2.0, edited" },
-  denver: { town: "Denver", region: "Photon Mountain", credit: "Public-domain photo by USFWS Mountain-Prairie" },
-  springs: { town: "Colorado Springs", region: "Space Peak", credit: "Photo by Huttarl, CC BY 2.5, edited" },
-  fortcollins: { town: "Fort Collins", region: "Fusion Canyon", credit: "Photo by Charles Willgren, CC BY 2.0, edited" },
+  boulder: { town: "Boulder", region: "Photon Mountain", credit: "Public-domain photo by Jimbo Herndan, edited", made: QWEN_PLACE },
+  golden: { town: "Golden", region: "Photon Mountain", credit: "Photo by James St. John, CC BY 2.0, edited", made: QWEN_PLACE },
+  denver: { town: "Denver", region: "Photon Mountain", credit: "Public-domain photo by USFWS Mountain-Prairie", made: FIBO_PLACE },
+  springs: { town: "Colorado Springs", region: "Space Peak", credit: "Photo by Huttarl, CC BY 2.5, edited", made: FIBO_PLACE },
+  fortcollins: { town: "Fort Collins", region: "Fusion Canyon", credit: "Photo by Charles Willgren, CC BY 2.0, edited", made: FIBO_PLACE },
 };
 
 /**
@@ -45,7 +50,7 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["guides"], picture: "Two founders plan a route on a picture map, in a study above Denver and the Front Range.", made: TEXT_TO_IMAGE },
   { names: ["stone"], picture: "A warm sandstone tile. The page backgrounds' three texture tiles are made from it.", made: TEXT_TO_IMAGE },
   { names: ["emblem-512"], picture: "The crest: the shield as a winged crest in royal-blue enamel and gold.", made: SHIELD_EDIT },
-  { names: ["favicon", "apple-touch-icon", "icon-192", "icon-512"], picture: "The site icon: a white shield on State blue.", made: SHIELD_EDIT },
+  { names: ["favicon", "apple-touch-icon", "icon-192", "icon-512"], picture: "The site icon: a flat navy winged shield mark on white.", made: SHIELD_EDIT },
   { names: ["photon-mountain-512"], picture: "Photon Mountain's crest: a white-and-gold light dragon on a violet shield.", made: CREST_EDIT },
   { names: ["space-peak-512"], picture: "Space Peak's crest: a golden eagle under a white star on a pink granite shield.", made: CREST_EDIT },
   { names: ["fusion-canyon-512"], picture: "Fusion Canyon's crest: a ring of fire in a red sandstone canyon.", made: CREST_EDIT },
