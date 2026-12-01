@@ -58,7 +58,7 @@ describe("regionForCity", () => {
     ["Cascade", "space-peak"],
     ["Security-Widefield", "space-peak"],
     ["Pueblo", "space-peak"],
-    ["Greeley", "fusion-canyon"],
+    ["Wellington", "fusion-canyon"],
     ["Timnath", "fusion-canyon"],
     ["Estes Park", "fusion-canyon"],
   ])("maps the nearby city %s to %s", (city, region) => {
@@ -75,7 +75,7 @@ describe("regionForCity", () => {
   // The default fallback (fallbackRegion in src/lib/regions/match.ts; Paul's
   // rule is a Project 2 card). When Paul writes his own rule, these cases
   // change with it.
-  it.each(["Durango", "Grand Junction", "Frederick", "Bailey", "Nowhere Junction"])(
+  it.each(["Greeley", "Durango", "Grand Junction", "Frederick", "Bailey", "Nowhere Junction"])(
     "sends the unlisted city %s to elsewhere",
     (city) => {
       expect(regionForCity(city)).toBe(ELSEWHERE);

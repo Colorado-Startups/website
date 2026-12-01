@@ -83,14 +83,26 @@ describe("the Builders pick", () => {
   });
 
   it("takes the regions in turn every week, then the honorees outside them", () => {
+    const groups = [...REGIONS.map((r) => r.id), ELSEWHERE] as const;
+    const pool = (id: string) =>
+      board.filter((c) => regionForCity(c.hq_city, REGIONS) === id).length;
     for (let w = 0; w < WEEKS; w++) {
       const picked = pickBuilders(board, REGIONS, at(7 * w));
-      const per = (id: string) => picked.filter((b) => b.region === id).length;
-      const counts = [...REGIONS.map((r) => per(r.id)), per(ELSEWHERE)];
+      const counts = groups.map((id) => ({
+        id,
+        got: picked.filter((b) => b.region === id).length,
+        total: pool(id),
+      }));
+      const uncapped = counts.filter((g) => g.got < g.total).map((g) => g.got);
+      const minUncapped = Math.min(...uncapped);
       expect(
-        Math.max(...counts) - Math.min(...counts),
-        `week ${w}: ${counts.join(", ")}`,
+        Math.max(...uncapped) - minUncapped,
+        `week ${w}: ${counts.map((g) => `${g.id}=${g.got}/${g.total}`).join(", ")}`,
       ).toBeLessThanOrEqual(1);
+      // A smaller pool contributes all its honorees rather than shortchanging a larger one.
+      for (const g of counts) {
+        if (g.got === g.total) expect(g.got).toBeLessThanOrEqual(minUncapped);
+      }
     }
   });
 

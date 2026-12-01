@@ -118,7 +118,7 @@ describe("inRegion and honoreesIn", () => {
   const companies = [
     company("a", "Boulder"),
     company("b", "Colorado Springs"),
-    company("c", "Greeley"),
+    company("c", "Timnath"),
     company("d", "Bentonville, AR, with a Denver engineering team"),
     company("e", "Longmont"),
     company("f", "Durango"),
