@@ -75,11 +75,11 @@ updates:
     cooldown:
       default-days: 14
       exclude:
-        - "SoulCraft-Org/git-crafter*"
+        - "SoulCraft-Org/bastion*"
     groups:
-      git-crafter:
+      bastion:
         patterns:
-          - "SoulCraft-Org/git-crafter*"
+          - "SoulCraft-Org/bastion*"
       actions:
         update-types:
           - "minor"

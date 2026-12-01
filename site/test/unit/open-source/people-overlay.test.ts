@@ -164,7 +164,7 @@ describe("people overlay: known-bad, #695", () => {
     commit(root);
     markArchive(root);
     for (const GITHUB_REPOSITORY of ["Colorado-Startups/coloradostartups", "someone/fork"]) {
-      await expect(resolvePeople({ root, env: { GITHUB_REPOSITORY, ...DEV } })).rejects.toThrow(/only Colorado-Startups\/coloradostartups-site/);
+      await expect(resolvePeople({ root, env: { GITHUB_REPOSITORY, ...DEV } })).rejects.toThrow(/only Colorado-Startups\/website-private/);
     }
   });
 });

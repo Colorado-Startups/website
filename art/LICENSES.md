@@ -20,9 +20,9 @@ flowchart LR
   V("New clip or edit") --> L{"LTX-2.5"}
   L -->|"Comfy Cloud templates, IC-LoRAs"| Y4("Allowed, with duties")
   Y1 & Y2 --> P("Paul picks a route")
-  click F "https://github.com/Colorado-Startups/coloradostartups.org/blob/main/art/licenses/fibo-routes.md"
-  click L "https://github.com/Colorado-Startups/coloradostartups.org/blob/main/art/licenses/ltx.md"
-  click P "https://github.com/Colorado-Startups/coloradostartups.org/blob/main/art/licenses/duties.md#billing-question-for-paul"
+  click F "https://github.com/Colorado-Startups/website/blob/main/art/licenses/fibo-routes.md"
+  click L "https://github.com/Colorado-Startups/website/blob/main/art/licenses/ltx.md"
+  click P "https://github.com/Colorado-Startups/website/blob/main/art/licenses/duties.md#billing-question-for-paul"
 ```
 
 | Model or service | Status | License | Outputs on the site | Attribution |

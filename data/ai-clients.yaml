@@ -35,7 +35,7 @@
   effort: one-command
   command: claude mcp add --transport http coloradostartups {url}
   plugin:
-    - claude plugin marketplace add Colorado-Startups/coloradostartups.org
+    - claude plugin marketplace add Colorado-Startups/website
     - claude plugin install colorado-startups@colorado-startups
   docs: https://code.claude.com/docs
   read: 2026-11-15

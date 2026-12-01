@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coloradostartups-site: session start. Turns the git hooks on, then seeds a
+# Colorado Startups website: session start. Turns the git hooks on, then seeds a
 # new worktree's node_modules or checks an existing one.
 #
 # Wired in .claude/settings.json under SessionStart. FIRES at session start.

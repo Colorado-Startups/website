@@ -4,7 +4,7 @@
 # login. When a team exists, name it here instead.
 #
 # The ruleset on main sets require_code_owner_review to false (gh api
-# repos/Colorado-Startups/coloradostartups.org/rulesets/27158066,
+# repos/Colorado-Startups/website/rulesets/27158066,
 # 2026-11-13), so this file requests reviews and never blocks a merge.
 # The last matching line wins.
 

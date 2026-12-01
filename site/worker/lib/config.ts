@@ -4,12 +4,12 @@
 export const SITE_ORIGIN = "https://coloradostartups.org";
 export const SITE_NAME = "Colorado Startups";
 
-// Form notifications go to Paul through Cloudflare Email Service. The binding
+// Form notifications go to support through Cloudflare Email Service. The binding
 // only works once coloradostartups.org is on Cloudflare DNS and the sending
 // subdomain is onboarded (plan, Domain cutover step 6). Until then the D1
 // queue is the record and notify() logs and returns.
 export const FORM_SENDER = "forms@email.coloradostartups.org";
-export const NOTIFY_TO = "paul@coloradostartups.org";
+export const NOTIFY_TO = "support@coloradostartups.org";
 
 // A real person needs at least this long to fill a form. Faster posts are bots.
 export const MIN_SUBMIT_MS = 3000;

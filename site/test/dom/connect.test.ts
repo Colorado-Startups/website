@@ -62,7 +62,7 @@ describe("/connect/", () => {
     expect(card("claude").querySelectorAll("ol li").length).toBeGreaterThan(0);
     expect(card("claude").querySelector('a[href="/downloads/colorado-startups-skill.zip"]')).not.toBeNull();
     expect(page.getElementById("plugin-claude-code")?.textContent).toBe(
-      "claude plugin marketplace add Colorado-Startups/coloradostartups.org\n" +
+      "claude plugin marketplace add Colorado-Startups/website\n" +
         "claude plugin install colorado-startups@colorado-startups",
     );
   });

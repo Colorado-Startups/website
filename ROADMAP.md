@@ -1,6 +1,6 @@
 # Roadmap
 
-The live site is [coloradostartups.org](https://coloradostartups.org). Ideas start in [Discussions](https://github.com/Colorado-Startups/coloradostartups.org/discussions/categories/ideas); an accepted idea becomes an issue labeled `idea: accepted`.
+The live site is [coloradostartups.org](https://coloradostartups.org). Ideas start in [Discussions](https://github.com/Colorado-Startups/website/discussions/categories/ideas); an accepted idea becomes an issue labeled `idea: accepted`.
 
 ```mermaid
 flowchart LR
@@ -17,4 +17,4 @@ flowchart LR
 | Regions | `data/regions/`, `site/src/pages/regions/` | Region pages for Photon Mountain, Space Peak and Fusion Canyon |
 | Accessibility and speed | `site/src/`, `site/e2e/` | Anything axe or a phone finds |
 
-Issues labeled [`good first issue`](https://github.com/Colorado-Startups/coloradostartups.org/labels/good%20first%20issue) and [`help wanted`](https://github.com/Colorado-Startups/coloradostartups.org/labels/help%20wanted) are ready to pick up.
+Issues labeled [`good first issue`](https://github.com/Colorado-Startups/website/labels/good%20first%20issue) and [`help wanted`](https://github.com/Colorado-Startups/website/labels/help%20wanted) are ready to pick up.

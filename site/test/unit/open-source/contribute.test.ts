@@ -46,7 +46,7 @@ describe("/contribute/ copy", () => {
 
   it("links only to the public repo", () => {
     for (const url of [DISCUSSIONS_URL, GOOD_FIRST_ISSUES_URL, CONTRIBUTING_URL]) expect(url.startsWith(`${REPO_URL}/`)).toBe(true);
-    expect(REPO_URL).toBe("https://github.com/Colorado-Startups/coloradostartups.org");
+    expect(REPO_URL).toBe("https://github.com/Colorado-Startups/website");
   });
 
   it("has no em dash or spaced en dash", () => {

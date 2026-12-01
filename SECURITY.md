@@ -4,7 +4,7 @@
 
 | Way | Use it for |
 | --- | --- |
-| [Report a vulnerability](https://github.com/Colorado-Startups/coloradostartups.org/security/advisories/new) (GitHub private reporting) | Anything in this code |
+| [Report a vulnerability](https://github.com/Colorado-Startups/website/security/advisories/new) (GitHub private reporting) | Anything in this code |
 | Email info@coloradostartups.org | When you cannot use GitHub |
 
 Please do not open a public issue. A person replies.

@@ -16,7 +16,7 @@
 #
 # Called from .github/workflows/site-tests.yml and content-gates.yml, which
 # are advisory (the org ruleset on main requires a pull request and no status
-# check, gh api repos/Colorado-Startups/coloradostartups-site/rulesets).
+# check, gh api repos/Colorado-Startups/website/rulesets).
 # contract_test.py C9c checks that every workflow lint call goes through here.
 # hook_selftest.sh proves the mapping for exit codes 0, 1, 2 and 3.
 #

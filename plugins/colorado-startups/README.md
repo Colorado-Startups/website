@@ -7,11 +7,11 @@ Colorado Startups inside Claude Code: startup resources, events, regions and Lea
 Run these two commands in your shell:
 
 ```sh
-claude plugin marketplace add Colorado-Startups/coloradostartups.org
+claude plugin marketplace add Colorado-Startups/website
 claude plugin install colorado-startups@colorado-startups
 ```
 
-Inside a session, `/plugin marketplace add Colorado-Startups/coloradostartups.org` does the same as the first.
+Inside a session, `/plugin marketplace add Colorado-Startups/website` does the same as the first.
 
 ## What it adds
 

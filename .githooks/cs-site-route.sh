@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coloradostartups-site shared hook router. Sourced by pre-commit and pre-push.
+# Colorado Startups website shared hook router. Sourced by pre-commit and pre-push.
 #
 # THIS FILE ROUTES. IT DOES NOT DECIDE.
 #

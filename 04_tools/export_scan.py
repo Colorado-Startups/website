@@ -53,7 +53,7 @@ MAX_BYTES = 4 * 1024 * 1024
 
 # Public contact addresses the live site already shows (site/src/components/info/links.ts, SECURITY.md).
 # forms@email.coloradostartups.org is the org's form sender (site/wrangler.jsonc).
-PUBLIC_EMAILS = {"info@coloradostartups.org", "paul@coloradostartups.org", "forms@email.coloradostartups.org", "git@github.com"}
+PUBLIC_EMAILS = {"info@coloradostartups.org", "support@coloradostartups.org", "forms@email.coloradostartups.org", "git@github.com"}
 # Fake test domains, plus Google Calendar ids, which the live /event-calendar/ page embeds.
 TEST_DOMAINS = re.compile(r"(?:^|\.)(?:example(?:\.(?:org|com|net))?|invalid|test|localhost|domain\.tld|b\.co|acme\.com|www\.linkedin\.com|group\.calendar\.google\.com)$", re.I)
 FILE_TLDS = {"png", "jpg", "jpeg", "webp", "svg", "gif", "avif", "js", "mjs", "ts", "css", "json", "md", "html"}

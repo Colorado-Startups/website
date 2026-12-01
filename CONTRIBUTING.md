@@ -16,16 +16,16 @@ flowchart LR
 
 | You have | Do |
 | --- | --- |
-| An idea | Open a [Discussion in Ideas](https://github.com/Colorado-Startups/coloradostartups.org/discussions/categories/ideas). A maintainer turns an accepted one into an issue |
+| An idea | Open a [Discussion in Ideas](https://github.com/Colorado-Startups/website/discussions/categories/ideas). A maintainer turns an accepted one into an issue |
 | A bug | Open an issue with the bug form |
 | A security problem | [`SECURITY.md`](SECURITY.md); never a public issue |
-| Time to help now | Pick a [`good first issue`](https://github.com/Colorado-Startups/coloradostartups.org/labels/good%20first%20issue) |
+| Time to help now | Pick a [`good first issue`](https://github.com/Colorado-Startups/website/labels/good%20first%20issue) |
 
 ## 2. Run the site
 
 ```bash
-git clone https://github.com/<you>/coloradostartups.org
-cd coloradostartups.org
+git clone https://github.com/<you>/website
+cd website
 npm install
 git config core.hooksPath .githooks
 npm run dev
@@ -65,7 +65,7 @@ CI runs on a fork's PR after a maintainer approves the first run. A fork PR gets
 
 | Page | Shows |
 | --- | --- |
-| [Quality, Speed and Consumption](https://colorado-startups.github.io/coloradostartups.org/) | every tab's metrics against its goal |
-| [Process](https://colorado-startups.github.io/coloradostartups.org/process.html) | each process map, step by step, scored by those metrics |
+| [Quality, Speed and Consumption](https://colorado-startups.github.io/website/) | every tab's metrics against its goal |
+| [Process](https://colorado-startups.github.io/website/process.html) | each process map, step by step, scored by those metrics |
 
 A PR that adds or moves a doc maps it in `quality/targets/docs.json`, or the `pages` check fails.
