@@ -59,7 +59,7 @@ function result(data: unknown) {
 
 /** One server instance over the open data, linking to `origin`. */
 export function buildServer(data: OpenData, origin: string, now: () => Date = () => new Date()): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.1" }, { instructions: INSTRUCTIONS });
 
   server.registerTool(
     "search",
