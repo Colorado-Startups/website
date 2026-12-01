@@ -18,12 +18,8 @@ interface Pairing {
 
 const doc = parse(readFileSync(SOURCE, "utf8")) as {
   color: Record<string, string>;
-  night: Record<string, string>;
   contrast: Pairing[];
-  contrast_night: Pairing[];
 };
-// The dark theme's colors: each night value over its light role.
-const nightColor: Record<string, string> = { ...doc.color, ...doc.night };
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -69,61 +65,26 @@ describe("brand_tokens.yaml contrast block", () => {
     for (const ink of inks) expect(covered, `no contrast entry for ${ink}`).toContain(ink);
   });
 
-  // A region fill is a swatch, a card's edge or a map line on ground or
-  // surface (lib/regions/map.ts), and its on-region ink is for text on it.
-  it("covers every region fill on the grounds it sits on, and its ink on it", () => {
+  // A region fill is a glow behind on-region ink (role-map.md), never a lone
+  // mark or text on white.
+  it("covers every region ink on its fill, and matches brand tokens.json contrast", () => {
     const regions = Object.keys(doc.color).filter((role) => role.startsWith("region-"));
     expect(regions).toHaveLength(3);
     const pairs = new Set(doc.contrast.map((p) => `${p.fg}|${p.bg}|${p.min}`));
     for (const fill of regions) {
-      for (const bg of ["ground", "surface"]) expect(pairs, `no contrast entry for ${fill} on ${bg}`).toContain(`${fill}|${bg}|3`);
       expect(pairs, `no contrast entry for on-${fill} on ${fill}`).toContain(`on-${fill}|${fill}|4.5`);
     }
+    const brand = JSON.parse(readFileSync(new URL("../../../public/art/brand/tokens.json", import.meta.url), "utf8")) as {
+      $extensions: { "org.coloradostartups.brand": { contrast: Pairing[] } };
+    };
+    const brandPairs = brand.$extensions["org.coloradostartups.brand"].contrast;
+    expect(doc.contrast).toEqual(brandPairs);
   });
 
   it("covers every ink role that sits on night", () => {
     const inks = ["on-night", "on-night-dim", "gold-on-night", "focus-on-night", "danger-on-night"];
     const onNight = new Set(doc.contrast.filter((p) => p.bg === "night").map((p) => p.fg));
     for (const ink of inks) expect(onNight, `no contrast entry for ${ink} on night`).toContain(ink);
-  });
-});
-
-describe("brand_tokens.yaml night contrast block", () => {
-  it("is present and names only declared colors", () => {
-    expect(doc.contrast_night.length).toBeGreaterThan(0);
-    for (const { fg, bg } of doc.contrast_night) {
-      expect(doc.color, `unknown color ${fg}`).toHaveProperty(fg);
-      expect(doc.color, `unknown color ${bg}`).toHaveProperty(bg);
-    }
-  });
-
-  it.each(doc.contrast_night.map((p) => [`${p.fg} on ${p.bg}`, p] as const))("%s meets its minimum at night", (_label, p) => {
-    const actual = contrast(nightColor[p.fg], nightColor[p.bg]);
-    expect(actual).toBeGreaterThanOrEqual(p.min);
-    expect(Math.abs(actual - p.ratio)).toBeLessThan(0.006);
-  });
-
-  // Components draw the same pairings in both themes, so every light pairing
-  // is checked at night too.
-  it("covers every pairing the light block lists", () => {
-    const night = new Set(doc.contrast_night.map((p) => `${p.fg}|${p.bg}|${p.min}`));
-    for (const p of doc.contrast) expect(night, `${p.fg} on ${p.bg} has no night entry`).toContain(`${p.fg}|${p.bg}|${p.min}`);
-  });
-
-  it("covers every night pairing the brand records in tokens.json", () => {
-    const brand = JSON.parse(readFileSync(new URL("../../../public/art/brand/tokens.json", import.meta.url), "utf8")) as {
-      $extensions: { "org.coloradostartups.brand": { contrast: { night: Pairing[] } } };
-    };
-    const night = new Set(doc.contrast_night.map((p) => `${p.fg}|${p.bg}`));
-    const pairs = brand.$extensions["org.coloradostartups.brand"].contrast.night;
-    expect(pairs.length).toBeGreaterThan(0);
-    for (const p of pairs) {
-      expect(night, `brand pairs ${p.fg} on ${p.bg} at night`).toContain(`${p.fg}|${p.bg}`);
-    }
-  });
-
-  it("fails a known-bad night pairing: the light link red on the night ground", () => {
-    expect(contrast(doc.color.link, nightColor.ground)).toBeLessThan(4.5);
   });
 });
 
@@ -199,23 +160,6 @@ describe("brand_tokens.yaml texture limits", () => {
     for (const ink of t.inks) {
       expect(contrast(doc.color[ink], worst), `${ink} on the ${name} limit`).toBeGreaterThanOrEqual(minimumFor(ink));
     }
-  });
-
-  // In the dark theme a tile that still paints must keep its inks readable
-  // under the night colors; a light tile must be turned off instead.
-  it.each(Object.entries(textures))("%s keeps every ink at its minimum at night, or is off", (name, t) => {
-    if (t.night === "none") {
-      expect(readFileSync(TARGET, "utf8"), `tokens.css does not turn ${name} off at night`).toContain(`--tex-${name}: none;`);
-      return;
-    }
-    const worst = worstCase(t, nightColor);
-    for (const ink of t.inks) {
-      expect(contrast(nightColor[ink], worst), `${ink} on the ${name} limit at night`).toBeGreaterThanOrEqual(minimumFor(ink));
-    }
-  });
-
-  it("fails a known-bad night tile: night text over the light stone floor", () => {
-    expect(contrast(nightColor.text, doc.color[textures.stone.floor as string])).toBeLessThan(4.5);
   });
 
   it.each(Object.entries(textures))("every block that paints %s lays the recorded veil over it", (name, t) => {

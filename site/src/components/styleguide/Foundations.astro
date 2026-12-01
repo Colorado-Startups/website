@@ -14,27 +14,11 @@ interface Pairing {
 }
 const tokens = parse(tokensYaml) as {
   color: Record<string, string>;
-  night: Record<string, string>;
   type: Record<string, string>;
   contrast: Pairing[];
-  contrast_night: Pairing[];
 };
-// The dark theme's colors: each night value over its light role.
-const nightColor: Record<string, string> = { ...tokens.color, ...tokens.night };
-// Two contrast tables: the light set, and the same pairings at night. The
-// light table keeps its class, which the page test counts.
 const contrastTables = [
-  // Each scroller is named by a heading: the light one by the Contrast h2, as
-  // before, and the night one by its own h3.
   { id: "contrast-light", label: "contrast", title: "Light", table: "sg-contrast", pairs: tokens.contrast, colors: tokens.color },
-  {
-    id: "contrast-night",
-    label: "contrast-night",
-    title: "Night",
-    table: "sg-contrast-night",
-    pairs: tokens.contrast_night,
-    colors: nightColor,
-  },
 ];
 const steps = Object.entries(tokens.type).filter(([k]) => k.startsWith("step"));
 
@@ -103,16 +87,6 @@ const colorGroups = [...GROUPS, ...(other.length ? [["Other", other] as [string,
                   <strong>{name}</strong>
                   <br />
                   <code>{tokens.color[name]}</code>
-                  {tokens.night[name] && (
-                    <>
-                      <br />
-                      <span class="sg-night">
-                        <span class="chipcolor chipcolor--night" style={`background:${tokens.night[name]}`} />
-                        <span class="visually-hidden">night</span>
-                        <code>{tokens.night[name]}</code>
-                      </span>
-                    </>
-                  )}
                 </span>
               </li>
             ))}
@@ -129,8 +103,7 @@ const colorGroups = [...GROUPS, ...(other.length ? [["Other", other] as [string,
     <p>
       Every text and UI pairing, recomputed from the hex values by test/unit/l12/contrast.test.ts. Body text needs
       4.5:1; borders and focus rings need 3:1 (WCAG 2.2 AA). A text pairing shows as Aa; a border or focus pairing
-      shows as the shape it colors. The night table checks the same pairings in the dark theme, which follows the
-      reader's system setting.
+      shows as the shape it colors.
     </p>
     {/* The table fits a phone; the scroller is a net for narrower screens,
         so it takes focus and a name, as a scrolling region must. */}

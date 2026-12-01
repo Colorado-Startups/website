@@ -196,7 +196,7 @@ main:focus-visible {
 .section--stone {
   /* The veil keeps links at 4.5:1 over the tile's darkest pixel; the texture
      block in brand_tokens.yaml records the floor and the math. */
-  --_veil: color-mix(in oklab, var(--c-stone) 50%, transparent);
+  --_veil: color-mix(in oklab, var(--c-stone) 75%, transparent);
   border-top: var(--line-bold) solid var(--c-stone-edge);
   box-shadow: inset 0 var(--line-hair) 0 color-mix(in oklab, var(--c-ground) 70%, transparent);
   background:

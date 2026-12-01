@@ -34,38 +34,31 @@ describe("brand tokens", () => {
     for (const role of roles) expect(site[role].toUpperCase(), role).toBe(brand.color[role].$value!.hex.toUpperCase());
   });
 
-  // The night block copies each role's night value from the same tokens.json
-  // ($extensions), role for role: no role missing, none extra, no hex drift.
-  it("matches the brand's night set, role for role", () => {
+  // Light only (brand decision 69): no night color overrides, and no dark media
+  // or data-theme="dark" blocks in tokens.css.
+  it("stays light only, with no dark overrides in YAML or tokens.css", () => {
     const brand = JSON.parse(readFileSync(path.join(__dirname, "../../public/art/brand/tokens.json"), "utf8")) as {
       color: Record<string, { $extensions?: { "org.coloradostartups.brand"?: { night?: { hex: string } } } }>;
     };
-    const tokens = YAML.parse(readFileSync(SOURCE, "utf8")) as { color: Record<string, string>; night: Record<string, string> };
-    const night = tokens.night;
-    const want = Object.fromEntries(
-      Object.entries(brand.color)
-        .filter(([k, v]) => !k.startsWith("$") && v.$extensions?.["org.coloradostartups.brand"]?.night)
-        .map(([k, v]) => [k, v.$extensions!["org.coloradostartups.brand"]!.night!.hex.toUpperCase()]),
-    );
-    expect(Object.keys(want).length).toBeGreaterThan(0);
-    expect(Object.fromEntries(Object.entries(night).map(([k, v]) => [k, v.toUpperCase()]))).toEqual(want);
-  });
-
-  it("renders the night set for the system setting and for data-theme", () => {
+    const tokens = YAML.parse(readFileSync(SOURCE, "utf8")) as {
+      color: Record<string, string>;
+      night?: Record<string, string>;
+      contrast_night?: unknown;
+    };
+    expect(tokens.night).toBeUndefined();
+    expect(tokens.contrast_night).toBeUndefined();
+    for (const [k, v] of Object.entries(brand.color)) {
+      if (k.startsWith("$")) continue;
+      expect(v.$extensions?.["org.coloradostartups.brand"]?.night, k).toBeUndefined();
+    }
     const css = readFileSync(TARGET, "utf8");
-    const media = css.match(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{([^}]*)\}\s*\}/);
-    const pinned = css.match(/:root\[data-theme="dark"\] \{([^}]*)\}/);
-    expect(media, "no system dark block").not.toBeNull();
-    expect(pinned, "no data-theme dark block").not.toBeNull();
-    const decls = (body: string) => body.split("\n").map((l) => l.trim()).filter(Boolean);
-    expect(decls(media![1])).toEqual(decls(pinned![1]));
-    expect(media![1]).toContain("color-scheme: dark;");
-    expect(media![1]).toContain("--c-ground: #000A33;");
-    // The light block stays light.
-    expect(css.slice(0, css.indexOf("@media"))).toContain("color-scheme: light;");
+    expect(css).toContain("color-scheme: only light;");
+    expect(css).not.toContain("@media (prefers-color-scheme: dark)");
+    expect(css).not.toContain('[data-theme="dark"]');
+    expect(css.toUpperCase()).not.toContain("#000A33");
   });
 
-  it("refuses a night value for an unknown role", () => {
-    expect(() => renderTokens('color: { ground: "#FFFFFF" }\nnight: { nope: "#000000" }\n')).toThrow(/nope/);
+  it("refuses an alias pointing at an unknown color", () => {
+    expect(() => renderTokens('color: { ground: "#FFFFFF" }\nalias: { nope: "missing" }\n')).toThrow(/missing/);
   });
 });

@@ -41,7 +41,7 @@ export function sizeSvg(id: RegionId): string {
     `<text x="${x.toFixed(1)}" y="${HEIGHT - PAD}" text-anchor="middle" fill="var(--c-text-dim)" font-size="12" font-weight="700">${text}</text>`;
   return [
     `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}" role="img" aria-label="${zone.properties.name}'s loop beside ${YARDSTICK.name}'s, at the same scale">`,
-    `<path d="${path(a.points, k, ax, cy)}" fill="${color}" fill-opacity="0.18" stroke="var(--c-night)" stroke-opacity="0.6" stroke-width="4" stroke-linejoin="round"/>`,
+    `<path d="${path(a.points, k, ax, cy)}" fill="${color}" fill-opacity="0.18" stroke="var(--c-ground)" stroke-opacity="0.6" stroke-width="4" stroke-linejoin="round"/>`,
     `<path d="${path(a.points, k, ax, cy)}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>`,
     `<path d="${path(b.points, k, bx, cy)}" fill="none" stroke="var(--c-text-dim)" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>`,
     name(ax, zone.properties.name),

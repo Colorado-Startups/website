@@ -39,68 +39,38 @@ color:
   accent: "#FFD100"           # fill for buttons and highlights
   accent-deep: "#E0B800"      # pressed accent
   on-accent: "#001970"        # text on Yellow
-  link: "#C3002F"             # links
-  community: "#35647E"        # community links and tags
+  link: "#0568A4"             # links
+  community: "#067272"        # community links and tags
   fire: "#C3002F"             # warm accent for decoration and large text
   focus: "#001970"            # keyboard focus ring
   danger: "#C3002F"           # form errors
-  night: "#000A33"            # dark band for footers and city lights
-  on-night: "#FFFFFF"         # text on the night band
-  on-night-dim: "#B8C2E8"     # secondary text on the night band
-  gold-on-night: "#FFD100"    # links and accents on the night band
-  brand-teal: "#35647E"       # logo context only
-  brand-purple: "#6D3A5D"     # logo context only
+  night: "#EBF5FE"            # dark band for footers and city lights
+  on-night: "#001970"         # text on the night band
+  on-night-dim: "#384C8F"     # secondary text on the night band
+  gold-on-night: "#786101"    # links and accents on the night band
+  brand-teal: "#067272"       # logo context only
+  brand-purple: "#6D47B8"     # logo context only
   stone: "#E3E9ED"            # carved stone face for lintels and stone panels
   stone-edge: "#AEC1CB"       # carved edge and the ledge under stone, decoration only
-  bronze: "#6D3A5D"           # secondary buttons and plaques
-  bronze-deep: "#4E2A43"      # bronze ledge and pressed bronze
+  bronze: "#6D47B8"           # secondary buttons and plaques
+  bronze-deep: "#001970"      # bronze ledge and pressed bronze
   on-bronze: "#FFFFFF"        # text on bronze
-  accent-ledge: "#B29200"     # the forged ledge under Yellow, decoration only
-  molten: "#FFE673"           # highlight in gradients
-  brass: "#7A853B"            # gears and rivets, decoration only
-  focus-on-night: "#FFD100"   # keyboard focus ring on the night band
-  danger-on-night: "#E48CA1"  # errors on the night band
+  accent-ledge: "#9E8107"     # the forged ledge under Yellow, decoration only
+  molten: "#FAF3DD"           # highlight in gradients
+  brass: "#9E8107"            # gears and rivets, decoration only
+  focus-on-night: "#001970"   # keyboard focus ring on the night band
+  danger-on-night: "#C3002F"  # errors on the night band
   night-ceiling: "#001970"    # lightest pixel a night-stone tile may paint, decoration only
-  sky-wash: "#EBF0F2"         # badge ground for community ink
-  copper-wash: "#FAEBEE"      # badge ground for link ink
-  pine: "#245D38"             # ink for nature and green status
-  pine-wash: "#E9EFEB"        # badge ground for pine ink
-  region-photon-mountain: "#4A2C84"     # Photon Mountain's fill: fluorite violet, never text
-  on-region-photon-mountain: "#FFFFFF"  # text on Photon Mountain's fill
-  region-space-peak: "#C67273"          # Space Peak's fill: granite pink, never text
-  on-region-space-peak: "#000A33"       # text on Space Peak's fill
-  region-fusion-canyon: "#7A2A1E"       # Fusion Canyon's fill: Stout red, never text
-  on-region-fusion-canyon: "#FFFFFF"    # text on Fusion Canyon's fill
-# Night: the dark theme (brand v3, Colorado-Startups/brand dist/tokens.css).
-# Each role's night value from the brand's tokens.json, where the brand gives
-# one under $extensions; a role not listed keeps its light value. The page
-# follows the reader's system setting, and data-theme="light" or "dark" on
-# <html> pins one. test/unit/brand-tokens-sync.test.ts fails if a value drifts.
-night:
-  ground: "#000A33"
-  surface: "#061450"
-  surface-2: "#0D1F66"
-  rule: "#26357A"
-  border: "#7482C2"
-  text: "#F4F6FF"
-  text-dim: "#B8C2E8"
-  link: "#FFD100"
-  community: "#86A2B2"
-  fire: "#DE738D"
-  focus: "#FFD100"
-  danger: "#E48CA1"
-  night: "#00061F"
-  stone: "#0A1A5C"
-  stone-edge: "#3A4A8F"
-  sky-wash: "#101E26"
-  copper-wash: "#37000D"
-  pine: "#87A692"
-  pine-wash: "#0B1C11"
-  region-photon-mountain: "#A58FE6"
-  on-region-photon-mountain: "#000A33"
-  region-space-peak: "#E8A3B4"
-  region-fusion-canyon: "#D9703F"
-  on-region-fusion-canyon: "#000A33"
+  sky-wash: "#DDFAFA"         # badge ground for community ink
+  copper-wash: "#EBF5FE"      # badge ground for link ink
+  pine: "#03791F"             # ink for nature and green status
+  pine-wash: "#E8F9E7"        # badge ground for pine ink
+  region-photon-mountain: "#FFD100"     # Photon Mountain's fill: fluorite violet, never text
+  on-region-photon-mountain: "#001970"  # text on Photon Mountain's fill
+  region-space-peak: "#71BFFF"          # Space Peak's fill: granite pink, never text
+  on-region-space-peak: "#001970"       # text on Space Peak's fill
+  region-fusion-canyon: "#FF9B5A"       # Fusion Canyon's fill: Stout red, never text
+  on-region-fusion-canyon: "#001970"    # text on Fusion Canyon's fill
 # Old names from the dark v1 palette, kept so lane code written against them
 # still renders. New code uses the names above; these go away after Wave 2.
 alias:
@@ -179,116 +149,51 @@ type:
 # test/unit/l12/contrast.test.ts recomputes each ratio and fails on any drift.
 contrast:
   - { fg: text, bg: ground, ratio: 15.29, min: 4.5 }
-  - { fg: text, bg: surface, ratio: 13.89, min: 4.5 }
-  - { fg: text, bg: surface-2, ratio: 12.51, min: 4.5 }
-  - { fg: text, bg: stone, ratio: 12.49, min: 4.5 }
   - { fg: text-dim, bg: ground, ratio: 8.08, min: 4.5 }
+  - { fg: link, bg: ground, ratio: 5.96, min: 4.5 }
+  - { fg: community, bg: ground, ratio: 5.74, min: 4.5 }
+  - { fg: text, bg: surface, ratio: 13.89, min: 4.5 }
   - { fg: text-dim, bg: surface, ratio: 7.34, min: 4.5 }
+  - { fg: link, bg: surface, ratio: 5.41, min: 4.5 }
+  - { fg: community, bg: surface, ratio: 5.21, min: 4.5 }
+  - { fg: text, bg: surface-2, ratio: 12.51, min: 4.5 }
   - { fg: text-dim, bg: surface-2, ratio: 6.61, min: 4.5 }
+  - { fg: link, bg: surface-2, ratio: 4.88, min: 4.5 }
+  - { fg: community, bg: surface-2, ratio: 4.70, min: 4.5 }
+  - { fg: text, bg: stone, ratio: 12.49, min: 4.5 }
   - { fg: text-dim, bg: stone, ratio: 6.60, min: 4.5 }
-  - { fg: link, bg: ground, ratio: 6.25, min: 4.5 }
-  - { fg: link, bg: surface, ratio: 5.67, min: 4.5 }
-  - { fg: link, bg: surface-2, ratio: 5.11, min: 4.5 }
-  - { fg: link, bg: stone, ratio: 5.10, min: 4.5 }
-  - { fg: community, bg: ground, ratio: 6.41, min: 4.5 }
-  - { fg: community, bg: surface, ratio: 5.82, min: 4.5 }
-  - { fg: community, bg: surface-2, ratio: 5.24, min: 4.5 }
-  - { fg: community, bg: stone, ratio: 5.23, min: 4.5 }
-  - { fg: danger, bg: surface, ratio: 5.67, min: 4.5 }
+  - { fg: link, bg: stone, ratio: 4.87, min: 4.5 }
+  - { fg: community, bg: stone, ratio: 4.69, min: 4.5 }
   - { fg: danger, bg: ground, ratio: 6.25, min: 4.5 }
+  - { fg: danger, bg: surface, ratio: 5.67, min: 4.5 }
+  - { fg: danger, bg: surface-2, ratio: 5.11, min: 4.5 }
   - { fg: danger, bg: stone, ratio: 5.10, min: 4.5 }
+  - { fg: fire, bg: ground, ratio: 6.25, min: 3 }
+  - { fg: fire, bg: surface, ratio: 5.67, min: 3 }
   - { fg: on-accent, bg: accent, ratio: 10.47, min: 4.5 }
-  - { fg: on-accent, bg: molten, ratio: 12.25, min: 4.5 }
+  - { fg: on-accent, bg: molten, ratio: 13.79, min: 4.5 }
   - { fg: on-accent, bg: accent-deep, ratio: 8.03, min: 4.5 }
-  - { fg: on-bronze, bg: bronze, ratio: 8.70, min: 4.5 }
-  - { fg: on-bronze, bg: bronze-deep, ratio: 12.10, min: 4.5 }
-  - { fg: ground, bg: link, ratio: 6.25, min: 4.5 }
-  - { fg: ground, bg: community, ratio: 6.41, min: 4.5 }
-  - { fg: on-night, bg: night, ratio: 19.24, min: 4.5 }
-  - { fg: on-night-dim, bg: night, ratio: 10.92, min: 4.5 }
-  - { fg: gold-on-night, bg: night, ratio: 13.17, min: 4.5 }
-  - { fg: danger-on-night, bg: night, ratio: 7.85, min: 4.5 }
-  - { fg: community, bg: sky-wash, ratio: 5.58, min: 4.5 }
-  - { fg: link, bg: copper-wash, ratio: 5.41, min: 4.5 }
-  - { fg: pine, bg: pine-wash, ratio: 6.68, min: 4.5 }
-  # Text on a region fill takes that region's on-region ink (the brand's pairs, 2026-11-16).
-  - { fg: on-region-photon-mountain, bg: region-photon-mountain, ratio: 10.58, min: 4.5 }
-  - { fg: on-region-space-peak, bg: region-space-peak, ratio: 5.55, min: 4.5 }
-  - { fg: on-region-fusion-canyon, bg: region-fusion-canyon, ratio: 9.64, min: 4.5 }
+  - { fg: on-bronze, bg: bronze, ratio: 6.47, min: 4.5 }
+  - { fg: on-bronze, bg: bronze-deep, ratio: 15.29, min: 4.5 }
+  - { fg: ground, bg: link, ratio: 5.96, min: 4.5 }
+  - { fg: ground, bg: community, ratio: 5.74, min: 4.5 }
+  - { fg: on-night, bg: night, ratio: 13.86, min: 4.5 }
+  - { fg: on-night-dim, bg: night, ratio: 7.32, min: 4.5 }
+  - { fg: gold-on-night, bg: night, ratio: 5.42, min: 4.5 }
+  - { fg: danger-on-night, bg: night, ratio: 5.66, min: 4.5 }
+  - { fg: community, bg: sky-wash, ratio: 5.23, min: 4.5 }
+  - { fg: link, bg: copper-wash, ratio: 5.40, min: 4.5 }
+  - { fg: pine, bg: pine-wash, ratio: 5.09, min: 4.5 }
   - { fg: border, bg: ground, ratio: 4.48, min: 3 }
   - { fg: border, bg: surface, ratio: 4.07, min: 3 }
   - { fg: border, bg: stone, ratio: 3.66, min: 3 }
   - { fg: focus, bg: ground, ratio: 15.29, min: 3 }
   - { fg: focus, bg: surface, ratio: 13.89, min: 3 }
   - { fg: focus, bg: stone, ratio: 12.49, min: 3 }
-  - { fg: focus-on-night, bg: night, ratio: 13.17, min: 3 }
-  # A region fill is a shape that carries meaning (a swatch, a card's edge, a
-  # map line), so it meets 3:1 on the grounds it sits on: ground and surface.
-  - { fg: region-photon-mountain, bg: ground, ratio: 10.58, min: 3 }
-  - { fg: region-space-peak, bg: ground, ratio: 3.47, min: 3 }
-  - { fg: region-fusion-canyon, bg: ground, ratio: 9.64, min: 3 }
-  - { fg: region-photon-mountain, bg: surface, ratio: 9.61, min: 3 }
-  - { fg: region-space-peak, bg: surface, ratio: 3.15, min: 3 }
-  - { fg: region-fusion-canyon, bg: surface, ratio: 8.76, min: 3 }
-
-# The same pairings under the night colors, plus the night-only pairs the
-# brand records (fire as large text, and night text on the night ceiling).
-# test/unit/l12/contrast.test.ts recomputes each ratio with night over color.
-contrast_night:
-  - { fg: text, bg: ground, ratio: 17.85, min: 4.5 }
-  - { fg: text, bg: surface, ratio: 15.91, min: 4.5 }
-  - { fg: text, bg: surface-2, ratio: 13.86, min: 4.5 }
-  - { fg: text, bg: stone, ratio: 14.81, min: 4.5 }
-  - { fg: text-dim, bg: ground, ratio: 10.92, min: 4.5 }
-  - { fg: text-dim, bg: surface, ratio: 9.74, min: 4.5 }
-  - { fg: text-dim, bg: surface-2, ratio: 8.48, min: 4.5 }
-  - { fg: text-dim, bg: stone, ratio: 9.06, min: 4.5 }
-  - { fg: link, bg: ground, ratio: 13.17, min: 4.5 }
-  - { fg: link, bg: surface, ratio: 11.75, min: 4.5 }
-  - { fg: link, bg: surface-2, ratio: 10.23, min: 4.5 }
-  - { fg: link, bg: stone, ratio: 10.93, min: 4.5 }
-  - { fg: community, bg: ground, ratio: 7.17, min: 4.5 }
-  - { fg: community, bg: surface, ratio: 6.39, min: 4.5 }
-  - { fg: community, bg: surface-2, ratio: 5.57, min: 4.5 }
-  - { fg: community, bg: stone, ratio: 5.95, min: 4.5 }
-  - { fg: danger, bg: surface, ratio: 7.00, min: 4.5 }
-  - { fg: danger, bg: ground, ratio: 7.85, min: 4.5 }
-  - { fg: danger, bg: stone, ratio: 6.51, min: 4.5 }
-  - { fg: on-accent, bg: accent, ratio: 10.47, min: 4.5 }
-  - { fg: on-accent, bg: molten, ratio: 12.25, min: 4.5 }
-  - { fg: on-accent, bg: accent-deep, ratio: 8.03, min: 4.5 }
-  - { fg: on-bronze, bg: bronze, ratio: 8.70, min: 4.5 }
-  - { fg: on-bronze, bg: bronze-deep, ratio: 12.10, min: 4.5 }
-  - { fg: ground, bg: link, ratio: 13.17, min: 4.5 }
-  - { fg: ground, bg: community, ratio: 7.17, min: 4.5 }
-  - { fg: on-night, bg: night, ratio: 20.08, min: 4.5 }
-  - { fg: on-night-dim, bg: night, ratio: 11.40, min: 4.5 }
-  - { fg: gold-on-night, bg: night, ratio: 13.74, min: 4.5 }
-  - { fg: danger-on-night, bg: night, ratio: 8.19, min: 4.5 }
-  - { fg: community, bg: sky-wash, ratio: 6.33, min: 4.5 }
-  - { fg: link, bg: copper-wash, ratio: 12.30, min: 4.5 }
-  - { fg: pine, bg: pine-wash, ratio: 6.65, min: 4.5 }
-  - { fg: on-region-photon-mountain, bg: region-photon-mountain, ratio: 7.03, min: 4.5 }
-  - { fg: on-region-space-peak, bg: region-space-peak, ratio: 9.47, min: 4.5 }
-  - { fg: on-region-fusion-canyon, bg: region-fusion-canyon, ratio: 5.81, min: 4.5 }
-  - { fg: border, bg: ground, ratio: 5.24, min: 3 }
-  - { fg: border, bg: surface, ratio: 4.67, min: 3 }
-  - { fg: border, bg: stone, ratio: 4.35, min: 3 }
-  - { fg: focus, bg: ground, ratio: 13.17, min: 3 }
-  - { fg: focus, bg: surface, ratio: 11.75, min: 3 }
-  - { fg: focus, bg: stone, ratio: 10.93, min: 3 }
-  - { fg: focus-on-night, bg: night, ratio: 13.74, min: 3 }
-  - { fg: region-photon-mountain, bg: ground, ratio: 7.03, min: 3 }
-  - { fg: region-space-peak, bg: ground, ratio: 9.47, min: 3 }
-  - { fg: region-fusion-canyon, bg: ground, ratio: 5.81, min: 3 }
-  - { fg: region-photon-mountain, bg: surface, ratio: 6.27, min: 3 }
-  - { fg: region-space-peak, bg: surface, ratio: 8.44, min: 3 }
-  - { fg: region-fusion-canyon, bg: surface, ratio: 5.18, min: 3 }
-  - { fg: fire, bg: ground, ratio: 6.36, min: 3 }
-  - { fg: fire, bg: surface, ratio: 5.67, min: 3 }
-  - { fg: on-night, bg: night-ceiling, ratio: 15.29, min: 4.5 }
-  - { fg: on-night-dim, bg: night-ceiling, ratio: 8.68, min: 4.5 }
-
+  - { fg: focus-on-night, bg: night, ratio: 13.86, min: 3 }
+  - { fg: on-region-photon-mountain, bg: region-photon-mountain, ratio: 10.47, min: 4.5 }
+  - { fg: on-region-space-peak, bg: region-space-peak, ratio: 7.72, min: 4.5 }
+  - { fg: on-region-fusion-canyon, bg: region-fusion-canyon, ratio: 7.35, min: 4.5 }
 # Texture limits (L12 and L7 contract, 2026-10-18). A light tile in
 # site/src/assets/art/textures/ never goes darker than its floor color; a dark
 # tile never goes lighter than its ceiling. The CSS lays the veil color over
@@ -303,10 +208,10 @@ contrast_night:
 # color shows: a tile duotoned to a light floor would sit under light text.
 # A dark tile keeps painting, and its inks are checked under the night colors.
 texture:
-  stone: { floor: rule, veil: stone, opacity: 0.5, night: none, inks: [text, text-dim, link, community] }
-  parchment: { floor: surface-2, veil: surface, opacity: 0, night: none, inks: [text, text-dim, link, community] }
+  stone: { floor: rule, veil: stone, opacity: 0.75, inks: [text, text-dim, link, community] }
+  parchment: { floor: surface-2, veil: surface, opacity: 0, inks: [text, text-dim, link, community] }
   night-stone:
-    ceiling: night-ceiling
+    floor: night
     veil: night
     opacity: 0
     tint: gold-on-night

@@ -34,7 +34,7 @@ const OUT_DIR = path.join(ROOT, "site/src/assets/art/textures");
 export const TILES = {
   stone: { source: "tile-stone", floor: "rule", ceiling: "ground", most: "stone", maxBytes: 80 * 1024 },
   parchment: { source: "tile-parchment", floor: "surface-2", ceiling: "surface", maxBytes: 60 * 1024 },
-  "night-stone": { source: "tile-night-stone", floor: "night", ceiling: "night-ceiling", maxBytes: 80 * 1024 },
+  "night-stone": { source: "tile-night-stone", floor: "night", ceiling: "ground", maxBytes: 80 * 1024 },
 };
 
 export const SIZE = 512;
