@@ -1,7 +1,7 @@
 ---
 // /credits/: where each picture on the site comes from. The brand place
-// images are AI-made with FIBO 2.0 or Qwen-Image-Edit (Apache-2.0) from real
-// photos; the brand's website art (keepers, scenes, the stone tile, the crest)
+// images are AI-made from real photos; the full model record lives in
+// dist/README.md and each file's IPTC metadata (brand-credits.ts).
 // is AI-made with no photo (lib/brand-credits.ts).
 // CC BY asks for credit "in any reasonable manner"; this page is that credit,
 // beside the photo credit kept in each file's metadata.
@@ -20,7 +20,7 @@ const rows = Object.entries(PLACE_CREDITS).map(([place, c]) => ({
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
       <InfoHeader kicker="Where the pictures come from" title="Image credits">
-        <p class="lede">Every picture here is AI-made with FIBO 2.0 or Qwen-Image-Edit (Apache-2.0). Each place picture starts from a real photo of that place.</p>
+        <p class="lede">Every picture here is AI-made. Each place picture starts from a real photo of that place.</p>
         <p>The brand keeps the full record: <a href={BRAND_CREDITS_URL}>image credits in the brand repo</a>.</p>
       </InfoHeader>
     </div>
