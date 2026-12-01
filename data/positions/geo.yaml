@@ -61,12 +61,6 @@ cities:
     region: fusion-canyon
     core: false
     gnis_id: 204693
-  - name: Greeley
-    lat: 40.423321
-    lon: -104.709142
-    region: fusion-canyon
-    core: false
-    gnis_id: 180649
   - name: Colorado Springs
     lat: 38.833888
     lon: -104.821373

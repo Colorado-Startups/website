@@ -61,13 +61,14 @@ describe("llms.txt from src/pages/llms.txt.ts", () => {
   });
 
   // The two drifts the hand-written file had (step A2a): Greeley listed as a
-  // Fusion Canyon city, and Space Peak as "the Pikes Peak region".
+  // Fusion Canyon town, and Space Peak as "the Pikes Peak region".
   it("lists each region's cities and nearby towns from data/regions/", () => {
     for (const r of REGIONS) {
       expect(line(r.name)).toContain(`: The region for ${andList(r.cities)}.`);
       for (const town of r.nearby) expect(line(r.name)).toContain(town);
     }
-    expect(line("Fusion Canyon")).toMatch(/^- \[Fusion Canyon\]\([^)]+\): The region for Fort Collins, Loveland and Windsor\. Nearby towns: Greeley,/);
+    expect(line("Fusion Canyon")).toMatch(/^- \[Fusion Canyon\]\([^)]+\): The region for Fort Collins, Loveland and Windsor\. Nearby towns: Timnath,/);
+    expect(line("Fusion Canyon")).not.toContain("Greeley");
     expect(line("Space Peak")).toMatch(/: The region for Colorado Springs and Fountain\./);
     expect(llms).not.toContain("Pikes Peak region");
   });
