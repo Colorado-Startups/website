@@ -306,6 +306,7 @@ describe("first picture: the rule on known samples", () => {
     // A max-width entry below 1280 px cannot hold there, whatever its length.
     expect(drawn('sizes="(max-width: 40rem) 90vw, 30rem"')).toBe(480);
     expect(drawn('sizes="(max-width: 711px) calc(100vw - 52px), (max-width: 1055px) calc(50vw - 40px), 380px"')).toBe(380);
+    expect(drawn('sizes="(max-width: 44.4375rem) calc(100vw - 3.25rem), (max-width: 65.9375rem) calc(50vw - 2.5rem), 23.75rem"')).toBe(380);
     // One that reaches 1280 px holds, so its length draws.
     expect(drawn('sizes="(max-width: 1440px) 50vw, 7rem"')).toBe(640);
     expect(drawn('sizes="(max-width: 90em) 40rem, 7rem"')).toBe(640);
