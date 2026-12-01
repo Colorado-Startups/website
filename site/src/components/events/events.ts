@@ -123,7 +123,7 @@ export function whenText(e: CalendarEvent): { day: string; time: string } {
   return { day, time: `${startTime} to ${endDay}, ${endTime}` };
 }
 
-/** The full location, without a trailing ", USA": the JSON-LD address. */
+/** The full location, without a trailing ", USA". */
 export function shownLocation(e: CalendarEvent): string | null {
   return e.location ? e.location.replace(/,\s*(?:USA|United States)$/i, "") : null;
 }
@@ -167,14 +167,15 @@ export function placeName(location: string): string {
 /**
  * One JSON-LD block for the page: an Event for each in-person event with a
  * location, since Google's Event guidance leaves out online-only events and
- * needs name, startDate and location. Undefined when there are none, so the
- * page ships no empty block.
+ * needs name, startDate and location. Builds from `cardPlace` so JSON-LD
+ * carries only the place shown on the card. Undefined when there are none,
+ * so the page ships no empty block.
  */
 export function eventsJsonLd(events: readonly CalendarEvent[]): Record<string, unknown> | undefined {
   const graph = events
     .filter((e) => e.inPerson && e.location)
     .map((e) => {
-      const location = shownLocation(e)!;
+      const place = cardPlace(e.location!);
       return {
         "@type": "Event",
         name: e.title,
@@ -182,7 +183,7 @@ export function eventsJsonLd(events: readonly CalendarEvent[]): Record<string, u
         endDate: e.end,
         eventStatus: "https://schema.org/EventScheduled",
         eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-        location: { "@type": "Place", name: placeName(location), address: location },
+        location: { "@type": "Place", name: placeName(place), address: place },
         ...(e.url ? { url: e.url } : {}),
       };
     });
