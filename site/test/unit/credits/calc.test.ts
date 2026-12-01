@@ -27,7 +27,7 @@ const P = (over: Partial<CalcProgram> & Pick<CalcProgram, "id">): CalcProgram =>
   return {
     provider,
     creditOf: provider.toLowerCase(),
-    bucket: "no_incorporation",
+    bucket: "incorporated",
     covers: ["cpu"],
     amount: 100,
     ...over,
@@ -35,11 +35,11 @@ const P = (over: Partial<CalcProgram> & Pick<CalcProgram, "id">): CalcProgram =>
 };
 
 const PROGRAMS: CalcProgram[] = [
-  P({ id: "acme-trial", provider: "Acme", bucket: "no_incorporation", covers: ["cpu", "other"], amount: 300 }),
+  P({ id: "acme-trial", provider: "Acme", bucket: "incorporated", covers: ["cpu", "other"], amount: 300 }),
   P({ id: "acme-start", provider: "Acme", bucket: "incorporated", covers: ["cpu", "gpu"], amount: 2_000 }),
   P({ id: "acme-scale", provider: "Acme", bucket: "funded_or_partner", covers: ["cpu", "gpu"], amount: 200_000 }),
   P({ id: "bolt-gpu", provider: "Bolt", bucket: "incorporated", covers: ["gpu"], amount: 1_000 }),
-  P({ id: "chat-api", provider: "Chat", bucket: "no_incorporation", covers: ["inference"], amount: 5 }),
+  P({ id: "chat-api", provider: "Chat", bucket: "incorporated", covers: ["inference"], amount: 5 }),
   P({ id: "dev-tools", provider: "Dev", bucket: "incorporated", covers: ["other"], amount: null }),
 ];
 
@@ -48,31 +48,27 @@ const sel = (over: Partial<Selection> = {}): Selection => ({ company: false, fun
 const ids = (s: Selection) => calculate(PROGRAMS, s).programs.map((p) => p.id);
 
 describe("eligibleBuckets", () => {
-  it("opens the first group to anyone", () => {
-    expect([...eligibleBuckets({ company: false, funded: false })]).toEqual(["no_incorporation"]);
+  it("keeps company groups closed before forming a company", () => {
+    expect([...eligibleBuckets({ company: false, funded: false })]).toEqual([]);
   });
   it("adds the company group for a company", () => {
-    expect([...eligibleBuckets({ company: true, funded: false })]).toEqual(["no_incorporation", "incorporated"]);
+    expect([...eligibleBuckets({ company: true, funded: false })]).toEqual(["incorporated"]);
   });
   it("counts a round or partner code as a company too", () => {
-    expect([...eligibleBuckets({ company: false, funded: true })]).toEqual([
-      "no_incorporation",
-      "incorporated",
-      "funded_or_partner",
-    ]);
+    expect([...eligibleBuckets({ company: false, funded: true })]).toEqual(["incorporated", "funded_or_partner"]);
   });
 });
 
 describe("filtering", () => {
   it("by stage", () => {
-    expect(ids(sel())).toEqual(["acme-trial", "chat-api"]);
+    expect(ids(sel())).toEqual([]);
     expect(ids(sel({ company: true }))).toEqual(["acme-start", "bolt-gpu", "acme-trial", "chat-api", "dev-tools"]);
     expect(ids(sel({ funded: true }))).toContain("acme-scale");
   });
   it("by tool kind: a program fits when it covers any ticked kind", () => {
     expect(ids(sel({ company: true, covers: ["gpu"] }))).toEqual(["acme-start", "bolt-gpu"]);
     expect(ids(sel({ company: true, covers: ["inference", "other"] }))).toEqual(["acme-trial", "chat-api", "dev-tools"]);
-    expect(fits(PROGRAMS[0]!, sel({ covers: ["gpu"] }))).toBe(false);
+    expect(fits(PROGRAMS[0]!, sel({ company: true, covers: ["gpu"] }))).toBe(false);
   });
 });
 
@@ -115,15 +111,21 @@ describe("programs with no stated amount", () => {
 });
 
 describe("an empty selection", () => {
+  it("with no company ticked, points to Pylon for individual free tiers", () => {
+    const s = sel();
+    const r = calculate(PROGRAMS, s);
+    expect(r).toEqual({ programs: [], upTo: 0, sources: 0, unstated: 0 });
+    expect(summary(r, s, "today")).toMatch(/See Pylon below/);
+  });
   it("with no tool kind ticked, matches nothing and asks for a tick", () => {
-    const s = sel({ covers: [] });
+    const s = sel({ company: true, covers: [] });
     const r = calculate(PROGRAMS, s);
     expect(r).toEqual({ programs: [], upTo: 0, sources: 0, unstated: 0 });
     expect(summary(r, s, "today")).toBe("Tick at least one kind of tool to see the programs that may fit.");
   });
   it("with nothing fitting, says what to try", () => {
-    const s = sel({ covers: ["gpu"] });
-    expect(summary(calculate(PROGRAMS, s), s, "today")).toMatch(/^No program on this page may fit/);
+    const s = sel({ company: true, covers: ["inference"] });
+    expect(summary(calculate(PROGRAMS.slice(0, 4), s), s, "today")).toMatch(/^No program on this page may fit/);
   });
 });
 
@@ -167,10 +169,9 @@ describe("pass-through credits in the dated snapshot", () => {
   it("every override names a program the page shows", () => {
     for (const id of Object.keys(CREDIT_OF)) expect(key(id), id).toBeDefined();
   });
-  it("keys FounderPass, Secret and Mercury's AWS offer to AWS, Stripe to Cloudflare, Ramp to Google, Mercury to Supabase", () => {
+  it("keys FounderPass, Secret and Mercury's AWS offer to AWS, Stripe to Cloudflare and Mercury to Supabase", () => {
     expect(["founderpass-aws", "secret-aws", "aws-activate-mercury"].map(key)).toEqual(["aws", "aws", "aws"]);
     expect(key("stripe-atlas")).toBe("cloudflare");
-    expect(key("ramp-perks")).toBe("google");
     expect(key("mercury-perks")).toBe("supabase");
     expect(["aws-activate", "aws-activate-portfolio", "new-aws-ai-startups"].map(key)).toEqual(["aws", "aws", "aws"]);
   });
@@ -182,7 +183,7 @@ describe("pass-through credits in the dated snapshot", () => {
   });
   it("the pass-through listings add nothing past their owners' own credits for a funded founder", () => {
     const s = sel({ funded: true });
-    const passThrough = new Set(["founderpass-aws", "secret-aws", "aws-activate-mercury", "stripe-atlas", "ramp-perks"]);
+    const passThrough = new Set(["founderpass-aws", "secret-aws", "aws-activate-mercury", "stripe-atlas"]);
     const all = calculate(real, s);
     const without = calculate(
       real.filter((p) => !passThrough.has(p.id)),

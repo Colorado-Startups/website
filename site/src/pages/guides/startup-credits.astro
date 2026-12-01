@@ -43,9 +43,12 @@ import {
   OVERAGE_TEXT,
   parseCredits,
   programsCovering,
+  PYLON_CREDITS_URL,
+  PYLON_REPO_URL,
   shownPrograms,
   snapshotDate,
   sourceLabel,
+  STARTUP_CREDITS_REPO_URL,
   trainsText,
   type Cover,
   type Program,
@@ -92,10 +95,6 @@ const chartText = {
 const covers = (Object.keys(COVER_LABELS) as Cover[])
   .map((c) => ({ cover: c, n: programsCovering(programs, c).length }))
   .sort((a, b) => b.n - a.n);
-
-// The Gemini API terms, for the trap about training on your data (read
-// 2026-11-02; ai.google.dev/gemini-api/terms redirects here).
-const GEMINI_TERMS = "https://aistudio.google.com/docs/terms";
 ---
 
 <BaseLayout
@@ -117,9 +116,8 @@ const GEMINI_TERMS = "https://aistudio.google.com/docs/terms";
         <h1 id="credits-title">{CREDITS_GUIDE.title}</h1>
         <p class="lede" data-guide-answer>
           Startup credits are free usage that cloud and AI companies give new companies, so you can build before you
-          pay. This guide compares {total} programs, each checked on the provider's own page as of <time
-            datetime={date.iso}>{date.label}</time
-          >. Start with the group that matches where your company is today.
+          pay. This guide compares {total} programs for startup companies, each checked on the provider's own page as of{" "}
+          <time datetime={date.iso}>{date.label}</time>. Start with the group that matches where your company is today.
         </p>
         <aside class="hall-callout hall-callout--parchment" aria-labelledby="check-title" data-credits-notice>
           <p class="hall-callout__title" id="check-title">Check before you apply</p>
@@ -166,6 +164,20 @@ const GEMINI_TERMS = "https://aistudio.google.com/docs/terms";
           ))
         }
       </ul>
+      <aside
+        class="hall-callout hall-callout--parchment"
+        id="individual-offers"
+        aria-labelledby="individual-title"
+        data-pylon-callout
+      >
+        <p class="hall-callout__title" id="individual-title">No company yet? Individual free tiers live on Pylon</p>
+        <p>
+          This guide covers credit programs for startup companies. If you are prototyping without a company, browse
+          individual cloud, GPU, CI and AI free tiers in{" "}
+          <a href={PYLON_CREDITS_URL} rel="noopener">Pylon's Credits Explorer</a> (open source in{" "}
+          <a href={PYLON_REPO_URL} rel="noopener">SoulCraft-Org/pylon</a>).
+        </p>
+      </aside>
       <h2 id="covers-title">What the programs cover</h2>
       <ul class="covers-chart">
         {
@@ -190,7 +202,10 @@ const GEMINI_TERMS = "https://aistudio.google.com/docs/terms";
     <div class="wrap stack">
       <h2 id="order-title">Apply in this order</h2>
       <ol class="steps">
-        <li><strong>Start with no company.</strong> Build a prototype on the first group's credits.</li>
+        <li>
+          <strong>Start before you incorporate.</strong> Prototype on individual free tiers in{" "}
+          <a href={PYLON_CREDITS_URL} rel="noopener">Pylon</a> before claiming company credits.
+        </li>
         <li><strong>Form the company before you ask for more.</strong> Many check its name, website or business email.</li>
         <li><strong>Pick one platform and apply there first.</strong> Credits expire.</li>
         <li>
@@ -203,31 +218,26 @@ const GEMINI_TERMS = "https://aistudio.google.com/docs/terms";
         <summary><span id="traps-title">Watch for these traps</span></summary>
         <ul>
           <li>
-            <strong>A card on file.</strong> Many programs ask for a card, even for a free credit. Google places a temporary
-            hold on it, and AWS and Microsoft require one to activate the account.
+            <strong>A card on file.</strong> Many programs ask for a card, even for a free credit. AWS Activate,
+            Cloudflare and Akamai Rise require one on the account.
           </li>
           <li>
-            <strong>Expiry.</strong> Google's trial lasts 90 days and Azure's free credit lasts 30 days. Google's Start tier
-            and Cloudflare's credits last one year, and AWS sets an expiry date on each grant.
+            <strong>Expiry.</strong> Cloudflare and ElevenLabs credits last one year, and AWS Activate sets an expiry
+            date on each grant.
           </li>
           <li>
-            <strong>Billing after the credits end.</strong> Of the {total} programs here, {bills} bill usage past the credits
-            and {stops} stop the service. The rest don't say. Google's trial and Azure's free account stop rather than charge
-            you, while Microsoft for Startups switches to pay-as-you-go on its own.
+            <strong>Billing after the credits end.</strong> Of the {total} programs here, {bills} bill usage past the credits{stops > 0 ? ` and ${stops} stop the service` : ""}. The rest don't say. Microsoft for Startups switches to pay-as-you-go when credits end.
           </li>
           <li>
-            <strong>What a credit leaves out.</strong> Google's trial can't add GPUs. Google's and Microsoft's startup credits
-            don't pay for third-party AI models.
+            <strong>What a credit leaves out.</strong> AWS Activate excludes Savings Plans upfront fees and most
+            Marketplace offers, and Cloudflare excludes AI Gateway and Registrar fees.
           </li>
           <li>
             <strong>Training on your data.</strong> Read an AI provider's data terms before you send it customer data.
             {
               trains.length > 0 &&
                 ` On this page, the terms of ${andList(trains.map((p) => p.program))} let the provider train on your data.`
-            } Google's{" "}
-            <a href={GEMINI_TERMS} rel="noopener nofollow">Gemini API terms</a> say Google uses what you send its unpaid services
-            to improve its products, and human reviewers may read it. For paid services, those terms say Google doesn't use
-            your prompts or responses to improve its products.
+            }
           </li>
         </ul>
         <p class="meta">Each trap comes from the provider pages linked in the tables below, checked {date.label}.</p>
@@ -385,8 +395,10 @@ const GEMINI_TERMS = "https://aistudio.google.com/docs/terms";
       <p>
         Each row was read on the provider's own page on the date beside its amount, as of <time datetime={date.iso}
           >{date.label}</time
-        >. A total marked "computed here" is Colorado Startups' own arithmetic from the provider's figures, not a number
-        the provider states. Spot a change? <a href="/contact/">Tell us</a>, and a person will check it.
+        >. Data comes from the public{" "}
+        <a href={STARTUP_CREDITS_REPO_URL} rel="noopener">Colorado-Startups/startup-credits</a> catalog, and a total
+        marked "computed here" is Colorado Startups' own arithmetic from the provider's figures. Spot a change?{" "}
+        <a href="/contact/">Tell us</a>, or open a pull request in the catalog.
       </p>
       <p><a href="/guides/">More guides for founders</a></p>
       <ArtImage src={art.src} alt={art.alt} {...GUIDE_ART_IMAGE} loading="lazy" motion="none" class="guide-art" />

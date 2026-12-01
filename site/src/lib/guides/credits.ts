@@ -4,11 +4,12 @@
 // function in plain Node.
 //
 // The programs come from data/credits/startup-programs.json, a dated copy of
-// the Colorado Startups Compute repo's public export. Every row was read on
-// the provider's own page on its checked date. They are not Startup Resources
-// records: these programs run nationwide, not in Colorado, so they stay out
-// of the directory and out of Resourcus's answers. The snapshot's _README
-// says how to refresh it.
+// Colorado-Startups/startup-credits (catalog/programs.json). Every row was read
+// on the provider's own page on its checked date. Individual non-company free
+// tiers live in SoulCraft-Org/pylon, which this guide links out to. These
+// programs run nationwide, not in Colorado, so they stay out of Startup
+// Resources and out of Resourcus's answers. The snapshot's _README says how to
+// refresh it.
 //
 // A snapshot that fails the schema fails the build. The events snapshot
 // degrades to an empty list instead, but a credits table with a wrong or
@@ -21,7 +22,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HTTPS = /^https:\/\/[^/\s]+\S*$/;
 
 /** The export's eligibility groups, in the order a founder reaches them. */
-const EXPORT_BUCKETS = ["no_incorporation", "incorporated", "funded_or_partner"] as const;
+const EXPORT_BUCKETS = ["incorporated", "funded_or_partner"] as const;
 type ExportBucket = (typeof EXPORT_BUCKETS)[number];
 
 const COVERS = ["cpu", "gpu", "inference", "other"] as const;
@@ -55,6 +56,7 @@ const ProgramSchema = z
     term: z.string().min(1).nullable(),
     traps: TrapsSchema,
     link: z.string().regex(HTTPS),
+    apply_steps: z.array(z.string().min(1)).optional(),
     source: z.string().regex(HTTPS),
     checked: z.string().regex(DATE),
   })
@@ -102,17 +104,21 @@ export function shownPrograms(s: CreditsSnapshot): Program[] {
   return s.export.rows.filter((p) => !omitted.has(p.id));
 }
 
+export const PYLON_CREDITS_URL = "https://soulcraft-org.github.io/pylon/credits/";
+export const PYLON_REPO_URL = "https://github.com/SoulCraft-Org/pylon";
+export const STARTUP_CREDITS_REPO_URL = "https://github.com/Colorado-Startups/startup-credits";
+
 export const CREDITS_GUIDE = {
   path: "/guides/startup-credits/",
   title: "Startup credits for founders",
   description:
-    "Cloud, GPU and AI credit programs a founder can claim, grouped by what each one asks of you. Amounts come from each provider's own page, and computed totals are labeled.",
+    "Cloud, GPU and AI credit programs for startup companies, grouped by what each one asks of you. Amounts come from each provider's own page, and computed totals are labeled.",
 } as const;
 
 export interface Bucket {
   key: ExportBucket;
   /** The section's anchor on the page. */
-  id: "no-company" | "company" | "funded";
+  id: "company" | "funded";
   heading: string;
   /** One line under the "Which group are you in?" heading. */
   short: string;
@@ -120,13 +126,6 @@ export interface Bucket {
 }
 
 export const BUCKETS: readonly Bucket[] = [
-  {
-    key: "no_incorporation",
-    id: "no-company",
-    heading: "No company needed",
-    short: "You have an idea and an account. Claim these today.",
-    intro: "These need only an account, and many ask for a card. Use them to test an idea before you form a company.",
-  },
   {
     key: "incorporated",
     id: "company",

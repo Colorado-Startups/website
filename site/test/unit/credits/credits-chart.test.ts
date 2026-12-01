@@ -69,7 +69,7 @@ describe("providerCredits", () => {
   it("lets the program a founder can claim sooner stand for a tie", () => {
     const rows = providerCredits([
       program({ id: "late", credit_max: 5000, bucket: "funded_or_partner" }),
-      program({ id: "soon", credit_max: 5000, bucket: "no_incorporation" }),
+      program({ id: "soon", credit_max: 5000, bucket: "incorporated" }),
     ]);
     expect(rows.map((r) => [r.program.id, r.needsRound])).toEqual([["soon", false]]);
   });

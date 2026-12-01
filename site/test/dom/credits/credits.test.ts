@@ -8,7 +8,16 @@ import path from "node:path";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
-import { amountLine, BUCKETS, CREDITS_GUIDE, parseCredits, shownPrograms, sourceLabel } from "../../../src/lib/guides/credits";
+import {
+  amountLine,
+  BUCKETS,
+  CREDITS_GUIDE,
+  parseCredits,
+  PYLON_CREDITS_URL,
+  PYLON_REPO_URL,
+  shownPrograms,
+  sourceLabel,
+} from "../../../src/lib/guides/credits";
 import { CHART_FLOOR, creditValue, providerCredits } from "../../../src/lib/guides/credits-chart";
 import { readDist, SITE_DIR, sitemapPaths } from "../pages";
 
@@ -135,6 +144,13 @@ describe(CREDITS_GUIDE.path, () => {
       expect(details[0]!.hasAttribute("open"), row.dataset.program).toBe(false);
       expect(text(details[0]!.querySelector("summary")), row.dataset.program).toMatch(/^What you need and terms/);
     }
+  });
+
+  it("links out to Pylon for individual non-company offers", () => {
+    const callout = main.querySelector("[data-pylon-callout]");
+    expect(callout).not.toBeNull();
+    expect(callout?.querySelector(`a[href='${PYLON_CREDITS_URL}']`)).not.toBeNull();
+    expect(callout?.querySelector(`a[href='${PYLON_REPO_URL}']`)).not.toBeNull();
   });
 
   // The 30 s limit: axe on a long page can pass 5 s when the Mac is busy.

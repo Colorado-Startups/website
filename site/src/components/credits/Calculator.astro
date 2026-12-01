@@ -38,7 +38,7 @@ const calcPrograms: CalcProgram[] = programs.map((p) => ({
 const COVERS = Object.keys(COVER_LABELS) as Cover[];
 // Every program, in the order the result shows them.
 const ordered = calculate(calcPrograms, { company: true, funded: true, covers: COVERS }).programs;
-const START = "Tick at least one kind of tool to see the programs that may fit.";
+const START = "Tick where your company is and what you build with to see the programs that may fit.";
 ---
 
 <section class="calc panel" aria-labelledby="calc-title" data-credits-calc data-checked={checked} hidden>
@@ -64,7 +64,10 @@ const START = "Tick at least one kind of tool to see the programs that may fit."
           ></span
         >
       </label>
-      <p class="meta">Leave both clear if you have an idea and an account.</p>
+      <p class="meta">
+        These programs require a company. No company yet? See{" "}
+        <a href="#individual-offers">individual free tiers on Pylon</a> below.
+      </p>
     </fieldset>
     <fieldset>
       <legend>What you build with</legend>
