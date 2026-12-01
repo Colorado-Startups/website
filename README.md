@@ -66,11 +66,12 @@ Sponsor Colorado Startups on [GitHub Sponsors](https://github.com/sponsors/Color
 
 ## License
 
-Use anything here for anything, except the Exceptions below. You need not ask, credit us or keep a notice.
+Use anything here for anything, except the Exceptions below and Startup Resources data, which asks for credit.
 
 | What | License |
 | --- | --- |
-| Everything we own here: code, docs, data, the name, the logo, the art, the keepers, `01_doctrine/` | [CC0 1.0](LICENSE), in the public domain |
+| Everything else we own here: code, docs, the name, the logo, the art, the keepers, `01_doctrine/` | [CC0 1.0](LICENSE), in the public domain |
+| Startup Resources data (`data/resources/` and the JSON files under `/data/`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit Colorado Startups and link [coloradostartups.org/data/](https://coloradostartups.org/data/) |
 | Code, as you choose | `CC0-1.0 OR 0BSD`. [0BSD](LICENSES/0BSD.txt), the second choice, is OSI-approved and asks for no notice |
 
 CC0 waives no trademark or patent rights (its section 4(a)). We will not enforce ours against you.
