@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from the release's own table (v5.0.0-alpha.4 notes). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from the release's own table (v5.0.0-alpha.5 notes). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "v5.0.0-alpha.4",
+  "tag": "v5.0.0-alpha.5",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -19,13 +19,13 @@
     "dist/website/guides.jpg": "e85d1741adb1ae6e4915bfac073e04729c9297f4f055cc558d51e1e349a80c1a",
     "dist/website/stone.png": "7cd3171af6b20b0392822977ec708fefe32df081ed0af374e8c16e041eb8392a",
     "dist/tokens.json": "b22454bc641a901e4a0f2222b378cc60b7db54e02c47c5030ada3a1d2c280b95",
-    "dist/logo/emblem-512.png": "8a30f649a2150492bd34f91387548083cca93eea949c12c49717ffb6d3b8e3de",
-    "dist/logo/banner-960x1200.png": "7bba82b5b2b1d266fc632057bdda03c04333bd593734f02e761d2096e7cf0d36",
-    "dist/logo/banner-480x600.png": "2542cee813c5c44dd61377ba3a9e140ed9283af38dfdc189e989add613a7ac87",
+    "dist/logo/emblem-512.png": "e0946bce740be541c390b9e02be12c94567a4b952cd413ba9d5c21c0ae7ac4b0",
+    "dist/logo/banner-960x1200.png": "b8e05ac5e1dceb66467fe35d166a2284514c10de36d06bf1fcbc172735115ab2",
+    "dist/logo/banner-480x600.png": "19164f63b08c0a988958030e0d225c8e203535988389a62a5c5b436d098a55c9",
     "dist/logo/favicon.ico": "11103950b2ca9cf0c39ea7c7787ea08bb7baef6893991dbeff1ceeee09971964",
     "dist/logo/apple-touch-icon.png": "fdb5a08e18f605700b2c6403e5145610716b3dcdfe32a5cd0ce6108b5b8ca534",
-    "dist/logo/icon-192.png": "c41a8d6155d701d0f58a2e0df03857560c2c4a18692ecacb76556a90a013a4fc",
-    "dist/logo/icon-512.png": "b3db4a236b78730c8e40cadd578f5282449722131dae6dbf90a7a5f6c3e72a31",
+    "dist/logo/icon-192.png": "dfbca58e2a94e29465336fda9a2d5651287c318afb9f943a19e9d7d1afdcecc5",
+    "dist/logo/icon-512.png": "495321d46a85adf33a4e414c57ad478de68cceda0ba6c0802108350db0d6091c",
     "dist/clips/photonics.webm": "5a19c509949e42db06b023297b87bebca40a74d0ced0ba3154a1ce8df7f1ce2b",
     "dist/clips/photonics.mp4": "d632ebabef8e6fd28e16e12518c50efa5e1fd4320f4e78db12ee6916a743b904",
     "dist/crests/photon-mountain-512.png": "e1465b3bcd7036d37d59e98df14e7f4f9c80440442551c18bd4deccaa4e0b3d6",
@@ -38,6 +38,6 @@
     "dist/social/claudius.jpg": "7caca3f153a8bdc36976a5aef1e9387632c0bd6c03a854966086c62b456ef112",
     "dist/social/link.jpg": "e3c4f38aa906d7a1eee0922327e14a36ae07bdf5c4511949e48c9b363afed108",
     "dist/social/legallas.jpg": "45cc2360634c3ea555a6986e300ae54656067350f36901cbce96054773619bac",
-    "dist/brand.json": "17e75e4d977e35e8bf9d894cb4bac6d3de1526390b67b78645d225a7ae663ecd"
+    "dist/brand.json": "7b52f7fb64d7def5dc7606c4dca02462226e6751690501833ef2f9539b95e82d"
   }
 }
