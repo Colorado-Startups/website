@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from the release's own table (v5.0.0-alpha.5 notes). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from the release's own table (v5.0.0-alpha.6 notes). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "v5.0.0-alpha.5",
+  "tag": "v5.0.0-alpha.6",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -38,6 +38,6 @@
     "dist/social/claudius.jpg": "7caca3f153a8bdc36976a5aef1e9387632c0bd6c03a854966086c62b456ef112",
     "dist/social/link.jpg": "e3c4f38aa906d7a1eee0922327e14a36ae07bdf5c4511949e48c9b363afed108",
     "dist/social/legallas.jpg": "45cc2360634c3ea555a6986e300ae54656067350f36901cbce96054773619bac",
-    "dist/brand.json": "7b52f7fb64d7def5dc7606c4dca02462226e6751690501833ef2f9539b95e82d"
+    "dist/brand.json": "8b14295ee39ee006baa28eb535a2fb95475a9b2cd7faf27bc8a9b7f7949f5ec9"
   }
 }
