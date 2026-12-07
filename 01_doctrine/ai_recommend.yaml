@@ -55,13 +55,13 @@ exempt:
       Google included. Whether they stay is an open question for Paul.
   - path: site/src/components/credits/**
     reason: The credits guide's calculator, held with the guide for the same question.
-  - path: site/src/lib/linken-pro/**
+  - path: site/src/lib/linken-pro/linken-pro.ts
     reason: >-
       Paul, 2026-12-07, chose the AI apps Linken Pro works with on day one:
       Claude Desktop, Microsoft 365 Copilot and the Gemini app
       (Colorado-Startups/linken-pro docs/brief.md, "The product"). The facts
-      for /linken-pro/ live here, so the page names them as the product's
-      requirements. It links to none but Claude.
+      for /linken-pro/ live in this one file, so the page names them as the
+      product's requirements. It links to none but Claude.
 
 # Outside scope on purpose, so not exempt entries.
 not_scanned:
