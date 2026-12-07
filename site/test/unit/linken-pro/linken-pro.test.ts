@@ -105,7 +105,7 @@ describe("store links", () => {
       [linux, "https://flathub.org/apps/org.example.LinkenPro/x"],
       [linux, "javascript:alert(1)"],
     ] as const) {
-      expect(storeProblem({ ...s, url }), url).toMatch(new RegExp(`not a ${s.store} listing`));
+      expect(storeProblem({ ...s, url }), url).toContain(`not a ${s.store} listing`);
     }
   });
 
@@ -166,7 +166,7 @@ describe("buyState", () => {
 
   it("says one purchase per store, and that Stripe refunds the Linux purchase", () => {
     expect(STORE_NOTES[0]).toMatch(/One purchase per store/);
-    expect(STORE_NOTES[1]).toMatch(new RegExp(`${SALE.refundDays} days on the Linux purchase through Stripe`));
+    expect(STORE_NOTES[1]).toContain(`${SALE.refundDays} days on the Linux purchase through Stripe`);
     expect(STORE_NOTES[1]).toMatch(/Apple and Microsoft handle refunds/);
   });
 });
