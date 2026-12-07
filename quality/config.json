@@ -1,14 +1,15 @@
 {
- "comment": "Colorado-Startups/website Quality, Speed and Consumption config, using Bastion v7.2.0: all 13 core tabs plus Engagement and Tekton's six Claude tabs, plus Lighthouse's four website Process maps. Keys: Bastion quality/CONFIG.md.",
+ "comment": "Colorado-Startups/website Quality, Speed and Consumption config, using Bastion v7.2.0: all 13 core tabs plus Engagement, Tekton's six Claude tabs and Pylon's Credits tab (Pylon v0.2.0, pinned by full SHA), plus Lighthouse's four website Process maps. Keys: Bastion quality/CONFIG.md.",
  "tabs": [
   "code", "documentation", "issues", "pull-requests", "discussions", "actions", "projects",
   "security", "dependabot", "scanning", "insights", "settings", "pages", ["engagement", "Engagement"],
   ["claude", "Claude"], ["claude-settings", "Claude settings"], ["desktop-app", "Claude desktop app"],
-  ["blockers", "Blockers"], ["tokens", "Tokens"], ["instructions", "Instructions"]
+  ["blockers", "Blockers"], ["tokens", "Tokens"], ["instructions", "Instructions"], ["credits", "Credits"]
  ],
  "web": true,
  "packs": [
   "SoulCraft-Org/tekton@a869ce0fe11410fb4a63f33b54a3db9ce8060abe",
-  "SoulCraft-Org/lighthouse@137a78e6020313e6834c35c738423c2b7b083ad0"
+  "SoulCraft-Org/lighthouse@137a78e6020313e6834c35c738423c2b7b083ad0",
+  "SoulCraft-Org/pylon@1a61a98297af903cf56d17d90303020cfcf60705"
  ]
 }
