@@ -18,7 +18,7 @@ const CONTRIBUTOR_PLACE = "AI-made Solarpunk Frontier artwork (see brand credits
 export const PLACE_CREDITS: Record<"boulder" | "golden" | "denver" | "springs" | "fortcollins", PlaceCredit> = {
   boulder: { town: "Boulder", region: "Photon Mountain", credit: "Public-domain photo by Jimbo Herndan, edited", made: CONTRIBUTOR_PLACE },
   golden: { town: "Golden", region: "Photon Mountain", credit: "Photo by James St. John, CC BY 2.0, edited", made: CONTRIBUTOR_PLACE },
-  denver: { town: "Denver", region: "Photon Mountain", credit: "Public-domain photo by USFWS Mountain-Prairie", made: FIBO_PLACE },
+  denver: { town: "Denver", region: "Photon Mountain", credit: "Photo by Rich Keen / DPRA for USFWS Mountain-Prairie, CC BY 2.0, edited", made: FIBO_PLACE },
   springs: { town: "Colorado Springs", region: "Space Peak", credit: "Photo by Huttarl, CC BY 2.5, edited", made: FIBO_PLACE },
   fortcollins: { town: "Fort Collins", region: "Fusion Canyon", credit: "Photo by Charles Willgren, CC BY 2.0, edited", made: FIBO_PLACE },
 };
