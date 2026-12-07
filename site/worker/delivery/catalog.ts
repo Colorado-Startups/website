@@ -2,7 +2,9 @@
 // object the buyer downloads. Website#181.
 //
 // The delivery Worker is shared. Linken Pro's rows come from the linken-pro
-// brief ("Delivery": the Worker keys each download on price ID and OS).
+// brief ("Delivery": the Worker keys each download on price ID and OS). Linken
+// Pro sells on Mac in the Mac App Store and on Windows in the Microsoft Store,
+// so only its Linux build comes through here (owner, 2026-12-07).
 // Legallas Pro sends its rows the same way. A row is the whole contract: the
 // app's release uploads its file to `key` in the cs-downloads bucket, and the
 // download page offers it to anyone whose paid Checkout session bought `price`.
@@ -52,8 +54,6 @@ const LINKEN_PRO_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
 const LEGALLAS_PRO_LIVE = "price_1Uk6jLJT5I2bDYFt2NWF2QkA";
 
 export const DELIVERIES: readonly Delivery[] = [
-  { price: LINKEN_PRO_LIVE, product: "linken-pro", os: "mac", key: "linken-pro/1/Linken-Pro.dmg", filename: "Linken-Pro.dmg" },
-  { price: LINKEN_PRO_LIVE, product: "linken-pro", os: "windows", key: "linken-pro/1/Linken-Pro-Setup.exe", filename: "Linken-Pro-Setup.exe" },
   { price: LINKEN_PRO_LIVE, product: "linken-pro", os: "linux", key: "linken-pro/1/Linken-Pro.AppImage", filename: "Linken-Pro.AppImage" },
   { price: LEGALLAS_PRO_LIVE, product: "legallas-pro", os: "mac", key: "legallas-pro/1/Legallas-Pro.dmg", filename: "Legallas-Pro.dmg" },
   { price: LEGALLAS_PRO_LIVE, product: "legallas-pro", os: "windows", key: "legallas-pro/1/Legallas-Pro-Setup.exe", filename: "Legallas-Pro-Setup.exe" },

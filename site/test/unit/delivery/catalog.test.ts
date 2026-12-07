@@ -43,7 +43,7 @@ describe("the delivery catalog", () => {
     ];
     const groups = byProduct([...linken, ...other, linken[0]!]);
     expect(groups.map((g) => [g.product, g.rows.map((r) => r.os)])).toEqual([
-      ["linken-pro", ["mac", "windows", "linux"]],
+      ["linken-pro", ["linux"]],
       ["other-pro", ["mac", "windows"]],
     ]);
   });
@@ -52,9 +52,11 @@ describe("the delivery catalog", () => {
     for (const p of Object.values(PRODUCTS)) expect(p.install).toMatch(/^\/[a-z0-9/-]*(#[a-z-]+)?$/);
   });
 
-  it("delivers Linken Pro's live price on mac, windows and linux", () => {
-    expect(deliveriesFor([LINKEN_PRO_LIVE]).map((r) => r.os)).toEqual(["mac", "windows", "linux"]);
-    expect(deliveryFor(LINKEN_PRO_LIVE, "windows")?.filename).toBe("Linken-Pro-Setup.exe");
+  it("delivers Linken Pro's live price on linux only: Mac and Windows sell in the app stores", () => {
+    expect(deliveriesFor([LINKEN_PRO_LIVE]).map((r) => r.os)).toEqual(["linux"]);
+    expect(deliveryFor(LINKEN_PRO_LIVE, "linux")?.filename).toBe("Linken-Pro.AppImage");
+    expect(deliveryFor(LINKEN_PRO_LIVE, "mac")).toBeUndefined();
+    expect(deliveryFor(LINKEN_PRO_LIVE, "windows")).toBeUndefined();
   });
 
   it("delivers Legallas Pro's live price on mac and windows only", () => {

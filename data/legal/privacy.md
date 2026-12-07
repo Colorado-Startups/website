@@ -97,7 +97,7 @@ How we use what you send:
 - Deleted requests can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 - To be removed from our website, or to have your request deleted sooner, write to info@coloradostartups.org.
 
-**Buying from us.** Stripe runs checkout for what we sell, such as Linken Pro, as the seller of record (Stripe Managed Payments). Stripe collects your payment details, your email and your billing address under its own privacy policy, and we never see your card. When a checkout is paid, Stripe tells our server, and we store the checkout's ID, whether it was a test, and when it happened. We store these in our database on Cloudflare (D1), with no name, email or IP address.
+**Buying from us.** Stripe runs checkout for what we sell on this site, such as Linken Pro for Linux, as the seller of record (Stripe Managed Payments). Stripe collects your payment details, your email and your billing address under its own privacy policy, and we never see your card. When a checkout is paid, Stripe tells our server, and we store the checkout's ID, whether it was a test, and when it happened. We store these in our database on Cloudflare (D1), with no name, email or IP address.
 
 - Your download page asks Stripe which product your checkout bought, so it can show the right files. We keep nothing it learns.
 - Each download link works for 10 minutes. We keep no download record of our own.

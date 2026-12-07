@@ -56,7 +56,8 @@ describe("GET /download/", () => {
     expect(d).toContain("<strong data-download-product>Linken Pro</strong>");
     expect(attrOf(tags(d, "data-download-install")[0]!, "href")).toBe("/linken-pro/#install");
     const links = tags(d, "data-download-link");
-    expect(links.map((a) => attrOf(a, "data-download-link"))).toEqual(["mac", "windows", "linux"]);
+    expect(links.map((a) => attrOf(a, "data-download-link"))).toEqual(["linux"]);
+    expect(tags(d, "data-download-os").map((li) => attrOf(li, "data-download-os"))).toEqual(["linux"]);
     for (const a of links) {
       const t = new URL(attrOf(a, "href")!, BASE).searchParams.get("t")!;
       const claims = await readLink(t, env.DOWNLOAD_LINK_SECRET!);
@@ -80,7 +81,8 @@ describe("GET /download/", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/^text\/plain/);
     const text = await res.text();
-    expect(text).toMatch(/^Linken Pro:\nmac: .+\nwindows: .+\nlinux: .+\nLegallas Pro:\nmac: .+\nwindows: .+\n$/m);
+    expect(text).toMatch(/^Linken Pro:\nlinux: \/api\/download\?t=.+$/m);
+    expect(text).toMatch(/^Legallas Pro:\nmac: \/api\/download\?t=.+\nwindows: \/api\/download\?t=.+$/m);
   });
 
   it("drops the analytics beacon, which would report the session ID", async () => {
@@ -159,22 +161,22 @@ describe("GET /download/", () => {
     const res = await handlePage(new Request(`${BASE}/download/?session_id=${id}`), { ...env, ASSETS: assets } as unknown as Env);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/^text\/plain/);
-    expect(await res.text()).toMatch(/^mac: \/api\/download\?t=/m);
+    expect(await res.text()).toMatch(/^linux: \/api\/download\?t=/m);
   });
 });
 
 describe("GET /api/download", () => {
   async function linkFor(os: string, exp = nowS() + LINK_TTL_S, session = sessionId()) {
-    const t = await signLink({ session, price: LIVE_PRICE, os: os as "mac", exp }, env.DOWNLOAD_LINK_SECRET!);
+    const t = await signLink({ session, price: LIVE_PRICE, os: os as "linux", exp }, env.DOWNLOAD_LINK_SECRET!);
     return `${BASE}/api/download?t=${encodeURIComponent(t)}`;
   }
 
   it("streams the purchased file as an attachment, never cached", async () => {
-    const res = await SELF.fetch(await linkFor("mac"), { headers: headers() });
+    const res = await SELF.fetch(await linkFor("linux"), { headers: headers() });
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Disposition")).toBe(`attachment; filename="${deliveryFor(LIVE_PRICE, "mac")!.filename}"`);
+    expect(res.headers.get("Content-Disposition")).toBe(`attachment; filename="${deliveryFor(LIVE_PRICE, "linux")!.filename}"`);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(await bytesText(res)).toBe("fake mac build");
+    expect(await bytesText(res)).toBe("fake linux build");
   });
 
   it("sends an expired link back to the download page, which checks the purchase again", async () => {
@@ -185,28 +187,28 @@ describe("GET /api/download", () => {
   });
 
   it("refuses a link this Worker did not sign, or one changed after signing", async () => {
-    const good = new URL(await linkFor("mac")).searchParams.get("t")!;
-    const swapped = good.replace(".mac.", ".windows.");
+    const good = new URL(await linkFor("linux")).searchParams.get("t")!;
+    const swapped = good.replace(".linux.", ".mac.");
     for (const t of ["", "abc", swapped, good.slice(0, -2) + "AA"]) {
       const res = await SELF.fetch(`${BASE}/api/download?t=${encodeURIComponent(t)}`, { headers: headers() });
       expect(res.status, t).toBe(403);
     }
-    const foreign = await signLink({ session: sessionId(), price: LIVE_PRICE, os: "mac", exp: nowS() + 60 }, "another-secret");
+    const foreign = await signLink({ session: sessionId(), price: LIVE_PRICE, os: "linux", exp: nowS() + 60 }, "another-secret");
     expect((await SELF.fetch(`${BASE}/api/download?t=${encodeURIComponent(foreign)}`, { headers: headers() })).status).toBe(403);
   });
 
   it("answers 404 when the release has not uploaded the file yet", async () => {
-    const row = deliveryFor(LIVE_PRICE, "windows")!;
+    const row = deliveryFor(LIVE_PRICE, "linux")!;
     await env.DOWNLOADS.delete(row.key);
     try {
-      expect((await SELF.fetch(await linkFor("windows"), { headers: headers() })).status).toBe(404);
+      expect((await SELF.fetch(await linkFor("linux"), { headers: headers() })).status).toBe(404);
     } finally {
-      await env.DOWNLOADS.put(row.key, "fake windows build");
+      await env.DOWNLOADS.put(row.key, "fake linux build");
     }
   });
 
   it("answers 503 with no link secret, and 429 when the rate limit refuses", async () => {
-    const url = await linkFor("mac");
+    const url = await linkFor("linux");
     expect((await handleFile(new Request(url), { ...env, DOWNLOAD_LINK_SECRET: undefined } as Env)).status).toBe(503);
     const limited = { limit: async () => ({ success: false }) };
     expect((await handleFile(new Request(url), { ...env, DOWNLOAD_RATE_LIMIT: limited } as Env)).status).toBe(429);
@@ -217,7 +219,7 @@ describe("the end to end path", () => {
   it("goes from a paid checkout to the file for each OS", async () => {
     const id = await paid();
     const links = tags(await doc(await page(id)), "data-download-link");
-    expect(links).toHaveLength(3);
+    expect(links).toHaveLength(1);
     for (const a of links) {
       const res = await SELF.fetch(new URL(attrOf(a, "href")!, BASE), { headers: headers() });
       expect(res.status).toBe(200);
