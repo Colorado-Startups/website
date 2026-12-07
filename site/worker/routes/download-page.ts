@@ -13,7 +13,7 @@
 // Stripe; then Stripe's own record of the session: complete, paid, the same
 // mode, and a price the catalog delivers.
 
-import { deliveriesFor, OSES, PRODUCTS, type Delivery, type Product } from "../delivery/catalog";
+import { byProduct, deliveriesFor, OSES, PRODUCTS, type Product } from "../delivery/catalog";
 import { LINK_TTL_S, signLink } from "../delivery/link";
 import { findPaid } from "../delivery/store";
 import { apiKey, fetchSession, sessionMode } from "../delivery/stripe";
@@ -74,7 +74,10 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (!mode) return render(request, env, "missing");
   const key = apiKey(env, mode);
   const linkSecret = env.DOWNLOAD_LINK_SECRET;
-  if (!key || !linkSecret) return render(request, env, "unavailable");
+  if (!key || !linkSecret) {
+    console.error(`download: no ${key ? "DOWNLOAD_LINK_SECRET" : `Stripe API key for ${mode} mode`}`);
+    return render(request, env, "unavailable");
+  }
 
   const paid = await findPaid(env.DB, session);
   if (!paid || paid.livemode !== (mode === "live")) return render(request, env, "pending");
@@ -95,18 +98,23 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return render(request, env, "refused");
   }
 
-  // One link per OS. A checkout that bought two products gets the first one's.
-  const rows = deliveriesFor(checkout.prices);
-  const first = rows[0];
-  if (!first) return render(request, env, "refused");
+  // One link per OS for each product the checkout bought.
+  const groups = byProduct(deliveriesFor(checkout.prices));
+  if (groups.length === 0) return render(request, env, "refused");
   const exp = Math.floor(Date.now() / 1000) + LINK_TTL_S;
-  const links = new Map<string, string>();
-  for (const row of rows.filter((r): r is Delivery => r.product === first.product)) {
-    if (links.has(row.os)) continue;
-    const t = await signLink({ session, price: row.price, os: row.os, exp }, linkSecret);
-    links.set(row.os, `${DOWNLOAD_FILE}?t=${encodeURIComponent(t)}`);
+  const ready: Ready[] = [];
+  for (const group of groups) {
+    const links = new Map<string, string>();
+    for (const row of group.rows) {
+      const t = await signLink({ session, price: row.price, os: row.os, exp }, linkSecret);
+      links.set(row.os, `${DOWNLOAD_FILE}?t=${encodeURIComponent(t)}`);
+    }
+    ready.push({ product: PRODUCTS[group.product], links });
   }
-  return render(request, env, "ready", { product: PRODUCTS[first.product], links });
+  // The page has one product slot. A checkout that bought two products, which
+  // no Payment Link on this account sells today, gets every link as plain text.
+  if (ready.length > 1) return fallback("ready", STATUS.ready, ready);
+  return render(request, env, "ready", ready[0]);
 }
 
 function headersFor(base?: Headers): Headers {
@@ -128,7 +136,7 @@ async function render(request: Request, env: Env, state: DownloadState, ready?: 
   } catch (err) {
     console.error("download: page read failed:", errText(err));
   }
-  if (!page?.ok || !page.body) return fallback(state, status, ready);
+  if (!page?.ok || !page.body) return fallback(state, status, ready ? [ready] : []);
 
   const h = DOWNLOAD_HOOKS;
   const rewritten = new HTMLRewriter()
@@ -170,11 +178,12 @@ async function render(request: Request, env: Env, state: DownloadState, ready?: 
   return new Response(rewritten.body, { status, headers: headersFor(page.headers) });
 }
 
-function fallback(state: DownloadState, status: number, ready?: Ready): Response {
+function fallback(state: DownloadState, status: number, ready: readonly Ready[] = []): Response {
   const lines = [FALLBACK[state]];
-  if (ready) {
+  for (const r of ready) {
+    if (ready.length > 1) lines.push(`${r.product.name}:`);
     for (const os of OSES) {
-      const href = ready.links.get(os);
+      const href = r.links.get(os);
       if (href) lines.push(`${os}: ${href}`);
     }
   }

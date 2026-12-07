@@ -61,6 +61,20 @@ export function deliveriesFor(prices: readonly string[], rows: readonly Delivery
     .sort((a, b) => OSES.indexOf(a.os) - OSES.indexOf(b.os));
 }
 
+/**
+ * The rows grouped by product, in the order they come, with one row per OS in
+ * each group (the first one wins).
+ */
+export function byProduct(rows: readonly Delivery[]): { product: ProductId; rows: Delivery[] }[] {
+  const groups = new Map<ProductId, Map<Os, Delivery>>();
+  for (const row of rows) {
+    const group = groups.get(row.product) ?? new Map<Os, Delivery>();
+    if (!group.has(row.os)) group.set(row.os, row);
+    groups.set(row.product, group);
+  }
+  return [...groups].map(([product, group]) => ({ product, rows: [...group.values()] }));
+}
+
 /** The one row for a price and OS, if any. */
 export function deliveryFor(price: string, os: string, rows: readonly Delivery[] = DELIVERIES): Delivery | undefined {
   return rows.find((r) => r.price === price && r.os === os);

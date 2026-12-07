@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { DELIVERIES, deliveriesFor, deliveryFor, OSES, PRODUCTS } from "../../../worker/delivery/catalog";
+import { byProduct, DELIVERIES, deliveriesFor, deliveryFor, OSES, PRODUCTS, type Delivery, type ProductId } from "../../../worker/delivery/catalog";
 import { DELIVERY_RETENTION_DAYS } from "../../../worker/delivery/store";
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -31,6 +31,20 @@ describe("the delivery catalog", () => {
       expect(r.filename).toMatch(/^[A-Za-z0-9._-]+$/);
       expect(r.key.startsWith(`${r.product}/`), r.key).toBe(true);
     }
+  });
+
+  it("groups a checkout's rows by product, one row per OS, so a two-product checkout loses neither", () => {
+    const linken = DELIVERIES.filter((r) => r.product === "linken-pro");
+    // A second product, as Legallas Pro's rows will be, made up for the test.
+    const other: Delivery[] = [
+      { price: "price_Other", product: "other-pro" as ProductId, os: "mac", key: "other-pro/1/Other.dmg", filename: "Other.dmg" },
+      { price: "price_Other", product: "other-pro" as ProductId, os: "windows", key: "other-pro/1/Other.exe", filename: "Other.exe" },
+    ];
+    const groups = byProduct([...linken, ...other, linken[0]!]);
+    expect(groups.map((g) => [g.product, g.rows.map((r) => r.os)])).toEqual([
+      ["linken-pro", ["mac", "windows", "linux"]],
+      ["other-pro", ["mac", "windows"]],
+    ]);
   });
 
   it("points each product at install steps on this site", () => {

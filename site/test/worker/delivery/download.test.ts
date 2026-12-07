@@ -5,7 +5,7 @@
 // both say it was paid; each link dies after LINK_TTL_S.
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DELIVERIES, deliveryFor } from "../../../worker/delivery/catalog";
 import { LINK_TTL_S, readLink, signLink } from "../../../worker/delivery/link";
@@ -36,6 +36,10 @@ async function paid(mode: "live" | "test" = "live", opts: Parameters<typeof stri
 
 beforeAll(async () => {
   for (const r of DELIVERIES) await env.DOWNLOADS.put(r.key, `fake ${r.os} build`);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("GET /download/", () => {
@@ -115,8 +119,13 @@ describe("GET /download/", () => {
     expect(shown(await doc(res))).toEqual(["unavailable"]);
 
     const request = new Request(`${BASE}/download/?session_id=${id}`);
+    const error = vi.spyOn(console, "error");
     const noLinkSecret = await handlePage(request, { ...env, DOWNLOAD_LINK_SECRET: undefined } as Env);
     expect(noLinkSecret.status).toBe(503);
+    expect(error).toHaveBeenCalledWith("download: no DOWNLOAD_LINK_SECRET");
+    const noKey = await handlePage(request, { ...env, STRIPE_API_KEY: undefined } as Env);
+    expect(noKey.status).toBe(503);
+    expect(error).toHaveBeenCalledWith("download: no Stripe API key for live mode");
   });
 
   it("says busy when the rate limit refuses", async () => {

@@ -3,7 +3,7 @@
 // fresh signature from a secret this Worker holds records anything, and a
 // sandbox secret never vouches for a live event.
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { findPaid } from "../../../worker/delivery/store";
 import { verifyStripeSignature } from "../../../worker/delivery/stripe";
@@ -38,6 +38,10 @@ describe("verifyStripeSignature", () => {
 });
 
 describe("POST /api/stripe/webhook", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("records a paid checkout, once, however often Stripe retries", async () => {
     const id = sessionId();
     const body = event(id, { created: 1_800_000_000 });
@@ -64,7 +68,10 @@ describe("POST /api/stripe/webhook", () => {
   it("refuses a bad or stale signature, and stores nothing", async () => {
     const before = await rows();
     const body = event(sessionId());
+    const warn = vi.spyOn(console, "warn");
     expect((await deliver(body, "not-the-secret")).status).toBe(400);
+    // The log says why, with no body or header in it.
+    expect(warn.mock.calls.map((c) => c.join(" "))).toEqual(["stripe webhook refused: signature"]);
     const stale = await sign(body, env.STRIPE_WEBHOOK_SECRET!, Math.floor(Date.now() / 1000) - 600);
     expect((await deliver(body, undefined, stale)).status).toBe(400);
     expect((await deliver(body, undefined, "")).status).toBe(400);
@@ -101,7 +108,9 @@ describe("POST /api/stripe/webhook", () => {
   it("answers 503 when no webhook secret is set, so Stripe retries later", async () => {
     const body = event(sessionId());
     const request = new Request(`${BASE}/api/stripe/webhook`, { method: "POST", body, headers: { "Stripe-Signature": await sign(body, "x") } });
+    const error = vi.spyOn(console, "error");
     const res = await handle(request, { ...env, STRIPE_WEBHOOK_SECRET: undefined, STRIPE_TEST_WEBHOOK_SECRET: undefined } as Env);
     expect(res.status).toBe(503);
+    expect(error).toHaveBeenCalledWith("stripe webhook: no webhook secret set");
   });
 });
