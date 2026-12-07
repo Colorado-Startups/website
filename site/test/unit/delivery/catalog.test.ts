@@ -14,6 +14,7 @@ import { DELIVERY_RETENTION_DAYS } from "../../../worker/delivery/store";
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (rel: string) => readFileSync(path.join(SITE, rel), "utf8");
 const LINKEN_PRO_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
+const LEGALLAS_PRO_LIVE = "price_1Uk6jLJT5I2bDYFt2NWF2QkA";
 
 describe("the delivery catalog", () => {
   it("has one row per (price, OS) and one object per row", () => {
@@ -54,6 +55,11 @@ describe("the delivery catalog", () => {
   it("delivers Linken Pro's live price on mac, windows and linux", () => {
     expect(deliveriesFor([LINKEN_PRO_LIVE]).map((r) => r.os)).toEqual(["mac", "windows", "linux"]);
     expect(deliveryFor(LINKEN_PRO_LIVE, "windows")?.filename).toBe("Linken-Pro-Setup.exe");
+  });
+
+  it("delivers Legallas Pro's live price on mac and windows only", () => {
+    expect(deliveriesFor([LEGALLAS_PRO_LIVE]).map((r) => r.os)).toEqual(["mac", "windows"]);
+    expect(deliveryFor(LEGALLAS_PRO_LIVE, "linux")).toBeUndefined();
   });
 
   it("finds nothing for a price it does not sell, or an OS it does not know", () => {

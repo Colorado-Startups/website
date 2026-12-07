@@ -65,6 +65,24 @@ describe("GET /download/", () => {
     }
   });
 
+  it("shows only the OSes a product ships: Legallas Pro has no Linux link", async () => {
+    const legallas = deliveryFor("price_1Uk6jLJT5I2bDYFt2NWF2QkA", "mac")!;
+    const d = await doc(await page(await paid("live", { prices: [legallas.price] })));
+    expect(shown(d)).toEqual(["ready"]);
+    expect(d).toContain("<strong data-download-product>Legallas Pro</strong>");
+    expect(tags(d, "data-download-link").map((a) => attrOf(a, "data-download-link"))).toEqual(["mac", "windows"]);
+    expect(tags(d, "data-download-os").map((li) => attrOf(li, "data-download-os"))).toEqual(["mac", "windows"]);
+  });
+
+  it("gives a checkout that bought two products every product's links, as plain text", async () => {
+    const legallas = deliveryFor("price_1Uk6jLJT5I2bDYFt2NWF2QkA", "mac")!;
+    const res = await page(await paid("live", { prices: [LIVE_PRICE, legallas.price] }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toMatch(/^text\/plain/);
+    const text = await res.text();
+    expect(text).toMatch(/^Linken Pro:\nmac: .+\nwindows: .+\nlinux: .+\nLegallas Pro:\nmac: .+\nwindows: .+\n$/m);
+  });
+
   it("drops the analytics beacon, which would report the session ID", async () => {
     const res = await page(await paid());
     expect(await res.text()).not.toContain("cloudflareinsights");
