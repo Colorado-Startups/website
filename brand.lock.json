@@ -1,11 +1,11 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from the release's own table (v5.0.0-alpha.6 notes). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from the release's own table (v5.0.0-alpha.7 notes). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "v5.0.0-alpha.6",
+  "tag": "v5.0.0-alpha.7",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
-    "dist/places/denver.jpg": "30b8f4fb7ae0fcba23c0b3fee3ec9fba29aec5b42fd97a86f34127ce473b50a7",
+    "dist/places/denver.jpg": "870f52d136f8cb99118e80cd73d9878f14028409d2dff467472c3a462b784c3d",
     "dist/places/springs.jpg": "2a89a855f339c58bff478fe9828114d65f06c961e044370c8c29356ebdeb1bb6",
     "dist/places/fortcollins.jpg": "b1462867ebd3fa3e36eb9cb7a5d376a02c005c23a8ae160fc3f4f76a184a131a",
     "dist/website/communitas.png": "8518ddc7d543fba7bed103544d39bc656d17a9941fe36f6ca1a238bf6a8e6ffc",
@@ -38,6 +38,6 @@
     "dist/social/claudius.jpg": "7caca3f153a8bdc36976a5aef1e9387632c0bd6c03a854966086c62b456ef112",
     "dist/social/link.jpg": "e3c4f38aa906d7a1eee0922327e14a36ae07bdf5c4511949e48c9b363afed108",
     "dist/social/legallas.jpg": "45cc2360634c3ea555a6986e300ae54656067350f36901cbce96054773619bac",
-    "dist/brand.json": "8b14295ee39ee006baa28eb535a2fb95475a9b2cd7faf27bc8a9b7f7949f5ec9"
+    "dist/brand.json": "6a20c4253bed2af62d5f998174ca66700f121cec991b30dddce79e96647d2992"
   }
 }
