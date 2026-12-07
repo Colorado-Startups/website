@@ -1,18 +1,24 @@
-// /linken-pro/'s checkout switch (lib/linken-pro/linken-pro.ts). A closed
-// sale shows no link and stays out of search. A test link must be a Stripe
-// test-mode link and a live link must not be, so neither can pass for the
-// other. test/dom/linken-pro.test.ts checks the built page.
+// /linken-pro/'s checkout switch and facts (lib/linken-pro/linken-pro.ts). A
+// closed sale shows no link and stays out of search. A test link must be a
+// Stripe test-mode link and a live link must not be, so neither can pass for
+// the other. The facts follow linken-pro docs/brief.md: the desktop app on
+// Mac, Windows and Linux, and the three AI apps the owner chose on
+// 2026-12-07. test/dom/linken-pro.test.ts checks the built page.
 import { describe, expect, it } from "vitest";
 
 import { PROJECT_AGENTS } from "../../../src/lib/agents/agents";
 import {
+  AI_APPS,
   buyState,
   CHECKOUT,
+  CLAUDE_DOWNLOAD,
   checkoutProblem,
   COMPARE,
   INSTALL_STEPS,
   LINKEN_REPO,
   linkenAgent,
+  NEEDS,
+  RELAY_NOTE,
   SALE,
 } from "../../../src/lib/linken-pro/linken-pro";
 
@@ -88,23 +94,40 @@ describe("page facts", () => {
     expect(linken.disclosure).toMatch(/AI agent/);
   });
 
-  it("compares the same seven rows the brief does, ending with the price", () => {
-    expect(COMPARE.map((r) => r.row)).toEqual(["Install", "Node.js", "Claude setup", "LinkedIn setup", "Remove", "Updates", "Price"]);
+  it("names the three AI apps the owner chose, Claude first", () => {
+    expect(AI_APPS).toEqual(["Claude Desktop", "Microsoft 365 Copilot", "Gemini"]);
+  });
+
+  it("compares the desktop app with free Linken, from computers to price", () => {
+    expect(COMPARE.map((r) => r.row)).toEqual(["Computers", "Install", "Node.js", "AI apps", "LinkedIn setup", "Updates", "Price"]);
+    expect(COMPARE[0]).toEqual({ row: "Computers", pro: "Mac, Windows and Linux", free: "Mac only" });
+    const apps = COMPARE.find((r) => r.row === "AI apps")!.pro;
+    for (const app of AI_APPS) expect(apps).toContain(app);
     expect(COMPARE.at(-1)).toEqual({ row: "Price", pro: `${SALE.price} once`, free: "Free" });
   });
 
-  it("ends the install with the admin password, the token dialog, a Claude restart and linken_status", () => {
+  it("lists what the buyer needs: a LinkedIn Page, then one AI app each", () => {
+    expect(NEEDS).toHaveLength(4);
+    expect(NEEDS[0]!.what).toMatch(/LinkedIn Page/);
+    expect(NEEDS.slice(1).map((n) => AI_APPS.find((a) => n.what.includes(a)))).toEqual([...AI_APPS]);
+    for (const n of NEEDS) expect(n.why.length, n.what).toBeGreaterThan(10);
+  });
+
+  it("links a need only to Claude, the one app the site may offer", () => {
+    expect(NEEDS.filter((n) => n.href).map((n) => [n.href, n.link])).toEqual([[CLAUDE_DOWNLOAD, "Get Claude"]]);
+  });
+
+  it("keeps the secure link on the buyer's own account", () => {
+    expect(RELAY_NOTE).toMatch(/Cloudflare account of your own/);
+    expect(RELAY_NOTE).toMatch(/token and your Publish click stay on your computer/);
+  });
+
+  it("installs like an app: download, open, connect, then linken_status", () => {
     const titles = INSTALL_STEPS.map((s) => s.title);
-    expect(titles).toEqual([
-      "Download",
-      "Open it",
-      "Type your password",
-      "Make your LinkedIn app",
-      "Save your token",
-      "Restart Claude",
-      "Check it",
-    ]);
-    expect(INSTALL_STEPS.find((s) => s.title === "Save your token")?.code).toBe("linken-token");
-    expect(INSTALL_STEPS.at(-1)?.code).toBe("Call linken_status");
+    expect(titles).toEqual(["Download", "Open it", "Make your LinkedIn app", "Save your token", "Connect your AI app", "Check it"]);
+    expect(INSTALL_STEPS[0]!.text).toMatch(/Mac, Windows or Linux/);
+    expect(INSTALL_STEPS.filter((s) => s.code).map((s) => s.code)).toEqual(["Call linken_status"]);
+    const text = INSTALL_STEPS.map((s) => s.text).join(" ");
+    expect(text).not.toMatch(/Terminal|linken-token|admin password/i);
   });
 });

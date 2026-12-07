@@ -1,10 +1,10 @@
 // /linken-pro/: the facts the Linken Pro page shows, and its one checkout switch.
 //
 // Linken is the free, open-source LinkedIn agent (Colorado-Startups/linken).
-// Linken Pro is the Mac installer Colorado Startups sells for it, built in the
-// private Colorado-Startups/linken-pro. That repo's docs/brief.md is the home
-// of the sale's facts (the owner's decisions of 2026-11-13); it wins over this
-// file. Its docs/install.md is the home of the install steps.
+// Linken Pro is the Linken desktop app for Mac, Windows and Linux, which
+// Colorado Startups sells and builds in the private Colorado-Startups/linken-pro.
+// That repo's docs/brief.md is the home of these facts (the owner's decisions
+// of 2026-11-13 and 2026-12-07); it wins over this file.
 //
 // CHECKOUT is the switch. "closed" shows "Sales open soon" and keeps the page
 // out of search. "test" points the button at a Stripe test-mode Payment Link,
@@ -22,7 +22,10 @@ export interface Checkout {
   url: string;
 }
 
-/** Closed until a Stripe test link exists; the connected Stripe account had no sandbox on 2026-12-07. */
+/**
+ * Closed until the owner switches the sale on: no early access and no
+ * pre-orders (linken-pro docs/brief.md, "When sales open", owner 2026-12-07).
+ */
 export const CHECKOUT: Checkout = { mode: "closed", url: "" };
 
 /** linken-pro docs/brief.md, "The sale" (owner, 2026-11-13). */
@@ -88,7 +91,7 @@ export function buyState(c: Checkout = CHECKOUT): BuyState {
       return {
         mode: c.mode,
         href: c.url,
-        kicker: "Mac installer",
+        kicker: "Desktop app",
         label: `Buy Linken Pro, ${SALE.price}`,
         note: `Checkout runs on Stripe. Refunds for ${SALE.refundDays} days.`,
         noindex: false,
@@ -103,16 +106,60 @@ export function linkenAgent() {
   return linken;
 }
 
-/** Free Linken beside Linken Pro: linken-pro docs/brief.md, "What the buyer pays for". */
+/** The AI apps Linken Pro works with on day one (brief, "The product", owner 2026-12-07). */
+export const AI_APPS = ["Claude Desktop", "Microsoft 365 Copilot", "Gemini"] as const;
+
+/**
+ * Free Linken beside Linken Pro. Pro: linken-pro docs/brief.md, "The product"
+ * and "The sale". Free: Linken's README and docs/setup.md ("macOS only",
+ * Node 26, clone and install.sh).
+ */
 export const COMPARE: readonly { row: string; pro: string; free: string }[] = [
-  { row: "Install", pro: "Open one package", free: "Clone, build, run a script" },
-  { row: "Node.js", pro: "Included", free: "Install it yourself" },
-  { row: "Claude setup", pro: "Done for you, with a backup", free: "Edit a config file" },
-  { row: "LinkedIn setup", pro: "Linken Studio walks you through it", free: "Follow the setup guide" },
-  { row: "Remove", pro: "One command", free: "By hand" },
-  { row: "Updates", pro: `Every ${SALE.updates} package`, free: "Pull from GitHub" },
+  { row: "Computers", pro: "Mac, Windows and Linux", free: "Mac only" },
+  { row: "Install", pro: "Download it and open it", free: "Clone, build, run a script" },
+  { row: "Node.js", pro: "Built in", free: "Install Node 26 yourself" },
+  { row: "AI apps", pro: "Claude Desktop, Microsoft 365 Copilot and Gemini, set up in the app", free: "Claude and other MCP apps, set up by hand" },
+  { row: "LinkedIn setup", pro: "The app walks you through it", free: "Follow the setup guide" },
+  { row: "Updates", pro: `Every ${SALE.updates} update`, free: "Pull from GitHub" },
   { row: "Price", pro: `${SALE.price} once`, free: "Free" },
 ];
+
+export interface Need {
+  what: string;
+  why: string;
+  /** A link to get it, when the site may offer one (01_doctrine/ai_recommend.yaml). */
+  href?: string;
+  link?: string;
+}
+
+/**
+ * linken-pro docs/brief.md, "What the buyer needs", row for row, in the
+ * buyer's words. The brief cites each row's source.
+ */
+export const NEEDS: readonly Need[] = [
+  {
+    what: "A LinkedIn Page you administer, and your own LinkedIn developer app",
+    why: "LinkedIn grants posting through a developer app tied to a Page",
+  },
+  {
+    what: "Claude Desktop, on Mac, Windows or Linux (Linux in beta)",
+    why: "Runs Linken on your own computer",
+    href: CLAUDE_DOWNLOAD,
+    link: "Get Claude",
+  },
+  {
+    what: "Or Microsoft 365 Copilot, with a work or school account whose admin allows custom apps",
+    why: "Copilot reaches tools only over the internet, through an agent with an MCP plugin",
+  },
+  {
+    what: "Or the Gemini app, with a personal Google account, in the US, in English",
+    why: "Gemini adds tools by server address only, set in the web app",
+  },
+];
+
+/** The brief's design call for Copilot and Gemini, and its hard rule: the link runs on the buyer's account, never ours. */
+export const RELAY_NOTE =
+  "Copilot and Gemini also need a free Cloudflare account of your own. Linken runs its secure link there, so your token and your Publish click stay on your computer.";
 
 export interface InstallStep {
   title: string;
@@ -121,13 +168,20 @@ export interface InstallStep {
   code?: string;
 }
 
-/** linken-pro docs/install.md and Linken docs/setup.md steps 3 to 8. */
+/**
+ * The desktop app's path, from linken-pro docs/brief.md ("The product",
+ * "Design calls", "Delivery", "The hard rule") and Linken docs/setup.md for
+ * the LinkedIn app and token. The brief's design calls stay reversible until
+ * launch; change these steps with them.
+ */
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Download", text: "Open the download link after checkout. Save the Linken Pro package." },
-  { title: "Open it", text: "Double-click the package. Installer opens. Click Install." },
-  { title: "Type your password", text: "macOS asks for your admin password once. The installer adds Linken to Claude for you." },
-  { title: "Make your LinkedIn app", text: "Open Linken Studio from Applications. It walks you through the app and its token." },
-  { title: "Save your token", text: "Run this in Terminal, then paste the token into the hidden dialog. It goes to your Keychain.", code: "linken-token" },
-  { title: "Restart Claude", text: "Quit Claude, then open it again." },
-  { title: "Check it", text: "Ask Claude this. It checks the connection.", code: "Call linken_status" },
+  { title: "Download", text: "After checkout, pick Mac, Windows or Linux. Each download link works for 10 minutes." },
+  { title: "Open it", text: "Open Linken like any app you bought online. It walks you through the rest." },
+  { title: "Make your LinkedIn app", text: "Linken shows each step of making your LinkedIn developer app and its token." },
+  { title: "Save your token", text: "Paste the token into Linken. It goes to your computer's password store, never to us." },
+  {
+    title: "Connect your AI app",
+    text: "Claude Desktop connects on your computer. Copilot and Gemini connect through a secure link on your own free Cloudflare account.",
+  },
+  { title: "Check it", text: "Ask your AI app this. It checks the connection.", code: "Call linken_status" },
 ];

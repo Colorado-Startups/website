@@ -1,19 +1,22 @@
 ---
 // /linken-pro/: buy Linken Pro, get ready, and install it, on one page.
 //
-// Linken Pro is the Mac installer for Linken, the free LinkedIn agent for
-// Claude. Three steps lead the page as a strip of links, then one section
-// each: Buy (Linken Pro beside free Linken, and the checkout button), Get
-// ready (what a buyer needs) and Install (seven numbered steps). Free Linken
-// closes the page for people who want the open-source path.
+// Linken Pro is the Linken desktop app for Mac, Windows and Linux. It works
+// with the three AI apps the owner chose (AI_APPS), and nothing posts until
+// you click Publish in the Linken window. Three steps lead the page as a
+// strip of links, then one section each: Buy (Linken Pro beside free Linken,
+// and the checkout button), Get ready (the brief's "What the buyer needs"
+// table) and Install (six numbered steps). Free Linken closes the page for
+// people who want the open-source path.
 //
 // The checkout switch and every fact live in lib/linken-pro/linken-pro.ts.
 // While checkout is not live, the page is noindex and out of the sitemap
-// (astro.config.mjs SITEMAP_EXCLUDE), the way /join/slack/ waited for its
-// link. Opening the sale drops both (linken-pro#76).
+// (astro.config.mjs SITEMAP_EXCLUDE). Opening the sale drops both: the
+// owner's click, once the brief's "When sales open" rows are all true.
 //
-// Install paths name only Claude (01_doctrine/ai_recommend.yaml). Linken's
-// disclosure is the brand's, word for word, as on /agents/.
+// Those app names come only from the lib, which 01_doctrine/ai_recommend.yaml
+// exempts for the owner's 2026-12-07 choice. The page links only to Claude.
+// Linken's disclosure is the brand's, word for word, as on /agents/.
 import { WAYS_IN } from "@cs/shared";
 
 import Badge from "../components/ui/Badge.astro";
@@ -21,42 +24,40 @@ import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
+  AI_APPS,
   buyState,
-  CLAUDE_DOWNLOAD,
   COMPARE,
   INSTALL_STEPS,
   LINKEN_REPO,
   LINKEN_SETUP,
   linkenAgent,
+  NEEDS,
+  RELAY_NOTE,
   SALE,
 } from "../lib/linken-pro/linken-pro";
 
 const buy = buyState();
 const linken = linkenAgent();
+const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
 
 const STEPS = [
   { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, on Stripe` },
-  { id: "get-ready", n: 2, title: "Get ready", line: "A Mac, Claude and a LinkedIn app" },
-  { id: "install", n: 3, title: "Install", line: "Open the package, then ask Claude" },
-];
-
-const NEEDS = [
-  { what: "A Mac, Apple silicon or Intel", why: "with its admin password" },
-  { what: "The Claude desktop app", why: "where you talk to Linken", href: CLAUDE_DOWNLOAD, link: "Get Claude" },
-  { what: "A LinkedIn Page you administer", why: "your LinkedIn app is made under it" },
+  { id: "get-ready", n: 2, title: "Get ready", line: "A LinkedIn Page and one AI app" },
+  { id: "install", n: 3, title: "Install", line: "Download, open, connect" },
 ];
 ---
 
 <BaseLayout
   title="Linken Pro"
-  description={`Linken Pro is the Mac installer for Linken, the free LinkedIn agent for Claude. ${SALE.price} once. Nothing posts until you click Publish.`}
+  description={`Linken Pro is the Linken desktop app for Mac, Windows and Linux. It works with ${apps}. ${SALE.price} once. Nothing posts until you click Publish.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
       <h1 id="lp-title">Linken Pro</h1>
-      <p class="lede">Linken, the free LinkedIn agent for Claude, in one Mac installer.</p>
+      <p class="lede">Linken, the LinkedIn agent, as a desktop app for Mac, Windows and Linux.</p>
+      <p data-apps>It works with {apps}. Your AI app drafts.</p>
       <p class="lp-promise"><strong>Nothing posts until you click Publish.</strong></p>
       <nav aria-label="Three steps">
         <ol class="lp-steps" role="list" data-steps>
@@ -149,26 +150,36 @@ const NEEDS = [
   <section class="section section--lit" id="get-ready" aria-labelledby="get-ready-title">
     <div class="wrap stack">
       <h2 id="get-ready-title">2. Get ready</h2>
-      <ul class="lp-needs" role="list" data-needs>
-        {
-          NEEDS.map((n) => (
-            <li>
-              <span class="lp-yes" aria-hidden="true">
-                ✓
-              </span>
-              <span>
-                <strong>{n.what}</strong>, {n.why}.
-                {n.href && (
-                  <>
-                    {" "}
-                    <a href={n.href}>{n.link}</a>.
-                  </>
-                )}
-              </span>
-            </li>
-          ))
-        }
-      </ul>
+      <p>A LinkedIn Page, and one of three AI apps.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="What you need">
+        <table class="lp-compare" data-needs>
+          <thead>
+            <tr>
+              <th scope="col">You need</th>
+              <th scope="col">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              NEEDS.map((n) => (
+                <tr>
+                  <th scope="row">
+                    {n.what}
+                    {n.href && (
+                      <>
+                        {" "}
+                        <a href={n.href}>{n.link}</a>
+                      </>
+                    )}
+                  </th>
+                  <td>{n.why}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="meta" data-relay>{RELAY_NOTE}</p>
     </div>
   </section>
 
@@ -192,10 +203,8 @@ const NEEDS = [
         }
       </ol>
       <p class="meta">
-        LinkedIn tokens last 60 days, per the <a href={LINKEN_SETUP}>Linken setup guide</a>. Repeat step 5 to renew.
-      </p>
-      <p class="meta">
-        To remove it, run <code>sudo /usr/local/bin/linken-uninstall</code>. Your Linken files and token stay.
+        LinkedIn tokens last 60 days, per the <a href={LINKEN_SETUP}>Linken setup guide</a>. Make a new one and save it
+        again to renew.
       </p>
     </div>
   </section>
@@ -203,7 +212,7 @@ const NEEDS = [
   <section class="section section--lit" id="free" aria-labelledby="free-title">
     <div class="wrap stack">
       <h2 id="free-title">Prefer free?</h2>
-      <p>Linken is open source under Apache-2.0. Install it yourself from GitHub.</p>
+      <p>Linken is open source under Apache-2.0. On a Mac, install it yourself from GitHub.</p>
       <p class="btn-row">
         <Button variant="secondary" href={LINKEN_REPO}>Get Linken on GitHub</Button>
         <Button variant="quiet" href={LINKEN_SETUP}>Read the setup guide</Button>
@@ -275,7 +284,7 @@ const NEEDS = [
     font-size: var(--t-step--1);
   }
 
-  /* Linken Pro beside free Linken. */
+  /* Linken Pro beside free Linken, and what you need. */
   .table-scroll {
     overflow-x: auto;
   }
@@ -314,20 +323,6 @@ const NEEDS = [
   .lp-price__amount {
     font-size: var(--t-step-3);
     font-weight: 700;
-  }
-
-  /* What you need: a list to scan, each line with a check mark. */
-  .lp-needs {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: var(--s-3);
-  }
-  .lp-needs li {
-    display: grid;
-    grid-template-columns: 1.5em 1fr;
-    align-items: baseline;
   }
 
   /* Install: a numbered line of steps. */
