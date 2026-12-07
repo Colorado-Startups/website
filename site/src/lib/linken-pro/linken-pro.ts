@@ -62,7 +62,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: "$99 in the Mac App Store",
+    how: `${SALE.price} in the Mac App Store`,
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -70,7 +70,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: "$99 in the Microsoft Store",
+    how: `${SALE.price} in the Microsoft Store`,
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -78,7 +78,7 @@ export const STORES: readonly Store[] = [
     os: "linux",
     computer: "Linux",
     store: "Flathub",
-    how: "Free on Flathub, then unlocked by a $99 purchase through Stripe",
+    how: `Free on Flathub, then unlocked by a ${SALE.price} purchase through Stripe`,
     action: "Get it on Flathub",
     url: "",
   },
@@ -86,8 +86,9 @@ export const STORES: readonly Store[] = [
 
 /**
  * Each store's listing link, as each store shapes it: apps.apple.com/.../id
- * with Apple's numeric id, apps.microsoft.com/detail/ with the 12-character
- * Store ID, and flathub.org/apps/ with the app id. No query string.
+ * with Apple's numeric id (and Apple's optional ?mt=12), apps.microsoft.com/
+ * detail/ with the 12-character Store ID, and flathub.org/apps/ with the
+ * reverse-DNS app id. No other query string: strip one before pasting a link.
  */
 const STORE_LINK: Record<Os, RegExp> = {
   mac: /^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([a-z0-9-]+\/)?id\d+(\?mt=12)?$/,
@@ -101,7 +102,9 @@ export const isPlaceholder = (s: Store) => s.url === "";
 /** Why a store link is wrong, or null when it is right or still a placeholder. */
 export function storeProblem(s: Store): string | null {
   if (isPlaceholder(s)) return null;
-  return STORE_LINK[s.os].test(s.url) ? null : `the ${s.store} link is not a ${s.store} listing: ${s.url}`;
+  return STORE_LINK[s.os].test(s.url)
+    ? null
+    : `the ${s.store} link is not a ${s.store} listing (strip any query string): ${s.url}`;
 }
 
 export const LINKEN_REPO = "https://github.com/Colorado-Startups/linken";

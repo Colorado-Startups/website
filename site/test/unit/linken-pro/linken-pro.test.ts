@@ -98,7 +98,11 @@ describe("store links", () => {
       [mac, "https://apps.apple.com.evil.example/us/app/x/id1"],
       [windows, "https://apps.microsoft.com/detail/9ABCDEFGHJKL?hl=en-us"],
       [windows, "https://apps.microsoft.com/detail/short"],
+      [windows, "https://apps.microsoft.com.evil.example/detail/9ABCDEFGHJKL"],
       [linux, "https://flathub.org/apps/LinkenPro"],
+      [linux, "https://flathub.org.evil.example/apps/org.example.LinkenPro"],
+      [linux, "https://flathub.org/apps/org.example.LinkenPro?x=1"],
+      [linux, "https://flathub.org/apps/org.example.LinkenPro/x"],
       [linux, "javascript:alert(1)"],
     ] as const) {
       expect(storeProblem({ ...s, url }), url).toMatch(new RegExp(`not a ${s.store} listing`));
@@ -111,7 +115,11 @@ describe("store links", () => {
       ["windows", "Microsoft Store"],
       ["linux", "Flathub"],
     ]);
-    expect(STORES.find((s) => s.os === "linux")!.how).toMatch(/Free on Flathub.*\$99.*Stripe/);
+    expect(STORES.map((s) => s.how)).toEqual([
+      `${SALE.price} in the Mac App Store`,
+      `${SALE.price} in the Microsoft Store`,
+      `Free on Flathub, then unlocked by a ${SALE.price} purchase through Stripe`,
+    ]);
   });
 });
 
