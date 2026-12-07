@@ -2,13 +2,15 @@
 // does). The page sells the Linken desktop app for Mac, Windows and Linux,
 // with the three AI apps the owner chose. Three steps lead the page and jump
 // to Buy, Get ready and Install.
-// The Buy panel matches the checkout switch (lib/linken-pro/linken-pro.ts):
-// while the sale is not live it has no checkout link, and the page stays
+// The Buy panel matches the checkout switch and the store links
+// (lib/linken-pro/linken-pro.ts): one row each for Mac, Windows and Linux, and
+// while the sale is not live no store or checkout link, and the page stays
 // noindex and out of the sitemap. Linken's disclosure is the brand's, word for
-// word. Every link goes to this site, Linken's repo, Claude, or the checkout.
+// word. Every link goes to this site, Linken's repo, Claude, a store listing or
+// the checkout.
 import { describe, expect, it } from "vitest";
 
-import { AI_APPS, buyState, CHECKOUT, INSTALL_STEPS, linkenAgent, NEEDS } from "../../src/lib/linken-pro/linken-pro";
+import { AI_APPS, buyState, CHECKOUT, INSTALL_STEPS, linkenAgent, NEEDS, STORE_NOTES } from "../../src/lib/linken-pro/linken-pro";
 import { axeViolations } from "./l9/axe";
 import { readDist, sitemapPaths } from "./pages";
 
@@ -54,29 +56,36 @@ describe("/linken-pro/", () => {
     expect(text(main.querySelector("[data-disclosure]"))).toBe(linkenAgent().disclosure);
   });
 
-  it("shows the Buy panel the checkout switch asks for", () => {
+  it("shows the Buy panel the checkout switch asks for: a row per computer, with its links only once open", () => {
     const panel = main.querySelector<HTMLElement>("[data-buy]")!;
     expect(panel.dataset.buy).toBe(CHECKOUT.mode);
-    const checkout = panel.querySelector<HTMLAnchorElement>("[data-checkout]");
-    if (buy.href) expect(checkout?.getAttribute("href")).toBe(buy.href);
-    else expect(checkout).toBeNull();
+    const rows = [...panel.querySelectorAll<HTMLElement>("[data-stores] > li")];
+    expect(rows.map((r) => r.dataset.os)).toEqual(buy.options.map((o) => o.os));
+    for (const [i, o] of buy.options.entries()) {
+      const row = rows[i]!;
+      expect(text(row)).toContain(o.how);
+      expect(row.querySelector(`[data-store]`)?.getAttribute("href") ?? null).toBe(o.store?.href ?? null);
+      expect(row.querySelector("[data-checkout]")?.getAttribute("href") ?? null).toBe(o.checkout?.href ?? null);
+    }
     expect(text(panel.querySelector("[data-buy-note]"))).toBe(buy.note);
+    expect([...panel.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
   });
 
-  it("lists the six install steps, ending with linken_status", () => {
+  it("lists the seven install steps, ending with linken_status", () => {
     const steps = [...main.querySelectorAll("[data-install] > li")];
-    expect(steps).toHaveLength(6);
+    expect(steps).toHaveLength(7);
     expect(steps.map((s) => text(s.querySelector("h3")))).toEqual(INSTALL_STEPS.map((s) => s.title));
     expect(text(steps.at(-1))).toContain("Call linken_status");
   });
 
-  it("links only to this site, Linken's repo, Claude and the checkout", () => {
+  it("links only to this site, Linken's repo, Claude, the store listings and the checkout", () => {
+    const sale = new Set(buy.options.flatMap((o) => [o.store?.href, o.checkout?.href]).filter((h) => h !== undefined));
     const allowed = (href: string) =>
       href.startsWith("/") ||
       href.startsWith("#") ||
       href.startsWith("https://github.com/Colorado-Startups/linken") ||
       href === "https://claude.ai/download" ||
-      (buy.href !== null && href === buy.href);
+      sale.has(href);
     const hrefs = [...main.querySelectorAll<HTMLAnchorElement>("a[href]")].map((a) => a.getAttribute("href")!);
     expect(hrefs.filter((h) => !allowed(h))).toEqual([]);
   });

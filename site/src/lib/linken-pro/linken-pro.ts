@@ -6,12 +6,18 @@
 // That repo's docs/brief.md is the home of these facts (the owner's decisions
 // of 2026-11-13 and 2026-12-07); it wins over this file.
 //
-// CHECKOUT is the switch. "closed" shows "Sales open soon" and keeps the page
-// out of search. "test" points the button at a Stripe test-mode Payment Link,
-// which charges no card. "live" points it at the live link, and only the
-// owner's yes to live selling sets it (linken-pro#76). The build stops on a
-// link that does not match its mode, so a live link never shows as a test and
-// a test link never shows as a sale.
+// Where it sells (owner, 2026-12-07): the Mac App Store and the Microsoft
+// Store at $99 each, and Linux as a free Flathub listing that a $99 Stripe
+// purchase unlocks. STORES holds the three listings; each is a placeholder
+// ("") until the owner publishes it.
+//
+// CHECKOUT is the switch for the whole sale. "closed" shows "Sales open soon",
+// shows no store or checkout link, and keeps the page out of search. "test"
+// points the Linux button at a Stripe test-mode Payment Link, which charges no
+// card; the stores have no test mode, so their links stay hidden. "live" shows
+// every link, and only the owner's yes to live selling sets it (linken-pro#76).
+// The build stops on a link that does not match its mode or its store, and on
+// a live sale with a placeholder left.
 import { PROJECT_AGENTS } from "../agents/agents";
 
 export type CheckoutMode = "closed" | "test" | "live";
@@ -28,12 +34,75 @@ export interface Checkout {
  */
 export const CHECKOUT: Checkout = { mode: "closed", url: "" };
 
-/** linken-pro docs/brief.md, "The sale" (owner, 2026-11-13). */
+/** linken-pro docs/brief.md, "The sale" (owner, 2026-11-13 and 2026-12-07). */
 export const SALE = {
   price: "$99",
+  /** On Stripe sales only. Store sales follow Apple's and Microsoft's refund processes. */
   refundDays: 30,
   updates: "1.x",
 } as const;
+
+export type Os = "mac" | "windows" | "linux";
+
+export interface Store {
+  os: Os;
+  computer: string;
+  store: string;
+  /** How the app comes, in a line. */
+  how: string;
+  /** The listing link's words, once it shows. */
+  action: string;
+  /** The store listing. "" is a placeholder until the owner publishes it (brief, "Owner's queue"). */
+  url: string;
+}
+
+/** linken-pro docs/brief.md, "The sale" and "Delivery" (owner, 2026-12-07). */
+export const STORES: readonly Store[] = [
+  {
+    os: "mac",
+    computer: "Mac",
+    store: "Mac App Store",
+    how: "$99 in the Mac App Store",
+    action: "Download on the Mac App Store",
+    url: "",
+  },
+  {
+    os: "windows",
+    computer: "Windows",
+    store: "Microsoft Store",
+    how: "$99 in the Microsoft Store",
+    action: "Get it from the Microsoft Store",
+    url: "",
+  },
+  {
+    os: "linux",
+    computer: "Linux",
+    store: "Flathub",
+    how: "Free on Flathub, then unlocked by a $99 purchase through Stripe",
+    action: "Get it on Flathub",
+    url: "",
+  },
+];
+
+/**
+ * Each store's listing link, as each store shapes it: apps.apple.com/.../id
+ * with Apple's numeric id, apps.microsoft.com/detail/ with the 12-character
+ * Store ID, and flathub.org/apps/ with the app id. No query string.
+ */
+const STORE_LINK: Record<Os, RegExp> = {
+  mac: /^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([a-z0-9-]+\/)?id\d+(\?mt=12)?$/,
+  windows: /^https:\/\/apps\.microsoft\.com\/detail\/[0-9A-Za-z]{12}$/,
+  linux: /^https:\/\/flathub\.org\/apps\/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$/,
+};
+
+/** A store link still waiting on its listing. */
+export const isPlaceholder = (s: Store) => s.url === "";
+
+/** Why a store link is wrong, or null when it is right or still a placeholder. */
+export function storeProblem(s: Store): string | null {
+  if (isPlaceholder(s)) return null;
+  return STORE_LINK[s.os].test(s.url) ? null : `the ${s.store} link is not a ${s.store} listing: ${s.url}`;
+}
 
 export const LINKEN_REPO = "https://github.com/Colorado-Startups/linken";
 export const LINKEN_SETUP = `${LINKEN_REPO}/blob/main/docs/setup.md`;
@@ -53,51 +122,93 @@ export function checkoutProblem(c: Checkout): string | null {
   return null;
 }
 
+export interface BuyOption {
+  os: Os;
+  computer: string;
+  how: string;
+  /** The store listing and its words, or null while the sale is not live. */
+  store: { href: string; label: string } | null;
+  /** Linux only: the Stripe Payment Link for the unlock, or null while closed. */
+  checkout: { href: string; label: string } | null;
+}
+
 export interface BuyState {
   mode: CheckoutMode;
-  /** The Payment Link, or null while closed. */
-  href: string | null;
   kicker: string;
-  label: string;
+  /** Shown in place of the links while the sale is closed, or null. */
+  pending: string | null;
   note: string;
+  /** Mac, Windows and Linux, in that order. */
+  options: BuyOption[];
   /** Kept out of search until sales open. */
   noindex: boolean;
 }
 
-/** What the Buy panel shows for a checkout setting. Throws on a wrong one, so the build stops. */
-export function buyState(c: Checkout = CHECKOUT): BuyState {
-  const problem = checkoutProblem(c);
-  if (problem) throw new Error(`/linken-pro/: ${problem} (lib/linken-pro/linken-pro.ts CHECKOUT)`);
+/**
+ * What the Buy panel shows for a checkout setting and the store links. Throws
+ * on a wrong one, so the build stops.
+ */
+export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STORES): BuyState {
+  const problem =
+    checkoutProblem(c) ??
+    stores.map(storeProblem).find((p) => p !== null) ??
+    (c.mode === "live" && stores.some(isPlaceholder)
+      ? `a live sale needs every store link; still a placeholder: ${stores
+          .filter(isPlaceholder)
+          .map((s) => s.store)
+          .join(", ")}`
+      : null);
+  if (problem) throw new Error(`/linken-pro/: ${problem} (lib/linken-pro/linken-pro.ts)`);
+
+  const live = c.mode === "live";
+  const options = stores.map(
+    (s): BuyOption => ({
+      os: s.os,
+      computer: s.computer,
+      how: s.how,
+      store: live ? { href: s.url, label: s.action } : null,
+      checkout:
+        s.os === "linux" && c.mode !== "closed"
+          ? { href: c.url, label: live ? `Buy for Linux, ${SALE.price}` : "Try the test checkout" }
+          : null,
+    }),
+  );
   switch (c.mode) {
     case "closed":
       return {
         mode: c.mode,
-        href: null,
         kicker: "Sales open soon",
-        label: "Sales open soon",
+        pending: "Sales open soon",
         note: "Get the newsletter to hear when it opens. Linken itself is free today.",
+        options,
         noindex: true,
       };
     case "test":
       return {
         mode: c.mode,
-        href: c.url,
         kicker: "Test checkout",
-        label: "Try the test checkout",
+        pending: null,
         note: "Stripe test mode. No card is charged, and nothing is sold.",
+        options,
         noindex: true,
       };
     case "live":
       return {
         mode: c.mode,
-        href: c.url,
         kicker: "Desktop app",
-        label: `Buy Linken Pro, ${SALE.price}`,
-        note: `Checkout runs on Stripe. Refunds for ${SALE.refundDays} days.`,
+        pending: null,
+        note: "The Linux checkout runs on Stripe.",
+        options,
         noindex: false,
       };
   }
 }
+
+/** One purchase per store, and who refunds what (brief, "The sale"). */
+export const STORE_NOTES = [
+  "One purchase per store. A Mac and a Windows PC each need their own.",
+  `Refunds for ${SALE.refundDays} days on the Linux purchase through Stripe. Apple and Microsoft handle refunds for their stores.`,
+] as const;
 
 /** Linken's line from the brand, word for word, and its note (lib/agents/agents.ts). */
 export function linkenAgent() {
@@ -110,15 +221,16 @@ export function linkenAgent() {
 export const AI_APPS = ["Claude Desktop", "Microsoft 365 Copilot", "Gemini"] as const;
 
 /**
- * Free Linken beside Linken Pro. Pro: linken-pro docs/brief.md, "The product"
- * and "The sale". Free: Linken's README and docs/setup.md ("macOS only",
- * Node 26, clone and install.sh).
+ * Free Linken beside Linken Pro. Pro: linken-pro docs/brief.md, "The product",
+ * "The sale" and "Design calls". Free: Linken's README and docs/setup.md
+ * ("macOS only", Node 26, clone and install.sh).
  */
 export const COMPARE: readonly { row: string; pro: string; free: string }[] = [
   { row: "Computers", pro: "Mac, Windows and Linux", free: "Mac only" },
-  { row: "Install", pro: "Download it and open it", free: "Clone, build, run a script" },
-  { row: "Node.js", pro: "Built in", free: "Install Node 26 yourself" },
-  { row: "AI apps", pro: "Claude Desktop, Microsoft 365 Copilot and Gemini, set up in the app", free: "Claude and other MCP apps, set up by hand" },
+  { row: "Install", pro: "From your computer's app store", free: "Clone, build, run a script" },
+  { row: "Node.js", pro: "Not needed", free: "Install Node 26 yourself" },
+  { row: "Where it runs", pro: "Your own free Cloudflare account", free: "Your Mac" },
+  { row: "AI apps", pro: "Claude Desktop, Microsoft 365 Copilot and Gemini, each by your server's address", free: "Claude and other MCP apps, set up by hand" },
   { row: "LinkedIn setup", pro: "The app walks you through it", free: "Follow the setup guide" },
   { row: "Updates", pro: `Every ${SALE.updates} update`, free: "Pull from GitHub" },
   { row: "Price", pro: `${SALE.price} once`, free: "Free" },
@@ -142,24 +254,28 @@ export const NEEDS: readonly Need[] = [
     why: "LinkedIn grants posting through a developer app tied to a Page",
   },
   {
-    what: "Claude Desktop, on Mac, Windows or Linux (Linux in beta)",
-    why: "Runs Linken on your own computer",
+    what: "A free Cloudflare account",
+    why: "Your own Linken server runs there",
+  },
+  {
+    what: "Claude Desktop, on any plan. The free plan allows one custom connector",
+    why: "Claude adds your Linken server as a custom connector by its address, and you sign in",
     href: CLAUDE_DOWNLOAD,
     link: "Get Claude",
   },
   {
     what: "Or Microsoft 365 Copilot, with a work or school account whose admin allows custom apps",
-    why: "Copilot reaches tools only over the internet, through an agent with an MCP plugin",
+    why: "Copilot reaches tools through an agent with an MCP plugin",
   },
   {
     what: "Or the Gemini app, with a personal Google account, in the US, in English",
-    why: "Gemini adds tools by server address only, set in the web app",
+    why: "Gemini adds tools by server address, set in the web app",
   },
 ];
 
-/** The brief's design call for Copilot and Gemini, and its hard rule: the link runs on the buyer's account, never ours. */
-export const RELAY_NOTE =
-  "Copilot and Gemini also need a free Cloudflare account of your own. Linken runs its secure link there, so your token and your Publish click stay on your computer.";
+/** The brief's hard rule: the server, the token and the data stay on the buyer's account, never ours. */
+export const OWN_ACCOUNT_NOTE =
+  "Your Linken server, your LinkedIn token and your posts stay on your own Cloudflare account. Colorado Startups never sees them.";
 
 export interface InstallStep {
   title: string;
@@ -170,18 +286,28 @@ export interface InstallStep {
 
 /**
  * The desktop app's path, from linken-pro docs/brief.md ("The product",
- * "Design calls", "Delivery", "The hard rule") and Linken docs/setup.md for
- * the LinkedIn app and token. The brief's design calls stay reversible until
- * launch; change these steps with them.
+ * "The sale", "Design calls", "Delivery", "The hard rule") and Linken
+ * docs/setup.md for the LinkedIn app and token. The brief's design calls stay
+ * reversible until launch; change these steps with them.
  */
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Download", text: "After checkout, pick Mac, Windows or Linux. Each download link works for 10 minutes." },
-  { title: "Open it", text: "Open Linken like any app you bought online. It walks you through the rest." },
+  {
+    title: "Get the app",
+    text: "On a Mac, from the Mac App Store. On Windows, from the Microsoft Store. On Linux, from Flathub, then unlock it with your purchase.",
+  },
+  { title: "Open it", text: "Open Linken like any app from your store. It walks you through the rest." },
+  {
+    title: "Set up your server",
+    text: "Sign in to your free Cloudflare account when Linken asks. Linken sets up your own Linken server there.",
+  },
   { title: "Make your LinkedIn app", text: "Linken shows each step of making your LinkedIn developer app and its token." },
-  { title: "Save your token", text: "Paste the token into Linken. It goes to your computer's password store, never to us." },
+  {
+    title: "Save your token",
+    text: "Paste the token into Linken. It saves it as an encrypted secret on your Cloudflare account, never with us.",
+  },
   {
     title: "Connect your AI app",
-    text: "Claude Desktop connects on your computer. Copilot and Gemini connect through a secure link on your own free Cloudflare account.",
+    text: "Linken shows your server's address. Add it to Claude Desktop, Copilot or Gemini, and sign in when it asks.",
   },
   { title: "Check it", text: "Ask your AI app this. It checks the connection.", code: "Call linken_status" },
 ];
