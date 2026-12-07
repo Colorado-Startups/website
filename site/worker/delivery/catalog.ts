@@ -5,7 +5,7 @@
 // brief ("Delivery": the Worker keys each download on price ID and OS). Linken
 // Pro sells on Mac in the Mac App Store and on Windows in the Microsoft Store,
 // so only its Linux build comes through here (owner, 2026-12-07).
-// Legallas Pro sends its rows the same way. A row is the whole contract: the
+// Another product sends its rows the same way. A row is the whole contract: the
 // app's release uploads its file to `key` in the cs-downloads bucket, and the
 // download page offers it to anyone whose paid Checkout session bought `price`.
 //
@@ -31,8 +31,6 @@ export interface Product {
 
 export const PRODUCTS = {
   "linken-pro": { name: "Linken Pro", install: "/linken-pro/#install" },
-  // The Legallas Pro brief PR writes /legallas-pro/ (Legallas sync plan session, 2026-12-07).
-  "legallas-pro": { name: "Legallas Pro", install: "/legallas-pro/#install" },
 } as const satisfies Record<string, Product>;
 
 export type ProductId = keyof typeof PRODUCTS;
@@ -50,13 +48,9 @@ export interface Delivery {
 
 /** Linken Pro, $99 once (live product prod_Vld0vsKEzpdo68, linken-pro#76). */
 const LINKEN_PRO_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
-/** Legallas Pro, $99 once (live product prod_Vle1kSpE3LOPx2). Mac and Windows only (owner, 2026-12-07). */
-const LEGALLAS_PRO_LIVE = "price_1Uk6jLJT5I2bDYFt2NWF2QkA";
 
 export const DELIVERIES: readonly Delivery[] = [
   { price: LINKEN_PRO_LIVE, product: "linken-pro", os: "linux", key: "linken-pro/1/Linken-Pro.AppImage", filename: "Linken-Pro.AppImage" },
-  { price: LEGALLAS_PRO_LIVE, product: "legallas-pro", os: "mac", key: "legallas-pro/1/Legallas-Pro.dmg", filename: "Legallas-Pro.dmg" },
-  { price: LEGALLAS_PRO_LIVE, product: "legallas-pro", os: "windows", key: "legallas-pro/1/Legallas-Pro-Setup.exe", filename: "Legallas-Pro-Setup.exe" },
 ];
 
 /** The rows a set of purchased prices unlocks, in OSES order. */
