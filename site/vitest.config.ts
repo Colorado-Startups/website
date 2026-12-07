@@ -42,6 +42,12 @@ export default defineConfig(async () => {
                   // Only tests may answer from the 20 fictional fixture cards;
                   // production with no resources.json answers with no cards.
                   RESOURCUS_ALLOW_FIXTURE: "1",
+                  // Delivery (website#181). Fake values: no real Stripe key ever reaches a test.
+                  STRIPE_API_KEY: "test-stripe-key-live",
+                  STRIPE_WEBHOOK_SECRET: "test-webhook-secret-live",
+                  STRIPE_TEST_API_KEY: "test-stripe-key-sandbox",
+                  STRIPE_TEST_WEBHOOK_SECRET: "test-webhook-secret-sandbox",
+                  DOWNLOAD_LINK_SECRET: "test-download-link-secret",
                 },
                 // Calls this same Worker's named entrypoint, the way the
                 // Communitas Worker does in production.

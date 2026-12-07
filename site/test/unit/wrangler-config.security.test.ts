@@ -7,8 +7,8 @@ const cfg = parseJsonc(readFileSync(new URL("../../wrangler.jsonc", import.meta.
 const staging = cfg.env?.staging ?? {};
 
 describe("wrangler.jsonc", () => {
-  it("runs the Worker only for /api/* and /mcp", () => {
-    expect(cfg.assets.run_worker_first).toEqual(["/api/*", "/mcp"]);
+  it("runs the Worker only for /api/*, /mcp and the /download/ page", () => {
+    expect(cfg.assets.run_worker_first).toEqual(["/api/*", "/mcp", "/download", "/download/"]);
   });
 
   it("minifies the Worker, which keeps its gzipped bundle under the 150 KB goal", () => {
@@ -27,11 +27,13 @@ describe("wrangler.jsonc", () => {
       expect(env.d1_databases?.[0]?.binding).toBe("DB");
       expect(env.ratelimits?.map((r: { name: string }) => r.name).sort()).toEqual([
         "ASK_RATE_LIMIT",
+        "DOWNLOAD_RATE_LIMIT",
         "EVENT_RATE_LIMIT",
         "FORM_RATE_LIMIT",
         "MCP_RATE_LIMIT",
       ]);
       expect(env.send_email?.[0]?.name).toBe("FORM_EMAIL");
+      expect(env.r2_buckets?.[0]).toEqual({ binding: "DOWNLOADS", bucket_name: "cs-downloads" });
     }
   });
 
@@ -42,7 +44,7 @@ describe("wrangler.jsonc", () => {
 
   it("never inlines a secret", () => {
     const text = JSON.stringify(cfg);
-    for (const name of ["TURNSTILE_SECRET_KEY", "KIT_API_KEY", "SLACK_BOT_TOKEN", "SLACK_SIGNING_SECRET", "POSTHOG_PROJECT_TOKEN", "ANON_ID_SALT"]) {
+    for (const name of ["TURNSTILE_SECRET_KEY", "KIT_API_KEY", "SLACK_BOT_TOKEN", "SLACK_SIGNING_SECRET", "POSTHOG_PROJECT_TOKEN", "ANON_ID_SALT", "STRIPE_API_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_TEST_API_KEY", "STRIPE_TEST_WEBHOOK_SECRET", "DOWNLOAD_LINK_SECRET"]) {
       expect(text).not.toContain(`"${name}"`);
     }
   });

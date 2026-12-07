@@ -1,0 +1,88 @@
+---
+// /download/: where a Stripe Payment Link sends a buyer after checkout
+// (website#181). One page for every product the delivery Worker serves.
+//
+// The Worker runs first here (wrangler.jsonc run_worker_first) and checks the
+// purchase in worker/routes/download-page.ts. It keeps the one block whose
+// data-download-state matches what it found, fills in the product, and points
+// each OS button at a signed link that works for ten minutes. Read straight
+// from assets, the page shows only the "missing" block. No script runs.
+//
+// Out of the sitemap (astro.config.mjs SITEMAP_EXCLUDE) and noindex: the URL
+// carries a Checkout session ID.
+import Button from "../components/ui/Button.astro";
+import Panel from "../components/ui/Panel.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const OS = [
+  { os: "mac", label: "Download for Mac" },
+  { os: "windows", label: "Download for Windows" },
+  { os: "linux", label: "Download for Linux" },
+];
+---
+
+<BaseLayout title="Your download" description="Download what you bought from Colorado Startups." noindex>
+  <section class="section section--lit" aria-labelledby="dl-title">
+    <div class="wrap stack">
+      <h1 id="dl-title">Your download</h1>
+
+      <div class="stack" data-download-state="ready" hidden>
+        <p class="lede">Thank you for buying <strong data-download-product>it</strong>.</p>
+        <Panel raised class="dl-panel">
+          <ul class="dl-links" role="list">
+            {
+              OS.map((o) => (
+                <li data-download-os={o.os}>
+                  <Button size="lg" href="/download/" data-download-link={o.os}>
+                    {o.label}
+                  </Button>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="meta">Each link works for 10 minutes. Reload this page for fresh ones.</p>
+        </Panel>
+        <p><a href="/" data-download-install>Next: the install steps</a></p>
+      </div>
+
+      <div class="stack" data-download-state="missing">
+        <p class="lede">Open this page from the link Stripe shows after checkout.</p>
+        <p>That link carries your purchase. Lost it? <a href="/contact/">Write to us</a>.</p>
+      </div>
+
+      <div class="stack" data-download-state="pending" hidden>
+        <p class="lede">Stripe has not confirmed this purchase yet.</p>
+        <p>Reload this page in a minute. Still waiting after ten? <a href="/contact/">Write to us</a>.</p>
+      </div>
+
+      <div class="stack" data-download-state="refused" hidden>
+        <p class="lede">This checkout is not a paid purchase of anything we deliver here.</p>
+        <p>Think that is wrong? <a href="/contact/">Write to us</a>.</p>
+      </div>
+
+      <div class="stack" data-download-state="busy" hidden>
+        <p class="lede">Too many tries from your connection.</p>
+        <p>Wait a minute, then reload this page.</p>
+      </div>
+
+      <div class="stack" data-download-state="unavailable" hidden>
+        <p class="lede">Downloads are not working right now.</p>
+        <p>Try again in a few minutes. Your purchase is safe.</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .dl-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+  :global(.dl-panel) > * + * {
+    margin-top: var(--s-3);
+  }
+</style>

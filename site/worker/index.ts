@@ -1,11 +1,13 @@
 // The site Worker. Small on purpose: static pages are served straight from
-// assets (wrangler.jsonc sets run_worker_first to ["/api/*", "/mcp"]), so this
-// file only routes /api/* to one handler per file and /mcp to the MCP server
-// (worker/mcp/), adds security headers, and runs the weekly retention jobs.
+// assets (wrangler.jsonc sets run_worker_first to /api/*, /mcp and the
+// /download/ page), so this file only routes those to one handler per file
+// and /mcp to the MCP server (worker/mcp/), adds security headers, and runs
+// the weekly retention jobs.
 //
 // It also exports ResourcusRPC, the named entrypoint the Communitas Worker
 // binds to for Slack answers.
 
+import { purgeDeliveryCheckouts } from "./delivery/store";
 import { errText } from "./lib/errors";
 import { json } from "./lib/forms";
 import { applySecurityHeaders } from "./lib/security-headers";
@@ -21,7 +23,7 @@ import { purgeWaitlist } from "./routes/waitlist";
 
 export { ResourcusRPC } from "./rpc";
 
-// Weekly retention (wrangler.jsonc triggers). Seven jobs, each a deletion the
+// Weekly retention (wrangler.jsonc triggers). Eight jobs, each a deletion the
 // privacy policy promises:
 //   - ask_logs past 90 days and ask_sessions past one day (decision 38)
 //   - seat applications still undecided after 180 days (L19)
@@ -30,6 +32,7 @@ export { ResourcusRPC } from "./rpc";
 //   - Slack join requests past 90 days, whatever their status (P5a)
 //   - founders forum waitlist entries past 365 days, whatever happened (F1)
 //   - "Get featured" requests past 180 days, whatever their status (P3a)
+//   - paid Checkout records past 365 days (website#181)
 // Each job returns its log line's counts, and nothing else.
 const RETENTION: ReadonlyArray<readonly [label: string, job: (db: D1Database) => Promise<string>]> = [
   [
@@ -45,6 +48,7 @@ const RETENTION: ReadonlyArray<readonly [label: string, job: (db: D1Database) =>
   ["slack_join_requests purge", async (db) => `${await purgeJoinRequests(db)} deleted`],
   ["founders_waitlist purge", async (db) => `${await purgeWaitlist(db)} deleted`],
   ["spotlight_requests purge", async (db) => `${await purgeSpotlightRequests(db)} deleted`],
+  ["delivery_checkouts purge", async (db) => `${await purgeDeliveryCheckouts(db)} deleted`],
 ];
 
 function withSecurityHeaders(response: Response): Response {

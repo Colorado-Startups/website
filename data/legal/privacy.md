@@ -1,11 +1,11 @@
 ---
 title: Privacy Policy
-updated: 2026-11-16
+updated: 2026-12-07
 summary: What Colorado Startups collects on this website, why, who helps us run it, how long we keep it, and how to unsubscribe or ask us to delete your information.
 status: approved
 ---
 
-<!-- Approved at Gate B on 2026-10-18 (decision 71). The 2026-10-22 changes are PRs #82 and #98, each approved in the orchestrator's merge review. The 2026-11-02 change is PR #438, approved in the same way. The 2026-11-16 changes are the P5a PR (#92), the F1 PR (#98), the P3a PR, the M1b PR and the W8 PR, each for the orchestrator's merge review. -->
+<!-- Approved at Gate B on 2026-10-18 (decision 71). The 2026-10-22 changes are PRs #82 and #98, each approved in the orchestrator's merge review. The 2026-11-02 change is PR #438, approved in the same way. The 2026-11-16 changes are the P5a PR (#92), the F1 PR (#98), the P3a PR, the M1b PR and the W8 PR, each for the orchestrator's merge review. The 2026-12-07 change is the website#181 PR, for its merge review. -->
 
 Colorado Startups, Ltd. runs this website for a community of entrepreneurs building companies in Colorado, and for the wider startup community around them. This page says what we collect, why, and what you can ask us to do with it.
 
@@ -97,6 +97,13 @@ How we use what you send:
 - Deleted requests can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 - To be removed from our website, or to have your request deleted sooner, write to info@coloradostartups.org.
 
+**Buying from us.** Stripe runs checkout for what we sell, such as Linken Pro, as the seller of record (Stripe Managed Payments). Stripe collects your payment details, your email and your billing address under its own privacy policy, and we never see your card. When a checkout is paid, Stripe tells our server, and we store the checkout's ID, whether it was a test, and when it happened. We store these in our database on Cloudflare (D1), with no name, email or IP address.
+
+- Your download page asks Stripe which product your checkout bought, so it can show the right files. We keep nothing it learns.
+- Each download link works for 10 minutes, and we do not record who downloads.
+- A weekly job deletes each checkout record 365 days after you buy. No record stays in our database longer than 372 days (our commitment). After that, write to us for a new download.
+- Deleted records can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
+
 **Communitas in our Slack.** Communitas is an AI agent in the Colorado Startups Slack. It sends one welcome message when you join, and it reads only messages that mention it. When it passes a question to Resourcus, it replaces your Slack user ID with a one-way code first. Slack's own privacy policy covers your Slack account.
 
 **Messages to us.** When you write to info@coloradostartups.org, we keep the conversation so we can reply and follow up. At our monthly check, we delete each conversation whose last message is more than 12 months old (our commitment). The nomination, suggestion and application forms also email Paul a short notice of each new entry. A notice names the company, resource or seat and gives a record number. It never includes your name or contact details.
@@ -105,7 +112,7 @@ How we use what you send:
 
 - **Bot protection.** Our forms and the Resourcus question box use Cloudflare Turnstile to check that a person, not a bot, is using them. Turnstile receives your IP address from your browser when the check runs, and from us when we confirm the result. Cloudflare uses it to tell people from bots and to improve its bot detection, not to identify, profile or target you (Cloudflare's Turnstile Privacy Addendum, read 2026-10-22).
 - **Abuse limits.** We use your IP address for a short time to limit how often a form can be sent from one connection. We do not store it with anything you send.
-- **Request logs.** Cloudflare logs each request that reaches our server code, with its headers, which include your IP address, and the approximate location Cloudflare matches to that address. That code runs for every address under `/api/`, which carries our forms, Resourcus questions, click events and security reports. It also runs for `/mcp`, where AI clients search our open data. It also runs for some requests to addresses where no page or file exists. Requests for our pages and files skip it and are not in these logs. We use these logs only to find and fix errors, and Cloudflare keeps them for up to 7 days (Cloudflare's Workers Logs documentation, read 2026-10-22).
+- **Request logs.** Cloudflare logs each request that reaches our server code, with its headers, which include your IP address, and the approximate location Cloudflare matches to that address. That code runs for every address under `/api/`, which carries our forms, Resourcus questions, click events and security reports. It also runs for `/mcp`, where AI clients search our open data, and for `/download/`, where a buyer gets what they paid for. It also runs for some requests to addresses where no page or file exists. Requests for our pages and files skip it and are not in these logs. We use these logs only to find and fix errors, and Cloudflare keeps them for up to 7 days (Cloudflare's Workers Logs documentation, read 2026-10-22).
 - **Security reports.** If your browser blocks something on our pages for security reasons, it may send us a report of what was blocked and on which page. We keep only the rule that was broken, the site or type of content it blocked, and the path of our page. We count repeats of the same report instead of storing each one. These records live in our database on Cloudflare (D1), with no IP address, and we use them to fix our site. A weekly job deletes each type of report that no browser has sent in the last 90 days (our commitment).
 - **Analytics.** We use Cloudflare Web Analytics, which counts visits without cookies and without tracking you across other sites.
 - **Your region.** If you pick your region, your browser keeps the pick on this device and never sends it to us.
@@ -128,6 +135,7 @@ How we use what you send:
 | Slack | Hosts our community workspace, where Communitas runs |
 | Google | Our email (Google Workspace), the embedded event calendar, and the form you fill in to join our Slack (Google Forms) |
 | PostHog | Counts the anonymous click events our server passes on |
+| Stripe | Runs checkout for what we sell, as the seller of record |
 
 Each of these services handles information under its own privacy policy. We do not share your information with anyone else unless the law requires it.
 
@@ -140,6 +148,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 7, 2026.** We added buying from us: Stripe runs checkout as the seller of record, and our server keeps only each paid checkout's ID, mode and time. A weekly job deletes each record 365 days after the purchase. We added Stripe to the services that help run the site, and the download page to the requests that reach our server code.
 
 **November 16, 2026.** We added the join request form for our Slack on this site: what it collects, who reads it, and the email Paul gets for each request. A weekly job deletes each request 90 days after it arrives. We also added the founders forum waitlist: what it collects, that it sends no email per entry, and that a weekly job deletes each entry 365 days after you join. We also added the "Get featured" form: what it collects, the two confirmations it records, and what becomes public, only with your agreement. We added the email Paul gets for each request, and that a weekly job deletes each request 180 days after it arrives. The policy now also describes click events, which some buttons can record, and what an event holds. It says an event reaches PostHog through our own server, with a daily id and no IP address. Browsers sending Global Privacy Control or Do Not Track send none. We said how long PostHog keeps events, and added PostHog to the services that help run the site.
 

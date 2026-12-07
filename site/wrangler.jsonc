@@ -1,6 +1,7 @@
 {
   // coloradostartups.org: static Astro build served from Workers static assets,
-  // plus one small Worker for /api/*, the /mcp server and the ResourcusRPC entrypoint.
+  // plus one small Worker for /api/*, the /mcp server, the /download/ page
+  // (website#181) and the ResourcusRPC entrypoint.
   // Orchestrator-owned. Lanes request binding changes.
   //
   // Environments (bindings do not inherit, so each block declares its own):
@@ -12,7 +13,8 @@
   //
   // Resource IDs were filled in at Wave 0 step 8 (Cloudflare setup, 2026-10-08).
   // Secrets are never here: TURNSTILE_SECRET_KEY, KIT_API_KEY, KIT_FORM_ID,
-  // POSTHOG_PROJECT_TOKEN and ANON_ID_SALT are set with `wrangler secret put`. Build var: PUBLIC_TURNSTILE_SITE_KEY,
+  // POSTHOG_PROJECT_TOKEN, ANON_ID_SALT, the STRIPE_ delivery keys and
+  // DOWNLOAD_LINK_SECRET are set with `wrangler secret put` (worker/env.d.ts). Build var: PUBLIC_TURNSTILE_SITE_KEY,
   // the public site key of the "Colorado Startups site" Turnstile widget.
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "coloradostartups-site",
@@ -34,7 +36,8 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/mcp"]
+    // /download/ checks a purchase before its page is served (worker/routes/download-page.ts).
+    "run_worker_first": ["/api/*", "/mcp", "/download", "/download/"]
   },
   "observability": { "enabled": true },
   // Weekly retention, Mondays 09:17 UTC (worker/index.ts scheduled): the Resourcus
@@ -60,8 +63,12 @@
     // MCP: 60 requests per 60 s per IP. Read-only and free; fails open (worker/mcp/index.ts).
     { "name": "MCP_RATE_LIMIT", "namespace_id": "3103", "simple": { "limit": 60, "period": 60 } },
     // Events (/api/e): 30 per 60 s per IP. Fails open; a lost click costs nothing.
-    { "name": "EVENT_RATE_LIMIT", "namespace_id": "3104", "simple": { "limit": 30, "period": 60 } }
+    { "name": "EVENT_RATE_LIMIT", "namespace_id": "3104", "simple": { "limit": 30, "period": 60 } },
+    // Downloads (/download/ and /api/download): 30 per 60 s per IP per path. Fails open.
+    { "name": "DOWNLOAD_RATE_LIMIT", "namespace_id": "3105", "simple": { "limit": 30, "period": 60 } }
   ],
+  // Purchased app files (website#181). Private: only /api/download reads them.
+  "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "cs-downloads" }],
   "send_email": [
     {
       // Notifications to Paul. Works once the domain is on Cloudflare DNS and
@@ -97,8 +104,11 @@
         { "name": "FORM_RATE_LIMIT", "namespace_id": "3201", "simple": { "limit": 10, "period": 60 } },
         { "name": "ASK_RATE_LIMIT", "namespace_id": "3202", "simple": { "limit": 20, "period": 60 } },
         { "name": "MCP_RATE_LIMIT", "namespace_id": "3203", "simple": { "limit": 60, "period": 60 } },
-        { "name": "EVENT_RATE_LIMIT", "namespace_id": "3204", "simple": { "limit": 30, "period": 60 } }
+        { "name": "EVENT_RATE_LIMIT", "namespace_id": "3204", "simple": { "limit": 30, "period": 60 } },
+        { "name": "DOWNLOAD_RATE_LIMIT", "namespace_id": "3205", "simple": { "limit": 30, "period": 60 } }
       ],
+      // Staging reads the same files; it never writes them.
+      "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "cs-downloads" }],
       "send_email": [
         { "name": "FORM_EMAIL", "allowed_sender_addresses": ["forms@email.coloradostartups.org"] }
       ],

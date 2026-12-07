@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><title>Your download | Colorado Startups</title><meta name="robots" content="noindex">
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js"></script></head>
+<body><main>
+<!-- A minimal stand-in for src/pages/download.astro, with the same hooks. test/dom/download.test.ts checks the real page carries them. -->
+<div data-download-state="ready" hidden>
+  <p>Thank you for buying <strong data-download-product>it</strong>.</p>
+  <ul>
+    <li data-download-os="mac"><a href="/download/" data-download-link="mac">Download for Mac</a></li>
+    <li data-download-os="windows"><a href="/download/" data-download-link="windows">Download for Windows</a></li>
+    <li data-download-os="linux"><a href="/download/" data-download-link="linux">Download for Linux</a></li>
+  </ul>
+  <p><a href="/" data-download-install>Next: the install steps</a></p>
+</div>
+<div data-download-state="missing"><p>Open this page from the link Stripe shows after checkout.</p></div>
+<div data-download-state="pending" hidden><p>Stripe has not confirmed this purchase yet.</p></div>
+<div data-download-state="refused" hidden><p>This checkout is not a paid purchase of anything we deliver here.</p></div>
+<div data-download-state="busy" hidden><p>Too many tries from your connection.</p></div>
+<div data-download-state="unavailable" hidden><p>Downloads are not working right now.</p></div>
+</main></body>
+</html>
