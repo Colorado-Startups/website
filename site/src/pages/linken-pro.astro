@@ -1,0 +1,368 @@
+---
+// /linken-pro/: buy Linken Pro, get ready, and install it, on one page.
+//
+// Linken Pro is the Mac installer for Linken, the free LinkedIn agent for
+// Claude. Three steps lead the page as a strip of links, then one section
+// each: Buy (Linken Pro beside free Linken, and the checkout button), Get
+// ready (what a buyer needs) and Install (seven numbered steps). Free Linken
+// closes the page for people who want the open-source path.
+//
+// The checkout switch and every fact live in lib/linken-pro/linken-pro.ts.
+// While checkout is not live, the page is noindex and out of the sitemap
+// (astro.config.mjs SITEMAP_EXCLUDE), the way /join/slack/ waited for its
+// link. Opening the sale drops both (linken-pro#76).
+//
+// Install paths name only Claude (01_doctrine/ai_recommend.yaml). Linken's
+// disclosure is the brand's, word for word, as on /agents/.
+import { WAYS_IN } from "@cs/shared";
+
+import Badge from "../components/ui/Badge.astro";
+import Button from "../components/ui/Button.astro";
+import Panel from "../components/ui/Panel.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  buyState,
+  CLAUDE_DOWNLOAD,
+  COMPARE,
+  INSTALL_STEPS,
+  LINKEN_REPO,
+  LINKEN_SETUP,
+  linkenAgent,
+  SALE,
+} from "../lib/linken-pro/linken-pro";
+
+const buy = buyState();
+const linken = linkenAgent();
+
+const STEPS = [
+  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, on Stripe` },
+  { id: "get-ready", n: 2, title: "Get ready", line: "A Mac, Claude and a LinkedIn app" },
+  { id: "install", n: 3, title: "Install", line: "Open the package, then ask Claude" },
+];
+
+const NEEDS = [
+  { what: "A Mac, Apple silicon or Intel", why: "with its admin password" },
+  { what: "The Claude desktop app", why: "where you talk to Linken", href: CLAUDE_DOWNLOAD, link: "Get Claude" },
+  { what: "A LinkedIn Page you administer", why: "your LinkedIn app is made under it" },
+];
+---
+
+<BaseLayout
+  title="Linken Pro"
+  description={`Linken Pro is the Mac installer for Linken, the free LinkedIn agent for Claude. ${SALE.price} once. Nothing posts until you click Publish.`}
+  noindex={buy.noindex}
+>
+  <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
+    <div class="wrap stack">
+      <p class="kicker">{buy.kicker}</p>
+      <h1 id="lp-title">Linken Pro</h1>
+      <p class="lede">Linken, the free LinkedIn agent for Claude, in one Mac installer.</p>
+      <p class="lp-promise"><strong>Nothing posts until you click Publish.</strong></p>
+      <nav aria-label="Three steps">
+        <ol class="lp-steps" role="list" data-steps>
+          {
+            STEPS.map((s) => (
+              <li>
+                <a class="lp-step" href={`#${s.id}`}>
+                  <span class="lp-step__n" aria-hidden="true">
+                    {s.n}
+                  </span>
+                  <span class="lp-step__title">{s.title}</span>
+                  <span class="lp-step__line">{s.line}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+      <p class="ai-note" data-disclosure>{linken.disclosure}</p>
+    </div>
+  </section>
+
+  <section class="section section--band" id="buy" aria-labelledby="buy-title">
+    <div class="wrap stack">
+      <h2 id="buy-title">1. Buy</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Linken Pro beside free Linken">
+        <table class="lp-compare" data-compare>
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">What</span></th>
+              <th scope="col">Linken Pro</th>
+              <th scope="col">Free Linken</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              COMPARE.map((r) => (
+                <tr>
+                  <th scope="row">{r.row}</th>
+                  <td>
+                    <span class="lp-yes" aria-hidden="true">
+                      ✓
+                    </span>{" "}
+                    {r.pro}
+                  </td>
+                  <td>{r.free}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <Panel raised class="lp-buy" data-buy={buy.mode}>
+        <p class="lp-price">
+          <span class="lp-price__amount">{SALE.price}</span>
+          <span>once. Every {SALE.updates} update. Refunds for {SALE.refundDays} days.</span>
+        </p>
+        {
+          buy.href ? (
+            <p class="btn-row">
+              <Button size="lg" href={buy.href} data-checkout>
+                {buy.label}
+              </Button>
+            </p>
+          ) : (
+            <p>
+              <Badge tone="gold">{buy.label}</Badge>
+            </p>
+          )
+        }
+        <p class="meta" data-buy-note>{buy.note}</p>
+        {
+          !buy.href && (
+            <p class="btn-row">
+              <Button variant="secondary" href={WAYS_IN.newsletter}>
+                Get the newsletter
+              </Button>
+              <Button variant="quiet" href="#free">
+                Get Linken free
+              </Button>
+            </p>
+          )
+        }
+      </Panel>
+      <p class="meta">{linken.note}</p>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="get-ready" aria-labelledby="get-ready-title">
+    <div class="wrap stack">
+      <h2 id="get-ready-title">2. Get ready</h2>
+      <ul class="lp-needs" role="list" data-needs>
+        {
+          NEEDS.map((n) => (
+            <li>
+              <span class="lp-yes" aria-hidden="true">
+                ✓
+              </span>
+              <span>
+                <strong>{n.what}</strong>, {n.why}.
+                {n.href && (
+                  <>
+                    {" "}
+                    <a href={n.href}>{n.link}</a>.
+                  </>
+                )}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--band" id="install" aria-labelledby="install-title">
+    <div class="wrap stack">
+      <h2 id="install-title">3. Install</h2>
+      <ol class="lp-install" role="list" data-install>
+        {
+          INSTALL_STEPS.map((s, i) => (
+            <li class="lp-install__step">
+              <span class="lp-install__n" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div class="lp-install__body">
+                <h3 class="lp-install__title">{s.title}</h3>
+                <p>{s.text}</p>
+                {s.code && <pre class="lp-code"><code>{s.code}</code></pre>}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="meta">
+        LinkedIn tokens last 60 days, per the <a href={LINKEN_SETUP}>Linken setup guide</a>. Repeat step 5 to renew.
+      </p>
+      <p class="meta">
+        To remove it, run <code>sudo /usr/local/bin/linken-uninstall</code>. Your Linken files and token stay.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="free" aria-labelledby="free-title">
+    <div class="wrap stack">
+      <h2 id="free-title">Prefer free?</h2>
+      <p>Linken is open source under Apache-2.0. Install it yourself from GitHub.</p>
+      <p class="btn-row">
+        <Button variant="secondary" href={LINKEN_REPO}>Get Linken on GitHub</Button>
+        <Button variant="quiet" href={LINKEN_SETUP}>Read the setup guide</Button>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .lp-hero {
+    background:
+      radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 26%, transparent), transparent 70%),
+      var(--c-ground);
+  }
+  .lp-promise {
+    margin: 0;
+  }
+  #buy,
+  #get-ready,
+  #install,
+  #free {
+    scroll-margin-top: var(--s-7);
+  }
+
+  /* The three steps, as numbered tiles that jump to their sections. */
+  .lp-steps {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--s-3);
+  }
+  .lp-step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--s-3);
+    align-items: baseline;
+    min-height: var(--size-tap);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+    color: inherit;
+    text-decoration: none;
+  }
+  .lp-step:hover .lp-step__title,
+  .lp-step:focus-visible .lp-step__title {
+    text-decoration: underline;
+  }
+  .lp-step__n,
+  .lp-install__n {
+    display: inline-grid;
+    place-items: center;
+    width: 2em;
+    height: 2em;
+    border-radius: 50%;
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 700;
+  }
+  .lp-step__n {
+    grid-row: span 2;
+  }
+  .lp-step__title {
+    font-weight: 700;
+  }
+  .lp-step__line {
+    grid-column: 2;
+    font-size: var(--t-step--1);
+  }
+
+  /* Linken Pro beside free Linken. */
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .lp-compare {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .lp-compare th,
+  .lp-compare td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .lp-compare thead th:nth-child(2) {
+    color: var(--c-pine);
+  }
+  .lp-yes {
+    color: var(--c-pine);
+    font-weight: 700;
+  }
+
+  /* The checkout panel. */
+  :global(.lp-buy) > * {
+    margin: 0;
+  }
+  :global(.lp-buy) > * + * {
+    margin-top: var(--s-3);
+  }
+  .lp-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .lp-price__amount {
+    font-size: var(--t-step-3);
+    font-weight: 700;
+  }
+
+  /* What you need: a list to scan, each line with a check mark. */
+  .lp-needs {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .lp-needs li {
+    display: grid;
+    grid-template-columns: 1.5em 1fr;
+    align-items: baseline;
+  }
+
+  /* Install: a numbered line of steps. */
+  .lp-install {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: var(--s-4);
+  }
+  .lp-install__step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--s-3);
+    align-items: start;
+  }
+  .lp-install__body > * {
+    margin: 0;
+  }
+  .lp-install__body > * + * {
+    margin-top: var(--s-2);
+  }
+  .lp-install__title {
+    font-size: var(--t-step-0);
+  }
+  /* Commands wrap instead of scrolling, so a 375 px screen never overflows. */
+  .lp-code {
+    width: fit-content;
+    max-width: 100%;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    background: var(--c-ground);
+    border-radius: var(--r-chisel);
+    font-size: var(--t-step--1);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>
