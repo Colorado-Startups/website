@@ -1,8 +1,11 @@
 // /linken-pro/'s checkout switch and facts (lib/linken-pro/linken-pro.ts). A
 // closed sale shows no link and stays out of search. A test link must be a
 // Stripe test-mode link and a live link must not be, so neither can pass for
-// the other. The facts follow linken-pro docs/brief.md: the desktop app on
-// Mac, Windows and Linux, and the three AI apps the owner chose on
+// the other. Each store link is a placeholder until its listing exists: these
+// tests flag each one, and a live sale with a placeholder left stops the
+// build. The facts follow linken-pro docs/brief.md: the desktop app on Mac,
+// Windows and Linux, sold in the Mac App Store, the Microsoft Store and
+// through Stripe for Linux, and the three AI apps the owner chose on
 // 2026-12-07. test/dom/linken-pro.test.ts checks the built page.
 import { describe, expect, it } from "vitest";
 
@@ -15,15 +18,35 @@ import {
   checkoutProblem,
   COMPARE,
   INSTALL_STEPS,
+  isPlaceholder,
   LINKEN_REPO,
   linkenAgent,
   NEEDS,
-  RELAY_NOTE,
+  OWN_ACCOUNT_NOTE,
   SALE,
+  type Store,
+  STORE_NOTES,
+  storeProblem,
+  STORES,
 } from "../../../src/lib/linken-pro/linken-pro";
 
 const TEST_LINK = "https://buy.stripe.com/test_00g5kE0aB1cD";
 const LIVE_LINK = "https://buy.stripe.com/00g5kE0aB1cD";
+
+/** Made-up listings in each store's shape, for a live sale. */
+const LISTED: Record<Store["os"], string> = {
+  mac: "https://apps.apple.com/us/app/linken-pro/id1234567890?mt=12",
+  windows: "https://apps.microsoft.com/detail/9ABCDEFGHJKL",
+  linux: "https://flathub.org/apps/org.example.LinkenPro",
+};
+const listed = STORES.map((s) => ({ ...s, url: LISTED[s.os] }));
+
+/**
+ * The store listings not yet published (linken-pro docs/brief.md, "Owner's
+ * queue"). Take a store off this list in the change that adds its link.
+ */
+const PENDING = ["Mac App Store", "Microsoft Store", "Flathub"];
+const placeholders = STORES.map((s) => ({ ...s, url: "" }));
 
 describe("checkoutProblem", () => {
   it("passes a closed sale with no link, a test link in test mode and a live link in live mode", () => {
@@ -55,35 +78,96 @@ describe("checkoutProblem", () => {
   });
 });
 
-describe("buyState", () => {
-  it("shows no checkout link while closed, and keeps the page out of search", () => {
-    const s = buyState({ mode: "closed", url: "" });
-    expect(s.href).toBeNull();
-    expect(s.noindex).toBe(true);
-    expect(s.label).toBe("Sales open soon");
+describe("store links", () => {
+  it("flags each store link that is still a placeholder; a live sale may keep none", () => {
+    const pending = STORES.filter(isPlaceholder).map((s) => s.store);
+    expect(pending, "store links still placeholders").toEqual(CHECKOUT.mode === "live" ? [] : PENDING);
+    for (const s of STORES) expect(storeProblem(s), s.store).toBeNull();
   });
 
-  it("says a test checkout charges no card, and keeps the page out of search", () => {
-    const s = buyState({ mode: "test", url: TEST_LINK });
-    expect(s.href).toBe(TEST_LINK);
+  it("passes a listing in each store's own shape", () => {
+    for (const s of listed) expect(storeProblem(s), s.url).toBeNull();
+    expect(storeProblem({ ...listed[0]!, url: "https://apps.apple.com/app/id1234567890" })).toBeNull();
+  });
+
+  it("refuses a link from another store, another host or with a query", () => {
+    const [mac, windows, linux] = listed as [Store, Store, Store];
+    for (const [s, url] of [
+      [mac, LISTED.windows],
+      [mac, "http://apps.apple.com/us/app/linken-pro/id1234567890"],
+      [mac, "https://apps.apple.com.evil.example/us/app/x/id1"],
+      [windows, "https://apps.microsoft.com/detail/9ABCDEFGHJKL?hl=en-us"],
+      [windows, "https://apps.microsoft.com/detail/short"],
+      [windows, "https://apps.microsoft.com.evil.example/detail/9ABCDEFGHJKL"],
+      [linux, "https://flathub.org/apps/LinkenPro"],
+      [linux, "https://flathub.org.evil.example/apps/org.example.LinkenPro"],
+      [linux, "https://flathub.org/apps/org.example.LinkenPro?x=1"],
+      [linux, "https://flathub.org/apps/org.example.LinkenPro/x"],
+      [linux, "javascript:alert(1)"],
+    ] as const) {
+      expect(storeProblem({ ...s, url }), url).toContain(`not a ${s.store} listing`);
+    }
+  });
+
+  it("names Mac, Windows and Linux in order: two app stores, then Flathub with a Stripe unlock", () => {
+    expect(STORES.map((s) => [s.os, s.store])).toEqual([
+      ["mac", "Mac App Store"],
+      ["windows", "Microsoft Store"],
+      ["linux", "Flathub"],
+    ]);
+    expect(STORES.map((s) => s.how)).toEqual([
+      `${SALE.price} in the Mac App Store`,
+      `${SALE.price} in the Microsoft Store`,
+      `Free on Flathub, then unlocked by a ${SALE.price} purchase through Stripe`,
+    ]);
+  });
+});
+
+describe("buyState", () => {
+  it("shows no store or checkout link while closed, and keeps the page out of search", () => {
+    const s = buyState({ mode: "closed", url: "" }, placeholders);
+    expect(s.options.map((o) => [o.store, o.checkout])).toEqual([
+      [null, null],
+      [null, null],
+      [null, null],
+    ]);
+    expect(s.noindex).toBe(true);
+    expect(s.pending).toBe("Sales open soon");
+  });
+
+  it("shows only the Linux test checkout in test mode, charges no card, and keeps the page out of search", () => {
+    const s = buyState({ mode: "test", url: TEST_LINK }, placeholders);
+    expect(s.options.map((o) => o.store)).toEqual([null, null, null]);
+    expect(s.options.map((o) => o.checkout?.href ?? null)).toEqual([null, null, TEST_LINK]);
     expect(s.noindex).toBe(true);
     expect(s.note).toMatch(/No card is charged/);
   });
 
-  it("puts the price on the live button and lets search in", () => {
-    const s = buyState({ mode: "live", url: LIVE_LINK });
-    expect(s.href).toBe(LIVE_LINK);
+  it("shows every store and the Linux price when live, and lets search in", () => {
+    const s = buyState({ mode: "live", url: LIVE_LINK }, listed);
+    expect(s.options.map((o) => o.store?.href)).toEqual([LISTED.mac, LISTED.windows, LISTED.linux]);
+    expect(s.options.map((o) => o.checkout?.label ?? null)).toEqual([null, null, `Buy for Linux, ${SALE.price}`]);
+    expect(s.pending).toBeNull();
     expect(s.noindex).toBe(false);
-    expect(s.label).toBe(`Buy Linken Pro, ${SALE.price}`);
   });
 
-  it("stops the build on a wrong setting", () => {
-    expect(() => buyState({ mode: "live", url: TEST_LINK })).toThrow(/linken-pro/);
+  it("stops the build on a wrong checkout, a wrong store link, or a live sale with a placeholder", () => {
+    expect(() => buyState({ mode: "live", url: TEST_LINK }, listed)).toThrow(/linken-pro/);
+    expect(() => buyState({ mode: "closed", url: "" }, [{ ...listed[0]!, url: LISTED.linux }])).toThrow(/not a Mac App Store listing/);
+    expect(() => buyState({ mode: "live", url: LIVE_LINK }, placeholders)).toThrow(
+      /still a placeholder: Mac App Store, Microsoft Store, Flathub/,
+    );
   });
 
   it("accepts the committed setting, which is not live until the owner says so", () => {
-    expect(checkoutProblem(CHECKOUT)).toBeNull();
+    expect(() => buyState()).not.toThrow();
     expect(CHECKOUT.mode).not.toBe("live");
+  });
+
+  it("says one purchase per store, and that Stripe refunds the Linux purchase", () => {
+    expect(STORE_NOTES[0]).toMatch(/One purchase per store/);
+    expect(STORE_NOTES[1]).toContain(`${SALE.refundDays} days on the Linux purchase through Stripe`);
+    expect(STORE_NOTES[1]).toMatch(/Apple and Microsoft handle refunds/);
   });
 });
 
@@ -99,17 +183,29 @@ describe("page facts", () => {
   });
 
   it("compares the desktop app with free Linken, from computers to price", () => {
-    expect(COMPARE.map((r) => r.row)).toEqual(["Computers", "Install", "Node.js", "AI apps", "LinkedIn setup", "Updates", "Price"]);
+    expect(COMPARE.map((r) => r.row)).toEqual([
+      "Computers",
+      "Install",
+      "Node.js",
+      "Where it runs",
+      "AI apps",
+      "LinkedIn setup",
+      "Updates",
+      "Price",
+    ]);
+    expect(COMPARE.find((r) => r.row === "Where it runs")!.pro).toMatch(/Cloudflare account/);
     expect(COMPARE[0]).toEqual({ row: "Computers", pro: "Mac, Windows and Linux", free: "Mac only" });
     const apps = COMPARE.find((r) => r.row === "AI apps")!.pro;
     for (const app of AI_APPS) expect(apps).toContain(app);
     expect(COMPARE.at(-1)).toEqual({ row: "Price", pro: `${SALE.price} once`, free: "Free" });
   });
 
-  it("lists what the buyer needs: a LinkedIn Page, then one AI app each", () => {
-    expect(NEEDS).toHaveLength(4);
+  it("lists what the buyer needs: a LinkedIn Page, a free Cloudflare account, then one AI app each", () => {
+    expect(NEEDS).toHaveLength(5);
     expect(NEEDS[0]!.what).toMatch(/LinkedIn Page/);
-    expect(NEEDS.slice(1).map((n) => AI_APPS.find((a) => n.what.includes(a)))).toEqual([...AI_APPS]);
+    expect(NEEDS[1]).toEqual({ what: "A free Cloudflare account", why: "Your own Linken server runs there" });
+    expect(NEEDS.slice(2).map((n) => AI_APPS.find((a) => n.what.includes(a)))).toEqual([...AI_APPS]);
+    expect(NEEDS[2]!.what).toMatch(/any plan\. The free plan allows one custom connector/);
     for (const n of NEEDS) expect(n.why.length, n.what).toBeGreaterThan(10);
   });
 
@@ -117,15 +213,24 @@ describe("page facts", () => {
     expect(NEEDS.filter((n) => n.href).map((n) => [n.href, n.link])).toEqual([[CLAUDE_DOWNLOAD, "Get Claude"]]);
   });
 
-  it("keeps the secure link on the buyer's own account", () => {
-    expect(RELAY_NOTE).toMatch(/Cloudflare account of your own/);
-    expect(RELAY_NOTE).toMatch(/token and your Publish click stay on your computer/);
+  it("keeps the server, the token and the posts on the buyer's own account", () => {
+    expect(OWN_ACCOUNT_NOTE).toMatch(/your own Cloudflare account/);
+    expect(OWN_ACCOUNT_NOTE).toMatch(/Colorado Startups never sees them/);
   });
 
-  it("installs like an app: download, open, connect, then linken_status", () => {
+  it("installs like a store app: get it, open it, set up the server, connect, then linken_status", () => {
     const titles = INSTALL_STEPS.map((s) => s.title);
-    expect(titles).toEqual(["Download", "Open it", "Make your LinkedIn app", "Save your token", "Connect your AI app", "Check it"]);
-    expect(INSTALL_STEPS[0]!.text).toMatch(/Mac, Windows or Linux/);
+    expect(titles).toEqual([
+      "Get the app",
+      "Open it",
+      "Set up your server",
+      "Make your LinkedIn app",
+      "Save your token",
+      "Connect your AI app",
+      "Check it",
+    ]);
+    for (const s of STORES) expect(INSTALL_STEPS[0]!.text).toContain(s.store);
+    expect(INSTALL_STEPS.find((s) => s.title === "Save your token")!.text).toMatch(/Cloudflare account, never with us/);
     expect(INSTALL_STEPS.filter((s) => s.code).map((s) => s.code)).toEqual(["Call linken_status"]);
     const text = INSTALL_STEPS.map((s) => s.text).join(" ");
     expect(text).not.toMatch(/Terminal|linken-token|admin password/i);

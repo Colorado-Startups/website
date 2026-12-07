@@ -5,11 +5,17 @@
 // with the three AI apps the owner chose (AI_APPS), and nothing posts until
 // you click Publish in the Linken window. Three steps lead the page as a
 // strip of links, then one section each: Buy (Linken Pro beside free Linken,
-// and the checkout button), Get ready (the brief's "What the buyer needs"
-// table) and Install (six numbered steps). Free Linken closes the page for
-// people who want the open-source path.
+// and one row per computer: the Mac App Store, the Microsoft Store, and
+// Flathub with a Stripe unlock for Linux), Get ready (the brief's "What the
+// buyer needs" table) and Install (seven numbered steps). Free Linken closes
+// the page for people who want the open-source path.
 //
-// The checkout switch and every fact live in lib/linken-pro/linken-pro.ts.
+// The store links show as plain buttons, not the stores' badge art: the
+// listings do not exist yet, so each link is a placeholder until the owner
+// publishes it (STORES). Swap in the badge art with the real links.
+//
+// The checkout switch, the store links and every fact live in
+// lib/linken-pro/linken-pro.ts.
 // While checkout is not live, the page is noindex and out of the sitemap
 // (astro.config.mjs SITEMAP_EXCLUDE). Opening the sale drops both: the
 // owner's click, once the brief's "When sales open" rows are all true.
@@ -33,8 +39,9 @@ import {
   LINKEN_SETUP,
   linkenAgent,
   NEEDS,
-  RELAY_NOTE,
+  OWN_ACCOUNT_NOTE,
   SALE,
+  STORE_NOTES,
 } from "../lib/linken-pro/linken-pro";
 
 const buy = buyState();
@@ -42,9 +49,9 @@ const linken = linkenAgent();
 const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
 
 const STEPS = [
-  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, on Stripe` },
-  { id: "get-ready", n: 2, title: "Get ready", line: "A LinkedIn Page and one AI app" },
-  { id: "install", n: 3, title: "Install", line: "Download, open, connect" },
+  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, in your app store` },
+  { id: "get-ready", n: 2, title: "Get ready", line: "LinkedIn, Cloudflare and one AI app" },
+  { id: "install", n: 3, title: "Install", line: "Get it, open it, connect" },
 ];
 ---
 
@@ -115,24 +122,42 @@ const STEPS = [
       <Panel raised class="lp-buy" data-buy={buy.mode}>
         <p class="lp-price">
           <span class="lp-price__amount">{SALE.price}</span>
-          <span>once. Every {SALE.updates} update. Refunds for {SALE.refundDays} days.</span>
+          <span>once. Every {SALE.updates} update.</span>
         </p>
+        <ul class="lp-stores" role="list" data-stores>
+          {
+            buy.options.map((o) => (
+              <li class="lp-store" data-os={o.os}>
+                <span class="lp-store__computer">{o.computer}</span>
+                <span class="lp-store__how">{o.how}</span>
+                {(o.store || o.checkout) && (
+                  <span class="btn-row lp-store__links">
+                    {o.store && (
+                      <Button variant={o.checkout ? "secondary" : "primary"} href={o.store.href} data-store={o.os}>
+                        {o.store.label}
+                      </Button>
+                    )}
+                    {o.checkout && (
+                      <Button href={o.checkout.href} data-checkout>
+                        {o.checkout.label}
+                      </Button>
+                    )}
+                  </span>
+                )}
+              </li>
+            ))
+          }
+        </ul>
         {
-          buy.href ? (
-            <p class="btn-row">
-              <Button size="lg" href={buy.href} data-checkout>
-                {buy.label}
-              </Button>
-            </p>
-          ) : (
+          buy.pending && (
             <p>
-              <Badge tone="gold">{buy.label}</Badge>
+              <Badge tone="gold">{buy.pending}</Badge>
             </p>
           )
         }
         <p class="meta" data-buy-note>{buy.note}</p>
         {
-          !buy.href && (
+          buy.pending && (
             <p class="btn-row">
               <Button variant="secondary" href={WAYS_IN.newsletter}>
                 Get the newsletter
@@ -143,6 +168,13 @@ const STEPS = [
             </p>
           )
         }
+        {
+          STORE_NOTES.map((n) => (
+            <p class="meta" data-store-note>
+              {n}
+            </p>
+          ))
+        }
       </Panel>
       <p class="meta">{linken.note}</p>
     </div>
@@ -151,7 +183,7 @@ const STEPS = [
   <section class="section section--lit" id="get-ready" aria-labelledby="get-ready-title">
     <div class="wrap stack">
       <h2 id="get-ready-title">2. Get ready</h2>
-      <p>A LinkedIn Page, and one of three AI apps.</p>
+      <p>A LinkedIn Page, a free Cloudflare account, and one of three AI apps.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="What you need">
         <table class="lp-compare" data-needs>
           <thead>
@@ -180,7 +212,7 @@ const STEPS = [
           </tbody>
         </table>
       </div>
-      <p class="meta" data-relay>{RELAY_NOTE}</p>
+      <p class="meta" data-own-account>{OWN_ACCOUNT_NOTE}</p>
     </div>
   </section>
 
@@ -324,6 +356,29 @@ const STEPS = [
   .lp-price__amount {
     font-size: var(--t-step-3);
     font-weight: 700;
+  }
+  /* One row per computer: its name, how the app comes, and its links once live. */
+  .lp-stores {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .lp-store {
+    display: grid;
+    grid-template-columns: minmax(5rem, auto) 1fr;
+    column-gap: var(--s-3);
+    row-gap: var(--s-2);
+    align-items: baseline;
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .lp-store__computer {
+    font-weight: 700;
+  }
+  .lp-store__links {
+    grid-column: 1 / -1;
+    margin: 0;
   }
 
   /* Install: a numbered line of steps. */
