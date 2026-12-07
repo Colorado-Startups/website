@@ -1,12 +1,14 @@
 // /linken-pro/ over the built site (run `npm run build` first; test:content
-// does). Three steps lead the page and jump to Buy, Get ready and Install.
+// does). The page sells the Linken desktop app for Mac, Windows and Linux,
+// with the three AI apps the owner chose. Three steps lead the page and jump
+// to Buy, Get ready and Install.
 // The Buy panel matches the checkout switch (lib/linken-pro/linken-pro.ts):
 // while the sale is not live it has no checkout link, and the page stays
 // noindex and out of the sitemap. Linken's disclosure is the brand's, word for
 // word. Every link goes to this site, Linken's repo, Claude, or the checkout.
 import { describe, expect, it } from "vitest";
 
-import { buyState, CHECKOUT, INSTALL_STEPS, linkenAgent } from "../../src/lib/linken-pro/linken-pro";
+import { AI_APPS, buyState, CHECKOUT, INSTALL_STEPS, linkenAgent, NEEDS } from "../../src/lib/linken-pro/linken-pro";
 import { axeViolations } from "./l9/axe";
 import { readDist, sitemapPaths } from "./pages";
 
@@ -20,6 +22,20 @@ describe("/linken-pro/", () => {
   it("is titled Linken Pro and says nothing posts until you click", () => {
     expect(text(main.querySelector("h1"))).toBe("Linken Pro");
     expect(text(main)).toContain("Nothing posts until you click Publish.");
+  });
+
+  it("sells a desktop app for Mac, Windows and Linux that works with the three AI apps", () => {
+    expect(text(main.querySelector(".lede"))).toContain("desktop app for Mac, Windows and Linux");
+    const apps = text(main.querySelector("[data-apps]"));
+    for (const app of AI_APPS) expect(apps).toContain(app);
+    expect(text(main)).not.toMatch(/Mac installer|Terminal|Keychain/);
+  });
+
+  it("shows the brief's needs table, one row per need", () => {
+    const rows = [...main.querySelectorAll("[data-needs] tbody tr")];
+    expect(rows.map((r) => text(r.querySelector("th")))).toEqual(
+      NEEDS.map((n) => (n.link ? `${n.what} ${n.link}` : n.what)),
+    );
   });
 
   it("leads with three steps that jump to Buy, Get ready and Install, in that order", () => {
@@ -47,10 +63,10 @@ describe("/linken-pro/", () => {
     expect(text(panel.querySelector("[data-buy-note]"))).toBe(buy.note);
   });
 
-  it("lists the seven install steps, ending with the token, a restart and linken_status", () => {
+  it("lists the six install steps, ending with linken_status", () => {
     const steps = [...main.querySelectorAll("[data-install] > li")];
+    expect(steps).toHaveLength(6);
     expect(steps.map((s) => text(s.querySelector("h3")))).toEqual(INSTALL_STEPS.map((s) => s.title));
-    expect(text(steps[4])).toContain("linken-token");
     expect(text(steps.at(-1))).toContain("Call linken_status");
   });
 
