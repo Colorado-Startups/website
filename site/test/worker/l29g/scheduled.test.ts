@@ -1,4 +1,4 @@
-// L29g: the Worker's weekly scheduled() handler runs all seven retention jobs,
+// L29g: the Worker's weekly scheduled() handler runs all eight retention jobs,
 // each logs a count only, and one failing job never stops the others.
 // Real D1 with every migration applied; a failure is simulated by a DB wrapper
 // that refuses statements for one table. Fixtures use example.org only.
@@ -12,6 +12,8 @@ const HOUR = 3_600_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const OLD = ago(400 * 24 * HOUR); // past every limit: 365, 180, 90 and 1 days
 const RECENT = ago(HOUR); // inside every limit
+// delivery_checkouts keeps Unix seconds, not ISO text.
+const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 
 const count = async (sql: string) => (await env.DB.prepare(sql).first<{ n: number }>())?.n ?? -1;
 
@@ -129,6 +131,19 @@ const JOBS: Job[] = [
     done: async () => (await count("SELECT COUNT(*) AS n FROM spotlight_requests WHERE first_name = 'Old'")) === 0,
     kept: async () => (await count("SELECT COUNT(*) AS n FROM spotlight_requests WHERE first_name = 'Recent'")) === 1,
   },
+  {
+    name: "delivery_checkouts purge",
+    table: "delivery_checkouts",
+    log: /^delivery_checkouts purge: \d+ deleted$/,
+    seed: () =>
+      env.DB.prepare(
+        "INSERT INTO delivery_checkouts (session_id, livemode, paid_at, recorded_at) VALUES ('cs_live_sweepOld', 1, ?1, ?1), ('cs_live_sweepRecent', 1, ?2, ?2)",
+      )
+        .bind(seconds(OLD), seconds(RECENT))
+        .run(),
+    done: async () => (await count("SELECT COUNT(*) AS n FROM delivery_checkouts WHERE session_id = 'cs_live_sweepOld'")) === 0,
+    kept: async () => (await count("SELECT COUNT(*) AS n FROM delivery_checkouts WHERE session_id = 'cs_live_sweepRecent'")) === 1,
+  },
 ];
 
 /** env.DB, except that any statement naming `table` throws, the way a D1 outage would. */
@@ -162,6 +177,7 @@ describe("the weekly scheduled() handler", () => {
       "slack_join_requests",
       "founders_waitlist",
       "spotlight_requests",
+      "delivery_checkouts",
     ]) {
       await env.DB.prepare(`DELETE FROM ${table}`).run();
     }
@@ -172,7 +188,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all seven jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all eight jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);

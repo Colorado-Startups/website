@@ -1,15 +1,18 @@
 // The route table. Orchestrator-owned: a lane that needs a new /api/ path asks
-// for it. Each route lives in its own file and exports `handle`; the owning
+// for it. /download/ is the one page path: the Worker fills it in. Each route lives in its own file and exports `handle`; the owning
 // lane is named beside it.
 
 import * as apply from "./apply"; // L19 Seat applications
 import * as ask from "./ask"; // L4 Resourcus
 import * as cspReport from "./csp-report"; // orchestrator
+import * as download from "./download"; // website#181 delivery, the signed file link
+import * as downloadPage from "./download-page"; // website#181 delivery, the page after checkout
 import * as e from "./e"; // M1a anonymous events
 import * as health from "./health"; // L4 Worker
 import * as join from "./join"; // L6 Comms, Slack join requests (P5a)
 import * as nominate from "./nominate"; // L2 Leaderboard
 import * as spotlight from "./spotlight"; // orchestrator, "Get featured" for home spotlights (P3a)
+import * as stripeWebhook from "./stripe-webhook"; // website#181 delivery, Stripe's paid-checkout events
 import * as subscribe from "./subscribe"; // L6 Comms
 import * as suggestResource from "./suggest-resource"; // L3 Canvas
 import * as waitlist from "./waitlist"; // L1, the founders forum waitlist (F1)
@@ -33,6 +36,10 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/csp-report": { methods: ["POST"], handle: cspReport.handle },
   "/api/e": { methods: ["POST"], handle: e.handle },
   "/api/health": { methods: ["GET", "HEAD"], handle: health.handle },
+  "/api/stripe/webhook": { methods: ["POST"], handle: stripeWebhook.handle },
+  "/api/download": { methods: ["GET"], handle: download.handle },
+  // The one page path here: wrangler.jsonc runs the Worker first on it.
+  "/download": { methods: ["GET"], handle: downloadPage.handle },
 };
 
 // Exact match, with or without a trailing slash.
