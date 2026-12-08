@@ -53,8 +53,8 @@ describe("GET /download/", () => {
     const d = await doc(res);
     expect(shown(d)).toEqual(["ready"]);
     expect(tags(d, "data-download-state")[0]).not.toMatch(/\bhidden\b/);
-    expect(d).toContain("<strong data-download-product>Linken Pro</strong>");
-    expect(attrOf(tags(d, "data-download-install")[0]!, "href")).toBe("/linken-pro/#install");
+    expect(d).toContain("<strong data-download-product>Linken App</strong>");
+    expect(attrOf(tags(d, "data-download-install")[0]!, "href")).toBe("/linken-app/#install");
     const links = tags(d, "data-download-link");
     expect(links.map((a) => attrOf(a, "data-download-link"))).toEqual(["linux"]);
     expect(tags(d, "data-download-os").map((li) => attrOf(li, "data-download-os"))).toEqual(["linux"]);

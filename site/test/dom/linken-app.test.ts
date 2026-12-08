@@ -1,29 +1,36 @@
-// /linken-pro/ over the built site (run `npm run build` first; test:content
+// /linken-app/ over the built site (run `npm run build` first; test:content
 // does). The page sells the Linken desktop app for Mac, Windows and Linux,
 // with the three AI apps the owner chose. Three steps lead the page and jump
 // to Buy, Get ready and Install.
 // The Buy panel matches the checkout switch and the store links
-// (lib/linken-pro/linken-pro.ts): one row each for Mac, Windows and Linux, and
+// (lib/linken-app/linken-app.ts): one row each for Mac, Windows and Linux, and
 // while the sale is not live no store or checkout link, and the page stays
 // noindex and out of the sitemap. Linken's disclosure is the brand's, word for
 // word. Every link goes to this site, Linken's repo, Claude, a store listing or
 // the checkout.
 import { describe, expect, it } from "vitest";
 
-import { AI_APPS, buyState, CHECKOUT, INSTALL_STEPS, linkenAgent, NEEDS, STORE_NOTES } from "../../src/lib/linken-pro/linken-pro";
+import { AI_APPS, buyState, CHECKOUT, INSTALL_STEPS, linkenAgent, NEEDS, OWN_ACCOUNT, STORE_NOTES } from "../../src/lib/linken-app/linken-app";
 import { axeViolations } from "./l9/axe";
 import { readDist, sitemapPaths } from "./pages";
 
-const source = readDist("linken-pro/index.html");
+const source = readDist("linken-app/index.html");
 const page = new DOMParser().parseFromString(source, "text/html");
 const main = page.querySelector("main")!;
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 const buy = buyState(CHECKOUT);
 
-describe("/linken-pro/", () => {
-  it("is titled Linken Pro and says nothing posts until you click", () => {
-    expect(text(main.querySelector("h1"))).toBe("Linken Pro");
+describe("/linken-app/", () => {
+  it("is titled Linken App and says nothing posts until you click", () => {
+    expect(text(main.querySelector("h1"))).toBe("Linken App");
     expect(text(main)).toContain("Nothing posts until you click Publish.");
+  });
+
+  it("says near the top that the buyer's data stays theirs and we keep only the purchase", () => {
+    const own = main.querySelector("[data-own-account]");
+    expect(own?.closest("section")?.id).toBe("");
+    expect(text(own?.querySelector("h2"))).toBe(OWN_ACCOUNT.title);
+    expect(text(own?.querySelector("p"))).toBe(OWN_ACCOUNT.note);
   });
 
   it("sells a desktop app for Mac, Windows and Linux that works with the three AI apps", () => {
@@ -94,10 +101,10 @@ describe("/linken-pro/", () => {
     const robots = page.querySelector("meta[name='robots']")?.getAttribute("content") ?? null;
     if (buy.noindex) {
       expect(robots).toBe("noindex");
-      expect(sitemapPaths()).not.toContain("/linken-pro/");
+      expect(sitemapPaths()).not.toContain("/linken-app/");
     } else {
       expect(robots).toBeNull();
-      expect(sitemapPaths()).toContain("/linken-pro/");
+      expect(sitemapPaths()).toContain("/linken-app/");
     }
   });
 

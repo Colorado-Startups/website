@@ -1,10 +1,10 @@
 ---
-// /linken-pro/: buy Linken Pro, get ready, and install it, on one page.
+// /linken-app/: buy Linken App, get ready, and install it, on one page.
 //
-// Linken Pro is the Linken desktop app for Mac, Windows and Linux. It works
+// Linken App is the Linken desktop app for Mac, Windows and Linux. It works
 // with the three AI apps the owner chose (AI_APPS), and nothing posts until
 // you click Publish in the Linken window. Three steps lead the page as a
-// strip of links, then one section each: Buy (Linken Pro beside free Linken,
+// strip of links, then one section each: Buy (Linken App beside free Linken,
 // and one row per computer: the Mac App Store, the Microsoft Store, and
 // Flathub with a Stripe unlock for Linux), Get ready (the brief's "What the
 // buyer needs" table) and Install (seven numbered steps). Free Linken closes
@@ -15,12 +15,12 @@
 // publishes it (STORES). Swap in the badge art with the real links.
 //
 // The checkout switch, the store links and every fact live in
-// lib/linken-pro/linken-pro.ts.
+// lib/linken-app/linken-app.ts.
 // While checkout is not live, the page is noindex and out of the sitemap
 // (astro.config.mjs SITEMAP_EXCLUDE). Opening the sale drops both: the
 // owner's click, once the brief's "When sales open" rows are all true.
 //
-// Those app names come only from lib/linken-pro/linken-pro.ts, which
+// Those app names come only from lib/linken-app/linken-app.ts, which
 // 01_doctrine/ai_recommend.yaml exempts for the owner's 2026-12-07 choice.
 // The page links only to Claude.
 // Linken's disclosure is the brand's, word for word, as on /agents/.
@@ -39,10 +39,10 @@ import {
   LINKEN_SETUP,
   linkenAgent,
   NEEDS,
-  OWN_ACCOUNT_NOTE,
+  OWN_ACCOUNT,
   SALE,
   STORE_NOTES,
-} from "../lib/linken-pro/linken-pro";
+} from "../lib/linken-app/linken-app";
 
 const buy = buyState();
 const linken = linkenAgent();
@@ -56,17 +56,21 @@ const STEPS = [
 ---
 
 <BaseLayout
-  title="Linken Pro"
-  description={`Linken Pro is the Linken desktop app for Mac, Windows and Linux. It works with ${apps}. ${SALE.price} once. Nothing posts until you click Publish.`}
+  title="Linken App"
+  description={`Linken App is the Linken desktop app for Mac, Windows and Linux. It works with ${apps}. ${SALE.price} once. Nothing posts until you click Publish.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
-      <h1 id="lp-title">Linken Pro</h1>
+      <h1 id="lp-title">Linken App</h1>
       <p class="lede">Linken, the LinkedIn agent, as a desktop app for Mac, Windows and Linux.</p>
       <p data-apps>It works with {apps}. Your AI app drafts.</p>
       <p class="lp-promise"><strong>Nothing posts until you click Publish.</strong></p>
+      <div class="lp-own" data-own-account>
+        <h2 class="lp-own__title">{OWN_ACCOUNT.title}</h2>
+        <p>{OWN_ACCOUNT.note}</p>
+      </div>
       <nav aria-label="Three steps">
         <ol class="lp-steps" role="list" data-steps>
           {
@@ -91,12 +95,12 @@ const STEPS = [
   <section class="section section--band" id="buy" aria-labelledby="buy-title">
     <div class="wrap stack">
       <h2 id="buy-title">1. Buy</h2>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Linken Pro beside free Linken">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Linken App beside free Linken">
         <table class="lp-compare" data-compare>
           <thead>
             <tr>
               <th scope="col"><span class="visually-hidden">What</span></th>
-              <th scope="col">Linken Pro</th>
+              <th scope="col">Linken App</th>
               <th scope="col">Free Linken</th>
             </tr>
           </thead>
@@ -109,7 +113,7 @@ const STEPS = [
                     <span class="lp-yes" aria-hidden="true">
                       ✓
                     </span>{" "}
-                    {r.pro}
+                    {r.app}
                   </td>
                   <td>{r.free}</td>
                 </tr>
@@ -212,7 +216,6 @@ const STEPS = [
           </tbody>
         </table>
       </div>
-      <p class="meta" data-own-account>{OWN_ACCOUNT_NOTE}</p>
     </div>
   </section>
 
@@ -262,6 +265,24 @@ const STEPS = [
   }
   .lp-promise {
     margin: 0;
+  }
+  /* Your data is yours: the owner's rule, said plainly near the top. */
+  .lp-own {
+    max-width: 44rem;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-left: 0.25rem solid var(--c-pine);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+  }
+  .lp-own > * {
+    margin: 0;
+  }
+  .lp-own > * + * {
+    margin-top: var(--s-2);
+  }
+  .lp-own__title {
+    font-size: var(--t-step-0);
   }
   #buy,
   #get-ready,
@@ -317,7 +338,7 @@ const STEPS = [
     font-size: var(--t-step--1);
   }
 
-  /* Linken Pro beside free Linken, and what you need. */
+  /* Linken App beside free Linken, and what you need. */
   .table-scroll {
     overflow-x: auto;
   }

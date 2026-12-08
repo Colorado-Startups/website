@@ -35,3 +35,4 @@ old_path,new_path,reason
 /request-help,/contact/,Old Squarespace page; asking for help now goes through the contact page (#394)
 /celebrate-wins,/community/,Old Squarespace page; celebrating wins now lives in the community hub (#394)
 /favicon.ico,/art/brand/favicon.ico,Brand v3 favicon (brand decision 54); browsers and feed readers still ask for /favicon.ico
+/linken-pro,/linken-app/,Linken Pro was renamed Linken App (owner 2026-12-07); the Cloudflare OAuth client's Client URL still points at /linken-pro/

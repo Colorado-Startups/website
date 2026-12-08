@@ -1,9 +1,9 @@
 // What each purchase delivers: one row per (Stripe price, OS), naming the R2
 // object the buyer downloads. Website#181.
 //
-// The delivery Worker is shared. Linken Pro's rows come from the linken-pro
+// The delivery Worker is shared. Linken App's rows come from the linken-pro
 // brief ("Delivery": the Worker keys each download on price ID and OS). Linken
-// Pro sells on Mac in the Mac App Store and on Windows in the Microsoft Store,
+// App sells on Mac in the Mac App Store and on Windows in the Microsoft Store,
 // so only its Linux build comes through here (owner, 2026-12-07).
 // Another product sends its rows the same way. A row is the whole contract: the
 // app's release uploads its file to `key` in the cs-downloads bucket, and the
@@ -29,8 +29,10 @@ export interface Product {
   install: string;
 }
 
+// The id "linken-pro" and the R2 file names match the linken-pro repo's
+// release upload, so they keep the old name until that repo renames its build.
 export const PRODUCTS = {
-  "linken-pro": { name: "Linken Pro", install: "/linken-pro/#install" },
+  "linken-pro": { name: "Linken App", install: "/linken-app/#install" },
 } as const satisfies Record<string, Product>;
 
 export type ProductId = keyof typeof PRODUCTS;
@@ -46,11 +48,11 @@ export interface Delivery {
   filename: string;
 }
 
-/** Linken Pro, $99 once (live product prod_Vld0vsKEzpdo68, linken-pro#76). */
-const LINKEN_PRO_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
+/** Linken App, $99 once (live product prod_Vld0vsKEzpdo68, linken-pro#76). */
+const LINKEN_APP_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
 
 export const DELIVERIES: readonly Delivery[] = [
-  { price: LINKEN_PRO_LIVE, product: "linken-pro", os: "linux", key: "linken-pro/1/Linken-Pro.AppImage", filename: "Linken-Pro.AppImage" },
+  { price: LINKEN_APP_LIVE, product: "linken-pro", os: "linux", key: "linken-pro/1/Linken-Pro.AppImage", filename: "Linken-Pro.AppImage" },
 ];
 
 /** The rows a set of purchased prices unlocks, in OSES order. */
