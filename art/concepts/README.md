@@ -9,6 +9,7 @@
 | Which render shipped as which file. | `art/finals.json` and `make-finals.mjs`, retired 2026-11-15; read them at commit `361aec8` |
 | This record | L7 wrote the plan; L17 recorded the picks and the batch 2 run; all 2026-10-18. |
 | The v2 sidecars (Gate A v2, 2026-10-08), retired with v3. | Commit `da82d0f`; their one run finding is in `LOG.md` |
+| The new home page mockup, desktop and phone, a claude.ai Design draft of 2026-11-15 | [`new-home-page-mockup/`](new-home-page-mockup/SOURCE.md), kept before the archive was deleted (2026-12-08) |
 
 ## Status
 
