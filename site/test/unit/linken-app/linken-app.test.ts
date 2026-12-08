@@ -1,4 +1,4 @@
-// /linken-pro/'s checkout switch and facts (lib/linken-pro/linken-pro.ts). A
+// /linken-app/'s checkout switch and facts (lib/linken-app/linken-app.ts). A
 // closed sale shows no link and stays out of search. A test link must be a
 // Stripe test-mode link and a live link must not be, so neither can pass for
 // the other. Each store link is a placeholder until its listing exists: these
@@ -6,7 +6,7 @@
 // build. The facts follow linken-pro docs/brief.md: the desktop app on Mac,
 // Windows and Linux, sold in the Mac App Store, the Microsoft Store and
 // through Stripe for Linux, and the three AI apps the owner chose on
-// 2026-12-07. test/dom/linken-pro.test.ts checks the built page.
+// 2026-12-07. test/dom/linken-app.test.ts checks the built page.
 import { describe, expect, it } from "vitest";
 
 import { PROJECT_AGENTS } from "../../../src/lib/agents/agents";
@@ -22,22 +22,22 @@ import {
   LINKEN_REPO,
   linkenAgent,
   NEEDS,
-  OWN_ACCOUNT_NOTE,
+  OWN_ACCOUNT,
   SALE,
   type Store,
   STORE_NOTES,
   storeProblem,
   STORES,
-} from "../../../src/lib/linken-pro/linken-pro";
+} from "../../../src/lib/linken-app/linken-app";
 
 const TEST_LINK = "https://buy.stripe.com/test_00g5kE0aB1cD";
 const LIVE_LINK = "https://buy.stripe.com/00g5kE0aB1cD";
 
 /** Made-up listings in each store's shape, for a live sale. */
 const LISTED: Record<Store["os"], string> = {
-  mac: "https://apps.apple.com/us/app/linken-pro/id1234567890?mt=12",
+  mac: "https://apps.apple.com/us/app/linken-app/id1234567890?mt=12",
   windows: "https://apps.microsoft.com/detail/9ABCDEFGHJKL",
-  linux: "https://flathub.org/apps/org.example.LinkenPro",
+  linux: "https://flathub.org/apps/org.example.LinkenApp",
 };
 const listed = STORES.map((s) => ({ ...s, url: LISTED[s.os] }));
 
@@ -94,15 +94,15 @@ describe("store links", () => {
     const [mac, windows, linux] = listed as [Store, Store, Store];
     for (const [s, url] of [
       [mac, LISTED.windows],
-      [mac, "http://apps.apple.com/us/app/linken-pro/id1234567890"],
+      [mac, "http://apps.apple.com/us/app/linken-app/id1234567890"],
       [mac, "https://apps.apple.com.evil.example/us/app/x/id1"],
       [windows, "https://apps.microsoft.com/detail/9ABCDEFGHJKL?hl=en-us"],
       [windows, "https://apps.microsoft.com/detail/short"],
       [windows, "https://apps.microsoft.com.evil.example/detail/9ABCDEFGHJKL"],
-      [linux, "https://flathub.org/apps/LinkenPro"],
-      [linux, "https://flathub.org.evil.example/apps/org.example.LinkenPro"],
-      [linux, "https://flathub.org/apps/org.example.LinkenPro?x=1"],
-      [linux, "https://flathub.org/apps/org.example.LinkenPro/x"],
+      [linux, "https://flathub.org/apps/LinkenApp"],
+      [linux, "https://flathub.org.evil.example/apps/org.example.LinkenApp"],
+      [linux, "https://flathub.org/apps/org.example.LinkenApp?x=1"],
+      [linux, "https://flathub.org/apps/org.example.LinkenApp/x"],
       [linux, "javascript:alert(1)"],
     ] as const) {
       expect(storeProblem({ ...s, url }), url).toContain(`not a ${s.store} listing`);
@@ -152,7 +152,7 @@ describe("buyState", () => {
   });
 
   it("stops the build on a wrong checkout, a wrong store link, or a live sale with a placeholder", () => {
-    expect(() => buyState({ mode: "live", url: TEST_LINK }, listed)).toThrow(/linken-pro/);
+    expect(() => buyState({ mode: "live", url: TEST_LINK }, listed)).toThrow(/linken-app/);
     expect(() => buyState({ mode: "closed", url: "" }, [{ ...listed[0]!, url: LISTED.linux }])).toThrow(/not a Mac App Store listing/);
     expect(() => buyState({ mode: "live", url: LIVE_LINK }, placeholders)).toThrow(
       /still a placeholder: Mac App Store, Microsoft Store, Flathub/,
@@ -193,11 +193,11 @@ describe("page facts", () => {
       "Updates",
       "Price",
     ]);
-    expect(COMPARE.find((r) => r.row === "Where it runs")!.pro).toMatch(/Cloudflare account/);
-    expect(COMPARE[0]).toEqual({ row: "Computers", pro: "Mac, Windows and Linux", free: "Mac only" });
-    const apps = COMPARE.find((r) => r.row === "AI apps")!.pro;
+    expect(COMPARE.find((r) => r.row === "Where it runs")!.app).toMatch(/Cloudflare account/);
+    expect(COMPARE[0]).toEqual({ row: "Computers", app: "Mac, Windows and Linux", free: "Mac only" });
+    const apps = COMPARE.find((r) => r.row === "AI apps")!.app;
     for (const app of AI_APPS) expect(apps).toContain(app);
-    expect(COMPARE.at(-1)).toEqual({ row: "Price", pro: `${SALE.price} once`, free: "Free" });
+    expect(COMPARE.at(-1)).toEqual({ row: "Price", app: `${SALE.price} once`, free: "Free" });
   });
 
   it("lists what the buyer needs: a LinkedIn Page, a free Cloudflare account, then one AI app each", () => {
@@ -213,9 +213,11 @@ describe("page facts", () => {
     expect(NEEDS.filter((n) => n.href).map((n) => [n.href, n.link])).toEqual([[CLAUDE_DOWNLOAD, "Get Claude"]]);
   });
 
-  it("keeps the server, the token and the posts on the buyer's own account", () => {
-    expect(OWN_ACCOUNT_NOTE).toMatch(/your own Cloudflare account/);
-    expect(OWN_ACCOUNT_NOTE).toMatch(/Colorado Startups never sees them/);
+  it("keeps the buyer's data on their own account, and only the purchase with us", () => {
+    expect(OWN_ACCOUNT.title).toBe("Your data is yours");
+    expect(OWN_ACCOUNT.note).toMatch(/your own Cloudflare account/);
+    expect(OWN_ACCOUNT.note).toMatch(/Colorado Startups never sees them/);
+    expect(OWN_ACCOUNT.note).toMatch(/We keep only the record that you bought Linken App/);
   });
 
   it("installs like a store app: get it, open it, set up the server, connect, then linken_status", () => {

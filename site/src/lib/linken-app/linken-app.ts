@@ -1,7 +1,7 @@
-// /linken-pro/: the facts the Linken Pro page shows, and its one checkout switch.
+// /linken-app/: the facts the Linken App page shows, and its one checkout switch.
 //
 // Linken is the free, open-source LinkedIn agent (Colorado-Startups/linken).
-// Linken Pro is the Linken desktop app for Mac, Windows and Linux, which
+// Linken App is the Linken desktop app for Mac, Windows and Linux, which
 // Colorado Startups sells and builds in the private Colorado-Startups/linken-pro.
 // That repo's docs/brief.md is the home of these facts (the owner's decisions
 // of 2026-11-13 and 2026-12-07); it wins over this file.
@@ -161,7 +161,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
           .map((s) => s.store)
           .join(", ")}`
       : null);
-  if (problem) throw new Error(`/linken-pro/: ${problem} (lib/linken-pro/linken-pro.ts)`);
+  if (problem) throw new Error(`/linken-app/: ${problem} (lib/linken-app/linken-app.ts)`);
 
   const live = c.mode === "live";
   const options = stores.map(
@@ -216,27 +216,27 @@ export const STORE_NOTES = [
 /** Linken's line from the brand, word for word, and its note (lib/agents/agents.ts). */
 export function linkenAgent() {
   const linken = PROJECT_AGENTS.find((a) => a.repoUrl === LINKEN_REPO);
-  if (!linken) throw new Error(`/linken-pro/: no AI agent project with repo ${LINKEN_REPO} (lib/agents/agents.ts)`);
+  if (!linken) throw new Error(`/linken-app/: no AI agent project with repo ${LINKEN_REPO} (lib/agents/agents.ts)`);
   return linken;
 }
 
-/** The AI apps Linken Pro works with on day one (brief, "The product", owner 2026-12-07). */
+/** The AI apps Linken App works with on day one (brief, "The product", owner 2026-12-07). */
 export const AI_APPS = ["Claude Desktop", "Microsoft 365 Copilot", "Gemini"] as const;
 
 /**
- * Free Linken beside Linken Pro. Pro: linken-pro docs/brief.md, "The product",
+ * Free Linken beside Linken App. App: linken-pro docs/brief.md, "The product",
  * "The sale" and "Design calls". Free: Linken's README and docs/setup.md
  * ("macOS only", Node 26, clone and install.sh).
  */
-export const COMPARE: readonly { row: string; pro: string; free: string }[] = [
-  { row: "Computers", pro: "Mac, Windows and Linux", free: "Mac only" },
-  { row: "Install", pro: "From your computer's app store", free: "Clone, build, run a script" },
-  { row: "Node.js", pro: "Not needed", free: "Install Node 26 yourself" },
-  { row: "Where it runs", pro: "Your own free Cloudflare account", free: "Your Mac" },
-  { row: "AI apps", pro: "Claude Desktop, Microsoft 365 Copilot and Gemini, each by your server's address", free: "Claude and other MCP apps, set up by hand" },
-  { row: "LinkedIn setup", pro: "The app walks you through it", free: "Follow the setup guide" },
-  { row: "Updates", pro: `Every ${SALE.updates} update`, free: "Pull from GitHub" },
-  { row: "Price", pro: `${SALE.price} once`, free: "Free" },
+export const COMPARE: readonly { row: string; app: string; free: string }[] = [
+  { row: "Computers", app: "Mac, Windows and Linux", free: "Mac only" },
+  { row: "Install", app: "From your computer's app store", free: "Clone, build, run a script" },
+  { row: "Node.js", app: "Not needed", free: "Install Node 26 yourself" },
+  { row: "Where it runs", app: "Your own free Cloudflare account", free: "Your Mac" },
+  { row: "AI apps", app: "Claude Desktop, Microsoft 365 Copilot and Gemini, each by your server's address", free: "Claude and other MCP apps, set up by hand" },
+  { row: "LinkedIn setup", app: "The app walks you through it", free: "Follow the setup guide" },
+  { row: "Updates", app: `Every ${SALE.updates} update`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once`, free: "Free" },
 ];
 
 export interface Need {
@@ -276,9 +276,15 @@ export const NEEDS: readonly Need[] = [
   },
 ];
 
-/** The brief's hard rule: the server, the token and the data stay on the buyer's account, never ours. */
-export const OWN_ACCOUNT_NOTE =
-  "Your Linken server, your LinkedIn token and your posts stay on your own Cloudflare account. Colorado Startups never sees them.";
+/**
+ * The brief's hard rule: the server, the token and the data stay on the
+ * buyer's account, never ours. The owner, 2026-12-07: "We don't want to touch
+ * their data. Their data is theirs." We keep only the record of the purchase.
+ */
+export const OWN_ACCOUNT = {
+  title: "Your data is yours",
+  note: "Your Linken server, your LinkedIn token and your posts stay on your own Cloudflare account. Colorado Startups never sees them. We keep only the record that you bought Linken App.",
+} as const;
 
 export interface InstallStep {
   title: string;

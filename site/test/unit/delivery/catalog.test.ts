@@ -13,7 +13,7 @@ import { DELIVERY_RETENTION_DAYS } from "../../../worker/delivery/store";
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (rel: string) => readFileSync(path.join(SITE, rel), "utf8");
-const LINKEN_PRO_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
+const LINKEN_APP_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
 
 describe("the delivery catalog", () => {
   it("has one row per (price, OS) and one object per row", () => {
@@ -51,16 +51,16 @@ describe("the delivery catalog", () => {
     for (const p of Object.values(PRODUCTS)) expect(p.install).toMatch(/^\/[a-z0-9/-]*(#[a-z-]+)?$/);
   });
 
-  it("delivers Linken Pro's live price on linux only: Mac and Windows sell in the app stores", () => {
-    expect(deliveriesFor([LINKEN_PRO_LIVE]).map((r) => r.os)).toEqual(["linux"]);
-    expect(deliveryFor(LINKEN_PRO_LIVE, "linux")?.filename).toBe("Linken-Pro.AppImage");
-    expect(deliveryFor(LINKEN_PRO_LIVE, "mac")).toBeUndefined();
-    expect(deliveryFor(LINKEN_PRO_LIVE, "windows")).toBeUndefined();
+  it("delivers Linken App's live price on linux only: Mac and Windows sell in the app stores", () => {
+    expect(deliveriesFor([LINKEN_APP_LIVE]).map((r) => r.os)).toEqual(["linux"]);
+    expect(deliveryFor(LINKEN_APP_LIVE, "linux")?.filename).toBe("Linken-Pro.AppImage");
+    expect(deliveryFor(LINKEN_APP_LIVE, "mac")).toBeUndefined();
+    expect(deliveryFor(LINKEN_APP_LIVE, "windows")).toBeUndefined();
   });
 
   it("finds nothing for a price it does not sell, or an OS it does not know", () => {
     expect(deliveriesFor(["price_unknown"])).toEqual([]);
-    expect(deliveryFor(LINKEN_PRO_LIVE, "android")).toBeUndefined();
+    expect(deliveryFor(LINKEN_APP_LIVE, "android")).toBeUndefined();
   });
 });
 
