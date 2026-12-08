@@ -5,7 +5,7 @@ summary: What Colorado Startups collects on this website, why, who helps us run 
 status: approved
 ---
 
-<!-- Approved at Gate B on 2026-10-18 (decision 71). The 2026-10-22 changes are PRs #82 and #98, each approved in the orchestrator's merge review. The 2026-11-02 change is PR #438, approved in the same way. The 2026-11-16 changes are the P5a PR (#92), the F1 PR (#98), the P3a PR, the M1b PR and the W8 PR, each for the orchestrator's merge review. The 2026-12-07 change is the website#181 PR, for its merge review. -->
+<!-- Approved at Gate B on 2026-10-18 (decision 71). The 2026-10-22 changes are PRs #82 and #98, each approved in the orchestrator's merge review. The 2026-11-02 change is PR #438, approved in the same way. The 2026-11-16 changes are the P5a PR (#92), the F1 PR (#98), the P3a PR, the M1b PR and the W8 PR, each for the orchestrator's merge review. The 2026-12-07 changes are the website#181 PR and the Linken App rename (#189), each for its merge review. -->
 
 Colorado Startups, Ltd. runs this website for a community of entrepreneurs building companies in Colorado, and for the wider startup community around them. This page says what we collect, why, and what you can ask us to do with it.
 
@@ -97,7 +97,7 @@ How we use what you send:
 - Deleted requests can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 - To be removed from our website, or to have your request deleted sooner, write to info@coloradostartups.org.
 
-**Buying from us.** Stripe runs checkout for what we sell on this site, such as Linken Pro for Linux, as the seller of record (Stripe Managed Payments). Stripe collects your payment details, your email and your billing address under its own privacy policy, and we never see your card. When a checkout is paid, Stripe tells our server, and we store the checkout's ID, whether it was a test, and when it happened. We store these in our database on Cloudflare (D1), with no name, email or IP address.
+**Buying from us.** Stripe runs checkout for what we sell on this site, such as Linken App for Linux, as the seller of record (Stripe Managed Payments). Stripe collects your payment details, your email and your billing address under its own privacy policy, and we never see your card. When a checkout is paid, Stripe tells our server, and we store the checkout's ID, whether it was a test, and when it happened. We store these in our database on Cloudflare (D1), with no name, email or IP address.
 
 - Your download page asks Stripe which product your checkout bought, so it can show the right files. We keep nothing it learns.
 - Each download link works for 10 minutes. We keep no download record of our own.
