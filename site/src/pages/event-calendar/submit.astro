@@ -1,0 +1,58 @@
+---
+import { REGION_IDS } from "@cs/shared";
+
+import Turnstile from "../../components/forms/Turnstile.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { EVENT_SUBMIT_FIELDS as F, EVENT_SUBMIT_PATH } from "../../lib/events/submit";
+
+const regions = [...REGION_IDS, "statewide", "elsewhere"];
+const errors = {
+  invalid: "Some answers need a fix. Check the required fields, then send the form again.",
+  verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
+  ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
+  delivery: "We could not save your event, so nothing was sent. Try again later.",
+  unavailable: "Event submissions are closed for a moment on our side. Nothing was sent.",
+};
+---
+
+<BaseLayout title="Add your event" description="Submit a Colorado startup event for review." noindex>
+  <section class="section section--lit">
+    <div class="wrap stack narrow">
+      <h1>Add your event</h1>
+      <p class="lede">A person reviews each event before it joins the Colorado Startups calendar.</p>
+      {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
+      <form method="post" action="/api/event-submit" class="panel form-grid">
+        <input type="hidden" name="return_to" value={EVENT_SUBMIT_PATH} />
+        <input type="hidden" name="ts" value="" data-load-stamp />
+        <input type="hidden" name="loaded_at" value="" data-loaded-at />
+        <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+        <div class="field"><label for="ev-title">Event title</label><input id="ev-title" name={F.title} required maxlength="160" /></div>
+        <div class="field"><label for="ev-start">Starts (Mountain Time)</label><input id="ev-start" name={F.startIso} type="datetime-local" required /></div>
+        <div class="field"><label for="ev-end">Ends (Mountain Time)</label><input id="ev-end" name={F.endIso} type="datetime-local" /></div>
+        <div class="field"><label for="ev-location">Location</label><input id="ev-location" name={F.location} maxlength="160" placeholder="City, venue or online" /></div>
+        <div class="field"><label for="ev-url">Event link</label><input id="ev-url" name={F.url} type="url" placeholder="https://" /></div>
+        <div class="field"><label for="ev-org">Organizer</label><input id="ev-org" name={F.organizer} required maxlength="160" /></div>
+        <div class="field"><label for="ev-region">Region</label><select id="ev-region" name={F.region} required><option value="">Choose one</option>{regions.map((r) => <option value={r}>{r.replaceAll("-", " ")}</option>)}</select></div>
+        <div class="field"><label for="ev-notes">Notes</label><textarea id="ev-notes" name={F.notes} rows="4" maxlength="2000"></textarea></div>
+        <div class="field"><label for="ev-email">Your email (optional)</label><input id="ev-email" name={F.submitterEmail} type="email" autocomplete="email" /></div>
+        <Turnstile action="event-submit" />
+        <button class="btn btn--gold" type="submit">Submit event</button>
+      </form>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { showErrorMessage, stampLoadTime } from "../../components/forms/form-status";
+  stampLoadTime(document);
+  for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
+  showErrorMessage(document, new URLSearchParams(location.search).get("error"));
+</script>
+
+<style>
+  .narrow { max-width: 48rem; }
+  .form-grid { display: grid; gap: var(--s-4); padding: var(--s-5); }
+  .field { display: grid; gap: var(--s-1); }
+  .field input, .field select, .field textarea { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); }
+  .hp { position: absolute; left: -100vw; }
+</style>

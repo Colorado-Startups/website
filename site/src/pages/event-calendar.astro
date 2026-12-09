@@ -53,6 +53,18 @@ const out = (where: string, href: string | null) =>
           <a class="btn btn--stone" href={calendarSubscribeUrl()} {...out("event-calendar-top", null)}>Add to Google Calendar</a>
         </div>
       </InfoHeader>
+      <nav class="cal-actions" aria-label="Calendar subscribe and contribute">
+        <a class="btn btn--gold" href="/event-calendar/submit/">Add Your Event</a>
+        <a class="btn btn--stone" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics">Google Calendar</a>
+        <a class="btn btn--stone" href="webcal://coloradostartups.org/calendar.ics">Apple / iCal</a>
+        <a class="btn btn--stone" href="https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events">Outlook 365</a>
+        <a class="btn btn--stone" href="https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events">Outlook.com</a>
+        <a class="btn btn--stone" href="/calendar.ics">Direct .ics</a>
+        <a class="btn btn--stone" href="/connect/#eventus">Connect Eventus MCP</a>
+        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/events/issues">GitHub issues</a>
+        <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
+      </nav>
+      <p class="meta keeper-note">Eventus is an AI agent run by Colorado Startups.</p>
       <NextEvents events={events} />
       <EventList events={events} />
       <h2 id="full-calendar">The full calendar</h2>
@@ -177,6 +189,15 @@ const out = (where: string, href: string | null) =>
   }
   .hero-actions {
     margin-top: var(--s-4);
+  }
+  .cal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin: var(--s-4) 0 var(--s-1);
+  }
+  .keeper-note {
+    margin-top: 0;
   }
   /* The Denver painting, cropped to its town and riders, closes the page at
      most 40rem wide. ArtImage renders the figure in its own scope, so this

@@ -1,0 +1,76 @@
+---
+import type { FanRatingTargetType } from "@cs/shared";
+
+import { FAN_RATE_FIELDS as F } from "../../lib/leaderboard/fan-rating";
+import Turnstile from "../forms/Turnstile.astro";
+
+interface Props {
+  targetType: FanRatingTargetType;
+  options: { id: string; name: string }[];
+  criteria: readonly { id: string; weight: number }[];
+  returnTo: string;
+  targetLabel: string;
+}
+const { targetType, options, criteria, returnTo, targetLabel } = Astro.props;
+const errors = {
+  invalid: "Some answers need a fix. Choose a target, every criterion score and a valid email, then send the form again.",
+  verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
+  ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
+  delivery: "We could not send your verification email, so nothing was saved. Try again later.",
+  unavailable: "Ratings are closed for a moment on our side. Nothing was sent.",
+  expired: "That verification link expired. Send your rating again for a fresh link.",
+};
+---
+{Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
+<form method="post" action="/api/fan-rate" class="panel rating-form">
+  <input type="hidden" name={F.targetType} value={targetType} />
+  <input type="hidden" name="return_to" value={returnTo} />
+  <input type="hidden" name="ts" value="" data-load-stamp />
+  <input type="hidden" name="loaded_at" value="" data-loaded-at />
+  <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+  <div class="field">
+    <label for="rate-target">{targetLabel}</label>
+    <select id="rate-target" name={F.targetId} required><option value="">Choose one</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
+  </div>
+  {criteria.map((criterion) => (
+    <fieldset class="criterion">
+      <legend>{criterion.id.replaceAll("_", " ")} <span>{Math.round(criterion.weight * 100)}%</span></legend>
+      <div class="scores" role="radiogroup" aria-label={`${criterion.id.replaceAll("_", " ")} score`}>
+        {[1, 2, 3, 4, 5].map((score) => <label><input type="radio" name={criterion.id} value={score} required /> <span>{score}</span></label>)}
+      </div>
+    </fieldset>
+  ))}
+  <div class="field">
+    <label for="rate-note">Note (optional)</label>
+    <textarea id="rate-note" name={F.note} rows="3" maxlength="500"></textarea>
+  </div>
+  <div class="field">
+    <label for="rate-email">Your email for the one-time verification link</label>
+    <input id="rate-email" name={F.raterEmail} type="email" required autocomplete="email" />
+    <span class="hint">Your email sends the verification link, then only a salted hash is stored. Colorado Startups never stores the raw email in the ratings tables.</span>
+  </div>
+  <Turnstile action="fan-rate" />
+  <button class="btn btn--gold" type="submit">Send verification email</button>
+</form>
+
+<script>
+  import { showErrorMessage, stampLoadTime } from "../forms/form-status";
+  stampLoadTime(document);
+  for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
+  showErrorMessage(document, new URLSearchParams(location.search).get("error"));
+</script>
+
+<style>
+  .rating-form, .criterion { display: grid; gap: var(--s-4); }
+  .rating-form { padding: var(--s-5); }
+  .criterion { margin: 0; padding: var(--s-3); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-card); }
+  .criterion legend { font-weight: 800; text-transform: capitalize; }
+  .criterion legend span { color: var(--c-text-dim); font-size: var(--t-step--1); }
+  .scores { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .scores label { display: inline-flex; align-items: center; gap: var(--s-1); min-width: var(--size-tap); min-height: var(--size-tap); padding-inline: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); cursor: pointer; }
+  .scores input { width: 1.1rem; height: 1.1rem; }
+  .field { display: grid; gap: var(--s-1); }
+  .field input, .field select, .field textarea { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); }
+  .hint { color: var(--c-text-dim); font-size: var(--t-step--1); }
+  .hp { position: absolute; left: -100vw; }
+</style>

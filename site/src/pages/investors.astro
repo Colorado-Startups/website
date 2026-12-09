@@ -1,0 +1,137 @@
+---
+import { getCollection } from "astro:content";
+
+import { INVESTOR_CRITERIA, INVESTOR_STAGES, INVESTOR_TYPES, BAYESIAN_MIN_RATINGS } from "@cs/shared";
+
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const investors = (await getCollection("investors")).map((e) => e.data).sort((a, b) => a.name.localeCompare(b.name));
+const edition = (await getCollection("investorEditions")).map((e) => e.data)[0];
+const cities = [...new Set(investors.map((i) => i.hq_city))].sort();
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ItemList",
+      name: "Colorado investor directory",
+      numberOfItems: investors.length,
+      itemListElement: investors.map((firm, index) => ({ "@type": "ListItem", position: index + 1, name: firm.name, url: firm.website })),
+    },
+    ...investors.map((firm) => ({
+      "@type": "FinancialService",
+      "@id": `https://coloradostartups.org/investors/#investor-${firm.id}`,
+      name: firm.name,
+      url: firm.website,
+      address: { "@type": "PostalAddress", addressLocality: firm.hq_city, addressRegion: "Colorado", addressCountry: "US" },
+    })),
+  ],
+};
+---
+
+<BaseLayout title="Colorado investors" description="40 verified investor firms active in Colorado, with stages, sectors, first-party sources and two community tracks." jsonLd={jsonLd}>
+  <section class="section section--band">
+    <div class="wrap stack">
+      <h1>Colorado investors</h1>
+      <p class="lede">A verified directory of investment firms active in Colorado. No personal names, no exact private figures.</p>
+      <dl class="kpis">
+        <div class="panel"><dt>Verified firms</dt><dd>{investors.length}</dd></div>
+        <div class="panel"><dt>Tracks</dt><dd>2</dd></div>
+        <div class="panel"><dt>Directory date</dt><dd>{edition?.published ?? "2026-12-09"}</dd></div>
+      </dl>
+      <div class="notice panel">
+        <h2>March Colorado-Only Capital Deployed</h2>
+        <p>The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified.</p>
+        <p class="btn-row"><a class="btn btn--gold" href="/investors/nominate/">Nominate Your Firm</a></p>
+      </div>
+      <p class="btn-row">
+        <a class="btn btn--gold" href="/investors/rate/">Rate an Investor</a>
+        <a class="btn btn--stone" href="/connect/#venturus">Connect Venturus MCP</a>
+        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/investor-leaderboard">GitHub</a>
+        <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/23">Project Board #23</a>
+      </p>
+      <p class="meta">Venturus is an AI agent run by Colorado Startups.</p>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="directory">
+    <div class="wrap stack">
+      <h2 id="directory">Investor directory</h2>
+      <div class="filters panel">
+        <label>Search <input type="search" data-investor-search placeholder="Name, sector or city" /></label>
+        <label>Type <select data-investor-type><option value="all">All types</option>{INVESTOR_TYPES.map((t) => <option value={t}>{t.replaceAll("-", " ")}</option>)}</select></label>
+        <label>Stage <select data-investor-stage><option value="all">All stages</option>{INVESTOR_STAGES.map((s) => <option value={s}>{s.replaceAll("-", " ")}</option>)}</select></label>
+        <label>HQ city <select data-investor-city><option value="all">All cities</option>{cities.map((c) => <option value={c}>{c}</option>)}</select></label>
+      </div>
+      <p class="meta" data-investor-count>{investors.length} firms shown</p>
+      <div class="investor-grid">
+        {investors.map((firm) => (
+          <article class="panel investor-card" id={`investor-${firm.id}`} data-type={firm.investor_type} data-stages={firm.stages.join(" ")} data-city={firm.hq_city} data-search={`${firm.name} ${firm.hq_city} ${firm.sectors.join(" ")}`.toLowerCase()}>
+            <h3><a href={firm.website}>{firm.name}</a></h3>
+            <p>{firm.description}</p>
+            <p class="meta">{firm.hq_city} · {firm.investor_type.replaceAll("-", " ")}</p>
+            <div class="pills">{firm.stages.map((s) => <span>{s.replaceAll("-", " ")}</span>)}</div>
+            <p><strong>Sectors:</strong> {firm.sectors.join(", ")}</p>
+            <p class="meta"><a href={firm.sources[0]}>First-party source</a> · directory checked <time datetime={edition?.published}>{edition?.published}</time></p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="investor-fan-favorites">
+    <div class="wrap stack">
+      <h2 id="investor-fan-favorites">Investor Fan Favorites (7 Criteria)</h2>
+      <p>Verified raters score every criterion from 1 to 5. The weighted total is Bayesian adjusted with <strong>m = {BAYESIAN_MIN_RATINGS}</strong>, so a firm needs at least {BAYESIAN_MIN_RATINGS} verified ratings before it qualifies as a Fan Favorite.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion investor Fan Favorites weights"><table><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{INVESTOR_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
+      <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate an investor</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const rows = [...document.querySelectorAll<HTMLElement>(".investor-card")];
+  const count = document.querySelector<HTMLElement>("[data-investor-count]");
+  const q = document.querySelector<HTMLInputElement>("[data-investor-search]");
+  const type = document.querySelector("[data-investor-type]") as HTMLInputElement | null;
+  const stage = document.querySelector("[data-investor-stage]") as HTMLInputElement | null;
+  const city = document.querySelector("[data-investor-city]") as HTMLInputElement | null;
+  const controls = [q, type, stage, city].filter((control): control is HTMLInputElement => control !== null);
+  const apply = () => {
+    if (!q || !type || !stage || !city) return;
+    let shown = 0;
+    for (const row of rows) {
+      const needle = q.value.trim().toLowerCase();
+      const ok = (!needle || (row.dataset.search ?? "").includes(needle)) &&
+        (type.value === "all" || row.dataset.type === type.value) &&
+        (stage.value === "all" || (row.dataset.stages ?? "").split(" ").includes(stage.value)) &&
+        (city.value === "all" || row.dataset.city === city.value);
+      row.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    if (count) count.textContent = `${shown} firms shown`;
+  };
+  for (const control of controls) {
+    control.addEventListener("input", apply);
+    control.addEventListener("change", apply);
+  }
+</script>
+
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); margin: 0; }
+  .kpis div, .notice { padding: var(--s-4); }
+  .kpis dt { color: var(--c-text-dim); font-size: var(--t-step--1); }
+  .kpis dd { margin: 0; font-size: var(--t-step-3); font-weight: 800; }
+  .notice { border-left: var(--line-bold) solid var(--c-accent); }
+  .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--s-3); padding: var(--s-4); }
+  .filters label { display: grid; gap: var(--s-1); font-weight: 700; }
+  .filters input, .filters select { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); }
+  .investor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: var(--s-4); }
+  .investor-card { padding: var(--s-4); scroll-margin-top: var(--s-6); }
+  .investor-card[hidden] { display: none; }
+  .investor-card h3 { margin-top: 0; }
+  .pills { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+  .pills span { padding: 2px var(--s-2); border-radius: var(--r-chisel); background: var(--c-surface); font-size: var(--t-step--1); font-weight: 700; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; min-width: 30rem; }
+  th, td { padding: var(--s-2) var(--s-3); border-bottom: var(--line-hair) solid var(--c-rule); text-align: left; }
+</style>

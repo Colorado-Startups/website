@@ -16,6 +16,7 @@
 // L3b: the honorees list has a Table and Cards switch (HonoreesTable), and
 // the "Ask your AI" row (A3a) sits once on the page, in a band between the
 // honorees and the nominate hearth. Its question asks about companies only.
+import { BAYESIAN_MIN_RATINGS, STARTUP_CRITERIA } from "@cs/shared";
 import { getCollection } from "astro:content";
 
 import AskAi from "../../components/ai/AskAi.astro";
@@ -99,9 +100,14 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
       <Banner as="h1" variant="lintel" class="lb-title">The Leaderboard</Banner>
       <p class="lede">Companies building in Colorado, each verified from public sources.</p>
       <div class="btn-row">
-        <a class="btn btn--gold" href="/leaderboard/nominate/">Nominate your company</a>
+        <a class="btn btn--gold" href="/leaderboard/rate/">Rate a Startup (7 Criteria)</a>
+        <a class="btn btn--gold" href="/leaderboard/nominate/"><span class="visually-hidden">Nominate your company: </span><span aria-hidden="true">Submit March Growth Figures</span></a>
         <a class="btn btn--stone" href={`#${edition.id}`}>Find a company</a>
+        <a class="btn btn--stone" href="/connect/#ascendus">Connect Ascendus MCP</a>
+        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/startup-leaderboard">GitHub</a>
+        <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/22">Project Board #22</a>
       </div>
+      <p class="meta">Ascendus is an AI agent run by Colorado Startups.</p>
     </div>
   </section>
 
@@ -163,7 +169,7 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
         <p>{edition.method}</p>
         <h3>Verified editions</h3>
         <p>
-          From the first verified edition on, we rank companies by how fast their revenue grew over three years. A
+          From the first verified edition on, we will rank companies by how fast their revenue grew over three years. A
           company needs a minimum revenue in its first year to qualify. That keeps a tiny start from showing a false
           growth rate. Companies compete in two tiers, Startup and Growth, so a young company is judged against its
           peers.
@@ -173,6 +179,10 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
           prove its numbers. The Leaderboard shows revenue as a range, never an exact figure.
         </p>
       </details>
+      <h2 id="startup-fan-favorites">Startup Fan Favorites (7 Criteria)</h2>
+      <p>Verified raters score every criterion from 1 to 5. The weighted total is Bayesian adjusted with <strong>m = {BAYESIAN_MIN_RATINGS}</strong>, so a startup needs at least {BAYESIAN_MIN_RATINGS} verified ratings before it qualifies as a Fan Favorite.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion startup Fan Favorites weights"><table class="rubric"><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{STARTUP_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
+      <p class="btn-row"><a class="btn btn--gold" href="/leaderboard/rate/">Rate a startup</a></p>
     </div>
   </section>
 
@@ -216,6 +226,9 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
       padding-inline: var(--s-5);
     }
   }
+  .table-wrap { overflow-x: auto; }
+  .rubric { border-collapse: collapse; min-width: 28rem; }
+  .rubric th, .rubric td { padding: var(--s-2) var(--s-3); border-bottom: var(--line-hair) solid var(--c-rule); text-align: left; }
   .lb-source {
     margin-bottom: var(--s-6);
   }

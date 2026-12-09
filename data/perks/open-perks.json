@@ -42,7 +42,7 @@
       "Wait for review; the page promises a status update within two weeks.",
       "Join the discovery call if invited, then onboard once accepted."
     ],
-    "url": "/guides/startup-credits/#p-akamai-rise"
+    "url": "/perks/#p-akamai-rise"
   },
   {
     "id": "aws-activate",
@@ -92,7 +92,7 @@
       "Use an AWS account email on the same domain as your application.",
       "Submit the Founders application for self-funded or bootstrapped companies."
     ],
-    "url": "/guides/startup-credits/#p-aws-activate"
+    "url": "/perks/#p-aws-activate"
   },
   {
     "id": "kiro-startup",
@@ -139,7 +139,7 @@
       "Wait for the rolling-review email; approved credits are added to your AWS account automatically.",
       "Sign in to Kiro with AWS IAM Identity Center, not Builder ID or social logins."
     ],
-    "url": "/guides/startup-credits/#p-kiro-startup"
+    "url": "/perks/#p-kiro-startup"
   },
   {
     "id": "aws-activate-mercury",
@@ -182,7 +182,7 @@
       "Open the AWS perk page in your Mercury dashboard and follow its redeem steps.",
       "Apply to AWS Activate with a business name and email that match the Mercury account."
     ],
-    "url": "/guides/startup-credits/#p-aws-activate-mercury"
+    "url": "/perks/#p-aws-activate-mercury"
   },
   {
     "id": "assemblyai",
@@ -224,7 +224,7 @@
       "Submit and wait for the review email.",
       "Use the credits that arrive in your console after approval."
     ],
-    "url": "/guides/startup-credits/#p-assemblyai"
+    "url": "/perks/#p-assemblyai"
   },
   {
     "id": "autodesk-fusion-startups",
@@ -270,7 +270,7 @@
       "Wait for Autodesk's review, which the page says takes 24 to 48 hours.",
       "Subscribe through the emailed link at $150 per user for 3 years."
     ],
-    "url": "/guides/startup-credits/#p-autodesk-fusion-startups"
+    "url": "/perks/#p-autodesk-fusion-startups"
   },
   {
     "id": "cloudflare-tier3",
@@ -321,7 +321,7 @@
       "Submit the application with your Cloudflare account details.",
       "Wait for the confirmation email; Cloudflare says review takes up to 48 hours."
     ],
-    "url": "/guides/startup-credits/#p-cloudflare-tier3"
+    "url": "/perks/#p-cloudflare-tier3"
   },
   {
     "id": "denvr-ascend",
@@ -363,7 +363,7 @@
       "Agree to the Terms of Service and Privacy Policy, then submit.",
       "Wait for Denvr to review fit, then follow onboarding."
     ],
-    "url": "/guides/startup-credits/#p-denvr-ascend"
+    "url": "/perks/#p-denvr-ascend"
   },
   {
     "id": "elevenlabs",
@@ -407,7 +407,7 @@
       "Open the grants application page and apply with a business email.",
       "Wait for a decision, which ElevenLabs says comes within one week."
     ],
-    "url": "/guides/startup-credits/#p-elevenlabs"
+    "url": "/perks/#p-elevenlabs"
   },
   {
     "id": "fal-startup",
@@ -453,7 +453,7 @@
       "Add a partner referral code if you have one.",
       "Meet the fal team for a short intro call."
     ],
-    "url": "/guides/startup-credits/"
+    "url": "/perks/#p-fal-startup"
   },
   {
     "id": "founderpass-aws",
@@ -501,7 +501,7 @@
       "Check your email for instructions.",
       "Schedule a short meeting with the partner, who confirms your credit amount."
     ],
-    "url": "/guides/startup-credits/#p-founderpass-aws"
+    "url": "/perks/#p-founderpass-aws"
   },
   {
     "id": "hyperstack-inception",
@@ -538,7 +538,7 @@
       "Wait for acceptance into Inception.",
       "Use the Inception discount on Hyperstack on-demand services."
     ],
-    "url": "/guides/startup-credits/"
+    "url": "/perks/#p-hyperstack-inception"
   },
   {
     "id": "jetbrains-startups",
@@ -580,7 +580,7 @@
       "Open the apply section on the JetBrains Startups page and submit the form.",
       "Buy up to 10 licenses of each type at 50% off."
     ],
-    "url": "/guides/startup-credits/#p-jetbrains-startups"
+    "url": "/perks/#p-jetbrains-startups"
   },
   {
     "id": "lambda",
@@ -622,7 +622,7 @@
       "Open the Lambda offer page and apply for the Inception credits.",
       "Have a valid credit card from a listed country ready for the review."
     ],
-    "url": "/guides/startup-credits/"
+    "url": "/perks/#p-lambda"
   },
   {
     "id": "mercury-perks",
@@ -662,7 +662,7 @@
       "Follow the redeem steps on that perk page as a new Supabase customer.",
       "For ElevenLabs, confirm you are a full-time founder with fewer than 25 employees, then redeem the same way."
     ],
-    "url": "/guides/startup-credits/#p-mercury-perks"
+    "url": "/perks/#p-mercury-perks"
   },
   {
     "id": "microsoft",
@@ -715,7 +715,7 @@
       "Create your Azure account with profile, billing address and a payment card to unlock $200.",
       "Complete business verification within 90 days to reach the $5,000 milestone."
     ],
-    "url": "/guides/startup-credits/#p-microsoft"
+    "url": "/perks/#p-microsoft"
   },
   {
     "id": "mongodb-startups",
@@ -758,7 +758,7 @@
       "Name your VC or accelerator partner if you have one.",
       "Activate the promo code within 30 days of receiving it."
     ],
-    "url": "/guides/startup-credits/#p-mongodb-startups"
+    "url": "/perks/#p-mongodb-startups"
   },
   {
     "id": "notion-startups",
@@ -802,7 +802,7 @@
       "Name your Notion startup partner if you have one, for the 6 month offer.",
       "Submit the form and wait for the offer."
     ],
-    "url": "/guides/startup-credits/#p-notion-startups"
+    "url": "/perks/#p-notion-startups"
   },
   {
     "id": "inception",
@@ -847,7 +847,7 @@
       "Open the Apply Now link and enter business and product details plus the incorporation date.",
       "Submit the application and wait for approval."
     ],
-    "url": "/guides/startup-credits/"
+    "url": "/perks/#p-inception"
   },
   {
     "id": "ovhcloud",
@@ -894,7 +894,7 @@
       "Submit it, then watch email for a request for more information.",
       "Reply promptly with the details asked."
     ],
-    "url": "/guides/startup-credits/#p-ovhcloud"
+    "url": "/perks/#p-ovhcloud"
   },
   {
     "id": "runpod-startup",
@@ -937,7 +937,7 @@
       "Choose Starter, or name your verified VC for the Venture tier.",
       "If approved, redeem the emailed credit code on your Runpod billing page."
     ],
-    "url": "/guides/startup-credits/#p-runpod-startup"
+    "url": "/perks/#p-runpod-startup"
   },
   {
     "id": "new-scaleway-early-stage",
@@ -980,7 +980,7 @@
       "Open the Early Stage Program page and choose Apply to this Program.",
       "Wait for review, which Scaleway says takes up to 21 business days."
     ],
-    "url": "/guides/startup-credits/#p-new-scaleway-early-stage"
+    "url": "/perks/#p-new-scaleway-early-stage"
   },
   {
     "id": "scaleway-founders",
@@ -1022,7 +1022,7 @@
       "Complete the application form.",
       "Wait for review, which Scaleway says takes up to 21 business days."
     ],
-    "url": "/guides/startup-credits/#p-scaleway-founders"
+    "url": "/perks/#p-scaleway-founders"
   },
   {
     "id": "scaleway-inception",
@@ -1064,7 +1064,7 @@
       "Open the Scaleway page for Inception members and choose Apply to this Program.",
       "Complete the application form and wait for review."
     ],
-    "url": "/guides/startup-credits/"
+    "url": "/perks/#p-scaleway-inception"
   },
   {
     "id": "secret-aws",
@@ -1109,7 +1109,7 @@
       "Enter your website, your LinkedIn or Crunchbase profile and last month's AWS spend.",
       "Wait for manual approval by Secret's team."
     ],
-    "url": "/guides/startup-credits/#p-secret-aws"
+    "url": "/perks/#p-secret-aws"
   },
   {
     "id": "stripe-atlas",
@@ -1153,7 +1153,7 @@
       "Wait for your Atlas application approval.",
       "Open the Perks tab in your Atlas Dashboard and claim the AWS, Azure or Cloudflare perk."
     ],
-    "url": "/guides/startup-credits/#p-stripe-atlas"
+    "url": "/perks/#p-stripe-atlas"
   },
   {
     "id": "tenki",
@@ -1194,7 +1194,7 @@
       "Submit the startup application form.",
       "Wait for a reply, usually within a week, then receive $10K in credits."
     ],
-    "url": "/guides/startup-credits/#p-tenki"
+    "url": "/perks/#p-tenki"
   },
   {
     "id": "vast",
@@ -1236,7 +1236,7 @@
       "If approved, accept the offer with its credit cap.",
       "Spend on Vast; Vast matches verified spend dollar for dollar in credits."
     ],
-    "url": "/guides/startup-credits/#p-vast"
+    "url": "/perks/#p-vast"
   },
   {
     "id": "aws-activate-portfolio",
@@ -1283,7 +1283,7 @@
       "Apply at the Activate apply link using the Org ID and the email your provider has on file.",
       "Ask your provider to confirm your affiliation within 30 days."
     ],
-    "url": "/guides/startup-credits/#p-aws-activate-portfolio"
+    "url": "/perks/#p-aws-activate-portfolio"
   },
   {
     "id": "new-aws-ai-startups",
@@ -1324,7 +1324,7 @@
       "Talk to your AWS account manager about the AI Startups credits.",
       "If you have no account manager, use the AWS startups contact page."
     ],
-    "url": "/guides/startup-credits/#p-new-aws-ai-startups"
+    "url": "/perks/#p-new-aws-ai-startups"
   },
   {
     "id": "amd-instinct-eval",
@@ -1365,7 +1365,7 @@
       "Accept AMD's evaluation program terms.",
       "Wait for AMD's reply, expected within two weeks."
     ],
-    "url": "/guides/startup-credits/#p-amd-instinct-eval"
+    "url": "/perks/#p-amd-instinct-eval"
   },
   {
     "id": "new-anthropic-vc-credits",
@@ -1404,7 +1404,7 @@
       "Ask your VC to claim the API credits for you.",
       "Use the credits on the first-party Claude API through Claude Console."
     ],
-    "url": "/guides/startup-credits/#p-new-anthropic-vc-credits"
+    "url": "/perks/#p-new-anthropic-vc-credits"
   },
   {
     "id": "baseten-startup",
@@ -1445,7 +1445,7 @@
       "Check the legal disclaimers for exclusions before you apply.",
       "Wait for Baseten to accept or reject the application."
     ],
-    "url": "/guides/startup-credits/#p-baseten-startup"
+    "url": "/perks/#p-baseten-startup"
   },
   {
     "id": "cerebras-early-access",
@@ -1482,7 +1482,7 @@
       "Fill in the application form with your project details.",
       "Wait for Cerebras to select builders; the page lists no criteria."
     ],
-    "url": "/guides/startup-credits/#p-cerebras-early-access"
+    "url": "/perks/#p-cerebras-early-access"
   },
   {
     "id": "cloudflare-tier2-1",
@@ -1531,7 +1531,7 @@
       "Submit the application and pick your funding level (under $5M or $5M and over).",
       "Wait for the confirmation email; Cloudflare says review takes up to 48 hours."
     ],
-    "url": "/guides/startup-credits/#p-cloudflare-tier2-1"
+    "url": "/perks/#p-cloudflare-tier2-1"
   },
   {
     "id": "github-startups",
@@ -1577,7 +1577,7 @@
       "Apply through that partner.",
       "Watch for the approval email, which GitHub says arrives within 2 to 3 business days."
     ],
-    "url": "/guides/startup-credits/#p-github-startups"
+    "url": "/perks/#p-github-startups"
   },
   {
     "id": "intel",
@@ -1620,7 +1620,7 @@
       "Submit a request with instance name and intended use.",
       "Wait for approval, rejection or waitlist, usually in 2 to 3 business days."
     ],
-    "url": "/guides/startup-credits/#p-intel"
+    "url": "/perks/#p-intel"
   },
   {
     "id": "koyeb-startup",
@@ -1663,7 +1663,7 @@
       "Say what you want to use Koyeb for, and name a referring company if you have one.",
       "Submit the form and wait; Koyeb says it replies within the week."
     ],
-    "url": "/guides/startup-credits/#p-koyeb-startup"
+    "url": "/perks/#p-koyeb-startup"
   },
   {
     "id": "microsoft-investor-network",
@@ -1710,7 +1710,7 @@
       "Create your Azure account with a payment card to get $1,000 of starter credits.",
       "Wait for approval, about three business days, to unlock expanded credits."
     ],
-    "url": "/guides/startup-credits/#p-microsoft-investor-network"
+    "url": "/perks/#p-microsoft-investor-network"
   },
   {
     "id": "modal-startup",
@@ -1752,7 +1752,7 @@
       "Open the Modal for Startups page and click Apply Now.",
       "Complete the application for your tier (Seed to Series A, or Scaling and Series B+)."
     ],
-    "url": "/guides/startup-credits/#p-modal-startup"
+    "url": "/perks/#p-modal-startup"
   },
   {
     "id": "nebius",
@@ -1797,7 +1797,7 @@
       "Expect a waitlist, since Nebius cannot guarantee response times.",
       "If your investor is not a partner, join the free founder community with the page form."
     ],
-    "url": "/guides/startup-credits/#p-nebius"
+    "url": "/perks/#p-nebius"
   },
   {
     "id": "oracle-growth-engine",
@@ -1844,7 +1844,7 @@
       "Describe your company, founders, product, customers, workload and growth plans.",
       "Expect due diligence on identity, ownership and sanctions, then Oracle selection."
     ],
-    "url": "/guides/startup-credits/#p-oracle-growth-engine"
+    "url": "/perks/#p-oracle-growth-engine"
   },
   {
     "id": "tensorwave-trial",
@@ -1882,7 +1882,7 @@
       "Complete the form with the information requested.",
       "Submit it and wait; TensorWave decides allocation from your answers."
     ],
-    "url": "/guides/startup-credits/#p-tensorwave-trial"
+    "url": "/perks/#p-tensorwave-trial"
   },
   {
     "id": "together",
@@ -1923,7 +1923,7 @@
       "Fill in the form with your company details and funding raised; funding sets your tier.",
       "Wait for Together AI to review and reply."
     ],
-    "url": "/guides/startup-credits/#p-together"
+    "url": "/perks/#p-together"
   },
   {
     "id": "vercel-startups",
@@ -1965,7 +1965,7 @@
       "Fill in the interest form and submit it.",
       "Ask your VC or accelerator whether it is a Vercel partner."
     ],
-    "url": "/guides/startup-credits/#p-vercel-startups"
+    "url": "/perks/#p-vercel-startups"
   },
   {
     "id": "vultr-startup",
@@ -2007,6 +2007,6 @@
       "Collect your last 6 months of cloud compute invoices.",
       "Use the Join Now button on the program page and agree to be publicly referenceable."
     ],
-    "url": "/guides/startup-credits/#p-vultr-startup"
+    "url": "/perks/#p-vultr-startup"
   }
 ]

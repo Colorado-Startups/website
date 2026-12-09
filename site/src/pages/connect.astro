@@ -24,6 +24,14 @@ import { trackAttrs } from "../lib/track-attrs";
 
 const SERVER_ID = "coloradostartups";
 const mcpUrl = new URL("/mcp", Astro.site!).toString();
+const KEEPERS = [
+  { id: "coloradostartups", name: "Colorado Startups", path: "/mcp", repo: "https://github.com/Colorado-Startups/website", board: "https://github.com/orgs/Colorado-Startups/projects/13" },
+  { id: "eventus", name: "Eventus", path: "/mcp/eventus", repo: "https://github.com/Colorado-Startups/events", board: "https://github.com/orgs/Colorado-Startups/projects/20" },
+  { id: "resourcus", name: "Resourcus", path: "/mcp/resourcus", repo: "https://github.com/Colorado-Startups/resources", board: "https://github.com/orgs/Colorado-Startups/projects/21" },
+  { id: "perkus", name: "Perkus", path: "/mcp/perkus", repo: "https://github.com/Colorado-Startups/startup-credits", board: "https://github.com/orgs/Colorado-Startups/projects/16" },
+  { id: "ascendus", name: "Ascendus", path: "/mcp/ascendus", repo: "https://github.com/Colorado-Startups/startup-leaderboard", board: "https://github.com/orgs/Colorado-Startups/projects/22" },
+  { id: "venturus", name: "Venturus", path: "/mcp/venturus", repo: "https://github.com/Colorado-Startups/investor-leaderboard", board: "https://github.com/orgs/Colorado-Startups/projects/23" },
+] as const;
 
 // The server's counts, read from worker/mcp/server.ts by the DOM test.
 const TOOLS = 7;
@@ -100,6 +108,19 @@ const asks = [
     <div class="wrap stack">
       <h1 id="page-title">Connect your AI</h1>
       <p class="lede">One public server for Colorado startup resources, events, guides and companies.</p>
+      <nav class="keeper-picker" aria-label="MCP server selector">
+        {KEEPERS.map((keeper) => (
+          <a id={keeper.id} href={`#${keeper.id}`} data-keeper={keeper.id} data-path={keeper.path} data-name={keeper.name} data-repo={keeper.repo} data-board={keeper.board} aria-current={keeper.id === "coloradostartups" ? "true" : undefined}>
+            {keeper.name}
+          </a>
+        ))}
+      </nav>
+      <p class="meta">Eventus, Resourcus, Perkus, Ascendus and Venturus are AI agents run by Colorado Startups.</p>
+      <div class="panel keeper-panel" data-keeper-panel>
+        <h2>Colorado Startups MCP</h2>
+        <p data-keeper-disclosure>Colorado Startups MCP is a read-only AI agent server run by Colorado Startups.</p>
+        <p class="btn-row"><a data-keeper-repo href="https://github.com/Colorado-Startups/website">GitHub repo</a><a data-keeper-board href="https://github.com/orgs/Colorado-Startups/projects/13">Project board</a></p>
+      </div>
       <dl class="connect-facts" data-facts>
         {
           facts.map(([k, v]) => (
@@ -241,12 +262,91 @@ const asks = [
       setTimeout(() => (button.textContent = label), 2000);
     });
   }
+
+  const pickerLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
+  const endpointPattern = /https:\/\/coloradostartups\.org\/mcp(?:\/(?:eventus|resourcus|perkus|ascendus|venturus))?/g;
+  const keyPattern = /"(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus)":\s*\{/g;
+  const cmdKeyPattern = /\b(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus)\b(?=\s+(?:--url\s+)?https:\/\/coloradostartups\.org\/mcp)/g;
+  const pluginPattern = /\/plugin install (?:colorado-startups|eventus|resourcus|perkus|ascendus|venturus)@colorado-startups/g;
+
+  function selectKeeper(id: string, updateHash = true): void {
+    const picked = pickerLinks.find((link) => link.dataset.keeper === id) ?? pickerLinks[0];
+    if (!picked) return;
+    const keeperId = picked.dataset.keeper ?? "coloradostartups";
+    const pluginId = keeperId === "coloradostartups" ? "colorado-startups" : keeperId;
+    const endpoint = `https://coloradostartups.org${picked.dataset.path ?? "/mcp"}`;
+    for (const link of pickerLinks) {
+      if (link === picked) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+    for (const el of document.querySelectorAll<HTMLElement>("#mcp-url, #mcp-url-any")) el.textContent = endpoint;
+    for (const el of document.querySelectorAll<HTMLElement>('[id^="cmd-"]')) {
+      if (el.textContent) el.textContent = el.textContent.replace(endpointPattern, endpoint).replace(cmdKeyPattern, keeperId);
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[id^="cfg-"]')) {
+      if (el.textContent) el.textContent = el.textContent.replace(endpointPattern, endpoint).replace(keyPattern, `"${keeperId}": {`);
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[id^="plugin-"]')) {
+      if (el.textContent) el.textContent = el.textContent.replace(pluginPattern, `/plugin install ${pluginId}@colorado-startups`);
+    }
+    const panel = document.querySelector<HTMLElement>("[data-keeper-panel]");
+    const disclosure = document.querySelector<HTMLElement>("[data-keeper-disclosure]");
+    const repo = document.querySelector<HTMLAnchorElement>("[data-keeper-repo]");
+    const board = document.querySelector<HTMLAnchorElement>("[data-keeper-board]");
+    const name = picked.dataset.name ?? "Colorado Startups";
+    if (panel?.querySelector("h2")) panel.querySelector("h2")!.textContent = `${name} MCP`;
+    if (disclosure) {
+      disclosure.textContent =
+        keeperId === "coloradostartups"
+          ? "Colorado Startups MCP is a read-only AI agent server run by Colorado Startups."
+          : `${name} is an AI agent run by Colorado Startups.`;
+    }
+    if (repo) repo.href = picked.dataset.repo ?? "https://github.com/Colorado-Startups/website";
+    if (board) board.href = picked.dataset.board ?? "https://github.com/orgs/Colorado-Startups/projects/13";
+    if (updateHash) history.replaceState(null, "", `#${keeperId}`);
+  }
+
+  for (const link of pickerLinks) {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      selectKeeper(link.dataset.keeper ?? "coloradostartups");
+    });
+  }
+  selectKeeper(location.hash.slice(1) || "coloradostartups", false);
 </script>
 
 <style>
   /* Copy buttons wait for their script (data-ready), so they never show when they cannot work. */
   :global(button[data-copy]:not([data-ready])) {
     display: none;
+  }
+  .keeper-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .keeper-picker a {
+    min-height: var(--size-tap);
+    display: inline-flex;
+    align-items: center;
+    padding: var(--s-1) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: white;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .keeper-picker a[aria-current="true"] {
+    background: var(--c-text);
+    color: white;
+    border-color: var(--c-text);
+  }
+  .keeper-panel {
+    padding: var(--s-4);
+  }
+  .keeper-panel h2 {
+    font-size: var(--t-step-1);
+    margin-top: 0;
   }
   .connect-facts {
     display: grid;

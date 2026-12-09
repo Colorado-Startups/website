@@ -1,0 +1,154 @@
+// P3 visual-first hubs over the built site. Run `npm run build` first; test:dom does.
+import { describe, expect, it } from "vitest";
+
+import { readDist } from "./pages";
+
+const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
+const text = (file: string) => doc(file).body.textContent ?? "";
+const jsonLd = (page: Document, type: string) =>
+  [...page.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')]
+    .map((s) => {
+      try {
+        return JSON.parse(s.textContent ?? "{}");
+      } catch {
+        return {};
+      }
+    })
+    .find((j) => j["@type"] === type || (Array.isArray(j["@graph"]) && j["@graph"].some((x: { "@type"?: string }) => x["@type"] === type)));
+
+describe("P3 hubs", () => {
+  it("/event-calendar/ exposes every subscribe and contribute action", () => {
+    const page = doc("event-calendar/index.html");
+    for (const href of [
+      "https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics",
+      "webcal://coloradostartups.org/calendar.ics",
+      "https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
+      "https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
+      "/calendar.ics",
+      "/event-calendar/submit/",
+      "/connect/#eventus",
+      "https://github.com/Colorado-Startups/events/issues",
+      "https://github.com/orgs/Colorado-Startups/projects/20",
+    ]) expect(page.querySelector(`a[href="${href}"]`), href).not.toBeNull();
+    expect(page.body.textContent).toContain("Eventus is an AI agent run by Colorado Startups");
+  });
+
+  it("/event-calendar/submit/ posts the backend fields with Turnstile, honeypot and dynamic regions", () => {
+    const page = doc("event-calendar/submit/index.html");
+    const form = page.querySelector<HTMLFormElement>('form[action="/api/event-submit"]');
+    expect(form).not.toBeNull();
+    for (const name of ["title", "start_iso", "end_iso", "location", "url", "organizer", "region", "notes", "submitter_email", "website", "ts", "loaded_at"]) {
+      expect(form!.querySelector(`[name="${name}"]`), name).not.toBeNull();
+    }
+    expect(form!.querySelector('select[name="region"]')!.textContent).toContain("statewide");
+    expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
+  });
+
+  it("/ecosystem-canvas/category/funding/ is crawlable and has ItemList JSON-LD", () => {
+    const page = doc("ecosystem-canvas/category/funding/index.html");
+    expect(page.querySelector('a[href="/ecosystem-canvas/"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/connect/#resourcus"]')).not.toBeNull();
+    expect(page.querySelectorAll(".resource-card").length).toBeGreaterThan(50);
+    expect(jsonLd(page, "ItemList")).toBeTruthy();
+  });
+
+  it("/perks/ renders all 46 anchors, filters, traps and OfferCatalog JSON-LD", () => {
+    const page = doc("perks/index.html");
+    expect(page.querySelectorAll('[id^="p-"]')).toHaveLength(46);
+    expect(page.querySelector("#p-aws-activate")).not.toBeNull();
+    expect(page.querySelectorAll("[data-category-filter]")).toHaveLength(6);
+    expect(page.querySelectorAll("[data-bucket-filter]")).toHaveLength(3);
+    expect(page.body.textContent).toContain("card required");
+    expect(page.body.textContent).toContain("Perkus is an AI agent run by Colorado Startups");
+    expect(jsonLd(page, "OfferCatalog")).toBeTruthy();
+  });
+
+  it("/investors/ renders all 40 cards, future-tense honesty and structured data", () => {
+    const page = doc("investors/index.html");
+    expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(40);
+    expect(page.body.textContent).toContain("The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified.");
+    expect(page.body.textContent).toContain("Venturus is an AI agent run by Colorado Startups");
+    expect(page.querySelector('a[href="/investors/nominate/"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/investors/rate/"]')).not.toBeNull();
+    expect(jsonLd(page, "ItemList")).toBeTruthy();
+    expect(jsonLd(page, "FinancialService")).toBeTruthy();
+  });
+
+  it("/investors/nominate/ posts private figures to the backend", () => {
+    const page = doc("investors/nominate/index.html");
+    const form = page.querySelector<HTMLFormElement>('form[action="/api/investor-nominate"]');
+    expect(form).not.toBeNull();
+    for (const name of ["firm_name", "firm_website", "hq_county", "colorado_deployed_3yr_usd", "colorado_deals_3yr_count", "colorado_only_attestation", "website"]) {
+      expect(form!.querySelector(`[name="${name}"]`), name).not.toBeNull();
+    }
+    expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
+  });
+
+  it("startup and investor rating forms post exact target types and seven criteria", () => {
+    for (const [file, target] of [
+      ["leaderboard/rate/index.html", "startup"],
+      ["investors/rate/index.html", "investor"],
+    ] as const) {
+      const page = doc(file);
+      const form = page.querySelector<HTMLFormElement>('form[action="/api/fan-rate"]');
+      expect(form, file).not.toBeNull();
+      expect(form!.querySelector<HTMLInputElement>('input[name="target_type"]')?.value).toBe(target);
+      expect(form!.querySelectorAll("fieldset.criterion")).toHaveLength(7);
+      expect(form!.querySelectorAll('input[type="radio"]')).toHaveLength(35);
+      expect(form!.querySelector('input[name="rater_email"]')).not.toBeNull();
+      expect(form!.textContent).toContain("only a salted hash is stored");
+      expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
+    }
+  });
+
+  it("/leaderboard/ names the 7 criteria, weights total 100 percent and stays future-tense", () => {
+    const page = doc("leaderboard/index.html");
+    expect(page.querySelector('a[href="/leaderboard/rate/"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/connect/#ascendus"]')).not.toBeNull();
+    expect(page.body.textContent).toContain("Startup Fan Favorites (7 Criteria)");
+    expect(page.body.textContent).toContain("m = 10");
+    expect(page.body.textContent).toContain("will rank");
+    expect(page.body.textContent).not.toContain("fastest-growing companies in Colorado");
+    expect(page.body.textContent).toContain("Ascendus is an AI agent run by Colorado Startups");
+  });
+
+  it("/connect/ exposes the selector anchors while keeping the seven app cards and config blocks", () => {
+    const page = doc("connect/index.html");
+    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus"]) {
+      expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
+    }
+    expect(page.querySelectorAll("[data-client]")).toHaveLength(8);
+    for (const id of ["cmd-claude-code", "cmd-opencode", "cmd-devin", "cmd-gemini", "cfg-opencode", "cfg-devin", "cfg-zed", "cfg-copilot", "cfg-gemini"]) {
+      expect(page.getElementById(id), id).not.toBeNull();
+    }
+  });
+
+  it("/agents/ discloses all five keeper MCP agents", () => {
+    const page = doc("agents/index.html");
+    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus"]) {
+      expect(page.body.textContent).toContain(`${keeper} is an AI agent run by Colorado Startups`);
+      expect(page.querySelector(`a[href="/connect/#${keeper.toLowerCase()}"]`), keeper).not.toBeNull();
+    }
+  });
+
+  it("new P3 pages carry no forbidden rating words or long dashes", () => {
+    for (const file of [
+      "event-calendar/index.html",
+      "event-calendar/submit/index.html",
+      "ecosystem-canvas/category/funding/index.html",
+      "perks/index.html",
+      "investors/index.html",
+      "investors/nominate/index.html",
+      "leaderboard/rate/index.html",
+      "investors/rate/index.html",
+      "connect/index.html",
+      "agents/index.html",
+    ]) {
+      const body = text(file).toLowerCase();
+      const forbiddenWords = ["vo" + "te", "vot" + "ing", "vot" + "er", "ball" + "ot"];
+      expect(body, file).not.toMatch(new RegExp(`\\b(${forbiddenWords.join("|")})\\b`));
+      expect(body, file).not.toContain("\u2014");
+      expect(body, file).not.toContain(" \u2013 ");
+    }
+  });
+});

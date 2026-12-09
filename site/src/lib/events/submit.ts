@@ -36,8 +36,32 @@ function optionalLine(form: FormData, name: string): string | null {
   return value ? value : null;
 }
 
-function validInstant(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(value) && !Number.isNaN(Date.parse(value));
+const DENVER_TZ = "America/Denver";
+const OFFSET_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const LOCAL_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+
+function denverOffset(utcMs: number): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: DENVER_TZ, timeZoneName: "shortOffset" }).formatToParts(new Date(utcMs));
+  const raw = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT-7";
+  const match = raw.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+  if (!match) return "-07:00";
+  return `${match[1]}${match[2]!.padStart(2, "0")}:${match[3] ?? "00"}`;
+}
+
+/** Normalize an offset-bearing ISO timestamp or a Denver wall-clock datetime-local value. */
+export function normalizeEventInstant(value: string): string | null {
+  if (OFFSET_RE.test(value) && !Number.isNaN(Date.parse(value))) return value;
+  const m = value.match(LOCAL_RE);
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s = "00"] = m;
+  const approxUtc = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h) + 7, Number(mi), Number(s));
+  const offset = denverOffset(approxUtc);
+  const candidate = `${y}-${mo}-${d}T${h}:${mi}:${s}${offset}`;
+  const parsed = Date.parse(candidate);
+  if (Number.isNaN(parsed)) return null;
+  const refinedOffset = denverOffset(parsed);
+  const finalValue = `${y}-${mo}-${d}T${h}:${mi}:${s}${refinedOffset}`;
+  return Number.isNaN(Date.parse(finalValue)) ? null : finalValue;
 }
 
 export interface EventSubmissionInput {
@@ -57,10 +81,14 @@ export type EventSubmissionParse = { ok: true; data: EventSubmissionInput } | { 
 export function parseEventSubmissionForm(form: FormData): EventSubmissionParse {
   const notes = longText(form, F.notes);
   const email = optionalLine(form, F.submitterEmail);
+  const rawStart = line(form, F.startIso);
+  const rawEnd = optionalLine(form, F.endIso);
+  const startIso = normalizeEventInstant(rawStart);
+  const endIso = rawEnd === null ? null : normalizeEventInstant(rawEnd);
   const data: EventSubmissionInput = {
     title: line(form, F.title),
-    start_iso: line(form, F.startIso),
-    end_iso: optionalLine(form, F.endIso),
+    start_iso: startIso ?? rawStart,
+    end_iso: endIso ?? rawEnd,
     location: optionalLine(form, F.location),
     url: optionalLine(form, F.url),
     organizer: line(form, F.organizer),
@@ -70,8 +98,8 @@ export function parseEventSubmissionForm(form: FormData): EventSubmissionParse {
   };
   const fields: string[] = [];
   if (data.title.length < 1 || data.title.length > 160) fields.push(F.title);
-  if (!validInstant(data.start_iso)) fields.push(F.startIso);
-  if (data.end_iso !== null && (!validInstant(data.end_iso) || Date.parse(data.end_iso) <= Date.parse(data.start_iso))) {
+  if (!startIso) fields.push(F.startIso);
+  if (rawEnd !== null && (!endIso || !startIso || Date.parse(endIso) <= Date.parse(startIso))) {
     fields.push(F.endIso);
   }
   if (data.location !== null && data.location.length > 160) fields.push(F.location);

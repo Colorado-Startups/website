@@ -1,0 +1,96 @@
+---
+import type { ResourceCard } from "@cs/shared";
+
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { activeCards } from "../../../components/canvas/canvas-data";
+
+const CATEGORIES = {
+  "service-providers": { title: "Service providers", types: ["service-provider"] },
+  "communities-and-spaces": { title: "Communities and spaces", types: ["community", "coworking"] },
+  funding: { title: "Funding", types: ["investor"] },
+  events: { title: "Events", types: ["event"] },
+  programs: { title: "Programs", types: ["accelerator", "incubator"] },
+  "workforce-development": { title: "Workforce development", types: ["education"] },
+  "economic-development": { title: "Economic development", types: ["government", "nonprofit"] },
+  media: { title: "Media", types: ["media"] },
+  "universities-and-research": { title: "Universities and research", types: ["university"] },
+  "job-sources": { title: "Job sources", types: ["tool", "other"] },
+} as const;
+
+export function getStaticPaths() {
+  return ["service-providers", "communities-and-spaces", "funding", "events", "programs", "workforce-development", "economic-development", "media", "universities-and-research", "job-sources"].map((cat) => ({ params: { cat } }));
+}
+
+const cat = Astro.params.cat as keyof typeof CATEGORIES;
+const meta = CATEGORIES[cat];
+const cards = (await activeCards()).filter((card) => (meta.types as readonly string[]).includes(card.type));
+const cities = new Set(cards.map((c) => c.city));
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: `${meta.title} for Colorado startups`,
+  numberOfItems: cards.length,
+  itemListElement: cards.map((card: ResourceCard, i: number) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: card.name,
+    url: card.url,
+  })),
+};
+---
+
+<BaseLayout title={`${meta.title} for Colorado startups`} description={`${cards.length} verified Colorado startup resources in ${meta.title.toLowerCase()}.`} jsonLd={jsonLd}>
+  <section class="section section--band">
+    <div class="wrap stack">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/ecosystem-canvas/">Startup Resources</a></li><li aria-current="page">{meta.title}</li></ol></nav>
+      <h1>{meta.title}</h1>
+      <p class="lede">Verified Colorado startup resources, crawlable without JavaScript.</p>
+      <dl class="kpis">
+        <div class="panel"><dt>Resources</dt><dd>{cards.length}</dd></div>
+        <div class="panel"><dt>Cities and statewide</dt><dd>{cities.size}</dd></div>
+        <div class="panel"><dt>Category</dt><dd>{meta.title}</dd></div>
+      </dl>
+      <p class="btn-row">
+        <a class="btn btn--stone" href="/connect/#resourcus">Connect Resourcus MCP</a>
+        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/resources">GitHub</a>
+        <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/21">Project Board #21</a>
+      </p>
+      <p class="meta">Resourcus is an AI agent run by Colorado Startups.</p>
+    </div>
+  </section>
+  <section class="section section--lit">
+    <div class="wrap stack">
+      <label class="filter-box">Filter this category <input type="search" data-resource-filter placeholder="Type a word, city or stage" /></label>
+      <ul class="resource-list" data-resource-list>
+        {cards.map((card) => (
+          <li class="panel resource-card" data-search={`${card.name} ${card.city} ${card.stage} ${card.description}`.toLowerCase()}>
+            <h2><a href={card.url}>{card.name}</a></h2>
+            <p>{card.description}</p>
+            <p class="meta">{card.city} · {card.stage} · {card.substage}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>("[data-resource-filter]");
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-search]")];
+  input?.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    for (const row of rows) row.hidden = q !== "" && !(row.dataset.search ?? "").includes(q);
+  });
+</script>
+
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); margin: 0; }
+  .kpis div { padding: var(--s-4); }
+  .kpis dt { color: var(--c-text-dim); font-size: var(--t-step--1); }
+  .kpis dd { margin: 0; font-size: var(--t-step-3); font-weight: 800; }
+  .filter-box { display: grid; gap: var(--s-1); max-width: 32rem; font-weight: 700; }
+  .filter-box input { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); }
+  .resource-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--s-4); list-style: none; padding: 0; }
+  .resource-card { padding: var(--s-4); }
+  .resource-card h2 { font-size: var(--t-step-1); }
+</style>

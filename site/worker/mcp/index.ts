@@ -48,7 +48,7 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
 
   const accept = request.headers.get("Accept") ?? "";
   if (request.method === "GET" && accept.includes("text/html")) {
-    return new Response(null, { status: 303, headers: { Location: MCP_HUMAN_PAGE } });
+    return new Response(null, { status: 303, headers: { Location: keeper ? `${MCP_HUMAN_PAGE}#${keeper}` : MCP_HUMAN_PAGE } });
   }
   const rejected = originValidationResponse(request, allowedHosts(url.hostname));
   if (rejected) return rejected;
