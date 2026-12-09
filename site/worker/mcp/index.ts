@@ -24,9 +24,23 @@ function unknownServer(): Response {
   );
 }
 
+function allowedHosts(hostname: string): string[] {
+  const lower = hostname.toLowerCase();
+  if (
+    lower === "coloradostartups.org" ||
+    lower === "www.coloradostartups.org" ||
+    lower === "localhost" ||
+    lower === "127.0.0.1" ||
+    lower.endsWith(".workers.dev")
+  ) {
+    return [lower];
+  }
+  return ["coloradostartups.org"];
+}
+
 export async function handleMcp(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  const subpath = url.pathname === MCP_PATH ? "" : url.pathname.slice(MCP_PATH.length + 1).replace(/\/$/, "");
+  const subpath = url.pathname === MCP_PATH ? "" : url.pathname.slice(MCP_PATH.length + 1).replace(/\/+$/, "");
   const isRoot = subpath === "";
   let keeper: KeeperId | null = null;
   if (!isRoot && !subpath.includes("/") && isKeeperId(subpath)) keeper = subpath;
@@ -34,13 +48,12 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
 
   const accept = request.headers.get("Accept") ?? "";
   if (request.method === "GET" && accept.includes("text/html")) {
-    const location = isRoot ? MCP_HUMAN_PAGE : `${MCP_HUMAN_PAGE}#${keeper}`;
-    return new Response(null, { status: 303, headers: { Location: location } });
+    return new Response(null, { status: 303, headers: { Location: MCP_HUMAN_PAGE } });
   }
-  // The host that served this request: production or staging, whichever it is.
-  const rejected = originValidationResponse(request, [url.hostname]);
+  const rejected = originValidationResponse(request, allowedHosts(url.hostname));
   if (rejected) return rejected;
-  if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, url.pathname))) {
+  const canonicalPath = isRoot ? MCP_PATH : `${MCP_PATH}/${keeper}`;
+  if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, canonicalPath))) {
     return Response.json(
       { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests. Try again in a minute." } },
       { status: 429, headers: { "Retry-After": "60" } },

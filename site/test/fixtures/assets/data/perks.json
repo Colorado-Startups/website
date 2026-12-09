@@ -35,7 +35,7 @@
       "Create an account.",
       "Apply for credits."
     ],
-    "url": "/perks/#p-cloud-credits"
+    "url": "/guides/startup-credits/#p-cloud-credits"
   },
   {
     "id": "inference-credits",
@@ -68,6 +68,6 @@
       "Ask the partner for a referral.",
       "Submit the application."
     ],
-    "url": "/perks/#p-inference-credits"
+    "url": "/guides/startup-credits/#p-inference-credits"
   }
 ]

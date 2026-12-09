@@ -30,6 +30,7 @@ import * as z from "zod";
 
 import type { OpenData } from "./data";
 import {
+  denverToday,
   events as listEvents,
   MAX_RESULTS,
   path as founderPath,
@@ -43,7 +44,7 @@ export const KEEPER_IDS = ["eventus", "resourcus", "perkus", "ascendus", "ventur
 export type KeeperId = (typeof KEEPER_IDS)[number];
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
-const RegionArg = z.enum(REGION_IDS).describe("photon-mountain, space-peak or fusion-canyon");
+const RegionArg = z.enum(REGION_IDS).describe(`Colorado Startups region slug: ${REGION_IDS.join(", ")}`);
 const DayArg = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("A day as YYYY-MM-DD, Mountain Time");
 const limit = z.number().int().min(1).max(MAX_RESULTS).default(10);
 
@@ -147,8 +148,12 @@ function buildEventus(data: OpenData, origin: string, now: () => Date): McpServe
     },
     async (input) => {
       const q = query(input.words);
-      const rows = listEvents(data, input, now())
+      const from = input.from ?? denverToday(now());
+      const rows = data.events
+        .filter((event) => event.end.slice(0, 10) >= from && (!input.to || event.start.slice(0, 10) <= input.to))
+        .filter((event) => !input.region || event.region === input.region)
         .filter((event) => score(q, event.title, `${event.location ?? ""} ${event.category ?? ""} ${event.organizer ?? ""}`) > 0)
+        .slice(0, MAX_RESULTS)
         .map((event) => eventCard(event, origin));
       return result(rows);
     },
@@ -216,7 +221,7 @@ function buildEventus(data: OpenData, origin: string, now: () => Date): McpServe
 }
 
 function buildResourcus(data: OpenData, origin: string, now: () => Date): McpServer {
-  const server = serverFor("resourcus", disclosure("Resourcus", "Startup Resources and the three Colorado Startups regions"));
+  const server = serverFor("resourcus", disclosure("Resourcus", "Startup Resources and Colorado Startups regions"));
 
   server.registerTool(
     "search_resources",
@@ -324,7 +329,8 @@ function perkNeedsMatch(perk: OpenPerk, needs: readonly string[]): boolean {
 }
 
 function perkEligibility(perk: OpenPerk, input: { incorporated: boolean; funded: boolean; has_partner: boolean }): boolean {
-  return perk.bucket === "incorporated" ? input.incorporated : input.funded || input.has_partner;
+  if (!input.incorporated) return false;
+  return perk.bucket === "incorporated" ? true : input.funded || input.has_partner;
 }
 
 function buildPerkus(data: OpenData, _origin: string, _now: () => Date): McpServer {
@@ -524,7 +530,15 @@ function buildAscendus(data: OpenData, origin: string, _now: () => Date): McpSer
         [...data.companies.reduce((map, company) => map.set(key(company), (map.get(key(company)) ?? 0) + 1), new Map<string, number>())]
           .map(([name, companies]) => ({ name, companies }))
           .sort((a, b) => b.companies - a.companies || a.name.localeCompare(b.name, "en"));
-      return result({ sectors: count((c) => c.sector), cities: count((c) => c.hq_city), total_companies: data.companies.length });
+      const sectors = count((c) => c.sector);
+      const cities = count((c) => c.hq_city);
+      return result({
+        sectors: sectors.slice(0, MAX_RESULTS),
+        cities: cities.slice(0, MAX_RESULTS),
+        total_sectors: sectors.length,
+        total_cities: cities.length,
+        total_companies: data.companies.length,
+      });
     },
   );
 

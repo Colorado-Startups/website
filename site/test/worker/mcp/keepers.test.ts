@@ -82,10 +82,19 @@ describe("/mcp/<keeper>", () => {
       expect(result.content[0].text).toContain(spec.id);
     });
 
-    it(`${keeper} sends a browser to its connect anchor`, async () => {
+    it(`${keeper} sends a browser to the connect page`, async () => {
       const res = await SELF.fetch(`${BASE}/mcp/${keeper}`, { headers: { Accept: "text/html" }, redirect: "manual" });
       expect(res.status).toBe(303);
-      expect(res.headers.get("Location")).toBe(`/connect/#${keeper}`);
+      expect(res.headers.get("Location")).toBe("/connect/");
+    });
+
+    it(`${keeper} rejects a spoofed host and matching origin`, async () => {
+      const res = await SELF.fetch(`https://evil.example/mcp/${keeper}`, {
+        method: "POST",
+        headers: { ...HEADERS, Origin: "https://evil.example" },
+        body: rpc("initialize", INIT),
+      });
+      expect(res.status).toBe(403);
     });
 
     it(`${keeper} rejects a cross-origin browser request`, async () => {
@@ -151,5 +160,19 @@ describe("/mcp/<keeper>", () => {
     const capitalBody = JSON.parse(capital.result.content[0].text);
     expect(capitalBody.status).toBe("not_published");
     expect(capitalBody.notice).toContain("will rank three-year Colorado-only capital deployed");
+  });
+
+  it("requires incorporation for funded-or-partner perks and caps sector_stats", async () => {
+    const perksRes = await rpcBody(
+      await callTool("/mcp/perkus", "match_perks", { incorporated: false, funded: true, has_partner: true }),
+    );
+    const perks = JSON.parse(perksRes.result.content[0].text);
+    expect(perks.every((p: { status: string }) => p.status === "no")).toBe(true);
+
+    const statsRes = await rpcBody(await callTool("/mcp/ascendus", "sector_stats", {}));
+    const stats = JSON.parse(statsRes.result.content[0].text);
+    expect(stats.sectors.length).toBeLessThanOrEqual(25);
+    expect(stats.cities.length).toBeLessThanOrEqual(25);
+    expect(stats.total_sectors).toBeGreaterThanOrEqual(stats.sectors.length);
   });
 });

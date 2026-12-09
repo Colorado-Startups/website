@@ -93,22 +93,12 @@ export interface IcsOptions {
   stamp: string;
 }
 
-/**
- * The calendar file for one event. All-day events use DATE values with the
- * exclusive end RFC 5545 wants (the snapshot's end is the last day). A timed
- * event that ends when it starts has no DTEND.
- */
-export function eventIcs(e: CalendarEvent, { stamp }: IcsOptions): string {
+function veventLines(e: CalendarEvent, { stamp }: IcsOptions): string[] {
   const page = uriValue(e.url);
   const description = page
     ? `From the Colorado Startups event calendar (${CALENDAR_PAGE}). The host's page has the details: ${page}`
     : `From the Colorado Startups event calendar (${CALENDAR_PAGE}). Check with the host before you go.`;
   const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    `PRODID:${PRODID}`,
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:${eventSlug(e)}@coloradostartups.org`,
     `DTSTAMP:${utcStamp(Date.parse(stamp))}`,
@@ -123,6 +113,41 @@ export function eventIcs(e: CalendarEvent, { stamp }: IcsOptions): string {
   }
   lines.push(`SUMMARY:${escapeText(e.title)}`);
   if (e.location) lines.push(`LOCATION:${escapeText(e.location)}`);
-  lines.push(`URL:${page ?? CALENDAR_PAGE}`, `DESCRIPTION:${escapeText(description)}`, "END:VEVENT", "END:VCALENDAR");
+  lines.push(`URL:${page ?? CALENDAR_PAGE}`, `DESCRIPTION:${escapeText(description)}`, "END:VEVENT");
+  return lines;
+}
+
+/**
+ * The calendar file for one event. All-day events use DATE values with the
+ * exclusive end RFC 5545 wants (the snapshot's end is the last day). A timed
+ * event that ends when it starts has no DTEND.
+ */
+export function eventIcs(e: CalendarEvent, opts: IcsOptions): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    `PRODID:${PRODID}`,
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    ...veventLines(e, opts),
+    "END:VCALENDAR",
+  ];
+  return lines.map(foldLine).join(CRLF) + CRLF;
+}
+
+/** Full subscribable Colorado Startups iCalendar feed (/calendar.ics). */
+export function calendarIcs(events: readonly CalendarEvent[], opts: IcsOptions): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    `PRODID:${PRODID}`,
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "X-WR-CALNAME:Colorado Startups Events",
+    "X-WR-TIMEZONE:America/Denver",
+    "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
+    ...events.flatMap((e) => veventLines(e, opts)),
+    "END:VCALENDAR",
+  ];
   return lines.map(foldLine).join(CRLF) + CRLF;
 }
