@@ -62,7 +62,7 @@ const CONFIGS = {
   },
   devin: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
   zed: { context_servers: { [SERVER_ID]: { url: mcpUrl } } },
-  copilot: { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl } } },
+  copilot: { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl, tools: ["*"] } } },
   gemini: { mcpServers: { [SERVER_ID]: { httpUrl: mcpUrl } } },
 } as const;
 const configJson = (id: keyof typeof CONFIGS) => JSON.stringify(CONFIGS[id], null, 2);
