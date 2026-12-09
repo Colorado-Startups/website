@@ -453,7 +453,7 @@
       "Add a partner referral code if you have one.",
       "Meet the fal team for a short intro call."
     ],
-    "url": "/guides/startup-credits/#p-fal-startup"
+    "url": "/guides/startup-credits/"
   },
   {
     "id": "founderpass-aws",
@@ -538,7 +538,7 @@
       "Wait for acceptance into Inception.",
       "Use the Inception discount on Hyperstack on-demand services."
     ],
-    "url": "/guides/startup-credits/#p-hyperstack-inception"
+    "url": "/guides/startup-credits/"
   },
   {
     "id": "jetbrains-startups",
@@ -622,7 +622,7 @@
       "Open the Lambda offer page and apply for the Inception credits.",
       "Have a valid credit card from a listed country ready for the review."
     ],
-    "url": "/guides/startup-credits/#p-lambda"
+    "url": "/guides/startup-credits/"
   },
   {
     "id": "mercury-perks",
@@ -847,7 +847,7 @@
       "Open the Apply Now link and enter business and product details plus the incorporation date.",
       "Submit the application and wait for approval."
     ],
-    "url": "/guides/startup-credits/#p-inception"
+    "url": "/guides/startup-credits/"
   },
   {
     "id": "ovhcloud",
@@ -1064,7 +1064,7 @@
       "Open the Scaleway page for Inception members and choose Apply to this Program.",
       "Complete the application form and wait for review."
     ],
-    "url": "/guides/startup-credits/#p-scaleway-inception"
+    "url": "/guides/startup-credits/"
   },
   {
     "id": "secret-aws",
