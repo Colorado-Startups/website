@@ -7,7 +7,10 @@
 import {
   COMPANIES_JSON_PATH,
   EVENTS_JSON_PATH,
+  FAN_FAVORITES_JSON_PATH,
   GUIDES_JSON_PATH,
+  INVESTORS_JSON_PATH,
+  PERKS_JSON_PATH,
   REGIONS_JSON_PATH,
   RESOURCES_JSON_PATH,
 } from "@cs/shared";
@@ -34,6 +37,9 @@ export const DATA_FILES = [
   { path: EVENTS_JSON_PATH, what: "upcoming calendar events, with time, place and region" },
   { path: GUIDES_JSON_PATH, what: "the guides for founders, each answer as plain text" },
   { path: REGIONS_JSON_PATH, what: "the three regions, their cities and their listings" },
+  { path: INVESTORS_JSON_PATH, what: "verified investor firms, with type, stage, city and region" },
+  { path: PERKS_JSON_PATH, what: "startup credit and perk programs, with requirements and traps" },
+  { path: FAN_FAVORITES_JSON_PATH, what: "verified fan favorite aggregates, empty while ratings are collecting" },
 ] as const;
 
 /** The fields every listing in /data/resources.json carries, in toCard's order. */

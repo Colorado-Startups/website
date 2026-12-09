@@ -1,0 +1,661 @@
+// The five named keeper MCP servers. Each is keyless, read-only and stateless,
+// serves only its own five tools, and reads the same open-data files as the
+// umbrella /mcp server. Each instruction string carries the required disclosure
+// that the keeper is an AI agent run by Colorado Startups.
+import {
+  BAYESIAN_MIN_RATINGS,
+  CHECK_SIZES,
+  INVESTOR_CRITERIA,
+  INVESTOR_STAGES,
+  INVESTOR_TYPES,
+  PERK_BUCKETS,
+  PERK_CATEGORIES,
+  PERK_COVERS,
+  REGION_IDS,
+  RESOURCE_TYPES,
+  SlugSchema,
+  STAGES,
+  STARTUP_CRITERIA,
+  type CheckSize,
+  type InvestorStage,
+  type OpenCompany,
+  type OpenEvent,
+  type OpenInvestor,
+  type OpenPerk,
+  type RegionId,
+  type ResourceCard,
+} from "@cs/shared";
+import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextprotocol/server";
+import * as z from "zod";
+
+import type { OpenData } from "./data";
+import {
+  events as listEvents,
+  MAX_RESULTS,
+  path as founderPath,
+  region as regionDetails,
+  thisWeek,
+  words,
+} from "./tools";
+import { REGION_UI, registerUiResources, THIS_WEEK_UI, uiToolMeta } from "./ui/index";
+
+export const KEEPER_IDS = ["eventus", "resourcus", "perkus", "ascendus", "venturus"] as const;
+export type KeeperId = (typeof KEEPER_IDS)[number];
+
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const RegionArg = z.enum(REGION_IDS).describe("photon-mountain, space-peak or fusion-canyon");
+const DayArg = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("A day as YYYY-MM-DD, Mountain Time");
+const limit = z.number().int().min(1).max(MAX_RESULTS).default(10);
+
+function result(data: unknown) {
+  return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
+}
+
+function errorResult(data: unknown) {
+  return { ...result(data), isError: true };
+}
+
+function query(textValue: string | undefined): string[] {
+  return [...new Set(words(textValue ?? ""))];
+}
+
+function score(queryWords: readonly string[], name: string, rest: string): number {
+  if (queryWords.length === 0) return 1;
+  const nameWords = words(name);
+  const restWords = words(rest);
+  let total = 0;
+  for (const word of queryWords) {
+    if (nameWords.some((w) => w.startsWith(word))) total += 3;
+    else if (restWords.some((w) => w.startsWith(word))) total += 1;
+  }
+  return total;
+}
+
+const abs = (origin: string, pathValue: string) => new URL(pathValue, origin).toString();
+
+function resourceRegion(id: string, data: OpenData): RegionId | "elsewhere" {
+  return data.regions.find((r) => r.resources.includes(id))?.id ?? "elsewhere";
+}
+
+function eventCard(event: OpenEvent, origin: string) {
+  return {
+    ...event,
+    link: event.url ?? abs(origin, "/event-calendar/"),
+    calendar: abs(origin, "/event-calendar/"),
+  };
+}
+
+function companyCard(company: OpenCompany, origin: string) {
+  return { ...company, link: abs(origin, `/leaderboard/#company-${company.id}`) };
+}
+
+function investorCard(investor: OpenInvestor, origin: string) {
+  return { ...investor, link: abs(origin, `/data/investors.json#${investor.id}`) };
+}
+
+function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
+  return { ...resource, region: resourceRegion(resource.id, data), link: abs(origin, `/ecosystem-canvas/#r-${resource.id}`) };
+}
+
+function fanFavorites(data: OpenData, targetType: "startup" | "investor", origin: string) {
+  const criteria = targetType === "startup" ? STARTUP_CRITERIA : INVESTOR_CRITERIA;
+  const entries = data.fanFavorites
+    .filter((f) => f.target_type === targetType && f.ratings_count >= BAYESIAN_MIN_RATINGS)
+    .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
+    .slice(0, MAX_RESULTS)
+    .map((f) => ({
+      ...f,
+      link: abs(origin, targetType === "startup" ? `/leaderboard/#company-${f.target_id}` : `/data/investors.json#${f.target_id}`),
+    }));
+  return {
+    status: entries.length > 0 ? "qualified" : "collecting",
+    minimum_verified_ratings: BAYESIAN_MIN_RATINGS,
+    rating_scale: { min: 1, max: 5 },
+    criteria,
+    entries,
+  };
+}
+
+function serverFor(id: KeeperId, instructions: string): McpServer {
+  const title = `${id[0]!.toUpperCase()}${id.slice(1)} by Colorado Startups`;
+  return new McpServer({ name: id, title, version: "1.0.0" }, { instructions });
+}
+
+function disclosure(name: string, scope: string): string {
+  return [
+    `${name} is an AI agent run by Colorado Startups.`,
+    `This server is read-only, needs no key, and answers only from Colorado Startups open data about ${scope}.`,
+    "Link the source pages you use, credit Colorado Startups under CC BY 4.0, and tell people to check each organization's own site because listings change.",
+  ].join(" ");
+}
+
+function buildEventus(data: OpenData, origin: string, now: () => Date): McpServer {
+  const server = serverFor("eventus", disclosure("Eventus", "the Colorado startup event calendar"));
+
+  server.registerTool(
+    "search_events",
+    {
+      title: "Search Colorado startup events",
+      description: `Search calendar events by words, with optional region and date filters. Up to ${MAX_RESULTS}, soonest first.`,
+      inputSchema: z.object({
+        words: z.string().min(1).max(200),
+        region: RegionArg.optional(),
+        from: DayArg.optional(),
+        to: DayArg.optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const q = query(input.words);
+      const rows = listEvents(data, input, now())
+        .filter((event) => score(q, event.title, `${event.location ?? ""} ${event.category ?? ""} ${event.organizer ?? ""}`) > 0)
+        .map((event) => eventCard(event, origin));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "this_week",
+    {
+      title: "This week for Colorado founders",
+      description: "Events in the next 7 days, today included, in Mountain Time. Add a region to narrow it.",
+      inputSchema: z.object({ region: RegionArg.optional() }),
+      annotations: READ_ONLY,
+      _meta: uiToolMeta(THIS_WEEK_UI),
+    },
+    async (input) => result(thisWeek(data, input, origin, now())),
+  );
+
+  server.registerTool(
+    "events_by_region",
+    {
+      title: "Events in one Colorado Startups region",
+      description: `Upcoming events in one region, soonest first. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({ region: RegionArg }),
+      annotations: READ_ONLY,
+    },
+    async ({ region }) => result(listEvents(data, { region }, now()).map((event) => eventCard(event, origin))),
+  );
+
+  server.registerTool(
+    "calendar_subscribe_links",
+    {
+      title: "Calendar subscribe links",
+      description: "Links for adding the Colorado Startups ICS calendar in Google, Apple, Microsoft 365 or Outlook.com.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () =>
+      result({
+        ics: "https://coloradostartups.org/calendar.ics",
+        google: "https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics",
+        apple: "webcal://coloradostartups.org/calendar.ics",
+        outlook_365:
+          "https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
+        outlook_com:
+          "https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
+      }),
+  );
+
+  server.registerTool(
+    "event_details",
+    {
+      title: "One calendar event",
+      description: "The public details for one event by id.",
+      inputSchema: z.object({ id: z.string().min(1).max(160) }),
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const event = data.events.find((e) => e.id === id);
+      return event ? result(eventCard(event, origin)) : errorResult({ error: `No event with id ${id}. Use search_events to find one.` });
+    },
+  );
+
+  registerUiResources(server);
+  return server;
+}
+
+function buildResourcus(data: OpenData, origin: string, now: () => Date): McpServer {
+  const server = serverFor("resourcus", disclosure("Resourcus", "Startup Resources and the three Colorado Startups regions"));
+
+  server.registerTool(
+    "search_resources",
+    {
+      title: "Search Startup Resources",
+      description: `Search programs, investors, coworking, services and other Startup Resources by words. Filter by type, stage and region. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        words: z.string().min(1).max(200),
+        type: z.enum(RESOURCE_TYPES).optional(),
+        stage: z.enum(STAGES).optional(),
+        region: RegionArg.optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const q = query(input.words);
+      const rows = data.resources
+        .map((resource) => ({ resource, place: resourceRegion(resource.id, data) }))
+        .filter(({ resource, place }) => (!input.type || resource.type === input.type) && (!input.stage || resource.stage === input.stage) && (!input.region || place === input.region))
+        .map(({ resource }) => ({ resource, rank: score(q, resource.name, `${resource.description} ${resource.city} ${resource.type} ${resource.substage}`) }))
+        .filter(({ rank }) => rank > 0)
+        .sort((a, b) => b.rank - a.rank || a.resource.name.localeCompare(b.resource.name, "en"))
+        .slice(0, MAX_RESULTS)
+        .map(({ resource }) => resourceCard(resource, data, origin));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "founder_path",
+    {
+      title: "A founder's next steps",
+      description: "A short path for one founder stage, optionally narrowed by need and region.",
+      inputSchema: z.object({
+        stage: z.enum(STAGES),
+        need: z.string().min(1).max(200).optional(),
+        region: RegionArg.optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => result(founderPath(data, input, origin)),
+  );
+
+  server.registerTool(
+    "by_category",
+    {
+      title: "Startup Resources by category",
+      description: `Resources of one type or matching one category word, optionally in one region. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        type: z.enum(RESOURCE_TYPES).optional(),
+        category: z.string().min(1).max(80).optional(),
+        region: RegionArg.optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const category = input.category?.toLowerCase();
+      const rows = data.resources
+        .filter((resource) => (!input.type || resource.type === input.type) && (!category || resource.type.includes(category) || resource.substage.includes(category)))
+        .map((resource) => ({ resource, place: resourceRegion(resource.id, data) }))
+        .filter(({ place }) => !input.region || place === input.region)
+        .slice(0, MAX_RESULTS)
+        .map(({ resource }) => resourceCard(resource, data, origin));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "by_region",
+    {
+      title: "A Colorado Startups region",
+      description: "One region's summary, cities, resources, companies and upcoming events.",
+      inputSchema: z.object({ id: RegionArg }),
+      annotations: READ_ONLY,
+      _meta: uiToolMeta(REGION_UI),
+    },
+    async ({ id }) => {
+      const region = regionDetails(data, id, origin, now());
+      return region ? result(region) : errorResult({ error: `No data for region ${id}` });
+    },
+  );
+
+  server.registerTool(
+    "resource_details",
+    {
+      title: "One Startup Resource",
+      description: "The public details for one Startup Resource by id.",
+      inputSchema: z.object({ id: SlugSchema }),
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const resource = data.resources.find((r) => r.id === id);
+      return resource ? result(resourceCard(resource, data, origin)) : errorResult({ error: `No Startup Resource with id ${id}. Use search_resources to find one.` });
+    },
+  );
+
+  registerUiResources(server);
+  return server;
+}
+
+function perkNeedsMatch(perk: OpenPerk, needs: readonly string[]): boolean {
+  if (needs.length === 0) return true;
+  const text = `${perk.program} ${perk.provider} ${perk.amount_note} ${perk.requirements.join(" ")}`.toLowerCase();
+  return needs.every((need) => perk.covers.some((cover) => cover === need) || text.includes(need.toLowerCase()));
+}
+
+function perkEligibility(perk: OpenPerk, input: { incorporated: boolean; funded: boolean; has_partner: boolean }): boolean {
+  return perk.bucket === "incorporated" ? input.incorporated : input.funded || input.has_partner;
+}
+
+function buildPerkus(data: OpenData, _origin: string, _now: () => Date): McpServer {
+  const server = serverFor("perkus", disclosure("Perkus", "startup credit and perk programs"));
+
+  server.registerTool(
+    "match_perks",
+    {
+      title: "Match startup perks",
+      description: "Match credit and perk programs from a founder's incorporated, funding and partner status, with yes, check or no for each.",
+      inputSchema: z.object({
+        incorporated: z.boolean(),
+        funded: z.boolean(),
+        has_partner: z.boolean(),
+        needs: z.array(z.string().min(1).max(40)).max(10).optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const needs = input.needs ?? [];
+      const matches = data.perks.map((perk) => {
+        const eligible = perkEligibility(perk, input);
+        const needFit = perkNeedsMatch(perk, needs);
+        const uncertain = perk.traps.overage === "unknown" || perk.traps.card_required === null || perk.traps.trains_on_data === null;
+        const status: "yes" | "check" | "no" = !eligible || !needFit ? "no" : uncertain ? "check" : "yes";
+        return { status, id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, url: perk.url, why: !eligible ? "status does not fit" : !needFit ? "needs do not fit" : uncertain ? "program facts need checking" : "status fits" };
+      });
+      const order = { yes: 0, check: 1, no: 2 } as const;
+      return result(matches.sort((a, b) => order[a.status] - order[b.status] || a.program.localeCompare(b.program, "en")).slice(0, MAX_RESULTS));
+    },
+  );
+
+  server.registerTool(
+    "search_perks",
+    {
+      title: "Search startup perks",
+      description: `Search credit and perk programs by words, category, eligibility bucket or cover. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        words: z.string().max(200).optional(),
+        category: z.enum(PERK_CATEGORIES).optional(),
+        bucket: z.enum(PERK_BUCKETS).optional(),
+        cover: z.enum(PERK_COVERS).optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const q = query(input.words);
+      const rows = data.perks
+        .filter((perk) => (!input.category || perk.category === input.category) && (!input.bucket || perk.bucket === input.bucket) && (!input.cover || perk.covers.includes(input.cover)))
+        .map((perk) => ({ perk, rank: score(q, perk.program, `${perk.provider} ${perk.amount_note} ${perk.requirements.join(" ")}`) }))
+        .filter(({ rank }) => rank > 0)
+        .sort((a, b) => b.rank - a.rank || a.perk.program.localeCompare(b.perk.program, "en"))
+        .slice(0, MAX_RESULTS)
+        .map(({ perk }) => perk);
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "compare_credits",
+    {
+      title: "Compare credit programs",
+      description: "Compare credit amounts, terms and traps for selected ids or one category. The limit always applies, including when ids are passed.",
+      inputSchema: z.object({
+        ids: z.array(SlugSchema).max(MAX_RESULTS).optional(),
+        category: z.enum(PERK_CATEGORIES).optional(),
+        limit,
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const rows = data.perks
+        .filter((perk) => (!input.ids || input.ids.includes(perk.id)) && (!input.category || perk.category === input.category))
+        .slice(0, input.limit)
+        .map((perk) => ({ id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, amount_note: perk.amount_note, requirements: perk.requirements, term: perk.term, traps: perk.traps, url: perk.url }));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "check_traps",
+    {
+      title: "Check perk traps",
+      description: "Report card requirements, expiry, overage and data-use terms for selected perk ids, with unknown_ids for ids that do not resolve.",
+      inputSchema: z.object({ ids: z.array(SlugSchema).min(1).max(MAX_RESULTS) }),
+      annotations: READ_ONLY,
+    },
+    async ({ ids }) => {
+      const found = [];
+      const unknown: string[] = [];
+      for (const id of ids) {
+        const perk = data.perks.find((p) => p.id === id);
+        if (perk) found.push({ id: perk.id, program: perk.program, provider: perk.provider, traps: perk.traps, source: perk.source, checked: perk.checked });
+        else unknown.push(id);
+      }
+      return result({ traps: found, unknown_ids: unknown });
+    },
+  );
+
+  server.registerTool(
+    "perk_details",
+    {
+      title: "One startup perk",
+      description: "The public details for one credit or perk program by id.",
+      inputSchema: z.object({ id: SlugSchema }),
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const perk = data.perks.find((p) => p.id === id);
+      return perk ? result(perk) : errorResult({ error: `No perk with id ${id}. Use search_perks to find one.` });
+    },
+  );
+
+  return server;
+}
+
+function buildAscendus(data: OpenData, origin: string, _now: () => Date): McpServer {
+  const server = serverFor("ascendus", disclosure("Ascendus", "Colorado Leaderboard companies and fan favorites"));
+
+  server.registerTool(
+    "search_startups",
+    {
+      title: "Search Colorado startups",
+      description: `Search Leaderboard honoree companies by words, sector and region. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        words: z.string().min(1).max(200),
+        sector: z.string().min(1).max(60).optional(),
+        region: RegionArg.optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const q = query(input.words);
+      const sector = input.sector?.toLowerCase();
+      const rows = data.companies
+        .filter((company) => (!sector || company.sector.toLowerCase().includes(sector)) && (!input.region || company.region === input.region))
+        .map((company) => ({ company, rank: score(q, company.name, `${company.description} ${company.sector} ${company.hq_city}`) }))
+        .filter(({ rank }) => rank > 0)
+        .sort((a, b) => b.rank - a.rank || a.company.name.localeCompare(b.company.name, "en"))
+        .slice(0, MAX_RESULTS)
+        .map(({ company }) => companyCard(company, origin));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "top_growth",
+    {
+      title: "Top growth companies",
+      description: "The current honest status of the verified revenue and funding growth edition.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () =>
+      result({
+        status: "not_published",
+        notice: "The April verified edition will rank three-year revenue growth and funding growth after private figures are verified. No growth ranking is published yet.",
+        honoree_directory: abs(origin, "/leaderboard/"),
+      }),
+  );
+
+  server.registerTool(
+    "fan_favorites",
+    {
+      title: "Startup Fan Favorites",
+      description: "Qualified Bayesian startup Fan Favorites, or the collecting status and seven-criterion rubric.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => result(fanFavorites(data, "startup", origin)),
+  );
+
+  server.registerTool(
+    "startup_profile",
+    {
+      title: "One startup profile",
+      description: "One Leaderboard honoree company's public record by id.",
+      inputSchema: z.object({ id: SlugSchema }),
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const company = data.companies.find((c) => c.id === id);
+      return company ? result(companyCard(company, origin)) : errorResult({ error: `No startup with id ${id}. Use search_startups to find one.` });
+    },
+  );
+
+  server.registerTool(
+    "sector_stats",
+    {
+      title: "Startup sector counts",
+      description: "Counts of Leaderboard honoree companies by sector and headquarters city.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => {
+      const count = (key: (c: OpenCompany) => string) =>
+        [...data.companies.reduce((map, company) => map.set(key(company), (map.get(key(company)) ?? 0) + 1), new Map<string, number>())]
+          .map(([name, companies]) => ({ name, companies }))
+          .sort((a, b) => b.companies - a.companies || a.name.localeCompare(b.name, "en"));
+      return result({ sectors: count((c) => c.sector), cities: count((c) => c.hq_city), total_companies: data.companies.length });
+    },
+  );
+
+  return server;
+}
+
+function investorMatches(investor: OpenInvestor, input: { stage?: InvestorStage; check_size?: CheckSize; sector?: string; region?: RegionId }): boolean {
+  const sector = input.sector?.toLowerCase();
+  return (
+    (!input.stage || investor.stages.some((stage) => stage === input.stage)) &&
+    (!input.check_size || investor.check_size === input.check_size) &&
+    (!sector || investor.sectors.some((s) => s.toLowerCase().includes(sector))) &&
+    (!input.region || investor.region === input.region)
+  );
+}
+
+function buildVenturus(data: OpenData, origin: string, _now: () => Date): McpServer {
+  const server = serverFor("venturus", disclosure("Venturus", "verified Colorado investors and investor fan favorites"));
+
+  server.registerTool(
+    "search_investors",
+    {
+      title: "Search Colorado investors",
+      description: `Search verified investor firms by words, stage, check size, investor type, sector and region. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        words: z.string().max(200).optional(),
+        stage: z.enum(INVESTOR_STAGES).optional(),
+        check_size: z.enum(CHECK_SIZES).optional(),
+        investor_type: z.enum(INVESTOR_TYPES).optional(),
+        sector: z.string().min(1).max(60).optional(),
+        region: RegionArg.optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const q = query(input.words);
+      const rows = data.investors
+        .filter((investor) => (!input.investor_type || investor.investor_type === input.investor_type) && investorMatches(investor, input))
+        .map((investor) => ({ investor, rank: score(q, investor.name, `${investor.description} ${investor.hq_city} ${investor.sectors.join(" ")}`) }))
+        .filter(({ rank }) => rank > 0)
+        .sort((a, b) => b.rank - a.rank || a.investor.name.localeCompare(b.investor.name, "en"))
+        .slice(0, MAX_RESULTS)
+        .map(({ investor }) => investorCard(investor, origin));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "match_investor",
+    {
+      title: "Match investors",
+      description: `Rank verified investor firms that fit one stage, check size, sector and region. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        stage: z.enum(INVESTOR_STAGES).optional(),
+        check_size: z.enum(CHECK_SIZES).optional(),
+        sector: z.string().min(1).max(60).optional(),
+        region: RegionArg.optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const rows = data.investors
+        .filter((investor) => investorMatches(investor, input))
+        .slice(0, MAX_RESULTS)
+        .map((investor) => ({ ...investorCard(investor, origin), fit: { stage: !!input.stage, check_size: !!input.check_size, sector: !!input.sector, region: !!input.region } }));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "top_deployers",
+    {
+      title: "Top Colorado capital deployers",
+      description: "The current honest status of the verified Colorado-only capital deployed edition.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () =>
+      result({
+        status: "not_published",
+        notice: "The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified. No capital deployed ranking is published yet.",
+        investor_directory: abs(origin, "/data/investors.json"),
+      }),
+  );
+
+  server.registerTool(
+    "investor_fan_favorites",
+    {
+      title: "Investor Fan Favorites",
+      description: "Qualified Bayesian investor Fan Favorites, or the collecting status and seven-criterion rubric.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => result(fanFavorites(data, "investor", origin)),
+  );
+
+  server.registerTool(
+    "investor_profile",
+    {
+      title: "One investor profile",
+      description: "One verified investor firm's public record by id.",
+      inputSchema: z.object({ id: SlugSchema }),
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const investor = data.investors.find((i) => i.id === id);
+      return investor ? result(investorCard(investor, origin)) : errorResult({ error: `No investor with id ${id}. Use search_investors to find one.` });
+    },
+  );
+
+  return server;
+}
+
+const BUILDERS = {
+  eventus: buildEventus,
+  resourcus: buildResourcus,
+  perkus: buildPerkus,
+  ascendus: buildAscendus,
+  venturus: buildVenturus,
+} as const;
+
+/** One web-standard handler for a named keeper, over data already loaded. */
+export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: string, now?: () => Date): McpHttpHandler {
+  return createMcpHandler(() => BUILDERS[keeper](data, origin, now ?? (() => new Date())), {
+    legacy: "stateless",
+    responseMode: "json",
+    maxRequestBodySize: 64 * 1024,
+    onerror: (err) => console.error(`mcp ${keeper}:`, err.message),
+  });
+}
+
+export function isKeeperId(value: string): value is KeeperId {
+  return (KEEPER_IDS as readonly string[]).includes(value);
+}

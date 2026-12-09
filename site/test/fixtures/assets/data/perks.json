@@ -1,0 +1,73 @@
+[
+  {
+    "id": "cloud-credits",
+    "program": "Example Cloud Credits",
+    "provider": "Example Cloud",
+    "bucket": "incorporated",
+    "category": "cloud-gpu",
+    "credit_first": 1000,
+    "credit_max": 10000,
+    "amount_note": "Up to $10,000 in fictional test credits.",
+    "covers": [
+      "cpu",
+      "gpu",
+      "inference"
+    ],
+    "requirements": [
+      "Incorporated startup",
+      "New customer"
+    ],
+    "funding_rule": "none",
+    "term": "12 months",
+    "traps": {
+      "card_required": true,
+      "expiry": "expires after 12 months",
+      "overage": "bills",
+      "trains_on_data": false,
+      "other": [
+        "new customers only"
+      ]
+    },
+    "link": "https://example.org/perks/cloud",
+    "source": "https://example.org/perks/cloud",
+    "checked": "2026-12-09",
+    "apply_steps": [
+      "Create an account.",
+      "Apply for credits."
+    ],
+    "url": "/perks/#p-cloud-credits"
+  },
+  {
+    "id": "inference-credits",
+    "program": "Example Inference Credits",
+    "provider": "Example AI",
+    "bucket": "funded_or_partner",
+    "category": "ai-inference",
+    "credit_first": 500,
+    "credit_max": 5000,
+    "amount_note": "Up to $5,000 in fictional inference credits.",
+    "covers": [
+      "inference"
+    ],
+    "requirements": [
+      "Partner referral or funding"
+    ],
+    "funding_rule": "partner",
+    "term": "6 months",
+    "traps": {
+      "card_required": null,
+      "expiry": "expires after 6 months",
+      "overage": "unknown",
+      "trains_on_data": null,
+      "other": []
+    },
+    "link": "https://example.org/perks/inference",
+    "source": "https://example.org/perks/inference",
+    "checked": "2026-12-09",
+    "apply_steps": [
+      "Ask the partner for a referral.",
+      "Submit the application."
+    ],
+    "url": "/perks/#p-inference-credits"
+  }
+]

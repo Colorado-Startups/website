@@ -1,0 +1,38 @@
+[
+  {
+    "target_type": "startup",
+    "target_id": "peak-robotics",
+    "ratings_count": 12,
+    "weighted_score": 4.44,
+    "bayesian_score": 4.22,
+    "criteria_averages": {
+      "product_innovation": 4.5,
+      "customer_traction": 4.4,
+      "founder_grit": 4.6,
+      "colorado_impact": 4.3,
+      "team_culture": 4.2,
+      "market_ambition": 4.4,
+      "momentum": 4.5
+    },
+    "updated_at": "2026-12-09T12:00:00Z",
+    "region": "photon-mountain"
+  },
+  {
+    "target_type": "investor",
+    "target_id": "example-vc",
+    "ratings_count": 11,
+    "weighted_score": 4.37,
+    "bayesian_score": 4.18,
+    "criteria_averages": {
+      "founder_friendliness": 4.6,
+      "process_speed": 4.3,
+      "post_invest_support": 4.4,
+      "colorado_commitment": 4.5,
+      "domain_insight": 4.2,
+      "follow_on_network": 4.1,
+      "communication_trust": 4.4
+    },
+    "updated_at": "2026-12-09T12:00:00Z",
+    "region": "photon-mountain"
+  }
+]

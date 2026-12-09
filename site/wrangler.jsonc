@@ -37,7 +37,7 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // /download/ checks a purchase before its page is served (worker/routes/download-page.ts).
-    "run_worker_first": ["/api/*", "/mcp", "/download", "/download/"]
+    "run_worker_first": ["/api/*", "/mcp", "/mcp/*", "/download", "/download/"]
   },
   "observability": { "enabled": true },
   // Weekly retention, Mondays 09:17 UTC (worker/index.ts scheduled): the Resourcus

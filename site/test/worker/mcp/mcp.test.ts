@@ -198,6 +198,9 @@ const DATA: OpenData = {
       region: "elsewhere",
     },
   ],
+  investors: [],
+  perks: [],
+  fanFavorites: [],
   regions: [
     {
       id: "photon-mountain",

@@ -7,8 +7,8 @@ const cfg = parseJsonc(readFileSync(new URL("../../wrangler.jsonc", import.meta.
 const staging = cfg.env?.staging ?? {};
 
 describe("wrangler.jsonc", () => {
-  it("runs the Worker only for /api/*, /mcp and the /download/ page", () => {
-    expect(cfg.assets.run_worker_first).toEqual(["/api/*", "/mcp", "/download", "/download/"]);
+  it("runs the Worker only for /api/*, the MCP paths and the /download/ page", () => {
+    expect(cfg.assets.run_worker_first).toEqual(["/api/*", "/mcp", "/mcp/*", "/download", "/download/"]);
   });
 
   it("minifies the Worker, which keeps its gzipped bundle under the 150 KB goal", () => {

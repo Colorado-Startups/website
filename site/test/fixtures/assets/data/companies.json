@@ -1,0 +1,32 @@
+[
+  {
+    "id": "peak-robotics",
+    "name": "Peak Robotics",
+    "website": "https://example.org/peak-robotics",
+    "hq_city": "Boulder",
+    "sector": "Robotics",
+    "description": "A fictional robotics company used only in worker tests.",
+    "sources": [
+      "https://example.org/peak-robotics"
+    ],
+    "groups": [
+      "Test Honorees"
+    ],
+    "region": "photon-mountain"
+  },
+  {
+    "id": "canyon-bio",
+    "name": "Canyon Bio",
+    "website": "https://example.org/canyon-bio",
+    "hq_city": "Grand Junction",
+    "sector": "Biotechnology",
+    "description": "A fictional biotechnology company used only in worker tests.",
+    "sources": [
+      "https://example.org/canyon-bio"
+    ],
+    "groups": [
+      "Test Honorees"
+    ],
+    "region": "fusion-canyon"
+  }
+]

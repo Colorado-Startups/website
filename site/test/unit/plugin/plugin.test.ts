@@ -42,9 +42,16 @@ function filesUnder(dir: string): string[] {
 }
 
 describe("the marketplace", () => {
-  it("lists one plugin, colorado-startups, from ./plugins/colorado-startups", () => {
+  it("lists the umbrella plugin first and the five keeper plugins after it", () => {
     expect(marketplace.name).toBe("colorado-startups");
-    expect(marketplace.plugins).toEqual([expect.objectContaining({ name: "colorado-startups", source: "./plugins/colorado-startups" })]);
+    expect(marketplace.plugins).toEqual([
+      expect.objectContaining({ name: "colorado-startups", source: "./plugins/colorado-startups" }),
+      expect.objectContaining({ name: "eventus", source: "./plugins/eventus" }),
+      expect.objectContaining({ name: "resourcus", source: "./plugins/resourcus" }),
+      expect.objectContaining({ name: "perkus", source: "./plugins/perkus" }),
+      expect.objectContaining({ name: "ascendus", source: "./plugins/ascendus" }),
+      expect.objectContaining({ name: "venturus", source: "./plugins/venturus" }),
+    ]);
   });
 
   it("names Colorado Startups as owner, with the address the site publishes", () => {

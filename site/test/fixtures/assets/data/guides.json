@@ -1,0 +1,10 @@
+[
+  {
+    "id": "test-guide",
+    "title": "Test founder guide",
+    "description": "A fictional guide used only in worker tests.",
+    "url": "/guides/test-guide/",
+    "answer": "Test the idea, then choose the next resource.",
+    "region": "elsewhere"
+  }
+]

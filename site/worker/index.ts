@@ -1,5 +1,5 @@
 // The site Worker. Small on purpose: static pages are served straight from
-// assets (wrangler.jsonc sets run_worker_first to /api/*, /mcp and the
+// assets (wrangler.jsonc sets run_worker_first to /api/*, /mcp, /mcp/* and the
 // /download/ page), so this file only routes those to one handler per file
 // and /mcp to the MCP server (worker/mcp/), adds security headers, and runs
 // the weekly retention jobs.
@@ -64,7 +64,7 @@ function withSecurityHeaders(response: Response): Response {
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === MCP_PATH) {
+    if (url.pathname === MCP_PATH || url.pathname.startsWith(`${MCP_PATH}/`)) {
       try {
         return withSecurityHeaders(await handleMcp(request, env));
       } catch (err) {
