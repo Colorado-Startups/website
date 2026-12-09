@@ -57,34 +57,30 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
   if (!payload.scores || typeof payload.weighted_score !== "number") return rateError(url, row.target_type, "invalid");
 
   const timestamp = now.toISOString();
-  const created = row.created_at;
   try {
-    const claimed = await env.DB.prepare(
-      "UPDATE fan_rating_tokens SET used_at = ?, payload = '{}' WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?",
-    )
-      .bind(timestamp, tokenHash, timestamp)
-      .run();
-    if ((claimed.meta.changes ?? 0) !== 1) return rateError(url, row.target_type, "invalid");
-    await env.DB.prepare(
-      `INSERT INTO fan_ratings
-       (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(edition, target_type, target_id, rater_hash)
-       DO UPDATE SET scores_json=excluded.scores_json, weighted_score=excluded.weighted_score,
-         note=excluded.note, updated_at=excluded.updated_at`,
-    )
-      .bind(
-        created,
+    const [, claimed] = await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO fan_ratings
+         (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note)
+         SELECT created_at, ?, edition, target_type, target_id, rater_hash, ?, ?, ?
+         FROM fan_rating_tokens
+         WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
+         ON CONFLICT(edition, target_type, target_id, rater_hash)
+         DO UPDATE SET scores_json=excluded.scores_json, weighted_score=excluded.weighted_score,
+           note=excluded.note, updated_at=excluded.updated_at`,
+      ).bind(
         timestamp,
-        row.edition,
-        row.target_type,
-        row.target_id,
-        row.rater_hash,
         JSON.stringify(payload.scores),
         payload.weighted_score,
         payload.note ?? null,
-      )
-      .run();
+        tokenHash,
+        timestamp,
+      ),
+      env.DB.prepare(
+        "UPDATE fan_rating_tokens SET used_at = ?, payload = '{}' WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?",
+      ).bind(timestamp, tokenHash, timestamp),
+    ]);
+    if ((claimed?.meta.changes ?? 0) !== 1) return rateError(url, row.target_type, "invalid");
   } catch (err) {
     console.error("verify-rating: write failed:", err instanceof Error ? err.message : err);
     return rateError(url, row.target_type, "invalid");

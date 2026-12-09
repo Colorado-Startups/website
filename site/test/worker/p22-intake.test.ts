@@ -402,6 +402,23 @@ describe("fan ratings", () => {
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(1);
   });
 
+  it("keeps the token intact if the rating insert fails so retrying the link succeeds", async () => {
+    const { email, res } = await submitRating();
+    expect(res.status).toBe(303);
+    const token = mailToken(email.sent[0]!);
+    await env.DB.prepare("CREATE TRIGGER fail_rating_insert BEFORE INSERT ON fan_ratings BEGIN SELECT RAISE(ABORT, 'forced'); END").run();
+    const failed = await verify(token);
+    expect(failed.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=invalid`);
+    const intact = await env.DB.prepare("SELECT used_at, payload FROM fan_rating_tokens").first<{ used_at: string | null; payload: string }>();
+    expect(intact!.used_at).toBeNull();
+    expect(intact!.payload).not.toBe("{}");
+    await env.DB.prepare("DROP TRIGGER fail_rating_insert").run();
+
+    const retried = await verify(token);
+    expect(retried.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/thanks/`);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(1);
+  });
+
   it("upserts a second verified rating by the same salted rater for the same target", async () => {
     const first = await submitRating();
     await verify(mailToken(first.email.sent[0]!));
