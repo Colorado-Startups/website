@@ -101,6 +101,7 @@ const jsonLd = {
   .pills button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-text); }
   .perk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--s-4); }
   .perk-card { display: grid; gap: var(--s-3); padding: var(--s-4); scroll-margin-top: var(--s-6); }
+  .perk-card[hidden] { display: none; }
   .perk-card h2 { font-size: var(--t-step-1); margin-bottom: 0; }
   .perk-top { display: flex; justify-content: space-between; gap: var(--s-3); }
   .amount { color: var(--c-link); font-size: var(--t-step-2); white-space: nowrap; }

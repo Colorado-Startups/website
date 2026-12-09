@@ -63,9 +63,9 @@ describe("P3 hubs", () => {
     expect(jsonLd(page, "OfferCatalog")).toBeTruthy();
   });
 
-  it("/investors/ renders all 42 cards, future-tense honesty and structured data", () => {
+  it("/investors/ renders all 40 cards, future-tense honesty and structured data", () => {
     const page = doc("investors/index.html");
-    expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(42);
+    expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(40);
     expect(page.body.textContent).toContain("The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified.");
     expect(page.body.textContent).toContain("Venturus is an AI agent run by Colorado Startups");
     expect(page.querySelector('a[href="/investors/nominate/"]')).not.toBeNull();

@@ -181,7 +181,7 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
       </details>
       <h2 id="startup-fan-favorites">Startup Fan Favorites (7 Criteria)</h2>
       <p>Verified raters score every criterion from 1 to 5. The weighted total is Bayesian adjusted with <strong>m = {BAYESIAN_MIN_RATINGS}</strong>, so a startup needs at least {BAYESIAN_MIN_RATINGS} verified ratings before it qualifies as a Fan Favorite.</p>
-      <div class="table-wrap"><table class="rubric"><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{STARTUP_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion startup Fan Favorites weights"><table class="rubric"><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{STARTUP_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
       <p class="btn-row"><a class="btn btn--gold" href="/leaderboard/rate/">Rate a startup</a></p>
     </div>
   </section>

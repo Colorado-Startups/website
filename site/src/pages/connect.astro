@@ -110,11 +110,12 @@ const asks = [
       <p class="lede">One public server for Colorado startup resources, events, guides and companies.</p>
       <nav class="keeper-picker" aria-label="MCP server selector">
         {KEEPERS.map((keeper) => (
-          <a id={keeper.id} href={`#${keeper.id}`} data-keeper={keeper.id} data-path={keeper.path} data-name={keeper.name} data-repo={keeper.repo} data-board={keeper.board} aria-pressed={keeper.id === "coloradostartups" ? "true" : "false"}>
+          <a id={keeper.id} href={`#${keeper.id}`} data-keeper={keeper.id} data-path={keeper.path} data-name={keeper.name} data-repo={keeper.repo} data-board={keeper.board} aria-current={keeper.id === "coloradostartups" ? "true" : undefined}>
             {keeper.name}
           </a>
         ))}
       </nav>
+      <p class="meta">Eventus, Resourcus, Perkus, Ascendus and Venturus are AI agents run by Colorado Startups.</p>
       <div class="panel keeper-panel" data-keeper-panel>
         <h2>Colorado Startups MCP</h2>
         <p data-keeper-disclosure>Colorado Startups MCP is a read-only AI agent server run by Colorado Startups.</p>
@@ -264,15 +265,29 @@ const asks = [
 
   const pickerLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
   const endpointPattern = /https:\/\/coloradostartups\.org\/mcp(?:\/(?:eventus|resourcus|perkus|ascendus|venturus))?/g;
+  const keyPattern = /"(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus)":\s*\{/g;
+  const cmdKeyPattern = /\b(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus)\b(?=\s+https:\/\/coloradostartups\.org\/mcp)/g;
+  const pluginPattern = /\/plugin install (?:colorado-startups|eventus|resourcus|perkus|ascendus|venturus)@colorado-startups/g;
 
   function selectKeeper(id: string, updateHash = true): void {
     const picked = pickerLinks.find((link) => link.dataset.keeper === id) ?? pickerLinks[0];
     if (!picked) return;
+    const keeperId = picked.dataset.keeper ?? "coloradostartups";
+    const pluginId = keeperId === "coloradostartups" ? "colorado-startups" : keeperId;
     const endpoint = `https://coloradostartups.org${picked.dataset.path ?? "/mcp"}`;
-    for (const link of pickerLinks) link.setAttribute("aria-pressed", String(link === picked));
+    for (const link of pickerLinks) {
+      if (link === picked) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
     for (const el of document.querySelectorAll<HTMLElement>("#mcp-url, #mcp-url-any")) el.textContent = endpoint;
-    for (const el of document.querySelectorAll<HTMLElement>('[id^="cmd-"], [id^="cfg-"]')) {
-      if (el.textContent) el.textContent = el.textContent.replace(endpointPattern, endpoint);
+    for (const el of document.querySelectorAll<HTMLElement>('[id^="cmd-"]')) {
+      if (el.textContent) el.textContent = el.textContent.replace(endpointPattern, endpoint).replace(cmdKeyPattern, keeperId);
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[id^="cfg-"]')) {
+      if (el.textContent) el.textContent = el.textContent.replace(endpointPattern, endpoint).replace(keyPattern, `"${keeperId}": {`);
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[id^="plugin-"]')) {
+      if (el.textContent) el.textContent = el.textContent.replace(pluginPattern, `/plugin install ${pluginId}@colorado-startups`);
     }
     const panel = document.querySelector<HTMLElement>("[data-keeper-panel]");
     const disclosure = document.querySelector<HTMLElement>("[data-keeper-disclosure]");
@@ -280,10 +295,15 @@ const asks = [
     const board = document.querySelector<HTMLAnchorElement>("[data-keeper-board]");
     const name = picked.dataset.name ?? "Colorado Startups";
     if (panel?.querySelector("h2")) panel.querySelector("h2")!.textContent = `${name} MCP`;
-    if (disclosure) disclosure.textContent = `${name} is an AI agent run by Colorado Startups.`;
+    if (disclosure) {
+      disclosure.textContent =
+        keeperId === "coloradostartups"
+          ? "Colorado Startups MCP is a read-only AI agent server run by Colorado Startups."
+          : `${name} is an AI agent run by Colorado Startups.`;
+    }
     if (repo) repo.href = picked.dataset.repo ?? "https://github.com/Colorado-Startups/website";
-    if (board) board.href = picked.dataset.board ?? "https://github.com/orgs/Colorado-Startups/projects/19";
-    if (updateHash) history.replaceState(null, "", `#${picked.dataset.keeper}`);
+    if (board) board.href = picked.dataset.board ?? "https://github.com/orgs/Colorado-Startups/projects/13";
+    if (updateHash) history.replaceState(null, "", `#${keeperId}`);
   }
 
   for (const link of pickerLinks) {
@@ -316,8 +336,9 @@ const asks = [
     font-weight: 800;
     text-decoration: none;
   }
-  .keeper-picker a[aria-pressed="true"] {
-    background: var(--c-accent);
+  .keeper-picker a[aria-current="true"] {
+    background: var(--c-text);
+    color: white;
     border-color: var(--c-text);
   }
   .keeper-panel {

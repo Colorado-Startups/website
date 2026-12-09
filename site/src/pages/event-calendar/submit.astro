@@ -27,8 +27,8 @@ const errors = {
         <input type="hidden" name="loaded_at" value="" data-loaded-at />
         <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
         <div class="field"><label for="ev-title">Event title</label><input id="ev-title" name={F.title} required maxlength="160" /></div>
-        <div class="field"><label for="ev-start">Starts</label><input id="ev-start" name={F.startIso} type="datetime-local" required /></div>
-        <div class="field"><label for="ev-end">Ends</label><input id="ev-end" name={F.endIso} type="datetime-local" /></div>
+        <div class="field"><label for="ev-start">Starts (Mountain Time)</label><input id="ev-start" name={F.startIso} type="datetime-local" required /></div>
+        <div class="field"><label for="ev-end">Ends (Mountain Time)</label><input id="ev-end" name={F.endIso} type="datetime-local" /></div>
         <div class="field"><label for="ev-location">Location</label><input id="ev-location" name={F.location} maxlength="160" placeholder="City, venue or online" /></div>
         <div class="field"><label for="ev-url">Event link</label><input id="ev-url" name={F.url} type="url" placeholder="https://" /></div>
         <div class="field"><label for="ev-org">Organizer</label><input id="ev-org" name={F.organizer} required maxlength="160" /></div>

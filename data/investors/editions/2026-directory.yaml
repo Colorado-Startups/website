@@ -63,8 +63,6 @@ entries:
     name: "MergeLane"
   - investor: meritage-funds
     name: "Meritage Funds"
-  - investor: range-ventures
-    name: "Range Ventures"
   - investor: rockies-venture-club
     name: "Rockies Venture Club"
   - investor: scape-invest
@@ -73,8 +71,6 @@ entries:
     name: "Sequel Venture Partners"
   - investor: stout-street-capital
     name: "Stout Street Capital"
-  - investor: tahoma-ventures
-    name: "Tahoma Ventures"
   - investor: techstars-ventures
     name: "Techstars Ventures"
   - investor: telluride-venture-accelerator

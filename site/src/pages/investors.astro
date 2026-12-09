@@ -28,7 +28,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title="Colorado investors" description="42 verified investor firms active in Colorado, with stages, sectors, first-party sources and two community tracks." jsonLd={jsonLd}>
+<BaseLayout title="Colorado investors" description="40 verified investor firms active in Colorado, with stages, sectors, first-party sources and two community tracks." jsonLd={jsonLd}>
   <section class="section section--band">
     <div class="wrap stack">
       <h1>Colorado investors</h1>
@@ -82,7 +82,7 @@ const jsonLd = {
     <div class="wrap stack">
       <h2 id="investor-fan-favorites">Investor Fan Favorites (7 Criteria)</h2>
       <p>Verified raters score every criterion from 1 to 5. The weighted total is Bayesian adjusted with <strong>m = {BAYESIAN_MIN_RATINGS}</strong>, so a firm needs at least {BAYESIAN_MIN_RATINGS} verified ratings before it qualifies as a Fan Favorite.</p>
-      <div class="table-wrap"><table><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{INVESTOR_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion investor Fan Favorites weights"><table><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{INVESTOR_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
       <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate an investor</a></p>
     </div>
   </section>
@@ -127,6 +127,7 @@ const jsonLd = {
   .filters input, .filters select { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); }
   .investor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: var(--s-4); }
   .investor-card { padding: var(--s-4); scroll-margin-top: var(--s-6); }
+  .investor-card[hidden] { display: none; }
   .investor-card h3 { margin-top: 0; }
   .pills { display: flex; flex-wrap: wrap; gap: var(--s-1); }
   .pills span { padding: 2px var(--s-2); border-radius: var(--r-chisel); background: var(--c-surface); font-size: var(--t-step--1); font-weight: 700; }
