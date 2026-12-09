@@ -1,5 +1,5 @@
 // Step A1a over the built site (run `npm run build` first; test:content does):
-// /connect/ names only Claude and OpenCode (Paul, 2026-11-16,
+// /connect/ names the MCP clients Paul allows (2026-12-09,
 // 01_doctrine/ai_recommend.yaml), then one neutral block for any other app
 // that speaks MCP, then 5 asks in the shared Ask-your-AI row. The page's tool
 // and prompt counts are read from worker/mcp/server.ts, so they cannot drift.
@@ -21,11 +21,21 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
-  it("names Claude, Claude Code and OpenCode, in that order, in two groups", () => {
-    expect(cards.map((c) => c.dataset.client)).toEqual(["claude", "claude-code", "opencode"]);
+  it("names all eight clients, in page order, in three groups", () => {
+    expect(cards.map((c) => c.dataset.client)).toEqual([
+      "claude",
+      "claude-code",
+      "opencode",
+      "devin",
+      "zed",
+      "goose",
+      "copilot",
+      "gemini",
+    ]);
     expect([...page.querySelectorAll<HTMLElement>("[data-group]")].map((g) => g.dataset.group)).toEqual([
       "claude",
       "opencode",
+      "desktop",
     ]);
   });
 
@@ -47,13 +57,29 @@ describe("/connect/", () => {
     expect(page.body.textContent).toContain("in apps that support MCP Apps");
   });
 
-  it("gives Claude Code and OpenCode one command each, and OpenCode's config turns OAuth off", () => {
+  it("gives each one-command client its command, with exact config shapes", () => {
     expect(page.getElementById("cmd-claude-code")?.textContent).toBe(
       `claude mcp add --transport http coloradostartups ${MCP_URL}`,
     );
     expect(page.getElementById("cmd-opencode")?.textContent).toBe(`opencode mcp add coloradostartups --url ${MCP_URL}`);
-    const config = JSON.parse(page.getElementById("cfg-opencode")!.textContent!);
-    expect(config.mcp.servers.coloradostartups).toEqual({ type: "remote", url: MCP_URL, oauth: false });
+    expect(page.getElementById("cmd-devin")?.textContent).toBe(`devin mcp add -s user coloradostartups ${MCP_URL}`);
+    expect(page.getElementById("cmd-gemini")?.textContent).toBe(`gemini mcp add -t http coloradostartups ${MCP_URL}`);
+
+    const opencode = JSON.parse(page.getElementById("cfg-opencode")!.textContent!);
+    expect(opencode.$schema).toBe("https://opencode.ai/config.json");
+    expect(opencode.mcp.servers.coloradostartups).toEqual({ type: "remote", url: MCP_URL, oauth: false });
+
+    const devin = JSON.parse(page.getElementById("cfg-devin")!.textContent!);
+    expect(devin.mcpServers.coloradostartups).toEqual({ url: MCP_URL, transport: "http" });
+
+    const zed = JSON.parse(page.getElementById("cfg-zed")!.textContent!);
+    expect(zed.context_servers.coloradostartups).toEqual({ url: MCP_URL });
+
+    const copilot = JSON.parse(page.getElementById("cfg-copilot")!.textContent!);
+    expect(copilot.mcpServers.coloradostartups).toEqual({ type: "http", url: MCP_URL, tools: ["*"] });
+
+    const gemini = JSON.parse(page.getElementById("cfg-gemini")!.textContent!);
+    expect(gemini.mcpServers.coloradostartups).toEqual({ httpUrl: MCP_URL });
     expect(card("opencode").textContent).toContain("open-weight models");
   });
 
@@ -65,6 +91,16 @@ describe("/connect/", () => {
       "claude plugin marketplace add Colorado-Startups/website\n" +
         "claude plugin install colorado-startups@colorado-startups",
     );
+  });
+
+  it("gives Zed, Goose and Copilot their guided steps", () => {
+    for (const id of ["zed", "goose", "copilot"]) {
+      expect(card(id).dataset.effort).toBe("guided");
+      expect(card(id).querySelectorAll("ol li")).toHaveLength(3);
+    }
+    expect(card("zed").textContent).toContain("context_servers");
+    expect(card("goose").textContent).toContain("Streamable HTTP");
+    expect(card("copilot").textContent).toContain("mcpServers");
   });
 
   it("has one neutral block for any other MCP app, with the URL and a copy button", () => {

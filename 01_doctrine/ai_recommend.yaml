@@ -5,20 +5,30 @@
 
 source:
   who: Paul Foley, founder
-  date: 2026-11-16
+  date: 2026-12-09
   words: >-
-    "We can recommend Claude, we can recommend open weight models, and we can
-    recommend open code as the desktop app. The frontier labs such as ChatGPT,
-    Google, and SpaceX Grok, as well as Meta, we do not ever recommend."
+    "Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini Desktop, and
+    open-weight models may be offered for MCP connections. ChatGPT, OpenAI,
+    GPT, Bard, Grok, xAI, and Meta AI remain excluded."
 
 # What the site may name when it offers a way to connect, open or ask.
 recommend:
   - name: Claude
     covers: [claude.ai, Claude Desktop, Claude Code]
   - name: OpenCode
-    covers: [the OpenCode desktop app and CLI]
+    covers: [OpenCode Desktop, OpenCode]
+  - name: Devin
+    covers: [Devin Desktop, Devin CLI]
+  - name: Zed
+    covers: [Zed Desktop, Zed]
+  - name: Goose
+    covers: [Goose Desktop, Goose]
+  - name: Copilot
+    covers: [Copilot Desktop, VS Code Copilot, Microsoft 365 Copilot]
+  - name: Gemini
+    covers: [Gemini Desktop, Gemini CLI, Gemini App]
   - name: open-weight models
-    covers: [open-weight models in general, with no lab named]
+    covers: ["open-weight models in general, with no lab named"]
 
 # Names the site never offers as a way to connect, open or ask.
 never_offer:
@@ -27,8 +37,6 @@ never_offer:
   - OpenAI
   - openai.com
   - GPT
-  - Gemini
-  - gemini.google.com
   - Bard
   - Google AI Studio
   - AI Studio

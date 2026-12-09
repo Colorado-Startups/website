@@ -1,5 +1,5 @@
-// The AI allow list (Paul, 2026-11-16): the site offers only Claude, OpenCode
-// and open-weight models as a way to connect, open or ask. The one definition
+// The AI allow list (Paul, 2026-12-09): the site offers the MCP clients in
+// 01_doctrine/ai_recommend.yaml as a way to connect, open or ask. The one definition
 // is 01_doctrine/ai_recommend.yaml; this gate reads it and fails on each file
 // in its scope that names a never_offer term, printing file and line.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -71,12 +71,21 @@ function scannedFiles(): string[] {
 describe("the AI allow list data", () => {
   it("quotes the owner's rule with its date", () => {
     expect(list.source.who).toMatch(/Paul/u);
-    expect(String(list.source.date)).toBe("2026-11-16");
-    expect(list.source.words).toMatch(/We can recommend Claude/u);
+    expect(String(list.source.date)).toBe("2026-12-09");
+    expect(list.source.words).toMatch(/Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini Desktop/u);
   });
 
-  it("recommends Claude, OpenCode and open-weight models, and nothing on the never list", () => {
-    expect(list.recommend.map((r) => r.name)).toEqual(["Claude", "OpenCode", "open-weight models"]);
+  it("recommends the eight allowed names, and nothing on the never list", () => {
+    expect(list.recommend).toEqual([
+      { name: "Claude", covers: ["claude.ai", "Claude Desktop", "Claude Code"] },
+      { name: "OpenCode", covers: ["OpenCode Desktop", "OpenCode"] },
+      { name: "Devin", covers: ["Devin Desktop", "Devin CLI"] },
+      { name: "Zed", covers: ["Zed Desktop", "Zed"] },
+      { name: "Goose", covers: ["Goose Desktop", "Goose"] },
+      { name: "Copilot", covers: ["Copilot Desktop", "VS Code Copilot", "Microsoft 365 Copilot"] },
+      { name: "Gemini", covers: ["Gemini Desktop", "Gemini CLI", "Gemini App"] },
+      { name: "open-weight models", covers: ["open-weight models in general, with no lab named"] },
+    ]);
     const never = termPattern(list.never_offer);
     for (const r of list.recommend) expect(r.name.match(never), r.name).toBeNull();
   });
@@ -100,10 +109,10 @@ describe("the AI allow list gate", () => {
   const pattern = termPattern(list.never_offer);
 
   it("finds each term in a known-bad sample, whole words, any case, with file and line", () => {
-    const bad = ["<a href={x}>Open in ChatGPT</a>", "", "Ask gemini or GROK", "https://chatgpt.com/?q=1", "Try Meta  AI"].join("\n");
+    const bad = ["<a href={x}>Open in ChatGPT</a>", "", "Ask Bard or GROK", "https://chatgpt.com/?q=1", "Try Meta  AI"].join("\n");
     expect(hitsIn("site/src/x.astro", bad, pattern)).toEqual([
       "site/src/x.astro:1: ChatGPT",
-      "site/src/x.astro:3: gemini",
+      "site/src/x.astro:3: Bard",
       "site/src/x.astro:3: GROK",
       "site/src/x.astro:4: chatgpt.com",
       "site/src/x.astro:5: Meta  AI",

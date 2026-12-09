@@ -1,8 +1,8 @@
 ---
 // /connect/: how to connect an AI app to the keyless /mcp server (worker/mcp/).
-// Paul's rule (2026-11-16, 01_doctrine/ai_recommend.yaml): the page names
-// Claude and OpenCode only. Every other app gets one neutral block, "Any other
-// app that speaks MCP", that names no product. The named cards come from
+// Paul's rule (2026-12-09, 01_doctrine/ai_recommend.yaml) names the apps the
+// page may offer. Every other app gets one neutral block, "Any other app that
+// speaks MCP", that names no product. The named cards come from
 // data/ai-clients.yaml; Claude Code also gets this repo's plugin and Claude
 // the skill download (plugins/colorado-startups/README.md). The 5 asks are
 // compact shared Ask-your-AI rows (components/ai/AskAi.astro): Copy prompt
@@ -12,7 +12,7 @@
 // Every copy button counts as connect_copy and the skill download as
 // connect_click (step M1c). `target` names what was copied: the URL
 // ("mcp-url"), a card's command (its id), its plugin commands
-// ("<id>-plugin") or the OpenCode config ("opencode-config").
+// ("<id>-plugin") or its config ("<id>-config").
 import { parse } from "yaml";
 import { z } from "zod";
 
@@ -32,11 +32,11 @@ const PROMPTS = 2;
 const Client = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/),
-    group: z.enum(["claude", "opencode"]),
+    group: z.enum(["claude", "opencode", "desktop"]),
     name: z.string().min(1),
     effort: z.enum(["one-command", "guided"]),
     command: z.string().includes("{url}").optional(),
-    config: z.literal("opencode").optional(),
+    config: z.enum(["opencode", "devin", "zed", "copilot", "gemini"]).optional(),
     steps: z.array(z.string().min(1)).min(1).optional(),
     note: z.string().min(1).optional(),
     plugin: z.array(z.string().min(1)).min(1).optional(),
@@ -52,16 +52,20 @@ const clients = z.array(Client).min(1).parse(parse(clientsRaw));
 const GROUPS = [
   { id: "claude", title: "Claude" },
   { id: "opencode", title: "OpenCode" },
+  { id: "desktop", title: "More AI desktop apps" },
 ] as const;
 
-const openCodeConfig = JSON.stringify(
-  {
+const CONFIGS = {
+  opencode: {
     $schema: "https://opencode.ai/config.json",
     mcp: { servers: { [SERVER_ID]: { type: "remote", url: mcpUrl, oauth: false } } },
   },
-  null,
-  2,
-);
+  devin: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
+  zed: { context_servers: { [SERVER_ID]: { url: mcpUrl } } },
+  copilot: { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl, tools: ["*"] } } },
+  gemini: { mcpServers: { [SERVER_ID]: { httpUrl: mcpUrl } } },
+} as const;
+const configJson = (id: keyof typeof CONFIGS) => JSON.stringify(CONFIGS[id], null, 2);
 
 const EFFORT = { "one-command": "One command", guided: "A few steps" } as const;
 
@@ -89,7 +93,7 @@ const asks = [
 
 <BaseLayout
   title="Connect your AI"
-  description="Connect Claude, Claude Code, OpenCode or any app that speaks MCP to the free Colorado Startups MCP server. No key."
+  description="Connect Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini or any app that speaks MCP to the free Colorado Startups MCP server. No key."
   ogImage="connect"
 >
   <section class="section section--band" aria-labelledby="page-title">
@@ -153,11 +157,11 @@ const asks = [
                       </Button>
                     </details>
                   )}
-                  {c.config === "opencode" && (
+                  {c.config && (
                     <details>
-                      <summary>Or add it to opencode.jsonc</summary>
-                      <pre class="connect-code"><code id="cfg-opencode">{openCodeConfig}</code></pre>
-                      <Button variant="secondary" data-copy="cfg-opencode" {...copied("opencode-config")}>
+                      <summary>Or edit the config file</summary>
+                      <pre class="connect-code"><code id={`cfg-${c.id}`}>{configJson(c.config)}</code></pre>
+                      <Button variant="secondary" data-copy={`cfg-${c.id}`} {...copied(`${c.id}-config`)}>
                         Copy config
                       </Button>
                     </details>
