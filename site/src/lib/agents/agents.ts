@@ -26,11 +26,21 @@ import { brandArt } from "../../components/art/art-assets";
 import { portraitAlt, type KeeperId } from "../../components/art/keepers";
 
 /**
- * The apps an install path may name: Claude's (claude.ai, Claude Desktop,
- * Claude Code) and OpenCode, the ones 01_doctrine/ai_recommend.yaml lets the
- * site offer. test/unit/agents/agents.test.ts reads that file to hold this list to it.
+ * The apps an install path may name, the ones 01_doctrine/ai_recommend.yaml
+ * lets the site offer. test/unit/agents/agents.test.ts reads that file to hold
+ * this list to it.
  */
-export const INSTALL_APPS = ["Claude Code", "Claude Desktop", "claude.ai", "OpenCode"] as const;
+export const INSTALL_APPS = [
+  "Claude Code",
+  "Claude Desktop",
+  "claude.ai",
+  "OpenCode",
+  "Devin Desktop",
+  "Zed Desktop",
+  "Goose Desktop",
+  "Copilot Desktop",
+  "Gemini Desktop",
+] as const;
 export type InstallApp = (typeof INSTALL_APPS)[number];
 
 /** One way to install a project, as its README writes it. */

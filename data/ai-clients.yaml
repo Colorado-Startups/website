@@ -1,14 +1,14 @@
 # The named ways to connect to the keyless MCP server at /mcp, in page order.
 # site/src/pages/connect.astro renders one card per record. Only the AIs that
-# 01_doctrine/ai_recommend.yaml allows are named here (Paul, 2026-11-16);
+# 01_doctrine/ai_recommend.yaml allows are named here (Paul, 2026-12-09);
 # every other app gets the page's neutral "Any other app that speaks MCP" block.
 #
-# group:  claude or opencode, the page section the card sits in.
+# group:  claude, opencode or desktop, the page section the card sits in.
 # effort: one-command (paste one line in a terminal) or guided (a few steps
 #         in the app's own settings).
 # install:
 #   command: {url} is replaced with the /mcp URL.
-#   config:  JSON the page fills with the /mcp URL (opencode only).
+#   config:  JSON the page fills with the /mcp URL.
 #   steps:   the app's own menu names, in order.
 #   note:    one plain line under the card.
 #   plugin:  commands that install this repo's Claude Code plugin instead
@@ -49,3 +49,61 @@
   note: OpenCode runs open-weight models, so the server works with them too.
   docs: https://opencode.ai/docs/mcp-servers
   read: 2026-11-16
+
+- id: devin
+  group: desktop
+  name: Devin Desktop
+  effort: one-command
+  command: devin mcp add -s user coloradostartups {url}
+  config: devin
+  note: Works in Devin Desktop and Devin CLI.
+  docs: https://docs.devin.ai
+  read: 2026-12-09
+
+- id: zed
+  group: desktop
+  name: Zed Desktop
+  effort: guided
+  steps:
+    - Settings › AI › MCP Servers
+    - Click Add Server › Add Remote Server
+    - Name it and paste the URL, then save
+  config: zed
+  note: Zed stores remote servers under context_servers in settings.json.
+  docs: https://zed.dev/docs/ai/mcp
+  read: 2026-12-09
+
+- id: goose
+  group: desktop
+  name: Goose Desktop
+  effort: guided
+  steps:
+    - Open the sidebar and select Extensions
+    - Click Add custom extension and choose Streamable HTTP
+    - Name it, paste the URL with no auth headers, then click Add
+  note: Or run goose configure in a terminal and pick Remote Extension (Streamable HTTP).
+  docs: https://block.github.io/goose/docs/getting-started/using-extensions
+  read: 2026-12-09
+
+- id: copilot
+  group: desktop
+  name: Copilot Desktop
+  effort: guided
+  steps:
+    - Open Chat › Customizations › MCP Servers
+    - Click Add Server and choose HTTP (Streamable HTTP)
+    - Paste the URL and save to Global or workspace config
+  config: copilot
+  note: VS Code uses servers in .vscode/mcp.json; Copilot Global uses mcpServers in ~/.copilot/mcp-config.json.
+  docs: https://code.visualstudio.com/docs/agents/reference/mcp-configuration
+  read: 2026-12-09
+
+- id: gemini
+  group: desktop
+  name: Gemini Desktop
+  effort: one-command
+  command: gemini mcp add -t http coloradostartups {url}
+  config: gemini
+  note: Gemini CLI uses httpUrl in ~/.gemini/settings.json. In the Gemini app, add a custom app with this URL.
+  docs: https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md
+  read: 2026-12-09

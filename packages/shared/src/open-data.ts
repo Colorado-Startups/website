@@ -6,14 +6,22 @@
 
 import * as z from "zod";
 
+import { FanFavoriteAggregateSchema } from "./fan-ratings";
+import { InvestorSchema } from "./investors";
 import { CompanySchema } from "./leaderboard";
 import { REGION_IDS } from "./regions";
 import { SlugSchema } from "./resource";
+
+export { OpenPerkSchema } from "./perks";
+export type { OpenPerk } from "./perks";
 
 export const COMPANIES_JSON_PATH = "/data/companies.json";
 export const EVENTS_JSON_PATH = "/data/events.json";
 export const GUIDES_JSON_PATH = "/data/guides.json";
 export const REGIONS_JSON_PATH = "/data/regions.json";
+export const INVESTORS_JSON_PATH = "/data/investors.json";
+export const PERKS_JSON_PATH = "/data/perks.json";
+export const FAN_FAVORITES_JSON_PATH = "/data/fan-favorites.json";
 
 // A region id, or "elsewhere" for a place no region lists (statewide, online,
 // or a city outside the three).
@@ -28,6 +36,19 @@ export const OpenCompanySchema = CompanySchema.extend({
 });
 export type OpenCompany = z.infer<typeof OpenCompanySchema>;
 
+// One listed investor, the boards it is on and its region.
+export const OpenInvestorSchema = InvestorSchema.extend({
+  groups: z.array(z.string()),
+  region: PlaceRegionSchema,
+});
+export type OpenInvestor = z.infer<typeof OpenInvestorSchema>;
+
+// One public fan favorite aggregate and the region of its target.
+export const OpenFanFavoriteSchema = FanFavoriteAggregateSchema.extend({
+  region: PlaceRegionSchema,
+});
+export type OpenFanFavorite = z.infer<typeof OpenFanFavoriteSchema>;
+
 // One event on the calendar that had not ended when the site was built.
 export const OpenEventSchema = z.object({
   id: z.string().min(1),
@@ -39,6 +60,9 @@ export const OpenEventSchema = z.object({
   url: z.string().nullable(),
   inPerson: z.boolean(),
   region: PlaceRegionSchema,
+  category: z.string().optional(),
+  source_name: z.string().optional(),
+  organizer: z.string().optional(),
 });
 export type OpenEvent = z.infer<typeof OpenEventSchema>;
 

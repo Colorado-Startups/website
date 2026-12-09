@@ -14,6 +14,11 @@ export const CompanySchema = z.object({
   hq_city: z.string().min(1).max(60),
   founded_year: z.number().int().min(1950).max(2100).optional(),
   sector: z.string().min(1).max(60),
+  // Optional public context, additive for existing records.
+  stage: z.string().min(1).max(60).optional(),
+  funding_range: z.string().min(1).max(60).optional(),
+  linkedin: z.url({ protocol: /^https?$/ }).optional(),
+  founders: z.array(z.string().min(1).max(120)).optional(),
   description: z.string().min(1).max(220),
   sources: z.array(z.url()).min(1),
 });
@@ -36,6 +41,9 @@ export const EditionEntrySchema = z.object({
   tier: z.enum(["startup", "growth"]).optional(),
   growth_pct: z.number().optional(),
   revenue_range: z.enum(REVENUE_RANGES).optional(),
+  funding_growth_pct: z.number().optional(),
+  funding_range: z.string().min(1).max(60).optional(),
+  track: z.enum(["revenue", "funding", "fan-favorite"]).optional(),
 });
 
 export const EditionSchema = z
@@ -54,8 +62,8 @@ export const EditionSchema = z
   });
 export type Edition = z.infer<typeof EditionSchema>;
 
-// What the nomination form posts. Revenue is private: it is stored for
-// verification and ranking only and never used for investment sourcing.
+// What the nomination form posts. Revenue and funding figures are private:
+// they are stored for verification and ranking only and never used for investment sourcing.
 export const NominationSchema = z.object({
   legal_name: z.string().min(1).max(160),
   website: z.url({ protocol: /^https?$/ }).max(2048),
@@ -70,6 +78,9 @@ export const NominationSchema = z.object({
   base_year: z.number().int().min(2000).max(2100),
   base_year_revenue_usd: z.number().nonnegative(),
   current_year_revenue_usd: z.number().nonnegative(),
+  base_year_funding_usd: z.number().nonnegative().optional(),
+  current_3yr_funding_usd: z.number().nonnegative().optional(),
+  funding_verification_url: z.url({ protocol: /^https?$/ }).max(2048).optional(),
   fte_headcount: z.number().int().nonnegative(),
   sector: z.string().min(1).max(60),
   contact_name: z.string().min(1).max(120),

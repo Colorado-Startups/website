@@ -107,13 +107,17 @@
     "data/positions/**/*.yaml",
     "data/credits/**/*.json",
     "data/fixtures/**/*.yaml",
-    "data/fixtures/**/*.png"
+    "data/fixtures/**/*.png",
+    "data/investors/**/*.yaml",
+    "data/fan-favorites/**/*.json",
+    "data/perks/**/*.json"
   ],
   "samples": {
     "ai_mergeable": [
       ["data/regions/denver.yaml"],
       ["data/dispatches/2026-12.md", "data/fixtures/team/photos/new.png"],
-      ["data/resources/idea/example.yaml", "data/events/snapshot.json"]
+      ["data/resources/idea/example.yaml", "data/events/snapshot.json"],
+      ["data/investors/seed/example.yaml", "data/fan-favorites/2026.json", "data/perks/open-perks.json"]
     ],
     "maintainer_only": [
       ["package.json"],
