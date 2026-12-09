@@ -69,6 +69,7 @@
     {"glob": ".claude/settings.json", "public": true, "reason": "The deny list and hook wiring that contract_test.py C4, C5 and C8 check"},
     {"glob": ".claude/hooks/**", "public": true, "reason": "The content guard and session start hooks, wired in settings.json"},
     {"glob": ".claude/rules/**", "public": true, "reason": "The gate table (C5) and the AI disclosure surfaces"},
+    {"glob": ".agents/environment.json", "public": true, "reason": "Antigravity Remote Agents environment install command (npm ci)"},
     {"glob": ".github/**", "public": true, "reason": "CI, issue templates, CODEOWNERS and the DCO config"},
     {"glob": ".githooks/**", "public": true, "reason": "The pre-commit and pre-push gates every clone runs"},
     {"glob": "01_doctrine/**", "public": true, "reason": "Brand tokens the build reads, and the voice; CC0 like the rest (the public README, License)"},
