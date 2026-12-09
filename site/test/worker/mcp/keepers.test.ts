@@ -85,7 +85,7 @@ describe("/mcp/<keeper>", () => {
     it(`${keeper} sends a browser to the connect page`, async () => {
       const res = await SELF.fetch(`${BASE}/mcp/${keeper}`, { headers: { Accept: "text/html" }, redirect: "manual" });
       expect(res.status).toBe(303);
-      expect(res.headers.get("Location")).toBe("/connect/");
+      expect(res.headers.get("Location")).toBe(`/connect/#${keeper}`);
     });
 
     it(`${keeper} rejects a spoofed host and matching origin`, async () => {

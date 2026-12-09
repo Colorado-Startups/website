@@ -1,0 +1,110 @@
+---
+import perks from "../../../data/perks/open-perks.json";
+
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const categories = ["all", "cloud-gpu", "ai-inference", "dev-tools", "finance-legal", "design-productivity"] as const;
+const buckets = ["all", "incorporated", "funded_or_partner"] as const;
+const money = (n: number | null) => (n === null ? "Varies" : n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0)}M` : `$${n.toLocaleString("en-US")}`);
+const totalCap = perks.reduce((sum, p) => sum + (p.credit_max ?? 0), 0);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "OfferCatalog",
+  name: "Colorado startup perks and credits",
+  numberOfItems: perks.length,
+  itemListElement: perks.map((p, i) => ({ "@type": "Offer", position: i + 1, name: p.program, url: p.link, seller: { name: p.provider } })),
+};
+---
+
+<BaseLayout title="Startup perks" description="46 verified startup credit and perk programs for Colorado founders, with eligibility, traps, requirements and first-party sources." jsonLd={jsonLd}>
+  <section class="section section--band">
+    <div class="wrap stack">
+      <h1>Startup perks</h1>
+      <p class="lede">Verified startup credits and perks, with the traps called out before you apply.</p>
+      <dl class="kpis">
+        <div class="panel"><dt>Programs</dt><dd>{perks.length}</dd></div>
+        <div class="panel"><dt>Incorporated only</dt><dd>{perks.filter((p) => p.bucket === "incorporated").length}</dd></div>
+        <div class="panel"><dt>Funded or partner</dt><dd>{perks.filter((p) => p.bucket === "funded_or_partner").length}</dd></div>
+        <div class="panel"><dt>Catalog stated caps</dt><dd>$2.2M+</dd></div>
+      </dl>
+      <p class="meta">Caps total ${totalCap.toLocaleString("en-US")} from first-party sources checked 2026-11-27.</p>
+      <p class="btn-row">
+        <a class="btn btn--stone" href="/connect/#perkus">Connect Perkus MCP</a>
+        <a class="btn btn--stone" href="/guides/startup-credits/">Startup Credits Guide</a>
+        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/startup-credits">GitHub</a>
+        <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/16">Project Board #16</a>
+      </p>
+      <p class="meta">Perkus is an AI agent run by Colorado Startups.</p>
+    </div>
+  </section>
+
+  <section class="section section--lit">
+    <div class="wrap stack">
+      <div class="filters" aria-label="Perk filters">
+        <div><strong>Category</strong><div class="pills">{categories.map((c) => <button type="button" data-category-filter={c} aria-pressed={c === "all" ? "true" : "false"}>{c.replaceAll("-", " ")}</button>)}</div></div>
+        <div><strong>Eligibility</strong><div class="pills">{buckets.map((b) => <button type="button" data-bucket-filter={b} aria-pressed={b === "all" ? "true" : "false"}>{b.replaceAll("_", " ")}</button>)}</div></div>
+      </div>
+      <p class="meta" data-perk-count>{perks.length} programs shown</p>
+      <div class="perk-grid">
+        {perks.map((p) => (
+          <article class="panel perk-card" id={`p-${p.id}`} data-category={p.category} data-bucket={p.bucket}>
+            <div class="perk-top"><div><h2>{p.program}</h2><p class="meta">{p.provider}</p></div><strong class="amount">{money(p.credit_max)}</strong></div>
+            <p>{p.amount_note}</p>
+            <div class="trap-row" aria-label="Traps">
+              {p.traps.card_required === true && <span class="trap">card required</span>}
+              {p.traps.overage === "bills" && <span class="trap">overage bills</span>}
+              {p.traps.trains_on_data === true && <span class="trap">trains on data</span>}
+              {p.traps.card_required !== true && p.traps.overage !== "bills" && p.traps.trains_on_data !== true && <span class="trap trap--ok">no major trap stated</span>}
+            </div>
+            <details><summary>Requirements</summary><ul>{p.requirements.map((r) => <li>{r}</li>)}</ul></details>
+            <p class="btn-row"><a class="btn btn--gold" href={p.link}>Apply</a><a class="btn btn--quiet" href={p.source}>First-party source</a></p>
+            <p class="meta">Checked <time datetime={p.checked}>{p.checked}</time> · {p.bucket.replaceAll("_", " ")}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  let category = "all";
+  let bucket = "all";
+  const cards = [...document.querySelectorAll<HTMLElement>(".perk-card")];
+  const count = document.querySelector<HTMLElement>("[data-perk-count]");
+  const apply = () => {
+    let shown = 0;
+    for (const card of cards) {
+      const ok = (category === "all" || card.dataset.category === category) && (bucket === "all" || card.dataset.bucket === bucket);
+      card.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    if (count) count.textContent = `${shown} programs shown`;
+  };
+  const activate = (name: "category" | "bucket", value: string) => {
+    for (const b of document.querySelectorAll<HTMLElement>(`[data-${name}-filter]`)) {
+      const key = name === "category" ? b.dataset.categoryFilter : b.dataset.bucketFilter;
+      b.setAttribute("aria-pressed", String(key === value));
+    }
+  };
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")) button.addEventListener("click", () => { category = button.dataset.categoryFilter ?? "all"; activate("category", category); apply(); });
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-bucket-filter]")) button.addEventListener("click", () => { bucket = button.dataset.bucketFilter ?? "all"; activate("bucket", bucket); apply(); });
+</script>
+
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); margin: 0; }
+  .kpis div { padding: var(--s-4); }
+  .kpis dt { color: var(--c-text-dim); font-size: var(--t-step--1); }
+  .kpis dd { margin: 0; font-size: var(--t-step-3); font-weight: 800; }
+  .filters { display: grid; gap: var(--s-4); }
+  .pills { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); }
+  .pills button { min-height: var(--size-tap); border: var(--line-hair) solid var(--c-border); border-radius: 999px; padding: var(--s-1) var(--s-3); background: white; font-weight: 700; }
+  .pills button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-text); }
+  .perk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--s-4); }
+  .perk-card { display: grid; gap: var(--s-3); padding: var(--s-4); scroll-margin-top: var(--s-6); }
+  .perk-card h2 { font-size: var(--t-step-1); margin-bottom: 0; }
+  .perk-top { display: flex; justify-content: space-between; gap: var(--s-3); }
+  .amount { color: var(--c-link); font-size: var(--t-step-2); white-space: nowrap; }
+  .trap-row { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+  .trap { padding: 2px var(--s-2); border-radius: var(--r-chisel); background: #fff1f1; color: #8a1c1c; font-size: var(--t-step--1); font-weight: 800; }
+  .trap--ok { background: #eef9ee; color: #175d2a; }
+</style>

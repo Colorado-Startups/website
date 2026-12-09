@@ -53,6 +53,18 @@ const groups = groupByStage(cards);
         <h1 id="canvas-title">Startup Resources</h1>
         <p class="canvas-intro">Programs, events, investors and support for Colorado founders, from a first idea to growth.</p>
         <div data-pagefind-ignore><CanvasSearch /></div>
+        <nav class="resource-cats" aria-label="Resource categories" data-pagefind-ignore>
+          <a href="/ecosystem-canvas/category/service-providers/" aria-label="Service providers">Providers</a>
+          <a href="/ecosystem-canvas/category/communities-and-spaces/" aria-label="Communities and spaces">Spaces</a>
+          <a href="/ecosystem-canvas/category/funding/">Funding</a>
+          <a href="/ecosystem-canvas/category/events/">Events</a>
+          <a href="/ecosystem-canvas/category/programs/">Programs</a>
+          <a href="/ecosystem-canvas/category/workforce-development/" aria-label="Workforce development">Workforce</a>
+          <a href="/ecosystem-canvas/category/economic-development/">Economic development</a>
+          <a href="/ecosystem-canvas/category/media/">Media</a>
+          <a href="/ecosystem-canvas/category/universities-and-research/" aria-label="Universities and research">Universities</a>
+          <a href="/ecosystem-canvas/category/job-sources/" aria-label="Job sources">Jobs</a>
+        </nav>
         <details class="canvas-ask" data-canvas-ask data-pagefind-ignore>
           <summary>Ask a question instead</summary>
           {/* The panel's own heading is an h3; this keeps the outline whole. */}
@@ -125,7 +137,11 @@ const groups = groupByStage(cards);
         <p>A person reviews every suggestion before it goes in.</p>
         <p class="btn-row">
           <a class="btn btn--gold" href="/ecosystem-canvas/suggest/">Suggest a resource</a>
+          <a class="btn btn--stone" href="/connect/#resourcus">Connect Resourcus MCP</a>
+          <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/resources">GitHub</a>
+          <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/21">Project Board #21</a>
         </p>
+        <p class="meta">Resourcus is an AI agent run by Colorado Startups.</p>
         <ul class="canvas-also">
           <li><a href="/guides/">Guides for founders</a>: short answers drawn from this directory.</li>
           <li><a href="/guides/startup-credits/">Startup credits</a>: cloud and AI credits, by stage.</li>
@@ -157,6 +173,22 @@ const groups = groupByStage(cards);
   }
   .canvas-intro {
     max-width: var(--t-measure);
+  }
+  .resource-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .resource-cats a {
+    padding: var(--s-1) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-surface);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .resource-actions {
+    margin: 0;
   }
   .canvas-results {
     padding-block: var(--s-5) var(--s-7);

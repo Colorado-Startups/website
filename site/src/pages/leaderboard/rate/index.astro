@@ -1,0 +1,13 @@
+---
+import { STARTUP_CRITERIA } from "@cs/shared";
+import { getCollection } from "astro:content";
+
+import RatingForm from "../../../components/leaderboard/RatingForm.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const options = (await getCollection("companies")).map((e) => ({ id: e.data.id, name: e.data.name })).sort((a, b) => a.name.localeCompare(b.name));
+---
+<BaseLayout title="Rate a Startup (7 Criteria)" description="Rate a Colorado startup across seven weighted criteria.">
+  <section class="section section--lit"><div class="wrap stack narrow"><h1>Rate a Startup (7 Criteria)</h1><p class="lede">Score every criterion from 1 to 5. We email you a one-time verification link before the rating counts.</p><RatingForm targetType="startup" options={options} criteria={ STARTUP_CRITERIA } returnTo="/leaderboard/rate/" targetLabel="Startup" /></div></section>
+</BaseLayout>
+<style>.narrow { max-width: 52rem; }</style>

@@ -1,0 +1,60 @@
+---
+import { INVESTOR_TYPES } from "@cs/shared";
+
+import Turnstile from "../../../components/forms/Turnstile.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { COLORADO_COUNTIES } from "../../../lib/leaderboard/counties";
+import { INVESTOR_NOMINATE_PATH, INVESTOR_NOMINATION_FIELDS as F } from "../../../lib/leaderboard/investor-nomination";
+import { USD_PATTERN, WEBSITE_PATTERN } from "../../../lib/leaderboard/nomination";
+
+const errors = {
+  invalid: "Some answers need a fix. Check the required fields and number formats, then send the form again.",
+  verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
+  ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
+  delivery: "We could not save your nomination, so nothing was sent. Try again later.",
+  unavailable: "Investor nominations are closed for a moment on our side. Nothing was sent.",
+};
+const thisYear = new Date().getUTCFullYear();
+---
+
+<BaseLayout title="Nominate your firm" description="Nominate an investment firm for Colorado-only capital deployed verification." noindex>
+  <section class="section section--lit"><div class="wrap stack narrow">
+    <h1>Nominate your firm</h1>
+    <p class="lede">Private figures are used only to verify the April Colorado-only capital deployed edition. They never appear in notification email.</p>
+    {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
+    <form method="post" action="/api/investor-nominate" class="panel form-grid">
+      <input type="hidden" name="return_to" value={INVESTOR_NOMINATE_PATH} /><input type="hidden" name="ts" value="" data-load-stamp /><input type="hidden" name="loaded_at" value="" data-loaded-at />
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+      <fieldset><legend>The firm</legend>
+        <div class="field"><label for="in-name">Firm name</label><input id="in-name" name={F.firmName} required maxlength="160" /></div>
+        <div class="field"><label for="in-website">Website</label><input id="in-website" name={F.website} type="text" inputmode="url" required pattern={WEBSITE_PATTERN} /></div>
+        <div class="field"><label for="in-city">Headquarters city</label><input id="in-city" name={F.hqCity} required maxlength="80" /></div>
+        <div class="field"><label for="in-county">Headquarters county</label><select id="in-county" name={F.hqCounty} required><option value="">Choose a Colorado county</option>{COLORADO_COUNTIES.map((c) => <option value={c}>{c}</option>)}</select></div>
+        <div class="field"><label for="in-type">Investor type</label><select id="in-type" name={F.investorType} required><option value="">Choose one</option>{INVESTOR_TYPES.map((t) => <option value={t}>{t.replaceAll("-", " ")}</option>)}</select></div>
+      </fieldset>
+      <fieldset><legend>Colorado deployment</legend>
+        <div class="field"><label for="in-base-year">Base year</label><input id="in-base-year" name={F.baseYear} type="number" required min="2000" max={thisYear} step="1" /></div>
+        <div class="field"><label for="in-deployed">Colorado-only capital deployed over three years (USD)</label><input id="in-deployed" name={F.coloradoDeployed3yr} inputmode="numeric" required pattern={USD_PATTERN} /></div>
+        <div class="field"><label for="in-deals">Colorado deals over three years</label><input id="in-deals" name={F.coloradoDeals3yrCount} type="number" required min="0" step="1" /></div>
+        <div class="field"><label for="in-aum">Total assets under management (USD, optional)</label><input id="in-aum" name={F.totalAum} inputmode="numeric" pattern={USD_PATTERN} /></div>
+      </fieldset>
+      <fieldset><legend>Contact and attestations</legend>
+        <div class="field"><label for="in-contact-name">Your name</label><input id="in-contact-name" name={F.contactName} required maxlength="120" autocomplete="name" /></div>
+        <div class="field"><label for="in-contact-email">Your email</label><input id="in-contact-email" name={F.contactEmail} type="email" required autocomplete="email" /></div>
+        <div class="check"><input id="in-co-only" name={F.coloradoOnlyAttestation} type="checkbox" required /><label for="in-co-only">The deployment figures include Colorado-only companies and deals.</label></div>
+        <div class="check"><input id="in-consent" name={F.consentToPublish} type="checkbox" required /><label for="in-consent">Colorado Startups may publish verified results as ranges after review.</label></div>
+        <div class="check"><input id="in-attest" name={F.attestation} type="checkbox" required /><label for="in-attest">I can speak for this firm, and these figures are accurate to the best of my knowledge.</label></div>
+      </fieldset>
+      <Turnstile action="investor-nominate" /><button class="btn btn--gold" type="submit">Nominate your firm</button>
+    </form>
+  </div></section>
+</BaseLayout>
+<script>
+  import { showErrorMessage, stampLoadTime } from "../../../components/forms/form-status";
+  stampLoadTime(document);
+  for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
+  showErrorMessage(document, new URLSearchParams(location.search).get("error"));
+</script>
+<style>
+  .narrow { max-width: 48rem; } .form-grid, fieldset { display: grid; gap: var(--s-4); } .form-grid { padding: var(--s-5); } fieldset { border: 0; padding: 0; margin: 0; } legend { font-weight: 800; } .field { display: grid; gap: var(--s-1); } .field input, .field select { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); } .check { display: flex; gap: var(--s-2); align-items: flex-start; } .check input { width: 1.25rem; height: 1.25rem; } .hp { position: absolute; left: -100vw; }
+</style>

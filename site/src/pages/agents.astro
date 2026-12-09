@@ -56,6 +56,28 @@ import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
   <section class="section section--band" id="in-your-ai-tool" aria-labelledby="in-your-ai-tool-title">
     <div class="wrap stack">
       <h2 id="in-your-ai-tool-title">In your own AI tool</h2>
+      <div class="keeper-table-wrap">
+        <table class="keeper-table" data-keeper-mcps>
+          <thead><tr><th>Keeper</th><th>Endpoint</th><th>Connect</th><th>Source</th></tr></thead>
+          <tbody>
+            {[
+              ["Eventus", "eventus", "https://github.com/Colorado-Startups/events", "https://github.com/orgs/Colorado-Startups/projects/20"],
+              ["Resourcus", "resourcus", "https://github.com/Colorado-Startups/resources", "https://github.com/orgs/Colorado-Startups/projects/21"],
+              ["Perkus", "perkus", "https://github.com/Colorado-Startups/startup-credits", "https://github.com/orgs/Colorado-Startups/projects/16"],
+              ["Ascendus", "ascendus", "https://github.com/Colorado-Startups/startup-leaderboard", "https://github.com/orgs/Colorado-Startups/projects/22"],
+              ["Venturus", "venturus", "https://github.com/Colorado-Startups/investor-leaderboard", "https://github.com/orgs/Colorado-Startups/projects/23"],
+            ].map(([name, id, repo, board]) => (
+              <tr>
+                <th scope="row">{name}<span class="keeper-disclosure">{name} is an AI agent run by Colorado Startups.</span></th>
+                <td><code>https://coloradostartups.org/mcp/{id}</code></td>
+                <td><a href={`/connect/#${id}`}>Connect {name}</a></td>
+                <td><a href={repo}>GitHub</a> · <a href={board}>Project board</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       <ul class="hall-grid agents-grid agents-grid--projects" aria-label="In your own AI tool" data-group="project">
         {
           PROJECT_AGENTS.map((agent) => (
@@ -103,6 +125,28 @@ import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
   /* The projects' cards hold install commands, so they take wider columns. */
   .agents-grid--projects {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  }
+  .keeper-table-wrap {
+    overflow-x: auto;
+  }
+  .keeper-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+  }
+  .keeper-table th,
+  .keeper-table td {
+    padding: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .keeper-disclosure {
+    display: block;
+    margin-top: var(--s-1);
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    font-weight: 400;
   }
   .agent-install {
     display: grid;

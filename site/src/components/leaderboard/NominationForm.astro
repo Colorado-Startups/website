@@ -179,6 +179,23 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
     </fieldset>
 
     <fieldset>
+      <legend>Three-year funding growth (optional)</legend>
+      <p class="hint">Optional. These figures stay private in D1 with the revenue figures and are never saved in this browser's draft.</p>
+      <div class="field">
+        <label for="nm-base-funding">Funding raised through the base year (USD)</label>
+        <input id="nm-base-funding" name={F.baseYearFunding} inputmode="numeric" pattern={USD_PATTERN} title={USD_TITLE} />
+      </div>
+      <div class="field">
+        <label for="nm-current-funding">Funding raised across the last three years (USD)</label>
+        <input id="nm-current-funding" name={F.current3yrFunding} inputmode="numeric" pattern={USD_PATTERN} title={USD_TITLE} />
+      </div>
+      <div class="field">
+        <label for="nm-funding-url">Funding verification link</label>
+        <input id="nm-funding-url" name={F.fundingVerificationUrl} type="text" inputmode="url" pattern={WEBSITE_PATTERN} title="A web address, like acme.com/funding" />
+      </div>
+    </fieldset>
+
+    <fieldset>
       <legend>Your contact details</legend>
       <div class="field">
         <label for="nm-contact-name">Your name</label>
