@@ -26,7 +26,16 @@ const runbook = Object.values(
 const HAVE_RUNBOOK = runbook.trim() !== "";
 const DAY = 86_400_000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
-const CLEARED = ["base_year_revenue_usd", "current_year_revenue_usd", "fte_headcount", "contact_name", "contact_email"];
+const CLEARED = [
+  "base_year_revenue_usd",
+  "current_year_revenue_usd",
+  "fte_headcount",
+  "base_year_funding_usd",
+  "current_3yr_funding_usd",
+  "funding_verification_url",
+  "contact_name",
+  "contact_email",
+];
 
 /** Every `--command` in the runbook section that opens with `heading`. */
 function runbookCommands(heading: string): string[] {

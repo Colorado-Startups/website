@@ -1,0 +1,485 @@
+// P2.2 private intake: event submissions, investor nominations, March funding
+// growth fields and email-verified fan ratings. Runs against real D1 with the
+// migrations applied, and uses fixed example.com contact data only.
+
+import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
+
+import { parseEventSubmissionForm } from "../../src/lib/events/submit";
+import { parseFanRatingForm } from "../../src/lib/leaderboard/fan-rating";
+import { parseInvestorNominationForm } from "../../src/lib/leaderboard/investor-nomination";
+import { parseNominationForm } from "../../src/lib/leaderboard/nomination";
+import { handle as eventSubmit, purgeEventSubmissions } from "../../worker/routes/event-submit";
+import { handle as fanRate } from "../../worker/routes/fan-rate";
+import {
+  handle as investorNominate,
+  sweepInvestorNominations,
+} from "../../worker/routes/investor-nominate";
+import { sweepNominations } from "../../worker/routes/nominate";
+import { handle as verifyRating, purgeExpiredRatingTokens } from "../../worker/routes/verify-rating";
+import { server } from "./server";
+import { turnstilePasses } from "./l2/handlers";
+
+const ORIGIN = "https://coloradostartups.org";
+const DAY = 86_400_000;
+const region = REGION_IDS[0];
+let ipSeq = 0;
+const nextIp = () => `203.0.113.${++ipSeq}`;
+
+function formBody(fields: Record<string, string>): FormData {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(fields)) body.append(key, value);
+  return body;
+}
+
+function postFields(fields: Record<string, string>): Record<string, string> {
+  return {
+    ...fields,
+    ts: String(Date.now() - 10_000),
+    "cf-turnstile-response": "token",
+  };
+}
+
+function request(path: string, fields: Record<string, string>): Request {
+  return new Request(`${ORIGIN}${path}`, {
+    method: "POST",
+    body: formBody(postFields(fields)),
+    headers: { "CF-Connecting-IP": nextIp() },
+  });
+}
+
+interface SentMail {
+  to: string;
+  raw: string;
+  text: string;
+}
+
+function fakeEmail() {
+  const sent: SentMail[] = [];
+  return {
+    sent,
+    binding: {
+      send: async (message: object) => {
+        const m = message as { to: string; "EmailMessage::raw": string };
+        const body = m["EmailMessage::raw"].split("\r\n\r\n")[1]?.replace(/\r\n/g, "") ?? "";
+        const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+        sent.push({ to: m.to, raw: m["EmailMessage::raw"], text: new TextDecoder().decode(bytes) });
+      },
+    },
+  };
+}
+
+async function callPost(
+  handler: (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>,
+  path: string,
+  fields: Record<string, string>,
+  binding?: object,
+): Promise<Response> {
+  const ctx = createExecutionContext();
+  const customEnv = { ...env, ANON_ID_SALT: env.ANON_ID_SALT ?? "test-salt", ...(binding ? { FORM_EMAIL: binding } : {}) } as unknown as Env;
+  const res = await handler(request(path, fields), customEnv, ctx);
+  await waitOnExecutionContext(ctx);
+  return res;
+}
+
+function startupRatingFields(overrides: Record<string, string> = {}): Record<string, string> {
+  const fields: Record<string, string> = {
+    target_type: "startup",
+    target_id: "example-startup",
+    rater_email: "Rater@Example.com",
+    note: "A careful rating.",
+    return_to: "/leaderboard/rate/",
+  };
+  for (const criterion of STARTUP_CRITERIA) fields[criterion.id] = "4";
+  return { ...fields, ...overrides };
+}
+
+function investorFields(overrides: Record<string, string> = {}): Record<string, string> {
+  return {
+    firm_name: "Example Ventures",
+    firm_website: "https://example.com",
+    hq_city: "Boulder",
+    hq_county: "Boulder",
+    investor_type: "vc",
+    base_year: "2023",
+    colorado_deployed_3yr_usd: "$12,000,000",
+    colorado_deals_3yr_count: "18",
+    total_aum_usd: "250000000",
+    contact_name: "Sam Investor",
+    contact_email: "sam@example.com",
+    colorado_only_attestation: "on",
+    consent_to_publish: "on",
+    attestation: "on",
+    return_to: "/investors/nominate/",
+    ...overrides,
+  };
+}
+
+function eventFields(overrides: Record<string, string> = {}): Record<string, string> {
+  return {
+    title: "Example Founder Meetup",
+    start_iso: "2027-03-10T18:00:00-07:00",
+    end_iso: "2027-03-10T20:00:00-07:00",
+    location: "Boulder",
+    url: "https://example.com/event",
+    organizer: "Example Organizers",
+    region,
+    notes: "A test submission.",
+    submitter_email: "events@example.com",
+    return_to: "/event-calendar/submit/",
+    ...overrides,
+  };
+}
+
+async function clearTables() {
+  for (const table of ["nominations", "investor_nominations", "fan_rating_tokens", "fan_ratings", "event_submissions"]) {
+    await env.DB.prepare(`DELETE FROM ${table}`).run();
+  }
+}
+
+function mailToken(mail: SentMail): string {
+  const token = mail.text.match(/\/api\/verify-rating\?token=([0-9a-f]{64})/)?.[1];
+  expect(token, "verification email carries a raw token").toBeTruthy();
+  return token!;
+}
+
+async function verify(token: string): Promise<Response> {
+  return SELF.fetch(`${ORIGIN}/api/verify-rating?token=${token}`, { redirect: "manual" });
+}
+
+describe("pure P2.2 parsers", () => {
+  it("parses optional March funding fields without changing the original nomination contract", () => {
+    const base = {
+      legal_name: "Example Robotics, Inc.",
+      company_website: "example.com",
+      hq_city: "Boulder",
+      hq_county: "Boulder",
+      founded_year: "2019",
+      private_independent_for_profit: "on",
+      base_year: "2022",
+      base_year_revenue_usd: "1200000",
+      current_year_revenue_usd: "4800000",
+      fte_headcount: "32",
+      sector: "Software",
+      contact_name: "Sam Founder",
+      contact_email: "sam@example.com",
+      consent_to_publish: "on",
+      attestation: "on",
+    };
+    const withoutFunding = parseNominationForm(formBody(base));
+    expect(withoutFunding).toMatchObject({ ok: true });
+    if (withoutFunding.ok) {
+      expect(withoutFunding.data).not.toHaveProperty("base_year_funding_usd");
+      expect(withoutFunding.data).not.toHaveProperty("current_3yr_funding_usd");
+    }
+    const withFunding = parseNominationForm(
+      formBody({
+        ...base,
+        base_year_funding_usd: "$1,000,000",
+        current_3yr_funding_usd: "2500000",
+        funding_verification_url: "example.com/funding",
+      }),
+    );
+    expect(withFunding).toMatchObject({ ok: true });
+    if (withFunding.ok) {
+      expect(withFunding.data.base_year_funding_usd).toBe(1_000_000);
+      expect(withFunding.data.current_3yr_funding_usd).toBe(2_500_000);
+      expect(withFunding.data.funding_verification_url).toBe("https://example.com/funding");
+    }
+  });
+
+  it("validates investor nominations and rejects non-Colorado counties", () => {
+    const good = parseInvestorNominationForm(formBody(investorFields()));
+    expect(good).toMatchObject({ ok: true });
+    const bad = parseInvestorNominationForm(formBody(investorFields({ hq_county: "Los Angeles" })));
+    expect(bad).toEqual({ ok: false, fields: ["hq_county"] });
+  });
+
+  it("requires every startup criterion and a valid rater email", () => {
+    const good = parseFanRatingForm(formBody(startupRatingFields()));
+    expect(good).toMatchObject({ ok: true });
+    if (good.ok) expect(good.data.weightedScore).toBeCloseTo(4);
+    const missing = { ...startupRatingFields() };
+    delete missing.momentum;
+    const bad = parseFanRatingForm(formBody(missing));
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.fields).toContain("momentum");
+    const email = parseFanRatingForm(formBody(startupRatingFields({ rater_email: "not-an-email" })));
+    expect(email.ok).toBe(false);
+  });
+
+  it("validates event submissions without hardcoding a fixed region count", () => {
+    const good = parseEventSubmissionForm(formBody(eventFields()));
+    expect(good).toMatchObject({ ok: true });
+    const statewide = parseEventSubmissionForm(formBody(eventFields({ region: "statewide" })));
+    expect(statewide).toMatchObject({ ok: true });
+    const bad = parseEventSubmissionForm(formBody(eventFields({ url: "http://example.com" })));
+    expect(bad).toEqual({ ok: false, fields: ["url"] });
+  });
+});
+
+describe("POST /api/event-submit", () => {
+  beforeEach(clearTables);
+
+  it("stores a valid event and keeps the submitter email out of the notice", async () => {
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const res = await callPost(eventSubmit, "/api/event-submit", eventFields(), email.binding);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/`);
+
+    const row = await env.DB.prepare("SELECT * FROM event_submissions").first<Record<string, unknown>>();
+    expect(row).toMatchObject({
+      status: "new",
+      title: "Example Founder Meetup",
+      organizer: "Example Organizers",
+      submitter_email: "events@example.com",
+    });
+    expect(email.sent).toHaveLength(1);
+    expect(email.sent[0]!.text).toContain("Example Founder Meetup");
+    expect(email.sent[0]!.text).not.toContain("events@example.com");
+    expect(email.sent[0]!.text).not.toMatch(/\$\d/);
+  });
+});
+
+describe("POST /api/investor-nominate", () => {
+  beforeEach(clearTables);
+
+  it("stores private figures in D1 but never in the notice email", async () => {
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const res = await callPost(investorNominate, "/api/investor-nominate", investorFields(), email.binding);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/investors/nominate/thanks/`);
+
+    const row = await env.DB.prepare("SELECT payload FROM investor_nominations").first<{ payload: string }>();
+    const payload = JSON.parse(row!.payload);
+    expect(payload.colorado_deployed_3yr_usd).toBe(12_000_000);
+    expect(payload.colorado_deals_3yr_count).toBe(18);
+    expect(payload.total_aum_usd).toBe(250_000_000);
+
+    expect(email.sent).toHaveLength(1);
+    expect(email.sent[0]!.text).toContain("Example Ventures");
+    expect(email.sent[0]!.text).not.toContain("12,000,000");
+    expect(email.sent[0]!.text).not.toContain("12000000");
+    expect(email.sent[0]!.text).not.toContain("sam@example.com");
+    expect(email.sent[0]!.text).not.toMatch(/\$\d/);
+  });
+
+  it("sweeps private figures and contact details from unclaimed rows after 180 days", async () => {
+    const payload = JSON.stringify({
+      firm_name: "Example Ventures",
+      colorado_deployed_3yr_usd: 1,
+      colorado_deals_3yr_count: 2,
+      total_aum_usd: 3,
+      contact_name: "Sam Investor",
+      contact_email: "sam@example.com",
+    });
+    const insert = (createdAt: string) =>
+      env.DB.prepare("INSERT INTO investor_nominations (created_at, status, payload) VALUES (?, 'new', ?)").bind(createdAt, payload).run();
+    await insert(new Date(Date.now() - 181 * DAY).toISOString());
+    await insert(new Date(Date.now() - 3 * DAY).toISOString());
+    expect(await sweepInvestorNominations(env.DB)).toBe(1);
+    const rows = await env.DB.prepare("SELECT created_at, payload, financials_deleted_at FROM investor_nominations ORDER BY created_at").all<{
+      created_at: string;
+      payload: string;
+      financials_deleted_at: string | null;
+    }>();
+    const oldPayload = JSON.parse(rows.results[0]!.payload);
+    for (const key of ["colorado_deployed_3yr_usd", "colorado_deals_3yr_count", "total_aum_usd", "contact_name", "contact_email"]) {
+      expect(oldPayload).not.toHaveProperty(key);
+    }
+    expect(oldPayload.firm_name).toBe("Example Ventures");
+    expect(rows.results[0]!.financials_deleted_at).toBeTruthy();
+    expect(JSON.parse(rows.results[1]!.payload).contact_email).toBe("sam@example.com");
+  });
+});
+
+describe("March nomination funding growth", () => {
+  beforeEach(clearTables);
+
+  it("stores optional funding growth fields through POST /api/nominate", async () => {
+    server.use(turnstilePasses());
+    const fields = {
+      legal_name: "Example Robotics, Inc.",
+      company_website: "https://example.com",
+      hq_city: "Boulder",
+      hq_county: "Boulder",
+      founded_year: "2019",
+      private_independent_for_profit: "on",
+      base_year: "2022",
+      base_year_revenue_usd: "1200000",
+      current_year_revenue_usd: "4800000",
+      base_year_funding_usd: "1000000",
+      current_3yr_funding_usd: "2500000",
+      funding_verification_url: "https://example.com/funding",
+      fte_headcount: "32",
+      sector: "Software",
+      contact_name: "Sam Founder",
+      contact_email: "sam@example.com",
+      consent_to_publish: "on",
+      attestation: "on",
+      return_to: "/leaderboard/nominate/",
+    };
+    const res = await SELF.fetch(`${ORIGIN}/api/nominate`, {
+      method: "POST",
+      body: formBody(postFields(fields)),
+      headers: { "CF-Connecting-IP": nextIp() },
+      redirect: "manual",
+    });
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/nominate/thanks/`);
+    const row = await env.DB.prepare("SELECT payload FROM nominations").first<{ payload: string }>();
+    const payload = JSON.parse(row!.payload);
+    expect(payload.base_year_funding_usd).toBe(1_000_000);
+    expect(payload.current_3yr_funding_usd).toBe(2_500_000);
+    expect(payload.funding_verification_url).toBe("https://example.com/funding");
+  });
+
+  it("the 180-day nomination sweep clears the funding fields too", async () => {
+    const payload = JSON.stringify({
+      legal_name: "Example Robotics",
+      base_year_revenue_usd: 1,
+      current_year_revenue_usd: 2,
+      base_year_funding_usd: 3,
+      current_3yr_funding_usd: 4,
+      funding_verification_url: "https://example.com/funding",
+      fte_headcount: 5,
+      contact_name: "Sam Founder",
+      contact_email: "sam@example.com",
+    });
+    await env.DB.prepare("INSERT INTO nominations (created_at, status, payload) VALUES (?, 'new', ?)")
+      .bind(new Date(Date.now() - 181 * DAY).toISOString(), payload)
+      .run();
+    expect(await sweepNominations(env.DB)).toBe(1);
+    const row = await env.DB.prepare("SELECT payload FROM nominations").first<{ payload: string }>();
+    const swept = JSON.parse(row!.payload);
+    for (const key of ["base_year_funding_usd", "current_3yr_funding_usd", "funding_verification_url"]) {
+      expect(swept).not.toHaveProperty(key);
+    }
+  });
+});
+
+describe("fan ratings", () => {
+  beforeEach(clearTables);
+
+  async function submitRating(fields = startupRatingFields()): Promise<{ email: ReturnType<typeof fakeEmail>; res: Response }> {
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const res = await callPost(fanRate, "/api/fan-rate", fields, email.binding);
+    return { email, res };
+  }
+
+  it("stores only hashes, sends the verification link, verifies once and wipes the token payload", async () => {
+    const { email, res } = await submitRating();
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/check-email/`);
+    expect(email.sent).toHaveLength(1);
+    expect(email.sent[0]!.to).toBe("rater@example.com");
+
+    const tokenRow = await env.DB.prepare("SELECT * FROM fan_rating_tokens").first<Record<string, unknown>>();
+    expect(tokenRow).toBeTruthy();
+    expect(JSON.stringify(tokenRow)).not.toContain("rater@example.com");
+    expect(String(tokenRow!.rater_hash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(String(tokenRow!.rater_hash)).not.toBe("rater@example.com");
+
+    const token = mailToken(email.sent[0]!);
+    const verified = await verify(token);
+    expect(verified.status).toBe(303);
+    expect(verified.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/thanks/`);
+
+    const rating = await env.DB.prepare("SELECT * FROM fan_ratings").first<Record<string, unknown>>();
+    expect(rating).toMatchObject({ target_type: "startup", target_id: "example-startup", weighted_score: 4 });
+    expect(JSON.parse(String(rating!.scores_json)).momentum).toBe(4);
+    expect(JSON.stringify(rating)).not.toContain("rater@example.com");
+
+    const used = await env.DB.prepare("SELECT used_at, payload FROM fan_rating_tokens").first<{ used_at: string | null; payload: string }>();
+    expect(used!.used_at).toBeTruthy();
+    expect(used!.payload).toBe("{}");
+
+    const again = await verify(token);
+    expect(again.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=invalid`);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(1);
+  });
+
+  it("upserts a second verified rating by the same salted rater for the same target", async () => {
+    const first = await submitRating();
+    await verify(mailToken(first.email.sent[0]!));
+    const second = await submitRating(startupRatingFields({ rater_email: "RATER@example.com", product_innovation: "5", note: "Updated." }));
+    expect(second.res.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/check-email/`);
+    await verify(mailToken(second.email.sent[0]!));
+    const rows = await env.DB.prepare("SELECT scores_json, note, created_at, updated_at FROM fan_ratings").all<{
+      scores_json: string;
+      note: string;
+      created_at: string;
+      updated_at: string;
+    }>();
+    expect(rows.results).toHaveLength(1);
+    expect(JSON.parse(rows.results[0]!.scores_json).product_innovation).toBe(5);
+    expect(rows.results[0]!.note).toBe("Updated.");
+  });
+
+  it("rejects a bad token and reports an expired token distinctly", async () => {
+    const bad = await verify("0".repeat(64));
+    expect(bad.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=invalid`);
+
+    const { email, res } = await submitRating();
+    expect(res.status).toBe(303);
+    const token = mailToken(email.sent[0]!);
+    await env.DB.prepare("UPDATE fan_rating_tokens SET expires_at = ?").bind(new Date(Date.now() - 1000).toISOString()).run();
+    const expired = await verify(token);
+    expect(expired.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=expired`);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it("redirects investor ratings to investor pages", async () => {
+    server.use(turnstilePasses());
+    const fields = startupRatingFields({ target_type: "investor", target_id: "example-ventures" });
+    for (const criterion of STARTUP_CRITERIA) delete fields[criterion.id];
+    for (const criterion of ["founder_friendliness", "process_speed", "post_invest_support", "colorado_commitment", "domain_insight", "follow_on_network", "communication_trust"]) {
+      fields[criterion] = "5";
+    }
+    const { email, res } = await submitRating(fields);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/investors/rate/check-email/`);
+    const verified = await verify(mailToken(email.sent[0]!));
+    expect(verified.headers.get("Location")).toBe(`${ORIGIN}/investors/rate/thanks/`);
+  });
+
+  it("purges only expired or used tokens older than seven days", async () => {
+    const insert = (hash: string, createdAt: string, expiresAt: string, usedAt: string | null) =>
+      env.DB.prepare(
+        `INSERT INTO fan_rating_tokens
+         (token_hash, created_at, expires_at, used_at, edition, target_type, target_id, rater_hash, payload)
+         VALUES (?, ?, ?, ?, '2026', 'startup', 'x', 'h', '{}')`,
+      ).bind(hash, createdAt, expiresAt, usedAt).run();
+    const old = new Date(Date.now() - 8 * DAY).toISOString();
+    const recent = new Date(Date.now() - 2 * DAY).toISOString();
+    const past = new Date(Date.now() - DAY).toISOString();
+    const future = new Date(Date.now() + DAY).toISOString();
+    await insert("a".repeat(64), old, past, null);
+    await insert("b".repeat(64), old, future, new Date(Date.now() - 7 * DAY).toISOString());
+    await insert("c".repeat(64), recent, past, null);
+    await insert("d".repeat(64), old, future, null);
+    expect(await purgeExpiredRatingTokens(env.DB)).toBe(2);
+    const rows = await env.DB.prepare("SELECT token_hash FROM fan_rating_tokens ORDER BY token_hash").all<{ token_hash: string }>();
+    expect(rows.results.map((r) => r.token_hash[0])).toEqual(["c", "d"]);
+  });
+});
+
+describe("event submission purge", () => {
+  beforeEach(clearTables);
+
+  it("deletes rows older than 90 days and keeps newer rows", async () => {
+    const insert = (title: string, createdAt: string) =>
+      env.DB.prepare(
+        `INSERT INTO event_submissions
+         (created_at, status, title, start_iso, organizer, region)
+         VALUES (?, 'new', ?, '2027-03-10T18:00:00Z', 'Organizer', ?)`,
+      ).bind(createdAt, title, region).run();
+    await insert("old", new Date(Date.now() - 91 * DAY).toISOString());
+    await insert("new", new Date(Date.now() - 89 * DAY).toISOString());
+    expect(await purgeEventSubmissions(env.DB)).toBe(1);
+    const rows = await env.DB.prepare("SELECT title FROM event_submissions").all<{ title: string }>();
+    expect(rows.results.map((r) => r.title)).toEqual(["new"]);
+  });
+});

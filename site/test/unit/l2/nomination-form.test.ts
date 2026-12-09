@@ -167,6 +167,10 @@ describe("pathWithInvalidFields (#132)", () => {
 
   it("covers every field the parser can report", () => {
     const blank = new FormData();
+    // Optional funding fields are reported only when posted, so make each one invalid.
+    blank.set(F.baseYearFunding, "not-a-number");
+    blank.set(F.current3yrFunding, "not-a-number");
+    blank.set(F.fundingVerificationUrl, "javascript:alert(1)");
     const got = parseNominationForm(blank);
     expect(got.ok).toBe(false);
     const named = new URLSearchParams(pathWithInvalidFields(NOMINATE_PATH, got.ok ? [] : got.fields).split("?")[1]);

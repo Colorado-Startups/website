@@ -13,7 +13,7 @@ import { MAX_FORM_BYTES, MIN_SUBMIT_MS } from "./config";
 import { isRateLimited, webKey } from "./ratelimit";
 import { verifyTurnstile } from "./turnstile";
 
-export type FormError = "invalid" | "verification" | "ratelimit" | "delivery" | "unavailable";
+export type FormError = "invalid" | "verification" | "ratelimit" | "delivery" | "unavailable" | "expired";
 
 // 303 so the browser follows with a GET. `error` is a fixed enum, so nothing
 // visitor-controlled is ever reflected into the Location header.

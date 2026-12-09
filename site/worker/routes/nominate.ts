@@ -34,7 +34,7 @@ const safeReturnTo = makeSafeReturnTo(NOMINATE_RETURN_PATHS, NOMINATE_PATH);
 // statement for a manual run; test/worker/l29g checks they match.
 export const NOMINATION_RETENTION_DAYS = 180;
 export const NOMINATION_SWEEP_SQL =
-  "UPDATE nominations SET payload = json_remove(payload,'$.base_year_revenue_usd','$.current_year_revenue_usd','$.fte_headcount','$.contact_name','$.contact_email'), " +
+  "UPDATE nominations SET payload = json_remove(payload,'$.base_year_revenue_usd','$.current_year_revenue_usd','$.fte_headcount','$.base_year_funding_usd','$.current_3yr_funding_usd','$.funding_verification_url','$.contact_name','$.contact_email'), " +
   "financials_deleted_at = datetime('now') " +
   "WHERE edition_id IS NULL AND financials_deleted_at IS NULL " +
   `AND created_at < strftime('%Y-%m-%dT%H:%M:%SZ','now','-${NOMINATION_RETENTION_DAYS} days')`;
