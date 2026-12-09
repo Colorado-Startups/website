@@ -1,0 +1,26 @@
+[
+  {
+    "id": "example-vc",
+    "name": "Example VC",
+    "website": "https://example.org/example-vc",
+    "hq_city": "Boulder",
+    "investor_type": "vc",
+    "stages": [
+      "seed",
+      "series-a"
+    ],
+    "check_size": "1m-3m",
+    "sectors": [
+      "Technology",
+      "Robotics"
+    ],
+    "description": "A fictional investor used only in worker tests.",
+    "sources": [
+      "https://example.org/example-vc"
+    ],
+    "groups": [
+      "Test Investor Directory"
+    ],
+    "region": "photon-mountain"
+  }
+]

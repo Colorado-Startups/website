@@ -1,0 +1,22 @@
+{
+  "name": "eventus",
+  "displayName": "Eventus by Colorado Startups",
+  "version": "1.0.0",
+  "description": "Eventus is an AI agent run by Colorado Startups. Read-only MCP tools for Colorado startup events, this week, regions and calendar subscription links.",
+  "author": {
+    "name": "Colorado Startups",
+    "url": "https://coloradostartups.org"
+  },
+  "homepage": "https://coloradostartups.org",
+  "repository": "https://github.com/Colorado-Startups/website",
+  "license": "CC0-1.0",
+  "privacyPolicyUrl": "https://coloradostartups.org/privacy/",
+  "supportUrl": "https://coloradostartups.org/contact/",
+  "keywords": [
+    "colorado",
+    "startups",
+    "events",
+    "calendar",
+    "mcp"
+  ]
+}

@@ -3,7 +3,18 @@
 // the endpoint files under src/pages/data/ load the collections and pass them
 // in, and test/unit/mcp/open-data.test.ts runs these in plain Node. The /mcp
 // Worker reads the files back (worker/mcp/data.ts).
-import type { OpenCompany, OpenEvent, OpenGuide, OpenRegion, PlaceRegion, Region, ResourceCard } from "@cs/shared";
+import type {
+  Investor,
+  InvestorEdition,
+  OpenCompany,
+  OpenEvent,
+  OpenGuide,
+  OpenInvestor,
+  OpenRegion,
+  PlaceRegion,
+  Region,
+  ResourceCard,
+} from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
 import type { BoardRow } from "../leaderboard/board";
@@ -22,6 +33,27 @@ export function jsonFile(data: unknown): Response {
 export function openCompanies(rows: readonly BoardRow[], regions?: readonly Region[]): OpenCompany[] {
   return rows
     .map(({ company, groups }) => ({ ...company, groups, region: regionForCity(company.hq_city, regions) }))
+    .sort(byId);
+}
+
+
+/** The listed investors, one per firm, sorted by id. Each entry's group is its edition group, or the edition title when ungrouped. */
+export function openInvestors(
+  investors: readonly Investor[],
+  editions: readonly InvestorEdition[],
+  regions?: readonly Region[],
+): OpenInvestor[] {
+  const groups = new Map<string, string[]>();
+  for (const edition of editions) {
+    for (const entry of edition.entries) {
+      const group = entry.group ?? edition.title;
+      const list = groups.get(entry.investor) ?? [];
+      if (!list.includes(group)) list.push(group);
+      groups.set(entry.investor, list);
+    }
+  }
+  return investors
+    .map((investor) => ({ ...investor, groups: groups.get(investor.id) ?? [], region: regionForCity(investor.hq_city, regions) }))
     .sort(byId);
 }
 

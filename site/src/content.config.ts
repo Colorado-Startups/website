@@ -25,6 +25,8 @@
 import {
   CompanySchema,
   DwarfSchema,
+  InvestorEditionSchema,
+  InvestorSchema,
   EditionSchema,
   PersonSchema,
   PositionSchema,
@@ -51,6 +53,16 @@ const companies = defineCollection({
 const editions = defineCollection({
   loader: glob({ pattern: "*.yaml", base: `${DATA}/leaderboard/editions` }),
   schema: EditionSchema,
+});
+
+const investors = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/investors/firms` }),
+  schema: InvestorSchema,
+});
+
+const investorEditions = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/investors/editions` }),
+  schema: InvestorEditionSchema,
 });
 
 const dwarves = defineCollection({
@@ -107,6 +119,8 @@ export const collections = {
   resources,
   companies,
   editions,
+  investors,
+  investorEditions,
   dwarves,
   people,
   positions,

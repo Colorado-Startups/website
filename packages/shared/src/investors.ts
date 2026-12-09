@@ -44,7 +44,7 @@ export const InvestorSchema = z.object({
   founded_year: z.number().int().min(1950).max(2100).optional(),
   investor_type: z.enum(INVESTOR_TYPES),
   stages: z.array(z.enum(INVESTOR_STAGES)).min(1),
-  check_size: z.enum(CHECK_SIZES),
+  check_size: z.enum(CHECK_SIZES).optional(),
   aum_range: z.enum(AUM_RANGES).optional(),
   sectors: z.array(z.string().min(1).max(60)).min(1),
   colorado_portfolio: z.array(z.string().min(1).max(160)).optional(),

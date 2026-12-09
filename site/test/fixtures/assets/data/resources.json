@@ -1,0 +1,202 @@
+[
+  {
+    "id": "fx-granite-founder-school",
+    "name": "Granite Founder School",
+    "url": "https://example.org/fx-granite-founder-school",
+    "stage": "idea",
+    "substage": "educate",
+    "city": "Boulder",
+    "type": "education",
+    "description": "Evening course on customer discovery for first-time founders."
+  },
+  {
+    "id": "fx-ridgeline-idea-lab",
+    "name": "Ridgeline Idea Lab",
+    "url": "https://example.org/fx-ridgeline-idea-lab",
+    "stage": "idea",
+    "substage": "validate",
+    "city": "Denver",
+    "type": "community",
+    "description": "Monthly session where founders test an idea with a room of peers."
+  },
+  {
+    "id": "fx-switchback-mentors",
+    "name": "Switchback Mentors",
+    "url": "https://example.org/fx-switchback-mentors",
+    "stage": "idea",
+    "substage": "validate",
+    "city": "Fort Collins",
+    "type": "nonprofit",
+    "description": "Volunteer mentors who review early ideas and pitch drafts."
+  },
+  {
+    "id": "fx-quarry-university-ventures",
+    "name": "Quarry University Ventures",
+    "url": "https://example.org/fx-quarry-university-ventures",
+    "stage": "idea",
+    "substage": "educate",
+    "city": "Golden",
+    "type": "university",
+    "description": "Campus program that helps students and faculty start companies."
+  },
+  {
+    "id": "fx-headframe-accelerator",
+    "name": "Headframe Accelerator",
+    "url": "https://example.org/fx-headframe-accelerator",
+    "stage": "launch",
+    "substage": "develop",
+    "city": "Boulder",
+    "type": "accelerator",
+    "description": "Three-month program with mentors and a demo day for software startups."
+  },
+  {
+    "id": "fx-ore-cart-coworking",
+    "name": "Ore Cart Coworking",
+    "url": "https://example.org/fx-ore-cart-coworking",
+    "stage": "launch",
+    "substage": "develop",
+    "city": "Denver",
+    "type": "coworking",
+    "description": "Shared desks and meeting rooms with a founder community."
+  },
+  {
+    "id": "fx-tailings-legal-clinic",
+    "name": "Tailings Legal Clinic",
+    "url": "https://example.org/fx-tailings-legal-clinic",
+    "stage": "launch",
+    "substage": "service-providers",
+    "city": "Denver",
+    "type": "service-provider",
+    "description": "Free office hours on incorporation, equity and contracts."
+  },
+  {
+    "id": "fx-assay-accounting",
+    "name": "Assay Accounting",
+    "url": "https://example.org/fx-assay-accounting",
+    "stage": "launch",
+    "substage": "service-providers",
+    "city": "Colorado Springs",
+    "type": "service-provider",
+    "description": "Bookkeeping and tax help priced for pre-revenue startups."
+  },
+  {
+    "id": "fx-stamp-mill-angels",
+    "name": "Stamp Mill Angels",
+    "url": "https://example.org/fx-stamp-mill-angels",
+    "stage": "launch",
+    "substage": "investors",
+    "city": "Denver",
+    "type": "investor",
+    "description": "Angel group that hears pitches from pre-seed and seed companies."
+  },
+  {
+    "id": "fx-front-range-seed-fund",
+    "name": "Front Range Seed Fund",
+    "url": "https://example.org/fx-front-range-seed-fund",
+    "stage": "launch",
+    "substage": "investors",
+    "city": "Boulder",
+    "type": "investor",
+    "description": "Seed investor focused on software and hardware companies."
+  },
+  {
+    "id": "fx-smelter-grants-office",
+    "name": "Smelter Grants Office",
+    "url": "https://example.org/fx-smelter-grants-office",
+    "stage": "launch",
+    "substage": "develop",
+    "city": "statewide",
+    "type": "government",
+    "description": "State grant program for early research and prototypes."
+  },
+  {
+    "id": "fx-alpine-growth-partners",
+    "name": "Alpine Growth Partners",
+    "url": "https://example.org/fx-alpine-growth-partners",
+    "stage": "growth",
+    "substage": "investors",
+    "city": "Denver",
+    "type": "investor",
+    "description": "Series A and B investor for companies with recurring revenue."
+  },
+  {
+    "id": "fx-high-country-talent",
+    "name": "High Country Talent",
+    "url": "https://example.org/fx-high-country-talent",
+    "stage": "growth",
+    "substage": "service-providers",
+    "city": "Denver",
+    "type": "service-provider",
+    "description": "Recruiting firm for engineering and go-to-market hires."
+  },
+  {
+    "id": "fx-crucible-scaleup-program",
+    "name": "Crucible Scaleup Program",
+    "url": "https://example.org/fx-crucible-scaleup-program",
+    "stage": "growth",
+    "substage": "service-providers",
+    "city": "Boulder",
+    "type": "accelerator",
+    "description": "Peer program for founders scaling past their first fifty hires."
+  },
+  {
+    "id": "fx-bedrock-export-desk",
+    "name": "Bedrock Export Desk",
+    "url": "https://example.org/fx-bedrock-export-desk",
+    "stage": "growth",
+    "substage": "service-providers",
+    "city": "statewide",
+    "type": "government",
+    "description": "Help selling into new countries, from licensing to logistics."
+  },
+  {
+    "id": "fx-anvil-founder-dinners",
+    "name": "Anvil Founder Dinners",
+    "url": "https://example.org/fx-anvil-founder-dinners",
+    "stage": "support",
+    "substage": "evangelists",
+    "city": "Denver",
+    "type": "event",
+    "description": "Small dinners that connect founders with experienced operators."
+  },
+  {
+    "id": "fx-lantern-startup-news",
+    "name": "Lantern Startup News",
+    "url": "https://example.org/fx-lantern-startup-news",
+    "stage": "support",
+    "substage": "evangelists",
+    "city": "online",
+    "type": "media",
+    "description": "Weekly newsletter covering Front Range startup news."
+  },
+  {
+    "id": "fx-summit-founders-network",
+    "name": "Summit Founders Network",
+    "url": "https://example.org/fx-summit-founders-network",
+    "stage": "support",
+    "substage": "organizations",
+    "city": "statewide",
+    "type": "community",
+    "description": "Member network for founders across the state."
+  },
+  {
+    "id": "fx-piton-women-founders",
+    "name": "Piton Women Founders",
+    "url": "https://example.org/fx-piton-women-founders",
+    "stage": "support",
+    "substage": "organizations",
+    "city": "Denver",
+    "type": "community",
+    "description": "Community and programs for women building companies."
+  },
+  {
+    "id": "fx-cairn-open-tools",
+    "name": "Cairn Open Tools",
+    "url": "https://example.org/fx-cairn-open-tools",
+    "stage": "support",
+    "substage": "organizations",
+    "city": "online",
+    "type": "tool",
+    "description": "Free templates for pitch decks, cap tables and hiring plans."
+  }
+]

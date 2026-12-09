@@ -173,6 +173,41 @@
           ]
         },
         {
+          "doc": "plugins/eventus/skills/eventus/SKILL.md",
+          "area": [
+            "site/worker/mcp/keepers.ts",
+            "plugins/eventus/.mcp.json"
+          ]
+        },
+        {
+          "doc": "plugins/resourcus/skills/resourcus/SKILL.md",
+          "area": [
+            "site/worker/mcp/keepers.ts",
+            "plugins/resourcus/.mcp.json"
+          ]
+        },
+        {
+          "doc": "plugins/perkus/skills/perkus/SKILL.md",
+          "area": [
+            "site/worker/mcp/keepers.ts",
+            "plugins/perkus/.mcp.json"
+          ]
+        },
+        {
+          "doc": "plugins/ascendus/skills/ascendus/SKILL.md",
+          "area": [
+            "site/worker/mcp/keepers.ts",
+            "plugins/ascendus/.mcp.json"
+          ]
+        },
+        {
+          "doc": "plugins/venturus/skills/venturus/SKILL.md",
+          "area": [
+            "site/worker/mcp/keepers.ts",
+            "plugins/venturus/.mcp.json"
+          ]
+        },
+        {
           "doc": "**",
           "area": [
             "{dir}/"

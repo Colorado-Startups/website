@@ -1,0 +1,56 @@
+[
+  {
+    "id": "photon-mountain",
+    "name": "Photon Mountain",
+    "summary": "The Boulder and Denver test region.",
+    "url": "/regions/photon-mountain/",
+    "cities": [
+      "Boulder",
+      "Denver",
+      "Golden"
+    ],
+    "nearby": [],
+    "resources": [
+      "fx-alpine-growth-partners",
+      "fx-anvil-founder-dinners",
+      "fx-crucible-scaleup-program",
+      "fx-front-range-seed-fund",
+      "fx-granite-founder-school",
+      "fx-headframe-accelerator",
+      "fx-high-country-talent",
+      "fx-ore-cart-coworking",
+      "fx-piton-women-founders",
+      "fx-quarry-university-ventures",
+      "fx-ridgeline-idea-lab",
+      "fx-stamp-mill-angels",
+      "fx-tailings-legal-clinic"
+    ]
+  },
+  {
+    "id": "space-peak",
+    "name": "Space Peak",
+    "summary": "The Colorado Springs test region.",
+    "url": "/regions/space-peak/",
+    "cities": [
+      "Colorado Springs"
+    ],
+    "nearby": [
+      "Fort Collins"
+    ],
+    "resources": [
+      "fx-assay-accounting",
+      "fx-switchback-mentors"
+    ]
+  },
+  {
+    "id": "fusion-canyon",
+    "name": "Fusion Canyon",
+    "summary": "The western Colorado test region.",
+    "url": "/regions/fusion-canyon/",
+    "cities": [
+      "Grand Junction"
+    ],
+    "nearby": [],
+    "resources": []
+  }
+]

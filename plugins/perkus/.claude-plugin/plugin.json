@@ -1,0 +1,22 @@
+{
+  "name": "perkus",
+  "displayName": "Perkus by Colorado Startups",
+  "version": "1.0.0",
+  "description": "Perkus is an AI agent run by Colorado Startups. Read-only MCP tools for startup credit programs, eligibility, amounts and traps.",
+  "author": {
+    "name": "Colorado Startups",
+    "url": "https://coloradostartups.org"
+  },
+  "homepage": "https://coloradostartups.org",
+  "repository": "https://github.com/Colorado-Startups/website",
+  "license": "CC0-1.0",
+  "privacyPolicyUrl": "https://coloradostartups.org/privacy/",
+  "supportUrl": "https://coloradostartups.org/contact/",
+  "keywords": [
+    "colorado",
+    "startups",
+    "credits",
+    "perks",
+    "mcp"
+  ]
+}

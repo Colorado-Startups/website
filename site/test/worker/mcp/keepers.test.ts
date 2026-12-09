@@ -1,0 +1,178 @@
+import { SELF } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+
+const BASE = "https://coloradostartups.org";
+const HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+const INIT = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } };
+
+async function rpcBody(res: Response): Promise<any> {
+  const text = await res.text();
+  if (res.headers.get("Content-Type")?.includes("text/event-stream")) {
+    const data = text.split("\n").find((l) => l.startsWith("data: "));
+    return JSON.parse(data!.slice(6));
+  }
+  return JSON.parse(text);
+}
+
+const rpc = (method: string, params: unknown = {}, id = 1) => JSON.stringify({ jsonrpc: "2.0", id, method, params });
+const post = (path: string, method: string, params: unknown = {}) =>
+  SELF.fetch(`${BASE}${path}`, { method: "POST", headers: HEADERS, body: rpc(method, params) });
+const callTool = (path: string, name: string, args: unknown) => post(path, "tools/call", { name, arguments: args });
+
+const KEEPERS = {
+  eventus: {
+    title: "Eventus",
+    tools: ["calendar_subscribe_links", "event_details", "events_by_region", "search_events", "this_week"],
+    sample: ["event_details", { id: "ev-pitch" }],
+    id: "ev-pitch",
+  },
+  resourcus: {
+    title: "Resourcus",
+    tools: ["by_category", "by_region", "founder_path", "resource_details", "search_resources"],
+    sample: ["resource_details", { id: "fx-headframe-accelerator" }],
+    id: "fx-headframe-accelerator",
+  },
+  perkus: {
+    title: "Perkus",
+    tools: ["check_traps", "compare_credits", "match_perks", "perk_details", "search_perks"],
+    sample: ["perk_details", { id: "cloud-credits" }],
+    id: "cloud-credits",
+  },
+  ascendus: {
+    title: "Ascendus",
+    tools: ["fan_favorites", "search_startups", "sector_stats", "startup_profile", "top_growth"],
+    sample: ["startup_profile", { id: "peak-robotics" }],
+    id: "peak-robotics",
+  },
+  venturus: {
+    title: "Venturus",
+    tools: ["investor_fan_favorites", "investor_profile", "match_investor", "search_investors", "top_deployers"],
+    sample: ["investor_profile", { id: "example-vc" }],
+    id: "example-vc",
+  },
+} as const;
+
+describe("/mcp/<keeper>", () => {
+  for (const [keeper, spec] of Object.entries(KEEPERS)) {
+    it(`${keeper} initializes with its name, title and AI agent disclosure`, async () => {
+      const res = await post(`/mcp/${keeper}`, "initialize", INIT);
+      expect(res.status).toBe(200);
+      const body = await rpcBody(res);
+      expect(body.result.serverInfo.name).toBe(keeper);
+      expect(body.result.serverInfo.title).toBe(`${spec.title} by Colorado Startups`);
+      expect(body.result.instructions).toContain(`${spec.title} is an AI agent run by Colorado Startups.`);
+      expect(body.result.instructions).toContain("read-only");
+    });
+
+    it(`${keeper} lists exactly its five read-only tools`, async () => {
+      const res = await post(`/mcp/${keeper}`, "tools/list");
+      expect(res.status).toBe(200);
+      const { result } = await rpcBody(res);
+      expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual([...spec.tools].sort());
+      expect(result.tools).toHaveLength(5);
+      for (const tool of result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
+    });
+
+    it(`${keeper} executes its sample detail tool cleanly`, async () => {
+      const [name, args] = spec.sample;
+      const res = await callTool(`/mcp/${keeper}`, name, args);
+      expect(res.status).toBe(200);
+      const { result } = await rpcBody(res);
+      expect(result.isError).not.toBe(true);
+      expect(result.content[0].text).toContain(spec.id);
+    });
+
+    it(`${keeper} sends a browser to the connect page`, async () => {
+      const res = await SELF.fetch(`${BASE}/mcp/${keeper}`, { headers: { Accept: "text/html" }, redirect: "manual" });
+      expect(res.status).toBe(303);
+      expect(res.headers.get("Location")).toBe("/connect/");
+    });
+
+    it(`${keeper} rejects a spoofed host and matching origin`, async () => {
+      const res = await SELF.fetch(`https://evil.example/mcp/${keeper}`, {
+        method: "POST",
+        headers: { ...HEADERS, Origin: "https://evil.example" },
+        body: rpc("initialize", INIT),
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it(`${keeper} rejects a cross-origin browser request`, async () => {
+      const res = await SELF.fetch(`${BASE}/mcp/${keeper}`, {
+        method: "POST",
+        headers: { ...HEADERS, Origin: "https://evil.example" },
+        body: rpc("initialize", INIT),
+      });
+      expect(res.status).toBe(403);
+    });
+  }
+
+  it("returns a JSON-RPC 404 for an unknown keeper path", async () => {
+    const res = await post("/mcp/not-a-keeper", "initialize", INIT);
+    expect(res.status).toBe(404);
+    const body = await rpcBody(res);
+    expect(body.error.message).toBe("Unknown MCP server");
+  });
+
+  it("keeps Eventus calendar links exact", async () => {
+    const res = await callTool("/mcp/eventus", "calendar_subscribe_links", {});
+    const { result } = await rpcBody(res);
+    const links = JSON.parse(result.content[0].text);
+    expect(links.google).toBe("https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics");
+    expect(links.apple).toBe("webcal://coloradostartups.org/calendar.ics");
+    expect(links.outlook_365).toBe("https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events");
+    expect(links.outlook_com).toBe("https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events");
+    expect(links.ics).toBe("https://coloradostartups.org/calendar.ics");
+  });
+
+  it("keeps Perkus compare limits and reports unknown trap ids", async () => {
+    const compare = await rpcBody(await callTool("/mcp/perkus", "compare_credits", { ids: ["cloud-credits"], limit: 1 }));
+    const compared = JSON.parse(compare.result.content[0].text);
+    expect(compared).toHaveLength(1);
+    expect(compared[0].requirements).toEqual(["Incorporated startup", "New customer"]);
+    const traps = await rpcBody(await callTool("/mcp/perkus", "check_traps", { ids: ["cloud-credits", "missing-perk"] }));
+    const body = JSON.parse(traps.result.content[0].text);
+    expect(body.traps.map((t: { id: string }) => t.id)).toEqual(["cloud-credits"]);
+    expect(body.unknown_ids).toEqual(["missing-perk"]);
+  });
+
+  it("returns qualified startup and investor fan favorites", async () => {
+    for (const [path, tool, id] of [
+      ["/mcp/ascendus", "fan_favorites", "peak-robotics"],
+      ["/mcp/venturus", "investor_fan_favorites", "example-vc"],
+    ] as const) {
+      const res = await callTool(path, tool, {});
+      const { result } = await rpcBody(res);
+      const body = JSON.parse(result.content[0].text);
+      expect(body.status).toBe("qualified");
+      expect(body.minimum_verified_ratings).toBe(10);
+      expect(body.criteria).toHaveLength(7);
+      expect(body.entries[0].target_id).toBe(id);
+    }
+  });
+
+  it("keeps growth and capital rankings honest future-tense notices", async () => {
+    const growth = await rpcBody(await callTool("/mcp/ascendus", "top_growth", {}));
+    const growthBody = JSON.parse(growth.result.content[0].text);
+    expect(growthBody.status).toBe("not_published");
+    expect(growthBody.notice).toContain("will rank three-year revenue growth and funding growth");
+    const capital = await rpcBody(await callTool("/mcp/venturus", "top_deployers", {}));
+    const capitalBody = JSON.parse(capital.result.content[0].text);
+    expect(capitalBody.status).toBe("not_published");
+    expect(capitalBody.notice).toContain("will rank three-year Colorado-only capital deployed");
+  });
+
+  it("requires incorporation for funded-or-partner perks and caps sector_stats", async () => {
+    const perksRes = await rpcBody(
+      await callTool("/mcp/perkus", "match_perks", { incorporated: false, funded: true, has_partner: true }),
+    );
+    const perks = JSON.parse(perksRes.result.content[0].text);
+    expect(perks.every((p: { status: string }) => p.status === "no")).toBe(true);
+
+    const statsRes = await rpcBody(await callTool("/mcp/ascendus", "sector_stats", {}));
+    const stats = JSON.parse(statsRes.result.content[0].text);
+    expect(stats.sectors.length).toBeLessThanOrEqual(25);
+    expect(stats.cities.length).toBeLessThanOrEqual(25);
+    expect(stats.total_sectors).toBeGreaterThanOrEqual(stats.sectors.length);
+  });
+});

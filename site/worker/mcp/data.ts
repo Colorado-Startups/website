@@ -1,4 +1,4 @@
-// The open data the /mcp tools read: the five /data/*.json files the site
+// The open data the /mcp tools read: the eight /data/*.json files the site
 // build writes, fetched through the ASSETS binding and validated with the
 // shared schemas. Read once per isolate; a deploy brings new assets and a new
 // isolate. A missing or malformed file reads as an empty list, and a failed
@@ -6,7 +6,13 @@
 import {
   COMPANIES_JSON_PATH,
   EVENTS_JSON_PATH,
+  FAN_FAVORITES_JSON_PATH,
   GUIDES_JSON_PATH,
+  INVESTORS_JSON_PATH,
+  OpenFanFavoriteSchema,
+  OpenInvestorSchema,
+  OpenPerkSchema,
+  PERKS_JSON_PATH,
   OpenCompanySchema,
   OpenEventSchema,
   OpenGuideSchema,
@@ -16,7 +22,10 @@ import {
   RESOURCES_JSON_PATH,
   type OpenCompany,
   type OpenEvent,
+  type OpenFanFavorite,
   type OpenGuide,
+  type OpenInvestor,
+  type OpenPerk,
   type OpenRegion,
   type ResourceCard,
 } from "@cs/shared";
@@ -30,6 +39,9 @@ export interface OpenData {
   events: readonly OpenEvent[];
   guides: readonly OpenGuide[];
   regions: readonly OpenRegion[];
+  investors: readonly OpenInvestor[];
+  perks: readonly OpenPerk[];
+  fanFavorites: readonly OpenFanFavorite[];
 }
 
 export type AssetsFetcher = Pick<Fetcher, "fetch">;
@@ -44,17 +56,20 @@ async function readList<T>(assets: AssetsFetcher, path: string, schema: z.ZodTyp
 
 /** Reads every file. Throws when one cannot be read, so nothing half-loaded is kept. */
 async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
-  const [resources, companies, events, guides, regions] = await Promise.all([
+  const [resources, companies, events, guides, regions, investors, perks, fanFavorites] = await Promise.all([
     readList(assets, RESOURCES_JSON_PATH, ResourceCardSchema),
     readList(assets, COMPANIES_JSON_PATH, OpenCompanySchema),
     readList(assets, EVENTS_JSON_PATH, OpenEventSchema),
     readList(assets, GUIDES_JSON_PATH, OpenGuideSchema),
     readList(assets, REGIONS_JSON_PATH, OpenRegionSchema),
+    readList(assets, INVESTORS_JSON_PATH, OpenInvestorSchema),
+    readList(assets, PERKS_JSON_PATH, OpenPerkSchema),
+    readList(assets, FAN_FAVORITES_JSON_PATH, OpenFanFavoriteSchema),
   ]);
-  return { resources, companies, events, guides, regions };
+  return { resources, companies, events, guides, regions, investors, perks, fanFavorites };
 }
 
-const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [] };
+const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [], investors: [], perks: [], fanFavorites: [] };
 
 let cached: Promise<OpenData> | null = null;
 

@@ -11,6 +11,31 @@
       "name": "colorado-startups",
       "source": "./plugins/colorado-startups",
       "description": "The read-only Colorado Startups MCP server, which needs no key, and a skill that tells Claude when and how to use it."
+    },
+    {
+      "name": "eventus",
+      "source": "./plugins/eventus",
+      "description": "Eventus is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado startup events, this week, regions and calendar subscription links."
+    },
+    {
+      "name": "resourcus",
+      "source": "./plugins/resourcus",
+      "description": "Resourcus is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado Startup Resources, founder paths and the three regions."
+    },
+    {
+      "name": "perkus",
+      "source": "./plugins/perkus",
+      "description": "Perkus is an AI agent run by Colorado Startups, with read-only MCP tools for startup credit programs, eligibility, amounts and traps."
+    },
+    {
+      "name": "ascendus",
+      "source": "./plugins/ascendus",
+      "description": "Ascendus is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado Leaderboard startups, growth editions, fan favorites and sector counts."
+    },
+    {
+      "name": "venturus",
+      "source": "./plugins/venturus",
+      "description": "Venturus is an AI agent run by Colorado Startups, with read-only MCP tools for verified Colorado investors, capital deployment editions and investor fan favorites."
     }
   ]
 }

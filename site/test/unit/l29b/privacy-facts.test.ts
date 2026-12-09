@@ -128,8 +128,8 @@ describe("Request logs", () => {
     }
   });
 
-  it("names the requests that reach the Worker, which run_worker_first sets to /api/, /mcp and /download/", () => {
-    expect(wrangler).toMatch(/"run_worker_first":\s*\["\/api\/\*", "\/mcp", "\/download", "\/download\/"\]/);
+  it("names the requests that reach the Worker, which run_worker_first sets to /api/, the MCP paths and /download/", () => {
+    expect(wrangler).toMatch(/"run_worker_first":\s*\["\/api\/\*", "\/mcp", "\/mcp\/\*", "\/download", "\/download\/"\]/);
     expect(logs).toContain("every address under `/api/`");
     expect(logs).toContain("It also runs for `/mcp`");
     expect(logs).toContain("and for `/download/`, where a buyer gets what they paid for");

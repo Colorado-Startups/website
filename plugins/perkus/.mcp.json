@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "perkus": {
+      "type": "http",
+      "url": "https://coloradostartups.org/mcp/perkus"
+    }
+  }
+}

@@ -86,7 +86,7 @@ describe("the Dataset JSON-LD", () => {
     expect(ld["@type"]).toBe("Dataset");
     expect(ld.license).toBe(LICENSE.url);
     expect(ld.dateModified).toBe("2026-10-18");
-    const files = ["resources", "companies", "events", "guides", "regions"];
+    const files = ["resources", "companies", "events", "guides", "regions", "investors", "perks", "fan-favorites"];
     expect(ld.distribution).toEqual(
       files.map((f) => ({
         "@type": "DataDownload",
