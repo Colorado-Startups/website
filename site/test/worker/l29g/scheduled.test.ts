@@ -1,4 +1,4 @@
-// L29g: the Worker's weekly scheduled() handler runs all eight retention jobs,
+// L29g: the Worker's weekly scheduled() handler runs all eleven retention jobs,
 // each logs a count only, and one failing job never stops the others.
 // Real D1 with every migration applied; a failure is simulated by a DB wrapper
 // that refuses statements for one table. Fixtures use example.org only.
@@ -80,6 +80,51 @@ const JOBS: Job[] = [
       )) === 1,
   },
   {
+    name: "investor_nominations sweep",
+    table: "investor_nominations",
+    log: /^investor_nominations sweep: \d+ cleared$/,
+    seed: () =>
+      env.DB.prepare("INSERT INTO investor_nominations (created_at, status, payload) VALUES (?, 'new', ?), (?, 'new', ?)")
+        .bind(OLD, '{"firm_name":"Old","contact_email":"sweep@example.org"}', RECENT, '{"firm_name":"Recent","contact_email":"sweep@example.org"}')
+        .run(),
+    done: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM investor_nominations WHERE json_extract(payload,'$.firm_name') = 'Old' AND json_extract(payload,'$.contact_email') IS NULL AND financials_deleted_at IS NOT NULL",
+      )) === 1,
+    kept: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM investor_nominations WHERE json_extract(payload,'$.firm_name') = 'Recent' AND json_extract(payload,'$.contact_email') = 'sweep@example.org' AND financials_deleted_at IS NULL",
+      )) === 1,
+  },
+  {
+    name: "fan_rating_tokens purge",
+    table: "fan_rating_tokens",
+    log: /^fan_rating_tokens purge: \d+ deleted$/,
+    seed: () =>
+      env.DB.prepare(
+        `INSERT INTO fan_rating_tokens
+         (token_hash, created_at, expires_at, edition, target_type, target_id, rater_hash, payload)
+         VALUES ('old-token', ?, ?, '2026', 'startup', 'x', 'old-hash', '{}'), ('recent-token', ?, ?, '2026', 'startup', 'x', 'recent-hash', '{}')`,
+      )
+        .bind(OLD, OLD, RECENT, new Date(Date.now() + HOUR).toISOString())
+        .run(),
+    done: async () => (await count("SELECT COUNT(*) AS n FROM fan_rating_tokens WHERE token_hash = 'old-token'")) === 0,
+    kept: async () => (await count("SELECT COUNT(*) AS n FROM fan_rating_tokens WHERE token_hash = 'recent-token'")) === 1,
+  },
+  {
+    name: "event_submissions purge",
+    table: "event_submissions",
+    log: /^event_submissions purge: \d+ deleted$/,
+    seed: () =>
+      env.DB.prepare(
+        "INSERT INTO event_submissions (created_at, status, title, start_iso, organizer, region) VALUES (?, 'new', 'Old', '2027-03-10T18:00:00Z', 'Organizer', 'photon-mountain'), (?, 'new', 'Recent', '2027-03-10T18:00:00Z', 'Organizer', 'photon-mountain')",
+      )
+        .bind(OLD, RECENT)
+        .run(),
+    done: async () => (await count("SELECT COUNT(*) AS n FROM event_submissions WHERE title = 'Old'")) === 0,
+    kept: async () => (await count("SELECT COUNT(*) AS n FROM event_submissions WHERE title = 'Recent'")) === 1,
+  },
+  {
     name: "csp_reports purge",
     table: "csp_reports",
     log: /^csp_reports purge: \d+ deleted$/,
@@ -150,7 +195,7 @@ const JOBS: Job[] = [
 function failingOn(table: string): D1Database {
   return {
     prepare(sql: string) {
-      if (sql.includes(table)) throw new Error(`${table} unavailable`);
+      if (new RegExp(`\\b${table}\\b`).test(sql)) throw new Error(`${table} unavailable`);
       return env.DB.prepare(sql);
     },
     batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
@@ -173,6 +218,9 @@ describe("the weekly scheduled() handler", () => {
       "ask_sessions",
       "applications",
       "nominations",
+      "investor_nominations",
+      "fan_rating_tokens",
+      "event_submissions",
       "csp_reports",
       "slack_join_requests",
       "founders_waitlist",
@@ -188,7 +236,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all eight jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all eleven jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);

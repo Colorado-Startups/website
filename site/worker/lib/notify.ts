@@ -48,14 +48,14 @@ function encodedWords(text: string): string {
 // MIME-header-injection defense, on top of the handlers that already clean
 // form input. The body is base64, so its newlines are never header
 // separators and a long answer never passes the 998-character line limit.
-export function buildEmailRaw(subject: string, bodyText: string): string {
+export function buildEmailRawTo(to: string, subject: string, bodyText: string): string {
   const domain = FORM_SENDER.slice(FORM_SENDER.indexOf("@") + 1);
   // An empty body still gets its line, so a blank line always ends the headers.
   const body = base64(bodyText).match(new RegExp(`.{1,${BASE64_LINE}}`, "g")) ?? [""];
   return [
     `Date: ${new Date().toUTCString().replace(/GMT$/, "+0000")}`,
     `From: ${encodedWords(`${SITE_NAME} website`)} <${FORM_SENDER}>`,
-    `To: <${NOTIFY_TO}>`,
+    `To: <${singleLine(to)}>`,
     `Message-ID: <${crypto.randomUUID()}@${domain}>`,
     `Subject: ${encodedWords(singleLine(subject))}`,
     "MIME-Version: 1.0",
@@ -64,6 +64,33 @@ export function buildEmailRaw(subject: string, bodyText: string): string {
     "",
     ...body,
   ].join("\r\n");
+}
+
+// The operational notice uses the support address. Kept as a small wrapper so
+// existing callers and tests keep their exact shape.
+export function buildEmailRaw(subject: string, bodyText: string): string {
+  return buildEmailRawTo(NOTIFY_TO, subject, bodyText);
+}
+
+// Sends one transactional message, such as a rating verification link, to its
+// recipient. Never throws: false means the message was not sent.
+export async function sendTransactionalEmail(
+  binding: SendEmailBinding | undefined,
+  to: string,
+  subject: string,
+  bodyText: string,
+): Promise<boolean> {
+  if (!binding) {
+    console.log("transactional email skipped: FORM_EMAIL binding not configured");
+    return false;
+  }
+  try {
+    await binding.send(new EmailMessage(FORM_SENDER, to, buildEmailRawTo(to, subject, bodyText)));
+    return true;
+  } catch (err) {
+    console.error("transactional email failed:", errText(err));
+    return false;
+  }
 }
 
 // Emails Paul one plain-text notice through the FORM_EMAIL binding. Best effort:
