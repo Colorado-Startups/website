@@ -76,7 +76,7 @@ describe("/connect/", () => {
     expect(zed.context_servers.coloradostartups).toEqual({ url: MCP_URL });
 
     const copilot = JSON.parse(page.getElementById("cfg-copilot")!.textContent!);
-    expect(copilot.servers.coloradostartups).toEqual({ type: "http", url: MCP_URL });
+    expect(copilot.mcpServers.coloradostartups).toEqual({ type: "http", url: MCP_URL });
 
     const gemini = JSON.parse(page.getElementById("cfg-gemini")!.textContent!);
     expect(gemini.mcpServers.coloradostartups).toEqual({ httpUrl: MCP_URL });

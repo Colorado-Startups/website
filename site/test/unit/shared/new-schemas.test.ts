@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   BAYESIAN_MIN_RATINGS,
   bayesianScore,
+  CompanySchema,
   FanRatingSubmissionSchema,
   INVESTOR_CRITERIA,
   InvestorEditionSchema,
@@ -32,12 +33,50 @@ describe("InvestorSchema", () => {
       check_size: "500k-1m",
       aum_range: "50m-100m",
       sectors: ["software", "climate"],
-      leaders: ["A Partner"],
       colorado_portfolio: ["example-startup"],
       description: "A Colorado seed investor.",
       sources: ["https://example.com/about"],
     });
     expect(investor.id).toBe("example-vc");
+  });
+
+  it("strips personal leader names rather than carrying them", () => {
+    const investor = InvestorSchema.parse({
+      id: "example-vc",
+      name: "Example VC",
+      website: "https://example.com",
+      hq_city: "Boulder",
+      investor_type: "vc",
+      stages: ["seed"],
+      check_size: "500k-1m",
+      sectors: ["software"],
+      leaders: ["A Partner"],
+      description: "A Colorado seed investor.",
+      sources: ["https://example.com/about"],
+    });
+    expect("leaders" in investor).toBe(false);
+  });
+});
+
+describe("CompanySchema", () => {
+  it("keeps organization funding context and strips personal founder fields", () => {
+    const company = CompanySchema.parse({
+      id: "example-startup",
+      name: "Example Startup",
+      website: "https://example.com",
+      hq_city: "Boulder",
+      sector: "software",
+      stage: "seed",
+      funding_range: "1m-5m",
+      linkedin: "https://www.linkedin.com/in/example-person",
+      founders: ["A Founder"],
+      description: "A Colorado startup.",
+      sources: ["https://example.com/about"],
+    });
+    expect(company.stage).toBe("seed");
+    expect(company.funding_range).toBe("1m-5m");
+    expect("linkedin" in company).toBe(false);
+    expect("founders" in company).toBe(false);
   });
 });
 

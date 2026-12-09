@@ -94,7 +94,7 @@
     - Click Add Server and choose HTTP (Streamable HTTP)
     - Paste the URL and save to Global or workspace config
   config: copilot
-  note: VS Code uses servers in .vscode/mcp.json; Copilot Global uses mcpServers in ~/.copilot/mcp-config.json.
+  note: Native Copilot config uses mcpServers in ~/.copilot/mcp-config.json or workspace .mcp.json.
   docs: https://code.visualstudio.com/docs/agents/reference/mcp-configuration
   read: 2026-12-09
 

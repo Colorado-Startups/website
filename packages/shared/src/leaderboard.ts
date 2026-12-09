@@ -17,8 +17,6 @@ export const CompanySchema = z.object({
   // Optional public context, additive for existing records.
   stage: z.string().min(1).max(60).optional(),
   funding_range: z.string().min(1).max(60).optional(),
-  linkedin: z.url({ protocol: /^https?$/ }).optional(),
-  founders: z.array(z.string().min(1).max(120)).optional(),
   description: z.string().min(1).max(220),
   sources: z.array(z.url()).min(1),
 });
