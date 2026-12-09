@@ -1,0 +1,156 @@
+{
+  "version": "1.0",
+  "publisher": "Colorado Startups",
+  "license": "CC-BY-4.0",
+  "mcp_servers": [
+    {
+      "id": "io.github.Colorado-Startups/coloradostartups",
+      "name": "Colorado Startups",
+      "title": "Colorado Startups MCP",
+      "description": "Keyless read-only Streamable HTTP access to Colorado startup resources, events, guides and companies.",
+      "endpoint": "https://coloradostartups.org/mcp",
+      "transport": "streamable-http",
+      "authentication": "keyless",
+      "access": "read-only",
+      "disclosure": "This umbrella AI agent is run by Colorado Startups."
+    },
+    {
+      "id": "io.github.Colorado-Startups/eventus",
+      "name": "Eventus",
+      "title": "Eventus MCP",
+      "description": "Colorado startup events and calendar subscription links.",
+      "endpoint": "https://coloradostartups.org/mcp/eventus",
+      "transport": "streamable-http",
+      "authentication": "keyless",
+      "access": "read-only",
+      "disclosure": "Eventus is an AI agent run by Colorado Startups."
+    },
+    {
+      "id": "io.github.Colorado-Startups/resourcus",
+      "name": "Resourcus",
+      "title": "Resourcus MCP",
+      "description": "Colorado startup resources by stage, category and region.",
+      "endpoint": "https://coloradostartups.org/mcp/resourcus",
+      "transport": "streamable-http",
+      "authentication": "keyless",
+      "access": "read-only",
+      "disclosure": "Resourcus is an AI agent run by Colorado Startups."
+    },
+    {
+      "id": "io.github.Colorado-Startups/perkus",
+      "name": "Perkus",
+      "title": "Perkus MCP",
+      "description": "Startup credits, eligibility rules, comparisons and trap checks.",
+      "endpoint": "https://coloradostartups.org/mcp/perkus",
+      "transport": "streamable-http",
+      "authentication": "keyless",
+      "access": "read-only",
+      "disclosure": "Perkus is an AI agent run by Colorado Startups."
+    },
+    {
+      "id": "io.github.Colorado-Startups/ascendus",
+      "name": "Ascendus",
+      "title": "Ascendus MCP",
+      "description": "Colorado startup profiles, sectors and Fan Favorites status.",
+      "endpoint": "https://coloradostartups.org/mcp/ascendus",
+      "transport": "streamable-http",
+      "authentication": "keyless",
+      "access": "read-only",
+      "disclosure": "Ascendus is an AI agent run by Colorado Startups."
+    },
+    {
+      "id": "io.github.Colorado-Startups/venturus",
+      "name": "Venturus",
+      "title": "Venturus MCP",
+      "description": "Colorado investor profiles, stages and Fan Favorites status.",
+      "endpoint": "https://coloradostartups.org/mcp/venturus",
+      "transport": "streamable-http",
+      "authentication": "keyless",
+      "access": "read-only",
+      "disclosure": "Venturus is an AI agent run by Colorado Startups."
+    }
+  ],
+  "data_files": [
+    {
+      "path": "/data/resources.json",
+      "url": "https://coloradostartups.org/data/resources.json",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "path": "/data/companies.json",
+      "url": "https://coloradostartups.org/data/companies.json",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "path": "/data/events.json",
+      "url": "https://coloradostartups.org/data/events.json",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "path": "/data/guides.json",
+      "url": "https://coloradostartups.org/data/guides.json",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "path": "/data/regions.json",
+      "url": "https://coloradostartups.org/data/regions.json",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "path": "/data/investors.json",
+      "url": "https://coloradostartups.org/data/investors.json",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "path": "/data/perks.json",
+      "url": "https://coloradostartups.org/data/perks.json",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "path": "/data/fan-favorites.json",
+      "url": "https://coloradostartups.org/data/fan-favorites.json",
+      "license": "CC-BY-4.0"
+    }
+  ],
+  "feeds": [
+    {
+      "path": "/calendar.ics",
+      "type": "text/calendar"
+    },
+    {
+      "path": "/llms.txt",
+      "type": "text/plain"
+    },
+    {
+      "path": "/llms-full.txt",
+      "type": "text/plain"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "events",
+      "url": "https://github.com/Colorado-Startups/events",
+      "project_board": "https://github.com/orgs/Colorado-Startups/projects/20"
+    },
+    {
+      "name": "resources",
+      "url": "https://github.com/Colorado-Startups/resources",
+      "project_board": "https://github.com/orgs/Colorado-Startups/projects/21"
+    },
+    {
+      "name": "startup-credits",
+      "url": "https://github.com/Colorado-Startups/startup-credits",
+      "project_board": "https://github.com/orgs/Colorado-Startups/projects/16"
+    },
+    {
+      "name": "startup-leaderboard",
+      "url": "https://github.com/Colorado-Startups/startup-leaderboard",
+      "project_board": "https://github.com/orgs/Colorado-Startups/projects/22"
+    },
+    {
+      "name": "investor-leaderboard",
+      "url": "https://github.com/Colorado-Startups/investor-leaderboard",
+      "project_board": "https://github.com/orgs/Colorado-Startups/projects/23"
+    }
+  ]
+}

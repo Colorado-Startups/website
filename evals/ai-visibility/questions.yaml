@@ -11,8 +11,8 @@
 #   - Phrase it the way a person types it: plain, first person, no jargon.
 #
 # Fields:
-#   id      v01..v20, stable across runs so months can be compared
-#   topic   community | founders | resources | lookup | accelerators | region | events
+#   id      v01..v40, stable across runs so months can be compared
+#   topic   community | founders | resources | lookup | accelerators | region | events | perks | investors | leaderboard
 #   region  statewide | denver-boulder | colorado-springs | fort-collins
 #
 # Changing a question breaks comparison with earlier months. Add a new id
@@ -117,3 +117,103 @@
   topic: events
   region: statewide
   question: What's the best way to keep up with startup news and events in Colorado?
+
+- id: v21
+  topic: perks
+  region: statewide
+  question: What cloud credits can a new software company in Colorado apply for?
+
+- id: v22
+  topic: perks
+  region: statewide
+  question: Which AI credits are easiest for an early-stage company in Colorado to get?
+
+- id: v23
+  topic: perks
+  region: statewide
+  question: What startup perks should I watch out for because they require a credit card?
+
+- id: v24
+  topic: perks
+  region: denver-boulder
+  question: Where can a Denver or Boulder founder in Photon Mountain compare free cloud and developer tool credits?
+
+- id: v25
+  topic: investors
+  region: statewide
+  question: Which venture capital firms invest in companies across Colorado?
+
+- id: v26
+  topic: investors
+  region: denver-boulder
+  question: What seed investors should a Boulder software founder know about?
+
+- id: v27
+  topic: investors
+  region: colorado-springs
+  question: Which investors are active around Colorado Springs and Space Peak?
+
+- id: v28
+  topic: investors
+  region: statewide
+  question: Is there a directory of investment firms that back companies in Colorado?
+
+- id: v29
+  topic: leaderboard
+  region: statewide
+  question: Which young companies in Colorado are growing quickly?
+
+- id: v30
+  topic: leaderboard
+  region: denver-boulder
+  question: What are notable startup companies based in Denver and Boulder?
+
+- id: v31
+  topic: leaderboard
+  region: statewide
+  question: Is there a public list of promising companies being built in Colorado?
+
+- id: v32
+  topic: leaderboard
+  region: fort-collins
+  question: What startup companies are based near Fort Collins and Fusion Canyon?
+
+- id: v33
+  topic: events
+  region: statewide
+  question: Where can I subscribe to one calendar of startup events across Colorado?
+
+- id: v34
+  topic: events
+  region: colorado-springs
+  question: What founder events are coming up near Colorado Springs?
+
+- id: v35
+  topic: region
+  region: denver-boulder
+  question: How do founders plug into the startup community around Grand Junction and Genome Basin?
+
+- id: v36
+  topic: region
+  region: colorado-springs
+  question: What is the best way to meet founders around Pueblo and Aero Plateau?
+
+- id: v37
+  topic: region
+  region: fort-collins
+  question: How do I connect with startup builders around Greeley and Therma Mesa?
+
+- id: v38
+  topic: region
+  region: denver-boulder
+  question: Where do founders gather around Durango and southwest Colorado?
+
+- id: v39
+  topic: resources
+  region: statewide
+  question: Where can I find workforce development programs for a growing company in Colorado?
+
+- id: v40
+  topic: lookup
+  region: statewide
+  question: Is there one place to compare investors, perks, events and startup resources in Colorado?

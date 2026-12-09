@@ -1,0 +1,44 @@
+name: sync-ecosystem
+
+# ADVISORY. No ruleset requires this check, so it reports freshness drift and
+# never blocks a merge.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-ecosystem-freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - name: Validate sibling repository freshness
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node <<'NODE'
+          async function main() {
+            const repos = ["events", "resources", "startup-credits", "startup-leaderboard", "investor-leaderboard"];
+            const staleAfterDays = 180;
+            const now = Date.now();
+            for (const repo of repos) {
+              const response = await fetch(`https://api.github.com/repos/Colorado-Startups/${repo}`, {
+                headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${process.env.GH_TOKEN}`, "User-Agent": "coloradostartups-sync-check" },
+              });
+              if (!response.ok) throw new Error(`${repo}: GitHub API ${response.status}`);
+              const data = await response.json();
+              const ageDays = (now - Date.parse(data.pushed_at)) / 86400000;
+              console.log(`${repo}: pushed ${data.pushed_at}, ${ageDays.toFixed(1)} days ago`);
+              if (ageDays > staleAfterDays) throw new Error(`${repo}: no push in ${staleAfterDays} days`);
+            }
+          }
+          main().catch((error) => {
+            console.error(error instanceof Error ? error.message : error);
+            process.exit(1);
+          });
+          NODE

@@ -1,0 +1,38 @@
+---
+import { getCollection } from "astro:content";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const investors = await getCollection("investors");
+  return investors.map((entry) => ({ params: { id: entry.data.id }, props: { firm: entry.data } }));
+}
+
+const { firm } = Astro.props;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FinancialService",
+  name: firm.name,
+  description: firm.description,
+  url: firm.website,
+  address: { "@type": "PostalAddress", addressLocality: firm.hq_city, addressRegion: "Colorado", addressCountry: "US" },
+};
+---
+
+<BaseLayout title={`${firm.name} | Colorado investor`} description={firm.description} jsonLd={jsonLd}>
+  <section class="section section--lit"><div class="wrap stack narrow">
+    <h1>{firm.name}</h1>
+    <p class="lede">{firm.description}</p>
+    <dl class="facts">
+      <div><dt>Type</dt><dd>{firm.investor_type.replaceAll("-", " ")}</dd></div>
+      <div><dt>HQ city</dt><dd>{firm.hq_city}</dd></div>
+      <div><dt>Stages</dt><dd>{firm.stages.join(", ")}</dd></div>
+    </dl>
+    <h2>Sectors</h2><p>{firm.sectors.join(", ")}</p>
+    <h2>Sources</h2><ul>{firm.sources.map((source: string, index: number) => <li><a href={source}>First-party source {index + 1}</a></li>)}</ul>
+    <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate This Investor (7 Criteria)</a><a class="btn btn--stone" href="/connect/#venturus">Connect Venturus MCP</a><a class="btn btn--quiet" href={firm.website}>Firm website</a></p>
+    <p class="meta">Venturus is an AI agent run by Colorado Startups.</p>
+    <p><a href="/investors/">Back to Colorado investors</a></p>
+  </div></section>
+</BaseLayout>
+<style>.narrow{max-width:48rem}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:var(--s-3);margin:0}.facts div{padding:var(--s-3);border:var(--line-hair) solid var(--c-border);border-radius:var(--r-card);background:white}.facts dt{color:var(--c-text-dim);font-size:var(--t-step--1)}.facts dd{margin:0;font-weight:800}</style>

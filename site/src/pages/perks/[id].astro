@@ -1,0 +1,29 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import perks from "../../../../data/perks/open-perks.json";
+
+export function getStaticPaths() {
+  return perks.map((perk) => ({ params: { id: perk.id }, props: { perk } }));
+}
+
+const { perk } = Astro.props;
+const money = perk.credit_max === null ? "Varies" : `$${perk.credit_max.toLocaleString("en-US")}`;
+const jsonLd = { "@context": "https://schema.org", "@type": "Offer", name: perk.program, description: perk.amount_note, url: perk.link };
+const trapText = (value: unknown) => value === true ? "yes" : value === false ? "no" : String(value);
+---
+
+<BaseLayout title={`${perk.program} | Startup perk`} description={perk.amount_note} jsonLd={jsonLd}>
+  <section class="section section--lit"><div class="wrap stack narrow">
+    <h1>{perk.program}</h1>
+    <p class="lede">{perk.provider}. {perk.amount_note}</p>
+    <dl class="facts"><div><dt>Credit cap</dt><dd>{money}</dd></div><div><dt>Eligibility</dt><dd>{perk.bucket.replaceAll("_", " ")}</dd></div><div><dt>Checked</dt><dd>{perk.checked}</dd></div></dl>
+    <h2>What it covers</h2><ul>{perk.covers.map((item: string) => <li>{item}</li>)}</ul>
+    <h2>Traps</h2><div class="table-wrap"><table><tbody>{Object.entries(perk.traps).map(([key, value]) => <tr><th scope="row">{key.replaceAll("_", " ")}</th><td>{trapText(value)}</td></tr>)}</tbody></table></div>
+    <h2>Requirements</h2><ul>{perk.requirements.map((item: string) => <li>{item}</li>)}</ul>
+    <h2>Apply steps</h2><ol>{perk.apply_steps.map((item: string) => <li>{item}</li>)}</ol>
+    <p class="btn-row"><a class="btn btn--gold" href={perk.link}>Apply</a><a class="btn btn--quiet" href={perk.source}>First-party source</a><a class="btn btn--stone" href="/connect/#perkus">Connect Perkus MCP</a></p>
+    <p class="meta">Perkus is an AI agent run by Colorado Startups.</p>
+    <p><a href={`/perks/#p-${perk.id}`}>Back to startup perks</a></p>
+  </div></section>
+</BaseLayout>
+<style>.narrow{max-width:48rem}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:var(--s-3);margin:0}.facts div{padding:var(--s-3);border:var(--line-hair) solid var(--c-border);border-radius:var(--r-card);background:white}.facts dt{color:var(--c-text-dim);font-size:var(--t-step--1)}.facts dd{margin:0;font-weight:800}.table-wrap{overflow-x:auto}table{border-collapse:collapse}th,td{padding:var(--s-2) var(--s-3);border-bottom:var(--line-hair) solid var(--c-rule);text-align:left}</style>

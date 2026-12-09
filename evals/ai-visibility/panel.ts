@@ -20,7 +20,7 @@ export const DOMAIN = "coloradostartups.org";
 
 // ---------- questions ----------
 
-export const TOPICS = ["community", "founders", "resources", "lookup", "accelerators", "region", "events"] as const;
+export const TOPICS = ["community", "founders", "resources", "lookup", "accelerators", "region", "events", "perks", "investors", "leaderboard"] as const;
 export const REGIONS = ["statewide", "denver-boulder", "colorado-springs", "fort-collins"] as const;
 
 const QuestionSchema = z
