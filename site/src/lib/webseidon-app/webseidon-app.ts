@@ -1,0 +1,179 @@
+// /webseidon-app/: the facts the Webseidon App page shows, and its store sale switch.
+//
+// Webseidon is the free, open-source website-building AI agent (Colorado-Startups/webseidon).
+// Webseidon App is the desktop store app for Mac and Windows, built in private
+// Colorado-Startups/webseidon-pro ($99 once, Mac App Store and Microsoft Store only).
+// No Linux build, no Flathub listing, and no Stripe checkout.
+// Tracked under Colorado-Startups/website#230 (store toggle #232, Brand lock bump #231).
+
+export type CheckoutMode = "closed" | "live";
+
+export interface Checkout {
+  mode: CheckoutMode;
+}
+
+export const CHECKOUT: Checkout = { mode: "closed" };
+
+export const SALE = {
+  price: "$99",
+  updates: "1.x",
+} as const;
+
+export type Os = "mac" | "windows";
+
+export interface Store {
+  os: Os;
+  computer: string;
+  store: string;
+  how: string;
+  action: string;
+  url: string;
+}
+
+export const STORES: readonly Store[] = [
+  {
+    os: "mac",
+    computer: "Mac",
+    store: "Mac App Store",
+    how: `${SALE.price} in the Mac App Store`,
+    action: "Download on the Mac App Store",
+    url: "",
+  },
+  {
+    os: "windows",
+    computer: "Windows",
+    store: "Microsoft Store",
+    how: `${SALE.price} in the Microsoft Store`,
+    action: "Get it from the Microsoft Store",
+    url: "",
+  },
+];
+
+const STORE_LINK: Record<Os, RegExp> = {
+  mac: /^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([a-z0-9-]+\/)?id\d+(\?mt=12)?$/,
+  windows: /^https:\/\/apps\.microsoft\.com\/detail\/[0-9A-Za-z]{12}$/,
+};
+
+export const isPlaceholder = (s: Store) => s.url === "";
+
+export function storeProblem(s: Store): string | null {
+  if (isPlaceholder(s)) return null;
+  return STORE_LINK[s.os].test(s.url)
+    ? null
+    : `the ${s.store} link is not a ${s.store} listing (strip any query string): ${s.url}`;
+}
+
+export const WEBSEIDON_REPO = "https://github.com/Colorado-Startups/webseidon";
+export const WEBSEIDON_WIKI = `${WEBSEIDON_REPO}/wiki`;
+
+// Matches Colorado-Startups/brand data/world.yaml Decision 130. Swap to PROJECT_AGENTS after #231.
+export const WEBSEIDON_DISCLOSURE =
+  "Webseidon is an open-source AI agent project from Colorado Startups. It runs in your own AI tool and can make mistakes, so inspect its previews and review Cloudflare or DNS changes before shipping.";
+
+export const AI_APPS = ["Claude", "VS Code Copilot", "Cursor", "Goose", "OpenCode", "Zed", "Antigravity"] as const;
+
+export interface BuyOption {
+  os: Os;
+  computer: string;
+  how: string;
+  store: { href: string; label: string } | null;
+}
+
+export interface BuyState {
+  mode: CheckoutMode;
+  kicker: string;
+  pending: string | null;
+  note: string;
+  options: BuyOption[];
+  noindex: boolean;
+}
+
+export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STORES): BuyState {
+  const problem =
+    stores.map(storeProblem).find((p) => p !== null) ??
+    (c.mode === "live" && stores.some(isPlaceholder)
+      ? `a live sale needs every store link; still a placeholder: ${stores
+          .filter(isPlaceholder)
+          .map((s) => s.store)
+          .join(", ")}`
+      : null);
+  if (problem) throw new Error(`/webseidon-app/: ${problem} (lib/webseidon-app/webseidon-app.ts)`);
+
+  const live = c.mode === "live";
+  const options = stores.map(
+    (s): BuyOption => ({
+      os: s.os,
+      computer: s.computer,
+      how: s.how,
+      store: live ? { href: s.url, label: s.action } : null,
+    }),
+  );
+
+  if (c.mode === "closed") {
+    return {
+      mode: c.mode,
+      kicker: "Sales open soon",
+      pending: "Sales open soon",
+      note: "Get the newsletter to hear when it opens. Free Webseidon on GitHub is open today.",
+      options,
+      noindex: true,
+    };
+  }
+  return {
+    mode: c.mode,
+    kicker: "Desktop app",
+    pending: null,
+    note: "Install from your store and publish on your own Cloudflare account.",
+    options,
+    noindex: false,
+  };
+}
+
+export const STORE_NOTES = [
+  "One purchase per store. Apple handles Mac App Store refunds; Microsoft handles Microsoft Store refunds.",
+] as const;
+
+export const COMPARE: readonly { row: string; app: string; free: string }[] = [
+  { row: "Computers", app: "Mac and Windows", free: "Mac, Windows, or Linux from git" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
+  { row: "Cloudflare edge", app: "Guided $0 PKCE setup with Direct Upload", free: "Run wrangler commands manually" },
+  { row: "GitHub repository", app: "Guided Device Flow repo creation", free: "Set up repo and CI manually" },
+  { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing + ZIP pack", free: "Configure desktop MCP clients manually" },
+  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
+];
+
+export const NEEDS: readonly { what: string; why: string }[] = [
+  {
+    what: "A free Cloudflare account",
+    why: "Hosts your Astro site, Static Assets, and Remote /mcp Worker at $0",
+  },
+  {
+    what: "A free GitHub account",
+    why: "Stores your site repository, Harbor snapshots, and deploy checks",
+  },
+  {
+    what: "One desktop AI app (Claude, VS Code Copilot, Cursor, Goose, OpenCode, Zed, or Antigravity)",
+    why: "Connects to your live site /mcp endpoint for design, speed, and copy checks",
+  },
+];
+
+export const OWN_ACCOUNT = {
+  title: "Your site and data stay yours",
+  note: "Your website code, Cloudflare account, GitHub repo, and Harbor snapshots stay on your own accounts. Colorado Startups never hosts or touches your site data.",
+} as const;
+
+export interface InstallStep {
+  title: string;
+  text: string;
+  code?: string;
+}
+
+export const INSTALL_STEPS: readonly InstallStep[] = [
+  { title: "Get the app", text: "Download Webseidon App on Mac App Store or Microsoft Store ($99 once)." },
+  { title: "Pick a Site Class", text: "Choose Harbor Folio, Launch Beacon, Atlas Wiki, or Signal Gate (20% Voyage starts lit)." },
+  { title: "Connect Cloudflare", text: "Sign in with Cloudflare PKCE ($0 No-Card Free Workers + Static Assets)." },
+  { title: "Connect GitHub", text: "Approve GitHub Device Flow to create and seed your repository automatically." },
+  { title: "Pair your AI desktop app", text: "Export the setup ZIP or paste your site's Streamable HTTP /mcp URL.", code: "https://<your-site>.workers.dev/mcp" },
+  { title: "Approve & Publish", text: "Review your preview and click Approve before your site or Worker goes live." },
+];
