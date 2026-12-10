@@ -127,7 +127,7 @@ describe("the Builders band on home", () => {
         );
         expect(sr, b.id).toContain(region.name);
       } else {
-        expect(sr, b.id).toContain("outside the three regions");
+        expect(sr, b.id).toContain("outside the six regions");
       }
     }
   });

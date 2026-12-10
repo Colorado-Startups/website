@@ -10,6 +10,7 @@ import type { Region } from "@cs/shared";
 
 import { brandArt } from "../art/art-assets";
 import { REGION_CREST_ALT, regionCrestKey } from "../art/keepers";
+import CrestShield from "./CrestShield.astro";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { andList, type Organizer, seatRole } from "../../lib/regions/page";
 
@@ -21,23 +22,30 @@ interface Props {
 const { region, organizer } = Astro.props;
 const { position, holder } = organizer;
 const role = seatRole(position, region.name);
+// A crest not yet in brand.lock.json falls back to the Prism shield
+// (CrestShield), so a new region never blocks the page on the Brand repo.
 const crest = brandArt(regionCrestKey(region.id));
-if (!crest) throw new Error(`no crest for region "${region.id}"; add it to brand.lock.json`);
 ---
 
 <li class="region-chip" data-region={region.id} style={`--region-color: ${REGION_COLORS[region.id]}`}>
   <a href={`/regions/${region.id}/`}>
-    <img
-      class="region-chip__crest"
-      src={crest.src}
-      srcset={crest.srcset}
-      sizes="40px"
-      width="40"
-      height="40"
-      alt={REGION_CREST_ALT[region.id]}
-      loading="lazy"
-      decoding="async"
-    />
+    {
+      crest ? (
+        <img
+          class="region-chip__crest"
+          src={crest.src}
+          srcset={crest.srcset}
+          sizes="40px"
+          width="40"
+          height="40"
+          alt={REGION_CREST_ALT[region.id]}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <CrestShield region={region.id} alt={REGION_CREST_ALT[region.id]} class="region-chip__crest" />
+      )
+    }
     <span class="region-chip__name"
       ><span class="region-chip__swatch" aria-hidden="true"></span>{region.name}</span
     >

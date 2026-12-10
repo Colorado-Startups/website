@@ -18,7 +18,7 @@ import type { RegionId } from "@cs/shared";
 
 import { renderPlot, type ChartText } from "../plot";
 import { loadGeo } from "../seats/load";
-import { COLORADO, ZONES, zoneLabelPoint, type CityPoint, type LonLat, type ZoneFeature } from "./colorado-geo";
+import { COLORADO, ZONES, type CityPoint, type LonLat, type ZoneFeature } from "./colorado-geo";
 import { frameMiles, HIGHWAYS, inFrame, LOOP_ROADS, VIEWS, type Frame, type Highway, type ViewId } from "./colorado-views";
 import { REGION_COLORS } from "./map";
 
@@ -122,6 +122,9 @@ function nearest(lines: readonly LonLat[][], to: LonLat): LonLat {
 const ZONE_DASH: Partial<Record<RegionId, string>> = {
   "fusion-canyon": "8 4",
   "space-peak": "2 3",
+  "therma-mesa": "12 4",
+  "aero-plateau": "8 3 2 3",
+  "genome-basin": "8 3 2 3 2 3",
 };
 
 /** A zone's three strokes: a soft glow, a navy casing so a light color holds on light ground, and the line itself. */
@@ -172,7 +175,7 @@ function textBox([x, y]: Px, text: string, size: number, anchor: "start" | "midd
 }
 const overlap = (a: Box, b: Box, gap = 3) => a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
 const covers = (b: Box, [x, y]: Px, gap = 5) => x > b.left - gap && x < b.right + gap && y > b.top - gap && y < b.bottom + gap;
-const inFrameBox = (b: Box, f: Frame, gap = 4) => b.left > gap && b.right < f.width - gap && b.top > gap && b.bottom < f.height - gap;
+const inFrameBox = (b: Box, f: Frame, gap = 12) => b.left > gap && b.right < f.width - gap && b.top > 6 && b.bottom < f.height - 6;
 
 /** What a view has placed so far: every label's box, and every dot. */
 interface Layout {
@@ -206,8 +209,16 @@ function nameMarks(layout: Layout, places: readonly CityPoint[], r: number, away
       { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: 0 },
       { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: 6 },
       { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: 6 },
+      { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: -6 },
+      { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: -6 },
+      { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: 12 },
+      { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: 12 },
+      { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: -12 },
+      { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: -12 },
       { anchor: "middle", dx: 0, dy: -vertical },
       { anchor: "middle", dx: 0, dy: vertical },
+      { anchor: "middle", dx: 0, dy: -vertical * 1.8 },
+      { anchor: "middle", dx: 0, dy: vertical * 1.8 },
       { anchor: "start", dx: 0, dy: -vertical },
       { anchor: "end", dx: 0, dy: -vertical },
       { anchor: "start", dx: 0, dy: vertical },
@@ -271,12 +282,19 @@ function roadNames(layout: Layout, loop: string): { lon: number; lat: number; na
   return named;
 }
 
-/** A mile bar in the frame's bottom-left corner. Its label claims its place first, so no name lands on it. */
-function scaleBar(layout: Layout, miles: number): Plot.Markish[] {
+/** A mile bar in a corner. Its label claims its place first, so no name lands on it. */
+function scaleBar(
+  layout: Layout,
+  miles: number,
+  align: "left" | "right" = "left",
+  vertical: "bottom" | "top" = "bottom",
+): Plot.Markish[] {
   const { frame } = layout;
-  const lat = frame.south + 0.07 * (frame.north - frame.south);
-  const lon = frame.west + 0.04 * (frame.east - frame.west);
-  const end = lon + miles / (69.172 * Math.cos((lat * Math.PI) / 180));
+  const lat = vertical === "top" ? frame.north - 0.085 * (frame.north - frame.south) : frame.south + 0.07 * (frame.north - frame.south);
+  const spanLon = miles / (69.172 * Math.cos((lat * Math.PI) / 180));
+  const marginLon = (vertical === "top" ? 0.055 : 0.04) * (frame.east - frame.west);
+  const lon = align === "right" ? frame.east - marginLon - spanLon : frame.west + marginLon;
+  const end = lon + spanLon;
   const [x0, y] = toPx(frame, [lon, lat]);
   const [x1] = toPx(frame, [end, lat]);
   const mid = (x0 + x1) / 2;
@@ -294,7 +312,280 @@ function scaleBar(layout: Layout, miles: number): Plot.Markish[] {
   ];
 }
 
+export interface StateCallout {
+  id: RegionId;
+  name: string;
+  points: Px[];
+  swatch: { x: number; y: number; size: number };
+  label: { x: number; y: number; anchor: "start" | "end" };
+  hitBox: { left: number; top: number; width: number; height: number };
+}
+
+function ringPx(frame: Frame, zone: ZoneFeature): Px[] {
+  return zone.geometry.coordinates[0]!.map((p) => toPx(frame, p));
+}
+
+function edgePoint(pts: readonly Px[], side: "east" | "west" | "north" | "south", targetY?: number): Px {
+  if (side === "north") return pts.reduce((best, p) => (p[1] < best[1] ? p : best), pts[0]!);
+  if (side === "south") return pts.reduce((best, p) => (p[1] > best[1] ? p : best), pts[0]!);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const midY = targetY ?? (Math.min(...ys) + Math.max(...ys)) / 2;
+  const extX = side === "east" ? Math.max(...xs) : Math.min(...xs);
+  const near = pts.filter((p) => Math.abs(p[0] - extX) <= 6);
+  return (near.length ? near : pts).reduce((best, p) => (Math.abs(p[1] - midY) < Math.abs(best[1] - midY) ? p : best), (near[0] ?? pts[0])!);
+}
+
+/**
+ * Deterministic, non-overlapping callout layout for the six regions on the
+ * statewide map (wide 640x470 and narrow 310x228). Each region gets a cased
+ * leader line from its polygon edge, a Prism-colored swatch square, a haloed
+ * label, and an exact clickable hit box for ColoradoMap.astro.
+ */
+export function stateCallouts(frame: Frame, narrow = false): StateCallout[] {
+  const size = narrow ? SMALL_PX : NAME_PX;
+  const sw = narrow ? 9 : 12;
+  const gap = narrow ? 4 : 5;
+  const padX = narrow ? 4 : 6;
+  const padY = narrow ? 2 : 5;
+  const byId = new Map(ZONES.features.map((z) => [z.id, z]));
+  const callouts: StateCallout[] = [];
+
+  const specs: Array<{
+    id: RegionId;
+    anchorSide: "east" | "west" | "north" | "south";
+    targetY?: number;
+    labelSide: "east" | "west";
+    elbow?: boolean;
+    labelY: number;
+    swatchEdgeX: number;
+  }> = narrow
+    ? [
+        { id: "fusion-canyon", anchorSide: "west", labelSide: "west", labelY: 34, swatchEdgeX: 165 },
+        { id: "photon-mountain", anchorSide: "west", targetY: 66, labelSide: "west", labelY: 66, swatchEdgeX: 162 },
+        { id: "genome-basin", anchorSide: "south", labelSide: "west", elbow: true, labelY: 89, swatchEdgeX: 162 },
+        { id: "aero-plateau", anchorSide: "south", labelSide: "west", elbow: true, labelY: 112, swatchEdgeX: 162 },
+        { id: "space-peak", anchorSide: "west", targetY: 130, labelSide: "west", labelY: 135, swatchEdgeX: 165 },
+        { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 210, swatchEdgeX: 78 },
+      ]
+    : [
+        { id: "fusion-canyon", anchorSide: "east", labelSide: "east", labelY: 71, swatchEdgeX: 398 },
+        { id: "photon-mountain", anchorSide: "west", targetY: 138, labelSide: "west", labelY: 138, swatchEdgeX: 322 },
+        { id: "genome-basin", anchorSide: "north", labelSide: "east", elbow: true, labelY: 126, swatchEdgeX: 406 },
+        { id: "aero-plateau", anchorSide: "east", targetY: 168, labelSide: "east", labelY: 168, swatchEdgeX: 414 },
+        { id: "space-peak", anchorSide: "east", labelSide: "east", labelY: 256, swatchEdgeX: 414 },
+        { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 434, swatchEdgeX: 162 },
+      ];
+
+  for (const s of specs) {
+    const z = byId.get(s.id);
+    if (!z) continue;
+    const pts = ringPx(frame, z);
+    const start = edgePoint(pts, s.anchorSide, s.targetY);
+    const swatchX = s.labelSide === "east" ? s.swatchEdgeX : s.swatchEdgeX - sw;
+    const swatchY = s.labelY - sw / 2;
+    const labelAnchor = s.labelSide === "east" ? "start" : "end";
+    const labelX = s.labelSide === "east" ? swatchX + sw + gap : swatchX - gap;
+    const points: Px[] = [start];
+    if (s.elbow) {
+      points.push([start[0], s.labelY]);
+    } else if (Math.abs(start[1] - s.labelY) > 1.5) {
+      points.push([s.swatchEdgeX + (s.labelSide === "east" ? -8 : 8), s.labelY]);
+    }
+    points.push([s.swatchEdgeX, s.labelY]);
+
+    const tBox = textBox([labelX, s.labelY], z.properties.name, size, labelAnchor);
+    const left = Math.min(swatchX, tBox.left) - padX;
+    const right = Math.max(swatchX + sw, tBox.right) + padX;
+    const top = Math.min(swatchY, tBox.top) - padY;
+    const bottom = Math.max(swatchY + sw, tBox.bottom) + padY;
+    callouts.push({
+      id: z.id,
+      name: z.properties.name,
+      points,
+      swatch: { x: swatchX, y: swatchY, size: sw },
+      label: { x: labelX, y: s.labelY, anchor: labelAnchor },
+      hitBox: { left, top, width: right - left, height: bottom - top },
+    });
+  }
+  return callouts;
+}
+
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svgEl(doc: Document, name: string, attrs: Record<string, string | number>): SVGElement {
+  const node = doc.createElementNS(SVG_NS, name) as SVGElement;
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+/**
+ * Wide statewide Denver Metro zoom inset in the empty southeastern plains.
+ * Shows Photon Mountain, Genome Basin, and Aero Plateau clearly at ~5x scale
+ * using only token colors, <path> polygons, and a 15px title (zero <circle>).
+ */
+function denverMetroInset(layout: Layout, roads: readonly Highway[]): Plot.Markish {
+  const { frame } = layout;
+  const insetBox = { x: 448, y: 294, w: 164, h: 144 };
+  const mapBox = { x: 454, y: 320, w: 152, h: 112 };
+  const metro: Frame = { west: -105.34, south: 39.51, east: -104.56, north: 40.06, width: mapBox.w, height: mapBox.h };
+  layout.boxes.push({ left: insetBox.x - 4, right: insetBox.x + insetBox.w + 4, top: insetBox.y - 4, bottom: insetBox.y + insetBox.h + 4 });
+
+  const [mLeft, mTop] = toPx(frame, [metro.west, metro.north]);
+  const [mRight, mBottom] = toPx(frame, [metro.east, metro.south]);
+  const denverZones = ZONES.features.filter((z) => z.id === "photon-mountain" || z.id === "genome-basin" || z.id === "aero-plateau");
+
+  return (_index: unknown, _scales: unknown, _values: unknown, _dimensions: unknown, context: { document: Document }) => {
+    const d = context.document;
+    const g = svgEl(d, "g", {});
+    // Dashed zoom rectangle on the main map + subtle connector to the inset card.
+    g.appendChild(
+      svgEl(d, "rect", {
+        x: mLeft.toFixed(1),
+        y: mTop.toFixed(1),
+        width: (mRight - mLeft).toFixed(1),
+        height: (mBottom - mTop).toFixed(1),
+        fill: "none",
+        stroke: DIM,
+        "stroke-width": 1,
+        "stroke-dasharray": "3 3",
+      }),
+    );
+    g.appendChild(
+      svgEl(d, "line", {
+        x1: mRight.toFixed(1),
+        y1: mBottom.toFixed(1),
+        x2: insetBox.x,
+        y2: insetBox.y,
+        stroke: DIM,
+        "stroke-width": 1,
+        "stroke-dasharray": "3 3",
+        "stroke-opacity": 0.35,
+      }),
+    );
+    // Inset card backdrop.
+    g.appendChild(
+      svgEl(d, "rect", {
+        x: insetBox.x,
+        y: insetBox.y,
+        width: insetBox.w,
+        height: insetBox.h,
+        rx: 8,
+        fill: GROUND,
+        "fill-opacity": 0.94,
+        stroke: "var(--c-border)",
+        "stroke-width": 1.5,
+      }),
+    );
+    const title = svgEl(d, "text", {
+      x: insetBox.x + 10,
+      y: insetBox.y + 19,
+      "text-anchor": "start",
+      "font-weight": 700,
+      "font-size": "var(--t-step--1)",
+      fill: TEXT,
+    });
+    title.textContent = "Denver Metro";
+    g.appendChild(title);
+
+    const defs = svgEl(d, "defs", {});
+    const clip = svgEl(d, "clipPath", { id: "cs-denver-inset-clip" });
+    clip.appendChild(svgEl(d, "rect", { x: mapBox.x, y: mapBox.y, width: mapBox.w, height: mapBox.h, rx: 4 }));
+    defs.appendChild(clip);
+    g.appendChild(defs);
+
+    const mapG = svgEl(d, "g", { "clip-path": "url(#cs-denver-inset-clip)" });
+    mapG.appendChild(svgEl(d, "rect", { x: mapBox.x, y: mapBox.y, width: mapBox.w, height: mapBox.h, fill: "var(--c-surface)" }));
+
+    const proj = (p: LonLat): string => {
+      const [px, py] = toPx(metro, p);
+      return `${(mapBox.x + px).toFixed(1)},${(mapBox.y + py).toFixed(1)}`;
+    };
+
+    // Draw major highways clipped inside the metro extent for geographic orientation.
+    for (const h of roads) {
+      for (const line of h.lines) {
+        const inView = line.some(([lon, lat]) => lon >= metro.west - 0.1 && lon <= metro.east + 0.1 && lat >= metro.south - 0.1 && lat <= metro.north + 0.1);
+        if (!inView || line.length < 2) continue;
+        mapG.appendChild(
+          svgEl(d, "path", {
+            d: `M${line.map(proj).join("L")}`,
+            fill: "none",
+            stroke: DIM,
+            "stroke-width": h.kind === "interstate" ? 1.3 : 0.8,
+            "stroke-opacity": h.kind === "interstate" ? 0.55 : 0.35,
+          }),
+        );
+      }
+    }
+
+    // Draw the three Denver Metro regions inside the inset.
+    for (const z of denverZones) {
+      const dStr = `M${z.geometry.coordinates[0]!.map(proj).join("L")}Z`;
+      const color = REGION_COLORS[z.id];
+      const dash = ZONE_DASH[z.id];
+      mapG.appendChild(svgEl(d, "path", { d: dStr, fill: color, "fill-opacity": 0.24, stroke: TEXT, "stroke-width": 3.5, "stroke-linejoin": "round" }));
+      mapG.appendChild(
+        svgEl(d, "path", {
+          d: dStr,
+          fill: "none",
+          stroke: color,
+          "stroke-width": 2,
+          "stroke-linejoin": "round",
+          ...(dash ? { "stroke-dasharray": dash } : {}),
+        }),
+      );
+    }
+    g.appendChild(mapG);
+    g.appendChild(
+      svgEl(d, "rect", { x: mapBox.x, y: mapBox.y, width: mapBox.w, height: mapBox.h, rx: 4, fill: "none", stroke: "var(--c-border)", "stroke-width": 1 }),
+    );
+    return g;
+  };
+}
+
+function calloutMarks(callouts: readonly StateCallout[], narrow: boolean): Plot.Markish {
+  return (_index: unknown, _scales: unknown, _values: unknown, _dimensions: unknown, context: { document: Document }) => {
+    const d = context.document;
+    const g = svgEl(d, "g", {});
+    for (const c of callouts) {
+      const pts = c.points.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      g.appendChild(
+        svgEl(d, "polyline", {
+          points: pts,
+          fill: "none",
+          stroke: GROUND,
+          "stroke-width": narrow ? 3 : 4,
+          "stroke-linejoin": "round",
+          "stroke-linecap": "round",
+        }),
+      );
+      g.appendChild(
+        svgEl(d, "polyline", {
+          points: pts,
+          fill: "none",
+          stroke: TEXT,
+          "stroke-width": narrow ? 1.4 : 1.75,
+          "stroke-linejoin": "round",
+          "stroke-linecap": "round",
+        }),
+      );
+      g.appendChild(
+        svgEl(d, "rect", {
+          x: c.swatch.x.toFixed(1),
+          y: c.swatch.y.toFixed(1),
+          width: c.swatch.size,
+          height: c.swatch.size,
+          rx: 3,
+          fill: REGION_COLORS[c.id],
+          stroke: TEXT,
+          "stroke-width": 1.5,
+        }),
+      );
+    }
+    return g;
+  };
+}
 
 /** A thumbnail's locator: the state in miniature, top right (clear of every city's name), with a dot where the zone is. */
 function locator(layout: Layout, zone: ZoneFeature, narrow = false): Plot.Markish {
@@ -360,15 +651,25 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
 
   const layout: Layout = { frame, boxes: [], dots: [] };
   if (focus) {
-    const towns = focus.properties.townPoints.filter((t) => inside(frame, [t.lon, t.lat]));
     const cities = focus.properties.cityPoints.filter((c) => inside(frame, [c.lon, c.lat]));
-    layout.dots = [...towns, ...cities].map((p) => toPx(frame, [p.lon, p.lat]));
+    // A core city's name outranks a nearby town's dot: the labels are placed
+    // against city dots alone, and a town dot that would sit under a placed
+    // name is left off rather than the name (Paul's rule: core cities are
+    // always named). Six-region frames crowd the Denver metro, where three
+    // towns can ring one core city.
+    layout.dots = cities.map((p) => toPx(frame, [p.lon, p.lat]));
     const r = thumb ? 4 : 5;
     const ring = focus.geometry.coordinates[0]!;
     const middle = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
     // Order matters: the mile bar and the locator hold their corners, then the cities, then the roads.
     const corner = thumb ? [locator(layout, focus, narrow)] : scaleBar(layout, SCALE_BAR_MI.zone);
     const names = nameMarks(layout, cities, r, middle, thumb || narrow ? SMALL_PX : NAME_PX);
+    const towns = focus.properties.townPoints.filter((t) => {
+      if (!inside(frame, [t.lon, t.lat])) return false;
+      const at = toPx(frame, [t.lon, t.lat]);
+      return !layout.boxes.some((b) => covers(b, at, 2));
+    });
+    layout.dots.push(...towns.map((p) => toPx(frame, [p.lon, p.lat])));
     marks.push(Plot.dot(towns, { x: "lon", y: "lat", r: 2.5, fill: DIM, stroke: GROUND, strokeWidth: 1, title: "name" }));
     // Name each long road the line follows, on the line.
     if (!thumb) marks.push(Plot.text(roadNames(layout, focus.id), { x: "lon", y: "lat", text: "name", fontWeight: 700, fill: DIM, ...halo }));
@@ -376,27 +677,26 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
   } else {
     const cities = ZONES.features.flatMap((z) => z.properties.cityPoints);
     layout.dots = cities.map((p) => toPx(frame, [p.lon, p.lat]));
-    const bar = scaleBar(layout, SCALE_BAR_MI.state);
+    const inset = narrow ? [] : [denverMetroInset(layout, roads)];
+    const bar = narrow ? scaleBar(layout, SCALE_BAR_MI.state, "right", "bottom") : scaleBar(layout, SCALE_BAR_MI.state, "left", "top");
     const zoneSize = narrow ? SMALL_PX : NAME_PX;
-    // Each zone's name east of it, on the open plains; west of it when that spot is taken.
-    const zoneGroups = new Map<string, { anchor: "start" | "end"; dx: number; items: { lon: number; lat: number; name: string }[] }>();
-    for (const z of ZONES.features) {
-      for (const [side, anchor, dx] of [
-        ["east", "start", 0],
-        ["west", "end", narrow ? -6 : 0],
-      ] as const) {
-        const [lon, lat] = zoneLabelPoint(z, side);
-        if (claim(layout, textBox(toPx(frame, [lon, lat]), z.properties.name, zoneSize, anchor, dx))) {
-          const key = `${anchor}|${dx}`;
-          let group = zoneGroups.get(key);
-          if (!group) {
-            group = { anchor, dx, items: [] };
-            zoneGroups.set(key, group);
-          }
-          group.items.push({ lon, lat, name: z.properties.name });
-          break;
-        }
+    const callouts = stateCallouts(frame, narrow);
+    for (const c of callouts) {
+      layout.boxes.push({
+        left: c.hitBox.left,
+        right: c.hitBox.left + c.hitBox.width,
+        top: c.hitBox.top,
+        bottom: c.hitBox.top + c.hitBox.height,
+      });
+    }
+    const labelGroups = new Map<string, { anchor: "start" | "end"; items: { x: number; y: number; name: string }[] }>();
+    for (const c of callouts) {
+      let group = labelGroups.get(c.label.anchor);
+      if (!group) {
+        group = { anchor: c.label.anchor, items: [] };
+        labelGroups.set(c.label.anchor, group);
       }
+      group.items.push({ x: c.label.x, y: c.label.y, name: c.name });
     }
     const peaks = loadGeo().peaks.filter((p) => claim(layout, textBox(toPx(frame, [p.lon, p.lat]), p.name, SMALL_PX, "end", -8)));
     const interstates = INTERSTATE_LABELS.flatMap(([name, near]) => {
@@ -407,6 +707,14 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
       const box = { left: x - SHIELD_R, right: x + SHIELD_R, top: y - 1.1 * SHIELD_R, bottom: y + 1.1 * SHIELD_R };
       return claim(layout, box) ? [{ lon, lat, name, number: name.replace("I-", "") }] : [];
     });
+    const toLonLat = ([px, py]: Px): LonLat => {
+      const [lon] = [frame.west + (px / frame.width) * (frame.east - frame.west)];
+      const mTop = Math.log(Math.tan(Math.PI / 4 + (frame.north * Math.PI) / 360));
+      const mBot = Math.log(Math.tan(Math.PI / 4 + (frame.south * Math.PI) / 360));
+      const mY = mTop - (py / frame.height) * (mTop - mBot);
+      const lat = (Math.atan(Math.exp(mY)) - Math.PI / 4) * (360 / Math.PI);
+      return [lon, lat];
+    };
     marks.push(
       // The shield carries the number; its title carries the full name, such as "I-25".
       Plot.dot(interstates, { x: "lon", y: "lat", r: SHIELD_R, symbol: SHIELD, fill: TEXT, stroke: GROUND, strokeWidth: 1.5, title: "name" }),
@@ -414,18 +722,25 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
       Plot.dot(peaks, { x: "lon", y: "lat", r: 4, symbol: "triangle", fill: DIM, stroke: GROUND, strokeWidth: 1 }),
       Plot.text(peaks, { x: "lon", y: "lat", text: "name", textAnchor: "end", dx: -8, fill: DIM, ...halo }),
       Plot.dot(cities, { x: "lon", y: "lat", r: 3, fill: TEXT, stroke: GROUND, strokeWidth: 1.5 }),
-      ...[...zoneGroups.values()].map((g) =>
-        Plot.text(g.items, {
-          x: "lon",
-          y: "lat",
-          text: "name",
-          textAnchor: g.anchor,
-          ...(g.dx ? { dx: g.dx } : {}),
-          fontWeight: 700,
-          fontSize: token(zoneSize === NAME_PX ? "--t-step-0" : "--t-step--1"),
-          fill: TEXT,
-          ...halo,
-        }),
+      ...inset,
+      calloutMarks(callouts, narrow),
+      ...[...labelGroups.values()].map((g) =>
+        Plot.text(
+          g.items.map((it) => {
+            const [lon, lat] = toLonLat([it.x, it.y]);
+            return { lon, lat, name: it.name };
+          }),
+          {
+            x: "lon",
+            y: "lat",
+            text: "name",
+            textAnchor: g.anchor,
+            fontWeight: 700,
+            fontSize: token(zoneSize === NAME_PX ? "--t-step-0" : "--t-step--1"),
+            fill: TEXT,
+            ...halo,
+          },
+        ),
       ),
       ...bar,
     );
@@ -440,6 +755,54 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
     // The frame's two corners fix the view exactly: Mercator turns them into the frame's own rectangle.
     projection: { type: "mercator", domain: { type: "MultiPoint", coordinates: [[frame.west, frame.south], [frame.east, frame.north]] }, inset: 0 },
     marks,
+  });
+}
+
+export interface ZoneHitTarget {
+  id: RegionId;
+  name: string;
+  /** Center coordinates as normalized [0, 1] fractions of the frame. */
+  x: number;
+  y: number;
+  /** Circular hit diameter as % of the frame's width. */
+  sizePct: number;
+}
+
+// The three Front Range metro loops crowd within ~16 px on desktop (8 px on mobile),
+// so each anchors inside its geographic lobe (NW Boulder/Golden, central Denver/Glendale,
+// SE Centennial/Air & Space Port) while outer zones stay at their centroids.
+const METRO_ANCHORS: Partial<Record<RegionId, [number, number]>> = {
+  "photon-mountain": [0.54, 0.276],
+  "genome-basin": [0.582, 0.336],
+  "aero-plateau": [0.625, 0.375],
+};
+
+/**
+ * Statewide hit targets sized and positioned so no two hit rings overlap at any viewport,
+ * including on hover/focus (scale 1.12).
+ */
+export function zoneHitTargets(frame: Frame = VIEWS.state): ZoneHitTarget[] {
+  const aspect = frame.height / frame.width;
+  const anchors = ZONES.features.map((z) => {
+    const override = METRO_ANCHORS[z.id];
+    if (override) return { id: z.id, name: z.properties.name, x: override[0], y: override[1] };
+    const ring = z.geometry.coordinates[0]!;
+    const centre: LonLat = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
+    const [x, y] = inFrame(frame, centre);
+    return { id: z.id, name: z.properties.name, x, y };
+  });
+
+  return anchors.map((a, i) => {
+    let dMin = Infinity;
+    for (let j = 0; j < anchors.length; j++) {
+      if (i === j) continue;
+      const b = anchors[j]!;
+      const d = Math.hypot(a.x - b.x, (a.y - b.y) * aspect);
+      if (d < dMin) dMin = d;
+    }
+    // Max 8.75% (56 px at 640 px); cap at 90% of nearest-neighbor distance so scale(1.12) stays disjoint.
+    const sizePct = Math.min(8.75, dMin * 90);
+    return { ...a, sizePct };
   });
 }
 

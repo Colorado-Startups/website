@@ -1,0 +1,24 @@
+# Wave 1B (Paul, 2026-12-09): Denver International Airport and Colorado Air
+# and Space Port through Buckley Space Force Base to Centennial Airport. The
+# summary leaves the organizer out: the seat's state lives in
+# data/team/positions.yaml, and the region page shows it.
+id: aero-plateau
+name: Aero Plateau
+summary: >-
+  Aero Plateau is the Colorado Startups region from Denver International Airport
+  and Colorado Air and Space Port through Buckley Space Force Base to Centennial
+  Airport. It spans Colorado's High Plains aerospace, supersonic aviation and
+  space corridor.
+cities: [Centennial, Lone Tree, Greenwood Village]
+nearby: [Watkins, Englewood, Parker, Littleton, Highlands Ranch, Castle Rock, Bennett, Foxfield, Dove Valley, Inverness, Meridian]
+art: brand/golden
+# Hotspots on brand/golden (step W3a; W3b draws them). x and y are percent of
+# the painting from its top left, spaced at least 12 points apart and clear of
+# the outer 6 percent. No place hotspot until a source shows the landmark is
+# not a place that matters to the Ute or other tribes.
+hotspots:
+  - { x: 20, y: 40, kind: companies, label: Who builds here }
+  - { x: 50, y: 72, kind: event, label: Next event }
+  - { x: 80, y: 45, kind: resources, label: Where to get help }
+  - { x: 52, y: 26, kind: seat, label: The organizer seat }
+order: 5

@@ -54,5 +54,53 @@
   "north": 40.65501,
   "width": 368,
   "height": 207
+ },
+ "zone-genome-basin": {
+  "west": -105.14624,
+  "south": 39.58256,
+  "east": -104.69155,
+  "north": 39.83942,
+  "width": 640,
+  "height": 470
+ },
+ "thumb-genome-basin": {
+  "west": -105.25528,
+  "south": 39.5654,
+  "east": -104.58251,
+  "north": 39.85652,
+  "width": 368,
+  "height": 207
+ },
+ "zone-aero-plateau": {
+  "west": -105.06255,
+  "south": 39.47563,
+  "east": -104.45222,
+  "north": 39.82074,
+  "width": 640,
+  "height": 470
+ },
+ "thumb-aero-plateau": {
+  "west": -105.20891,
+  "south": 39.45256,
+  "east": -104.30585,
+  "north": 39.84369,
+  "width": 368,
+  "height": 207
+ },
+ "zone-therma-mesa": {
+  "west": -108.07022,
+  "south": 36.98777,
+  "east": -107.40831,
+  "north": 37.37505,
+  "width": 640,
+  "height": 470
+ },
+ "thumb-therma-mesa": {
+  "west": -108.22896,
+  "south": 36.96188,
+  "east": -107.24958,
+  "north": 37.4008,
+  "width": 368,
+  "height": 207
  }
 }

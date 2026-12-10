@@ -48,15 +48,15 @@ import { Image } from "astro:assets";
 
 import type { RegionId } from "@cs/shared";
 
-import { ZONES, zoneById, type LonLat } from "../../lib/regions/colorado-geo";
-import { coloradoMapSvg, viewOf } from "../../lib/regions/colorado-map";
-import { inFrame } from "../../lib/regions/colorado-views";
+import { ZONES, zoneById } from "../../lib/regions/colorado-geo";
+import { coloradoMapSvg, stateCallouts, viewOf } from "../../lib/regions/colorado-map";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { andList } from "../../lib/text";
 import { trackAttrs } from "../../lib/track-attrs";
 import { brandArt } from "../art/art-assets";
-import { regionCrestKey } from "../art/keepers";
+import { REGION_CREST_ALT, regionCrestKey } from "../art/keepers";
 import { COUNT_LABELS, type ZoneCounts } from "./zone-counts";
+import CrestShield from "../regions/CrestShield.astro";
 
 interface Props {
   /** Unique on the page. */
@@ -79,9 +79,11 @@ interface Props {
   priority?: boolean;
   /** The band, as map_region_open's `where`. Omit for an unmarked map. */
   where?: string;
+  /** Override the default road-line and source attribution note under the map. */
+  captionNote?: string;
 }
 
-const { id, zone, variant = "full", sizes, zones, priority = false, where } = Astro.props;
+const { id, zone, variant = "full", sizes, zones, priority = false, where, captionNote = "Each line follows named roads. A proposal, not a legal line. Roads: US Census Bureau. Relief: USGS." } = Astro.props;
 /** A region link's click mark, or none. */
 const opens = (region: string) => (where ? trackAttrs("map_region_open", { where, region }) : {});
 const thumb = variant === "thumb" && Boolean(zone);
@@ -89,9 +91,9 @@ const live = !thumb && (Astro.props.live ?? true);
 const focus = zone ? zoneById(zone).properties : undefined;
 const {
   label = focus
-    ? `Map of ${focus.name}, one of the three Colorado Startups regions`
-    : "Map of Colorado with the three Colorado Startups regions outlined",
-  caption = focus ? `${focus.name} on the Front Range.` : "Photon Mountain, Fusion Canyon and Space Peak along the Front Range.",
+    ? `Map of ${focus.name}, one of the six Colorado Startups regions`
+    : "Map of Colorado with the six Colorado Startups regions outlined",
+  caption = focus ? `${focus.name}.` : "Colorado's six startup regions.",
 } = Astro.props;
 const description = focus
   ? `${focus.name} covers ${andList(focus.cities)}. Its line follows ${andList(focus.roads)}.`
@@ -105,22 +107,37 @@ const relief = reliefs[`../../assets/maps/relief-${view.id}.jpg`]?.default;
 if (!relief) throw new Error(`site/src/assets/maps/relief-${view.id}.jpg is missing; run node scripts/geo/views.mjs`);
 const ratio = `--map-ratio: ${view.frame.width} / ${view.frame.height}`;
 
-// On the statewide drawing each zone is small, so a 56 px link sits over it.
-// The region links beside the map say the same, so these stay out of the tab
-// order and the accessibility tree.
+const wideView = viewOf();
+const narrowView = viewOf({ narrow: true });
+const wideCallouts = zone ? [] : stateCallouts(wideView.frame, false);
+const narrowCallouts = zone ? [] : stateCallouts(narrowView.frame, true);
+const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(2)}%`;
+
+// On the statewide drawing, each zone's link sits over its non-overlapping
+// callout (swatch + label) rather than stacking circles on crowded Denver
+// centroids, and swaps between wide and narrow coordinates with the SVG.
 const hits = zone
   ? []
   : ZONES.features.map((z) => {
-      const ring = z.geometry.coordinates[0]!;
-      const centre: LonLat = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
-      const [x, y] = inFrame(view.frame, centre);
+      const w = wideCallouts.find((c) => c.id === z.id)!;
+      const n = narrowCallouts.find((c) => c.id === z.id)!;
       const counts = zones?.find((c) => c.id === z.id);
+      // A crest not yet in brand.lock.json falls back to the Prism shield below.
       const crest = counts ? brandArt(regionCrestKey(z.id)) : undefined;
-      if (counts && !crest) throw new Error(`no crest for region "${z.id}"; add it to brand.lock.json`);
       return {
         id: z.id,
         name: z.properties.name,
-        style: `left: ${(x * 100).toFixed(2)}%; top: ${(y * 100).toFixed(2)}%; --region-color: ${REGION_COLORS[z.id]}`,
+        style: [
+          `--hx: ${pct(w.hitBox.left, wideView.frame.width)}`,
+          `--hy: ${pct(w.hitBox.top, wideView.frame.height)}`,
+          `--hw: ${pct(w.hitBox.width, wideView.frame.width)}`,
+          `--hh: ${pct(w.hitBox.height, wideView.frame.height)}`,
+          `--nx: ${pct(n.hitBox.left, narrowView.frame.width)}`,
+          `--ny: ${pct(n.hitBox.top, narrowView.frame.height)}`,
+          `--nw: ${pct(n.hitBox.width, narrowView.frame.width)}`,
+          `--nh: ${pct(n.hitBox.height, narrowView.frame.height)}`,
+          `--region-color: ${REGION_COLORS[z.id]}`,
+        ].join("; "),
         counts,
         crest,
       };
@@ -166,11 +183,15 @@ const hits = zone
           <span class="colorado-map__narrow" set:html={narrowSvg} />
         </div>
         {hits.map((h) =>
-          h.counts && h.crest ? (
+          h.counts ? (
             <>
               <a class="colorado-map__hit colorado-map__hit--zone" href={`/regions/${h.id}/`} style={h.style} data-zone={h.id} aria-label={`${h.name} on the map`} {...opens(h.id)} />
               <div class="colorado-map__card" data-zone={h.id} style={`--region-color: ${REGION_COLORS[h.id]}`} aria-hidden="true">
-                <img class="colorado-map__crest" src={h.crest.src} srcset={h.crest.srcset} sizes="56px" width="56" height="56" alt="" loading="lazy" decoding="async" />
+                {h.crest ? (
+                  <img class="colorado-map__crest" src={h.crest.src} srcset={h.crest.srcset} sizes="56px" width="56" height="56" alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <CrestShield region={h.id} alt={REGION_CREST_ALT[h.id as RegionId]} class="colorado-map__crest" size={56} />
+                )}
                 <p class="colorado-map__card-name">{h.name}</p>
                 <dl class="colorado-map__counts">
                   {COUNT_LABELS.map(([key, label]) => (
@@ -201,7 +222,7 @@ const hits = zone
       <figcaption>
         {caption && <span>{caption}</span>}
         <small>
-          Each line follows named roads. A proposal, not a legal line. Roads: US Census Bureau. Relief: USGS.{live && " Basemap © OpenMapTiles, data © OpenStreetMap contributors."}
+          {captionNote}{live && " Basemap © OpenMapTiles, data © OpenStreetMap contributors."}
         </small>
       </figcaption>
     </figure>
@@ -211,6 +232,7 @@ const hits = zone
 <style>
   .colorado-map {
     display: block;
+    container-type: inline-size;
     margin: 0;
   }
   .colorado-map__box {
@@ -219,7 +241,6 @@ const hits = zone
     container-type: inline-size;
     aspect-ratio: var(--map-ratio);
     border-radius: var(--r-card);
-    overflow: hidden;
     /* Mountains west, plains east: a cool-to-warm wash that the relief shades. */
     background: linear-gradient(
       90deg,
@@ -232,6 +253,7 @@ const hits = zone
   }
   .colorado-map--thumb .colorado-map__box {
     border-radius: 0;
+    overflow: hidden;
     box-shadow: none;
   }
   /* A thumbnail fills the top of a card that clips its overflow, so the focus
@@ -244,6 +266,8 @@ const hits = zone
   .colorado-map__live {
     position: absolute;
     inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
   }
   /* The relief is mid grey with lit and shaded slopes: overlaid on the wash, it
      lightens one side of a ridge and darkens the other, in either theme. */
@@ -275,7 +299,7 @@ const hits = zone
   }
   /* Swap to the phone drawing whenever the wide drawing would shrink below its
      own units, so every 15-unit label renders at 15 px or more (#54, #329). */
-  @container (max-width: 40rem) {
+  @container (width < 40rem) {
     .colorado-map__drawing--full .colorado-map__wide {
       display: none;
     }
@@ -317,36 +341,41 @@ const hits = zone
   }
   .colorado-map__hit {
     position: absolute;
-    width: 56px;
-    height: 56px;
-    margin: -28px 0 0 -28px;
-    border-radius: 50%;
+    left: var(--hx);
+    top: var(--hy);
+    width: var(--hw);
+    height: var(--hh);
+    border-radius: var(--r-chisel);
+  }
+  @container (width < 40rem) {
+    .colorado-map__hit {
+      left: var(--nx);
+      top: var(--ny);
+      width: var(--nw);
+      height: var(--nh);
+    }
   }
   .colorado-map__hit:hover {
     box-shadow: 0 0 0 2px var(--c-text);
   }
 
-  /* A zone as the entrance to its region: a ring in its color marks it, and
-     interest lifts it and makes it glow. Tap counts too (:active). The ring is
-     the region's token at full strength, which meets 3:1 on the light grounds
-     (brand_tokens.yaml), and the zone's name is drawn beside it. */
+  /* A zone as the entrance to its region: a clean pill over its callout, and
+     interest lifts it and makes it glow. Tap counts too (:active). */
   .colorado-map__hit--zone {
     z-index: 1;
-    box-shadow:
-      0 0 0 var(--line-edge) var(--region-color),
-      inset 0 0 0 var(--line-edge) color-mix(in oklab, var(--c-ground) 60%, transparent);
+    box-shadow: inset 0 0 0 var(--line-hair) color-mix(in oklab, var(--region-color) 45%, transparent);
   }
   .colorado-map__hit--zone:is(:hover, :focus-visible, :active) {
     z-index: 2;
-    scale: 1.18;
-    background: color-mix(in oklab, var(--region-color) 24%, transparent);
+    scale: 1.04;
+    background: color-mix(in oklab, var(--region-color) 18%, transparent);
     box-shadow:
-      0 0 0 var(--line-bold) var(--region-color),
-      0 0 22px 8px color-mix(in oklab, var(--region-color) 55%, transparent);
+      0 0 0 var(--line-edge) var(--region-color),
+      0 0 18px 4px color-mix(in oklab, var(--region-color) 45%, transparent);
   }
   .colorado-map__card {
     position: absolute;
-    top: var(--s-3);
+    top: 40%;
     left: var(--s-3);
     z-index: 3;
     display: grid;
@@ -365,6 +394,16 @@ const hits = zone
     pointer-events: auto;
     visibility: hidden;
     opacity: 0;
+  }
+  @container (width < 40rem) {
+    .colorado-map:not([data-dismissed]):has(.colorado-map__hit--zone:focus-visible) .colorado-map__box {
+      margin-bottom: 11.5rem;
+    }
+    .colorado-map__card {
+      top: calc(100% + var(--s-2));
+      left: 0;
+      width: 100%;
+    }
   }
   /* Keyboard focus only; see the note at the top of this file. */
   .colorado-map__hit--zone:focus-visible + .colorado-map__card {

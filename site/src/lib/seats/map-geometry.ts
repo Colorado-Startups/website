@@ -27,7 +27,7 @@ export interface MapCtx {
 // Region names from data/regions/. The drawing order below is the kit's, not
 // REGIONS' `order`: the statewide map and its description list them so.
 export const REGION_NAMES = Object.fromEntries(REGIONS.map((r) => [r.id, r.name])) as Readonly<Record<RegionId, string>>;
-export const REGION_ORDER = ["photon-mountain", "fusion-canyon", "space-peak"] as const satisfies readonly RegionId[];
+export const REGION_ORDER = ["photon-mountain", "fusion-canyon", "space-peak", "genome-basin", "aero-plateau", "therma-mesa"] as const satisfies readonly RegionId[];
 
 // Label placement per city: dx, dy, text-anchor. Keeps the dense
 // Denver-Boulder-Golden cluster readable.

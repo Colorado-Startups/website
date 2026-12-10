@@ -31,6 +31,15 @@ region: space-peak
 id: fusion-canyon
 region: fusion-canyon
 
+id: genome-basin
+region: genome-basin
+
+id: aero-plateau
+region: aero-plateau
+
+id: therma-mesa
+region: therma-mesa
+
 id: team
 title: Team
 art: brand/golden

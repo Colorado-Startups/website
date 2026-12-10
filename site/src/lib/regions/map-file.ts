@@ -45,7 +45,7 @@ export function mapFileSvg(zone?: RegionId): string {
   const { id, frame } = viewOf({ zone });
   const relief = reliefs[`../../assets/maps/relief-${id}.jpg`];
   if (!relief) throw new Error(`site/src/assets/maps/relief-${id}.jpg is missing; run node scripts/geo/views.mjs`);
-  const label = zone ? `Map of ${zoneById(zone).properties.name}, a Colorado Startups region` : "Map of Colorado with the three Colorado Startups regions";
+  const label = zone ? `Map of ${zoneById(zone).properties.name}, a Colorado Startups region` : "Map of Colorado with the six Colorado Startups regions";
   const description = zone
     ? `${zoneById(zone).properties.name} follows ${zoneById(zone).properties.roads.join(", ")}.`
     : ZONES.features.map((z) => `${z.properties.name}: ${z.properties.cities.join(", ")}.`).join(" ");

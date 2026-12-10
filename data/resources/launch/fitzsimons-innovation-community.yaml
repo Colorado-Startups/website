@@ -1,0 +1,15 @@
+id: fitzsimons-innovation-community
+name: Fitzsimons Innovation Community
+url: https://www.fitzsimonsinnovation.com
+stage: launch
+substage: develop
+city: Aurora
+type: incubator
+description: A 184-acre health and life sciences campus in Aurora with lab space, manufacturing and community for companies growing out of CU Anschutz.
+tags:
+  - incubator
+  - life-sciences
+source: cs
+status: active
+last_checked: "2026-12-09"
+added: "2026-12-09"

@@ -43,7 +43,7 @@
   summary: Connect founders across Colorado and help the region Connectors do their best work.
   what_you_do:
     - Help plan meetups and community events.
-    - Connect founders across Photon Mountain, Space Peak and Fusion Canyon.
+    - Connect founders across Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa.
     - Bring new founders into the community.
   status: open
 
@@ -97,6 +97,39 @@
       - claude-101
       - ai-fluency-framework-foundations
       - ai-fluency-for-small-businesses
+
+- id: genome-basin-connector
+  title: Genome Basin Connector
+  area: region
+  region: genome-basin
+  summary: Meet the founders of Glendale, Cherry Hills Village, Aurora and the rest of Genome Basin. Learn to work with AI, and carry the Genome Basin Connector title on LinkedIn.
+  what_you_do:
+    - Go to local startup events across Aurora, central Denver and the rest of Genome Basin.
+    - Connect its founders with the rest of Colorado, and introduce them around.
+    - Share local wins and events with the whole community.
+  status: open
+
+- id: aero-plateau-connector
+  title: Aero Plateau Connector
+  area: region
+  region: aero-plateau
+  summary: Meet the founders of Centennial, Lone Tree, Greenwood Village and the rest of Aero Plateau. Learn to work with AI, and carry the Aero Plateau Connector title on LinkedIn.
+  what_you_do:
+    - Go to local startup events across Centennial, Lone Tree, Watkins and the rest of Aero Plateau.
+    - Connect its founders with the rest of Colorado, and introduce them around.
+    - Share local wins and events with the whole community.
+  status: open
+
+- id: therma-mesa-connector
+  title: Therma Mesa Connector
+  area: region
+  region: therma-mesa
+  summary: Meet the founders of Durango, Bayfield and the rest of Therma Mesa. Learn to work with AI, and carry the Therma Mesa Connector title on LinkedIn.
+  what_you_do:
+    - Go to local startup events across Durango, Bayfield and the rest of Therma Mesa.
+    - Connect its founders with the rest of Colorado, and introduce them around.
+    - Share local wins and events with the whole community.
+  status: open
 
 - id: resources-curator
   title: Startup Resources curator

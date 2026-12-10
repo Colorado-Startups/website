@@ -11,7 +11,9 @@ import type { RegionId } from "@cs/shared";
 import { factById, loadFacts } from "../../lib/seats/load";
 import type { StatTileData } from "../home/home-data";
 
-export const REGION_TILES: Record<RegionId, readonly (readonly [factId: string, label: string])[]> = {
+// Only the three regions whose tiles read data/positions/facts.yaml; the three
+// 2026-12-09 regions carry inline tiles below while facts.yaml stays frozen.
+export const REGION_TILES: Partial<Record<RegionId, readonly (readonly [factId: string, label: string])[]>> = {
   "photon-mountain": [
     ["pop-denver-metro", "people in the Denver-Aurora-Centennial metro area"],
     ["denver-boulder-ecosystem-value", "Denver-Boulder startup ecosystem value, mid-2023 to 2025"],
@@ -32,10 +34,40 @@ export const REGION_TILES: Record<RegionId, readonly (readonly [factId: string, 
   ],
 };
 
-/** A region's tiles, each with its fact's value and source line. */
+// The three 2026-12-09 regions read inline tiles instead of data/positions/facts.yaml,
+// which the Wave 1B brief froze. Each value was verified against its source on
+// 2026-12-09: the Fitzsimons master plan, CU's September 2024 research release,
+// the 2020 Census, Centennial Airport, Adams County and the FAA, Denver
+// International Airport, Guinness World Records, and Fort Lewis College.
+const INLINE_TILES: Partial<Record<RegionId, readonly StatTileData[]>> = {
+  "genome-basin": [
+    { value: "184 acres", label: "Fitzsimons Innovation Community campus in Aurora", source: "Fitzsimons Innovation Community master plan" },
+    { value: "30,000", label: "researchers, faculty and staff the Fitzsimons campus supports", source: "Fitzsimons Innovation Community master plan" },
+    { value: "$910M", label: "sponsored research funding and gifts at CU Anschutz, fiscal 2024, a record", source: "University of Colorado, September 2024" },
+    { value: "386,261", label: "people in Aurora, Colorado's third largest city, 2020 census", source: "US Census Bureau, 2020" },
+  ],
+  "aero-plateau": [
+    { value: "360,725", label: "aircraft operations at Centennial Airport in 2023, the busiest general aviation airport in the nation", source: "Centennial Airport fact sheet" },
+    { value: "3,200 acres", label: "at the Colorado Air and Space Port site in Watkins", source: "Adams County, August 2018" },
+    { value: "52.4 sq mi", label: "of land at Denver International Airport, the largest airport in North America by area", source: "Denver International Airport" },
+    { value: "11th", label: "commercial launch site license the FAA issued in the United States, to Colorado Air and Space Port in 2018, the first in Colorado", source: "Federal Aviation Administration, August 2018" },
+  ],
+  "therma-mesa": [
+    { value: "1,002 ft", label: "measured depth of Pagosa Springs' Mother Spring, the deepest geothermal hot spring measured by a plumb line", source: "Guinness World Records, 2011" },
+    { value: "3,544", label: "students at Fort Lewis College in Durango, fall 2024", source: "Fort Lewis College fact sheet" },
+    { value: "1882", label: "the year trains first ran on what is now the Durango and Silverton Narrow Gauge Railroad", source: "Durango and Silverton Narrow Gauge Railroad" },
+    { value: "55,638", label: "people in La Plata County, 2020 census", source: "US Census Bureau, 2020" },
+  ],
+};
+
+/** A region's tiles, each with its value and source line. */
 export function regionTiles(region: RegionId): StatTileData[] {
+  const inline = INLINE_TILES[region];
+  if (inline) return [...inline];
   const facts = loadFacts();
-  return REGION_TILES[region].map(([id, label]) => {
+  const entries = REGION_TILES[region];
+  if (!entries) throw new Error(`no tiles for region "${region}" (components/regions/region-tiles.ts)`);
+  return entries.map(([id, label]) => {
     const fact = factById(facts, id);
     return { value: String(fact.value), label, source: fact.short };
   });

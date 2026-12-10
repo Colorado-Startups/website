@@ -29,7 +29,7 @@ import {
 } from "../../../../scripts/geo/build.mjs";
 import { buildViews } from "../../../../scripts/geo/views.mjs";
 import { COLORADO, COLORADO_BOUNDS, ZONES, zoneBounds, zoneById } from "../../../src/lib/regions/colorado-geo";
-import { clockwise, coloradoMapSvg, NARROW_FULL_WIDTH, NARROW_THUMB_WIDTH, signedArea, SMALL_PX, viewOf } from "../../../src/lib/regions/colorado-map";
+import { clockwise, coloradoMapSvg, NARROW_FULL_WIDTH, NARROW_THUMB_WIDTH, signedArea, SMALL_PX, stateCallouts, viewOf, zoneHitTargets } from "../../../src/lib/regions/colorado-map";
 import { HIGHWAYS, inFrame, LOOP_ROADS, VIEWS, YARDSTICK } from "../../../src/lib/regions/colorado-views";
 import { REGION_COLORS as REGION_COLOR } from "../../../src/lib/regions/map";
 import { mapFileSvg } from "../../../src/lib/regions/map-file";
@@ -170,9 +170,20 @@ describe("data/geo/views.json", () => {
     for (const id of Object.keys(VIEWS)) expect(existsSync(path.join(ROOT, `site/src/assets/maps/relief-${id}.jpg`)), id).toBe(true);
   });
 
-  it("has highways for every view, Interstate 25 among them", () => {
+  it("has highways for every view, each region's trunk road among them", () => {
+    // I-25 is the Front Range's trunk; it never reaches Southwest Colorado,
+    // where Therma Mesa's trunks are US-160 and US-550.
+    const trunk: Record<string, string> = {
+      "photon-mountain": "I-25",
+      "space-peak": "I-25",
+      "fusion-canyon": "I-25",
+      "genome-basin": "I-25",
+      "aero-plateau": "I-25",
+      "therma-mesa": "US-160",
+    };
     for (const view of ["state", ...REGION_IDS]) {
-      expect(HIGHWAYS.filter((h) => h.view === view && h.name === "I-25"), view).toHaveLength(1);
+      expect(HIGHWAYS.filter((h) => h.view === view).length, view).toBeGreaterThan(0);
+      expect(HIGHWAYS.filter((h) => h.view === view && h.name === (trunk[view] ?? "I-25")), view).toHaveLength(1);
     }
   });
 
@@ -192,10 +203,37 @@ describe("coloradoMapSvg", () => {
     expect(svg).toContain("Map label");
   });
 
-  it("names all three zones and dots every city", () => {
+  it("names all six zones, includes the Denver Metro inset, and dots every city", () => {
     for (const z of ZONES.features) expect(text, z.id).toContain(z.properties.name);
+    expect(text).toContain("Denver Metro");
     const cities = ZONES.features.flatMap((z) => z.properties.cityPoints).length;
     expect(root.querySelectorAll("circle").length).toBe(cities);
+  });
+
+  it("gives all six zones disjoint callout hit boxes on both wide and narrow maps", () => {
+    for (const narrow of [false, true]) {
+      const { frame } = viewOf({ narrow });
+      const callouts = stateCallouts(frame, narrow);
+      expect(callouts).toHaveLength(6);
+      for (const c of callouts) {
+        expect(c.hitBox.left, `${c.id} left`).toBeGreaterThanOrEqual(4);
+        expect(c.hitBox.left + c.hitBox.width, `${c.id} right`).toBeLessThanOrEqual(frame.width - 4);
+        expect(c.hitBox.top, `${c.id} top`).toBeGreaterThanOrEqual(2);
+        expect(c.hitBox.top + c.hitBox.height, `${c.id} bottom`).toBeLessThanOrEqual(frame.height - 2);
+      }
+      for (let i = 0; i < callouts.length; i++) {
+        for (let j = i + 1; j < callouts.length; j++) {
+          const a = callouts[i]!.hitBox;
+          const b = callouts[j]!.hitBox;
+          const overlap =
+            a.left < b.left + b.width &&
+            b.left < a.left + a.width &&
+            a.top < b.top + b.height &&
+            b.top < a.top + a.height;
+          expect(overlap, `${callouts[i]!.id} vs ${callouts[j]!.id} (narrow=${narrow})`).toBe(false);
+        }
+      }
+    }
   });
 
   it("is a real map: peaks by name and a mile bar", () => {
@@ -217,15 +255,19 @@ describe("coloradoMapSvg", () => {
     }
   });
 
-  it("is drawn to its frame, with every zone well inside it", () => {
+  it("is drawn to its frame, with every zone inside it", () => {
+    // The frame fits Colorado plus a thin margin, so a zone on the state's own
+    // border sits near the frame's edge: Therma Mesa reaches the 37th parallel,
+    // Colorado's southern line. Inside with a 2% margin is the meaningful rule;
+    // the old 5% rule assumed every zone was a Front Range zone.
     const { frame } = viewOf();
     expect(root.getAttribute("viewBox")).toBe(`0 0 ${frame.width} ${frame.height}`);
     for (const z of ZONES.features) {
       const [[west, south], [east, north]] = zoneBounds(z.id);
       for (const corner of [inFrame(frame, [west, south]), inFrame(frame, [east, north])]) {
         for (const v of corner) {
-          expect(v, z.id).toBeGreaterThan(0.05);
-          expect(v, z.id).toBeLessThan(0.95);
+          expect(v, z.id).toBeGreaterThan(0.02);
+          expect(v, z.id).toBeLessThan(0.98);
         }
       }
     }
@@ -270,6 +312,9 @@ describe.each(REGION_IDS)("coloradoMapSvg zoomed to %s", (id) => {
     expect(svg).not.toContain('stroke="var(--c-night)"');
     if (id === "fusion-canyon") expect(svg).toContain('stroke-dasharray="8 4"');
     if (id === "space-peak") expect(svg).toContain('stroke-dasharray="2 3"');
+    if (id === "therma-mesa") expect(svg).toContain('stroke-dasharray="12 4"');
+    if (id === "aero-plateau") expect(svg).toContain('stroke-dasharray="8 3 2 3"');
+    if (id === "genome-basin") expect(svg).toContain('stroke-dasharray="8 3 2 3 2 3"');
     for (const other of REGION_IDS.filter((o) => o !== id)) expect(svg).not.toContain(REGION_COLOR[other]);
   });
 
@@ -385,5 +430,23 @@ describe.each([undefined, ...REGION_IDS])("mapFileSvg(%s)", (zone) => {
 describe("zoneById", () => {
   it("throws for a zone the data lacks, so a page never draws an empty map", () => {
     expect(() => zoneById("nowhere" as never)).toThrow(/no zone "nowhere"/);
+  });
+});
+
+describe("zoneHitTargets", () => {
+  it("gives every region a disjoint circular hit target even while hovered (scale 1.12)", () => {
+    const targets = zoneHitTargets();
+    expect(targets.map((t) => t.id).sort()).toEqual([...REGION_IDS].sort());
+    const aspect = VIEWS.state.height / VIEWS.state.width;
+    for (let i = 0; i < targets.length; i++) {
+      const a = targets[i]!;
+      expect(a.sizePct, a.id).toBeGreaterThan(4);
+      for (let j = i + 1; j < targets.length; j++) {
+        const b = targets[j]!;
+        const dist = Math.hypot(a.x - b.x, (a.y - b.y) * aspect);
+        const minClearance = ((a.sizePct * 1.12 + b.sizePct) / 200);
+        expect(dist, `${a.id} vs ${b.id}`).toBeGreaterThan(minClearance);
+      }
+    }
   });
 });

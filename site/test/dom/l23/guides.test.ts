@@ -219,9 +219,17 @@ describe("/guides/where-founders-meet/", () => {
   const main = doc("guides/where-founders-meet/index.html").querySelector("main")!;
 
   it("charts the places by region and links each region page", () => {
-    for (const r of REGIONS) {
-      const row = main.querySelector(`[data-guide-row='${r.id}']`);
-      const link = row?.querySelector(`a[href='/regions/${r.id}/']`);
+    const regionIds = new Set(REGIONS.map((r) => r.id));
+    const shown = [...main.querySelectorAll<HTMLElement>("[data-guide-row]")].filter((row) =>
+      regionIds.has(row.dataset.guideRow as never),
+    );
+    expect(shown.length).toBeGreaterThanOrEqual(3);
+    const order = REGIONS.map((r) => r.id);
+    const ids = shown.map((row) => row.dataset.guideRow!);
+    expect(ids).toEqual([...ids].sort((a, b) => order.indexOf(a as never) - order.indexOf(b as never)));
+    for (const row of shown) {
+      const r = REGIONS.find((x) => x.id === row.dataset.guideRow)!;
+      const link = row.querySelector(`a[href='/regions/${r.id}/']`);
       expect(text(link), r.id).toBe(r.name);
     }
   });

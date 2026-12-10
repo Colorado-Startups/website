@@ -33,7 +33,7 @@ const shown = spread(companies, (c) => c.sector, SHOWN, sectors);
     <span>of the {edition.title} are headquartered in {region.name}</span>
   </p>
   {
-    shown.length > 0 && (
+    shown.length > 0 ? (
       <ul class="picks">
         {shown.map((c) => (
           <li data-id={c.id} data-hq={c.hq_city}>
@@ -44,6 +44,10 @@ const shown = spread(companies, (c) => c.sector, SHOWN, sectors);
           </li>
         ))}
       </ul>
+    ) : (
+      <p class="empty" data-empty>
+        No honorees from {region.name} are on this edition yet. Know a founder building here?
+      </p>
     )
   }
   <p class="see-all">

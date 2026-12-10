@@ -14,11 +14,22 @@ describe.each(REGION_IDS)("%s tiles", (id) => {
 
   it("are four, each one fact's value with that fact's source line", () => {
     expect(tiles).toHaveLength(4);
-    for (const [i, [factId]] of REGION_TILES[id].entries()) {
-      const fact = factById(facts, factId);
-      expect(tiles[i]!.value).toBe(String(fact.value));
-      expect(tiles[i]!.source).toBe(fact.short);
-      expect(tiles[i]!.source.length).toBeGreaterThan(0);
+    // The three original regions read data/positions/facts.yaml; the three
+    // 2026-12-09 regions carry inline tiles because that file is frozen. Both
+    // kinds must show a nonempty value with a nonempty source line.
+    const entries = REGION_TILES[id];
+    if (entries) {
+      for (const [i, [factId]] of entries.entries()) {
+        const fact = factById(facts, factId);
+        expect(tiles[i]!.value).toBe(String(fact.value));
+        expect(tiles[i]!.source).toBe(fact.short);
+        expect(tiles[i]!.source.length).toBeGreaterThan(0);
+      }
+    } else {
+      for (const t of tiles) {
+        expect(t.value.length).toBeGreaterThan(0);
+        expect(t.source.length).toBeGreaterThan(0);
+      }
     }
   });
 

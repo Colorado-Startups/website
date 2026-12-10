@@ -11,9 +11,9 @@ name: Photon Mountain
 summary: >-
   Photon Mountain is the Colorado Startups region for Boulder, Golden, Arvada and
   Denver. It runs along the foothills, from the Flatirons to downtown Denver, and
-  takes in the towns around them, from Longmont to Castle Rock.
+  takes in the towns around them, from Longmont to Lakewood.
 cities: [Boulder, Golden, Arvada, Denver]
-nearby: [Louisville, Lafayette, Superior, Erie, Longmont, Niwot, Lyons, Nederland, Broomfield, Westminster, Thornton, Lakewood, Wheat Ridge, Evergreen, Englewood, Littleton, Centennial, Greenwood Village, Aurora, Parker, Lone Tree, Highlands Ranch, Castle Rock]
+nearby: [Louisville, Lafayette, Superior, Erie, Longmont, Niwot, Lyons, Nederland, Broomfield, Westminster, Thornton, Northglenn, Lakewood, Wheat Ridge, Evergreen]
 art: brand/boulder
 # Hotspots on brand/boulder (step W3a; W3b draws them). x and y are percent of
 # the painting from its top left. Each sits on a painted feature: the lit

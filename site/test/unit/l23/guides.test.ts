@@ -309,9 +309,15 @@ describe("the start-a-company guide's groups", () => {
 describe("the where-founders-meet guide", () => {
   const guide = buildGuide("where-founders-meet", real);
 
-  it("has one section per region, in order, each linking its region page", () => {
-    const regionSections = guide.sections.slice(0, REGIONS.length);
-    expect(regionSections.map((s) => s.id)).toEqual(REGIONS.map((r) => r.id));
+  it("has one section per region with places to meet, in order, each linking its region page", () => {
+    // A region with no meetup, event or coworking space in Startup Resources
+    // drops out, since no section may be empty; the rest keep region order.
+    const regionIds = new Set(REGIONS.map((r) => r.id));
+    const regionSections = guide.sections.filter((s) => regionIds.has(s.id as never));
+    const order = REGIONS.map((r) => r.id);
+    const ids = regionSections.map((s) => s.id);
+    expect(ids).toEqual([...ids].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+    expect(ids.length).toBeGreaterThanOrEqual(3);
     for (const s of regionSections) expect(s.intro).toContainEqual(expect.objectContaining({ href: `/regions/${s.id}/` }));
   });
 
@@ -334,11 +340,13 @@ describe("the where-founders-meet guide", () => {
     const where = Object.fromEntries(
       buildGuide("where-founders-meet", input).sections.map((s) => [s.id, guideItems({ sections: [s] }).map((r) => r.id)]),
     );
+    // Durango is a Therma Mesa core city now, so its event files there
+    // rather than elsewhere.
     expect(where).toEqual({
       "photon-mountain": ["boulder-meetup"],
       "space-peak": ["springs-cowork"],
+      "therma-mesa": ["durango-event"],
       statewide: ["online-group"],
-      elsewhere: ["durango-event"],
     });
   });
 });

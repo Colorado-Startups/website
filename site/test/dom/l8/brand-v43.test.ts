@@ -19,13 +19,14 @@ describe("brand v4.3.0 clips", () => {
   });
 
   it("plays each region's clip on its page, muted, paused for assistive tech, from pulled files", () => {
-    const clips = REGION_IDS.map((id) => {
+    const clipIds = Object.keys(REGION_CLIP) as (keyof typeof REGION_CLIP)[];
+    const clips = clipIds.map((id) => {
       const video = doc(`regions/${id}/index.html`).querySelector<HTMLVideoElement>(".region-art__media video[data-region-clip]");
       expect(video, id).not.toBeNull();
       expect(video!.hasAttribute("muted"), id).toBe(true);
       expect(video!.getAttribute("aria-hidden"), id).toBe("true");
       const sources = [...video!.querySelectorAll("source")].map((s) => s.getAttribute("src")!);
-      const name = WANT_CLIP[id];
+      const name = WANT_CLIP[id as keyof typeof WANT_CLIP];
       expect(sources, id).toEqual([`/art/brand/${name}.webm`, `/art/brand/${name}.mp4`]);
       for (const src of sources) expect(existsSync(path.join(DIST_DIR, src)), src).toBe(true);
       return name;
@@ -35,7 +36,7 @@ describe("brand v4.3.0 clips", () => {
 });
 
 describe("brand v4.3.0 crests", () => {
-  it("shows 3 crests on /regions/, each 32 px or larger with alt text naming its region", () => {
+  it("shows 6 crests on /regions/, each 32 px or larger with alt text naming its region", () => {
     const page = doc("regions/index.html");
     const crests = REGION_IDS.map((id) => {
       const img = page.querySelector<HTMLImageElement>(`.region-chips [data-region='${id}'] img.region-chip__crest`);
@@ -50,6 +51,6 @@ describe("brand v4.3.0 crests", () => {
       expect(existsSync(path.join(DIST_DIR, src)), src).toBe(true);
       return img!.getAttribute("alt");
     });
-    expect(new Set(crests).size).toBe(3);
+    expect(new Set(crests).size).toBe(REGION_IDS.length);
   });
 });

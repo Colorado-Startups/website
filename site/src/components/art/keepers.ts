@@ -54,6 +54,11 @@ export const REGION_ART_ALT = {
   "photon-mountain": PLACE_ART_ALT.boulder,
   "space-peak": PLACE_ART_ALT.springs,
   "fusion-canyon": PLACE_ART_ALT.fortcollins,
+  "genome-basin": PLACE_ART_ALT.denver,
+  "aero-plateau": PLACE_ART_ALT.golden,
+  // brand/passage is website art (the 404 scene), not a place painting, so
+  // Therma Mesa carries its own plain caption rather than a PLACE_ART_ALT key.
+  "therma-mesa": "A cog railway runs down a lantern-lit passage of pink granite, with a brass engine and a snowy peak beyond.",
 } as const;
 
 export type RegionArtId = keyof typeof REGION_ART_ALT;
@@ -79,6 +84,9 @@ export const REGION_CREST_ALT: Record<RegionArtId, string> = {
   "photon-mountain": "Photon Mountain's crest: a white-and-gold light dragon on a violet shield.",
   "space-peak": "Space Peak's crest: a golden eagle under a white star on a pink granite shield.",
   "fusion-canyon": "Fusion Canyon's crest: a ring of fire in a red sandstone canyon.",
+  "genome-basin": "Genome Basin's crest: a dawn unicorn on a Hanging Lake shield.",
+  "aero-plateau": "Aero Plateau's crest: a pegasus on a Red Rocks shield.",
+  "therma-mesa": "Therma Mesa's crest: a sky brachiosaur on a Meadow shield.",
 };
 
 /** Art key for a region's crest (art-assets.ts brandArt). */

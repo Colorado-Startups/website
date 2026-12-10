@@ -18,6 +18,9 @@ const REGIONS = [
   { id: "photon-mountain", name: "Photon Mountain" },
   { id: "space-peak", name: "Space Peak" },
   { id: "fusion-canyon", name: "Fusion Canyon" },
+  { id: "genome-basin", name: "Genome Basin" },
+  { id: "aero-plateau", name: "Aero Plateau" },
+  { id: "therma-mesa", name: "Therma Mesa" },
 ];
 const PAGES = ["/regions/", ...REGIONS.map((r) => `/regions/${r.id}/`)];
 
@@ -87,12 +90,28 @@ for (const width of [360, 375, 480, 1280]) {
 }
 
 test.describe("/regions/", () => {
-  test("shows the map and the three regions in order", async ({ page }) => {
+  test("shows the map and the six regions in order", async ({ page }) => {
     await page.goto("/regions/");
     await expect(page.getByRole("heading", { level: 1, name: "Regions" })).toBeVisible();
     await expect(page.locator(".region-chips [data-region] .region-chip__name")).toHaveText(REGIONS.map((r) => r.name));
     await expect(page.locator("#regions-map")).toBeVisible();
   });
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 375, height: 812 },
+  ]) {
+    test(`clicking every #regions-map hit target at ${viewport.width} px opens its own region page`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      for (const region of REGIONS) {
+        await page.goto("/regions/");
+        const hit = page.locator(`#regions-map a.colorado-map__hit[href="/regions/${region.id}/"]`);
+        await hit.scrollIntoViewIfNeeded();
+        await hit.click();
+        await expect(page, `${region.id} at ${viewport.width} px`).toHaveURL(new RegExp(`/regions/${region.id}/$`));
+      }
+    });
+  }
 });
 
 for (const region of REGIONS) {

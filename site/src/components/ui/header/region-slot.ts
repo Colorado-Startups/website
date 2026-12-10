@@ -54,8 +54,8 @@ export function initRegionSlot(root: HTMLElement, store: RegionStore | null = de
     if (!option) return;
     page.href = option.dataset.regionHref ?? "/regions/";
     name.textContent = option.querySelector("[data-region-name]")?.textContent ?? "";
-    const img = option.querySelector("img")?.cloneNode(true);
-    if (img instanceof HTMLElement) {
+    const img = option.querySelector("img, svg")?.cloneNode(true);
+    if (img instanceof Element) {
       img.setAttribute("sizes", "32px");
       img.setAttribute("width", "32");
       img.setAttribute("height", "32");

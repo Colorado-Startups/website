@@ -41,6 +41,9 @@ const REQUIRED = [
   "photon-mountain",
   "space-peak",
   "fusion-canyon",
+  "genome-basin",
+  "aero-plateau",
+  "therma-mesa",
   "team",
   // /agents/ (step A6a): titled "AI agents", on the Communitas portrait.
   "agents",
@@ -59,7 +62,7 @@ describe("cards.txt", () => {
 
   it("takes each region card's name and art from data/regions, L8's single source", () => {
     const cards = parseCards(CARDS, REGIONS);
-    for (const id of ["photon-mountain", "space-peak", "fusion-canyon"]) {
+    for (const id of Object.keys(REGIONS)) {
       const card = cards.find((c: { id: string }) => c.id === id);
       expect(card.title).toBe(REGIONS[id].name);
       expect(card.art).toBe(REGIONS[id].art);

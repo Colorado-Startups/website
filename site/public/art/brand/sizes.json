@@ -191,5 +191,29 @@
       720,
       1280
     ]
+  },
+  "genome-basin-512": {
+    "file": "genome-basin-512.png",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      512
+    ]
+  },
+  "aero-plateau-512": {
+    "file": "aero-plateau-512.png",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      512
+    ]
+  },
+  "therma-mesa-512": {
+    "file": "therma-mesa-512.png",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      512
+    ]
   }
 }

@@ -47,13 +47,78 @@ test.describe("home at 1280 px", () => {
     expect(map.y, "the map follows the join buttons").toBeGreaterThanOrEqual(Math.max(slack.y + slack.height, linkedin.y + linkedin.height));
     expect(map.y + map.height, "the whole map in the first screen").toBeLessThanOrEqual(800);
     const rows = page.locator(ROWS);
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(6);
     for (const row of await rows.all()) {
       const r = (await row.boundingBox())!;
       expect(r.x, "the regions beside the map").toBeGreaterThanOrEqual(map.x + map.width);
       expect(r.y + r.height, "each region's row in the first screen").toBeLessThanOrEqual(800);
     }
     expect((await box(page, PAINTING)).y, "the painting far below").toBeGreaterThan(2 * 800);
+    await expect(page.locator("#home-map .colorado-map__wide")).toBeVisible();
+    await expect(page.locator("#home-map .colorado-map__wide svg")).toContainText("Denver Metro");
+  });
+
+  test("focusing each map callout reveals its card without covering the focused link", async ({ page }) => {
+    await page.goto("/");
+    const hits = page.locator("#home-map a.colorado-map__hit--zone");
+    const count = await hits.count();
+    expect(count).toBe(6);
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press("Tab");
+      if (await hits.first().evaluate((a) => a === document.activeElement)) break;
+    }
+    for (let i = 0; i < count; i++) {
+      if (i > 0) await page.keyboard.press("Tab");
+      const hit = hits.nth(i);
+      await expect(hit).toBeFocused();
+      const zoneId = await hit.getAttribute("data-zone");
+      const card = page.locator(`#home-map .colorado-map__card[data-zone='${zoneId}']`);
+      await expect(card).toBeVisible();
+      const hitRect = (await hit.boundingBox())!;
+      const cardRect = (await card.boundingBox())!;
+      const overlaps =
+        hitRect.x < cardRect.x + cardRect.width &&
+        cardRect.x < hitRect.x + hitRect.width &&
+        hitRect.y < cardRect.y + cardRect.height &&
+        cardRect.y < hitRect.y + hitRect.height;
+      expect(overlaps, `${zoneId} card vs hit at 1280px`).toBe(false);
+    }
+  });
+
+  test("focusing each map callout at 500 px places the card below the map without covering the focused link", async ({ page }) => {
+    await page.setViewportSize({ width: 500, height: 800 });
+    await page.goto("/");
+    const hits = page.locator("#home-map a.colorado-map__hit--zone");
+    const count = await hits.count();
+    expect(count).toBe(6);
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press("Tab");
+      if (await hits.first().evaluate((a) => a === document.activeElement)) break;
+    }
+    for (let i = 0; i < count; i++) {
+      if (i > 0) await page.keyboard.press("Tab");
+      const hit = hits.nth(i);
+      await expect(hit).toBeFocused();
+      const zoneId = await hit.getAttribute("data-zone");
+      const card = page.locator(`#home-map .colorado-map__card[data-zone='${zoneId}']`);
+      await expect(card).toBeVisible();
+      const hitRect = (await hit.boundingBox())!;
+      const cardRect = (await card.boundingBox())!;
+      const captionRect = (await page.locator("#home-map figcaption").boundingBox())!;
+      const tableRect = (await page.locator("table[data-zone-counts]").boundingBox())!;
+      for (const [label, target] of [
+        ["hit", hitRect],
+        ["caption", captionRect],
+        ["table", tableRect],
+      ] as const) {
+        const overlaps =
+          target.x < cardRect.x + cardRect.width &&
+          cardRect.x < target.x + target.width &&
+          target.y < cardRect.y + cardRect.height &&
+          cardRect.y < target.y + target.height;
+        expect(overlaps, `${zoneId} card vs ${label} at 500px`).toBe(false);
+      }
+    }
   });
 
   test("the map's relief is the largest paint", async ({ page }) => {
@@ -122,3 +187,20 @@ test("on a laptop, the map's relief is asked for first and at high priority, the
     expect(r.priority, `${r.url} priority`).not.toMatch(/^(?:High|VeryHigh)$/);
   }
 });
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 375, height: 812 },
+]) {
+  test(`clicking every #home-map region hit target at ${viewport.width} px opens its own region page`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const regions = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa"];
+    for (const id of regions) {
+      await page.goto("/");
+      const hit = page.locator(`#home-map a.colorado-map__hit[href="/regions/${id}/"]`);
+      await hit.scrollIntoViewIfNeeded();
+      await hit.click();
+      await expect(page, `${id} at ${viewport.width} px`).toHaveURL(new RegExp(`/regions/${id}/$`));
+    }
+  });
+}

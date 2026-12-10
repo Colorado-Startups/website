@@ -552,13 +552,28 @@ export function format(collection) {
 
 // ---- Fetch (the only network step; --check never fetches) ----
 
+const RETRYABLE_HTTP = new Set([429, 500, 502, 503, 504]);
+
+/** A TIGERweb JSON response, with retries for the service's transient throttles and outages. */
 async function getJson(url) {
-  const res = await fetch(url, { headers: { "User-Agent": "coloradostartups.org geo build" } });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const data = await res.json();
-  // ArcGIS reports a bad query as HTTP 200 with an error body.
-  if (data.error) throw new Error(`${url}: ${data.error.message ?? JSON.stringify(data.error)}`);
-  return data;
+  for (let attempt = 1; ; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, { headers: { "User-Agent": "coloradostartups.org geo build" }, signal: AbortSignal.timeout(30000) });
+    } catch (err) {
+      if (attempt === 5) throw err;
+      await new Promise((done) => setTimeout(done, 2 ** (attempt - 1) * 2000));
+      continue;
+    }
+    if (res.ok) {
+      const data = await res.json();
+      // ArcGIS reports a bad query as HTTP 200 with an error body.
+      if (data.error) throw new Error(`${url}: ${data.error.message ?? JSON.stringify(data.error)}`);
+      return data;
+    }
+    if (attempt === 5 || !RETRYABLE_HTTP.has(res.status)) throw new Error(`${url}: HTTP ${res.status}`);
+    await new Promise((done) => setTimeout(done, 2 ** (attempt - 1) * 2000));
+  }
 }
 
 async function fetchPlaces() {
@@ -629,11 +644,22 @@ async function fetchLines(names, box) {
   return lines;
 }
 
+/** Does an existing road feature match this leg exactly enough that a retrace would be byte-for-byte identical? */
+function sameLeg(loop, leg, order, feature) {
+  const p = feature?.properties ?? {};
+  return JSON.stringify([p.loop, p.order, p.road, p.names, p.to]) === JSON.stringify([loop, order, leg.road, leg.names, leg.to]);
+}
+
 /** roads.geojson as an object: every loop in boundaries.yaml, each road traced between its junctions. */
-export async function buildRoads(boundaries, linesFor = fetchLines) {
+export async function buildRoads(boundaries, linesFor = fetchLines, { reuse = null } = {}) {
   const PAD = 0.06; // degrees around a road's two junction hints: about 4 miles
   const features = [];
   for (const [loop, legs] of Object.entries(boundaries)) {
+    const old = reuse?.features.filter((f) => f.properties.loop === loop).sort((a, b) => a.properties.order - b.properties.order) ?? [];
+    if (old.length === legs.length && legs.every((leg, i) => sameLeg(loop, leg, i + 1, old[i]))) {
+      features.push(...old);
+      continue;
+    }
     const lines = [];
     for (let i = 0; i < legs.length; i++) {
       const [a, b] = [legs.at(i - 1).to, legs[i].to];
@@ -710,9 +736,11 @@ function sizeTable(roads, regions, yardstick) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const arg = process.argv[2];
-  if (arg && !["--roads", "--check", "--self-test"].includes(arg)) {
-    console.error("usage: node scripts/geo/build.mjs [--roads | --check | --self-test]");
+  const args = process.argv.slice(2);
+  const force = args.includes("--force");
+  const arg = args.find((a) => a !== "--force");
+  if ((arg && !["--roads", "--check", "--self-test"].includes(arg)) || args.filter((a) => a === "--force").length !== (force ? 1 : 0) || (force && arg !== "--roads")) {
+    console.error("usage: node scripts/geo/build.mjs [--roads [--force] | --check | --self-test]");
     process.exit(2);
   }
   if (arg === "--self-test") process.exit(selfTest());
@@ -741,7 +769,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       writeFileSync(join(OUT, "colorado.geojson"), json(await fetchOutline()));
     }
     // Build all three before writing any, so a loop that fails its checks leaves the committed files whole.
-    const roads = await buildRoads(readBoundaries());
+    const oldRoads = !force && arg === "--roads" && existsSync(join(OUT, "roads.geojson")) ? readRoads() : null;
+    const roads = await buildRoads(readBoundaries(), undefined, { reuse: oldRoads });
     const yardstick = buildYardstick(roads);
     const regions = buildRegions(readPlaces(), readRegions(), roads, readCentres());
     writeFileSync(join(OUT, "roads.geojson"), format(roads));

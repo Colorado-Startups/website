@@ -43,6 +43,12 @@
   --c-on-region-space-peak: #001970;
   --c-region-fusion-canyon: #FF9B5A;
   --c-on-region-fusion-canyon: #001970;
+  --c-region-therma-mesa: #75E07C;
+  --c-on-region-therma-mesa: #001970;
+  --c-region-aero-plateau: #FD7276;
+  --c-on-region-aero-plateau: #001970;
+  --c-region-genome-basin: #14DFE0;
+  --c-on-region-genome-basin: #001970;
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;

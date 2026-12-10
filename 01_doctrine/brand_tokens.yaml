@@ -65,12 +65,18 @@ color:
   copper-wash: "#EBF5FE"      # badge ground for link ink
   pine: "#03791F"             # ink for nature and green status
   pine-wash: "#E8F9E7"        # badge ground for pine ink
-  region-photon-mountain: "#FFD100"     # Photon Mountain's fill: fluorite violet, never text
+  region-photon-mountain: "#FFD100"     # Photon Mountain's fill: Aspen Gold glow, never text
   on-region-photon-mountain: "#001970"  # text on Photon Mountain's fill
-  region-space-peak: "#71BFFF"          # Space Peak's fill: granite pink, never text
+  region-space-peak: "#71BFFF"          # Space Peak's fill: Bluebird glow, never text
   on-region-space-peak: "#001970"       # text on Space Peak's fill
-  region-fusion-canyon: "#FF9B5A"       # Fusion Canyon's fill: Stout red, never text
+  region-fusion-canyon: "#FF9B5A"       # Fusion Canyon's fill: Alpenglow glow, never text
   on-region-fusion-canyon: "#001970"    # text on Fusion Canyon's fill
+  region-therma-mesa: "#75E07C"         # Therma Mesa's fill: Meadow glow, never text
+  on-region-therma-mesa: "#001970"      # text on Therma Mesa's fill
+  region-aero-plateau: "#FD7276"        # Aero Plateau's fill: Red Rocks glow, never text
+  on-region-aero-plateau: "#001970"     # text on Aero Plateau's fill
+  region-genome-basin: "#14DFE0"        # Genome Basin's fill: Hanging Lake glow, never text
+  on-region-genome-basin: "#001970"     # text on Genome Basin's fill
 # Old names from the dark v1 palette, kept so lane code written against them
 # still renders. New code uses the names above; these go away after Wave 2.
 alias:
@@ -194,6 +200,9 @@ contrast:
   - { fg: on-region-photon-mountain, bg: region-photon-mountain, ratio: 10.47, min: 4.5 }
   - { fg: on-region-space-peak, bg: region-space-peak, ratio: 7.72, min: 4.5 }
   - { fg: on-region-fusion-canyon, bg: region-fusion-canyon, ratio: 7.35, min: 4.5 }
+  - { fg: on-region-therma-mesa, bg: region-therma-mesa, ratio: 9.26, min: 4.5 }
+  - { fg: on-region-aero-plateau, bg: region-aero-plateau, ratio: 5.71, min: 4.5 }
+  - { fg: on-region-genome-basin, bg: region-genome-basin, ratio: 9.22, min: 4.5 }
 # Texture limits (L12 and L7 contract, 2026-10-18). A light tile in
 # site/src/assets/art/textures/ never goes darker than its floor color; a dark
 # tile never goes lighter than its ceiling. The CSS lays the veil color over
