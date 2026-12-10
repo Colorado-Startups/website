@@ -13,6 +13,7 @@ import { EVENT_PROPS, isEventName, PROP_TOKEN, REGION_IDS, WAYS_IN } from "@cs/s
 import { describe, expect, it } from "vitest";
 
 import { STARTUP_COMMUNITY_PROJECT_URL } from "../../src/components/hall/channels";
+import { THEME_REGION_IDS } from "../../src/components/home/theme-regions";
 import { eventSource, shortSlug } from "../../src/lib/track-attrs";
 import { contentPages, readDist } from "./pages";
 
@@ -205,14 +206,16 @@ const NEEDS: Need[] = [
       want: { event: "map_region_open", where: "home-map-list", region: id },
     },
     {
-      route: "/",
-      selector: `section[aria-labelledby="why"] a.colorado-map--thumb[data-zone="${id}"]`,
-      want: { event: "map_region_open", where: "home-why", region: id },
-    },
-    {
       route: "/regions/",
       selector: `#regions-map a.colorado-map__hit[href="/regions/${id}/"]`,
       want: { event: "map_region_open", where: "regions-map", region: id },
+    },
+  ]),
+  ...THEME_REGION_IDS.flatMap((id): Need[] => [
+    {
+      route: "/",
+      selector: `section[aria-labelledby="why"] a.colorado-map--thumb[data-zone="${id}"]`,
+      want: { event: "map_region_open", where: "home-why", region: id },
     },
     {
       route: "/regions/",

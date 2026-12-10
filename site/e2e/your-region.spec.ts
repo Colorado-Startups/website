@@ -21,8 +21,15 @@ test("picks a region from the keyboard, keeps it after a reload, and forgets it"
   await page.keyboard.press("Enter");
   await expect(chooser(page)).toBeVisible();
   // Every region, the same kind of button, A to Z.
-  await expect(chooser(page).locator("[data-region-pick]")).toHaveText([/Fusion Canyon/, /Photon Mountain/, /Space Peak/]);
-  await expect(chooser(page).getByRole("button", { name: /Fusion Canyon/ })).toBeFocused();
+  await expect(chooser(page).locator("[data-region-pick]")).toHaveText([
+    /Aero Plateau/,
+    /Fusion Canyon/,
+    /Genome Basin/,
+    /Photon Mountain/,
+    /Space Peak/,
+    /Therma Mesa/,
+  ]);
+  await expect(chooser(page).getByRole("button", { name: /Aero Plateau/ })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(chooser(page)).toBeHidden();
   await expect(open).toBeFocused();

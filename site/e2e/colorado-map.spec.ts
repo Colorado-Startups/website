@@ -21,7 +21,7 @@ for (const width of [1280, 375]) {
     await page.goto("/styleguide/");
     const map = page.locator(MAP);
     await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toHaveCount(1);
-    for (const name of ["Photon Mountain", "Fusion Canyon", "Space Peak"]) await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toContainText(name);
+    for (const name of ["Photon Mountain", "Fusion Canyon", "Space Peak", "Genome Basin", "Aero Plateau", "Therma Mesa"]) await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toContainText(name);
     // The button lives under the drawing, never in its box: in a corner it covered the names beneath it on a phone.
     await expect(map.locator("[data-map-open]")).toHaveCount(1);
     await expect(map.locator(".colorado-map__box [data-map-open]")).toHaveCount(0);
@@ -33,7 +33,7 @@ for (const width of [1280, 375]) {
     await map.getByRole("button", { name: "Explore the live map" }).click();
     await expect(map).toHaveClass(/is-live/, { timeout: 30_000 });
     await expect(map.locator("canvas")).toBeVisible();
-    await expect(map.locator(".colorado-map__label")).toHaveCount(3);
+    await expect(map.locator(".colorado-map__label")).toHaveCount(6);
     // Idle means the basemap tiles came in too; a blocked tile logs an error first.
     await expect(map).toHaveAttribute("data-map", "idle", { timeout: 30_000 });
     expect(errors).toEqual([]);

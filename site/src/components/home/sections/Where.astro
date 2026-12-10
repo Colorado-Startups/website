@@ -48,7 +48,7 @@ const rows = zones.map((z) => ({ ...z, crest: brandArt(regionCrestKey(z.id)) }))
   <div class="wrap where">
     <h2 class="where__title" id="where">Six regions across Colorado</h2>
     <div class="where__map">
-      <ColoradoMap id="home-map" live={false} caption="" zones={zones} sizes={MAP_SIZES} priority where="home-map" />
+      <ColoradoMap id="home-map" live={false} caption="" captionNote="Proposal lines; Census roads, USGS relief." zones={zones} sizes={MAP_SIZES} priority where="home-map" />
     </div>
     <div class="where__list">
       <table class="zones" data-zone-counts data-as-of={now.toISOString()}>

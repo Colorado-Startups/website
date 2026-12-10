@@ -175,7 +175,7 @@ function textBox([x, y]: Px, text: string, size: number, anchor: "start" | "midd
 }
 const overlap = (a: Box, b: Box, gap = 3) => a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
 const covers = (b: Box, [x, y]: Px, gap = 5) => x > b.left - gap && x < b.right + gap && y > b.top - gap && y < b.bottom + gap;
-const inFrameBox = (b: Box, f: Frame, gap = 4) => b.left > gap && b.right < f.width - gap && b.top > gap && b.bottom < f.height - gap;
+const inFrameBox = (b: Box, f: Frame, gap = 12) => b.left > gap && b.right < f.width - gap && b.top > 6 && b.bottom < f.height - 6;
 
 /** What a view has placed so far: every label's box, and every dot. */
 interface Layout {
@@ -282,12 +282,14 @@ function roadNames(layout: Layout, loop: string): { lon: number; lat: number; na
   return named;
 }
 
-/** A mile bar in the frame's bottom-left corner. Its label claims its place first, so no name lands on it. */
-function scaleBar(layout: Layout, miles: number): Plot.Markish[] {
+/** A mile bar in a bottom corner. Its label claims its place first, so no name lands on it. */
+function scaleBar(layout: Layout, miles: number, align: "left" | "right" = "left"): Plot.Markish[] {
   const { frame } = layout;
   const lat = frame.south + 0.07 * (frame.north - frame.south);
-  const lon = frame.west + 0.04 * (frame.east - frame.west);
-  const end = lon + miles / (69.172 * Math.cos((lat * Math.PI) / 180));
+  const spanLon = miles / (69.172 * Math.cos((lat * Math.PI) / 180));
+  const marginLon = 0.04 * (frame.east - frame.west);
+  const lon = align === "right" ? frame.east - marginLon - spanLon : frame.west + marginLon;
+  const end = lon + spanLon;
   const [x0, y] = toPx(frame, [lon, lat]);
   const [x1] = toPx(frame, [end, lat]);
   const mid = (x0 + x1) / 2;
@@ -397,7 +399,7 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
   } else {
     const cities = ZONES.features.flatMap((z) => z.properties.cityPoints);
     layout.dots = cities.map((p) => toPx(frame, [p.lon, p.lat]));
-    const bar = scaleBar(layout, SCALE_BAR_MI.state);
+    const bar = scaleBar(layout, SCALE_BAR_MI.state, "right");
     const zoneSize = narrow ? SMALL_PX : NAME_PX;
     // Each zone's name east of it, on the open plains; west of it when that spot is taken.
     // Six zones crowd the Denver metro, so each side offers a ladder of vertical

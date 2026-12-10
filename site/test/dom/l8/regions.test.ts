@@ -19,7 +19,7 @@ import { type CalendarEvent, endsAt, startsAt } from "../../../src/components/ev
 import { applyFilter, NEXT_7_DAYS, readFilter } from "../../../src/components/events/list-filter";
 import { refreshBand } from "../../../src/components/events/this-week";
 import { REGION_CLIP, type RegionArtId } from "../../../src/components/art/keepers";
-import { themes } from "../../../src/components/home/home-data";
+import { THEME_REGION_IDS } from "../../../src/components/home/theme-regions";
 import { CALENDAR_TIMEZONE } from "../../../src/components/info/links";
 import { SLACK_JOIN } from "../../../src/lib/communitas/join";
 import { regionForCity, REGIONS } from "../../../src/lib/regions/match";
@@ -96,7 +96,7 @@ describe("/regions/", () => {
       for (const s of stats) expect(text(s.querySelector(".stat__source")).length, text(s)).toBeGreaterThan(0);
     }
     const hrefs = panels.map((p) => p.querySelector("a[href^='/regions/']")?.getAttribute("href"));
-    expect(hrefs.sort()).toEqual(themes().map((t) => `/regions/${t.region}/`).sort());
+    expect(hrefs.sort()).toEqual(THEME_REGION_IDS.map((id) => `/regions/${id}/`).sort());
   });
 
   it("says a person holds each Connector seat, never an AI keeper", () => {

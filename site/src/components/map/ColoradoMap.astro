@@ -80,9 +80,11 @@ interface Props {
   priority?: boolean;
   /** The band, as map_region_open's `where`. Omit for an unmarked map. */
   where?: string;
+  /** Override the default road-line and source attribution note under the map. */
+  captionNote?: string;
 }
 
-const { id, zone, variant = "full", sizes, zones, priority = false, where } = Astro.props;
+const { id, zone, variant = "full", sizes, zones, priority = false, where, captionNote = "Each line follows named roads. A proposal, not a legal line. Roads: US Census Bureau. Relief: USGS." } = Astro.props;
 /** A region link's click mark, or none. */
 const opens = (region: string) => (where ? trackAttrs("map_region_open", { where, region }) : {});
 const thumb = variant === "thumb" && Boolean(zone);
@@ -206,7 +208,7 @@ const hits = zone
       <figcaption>
         {caption && <span>{caption}</span>}
         <small>
-          Each line follows named roads. A proposal, not a legal line. Roads: US Census Bureau. Relief: USGS.{live && " Basemap © OpenMapTiles, data © OpenStreetMap contributors."}
+          {captionNote}{live && " Basemap © OpenMapTiles, data © OpenStreetMap contributors."}
         </small>
       </figcaption>
     </figure>

@@ -47,7 +47,7 @@ test.describe("home at 1280 px", () => {
     expect(map.y, "the map follows the join buttons").toBeGreaterThanOrEqual(Math.max(slack.y + slack.height, linkedin.y + linkedin.height));
     expect(map.y + map.height, "the whole map in the first screen").toBeLessThanOrEqual(800);
     const rows = page.locator(ROWS);
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(6);
     for (const row of await rows.all()) {
       const r = (await row.boundingBox())!;
       expect(r.x, "the regions beside the map").toBeGreaterThanOrEqual(map.x + map.width);
