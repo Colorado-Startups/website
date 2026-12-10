@@ -47,7 +47,7 @@ How we use what you send:
 - Your email is kept in one place, the suggestion record, and we delete it from there once we accept or decline the suggestion.
 - The site never visits the link you send.
 
-**Applications.** The seat application form (`/get-involved/apply/`) collects the seat you choose, your name, your email and where you are based. It also collects why you are excited about the seat, and a verification link for each completed Microsoft Learn or Hugging Face credential the seat needs. If you choose, it takes your LinkedIn profile and anything else you want us to know. We store applications in our database on Cloudflare (D1), and we do not store your IP address with them.
+**Applications.** The seat application form (`/get-involved/apply/`) collects the seat you choose, your name, your email and where you are based. It also collects why you are excited about the seat, and a verification link for each completed LinkedIn Learning, Hugging Face, or Microsoft Learn credential the seat needs. If you choose, it takes your LinkedIn profile and anything else you want us to know. We store applications in our database on Cloudflare (D1), and we do not store your IP address with them.
 
 - We use your application only to consider you for the seat you chose.
 - Paul Foley reads every application. We never share it outside Colorado Startups.

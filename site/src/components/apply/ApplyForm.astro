@@ -31,8 +31,9 @@ interface Props {
 }
 
 const { seats } = Astro.props;
-const badgeHost = LINK_HOSTS.badge.join(" or ");
-const badgeStart = LINK_HOSTS.badge.map((h) => `https://${h}/`).join(" or ");
+const displayBadgeHosts = LINK_HOSTS.badge.filter((h) => h !== "www.linkedin.com");
+const badgeHost = andList(displayBadgeHosts);
+const badgeStart = andList(displayBadgeHosts.map((h) => `https://${h}/`));
 
 const courses = COURSE_IDS.map((id) => {
   const needs = seats.filter((s) => s.apply?.courses.includes(id));
@@ -49,7 +50,7 @@ const courses = COURSE_IDS.map((id) => {
 
 const ERRORS = {
   invalid:
-    "Some answers need a fix. Check the required fields. Each credential link must come from learn.microsoft.com or huggingface.co, and a LinkedIn link from linkedin.com. Then send the form again.",
+    "Some answers need a fix. Check the required fields. Each verification link must come from linkedin.com, huggingface.co, or learn.microsoft.com. Then send the form again.",
   verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
   ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
   delivery:
@@ -146,11 +147,11 @@ const ERRORS = {
     </fieldset>
 
     <fieldset data-courses>
-      <legend>Your GitHub and Hugging Face credentials</legend>
+      <legend>Your certificates and badges</legend>
       <p class="hint">
-        Finish each free course on Microsoft Learn or Hugging Face (no manual coding required), pass its quiz, and copy
-        the verification link. The link starts with <code>{badgeStart}</code>. We open the links ourselves when we read
-        your application. The site never visits them.
+        Finish each free course on LinkedIn Learning, Hugging Face, or Microsoft Learn (no manual coding required), pass
+        its quiz or assessment, and copy the verification link. The link starts with <code>{badgeStart}</code>. We open
+        the links ourselves when we read your application. The site never visits them.
       </p>
       <p class="hint" data-courses-empty hidden>Choose a seat above to see the courses it needs.</p>
       {

@@ -39,6 +39,8 @@ async function fillApplication(page: Page) {
     const input = field.locator("input");
     if (id === "huggingface-mcp-unit-1") {
       await input.fill(`https://huggingface.co/datasets/mcp-course/certificates/resolve/main/TEST-000${++n}.pdf`);
+    } else if (id === "linkedin-microsoft-genai") {
+      await input.fill(`https://www.linkedin.com/learning/certificates/TEST-000${++n}`);
     } else {
       await input.fill(`https://learn.microsoft.com/en-us/users/test/achievements/TEST-000${++n}`);
     }
@@ -52,10 +54,10 @@ test.describe("/get-involved/apply/", () => {
     await page.goto(`${FORM}?role=space-peak-connector`);
     await expect(page.getByLabel("Seat", { exact: true })).toHaveValue("space-peak-connector");
     for (const id of [
-      "github-markdown-pages",
+      "linkedin-microsoft-genai",
+      "huggingface-mcp-unit-1",
       "github-contribute-open-source",
       "github-mcp-server",
-      "huggingface-mcp-unit-1",
     ]) {
       await expect(course(page, id)).toBeVisible();
       await expect(course(page, id).locator("input")).toHaveAttribute("required", "");
@@ -68,10 +70,10 @@ test.describe("/get-involved/apply/", () => {
     await page.goto(`${FORM}?role=fusion-canyon-connector`);
     await page.getByLabel("Seat", { exact: true }).selectOption("slack-community-lead");
     for (const id of [
-      "github-markdown-pages",
+      "linkedin-microsoft-genai",
+      "huggingface-mcp-unit-1",
       "github-contribute-open-source",
       "github-mcp-server",
-      "huggingface-mcp-unit-1",
     ]) {
       await expect(course(page, id)).toBeVisible();
       await expect(course(page, id).locator("input")).toBeEnabled();
@@ -110,7 +112,7 @@ test.describe("/get-involved/apply/", () => {
     expect(posts[0]!.headers()["content-type"]).toMatch(/^multipart\/form-data; boundary=/);
     const body = posts[0]!.postData() ?? "";
     expect(body).toMatch(/name="role"\r\n\r\nspace-peak-connector\r\n/);
-    expect(body).toContain('name="badge_github-markdown-pages"');
+    expect(body).toContain('name="badge_linkedin-microsoft-genai"');
     expect(body).toContain('name="badge_huggingface-mcp-unit-1"');
     expect(body).toMatch(/name="consent"\r\n\r\non\r\n/);
   });
@@ -134,7 +136,7 @@ test.describe("/get-involved/apply/", () => {
     await expect(page.getByLabel("Your name", { exact: true })).toHaveValue("Test Applicant");
     await expect(page.getByLabel("Your email", { exact: true })).toHaveValue("applicant@example.org");
     await expect(course(page, "github-mcp-server").locator("input")).toHaveValue(
-      "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0003",
+      "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0004",
     );
     await expect(page.getByLabel("Colorado Startups will contact me about this seat only.")).not.toBeChecked();
   });
@@ -160,8 +162,8 @@ test.describe("/get-involved/apply/", () => {
     const posts = await answerPost(page, THANKS);
     await page.goto(`${FORM}?role=space-peak-connector`);
     await fillApplication(page);
-    const first = course(page, "github-markdown-pages").locator("input");
-    await first.fill("http://learn.microsoft.com/en-us/users/test/achievements/TEST-0001");
+    const first = course(page, "linkedin-microsoft-genai").locator("input");
+    await first.fill("http://www.linkedin.com/learning/certificates/TEST-0001");
     await page.getByRole("button", { name: "Send my application" }).click();
     expect(await first.evaluate((el: HTMLInputElement) => el.validity.patternMismatch)).toBe(true);
     await expect(page).toHaveURL(/\?role=space-peak-connector$/);
@@ -173,8 +175,8 @@ test.describe("/get-involved/apply/", () => {
     const posts = await answerPost(page, THANKS);
     await page.goto(`${FORM}?role=space-peak-connector`);
     await fillApplication(page);
-    const first = course(page, "github-markdown-pages").locator("input");
-    await first.fill("https://learn.microsoft.com.evil.example/verify/1");
+    const first = course(page, "linkedin-microsoft-genai").locator("input");
+    await first.fill("https://linkedin.com.evil.example/learning/certificates/1");
     await page.getByRole("button", { name: "Send my application" }).click();
     expect(await first.evaluate((el: HTMLInputElement) => el.validity.patternMismatch)).toBe(true);
     expect(posts).toHaveLength(0);

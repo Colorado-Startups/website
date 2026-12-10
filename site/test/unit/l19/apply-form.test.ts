@@ -36,10 +36,10 @@ const valid = (over: Record<string, string> = {}) => ({
   [F.basedIn]: "Golden",
   [F.linkedin]: "",
   [F.why]: "I already host a founder breakfast in Golden.",
-  [badgeField("github-markdown-pages")]: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0001",
+  [badgeField("linkedin-microsoft-genai")]: "https://www.linkedin.com/learning/certificates/TEST-0001",
+  [badgeField("huggingface-mcp-unit-1")]: "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test.pdf",
   [badgeField("github-contribute-open-source")]: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0002",
   [badgeField("github-mcp-server")]: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0003",
-  [badgeField("huggingface-mcp-unit-1")]: "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test.pdf",
   [F.anythingElse]: "",
   [F.consent]: "on",
   ...over,
@@ -109,10 +109,10 @@ describe("parseApplicationForm", () => {
         linkedin: null,
         why: "I already host a founder breakfast in Golden.",
         badges: {
-          "github-markdown-pages": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0001",
+          "linkedin-microsoft-genai": "https://www.linkedin.com/learning/certificates/TEST-0001",
+          "huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test.pdf",
           "github-contribute-open-source": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0002",
           "github-mcp-server": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0003",
-          "huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test.pdf",
         },
         anything_else: null,
         consent: true,
@@ -146,8 +146,8 @@ describe("parseApplicationForm", () => {
     // An old seat id, kept to prove it is rejected (review item 8). Zod skips
     // the badge refinement once the seat itself fails.
     ["an unknown seat", { [F.role]: "slack-moderator" }, ["role"]],
-    ["an http badge link", { [badgeField("github-markdown-pages")]: "http://learn.microsoft.com/en-us/users/test/1" }, ["badges"]],
-    ["a badge link on another host", { [badgeField("github-markdown-pages")]: "https://verify.example.org/badges/1" }, ["badges"]],
+    ["an http badge link", { [badgeField("linkedin-microsoft-genai")]: "http://www.linkedin.com/learning/certificates/1" }, ["badges"]],
+    ["a badge link on another host", { [badgeField("linkedin-microsoft-genai")]: "https://verify.example.org/badges/1" }, ["badges"]],
     ["a LinkedIn link on another host", { [F.linkedin]: "https://linkedin.com.evil.example/in/test" }, ["linkedin"]],
     ["a javascript: LinkedIn link", { [F.linkedin]: "javascript:alert(1)" }, ["linkedin"]],
     ["an http LinkedIn link", { [F.linkedin]: "http://www.linkedin.com/in/test" }, ["linkedin"]],
@@ -199,11 +199,17 @@ describe("the browser patterns match the Worker's host rules", () => {
   // Browsers anchor a pattern attribute and compile it with the v flag.
   const browser = (pattern: string) => new RegExp(`^(?:${pattern})$`, "v");
 
-  it("BADGE_PATTERN takes learn.microsoft.com and huggingface.co links only", () => {
+  it("BADGE_PATTERN takes LinkedIn Learning, Hugging Face, and Microsoft Learn links only", () => {
     const re = browser(BADGE_PATTERN);
+    expect(re.test("https://www.linkedin.com/learning/certificates/TEST-0001")).toBe(true);
+    expect(re.test("https://linkedin.com/learning/certificates/TEST-0001")).toBe(true);
     expect(re.test("https://learn.microsoft.com/en-us/users/test/achievements/TEST-0001")).toBe(true);
     expect(re.test("https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test.pdf")).toBe(true);
     for (const bad of [
+      "http://www.linkedin.com/learning/certificates/1",
+      "https://evil.linkedin.com/learning/certificates/1",
+      "https://linkedin.com.evil.example/learning/certificates/1",
+      "https://www.linkedin.com/",
       "http://learn.microsoft.com/verify/1",
       "https://learn.microsoft.com.evil.example/verify/1",
       "https://evil.learn.microsoft.com/verify/1",

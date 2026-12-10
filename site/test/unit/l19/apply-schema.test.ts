@@ -32,6 +32,7 @@ const positions = (parse(readFileSync(new URL("../../../../data/team/positions.y
 const SITE = new URL("../../../", import.meta.url);
 const REPO = new URL("../", SITE);
 const badge = (n: number) => `https://learn.microsoft.com/en-us/users/test/achievements/TEST-000${n}`;
+const liCert = (id: string) => `https://www.linkedin.com/learning/certificates/${id}`;
 const hfCert = (id: string) => `https://huggingface.co/datasets/mcp-course/certificates/resolve/main/${id}.pdf`;
 
 const valid = (over: Record<string, unknown> = {}) => ({
@@ -42,10 +43,10 @@ const valid = (over: Record<string, unknown> = {}) => ({
   linkedin: null,
   why: "I go to every founder event in town.",
   badges: {
-    "github-markdown-pages": badge(1),
+    "linkedin-microsoft-genai": liCert("5f67cc27d442862b92fa4d1fdf400681ca82d243f762dc1eb29364778ef6e327"),
+    "huggingface-mcp-unit-1": hfCert("test-applicant"),
     "github-contribute-open-source": badge(2),
     "github-mcp-server": badge(3),
-    "huggingface-mcp-unit-1": hfCert("test-applicant"),
   },
   anything_else: null,
   consent: true,
@@ -62,22 +63,22 @@ describe("the seats and their courses", () => {
     ]);
   });
 
-  it("gives every seat the four free zero-coding GitHub and Hugging Face courses", () => {
+  it("gives every seat the four free zero-coding LinkedIn, Hugging Face, and Microsoft Learn courses", () => {
     expect([...CORE_COURSES]).toEqual([
-      "github-markdown-pages",
+      "linkedin-microsoft-genai",
+      "huggingface-mcp-unit-1",
       "github-contribute-open-source",
       "github-mcp-server",
-      "huggingface-mcp-unit-1",
     ]);
     for (const role of APPLY_ROLE_IDS) expect(REQUIRED_COURSES[role]).toEqual([...CORE_COURSES]);
   });
 
-  it("titles and links every course on Microsoft Learn or Hugging Face, read 2026-12-10", () => {
+  it("titles and links every course on LinkedIn Learning, Hugging Face, or Microsoft Learn, read 2026-12-10", () => {
     expect(COURSE_TITLES).toEqual({
-      "github-markdown-pages": "Collaborate with others with Markdown and GitHub Pages",
+      "linkedin-microsoft-genai": "Career Essentials in Generative AI by Microsoft and LinkedIn",
+      "huggingface-mcp-unit-1": "Hugging Face MCP Course: Unit 1 (Fundamentals)",
       "github-contribute-open-source": "Contribute to an open-source project on GitHub",
       "github-mcp-server": "Introduction to MCP Server",
-      "huggingface-mcp-unit-1": "Hugging Face MCP Course: Unit 1 (Fundamentals)",
     });
     for (const id of COURSE_IDS) expect(courseUrl(id)).toBe(COURSE_URLS[id]);
   });
@@ -181,11 +182,16 @@ describe("parseHttpsLink", () => {
 });
 
 describe("LINK_HOSTS: where an applicant's links may point", () => {
-  it("allows Microsoft Learn and Hugging Face for credentials and LinkedIn for profiles, nothing else", () => {
-    expect(LINK_HOSTS).toEqual({ badge: ["learn.microsoft.com", "huggingface.co"], linkedin: ["linkedin.com"] });
+  it("allows LinkedIn Learning, Hugging Face, and Microsoft Learn for credentials and LinkedIn for profiles, nothing else", () => {
+    expect(LINK_HOSTS).toEqual({
+      badge: ["www.linkedin.com", "linkedin.com", "huggingface.co", "learn.microsoft.com"],
+      linkedin: ["linkedin.com"],
+    });
   });
 
   it.each([
+    "https://www.linkedin.com/learning/certificates/5f67cc27d442862b92fa4d1fdf400681ca82d243f762dc1eb29364778ef6e327",
+    "https://linkedin.com/learning/certificates/abc123",
     "https://learn.microsoft.com/en-us/users/test/achievements/ABC123",
     "https://LEARN.microsoft.com/en-us/users/test/trophies/42",
     "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/user.pdf",
@@ -197,6 +203,9 @@ describe("LINK_HOSTS: where an applicant's links may point", () => {
   );
 
   it.each([
+    ["a lookalike suffix on LinkedIn", "https://linkedin.com.evil.example/learning/certificates/1"],
+    ["a lookalike suffix on www.linkedin.com", "https://www.linkedin.com.evil.example/learning/certificates/1"],
+    ["a subdomain of LinkedIn other than www", "https://evil.linkedin.com/learning/certificates/1"],
     ["a lookalike suffix on Microsoft Learn", "https://learn.microsoft.com.evil.example/en-us/users/x"],
     ["a subdomain of Microsoft Learn", "https://evil.learn.microsoft.com/en-us/users/x"],
     ["a lookalike suffix on Hugging Face", "https://huggingface.co.evil.example/cert/1"],
@@ -205,8 +214,10 @@ describe("LINK_HOSTS: where an applicant's links may point", () => {
     ["a near-miss domain", "https://huggingface.com/cert/1"],
     ["a hyphenated lookalike", "https://huggingface-co.com/verify/1"],
     ["a punycode lookalike", "https://xn--huggingface-xyz.com/verify/1"],
-    ["http", "http://learn.microsoft.com/en-us/users/x/achievements/1"],
+    ["http", "http://www.linkedin.com/learning/certificates/1"],
+    ["http on learn.microsoft.com", "http://learn.microsoft.com/en-us/users/x/achievements/1"],
     ["a port", "https://learn.microsoft.com:8443/en-us/users/x"],
+    ["no path on LinkedIn", "https://www.linkedin.com/"],
     ["no path on Microsoft Learn", "https://learn.microsoft.com/"],
     ["no path on Hugging Face", "https://huggingface.co/"],
     ["an unrelated credential host", "https://verify.skilljar.com/c/abc123"],
@@ -288,9 +299,9 @@ describe("ApplicationSchema", () => {
     expect(ApplicationSchema.safeParse(valid({ role: "slack-community-lead" })).success).toBe(true);
   });
 
-  it("refuses a credential link that is not https, or not on learn.microsoft.com / huggingface.co", () => {
-    for (const link of ["http://learn.microsoft.com/verify/1", "https://verify.example.org/badges/1"]) {
-      const badges = { ...valid().badges, "github-markdown-pages": link };
+  it("refuses a credential link that is not https, or not on an allowed host", () => {
+    for (const link of ["http://www.linkedin.com/learning/certificates/1", "https://verify.example.org/badges/1"]) {
+      const badges = { ...valid().badges, "linkedin-microsoft-genai": link };
       expect(ApplicationSchema.safeParse(valid({ badges })).success, link).toBe(false);
     }
   });

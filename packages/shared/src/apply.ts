@@ -18,48 +18,48 @@ export const APPLY_ROLE_IDS = [
 ] as const;
 export type ApplyRoleId = (typeof APPLY_ROLE_IDS)[number];
 
-// GitHub (Microsoft Learn) and Hugging Face courses an applicant completes,
-// read from their course pages on 2026-12-10.
+// LinkedIn Learning (Microsoft + LinkedIn), Hugging Face, and Microsoft Learn
+// courses an applicant completes, read from their course pages on 2026-12-10.
 export const COURSE_IDS = [
-  "github-markdown-pages",
+  "linkedin-microsoft-genai",
+  "huggingface-mcp-unit-1",
   "github-contribute-open-source",
   "github-mcp-server",
-  "huggingface-mcp-unit-1",
 ] as const;
 export type CourseId = (typeof COURSE_IDS)[number];
 
 export const COURSE_TITLES: Readonly<Record<CourseId, string>> = {
-  "github-markdown-pages": "Collaborate with others with Markdown and GitHub Pages",
+  "linkedin-microsoft-genai": "Career Essentials in Generative AI by Microsoft and LinkedIn",
+  "huggingface-mcp-unit-1": "Hugging Face MCP Course: Unit 1 (Fundamentals)",
   "github-contribute-open-source": "Contribute to an open-source project on GitHub",
   "github-mcp-server": "Introduction to MCP Server",
-  "huggingface-mcp-unit-1": "Hugging Face MCP Course: Unit 1 (Fundamentals)",
 };
 
 export const COURSE_URLS: Readonly<Record<CourseId, string>> = {
-  "github-markdown-pages": "https://learn.microsoft.com/en-us/training/paths/collaborate-markdown-github-pages/",
+  "linkedin-microsoft-genai": "https://www.linkedin.com/learning/paths/career-essentials-in-generative-ai-by-microsoft-and-linkedin",
+  "huggingface-mcp-unit-1": "https://huggingface.co/learn/mcp-course/unit1/introduction",
   "github-contribute-open-source": "https://learn.microsoft.com/en-us/training/modules/contribute-open-source/",
   "github-mcp-server": "https://learn.microsoft.com/en-us/training/modules/mcp-server/",
-  "huggingface-mcp-unit-1": "https://huggingface.co/learn/mcp-course/unit1/introduction",
 };
 
 export const COURSE_PROVIDERS: Readonly<Record<CourseId, string>> = {
-  "github-markdown-pages": "Microsoft Learn",
+  "linkedin-microsoft-genai": "LinkedIn Learning",
+  "huggingface-mcp-unit-1": "Hugging Face",
   "github-contribute-open-source": "Microsoft Learn",
   "github-mcp-server": "Microsoft Learn",
-  "huggingface-mcp-unit-1": "Hugging Face",
 };
 
-/** The course's own page on Microsoft Learn or Hugging Face. The site links to it; nothing fetches it. */
+/** The course's own page on LinkedIn Learning, Hugging Face, or Microsoft Learn. The site links to it; nothing fetches it. */
 export function courseUrl(id: CourseId): string {
   return COURSE_URLS[id];
 }
 
 // Every applicant takes all four free, zero-coding courses (no seat adds extra courses).
 export const CORE_COURSES = [
-  "github-markdown-pages",
+  "linkedin-microsoft-genai",
+  "huggingface-mcp-unit-1",
   "github-contribute-open-source",
   "github-mcp-server",
-  "huggingface-mcp-unit-1",
 ] as const satisfies readonly CourseId[];
 
 export const REQUIRED_COURSES: Readonly<Record<ApplyRoleId, readonly CourseId[]>> = {
@@ -138,13 +138,14 @@ export function parseHttpsLink(raw: string): string | null {
  * The only hosts an applicant's links may point at. Paul opens every link by
  * hand, so an open https rule would let anyone send him to any site.
  *
- * - badge: exact hosts only. Microsoft Learn serves achievement and trophy
- *   verification pages on learn.microsoft.com, and Hugging Face serves
- *   certificates and course profile verification on huggingface.co.
+ * - badge: exact hosts only. LinkedIn Learning serves certificate verification
+ *   pages on www.linkedin.com and linkedin.com (/learning/certificates/<id>);
+ *   Hugging Face serves certificates on huggingface.co; Microsoft Learn serves
+ *   achievements on learn.microsoft.com.
  * - linkedin: the host itself or any subdomain of it (www., regional ones).
  */
 export const LINK_HOSTS = {
-  badge: ["learn.microsoft.com", "huggingface.co"],
+  badge: ["www.linkedin.com", "linkedin.com", "huggingface.co", "learn.microsoft.com"],
   linkedin: ["linkedin.com"],
 } as const;
 
@@ -172,7 +173,7 @@ const linkWith = (parse: (raw: string) => string | null, what: string) =>
     .string()
     .max(APPLY_LIMITS.link)
     .refine((v) => parse(v) === v, { message: `${what}, normalized` });
-const badgeLink = linkWith(parseBadgeLink, "a Microsoft Learn or Hugging Face verification link");
+const badgeLink = linkWith(parseBadgeLink, "a LinkedIn Learning, Hugging Face, or Microsoft Learn verification link");
 const linkedInLink = linkWith(parseLinkedInLink, "a LinkedIn link");
 
 export const ApplicationSchema = z

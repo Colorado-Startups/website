@@ -23,10 +23,10 @@
   apply:
     open: true
     courses:
-      - github-markdown-pages
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
       - github-contribute-open-source
       - github-mcp-server
-      - huggingface-mcp-unit-1
 
 - id: linkedin-moderator
   title: LinkedIn Group moderator
@@ -61,10 +61,10 @@
   apply:
     open: true
     courses:
-      - github-markdown-pages
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
       - github-contribute-open-source
       - github-mcp-server
-      - huggingface-mcp-unit-1
 
 - id: space-peak-connector
   title: Space Peak Connector
@@ -79,10 +79,10 @@
   apply:
     open: true
     courses:
-      - github-markdown-pages
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
       - github-contribute-open-source
       - github-mcp-server
-      - huggingface-mcp-unit-1
 
 - id: fusion-canyon-connector
   title: Fusion Canyon Connector
@@ -97,10 +97,10 @@
   apply:
     open: true
     courses:
-      - github-markdown-pages
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
       - github-contribute-open-source
       - github-mcp-server
-      - huggingface-mcp-unit-1
 
 - id: genome-basin-connector
   title: Genome Basin Connector

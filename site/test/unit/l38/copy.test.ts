@@ -52,14 +52,14 @@ describe("numberSources", () => {
     c: f("Survey C", "https://example.org/c"),
     d: f("Survey A", "https://example.org/other"),
   };
-  const courses = [{ id: "github-markdown-pages" as const, title: "Collaborate with others with Markdown and GitHub Pages", url: "https://learn.microsoft.com/en-us/training/paths/collaborate-markdown-github-pages/", length: "4 hours 3 minutes", hours: 4.05 }];
+  const courses = [{ id: "linkedin-microsoft-genai" as const, title: "Career Essentials in Generative AI by Microsoft and LinkedIn", url: "https://www.linkedin.com/learning/paths/career-essentials-in-generative-ai-by-microsoft-and-linkedin", length: "4 hours", hours: 4 }];
 
   it("numbers sources by first citation, and facts that share a source and link share one number", () => {
     const notes = numberSources(["c", "a", "b", COURSES_REF, "a", "d"], facts, courses, { course_lengths_read: "2026-10-18" });
     expect(["c", "a", "b", COURSES_REF, "d"].map((r) => notes.noteFor(r))).toEqual([1, 2, 2, 3, 4]);
     expect(notes.entries.map((e) => e.n)).toEqual([1, 2, 3, 4]);
     expect(notes.entries[1]!.facts.map((x) => x.id)).toEqual(["a", "b"]);
-    expect(notes.entries[2]!.links).toEqual([{ text: "Collaborate with others with Markdown and GitHub Pages", href: "https://learn.microsoft.com/en-us/training/paths/collaborate-markdown-github-pages/" }]);
+    expect(notes.entries[2]!.links).toEqual([{ text: "Career Essentials in Generative AI by Microsoft and LinkedIn", href: "https://www.linkedin.com/learning/paths/career-essentials-in-generative-ai-by-microsoft-and-linkedin" }]);
   });
 
   it("refuses a fact the sync did not keep, and a ref the page never cited", () => {

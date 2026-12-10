@@ -18,11 +18,11 @@ const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 const FACTS_FILE = path.join(REPO, "data", "positions", "facts.yaml");
 
 const seededRoles = {
-  _about: "Seeded. Course facts: Microsoft Learn and Hugging Face course pages, read 2026-12-10.",
+  _about: "Seeded. Course facts: LinkedIn Learning, Hugging Face, and Microsoft Learn course pages, read 2026-12-10.",
   org: { name: "Colorado Startups", tagline: "A community.", lead: "Paul Foley, Founder & President" },
   apply: { email: "info@example.org", subject_prefix: "Volunteer application", form_url: "https://example.org/apply/", _form_note: "internal" },
-  courses: { "github-markdown-pages": { title: "Collaborate with others with Markdown and GitHub Pages", url: "https://learn.microsoft.com/en-us/training/paths/collaborate-markdown-github-pages/", length: "4 hours 3 minutes" } },
-  core_courses: ["github-markdown-pages"],
+  courses: { "linkedin-microsoft-genai": { title: "Career Essentials in Generative AI by Microsoft and LinkedIn", url: "https://www.linkedin.com/learning/paths/career-essentials-in-generative-ai-by-microsoft-and-linkedin", length: "4 hours" } },
+  core_courses: ["linkedin-microsoft-genai"],
   perks: ["A perk."],
   linkedin_rule: "List it under Volunteer experience.",
   steps: [

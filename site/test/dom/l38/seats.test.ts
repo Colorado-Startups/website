@@ -187,11 +187,11 @@ describe.each(SEATS)("/get-involved/%s/", (id) => {
     for (const li of entries) expect(text(li)).toMatch(/Read [A-Z][a-z]+ \d{1,2}, \d{4}\.$/);
   });
 
-  it("cites the course lengths and total to Microsoft Learn and Hugging Face, with each course linked", () => {
+  it("cites the course lengths and total to LinkedIn, Hugging Face and Microsoft Learn, with each course linked", () => {
     const rows = [...main.querySelectorAll<HTMLElement>("[data-course]")];
     expect(rows.length).toBe(4);
     const entry = sourceFor(page, main.querySelector("[data-course-total] a.seat-fn"));
-    expect(text(entry)).toContain("Microsoft Learn and Hugging Face");
+    expect(text(entry)).toContain("LinkedIn, Hugging Face and Microsoft Learn");
     for (const row of rows) {
       const course = common.courses[row.dataset.course!]!;
       expect(row.querySelector("a")?.getAttribute("href")).toBe(course.url);
