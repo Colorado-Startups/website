@@ -106,10 +106,38 @@ const KIND = { I: "interstate", U: "us", S: "state" };
 const roadLabel = (name) => name.replace(/^I- /, "I-").replace(/^US Hwy /, "US-").replace(/^State Hwy /, "CO-");
 
 /**
- * Connects disconnected interstate components whose dead-end endpoints lie
- * within STITCH_KM (such as TIGERweb gaps around Central 70 in Denver).
+ * Clips a polyline to [west, south, east, north] and records endpoint keys
+ * created where the line crossed out of the box so frame-edge cuts are never bridged.
  */
-function bridgeDeadEnds(lines) {
+export function clipToBox(line, box, clipped = new Set()) {
+  const runs = [];
+  let run = [];
+  let cutStart = false;
+  for (let i = 0; i <= line.length; i++) {
+    const pt = line[i];
+    const inside = pt && pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3];
+    if (inside) {
+      if (!run.length && i > 0) cutStart = true;
+      run.push(pt);
+    } else {
+      if (run.length > 1) {
+        if (cutStart) clipped.add(`${run[0][0]},${run[0][1]}`);
+        if (pt) clipped.add(`${run.at(-1)[0]},${run.at(-1)[1]}`);
+        runs.push(run);
+      }
+      run = [];
+      cutStart = false;
+    }
+  }
+  return runs;
+}
+
+/**
+ * Connects disconnected interstate components whose interior dead-end endpoints
+ * lie within STITCH_KM (such as TIGERweb gaps around Central 70 in Denver),
+ * ignoring endpoints created by clipping at the view frame edge.
+ */
+export function bridgeDeadEnds(lines, clipped = new Set()) {
   const nodes = new Map();
   const node = (p) => {
     const key = `${p[0]},${p[1]}`;
@@ -130,7 +158,7 @@ function bridgeDeadEnds(lines) {
       if (ra !== rb) rb.parent = ra;
     }
   }
-  const ends = [...nodes.values()].filter((n) => n.edges.size === 1);
+  const ends = [...nodes.values()].filter((n) => n.edges.size === 1 && !clipped.has(`${n.p[0]},${n.p[1]}`));
   const pairs = [];
   for (let i = 0; i < ends.length; i++) {
     for (let j = i + 1; j < ends.length; j++) {
@@ -179,23 +207,15 @@ async function fetchHighways(view, box, layers, types, tolKm) {
       const key = p.NAME.replace(/^I-(\d+)$/, "I- $1");
       const kind = KIND[p.RTTYP] ?? (key.startsWith("I- ") ? "interstate" : undefined);
       if (!kind) continue;
-      const road = byName.get(key) ?? { kind, lines: [] };
+      const road = byName.get(key) ?? { kind, lines: [], clipped: new Set() };
       byName.set(key, road);
       for (const line of g.type === "LineString" ? [g.coordinates] : g.coordinates) {
-        // Keep the runs of points inside the box.
-        let run = [];
-        for (const pt of [...line, null]) {
-          if (pt && pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3]) run.push(pt);
-          else {
-            if (run.length > 1) road.lines.push(run);
-            run = [];
-          }
-        }
+        road.lines.push(...clipToBox(line, box, road.clipped));
       }
     }
   }
   for (const road of byName.values()) {
-    if (road.kind === "interstate" && road.lines.length > 1) road.lines.push(...bridgeDeadEnds(road.lines));
+    if (road.kind === "interstate" && road.lines.length > 1) road.lines.push(...bridgeDeadEnds(road.lines, road.clipped));
     road.lines = road.lines.map((line) => simplify(line, tolKm));
   }
   const roads = [...byName.entries()]
