@@ -18,10 +18,8 @@ import { getCollection } from "astro:content";
 import { filterQuery, NEXT_7_DAYS } from "../../events/list-filter";
 import { CALENDAR_TIMEZONE } from "../../info/links";
 import { COUNT_LABELS, zoneCounts } from "../../map/zone-counts";
-import { takesApplications } from "../../positions/positions";
 import { latestEdition } from "../../../lib/leaderboard/board";
-import { andList, organizerFor, regionFilterHref } from "../../../lib/regions/page";
-import { seatPagePath } from "../../../lib/seats/page";
+import { andList, organizerFor, regionFilterHref, regionSeatHref } from "../../../lib/regions/page";
 import RegionSize from "../RegionSize.astro";
 
 interface Props {
@@ -62,8 +60,7 @@ const positions = (await getCollection("positions")).map((e) => e.data);
 const people = (await getCollection("people")).map((e) => e.data);
 const { position } = organizerFor(region.id, positions, people);
 const seatOpen = position.status === "open";
-// A seat that takes applications has its own page; otherwise the seat's card on this page.
-const seatHref = takesApplications(position) ? seatPagePath(position.id) : "#organizer";
+const seatHref = regionSeatHref(position);
 ---
 
 <div class="here">

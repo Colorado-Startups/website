@@ -17,6 +17,8 @@ import { parse } from "yaml";
 
 import { type CalendarEvent, endsAt, startsAt } from "../../../src/components/events/events";
 import { applyFilter, NEXT_7_DAYS, readFilter } from "../../../src/components/events/list-filter";
+import { hasLayout } from "../../../src/lib/seats/layouts";
+import { seatPagePath } from "../../../src/lib/seats/page";
 import { refreshBand } from "../../../src/components/events/this-week";
 import { REGION_CLIP, type RegionArtId } from "../../../src/components/art/keepers";
 import { THEME_REGION_IDS } from "../../../src/components/home/theme-regions";
@@ -147,7 +149,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
   // painting after the honorees and the Slack, before Ask your AI. Step P2b
   // filled the This week slot, and took the next event out of What's here.
   it("has one h1, and its headings in order", () => {
-    const position = positions.find((p) => p.region === id)!;
+    const position = positions.find((p) => p.area === "region" && p.region === id)!;
     expect(page.querySelectorAll("h1")).toHaveLength(1);
     const outline = [...page.querySelectorAll("main h1, main h2")].map((h) => `${h.tagName} ${text(h)}`);
     expect(outline).toEqual([
@@ -276,10 +278,15 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
   it("leaves the next event to This week, and names the seat only while it is open", () => {
     const here = page.getElementById("where")!.parentElement!;
     expect(here.querySelector("[data-region-next], [data-this-week]")).toBeNull();
-    const position = positions.find((p) => p.region === id)!;
+    const position = positions.find((p) => p.area === "region" && p.region === id)!;
     const seat = here.querySelector("a[data-open-seat]");
-    if (position.status === "open") expect(text(seat)).toBe(position.title);
-    else expect(seat).toBeNull();
+    if (position.status === "open") {
+      expect(text(seat)).toBe(position.title);
+      const wantHref = hasLayout(position.id) ? seatPagePath(position.id) : "#organizer";
+      expect(seat?.getAttribute("href")).toBe(wantHref);
+      const spotLink = page.querySelector(`#hotspot-${id}-seat a[href]:not([data-hotspot-more])`);
+      expect(spotLink?.getAttribute("href")).toBe(wantHref);
+    } else expect(seat).toBeNull();
   });
 
   // Step P2b: home's This week strip (components/events/ThisWeek.astro), with
@@ -418,7 +425,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
   // The seat is L9's PositionCard inside L8's thin wrapper (L15), the same
   // card /get-involved/ shows.
   it("shows the organizer seat from positions.yaml", () => {
-    const position = positions.find((p) => p.region === id)!;
+    const position = positions.find((p) => p.area === "region" && p.region === id)!;
     const seat = page.querySelector<HTMLElement>(".organizer");
     expect(seat?.dataset.seat).toBe(position.status);
     const card = seat?.querySelector<HTMLElement>(`article[data-position='${position.id}']`);

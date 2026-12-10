@@ -2,6 +2,7 @@ import { COURSE_TITLES, type CourseId } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
 import { COURSE_MINUTES, courseLength } from "../../../src/components/positions/courses";
+import { hasLayout } from "../../../src/lib/seats/layouts";
 import { readDist } from "../pages";
 
 // L5b (#146): a seat that takes applications shows its LinkedIn Learning,
@@ -24,7 +25,9 @@ describe("/get-involved/ seat cards that take applications", () => {
   });
 
   it("link the seat page, where the courses are, before the apply button", () => {
-    for (const card of cards) {
+    const withPage = cards.filter((c) => hasLayout(c.dataset.position ?? ""));
+    expect(withPage).toHaveLength(4);
+    for (const card of withPage) {
       const page = card.querySelector("a[data-seat-page]")!;
       expect(page.getAttribute("href")).toBe(`/get-involved/${card.getAttribute("data-position")}/`);
       const apply = card.querySelector("a[data-apply]")!;

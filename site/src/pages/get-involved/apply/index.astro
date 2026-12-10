@@ -39,7 +39,7 @@ const courses = courseIds.map((id) => {
 
 <BaseLayout
   title="Apply for a seat"
-  description="Apply to be the Slack Community Lead, or the Connector for Photon Mountain, Space Peak or Fusion Canyon, at Colorado Startups."
+  description="Apply to serve as Slack Basecamp Captain, LinkedIn Network Captain, a Regional Connector, or a local City Host across Colorado Startups."
   ogImage="get-involved"
 >
   <section class="section section--lit" aria-labelledby="apply-title">
@@ -68,9 +68,9 @@ const courses = courseIds.map((id) => {
 
       <h2 id="gives-title">What a seat gives you</h2>
       <ul class="steps" aria-labelledby="gives-title">
-        <li>You meet the founders building in your part of Colorado.</li>
+        <li>You give back to Colorado founders and grow your own network locally or statewide.</li>
         <li>You learn to work with GitHub, Hugging Face, and AI desktop apps, then use those skills in a real community.</li>
-        <li>You carry the seat's title, such as Space Peak Connector, on LinkedIn.</li>
+        <li>You carry an official seat title, such as Slack Basecamp Captain or Boulder Host, on LinkedIn.</li>
       </ul>
 
       <h2 id="how-title">How it works</h2>
@@ -155,13 +155,24 @@ const courses = courseIds.map((id) => {
     margin-top: var(--s-7);
   }
   .steps,
-  .seats,
   .courses {
     max-width: 42rem;
     margin: 0;
     padding-left: 1.4em;
     display: grid;
     gap: var(--s-2);
+  }
+  .seats {
+    max-width: 68rem;
+    margin: 0;
+    padding-left: 1.4em;
+    display: grid;
+    gap: var(--s-2) var(--s-6);
+  }
+  @media (min-width: 48rem) {
+    .seats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   .purpose {
     max-width: 42rem;

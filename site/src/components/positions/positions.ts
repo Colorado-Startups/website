@@ -12,18 +12,20 @@ import type { Person, Position, PositionArea } from "@cs/shared";
 /** Where every seat email goes until Paul publishes the form. */
 export const RAISE_HAND_EMAIL = "info@coloradostartups.org";
 
-/** The order /get-involved/ shows the groups in: community, regions, projects. */
-export const AREA_ORDER: readonly PositionArea[] = ["community", "region", "project"];
+/** The order /get-involved/ shows the groups in: community, regions, cities, projects. */
+export const AREA_ORDER: readonly PositionArea[] = ["community", "region", "city", "project"];
 
 const AREA_LABELS: Record<PositionArea, string> = {
   community: "Community",
   region: "Regions",
+  city: "Cities",
   project: "Projects",
 };
 
 const AREA_INTROS: Record<PositionArea, string> = {
-  community: "Keep the Slack and the LinkedIn Group useful, and connect founders across Colorado.",
+  community: "Lead the Colorado Startups Slack and LinkedIn Group, and connect founders statewide.",
   region: "Connect the founders in your part of Colorado.",
+  city: "Build a welcoming neighborhood founder network in your city or corridor.",
   project: "Help with the shared work that keeps the community useful.",
 };
 

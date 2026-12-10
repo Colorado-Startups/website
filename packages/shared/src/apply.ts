@@ -1,4 +1,4 @@
-// Seat applications (lane L19). Four unpaid volunteer seats (decision 67)
+// Seat applications (lane L19). Unpaid volunteer seats (decision 67)
 // take applications at /get-involved/apply/?role=<id>. site/worker/routes/apply.ts
 // validates with ApplicationSchema, and the page renders the same ids, so the
 // two cannot drift. data/team/positions.yaml repeats each seat's courses in its
@@ -12,9 +12,28 @@ import * as z from "zod";
 
 export const APPLY_ROLE_IDS = [
   "slack-community-lead",
+  "linkedin-network-captain",
   "photon-mountain-connector",
-  "fusion-canyon-connector",
   "space-peak-connector",
+  "fusion-canyon-connector",
+  "genome-basin-connector",
+  "aero-plateau-connector",
+  "therma-mesa-connector",
+  "boulder-host",
+  "denver-host",
+  "golden-arvada-host",
+  "downtown-springs-westside-host",
+  "north-springs-host",
+  "south-springs-fountain-host",
+  "fort-collins-host",
+  "loveland-host",
+  "windsor-host",
+  "aurora-anschutz-host",
+  "glendale-cherry-hills-host",
+  "centennial-greenwood-village-host",
+  "lone-tree-air-space-host",
+  "bayfield-pagosa-host",
+  "durango-host",
 ] as const;
 export type ApplyRoleId = (typeof APPLY_ROLE_IDS)[number];
 
@@ -64,9 +83,28 @@ export const CORE_COURSES = [
 
 export const REQUIRED_COURSES: Readonly<Record<ApplyRoleId, readonly CourseId[]>> = {
   "slack-community-lead": CORE_COURSES,
+  "linkedin-network-captain": CORE_COURSES,
   "photon-mountain-connector": CORE_COURSES,
-  "fusion-canyon-connector": CORE_COURSES,
   "space-peak-connector": CORE_COURSES,
+  "fusion-canyon-connector": CORE_COURSES,
+  "genome-basin-connector": CORE_COURSES,
+  "aero-plateau-connector": CORE_COURSES,
+  "therma-mesa-connector": CORE_COURSES,
+  "boulder-host": CORE_COURSES,
+  "denver-host": CORE_COURSES,
+  "golden-arvada-host": CORE_COURSES,
+  "downtown-springs-westside-host": CORE_COURSES,
+  "north-springs-host": CORE_COURSES,
+  "south-springs-fountain-host": CORE_COURSES,
+  "fort-collins-host": CORE_COURSES,
+  "loveland-host": CORE_COURSES,
+  "windsor-host": CORE_COURSES,
+  "aurora-anschutz-host": CORE_COURSES,
+  "glendale-cherry-hills-host": CORE_COURSES,
+  "centennial-greenwood-village-host": CORE_COURSES,
+  "lone-tree-air-space-host": CORE_COURSES,
+  "bayfield-pagosa-host": CORE_COURSES,
+  "durango-host": CORE_COURSES,
 };
 
 // Caps applied after trimming. `why` is the one long answer the form asks for.

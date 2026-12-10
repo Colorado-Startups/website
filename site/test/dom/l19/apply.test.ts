@@ -45,12 +45,31 @@ describe("/get-involved/apply/", () => {
     expect(formEl.getAttribute("enctype")).toBe("multipart/form-data");
   });
 
-  it("offers the four seats, in comparePositions() order, by title", () => {
+  it("offers the 23 seats, in comparePositions() order, by title", () => {
     expect(seats.map((s) => s.id)).toEqual([
+      "linkedin-network-captain",
       "slack-community-lead",
       "photon-mountain-connector",
       "space-peak-connector",
       "fusion-canyon-connector",
+      "genome-basin-connector",
+      "aero-plateau-connector",
+      "therma-mesa-connector",
+      "boulder-host",
+      "denver-host",
+      "golden-arvada-host",
+      "downtown-springs-westside-host",
+      "north-springs-host",
+      "south-springs-fountain-host",
+      "fort-collins-host",
+      "loveland-host",
+      "windsor-host",
+      "aurora-anschutz-host",
+      "glendale-cherry-hills-host",
+      "centennial-greenwood-village-host",
+      "lone-tree-air-space-host",
+      "bayfield-pagosa-host",
+      "durango-host",
     ]);
     const options = [...formEl.querySelectorAll<HTMLOptionElement>(`select[name='${F.role}'] option`)];
     expect(options.map((o) => o.value)).toEqual(["", ...seats.map((s) => s.id)]);
@@ -252,7 +271,7 @@ describe("every built card for a seat that takes applications", () => {
     );
 
   it("renders on at least /get-involved/ and each region page", () => {
-    expect(cards.length).toBeGreaterThanOrEqual(seats.length + 3);
+    expect(cards.length).toBeGreaterThanOrEqual(seats.length + 21);
   });
 
   it.each(cards)("%s says the line once, after what the seat gives, links to the form, and never says contributor", (_label, card) => {

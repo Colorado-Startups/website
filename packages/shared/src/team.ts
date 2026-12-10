@@ -44,7 +44,7 @@ export type Person = z.infer<typeof PersonSchema>;
 // Open positions for people (decision 44). Humans fill every moderator and
 // organizer seat; the AI keepers never moderate. data/team/positions.yaml is
 // the source; /get-involved/, the Team page and region pages render it.
-export const POSITION_AREAS = ["community", "region", "project"] as const;
+export const POSITION_AREAS = ["community", "region", "city", "project"] as const;
 export type PositionArea = (typeof POSITION_AREAS)[number];
 
 export const PositionSchema = z
@@ -67,8 +67,8 @@ export const PositionSchema = z
     message: "a filled position names its holder, and an open one names none",
     path: ["holder"],
   })
-  .refine((p) => (p.area === "region") === Boolean(p.region), {
-    message: "a region position names its region, and no other position does",
+  .refine((p) => (p.area === "region" || p.area === "city") === Boolean(p.region), {
+    message: "a region or city position names its region, and no other position does",
     path: ["region"],
   });
 export type Position = z.infer<typeof PositionSchema>;

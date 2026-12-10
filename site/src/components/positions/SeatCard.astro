@@ -15,6 +15,7 @@
 import type { Person, Position } from "@cs/shared";
 
 import { REGIONS } from "../../lib/regions/match";
+import { hasLayout } from "../../lib/seats/layouts";
 import { seatPagePath } from "../../lib/seats/page";
 import RegionArt from "../regions/RegionArt.astro";
 import Badge from "../ui/Badge.astro";
@@ -25,12 +26,13 @@ import { applyHref, RAISE_HAND_EMAIL, raiseHandHref, takesApplications, UNPAID_V
 interface Props {
   position: Position;
   holder?: Person;
+  showRegionArt?: boolean;
 }
 
-const { position, holder } = Astro.props;
+const { position, holder, showRegionArt = true } = Astro.props;
 const open = position.status === "open";
 const applies = takesApplications(position);
-const region = position.region ? REGIONS.find((r) => r.id === position.region) : undefined;
+const region = showRegionArt && position.region ? REGIONS.find((r) => r.id === position.region) : undefined;
 
 // The drawn width on /get-involved/'s .seat-grid: 20rem tracks with 24 px
 // gaps in .wrap, inside the card's 2 px borders.
@@ -63,7 +65,7 @@ const SEAT_GRID_SIZES = "(max-width: 711px) calc(100vw - 52px), (max-width: 1055
       </ul>
     </details>
     {
-      applies && (
+      applies && hasLayout(position.id) && (
         <p class="meta">
           <a class="tap-target" href={seatPagePath(position.id)} data-seat-page>
             Read about the role<span class="visually-hidden">: {position.title}</span>

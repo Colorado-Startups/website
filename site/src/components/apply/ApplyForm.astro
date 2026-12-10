@@ -31,6 +31,11 @@ interface Props {
 }
 
 const { seats } = Astro.props;
+const SEAT_GROUPS: readonly { area: Position["area"]; label: string }[] = [
+  { area: "community", label: "Online Community Captains" },
+  { area: "region", label: "Regional Connectors" },
+  { area: "city", label: "Local City & Place Hosts" },
+];
 const displayBadgeHosts = LINK_HOSTS.badge.filter((h) => h !== "www.linkedin.com");
 const badgeHost = andList(displayBadgeHosts);
 const badgeStart = andList(displayBadgeHosts.map((h) => `https://${h}/`));
@@ -89,7 +94,18 @@ const ERRORS = {
         <label for="ap-role">Seat</label>
         <select id="ap-role" name={F.role} required aria-describedby="ap-role-hint" data-role-select>
           <option value="">Choose a seat</option>
-          {seats.map((s) => <option value={s.id}>{s.title}</option>)}
+          {
+            SEAT_GROUPS.map((g) => {
+              const groupSeats = seats.filter((s) => s.area === g.area);
+              return (
+                groupSeats.length > 0 && (
+                  <optgroup label={g.label}>
+                    {groupSeats.map((s) => <option value={s.id}>{s.title}</option>)}
+                  </optgroup>
+                )
+              );
+            })
+          }
         </select>
         <span class="hint" id="ap-role-hint" data-unpaid-line>{UNPAID_VOLUNTEER_LINE}</span>
       </div>

@@ -14,7 +14,7 @@
 // goes through regionForCity(), so a city added to the YAML shows up in every
 // list (decision 45). The title is the region name alone, no hub word (#67).
 // Owner: L8.
-import { regionLede, WAYS_IN } from "@cs/shared";
+import { comparePositions, regionLede, WAYS_IN } from "@cs/shared";
 import type { GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 
@@ -22,6 +22,8 @@ import { activeCards } from "../../components/canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import ColoradoMap from "../../components/map/ColoradoMap.astro";
 import LiveMaps from "../../components/map/LiveMaps.astro";
+import { holderOf } from "../../components/positions/positions";
+import SeatCard from "../../components/positions/SeatCard.astro";
 import OrganizerCard from "../../components/regions/OrganizerCard.astro";
 import RegionChip from "../../components/regions/RegionChip.astro";
 import RegionHonorees from "../../components/regions/RegionHonorees.astro";
@@ -55,6 +57,7 @@ const { region, regions } = Astro.props;
 const positions = (await getCollection("positions")).map((e) => e.data);
 const people = (await getCollection("people")).map((e) => e.data);
 const organizer = organizerFor(region.id, positions, people);
+const cityHosts = positions.filter((p) => p.area === "city" && p.region === region.id).sort(comparePositions(regions));
 
 const cards = await activeCards();
 const regionCards = inRegion(region.id, cards, (c) => c.city, regions);
@@ -136,6 +139,17 @@ const jsonLd = {
     <div class="wrap">
       <h2 id="organizer">{organizer.holder ? `Your ${organizer.position.title}` : `The ${organizer.position.title} seat`}</h2>
       <OrganizerCard organizer={organizer} />
+      {
+        cityHosts.length > 0 && (
+          <div class="city-hosts stack">
+            <h3 id="city-hosts">Local city and place hosts</h3>
+            <p class="meta">Each host builds a welcoming neighborhood founder circle and teams up with the {organizer.position.title}.</p>
+            <ul class="hall-grid seat-grid" aria-labelledby="city-hosts">
+              {cityHosts.map((host) => <SeatCard position={host} holder={holderOf(host, people)} showRegionArt={false} />)}
+            </ul>
+          </div>
+        )
+      }
     </div>
   </section>
 
@@ -207,6 +221,16 @@ const jsonLd = {
     .region-chips {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+  .city-hosts {
+    margin-top: var(--s-6);
+  }
+  .seat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: start;
+  }
+  .seat-grid :global(.position) {
+    height: auto;
   }
 </style>
 
