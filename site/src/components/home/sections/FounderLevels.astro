@@ -40,51 +40,10 @@
 </section>
 
 <script>
-  const TIER_DATA: Record<string, { name: string; band: string; verify: string }> = {
-    L0: { name: "Trailhead", band: "$0 to $10K", verify: "Self-reported" },
-    L1: { name: "Foothills", band: "$10K to $200K", verify: "Self-reported" },
-    L2: { name: "Basecamp", band: "$200K to $1M", verify: "Self-reported" },
-    L3: { name: "Timberline", band: "$1M to $10M", verify: "Optional verify" },
-    L4: { name: "Alpine", band: "$10M to $100M", verify: "Verified badge" },
-    L5: { name: "14er", band: "$100M+ / Exit", verify: "Verified badge" },
-  };
-  let selectedTier = "L0";
-  let selectedTrack = "revenue";
-  const titleEl = document.querySelector<HTMLElement>("[data-level-title]");
-  const bandEl = document.querySelector<HTMLElement>("[data-level-band]");
-  const ctaEl = document.querySelector<HTMLAnchorElement>("[data-level-cta]");
-  const tierBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-tier]")];
-  const trackBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-level-track]")];
+  import { wireFounderLevels } from "../founder-levels";
 
-  const sync = () => {
-    const info = TIER_DATA[selectedTier] ?? TIER_DATA.L0;
-    const trackLabel = selectedTrack === "revenue" ? "Revenue-Led Crest" : "Capital-Led Crest";
-    if (titleEl) titleEl.textContent = `${selectedTier} ${info.name} (${trackLabel})`;
-    if (bandEl) bandEl.textContent = `${info.band} · ${info.verify} · Crest only (no private $$ shown)`;
-    if (ctaEl) ctaEl.href = `/founders/?level=${selectedTier}&track=${selectedTrack}#waitlist`;
-    for (const b of tierBtns) {
-      const on = b.dataset.tier === selectedTier;
-      b.classList.toggle("tier-btn--on", on);
-      b.setAttribute("aria-pressed", String(on));
-    }
-    for (const b of trackBtns) {
-      const on = b.dataset.levelTrack === selectedTrack;
-      b.classList.toggle("pill--on", on);
-      b.setAttribute("aria-pressed", String(on));
-    }
-  };
-  for (const b of tierBtns) {
-    b.addEventListener("click", () => {
-      selectedTier = b.dataset.tier ?? "L0";
-      sync();
-    });
-  }
-  for (const b of trackBtns) {
-    b.addEventListener("click", () => {
-      selectedTrack = b.dataset.levelTrack ?? "revenue";
-      sync();
-    });
-  }
+  const section = document.querySelector<HTMLElement>('section[aria-labelledby="founder-levels"]');
+  if (section) wireFounderLevels(section);
 </script>
 
 <style>
