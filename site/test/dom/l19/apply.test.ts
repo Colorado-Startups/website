@@ -1,7 +1,7 @@
 // L19 over the built site (run `npm run build` first; test:content does):
 // /get-involved/apply/ renders the open seats and their courses from
 // positions.yaml, the form posts the field names the Worker parses, the thanks
-// page stays out of search, and /get-involved/ links the four seats here.
+// page stays out of search, and /get-involved/ links every open seat here.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -22,8 +22,8 @@ const seats = positions.filter((p) => p.status === "open" && p.apply?.open).sort
 
 const doc = (html: string) => new DOMParser().parseFromString(html, "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
-// Decision 67: never these, on any seat. "Volunteer" is allowed for the four
-// application seats, and "contributor" never names a seat.
+// Decision 67: never these, on any seat. "Volunteer" is allowed for open
+// application seats (inside UNPAID_VOLUNTEER_LINE), and "contributor" never names a seat.
 const BARRED = /\b(paid|pay|salary|stipend|hiring|hire|job|jobs)\b/i;
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
@@ -76,6 +76,13 @@ describe("/get-involved/apply/", () => {
       "resources-maintainer",
       "startups-maintainer",
       "website-maintainer",
+    ]);
+    const optgroups = [...formEl.querySelectorAll<HTMLOptGroupElement>(`select[name='${F.role}'] optgroup`)];
+    expect(optgroups.map((g) => g.label)).toEqual([
+      "Community Captains",
+      "Regional Connectors",
+      "City Hosts",
+      "Public Repo Maintainers",
     ]);
     const options = [...formEl.querySelectorAll<HTMLOptionElement>(`select[name='${F.role}'] option`)];
     expect(options.map((o) => o.value)).toEqual(["", ...seats.map((s) => s.id)]);

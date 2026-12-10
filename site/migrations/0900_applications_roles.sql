@@ -61,7 +61,30 @@ CREATE TABLE applications_new (
 INSERT INTO applications_new
   (id, created_at, status, role, name, email, based_in, linkedin, why, badges, anything_else, consent_at, decided_at, contact_deleted_at)
 SELECT
-  id, created_at, status, role, name, email, based_in, linkedin, why, badges, anything_else, consent_at, decided_at, contact_deleted_at
+  id,
+  created_at,
+  status,
+  CASE role
+    WHEN 'golden-arvada-host' THEN 'golden-host'
+    WHEN 'downtown-springs-westside-host' THEN 'downtown-springs-host'
+    WHEN 'south-springs-fountain-host' THEN 'south-springs-host'
+    WHEN 'aurora-anschutz-host' THEN 'aurora-host'
+    WHEN 'glendale-cherry-hills-host' THEN 'glendale-host'
+    WHEN 'centennial-greenwood-village-host' THEN 'centennial-host'
+    WHEN 'lone-tree-air-space-host' THEN 'lone-tree-host'
+    WHEN 'bayfield-pagosa-host' THEN 'bayfield-host'
+    ELSE role
+  END,
+  name,
+  email,
+  based_in,
+  linkedin,
+  why,
+  badges,
+  anything_else,
+  consent_at,
+  decided_at,
+  contact_deleted_at
 FROM applications;
 
 DROP TABLE applications;

@@ -440,3 +440,79 @@ describe.skipIf(!HAVE_RUNBOOK)("the runbook's Applications commands", () => {
     expect(confirm?.kept).toBe(0);
   });
 });
+
+import sql800 from "../../../migrations/0800_applications_roles.sql?raw";
+import sql900 from "../../../migrations/0900_applications_roles.sql?raw";
+
+function execSqlStatements(raw: string): string[] {
+  return raw
+    .replace(/--[^\n]*/g, "")
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+describe("0800 -> 0900 role migration", () => {
+  it("remaps all eight renamed City Host IDs, preserves unchanged roles and decided rows, and keeps row IDs", async () => {
+    // Clear rows inserted by earlier 0900 tests so the schema can roll back to 0800 for the upgrade test.
+    await env.DB.prepare("DELETE FROM applications").run();
+    for (const stmt of execSqlStatements(sql800)) await env.DB.prepare(stmt).run();
+
+    const pairs: readonly [string, string][] = [
+      ["golden-arvada-host", "golden-host"],
+      ["downtown-springs-westside-host", "downtown-springs-host"],
+      ["south-springs-fountain-host", "south-springs-host"],
+      ["aurora-anschutz-host", "aurora-host"],
+      ["glendale-cherry-hills-host", "glendale-host"],
+      ["centennial-greenwood-village-host", "centennial-host"],
+      ["lone-tree-air-space-host", "lone-tree-host"],
+      ["bayfield-pagosa-host", "bayfield-host"],
+    ];
+
+    const expected: { id: number; expectedRole: string; status: string }[] = [];
+    for (const [oldRole, newRole] of pairs) {
+      const res = await env.DB.prepare(
+        "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, 'new', ?, ?, 'applicant@example.org', 'Denver', 'I want to help.', '{}', ?)",
+      )
+        .bind("2026-12-10T00:00:00Z", oldRole, `Mig ${oldRole}`, "2026-12-10T00:00:00Z")
+        .run();
+      expected.push({ id: Number(res.meta.last_row_id), expectedRole: newRole, status: "new" });
+    }
+
+    const decided = await env.DB.prepare(
+      "INSERT INTO applications (created_at, status, role, consent_at, decided_at, contact_deleted_at) VALUES (?, 'declined', 'aurora-anschutz-host', ?, ?, ?)",
+    )
+      .bind("2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z", "2026-07-01T00:00:00Z", "2026-07-01T00:00:00Z")
+      .run();
+    expected.push({ id: Number(decided.meta.last_row_id), expectedRole: "aurora-host", status: "declined" });
+
+    const kept = await env.DB.prepare(
+      "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, 'new', 'space-peak-connector', 'Mig kept', 'applicant@example.org', 'Colorado Springs', 'I want to help.', '{}', ?)",
+    )
+      .bind("2026-12-10T00:00:00Z", "2026-12-10T00:00:00Z")
+      .run();
+    expected.push({ id: Number(kept.meta.last_row_id), expectedRole: "space-peak-connector", status: "new" });
+
+    for (const stmt of execSqlStatements(sql900)) await env.DB.prepare(stmt).run();
+
+    for (const item of expected) {
+      const row = await env.DB.prepare("SELECT id, role, status, email FROM applications WHERE id = ?").bind(item.id).first<Row>();
+      expect(row?.id).toBe(item.id);
+      expect(row?.role).toBe(item.expectedRole);
+      expect(row?.status).toBe(item.status);
+      expect(row?.email).toBe(item.status === "declined" ? null : "applicant@example.org");
+    }
+
+    await expect(
+      env.DB.prepare(
+        "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, 'new', 'golden-arvada-host', 'Bad', 'applicant@example.org', 'Golden', 'why', '{}', ?)",
+      )
+        .bind("2026-12-10T00:00:00Z", "2026-12-10T00:00:00Z")
+        .run(),
+    ).rejects.toThrow();
+
+    await env.DB.prepare("DELETE FROM applications WHERE id IN (" + expected.map(() => "?").join(",") + ")")
+      .bind(...expected.map((e) => e.id))
+      .run();
+  });
+});
