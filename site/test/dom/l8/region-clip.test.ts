@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
+import { REGION_CLIP } from "../../../src/components/art/keepers";
 import { DIST_DIR, readDist } from "../pages";
 
 // Photon Mountain's brand clip (RegionArt.astro; brand v4.2.0, and every
@@ -47,9 +47,9 @@ describe("Photon Mountain's hero clip", () => {
     for (const src of sources) expect(existsSync(path.join(DIST_DIR, src)), src).toBe(true);
   });
 
-  it("offers a Pause button on every region page, and the home page has no clip", () => {
+  it("offers a Pause button on every region page with a clip, and the home page has no clip", () => {
     // Space Peak and Fusion Canyon got their clips in brand v4.3.0 (brand-v43.test.ts).
-    for (const id of REGION_IDS) {
+    for (const id of Object.keys(REGION_CLIP)) {
       const region = new DOMParser().parseFromString(readDist(`regions/${id}/index.html`), "text/html");
       const toggle = region.querySelector(".region-art__media button[data-clip-toggle]");
       expect(toggle?.getAttribute("type"), id).toBe("button");

@@ -8,6 +8,7 @@ import path from "node:path";
 import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
+import { REGION_CLIP } from "../../../src/components/art/keepers";
 import { REGIONS } from "../../../src/lib/regions/match";
 import { declFor, pageCss, rulesFor } from "../page-polish/css";
 import { DIST_DIR, readDist } from "../pages";
@@ -30,11 +31,13 @@ describe.each(REGION_IDS)("%s painting hotspots", (id) => {
       expect(b.hasAttribute("aria-label"), "the visible label is the name").toBe(false);
       expect(b.hasAttribute("data-clip-toggle")).toBe(false);
     }
-    // The layer follows the clip in the DOM, and Pause follows the layer.
-    const order = [...media.children].map((el) => el.className);
-    expect(order.findIndex((c) => c.includes("hotspots"))).toBeGreaterThan(order.findIndex((c) => c.includes("region-art__clip")));
-    expect(order.findIndex((c) => c.includes("region-art__toggle"))).toBeGreaterThan(order.findIndex((c) => c.includes("hotspots")));
-    expect(media.querySelector("button[data-clip-toggle]")?.textContent?.trim()).toBe("Pause");
+    if (id in REGION_CLIP) {
+      // The layer follows the clip in the DOM, and Pause follows the layer.
+      const order = [...media.children].map((el) => el.className);
+      expect(order.findIndex((c) => c.includes("hotspots"))).toBeGreaterThan(order.findIndex((c) => c.includes("region-art__clip")));
+      expect(order.findIndex((c) => c.includes("region-art__toggle"))).toBeGreaterThan(order.findIndex((c) => c.includes("hotspots")));
+      expect(media.querySelector("button[data-clip-toggle]")?.textContent?.trim()).toBe("Pause");
+    }
   });
 
   it("opens a popover card for each, named the same, with a link on", () => {
@@ -71,13 +74,17 @@ describe.each(REGION_IDS)("%s painting hotspots", (id) => {
     // While a card holds the clip, Pause keeps its label but rests,
     // described by a hidden note (e2e/region-clip-hold.spec.ts runs it).
     expect(js).toContain("aria-disabled");
-    const note = media.querySelector<HTMLElement>("[data-clip-note]");
-    expect(note?.id).toBe(`${id}-clip-note`);
-    expect(note?.hasAttribute("hidden")).toBe(true);
-    expect(text(note)).toBe("The clip is paused while a card is open.");
-    expect(media.querySelector("button[data-clip-toggle]")?.hasAttribute("aria-disabled")).toBe(false);
+    if (id in REGION_CLIP) {
+      const note = media.querySelector<HTMLElement>("[data-clip-note]");
+      expect(note?.id).toBe(`${id}-clip-note`);
+      expect(note?.hasAttribute("hidden")).toBe(true);
+      expect(text(note)).toBe("The clip is paused while a card is open.");
+      expect(media.querySelector("button[data-clip-toggle]")?.hasAttribute("aria-disabled")).toBe(false);
+    }
     const css = pageCss(html);
-    expect(declFor(css, ".region-art__media[data-card-open] .region-art__clip", "opacity")).toBe("0");
+    if (id in REGION_CLIP) {
+      expect(declFor(css, ".region-art__media[data-card-open] .region-art__clip", "opacity")).toBe("0");
+    }
     // The minifier writes ::after as :after.
     const pulse = [...rulesFor(css, ".hotspot__mark::after"), ...rulesFor(css, ".hotspot__mark:after")];
     expect(pulse.length).toBeGreaterThan(0);

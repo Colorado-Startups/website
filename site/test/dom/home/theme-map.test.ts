@@ -2,6 +2,7 @@ import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
 import { type CalendarEvent, startsAt } from "../../../src/components/events/events";
+import { themes } from "../../../src/components/home/home-data";
 import { CALENDAR_TIMEZONE } from "../../../src/components/info/links";
 import { cssRules, pageCss } from "../page-polish/css";
 import { readDist } from "../pages";
@@ -33,7 +34,7 @@ describe("home maps", () => {
     }
   });
 
-  it.each(REGION_IDS)("heads the %s panel with its real map, linked to its page", (id) => {
+  it.each(themes().map((t) => t.region))("heads the %s panel with its real map, linked to its page", (id) => {
     const panel = home.querySelector(`#theme-${id}`)!.closest("article")!;
     const link = panel.querySelector<HTMLAnchorElement>("a.colorado-map--thumb")!;
     expect(link.getAttribute("href")).toBe(`/regions/${id}/`);

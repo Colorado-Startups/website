@@ -1,0 +1,15 @@
+id: cu-innovations
+name: CU Innovations
+url: https://innovations.cuanschutz.edu
+stage: idea
+substage: educate
+city: Aurora
+type: university
+description: The technology transfer office of the CU Anschutz Medical Campus. Helps researchers turn health science discoveries into companies.
+tags:
+  - university
+  - life-sciences
+source: cs
+status: active
+last_checked: "2026-12-09"
+added: "2026-12-09"

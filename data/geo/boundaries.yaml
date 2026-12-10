@@ -80,3 +80,81 @@ silicon-valley:
   - road: US-101
     names: [US Hwy 101]
     to: [-121.8521, 37.3397] # I-280, San Jose
+
+genome-basin:
+  - road: E 56th Ave
+    names: [E 56th Ave]
+    to: [-104.8472, 39.7982] # Peoria St
+  - road: Peoria St
+    names: [Peoria St, N Peoria St, S Peoria St]
+    to: [-104.8470, 39.7474] # Montview Blvd
+  - road: Montview Blvd
+    names: [Montview Blvd, E Montview Blvd]
+    to: [-104.8247, 39.7474] # I-225
+  - road: I-225
+    names: [I- 225]
+    to: [-104.9040, 39.6340] # I-25
+  - road: I-25
+    names: [I- 25]
+    to: [-104.9018, 39.6239] # Belleview Ave
+  - road: Belleview Ave
+    names: [E Belleview Ave, Belleview Ave, W Belleview Ave]
+    to: [-105.0131, 39.6241] # Santa Fe Dr
+  - road: Santa Fe Dr
+    names: [US Hwy 85, Santa Fe Dr, N Santa Fe Dr, S Santa Fe Dr]
+    to: [-104.9989, 39.7112] # Alameda Ave
+  - road: Alameda Ave
+    names: [Alameda Ave, E Alameda Ave, W Alameda Ave]
+    to: [-104.9400, 39.7110] # Colorado Blvd
+  - road: Colorado Blvd
+    names: [State Hwy 2, Colorado Blvd, S Colorado Blvd, N Colorado Blvd]
+    to: [-104.9360, 39.7972] # E 56th Ave
+
+aero-plateau:
+  - road: S Buckley Rd and Airport Blvd
+    names: [S Buckley Rd, Airport Blvd]
+    to: [-104.79096, 39.76564] # I-70
+  - road: I-70
+    names: [I- 70]
+    to: [-104.6031, 39.7460] # Watkins Rd
+  - road: Watkins Rd
+    names: [Watkins Rd, N Watkins Rd, S Watkins Rd]
+    to: [-104.6035, 39.6382] # Quincy Ave
+  - road: Quincy Ave
+    names: [E Quincy Ave]
+    to: [-104.7200, 39.6380] # E-470
+  - road: E-470
+    names: [E-470, State Hwy 470]
+    to: [-104.8704, 39.5554] # I-25
+  - road: I-25
+    names: [I- 25]
+    to: [-104.8850, 39.5948] # Arapahoe Rd
+  - road: Arapahoe Rd
+    names: [E Arapahoe Rd, Arapahoe Rd, State Hwy 88]
+    to: [-104.7918, 39.5949] # S Buckley Rd
+
+therma-mesa:
+  - road: Florida Rd
+    names: [Co Rd 240, Florida Rd]
+    to: [-107.77711, 37.31208] # CR 234
+  - road: CR 234
+    names: [Co Rd 234]
+    to: [-107.79572, 37.22968] # US-160
+  - road: US-160
+    names: [US Hwy 160, US Hwy 160B]
+    to: [-107.60822, 37.22276] # CR 516, Bayfield
+  - road: CR 516
+    names: [Co Rd 516]
+    to: [-107.63203, 37.15482] # CO-172
+  - road: CO-172
+    names: [Hwy 172, State Hwy 172, Goddard Ave]
+    to: [-107.63977, 37.09994] # CR 318, Ignacio
+  - road: CR 318 and CR 310
+    names: [Co Rd 318, Co Rd 310]
+    to: [-107.87224, 37.06197] # US-550
+  - road: US-550
+    names: [US Hwy 550]
+    to: [-107.8393, 37.2270] # Farmington Hill
+  - road: US-550 and Camino del Rio
+    names: [US Hwy 160, US Hwy 550, S Cam del Rio, Cam del Rio, W 14th St, Main Ave]
+    to: [-107.87861, 37.27987] # Florida Rd, Durango

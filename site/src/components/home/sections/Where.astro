@@ -19,12 +19,13 @@
 // left column, and the heading and the table the right; on a phone or a
 // tablet the heading comes first, then the map, then the table.
 import { brandArt } from "../../art/art-assets";
-import { regionCrestKey } from "../../art/keepers";
+import { REGION_CREST_ALT, regionCrestKey } from "../../art/keepers";
 import ColoradoMap from "../../map/ColoradoMap.astro";
 import { COUNT_LABELS, zoneCounts } from "../../map/zone-counts";
 import { REGION_COLORS } from "../../../lib/regions/map";
 import { trackAttrs } from "../../../lib/track-attrs";
 import { CALENDAR_TIMEZONE } from "../../info/links";
+import CrestShield from "../../regions/CrestShield.astro";
 
 // The map's column: up to 960 px, the whole .wrap (100vw less two 24 px
 // gutters); past it, 13 of 23 parts of .wrap (at most 1180 px) less the 48 px
@@ -39,16 +40,13 @@ const now = new Date();
 const zones = await zoneCounts(now);
 const asOf = new Intl.DateTimeFormat("en-US", { timeZone: CALENDAR_TIMEZONE, month: "short", day: "numeric", year: "numeric" }).format(now);
 const asOfDay = new Intl.DateTimeFormat("en-CA", { timeZone: CALENDAR_TIMEZONE }).format(now);
-const rows = zones.map((z) => {
-  const crest = brandArt(regionCrestKey(z.id));
-  if (!crest) throw new Error(`no crest for region "${z.id}"; add it to brand.lock.json`);
-  return { ...z, crest };
-});
+// A crest not yet in brand.lock.json falls back to the Prism shield, as on /regions/.
+const rows = zones.map((z) => ({ ...z, crest: brandArt(regionCrestKey(z.id)) }));
 ---
 
 <section class="section section--lit where-band" aria-labelledby="where">
   <div class="wrap where">
-    <h2 class="where__title" id="where">Three regions along the Front Range</h2>
+    <h2 class="where__title" id="where">Six regions across Colorado</h2>
     <div class="where__map">
       <ColoradoMap id="home-map" live={false} caption="" zones={zones} sizes={MAP_SIZES} priority where="home-map" />
     </div>
@@ -67,7 +65,11 @@ const rows = zones.map((z) => {
               <tr data-zone-row={r.id} style={`--region-color: ${REGION_COLORS[r.id]}`}>
                 <th scope="row">
                   <a class="region-link" href={`/regions/${r.id}/`} {...trackAttrs("map_region_open", { where: "home-map-list", region: r.id })}>
-                    <img class="zones__crest" src={r.crest.src} srcset={r.crest.srcset} sizes="40px" width="40" height="40" alt="" loading="lazy" decoding="async" />
+                    {r.crest ? (
+                      <img class="zones__crest" src={r.crest.src} srcset={r.crest.srcset} sizes="40px" width="40" height="40" alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <CrestShield region={r.id} alt={REGION_CREST_ALT[r.id]} class="zones__crest" />
+                    )}
                     <span class="region-link__name">{r.name}</span>
                   </a>
                 </th>

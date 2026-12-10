@@ -18,6 +18,8 @@ import { parse } from "yaml";
 import { type CalendarEvent, endsAt, startsAt } from "../../../src/components/events/events";
 import { applyFilter, NEXT_7_DAYS, readFilter } from "../../../src/components/events/list-filter";
 import { refreshBand } from "../../../src/components/events/this-week";
+import { REGION_CLIP, type RegionArtId } from "../../../src/components/art/keepers";
+import { themes } from "../../../src/components/home/home-data";
 import { CALENDAR_TIMEZONE } from "../../../src/components/info/links";
 import { SLACK_JOIN } from "../../../src/lib/communitas/join";
 import { regionForCity, REGIONS } from "../../../src/lib/regions/match";
@@ -94,7 +96,7 @@ describe("/regions/", () => {
       for (const s of stats) expect(text(s.querySelector(".stat__source")).length, text(s)).toBeGreaterThan(0);
     }
     const hrefs = panels.map((p) => p.querySelector("a[href^='/regions/']")?.getAttribute("href"));
-    expect(hrefs.sort()).toEqual(REGIONS.map((r) => `/regions/${r.id}/`).sort());
+    expect(hrefs.sort()).toEqual(themes().map((t) => `/regions/${t.region}/`).sort());
   });
 
   it("says a person holds each Connector seat, never an AI keeper", () => {
@@ -195,13 +197,17 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     expect(img.getAttribute("fetchpriority")).not.toBe("high");
     // The clip fetches nothing until it plays, and it plays only on screen (RegionArt.astro).
     const videos = [...page.querySelectorAll("video")];
-    expect(videos.length).toBeGreaterThan(0);
-    for (const video of videos) {
-      expect(video.closest("section"), "every video sits in the painting's section").toBe(section);
-      expect(video.getAttribute("preload")).toBe("none");
-      expect(video.hasAttribute("autoplay")).toBe(false);
-      expect(video.hasAttribute("poster")).toBe(false);
-      expect(video.hasAttribute("src")).toBe(false);
+    if (REGION_CLIP[id as RegionArtId]) {
+      expect(videos.length).toBeGreaterThan(0);
+      for (const video of videos) {
+        expect(video.closest("section"), "every video sits in the painting's section").toBe(section);
+        expect(video.getAttribute("preload")).toBe("none");
+        expect(video.hasAttribute("autoplay")).toBe(false);
+        expect(video.hasAttribute("poster")).toBe(false);
+        expect(video.hasAttribute("src")).toBe(false);
+      }
+    } else {
+      expect(videos).toHaveLength(0);
     }
   });
 
@@ -443,13 +449,19 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
   it("shows six of its honorees at most, each headquartered here, with no investing language, and links to all", () => {
     const section = page.querySelector("[data-region-honorees]")!;
     const items = [...section.querySelectorAll<HTMLElement>("li[data-hq]")];
-    expect(items.length).toBeGreaterThan(0);
-    for (const li of items) expect(regionForCity(li.dataset.hq!), li.dataset.id).toBe(id);
     const tally = Number(text(section.querySelector(".tally__n")));
     expect(items).toHaveLength(Math.min(SHOWN, tally));
+    for (const li of items) expect(regionForCity(li.dataset.hq!), li.dataset.id).toBe(id);
     const all = section.querySelector("a[data-see-all]");
     expect(all?.getAttribute("href")).toBe(`/leaderboard/?region=${id}`);
-    expect(text(all)).toBe(`See all ${tally} honorees`);
+    if (tally > 0) {
+      expect(items.length).toBeGreaterThan(0);
+      expect(text(all)).toBe(`See all ${tally} honorees`);
+    } else {
+      expect(section.querySelector("[data-empty]")).not.toBeNull();
+      expect(text(all)).toBe("See the Leaderboard");
+      expect(section.querySelector("a[href='/leaderboard/nominate/']")).not.toBeNull();
+    }
     // Decision 17 and the Leaderboard purpose limit.
     expect(text(section)).not.toMatch(/\binvest|\bfund(?:s|ing|raise)?\b|\bseries [a-z]\b|\bdeal flow\b/i);
   });

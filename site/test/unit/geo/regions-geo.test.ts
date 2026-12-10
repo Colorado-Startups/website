@@ -170,9 +170,20 @@ describe("data/geo/views.json", () => {
     for (const id of Object.keys(VIEWS)) expect(existsSync(path.join(ROOT, `site/src/assets/maps/relief-${id}.jpg`)), id).toBe(true);
   });
 
-  it("has highways for every view, Interstate 25 among them", () => {
+  it("has highways for every view, each region's trunk road among them", () => {
+    // I-25 is the Front Range's trunk; it never reaches Southwest Colorado,
+    // where Therma Mesa's trunks are US-160 and US-550.
+    const trunk: Record<string, string> = {
+      "photon-mountain": "I-25",
+      "space-peak": "I-25",
+      "fusion-canyon": "I-25",
+      "genome-basin": "I-25",
+      "aero-plateau": "I-25",
+      "therma-mesa": "US-160",
+    };
     for (const view of ["state", ...REGION_IDS]) {
-      expect(HIGHWAYS.filter((h) => h.view === view && h.name === "I-25"), view).toHaveLength(1);
+      expect(HIGHWAYS.filter((h) => h.view === view).length, view).toBeGreaterThan(0);
+      expect(HIGHWAYS.filter((h) => h.view === view && h.name === (trunk[view] ?? "I-25")), view).toHaveLength(1);
     }
   });
 
@@ -217,15 +228,19 @@ describe("coloradoMapSvg", () => {
     }
   });
 
-  it("is drawn to its frame, with every zone well inside it", () => {
+  it("is drawn to its frame, with every zone inside it", () => {
+    // The frame fits Colorado plus a thin margin, so a zone on the state's own
+    // border sits near the frame's edge: Therma Mesa reaches the 37th parallel,
+    // Colorado's southern line. Inside with a 2% margin is the meaningful rule;
+    // the old 5% rule assumed every zone was a Front Range zone.
     const { frame } = viewOf();
     expect(root.getAttribute("viewBox")).toBe(`0 0 ${frame.width} ${frame.height}`);
     for (const z of ZONES.features) {
       const [[west, south], [east, north]] = zoneBounds(z.id);
       for (const corner of [inFrame(frame, [west, south]), inFrame(frame, [east, north])]) {
         for (const v of corner) {
-          expect(v, z.id).toBeGreaterThan(0.05);
-          expect(v, z.id).toBeLessThan(0.95);
+          expect(v, z.id).toBeGreaterThan(0.02);
+          expect(v, z.id).toBeLessThan(0.98);
         }
       }
     }

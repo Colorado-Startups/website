@@ -122,6 +122,9 @@ function nearest(lines: readonly LonLat[][], to: LonLat): LonLat {
 const ZONE_DASH: Partial<Record<RegionId, string>> = {
   "fusion-canyon": "8 4",
   "space-peak": "2 3",
+  "genome-basin": "12 4 2 4",
+  "aero-plateau": "4 4",
+  "therma-mesa": "1 3",
 };
 
 /** A zone's three strokes: a soft glow, a navy casing so a light color holds on light ground, and the line itself. */
@@ -206,8 +209,16 @@ function nameMarks(layout: Layout, places: readonly CityPoint[], r: number, away
       { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: 0 },
       { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: 6 },
       { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: 6 },
+      { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: -6 },
+      { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: -6 },
+      { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: 12 },
+      { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: 12 },
+      { anchor: first, dx: first === "start" ? r + 5 : -(r + 5), dy: -12 },
+      { anchor: other, dx: other === "start" ? r + 5 : -(r + 5), dy: -12 },
       { anchor: "middle", dx: 0, dy: -vertical },
       { anchor: "middle", dx: 0, dy: vertical },
+      { anchor: "middle", dx: 0, dy: -vertical * 1.8 },
+      { anchor: "middle", dx: 0, dy: vertical * 1.8 },
       { anchor: "start", dx: 0, dy: -vertical },
       { anchor: "end", dx: 0, dy: -vertical },
       { anchor: "start", dx: 0, dy: vertical },
@@ -360,15 +371,25 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
 
   const layout: Layout = { frame, boxes: [], dots: [] };
   if (focus) {
-    const towns = focus.properties.townPoints.filter((t) => inside(frame, [t.lon, t.lat]));
     const cities = focus.properties.cityPoints.filter((c) => inside(frame, [c.lon, c.lat]));
-    layout.dots = [...towns, ...cities].map((p) => toPx(frame, [p.lon, p.lat]));
+    // A core city's name outranks a nearby town's dot: the labels are placed
+    // against city dots alone, and a town dot that would sit under a placed
+    // name is left off rather than the name (Paul's rule: core cities are
+    // always named). Six-region frames crowd the Denver metro, where three
+    // towns can ring one core city.
+    layout.dots = cities.map((p) => toPx(frame, [p.lon, p.lat]));
     const r = thumb ? 4 : 5;
     const ring = focus.geometry.coordinates[0]!;
     const middle = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
     // Order matters: the mile bar and the locator hold their corners, then the cities, then the roads.
     const corner = thumb ? [locator(layout, focus, narrow)] : scaleBar(layout, SCALE_BAR_MI.zone);
     const names = nameMarks(layout, cities, r, middle, thumb || narrow ? SMALL_PX : NAME_PX);
+    const towns = focus.properties.townPoints.filter((t) => {
+      if (!inside(frame, [t.lon, t.lat])) return false;
+      const at = toPx(frame, [t.lon, t.lat]);
+      return !layout.boxes.some((b) => covers(b, at, 2));
+    });
+    layout.dots.push(...towns.map((p) => toPx(frame, [p.lon, p.lat])));
     marks.push(Plot.dot(towns, { x: "lon", y: "lat", r: 2.5, fill: DIM, stroke: GROUND, strokeWidth: 1, title: "name" }));
     // Name each long road the line follows, on the line.
     if (!thumb) marks.push(Plot.text(roadNames(layout, focus.id), { x: "lon", y: "lat", text: "name", fontWeight: 700, fill: DIM, ...halo }));
@@ -379,22 +400,31 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
     const bar = scaleBar(layout, SCALE_BAR_MI.state);
     const zoneSize = narrow ? SMALL_PX : NAME_PX;
     // Each zone's name east of it, on the open plains; west of it when that spot is taken.
-    const zoneGroups = new Map<string, { anchor: "start" | "end"; dx: number; items: { lon: number; lat: number; name: string }[] }>();
+    // Six zones crowd the Denver metro, so each side offers a ladder of vertical
+    // shifts: a name slides up or down past a neighbour's, the way a cartographer
+    // nudges a label along the feature it names.
+    const zoneGroups = new Map<string, { anchor: "start" | "end"; dx: number; dy: number; items: { lon: number; lat: number; name: string }[] }>();
+    const dyLadder = [0, -24, 24, -48, 48, -72, 72];
     for (const z of ZONES.features) {
-      for (const [side, anchor, dx] of [
+      let placed = false;
+      for (const [side, anchor, baseDx] of [
         ["east", "start", 0],
         ["west", "end", narrow ? -6 : 0],
       ] as const) {
+        if (placed) break;
         const [lon, lat] = zoneLabelPoint(z, side);
-        if (claim(layout, textBox(toPx(frame, [lon, lat]), z.properties.name, zoneSize, anchor, dx))) {
-          const key = `${anchor}|${dx}`;
-          let group = zoneGroups.get(key);
-          if (!group) {
-            group = { anchor, dx, items: [] };
-            zoneGroups.set(key, group);
+        for (const dy of dyLadder) {
+          if (claim(layout, textBox(toPx(frame, [lon, lat]), z.properties.name, zoneSize, anchor, baseDx, dy))) {
+            const key = `${anchor}|${baseDx}|${dy}`;
+            let group = zoneGroups.get(key);
+            if (!group) {
+              group = { anchor, dx: baseDx, dy, items: [] };
+              zoneGroups.set(key, group);
+            }
+            group.items.push({ lon, lat, name: z.properties.name });
+            placed = true;
+            break;
           }
-          group.items.push({ lon, lat, name: z.properties.name });
-          break;
         }
       }
     }
@@ -421,6 +451,7 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
           text: "name",
           textAnchor: g.anchor,
           ...(g.dx ? { dx: g.dx } : {}),
+          ...(g.dy ? { dy: g.dy } : {}),
           fontWeight: 700,
           fontSize: token(zoneSize === NAME_PX ? "--t-step-0" : "--t-step--1"),
           fill: TEXT,

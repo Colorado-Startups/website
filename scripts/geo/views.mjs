@@ -77,13 +77,28 @@ const json = (o) => `${JSON.stringify(o, null, 1)}\n`;
 
 // ---- Fetch ----
 
+const RETRYABLE_HTTP = new Set([429, 500, 502, 503, 504]);
+
+/** A TIGERweb JSON response, with retries for the service's transient throttles and outages. */
 async function getJson(url) {
-  const res = await fetch(url, { headers: AGENT });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const data = await res.json();
-  // ArcGIS reports a bad query as HTTP 200 with an error body.
-  if (data?.error) throw new Error(`${url}: ${data.error.message ?? JSON.stringify(data.error)}`);
-  return data;
+  for (let attempt = 1; ; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, { headers: AGENT, signal: AbortSignal.timeout(30000) });
+    } catch (err) {
+      if (attempt === 5) throw err;
+      await new Promise((done) => setTimeout(done, 2 ** (attempt - 1) * 2000));
+      continue;
+    }
+    if (res.ok) {
+      const data = await res.json();
+      // ArcGIS reports a bad query as HTTP 200 with an error body.
+      if (data?.error) throw new Error(`${url}: ${data.error.message ?? JSON.stringify(data.error)}`);
+      return data;
+    }
+    if (attempt === 5 || !RETRYABLE_HTTP.has(res.status)) throw new Error(`${url}: HTTP ${res.status}`);
+    await new Promise((done) => setTimeout(done, 2 ** (attempt - 1) * 2000));
+  }
 }
 
 const KIND = { I: "interstate", U: "us", S: "state" };
@@ -169,9 +184,11 @@ async function fetchRelief(v) {
 // ---- CLI ----
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const arg = process.argv[2];
-  if (arg && arg !== "--check") {
-    console.error("usage: node scripts/geo/views.mjs [--check]");
+  const args = process.argv.slice(2);
+  const force = args.includes("--force");
+  const arg = args.find((a) => a !== "--force");
+  if ((arg && arg !== "--check") || (force && arg)) {
+    console.error("usage: node scripts/geo/views.mjs [--check] [--force]");
     process.exit(2);
   }
   try {
@@ -196,9 +213,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       // A px is 100 to 150 m in these views.
       features.push(...(await fetchHighways(z.id, both, [2, 6], ["I", "U", "S"], 0.1)));
     }
-    // Fetch every relief before writing anything: a failed fetch then leaves the frames, roads and images that were there, still matching.
+    // Fetch every missing or moved relief before writing anything: a failed fetch then leaves the frames, roads and images that were there, still matching.
+    let oldViews = {};
+    try {
+      oldViews = readJson(join(OUT, "views.json"));
+    } catch {}
     const reliefs = [];
-    for (const [id, v] of Object.entries(views)) reliefs.push([id, await fetchRelief(v)]);
+    for (const [id, v] of Object.entries(views)) {
+      const file = join(ASSETS, `relief-${id}.jpg`);
+      if (!force && JSON.stringify(oldViews[id] ?? null) === JSON.stringify(v)) reliefs.push([id, readFileSync(file)]);
+      else reliefs.push([id, await fetchRelief(v)]);
+    }
     writeFileSync(
       join(OUT, "highways.geojson"),
       format({

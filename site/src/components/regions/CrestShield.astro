@@ -1,0 +1,38 @@
+---
+// The heraldic Prism shield a region shows while its painted crest is not yet
+// in brand.lock.json (the Brand repo publishes renamed crests on its own
+// schedule): a simple heater shield in the region's Prism color with the navy
+// stroke every region shares, and a white star for the community. Pure SVG,
+// no script. RegionChip and Tallies fall back to it; the alt text comes from
+// REGION_CREST_ALT, so the shield is never undisclosed.
+import { REGION_COLORS } from "../../lib/regions/map";
+
+interface Props {
+  region: string;
+  alt: string;
+  class?: string;
+  size?: number;
+}
+
+const { region, alt, class: cls, size = 40 } = Astro.props;
+const color = REGION_COLORS[region as keyof typeof REGION_COLORS] ?? "#001970";
+---
+
+<svg
+  class={cls}
+  width={size}
+  height={size}
+  viewBox="0 0 40 40"
+  role="img"
+  aria-label={alt}
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <path
+    d="M20 3 L34 7 V19 C34 28 28 34.5 20 37 C12 34.5 6 28 6 19 V7 Z"
+    fill={color}
+    stroke="#001970"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <path d="M20 11 L22 17 L28 17 L23 21 L25 27 L20 23 L15 27 L17 21 L12 17 L18 17 Z" fill="#001970" />
+</svg>

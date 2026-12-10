@@ -1,0 +1,22 @@
+# Wave 1B (Paul, 2026-12-09): Durango, Bayfield and Southwest Colorado. The
+# summary leaves the organizer out: the seat's state lives in
+# data/team/positions.yaml, and the region page shows it.
+id: therma-mesa
+name: Therma Mesa
+summary: >-
+  Therma Mesa is the Colorado Startups region for Durango, Bayfield and
+  Southwest Colorado. It connects geothermal energy on Florida Mesa and in
+  Pagosa Springs with solar, space, AI and regional founders.
+cities: [Durango, Bayfield]
+nearby: [Ignacio, Pagosa Springs, Cortez, Mancos, Dolores, Telluride, Mountain Village, Silverton, Ouray, Ridgway, Rico]
+art: brand/passage
+# Hotspots on brand/passage (step W3a; W3b draws them). x and y are percent of
+# the painting from its top left, spaced at least 12 points apart and clear of
+# the outer 6 percent. No place hotspot until a source shows the landmark is
+# not a place that matters to the Ute or other tribes.
+hotspots:
+  - { x: 20, y: 40, kind: companies, label: Who builds here }
+  - { x: 50, y: 72, kind: event, label: Next event }
+  - { x: 80, y: 45, kind: resources, label: Where to get help }
+  - { x: 52, y: 26, kind: seat, label: The organizer seat }
+order: 6

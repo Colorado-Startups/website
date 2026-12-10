@@ -36,7 +36,7 @@ export const DATA_FILES = [
   { path: COMPANIES_JSON_PATH, what: "Leaderboard honorees, with sector, city and region" },
   { path: EVENTS_JSON_PATH, what: "upcoming calendar events, with time, place and region" },
   { path: GUIDES_JSON_PATH, what: "the guides for founders, each answer as plain text" },
-  { path: REGIONS_JSON_PATH, what: "the three regions, their cities and their listings" },
+  { path: REGIONS_JSON_PATH, what: "the six regions, their cities and their listings" },
   { path: INVESTORS_JSON_PATH, what: "verified investor firms, with type, stage, city and region" },
   { path: PERKS_JSON_PATH, what: "startup credit and perk programs, with requirements and traps" },
   { path: FAN_FAVORITES_JSON_PATH, what: "verified fan favorite aggregates, empty while ratings are collecting" },

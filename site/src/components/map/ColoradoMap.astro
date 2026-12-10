@@ -55,8 +55,9 @@ import { REGION_COLORS } from "../../lib/regions/map";
 import { andList } from "../../lib/text";
 import { trackAttrs } from "../../lib/track-attrs";
 import { brandArt } from "../art/art-assets";
-import { regionCrestKey } from "../art/keepers";
+import { REGION_CREST_ALT, regionCrestKey } from "../art/keepers";
 import { COUNT_LABELS, type ZoneCounts } from "./zone-counts";
+import CrestShield from "../regions/CrestShield.astro";
 
 interface Props {
   /** Unique on the page. */
@@ -89,9 +90,9 @@ const live = !thumb && (Astro.props.live ?? true);
 const focus = zone ? zoneById(zone).properties : undefined;
 const {
   label = focus
-    ? `Map of ${focus.name}, one of the three Colorado Startups regions`
-    : "Map of Colorado with the three Colorado Startups regions outlined",
-  caption = focus ? `${focus.name} on the Front Range.` : "Photon Mountain, Fusion Canyon and Space Peak along the Front Range.",
+    ? `Map of ${focus.name}, one of the six Colorado Startups regions`
+    : "Map of Colorado with the six Colorado Startups regions outlined",
+  caption = focus ? `${focus.name}.` : "Colorado's six startup regions.",
 } = Astro.props;
 const description = focus
   ? `${focus.name} covers ${andList(focus.cities)}. Its line follows ${andList(focus.roads)}.`
@@ -115,8 +116,8 @@ const hits = zone
       const centre: LonLat = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
       const [x, y] = inFrame(view.frame, centre);
       const counts = zones?.find((c) => c.id === z.id);
+      // A crest not yet in brand.lock.json falls back to the Prism shield below.
       const crest = counts ? brandArt(regionCrestKey(z.id)) : undefined;
-      if (counts && !crest) throw new Error(`no crest for region "${z.id}"; add it to brand.lock.json`);
       return {
         id: z.id,
         name: z.properties.name,
@@ -166,11 +167,15 @@ const hits = zone
           <span class="colorado-map__narrow" set:html={narrowSvg} />
         </div>
         {hits.map((h) =>
-          h.counts && h.crest ? (
+          h.counts ? (
             <>
               <a class="colorado-map__hit colorado-map__hit--zone" href={`/regions/${h.id}/`} style={h.style} data-zone={h.id} aria-label={`${h.name} on the map`} {...opens(h.id)} />
               <div class="colorado-map__card" data-zone={h.id} style={`--region-color: ${REGION_COLORS[h.id]}`} aria-hidden="true">
-                <img class="colorado-map__crest" src={h.crest.src} srcset={h.crest.srcset} sizes="56px" width="56" height="56" alt="" loading="lazy" decoding="async" />
+                {h.crest ? (
+                  <img class="colorado-map__crest" src={h.crest.src} srcset={h.crest.srcset} sizes="56px" width="56" height="56" alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <CrestShield region={h.id} alt={REGION_CREST_ALT[h.id as RegionId]} class="colorado-map__crest" size={56} />
+                )}
                 <p class="colorado-map__card-name">{h.name}</p>
                 <dl class="colorado-map__counts">
                   {COUNT_LABELS.map(([key, label]) => (

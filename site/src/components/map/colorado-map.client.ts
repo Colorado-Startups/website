@@ -51,6 +51,9 @@ const ZONE_DASHES: ReadonlyArray<{ id: RegionId; dash?: number[] }> = [
   { id: "photon-mountain" },
   { id: "fusion-canyon", dash: [8, 4] },
   { id: "space-peak", dash: [2, 3] },
+  { id: "genome-basin", dash: [12, 4, 2, 4] },
+  { id: "aero-plateau", dash: [4, 4] },
+  { id: "therma-mesa", dash: [1, 3] },
 ];
 
 function addOverlay(map: MlMap, zone: RegionId | undefined) {

@@ -40,7 +40,7 @@ const color = (region: string) => (region === ELSEWHERE ? "var(--c-text-dim)" : 
             <li class="builder" style={`--region-color: ${color(b.region)}`} data-builder={b.id}>
               <a class="builder__link" href={`${WAYS_IN.leaderboard}#company-${b.id}`}>
                 <span class="builder__name">{b.name}</span>
-                <span class="visually-hidden">, {regionName.get(b.region) ?? "outside the three regions"}</span>
+                <span class="visually-hidden">, {regionName.get(b.region) ?? "outside the six regions"}</span>
               </a>
             </li>
           ))}

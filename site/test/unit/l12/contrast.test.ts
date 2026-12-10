@@ -69,7 +69,7 @@ describe("brand_tokens.yaml contrast block", () => {
   // mark or text on white.
   it("covers every region ink on its fill, and matches brand tokens.json contrast", () => {
     const regions = Object.keys(doc.color).filter((role) => role.startsWith("region-"));
-    expect(regions).toHaveLength(3);
+    expect(regions).toHaveLength(6);
     const pairs = new Set(doc.contrast.map((p) => `${p.fg}|${p.bg}|${p.min}`));
     for (const fill of regions) {
       expect(pairs, `no contrast entry for on-${fill} on ${fill}`).toContain(`on-${fill}|${fill}|4.5`);

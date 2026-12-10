@@ -22,18 +22,17 @@
 import { REGION_IDS } from "@cs/shared";
 
 import { brandArt } from "../../art/art-assets";
-import { regionCrestKey } from "../../art/keepers";
+import { REGION_CREST_ALT, regionCrestKey } from "../../art/keepers";
+import CrestShield from "../../regions/CrestShield.astro";
 import { REGION_COLORS } from "../../../lib/regions/map";
 import { REGIONS } from "../../../lib/regions/match";
 import { andList } from "../../../lib/text";
 
+// A crest not yet in brand.lock.json falls back to the Prism shield
+// (components/regions/CrestShield.astro), as RegionChip and Tallies do.
 const regions = [...REGIONS]
   .sort((a, b) => a.name.localeCompare(b.name, "en"))
-  .map((region) => {
-    const crest = brandArt(regionCrestKey(region.id));
-    if (!crest) throw new Error(`no crest for region "${region.id}"; add it to brand.lock.json`);
-    return { ...region, crest };
-  });
+  .map((region) => ({ ...region, crest: brandArt(regionCrestKey(region.id)) }));
 ---
 
 <div class="your-region" data-your-region data-region-ids={REGION_IDS.join(" ")}>
@@ -91,7 +90,11 @@ const regions = [...REGIONS]
                   aria-pressed="false"
                   style={`--region-color: ${REGION_COLORS[r.id]}`}
                 >
-                  <img class="region-choice__crest" src={r.crest.src} srcset={r.crest.srcset} sizes="40px" width="40" height="40" alt="" loading="lazy" decoding="async" />
+                  {r.crest ? (
+                    <img class="region-choice__crest" src={r.crest.src} srcset={r.crest.srcset} sizes="40px" width="40" height="40" alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <CrestShield region={r.id} alt={REGION_CREST_ALT[r.id]} class="region-choice__crest" />
+                  )}
                   <span class="region-choice__name">
                     <span data-region-name>{r.name}</span>
                     <span class="region-choice__mine">Your region</span>
