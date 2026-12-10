@@ -25,8 +25,8 @@ const AREA_LABELS: Record<PositionArea, string> = {
 const AREA_INTROS: Record<PositionArea, string> = {
   community: "Lead the Colorado Startups Slack and LinkedIn Group, and connect founders statewide.",
   region: "Connect the founders in your part of Colorado.",
-  city: "Build a welcoming neighborhood founder network in your city or corridor.",
-  project: "Help with the shared work that keeps the community useful.",
+  city: "Build a welcoming founder network in your city.",
+  project: "Serve as the point person maintaining one of Colorado Startups' public GitHub repositories.",
 };
 
 export interface PositionGroup {

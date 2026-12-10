@@ -78,11 +78,11 @@ describe("comparePositions over data/team/positions.yaml", () => {
   const file = path.resolve(import.meta.dirname, "../../../../data/team/positions.yaml");
   const positions = (parse(readFileSync(file, "utf8")) as unknown[]).map((p) => PositionSchema.parse(p));
 
-  it("lists the 27 seats in the order /get-involved/ shows them", () => {
+  it("lists the 29 seats in the order /get-involved/ shows them", () => {
     expect(ids([...positions].sort(comparePositions(REGIONS)))).toEqual([
-      "community-organizer",
       "linkedin-network-captain",
       "slack-community-lead",
+      "community-organizer",
       "photon-mountain-connector",
       "space-peak-connector",
       "fusion-canyon-connector",
@@ -91,21 +91,23 @@ describe("comparePositions over data/team/positions.yaml", () => {
       "therma-mesa-connector",
       "boulder-host",
       "denver-host",
-      "golden-arvada-host",
-      "downtown-springs-westside-host",
+      "golden-host",
+      "downtown-springs-host",
       "north-springs-host",
-      "south-springs-fountain-host",
+      "south-springs-host",
       "fort-collins-host",
       "loveland-host",
       "windsor-host",
-      "aurora-anschutz-host",
-      "glendale-cherry-hills-host",
-      "centennial-greenwood-village-host",
-      "lone-tree-air-space-host",
-      "bayfield-pagosa-host",
+      "aurora-host",
+      "glendale-host",
+      "centennial-host",
+      "lone-tree-host",
+      "bayfield-host",
       "durango-host",
-      "resources-curator",
-      "startupers-contributor",
+      "events-maintainer",
+      "investors-maintainer",
+      "resources-maintainer",
+      "startups-maintainer",
       "website-maintainer",
     ]);
   });

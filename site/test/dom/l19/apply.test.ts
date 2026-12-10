@@ -1,7 +1,7 @@
 // L19 over the built site (run `npm run build` first; test:content does):
 // /get-involved/apply/ renders the open seats and their courses from
 // positions.yaml, the form posts the field names the Worker parses, the thanks
-// page stays out of search, and /get-involved/ links the four seats here.
+// page stays out of search, and /get-involved/ links every open seat here.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -22,8 +22,8 @@ const seats = positions.filter((p) => p.status === "open" && p.apply?.open).sort
 
 const doc = (html: string) => new DOMParser().parseFromString(html, "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
-// Decision 67: never these, on any seat. "Volunteer" is allowed for the four
-// application seats, and "contributor" never names a seat.
+// Decision 67: never these, on any seat. "Volunteer" is allowed for open
+// application seats (inside UNPAID_VOLUNTEER_LINE), and "contributor" never names a seat.
 const BARRED = /\b(paid|pay|salary|stipend|hiring|hire|job|jobs)\b/i;
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
@@ -45,10 +45,11 @@ describe("/get-involved/apply/", () => {
     expect(formEl.getAttribute("enctype")).toBe("multipart/form-data");
   });
 
-  it("offers the 23 seats, in comparePositions() order, by title", () => {
+  it("offers the 29 seats, in comparePositions() order, by title", () => {
     expect(seats.map((s) => s.id)).toEqual([
       "linkedin-network-captain",
       "slack-community-lead",
+      "community-organizer",
       "photon-mountain-connector",
       "space-peak-connector",
       "fusion-canyon-connector",
@@ -57,19 +58,31 @@ describe("/get-involved/apply/", () => {
       "therma-mesa-connector",
       "boulder-host",
       "denver-host",
-      "golden-arvada-host",
-      "downtown-springs-westside-host",
+      "golden-host",
+      "downtown-springs-host",
       "north-springs-host",
-      "south-springs-fountain-host",
+      "south-springs-host",
       "fort-collins-host",
       "loveland-host",
       "windsor-host",
-      "aurora-anschutz-host",
-      "glendale-cherry-hills-host",
-      "centennial-greenwood-village-host",
-      "lone-tree-air-space-host",
-      "bayfield-pagosa-host",
+      "aurora-host",
+      "glendale-host",
+      "centennial-host",
+      "lone-tree-host",
+      "bayfield-host",
       "durango-host",
+      "events-maintainer",
+      "investors-maintainer",
+      "resources-maintainer",
+      "startups-maintainer",
+      "website-maintainer",
+    ]);
+    const optgroups = [...formEl.querySelectorAll<HTMLOptGroupElement>(`select[name='${F.role}'] optgroup`)];
+    expect(optgroups.map((g) => g.label)).toEqual([
+      "Community Captains",
+      "Regional Connectors",
+      "City Hosts",
+      "Public Repo Maintainers",
     ]);
     const options = [...formEl.querySelectorAll<HTMLOptionElement>(`select[name='${F.role}'] option`)];
     expect(options.map((o) => o.value)).toEqual(["", ...seats.map((s) => s.id)]);
@@ -220,19 +233,17 @@ describe("/get-involved/apply/thanks/", () => {
   });
 });
 
-describe("/get-involved/ sends the four seats to the form", () => {
+describe("/get-involved/ sends every open seat to the form", () => {
   const page = doc(readDist("get-involved/index.html"));
 
-  it("links exactly the open apply seats, each with its id, and leaves every other seat on email", () => {
+  it("links all 29 open seats with ?role= and renders zero mailto seat links", () => {
     const applyLinks = [...page.querySelectorAll<HTMLAnchorElement>("[data-position] a[data-apply]")];
     expect(applyLinks.map((a) => a.getAttribute("href")).sort()).toEqual(
       seats.map((s) => `/get-involved/apply/?role=${s.id}`).sort(),
     );
     const others = positions.filter((p) => p.status === "open" && !seats.includes(p));
-    for (const p of others) {
-      const href = page.querySelector(`[data-position='${p.id}'] a[data-raise-hand]`)?.getAttribute("href") ?? "";
-      expect(href, p.id).toMatch(/^mailto:info@coloradostartups\.org\?/);
-    }
+    expect(others).toEqual([]);
+    expect(page.querySelectorAll("[data-position] a[data-raise-hand]")).toHaveLength(0);
   });
 });
 
