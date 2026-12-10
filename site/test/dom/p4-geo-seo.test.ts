@@ -97,7 +97,7 @@ describe("P4 GEO and programmatic SEO", () => {
     const perkPages = builtPages().filter((p) => /^\/perks\/[a-z0-9-]+\/$/.test(p.route));
     expect(perkPages.length).toBeGreaterThan(0);
     for (const perkPage of perkPages) {
-      const cells = [...doc(perkPage.html).querySelectorAll("table td")].map((td) => (td.textContent ?? "").trim());
+      const cells = [...new DOMParser().parseFromString(perkPage.html, "text/html").querySelectorAll("table td")].map((td) => (td.textContent ?? "").trim());
       expect(cells.length, perkPage.route).toBeGreaterThan(0);
       for (const cell of cells) {
         expect(cell, perkPage.route).not.toBe("null");
