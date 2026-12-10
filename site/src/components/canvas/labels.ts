@@ -1,8 +1,17 @@
 // Words the directory shows for schema values. Owner: L3. The values come
 // from @cs/shared; only their display text lives here.
-import type { ResourceCard, Stage } from "@cs/shared";
+import type { RegionId, ResourceCard, Stage } from "@cs/shared";
 
 import type { PickReason } from "./top-picks";
+
+export const REGION_LABELS: Record<RegionId, string> = {
+  "photon-mountain": "Photon Mountain",
+  "space-peak": "Space Peak",
+  "fusion-canyon": "Fusion Canyon",
+  "genome-basin": "Genome Basin",
+  "aero-plateau": "Aero Plateau",
+  "therma-mesa": "Therma Mesa",
+};
 
 export const STAGE_LABELS: Record<Stage, string> = {
   idea: "Idea",

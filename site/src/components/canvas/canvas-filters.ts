@@ -22,6 +22,8 @@
 // Each settled search sends search_used with its match count, never its words
 // (lib/search-used.ts, step M1c).
 
+import { REGION_IDS, type RegionId } from "@cs/shared";
+
 import { loadPagefind, type Pagefind } from "../../lib/pagefind";
 import { searchReporter } from "../../lib/search-used";
 import {
@@ -42,7 +44,7 @@ import {
   type CardFacts,
   type FilterState,
 } from "./filter-logic";
-import { SUBSTAGE_LABELS } from "./labels";
+import { REGION_LABELS, SUBSTAGE_LABELS, TYPE_LABELS } from "./labels";
 
 const CARD_ID_PREFIX = "r-";
 
@@ -103,6 +105,7 @@ export function initCanvasFilters(
       substage: el.dataset.substage ?? "",
       type: el.dataset.type ?? "",
       city: el.dataset.city ?? "",
+      region: el.dataset.region ?? "",
       text: el.textContent ?? "",
     } satisfies CardFacts,
   }));
@@ -124,6 +127,12 @@ export function initCanvasFilters(
   const kindRow = root.querySelector<HTMLElement>("[data-canvas-kind]");
   const kindName = root.querySelector<HTMLElement>("[data-canvas-kind-name]");
   const kindRemove = root.querySelector<HTMLButtonElement>("[data-canvas-kind-remove]");
+  const regionRow = root.querySelector<HTMLElement>("[data-canvas-region]");
+  const regionName = root.querySelector<HTMLElement>("[data-canvas-region-name]");
+  const regionRemove = root.querySelector<HTMLButtonElement>("[data-canvas-region-remove]");
+  const excludeRow = root.querySelector<HTMLElement>("[data-canvas-exclude]");
+  const excludeName = root.querySelector<HTMLElement>("[data-canvas-exclude-name]");
+  const excludeRemove = root.querySelector<HTMLButtonElement>("[data-canvas-exclude-remove]");
 
   /** Shows the full list and retires its control. True when it was closed. */
   const openList = (): boolean => {
@@ -147,12 +156,15 @@ export function initCanvasFilters(
         )
         .filter(Boolean),
     );
+  const typeOptions = optionsOf("type");
   const allowed = {
     stage: optionsOf("stage"),
     // No control offers substages; the rows' own values are the allowed ones.
-    substage: new Set(cards.map((c) => c.facts.substage).filter(Boolean)),
-    type: optionsOf("type"),
+    substage: new Set(cards.map((c) => c.facts.substage).filter(Boolean) as string[]),
+    type: typeOptions,
     city: optionsOf("city"),
+    region: new Set<string>(REGION_IDS),
+    exclude: typeOptions,
   };
   const pagePath = window.location.pathname;
 
@@ -219,6 +231,10 @@ export function initCanvasFilters(
     report(state.q, nMatched);
     if (kindRow) kindRow.hidden = !state.substage;
     if (kindName) kindName.textContent = state.substage ? (SUBSTAGE_LABELS[state.substage] ?? state.substage) : "";
+    if (regionRow) regionRow.hidden = !state.region;
+    if (regionName) regionName.textContent = state.region ? (REGION_LABELS[state.region as RegionId] ?? state.region) : "";
+    if (excludeRow) excludeRow.hidden = !state.exclude;
+    if (excludeName) excludeName.textContent = state.exclude ? (TYPE_LABELS[state.exclude as keyof typeof TYPE_LABELS] ?? state.exclude) : "";
     if (moreRow) moreRow.hidden = nShown >= nMatched;
     if (shownLine) shownLine.textContent = shownText(nShown, nMatched);
     if (moreButton) moreButton.textContent = moreText(nMatched - nShown);
@@ -240,10 +256,15 @@ export function initCanvasFilters(
     q: control("q")?.value ?? "",
   });
   // A new filter starts the list again at its first page. The kind holds
-  // unless the stage changed.
+  // unless the stage changed; region and exclusion hold until removed or cleared.
   const refilter = () => {
     const next = read();
-    state = next.stage === state.stage && state.substage ? { ...next, substage: state.substage } : next;
+    state = {
+      ...next,
+      ...(next.stage === state.stage && state.substage ? { substage: state.substage } : {}),
+      ...(state.region ? { region: state.region } : {}),
+      ...(state.exclude ? { exclude: state.exclude } : {}),
+    };
     limit = PAGE_SIZE;
     return apply();
   };
@@ -286,17 +307,27 @@ export function initCanvasFilters(
     void refilter();
   });
   form.addEventListener("reset", () => {
-    // The reset event fires before the controls clear. Clear drops the kind too.
+    // The reset event fires before the controls clear. Clear drops hidden URL chips too.
     setTimeout(() => {
-      state = { ...state, substage: undefined };
+      state = { ...state, substage: undefined, region: undefined, exclude: undefined };
       void refilter();
     }, 0);
   });
 
-  // Removing the kind keeps every other filter. Focus moves to the count
+  // Removing a URL chip keeps every other filter. Focus moves to the count
   // line, which also announces the new count, since the chip is gone.
   kindRemove?.addEventListener("click", () => {
     state = { ...state, substage: undefined };
+    limit = PAGE_SIZE;
+    void apply().then(() => status!.focus());
+  });
+  regionRemove?.addEventListener("click", () => {
+    state = { ...state, region: undefined };
+    limit = PAGE_SIZE;
+    void apply().then(() => status!.focus());
+  });
+  excludeRemove?.addEventListener("click", () => {
+    state = { ...state, exclude: undefined };
     limit = PAGE_SIZE;
     void apply().then(() => status!.focus());
   });

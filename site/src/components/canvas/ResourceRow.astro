@@ -6,6 +6,7 @@
 // the id cut to 40 characters (shortSlug), never the URL (step M1c).
 import type { ResourceCard } from "@cs/shared";
 
+import { REGIONS, regionForCity } from "../../lib/regions/match";
 import { shortSlug, trackAttrs } from "../../lib/track-attrs";
 import { cityLabel, TYPE_LABELS } from "./labels";
 
@@ -25,6 +26,7 @@ const out = trackAttrs("resource_out", { where: "ecosystem-canvas", resource: sh
   data-substage={card.substage}
   data-type={card.type}
   data-city={card.city}
+  data-region={regionForCity(card.city, REGIONS)}
 >
   <h3 id={`r-${card.id}`} class="canvas-row__name"><a href={card.url} {...out}>{card.name}</a></h3>
   <p class="meta canvas-row__facts">{TYPE_LABELS[card.type]}, {cityLabel(card.city)}</p>

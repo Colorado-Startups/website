@@ -14,41 +14,13 @@ import { COLORADO_PLACES } from "../../../src/lib/leaderboard/places";
 
 const REGIONS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../data/regions");
 
-// Wave 1 keeps site/src/lib/leaderboard/place-counties.ts untouched to stay
-// disjoint from open PR #204; Wave 2 adds these 22 new 6-Place cities to PLACE_COUNTIES.
-const W2_PENDING_CITIES = new Set([
-  "Bayfield",
-  "Bennett",
-  "Cherry Hills Village",
-  "Commerce City",
-  "Cortez",
-  "Dolores",
-  "Dove Valley",
-  "Foxfield",
-  "Glendale",
-  "Ignacio",
-  "Inverness",
-  "Mancos",
-  "Meridian",
-  "Mountain Village",
-  "Northglenn",
-  "Ouray",
-  "Rico",
-  "Ridgway",
-  "Sheridan",
-  "Silverton",
-  "Telluride",
-  "Watkins",
-]);
-
 function regionCities(): string[] {
   return readdirSync(REGIONS)
     .filter((f) => f.endsWith(".yaml"))
     .flatMap((f) => {
       const r = parse(readFileSync(path.join(REGIONS, f), "utf8")) as { cities?: string[]; nearby?: string[] };
       return [...(r.cities ?? []), ...(r.nearby ?? [])];
-    })
-    .filter((city) => !W2_PENDING_CITIES.has(city));
+    });
 }
 
 describe("PLACE_COUNTIES", () => {
@@ -82,6 +54,7 @@ describe("countiesForCity", () => {
   it("lists every county of a city in more than one", () => {
     expect(countiesForCity("Aurora")).toEqual(["Adams", "Arapahoe", "Douglas"]);
     expect(countiesForCity("Longmont")).toEqual(["Boulder", "Weld"]);
+    expect(countiesForCity("Watkins")).toEqual(["Adams", "Arapahoe"]);
   });
 
   it("gives the listed spelling of a city typed another way", () => {

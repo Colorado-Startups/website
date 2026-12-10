@@ -34,7 +34,7 @@ const KEEPERS = [
 ] as const;
 
 // The server's counts, read from worker/mcp/server.ts by the DOM test.
-const TOOLS = 7;
+const TOOLS = 8;
 const PROMPTS = 2;
 
 const Client = z
@@ -186,6 +186,20 @@ const asks = [
                       <Button variant="secondary" data-copy={`cfg-${c.id}`} {...copied(`${c.id}-config`)}>
                         Copy config
                       </Button>
+                    </details>
+                  )}
+                  {c.id === "gemini" && (
+                    <details>
+                      <summary>Or connect Antigravity</summary>
+                      <pre class="connect-code"><code id="cmd-antigravity">{`agy mcp add --type http coloradostartups ${mcpUrl}`}</code></pre>
+                      <Button variant="secondary" data-copy="cmd-antigravity" {...copied("antigravity")}>
+                        Copy command
+                      </Button>
+                      <pre class="connect-code"><code id="cfg-antigravity">{JSON.stringify({ mcpServers: { [SERVER_ID]: { serverUrl: mcpUrl } } }, null, 2)}</code></pre>
+                      <Button variant="secondary" data-copy="cfg-antigravity" {...copied("antigravity-config")}>
+                        Copy config
+                      </Button>
+                      <p class="meta">Antigravity reads <code>~/.gemini/config/mcp_config.json</code>.</p>
                     </details>
                   )}
                   {c.skill && (

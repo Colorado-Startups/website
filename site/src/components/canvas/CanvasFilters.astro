@@ -125,6 +125,22 @@ const LEVELS = STAGES.filter((s) => s !== "support");
       </button>
     </span>
   </p>
+  <p class="canvas-kind" data-canvas-region hidden>
+    <span class="canvas-kind__chip">
+      <span class="canvas-kind__label">Region: <span data-canvas-region-name></span></span>
+      <button class="canvas-kind__remove" type="button" aria-label="Remove the region filter" data-canvas-region-remove>
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </span>
+  </p>
+  <p class="canvas-kind" data-canvas-exclude hidden>
+    <span class="canvas-kind__chip">
+      <span class="canvas-kind__label">Excluding: <span data-canvas-exclude-name></span></span>
+      <button class="canvas-kind__remove" type="button" aria-label="Remove the exclusion filter" data-canvas-exclude-remove>
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </span>
+  </p>
 </div>
 
 <script>

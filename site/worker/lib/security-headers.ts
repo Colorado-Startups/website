@@ -110,6 +110,8 @@ const DISCOVERY_CORS: ReadonlyArray<readonly [string, string]> = [
 export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
   ...DATA_PATH_HEADERS,
   ["/.well-known/ai-catalog.json", [["Content-Type", "application/ai-catalog+json; charset=utf-8"], ...DISCOVERY_CORS]],
+  // RFC 9727: the API catalog is a linkset, served with its registered type.
+  ["/.well-known/api-catalog", [["Content-Type", 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"']]],
 ];
 
 // The text of public/_headers: the security headers under /*, then each

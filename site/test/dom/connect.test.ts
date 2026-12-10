@@ -80,6 +80,10 @@ describe("/connect/", () => {
 
     const gemini = JSON.parse(page.getElementById("cfg-gemini")!.textContent!);
     expect(gemini.mcpServers.coloradostartups).toEqual({ httpUrl: MCP_URL });
+    expect(page.getElementById("cmd-antigravity")?.textContent).toBe(`agy mcp add --type http coloradostartups ${MCP_URL}`);
+    const antigravity = JSON.parse(page.getElementById("cfg-antigravity")!.textContent!);
+    expect(antigravity.mcpServers.coloradostartups).toEqual({ serverUrl: MCP_URL });
+    expect(card("gemini").textContent).toContain("~/.gemini/config/mcp_config.json");
     expect(card("opencode").textContent).toContain("open-weight models");
   });
 

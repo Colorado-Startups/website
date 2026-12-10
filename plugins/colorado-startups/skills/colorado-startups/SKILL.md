@@ -1,6 +1,6 @@
 ---
 name: colorado-startups
-description: Use for questions about starting or growing a company in Colorado: startup resources, events, Leaderboard companies, founder guides and the three regions, from the read-only Colorado Startups server.
+description: Use for questions about starting or growing a company in Colorado: startup resources, events, Leaderboard companies, founder guides and the six regions, from the read-only Colorado Startups server.
 ---
 
 # Colorado Startups
@@ -20,6 +20,7 @@ Startup Resources are programs, investors, coworking and services for founders. 
 | What is on this week? | `this_week` | `region` |
 | Events between two days | `events` | `from` and `to` as YYYY-MM-DD; add `region` |
 | What is in my part of Colorado? | `region` | `id` |
+| Which region is most active? | `regions_ranking` | none |
 
 ## In what order
 
@@ -45,6 +46,9 @@ For a whole plan, use a prompt. Each one sets out the tools to call, in order.
 | `region` | `photon-mountain`: Boulder, Golden, Arvada and Denver |
 | `region` | `space-peak`: Colorado Springs and Fountain |
 | `region` | `fusion-canyon`: Fort Collins, Loveland and Windsor |
+| `region` | `genome-basin`: Glendale, Cherry Hills Village and the Fitzsimons campus |
+| `region` | `aero-plateau`: Centennial, Lone Tree and Greenwood Village |
+| `region` | `therma-mesa`: Durango and Bayfield |
 
 ## Limits
 

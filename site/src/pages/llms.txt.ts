@@ -12,7 +12,7 @@
 // buildLlmsTxt() is pure, so test/unit/l29/keeper-disclosure.test.ts checks
 // the same text the build writes; test/dom/l13/info-pages.test.ts checks
 // dist/llms.txt.
-import { DwarfSchema, type Region, RESOURCES_JSON_PATH } from "@cs/shared";
+import { DwarfSchema, type Region, REGION_META, RESOURCES_JSON_PATH } from "@cs/shared";
 import type { APIContext } from "astro";
 import { parse } from "yaml";
 
@@ -51,7 +51,8 @@ function keeperLines(k: LlmsKeeper): string {
 
 function regionLine(r: Region, link: (path: string) => string): string {
   const nearby = r.nearby.length > 0 ? ` Nearby towns: ${andList(r.nearby)}.` : "";
-  return `- [${r.name}](${link(`/regions/${r.id}/`)}): The region for ${andList(r.cities)}.${nearby}`;
+  const meta = REGION_META[r.id];
+  return `- [${r.name}](${link(`/regions/${r.id}/`)}): The region for ${andList(r.cities)}.${nearby} Standalone site: https://${meta.domain}. Its MCP server: https://${meta.domain}/mcp.`;
 }
 
 function dataFileLine(f: (typeof DATA_FILES)[number], link: (path: string) => string): string {
@@ -90,8 +91,9 @@ export function buildLlmsTxt(
     `- [Community](${link("/community/")}): Pick a way in (the Slack, the LinkedIn Group, the LinkedIn Page or the Startupers newsletter), the house rules, and a welcome desk that points each visitor to the right place.`,
     `- [Join the Slack](${link("/slack/")}): The one public way to ask for an invite to the Colorado Startups Slack. It opens a Google Form.`,
     `- [Leaderboard](${link("/leaderboard/")}): Colorado companies that Colorado Startups recognizes, and the form to nominate one.`,
+    `- [Startups](${link("/startups/")}): The Leaderboard's honoree startups in one directory, filterable by region.`,
     `- [Startup perks](${link("/perks/")}): Verified startup credit and perk programs, with eligibility rules and traps from first-party sources.`,
-    `- [Colorado investors](${link("/investors/")}): Verified investment firms active in Colorado, with stages, sectors and community rating tracks.`,
+    `- [Colorado investors](${link("/investors/")}): Verified investment firms active in Colorado, filterable by region, with stages, sectors and community rating tracks.`,
     `- [How the Leaderboard works](${link("/leaderboard/#method")}): How each edition is chosen and checked. The first verified edition will rank companies by revenue growth.`,
     `- [Founders forum](${link("/founders/")}): A forum for founders only. It opens later.`,
     "",
@@ -103,7 +105,7 @@ export function buildLlmsTxt(
     "",
     "## Regions",
     "",
-    `- [Regions](${link("/regions/")}): The founder communities of ${andList(regions.map((r) => r.name))}.`,
+    `- [Regions](${link("/regions/")}): The founder communities of ${andList(regions.map((r) => r.name))}. The Activity Leaderboard on the same page ranks all six #1 to #6: Score = Startups + Investors + Upcoming Events + Non-Investor Resources.`,
     ...regions.map((r) => regionLine(r, link)),
     "",
     "## Stay in touch",

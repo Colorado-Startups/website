@@ -24,8 +24,8 @@ describe("/regions/ tallies", () => {
     }
   });
 
-  it("shows the three tallies, each with a source caption", () => {
-    expect(rows.map((r) => r.dataset.tally)).toEqual(["companies", "events", "resources"]);
+  it("shows the four tallies, each with a source caption", () => {
+    expect(rows.map((r) => r.dataset.tally)).toEqual(["companies", "investors", "events", "resources"]);
     for (const row of rows) expect(text(row.querySelector("th .tally__source")), row.dataset.tally).toMatch(/^Source: \S.+\.$/);
   });
 

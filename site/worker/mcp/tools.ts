@@ -170,6 +170,7 @@ export function region(data: OpenData, id: RegionId, origin: string, now: Date) 
   const resources = data.resources.filter((c) => r.resources.includes(c.id));
   const companies = data.companies.filter((c) => c.region === id);
   const upcoming = events(data, { region: id }, now);
+  const activity = r.activity || r.counts ? { ...(r.activity ?? {}), ...(r.counts ? { counts: r.counts } : {}) } : undefined;
   return {
     id: r.id,
     name: r.name,
@@ -177,7 +178,17 @@ export function region(data: OpenData, id: RegionId, origin: string, now: Date) 
     url: abs(r.url),
     cities: r.cities,
     nearby: r.nearby,
-    counts: { resources: resources.length, companies: companies.length, upcomingEvents: upcoming.length },
+    counts: {
+      resources: resources.length,
+      companies: companies.length,
+      upcomingEvents: upcoming.length,
+    },
+    ...(activity ? { activity } : {}),
+    ...(r.siteUrl ? { siteUrl: r.siteUrl } : {}),
+    ...(r.repoUrl ? { repoUrl: r.repoUrl } : {}),
+    ...(r.boardUrl ? { boardUrl: r.boardUrl } : {}),
+    ...(r.mcpUrl ? { mcpUrl: r.mcpUrl } : {}),
+    ...(r.geography ? { geography: r.geography } : {}),
     resources: resources.slice(0, 10).map((c) => ({
       id: c.id,
       name: c.name,
@@ -366,5 +377,31 @@ export function thisWeek(data: OpenData, input: { region?: RegionId }, origin: s
     events: list.slice(0, WEEK_EVENTS),
     ...(list.length > WEEK_EVENTS ? { moreEvents: list.length - WEEK_EVENTS } : {}),
     calendar: new URL("/event-calendar/", origin).toString(),
+  };
+}
+
+/**
+ * The Activity Leaderboard over the open data: every region ranked #1 to #6
+ * by the score regions.json carries, with its four counts and links. A region
+ * whose row predates the counts scores 0 rather than failing the game.
+ */
+export function regionsRanking(data: OpenData, origin: string) {
+  const rows = data.regions.map((r) => ({
+    id: r.id,
+    name: r.name,
+    url: new URL(r.url, origin).toString(),
+    rank: r.activity?.rank ?? null,
+    score: r.activity?.score ?? 0,
+    counts: r.counts ?? null,
+    geography: r.geography ?? null,
+    siteUrl: r.siteUrl ?? null,
+    mcpUrl: r.mcpUrl ?? null,
+  }));
+  rows.sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || b.score - a.score);
+  return {
+    formula: "Score = Startups + Investors + Upcoming Events + Non-Investor Resources",
+    totalRegions: rows.length,
+    note: "Activity reflects current open-data listings across coloradostartups.org, not intrinsic regional worth.",
+    regions: rows,
   };
 }

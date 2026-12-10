@@ -4,6 +4,7 @@
 // in, and test/unit/mcp/open-data.test.ts runs these in plain Node. The /mcp
 // Worker reads the files back (worker/mcp/data.ts).
 import type {
+  Company,
   Investor,
   InvestorEdition,
   OpenCompany,
@@ -18,6 +19,7 @@ import type {
 
 import type { CalendarEvent } from "../../components/events/events";
 import type { BoardRow } from "../leaderboard/board";
+import { ACTIVITY_FORMULA, rankRegions, regionCounts } from "../regions/activity";
 import { ELSEWHERE, regionForCity } from "../regions/match";
 
 const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
@@ -102,18 +104,67 @@ export function openGuide(
   };
 }
 
-/** The three regions in display order, each with the resources whose city maps to it. */
-export function openRegions(regions: readonly Region[], cards: readonly ResourceCard[]): OpenRegion[] {
-  return regions.map((r) => ({
-    id: r.id,
-    name: r.name,
-    summary: r.summary,
-    url: `/regions/${r.id}/`,
-    cities: [...r.cities],
-    nearby: [...r.nearby],
-    resources: cards
-      .filter((c) => regionForCity(c.city, regions) === r.id)
-      .map((c) => c.id)
-      .sort(),
-  }));
+/** Inputs the enrichment pass needs: the canonical collections the counts read. */
+export interface RegionActivityInputs {
+  board: readonly Company[];
+  investors: readonly Investor[];
+  events: readonly CalendarEvent[];
+  /** Geography per region from data/geo/regions.geojson (area, span, roads). */
+  geography?: (id: Region["id"]) => { area_sq_mi: number; span_mi: number; vs_silicon_valley: number; roads: string[] } | undefined;
+  /** Build date for activity.asOf, YYYY-MM-DD. */
+  asOf?: string;
+}
+
+/**
+ * The regions in display order, each with the resources whose city maps to
+ * it. With `activity` given, each row also carries the Activity Leaderboard's
+ * counts, rank, standalone site and geography, so /data/regions.json is the
+ * one open file a reader needs for the game.
+ */
+export function openRegions(regions: readonly Region[], cards: readonly ResourceCard[], activity?: RegionActivityInputs): OpenRegion[] {
+  const countsBy = new Map(regions.map((r) => [r.id, regionCounts(r.id, activity?.board ?? [], activity?.investors ?? [], cards, activity?.events ?? [], regions)]));
+  const ranked = rankRegions(regions, (id) => countsBy.get(id)!);
+  const rankBy = new Map(ranked.map((row) => [row.id, row]));
+  return regions.map((r) => {
+    const base: OpenRegion = {
+      id: r.id,
+      name: r.name,
+      summary: r.summary,
+      url: `/regions/${r.id}/`,
+      cities: [...r.cities],
+      nearby: [...r.nearby],
+      resources: cards
+        .filter((c) => regionForCity(c.city, regions) === r.id)
+        .map((c) => c.id)
+        .sort(),
+    };
+    if (!activity) return base;
+    const row = rankBy.get(r.id)!;
+    const geo = activity.geography?.(r.id);
+    return {
+      ...base,
+      siteUrl: row.siteUrl,
+      repoUrl: row.repoUrl,
+      boardUrl: row.boardUrl,
+      mcpUrl: row.mcpUrl,
+      counts: { startups: row.startups, investors: row.investors, events: row.events, resources: row.resources },
+      activity: {
+        score: row.score,
+        rank: row.rank,
+        totalRegions: regions.length,
+        formula: ACTIVITY_FORMULA,
+        asOf: activity.asOf ?? new Date().toISOString().slice(0, 10),
+      },
+      ...(geo
+        ? {
+            geography: {
+              areaSqMi: geo.area_sq_mi,
+              spanMi: geo.span_mi,
+              vsSiliconValley: geo.vs_silicon_valley,
+              roads: [...geo.roads],
+            },
+          }
+        : {}),
+    };
+  });
 }
