@@ -1,7 +1,7 @@
 name: pages
 
 # ADVISORY. The repo's public Process page and Quality, Speed and Consumption page, from Bastion templates/ci/pages.yml
-# (pinned to main feedd40e): Bastion's actions/pages builds both from quality/config.json (with the Tekton and Lighthouse packs) and
+# (pinned to main feedd40e): Bastion's actions/pages builds both from quality/config.json (with the Tekton and Webseidon packs) and
 # quality/process/config.json, and GitHub Pages publishes them at colorado-startups.github.io/website/.
 # A pull request builds the pages and runs the docs.unmapped gate, so its trigger lists the doc globs; only main
 # publishes. The daily run keeps the scores fresh between merges. The quality reader App's token reaches the collect step on main only, so a pull request's code never sees it; unset,
