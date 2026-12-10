@@ -382,7 +382,7 @@ const hits = zone
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: var(--s-2) var(--s-3);
-    width: min(16rem, calc(100% - 2 * var(--s-3)));
+    width: min(21rem, calc(100% - 2 * var(--s-3)));
     padding: var(--s-3);
     border-left: var(--line-bold) solid var(--region-color);
     border-radius: var(--r-card);
@@ -397,7 +397,7 @@ const hits = zone
   }
   @container (width < 40rem) {
     .colorado-map:not([data-dismissed]):has(.colorado-map__hit--zone:focus-visible) .colorado-map__box {
-      margin-bottom: 11.5rem;
+      margin-bottom: 13rem;
     }
     .colorado-map__card {
       top: calc(100% + var(--s-2));
@@ -429,7 +429,7 @@ const hits = zone
   .colorado-map__counts {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--s-2);
     margin: 0;
   }

@@ -103,10 +103,10 @@ const jsonLd = {
         }
       </ul>
 
-      <div class="chip-row" role="group" aria-label="Filter by region" id="region-chips">
+      <div class="filter-pills" role="group" aria-label="Filter by region" id="region-filters">
         {
           chips.map((c, i) => (
-            <button type="button" class:list={["chip", i === 0 && "chip--on"]} data-chip={c.id} aria-pressed={i === 0 ? "true" : "false"}>
+            <button type="button" class:list={["filter-pill", i === 0 && "filter-pill--on"]} data-filter-region={c.id} aria-pressed={i === 0 ? "true" : "false"}>
               {c.label}
             </button>
           ))
@@ -158,7 +158,7 @@ const jsonLd = {
 </BaseLayout>
 
 <script>
-  const chips = [...document.querySelectorAll<HTMLButtonElement>("#region-chips [data-chip]")];
+  const regionButtons = [...document.querySelectorAll<HTMLButtonElement>("#region-filters [data-filter-region]")];
   const rows = [...document.querySelectorAll<HTMLElement>(".investor-card")];
   const count = document.querySelector<HTMLElement>("[data-investor-count]");
   const q = document.querySelector<HTMLInputElement>("[data-investor-search]");
@@ -192,21 +192,21 @@ const jsonLd = {
 
   const selectRegion = (id: string, syncUrl = true) => {
     activeRegion = id;
-    for (const c of chips) {
-      const on = c.dataset.chip === id;
-      c.classList.toggle("chip--on", on);
-      c.setAttribute("aria-pressed", on ? "true" : "false");
+    for (const b of regionButtons) {
+      const on = b.dataset.filterRegion === id;
+      b.classList.toggle("filter-pill--on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     }
     apply(syncUrl);
   };
 
-  for (const c of chips) c.addEventListener("click", () => selectRegion(c.dataset.chip ?? "all"));
+  for (const b of regionButtons) b.addEventListener("click", () => selectRegion(b.dataset.filterRegion ?? "all"));
   for (const control of controls) {
     control.addEventListener("input", () => apply(false));
     control.addEventListener("change", () => apply(false));
   }
   const initial = new URLSearchParams(window.location.search).get("region");
-  if (initial && chips.some((c) => c.dataset.chip === initial)) selectRegion(initial, false);
+  if (initial && regionButtons.some((b) => b.dataset.filterRegion === initial)) selectRegion(initial, false);
 </script>
 
 <style>
@@ -244,8 +244,8 @@ const jsonLd = {
     border-radius: var(--r-chisel);
     background: var(--region-color);
   }
-  .chip-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-  .chip {
+  .filter-pills { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .filter-pill {
     padding: var(--s-2) var(--s-3);
     border: var(--line-hair) solid var(--c-rule);
     border-radius: 999px;
@@ -254,7 +254,7 @@ const jsonLd = {
     cursor: pointer;
     min-height: var(--size-tap);
   }
-  .chip--on {
+  .filter-pill--on {
     background: #001970;
     color: #fff;
     border-color: #001970;
