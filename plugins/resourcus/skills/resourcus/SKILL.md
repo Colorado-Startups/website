@@ -1,6 +1,6 @@
 ---
 name: resourcus
-description: Use for questions about Colorado Startup Resources, founder paths and the three regions, from the read-only Resourcus MCP server.
+description: Use for questions about Colorado Startup Resources, founder paths and the six regions, from the read-only Resourcus MCP server.
 ---
 
 # Resourcus
