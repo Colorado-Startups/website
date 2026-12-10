@@ -4,7 +4,7 @@ import perks from "../../../data/perks/open-perks.json";
 
 import Calculator from "../components/credits/Calculator.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { parseCredits, shownPrograms, snapshotDate } from "../lib/guides/credits";
+import { parseCredits, PYLON_CREDITS_URL, PYLON_REPO_URL, shownPrograms, snapshotDate } from "../lib/guides/credits";
 
 const calcSnapshot = parseCredits(snapshotRaw);
 const calcPrograms = shownPrograms(calcSnapshot);
@@ -50,6 +50,14 @@ const jsonLd = {
   <section class="section section--lit">
     <div class="wrap stack">
       <Calculator programs={calcPrograms} checked={calcDate.label} />
+      <aside class="hall-callout hall-callout--parchment" id="individual-offers" aria-labelledby="individual-title" data-pylon-callout>
+        <p class="hall-callout__title" id="individual-title">No company yet? Individual free tiers live on Pylon</p>
+        <p>
+          These programs cover startup companies. If you are prototyping without a company, browse individual cloud, GPU,
+          CI and AI free tiers in <a href={PYLON_CREDITS_URL} rel="noopener">Pylon's Credits Explorer</a> (open source
+          in <a href={PYLON_REPO_URL} rel="noopener">SoulCraft-Org/pylon</a>).
+        </p>
+      </aside>
       <div class="filters" aria-label="Perk filters">
         <div><strong>Category</strong><div class="pills">{categories.map((c) => <button type="button" data-category-filter={c} aria-pressed={c === "all" ? "true" : "false"}>{c.replaceAll("-", " ")}</button>)}</div></div>
         <div><strong>Eligibility</strong><div class="pills">{buckets.map((b) => <button type="button" data-bucket-filter={b} aria-pressed={b === "all" ? "true" : "false"}>{b.replaceAll("_", " ")}</button>)}</div></div>
@@ -98,6 +106,17 @@ const jsonLd = {
   };
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")) button.addEventListener("click", () => { category = button.dataset.categoryFilter ?? "all"; activate("category", category); apply(); });
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-bucket-filter]")) button.addEventListener("click", () => { bucket = button.dataset.bucketFilter ?? "all"; activate("bucket", bucket); apply(); });
+  const revealTarget = (id: string) => {
+    const target = id ? document.getElementById(id) : null;
+    if (!target || !target.classList.contains("perk-card")) return;
+    if (target.hidden) { category = "all"; bucket = "all"; activate("category", "all"); activate("bucket", "all"); apply(); }
+  };
+  document.querySelector<HTMLElement>("[data-calc-list]")?.addEventListener("click", (e) => {
+    const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#p-"]');
+    if (a) revealTarget((a.getAttribute("href") ?? "").slice(1));
+  });
+  window.addEventListener("hashchange", () => revealTarget(window.location.hash.slice(1)));
+  if (window.location.hash.startsWith("#p-")) revealTarget(window.location.hash.slice(1));
 </script>
 
 <style>

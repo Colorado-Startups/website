@@ -9,7 +9,7 @@ import path from "node:path";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
-import { CREDITS_GUIDE } from "../../../src/lib/guides/credits";
+import { CREDITS_GUIDE, PYLON_CREDITS_URL, PYLON_REPO_URL } from "../../../src/lib/guides/credits";
 import { readDist, SITE_DIR, sitemapPaths } from "../pages";
 
 const perks = JSON.parse(readFileSync(path.resolve(SITE_DIR, "..", "data", "perks", "open-perks.json"), "utf8")) as {
@@ -72,6 +72,14 @@ describe(CREDITS_GUIDE.path, () => {
     expect(doc("guides/index.html").querySelector("main [data-guide-item] a[href='/perks/']")).not.toBeNull();
     const closing = doc("ecosystem-canvas/index.html").querySelector("section[aria-labelledby='missing-title']");
     expect(closing?.querySelector("a[href='/perks/']")).not.toBeNull();
+  });
+
+  it("links out to Pylon for individual non-company offers via #individual-offers", () => {
+    expect(main.querySelector('a[href="#individual-offers"]')).not.toBeNull();
+    const callout = main.querySelector("[data-pylon-callout]#individual-offers");
+    expect(callout).not.toBeNull();
+    expect(callout?.querySelector(`a[href='${PYLON_CREDITS_URL}']`)).not.toBeNull();
+    expect(callout?.querySelector(`a[href='${PYLON_REPO_URL}']`)).not.toBeNull();
   });
 
   it("passes axe structure and ARIA checks", { timeout: 30_000 }, async () => {
