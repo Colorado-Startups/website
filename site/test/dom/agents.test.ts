@@ -1,5 +1,5 @@
 // Step A6a over the built site (run `npm run build` first; test:content does):
-// /agents/ shows five AI agents in two groups, the three keepers "On this
+// /agents/ shows six AI agents in two groups, the three keepers "On this
 // site" and the brand's flagged projects "In your own AI tool". Each card
 // carries its disclosure exactly as its source writes it (test/agents-source.ts
 // reads the sources off disk), every picture's alt says "AI agent", Legallas
@@ -46,13 +46,13 @@ describe("/agents/", () => {
     expect(text(main.querySelector("h1"))).toBe("AI agents");
   });
 
-  it("shows five AI agents in two groups: On this site, then In your own AI tool", () => {
+  it("shows six AI agents in two groups: On this site, then In your own AI tool", () => {
     const groups = [...main.querySelectorAll("section[id]")].map((s) => [s.id, text(s.querySelector("h2"))]);
     expect(groups).toEqual([
       ["on-this-site", "On this site"],
       ["in-your-ai-tool", "In your own AI tool"],
     ]);
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(6);
     expect(inGroup("site").map((c) => c.dataset.agent)).toEqual(SOURCE_KEEPERS.map((k) => k.id));
     expect(inGroup("project").map((c) => c.dataset.agent)).toEqual(SHOWN_CHARACTERS.map((c) => c.name.toLowerCase()));
     expect(main.querySelector("#on-this-site [data-group='site']")).not.toBeNull();
