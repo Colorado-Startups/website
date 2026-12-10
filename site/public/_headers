@@ -32,3 +32,5 @@
   Access-Control-Allow-Methods: GET
   Access-Control-Expose-Headers: ETag
   Cache-Control: public, max-age=3600
+/.well-known/api-catalog
+  Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"

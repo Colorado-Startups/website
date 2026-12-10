@@ -21,6 +21,7 @@ import { themes } from "../../components/home/home-data";
 import ThemePanel from "../../components/home/ThemePanel.astro";
 import ColoradoMap from "../../components/map/ColoradoMap.astro";
 import LiveMaps from "../../components/map/LiveMaps.astro";
+import ActivityLeaderboard from "../../components/regions/ActivityLeaderboard.astro";
 import RegionChip from "../../components/regions/RegionChip.astro";
 import Tallies from "../../components/regions/Tallies.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -32,12 +33,36 @@ const positions = (await getCollection("positions")).map((e) => e.data);
 const people = (await getCollection("people")).map((e) => e.data);
 // The statewide seat (decision 44), for the line to founders outside the regions.
 const statewideSeat = positions.find((p) => p.id === "community-organizer");
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ItemList",
+      name: "Colorado Startups regions",
+      numberOfItems: REGIONS.length,
+      itemListElement: REGIONS.map((r, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: { "@type": "Place", name: r.name, url: `https://coloradostartups.org/regions/${r.id}/`, description: r.summary },
+      })),
+    },
+    {
+      "@type": "Dataset",
+      name: "Colorado Startups regions open data",
+      url: "https://coloradostartups.org/data/regions.json",
+      license: "https://creativecommons.org/licenses/by/4.0/",
+      description: "The six regions, their cities, activity counts, ranks and Silicon-Valley-scale geography.",
+    },
+  ],
+};
 ---
 
 <BaseLayout
   title="Regions"
   description="Colorado Startups gathers founders in six Colorado regions: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa."
   ogImage="regions"
+  jsonLd={jsonLd}
 >
   <section class="section section--lit" aria-labelledby="regions-title">
     <div class="wrap">
@@ -54,6 +79,14 @@ const statewideSeat = positions.find((p) => p.id === "community-organizer");
           </ul>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="leaderboard-title">
+    <div class="wrap">
+      <h2 id="leaderboard-title">The Activity Leaderboard</h2>
+      <p class="lede">A friendly game: the six regions ranked by the startups, investors, events and resources on this site's open listings.</p>
+      <ActivityLeaderboard />
     </div>
   </section>
 

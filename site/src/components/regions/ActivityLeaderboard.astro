@@ -1,0 +1,204 @@
+---
+// The Activity Leaderboard (Paul, 2026-12-09: "Regions are always ranked.
+// We're making everything a game with fun and friendly competition."): the
+// six regions #1 to #6 by activity, a friendly game over open listings. Each
+// count reads the canonical collection its general page shows, and links to
+// that page filtered to the region, so every number is one click from its
+// list. The formula is printed on the table, and the attribution line says
+// what the game measures: current open-data listings, not intrinsic worth.
+// Bars scale to the leader (shareOfLeader) and rise in with the house reveal;
+// no script. Owner: L8.
+import { getCollection } from "astro:content";
+
+import { activeCards } from "../canvas/canvas-data";
+import { SNAPSHOT, upcomingEvents } from "../events/events";
+import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { ACTIVITY_FORMULA, rankRegions, regionCounts } from "../../lib/regions/activity";
+import { zoneById } from "../../lib/regions/colorado-geo";
+import { REGION_COLORS } from "../../lib/regions/map";
+import { REGIONS } from "../../lib/regions/match";
+
+const companies = (await getCollection("companies")).map((e) => e.data);
+const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
+const board = edition ? buildBoard(edition, companies).map((row) => row.company) : [];
+const investors = (await getCollection("investors")).map((e) => e.data);
+const cards = await activeCards();
+const events = upcomingEvents(SNAPSHOT, new Date());
+
+const rows = rankRegions(REGIONS, (id) => regionCounts(id, board, investors, cards, events, REGIONS));
+const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
+---
+
+<div class="board">
+  <table class="board__table">
+    <caption class="visually-hidden">
+      The six regions ranked by activity. {ACTIVITY_FORMULA}.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Rank</th>
+        <th scope="col">Region</th>
+        <th scope="col">Score</th>
+        <th scope="col">Startups</th>
+        <th scope="col">Investors</th>
+        <th scope="col">Events</th>
+        <th scope="col">Resources</th>
+        <th scope="col">vs Silicon Valley</th>
+        <th scope="col">Site &amp; /mcp</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => {
+          const geo = zoneById(row.id).properties;
+          return (
+            <tr data-region={row.id} data-rank={row.rank} style={`--region-color: ${REGION_COLORS[row.id]}`}>
+              <td class="board__rank">
+                <span class:list={["board__badge", row.rank === 1 && "board__badge--first"]}>#{row.rank}</span>
+              </td>
+              <th scope="row">
+                <a class="board__region" href={`/regions/${row.id}/`}>
+                  <span class="board__swatch" aria-hidden="true" />
+                  {nameOf.get(row.id)}
+                </a>
+                <span class="board__track" aria-hidden="true">
+                  <span class="board__bar" style={`--share: ${row.shareOfLeader.toFixed(3)}`} data-reveal />
+                </span>
+              </th>
+              <td class="board__score">{row.score}</td>
+              <td>
+                <a href={`/startups/?region=${row.id}`}>{row.startups}</a>
+              </td>
+              <td>
+                <a href={`/investors/?region=${row.id}`}>{row.investors}</a>
+              </td>
+              <td>
+                <a href={`/event-calendar/?region=${row.id}`}>{row.events}</a>
+              </td>
+              <td>
+                <a href={`/ecosystem-canvas/?region=${row.id}`}>{row.resources}</a>
+              </td>
+              <td>{geo.vs_silicon_valley}x</td>
+              <td class="board__links">
+                <a href={row.siteUrl} rel="noopener">
+                  {row.siteUrl.replace("https://", "")}
+                </a>{" "}
+                <a href={row.mcpUrl} rel="noopener">
+                  /mcp
+                </a>
+              </td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+  <p class="board__formula">{ACTIVITY_FORMULA}.</p>
+  <p class="board__note">Activity reflects current open-data listings across coloradostartups.org, not intrinsic regional worth.</p>
+</div>
+
+<style>
+  .board {
+    margin-top: var(--s-5);
+  }
+  .board__table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .board__table th,
+  .board__table td {
+    padding: var(--s-3) var(--s-3);
+    text-align: start;
+    vertical-align: middle;
+  }
+  .board__table thead th {
+    border-bottom: var(--line-edge) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .board__table tbody tr + tr > * {
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .board__badge {
+    display: inline-block;
+    min-width: 2.2rem;
+    padding: var(--s-1) var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--region-color);
+    color: #001970;
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-align: center;
+  }
+  .board__badge--first {
+    box-shadow: 0 0 0 2px #001970 inset;
+  }
+  .board__region {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: inherit;
+    text-decoration: none;
+  }
+  .board__region:hover {
+    text-decoration: underline;
+  }
+  .board__swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: var(--r-chisel);
+    background: var(--region-color);
+  }
+  .board__track {
+    display: block;
+    margin-top: var(--s-1);
+    height: 6px;
+    border-radius: 3px;
+    background: var(--c-rule);
+    overflow: hidden;
+  }
+  .board__bar {
+    display: block;
+    height: 100%;
+    width: calc(var(--share) * 100%);
+    border-radius: 3px;
+    background: var(--region-color);
+  }
+  .board__score {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--t-step-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .board__links a {
+    white-space: nowrap;
+  }
+  .board__formula,
+  .board__note {
+    margin-top: var(--s-3);
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+  }
+  @media (max-width: 60rem) {
+    .board__table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .board__table tr {
+      display: block;
+      padding: var(--s-3) 0;
+    }
+    .board__table td,
+    .board__table tbody th {
+      display: inline-block;
+      border: 0;
+      padding: var(--s-1) var(--s-2) var(--s-1) 0;
+    }
+  }
+</style>

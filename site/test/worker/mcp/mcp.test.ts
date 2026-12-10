@@ -32,7 +32,7 @@ describe("/mcp", () => {
     expect(body.result.instructions).toContain("Colorado Startups");
   });
 
-  it("lists seven read-only tools, each with a title", async () => {
+  it("lists eight read-only tools, each with a title", async () => {
     const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("tools/list") });
     expect(res.status).toBe(200);
     const { result } = await rpcBody(res);
@@ -42,6 +42,7 @@ describe("/mcp", () => {
       "guide",
       "path",
       "region",
+      "regions_ranking",
       "search",
       "this_week",
     ]);

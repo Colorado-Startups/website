@@ -51,9 +51,9 @@ describe("home maps", () => {
 });
 
 // Step W2, the living map: each zone is the entrance to its region. A card per
-// zone shows its crest, name and three counts; the table beside the map shows
+// zone shows its crest, name and four counts; the table beside the map shows
 // the same, so nothing depends on hover. The counts match the region pages.
-const COUNTS = ["companies", "events", "resources"] as const;
+const COUNTS = ["companies", "investors", "events", "resources"] as const;
 const nums = (root: Element, sel: (key: string) => string) => COUNTS.map((k) => text(root.querySelector(sel(k))));
 const table = home.querySelector<HTMLTableElement>("table[data-zone-counts]")!;
 const cardOf = (id: string) => home.querySelector(`#home-map .colorado-map__card[data-zone='${id}']`)!;
@@ -94,6 +94,7 @@ describe("living home map", () => {
     expect([...table.querySelectorAll("thead th[scope='col']")].map((th) => text(th))).toEqual([
       "Region",
       "Leaderboard companies",
+      "Listed investors",
       "Events, next 7 days",
       "Startup Resources",
     ]);

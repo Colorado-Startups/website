@@ -77,7 +77,16 @@ export const OpenGuideSchema = z.object({
 });
 export type OpenGuide = z.infer<typeof OpenGuideSchema>;
 
-// One region: its page and the cities that map to it.
+// One region: its page and the cities that map to it. The counts, activity
+// and geography blocks are the Activity Leaderboard's numbers, computed at
+// build time by the site (site/src/lib/regions/activity.ts); they are additive,
+// so a reader written before them still parses.
+export const OpenRegionCountsSchema = z.object({
+  startups: z.number(),
+  investors: z.number(),
+  events: z.number(),
+  resources: z.number(),
+});
 export const OpenRegionSchema = z.object({
   id: z.enum(REGION_IDS),
   name: z.string(),
@@ -87,5 +96,27 @@ export const OpenRegionSchema = z.object({
   nearby: z.array(z.string()),
   // Ids of the active Startup Resources listings whose city maps here.
   resources: z.array(SlugSchema),
+  siteUrl: z.string().optional(),
+  repoUrl: z.string().optional(),
+  boardUrl: z.string().optional(),
+  mcpUrl: z.string().optional(),
+  counts: OpenRegionCountsSchema.optional(),
+  activity: z
+    .object({
+      score: z.number(),
+      rank: z.number(),
+      totalRegions: z.number(),
+      formula: z.string(),
+      asOf: z.string(),
+    })
+    .optional(),
+  geography: z
+    .object({
+      areaSqMi: z.number(),
+      spanMi: z.number(),
+      vsSiliconValley: z.number(),
+      roads: z.array(z.string()),
+    })
+    .optional(),
 });
 export type OpenRegion = z.infer<typeof OpenRegionSchema>;

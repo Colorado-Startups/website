@@ -22,9 +22,27 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(headers).toContain("Cache-Control: public, max-age=3600");
   });
 
-  it("ships upgraded llms.txt with hubs, apps and all five keeper endpoints", () => {
+  it("ships upgraded llms.txt with hubs, apps, all six regions and all five keeper endpoints", () => {
     const llms = readDist("llms.txt");
-    for (const needle of ["/perks/", "/investors/", "/calendar.ics", "/llms-full.txt", "/connect/", "/mcp/eventus", "/mcp/resourcus", "/mcp/perkus", "/mcp/ascendus", "/mcp/venturus"]) {
+    for (const needle of [
+      "/perks/",
+      "/startups/",
+      "/investors/",
+      "/calendar.ics",
+      "/llms-full.txt",
+      "/connect/",
+      "/mcp/eventus",
+      "/mcp/resourcus",
+      "/mcp/perkus",
+      "/mcp/ascendus",
+      "/mcp/venturus",
+      "Photon Mountain",
+      "Space Peak",
+      "Fusion Canyon",
+      "Genome Basin",
+      "Aero Plateau",
+      "Therma Mesa",
+    ]) {
       expect(llms).toContain(needle);
     }
     for (const app of ["Claude", "OpenCode", "Devin", "Zed", "Goose", "Copilot", "Gemini"]) expect(llms).toContain(app);
@@ -37,6 +55,11 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).toContain("Leaderboard honorees");
     expect(full).toContain("Resource type counts");
     expect(full).toContain("Upcoming events");
+    for (const place of ["Photon Mountain", "Space Peak", "Fusion Canyon", "Genome Basin", "Aero Plateau", "Therma Mesa"]) {
+      expect(full).toContain(place);
+    }
+    expect(full).toContain("/startups/");
+    expect(full).toContain("/investors/");
     for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus"]) {
       expect(full).toContain(`${keeper} is an AI agent run by Colorado Startups`);
     }
@@ -62,6 +85,12 @@ describe("P4 GEO and programmatic SEO", () => {
       expectedUrls.delete(entry.identifier);
     }
     expect(expectedUrls.size).toBe(0);
+    const apiCatalog = JSON.parse(readDist(".well-known/api-catalog"));
+    expect(Array.isArray(apiCatalog.linkset)).toBe(true);
+    expect(apiCatalog.linkset[0].anchor).toBe("https://coloradostartups.org/");
+    const headers = readFileSync(path.join(SITE_DIR, "public", "_headers"), "utf8");
+    expect(headers).toContain("/.well-known/api-catalog");
+    expect(headers).toContain('application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"');
   });
 
   it("links every listing card to its detail page across all four hubs", () => {

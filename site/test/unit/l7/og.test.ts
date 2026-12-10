@@ -36,6 +36,8 @@ const REQUIRED = [
   "home",
   "community",
   "leaderboard",
+  "startups",
+  "investors",
   "ecosystem-canvas",
   "regions",
   "photon-mountain",

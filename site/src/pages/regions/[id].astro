@@ -19,6 +19,7 @@ import type { GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 
 import { activeCards } from "../../components/canvas/canvas-data";
+import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import ColoradoMap from "../../components/map/ColoradoMap.astro";
 import LiveMaps from "../../components/map/LiveMaps.astro";
 import OrganizerCard from "../../components/regions/OrganizerCard.astro";
@@ -33,6 +34,8 @@ import ThisWeek from "../../components/regions/sections/ThisWeek.astro";
 import WhatsHere from "../../components/regions/sections/WhatsHere.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { rankRegions, regionCounts } from "../../lib/regions/activity";
+import { REGION_COLORS } from "../../lib/regions/map";
 import { REGIONS } from "../../lib/regions/match";
 import { andList, honoreesIn, inRegion, organizerFor, summaryAfterLede } from "../../lib/regions/page";
 import { joinAttrs } from "../../lib/track-attrs";
@@ -66,14 +69,66 @@ const honorees = honoreesIn(
   regions,
 );
 
+const investors = (await getCollection("investors")).map((e) => e.data);
+const boardCompanies = buildBoard(edition, companies).map((row) => row.company);
+const eventsNow = upcomingEvents(SNAPSHOT, new Date());
+const ranked = rankRegions(regions, (id) => regionCounts(id, boardCompanies, investors, cards, eventsNow, regions));
+const activity = ranked.find((row) => row.id === region.id)!;
+
 const others = regions.filter((r) => r.id !== region.id);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Place",
+      name: region.name,
+      url: `https://coloradostartups.org/regions/${region.id}/`,
+      description: region.summary,
+    },
+    {
+      "@type": "Dataset",
+      name: `${region.name} open data`,
+      url: "https://coloradostartups.org/data/regions.json",
+      license: "https://creativecommons.org/licenses/by/4.0/",
+    },
+  ],
+};
 ---
 
-<BaseLayout title={region.name} description={`${regionLede(region)} Core cities: ${andList(region.cities)}.`} ogImage={region.id}>
+<BaseLayout title={region.name} description={`${regionLede(region)} Core cities: ${andList(region.cities)}.`} ogImage={region.id} jsonLd={jsonLd}>
   <Hero region={region}>
     <ColoradoMap slot="map" id="region-map" zone={region.id} caption={summaryAfterLede(region)} sizes={MAP_SIZES} priority />
     <WhatsHere slot="here" region={region} />
   </Hero>
+
+  <section class="section section--lit activity-band" aria-labelledby="activity-rank" data-activity-band style={`--region-color: ${REGION_COLORS[region.id]}`}>
+    <div class="wrap activity-band__row">
+      <p class="activity-band__badge">
+        <span class="activity-band__rank">#{activity.rank} of {regions.length}</span>
+        <span class="activity-band__score">{activity.score} pts</span>
+      </p>
+      <p class="activity-band__text" id="activity-rank">
+        {region.name}'s rank on <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>. Score = Startups + Investors + Upcoming
+        Events + Non-Investor Resources.
+      </p>
+      <ul class="activity-band__links" role="list">
+        <li>
+          <a href={activity.siteUrl} rel="noopener">{activity.siteUrl.replace("https://", "")}</a>
+        </li>
+        <li>
+          <a href={activity.repoUrl} rel="noopener">GitHub repo</a>
+        </li>
+        <li>
+          <a href={activity.boardUrl} rel="noopener">Project board</a>
+        </li>
+        <li>
+          <a href={activity.mcpUrl} rel="noopener">/mcp</a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <LiveMaps />
   <ThisWeek region={region} />
 
@@ -152,5 +207,45 @@ const others = regions.filter((r) => r.id !== region.id);
     .region-chips {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+</style>
+
+<style>
+  .activity-band__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .activity-band__badge {
+    display: flex;
+    gap: var(--s-2);
+    margin: 0;
+  }
+  .activity-band__rank {
+    padding: var(--s-1) var(--s-3);
+    border-radius: var(--r-chisel);
+    background: var(--region-color);
+    color: #001970;
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+  .activity-band__score {
+    padding: var(--s-1) var(--s-3);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .activity-band__text {
+    margin: 0;
+    flex: 1 1 20rem;
+  }
+  .activity-band__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 </style>

@@ -1,10 +1,29 @@
-// GET /data/regions.json: the three regions, their cities and the ids of the
-// Startup Resources listings in each. The /mcp Worker reads it for the region
-// tool and the region filter on resources (worker/mcp/data.ts).
+// GET /data/regions.json: the six regions, their cities, the ids of the
+// Startup Resources listings in each, and the Activity Leaderboard's counts,
+// ranks and geography. The /mcp Worker reads it for the region tool, the
+// region filter on resources and the regions_ranking tool (worker/mcp/data.ts).
+import { getCollection } from "astro:content";
+
 import { activeCards } from "../../components/canvas/canvas-data";
+import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import { jsonFile, openRegions } from "../../lib/data/open-data";
+import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { zoneById } from "../../lib/regions/colorado-geo";
 import { REGIONS } from "../../lib/regions/match";
 
 export async function GET() {
-  return jsonFile(openRegions(REGIONS, await activeCards()));
+  const cards = await activeCards();
+  const companies = (await getCollection("companies")).map((e) => e.data);
+  const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
+  const board = edition ? buildBoard(edition, companies).map(({ company }) => company) : [];
+  const investors = (await getCollection("investors")).map((e) => e.data);
+  const events = upcomingEvents(SNAPSHOT, new Date());
+  return jsonFile(
+    openRegions(REGIONS, cards, {
+      board,
+      investors,
+      events,
+      geography: (id) => zoneById(id).properties,
+    }),
+  );
 }

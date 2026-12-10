@@ -1,6 +1,6 @@
 // The /mcp server: keyless, read-only and stateless. Each request gets a
 // fresh McpServer from createMcpHandler, which serves the 2026-07-28 protocol
-// and, for older clients, the stateless 2025 Streamable HTTP fallback. Seven
+// and, for older clients, the stateless 2025 Streamable HTTP fallback. Eight
 // tools, each read-only and capped at 25 results (tools.ts), two prompts
 // that tell the model which of those tools to call, in order, and two MCP Apps
 // cards (ui/) that this_week and region point at.
@@ -18,6 +18,7 @@ import {
   path,
   PATH_STEPS,
   region,
+  regionsRanking,
   search,
   SEARCH_TYPES,
   thisWeek,
@@ -31,7 +32,8 @@ export const INSTRUCTIONS = [
   "Colorado Startups (coloradostartups.org) is a community of entrepreneurs building companies in Colorado.",
   "This server is read-only and needs no key.",
   "It searches the site's open data: Startup Resources (programs, investors, coworking and services for founders), the Leaderboard's honoree companies, the guides for founders, and the event calendar.",
-  "The community has three regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Space Peak (Colorado Springs and Fountain) and Fusion Canyon (Fort Collins, Loveland and Windsor).",
+  "The community has six regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Space Peak (Colorado Springs and Fountain), Fusion Canyon (Fort Collins, Loveland and Windsor), Genome Basin (Aurora, Glendale and Cherry Hills Village), Aero Plateau (Centennial, Lone Tree and Greenwood Village) and Therma Mesa (Durango and Bayfield).",
+  "For the game between them, regions_ranking ranks all six #1 to #6 by activity: startups plus investors plus upcoming events plus non-investor resources.",
   `For a founder asking where to start, path gives up to ${PATH_STEPS} Startup Resources for their stage, each with one line on why it fits.`,
   "For one Leaderboard honoree, company gives its public record by id; search finds the id.",
   "For one founder guide, guide gives its full answer by slug; search with type guide finds the slug.",
@@ -45,7 +47,7 @@ export const INSTRUCTIONS = [
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
-const RegionArg = z.enum(REGION_IDS).describe("photon-mountain, space-peak or fusion-canyon");
+const RegionArg = z.enum(REGION_IDS).describe("photon-mountain, space-peak, fusion-canyon, genome-basin, aero-plateau or therma-mesa");
 const DayArg = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -167,6 +169,18 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
       _meta: uiToolMeta(THIS_WEEK_UI),
     },
     async (input) => result(thisWeek(data, input, origin, now())),
+  );
+
+  server.registerTool(
+    "regions_ranking",
+    {
+      title: "The six regions ranked by activity",
+      description:
+        "The Activity Leaderboard: all six Colorado Startups regions ranked #1 to #6. Score = Startups + Investors + Upcoming Events + Non-Investor Resources. Each row carries the counts, the region's standalone site and its /mcp URL.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => result(regionsRanking(data, origin)),
   );
 
   // Prompts. Each names this server's tools in the order to call them. Neither

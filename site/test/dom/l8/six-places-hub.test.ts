@@ -1,0 +1,81 @@
+import { REGION_IDS } from "@cs/shared";
+import { describe, expect, it } from "vitest";
+
+import { readDist } from "../pages";
+
+const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
+const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+
+describe("Wave 2 6-Place Hub, directories and open data", () => {
+  it("/data/regions.json exposes all six places, 4-way counts and activity ranks", () => {
+    const data = JSON.parse(readDist("data/regions.json")) as Array<{
+      id: string;
+      counts: { startups: number; investors: number; events: number; resources: number };
+      activity: { score: number; rank: number; totalRegions: number };
+    }>;
+    expect(data.map((r) => r.id)).toEqual([...REGION_IDS]);
+    const ranks = data.map((r) => r.activity.rank).sort((a, b) => a - b);
+    expect(ranks).toEqual([1, 2, 3, 4, 5, 6]);
+    for (const r of data) {
+      expect(r.activity.totalRegions).toBe(6);
+      const sum = r.counts.startups + r.counts.investors + r.counts.events + r.counts.resources;
+      expect(r.activity.score).toBe(sum);
+    }
+  });
+
+  it("/regions/ renders the Activity Leaderboard with all six places ranked #1 to #6", () => {
+    const page = doc("regions/index.html");
+    const rows = [...page.querySelectorAll<HTMLElement>(".board__table tbody tr[data-region]")];
+    expect(rows).toHaveLength(6);
+    expect(rows.map((r) => Number(r.dataset.rank))).toEqual([1, 2, 3, 4, 5, 6]);
+    const md = readDist("regions/index.md");
+    expect(md).toContain("## The Activity Leaderboard");
+    for (const id of REGION_IDS) {
+      expect(page.querySelector(`.board__table tr[data-region="${id}"]`)).not.toBeNull();
+    }
+  });
+
+  it("every /regions/<id>/ page has its activity band, rank badge and markdown twin", () => {
+    for (const id of REGION_IDS) {
+      const page = doc(`regions/${id}/index.html`);
+      const band = page.querySelector("[data-activity-band]");
+      expect(band, id).not.toBeNull();
+      expect(text(band?.querySelector(".activity-band__rank"))).toMatch(/^#[1-6] of 6$/);
+      const md = readDist(`regions/${id}/index.md`);
+      expect(md).toContain("Activity rank: #");
+    }
+  });
+
+  it("/investors/ region KPI sums strictly match the investor cards and profile links", () => {
+    const page = doc("investors/index.html");
+    const cards = [...page.querySelectorAll<HTMLElement>(".investor-card")];
+    expect(cards).toHaveLength(40);
+    const kpis = [...page.querySelectorAll<HTMLElement>("[data-region-kpi]")];
+    const kpiSum = kpis.reduce((sum, li) => sum + Number(text(li.querySelector(".region-kpis__n"))), 0);
+    expect(kpiSum).toBe(cards.length);
+    for (const kpi of kpis) {
+      const regionId = kpi.dataset.regionKpi!;
+      const expectedCount = cards.filter((c) => c.dataset.region === regionId).length;
+      expect(Number(text(kpi.querySelector(".region-kpis__n"))), regionId).toBe(expectedCount);
+    }
+    const md = readDist("investors/index.md");
+    expect(md).toContain("# Colorado startup investors");
+  });
+
+  it("/startups/ renders Leaderboard startups with matching region KPIs and ItemList JSON-LD", () => {
+    const page = doc("startups/index.html");
+    const rows = [...page.querySelectorAll<HTMLElement>("#startup-table tbody tr")];
+    expect(rows.length).toBeGreaterThan(0);
+    const kpis = [...page.querySelectorAll<HTMLElement>("[data-region-kpi]")];
+    const kpiSum = kpis.reduce((sum, li) => sum + Number(text(li.querySelector(".kpis__n"))), 0);
+    expect(kpiSum).toBe(rows.length);
+    for (const kpi of kpis) {
+      const regionId = kpi.dataset.regionKpi!;
+      expect(Number(text(kpi.querySelector(".kpis__n"))), regionId).toBe(rows.filter((r) => r.dataset.region === regionId).length);
+    }
+    const jsonLd = JSON.parse(page.querySelector('script[type="application/ld+json"]')?.textContent ?? "{}");
+    expect(jsonLd["@type"]).toBe("ItemList");
+    const md = readDist("startups/index.md");
+    expect(md).toContain("# Colorado startups");
+  });
+});

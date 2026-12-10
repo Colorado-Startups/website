@@ -3,8 +3,11 @@
 import type { APIContext } from "astro";
 import { getCollection } from "astro:content";
 
+import { REGION_META } from "@cs/shared";
+
 import perks from "../../../data/perks/open-perks.json";
 import { SNAPSHOT, upcomingEvents } from "../components/events/events";
+import { REGIONS } from "../lib/regions/match";
 
 const clean = (value: unknown) => String(value ?? "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
 const yn = (value: unknown) => (value === true ? "yes" : value === false ? "no" : "unknown");
@@ -36,6 +39,16 @@ export async function GET(_context: APIContext): Promise<Response> {
     "Perkus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/perkus. Read-only keyless Streamable HTTP. Tools cover perk matching, comparisons, details and trap checks.",
     "Ascendus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/ascendus. Read-only keyless Streamable HTTP. Tools cover startup search, profiles, sectors and Fan Favorites status.",
     "Venturus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/venturus. Read-only keyless Streamable HTTP. Tools cover investor search, matching, profiles and Fan Favorites status.",
+    "",
+    "## Regions",
+    ...REGIONS.map((r) => {
+      const meta = REGION_META[r.id];
+      return clean(`${r.id} | ${r.name} | ${r.cities.join(", ")} | https://coloradostartups.org/regions/${r.id}/ | https://${meta.domain} | https://${meta.domain}/mcp`);
+    }),
+    "",
+    "## Directories",
+    "Startups directory: https://coloradostartups.org/startups/ (filterable by all six regions).",
+    "Investors directory: https://coloradostartups.org/investors/ (filterable by all six regions).",
     "",
     "## Startup perks",
     ...perks.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),

@@ -92,7 +92,7 @@ describe("home budget", () => {
     const bands = [...main.children].filter((el) => el.matches("section"));
     expect(bands.length).toBeGreaterThan(1);
     for (const band of bands) {
-      const words = visibleWords(band, ".stat").length;
+      const words = visibleWords(band, ".stat, [data-zone-counts] tbody td").length;
       const name = band.getAttribute("aria-labelledby") ?? band.getAttribute("aria-label") ?? band.className;
       console.info(`index.html: ${words} visible words in the ${name} band`);
       expect(words, name).toBeLessThanOrEqual(60);

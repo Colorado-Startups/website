@@ -1,0 +1,218 @@
+---
+// /startups/: the Leaderboard's honorees as one filterable directory, visual
+// first. Same region-chip pattern as /investors/ (?region=<id> deep-links,
+// the table reads without JavaScript). JSON-LD ItemList passed to BaseLayout.
+// Owner: L8.
+import { getCollection } from "astro:content";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { REGION_COLORS } from "../../lib/regions/map";
+import { ELSEWHERE, REGIONS, regionForCity } from "../../lib/regions/match";
+
+const companies = (await getCollection("companies")).map((e) => e.data);
+const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
+if (!edition) throw new Error("no Leaderboard edition in data/leaderboard/editions/");
+const boardRows = buildBoard(edition, companies);
+
+const rows = boardRows
+  .map(({ company }) => ({ ...company, region: regionForCity(company.hq_city, REGIONS) }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+
+const regionCounts = new Map<string, number>();
+for (const r of REGIONS) regionCounts.set(r.id, 0);
+regionCounts.set(ELSEWHERE, 0);
+for (const c of rows) {
+  regionCounts.set(c.region, (regionCounts.get(c.region) ?? 0) + 1);
+}
+const elsewhereCount = regionCounts.get(ELSEWHERE) ?? 0;
+
+const kpiRegions = [
+  ...REGIONS.map((r) => ({ id: r.id, name: r.name, color: REGION_COLORS[r.id], count: regionCounts.get(r.id) ?? 0 })),
+  ...(elsewhereCount > 0 ? [{ id: ELSEWHERE, name: "Statewide & elsewhere", color: "var(--c-border)", count: elsewhereCount }] : []),
+];
+
+const chips = [
+  { id: "all", label: "All of Colorado" },
+  ...REGIONS.map((r) => ({ id: r.id, label: r.name })),
+  { id: ELSEWHERE, label: "Statewide & elsewhere" },
+];
+
+const itemList = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Colorado startups on the Leaderboard",
+  numberOfItems: rows.length,
+  itemListElement: rows.slice(0, 100).map((c, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: c.name,
+    url: c.website,
+  })),
+};
+---
+
+<BaseLayout title="Startups" description="The startups on Colorado's Leaderboard, filterable by region." ogImage="startups" jsonLd={itemList}>
+  <section class="section section--lit" aria-labelledby="startups-title">
+    <div class="wrap">
+      <p class="kicker">Who builds here</p>
+      <h1 id="startups-title">Startups</h1>
+      <p class="lede">The companies on Colorado's Leaderboard. Pick a region to see who builds near you.</p>
+
+      <ul class="kpis" role="list">
+        {
+          kpiRegions.map((r) => (
+            <li data-region-kpi={r.id} style={`--region-color: ${r.color}`}>
+              <span class="kpis__n">{r.count}</span>
+              <span class="kpis__label">
+                <span class="kpis__swatch" aria-hidden="true" />
+                {r.name}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="chip-row" role="group" aria-label="Filter by region" id="region-chips">
+        {
+          chips.map((c, i) => (
+            <button type="button" class:list={["chip", i === 0 && "chip--on"]} data-chip={c.id} aria-pressed={i === 0 ? "true" : "false"}>
+              {c.label}
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Startups on the Colorado Leaderboard">
+      <table class="table" id="startup-table">
+        <caption class="visually-hidden">Startups on the Colorado Leaderboard, with city and sector.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Startup</th>
+            <th scope="col">City</th>
+            <th scope="col">Sector</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            rows.map((c) => (
+              <tr data-region={c.region}>
+                <th scope="row">
+                  <a href={c.website} rel="noopener">
+                    {c.name}
+                  </a>
+                </th>
+                <td>{c.hq_city}</td>
+                <td>{c.sector}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      </div>
+      <p class="meta">
+        Ranked on <a href="/leaderboard/">the Leaderboard</a>. Open data: <a href="/data/companies.json">companies.json</a>. Activity ranks:{" "}
+        <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const chips = document.querySelectorAll<HTMLButtonElement>("#region-chips [data-chip]");
+  const rows = document.querySelectorAll<HTMLTableRowElement>("#startup-table tbody tr");
+  function apply(id: string) {
+    chips.forEach((c) => {
+      const on = c.dataset.chip === id;
+      c.classList.toggle("chip--on", on);
+      c.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    rows.forEach((tr) => {
+      tr.hidden = id !== "all" && tr.dataset.region !== id;
+    });
+    const url = new URL(window.location.href);
+    if (id === "all") url.searchParams.delete("region");
+    else url.searchParams.set("region", id);
+    history.replaceState(null, "", url);
+  }
+  chips.forEach((c) => c.addEventListener("click", () => apply(c.dataset.chip!)));
+  const initial = new URLSearchParams(window.location.search).get("region");
+  if (initial && [...chips].some((c) => c.dataset.chip === initial)) apply(initial);
+</script>
+
+<style>
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--s-3);
+    margin-top: var(--s-5);
+    padding: 0;
+    list-style: none;
+    max-width: none;
+  }
+  .kpis li {
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-card);
+  }
+  .kpis__n {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--t-step-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpis__swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-inline-end: var(--s-1);
+    border-radius: var(--r-chisel);
+    background: var(--region-color);
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-top: var(--s-5);
+  }
+  .chip {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: 999px;
+    background: var(--c-ground, #fff);
+    color: var(--c-text);
+    cursor: pointer;
+    min-height: var(--size-tap);
+  }
+  .chip--on {
+    background: #001970;
+    color: #fff;
+    border-color: #001970;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: var(--s-5);
+  }
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .table th,
+  .table td {
+    padding: var(--s-2) var(--s-3);
+    text-align: start;
+    vertical-align: top;
+  }
+  .table thead th {
+    border-bottom: var(--line-edge) solid var(--c-rule);
+  }
+  .table tbody tr + tr > * {
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .meta {
+    margin-top: var(--s-4);
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+  }
+</style>

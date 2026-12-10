@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { placeRegion } from "../../../src/lib/data/open-data";
 import type { OpenData } from "../../../worker/mcp/data";
-import { events, MAX_RESULTS, region, search, thisWeek, words } from "../../../worker/mcp/tools";
+import { events, MAX_RESULTS, region, regionsRanking, search, thisWeek, words } from "../../../worker/mcp/tools";
 
 const ORIGIN = "https://coloradostartups.org";
 
@@ -61,7 +61,22 @@ const DATA: OpenData = {
       cities: ["Colorado Springs"],
       nearby: [],
       resources: [],
-    },
+      counts: { startups: 7, investors: 2, events: 5, resources: 36 },
+      activity: { score: 50, rank: 2, totalRegions: 6, formula: "Score", asOf: "2026-12-09" },
+      siteUrl: "https://spacepeak.co",
+      mcpUrl: "https://spacepeak.co/mcp",
+    } as never,
+    {
+      id: "photon-mountain",
+      name: "Photon Mountain",
+      summary: "Boulder and Denver.",
+      url: "/regions/photon-mountain/",
+      cities: ["Boulder"],
+      nearby: [],
+      resources: [],
+      counts: { startups: 85, investors: 56, events: 13, resources: 249 },
+      activity: { score: 403, rank: 1, totalRegions: 6, formula: "Score", asOf: "2026-12-09" },
+    } as never,
   ],
 };
 
@@ -104,13 +119,50 @@ describe("events", () => {
 describe("region", () => {
   it("counts a region's companies and upcoming events and caps each list", () => {
     const r = region(DATA, "space-peak", ORIGIN, new Date("2026-11-15T17:00:00Z"))!;
-    expect(r.counts).toEqual({ resources: 0, companies: 15, upcomingEvents: 1 });
+    // The legacy three counts plus the Activity Leaderboard's four, which
+    // regions.json carries on the region row.
+    expect(r.counts).toEqual({ resources: 36, companies: 15, upcomingEvents: 1, startups: 7, investors: 2, events: 5 });
     expect(r.companies).toHaveLength(10);
     expect(r.url).toBe(`${ORIGIN}/regions/space-peak/`);
   });
 
   it("answers null for a region with no data", () => {
     expect(region(DATA, "fusion-canyon", ORIGIN, new Date())).toBeNull();
+  });
+});
+
+describe("regionsRanking", () => {
+  it("ranks every region by the activity regions.json carries, with counts and links", () => {
+    const out = regionsRanking(DATA, ORIGIN);
+    expect(out.totalRegions).toBe(2);
+    expect(out.regions.map((r) => r.id)).toEqual(["photon-mountain", "space-peak"]);
+    const peak = out.regions.find((r) => r.id === "space-peak")!;
+    expect(peak.rank).toBe(2);
+    expect(peak.score).toBe(50);
+    expect(peak.counts).toEqual({ startups: 7, investors: 2, events: 5, resources: 36 });
+    expect(peak.siteUrl).toBe("https://spacepeak.co");
+    expect(peak.mcpUrl).toBe("https://spacepeak.co/mcp");
+    expect(peak.url).toBe(`${ORIGIN}/regions/space-peak/`);
+    expect(out.formula).toContain("Startups + Investors");
+  });
+
+  it("scores a region whose row predates the counts as 0 rather than failing", () => {
+    const data: OpenData = {
+      ...DATA,
+      regions: [
+        {
+          id: "fusion-canyon",
+          name: "Fusion Canyon",
+          summary: "Fort Collins.",
+          url: "/regions/fusion-canyon/",
+          cities: ["Fort Collins"],
+          nearby: [],
+          resources: [],
+        } as never,
+      ],
+    };
+    const out = regionsRanking(data, ORIGIN);
+    expect(out.regions[0]).toMatchObject({ id: "fusion-canyon", rank: null, score: 0, counts: null });
   });
 });
 

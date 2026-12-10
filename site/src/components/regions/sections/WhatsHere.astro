@@ -44,11 +44,13 @@ const published = new Date(`${edition.published}T12:00:00Z`);
 const built = { day: isoDay.format(now), text: longDate.format(now) };
 const asOf = {
   companies: { day: edition.published, text: longDate.format(published) },
+  investors: built,
   events: built,
   resources: built,
 };
 const hrefs = {
   companies: regionFilterHref("/leaderboard/", region.id),
+  investors: `/investors/?region=${encodeURIComponent(region.id)}`,
   // The list's "Next 7 days" filter (list-filter.ts) applies the count's own
   // rule, on the visitor's clock rather than the build's: the count says
   // "As of" its build day, and the list counts from the day it is opened.
@@ -130,7 +132,7 @@ const seatHref = takesApplications(position) ? seatPagePath(position.id) : "#org
   }
   .here__counts {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-3);
   }
   .here__counts li {

@@ -1,0 +1,26 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://coloradostartups.org/",
+      "service-desc": [
+        { "href": "https://coloradostartups.org/llms.txt", "type": "text/plain" },
+        { "href": "https://coloradostartups.org/llms-full.txt", "type": "text/plain" },
+        { "href": "https://coloradostartups.org/.well-known/ai-catalog.json", "type": "application/ai-catalog+json" },
+        { "href": "https://coloradostartups.org/mcp/server-card", "type": "application/mcp-server-card+json" }
+      ],
+      "service": [
+        { "href": "https://coloradostartups.org/mcp" }
+      ],
+      "item": [
+        { "href": "https://coloradostartups.org/data/regions.json", "type": "application/json" },
+        { "href": "https://coloradostartups.org/data/companies.json", "type": "application/json" },
+        { "href": "https://coloradostartups.org/data/investors.json", "type": "application/json" },
+        { "href": "https://coloradostartups.org/data/resources.json", "type": "application/json" },
+        { "href": "https://coloradostartups.org/data/events.json", "type": "application/json" },
+        { "href": "https://coloradostartups.org/data/guides.json", "type": "application/json" },
+        { "href": "https://coloradostartups.org/data/perks.json", "type": "application/json" },
+        { "href": "https://coloradostartups.org/data/fan-favorites.json", "type": "application/json" }
+      ]
+    }
+  ]
+}
