@@ -356,22 +356,22 @@ export function stateCallouts(frame: Frame, narrow = false): StateCallout[] {
     anchorSide: "east" | "west" | "north" | "south";
     targetY?: number;
     labelSide: "east" | "west";
-    elbowX?: number;
+    elbow?: boolean;
     labelY: number;
     swatchEdgeX: number;
   }> = narrow
     ? [
         { id: "fusion-canyon", anchorSide: "west", labelSide: "west", labelY: 34, swatchEdgeX: 165 },
         { id: "photon-mountain", anchorSide: "west", targetY: 66, labelSide: "west", labelY: 66, swatchEdgeX: 162 },
-        { id: "genome-basin", anchorSide: "south", labelSide: "west", elbowX: 173, labelY: 89, swatchEdgeX: 162 },
-        { id: "aero-plateau", anchorSide: "south", labelSide: "west", elbowX: 186, labelY: 112, swatchEdgeX: 162 },
-        { id: "space-peak", anchorSide: "west", targetY: 130, labelSide: "west", elbowX: 175, labelY: 135, swatchEdgeX: 165 },
+        { id: "genome-basin", anchorSide: "south", labelSide: "west", elbow: true, labelY: 89, swatchEdgeX: 162 },
+        { id: "aero-plateau", anchorSide: "south", labelSide: "west", elbow: true, labelY: 112, swatchEdgeX: 162 },
+        { id: "space-peak", anchorSide: "west", targetY: 130, labelSide: "west", labelY: 135, swatchEdgeX: 165 },
         { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 210, swatchEdgeX: 78 },
       ]
     : [
         { id: "fusion-canyon", anchorSide: "east", labelSide: "east", labelY: 71, swatchEdgeX: 398 },
         { id: "photon-mountain", anchorSide: "west", targetY: 138, labelSide: "west", labelY: 138, swatchEdgeX: 322 },
-        { id: "genome-basin", anchorSide: "north", labelSide: "east", elbowX: 375, labelY: 126, swatchEdgeX: 406 },
+        { id: "genome-basin", anchorSide: "north", labelSide: "east", elbow: true, labelY: 126, swatchEdgeX: 406 },
         { id: "aero-plateau", anchorSide: "east", targetY: 168, labelSide: "east", labelY: 168, swatchEdgeX: 414 },
         { id: "space-peak", anchorSide: "east", labelSide: "east", labelY: 256, swatchEdgeX: 414 },
         { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 434, swatchEdgeX: 162 },
@@ -387,8 +387,8 @@ export function stateCallouts(frame: Frame, narrow = false): StateCallout[] {
     const labelAnchor = s.labelSide === "east" ? "start" : "end";
     const labelX = s.labelSide === "east" ? swatchX + sw + gap : swatchX - gap;
     const points: Px[] = [start];
-    if (s.elbowX !== undefined) {
-      points.push(s.anchorSide === "north" || s.anchorSide === "south" ? [start[0], s.labelY] : [s.elbowX, s.labelY]);
+    if (s.elbow) {
+      points.push([start[0], s.labelY]);
     } else if (Math.abs(start[1] - s.labelY) > 1.5) {
       points.push([s.swatchEdgeX + (s.labelSide === "east" ? -8 : 8), s.labelY]);
     }
@@ -537,9 +537,8 @@ function denverMetroInset(layout: Layout, roads: readonly Highway[]): Plot.Marki
       );
     }
     g.appendChild(mapG);
-    mapG.parentNode?.insertBefore(
+    g.appendChild(
       svgEl(d, "rect", { x: mapBox.x, y: mapBox.y, width: mapBox.w, height: mapBox.h, rx: 4, fill: "none", stroke: "var(--c-border)", "stroke-width": 1 }),
-      null,
     );
     return g;
   };

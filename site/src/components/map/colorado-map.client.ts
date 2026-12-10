@@ -177,16 +177,26 @@ async function mount(figure: HTMLElement) {
   // The zone names are HTML, in the site's own type, and survive a style swap.
   // On a phone-width map they sit west of the zones, or the plains clip them.
   const west = host.clientWidth < 480;
-  const liveLabelPlacement: Partial<Record<RegionId, { side: "east" | "west"; anchor: "left" | "right"; offset: [number, number] }>> = {
+  const wideLivePlacement: Partial<Record<RegionId, { side: "east" | "west"; anchor: "left" | "right"; offset: [number, number] }>> = {
     "photon-mountain": { side: "west", anchor: "right", offset: [-6, 0] },
     "genome-basin": { side: "east", anchor: "left", offset: [6, -16] },
     "aero-plateau": { side: "east", anchor: "left", offset: [6, 12] },
+  };
+  const phoneLivePlacement: Partial<Record<RegionId, { side: "east" | "west"; anchor: "left" | "right"; offset: [number, number] }>> = {
+    "fusion-canyon": { side: "west", anchor: "right", offset: [-6, -2] },
+    "photon-mountain": { side: "west", anchor: "right", offset: [-6, -10] },
+    "genome-basin": { side: "west", anchor: "right", offset: [-12, 10] },
+    "aero-plateau": { side: "west", anchor: "right", offset: [-18, 30] },
+    "space-peak": { side: "west", anchor: "right", offset: [-6, 12] },
+    "therma-mesa": { side: "east", anchor: "left", offset: [6, 0] },
   };
   for (const z of zone ? [] : ZONES.features) {
     const el = document.createElement("span");
     el.className = "colorado-map__label";
     el.textContent = z.properties.name;
-    const p = west ? { side: "west" as const, anchor: "right" as const, offset: [-4, 0] as [number, number] } : (liveLabelPlacement[z.id] ?? { side: "east" as const, anchor: "left" as const, offset: [6, 0] as [number, number] });
+    const p = west
+      ? (phoneLivePlacement[z.id] ?? { side: "west" as const, anchor: "right" as const, offset: [-4, 0] as [number, number] })
+      : (wideLivePlacement[z.id] ?? { side: "east" as const, anchor: "left" as const, offset: [6, 0] as [number, number] });
     new maplibregl.Marker({ element: el, anchor: p.anchor, offset: p.offset }).setLngLat(zoneLabelPoint(z, p.side)).addTo(map);
   }
   // "idle": every tile in view has loaded and drawn. Tests and screenshots wait for it.

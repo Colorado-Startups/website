@@ -240,7 +240,6 @@ const hits = zone
     container-type: inline-size;
     aspect-ratio: var(--map-ratio);
     border-radius: var(--r-card);
-    overflow: hidden;
     /* Mountains west, plains east: a cool-to-warm wash that the relief shades. */
     background: linear-gradient(
       90deg,
@@ -253,6 +252,7 @@ const hits = zone
   }
   .colorado-map--thumb .colorado-map__box {
     border-radius: 0;
+    overflow: hidden;
     box-shadow: none;
   }
   /* A thumbnail fills the top of a card that clips its overflow, so the focus
@@ -265,6 +265,8 @@ const hits = zone
   .colorado-map__live {
     position: absolute;
     inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
   }
   /* The relief is mid grey with lit and shaded slopes: overlaid on the wash, it
      lightens one side of a ridge and darkens the other, in either theme. */
@@ -296,7 +298,7 @@ const hits = zone
   }
   /* Swap to the phone drawing whenever the wide drawing would shrink below its
      own units, so every 15-unit label renders at 15 px or more (#54, #329). */
-  @container (max-width: 40rem) {
+  @container (width < 40rem) {
     .colorado-map__drawing--full .colorado-map__wide {
       display: none;
     }
@@ -344,7 +346,7 @@ const hits = zone
     height: var(--hh);
     border-radius: var(--r-chisel);
   }
-  @container (max-width: 40rem) {
+  @container (width < 40rem) {
     .colorado-map__hit {
       left: var(--nx);
       top: var(--ny);
@@ -372,7 +374,7 @@ const hits = zone
   }
   .colorado-map__card {
     position: absolute;
-    top: var(--s-3);
+    top: 40%;
     left: var(--s-3);
     z-index: 3;
     display: grid;
@@ -391,6 +393,13 @@ const hits = zone
     pointer-events: auto;
     visibility: hidden;
     opacity: 0;
+  }
+  @container (width < 40rem) {
+    .colorado-map__card {
+      top: calc(100% + var(--s-2));
+      left: 0;
+      width: 100%;
+    }
   }
   /* Keyboard focus only; see the note at the top of this file. */
   .colorado-map__hit--zone:focus-visible + .colorado-map__card {

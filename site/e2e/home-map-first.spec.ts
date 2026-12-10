@@ -54,6 +54,63 @@ test.describe("home at 1280 px", () => {
       expect(r.y + r.height, "each region's row in the first screen").toBeLessThanOrEqual(800);
     }
     expect((await box(page, PAINTING)).y, "the painting far below").toBeGreaterThan(2 * 800);
+    await expect(page.locator("#home-map .colorado-map__wide")).toBeVisible();
+    await expect(page.locator("#home-map .colorado-map__wide svg")).toContainText("Denver Metro");
+  });
+
+  test("focusing each map callout reveals its card without covering the focused link", async ({ page }) => {
+    await page.goto("/");
+    const hits = page.locator("#home-map a.colorado-map__hit--zone");
+    const count = await hits.count();
+    expect(count).toBe(6);
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press("Tab");
+      if (await hits.first().evaluate((a) => a === document.activeElement)) break;
+    }
+    for (let i = 0; i < count; i++) {
+      if (i > 0) await page.keyboard.press("Tab");
+      const hit = hits.nth(i);
+      await expect(hit).toBeFocused();
+      const zoneId = await hit.getAttribute("data-zone");
+      const card = page.locator(`#home-map .colorado-map__card[data-zone='${zoneId}']`);
+      await expect(card).toBeVisible();
+      const hitRect = (await hit.boundingBox())!;
+      const cardRect = (await card.boundingBox())!;
+      const overlaps =
+        hitRect.x < cardRect.x + cardRect.width &&
+        cardRect.x < hitRect.x + hitRect.width &&
+        hitRect.y < cardRect.y + cardRect.height &&
+        cardRect.y < hitRect.y + hitRect.height;
+      expect(overlaps, `${zoneId} card vs hit at 1280px`).toBe(false);
+    }
+  });
+
+  test("focusing each map callout at 500 px places the card below the map without covering the focused link", async ({ page }) => {
+    await page.setViewportSize({ width: 500, height: 800 });
+    await page.goto("/");
+    const hits = page.locator("#home-map a.colorado-map__hit--zone");
+    const count = await hits.count();
+    expect(count).toBe(6);
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press("Tab");
+      if (await hits.first().evaluate((a) => a === document.activeElement)) break;
+    }
+    for (let i = 0; i < count; i++) {
+      if (i > 0) await page.keyboard.press("Tab");
+      const hit = hits.nth(i);
+      await expect(hit).toBeFocused();
+      const zoneId = await hit.getAttribute("data-zone");
+      const card = page.locator(`#home-map .colorado-map__card[data-zone='${zoneId}']`);
+      await expect(card).toBeVisible();
+      const hitRect = (await hit.boundingBox())!;
+      const cardRect = (await card.boundingBox())!;
+      const overlaps =
+        hitRect.x < cardRect.x + cardRect.width &&
+        cardRect.x < hitRect.x + hitRect.width &&
+        hitRect.y < cardRect.y + cardRect.height &&
+        cardRect.y < hitRect.y + hitRect.height;
+      expect(overlaps, `${zoneId} card vs hit at 500px`).toBe(false);
+    }
   });
 
   test("the map's relief is the largest paint", async ({ page }) => {
