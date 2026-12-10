@@ -29,7 +29,7 @@ describe("REGIONS", () => {
       "photon-mountain": ["Boulder", "Golden", "Arvada", "Denver"],
       "space-peak": ["Colorado Springs", "Fountain"],
       "fusion-canyon": ["Fort Collins", "Loveland", "Windsor"],
-      "genome-basin": ["Glendale", "Cherry Hills Village"],
+      "genome-basin": ["Aurora", "Glendale", "Cherry Hills Village"],
       "aero-plateau": ["Centennial", "Lone Tree", "Greenwood Village"],
       "therma-mesa": ["Durango", "Bayfield"],
     });
@@ -47,6 +47,7 @@ describe("regionForCity", () => {
     ["Fort Collins", "fusion-canyon"],
     ["Loveland", "fusion-canyon"],
     ["Windsor", "fusion-canyon"],
+    ["Aurora", "genome-basin"],
     ["Glendale", "genome-basin"],
     ["Cherry Hills Village", "genome-basin"],
     ["Centennial", "aero-plateau"],
@@ -61,7 +62,6 @@ describe("regionForCity", () => {
   it.each([
     ["Louisville", "photon-mountain"],
     ["Longmont", "photon-mountain"],
-    ["Aurora", "genome-basin"],
     ["Castle Rock", "aero-plateau"],
     ["Parker", "aero-plateau"],
     ["Pagosa Springs", "therma-mesa"],

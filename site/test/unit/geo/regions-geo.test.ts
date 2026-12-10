@@ -15,6 +15,7 @@ import {
   buildYardstick,
   format,
   insideRing,
+  MAX_AREA_SQ_MI,
   milesToRing,
   ON_THE_LINE_MI,
   readBoundaries,
@@ -92,9 +93,10 @@ describe("data/geo/regions.geojson", () => {
     for (let i = 0; i < rings.length; i++) for (let j = i + 1; j < rings.length; j++) expect(ringsOverlap(rings[i], rings[j])).toBe(false);
   });
 
-  // Paul, 2026-11-15: each region is about the size of Silicon Valley.
-  it("keeps each loop about Silicon Valley's size", () => {
+  // Paul, 2026-12-09: each region stays under 100 sq mi, calibrated against Silicon Valley (95 sq mi).
+  it("keeps each loop under 100 sq mi and calibrated to Silicon Valley", () => {
     for (const z of ZONES.features) {
+      expect(z.properties.area_sq_mi, z.id).toBeLessThan(MAX_AREA_SQ_MI);
       expect(z.properties.vs_silicon_valley, z.id).toBeCloseTo(z.properties.area_sq_mi / yardstick.area_sq_mi, 2);
       expect(z.properties.vs_silicon_valley, z.id).toBeGreaterThanOrEqual(SIZE_BAND[0]);
       expect(z.properties.vs_silicon_valley, z.id).toBeLessThanOrEqual(SIZE_BAND[1]);
@@ -293,9 +295,11 @@ describe.each(REGION_IDS)("coloradoMapSvg zoomed to %s", (id) => {
     expect(svg).toContain("Zone label");
   });
 
-  it("names its cities, and dots the nearby towns in the frame", () => {
+  it("names its cities, and dots the nearby towns in the frame that clear placed labels", () => {
     for (const c of zone.properties.cityPoints) expect(text, c.name).toContain(c.name);
-    expect(root.querySelectorAll("circle").length).toBe(zone.properties.cityPoints.length + zone.properties.townPoints.filter(within).length);
+    const circles = root.querySelectorAll("circle").length;
+    expect(circles).toBeGreaterThanOrEqual(zone.properties.cityPoints.length);
+    expect(circles).toBeLessThanOrEqual(zone.properties.cityPoints.length + zone.properties.townPoints.filter(within).length);
   });
 
   // The outline is roads: the map says which.

@@ -51,8 +51,10 @@ const ROAD_TOLERANCE_KM = 0.005;
 const RING_TOLERANCE_KM = 0.01;
 /** A corner city may sit this far outside its loop and still be on the line. */
 export const ON_THE_LINE_MI = 3;
-/** A zone's area, as a multiple of the yardstick's. */
-export const SIZE_BAND = [0.75, 2];
+/** Maximum zone area in square miles (Paul, 2026-12-09). */
+export const MAX_AREA_SQ_MI = 100;
+/** A zone's area, as a multiple of the yardstick's (all six stay under 100 sq mi). */
+export const SIZE_BAND = [0.75, 1.05];
 
 /** A loop that does not hold together: exit 1, not a fetch failure. */
 class Unsound extends Error {}
@@ -416,10 +418,17 @@ export function readRoads(file = join(OUT, "roads.geojson")) {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
-/** Town centres by name: the USGS GNIS points in data/positions/geo.yaml. */
+/** Official USGS GNIS Populated Place centres for corner cities absent from data/positions/geo.yaml whose Census place centroids sit in annexed plains. */
+const EXTRA_CENTRES = new Map([
+  ["aurora", { lon: -104.808056, lat: 39.695833 }], // USGS GNIS Feature ID 204737 (central Aurora)
+]);
+
+/** Town centres by name: the USGS GNIS points in data/positions/geo.yaml, plus EXTRA_CENTRES. */
 export function readCentres(file = join(ROOT, "data/positions/geo.yaml")) {
   const { cities } = YAML.parse(readFileSync(file, "utf8"));
-  return new Map(cities.map((c) => [norm(c.name), { lon: c.lon, lat: c.lat }]));
+  const map = new Map(cities.map((c) => [norm(c.name), { lon: c.lon, lat: c.lat }]));
+  for (const [name, coord] of EXTRA_CENTRES) if (!map.has(name)) map.set(name, coord);
+  return map;
 }
 
 /** The Census place for a town name: an incorporated place first, then a CDP. */
@@ -502,6 +511,9 @@ export function buildRegions(places, regions, roads, centres = new Map()) {
       const miles = insideRing([c.lon, c.lat], ring) ? 0 : milesToRing([c.lon, c.lat], ring);
       // Written so a NaN fails: a comparison with NaN is always false.
       if (!(miles <= ON_THE_LINE_MI)) faults.push(`${r.id}: ${c.name} sits ${miles.toFixed(1)} mi outside its loop`);
+    }
+    if (!(size.area_sq_mi < MAX_AREA_SQ_MI)) {
+      faults.push(`${r.id}: its loop is ${size.area_sq_mi} sq mi; the rule is under ${MAX_AREA_SQ_MI} sq mi`);
     }
     if (!(ratio >= SIZE_BAND[0] && ratio <= SIZE_BAND[1])) {
       faults.push(`${r.id}: its loop is ${ratio} times ${yardstick.name}'s; the rule is ${SIZE_BAND.join(" to ")}`);

@@ -22,16 +22,19 @@ flowchart LR
 
 ## The loops
 
-Cities sit on the corners. Major roads between them are the edges. Each loop is about Silicon Valley's size (Paul, 2026-11-15). Sizes are measured from the Census road lines, 2026-11-15; one block is 10 sq mi.
+Cities sit on the corners. Major roads between them are the edges. Each loop stays under 100 sq mi, calibrated against Silicon Valley's 95 sq mi yardstick (Paul, 2026-12-09, 0.75 to 1.05 times Silicon Valley). Sizes are measured from the Census road lines; one block is 10 sq mi.
 
 | Loop | Roads | Area | Widest span | |
 | --- | --- | --- | --- | --- |
 | Silicon Valley, the yardstick | US-101 · I-280 · CA-84 | 95 sq mi | 22.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Photon Mountain | CO-93 and Broadway · Pearl · Foothills Pkwy · US-36 · McCaslin/Indiana · W 64th/Ward · I-70 · I-25 · Park Ave West · Broadway · W Colfax · Wadsworth · W 44th · 10th/Washington | 75 sq mi | 24.6 mi | ▇▇▇▇▇▇▇▇ |
+| Fusion Canyon | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 | 81 sq mi | 16.7 mi | ▇▇▇▇▇▇▇▇ |
+| Genome Basin | E 56th · Chambers · Iliff · I-25 · Belleview · Santa Fe · Alameda · Colorado | 82 sq mi | 16.1 mi | ▇▇▇▇▇▇▇▇ |
 | Space Peak | I-25 · Interquest Pkwy · Powers Blvd · Mesa Ridge Pkwy · US-85 | 89 sq mi | 22.7 mi | ▇▇▇▇▇▇▇▇▇ |
-| Fusion Canyon | US-287 · CO-14 · CO-257 · US-34 | 113 sq mi | 16.7 mi | ▇▇▇▇▇▇▇▇▇▇▇ |
-| Photon Mountain | CO-93 and Broadway · Pearl · Foothills Pkwy · US-36 · I-25 · Park Ave West · Broadway · 6th Ave and US-6 | 170 sq mi | 25.4 mi | ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇ |
+| Aero Plateau | S Buckley · Hampden · Tower · Mississippi · Airport Blvd · Peña · E 71st/Jackson Gap · Valley Head · E 70th/E 72nd · Imboden · E 56th · Quail Run · E 48th · Hudson · E 56th · Picadilly · Gun Club · Quincy · E-470 · I-25 · Arapahoe | 92 sq mi | 24.1 mi | ▇▇▇▇▇▇▇▇▇ |
+| Therma Mesa | Florida Rd · CR 234 · US-160 · CR 516 · CO-172 · CR 314/CR 311 · Anna/Rattle Snake · CR 309A/CR 307 · CR 306/CR 305 · CR 302 · US-550 · Camino del Rio | 97 sq mi | 17.3 mi | ▇▇▇▇▇▇▇▇▇▇ |
 
-Photon Mountain's eight roads are the ones its own corridor map locked ([photon-mountain `MAP_NOTES.md`](https://github.com/Colorado-Startups/photon-mountain/blob/main/03_deliverables/maps/MAP_NOTES.md)). A zone is **a proposal, not a legal line**.
+A zone is **a proposal, not a legal line**.
 
 ## Files
 
@@ -61,8 +64,8 @@ Every view is Web Mercator, so the three layers line up.
 
 | File | Shows |
 | --- | --- |
-| [`/maps/colorado.svg`](https://coloradostartups.org/maps/colorado.svg) | The state and the three regions |
-| [`/maps/photon-mountain.svg`](https://coloradostartups.org/maps/photon-mountain.svg) · [`fusion-canyon.svg`](https://coloradostartups.org/maps/fusion-canyon.svg) · [`space-peak.svg`](https://coloradostartups.org/maps/space-peak.svg) | One region, its roads named |
+| [`/maps/colorado.svg`](https://coloradostartups.org/maps/colorado.svg) | The state and all six regions |
+| [`/maps/photon-mountain.svg`](https://coloradostartups.org/maps/photon-mountain.svg) · [`fusion-canyon.svg`](https://coloradostartups.org/maps/fusion-canyon.svg) · [`space-peak.svg`](https://coloradostartups.org/maps/space-peak.svg) · [`genome-basin.svg`](https://coloradostartups.org/maps/genome-basin.svg) · [`aero-plateau.svg`](https://coloradostartups.org/maps/aero-plateau.svg) · [`therma-mesa.svg`](https://coloradostartups.org/maps/therma-mesa.svg) | One region, its roads named |
 
 Each is the relief and the drawing in one standalone SVG, built with the site by [`map-file.ts`](../../site/src/lib/regions/map-file.ts). A README shows one with an image tag, and it follows the zones.
 
@@ -83,7 +86,7 @@ Each is the relief and the drawing in one standalone SVG, built with the site by
 | Two roads do not meet, or a road does not connect its junctions | 500 m |
 | A loop crosses itself, or two zones overlap | never |
 | A city sits off its loop | 3 miles outside the line |
-| A loop is the wrong size | 0.75 to 2 times Silicon Valley's area |
+| A loop is the wrong size | 0.75 to 1.05 times Silicon Valley's area, under 100 sq mi |
 | A town has no centre and no Census place | never |
 
 ## When a loop changes

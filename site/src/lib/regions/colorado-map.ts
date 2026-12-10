@@ -428,7 +428,7 @@ function denverMetroInset(layout: Layout, roads: readonly Highway[]): Plot.Marki
   const { frame } = layout;
   const insetBox = { x: 448, y: 294, w: 164, h: 144 };
   const mapBox = { x: 454, y: 320, w: 152, h: 112 };
-  const metro: Frame = { west: -105.34, south: 39.51, east: -104.56, north: 40.06, width: mapBox.w, height: mapBox.h };
+  const metro: Frame = { west: -105.34, south: 39.51, east: -104.52, north: 40.06, width: mapBox.w, height: mapBox.h };
   layout.boxes.push({ left: insetBox.x - 4, right: insetBox.x + insetBox.w + 4, top: insetBox.y - 4, bottom: insetBox.y + insetBox.h + 4 });
 
   const [mLeft, mTop] = toPx(frame, [metro.west, metro.north]);
@@ -769,7 +769,7 @@ export interface ZoneHitTarget {
 }
 
 // The three Front Range metro loops crowd within ~16 px on desktop (8 px on mobile),
-// so each anchors inside its geographic lobe (NW Boulder/Golden, central Denver/Glendale,
+// so each anchors inside its geographic lobe (NW Boulder/Golden, central Denver/Aurora,
 // SE Centennial/Air & Space Port) while outer zones stay at their centroids.
 const METRO_ANCHORS: Partial<Record<RegionId, [number, number]>> = {
   "photon-mountain": [0.54, 0.276],
