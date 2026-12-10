@@ -19,7 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { format, OUT, simplify } from "./build.mjs";
+import { distKm, format, OUT, simplify, STITCH_KM } from "./build.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ASSETS = join(ROOT, "site/src/assets/maps");
@@ -106,6 +106,51 @@ const KIND = { I: "interstate", U: "us", S: "state" };
 const roadLabel = (name) => name.replace(/^I- /, "I-").replace(/^US Hwy /, "US-").replace(/^State Hwy /, "CO-");
 
 /**
+ * Connects disconnected interstate components whose dead-end endpoints lie
+ * within STITCH_KM (such as TIGERweb gaps around Central 70 in Denver).
+ */
+function bridgeDeadEnds(lines) {
+  const nodes = new Map();
+  const node = (p) => {
+    const key = `${p[0]},${p[1]}`;
+    let n = nodes.get(key);
+    if (!n) nodes.set(key, (n = { p, edges: new Set(), parent: null }));
+    return n;
+  };
+  const find = (n) => (n.parent ? (n.parent = find(n.parent)) : n);
+  for (const line of lines) {
+    for (let i = 0; i < line.length - 1; i++) {
+      const a = node(line[i]);
+      const b = node(line[i + 1]);
+      if (a === b) continue;
+      a.edges.add(b);
+      b.edges.add(a);
+      const ra = find(a);
+      const rb = find(b);
+      if (ra !== rb) rb.parent = ra;
+    }
+  }
+  const ends = [...nodes.values()].filter((n) => n.edges.size === 1);
+  const pairs = [];
+  for (let i = 0; i < ends.length; i++) {
+    for (let j = i + 1; j < ends.length; j++) {
+      const km = distKm(ends[i].p, ends[j].p);
+      if (km <= STITCH_KM) pairs.push([km, ends[i], ends[j]]);
+    }
+  }
+  pairs.sort((a, b) => a[0] - b[0]);
+  const bridges = [];
+  for (const [, a, b] of pairs) {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra === rb) continue;
+    rb.parent = ra;
+    bridges.push([a.p, b.p]);
+  }
+  return bridges;
+}
+
+/**
  * The numbered highways inside a [west, south, east, north] box, one feature
  * a road: its lines cut to the box and every bend under tolKm dropped.
  */
@@ -142,12 +187,16 @@ async function fetchHighways(view, box, layers, types, tolKm) {
         for (const pt of [...line, null]) {
           if (pt && pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3]) run.push(pt);
           else {
-            if (run.length > 1) road.lines.push(simplify(run, tolKm));
+            if (run.length > 1) road.lines.push(run);
             run = [];
           }
         }
       }
     }
+  }
+  for (const road of byName.values()) {
+    if (road.kind === "interstate" && road.lines.length > 1) road.lines.push(...bridgeDeadEnds(road.lines));
+    road.lines = road.lines.map((line) => simplify(line, tolKm));
   }
   const roads = [...byName.entries()]
     .filter(([, road]) => road.lines.length)
@@ -209,8 +258,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     mkdirSync(ASSETS, { recursive: true });
     const box = (v) => [v.west, v.south, v.east, v.north];
-    // Statewide: the generalized interstates and US highways. A px is about a km, so bends under 1.5 km go.
-    const features = await fetchHighways("state", box(views.state), [0, 3], ["I", "U"], 1.5);
+    // Statewide: the generalized interstates (layer 1 carries Central 70 RTTYP='M') and US highways. A px is about a km, so bends under 1.5 km go.
+    const features = await fetchHighways("state", box(views.state), [1, 3], ["I", "U"], 1.5);
     for (const z of regions.features) {
       // One set of roads serves the zoomed map and the thumbnail: the box that holds both frames.
       const [a, b] = [views[`zone-${z.id}`], views[`thumb-${z.id}`]];
@@ -234,7 +283,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       format({
         type: "FeatureCollection",
         source:
-          "US Census Bureau TIGERweb, Transportation layers 0 and 3 (statewide) and 2 and 6 (each region): the numbered highways inside each map view of data/geo/views.json, cut to the view by scripts/geo/views.mjs",
+          "US Census Bureau TIGERweb, Transportation layers 1 and 3 (statewide) and 2 and 6 (each region): the numbered highways inside each map view of data/geo/views.json, cut to the view by scripts/geo/views.mjs",
         license: "CC0-1.0 (Census data is not copyrighted)",
         features,
       }),

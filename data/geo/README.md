@@ -47,7 +47,7 @@ A zone is **a proposal, not a legal line**.
 | `places.csv` | 485 Colorado places (incorporated places and CDPs): GEOID, name, kind, interior point | TIGERweb layers 4 and 5 |
 | `colorado.geojson` | The state outline, simplified to 0.01° | TIGERweb `State_County` layer 0 |
 | `views.json` | Each map view's frame, in Web Mercator: the state, one zoomed view and one 16:9 thumbnail per region | `regions.geojson`, `colorado.geojson` |
-| `highways.geojson` | The numbered highways inside each view | TIGERweb Transportation layers 0 and 3 (state), 2 and 6 (regions) |
+| `highways.geojson` | The numbered highways inside each view | TIGERweb Transportation layers 1 and 3 (state), 2 and 6 (regions) |
 | [`site/src/assets/maps/relief-*.jpg`](../../site/src/assets/maps/) | A grey shaded relief that fills each view's frame | USGS 3DEP `Hillshade Gray` |
 
 ## How a map is drawn
