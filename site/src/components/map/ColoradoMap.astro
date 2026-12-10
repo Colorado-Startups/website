@@ -49,7 +49,7 @@ import { Image } from "astro:assets";
 import type { RegionId } from "@cs/shared";
 
 import { ZONES, zoneById } from "../../lib/regions/colorado-geo";
-import { coloradoMapSvg, viewOf, zoneHitTargets } from "../../lib/regions/colorado-map";
+import { coloradoMapSvg, stateCallouts, viewOf } from "../../lib/regions/colorado-map";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { andList } from "../../lib/text";
 import { trackAttrs } from "../../lib/track-attrs";
@@ -107,19 +107,37 @@ const relief = reliefs[`../../assets/maps/relief-${view.id}.jpg`]?.default;
 if (!relief) throw new Error(`site/src/assets/maps/relief-${view.id}.jpg is missing; run node scripts/geo/views.mjs`);
 const ratio = `--map-ratio: ${view.frame.width} / ${view.frame.height}`;
 
-// On the statewide drawing each zone link scales proportionally with the frame
-// and stays disjoint from its neighbors. The region links beside the map say
-// the same, so unlabeled map hits stay out of the tab order and a11y tree.
+const wideView = viewOf();
+const narrowView = viewOf({ narrow: true });
+const wideCallouts = zone ? [] : stateCallouts(wideView.frame, false);
+const narrowCallouts = zone ? [] : stateCallouts(narrowView.frame, true);
+const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(2)}%`;
+
+// On the statewide drawing, each zone's link sits over its non-overlapping
+// callout (swatch + label) rather than stacking circles on crowded Denver
+// centroids, and swaps between wide and narrow coordinates with the SVG.
 const hits = zone
   ? []
-  : zoneHitTargets(view.frame).map((t) => {
-      const counts = zones?.find((c) => c.id === t.id);
+  : ZONES.features.map((z) => {
+      const w = wideCallouts.find((c) => c.id === z.id)!;
+      const n = narrowCallouts.find((c) => c.id === z.id)!;
+      const counts = zones?.find((c) => c.id === z.id);
       // A crest not yet in brand.lock.json falls back to the Prism shield below.
-      const crest = counts ? brandArt(regionCrestKey(t.id)) : undefined;
+      const crest = counts ? brandArt(regionCrestKey(z.id)) : undefined;
       return {
-        id: t.id,
-        name: t.name,
-        style: `left: ${(t.x * 100).toFixed(2)}%; top: ${(t.y * 100).toFixed(2)}%; --hit-size: ${t.sizePct.toFixed(2)}%; --region-color: ${REGION_COLORS[t.id]}`,
+        id: z.id,
+        name: z.properties.name,
+        style: [
+          `--hx: ${pct(w.hitBox.left, wideView.frame.width)}`,
+          `--hy: ${pct(w.hitBox.top, wideView.frame.height)}`,
+          `--hw: ${pct(w.hitBox.width, wideView.frame.width)}`,
+          `--hh: ${pct(w.hitBox.height, wideView.frame.height)}`,
+          `--nx: ${pct(n.hitBox.left, narrowView.frame.width)}`,
+          `--ny: ${pct(n.hitBox.top, narrowView.frame.height)}`,
+          `--nw: ${pct(n.hitBox.width, narrowView.frame.width)}`,
+          `--nh: ${pct(n.hitBox.height, narrowView.frame.height)}`,
+          `--region-color: ${REGION_COLORS[z.id]}`,
+        ].join("; "),
         counts,
         crest,
       };
@@ -320,32 +338,37 @@ const hits = zone
   }
   .colorado-map__hit {
     position: absolute;
-    width: var(--hit-size, 8.75%);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
+    left: var(--hx);
+    top: var(--hy);
+    width: var(--hw);
+    height: var(--hh);
+    border-radius: var(--r-chisel);
+  }
+  @container (max-width: 40rem) {
+    .colorado-map__hit {
+      left: var(--nx);
+      top: var(--ny);
+      width: var(--nw);
+      height: var(--nh);
+    }
   }
   .colorado-map__hit:hover {
     box-shadow: 0 0 0 2px var(--c-text);
   }
 
-  /* A zone as the entrance to its region: a ring in its color marks it, and
-     interest lifts it and makes it glow. Tap counts too (:active). The ring is
-     the region's token at full strength, which meets 3:1 on the light grounds
-     (brand_tokens.yaml), and the zone's name is drawn beside it. */
+  /* A zone as the entrance to its region: a clean pill over its callout, and
+     interest lifts it and makes it glow. Tap counts too (:active). */
   .colorado-map__hit--zone {
     z-index: 1;
-    box-shadow:
-      0 0 0 var(--line-edge) var(--region-color),
-      inset 0 0 0 var(--line-edge) color-mix(in oklab, var(--c-ground) 60%, transparent);
+    box-shadow: inset 0 0 0 var(--line-hair) color-mix(in oklab, var(--region-color) 45%, transparent);
   }
   .colorado-map__hit--zone:is(:hover, :focus-visible, :active) {
     z-index: 2;
-    transform: translate(-50%, -50%) scale(1.12);
-    background: color-mix(in oklab, var(--region-color) 24%, transparent);
+    scale: 1.04;
+    background: color-mix(in oklab, var(--region-color) 18%, transparent);
     box-shadow:
-      0 0 0 var(--line-bold) var(--region-color),
-      0 0 22px 8px color-mix(in oklab, var(--region-color) 55%, transparent);
+      0 0 0 var(--line-edge) var(--region-color),
+      0 0 18px 4px color-mix(in oklab, var(--region-color) 45%, transparent);
   }
   .colorado-map__card {
     position: absolute;
@@ -417,7 +440,7 @@ const hits = zone
   @media (prefers-reduced-motion: no-preference) {
     .colorado-map__hit--zone {
       transition:
-        transform 180ms ease-out,
+        scale 180ms ease-out,
         box-shadow 180ms ease-out,
         background-color 180ms ease-out;
     }

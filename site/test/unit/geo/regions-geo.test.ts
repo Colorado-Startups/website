@@ -29,7 +29,7 @@ import {
 } from "../../../../scripts/geo/build.mjs";
 import { buildViews } from "../../../../scripts/geo/views.mjs";
 import { COLORADO, COLORADO_BOUNDS, ZONES, zoneBounds, zoneById } from "../../../src/lib/regions/colorado-geo";
-import { clockwise, coloradoMapSvg, NARROW_FULL_WIDTH, NARROW_THUMB_WIDTH, signedArea, SMALL_PX, viewOf, zoneHitTargets } from "../../../src/lib/regions/colorado-map";
+import { clockwise, coloradoMapSvg, NARROW_FULL_WIDTH, NARROW_THUMB_WIDTH, signedArea, SMALL_PX, stateCallouts, viewOf, zoneHitTargets } from "../../../src/lib/regions/colorado-map";
 import { HIGHWAYS, inFrame, LOOP_ROADS, VIEWS, YARDSTICK } from "../../../src/lib/regions/colorado-views";
 import { REGION_COLORS as REGION_COLOR } from "../../../src/lib/regions/map";
 import { mapFileSvg } from "../../../src/lib/regions/map-file";
@@ -203,10 +203,37 @@ describe("coloradoMapSvg", () => {
     expect(svg).toContain("Map label");
   });
 
-  it("names all three zones and dots every city", () => {
+  it("names all six zones, includes the Denver Metro inset, and dots every city", () => {
     for (const z of ZONES.features) expect(text, z.id).toContain(z.properties.name);
+    expect(text).toContain("Denver Metro");
     const cities = ZONES.features.flatMap((z) => z.properties.cityPoints).length;
     expect(root.querySelectorAll("circle").length).toBe(cities);
+  });
+
+  it("gives all six zones disjoint callout hit boxes on both wide and narrow maps", () => {
+    for (const narrow of [false, true]) {
+      const { frame } = viewOf({ narrow });
+      const callouts = stateCallouts(frame, narrow);
+      expect(callouts).toHaveLength(6);
+      for (const c of callouts) {
+        expect(c.hitBox.left, `${c.id} left`).toBeGreaterThanOrEqual(4);
+        expect(c.hitBox.left + c.hitBox.width, `${c.id} right`).toBeLessThanOrEqual(frame.width - 4);
+        expect(c.hitBox.top, `${c.id} top`).toBeGreaterThanOrEqual(2);
+        expect(c.hitBox.top + c.hitBox.height, `${c.id} bottom`).toBeLessThanOrEqual(frame.height - 2);
+      }
+      for (let i = 0; i < callouts.length; i++) {
+        for (let j = i + 1; j < callouts.length; j++) {
+          const a = callouts[i]!.hitBox;
+          const b = callouts[j]!.hitBox;
+          const overlap =
+            a.left < b.left + b.width &&
+            b.left < a.left + a.width &&
+            a.top < b.top + b.height &&
+            b.top < a.top + a.height;
+          expect(overlap, `${callouts[i]!.id} vs ${callouts[j]!.id} (narrow=${narrow})`).toBe(false);
+        }
+      }
+    }
   });
 
   it("is a real map: peaks by name and a mile bar", () => {
@@ -285,6 +312,9 @@ describe.each(REGION_IDS)("coloradoMapSvg zoomed to %s", (id) => {
     expect(svg).not.toContain('stroke="var(--c-night)"');
     if (id === "fusion-canyon") expect(svg).toContain('stroke-dasharray="8 4"');
     if (id === "space-peak") expect(svg).toContain('stroke-dasharray="2 3"');
+    if (id === "therma-mesa") expect(svg).toContain('stroke-dasharray="12 4"');
+    if (id === "aero-plateau") expect(svg).toContain('stroke-dasharray="8 3 2 3"');
+    if (id === "genome-basin") expect(svg).toContain('stroke-dasharray="8 3 2 3 2 3"');
     for (const other of REGION_IDS.filter((o) => o !== id)) expect(svg).not.toContain(REGION_COLOR[other]);
   });
 
