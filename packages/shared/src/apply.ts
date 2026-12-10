@@ -18,39 +18,55 @@ export const APPLY_ROLE_IDS = [
 ] as const;
 export type ApplyRoleId = (typeof APPLY_ROLE_IDS)[number];
 
-// Claude Academy courses an applicant completes. The ids are the course slugs
-// on academy.claude.com/courses/, read there on 2026-10-18.
+// GitHub (Microsoft Learn) and Hugging Face courses an applicant completes,
+// read from their course pages on 2026-12-10.
 export const COURSE_IDS = [
-  "claude-101",
-  "ai-fluency-framework-foundations",
-  "building-effective-human-agent-teams",
-  "ai-fluency-for-small-businesses",
+  "github-markdown-pages",
+  "github-contribute-open-source",
+  "github-mcp-server",
+  "huggingface-mcp-unit-1",
 ] as const;
 export type CourseId = (typeof COURSE_IDS)[number];
 
 export const COURSE_TITLES: Readonly<Record<CourseId, string>> = {
-  "claude-101": "Claude 101",
-  "ai-fluency-framework-foundations": "AI Fluency: Framework and foundations",
-  "building-effective-human-agent-teams": "Building effective human-agent teams",
-  "ai-fluency-for-small-businesses": "AI Fluency for small businesses",
+  "github-markdown-pages": "Collaborate with others with Markdown and GitHub Pages",
+  "github-contribute-open-source": "Contribute to an open-source project on GitHub",
+  "github-mcp-server": "Introduction to MCP Server",
+  "huggingface-mcp-unit-1": "Hugging Face MCP Course: Unit 1 (Fundamentals)",
 };
 
-export const ACADEMY_ORIGIN = "https://academy.claude.com";
+export const COURSE_URLS: Readonly<Record<CourseId, string>> = {
+  "github-markdown-pages": "https://learn.microsoft.com/en-us/training/paths/collaborate-markdown-github-pages/",
+  "github-contribute-open-source": "https://learn.microsoft.com/en-us/training/modules/contribute-open-source/",
+  "github-mcp-server": "https://learn.microsoft.com/en-us/training/modules/mcp-server/",
+  "huggingface-mcp-unit-1": "https://huggingface.co/learn/mcp-course/unit1/introduction",
+};
 
-/** The course's own page on Claude Academy. The site links to it; nothing fetches it. */
+export const COURSE_PROVIDERS: Readonly<Record<CourseId, string>> = {
+  "github-markdown-pages": "Microsoft Learn",
+  "github-contribute-open-source": "Microsoft Learn",
+  "github-mcp-server": "Microsoft Learn",
+  "huggingface-mcp-unit-1": "Hugging Face",
+};
+
+/** The course's own page on Microsoft Learn or Hugging Face. The site links to it; nothing fetches it. */
 export function courseUrl(id: CourseId): string {
-  return `${ACADEMY_ORIGIN}/courses/${id}`;
+  return COURSE_URLS[id];
 }
 
-// Every applicant takes these two. The Slack seat adds the human-agent teams
-// course, and each Connector seat adds the small-business course.
-export const CORE_COURSES = ["claude-101", "ai-fluency-framework-foundations"] as const satisfies readonly CourseId[];
+// Every applicant takes all four free, zero-coding courses (no seat adds extra courses).
+export const CORE_COURSES = [
+  "github-markdown-pages",
+  "github-contribute-open-source",
+  "github-mcp-server",
+  "huggingface-mcp-unit-1",
+] as const satisfies readonly CourseId[];
 
 export const REQUIRED_COURSES: Readonly<Record<ApplyRoleId, readonly CourseId[]>> = {
-  "slack-community-lead": [...CORE_COURSES, "building-effective-human-agent-teams"],
-  "photon-mountain-connector": [...CORE_COURSES, "ai-fluency-for-small-businesses"],
-  "fusion-canyon-connector": [...CORE_COURSES, "ai-fluency-for-small-businesses"],
-  "space-peak-connector": [...CORE_COURSES, "ai-fluency-for-small-businesses"],
+  "slack-community-lead": CORE_COURSES,
+  "photon-mountain-connector": CORE_COURSES,
+  "fusion-canyon-connector": CORE_COURSES,
+  "space-peak-connector": CORE_COURSES,
 };
 
 // Caps applied after trimming. `why` is the one long answer the form asks for.
@@ -122,15 +138,13 @@ export function parseHttpsLink(raw: string): string | null {
  * The only hosts an applicant's links may point at. Paul opens every link by
  * hand, so an open https rule would let anyone send him to any site.
  *
- * - badge: exact hosts only. Claude Academy serves badge verification pages
- *   at academy.claude.com/verify/<code> and /badges/<id>; its FAQ (read
- *   2026-10-18) says each badge has "a public verification link" there.
- *   Older Skilljar certificates are not accepted: no Academy page names their
- *   verification host.
+ * - badge: exact hosts only. Microsoft Learn serves achievement and trophy
+ *   verification pages on learn.microsoft.com, and Hugging Face serves
+ *   certificates and course profile verification on huggingface.co.
  * - linkedin: the host itself or any subdomain of it (www., regional ones).
  */
 export const LINK_HOSTS = {
-  badge: ["academy.claude.com"],
+  badge: ["learn.microsoft.com", "huggingface.co"],
   linkedin: ["linkedin.com"],
 } as const;
 
@@ -158,7 +172,7 @@ const linkWith = (parse: (raw: string) => string | null, what: string) =>
     .string()
     .max(APPLY_LIMITS.link)
     .refine((v) => parse(v) === v, { message: `${what}, normalized` });
-const badgeLink = linkWith(parseBadgeLink, "a Claude Academy verification link");
+const badgeLink = linkWith(parseBadgeLink, "a Microsoft Learn or Hugging Face verification link");
 const linkedInLink = linkWith(parseLinkedInLink, "a LinkedIn link");
 
 export const ApplicationSchema = z

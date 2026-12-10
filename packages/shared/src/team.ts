@@ -60,7 +60,7 @@ export const PositionSchema = z
     // A person id from people.yaml when status is "filled".
     holder: z.string().optional(),
     // Lane L19: a seat that takes applications at /get-involved/apply/?role=<id>,
-    // and the Claude Academy courses it requires (REQUIRED_COURSES in apply.ts).
+    // and the prerequisite courses it requires (REQUIRED_COURSES in apply.ts).
     apply: z.object({ open: z.boolean(), courses: z.array(z.enum(COURSE_IDS)).min(1) }).optional(),
   })
   .refine((p) => (p.status === "filled") === Boolean(p.holder), {

@@ -36,9 +36,10 @@ const valid = (over: Record<string, string> = {}) => ({
   [F.basedIn]: "Golden",
   [F.linkedin]: "",
   [F.why]: "I already host a founder breakfast in Golden.",
-  [badgeField("claude-101")]: "https://academy.claude.com/verify/TEST-0001",
-  [badgeField("ai-fluency-framework-foundations")]: "https://academy.claude.com/verify/TEST-0002",
-  [badgeField("ai-fluency-for-small-businesses")]: "https://academy.claude.com/verify/TEST-0003",
+  [badgeField("github-markdown-pages")]: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0001",
+  [badgeField("github-contribute-open-source")]: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0002",
+  [badgeField("github-mcp-server")]: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0003",
+  [badgeField("huggingface-mcp-unit-1")]: "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test.pdf",
   [F.anythingElse]: "",
   [F.consent]: "on",
   ...over,
@@ -108,9 +109,10 @@ describe("parseApplicationForm", () => {
         linkedin: null,
         why: "I already host a founder breakfast in Golden.",
         badges: {
-          "claude-101": "https://academy.claude.com/verify/TEST-0001",
-          "ai-fluency-framework-foundations": "https://academy.claude.com/verify/TEST-0002",
-          "ai-fluency-for-small-businesses": "https://academy.claude.com/verify/TEST-0003",
+          "github-markdown-pages": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0001",
+          "github-contribute-open-source": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0002",
+          "github-mcp-server": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0003",
+          "huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test.pdf",
         },
         anything_else: null,
         consent: true,
@@ -118,9 +120,9 @@ describe("parseApplicationForm", () => {
     });
   });
 
-  it("reads only the chosen seat's badge fields and ignores another seat's", () => {
+  it("reads the chosen seat's badge fields and ignores unexpected fields", () => {
     const got = parseApplicationForm(
-      form(valid({ [badgeField("building-effective-human-agent-teams")]: "https://academy.claude.com/verify/TEST-0009" })),
+      form(valid({ badge_unrelated: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0009" })),
     );
     expect(got.ok && Object.keys(got.data.badges)).toEqual([...REQUIRED_COURSES["photon-mountain-connector"]]);
   });
@@ -132,11 +134,11 @@ describe("parseApplicationForm", () => {
     }
   });
 
-  it("asks the Slack seat for the human-agent teams course", () => {
+  it("requires all four shared courses for the Slack seat too", () => {
+    const missing = valid({ [F.role]: "slack-community-lead", [badgeField("huggingface-mcp-unit-1")]: "" });
+    expect(parseApplicationForm(form(missing)).ok).toBe(false);
     const slack = valid({ [F.role]: "slack-community-lead" });
-    expect(parseApplicationForm(form(slack)).ok).toBe(false);
-    const withCourse = { ...slack, [badgeField("building-effective-human-agent-teams")]: "https://academy.claude.com/verify/TEST-0004" };
-    const got = parseApplicationForm(form(withCourse));
+    const got = parseApplicationForm(form(slack));
     expect(got.ok && Object.keys(got.data.badges)).toEqual([...REQUIRED_COURSES["slack-community-lead"]]);
   });
 
@@ -144,8 +146,8 @@ describe("parseApplicationForm", () => {
     // An old seat id, kept to prove it is rejected (review item 8). Zod skips
     // the badge refinement once the seat itself fails.
     ["an unknown seat", { [F.role]: "slack-moderator" }, ["role"]],
-    ["an http badge link", { [badgeField("claude-101")]: "http://academy.claude.com/verify/TEST-0001" }, ["badges"]],
-    ["a badge link on another host", { [badgeField("claude-101")]: "https://verify.example.org/badges/1" }, ["badges"]],
+    ["an http badge link", { [badgeField("github-markdown-pages")]: "http://learn.microsoft.com/en-us/users/test/1" }, ["badges"]],
+    ["a badge link on another host", { [badgeField("github-markdown-pages")]: "https://verify.example.org/badges/1" }, ["badges"]],
     ["a LinkedIn link on another host", { [F.linkedin]: "https://linkedin.com.evil.example/in/test" }, ["linkedin"]],
     ["a javascript: LinkedIn link", { [F.linkedin]: "javascript:alert(1)" }, ["linkedin"]],
     ["an http LinkedIn link", { [F.linkedin]: "http://www.linkedin.com/in/test" }, ["linkedin"]],
@@ -197,15 +199,19 @@ describe("the browser patterns match the Worker's host rules", () => {
   // Browsers anchor a pattern attribute and compile it with the v flag.
   const browser = (pattern: string) => new RegExp(`^(?:${pattern})$`, "v");
 
-  it("BADGE_PATTERN takes academy.claude.com links only", () => {
+  it("BADGE_PATTERN takes learn.microsoft.com and huggingface.co links only", () => {
     const re = browser(BADGE_PATTERN);
-    expect(re.test("https://academy.claude.com/verify/TEST-0001")).toBe(true);
+    expect(re.test("https://learn.microsoft.com/en-us/users/test/achievements/TEST-0001")).toBe(true);
+    expect(re.test("https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test.pdf")).toBe(true);
     for (const bad of [
-      "http://academy.claude.com/verify/1",
-      "https://academy.claude.com.evil.example/verify/1",
-      "https://evil.academy.claude.com/verify/1",
-      "https://academy.claude.com/",
-      "https://academyXclaude.com/verify/1",
+      "http://learn.microsoft.com/verify/1",
+      "https://learn.microsoft.com.evil.example/verify/1",
+      "https://evil.learn.microsoft.com/verify/1",
+      "https://huggingface.co.evil.example/cert/1",
+      "https://evil.huggingface.co/cert/1",
+      "https://learn.microsoft.com/",
+      "https://huggingface.co/",
+      "https://learnXmicrosoft.com/verify/1",
     ]) {
       expect(re.test(bad), bad).toBe(false);
     }

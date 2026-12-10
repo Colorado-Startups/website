@@ -34,32 +34,48 @@ async function fillApplication(page: Page) {
   await page.getByLabel("Your email", { exact: true }).fill("applicant@example.org");
   await page.getByLabel("Where you are based").fill("Colorado Springs");
   let n = 0;
-  for (const input of await page.locator("[data-course]:not([hidden]) input").all()) {
-    await input.fill(`https://academy.claude.com/verify/TEST-000${++n}`);
+  for (const field of await page.locator("[data-course]:not([hidden])").all()) {
+    const id = await field.getAttribute("data-course");
+    const input = field.locator("input");
+    if (id === "huggingface-mcp-unit-1") {
+      await input.fill(`https://huggingface.co/datasets/mcp-course/certificates/resolve/main/TEST-000${++n}.pdf`);
+    } else {
+      await input.fill(`https://learn.microsoft.com/en-us/users/test/achievements/TEST-000${++n}`);
+    }
   }
   await page.getByLabel("Colorado Startups will contact me about this seat only.").check();
 }
 
 test.describe("/get-involved/apply/", () => {
-  test("preselects the seat from ?role= and shows only its courses", async ({ page }) => {
+  test("preselects the seat from ?role= and shows all required courses", async ({ page }) => {
     await stubTurnstile(page);
     await page.goto(`${FORM}?role=space-peak-connector`);
     await expect(page.getByLabel("Seat", { exact: true })).toHaveValue("space-peak-connector");
-    for (const id of ["claude-101", "ai-fluency-framework-foundations", "ai-fluency-for-small-businesses"]) {
+    for (const id of [
+      "github-markdown-pages",
+      "github-contribute-open-source",
+      "github-mcp-server",
+      "huggingface-mcp-unit-1",
+    ]) {
       await expect(course(page, id)).toBeVisible();
       await expect(course(page, id).locator("input")).toHaveAttribute("required", "");
+      await expect(course(page, id).locator("input")).toBeEnabled();
     }
-    await expect(course(page, "building-effective-human-agent-teams")).toBeHidden();
-    await expect(course(page, "building-effective-human-agent-teams").locator("input")).toBeDisabled();
   });
 
-  test("swaps the course fields when the seat changes", async ({ page }) => {
+  test("keeps the shared courses visible and enabled when the seat changes", async ({ page }) => {
     await stubTurnstile(page);
     await page.goto(`${FORM}?role=fusion-canyon-connector`);
     await page.getByLabel("Seat", { exact: true }).selectOption("slack-community-lead");
-    await expect(course(page, "building-effective-human-agent-teams")).toBeVisible();
-    await expect(course(page, "ai-fluency-for-small-businesses")).toBeHidden();
-    await expect(course(page, "claude-101")).toBeVisible();
+    for (const id of [
+      "github-markdown-pages",
+      "github-contribute-open-source",
+      "github-mcp-server",
+      "huggingface-mcp-unit-1",
+    ]) {
+      await expect(course(page, id)).toBeVisible();
+      await expect(course(page, id).locator("input")).toBeEnabled();
+    }
   });
 
   test("shows no course until a seat is chosen, and ignores an unknown ?role=", async ({ page }) => {
@@ -94,8 +110,8 @@ test.describe("/get-involved/apply/", () => {
     expect(posts[0]!.headers()["content-type"]).toMatch(/^multipart\/form-data; boundary=/);
     const body = posts[0]!.postData() ?? "";
     expect(body).toMatch(/name="role"\r\n\r\nspace-peak-connector\r\n/);
-    expect(body).toContain('name="badge_ai-fluency-for-small-businesses"');
-    expect(body).not.toContain('name="badge_building-effective-human-agent-teams"');
+    expect(body).toContain('name="badge_github-markdown-pages"');
+    expect(body).toContain('name="badge_huggingface-mcp-unit-1"');
     expect(body).toMatch(/name="consent"\r\n\r\non\r\n/);
   });
 
@@ -117,8 +133,8 @@ test.describe("/get-involved/apply/", () => {
     await expect(page.getByLabel("Why are you excited about this seat?")).toHaveValue("I go to every founder event in town.");
     await expect(page.getByLabel("Your name", { exact: true })).toHaveValue("Test Applicant");
     await expect(page.getByLabel("Your email", { exact: true })).toHaveValue("applicant@example.org");
-    await expect(course(page, "ai-fluency-for-small-businesses").locator("input")).toHaveValue(
-      "https://academy.claude.com/verify/TEST-0003",
+    await expect(course(page, "github-mcp-server").locator("input")).toHaveValue(
+      "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0003",
     );
     await expect(page.getByLabel("Colorado Startups will contact me about this seat only.")).not.toBeChecked();
   });
@@ -144,8 +160,8 @@ test.describe("/get-involved/apply/", () => {
     const posts = await answerPost(page, THANKS);
     await page.goto(`${FORM}?role=space-peak-connector`);
     await fillApplication(page);
-    const first = course(page, "claude-101").locator("input");
-    await first.fill("http://academy.claude.com/verify/TEST-0001");
+    const first = course(page, "github-markdown-pages").locator("input");
+    await first.fill("http://learn.microsoft.com/en-us/users/test/achievements/TEST-0001");
     await page.getByRole("button", { name: "Send my application" }).click();
     expect(await first.evaluate((el: HTMLInputElement) => el.validity.patternMismatch)).toBe(true);
     await expect(page).toHaveURL(/\?role=space-peak-connector$/);
@@ -157,8 +173,8 @@ test.describe("/get-involved/apply/", () => {
     const posts = await answerPost(page, THANKS);
     await page.goto(`${FORM}?role=space-peak-connector`);
     await fillApplication(page);
-    const first = course(page, "claude-101").locator("input");
-    await first.fill("https://academy.claude.com.evil.example/verify/1");
+    const first = course(page, "github-markdown-pages").locator("input");
+    await first.fill("https://learn.microsoft.com.evil.example/verify/1");
     await page.getByRole("button", { name: "Send my application" }).click();
     expect(await first.evaluate((el: HTMLInputElement) => el.validity.patternMismatch)).toBe(true);
     expect(posts).toHaveLength(0);

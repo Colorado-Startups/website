@@ -33,9 +33,10 @@ const valid = (over: Record<string, string> = {}) => ({
   based_in: "Colorado Springs",
   linkedin: "https://www.linkedin.com/in/test-applicant",
   why: "I go to every founder event in town.\nI want to connect them.",
-  "badge_claude-101": "https://academy.claude.com/verify/TEST-0101",
-  "badge_ai-fluency-framework-foundations": "https://academy.claude.com/verify/TEST-0102",
-  "badge_ai-fluency-for-small-businesses": "https://academy.claude.com/verify/TEST-0103",
+  "badge_github-markdown-pages": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0101",
+  "badge_github-contribute-open-source": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0102",
+  "badge_github-mcp-server": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0103",
+  "badge_huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test-applicant.pdf",
   anything_else: "",
   consent: "on",
   ts: String(Date.now() - 10_000),
@@ -84,9 +85,10 @@ describe("POST /api/apply", () => {
       contact_deleted_at: null,
     });
     expect(JSON.parse(String(row?.badges))).toEqual({
-      "claude-101": "https://academy.claude.com/verify/TEST-0101",
-      "ai-fluency-framework-foundations": "https://academy.claude.com/verify/TEST-0102",
-      "ai-fluency-for-small-businesses": "https://academy.claude.com/verify/TEST-0103",
+      "github-markdown-pages": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0101",
+      "github-contribute-open-source": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0102",
+      "github-mcp-server": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0103",
+      "huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test-applicant.pdf",
     });
     expect(row?.consent_at).toBe(row?.created_at);
     expect(seen[0]?.get("secret")).toBe("test-secret");
@@ -101,9 +103,13 @@ describe("POST /api/apply", () => {
         visits += 1;
         return HttpResponse.text("profile");
       }),
-      http.all("https://academy.claude.com/*", () => {
+      http.all("https://learn.microsoft.com/*", () => {
         visits += 1;
         return HttpResponse.text("badge");
+      }),
+      http.all("https://huggingface.co/*", () => {
+        visits += 1;
+        return HttpResponse.text("certificate");
       }),
     );
     const fields = valid();
@@ -117,24 +123,25 @@ describe("POST /api/apply", () => {
     expect(visits).toBe(0);
   });
 
-  it("stores only the chosen seat's badges", async () => {
+  it("stores only the chosen seat's badges and ignores unexpected fields", async () => {
     server.use(turnstileAccepting(GOOD));
-    const fields = valid({ "badge_building-effective-human-agent-teams": "https://academy.claude.com/verify/TEST-0104" });
+    const fields = valid({ badge_unrelated: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0104" });
     await post(fields);
     expect(Object.keys(JSON.parse(String((await rowFor(fields.name))?.badges)))).toEqual([
-      "claude-101",
-      "ai-fluency-framework-foundations",
-      "ai-fluency-for-small-businesses",
+      "github-markdown-pages",
+      "github-contribute-open-source",
+      "github-mcp-server",
+      "huggingface-mcp-unit-1",
     ]);
   });
 
-  it("asks the Slack seat for the human-agent teams course", async () => {
+  it("stores all four courses for the Slack seat too", async () => {
     server.use(turnstileAccepting(GOOD));
-    const missing = valid({ role: "slack-community-lead" });
+    const missing = valid({ role: "slack-community-lead", "badge_huggingface-mcp-unit-1": "" });
     expect((await post(missing)).headers.get("Location")).toBe(`${BASE}/get-involved/apply/?role=slack-community-lead&error=invalid`);
     expect(await rowFor(missing.name)).toBeNull();
 
-    const complete = valid({ role: "slack-community-lead", "badge_building-effective-human-agent-teams": "https://academy.claude.com/verify/TEST-0104" });
+    const complete = valid({ role: "slack-community-lead" });
     expect((await post(complete)).headers.get("Location")).toBe(THANKS);
     expect(await rowFor(complete.name)).toMatchObject({ role: "slack-community-lead" });
   });
@@ -147,10 +154,10 @@ describe("POST /api/apply", () => {
   });
 
   it.each([
-    ["an http badge link", { "badge_claude-101": "http://academy.claude.com/verify/TEST-0101" }],
-    ["a badge link on a lookalike host", { "badge_claude-101": "https://academy.claude.com.evil.example/verify/1" }],
-    ["a badge link on another host", { "badge_claude-101": "https://badges.example.org/claude-101/1" }],
-    ["a missing badge", { "badge_ai-fluency-for-small-businesses": "" }],
+    ["an http badge link", { "badge_github-markdown-pages": "http://learn.microsoft.com/en-us/users/test/1" }],
+    ["a badge link on a lookalike host", { "badge_github-markdown-pages": "https://learn.microsoft.com.evil.example/verify/1" }],
+    ["a badge link on another host", { "badge_huggingface-mcp-unit-1": "https://badges.example.org/hf/1" }],
+    ["a missing badge", { "badge_huggingface-mcp-unit-1": "" }],
     ["a javascript: LinkedIn link", { linkedin: "javascript:alert(1)" }],
     ["a LinkedIn link on another host", { linkedin: "https://linkedin.com.evil.example/in/x" }],
     ["a link with a password", { linkedin: "https://user:pw@www.linkedin.com/in/x" }],

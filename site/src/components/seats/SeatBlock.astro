@@ -47,7 +47,7 @@ const bars =
 const figureSplit = block.kind === "split" && block.left.some((b) => b.kind === "map" || b.kind === "network");
 const courseNote = block.kind === "courses" ? ctx.notes.noteFor(COURSES_REF) : 0;
 const totalHours = ctx.courses.reduce((n, c) => n + c.hours, 0);
-const COURSE_SHORT = "Claude Academy course pages";
+const COURSE_SHORT = "course pages";
 ---
 
 {block.kind === "perks" && (
@@ -215,7 +215,7 @@ const COURSE_SHORT = "Claude Academy course pages";
     {block.intro && <p>{block.intro}</p>}
     <div class="seat-table-wrap">
       <table class="seat-courses">
-        <caption class="visually-hidden">Claude Academy courses for the {seat.title} seat</caption>
+        <caption class="visually-hidden">Courses for the {seat.title} seat</caption>
         <thead>
           <tr>
             <th scope="col">Course</th>

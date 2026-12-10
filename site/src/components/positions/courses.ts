@@ -1,21 +1,23 @@
-// Each Claude Academy course's length, as the course's own page lists it
-// (academy.claude.com/courses/<id>, read 2026-11-04: 2.5 hr, 4 hr, 45 min,
-// 3.5 hr). Kept in minutes so a seat's total adds up exactly. When Claude
-// Academy changes a course, change it here.
+// Each course's length, as Microsoft Learn and Hugging Face list it (read
+// 2026-12-10: 4 hr 3 min, 27 min, 35 min, ~3 hr). Kept in minutes so a
+// seat's total adds up cleanly. When a provider changes a length, change it here.
 import type { CourseId } from "@cs/shared";
 
 export const COURSE_MINUTES: Readonly<Record<CourseId, number>> = {
-  "claude-101": 150,
-  "ai-fluency-framework-foundations": 240,
-  "building-effective-human-agent-teams": 45,
-  "ai-fluency-for-small-businesses": 210,
+  "github-markdown-pages": 243,
+  "github-contribute-open-source": 27,
+  "github-mcp-server": 35,
+  "huggingface-mcp-unit-1": 180,
 };
 
-/** One course's length: "45 minutes", "2.5 hours", "4 hours". */
+/** One course's length: "27 minutes", "3 hours", "4 hours 3 minutes", "2.5 hours". */
 export function courseLength(minutes: number): string {
   if (minutes < 60) return `${minutes} minutes`;
-  const hours = minutes / 60;
-  return `${Number.isInteger(hours) ? hours : hours.toFixed(1)} hours`;
+  const whole = Math.floor(minutes / 60);
+  const rem = minutes % 60;
+  if (rem === 0) return `${whole} ${whole === 1 ? "hour" : "hours"}`;
+  if (rem === 30) return `${whole}.5 hours`;
+  return `${whole} ${whole === 1 ? "hour" : "hours"} ${rem} minutes`;
 }
 
 /** A seat's courses together, to the nearest hour: "about 10 hours". */

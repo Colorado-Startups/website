@@ -53,7 +53,7 @@ export const SLACK_COMMUNITY_LEAD: SeatLayout = {
       heading: "Through the bronze doors",
       blocks: [
         { kind: "steps" },
-        { kind: "courses", intro: "The third course is for working beside Communitas, our AI agent." },
+        { kind: "courses" },
         { kind: "apply", heading: APPLY_HEADING },
       ],
     },

@@ -23,9 +23,10 @@
   apply:
     open: true
     courses:
-      - claude-101
-      - ai-fluency-framework-foundations
-      - building-effective-human-agent-teams
+      - github-markdown-pages
+      - github-contribute-open-source
+      - github-mcp-server
+      - huggingface-mcp-unit-1
 
 - id: linkedin-moderator
   title: LinkedIn Group moderator
@@ -60,9 +61,10 @@
   apply:
     open: true
     courses:
-      - claude-101
-      - ai-fluency-framework-foundations
-      - ai-fluency-for-small-businesses
+      - github-markdown-pages
+      - github-contribute-open-source
+      - github-mcp-server
+      - huggingface-mcp-unit-1
 
 - id: space-peak-connector
   title: Space Peak Connector
@@ -77,9 +79,10 @@
   apply:
     open: true
     courses:
-      - claude-101
-      - ai-fluency-framework-foundations
-      - ai-fluency-for-small-businesses
+      - github-markdown-pages
+      - github-contribute-open-source
+      - github-mcp-server
+      - huggingface-mcp-unit-1
 
 - id: fusion-canyon-connector
   title: Fusion Canyon Connector
@@ -94,9 +97,10 @@
   apply:
     open: true
     courses:
-      - claude-101
-      - ai-fluency-framework-foundations
-      - ai-fluency-for-small-businesses
+      - github-markdown-pages
+      - github-contribute-open-source
+      - github-mcp-server
+      - huggingface-mcp-unit-1
 
 - id: genome-basin-connector
   title: Genome Basin Connector

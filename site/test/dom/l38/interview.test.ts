@@ -33,8 +33,8 @@ function unconditionalInterviews(html: string): string[] {
 
 describe("unconditionalInterviews (self-test)", () => {
   it("flags the old wording (known bad)", () => {
-    expect(unconditionalInterviews("<p>You take a few Claude Academy courses, then interview with Paul.</p>")).toEqual([
-      "You take a few Claude Academy courses, then interview with Paul.",
+    expect(unconditionalInterviews("<p>You take a few GitHub and Hugging Face courses, then interview with Paul.</p>")).toEqual([
+      "You take a few GitHub and Hugging Face courses, then interview with Paul.",
     ]);
     expect(unconditionalInterviews("<ol><li>Interview with Paul.</li></ol>")).toEqual(["Interview with Paul."]);
   });
