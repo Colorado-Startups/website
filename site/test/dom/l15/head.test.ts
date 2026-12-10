@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { jsonLdText } from "../../../src/layouts/json-ld";
 import { ATTACK } from "../../unit/l15/json-ld-samples";
-import { contentPages } from "../pages";
+import { contentPageHeads, contentPages } from "../pages";
 import { ON_FIXTURES } from "../../people-source";
 
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
@@ -45,8 +45,17 @@ describe("<head> on the built pages", () => {
   });
 
   it("writes every JSON-LD block with no '<', and each one parses", () => {
+    const headsByRoute = new Map(contentPageHeads().map((h) => [h.route, h.head]));
     for (const page of pages) {
-      for (const script of parse(page.html).querySelectorAll("script[type='application/ld+json']")) {
+      if (!page.html.includes("application/ld+json")) continue;
+      const head = headsByRoute.get(page.route);
+      const totalTags = page.html.split("application/ld+json").length - 1;
+      const headScripts = head ? head.querySelectorAll("script[type='application/ld+json']") : null;
+      const scripts =
+        headScripts && headScripts.length === totalTags
+          ? headScripts
+          : parse(page.html).querySelectorAll("script[type='application/ld+json']");
+      for (const script of scripts) {
         const raw = script.textContent ?? "";
         expect(raw, page.route).not.toContain("<");
         expect(() => JSON.parse(raw), page.route).not.toThrow();
@@ -55,13 +64,12 @@ describe("<head> on the built pages", () => {
   });
 
   it("links the JSON feed and the RSS feed from every page", () => {
-    for (const page of pages) {
-      const head = parse(page.html).head;
+    for (const { route, head } of contentPageHeads()) {
       const json = head.querySelector("link[rel='alternate'][type='application/feed+json']");
       const rss = head.querySelector("link[rel='alternate'][type='application/rss+xml']");
-      expect(json?.getAttribute("href"), page.route).toBe("/feed.json");
-      expect(rss?.getAttribute("href"), page.route).toBe("/rss.xml");
-      expect(rss?.getAttribute("title"), page.route).toBe("Colorado Startups dispatches");
+      expect(json?.getAttribute("href"), route).toBe("/feed.json");
+      expect(rss?.getAttribute("href"), route).toBe("/rss.xml");
+      expect(rss?.getAttribute("title"), route).toBe("Colorado Startups dispatches");
     }
   });
 });

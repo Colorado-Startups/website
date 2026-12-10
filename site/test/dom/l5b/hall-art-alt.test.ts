@@ -7,11 +7,13 @@ import { contentPages } from "../pages";
 // page that shows it gives the same alt, the brand's caption (HALL_ART_ALT).
 // Built HTML from dist/.
 
-const shown = contentPages().flatMap((p) =>
-  [...new DOMParser().parseFromString(p.html, "text/html").querySelectorAll('[data-art="brand/golden"] img')].map(
-    (img) => [p.route, img.getAttribute("alt")] as const,
-  ),
-);
+const shown = contentPages()
+  .filter((p) => p.html.includes("brand/golden"))
+  .flatMap((p) =>
+    [...new DOMParser().parseFromString(p.html, "text/html").querySelectorAll('[data-art="brand/golden"] img')].map(
+      (img) => [p.route, img.getAttribute("alt")] as const,
+    ),
+  );
 
 describe("the Great Hall picture", () => {
   it("appears on the home page, the dispatches and the seat pages, at least", () => {

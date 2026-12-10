@@ -102,14 +102,14 @@ const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly 
 
 const DISCOVERY_CORS: ReadonlyArray<readonly [string, string]> = [
   ["Access-Control-Allow-Origin", "*"],
-  ["Access-Control-Allow-Methods", "GET, OPTIONS"],
-  ["Access-Control-Allow-Headers", "Accept, Content-Type"],
+  ["Access-Control-Allow-Methods", "GET"],
+  ["Access-Control-Expose-Headers", "ETag"],
+  ["Cache-Control", "public, max-age=3600"],
 ];
 
 export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
   ...DATA_PATH_HEADERS,
-  ["/.well-known/mcp/*", [["Content-Type", "application/mcp-server-card+json; charset=utf-8"], ...DISCOVERY_CORS]],
-  ["/.well-known/ai-catalog.json", [["Content-Type", "application/json; charset=utf-8"], ...DISCOVERY_CORS]],
+  ["/.well-known/ai-catalog.json", [["Content-Type", "application/ai-catalog+json; charset=utf-8"], ...DISCOVERY_CORS]],
 ];
 
 // The text of public/_headers: the security headers under /*, then each

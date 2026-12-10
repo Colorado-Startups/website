@@ -1,10 +1,10 @@
 // P4 GEO, discovery and programmatic entity pages over the built site.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { builtPages, readDist, SITE_DIR } from "./pages";
+import { builtPages, DIST_DIR, readDist, SITE_DIR } from "./pages";
 
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
 const links = (page: Document, label: string) =>
@@ -14,9 +14,12 @@ describe("P4 GEO and programmatic SEO", () => {
   it("ships Content-Signal and discovery CORS headers in the generated headers file", () => {
     const headers = readFileSync(path.join(SITE_DIR, "public", "_headers"), "utf8");
     expect(headers).toContain("Content-Signal: search=yes, ai-input=yes, ai-train=yes");
-    expect(headers).toContain("/.well-known/mcp/*\n  Content-Type: application/mcp-server-card+json; charset=utf-8");
-    expect(headers).toContain("/.well-known/ai-catalog.json\n  Content-Type: application/json; charset=utf-8");
-    expect(headers.match(/Access-Control-Allow-Origin: \*/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(headers).not.toContain("/.well-known/mcp/*");
+    expect(headers).toContain("/.well-known/ai-catalog.json\n  Content-Type: application/ai-catalog+json; charset=utf-8");
+    expect(headers).toContain("Access-Control-Allow-Origin: *");
+    expect(headers).toContain("Access-Control-Allow-Methods: GET");
+    expect(headers).toContain("Access-Control-Expose-Headers: ETag");
+    expect(headers).toContain("Cache-Control: public, max-age=3600");
   });
 
   it("ships upgraded llms.txt with hubs, apps and all five keeper endpoints", () => {
@@ -40,38 +43,25 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
   });
 
-  it("ships six conforming SEP-2127 MCP Server Cards", () => {
-    const expected = [
-      ["server-card", "coloradostartups", "https://coloradostartups.org/mcp"],
-      ["eventus", "eventus", "https://coloradostartups.org/mcp/eventus"],
-      ["resourcus", "resourcus", "https://coloradostartups.org/mcp/resourcus"],
-      ["perkus", "perkus", "https://coloradostartups.org/mcp/perkus"],
-      ["ascendus", "ascendus", "https://coloradostartups.org/mcp/ascendus"],
-      ["venturus", "venturus", "https://coloradostartups.org/mcp/venturus"],
-    ] as const;
-    for (const [file, id, endpoint] of expected) {
-      const card = JSON.parse(readDist(`.well-known/mcp/${file}.json`));
-      expect(card.$schema).toBe("https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json");
-      expect(card.name).toBe(`io.github.Colorado-Startups/${id}`);
-      expect(card.title).toContain("MCP");
-      expect(card.description.length).toBeLessThanOrEqual(100);
-      expect(card.description).toContain("AI agent run by Colorado Startups");
-      expect(card.version).toBe("1.0.0");
-      expect(card.remotes).toEqual([{ type: "streamable-http", url: endpoint }]);
-    }
-  });
-
-  it("ships a conforming AI catalog with six server-card entries", () => {
+  it("does not duplicate static .well-known/mcp files and ships a conforming AI Catalog 0.9", () => {
+    expect(existsSync(path.join(DIST_DIR, ".well-known", "mcp"))).toBe(false);
     const catalog = JSON.parse(readDist(".well-known/ai-catalog.json"));
-    expect(catalog.specVersion).toBe("1.0");
+    expect(catalog.specVersion).toBe("0.9");
     expect(catalog.entries).toHaveLength(6);
-    const identifiers = new Set(["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus"].map((id) => `io.github.Colorado-Startups/${id}`));
+    const expectedUrls = new Map([
+      ["urn:air:coloradostartups.org:mcp:coloradostartups", "https://coloradostartups.org/mcp/server-card"],
+      ["urn:air:coloradostartups.org:mcp:eventus", "https://coloradostartups.org/mcp/eventus/server-card"],
+      ["urn:air:coloradostartups.org:mcp:resourcus", "https://coloradostartups.org/mcp/resourcus/server-card"],
+      ["urn:air:coloradostartups.org:mcp:perkus", "https://coloradostartups.org/mcp/perkus/server-card"],
+      ["urn:air:coloradostartups.org:mcp:ascendus", "https://coloradostartups.org/mcp/ascendus/server-card"],
+      ["urn:air:coloradostartups.org:mcp:venturus", "https://coloradostartups.org/mcp/venturus/server-card"],
+    ]);
     for (const entry of catalog.entries) {
-      expect(identifiers.delete(entry.identifier)).toBe(true);
       expect(entry.type).toBe("application/mcp-server-card+json");
-      expect(entry.url).toMatch(/^https:\/\/coloradostartups\.org\/\.well-known\/mcp\/[a-z-]+\.json$/);
+      expect(expectedUrls.get(entry.identifier)).toBe(entry.url);
+      expectedUrls.delete(entry.identifier);
     }
-    expect(identifiers.size).toBe(0);
+    expect(expectedUrls.size).toBe(0);
   });
 
   it("links every listing card to its detail page across all four hubs", () => {

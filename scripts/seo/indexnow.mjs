@@ -1,45 +1,112 @@
 #!/usr/bin/env node
-// Submit the built sitemap URLs to IndexNow. Stdlib only.
-// Usage: node scripts/seo/indexnow.mjs --dry-run [--sitemap site/dist/sitemap-0.xml] [--key KEY]
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+// Opt-in maintainer CLI to submit the built sitemap URLs to IndexNow. Stdlib only.
+// Dry-run by default; live submission requires explicit --submit plus a verified
+// INDEXNOW_KEY and matching site/public/<key>.txt. Never used in the Worker or forms.
+// Usage: node scripts/seo/indexnow.mjs [--dry-run] [--submit] [--sitemap site/dist/sitemap-0.xml] [--key KEY]
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HOST = "coloradostartups.org";
 const ENDPOINT = "https://api.indexnow.org/indexnow";
+const KEY_PATTERN = /^[A-Za-z0-9-]{8,128}$/;
+const MAX_URLS_PER_BATCH = 10_000;
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export function urlsFromSitemap(xml) {
   return [...xml.matchAll(/<loc>(https:\/\/coloradostartups\.org\/[^<]*)<\/loc>/g)].map((match) => match[1].replaceAll("&amp;", "&"));
 }
 
-function parseArgs(argv) {
-  const args = { dryRun: false, selfTest: false, sitemap: "site/dist/sitemap-0.xml", key: process.env.INDEXNOW_KEY ?? "" };
+export function validateKey(key) {
+  if (typeof key !== "string" || !KEY_PATTERN.test(key)) {
+    throw new Error("IndexNow key must match ^[A-Za-z0-9-]{8,128}$");
+  }
+  return key;
+}
+
+export function chunkUrls(urls, maxBatch = MAX_URLS_PER_BATCH) {
+  if (!Array.isArray(urls) || urls.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < urls.length; i += maxBatch) out.push(urls.slice(i, i + maxBatch));
+  return out;
+}
+
+export function verifyPublicKeyFile(key, publicDir = path.join(REPO_ROOT, "site", "public")) {
+  validateKey(key);
+  const keyFile = path.join(publicDir, `${key}.txt`);
+  if (!existsSync(keyFile)) {
+    throw new Error(`Missing verification file ${keyFile}`);
+  }
+  if (readFileSync(keyFile, "utf8").trim() !== key) {
+    throw new Error(`Verification file ${keyFile} does not match INDEXNOW_KEY`);
+  }
+  return keyFile;
+}
+
+export function parseArgs(argv) {
+  const args = { dryRun: true, submit: false, selfTest: false, sitemap: "site/dist/sitemap-0.xml", key: process.env.INDEXNOW_KEY ?? "" };
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === "--dry-run") args.dryRun = true;
-    else if (argv[i] === "--self-test") args.selfTest = true;
-    else if (argv[i] === "--sitemap") args.sitemap = argv[++i];
-    else if (argv[i] === "--key") args.key = argv[++i];
-    else throw new Error(`unknown argument: ${argv[i]}`);
+    const flag = argv[i];
+    if (flag === "--dry-run") {
+      args.dryRun = true;
+      args.submit = false;
+    } else if (flag === "--submit") {
+      args.submit = true;
+      args.dryRun = false;
+    } else if (flag === "--self-test") {
+      args.selfTest = true;
+    } else if (flag === "--sitemap" || flag === "--key") {
+      const value = argv[i + 1];
+      if (!value || value.startsWith("--")) throw new Error(`${flag} requires a value`);
+      if (flag === "--sitemap") args.sitemap = value;
+      else args.key = value;
+      i += 1;
+    } else {
+      throw new Error(`unknown argument: ${flag}`);
+    }
   }
   return args;
 }
 
-async function submit(urls, key, fetchImpl = fetch) {
-  const body = JSON.stringify({ host: HOST, key, keyLocation: `https://${HOST}/${key}.txt`, urlList: urls });
-  const response = await fetchImpl(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body });
-  if (!response.ok) throw new Error(`IndexNow returned ${response.status}`);
-  return response.status;
+export async function submit(urls, key, fetchImpl = fetch, publicDir = path.join(REPO_ROOT, "site", "public")) {
+  verifyPublicKeyFile(key, publicDir);
+  const batches = chunkUrls(urls);
+  const statuses = [];
+  for (const urlList of batches) {
+    const body = JSON.stringify({ host: HOST, key, keyLocation: `https://${HOST}/${key}.txt`, urlList });
+    const response = await fetchImpl(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body,
+    });
+    if (!response.ok) throw new Error(`IndexNow returned ${response.status}`);
+    statuses.push(response.status);
+  }
+  return statuses;
 }
 
-function selfTest() {
+async function selfTest() {
   const xml = `<?xml version="1.0"?><urlset><url><loc>https://coloradostartups.org/</loc></url><url><loc>https://coloradostartups.org/perks/</loc></url><url><loc>https://evil.example/</loc></url></urlset>`;
   const urls = urlsFromSitemap(xml);
   if (urls.length !== 2 || urls[1] !== "https://coloradostartups.org/perks/") throw new Error("sitemap parsing failed");
+  if (!parseArgs([]).dryRun || parseArgs(["--submit"]).dryRun) throw new Error("default dry-run check failed");
+  let threw = false;
+  try {
+    parseArgs(["--key"]);
+  } catch {
+    threw = true;
+  }
+  if (!threw) throw new Error("missing flag value check failed");
   const dir = mkdtempSync(path.join(tmpdir(), "indexnow-test-"));
-  const file = path.join(dir, "sitemap.xml");
-  writeFileSync(file, xml);
-  if (urlsFromSitemap(readFileSync(file, "utf8")).length !== 2) throw new Error("file round trip failed");
+  const key = "abcd1234-valid-key";
+  writeFileSync(path.join(dir, `${key}.txt`), `${key}\n`);
+  const calls = [];
+  const statuses = await submit(urls, key, async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) });
+    return new Response(null, { status: 202 });
+  }, dir);
+  if (statuses[0] !== 202 || calls.length !== 1 || calls[0].body.urlList.length !== 2) throw new Error("mock submit failed");
   const spacedDir = path.join(dir, "Colorado Startups");
   mkdirSync(spacedDir);
   copyFileSync(fileURLToPath(import.meta.url), path.join(spacedDir, "indexnow.mjs"));
@@ -57,13 +124,12 @@ async function main() {
   if (args.selfTest) return selfTest();
   const urls = urlsFromSitemap(readFileSync(args.sitemap, "utf8"));
   if (urls.length === 0) throw new Error(`no coloradostartups.org URLs found in ${args.sitemap}`);
-  if (args.dryRun) {
-    console.log(`IndexNow dry run: ${urls.length} URLs for ${HOST}; no request sent.`);
+  if (!args.submit) {
+    console.log(`IndexNow dry run: ${urls.length} URLs for ${HOST}; no request sent (pass --submit to send).`);
     return;
   }
-  if (!args.key) throw new Error("INDEXNOW_KEY or --key is required without --dry-run");
-  const status = await submit(urls, args.key);
-  console.log(`IndexNow submitted ${urls.length} URLs for ${HOST}: HTTP ${status}.`);
+  const statuses = await submit(urls, args.key);
+  console.log(`IndexNow submitted ${urls.length} URLs across ${statuses.length} batch(es) for ${HOST}: HTTP ${statuses.join(",")}.`);
 }
 
 if (isMainModule()) {

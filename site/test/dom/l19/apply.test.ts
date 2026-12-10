@@ -243,11 +243,13 @@ describe("the head of every page that shows these seats", () => {
 // wherever its card renders (/get-involved/, /community/, region pages).
 describe("every built card for a seat that takes applications", () => {
   const ids = new Set(seats.map((s) => s.id));
-  const cards = contentPages().flatMap((p) =>
-    [...doc(p.html).querySelectorAll<HTMLElement>("[data-position]")]
-      .filter((card) => ids.has(card.dataset.position ?? ""))
-      .map((card) => [`${p.route} ${card.dataset.position}`, card] as const),
-  );
+  const cards = contentPages()
+    .filter((p) => p.html.includes("data-position"))
+    .flatMap((p) =>
+      [...doc(p.html).querySelectorAll<HTMLElement>("[data-position]")]
+        .filter((card) => ids.has(card.dataset.position ?? ""))
+        .map((card) => [`${p.route} ${card.dataset.position}`, card] as const),
+    );
 
   it("renders on at least /get-involved/ and each region page", () => {
     expect(cards.length).toBeGreaterThanOrEqual(seats.length + 3);

@@ -74,11 +74,13 @@ describe("every built page under /get-involved/", () => {
 
 describe("the four lines that used to promise an interview", () => {
   it("says the condition under the apply button on every card for a seat that takes applications", () => {
-    const lines = contentPages().flatMap((p) =>
-      [...doc(p.html).querySelectorAll("[data-position]")]
-        .filter((card) => card.querySelector("a[data-apply]"))
-        .map((card) => [`${p.route} ${card.getAttribute("data-position")}`, text(card.querySelector(".position__email-line"))] as const),
-    );
+    const lines = contentPages()
+      .filter((p) => p.html.includes("data-position"))
+      .flatMap((p) =>
+        [...doc(p.html).querySelectorAll("[data-position]")]
+          .filter((card) => card.querySelector("a[data-apply]"))
+          .map((card) => [`${p.route} ${card.getAttribute("data-position")}`, text(card.querySelector(".position__email-line"))] as const),
+      );
     // Four seats on /get-involved/, plus /community/ and the three region pages.
     expect(lines.length).toBeGreaterThanOrEqual(7);
     // #146: the courses moved above the button, listed and timed; this line
