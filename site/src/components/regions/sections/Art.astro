@@ -20,11 +20,9 @@ import { getCollection } from "astro:content";
 import { activeCards } from "../../canvas/canvas-data";
 import { cityLabel } from "../../canvas/labels";
 import { SNAPSHOT, upcomingEvents, whenText } from "../../events/events";
-import { takesApplications } from "../../positions/positions";
 import { buildBoard, countBy, latestEdition } from "../../../lib/leaderboard/board";
 import { REGIONS } from "../../../lib/regions/match";
-import { firstStops, honoreesIn, inRegion, organizerFor, regionFilterHref, spread } from "../../../lib/regions/page";
-import { seatPagePath } from "../../../lib/seats/page";
+import { firstStops, honoreesIn, inRegion, organizerFor, regionFilterHref, regionSeatHref, spread } from "../../../lib/regions/page";
 import { hotspotCards, CARD_COMPANIES, CARD_RESOURCES } from "../hotspots";
 import RegionArt from "../RegionArt.astro";
 import { eventCity } from "../tallies";
@@ -71,8 +69,7 @@ const cards = hotspotCards({
     title: position.title,
     open: position.status === "open",
     holder: holder?.name,
-    // A seat that takes applications has its own page; otherwise the seat's card on this page.
-    href: takesApplications(position) ? seatPagePath(position.id) : "#organizer",
+    href: regionSeatHref(position),
   },
   seatsHref: "/get-involved/",
 });

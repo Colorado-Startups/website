@@ -13,7 +13,9 @@ import {
   regionLede,
 } from "@cs/shared";
 
-import { holderOf } from "../../components/positions/positions";
+import { holderOf, takesApplications } from "../../components/positions/positions";
+import { hasLayout } from "../seats/layouts";
+import { seatPagePath } from "../seats/page";
 import { regionForCity } from "./match";
 
 export interface Organizer {
@@ -52,6 +54,11 @@ export function seatRole(position: Pick<Position, "title">, regionName: string):
 
 // The house list style now lives in lib/text.ts; pages and components still import it here.
 export { andList } from "../text";
+
+/** Where a region summary's Open seat link and painting hotspot point: its dedicated seat page, or `#organizer`. */
+export function regionSeatHref(position: Pick<Position, "id" | "status" | "apply">): string {
+  return takesApplications(position) && hasLayout(position.id) ? seatPagePath(position.id) : "#organizer";
+}
 
 /** Items whose city maps to the region, in their input order. */
 export function inRegion<T>(region: RegionId, items: readonly T[], city: (item: T) => string, regions?: readonly Region[]): T[] {
