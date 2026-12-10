@@ -1,6 +1,6 @@
 // Footnotes and the Sources list for the seat pages (lane L38). Every figure
 // on a seat page is a fact from data/positions/facts.yaml, and the course
-// lengths come from Claude Academy's course pages. Sources are numbered in
+// lengths come from Microsoft Learn and Hugging Face's course pages. Sources are numbered in
 // the order a page first cites them. Facts that share a source and a link
 // share one number and one entry, and each figure leads its own sentence in
 // that entry, as the volunteer kit's {{sources}} token lays them out.
@@ -46,7 +46,7 @@ export function numberSources(
       const entry: SourceEntry = {
         n: byKey.size + 1,
         facts: [],
-        lead: "Course lengths, from Claude Academy's course pages",
+        lead: "Course lengths, from Microsoft Learn and Hugging Face",
         links: courses.map((c) => ({ text: c.title, href: c.url })),
         read: common.course_lengths_read,
       };

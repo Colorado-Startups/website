@@ -18,7 +18,7 @@
 // multipart/form-data, not the default urlencoded: percent-encoding turns one
 // non-ASCII character into as many as nine bytes, which could push a full
 // answer past the 16 KiB form cap (MAX_FORM_BYTES). Multipart sends raw UTF-8.
-import { APPLY_LIMITS, COURSE_IDS, COURSE_TITLES, courseUrl, LINK_HOSTS, type Position } from "@cs/shared";
+import { APPLY_LIMITS, COURSE_IDS, COURSE_PROVIDERS, COURSE_TITLES, courseUrl, LINK_HOSTS, type Position } from "@cs/shared";
 
 import { andList } from "../../lib/regions/page";
 import Turnstile from "../forms/Turnstile.astro";
@@ -39,6 +39,7 @@ const courses = COURSE_IDS.map((id) => {
   return {
     id,
     title: COURSE_TITLES[id],
+    provider: COURSE_PROVIDERS[id],
     href: courseUrl(id),
     roles: needs.map((s) => s.id),
     everySeat: needs.length === seats.length,
@@ -48,7 +49,7 @@ const courses = COURSE_IDS.map((id) => {
 
 const ERRORS = {
   invalid:
-    "Some answers need a fix. Check the required fields. Each badge link must come from academy.claude.com, and a LinkedIn link from linkedin.com. Then send the form again.",
+    "Some answers need a fix. Check the required fields. Each credential link must come from learn.microsoft.com or huggingface.co, and a LinkedIn link from linkedin.com. Then send the form again.",
   verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
   ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
   delivery:
@@ -145,17 +146,17 @@ const ERRORS = {
     </fieldset>
 
     <fieldset data-courses>
-      <legend>Your Claude Academy badges</legend>
+      <legend>Your GitHub and Hugging Face credentials</legend>
       <p class="hint">
-        Finish each course, then open its completion badge on your Claude Academy dashboard and copy the verification
-        link. The link starts with <code>{badgeStart}</code>. We open the links ourselves when we read your
-        application. The site never visits them.
+        Finish each free course on Microsoft Learn or Hugging Face (no manual coding required), pass its quiz, and copy
+        the verification link. The link starts with <code>{badgeStart}</code>. We open the links ourselves when we read
+        your application. The site never visits them.
       </p>
       <p class="hint" data-courses-empty hidden>Choose a seat above to see the courses it needs.</p>
       {
         courses.map((c) => (
           <div class="field" data-course={c.id} data-roles={c.roles.join(" ")}>
-            <label for={`ap-${badgeField(c.id)}`}>Badge link for {c.title}</label>
+            <label for={`ap-${badgeField(c.id)}`}>Verification link for {c.title}</label>
             <input
               id={`ap-${badgeField(c.id)}`}
               name={badgeField(c.id)}
@@ -171,7 +172,7 @@ const ERRORS = {
             <span class="hint" id={`ap-${badgeField(c.id)}-hint`}>
               Needed for {c.neededBy}.{" "}
               <a href={c.href} target="_blank" rel="noopener">
-                Open {c.title} on Claude Academy<span class="visually-hidden"> (opens in a new tab)</span>
+                Open {c.title} on {c.provider}<span class="visually-hidden"> (opens in a new tab)</span>
               </a>
             </span>
           </div>

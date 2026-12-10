@@ -59,21 +59,21 @@ const position = (over: Partial<Position>): Position =>
     summary: "A seeded seat.",
     what_you_do: ["Welcome people."],
     status: "open",
-    apply: { open: true, courses: ["claude-101"] },
+    apply: { open: true, courses: ["github-markdown-pages"] },
     ...over,
   });
 
 describe("contractProblems (self-test)", () => {
-  const good = { id: "a-seat", title: "A Seat", extra_courses: ["ai-fluency-for-small-businesses" as const] };
-  const required = { "a-seat": ["claude-101", "ai-fluency-for-small-businesses"] };
+  const good = { id: "a-seat", title: "A Seat", extra_courses: ["huggingface-mcp-unit-1" as const] };
+  const required = { "a-seat": ["github-markdown-pages", "huggingface-mcp-unit-1"] };
 
   it("passes a kit that agrees with the site (known clean)", () => {
-    expect(contractProblems([good], ["claude-101"], [position({})], required)).toEqual([]);
+    expect(contractProblems([good], ["github-markdown-pages"], [position({})], required)).toEqual([]);
   });
 
   it("flags a seat id, a title and a course list that disagree (known bad)", () => {
     const bad = { ...good, id: "a-seat", title: "A Renamed Seat", extra_courses: [] };
-    const problems = contractProblems([bad, { ...good, id: "stray-seat" }], ["claude-101"], [position({})], required);
+    const problems = contractProblems([bad, { ...good, id: "stray-seat" }], ["github-markdown-pages"], [position({})], required);
     expect(problems.some((p) => p.startsWith("seat ids:"))).toBe(true);
     expect(problems).toContain('a-seat: title "A Renamed Seat" here, "A Seat" in positions.yaml');
     expect(problems.some((p) => p.startsWith("a-seat: courses"))).toBe(true);

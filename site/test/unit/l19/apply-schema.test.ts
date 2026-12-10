@@ -12,6 +12,7 @@ import {
   CORE_COURSES,
   COURSE_IDS,
   COURSE_TITLES,
+  COURSE_URLS,
   courseUrl,
   LINK_HOSTS,
   parseBadgeLink,
@@ -30,7 +31,8 @@ const positions = (parse(readFileSync(new URL("../../../../data/team/positions.y
 
 const SITE = new URL("../../../", import.meta.url);
 const REPO = new URL("../", SITE);
-const badge = (n: number) => `https://academy.claude.com/verify/TEST-000${n}`;
+const badge = (n: number) => `https://learn.microsoft.com/en-us/users/test/achievements/TEST-000${n}`;
+const hfCert = (id: string) => `https://huggingface.co/datasets/mcp-course/certificates/resolve/main/${id}.pdf`;
 
 const valid = (over: Record<string, unknown> = {}) => ({
   role: "space-peak-connector",
@@ -40,9 +42,10 @@ const valid = (over: Record<string, unknown> = {}) => ({
   linkedin: null,
   why: "I go to every founder event in town.",
   badges: {
-    "claude-101": badge(1),
-    "ai-fluency-framework-foundations": badge(2),
-    "ai-fluency-for-small-businesses": badge(3),
+    "github-markdown-pages": badge(1),
+    "github-contribute-open-source": badge(2),
+    "github-mcp-server": badge(3),
+    "huggingface-mcp-unit-1": hfCert("test-applicant"),
   },
   anything_else: null,
   consent: true,
@@ -59,29 +62,24 @@ describe("the seats and their courses", () => {
     ]);
   });
 
-  it("gives every seat Claude 101 and AI Fluency: Framework and foundations", () => {
-    expect([...CORE_COURSES]).toEqual(["claude-101", "ai-fluency-framework-foundations"]);
-    for (const role of APPLY_ROLE_IDS) expect(REQUIRED_COURSES[role].slice(0, 2)).toEqual([...CORE_COURSES]);
+  it("gives every seat the four free zero-coding GitHub and Hugging Face courses", () => {
+    expect([...CORE_COURSES]).toEqual([
+      "github-markdown-pages",
+      "github-contribute-open-source",
+      "github-mcp-server",
+      "huggingface-mcp-unit-1",
+    ]);
+    for (const role of APPLY_ROLE_IDS) expect(REQUIRED_COURSES[role]).toEqual([...CORE_COURSES]);
   });
 
-  it("adds Building effective human-agent teams for the Slack seat only", () => {
-    expect(REQUIRED_COURSES["slack-community-lead"]).toEqual([...CORE_COURSES, "building-effective-human-agent-teams"]);
-  });
-
-  it("adds AI Fluency for small businesses for each Connector seat", () => {
-    for (const role of ["photon-mountain-connector", "fusion-canyon-connector", "space-peak-connector"] as const) {
-      expect(REQUIRED_COURSES[role]).toEqual([...CORE_COURSES, "ai-fluency-for-small-businesses"]);
-    }
-  });
-
-  it("titles and links every course on Claude Academy, read there on 2026-10-18", () => {
+  it("titles and links every course on Microsoft Learn or Hugging Face, read 2026-12-10", () => {
     expect(COURSE_TITLES).toEqual({
-      "claude-101": "Claude 101",
-      "ai-fluency-framework-foundations": "AI Fluency: Framework and foundations",
-      "building-effective-human-agent-teams": "Building effective human-agent teams",
-      "ai-fluency-for-small-businesses": "AI Fluency for small businesses",
+      "github-markdown-pages": "Collaborate with others with Markdown and GitHub Pages",
+      "github-contribute-open-source": "Contribute to an open-source project on GitHub",
+      "github-mcp-server": "Introduction to MCP Server",
+      "huggingface-mcp-unit-1": "Hugging Face MCP Course: Unit 1 (Fundamentals)",
     });
-    for (const id of COURSE_IDS) expect(courseUrl(id)).toBe(`https://academy.claude.com/courses/${id}`);
+    for (const id of COURSE_IDS) expect(courseUrl(id)).toBe(COURSE_URLS[id]);
   });
 });
 
@@ -109,8 +107,8 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
     });
   });
 
-  it("refuses a course id that is not a Claude Academy course in COURSE_IDS", () => {
-    const seat = { ...applying[0], apply: { open: true, courses: ["claude-202"] } };
+  it("refuses a course id that is not a course in COURSE_IDS", () => {
+    const seat = { ...applying[0], apply: { open: true, courses: ["unknown-course"] } };
     expect(PositionSchema.safeParse(seat).success).toBe(false);
   });
 
@@ -183,29 +181,36 @@ describe("parseHttpsLink", () => {
 });
 
 describe("LINK_HOSTS: where an applicant's links may point", () => {
-  it("allows Claude Academy for badges and LinkedIn for profiles, nothing else", () => {
-    expect(LINK_HOSTS).toEqual({ badge: ["academy.claude.com"], linkedin: ["linkedin.com"] });
+  it("allows Microsoft Learn and Hugging Face for credentials and LinkedIn for profiles, nothing else", () => {
+    expect(LINK_HOSTS).toEqual({ badge: ["learn.microsoft.com", "huggingface.co"], linkedin: ["linkedin.com"] });
   });
 
-  it.each(["https://academy.claude.com/verify/ABC123", "https://academy.claude.com/badges/42", "https://ACADEMY.claude.com/verify/x"])(
-    "accepts the badge link %s",
+  it.each([
+    "https://learn.microsoft.com/en-us/users/test/achievements/ABC123",
+    "https://LEARN.microsoft.com/en-us/users/test/trophies/42",
+    "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/user.pdf",
+  ])(
+    "accepts the credential link %s",
     (value) => {
       expect(parseBadgeLink(value)).toBe(new URL(value).href);
     },
   );
 
   it.each([
-    ["a lookalike suffix", "https://academy.claude.com.evil.example/verify/1"],
-    ["a subdomain of the host", "https://evil.academy.claude.com/verify/1"],
-    ["a sibling host", "https://claude.com/verify/1"],
-    ["a near-miss domain", "https://academy.claude.co/verify/1"],
-    ["a hyphenated lookalike", "https://academy-claude.com/verify/1"],
-    ["a punycode lookalike", "https://xn--academy-claude-xyz.com/verify/1"],
-    ["http", "http://academy.claude.com/verify/1"],
-    ["a port", "https://academy.claude.com:8443/verify/1"],
-    ["no path", "https://academy.claude.com/"],
-    ["a Skilljar certificate", "https://verify.skilljar.com/c/abc123"],
-  ])("refuses a badge link with %s", (_label, value) => {
+    ["a lookalike suffix on Microsoft Learn", "https://learn.microsoft.com.evil.example/en-us/users/x"],
+    ["a subdomain of Microsoft Learn", "https://evil.learn.microsoft.com/en-us/users/x"],
+    ["a lookalike suffix on Hugging Face", "https://huggingface.co.evil.example/cert/1"],
+    ["a subdomain of Hugging Face", "https://evil.huggingface.co/cert/1"],
+    ["a sibling host", "https://microsoft.com/verify/1"],
+    ["a near-miss domain", "https://huggingface.com/cert/1"],
+    ["a hyphenated lookalike", "https://huggingface-co.com/verify/1"],
+    ["a punycode lookalike", "https://xn--huggingface-xyz.com/verify/1"],
+    ["http", "http://learn.microsoft.com/en-us/users/x/achievements/1"],
+    ["a port", "https://learn.microsoft.com:8443/en-us/users/x"],
+    ["no path on Microsoft Learn", "https://learn.microsoft.com/"],
+    ["no path on Hugging Face", "https://huggingface.co/"],
+    ["an unrelated credential host", "https://verify.skilljar.com/c/abc123"],
+  ])("refuses a credential link with %s", (_label, value) => {
     expect(parseBadgeLink(value)).toBeNull();
   });
 
@@ -273,20 +278,19 @@ describe("ApplicationSchema", () => {
     expect(ApplicationSchema.safeParse(valid(over)).success).toBe(false);
   });
 
-  it("requires exactly the chosen seat's courses", () => {
-    const { "ai-fluency-for-small-businesses": _dropped, ...missingOne } = valid().badges;
+  it("requires every required course for the chosen seat", () => {
+    const { "huggingface-mcp-unit-1": _dropped, ...missingOne } = valid().badges;
     expect(ApplicationSchema.safeParse(valid({ badges: missingOne })).success).toBe(false);
 
-    const extra = { ...valid().badges, "building-effective-human-agent-teams": badge(4) };
+    const extra = { ...valid().badges, "unknown-course": badge(4) };
     expect(ApplicationSchema.safeParse(valid({ badges: extra })).success).toBe(false);
 
-    // The Slack seat needs the human-agent teams course, not the small-business one.
-    expect(ApplicationSchema.safeParse(valid({ role: "slack-community-lead" })).success).toBe(false);
+    expect(ApplicationSchema.safeParse(valid({ role: "slack-community-lead" })).success).toBe(true);
   });
 
-  it("refuses a badge link that is not https, or not on academy.claude.com", () => {
-    for (const link of ["http://academy.claude.com/verify/1", "https://verify.example.org/badges/1"]) {
-      const badges = { ...valid().badges, "claude-101": link };
+  it("refuses a credential link that is not https, or not on learn.microsoft.com / huggingface.co", () => {
+    for (const link of ["http://learn.microsoft.com/verify/1", "https://verify.example.org/badges/1"]) {
+      const badges = { ...valid().badges, "github-markdown-pages": link };
       expect(ApplicationSchema.safeParse(valid({ badges })).success, link).toBe(false);
     }
   });

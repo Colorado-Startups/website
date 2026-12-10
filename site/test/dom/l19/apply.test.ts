@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { comparePositions, COURSE_TITLES, PositionSchema, REQUIRED_COURSES, type ApplyRoleId } from "@cs/shared";
+import { comparePositions, COURSE_TITLES, courseUrl, PositionSchema, REQUIRED_COURSES, type ApplyRoleId, type CourseId } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -78,14 +78,14 @@ describe("/get-involved/apply/", () => {
       // Required in the markup only when every seat needs it; the page script
       // requires the rest once a seat is chosen.
       expect(input.hasAttribute("required"), course).toBe(want.length === seats.length);
-      expect(text(field.querySelector("label"))).toBe(`Badge link for ${COURSE_TITLES[course as never]}`);
+      expect(text(field.querySelector("label"))).toBe(`Verification link for ${COURSE_TITLES[course as never]}`);
     }
   });
 
-  it("links every course to Claude Academy in a new tab, and says so", () => {
+  it("links every course to Microsoft Learn or Hugging Face in a new tab, and says so", () => {
     for (const field of formEl.querySelectorAll<HTMLElement>("[data-course]")) {
       const link = field.querySelector<HTMLAnchorElement>("a")!;
-      expect(link.getAttribute("href")).toBe(`https://academy.claude.com/courses/${field.dataset.course}`);
+      expect(link.getAttribute("href")).toBe(courseUrl(field.dataset.course as CourseId));
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
       expect(text(link)).toContain("(opens in a new tab)");

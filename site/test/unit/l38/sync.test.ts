@@ -18,11 +18,11 @@ const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 const FACTS_FILE = path.join(REPO, "data", "positions", "facts.yaml");
 
 const seededRoles = {
-  _about: "Seeded. Course facts: academy.claude.com course pages, read 2026-10-18.",
+  _about: "Seeded. Course facts: Microsoft Learn and Hugging Face course pages, read 2026-12-10.",
   org: { name: "Colorado Startups", tagline: "A community.", lead: "Paul Foley, Founder & President" },
   apply: { email: "info@example.org", subject_prefix: "Volunteer application", form_url: "https://example.org/apply/", _form_note: "internal" },
-  courses: { "claude-101": { title: "Claude 101", url: "https://academy.claude.com/courses/claude-101", length: "2.5 hours" } },
-  core_courses: ["claude-101"],
+  courses: { "github-markdown-pages": { title: "Collaborate with others with Markdown and GitHub Pages", url: "https://learn.microsoft.com/en-us/training/paths/collaborate-markdown-github-pages/", length: "4 hours 3 minutes" } },
+  core_courses: ["github-markdown-pages"],
   perks: ["A perk."],
   linkedin_rule: "List it under Volunteer experience.",
   steps: [
@@ -88,8 +88,8 @@ describe("render", () => {
   it("strips the kit's _notes and reads the course date from roles.json's _about", () => {
     const common = parse(files["common.yaml"]!);
     expect(common.apply).toEqual({ email: "info@example.org", subject_prefix: "Volunteer application", form_url: "https://example.org/apply/" });
-    expect(common.course_lengths_read).toBe("2026-10-18");
-    expect(files["common.yaml"]).toContain('course_lengths_read: "2026-10-18"');
+    expect(common.course_lengths_read).toBe("2026-12-10");
+    expect(files["common.yaml"]).toContain('course_lengths_read: "2026-12-10"');
   });
 
   it("copies map coordinates without the cross-checks or the provenance notes", () => {

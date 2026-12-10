@@ -4,7 +4,7 @@
 //
 //   frontRangeMap   the Front Range with the three outposts, from data/positions/geo.yaml (front-range.ts)
 //   networkDiagram  the connector diagram for a seat (network.ts)
-//   hoursBar        the Claude Academy course hours as one stacked bar
+//   hoursBar        the course hours as one stacked bar
 //   stepsTrail      the three steps to apply as waypoints on a trail
 //
 // Colors and type come from sv-* classes in components/seats/seats.css, set
