@@ -72,14 +72,14 @@ export function seatEntry(role) {
 // roles.json records when the course pages were read only in its _about line.
 // The seat pages cite that date for the course lengths, so the date is read
 // from there, and a reworded line stops the sync rather than losing the date.
-const COURSES_READ = /Course facts: Microsoft Learn and Hugging Face course pages, read (\d{4}-\d{2}-\d{2})/;
+const COURSES_READ = /Course facts: LinkedIn Learning, Hugging Face, and Microsoft Learn course pages, read (\d{4}-\d{2}-\d{2})/;
 
 /** What every seat shares, plus the date the course lengths were read. */
 export function commonEntry(roles) {
   const missing = COMMON_KEYS.filter((key) => roles?.[key] === undefined);
   if (missing.length > 0) throw new KitError(`roles.json lacks ${missing.join(", ")}`, 1);
   const read = COURSES_READ.exec(roles._about ?? "");
-  if (!read) throw new KitError('roles.json _about no longer says "Course facts: Microsoft Learn and Hugging Face course pages, read <date>"', 1);
+  if (!read) throw new KitError('roles.json _about no longer says "Course facts: LinkedIn Learning, Hugging Face, and Microsoft Learn course pages, read <date>"', 1);
   return { ...Object.fromEntries(COMMON_KEYS.map((key) => [key, withoutNotes(roles[key])])), course_lengths_read: read[1] };
 }
 

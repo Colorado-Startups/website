@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { COURSE_MINUTES, courseLength } from "../../../src/components/positions/courses";
 import { readDist } from "../pages";
 
-// L5b (#146): a seat that takes applications shows its Microsoft Learn and
-// Hugging Face courses, linked and timed, and its card says who Paul is. Built
-// HTML from dist/.
+// L5b (#146): a seat that takes applications shows its LinkedIn Learning,
+// Hugging Face, and Microsoft Learn courses, linked and timed, and its card
+// says who Paul is. Built HTML from dist/.
 
 const doc = (rel: string) => new DOMParser().parseFromString(readDist(rel), "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();

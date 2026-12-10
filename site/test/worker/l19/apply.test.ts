@@ -33,10 +33,10 @@ const valid = (over: Record<string, string> = {}) => ({
   based_in: "Colorado Springs",
   linkedin: "https://www.linkedin.com/in/test-applicant",
   why: "I go to every founder event in town.\nI want to connect them.",
-  "badge_github-markdown-pages": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0101",
+  "badge_linkedin-microsoft-genai": "https://www.linkedin.com/learning/certificates/TEST-0101",
+  "badge_huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test-applicant.pdf",
   "badge_github-contribute-open-source": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0102",
   "badge_github-mcp-server": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0103",
-  "badge_huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test-applicant.pdf",
   anything_else: "",
   consent: "on",
   ts: String(Date.now() - 10_000),
@@ -85,10 +85,10 @@ describe("POST /api/apply", () => {
       contact_deleted_at: null,
     });
     expect(JSON.parse(String(row?.badges))).toEqual({
-      "github-markdown-pages": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0101",
+      "linkedin-microsoft-genai": "https://www.linkedin.com/learning/certificates/TEST-0101",
+      "huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test-applicant.pdf",
       "github-contribute-open-source": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0102",
       "github-mcp-server": "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0103",
-      "huggingface-mcp-unit-1": "https://huggingface.co/datasets/mcp-course/certificates/resolve/main/test-applicant.pdf",
     });
     expect(row?.consent_at).toBe(row?.created_at);
     expect(seen[0]?.get("secret")).toBe("test-secret");
@@ -102,6 +102,10 @@ describe("POST /api/apply", () => {
       http.all("https://www.linkedin.com/*", () => {
         visits += 1;
         return HttpResponse.text("profile");
+      }),
+      http.all("https://linkedin.com/*", () => {
+        visits += 1;
+        return HttpResponse.text("certificate");
       }),
       http.all("https://learn.microsoft.com/*", () => {
         visits += 1;
@@ -128,10 +132,10 @@ describe("POST /api/apply", () => {
     const fields = valid({ badge_unrelated: "https://learn.microsoft.com/en-us/users/test/achievements/TEST-0104" });
     await post(fields);
     expect(Object.keys(JSON.parse(String((await rowFor(fields.name))?.badges)))).toEqual([
-      "github-markdown-pages",
+      "linkedin-microsoft-genai",
+      "huggingface-mcp-unit-1",
       "github-contribute-open-source",
       "github-mcp-server",
-      "huggingface-mcp-unit-1",
     ]);
   });
 
@@ -154,8 +158,9 @@ describe("POST /api/apply", () => {
   });
 
   it.each([
-    ["an http badge link", { "badge_github-markdown-pages": "http://learn.microsoft.com/en-us/users/test/1" }],
-    ["a badge link on a lookalike host", { "badge_github-markdown-pages": "https://learn.microsoft.com.evil.example/verify/1" }],
+    ["an http badge link", { "badge_linkedin-microsoft-genai": "http://www.linkedin.com/learning/certificates/1" }],
+    ["a badge link on a lookalike host", { "badge_linkedin-microsoft-genai": "https://linkedin.com.evil.example/learning/certificates/1" }],
+    ["a badge link on an unapproved LinkedIn subdomain", { "badge_linkedin-microsoft-genai": "https://evil.linkedin.com/learning/certificates/1" }],
     ["a badge link on another host", { "badge_huggingface-mcp-unit-1": "https://badges.example.org/hf/1" }],
     ["a missing badge", { "badge_huggingface-mcp-unit-1": "" }],
     ["a javascript: LinkedIn link", { linkedin: "javascript:alert(1)" }],

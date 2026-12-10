@@ -82,7 +82,7 @@ describe("/get-involved/apply/", () => {
     }
   });
 
-  it("links every course to Microsoft Learn or Hugging Face in a new tab, and says so", () => {
+  it("links every course to LinkedIn Learning, Hugging Face, or Microsoft Learn in a new tab, and says so", () => {
     for (const field of formEl.querySelectorAll<HTMLElement>("[data-course]")) {
       const link = field.querySelector<HTMLAnchorElement>("a")!;
       expect(link.getAttribute("href")).toBe(courseUrl(field.dataset.course as CourseId));

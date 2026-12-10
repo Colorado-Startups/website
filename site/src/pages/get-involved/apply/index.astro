@@ -60,7 +60,7 @@ const courses = courseIds.map((id) => {
               </a>
             </div>
             <p class="meta" id="courses-first">
-              Take your seat's GitHub and Hugging Face courses first (no manual coding required). The form asks for a verification link from each.
+              Take your seat's four free courses first (no manual coding required). The form asks for a verification link from each.
             </p>
           </div>
         )
@@ -69,14 +69,14 @@ const courses = courseIds.map((id) => {
       <h2 id="gives-title">What a seat gives you</h2>
       <ul class="steps" aria-labelledby="gives-title">
         <li>You meet the founders building in your part of Colorado.</li>
-        <li>You learn to interact with GitHub and Hugging Face through an AI desktop app, then use it to run a real community.</li>
+        <li>You learn to work with GitHub, Hugging Face, and AI desktop apps, then use those skills in a real community.</li>
         <li>You carry the seat's title, such as Space Peak Connector, on LinkedIn.</li>
       </ul>
 
       <h2 id="how-title">How it works</h2>
       <ol class="steps" aria-labelledby="how-title">
         <li>Pick a seat, and tell us why you are excited about it.</li>
-        <li>Finish the four free GitHub and Hugging Face courses your seat needs, and paste the verification link for each trophy, badge, or certificate.</li>
+        <li>Finish the four free courses your seat needs, and paste the verification link for each certificate or badge.</li>
         <li>If it looks like a fit, Paul sets up an interview.</li>
       </ol>
 
@@ -93,7 +93,14 @@ const courses = courseIds.map((id) => {
             </ul>
 
             <h2 id="courses-title">The courses</h2>
-            <p>Microsoft Learn and Hugging Face offer these courses for free with no manual coding required, with the lengths below. Take them in any order.</p>
+            <p>
+              Start with two official resume certificates from{" "}
+              <a href="https://opportunity.linkedin.com/skills-for-in-demand-jobs" target="_blank" rel="noopener">
+                LinkedIn Opportunity<span class="visually-hidden"> (opens in a new tab)</span>
+              </a>{" "}
+              (free through 2027) and Hugging Face, then complete two short GitHub and MCP modules on Microsoft Learn.
+              All four are free with no manual coding required. Take them in any order.
+            </p>
             <ul class="courses" aria-labelledby="courses-title" data-apply-courses>
               {courses.map((c) => (
                 <li data-course-id={c.id}>

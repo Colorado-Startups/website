@@ -29,7 +29,7 @@ export const APPLY_FIELDS = {
   consent: "consent",
 } as const;
 
-/** The form field for one course's credential verification link, such as "badge_github-markdown-pages". */
+/** The form field for one course's credential verification link, such as "badge_linkedin-microsoft-genai". */
 export function badgeField(course: CourseId): string {
   return `badge_${course}`;
 }

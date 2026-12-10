@@ -76,14 +76,14 @@ describe("organizerFor", () => {
 // applications (L19), and otherwise the same email.
 describe("the call to action for a region seat", () => {
   it("links a seat that takes applications to the form, with the seat preselected", () => {
-    const applying = seat({ apply: { open: true, courses: ["github-markdown-pages"] } });
+    const applying = seat({ apply: { open: true, courses: ["linkedin-microsoft-genai"] } });
     expect(takesApplications(applying)).toBe(true);
     expect(applyHref(applying)).toBe("/get-involved/apply/?role=space-peak-connector");
   });
 
   it("opens an email to info@ with the seat in the subject for any other open seat", () => {
     expect(takesApplications(seat())).toBe(false);
-    expect(takesApplications(seat({ apply: { open: false, courses: ["github-markdown-pages"] } }))).toBe(false);
+    expect(takesApplications(seat({ apply: { open: false, courses: ["linkedin-microsoft-genai"] } }))).toBe(false);
     const href = raiseHandHref(seat());
     expect(RAISE_HAND_EMAIL).toBe("info@coloradostartups.org");
     expect(href).toMatch(/^mailto:info@coloradostartups\.org\?subject=Raise%20my%20hand%3A%20Space%20Peak%20Connector&/);
@@ -91,7 +91,7 @@ describe("the call to action for a region seat", () => {
   });
 
   it("never sends a filled seat to the form", () => {
-    const filled = seat({ status: "filled", holder: "ada-founder", apply: { open: true, courses: ["github-markdown-pages"] } });
+    const filled = seat({ status: "filled", holder: "ada-founder", apply: { open: true, courses: ["linkedin-microsoft-genai"] } });
     expect(takesApplications(filled)).toBe(false);
   });
 });

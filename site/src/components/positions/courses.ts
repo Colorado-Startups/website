@@ -1,13 +1,13 @@
-// Each course's length, as Microsoft Learn and Hugging Face list it (read
-// 2026-12-10: 4 hr 3 min, 27 min, 35 min, ~3 hr). Kept in minutes so a
+// Each course's length, as LinkedIn Learning, Hugging Face, and Microsoft Learn list it (read
+// 2026-12-10: 4 hr, 3 hr, 27 min, 35 min). Kept in minutes so a
 // seat's total adds up cleanly. When a provider changes a length, change it here.
 import type { CourseId } from "@cs/shared";
 
 export const COURSE_MINUTES: Readonly<Record<CourseId, number>> = {
-  "github-markdown-pages": 243,
+  "linkedin-microsoft-genai": 240,
+  "huggingface-mcp-unit-1": 180,
   "github-contribute-open-source": 27,
   "github-mcp-server": 35,
-  "huggingface-mcp-unit-1": 180,
 };
 
 /** One course's length: "27 minutes", "3 hours", "4 hours 3 minutes", "2.5 hours". */
