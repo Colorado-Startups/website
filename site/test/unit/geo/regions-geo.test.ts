@@ -28,7 +28,7 @@ import {
   selfCrossing,
   SIZE_BAND,
 } from "../../../../scripts/geo/build.mjs";
-import { buildViews } from "../../../../scripts/geo/views.mjs";
+import { bridgeDeadEnds, buildViews, clipToBox } from "../../../../scripts/geo/views.mjs";
 import { COLORADO, COLORADO_BOUNDS, ZONES, zoneBounds, zoneById } from "../../../src/lib/regions/colorado-geo";
 import { clockwise, coloradoMapSvg, NARROW_FULL_WIDTH, NARROW_THUMB_WIDTH, signedArea, SMALL_PX, stateCallouts, viewOf, zoneHitTargets } from "../../../src/lib/regions/colorado-map";
 import { HIGHWAYS, inFrame, LOOP_ROADS, VIEWS, YARDSTICK } from "../../../src/lib/regions/colorado-views";
@@ -192,6 +192,22 @@ describe("data/geo/views.json", () => {
   it("carries the yardstick the size rule measures against", () => {
     expect(YARDSTICK.name).toBe("Silicon Valley");
     expect(YARDSTICK.area_sq_mi).toBe(yardstick.area_sq_mi);
+  });
+
+  it("bridges collinear interior <= STITCH_KM gaps without stitching frame-edge clips or opposing termini", () => {
+    const box: [number, number, number, number] = [-105.0, 39.75, -104.9, 39.8];
+    const clipped = new Set<string>();
+    // 1) Parallel carriageways (44 m apart) clipped on the left edge of `box`
+    // 2) An interior 250 m collinear gap on the north carriageway
+    // 3) Nearby opposing interior termini (44 m apart at -104.92) that must not U-turn
+    const raw: [number, number][][] = [
+      [[-105.02, 39.7804], [-104.99, 39.7804], [-104.957, 39.7804]],
+      [[-104.954, 39.7804], [-104.93, 39.7804], [-104.92, 39.7804]],
+      [[-105.02, 39.7800], [-104.99, 39.7800], [-104.93, 39.7800], [-104.92, 39.7800]],
+    ];
+    const lines = raw.flatMap((l) => clipToBox(l, box, clipped));
+    const bridges = bridgeDeadEnds(lines, clipped);
+    expect(bridges).toEqual([[[-104.957, 39.7804], [-104.954, 39.7804]]]);
   });
 });
 

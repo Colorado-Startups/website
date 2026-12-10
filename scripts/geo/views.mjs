@@ -19,7 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { format, OUT, simplify } from "./build.mjs";
+import { distKm, format, OUT, simplify, STITCH_KM, toKm } from "./build.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ASSETS = join(ROOT, "site/src/assets/maps");
@@ -106,14 +106,111 @@ const KIND = { I: "interstate", U: "us", S: "state" };
 const roadLabel = (name) => name.replace(/^I- /, "I-").replace(/^US Hwy /, "US-").replace(/^State Hwy /, "CO-");
 
 /**
+ * Clips a polyline to [west, south, east, north] and records endpoint keys
+ * created where the line crossed out of the box so frame-edge cuts are never bridged.
+ */
+export function clipToBox(line, box, clipped = new Set()) {
+  const runs = [];
+  let run = [];
+  let cutStart = false;
+  for (let i = 0; i <= line.length; i++) {
+    const pt = line[i];
+    const inside = pt && pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3];
+    if (inside) {
+      if (!run.length && i > 0) cutStart = true;
+      run.push(pt);
+    } else {
+      if (run.length > 1) {
+        if (cutStart) clipped.add(`${run[0][0]},${run[0][1]}`);
+        if (pt) clipped.add(`${run.at(-1)[0]},${run.at(-1)[1]}`);
+        runs.push(run);
+      }
+      run = [];
+      cutStart = false;
+    }
+  }
+  return runs;
+}
+
+/** Unit 2D vector from a to b in equirectangular km, or null if zero-length. */
+function unitVec(a, b, lat0) {
+  const [ax, ay] = toKm(a, lat0);
+  const [bx, by] = toKm(b, lat0);
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = Math.hypot(dx, dy);
+  return len > 0 ? [dx / len, dy / len] : null;
+}
+
+/**
+ * Connects disconnected interstate components whose interior dead-end endpoints
+ * lie within STITCH_KM and continue in the same heading (dot > 0.5 at both ends),
+ * ignoring endpoints created by clipping at the view frame edge and rejecting
+ * cross-median or hairpin U-turns between opposing carriageways.
+ */
+export function bridgeDeadEnds(lines, clipped = new Set()) {
+  const nodes = new Map();
+  const node = (p) => {
+    const key = `${p[0]},${p[1]}`;
+    let n = nodes.get(key);
+    if (!n) nodes.set(key, (n = { p, edges: new Set(), parent: null }));
+    return n;
+  };
+  const find = (n) => (n.parent ? (n.parent = find(n.parent)) : n);
+  for (const line of lines) {
+    for (let i = 0; i < line.length - 1; i++) {
+      const a = node(line[i]);
+      const b = node(line[i + 1]);
+      if (a === b) continue;
+      a.edges.add(b);
+      b.edges.add(a);
+      const ra = find(a);
+      const rb = find(b);
+      if (ra !== rb) rb.parent = ra;
+    }
+  }
+  const ends = [...nodes.values()].filter((n) => n.edges.size === 1 && !clipped.has(`${n.p[0]},${n.p[1]}`));
+  const pairs = [];
+  for (let i = 0; i < ends.length; i++) {
+    for (let j = i + 1; j < ends.length; j++) {
+      const a = ends[i];
+      const b = ends[j];
+      const km = distKm(a.p, b.p);
+      if (km > STITCH_KM) continue;
+      const lat0 = (a.p[1] + b.p[1]) / 2;
+      const pPrev = [...a.edges][0].p;
+      const pNext = [...b.edges][0].p;
+      const uA = unitVec(pPrev, a.p, lat0);
+      const uB = unitVec(b.p, pNext, lat0);
+      const v = unitVec(a.p, b.p, lat0);
+      if (!uA || !uB || !v) continue;
+      if (uA[0] * v[0] + uA[1] * v[1] <= 0.5 || v[0] * uB[0] + v[1] * uB[1] <= 0.5) continue;
+      pairs.push([km, a, b]);
+    }
+  }
+  pairs.sort((a, b) => a[0] - b[0]);
+  const bridges = [];
+  for (const [, a, b] of pairs) {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra === rb) continue;
+    rb.parent = ra;
+    bridges.push([a.p, b.p]);
+  }
+  return bridges;
+}
+
+/**
  * The numbered highways inside a [west, south, east, north] box, one feature
  * a road: its lines cut to the box and every bend under tolKm dropped.
  */
 async function fetchHighways(view, box, layers, types, tolKm) {
   const byName = new Map();
   for (const layer of layers) {
+    const rttyp = `RTTYP IN (${types.map((t) => `'${t}'`).join(",")})`;
     const q = new URLSearchParams({
-      where: `RTTYP IN (${types.map((t) => `'${t}'`).join(",")})`,
+      // Central 70 in Denver carries RTTYP='M' with MTFCC='S1100' in Census TIGERweb.
+      where: types.includes("I") ? `(${rttyp} OR (MTFCC = 'S1100' AND NAME LIKE 'I-%'))` : rttyp,
       geometry: box.join(","),
       geometryType: "esriGeometryEnvelope",
       inSR: "4326",
@@ -128,21 +225,20 @@ async function fetchHighways(view, box, layers, types, tolKm) {
     if (!Array.isArray(d.features)) throw new Error(`road layer ${layer}: no feature list for ${view}`);
     for (const { properties: p, geometry: g } of d.features) {
       // A business route, a spur or an express lane is not the road itself.
-      if (!g || !/^(I- |US Hwy |State Hwy )\d+$/.test(p.NAME ?? "")) continue;
-      const road = byName.get(p.NAME) ?? { kind: KIND[p.RTTYP], lines: [] };
-      byName.set(p.NAME, road);
+      if (!g || !/^(I- ?|US Hwy |State Hwy )\d+$/.test(p.NAME ?? "")) continue;
+      const key = p.NAME.replace(/^I-(\d+)$/, "I- $1");
+      const kind = KIND[p.RTTYP] ?? (key.startsWith("I- ") ? "interstate" : undefined);
+      if (!kind) continue;
+      const road = byName.get(key) ?? { kind, lines: [], clipped: new Set() };
+      byName.set(key, road);
       for (const line of g.type === "LineString" ? [g.coordinates] : g.coordinates) {
-        // Keep the runs of points inside the box.
-        let run = [];
-        for (const pt of [...line, null]) {
-          if (pt && pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3]) run.push(pt);
-          else {
-            if (run.length > 1) road.lines.push(simplify(run, tolKm));
-            run = [];
-          }
-        }
+        road.lines.push(...clipToBox(line, box, road.clipped));
       }
     }
+  }
+  for (const road of byName.values()) {
+    if (road.kind === "interstate" && road.lines.length > 1) road.lines.push(...bridgeDeadEnds(road.lines, road.clipped));
+    road.lines = road.lines.map((line) => simplify(line, tolKm));
   }
   const roads = [...byName.entries()]
     .filter(([, road]) => road.lines.length)
@@ -204,8 +300,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     mkdirSync(ASSETS, { recursive: true });
     const box = (v) => [v.west, v.south, v.east, v.north];
-    // Statewide: the generalized interstates and US highways. A px is about a km, so bends under 1.5 km go.
-    const features = await fetchHighways("state", box(views.state), [0, 3], ["I", "U"], 1.5);
+    // Statewide: the generalized interstates (layer 1 carries Central 70 RTTYP='M') and US highways. A px is about a km, so bends under 1.5 km go.
+    const features = await fetchHighways("state", box(views.state), [1, 3], ["I", "U"], 1.5);
     for (const z of regions.features) {
       // One set of roads serves the zoomed map and the thumbnail: the box that holds both frames.
       const [a, b] = [views[`zone-${z.id}`], views[`thumb-${z.id}`]];
@@ -229,7 +325,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       format({
         type: "FeatureCollection",
         source:
-          "US Census Bureau TIGERweb, Transportation layers 0 and 3 (statewide) and 2 and 6 (each region): the numbered highways inside each map view of data/geo/views.json, cut to the view by scripts/geo/views.mjs",
+          "US Census Bureau TIGERweb, Transportation layers 1 and 3 (statewide) and 2 and 6 (each region): the numbered highways inside each map view of data/geo/views.json, cut to the view by scripts/geo/views.mjs",
         license: "CC0-1.0 (Census data is not copyrighted)",
         features,
       }),

@@ -27,12 +27,12 @@ Cities sit on the corners. Major roads between them are the edges. Each loop sta
 | Loop | Roads | Area | Widest span | |
 | --- | --- | --- | --- | --- |
 | Silicon Valley, the yardstick | US-101 · I-280 · CA-84 | 95 sq mi | 22.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Photon Mountain | CO-93 and Broadway · Pearl · Foothills Pkwy · US-36 · McCaslin/Indiana · W 64th/Ward · I-70 · I-25 · Park Ave West · Broadway · W Colfax · Wadsworth · W 44th · 10th/Washington | 75 sq mi | 24.6 mi | ▇▇▇▇▇▇▇▇ |
 | Fusion Canyon | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 | 81 sq mi | 16.7 mi | ▇▇▇▇▇▇▇▇ |
-| Genome Basin | E 56th · Chambers · Iliff · I-25 · Belleview · Santa Fe · Alameda · Colorado | 82 sq mi | 16.1 mi | ▇▇▇▇▇▇▇▇ |
+| Therma Mesa | Florida Rd · CR 234 · US-160 · CR 516 · CO-172 · Airport/CR 309A · CR 307 · CR 306/CR 305 · CR 302 · US-550/Camino del Rio | 82 sq mi | 17.3 mi | ▇▇▇▇▇▇▇▇ |
+| Genome Basin | E 56th · Chambers · Iliff · I-25 · Belleview · Santa Fe · Alameda · University/York · Vasquez | 89 sq mi | 16.1 mi | ▇▇▇▇▇▇▇▇▇ |
 | Space Peak | I-25 · Interquest Pkwy · Powers Blvd · Mesa Ridge Pkwy · US-85 | 89 sq mi | 22.7 mi | ▇▇▇▇▇▇▇▇▇ |
-| Aero Plateau | S Buckley · Hampden · Tower · Mississippi · Airport Blvd · Peña · E 71st/Jackson Gap · Valley Head · E 70th/E 72nd · Imboden · E 56th · Quail Run · E 48th · Hudson · E 56th · Picadilly · Gun Club · Quincy · E-470 · I-25 · Arapahoe | 92 sq mi | 24.1 mi | ▇▇▇▇▇▇▇▇▇ |
-| Therma Mesa | Florida Rd · CR 234 · US-160 · CR 516 · CO-172 · CR 314/CR 311 · Anna/Rattle Snake · CR 309A/CR 307 · CR 306/CR 305 · CR 302 · US-550 · Camino del Rio | 97 sq mi | 17.3 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Aero Plateau | S Buckley/Airport Blvd · Peña · E 72nd/Jackson Gap · Imboden · E 56th · Quail Run · E 48th · Hudson · E 56th · E-470 · I-25 · Arapahoe | 99 sq mi | 24.1 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Photon Mountain | CO-93/Broadway · Pearl · 28th/US-36 · McCaslin/Indiana · W 64th · McIntyre · CO-58 · I-70 · Brighton · Broadway · 6th Ave/US-6 | 99 sq mi | 25.4 mi | ▇▇▇▇▇▇▇▇▇▇ |
 
 A zone is **a proposal, not a legal line**.
 
@@ -47,7 +47,7 @@ A zone is **a proposal, not a legal line**.
 | `places.csv` | 485 Colorado places (incorporated places and CDPs): GEOID, name, kind, interior point | TIGERweb layers 4 and 5 |
 | `colorado.geojson` | The state outline, simplified to 0.01° | TIGERweb `State_County` layer 0 |
 | `views.json` | Each map view's frame, in Web Mercator: the state, one zoomed view and one 16:9 thumbnail per region | `regions.geojson`, `colorado.geojson` |
-| `highways.geojson` | The numbered highways inside each view | TIGERweb Transportation layers 0 and 3 (state), 2 and 6 (regions) |
+| `highways.geojson` | The numbered highways inside each view | TIGERweb Transportation layers 1 and 3 (state), 2 and 6 (regions) |
 | [`site/src/assets/maps/relief-*.jpg`](../../site/src/assets/maps/) | A grey shaded relief that fills each view's frame | USGS 3DEP `Hillshade Gray` |
 
 ## How a map is drawn

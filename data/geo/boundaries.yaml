@@ -13,51 +13,42 @@
 # Park to San Jose.
 
 photon-mountain:
-  # Tightened under 100 sq mi (Paul, 2026-12-09): CO-93 -> Boulder -> US-36 ->
-  # McCaslin/Indiana -> CO-58/W 44th -> I-70 -> I-25 -> Park Ave W -> Broadway ->
-  # W Colfax -> Federal -> W 32nd/Harlan -> 13th St/Ford St/Washington Ave -> CO-93.
+  # Tightened under 100 sq mi (Paul, 2026-12-09): CO-93 -> Boulder -> 28th/US-36 ->
+  # McCaslin/Indiana -> W 64th -> McIntyre -> CO-58 -> I-70 -> Brighton Blvd ->
+  # Broadway -> 6th Ave / US-6 -> Golden -> CO-93.
   - road: CO-93 and Broadway
     names: [State Hwy 93, Broadway, Broadway St, S Broadway St]
     to: [-105.2797, 40.0177] # Pearl St, Boulder
-  - road: Pearl St and Pearl Pkwy
+  - road: Pearl St
     names: [Pearl St, Pearl Pkwy]
-    to: [-105.2405, 40.0245] # Foothills Pkwy
-  - road: Foothills Pkwy
-    names: [Foothills Pkwy, State Hwy 157]
-    to: [-105.2350, 39.9850] # US-36
-  - road: US-36
-    names: [US Hwy 36]
+    to: [-105.2584, 40.0177] # 28th St
+  - road: 28th St and US-36
+    names: [28th St, US Hwy 36]
     to: [-105.1657, 39.9578] # McCaslin Blvd
   - road: McCaslin Blvd and Indiana St
     names: [S McCaslin Blvd, McCaslin Blvd, State Hwy 128, Co Rd 128, Indiana St, Co Rd 5]
     to: [-105.1652, 39.8125] # W 64th Ave
-  - road: W 64th Ave and Ward Rd
-    names: [W 64th Ave, State Hwy 72, Ward Rd]
-    to: [-105.1379, 39.7796] # I-70
+  - road: W 64th Ave
+    names: [W 64th Ave, State Hwy 72]
+    to: [-105.1740, 39.8125] # McIntyre Pkwy / McIntyre St
+  - road: McIntyre St
+    names: [McIntyre Pkwy, McIntyre St, N McIntyre St]
+    to: [-105.1740, 39.7760] # CO-58
+  - road: CO-58
+    names: [State Hwy 58, W 44th Ave, Co Rd 58]
+    to: [-105.1416, 39.7783] # I-70
   - road: I-70
     names: [I- 70]
-    to: [-105.0020, 39.7805] # I-25
-  - road: I-25
-    names: [I- 25]
-    to: [-104.9990, 39.7670] # Park Ave West
-  - road: Park Ave West
-    names: [Park Ave W, 22nd St]
-    to: [-104.9873, 39.7527] # Broadway, Denver
+    to: [-104.9675, 39.7791] # Brighton Blvd
+  - road: Brighton Blvd
+    names: [Brighton Blvd, E Brighton Blvd, N Brighton Blvd]
+    to: [-104.9878, 39.7634] # Broadway
   - road: Broadway
     names: [Broadway]
-    to: [-104.9875, 39.7400] # W Colfax Ave
-  - road: W Colfax Ave
-    names: [W Colfax Ave]
-    to: [-105.0815, 39.7403] # Wadsworth Blvd
-  - road: Wadsworth Blvd
-    names: [Wadsworth Blvd, State Hwy 121]
-    to: [-105.0815, 39.7766] # W 44th Ave
-  - road: W 44th Ave
-    names: [W 44th Ave]
-    to: [-105.2161, 39.7624] # 10th St, Golden
-  - road: 10th St and Washington Ave
-    names: [10th St, Ford St, Washington Ave]
-    to: [-105.2353, 39.7546] # CO-93, Golden
+    to: [-104.9875, 39.7256] # W 6th Ave
+  - road: 6th Ave and US-6
+    names: [W 6th Ave, US Hwy 6]
+    to: [-105.2364, 39.7546] # CO-93, Golden
 
 fusion-canyon:
   - road: US-287
@@ -128,44 +119,29 @@ genome-basin:
     to: [-104.9989, 39.7112] # Alameda Ave
   - road: Alameda Ave
     names: [Alameda Ave, E Alameda Ave, W Alameda Ave]
-    to: [-104.9400, 39.7110] # Colorado Blvd
-  - road: Colorado Blvd
-    names: [State Hwy 2, Colorado Blvd, S Colorado Blvd, N Colorado Blvd]
+    to: [-104.9598, 39.7112] # University Blvd
+  - road: University Blvd and York St
+    names: [S University Blvd, University Blvd, N University Blvd, S Josephine St, Josephine St, N Josephine St, S York St, York St, N York St, State Hwy 177]
+    to: [-104.9568, 39.7940] # Vasquez Blvd
+  - road: Vasquez Blvd
+    names: [State Hwy 265, Vasquez Blvd]
     to: [-104.9360, 39.7972] # E 56th Ave
 
 aero-plateau:
-  - road: S Buckley Rd
-    names: [S Buckley Rd]
-    to: [-104.7912, 39.6530] # E Hampden Ave
-  - road: E Hampden Ave
-    names: [E Hampden Ave]
-    to: [-104.7725, 39.6530] # S Tower Rd
-  - road: S Tower Rd
-    names: [S Tower Rd]
-    to: [-104.7724, 39.6966] # E Mississippi Ave
-  - road: E Mississippi Ave
-    names: [E Mississippi Ave]
-    to: [-104.7911, 39.6966] # S Buckley Rd
   - road: S Buckley Rd and Airport Blvd
     names: [S Buckley Rd, Airport Blvd]
     to: [-104.7914, 39.7694] # Peña Blvd
   - road: Peña Blvd
     names: [Peña Blvd]
     to: [-104.6929, 39.8342] # Jackson Gap Rd (DIA)
-  - road: E 71st Ave and Jackson Gap Rd
-    names: [Jackson Gap Rd, Jackson Gap St, E 71st Ave, E 68th Ave]
-    to: [-104.6655, 39.8201] # Valley Head St
-  - road: Valley Head St
-    names: [Valley Head St]
-    to: [-104.6649, 39.8253] # E 70th Ave
-  - road: E 70th Ave and E 72nd Ave
-    names: [E 70th Ave, E 72nd Ave]
+  - road: E 72nd Ave and Jackson Gap Rd
+    names: [Jackson Gap Rd, Jackson Gap St, E 71st Ave, E 68th Ave, Valley Head St, E 70th Ave, E 72nd Ave]
     to: [-104.5833, 39.8264] # Imboden Rd
   - road: Imboden Rd
     names: [Imboden Rd]
     to: [-104.5834, 39.7976] # E 56th Ave
   - road: E 56th Ave
-    names: [E 56th Ave]
+    names: [E 56th Ave, 56th Ave]
     to: [-104.5646, 39.7973] # Quail Run Rd
   - road: Quail Run Rd
     names: [Quail Run Rd]
@@ -177,17 +153,8 @@ aero-plateau:
     names: [Hudson Rd, Hudson Mile Rd, Co Rd 23]
     to: [-104.6215, 39.7978] # E 56th Ave
   - road: E 56th Ave
-    names: [E 56th Ave]
-    to: [-104.7345, 39.7984] # Picadilly Rd
-  - road: Picadilly Rd
-    names: [Picadilly Rd]
-    to: [-104.7349, 39.7110] # S Gun Club Rd
-  - road: S Gun Club Rd
-    names: [S Gun Club Rd]
-    to: [-104.7163, 39.6386] # E Quincy Ave
-  - road: E Quincy Ave
-    names: [E Quincy Ave]
-    to: [-104.7192, 39.6386] # E-470
+    names: [E 56th Ave, 56th Ave]
+    to: [-104.6880, 39.7980] # E-470
   - road: E-470
     names: [E-470, State Hwy 470]
     to: [-104.8704, 39.5554] # I-25
@@ -213,15 +180,12 @@ therma-mesa:
     to: [-107.63203, 37.15482] # CO-172
   - road: CO-172
     names: [Hwy 172, State Hwy 172, Goddard Ave]
-    to: [-107.63643, 37.13124] # CR 314
-  - road: CR 314 and CR 311
-    names: [Co Rd 314, Co Rd 311]
-    to: [-107.7138, 37.1402] # Anna Rd
-  - road: Anna Rd and Rattle Snake Dr
-    names: [Anna Rd, Rattle Snake Dr]
-    to: [-107.7468, 37.1452] # CR 309A
-  - road: CR 309A and CR 307
-    names: [Co Rd 309A, Co Rd 307]
+    to: [-107.7497, 37.1737] # Airport Rd
+  - road: Airport Rd and CR 309A
+    names: [Airport Rd, Co Rd 309, Co Rd 309A]
+    to: [-107.7502, 37.1301] # CR 307
+  - road: CR 307
+    names: [Co Rd 307]
     to: [-107.7884, 37.1607] # CR 306
   - road: CR 306 and CR 305
     names: [Co Rd 306, Co Rd 305]
@@ -229,9 +193,6 @@ therma-mesa:
   - road: CR 302
     names: [Co Rd 302]
     to: [-107.85759, 37.16926] # US-550
-  - road: US-550
-    names: [US Hwy 550]
-    to: [-107.8393, 37.2270] # Farmington Hill
   - road: US-550 and Camino del Rio
     names: [US Hwy 160, US Hwy 550, S Cam del Rio, Cam del Rio, W 14th St, Main Ave]
     to: [-107.87861, 37.27987] # Florida Rd, Durango
