@@ -54,7 +54,11 @@ describe("Wave 2 6-Place Hub, directories and open data", () => {
     expect(extraRows.length).toBeGreaterThan(0);
     const yellowDuck = extraRows.find((r) => text(r.querySelector("h3")) === "Yellow Duck Capital");
     expect(yellowDuck?.dataset.region).toBe("fusion-canyon");
+    expect(yellowDuck?.dataset.city).toBe("Loveland");
+    expect(page.querySelector('[data-investor-city] option[value="Loveland"]')).not.toBeNull();
     expect(extraRows.some((r) => text(r.querySelector("h3")) === "Boulder Food Group Partners")).toBe(false);
+    expect(extraRows.some((r) => text(r.querySelector("h3")) === "FirstMile Ventures")).toBe(false);
+    expect(extraRows.some((r) => text(r.querySelector("h3")) === "Grotech")).toBe(false);
     const kpis = [...page.querySelectorAll<HTMLElement>("[data-region-kpi]")];
     const kpiSum = kpis.reduce((sum, li) => sum + Number(text(li.querySelector(".region-kpis__n"))), 0);
     expect(kpiSum).toBe(cards.length + extraRows.length);

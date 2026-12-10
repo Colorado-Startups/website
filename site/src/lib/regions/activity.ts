@@ -79,13 +79,14 @@ export function dedupeRegionInvestors(
   const seenUrls = new Set<string>();
 
   for (const inv of investors) {
-    if (regionForCity(inv.hq_city, regions) !== region) continue;
     if (seenFirmIds.has(inv.id)) continue;
     seenFirmIds.add(inv.id);
-    firms.push(inv);
     seenNames.add(nameKey(inv.name));
     const url = normalizeUrl(inv.website);
     if (url) seenUrls.add(url);
+    if (regionForCity(inv.hq_city, regions) === region) {
+      firms.push(inv);
+    }
   }
 
   const extraCards: ResourceCard[] = [];

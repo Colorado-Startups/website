@@ -18,7 +18,6 @@ import { ELSEWHERE, REGIONS, regionForCity } from "../../lib/regions/match";
 const investors = (await getCollection("investors")).map((e) => e.data).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 const edition = (await getCollection("investorEditions")).map((e) => e.data)[0];
 const cards = await activeCards();
-const cities = [...new Set(investors.map((i) => i.hq_city))].sort();
 const rows = investors.map((firm) => ({ ...firm, region: regionForCity(firm.hq_city, REGIONS) }));
 
 const placeIds: PlaceRegion[] = [...REGIONS.map((r) => r.id), ELSEWHERE];
@@ -31,6 +30,9 @@ const regionNameById = new Map<string, string>([
 const extraInvestors = placeIds
   .flatMap((id) => dedupedBy.get(id)!.extraCards.map((card) => ({ ...card, region: id })))
   .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+const cities = [...new Set([...investors.map((i) => i.hq_city), ...extraInvestors.map((c) => c.city)])].sort((a, b) =>
+  cityLabel(a).localeCompare(cityLabel(b), "en", { sensitivity: "base" }),
+);
 const totalUnified = rows.length + extraInvestors.length;
 
 const kpiRegions = [
@@ -128,7 +130,7 @@ const jsonLd = {
         <label>Search <input type="search" data-investor-search placeholder="Name, sector or city" /></label>
         <label>Type <select data-investor-type><option value="all">All types</option>{INVESTOR_TYPES.map((t) => <option value={t}>{t.replaceAll("-", " ")}</option>)}</select></label>
         <label>Stage <select data-investor-stage><option value="all">All stages</option>{INVESTOR_STAGES.map((s) => <option value={s}>{s.replaceAll("-", " ")}</option>)}</select></label>
-        <label>HQ city <select data-investor-city><option value="all">All cities</option>{cities.map((c) => <option value={c}>{c}</option>)}</select></label>
+        <label>HQ city <select data-investor-city><option value="all">All cities</option>{cities.map((c) => <option value={c}>{cityLabel(c)}</option>)}</select></label>
       </div>
       <p class="meta" data-investor-count>{rows.length} firms shown</p>
       <div class="investor-grid">

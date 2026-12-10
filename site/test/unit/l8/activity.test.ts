@@ -115,6 +115,78 @@ describe("activity math", () => {
     expect(countRegionInvestors("photon-mountain", investors, cards, REGIONS)).toBe(2);
   });
 
+  it("deduplicates statewide resource cards against verified firms in other buckets by name and by URL", () => {
+    const investors = [
+      {
+        id: "firstmile-ventures",
+        name: "FirstMile Ventures",
+        website: "https://firstmilevc.example/",
+        investor_type: "vc",
+        hq_city: "Colorado Springs",
+        stages: ["seed"],
+        sectors: ["Software"],
+        description: "Space Peak investor.",
+        sources: ["https://firstmilevc.example/"],
+      },
+      {
+        id: "grotech-ventures",
+        name: "Grotech Ventures",
+        website: "https://grotech.example/",
+        investor_type: "vc",
+        hq_city: "Reston",
+        stages: ["seed"],
+        sectors: ["Software"],
+        description: "Out-of-state investor.",
+        sources: ["https://grotech.example/"],
+      },
+    ];
+    const cards = [
+      {
+        id: "firstmile-statewide",
+        name: "FirstMile Ventures",
+        url: "https://firstmilevc.example/",
+        stage: "launch",
+        substage: "investors",
+        city: "statewide",
+        type: "investor",
+        description: "Exact name duplicate in statewide bucket.",
+        status: "active",
+      },
+      {
+        id: "grotech-statewide",
+        name: "Grotech",
+        url: "https://www.grotech.example",
+        stage: "launch",
+        substage: "investors",
+        city: "statewide",
+        type: "investor",
+        description: "URL-only alias in statewide bucket.",
+        status: "active",
+      },
+      {
+        id: "unique-statewide",
+        name: "Front Range Capital",
+        url: "https://frontrangecap.example/",
+        stage: "launch",
+        substage: "investors",
+        city: "statewide",
+        type: "investor",
+        description: "Legitimate statewide listing.",
+        status: "active",
+      },
+    ] as never;
+
+    const spacePeak = dedupeRegionInvestors("space-peak", investors, cards, REGIONS);
+    expect(spacePeak.firms.map((f) => f.id)).toEqual(["firstmile-ventures"]);
+    expect(spacePeak.extraCards).toEqual([]);
+    expect(spacePeak.total).toBe(1);
+
+    const elsewhere = dedupeRegionInvestors("elsewhere", investors, cards, REGIONS);
+    expect(elsewhere.firms.map((f) => f.id)).toEqual(["grotech-ventures"]);
+    expect(elsewhere.extraCards.map((c) => c.id)).toEqual(["unique-statewide"]);
+    expect(elsewhere.total).toBe(2);
+  });
+
   it("ranks all six regions deterministically by score and tiebreakers", () => {
     const ranked = rankRegions(REGIONS, (id) =>
       id === "space-peak"
