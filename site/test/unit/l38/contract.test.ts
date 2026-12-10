@@ -26,11 +26,10 @@ function contractProblems(
   required: Required,
 ): string[] {
   const problems: string[] = [];
-  const applySeats = positions.filter((p) => p.apply !== undefined);
-  const kitIds = kitSeats.map((s) => s.id).sort();
-  const siteIds = applySeats.map((p) => p.id).sort();
-  if (JSON.stringify(kitIds) !== JSON.stringify(siteIds)) {
-    problems.push(`seat ids: data/positions/ has [${kitIds.join(", ")}], positions.yaml's apply seats are [${siteIds.join(", ")}]`);
+  const siteIds = new Set(positions.filter((p) => p.apply !== undefined).map((p) => p.id));
+  const stray = kitSeats.map((s) => s.id).filter((id) => !siteIds.has(id));
+  if (stray.length > 0) {
+    problems.push(`seat ids: data/positions/ has [${stray.join(", ")}] outside positions.yaml's apply seats`);
   }
   for (const seat of kitSeats) {
     const position = positions.find((p) => p.id === seat.id);

@@ -9,7 +9,7 @@ import { esc, f1, openSvg, overlaps, PHONE_TYPE, SEAT_NARROW_WIDTH, type Box, ty
 
 export type { NetworkSeat } from "./network-layouts";
 
-/** Greedy word wrap: "Slack Community Lead" becomes Slack / Community / Lead at width 10. */
+/** Greedy word wrap: "Slack Basecamp Captain" becomes Slack / Basecamp / Captain at width 10. */
 function wrap(label: string, width: number): string[] {
   const lines: string[] = [];
   for (const word of label.split(" ")) {
@@ -33,7 +33,7 @@ const NET_TITLES: Readonly<Record<NetworkSeat, string>> = {
   "photon-mountain-connector": "Diagram: the Photon Mountain Connector links Boulder, Golden and Denver",
   "fusion-canyon-connector": "Diagram: the Fusion Canyon Connector links Northern Colorado with the other regions",
   "space-peak-connector": "Diagram: the Space Peak Connector links the Pikes Peak area with the other regions",
-  "slack-community-lead": "Diagram: the Slack Community Lead links all three regions online",
+  "slack-community-lead": "Diagram: the Slack Basecamp Captain links all regions online",
 };
 
 // One drawing: its size, its nodes and links, and a node by id.

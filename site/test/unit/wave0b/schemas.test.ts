@@ -34,11 +34,11 @@ describe("keepers: dwarves and gnomes", () => {
 describe("open positions", () => {
   const positions = (read("team/positions.yaml") as unknown[]).map((p) => PositionSchema.parse(p));
 
-  it("seeds the six seats Paul named plus the project roles", () => {
+  it("seeds the community captains, regional connectors and project roles", () => {
     const ids = positions.map((p) => p.id);
     for (const id of [
       "slack-community-lead",
-      "linkedin-moderator",
+      "linkedin-network-captain",
       "community-organizer",
       "photon-mountain-connector",
       "space-peak-connector",
@@ -48,9 +48,12 @@ describe("open positions", () => {
     }
   });
 
-  it("gives every region exactly one organizer", () => {
+  it("gives every region one connector and two to three city hosts", () => {
     for (const region of REGION_IDS) {
-      expect(positions.filter((p) => p.region === region)).toHaveLength(1);
+      expect(positions.filter((p) => p.area === "region" && p.region === region)).toHaveLength(1);
+      const hosts = positions.filter((p) => p.area === "city" && p.region === region);
+      expect(hosts.length, region).toBeGreaterThanOrEqual(2);
+      expect(hosts.length, region).toBeLessThanOrEqual(3);
     }
   });
 

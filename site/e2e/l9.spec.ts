@@ -43,18 +43,28 @@ test.describe("/team/", () => {
 test.describe("/get-involved/", () => {
   test("names the seat in each seat email link", async ({ page }) => {
     await page.goto("/get-involved/");
-    const link = page.getByRole("link", { name: "Email us about this seat (LinkedIn Group moderator)" });
+    const link = page.getByRole("link", { name: "Email us about this seat (Startup Resources curator)" });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute(
       "href",
-      /^mailto:info@coloradostartups\.org\?subject=Raise%20my%20hand%3A%20LinkedIn%20Group%20moderator/,
+      /^mailto:info@coloradostartups\.org\?subject=Raise%20my%20hand%3A%20Startup%20Resources%20curator/,
     );
   });
 
-  test("sends a seat that takes applications to the form (L19)", async ({ page }) => {
+  test("sends seats that take applications to the form (L19)", async ({ page }) => {
     await page.goto("/get-involved/");
-    const link = page.getByRole("link", { name: "Apply for this seat (Slack Community Lead)" });
-    await expect(link).toHaveAttribute("href", "/get-involved/apply/?role=slack-community-lead");
+    await expect(page.getByRole("link", { name: "Apply for this seat (Slack Basecamp Captain)" })).toHaveAttribute(
+      "href",
+      "/get-involved/apply/?role=slack-community-lead",
+    );
+    await expect(page.getByRole("link", { name: "Apply for this seat (LinkedIn Network Captain)" })).toHaveAttribute(
+      "href",
+      "/get-involved/apply/?role=linkedin-network-captain",
+    );
+    await expect(page.getByRole("link", { name: "Apply for this seat (North Springs Host)" })).toHaveAttribute(
+      "href",
+      "/get-involved/apply/?role=north-springs-host",
+    );
   });
 });
 

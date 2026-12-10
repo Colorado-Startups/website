@@ -150,6 +150,16 @@ describe("POST /api/apply", () => {
     expect(await rowFor(complete.name)).toMatchObject({ role: "slack-community-lead" });
   });
 
+  it.each(["linkedin-network-captain", "genome-basin-connector", "north-springs-host", "durango-host"])(
+    "stores applications for newly opened seat %s",
+    async (role) => {
+      server.use(turnstileAccepting(GOOD));
+      const fields = valid({ role });
+      expect((await post(fields)).headers.get("Location")).toBe(THANKS);
+      expect(await rowFor(fields.name)).toMatchObject({ role });
+    },
+  );
+
   it("stores an empty LinkedIn and anything else as NULL", async () => {
     server.use(turnstileAccepting(GOOD));
     const fields = valid({ linkedin: "", anything_else: "" });

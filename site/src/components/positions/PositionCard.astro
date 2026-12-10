@@ -36,6 +36,7 @@
 import { COURSE_TITLES, courseUrl, type Person, type Position } from "@cs/shared";
 
 import { REGIONS } from "../../lib/regions/match";
+import { hasLayout } from "../../lib/seats/layouts";
 import { seatPagePath } from "../../lib/seats/page";
 import RegionArt from "../regions/RegionArt.astro";
 import Badge from "../ui/Badge.astro";
@@ -86,7 +87,7 @@ const SEAT_GRID_SIZES = "(max-width: 44.4375rem) calc(100vw - 3.25rem), (max-wid
     <ul class="position__list">
       {position.what_you_do.map((line) => <li>{line}</li>)}
     </ul>
-    {applies && <p class="meta"><a class="tap-target" href={seatPagePath(position.id)} data-seat-page>Read about the role<span class="visually-hidden">: {position.title}</span></a></p>}
+    {applies && hasLayout(position.id) && <p class="meta"><a class="tap-target" href={seatPagePath(position.id)} data-seat-page>Read about the role<span class="visually-hidden">: {position.title}</span></a></p>}
     {
       showRegionLink && position.region && (
         <p class="meta">

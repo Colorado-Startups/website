@@ -29,13 +29,14 @@ describe("comparePositions", () => {
     { id: "south", order: 2 },
   ];
 
-  it("puts community seats first, then region seats, then projects", () => {
+  it("puts community seats first, then region seats, then city hosts, then projects", () => {
     const got = [
       seat("p", "A project", "project"),
+      seat("h", "A city host", "city", "north"),
       seat("r", "A region", "region", "north"),
       seat("c", "Zebra community seat", "community"),
     ].sort(comparePositions(regions));
-    expect(ids(got)).toEqual(["c", "r", "p"]);
+    expect(ids(got)).toEqual(["c", "r", "h", "p"]);
   });
 
   it("orders region seats by the region's order, not by title or id", () => {
@@ -58,8 +59,8 @@ describe("comparePositions", () => {
 
   it("breaks ties by title inside an area", () => {
     const got = [
-      seat("slack", "Slack Community Lead", "community"),
-      seat("linkedin", "LinkedIn Group moderator", "community"),
+      seat("slack", "Slack Basecamp Captain", "community"),
+      seat("linkedin", "LinkedIn Network Captain", "community"),
       seat("statewide", "Community organizer, statewide", "community"),
     ].sort(comparePositions(regions));
     expect(ids(got)).toEqual(["statewide", "linkedin", "slack"]);
@@ -77,10 +78,10 @@ describe("comparePositions over data/team/positions.yaml", () => {
   const file = path.resolve(import.meta.dirname, "../../../../data/team/positions.yaml");
   const positions = (parse(readFileSync(file, "utf8")) as unknown[]).map((p) => PositionSchema.parse(p));
 
-  it("lists the twelve seats in the order /get-involved/ shows them", () => {
+  it("lists the 27 seats in the order /get-involved/ shows them", () => {
     expect(ids([...positions].sort(comparePositions(REGIONS)))).toEqual([
       "community-organizer",
-      "linkedin-moderator",
+      "linkedin-network-captain",
       "slack-community-lead",
       "photon-mountain-connector",
       "space-peak-connector",
@@ -88,6 +89,21 @@ describe("comparePositions over data/team/positions.yaml", () => {
       "genome-basin-connector",
       "aero-plateau-connector",
       "therma-mesa-connector",
+      "boulder-host",
+      "denver-host",
+      "golden-arvada-host",
+      "downtown-springs-westside-host",
+      "north-springs-host",
+      "south-springs-fountain-host",
+      "fort-collins-host",
+      "loveland-host",
+      "windsor-host",
+      "aurora-anschutz-host",
+      "glendale-cherry-hills-host",
+      "centennial-greenwood-village-host",
+      "lone-tree-air-space-host",
+      "bayfield-pagosa-host",
+      "durango-host",
       "resources-curator",
       "startupers-contributor",
       "website-maintainer",

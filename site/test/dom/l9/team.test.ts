@@ -168,11 +168,11 @@ describe("/get-involved/", () => {
   const main = page.querySelector("main")!;
   const cards = [...page.querySelectorAll<HTMLElement>("[data-position]")];
 
-  it("renders every position once, grouped community, regions, projects, in comparePositions() order", () => {
+  it("renders every position once, grouped community, regions, cities, projects, in comparePositions() order", () => {
     const sorted = [...positions].sort(comparePositions(REGIONS));
     expect(cards.map((c) => c.dataset.position)).toEqual(sorted.map((p) => p.id));
     const groups = [...page.querySelectorAll<HTMLElement>("[data-position-group]")];
-    expect(groups.map((g) => g.id)).toEqual(["community", "regions", "projects"]);
+    expect(groups.map((g) => g.id)).toEqual(["community", "regions", "cities", "projects"]);
     for (const group of groups) {
       for (const card of group.querySelectorAll<HTMLElement>("[data-position]")) {
         expect(card.dataset.area).toBe(group.dataset.positionGroup);
@@ -225,7 +225,7 @@ describe("/get-involved/", () => {
     const target = page.getElementById((gold[0]?.getAttribute("href") ?? "").replace(/^#/, ""));
     expect(target?.contains(cards[0]!)).toBe(true);
     const jumps = [...hero.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Position groups'] a")];
-    expect(jumps.map((a) => a.getAttribute("href"))).toEqual(["#community", "#regions", "#projects"]);
+    expect(jumps.map((a) => a.getAttribute("href"))).toEqual(["#community", "#regions", "#cities", "#projects"]);
     for (const a of jumps) expect([...a.classList]).toEqual(["btn", "btn--quiet"]);
   });
 

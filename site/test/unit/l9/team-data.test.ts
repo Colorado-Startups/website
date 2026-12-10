@@ -89,10 +89,10 @@ describe("positions.yaml and people.yaml agree", () => {
 });
 
 describe("groupByArea", () => {
-  it("groups community, regions, projects in that order with stable anchors", () => {
+  it("groups community, regions, cities, projects in that order with stable anchors", () => {
     const groups = groupByArea(positions);
     expect(groups.map((g) => g.area)).toEqual([...AREA_ORDER]);
-    expect(groups.map((g) => g.anchor)).toEqual(["community", "regions", "projects"]);
+    expect(groups.map((g) => g.anchor)).toEqual(["community", "regions", "cities", "projects"]);
     expect(groups.flatMap((g) => g.positions)).toHaveLength(positions.length);
   });
 

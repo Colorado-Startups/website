@@ -54,12 +54,31 @@ const valid = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("the seats and their courses", () => {
-  it("names the four seats Paul opened for applications", () => {
+  it("names the 23 seats Paul opened for applications", () => {
     expect([...APPLY_ROLE_IDS]).toEqual([
       "slack-community-lead",
+      "linkedin-network-captain",
       "photon-mountain-connector",
-      "fusion-canyon-connector",
       "space-peak-connector",
+      "fusion-canyon-connector",
+      "genome-basin-connector",
+      "aero-plateau-connector",
+      "therma-mesa-connector",
+      "boulder-host",
+      "denver-host",
+      "golden-arvada-host",
+      "downtown-springs-westside-host",
+      "north-springs-host",
+      "south-springs-fountain-host",
+      "fort-collins-host",
+      "loveland-host",
+      "windsor-host",
+      "aurora-anschutz-host",
+      "glendale-cherry-hills-host",
+      "centennial-greenwood-village-host",
+      "lone-tree-air-space-host",
+      "bayfield-pagosa-host",
+      "durango-host",
     ]);
   });
 
@@ -87,7 +106,7 @@ describe("the seats and their courses", () => {
 describe("positions.yaml agrees with REQUIRED_COURSES", () => {
   const applying = positions.filter((p) => p.apply);
 
-  it("gives exactly the four seats an apply block, each open and unpaid in its copy", () => {
+  it("gives all 23 seats an apply block, each open and unpaid in its copy", () => {
     expect(applying.map((p) => p.id).sort()).toEqual([...APPLY_ROLE_IDS].sort());
     for (const p of applying) expect(p.apply?.open, p.id).toBe(true);
   });
@@ -101,10 +120,29 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
   it("titles the seats as Paul named them", () => {
     const titles = Object.fromEntries(applying.map((p) => [p.id, p.title]));
     expect(titles).toEqual({
-      "slack-community-lead": "Slack Community Lead",
+      "slack-community-lead": "Slack Basecamp Captain",
+      "linkedin-network-captain": "LinkedIn Network Captain",
       "photon-mountain-connector": "Photon Mountain Connector",
-      "fusion-canyon-connector": "Fusion Canyon Connector",
       "space-peak-connector": "Space Peak Connector",
+      "fusion-canyon-connector": "Fusion Canyon Connector",
+      "genome-basin-connector": "Genome Basin Connector",
+      "aero-plateau-connector": "Aero Plateau Connector",
+      "therma-mesa-connector": "Therma Mesa Connector",
+      "boulder-host": "Boulder Host",
+      "denver-host": "Denver Host",
+      "golden-arvada-host": "Golden & Arvada Host",
+      "downtown-springs-westside-host": "Downtown Springs & Westside Host",
+      "north-springs-host": "North Springs Host",
+      "south-springs-fountain-host": "South Springs & Fountain Host",
+      "fort-collins-host": "Fort Collins Host",
+      "loveland-host": "Loveland Host",
+      "windsor-host": "Windsor Host",
+      "aurora-anschutz-host": "Aurora & CU Anschutz Host",
+      "glendale-cherry-hills-host": "Glendale & Cherry Hills Host",
+      "centennial-greenwood-village-host": "Centennial & Greenwood Village Host",
+      "lone-tree-air-space-host": "Lone Tree & Air/Space Corridor Host",
+      "bayfield-pagosa-host": "Bayfield & Pagosa Springs Host",
+      "durango-host": "Durango Host",
     });
   });
 
@@ -115,7 +153,7 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
 
   // Old ids appear in tests only to prove they are rejected or not
   // preselected (orchestrator's L19 review, item 8). Nowhere else.
-  const OLD_IDS = ["slack-moderator", "organizer-photon-mountain", "organizer-space-peak", "organizer-fusion-canyon"];
+  const OLD_IDS = ["slack-moderator", "linkedin-moderator", "organizer-photon-mountain", "organizer-space-peak", "organizer-fusion-canyon"];
 
   it("keeps the old seat ids out of the data", () => {
     const ids = positions.map((p) => p.id);
@@ -244,19 +282,22 @@ describe("LINK_HOSTS: where an applicant's links may point", () => {
   });
 });
 
-describe("0400_applications.sql agrees with the contract", () => {
-  const sql = readFileSync(new URL("migrations/0400_applications.sql", SITE), "utf8");
+describe("0400_applications.sql and 0800_applications_roles.sql agree with the contract", () => {
+  const sql400 = readFileSync(new URL("migrations/0400_applications.sql", SITE), "utf8");
+  const sql800 = readFileSync(new URL("migrations/0800_applications_roles.sql", SITE), "utf8");
 
-  it("checks role against exactly APPLY_ROLE_IDS", () => {
-    const list = sql.match(/CHECK \(role IN \(([^)]+)\)\)/)?.[1] ?? "";
+  it("checks role against exactly APPLY_ROLE_IDS in 0800_applications_roles.sql", () => {
+    const list = sql800.match(/CHECK \(role IN \(([^)]+)\)\)/)?.[1] ?? "";
     expect(list.split(",").map((v) => v.trim().replace(/'/g, ""))).toEqual([...APPLY_ROLE_IDS]);
   });
 
   it("checks badges is JSON and that a decided row keeps no applicant field", () => {
-    expect(sql).toContain("CHECK (badges IS NULL OR json_valid(badges))");
-    const decided = sql.slice(sql.indexOf("status IN ('new', 'reviewing')"));
-    for (const col of ["name", "email", "based_in", "linkedin", "why", "badges", "anything_else"]) {
-      expect(decided, col).toContain(`${col} IS NULL`);
+    for (const sql of [sql400, sql800]) {
+      expect(sql).toContain("CHECK (badges IS NULL OR json_valid(badges))");
+      const decided = sql.slice(sql.indexOf("status IN ('new', 'reviewing')"));
+      for (const col of ["name", "email", "based_in", "linkedin", "why", "badges", "anything_else"]) {
+        expect(decided, col).toContain(`${col} IS NULL`);
+      }
     }
   });
 });

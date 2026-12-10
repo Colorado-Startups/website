@@ -147,7 +147,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
   // painting after the honorees and the Slack, before Ask your AI. Step P2b
   // filled the This week slot, and took the next event out of What's here.
   it("has one h1, and its headings in order", () => {
-    const position = positions.find((p) => p.region === id)!;
+    const position = positions.find((p) => p.area === "region" && p.region === id)!;
     expect(page.querySelectorAll("h1")).toHaveLength(1);
     const outline = [...page.querySelectorAll("main h1, main h2")].map((h) => `${h.tagName} ${text(h)}`);
     expect(outline).toEqual([
@@ -418,7 +418,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
   // The seat is L9's PositionCard inside L8's thin wrapper (L15), the same
   // card /get-involved/ shows.
   it("shows the organizer seat from positions.yaml", () => {
-    const position = positions.find((p) => p.region === id)!;
+    const position = positions.find((p) => p.area === "region" && p.region === id)!;
     const seat = page.querySelector<HTMLElement>(".organizer");
     expect(seat?.dataset.seat).toBe(position.status);
     const card = seat?.querySelector<HTMLElement>(`article[data-position='${position.id}']`);
