@@ -141,7 +141,7 @@ describe("the AI allow list gate", () => {
     expect(files.length).toBeGreaterThan(100);
     expect(files).toContain("server.json");
     expect(files).toContain("site/src/components/ai/AskAi.astro");
-    expect(files).not.toContain("site/src/pages/guides/startup-credits.astro");
+    expect(files).not.toContain("site/src/lib/linken-app/linken-app.ts");
     const hits = files.flatMap((rel) => hitsIn(rel, readFileSync(path.join(ROOT, rel), "utf8"), pattern));
     expect(hits, `Never offer these (01_doctrine/ai_recommend.yaml):\n${hits.join("\n")}`).toEqual([]);
   });

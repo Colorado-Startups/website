@@ -77,7 +77,6 @@ describe("global.css shared classes", () => {
     for (const file of [
       "components/guides/GuidePage.astro",
       "components/seats/seats.css",
-      "pages/guides/startup-credits.astro",
       "pages/regions/[id].astro",
     ]) {
       const src = readFileSync(new URL(`../../../src/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

@@ -96,7 +96,7 @@ describe("global.css page titles and form controls (#237, #244)", () => {
   });
 
   it("leaves the guide titles to the global h1 size", () => {
-    for (const page of ["components/guides/GuidePage.astro", "pages/guides/startup-credits.astro"]) {
+    for (const page of ["components/guides/GuidePage.astro"]) {
       expect(declarations(styleOf(read(page)), "h1", "font-size"), page).toEqual([]);
     }
   });

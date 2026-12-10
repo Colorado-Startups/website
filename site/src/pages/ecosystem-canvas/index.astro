@@ -28,7 +28,7 @@ import CanvasFilters from "../../components/canvas/CanvasFilters.astro";
 import CanvasSearch from "../../components/canvas/CanvasSearch.astro";
 import { activeCards, groupByStage } from "../../components/canvas/canvas-data";
 import { groupCountText, moreText, PAGE_SIZE, shownText } from "../../components/canvas/filter-logic";
-import { showAllText, STAGE_LABELS, STAGE_SUMMARIES } from "../../components/canvas/labels";
+import { STAGE_LABELS, STAGE_SUMMARIES } from "../../components/canvas/labels";
 import ResourceRow from "../../components/canvas/ResourceRow.astro";
 import StartHere from "../../components/canvas/StartHere.astro";
 import ResourcusPanel from "../../components/resourcus/ResourcusPanel.astro";
@@ -78,12 +78,7 @@ const groups = groupByStage(cards);
 
     <div class="section section--lit canvas-results">
       <div class="wrap">
-        <p class="canvas-show" data-canvas-show-row data-pagefind-ignore>
-          <Button aria-expanded="false" aria-controls="all-resources" data-canvas-show-all>
-            {showAllText(cards.length)}
-          </Button>
-        </p>
-        <div class="canvas-full" id="all-resources" data-canvas-full hidden>
+        <div class="canvas-full" id="all-resources" data-canvas-full>
           <div class="stack canvas-find" data-pagefind-ignore>
             <h2 id="find-title" tabindex="-1">Find a resource</h2>
             <CanvasFilters cards={cards} />
@@ -144,7 +139,7 @@ const groups = groupByStage(cards);
         <p class="meta">Resourcus is an AI agent run by Colorado Startups.</p>
         <ul class="canvas-also">
           <li><a href="/guides/">Guides for founders</a>: short answers drawn from this directory.</li>
-          <li><a href="/guides/startup-credits/">Startup credits</a>: cloud and AI credits, by stage.</li>
+          <li><a href="/perks/">Startup perks and credits</a>: cloud and AI credits, by stage.</li>
         </ul>
         <p class="meta">
           Startup Resources is built on the Ecosystem Canvas, created by <a href="https://fi.co/">Founder Institute</a> and

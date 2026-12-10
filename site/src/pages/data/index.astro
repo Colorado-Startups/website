@@ -26,13 +26,13 @@ const date = asOf(new Date());
 ---
 
 <BaseLayout
-  title="Startup Resources data"
-  description={`Startup Resources as free JSON under ${LICENSE.name}: Colorado programs, events, investors and services for founders. Reuse it with credit to Colorado Startups.`}
+  title="Open Data & APIs"
+  description={`Open Data & APIs and Startup Resources as free JSON under ${LICENSE.name}: Colorado programs, events, investors and services for founders. Reuse it with credit to Colorado Startups.`}
   jsonLd={datasetJsonLd(site, { dateModified: date.iso })}
 >
   <section class="section section--band" aria-labelledby="data-title">
     <div class="wrap stack">
-      <h1 id="data-title">Startup Resources data</h1>
+      <h1 id="data-title">Open Data &amp; APIs</h1>
       <p class="lede" data-data-answer>
         {DATASET_NAME} is free to reuse. The file at <code>{RESOURCES_JSON_PATH}</code> is licensed
         under <a rel="license" href={LICENSE.url}>{LICENSE.name}</a>, so you may copy, change and share it, commercially
@@ -63,8 +63,16 @@ const date = asOf(new Date());
         }
       </ul>
       <p>
-        AI clients can read the same files through the site's <a href="/mcp">MCP server</a>.
+        AI clients can read the same files through the site's <a href="/mcp">MCP server</a> or <a href="/connect/">connect their desktop assistant</a>.
       </p>
+      <h3>Open-core repositories</h3>
+      <ul>
+        <li><a href="https://github.com/Colorado-Startups/resources" rel="noopener">Colorado-Startups/resources</a>: Startup Resources catalog and Resourcus MCP.</li>
+        <li><a href="https://github.com/Colorado-Startups/startup-leaderboard" rel="noopener">Colorado-Startups/startup-leaderboard</a>: Startup Leaderboard rankings and nominations.</li>
+        <li><a href="https://github.com/Colorado-Startups/investor-leaderboard" rel="noopener">Colorado-Startups/investor-leaderboard</a>: Investor Leaderboard ratings and metrics.</li>
+        <li><a href="https://github.com/Colorado-Startups/events" rel="noopener">Colorado-Startups/events</a>: Colorado startup events feed and Eventus MCP.</li>
+        <li><a href="https://github.com/Colorado-Startups/communitas" rel="noopener">Colorado-Startups/communitas</a>: Open-source Discourse blueprint, L0-L5 tiers, and Sparks karma.</li>
+      </ul>
       <p>
         <a href={RESOURCES_JSON_PATH}>{RESOURCES_JSON_PATH}</a> is one JSON array, sorted by id. It is rebuilt each time
         the site is published, and it lists active resources only. Each listing has these fields:

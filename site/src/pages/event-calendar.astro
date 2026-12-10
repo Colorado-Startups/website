@@ -23,7 +23,6 @@ import ArtImage from "../components/art/ArtImage.astro";
 import { PLACE_ART_ALT } from "../components/art/keepers";
 import { eventsJsonLd, NEXT_COUNT, SNAPSHOT, upcomingEvents } from "../components/events/events";
 import EventList from "../components/events/EventList.astro";
-import NextEvents from "../components/events/NextEvents.astro";
 import CalendarEmbed from "../components/info/CalendarEmbed.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import { calendarSubscribeUrl, CONTACT_EMAIL, LUMA_CS, LUMA_SCP, mailto } from "../components/info/links";
@@ -65,7 +64,6 @@ const out = (where: string, href: string | null) =>
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
       </nav>
       <p class="meta keeper-note">Eventus is an AI agent run by Colorado Startups.</p>
-      <NextEvents events={events} />
       <EventList events={events} />
       <h2 id="full-calendar">The full calendar</h2>
       {/* Google's frame and its cookies load only for a visitor who opens the

@@ -14,7 +14,7 @@ const PAGES = [
   "/ecosystem-canvas/suggest/thanks/",
   "/guides/",
   "/guides/start-a-company-in-colorado/",
-  "/guides/startup-credits/",
+  "/perks/",
   "/leaderboard/nominate/thanks/",
   "/linken-app/",
   "/sponsors/",

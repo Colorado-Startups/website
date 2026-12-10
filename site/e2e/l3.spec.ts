@@ -12,23 +12,18 @@ const visibleCards = (page: Page) => page.locator("[data-resource]:not([hidden])
 const chip = (page: Page, name: "stage" | "type", value: string) => page.locator(`input[name="${name}"][value="${value}"]`);
 // The list's own count line. The "Ask your AI" row has a status line too.
 const count = (page: Page) => page.locator("[data-canvas-count]");
-// Step L1b: the page opens on its picks; the full list waits behind this.
+// Wave 3 (2026-12-10): the full catalog opens immediately without a gate button.
 const openList = async (page: Page) => {
   await page.goto("/ecosystem-canvas/");
-  await page.getByRole("button", { name: /^Show all \d+ resources$/ }).click();
 };
 
 test.describe("/ecosystem-canvas/", () => {
-  test("opens on its picks, with the full list closed behind its control", async ({ page }) => {
+  test("opens with Start here picks and the full catalog already visible", async ({ page }) => {
     await page.goto("/ecosystem-canvas/");
     const picks = page.locator("[data-pick]");
     expect(await picks.count()).toBeGreaterThan(0);
-    await expect(page.locator("[data-resource]").first()).toBeHidden();
-    const show = page.getByRole("button", { name: /^Show all \d+ resources$/ });
-    await expect(show).toHaveAttribute("aria-expanded", "false");
-    await show.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "Find a resource" })).toBeFocused();
+    await expect(page.locator("[data-canvas-full]")).toBeVisible();
+    await expect(page.locator("[data-canvas-show-all]")).toHaveCount(0);
     await expect(visibleCards(page)).toHaveCount(24);
   });
 
@@ -99,7 +94,7 @@ test.describe("/ecosystem-canvas/", () => {
     const page = await context.newPage();
     await page.goto("/ecosystem-canvas/");
     await expect(page.locator("[data-resource]").first()).toBeVisible();
-    await expect(page.locator("[data-canvas-show-all]")).toBeHidden();
+    await expect(page.locator("[data-canvas-show-all]")).toHaveCount(0);
     await context.close();
   });
 

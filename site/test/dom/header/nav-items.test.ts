@@ -67,7 +67,6 @@ describe("the built header", () => {
     ["perks/index.html", ["Resources"]],
     ["guides/index.html", ["Resources"]],
     ...GUIDE_SLUGS.map((slug): [string, string[]] => [`guides/${slug}/index.html`, ["Resources"]]),
-    ["guides/startup-credits/index.html", ["Resources"]],
     ["event-calendar/index.html", ["Events"]],
     ["get-involved/index.html", ["Community"]],
     ["team/index.html", ["Community"]],

@@ -57,10 +57,6 @@ scope:
 
 # Paths in scope that may name a never_offer term, each with its reason.
 exempt:
-  - path: site/src/pages/guides/startup-credits.astro
-    reason: >-
-      The startup credits guide lists credit programs from many providers,
-      Google included. Whether they stay is an open question for Paul.
   - path: site/src/components/credits/**
     reason: The credits guide's calculator, held with the guide for the same question.
   - path: site/src/lib/linken-app/linken-app.ts
