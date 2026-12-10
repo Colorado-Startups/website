@@ -84,7 +84,10 @@ describe("P4 GEO and programmatic SEO", () => {
     const resourceLinks = links(resourcesPage, "Details").filter((href) => /^\/ecosystem-canvas\/[a-z0-9-]+\/$/.test(href));
     expect(resourceLinks).toHaveLength(resourcesPage.querySelectorAll(".resource-card").length);
     const leaderboardPage = doc("leaderboard/index.html");
-    expect(links(leaderboardPage, "Profile").filter((href) => /^\/leaderboard\/[a-z0-9-]+\/$/.test(href))).toHaveLength(leaderboardPage.querySelectorAll('tr[id^="company-"]').length);
+    const companyRows = leaderboardPage.querySelectorAll('tr[id^="company-"]');
+    const profileLinks = [...leaderboardPage.querySelectorAll<HTMLAnchorElement>('a.profile-link[href^="/leaderboard/"]')].map((a) => a.getAttribute("href") ?? "");
+    expect(profileLinks.filter((href) => /^\/leaderboard\/[a-z0-9-]+\/$/.test(href))).toHaveLength(companyRows.length);
+    expect(leaderboardPage.querySelectorAll("tbody th[scope=row] a")).toHaveLength(companyRows.length);
   });
 
   it("renders sample startup, investor, perk and resource entity pages", () => {
