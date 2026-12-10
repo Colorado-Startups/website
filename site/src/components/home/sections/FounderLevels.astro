@@ -1,0 +1,115 @@
+---
+// FounderLevels: interactive L0-L5 ascent picker + resetting 30-day Community Karma
+// ("Sparks") note (Colorado-Startups/website#163, brand decision 131). Holds under
+// 60 visible words on load and uses a bundled external <script> (no inline script).
+---
+
+<section class="section section--band levels-band" aria-labelledby="founder-levels">
+  <div class="wrap stack">
+    <div class="levels__head">
+      <div>
+        <h2 id="founder-levels">Your founder level</h2>
+        <p class="levels__lede">Preview your stage crest and resetting 30-day Sparks for the upcoming forum.</p>
+      </div>
+      <div class="levels__tracks" role="group" aria-label="Progression track">
+        <button type="button" class="pill pill--on" data-level-track="revenue" aria-pressed="true">Revenue-Led</button>
+        <button type="button" class="pill" data-level-track="capital" aria-pressed="false">Capital-Led</button>
+      </div>
+    </div>
+
+    <div class="levels__tiers" role="group" aria-label="Founder ascent tiers">
+      <button type="button" class="tier-btn tier-btn--on" data-tier="L0" aria-pressed="true">L0 Trailhead</button>
+      <button type="button" class="tier-btn" data-tier="L1" aria-pressed="false">L1 Foothills</button>
+      <button type="button" class="tier-btn" data-tier="L2" aria-pressed="false">L2 Basecamp</button>
+      <button type="button" class="tier-btn" data-tier="L3" aria-pressed="false">L3 Timberline</button>
+      <button type="button" class="tier-btn" data-tier="L4" aria-pressed="false">L4 Alpine</button>
+      <button type="button" class="tier-btn" data-tier="L5" aria-pressed="false">L5 14er</button>
+    </div>
+
+    <div class="panel levels__readout" data-level-readout>
+      <div class="levels__meta">
+        <strong data-level-title>L0 Trailhead (Revenue-Led Crest)</strong>
+        <span data-level-band>$0 to $10K · Self-reported · Crest only (no private $$ shown)</span>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn--gold" href="/founders/?level=L0&track=revenue#waitlist" data-level-cta>Join level waitlist</a>
+        <a class="btn btn--quiet" href="/community/">Community channels</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { wireFounderLevels } from "../founder-levels";
+
+  const section = document.querySelector<HTMLElement>('section[aria-labelledby="founder-levels"]');
+  if (section) wireFounderLevels(section);
+</script>
+
+<style>
+  .levels__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: var(--s-4);
+  }
+  .levels__lede {
+    margin: var(--s-2) 0 0;
+    color: var(--c-text-dim);
+  }
+  .levels__tracks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .pill,
+  .tier-btn {
+    min-height: var(--size-tap);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-edge) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pill--on,
+  .tier-btn--on {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    border-color: var(--c-text);
+  }
+  .levels__tiers {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--s-2);
+  }
+  .levels__readout {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-4);
+  }
+  .levels__meta {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .levels__meta span {
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+  }
+  @media (max-width: 960px) {
+    .levels__tiers {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px) {
+    .levels__tiers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

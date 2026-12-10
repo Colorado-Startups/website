@@ -13,16 +13,15 @@ export interface NavItem {
   also?: readonly string[];
 }
 
-// The order follows a first visit (redesign, 2026-11-15): where, what to use,
-// who builds here, when to meet, the people, then asking the data. Team, Get
-// involved and the newsletter sit under Community; the footer lists them too.
+// The five primary community hubs (Master Plan 2026-12-10, brand decision 131):
+// Startups, Investors, Resources, Events, Community. Kept concise so the
+// header stays on one row at 1200 px alongside Search, Your Region, and Slack.
 export const NAV: readonly NavItem[] = [
-  { href: "/regions/", label: "Regions" },
-  { href: "/ecosystem-canvas/", label: "Startup Resources", also: [GUIDES_INDEX.path] },
-  { href: "/leaderboard/", label: "Leaderboard" },
-  { href: "/event-calendar/", label: "Events" },
-  { href: "/community/", label: "Community", also: ["/team/", "/get-involved/", "/newsletter/"] },
-  { href: "/ask/", label: "Ask" },
+  { href: "/leaderboard/", label: "Startups", also: ["/startups/"] },
+  { href: "/investors/", label: "Investors" },
+  { href: "/ecosystem-canvas/", label: "Resources", also: ["/resources/", "/perks/", GUIDES_INDEX.path] },
+  { href: "/event-calendar/", label: "Events", also: ["/events/"] },
+  { href: "/community/", label: "Community", also: ["/regions/", "/founders/", "/team/", "/get-involved/", "/newsletter/", "/ask/"] },
 ];
 
 /** True when the page at `pathname` sits in this item's section. */

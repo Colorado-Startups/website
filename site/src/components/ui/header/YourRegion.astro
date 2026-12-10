@@ -36,14 +36,14 @@ const regions = [...REGIONS]
 ---
 
 <div class="your-region" data-your-region data-region-ids={REGION_IDS.join(" ")}>
-  <a class="btn btn--stone your-region__pick" href="/regions/" data-region-link>
+  <a class="btn btn--stone your-region__pick" href="/regions/" aria-label="Pick your region" title="Pick your region" data-region-link>
     <svg class="your-region__pin" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
       <path d="M10 18s5.5-5.2 5.5-9.5a5.5 5.5 0 0 0-11 0C4.5 12.8 10 18 10 18Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
       <circle cx="10" cy="8.5" r="2" fill="currentColor"></circle>
     </svg>
     <span class="your-region__label">Pick your region</span>
   </a>
-  <button class="btn btn--stone your-region__pick" type="button" aria-haspopup="dialog" data-region-open hidden>
+  <button class="btn btn--stone your-region__pick" type="button" aria-label="Pick your region" title="Pick your region" aria-haspopup="dialog" data-region-open hidden>
     <svg class="your-region__pin" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
       <path d="M10 18s5.5-5.2 5.5-9.5a5.5 5.5 0 0 0-11 0C4.5 12.8 10 18 10 18Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
       <circle cx="10" cy="8.5" r="2" fill="currentColor"></circle>

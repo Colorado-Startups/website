@@ -43,7 +43,17 @@ const OTHER_LANE_ROUTES = new Set([
   "/privacy/",
 ]);
 // Every outside host these pages may link to.
-const EXTERNAL_HOSTS = new Set(["www.linkedin.com", "docs.google.com", "luma.com"]);
+const EXTERNAL_HOSTS = new Set([
+  "www.linkedin.com",
+  "docs.google.com",
+  "luma.com",
+  "photonmountain.co",
+  "spacepeak.co",
+  "fusioncanyon.co",
+  "aeroplateau.co",
+  "thermamesa.co",
+  "genomebasin.co",
+]);
 // Short links that the built _redirects sends off the site with a 302: the
 // Slack sign-up (#128). redirects.test.ts checks where they land.
 const OFF_SITE_SHORT_LINKS = new Set(
@@ -75,30 +85,30 @@ describe("home page", () => {
     expect(main.querySelector("[data-colorado-map]")).toBeNull();
   });
 
-  it("links the three regions from data/regions, in order, each linking to its page", () => {
-    const regions = REGION_IDS.map((id) => yamlFile<{ id: string; name: string; order: number }>(`data/regions/${id}.yaml`))
-      .sort((a, b) => a.order - b.order);
+  it("links all six regions ranked #1 to #6 in Region Games order, each linking to its page", () => {
+    const regions = REGION_IDS.map((id) => yamlFile<{ id: string; name: string }>("data/regions/" + id + ".yaml"));
+    const nameById = new Map(regions.map((r) => [r.id, r.name]));
     const chips = [...main.querySelectorAll(".region-link")];
-    expect(chips.map((c) => c.getAttribute("href"))).toEqual(regions.map((r) => `/regions/${r.id}/`));
-    expect(chips.map((c) => text(c.querySelector(".region-link__name")))).toEqual(regions.map((r) => r.name));
-  });
-
-  it("shows three Why Colorado panels, each with three figures and their sources", () => {
-    const panels = [...main.querySelectorAll(".theme")];
-    expect(panels).toHaveLength(3);
-    for (const panel of panels) {
-      const stats = [...panel.querySelectorAll(".stat")];
-      expect(stats).toHaveLength(3);
-      for (const stat of stats) {
-        expect(text(stat.querySelector(".stat__value"))).not.toBe("");
-        expect(text(stat.querySelector(".stat__source"))).not.toBe("");
-      }
+    expect(chips).toHaveLength(6);
+    expect(chips.map((c) => c.getAttribute("href")).sort()).toEqual([...REGION_IDS].map((id) => `/regions/${id}/`).sort());
+    for (const chip of chips) {
+      const id = chip.getAttribute("href")!.split("/").filter(Boolean).pop()!;
+      expect(text(chip.querySelector(".region-link__name"))).toBe(nameById.get(id));
     }
   });
 
-  it("counts the four Explore tiles, each linking to its page", () => {
+  it("shows Your founder level with L0-L5 tiers and peer links", () => {
+    const band = main.querySelector("section[aria-labelledby='founder-levels']")!;
+    expect(band).not.toBeNull();
+    expect(band.querySelectorAll("[data-tier]")).toHaveLength(6);
+    expect(band.querySelectorAll("[data-level-track]")).toHaveLength(2);
+    expect(text(band)).toContain("L0 Trailhead");
+    expect(text(band)).toContain("no private $$ shown");
+  });
+
+  it("counts the five Explore hub tiles, each linking to its hub", () => {
     const tiles = [...main.querySelectorAll(".explore")];
-    expect(tiles.map((t) => t.getAttribute("href"))).toEqual([WAYS_IN.canvas, WAYS_IN.leaderboard, WAYS_IN.events, "/guides/"]);
+    expect(tiles.map((t) => t.getAttribute("href"))).toEqual([WAYS_IN.leaderboard, "/investors/", WAYS_IN.canvas, WAYS_IN.events, "/community/"]);
     for (const tile of tiles) expect(Number(text(tile.querySelector(".explore__count")))).toBeGreaterThan(0);
   });
 

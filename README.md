@@ -30,7 +30,8 @@ flowchart LR
   W --> D["D1"]
   W --> K["Keepers<br/>Eventus · Resourcus · Perkus<br/>Ascendus · Venturus"]
   S["Slack"] --> C["Communitas, an AI agent<br/>its own Worker"]
-  C --> K
+  C --> R["ResourcusRPC<br/>Service binding"]
+  R --> W
 ```
 
 | Node | Code |

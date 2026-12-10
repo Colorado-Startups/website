@@ -114,9 +114,9 @@ describe("one name, Startup Resources, for the directory (#141)", () => {
     expect(text).not.toMatch(/Map Room/);
   });
 
-  it("names the home page's directory tile Startup Resources, with no second name", () => {
+  it("names the home page's directory tile Resources, with no second name", () => {
     const tile = home.querySelector('a.explore[href="/ecosystem-canvas/"]');
-    expect(tile?.textContent).toMatch(/Startup Resources/);
+    expect(tile?.textContent).toMatch(/Resources/);
     expect(tile?.textContent).not.toMatch(/Map Room|Canvas/);
   });
 

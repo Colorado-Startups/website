@@ -140,6 +140,7 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
           {WAITLIST_STAGE_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
         </select>
       </div>
+      <p class="meta crest-preview" data-crest-preview hidden></p>
       <div class="check">
         <input id="wl-founder" name={F.founder} type="checkbox" required />
         <label for="wl-founder">I am a founder or cofounder of a company in Colorado</label>
@@ -158,6 +159,7 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
 <script>
   import { clearDraft, draftFrom, markInvalidFields, readDraft, saveDraft } from "../apply/client";
   import { showErrorMessage, stampLoadTime, trackRejected } from "../forms/form-status";
+  import { applyLevelQueryToWaitlist } from "../home/founder-levels";
 
   stampLoadTime(document);
 
@@ -179,6 +181,7 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
         el.value = value;
       }
     }
+    applyLevelQueryToWaitlist(form, document, search);
 
     if (code === "invalid") labels = markInvalidFields(form, search);
     form.addEventListener("submit", () => saveDraft(draftFrom(new FormData(form), store), store));

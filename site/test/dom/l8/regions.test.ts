@@ -242,8 +242,8 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     // The same numbers the page's own lists tally, and the home map's table.
     expect(n("companies")).toBe(text(page.querySelector("[data-region-honorees] .tally__n")));
     expect(n("resources")).toBe(text(page.querySelector("[data-region-resources] .tally__n")));
-    const home = doc(readDist("index.html")).querySelector(`table[data-zone-counts] tr[data-zone-row='${id}']`)!;
-    for (const key of ["companies", "investors", "events", "resources"]) expect(n(key), key).toBe(text(home.querySelector(`td[data-count='${key}']`)));
+    const card = doc(readDist("index.html")).querySelector(`#home-map .colorado-map__card[data-zone='${id}']`)!;
+    for (const key of ["companies", "investors", "events", "resources"]) expect(n(key), key).toBe(text(card.querySelector(`[data-count='${key}'] dd`)));
     // Events: the next seven days from the build, as /data/events.json places them.
     const asOf = Date.parse(list.dataset.asOf!);
     const events = JSON.parse(readDist("data/events.json")) as (CalendarEvent & { region: string })[];
@@ -358,12 +358,10 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
       expect(root.querySelector<HTMLElement>("[data-events-more]")!.hidden).toBe(false);
     });
 
-    it("shows home's weekly threads, Monday, Wednesday and Friday", () => {
+    it("shows weekly threads, Monday, Wednesday and Friday", () => {
       const rows = [...band.querySelectorAll<HTMLElement>("[data-threads] li[data-day]")];
       expect(rows.map((r) => r.dataset.day)).toEqual(["mon", "wed", "fri"]);
       for (const r of rows) expect(text(r)).toContain(threads.find((t) => t.day === r.dataset.day)!.title);
-      const home = doc(readDist("index.html")).querySelectorAll('section[aria-labelledby="this-week"] [data-threads] li[data-day]');
-      expect(rows.map(text)).toEqual([...home].map(text));
     });
 
     it("has one Slack link, the page's one join link, described by the hero's note", () => {
