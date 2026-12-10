@@ -40,8 +40,8 @@ export function portraitAlt(id: KeeperId, name: string, title: string): string {
 export const PLACE_ART_ALT = {
   boulder: "The Flatirons above a sunlit sandstone, timber and solar-glass Colorado innovation campus with photonic energy arcs.",
   golden: "North and South Table Mountains above a terraced Colorado clean-energy and robotics campus in sandstone, timber and solar glass.",
-  denver: "The Denver skyline behind a walled castle town, with knights on white horses and white gryphons.",
-  springs: "Pikes Peak's rock spires as tower aeries, with gyrocopters and a gryphon.",
+  denver: "The Denver skyline behind a walled castle town, with knights on white horses and white griffins.",
+  springs: "Pikes Peak's rock spires as tower aeries, with gyrocopters and a griffin.",
   fortcollins:
     "Poudre Canyon as a gnome workshop village of water wheels and round-door homes, with small dragons and mechanical striders.",
 } as const;

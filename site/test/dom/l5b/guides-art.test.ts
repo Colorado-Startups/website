@@ -46,7 +46,6 @@ describe.each(GUIDE_SLUGS.map((slug) => [`guides/${slug}/index.html`, guideArt(s
 
 describe.each([
   ["guides/index.html", "else-title"],
-  ["guides/startup-credits/index.html", "about-title"],
 ] as const)("%s", (file, lastHeading) => {
   it("keeps its first section free of the painting, and closes the page with it, lazily", () => {
     const main = parse(file);

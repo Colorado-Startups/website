@@ -101,7 +101,7 @@ export function buildLlmsTxt(
     "",
     `- [${GUIDES_INDEX.title}](${link(GUIDES_INDEX.path)}): ${GUIDES_INDEX.description}`,
     ...guideSlugs.map((slug) => `- [${GUIDES[slug].title}](${link(guidePath(slug))}): ${GUIDES[slug].description}`),
-    `- [Startup credits for founders](${link("/guides/startup-credits/")}): Cloud, GPU and AI credit programs a founder can claim, grouped by what each one asks. Amounts come from each provider's own page, and computed totals are labeled. Colorado Startups is not affiliated with these programs.`,
+    `- [Startup credits for founders](${link("/perks/")}): Cloud, GPU and AI credit programs a founder can claim, grouped by what each one asks. Amounts come from each provider's own page, and computed totals are labeled. Colorado Startups is not affiliated with these programs.`,
     "",
     "## Regions",
     "",

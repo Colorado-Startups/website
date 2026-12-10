@@ -109,7 +109,7 @@ export const PYLON_REPO_URL = "https://github.com/SoulCraft-Org/pylon";
 export const STARTUP_CREDITS_REPO_URL = "https://github.com/Colorado-Startups/startup-credits";
 
 export const CREDITS_GUIDE = {
-  path: "/guides/startup-credits/",
+  path: "/perks/",
   title: "Startup credits for founders",
   description:
     "Cloud, GPU and AI credit programs for startup companies, grouped by what each one asks of you. Amounts come from each provider's own page, and computed totals are labeled.",

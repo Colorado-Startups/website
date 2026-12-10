@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-// Step L1b: Startup Resources opens on its picks, and the full list waits
-// behind "Show all N resources". The search box sits above the picks and
-// joins the filter form through form="canvas-filters"; typing in it opens
-// the list. A URL with a filter, a search or an anchor into the list opens on
-// the list, as the page did before.
+// Wave 3 (2026-12-10): Startup Resources opens directly onto the full filterable
+// catalog alongside the Start here picks. Searching narrows the list and sets
+// picks aside; clearing the box brings picks back; anchors (#launch, #r-<id>)
+// jump straight to the matching stage or row.
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { initCanvasFilters } from "../../../src/components/canvas/canvas-filters";
@@ -16,8 +15,7 @@ const PAGE = `
 <div data-canvas-root>
   <div data-canvas-search><input id="canvas-q" name="q" form="canvas-filters" /></div>
   <section data-canvas-picks><ul><li data-pick data-id="alpha"><a href="https://x.example/alpha">alpha</a></li></ul></section>
-  <p data-canvas-show-row><button type="button" aria-expanded="false" aria-controls="all-resources" data-canvas-show-all>Show all 2 resources</button></p>
-  <div id="all-resources" data-canvas-full hidden>
+  <div id="all-resources" data-canvas-full>
     <h2 id="find-title" tabindex="-1">Find a resource</h2>
     <form id="canvas-filters" data-canvas-filters>
       <label><input type="radio" name="stage" value="idea" /></label><label><input type="radio" name="stage" value="launch" /></label><label><input type="radio" name="stage" value="" checked /></label>
@@ -32,8 +30,6 @@ const PAGE = `
 
 const root = () => document.querySelector<HTMLElement>("[data-canvas-root]")!;
 const full = () => document.querySelector<HTMLElement>("[data-canvas-full]")!;
-const button = () => document.querySelector<HTMLButtonElement>("[data-canvas-show-all]")!;
-const row = () => document.querySelector<HTMLElement>("[data-canvas-show-row]")!;
 const picks = () => document.querySelector<HTMLElement>("[data-canvas-picks]")!;
 const shown = () => [...document.querySelectorAll<HTMLElement>("[data-resource]")].filter((e) => !e.hidden).map((e) => e.dataset.id);
 const settle = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -50,30 +46,20 @@ describe("opensOnList", () => {
   });
 });
 
-describe("the Show all control", () => {
+describe("the open catalog on /ecosystem-canvas/", () => {
   beforeEach(() => {
     document.body.innerHTML = PAGE;
     window.history.replaceState(null, "", "/ecosystem-canvas/");
   });
 
-  it("keeps the list closed on a plain URL", async () => {
+  it("keeps the full list visible on a plain URL", async () => {
     await initCanvasFilters(root(), async () => null).apply();
-    expect(full().hidden).toBe(true);
-    expect(button().getAttribute("aria-expanded")).toBe("false");
-    expect(row().hidden).toBe(false);
-  });
-
-  it("opens the list on click and moves focus to its heading", async () => {
-    await initCanvasFilters(root(), async () => null).apply();
-    button().click();
     expect(full().hidden).toBe(false);
-    expect(button().getAttribute("aria-expanded")).toBe("true");
-    expect(row().hidden).toBe(true);
-    expect(document.activeElement?.id).toBe("find-title");
     expect(picks().hidden).toBe(false);
+    expect(shown()).toEqual(["alpha", "bravo"]);
   });
 
-  it("opens and filters the list when the visitor types in the search box above the picks", async () => {
+  it("filters the list when the visitor types in the search box above the picks", async () => {
     await initCanvasFilters(root(), async () => null).apply();
     const q = document.querySelector<HTMLInputElement>("#canvas-q")!;
     expect(q.form?.id).toBe("canvas-filters");
@@ -91,17 +77,16 @@ describe("the Show all control", () => {
     expect(full().hidden).toBe(false);
   });
 
-  it("opens on the list when the URL carries a filter or a search", async () => {
+  it("keeps the list open when the URL carries a filter or a search", async () => {
     for (const search of ["?stage=launch", "?q=b", "?region=fusion-canyon"]) {
       document.body.innerHTML = PAGE;
       window.history.replaceState(null, "", `/ecosystem-canvas/${search}`);
       await initCanvasFilters(root(), async () => null).apply();
       expect(full().hidden, search).toBe(false);
-      expect(row().hidden, search).toBe(true);
     }
   });
 
-  it("opens on the list for a stage or resource anchor, and on a later hash change", async () => {
+  it("filters to a stage anchor on load and on hashchange", async () => {
     window.history.replaceState(null, "", "/ecosystem-canvas/#r-bravo");
     await initCanvasFilters(root(), async () => null).apply();
     expect(full().hidden).toBe(false);
@@ -110,10 +95,10 @@ describe("the Show all control", () => {
     window.history.replaceState(null, "", "/ecosystem-canvas/");
     const { apply } = initCanvasFilters(root(), async () => null);
     await apply();
-    expect(full().hidden).toBe(true);
     window.location.hash = "#launch";
     window.dispatchEvent(new HashChangeEvent("hashchange"));
     await apply();
     expect(full().hidden).toBe(false);
+    expect(shown()).toEqual(["bravo"]);
   });
 });

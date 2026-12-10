@@ -80,20 +80,14 @@ describe("/ecosystem-canvas/", () => {
     expect(form.querySelector("select[name=city]")).not.toBeNull();
   });
 
-  // Step L1b: the full list waits behind "Show all N resources". It ships
-  // hidden for the island, and a noscript style shows it (and drops the
-  // button, which could do nothing) when JavaScript is off.
-  it("ships the full list behind its control, shown without JavaScript", () => {
+  // Wave 3 (2026-12-10): the full catalog opens immediately by default with
+  // zero gate button hiding all rows behind "Show all N resources".
+  it("ships the full catalog open by default with all rows and filters visible", () => {
     const full = canvas.querySelector<HTMLElement>("[data-canvas-full]");
-    expect(full?.hasAttribute("hidden")).toBe(true);
+    expect(full?.hasAttribute("hidden")).toBe(false);
     expect(full?.id).toBe("all-resources");
     for (const card of cards) expect(full?.contains(card)).toBe(true);
-    const button = canvas.querySelector<HTMLButtonElement>("button[data-canvas-show-all]");
-    expect(button?.getAttribute("aria-controls")).toBe("all-resources");
-    expect(button?.getAttribute("aria-expanded")).toBe("false");
-    const noscript = [...canvas.querySelectorAll("noscript")].map((n) => n.textContent ?? "").join(" ");
-    expect(noscript).toMatch(/\.canvas-full\[hidden\]\s*\{\s*display:\s*block/);
-    expect(noscript).toMatch(/\.canvas-show\s*\{\s*display:\s*none/);
+    expect(canvas.querySelector("button[data-canvas-show-all]")).toBeNull();
   });
 
   // PR #89 review: the search box stays above the picks, so a visitor who
@@ -118,9 +112,7 @@ describe("/ecosystem-canvas/", () => {
     for (const card of cards) expect(card.closest("[data-pagefind-ignore]"), card.dataset.id).toBeNull();
   });
 
-  it("counts the real list in the control", () => {
-    const text = canvas.querySelector("button[data-canvas-show-all]")?.textContent?.trim();
-    expect(text).toBe(`Show all ${cards.length} resources`);
+  it("counts the active catalog records", () => {
     expect(cards.length).toBe(active.length);
   });
 
@@ -177,9 +169,9 @@ describe("/ecosystem-canvas/ Start here", () => {
   const picks = [...band.querySelectorAll<HTMLElement>("[data-pick]")];
   const listed = new Map([...canvas.querySelectorAll<HTMLElement>("[data-resource]")].map((c) => [c.dataset.id, c]));
 
-  it("comes before the full list and its control", () => {
-    const show = canvas.querySelector("[data-canvas-show-all]")!;
-    expect(band.compareDocumentPosition(show) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it("comes before the full catalog list", () => {
+    const full = canvas.querySelector("[data-canvas-full]")!;
+    expect(band.compareDocumentPosition(full) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(band.querySelector("#start-title")?.textContent?.trim()).toBe("Start here");
   });
 
@@ -229,8 +221,8 @@ describe("/ecosystem-canvas/ Start here", () => {
     }
   });
 
-  it("uses no ranking words in the band or the control", () => {
-    const words = `${band.textContent} ${canvas.querySelector("[data-canvas-show-all]")?.textContent}`;
+  it("uses no ranking words in the Start here band", () => {
+    const words = `${band.textContent ?? ""}`;
     expect(words).not.toMatch(/\b(best|top|recommended)\b/i);
   });
 

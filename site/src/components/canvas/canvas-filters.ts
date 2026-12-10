@@ -118,11 +118,7 @@ export function initCanvasFilters(
   const moreRow = root.querySelector<HTMLElement>("[data-canvas-more-row]");
   const moreButton = root.querySelector<HTMLButtonElement>("[data-canvas-more]");
   const shownLine = root.querySelector<HTMLElement>("[data-canvas-shown]");
-  // Step L1b: the page opens on the picks, and the full list (with this
-  // form) waits behind "Show all N resources". It ships hidden, and a
-  // <noscript> style shows it when this script cannot run.
   const full = root.querySelector<HTMLElement>("[data-canvas-full]");
-  const showAll = root.querySelector<HTMLButtonElement>("[data-canvas-show-all]");
   const picks = root.querySelector<HTMLElement>("[data-canvas-picks]");
   const kindRow = root.querySelector<HTMLElement>("[data-canvas-kind]");
   const kindName = root.querySelector<HTMLElement>("[data-canvas-kind-name]");
@@ -134,13 +130,10 @@ export function initCanvasFilters(
   const excludeName = root.querySelector<HTMLElement>("[data-canvas-exclude-name]");
   const excludeRemove = root.querySelector<HTMLButtonElement>("[data-canvas-exclude-remove]");
 
-  /** Shows the full list and retires its control. True when it was closed. */
+  /** Ensures the full list is visible when filters or anchors target it. */
   const openList = (): boolean => {
     if (!full || !full.hidden) return false;
     full.hidden = false;
-    showAll?.setAttribute("aria-expanded", "true");
-    const row = showAll?.closest<HTMLElement>("[data-canvas-show-row]");
-    if (row) row.hidden = true;
     return true;
   };
 
@@ -355,20 +348,9 @@ export function initCanvasFilters(
     void apply().then(() => scrollTo(target));
   });
 
-  // "Show all" opens the list and moves focus to its heading, so a keyboard
-  // or screen reader user carries on at the list's filters.
-  showAll?.addEventListener("click", () => {
-    if (!openList()) return;
-    const heading = root.querySelector<HTMLElement>("#find-title");
-    (heading ?? form.querySelector<HTMLElement>("input, select"))?.focus();
-  });
-
   form.hidden = false;
   for (const back of root.querySelectorAll<HTMLElement>("[data-canvas-back]")) back.hidden = false;
-  // A filtered or searched URL opens on the list, as before step L1b, so a
-  // shared link or a region page's "See all" lands on its results.
-  const byUrl = opensOnList(window.location.search) && openList();
-  const target = readHash() ?? (byUrl ? full : null);
+  const target = readHash() ?? (opensOnList(window.location.search) ? full : null);
   setControls();
   void apply().then(() => scrollTo(target));
   return { apply };

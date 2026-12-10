@@ -3,19 +3,12 @@
 // Canvas. Owner: L3. Decision 46 retitled the page; the URL, the anchors and
 // the dataset's name (the Ecosystem Canvas) stay.
 //
-// One job: find a resource. The page opens on a few picks, not 501 rows
-// (step L1b, 2026-11-16): the title, one line, the search box and
-// Resourcus's "Ask a question instead" disclosure (40 words or fewer), then
-// "Start here", up to 3 picks a stage from topPicks() (StartHere.astro).
-// Typing a search opens the full list and sets the picks aside. Under the
-// picks, "Show all N resources" opens the full list with its chips. The stage chips
-// are the journey, Idea to Launch to Growth with Support alongside, each with
-// its count. The rows go by stage, A to Z within each substage: the island
-// shows the first 24 matches and a "Show more" button, and every row stays in
-// the HTML for crawlers. Without JavaScript the full list simply shows below
-// the picks. A URL with a filter, a search or an anchor into the list opens
-// on the list. The credit to Founder Institute, the links to the guides and
-// the "Ask your AI" row close the page.
+// One job: find a resource. The page opens directly with the title, search box,
+// Resourcus's "Ask a question instead" disclosure, Start here picks, and the
+// full browsable list below with filter chips (Wave 3, 2026-12-10). The stage
+// chips are the journey, Idea to Launch to Growth with Support alongside, each
+// with its count. The island shows the first 24 matches and a "Show more" button,
+// and every row stays in the HTML for crawlers.
 //
 // Anchors other lanes rely on: each stage section is id="idea", "launch",
 // "growth" or "support" (decision 33; Communitas's welcome desk links there,
@@ -28,7 +21,7 @@ import CanvasFilters from "../../components/canvas/CanvasFilters.astro";
 import CanvasSearch from "../../components/canvas/CanvasSearch.astro";
 import { activeCards, groupByStage } from "../../components/canvas/canvas-data";
 import { groupCountText, moreText, PAGE_SIZE, shownText } from "../../components/canvas/filter-logic";
-import { showAllText, STAGE_LABELS, STAGE_SUMMARIES } from "../../components/canvas/labels";
+import { STAGE_LABELS, STAGE_SUMMARIES } from "../../components/canvas/labels";
 import ResourceRow from "../../components/canvas/ResourceRow.astro";
 import StartHere from "../../components/canvas/StartHere.astro";
 import ResourcusPanel from "../../components/resourcus/ResourcusPanel.astro";
@@ -78,12 +71,7 @@ const groups = groupByStage(cards);
 
     <div class="section section--lit canvas-results">
       <div class="wrap">
-        <p class="canvas-show" data-canvas-show-row data-pagefind-ignore>
-          <Button aria-expanded="false" aria-controls="all-resources" data-canvas-show-all>
-            {showAllText(cards.length)}
-          </Button>
-        </p>
-        <div class="canvas-full" id="all-resources" data-canvas-full hidden>
+        <div class="canvas-full" id="all-resources" data-canvas-full>
           <div class="stack canvas-find" data-pagefind-ignore>
             <h2 id="find-title" tabindex="-1">Find a resource</h2>
             <CanvasFilters cards={cards} />
@@ -118,18 +106,6 @@ const groups = groupByStage(cards);
         </div>
       </div>
     </div>
-    {/* Without JavaScript the "Show all" button could do nothing, so it goes
-        and the full list simply shows below the picks. */}
-    <noscript>
-      <style is:inline>
-        .canvas-full[hidden] {
-          display: block !important;
-        }
-        .canvas-show {
-          display: none !important;
-        }
-      </style>
-    </noscript>
 
     <section class="section section--band" aria-labelledby="missing-title">
       <div class="wrap stack">
@@ -144,7 +120,7 @@ const groups = groupByStage(cards);
         <p class="meta">Resourcus is an AI agent run by Colorado Startups.</p>
         <ul class="canvas-also">
           <li><a href="/guides/">Guides for founders</a>: short answers drawn from this directory.</li>
-          <li><a href="/guides/startup-credits/">Startup credits</a>: cloud and AI credits, by stage.</li>
+          <li><a href="/perks/">Startup perks and credits</a>: cloud and AI credits, by stage.</li>
         </ul>
         <p class="meta">
           Startup Resources is built on the Ecosystem Canvas, created by <a href="https://fi.co/">Founder Institute</a> and
@@ -192,9 +168,6 @@ const groups = groupByStage(cards);
   }
   .canvas-results {
     padding-block: var(--s-5) var(--s-7);
-  }
-  .canvas-show {
-    margin: 0;
   }
   .canvas-find {
     margin-bottom: var(--s-6);

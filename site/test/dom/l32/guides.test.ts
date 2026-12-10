@@ -245,7 +245,7 @@ describe("/guides/ index", () => {
   // Startup Resources records, so it has no slug in GUIDE_GROUPS.
   it("lists all nine guides once each, under their group headings, then the startup credits guide", () => {
     const hrefs = [...main.querySelectorAll("[data-guide-item] h3 a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual([...GUIDE_GROUPS.flatMap((g) => g.slugs).map((s) => `/guides/${s}/`), "/guides/startup-credits/"]);
+    expect(hrefs).toEqual([...GUIDE_GROUPS.flatMap((g) => g.slugs).map((s) => `/guides/${s}/`), "/perks/"]);
     const headings = [...main.querySelectorAll("h2")].map((h) => text(h));
     for (const g of GUIDE_GROUPS) expect(headings).toContain(g.heading);
   });

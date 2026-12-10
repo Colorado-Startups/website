@@ -37,16 +37,14 @@ const earliestEnd = Math.min(...items(list).map((li) => Date.parse(li.dataset.en
 const NOW = earliestEnd - 60_000;
 
 describe("the events list", () => {
-  it("sits after the next-events cards and before the full calendar", () => {
+  it("sits in the schedule section before the full calendar", () => {
     const heading = page.getElementById("all-events")!;
     expect(heading.tagName).toBe("H2");
-    expect(follows(page.getElementById("next-events")!, heading)).toBe(true);
     expect(follows(heading, page.getElementById("full-calendar")!)).toBe(true);
   });
 
-  it("lists every event the cards were built from, hidden or not", () => {
-    const cards = main.querySelectorAll(".next li.ev-card");
-    expect(items(list).length).toBe(cards.length);
+  it("lists upcoming events without duplicating Next events cards", () => {
+    expect(main.querySelector("#next-events")).toBeNull();
     expect(items(list).length).toBeGreaterThan(0);
   });
 
