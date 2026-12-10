@@ -9,7 +9,16 @@ export function getStaticPaths() {
 const { perk } = Astro.props;
 const money = perk.credit_max === null ? "Varies" : `$${perk.credit_max.toLocaleString("en-US")}`;
 const jsonLd = { "@context": "https://schema.org", "@type": "Offer", name: perk.program, description: perk.amount_note, url: perk.link };
-const trapText = (value: unknown) => value === true ? "yes" : value === false ? "no" : String(value);
+const trapText = (value: unknown) =>
+  value === true
+    ? "yes"
+    : value === false
+      ? "no"
+      : value == null
+        ? "unknown"
+        : Array.isArray(value)
+          ? (value.length ? value.join("; ") : "none stated")
+          : String(value);
 ---
 
 <BaseLayout title={`${perk.program} | Startup perk`} description={perk.amount_note} jsonLd={jsonLd}>

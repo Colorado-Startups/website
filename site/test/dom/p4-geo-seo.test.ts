@@ -94,6 +94,16 @@ describe("P4 GEO and programmatic SEO", () => {
       expect(page.body.textContent).toContain(disclosure);
       expect(page.querySelector('script[type="application/ld+json"]')).not.toBeNull();
     }
+    const perkPages = builtPages().filter((p) => /^\/perks\/[a-z0-9-]+\/$/.test(p.route));
+    expect(perkPages.length).toBeGreaterThan(0);
+    for (const perkPage of perkPages) {
+      const cells = [...doc(perkPage.html).querySelectorAll("table td")].map((td) => (td.textContent ?? "").trim());
+      expect(cells.length, perkPage.route).toBeGreaterThan(0);
+      for (const cell of cells) {
+        expect(cell, perkPage.route).not.toBe("null");
+        expect(cell, perkPage.route).not.toBe("undefined");
+      }
+    }
   });
 
   it("does not label Buoyant Ventures' Chicago headquarters as Colorado in JSON-LD", () => {
