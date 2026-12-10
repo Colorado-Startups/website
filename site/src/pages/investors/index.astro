@@ -5,28 +5,37 @@
 // the KPI strip and directory never disagree. JSON-LD in <BaseLayout>.
 import { getCollection } from "astro:content";
 
-import { BAYESIAN_MIN_RATINGS, INVESTOR_CRITERIA, INVESTOR_STAGES, INVESTOR_TYPES } from "@cs/shared";
+import { BAYESIAN_MIN_RATINGS, INVESTOR_CRITERIA, INVESTOR_STAGES, INVESTOR_TYPES, type PlaceRegion } from "@cs/shared";
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { activeCards } from "../../components/canvas/canvas-data";
+import { cityLabel, STAGE_LABELS } from "../../components/canvas/labels";
 import { isColoradoPlace } from "../../lib/leaderboard/place-counties";
+import { dedupeRegionInvestors } from "../../lib/regions/activity";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { ELSEWHERE, REGIONS, regionForCity } from "../../lib/regions/match";
 
 const investors = (await getCollection("investors")).map((e) => e.data).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 const edition = (await getCollection("investorEditions")).map((e) => e.data)[0];
+const cards = await activeCards();
 const cities = [...new Set(investors.map((i) => i.hq_city))].sort();
 const rows = investors.map((firm) => ({ ...firm, region: regionForCity(firm.hq_city, REGIONS) }));
 
-const regionCounts = new Map<string, number>();
-for (const r of REGIONS) regionCounts.set(r.id, 0);
-regionCounts.set(ELSEWHERE, 0);
-for (const firm of rows) {
-  regionCounts.set(firm.region, (regionCounts.get(firm.region) ?? 0) + 1);
-}
+const placeIds: PlaceRegion[] = [...REGIONS.map((r) => r.id), ELSEWHERE];
+const dedupedBy = new Map(placeIds.map((id) => [id, dedupeRegionInvestors(id, investors, cards, REGIONS)]));
+const regionNameById = new Map<string, string>([
+  ...REGIONS.map((r) => [r.id, r.name] as const),
+  [ELSEWHERE, "Statewide & elsewhere"],
+]);
+
+const extraInvestors = placeIds
+  .flatMap((id) => dedupedBy.get(id)!.extraCards.map((card) => ({ ...card, region: id })))
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+const totalUnified = rows.length + extraInvestors.length;
 
 const kpiRegions = [
-  ...REGIONS.map((r) => ({ id: r.id, name: r.name, color: REGION_COLORS[r.id], count: regionCounts.get(r.id) ?? 0 })),
-  { id: ELSEWHERE, name: "Statewide & elsewhere", color: "var(--c-border)", count: regionCounts.get(ELSEWHERE) ?? 0 },
+  ...REGIONS.map((r) => ({ id: r.id, name: r.name, color: REGION_COLORS[r.id], count: dedupedBy.get(r.id)!.total })),
+  { id: ELSEWHERE, name: "Statewide & elsewhere", color: "var(--c-border)", count: dedupedBy.get(ELSEWHERE)!.total },
 ];
 
 const chips = [
@@ -67,6 +76,8 @@ const jsonLd = {
       <p class="lede">A verified directory of investment firms active in Colorado. No personal names, no exact private figures.</p>
       <dl class="kpis">
         <div class="panel"><dt>Verified firms</dt><dd>{rows.length}</dd></div>
+        <div class="panel"><dt>Ecosystem listings (deduped)</dt><dd>{extraInvestors.length}</dd></div>
+        <div class="panel"><dt>Total active (deduped)</dt><dd>{totalUnified}</dd></div>
         <div class="panel"><dt>Tracks</dt><dd>2</dd></div>
         <div class="panel"><dt>Directory date</dt><dd>{edition?.published ?? "2026-12-09"}</dd></div>
       </dl>
@@ -89,7 +100,7 @@ const jsonLd = {
     <div class="wrap stack">
       <h2 id="directory">Investor directory</h2>
 
-      <ul class="region-kpis" role="list" aria-label="Listed investors by region">
+      <ul class="region-kpis" role="list" aria-label="Unified investors by region (verified firms plus deduped ecosystem listings)">
         {
           kpiRegions.map((r) => (
             <li data-region-kpi={r.id} style={`--region-color: ${r.color}`}>
@@ -147,7 +158,30 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="section section--band" aria-labelledby="investor-fan-favorites">
+  <section class="section section--band" id="ecosystem-investors" aria-labelledby="ecosystem-investors-title">
+    <div class="wrap stack">
+      <h2 id="ecosystem-investors-title">Ecosystem investor listings</h2>
+      <p class="lede">Additional investor funds, angel groups, and capital programs cataloged across the Ecosystem Canvas, excluding duplicates of the {rows.length} verified firms above.</p>
+      <p class="meta" data-ecosystem-investor-count>{extraInvestors.length} ecosystem listings shown</p>
+      <ul class="ecosystem-investor-list" role="list">
+        {extraInvestors.map((item) => (
+          <li
+            class="panel ecosystem-investor-row"
+            data-region={item.region}
+            data-city={item.city}
+            data-search={`${item.name} ${cityLabel(item.city)} ${item.description}`.toLowerCase()}
+          >
+            <h3><a href={item.url}>{item.name}</a></h3>
+            <p>{item.description}</p>
+            <p class="meta">{cityLabel(item.city)} · {STAGE_LABELS[item.stage]} stage · {regionNameById.get(item.region)}</p>
+            <p class="btn-row"><a class="profile-link" href={`/ecosystem-canvas/#r-${item.id}`}>View in Ecosystem Canvas</a></p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="investor-fan-favorites">
     <div class="wrap stack">
       <h2 id="investor-fan-favorites">Investor Fan Favorites (7 Criteria)</h2>
       <p>Verified raters score every criterion from 1 to 5. The weighted total is Bayesian adjusted with <strong>m = {BAYESIAN_MIN_RATINGS}</strong>, so a firm needs at least {BAYESIAN_MIN_RATINGS} verified ratings before it qualifies as a Fan Favorite.</p>
@@ -160,7 +194,9 @@ const jsonLd = {
 <script>
   const regionButtons = [...document.querySelectorAll<HTMLButtonElement>("#region-filters [data-filter-region]")];
   const rows = [...document.querySelectorAll<HTMLElement>(".investor-card")];
+  const extraRows = [...document.querySelectorAll<HTMLElement>(".ecosystem-investor-row")];
   const count = document.querySelector<HTMLElement>("[data-investor-count]");
+  const extraCount = document.querySelector<HTMLElement>("[data-ecosystem-investor-count]");
   const q = document.querySelector<HTMLInputElement>("[data-investor-search]");
   const type = document.querySelector("[data-investor-type]") as HTMLSelectElement | null;
   const stage = document.querySelector("[data-investor-stage]") as HTMLSelectElement | null;
@@ -181,7 +217,19 @@ const jsonLd = {
       row.hidden = !ok;
       if (ok) shown += 1;
     }
-    if (count) count.textContent = `${shown} firms shown`;
+    const profileFiltersActive = (type && type.value !== "all") || (stage && stage.value !== "all");
+    let shownExtra = 0;
+    for (const row of extraRows) {
+      const ok =
+        !profileFiltersActive &&
+        (activeRegion === "all" || row.dataset.region === activeRegion) &&
+        (!needle || (row.dataset.search ?? "").includes(needle)) &&
+        (!city || city.value === "all" || row.dataset.city === city.value);
+      row.hidden = !ok;
+      if (ok) shownExtra += 1;
+    }
+    if (count) count.textContent = `${shown} ${shown === 1 ? "firm" : "firms"} shown`;
+    if (extraCount) extraCount.textContent = `${shownExtra} ${shownExtra === 1 ? "ecosystem listing" : "ecosystem listings"} shown`;
     if (syncUrl) {
       const url = new URL(window.location.href);
       if (activeRegion === "all") url.searchParams.delete("region");
@@ -266,6 +314,18 @@ const jsonLd = {
   .investor-card { padding: var(--s-4); scroll-margin-top: var(--s-6); }
   .investor-card[hidden] { display: none; }
   .investor-card h3 { margin-top: 0; }
+  .ecosystem-investor-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: none;
+  }
+  .ecosystem-investor-row { padding: var(--s-4); }
+  .ecosystem-investor-row[hidden] { display: none; }
+  .ecosystem-investor-row h3 { margin-top: 0; }
   .profile-link { display: inline-flex; align-items: center; min-height: var(--size-tap); font-weight: 800; }
   .pills { display: flex; flex-wrap: wrap; gap: var(--s-1); }
   .pills span { padding: 2px var(--s-2); border-radius: var(--r-chisel); background: var(--c-surface); font-size: var(--t-step--1); font-weight: 700; }

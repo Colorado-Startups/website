@@ -111,6 +111,29 @@ describe("filter logic", () => {
     expect(matches(at("support", "organizations"), { ...state, substage: undefined }, null)).toBe(true);
   });
 
+  it("reads, writes and matches region and exclude filters for Activity Leaderboard drill-downs", () => {
+    const withRegion = { ...allowed, region: new Set(["aero-plateau", "photon-mountain"]), exclude: new Set(["investor"]) };
+    expect(readState("?region=aero-plateau&exclude=investor", withRegion)).toEqual({
+      stage: "",
+      type: "",
+      city: "",
+      q: "",
+      region: "aero-plateau",
+      exclude: "investor",
+    });
+    expect(readState("?region=bogus&exclude=bogus", withRegion)).toEqual({ stage: "", type: "", city: "", q: "" });
+    expect(writeState({ stage: "", type: "", city: "", q: "", region: "aero-plateau", exclude: "investor" })).toBe(
+      "?region=aero-plateau&exclude=investor",
+    );
+    const inv = { id: "a", stage: "launch", type: "investor", city: "Centennial", region: "aero-plateau", text: "" };
+    const lab = { id: "b", stage: "launch", type: "coworking", city: "Centennial", region: "aero-plateau", text: "" };
+    const bld = { id: "c", stage: "launch", type: "coworking", city: "Boulder", region: "photon-mountain", text: "" };
+    const f = { stage: "", type: "", city: "", q: "", region: "aero-plateau", exclude: "investor" };
+    expect(matches(inv, f, null)).toBe(false);
+    expect(matches(lab, f, null)).toBe(true);
+    expect(matches(bld, f, null)).toBe(false);
+  });
+
   it("matches every word of a query when Pagefind is not there", () => {
     const facts = { id: "a", stage: "idea", type: "event", city: "Boulder", text: "Ignite Boulder, open gathering" };
     const state = { stage: "", type: "", city: "", q: "ignite boulder" };

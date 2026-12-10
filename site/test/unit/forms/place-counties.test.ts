@@ -54,6 +54,7 @@ describe("countiesForCity", () => {
   it("lists every county of a city in more than one", () => {
     expect(countiesForCity("Aurora")).toEqual(["Adams", "Arapahoe", "Douglas"]);
     expect(countiesForCity("Longmont")).toEqual(["Boulder", "Weld"]);
+    expect(countiesForCity("Watkins")).toEqual(["Adams", "Arapahoe"]);
   });
 
   it("gives the listed spelling of a city typed another way", () => {

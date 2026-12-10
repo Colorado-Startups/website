@@ -24,8 +24,8 @@ import { SNAPSHOT, startsAt, upcomingEvents } from "../events/events";
 import { startsWithinWeek, WEEK_MS } from "../events/list-filter";
 import { placeRegion } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
-import { nameKey } from "../../lib/regions/activity";
-import { REGIONS, regionForCity } from "../../lib/regions/match";
+import { countRegionInvestors } from "../../lib/regions/activity";
+import { REGIONS } from "../../lib/regions/match";
 import { honoreesIn, inRegion } from "../../lib/regions/page";
 
 /** "Next 7 days": events that have not ended and start within seven days of the build. */
@@ -56,22 +56,12 @@ export async function zoneCounts(now = new Date()): Promise<ZoneCounts[]> {
   const board = edition ? buildBoard(edition, companies).map((row) => row.company) : [];
   const investors = (await getCollection("investors")).map((e) => e.data);
   const week = upcomingEvents(SNAPSHOT, now).filter((e) => startsWithinWeek(startsAt(e), now.getTime()));
-  return regions.map((r) => {
-    // The investors count is the Activity Leaderboard's, so the map card and
-    // the game never disagree: firms and investor-type cards, deduplicated.
-    const names = new Set(
-      investors.filter((inv) => regionForCity(inv.hq_city, regions) === r.id).map((inv) => nameKey(inv.name)),
-    );
-    for (const c of cards) {
-      if (c.type === "investor" && regionForCity(c.city, regions) === r.id) names.add(nameKey(c.name));
-    }
-    return {
-      id: r.id,
-      name: r.name,
-      companies: honoreesIn(r.id, board, regions).length,
-      investors: names.size,
-      events: week.filter((e) => placeRegion(e.location, regions) === r.id).length,
-      resources: inRegion(r.id, cards, (c) => c.city, regions).length,
-    };
-  });
+  return regions.map((r) => ({
+    id: r.id,
+    name: r.name,
+    companies: honoreesIn(r.id, board, regions).length,
+    investors: countRegionInvestors(r.id, investors, cards, regions),
+    events: week.filter((e) => placeRegion(e.location, regions) === r.id).length,
+    resources: inRegion(r.id, cards, (c) => c.city, regions).length,
+  }));
 }

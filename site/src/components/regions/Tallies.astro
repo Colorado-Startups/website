@@ -18,7 +18,7 @@ import { activeCards } from "../canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../events/events";
 import { CALENDAR_TIMEZONE } from "../info/links";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
-import { nameKey } from "../../lib/regions/activity";
+import { countRegionInvestors } from "../../lib/regions/activity";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { honoreesIn, inRegion } from "../../lib/regions/page";
 import { EVENT_WINDOW_DAYS, eventCity, shares, startingWithin } from "./tallies";
@@ -54,15 +54,7 @@ const tallies = [
     id: "investors",
     label: "Listed investors",
     source: "the investor directory and Startup Resources investor listings, deduplicated, by city",
-    count: (r: Region) => {
-      const names = new Set(investors.filter((inv) => inRegion(r.id, [inv], (i) => i.hq_city, regions).length > 0).map((inv) => nameKey(inv.name)));
-      for (const c of cards) {
-        if (c.type !== "investor") continue;
-        if (inRegion(r.id, [c], (x) => x.city, regions).length === 0) continue;
-        names.add(nameKey(c.name));
-      }
-      return names.size;
-    },
+    count: (r: Region) => countRegionInvestors(r.id, investors, cards, regions),
   },
   {
     id: "events",

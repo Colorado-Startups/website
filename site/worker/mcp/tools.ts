@@ -170,6 +170,7 @@ export function region(data: OpenData, id: RegionId, origin: string, now: Date) 
   const resources = data.resources.filter((c) => r.resources.includes(c.id));
   const companies = data.companies.filter((c) => c.region === id);
   const upcoming = events(data, { region: id }, now);
+  const activity = r.activity || r.counts ? { ...(r.activity ?? {}), ...(r.counts ? { counts: r.counts } : {}) } : undefined;
   return {
     id: r.id,
     name: r.name,
@@ -181,10 +182,8 @@ export function region(data: OpenData, id: RegionId, origin: string, now: Date) 
       resources: resources.length,
       companies: companies.length,
       upcomingEvents: upcoming.length,
-      // The Activity Leaderboard's four counts, when regions.json carries them.
-      ...(r.counts ?? {}),
     },
-    ...(r.activity ? { activity: r.activity } : {}),
+    ...(activity ? { activity } : {}),
     ...(r.siteUrl ? { siteUrl: r.siteUrl } : {}),
     ...(r.repoUrl ? { repoUrl: r.repoUrl } : {}),
     ...(r.boardUrl ? { boardUrl: r.boardUrl } : {}),

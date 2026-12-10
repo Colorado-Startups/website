@@ -53,7 +53,7 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
           const geo = zoneById(row.id).properties;
           return (
             <tr data-region={row.id} data-rank={row.rank} style={`--region-color: ${REGION_COLORS[row.id]}`}>
-              <td class="board__rank">
+              <td class="board__rank" data-label="Rank">
                 <span class:list={["board__badge", row.rank === 1 && "board__badge--first"]}>#{row.rank}</span>
               </td>
               <th scope="row">
@@ -65,21 +65,21 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
                   <span class="board__bar" style={`--share: ${row.shareOfLeader.toFixed(3)}`} data-reveal />
                 </span>
               </th>
-              <td class="board__score">{row.score}</td>
-              <td>
+              <td class="board__score" data-label="Total">{row.score}</td>
+              <td data-label="Startups">
                 <a href={`/startups/?region=${row.id}`}>{row.startups}</a>
               </td>
-              <td>
+              <td data-label="Investors">
                 <a href={`/investors/?region=${row.id}`}>{row.investors}</a>
               </td>
-              <td>
+              <td data-label="Upcoming Events">
                 <a href={`/event-calendar/?region=${row.id}`}>{row.events}</a>
               </td>
-              <td>
-                <a href={`/ecosystem-canvas/?region=${row.id}`}>{row.resources}</a>
+              <td data-label="Non-Investor Resources">
+                <a href={`/ecosystem-canvas/?region=${encodeURIComponent(row.id)}&exclude=investor`}>{row.resources}</a>
               </td>
-              <td>{geo.vs_silicon_valley}x</td>
-              <td class="board__links">
+              <td data-label="vs Silicon Valley">{geo.vs_silicon_valley}x</td>
+              <td class="board__links" data-label="Site & /mcp">
                 <a href={row.siteUrl} rel="noopener">
                   {row.siteUrl.replace("https://", "")}
                 </a>{" "}
@@ -191,14 +191,32 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
       clip: rect(0 0 0 0);
     }
     .board__table tr {
-      display: block;
-      padding: var(--s-3) 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-2) var(--s-4);
+      padding: var(--s-4) 0;
     }
-    .board__table td,
     .board__table tbody th {
-      display: inline-block;
+      grid-column: 1 / -1;
       border: 0;
-      padding: var(--s-1) var(--s-2) var(--s-1) 0;
+      padding: 0 0 var(--s-1);
+    }
+    .board__table td {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--s-2);
+      border: 0;
+      padding: var(--s-1) 0;
+    }
+    .board__table td[data-label]::before {
+      content: attr(data-label);
+      color: var(--c-text-dim);
+      font-size: var(--t-step--1);
+      font-weight: 700;
+    }
+    .board__table td.board__links {
+      grid-column: 1 / -1;
     }
   }
 </style>

@@ -12,6 +12,8 @@ export interface FilterState {
   type: string;
   city: string;
   q: string;
+  region?: string;
+  exclude?: string;
 }
 
 export interface CardFacts {
@@ -20,10 +22,11 @@ export interface CardFacts {
   substage?: string;
   type: string;
   city: string;
+  region?: string;
   text: string;
 }
 
-const KEYS = ["stage", "substage", "type", "city", "q"] as const;
+const KEYS = ["stage", "substage", "type", "city", "q", "region", "exclude"] as const;
 
 // Support sits alongside every level of the journey, so a chosen level also
 // shows the Support group. Choosing Support itself shows only that group.
@@ -35,7 +38,14 @@ export const PAGE_SIZE = 24;
 /** Reads a filter state from a query string, keeping only allowed values. */
 export function readState(
   search: string,
-  allowed: { stage: Set<string>; substage?: Set<string>; type: Set<string>; city: Set<string> },
+  allowed: {
+    stage: Set<string>;
+    substage?: Set<string>;
+    type: Set<string>;
+    city: Set<string>;
+    region?: Set<string>;
+    exclude?: Set<string>;
+  },
 ): FilterState {
   const params = new URLSearchParams(search);
   const pick = (key: "stage" | "type" | "city") => {
@@ -43,8 +53,12 @@ export function readState(
     return allowed[key].has(v) ? v : "";
   };
   const substage = params.get("substage") ?? "";
+  const region = params.get("region") ?? "";
+  const exclude = params.get("exclude") ?? "";
   const state: FilterState = { stage: pick("stage"), type: pick("type"), city: pick("city"), q: (params.get("q") ?? "").slice(0, 100) };
   if (substage && allowed.substage?.has(substage)) state.substage = substage;
+  if (region && allowed.region?.has(region)) state.region = region;
+  if (exclude && allowed.exclude?.has(exclude)) state.exclude = exclude;
   return state;
 }
 
@@ -53,10 +67,8 @@ export function browseHref(stage: string, substage: string): string {
   return `/ecosystem-canvas/${writeState({ stage, substage, type: "", city: "", q: "" })}`;
 }
 
-// Every parameter that narrows the list. "region" comes from a region page's
-// "See all" link; the island does not filter on it yet, but the visitor came
-// for the list, so it opens on the list too.
-const LIST_PARAMS = [...KEYS, "region"] as const;
+// Every parameter that narrows the list.
+const LIST_PARAMS = KEYS;
 
 /**
  * True when the URL carries any filter or search parameter, so the page
@@ -93,7 +105,9 @@ export function matches(card: CardFacts, state: FilterState, searchHits: Set<str
   if (state.stage && card.stage !== state.stage && card.stage !== ALONGSIDE) return false;
   if (state.substage && card.substage !== state.substage) return false;
   if (state.type && card.type !== state.type) return false;
+  if (state.exclude && card.type === state.exclude) return false;
   if (state.city && card.city !== state.city) return false;
+  if (state.region && card.region !== state.region) return false;
   if (!state.q.trim()) return true;
   if (searchHits) return searchHits.has(card.id);
   const hay = card.text.toLowerCase().normalize("NFKD");

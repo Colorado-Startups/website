@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ACTIVITY_FORMULA, nameKey, rankRegions, regionCounts } from "../../../src/lib/regions/activity";
+import { ACTIVITY_FORMULA, countRegionInvestors, dedupeRegionInvestors, nameKey, normalizeUrl, rankRegions, regionCounts } from "../../../src/lib/regions/activity";
 import { regionMarkdown, regionsMarkdown } from "../../../src/lib/regions/markdown";
 import { REGIONS } from "../../../src/lib/regions/match";
 
@@ -62,6 +62,57 @@ describe("activity math", () => {
     );
     expect(nameKey("Foundry Group!")).toBe("foundry group");
     expect(counts).toEqual({ startups: 1, investors: 1, events: 1, resources: 1 });
+  });
+
+  it("deduplicates investor aliases sharing a normalized website URL and guards malformed URLs", () => {
+    expect(normalizeUrl("https://www.bfgpartners.com/")).toBe("bfgpartners.com");
+    expect(normalizeUrl("http://BFGPARTNERS.COM")).toBe("bfgpartners.com");
+    expect(normalizeUrl("not-a-url")).toBeNull();
+    expect(normalizeUrl("javascript:alert(1)")).toBeNull();
+
+    const investors = [
+      {
+        id: "bfg-partners",
+        name: "BFG Partners",
+        website: "https://bfgpartners.com/",
+        investor_type: "vc",
+        hq_city: "Boulder",
+        stages: ["seed"],
+        sectors: ["Consumer products"],
+        description: "Boulder investment firm.",
+        sources: ["https://bfgpartners.com/"],
+      },
+    ];
+    const cards = [
+      {
+        id: "boulder-food-group-partners",
+        name: "Boulder Food Group Partners",
+        url: "https://www.bfgpartners.com",
+        stage: "launch",
+        substage: "investors",
+        city: "Boulder",
+        type: "investor",
+        description: "Now BFG Partners.",
+        status: "active",
+      },
+      {
+        id: "broken-url-angel",
+        name: "Front Range Angels",
+        url: "not a valid url",
+        stage: "launch",
+        substage: "investors",
+        city: "Boulder",
+        type: "investor",
+        description: "Malformed URL should not crash.",
+        status: "active",
+      },
+    ] as never;
+
+    const deduped = dedupeRegionInvestors("photon-mountain", investors, cards, REGIONS);
+    expect(deduped.firms).toHaveLength(1);
+    expect(deduped.extraCards.map((c) => c.id)).toEqual(["broken-url-angel"]);
+    expect(deduped.total).toBe(2);
+    expect(countRegionInvestors("photon-mountain", investors, cards, REGIONS)).toBe(2);
   });
 
   it("ranks all six regions deterministically by score and tiebreakers", () => {

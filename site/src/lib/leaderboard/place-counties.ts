@@ -95,7 +95,7 @@ export const PLACE_COUNTIES: Readonly<Record<string, readonly string[]>> = {
   Thornton: ["Adams", "Weld"],
   Timnath: ["Larimer", "Weld"],
   Vail: ["Eagle"],
-  Watkins: ["Adams"],
+  Watkins: ["Adams", "Arapahoe"],
   Wellington: ["Larimer"],
   Westminster: ["Adams", "Jefferson"],
   "Wheat Ridge": ["Jefferson"],

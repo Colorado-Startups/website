@@ -32,7 +32,28 @@ const event = (id: string, start: string, end: string, region: OpenEvent["region
 });
 
 const DATA: OpenData = {
-  resources: [],
+  resources: [
+    {
+      id: "springs-space",
+      name: "Springs Space",
+      url: "https://springsspace.example",
+      stage: "launch",
+      substage: "develop",
+      city: "Colorado Springs",
+      type: "coworking",
+      description: "Coworking for Space Peak founders.",
+    },
+    {
+      id: "springs-ventures",
+      name: "Springs Ventures",
+      url: "https://springsventures.example",
+      stage: "launch",
+      substage: "investors",
+      city: "Colorado Springs",
+      type: "investor",
+      description: "Seed capital in Colorado Springs.",
+    },
+  ],
   companies: Array.from({ length: 30 }, (_, i) => company(`co-${i}`, `Orbit ${i}`, i % 2 ? "space-peak" : "photon-mountain")),
   events: [
     event("a", "2026-11-10T18:00:00-07:00", "2026-11-10T20:00:00-07:00", "photon-mountain"),
@@ -60,7 +81,7 @@ const DATA: OpenData = {
       url: "/regions/space-peak/",
       cities: ["Colorado Springs"],
       nearby: [],
-      resources: [],
+      resources: ["springs-space", "springs-ventures"],
       counts: { startups: 7, investors: 2, events: 5, resources: 36 },
       activity: { score: 50, rank: 2, totalRegions: 6, formula: "Score", asOf: "2026-12-09" },
       siteUrl: "https://spacepeak.co",
@@ -117,11 +138,12 @@ describe("events", () => {
 });
 
 describe("region", () => {
-  it("counts a region's companies and upcoming events and caps each list", () => {
+  it("counts a region's companies and upcoming events and exposes activity counts separately", () => {
     const r = region(DATA, "space-peak", ORIGIN, new Date("2026-11-15T17:00:00Z"))!;
-    // The legacy three counts plus the Activity Leaderboard's four, which
-    // regions.json carries on the region row.
-    expect(r.counts).toEqual({ resources: 36, companies: 15, upcomingEvents: 1, startups: 7, investors: 2, events: 5 });
+    expect(r.counts).toEqual({ resources: 2, companies: 15, upcomingEvents: 1 });
+    expect(r.resources).toHaveLength(2);
+    expect(r.counts.resources).toBe(r.resources.length);
+    expect(r.activity?.counts).toEqual({ startups: 7, investors: 2, events: 5, resources: 36 });
     expect(r.companies).toHaveLength(10);
     expect(r.url).toBe(`${ORIGIN}/regions/space-peak/`);
   });

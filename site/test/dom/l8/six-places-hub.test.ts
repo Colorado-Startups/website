@@ -46,20 +46,45 @@ describe("Wave 2 6-Place Hub, directories and open data", () => {
     }
   });
 
-  it("/investors/ region KPI sums strictly match the investor cards and profile links", () => {
+  it("/investors/ region KPI sums match verified firms plus deduped ecosystem investor listings", () => {
     const page = doc("investors/index.html");
-    const cards = [...page.querySelectorAll<HTMLElement>(".investor-card")];
+    const cards = [...page.querySelectorAll<HTMLElement>('article[id^="investor-"].investor-card')];
     expect(cards).toHaveLength(40);
+    const extraRows = [...page.querySelectorAll<HTMLElement>("#ecosystem-investors .ecosystem-investor-row")];
+    expect(extraRows.length).toBeGreaterThan(0);
+    const yellowDuck = extraRows.find((r) => text(r.querySelector("h3")) === "Yellow Duck Capital");
+    expect(yellowDuck?.dataset.region).toBe("fusion-canyon");
+    expect(extraRows.some((r) => text(r.querySelector("h3")) === "Boulder Food Group Partners")).toBe(false);
     const kpis = [...page.querySelectorAll<HTMLElement>("[data-region-kpi]")];
     const kpiSum = kpis.reduce((sum, li) => sum + Number(text(li.querySelector(".region-kpis__n"))), 0);
-    expect(kpiSum).toBe(cards.length);
+    expect(kpiSum).toBe(cards.length + extraRows.length);
     for (const kpi of kpis) {
       const regionId = kpi.dataset.regionKpi!;
-      const expectedCount = cards.filter((c) => c.dataset.region === regionId).length;
+      const expectedCount =
+        cards.filter((c) => c.dataset.region === regionId).length +
+        extraRows.filter((r) => r.dataset.region === regionId).length;
       expect(Number(text(kpi.querySelector(".region-kpis__n"))), regionId).toBe(expectedCount);
     }
+    expect(Number(text(page.querySelector('[data-region-kpi="fusion-canyon"] .region-kpis__n')))).toBe(1);
+    expect(Number(text(page.querySelector('[data-region-kpi="photon-mountain"] .region-kpis__n')))).toBe(55);
     const md = readDist("investors/index.md");
     expect(md).toContain("# Colorado startup investors");
+    expect(md).toContain("Ecosystem investor listings");
+  });
+
+  it("Activity Leaderboard mobile labels and /ecosystem-canvas/ drill-down parity hooks are present", () => {
+    const regionsPage = doc("regions/index.html");
+    const tdWithLabel = regionsPage.querySelectorAll(".board__table tbody td[data-label]");
+    expect(tdWithLabel.length).toBeGreaterThan(0);
+    const resourceLink = regionsPage.querySelector<HTMLAnchorElement>(
+      '.board__table a[href*="/ecosystem-canvas/?region="]',
+    );
+    expect(resourceLink?.getAttribute("href")).toContain("&exclude=investor");
+
+    const canvasPage = doc("ecosystem-canvas/index.html");
+    expect(canvasPage.querySelector("[data-resource][data-region]")).not.toBeNull();
+    expect(canvasPage.querySelector("[data-canvas-region]")).not.toBeNull();
+    expect(canvasPage.querySelector("[data-canvas-exclude]")).not.toBeNull();
   });
 
   it("/startups/ renders Leaderboard startups with matching region KPIs and ItemList JSON-LD", () => {

@@ -9,7 +9,7 @@
 //   investors  data/investors/firms plus investor-type resource cards, deduped
 //   events     upcoming calendar events by venue city
 //   resources  active non-investor Startup Resources cards by city
-import { REGION_META, type Company, type Investor, type Region, type RegionId, type ResourceCard } from "@cs/shared";
+import { REGION_META, type Company, type Investor, type PlaceRegion, type Region, type RegionId, type ResourceCard } from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
 import { placeRegion } from "../data/open-data";
@@ -41,6 +41,78 @@ export function nameKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+/** Normalized HTTP(S) URL key: lowercase host without leading www. plus pathname without trailing slash. */
+export function normalizeUrl(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    if (!host) return null;
+    const path = parsed.pathname.replace(/\/+$/, "");
+    return `${host}${path}`;
+  } catch {
+    return null;
+  }
+}
+
+export interface DedupeInvestorsResult {
+  firms: Investor[];
+  extraCards: ResourceCard[];
+  total: number;
+}
+
+/**
+ * Investors in one place (`RegionId` or `"elsewhere"`): verified directory firms
+ * plus active `investor`-type Startup Resources cards, deduplicated by both
+ * normalized name and canonical website URL so firm aliases count once.
+ */
+export function dedupeRegionInvestors(
+  region: PlaceRegion,
+  investors: readonly Investor[],
+  cards: readonly ResourceCard[],
+  regions?: readonly Region[],
+): DedupeInvestorsResult {
+  const firms: Investor[] = [];
+  const seenFirmIds = new Set<string>();
+  const seenNames = new Set<string>();
+  const seenUrls = new Set<string>();
+
+  for (const inv of investors) {
+    if (regionForCity(inv.hq_city, regions) !== region) continue;
+    if (seenFirmIds.has(inv.id)) continue;
+    seenFirmIds.add(inv.id);
+    firms.push(inv);
+    seenNames.add(nameKey(inv.name));
+    const url = normalizeUrl(inv.website);
+    if (url) seenUrls.add(url);
+  }
+
+  const extraCards: ResourceCard[] = [];
+  for (const c of cards) {
+    if (c.type !== "investor") continue;
+    if (regionForCity(c.city, regions) !== region) continue;
+    const nk = nameKey(c.name);
+    const uk = normalizeUrl(c.url);
+    if (seenNames.has(nk) || (uk && seenUrls.has(uk))) continue;
+    seenNames.add(nk);
+    if (uk) seenUrls.add(uk);
+    extraCards.push(c);
+  }
+
+  return { firms, extraCards, total: firms.length + extraCards.length };
+}
+
+/** Unified deduped investor count for one region (or `"elsewhere"`). */
+export function countRegionInvestors(
+  region: PlaceRegion,
+  investors: readonly Investor[],
+  cards: readonly ResourceCard[],
+  regions?: readonly Region[],
+): number {
+  return dedupeRegionInvestors(region, investors, cards, regions).total;
+}
+
 /** Counts for one region from the canonical collections. */
 export function regionCounts(
   region: RegionId,
@@ -51,26 +123,7 @@ export function regionCounts(
   regions?: readonly Region[],
 ): RegionCounts {
   const startups = board.filter((c) => regionForCity(c.hq_city, regions) === region).length;
-  // Investors: the firms collection and the directory's investor cards, deduped
-  // by id and by normalized name so a firm listed in both counts once.
-  const seenFirmIds = new Set<string>();
-  const countedNames = new Set<string>();
-  let investorCount = 0;
-  for (const inv of investors) {
-    if (regionForCity(inv.hq_city, regions) !== region) continue;
-    if (seenFirmIds.has(inv.id)) continue;
-    seenFirmIds.add(inv.id);
-    countedNames.add(nameKey(inv.name));
-    investorCount++;
-  }
-  for (const c of cards) {
-    if (c.type !== "investor") continue;
-    if (regionForCity(c.city, regions) !== region) continue;
-    const key = nameKey(c.name);
-    if (countedNames.has(key)) continue;
-    countedNames.add(key);
-    investorCount++;
-  }
+  const investorCount = countRegionInvestors(region, investors, cards, regions);
   const eventCount = events.filter((e) => placeRegion(e.location, regions) === region).length;
   const resourceCount = cards.filter((c) => c.type !== "investor" && regionForCity(c.city, regions) === region).length;
   return { startups, investors: investorCount, events: eventCount, resources: resourceCount };
