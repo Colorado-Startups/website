@@ -102,7 +102,7 @@ const rows = zones.map((z) => ({ ...z, crest: brandArt(regionCrestKey(z.id)) }))
   /* Close under the hero, on the same ground, so the two read as one first
      screen. */
   .where-band {
-    padding-block: var(--s-4) var(--s-8);
+    padding-block: var(--s-3) var(--s-8);
   }
   /* A phone or a tablet: the heading, the map right under it, then the
      table. */
@@ -118,7 +118,7 @@ const rows = zones.map((z) => ({ ...z, crest: brandArt(regionCrestKey(z.id)) }))
   }
   .where__title {
     grid-area: title;
-    margin-bottom: var(--s-3);
+    margin-bottom: var(--s-2);
   }
   .where__map {
     grid-area: map;
@@ -159,7 +159,7 @@ const rows = zones.map((z) => ({ ...z, crest: brandArt(regionCrestKey(z.id)) }))
     width: 100%;
     margin: 0;
     border-collapse: separate;
-    border-spacing: 0 var(--s-2);
+    border-spacing: 0 var(--s-1);
     font-variant-numeric: tabular-nums;
   }
   .zones thead th {
@@ -175,7 +175,7 @@ const rows = zones.map((z) => ({ ...z, crest: brandArt(regionCrestKey(z.id)) }))
     text-align: start;
   }
   .zones tbody > tr > * {
-    padding: var(--s-2);
+    padding: var(--s-1) var(--s-2);
     background: var(--c-surface);
   }
   .zones tbody th {
