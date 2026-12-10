@@ -60,4 +60,5 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["link"], picture: "Linken's card: a gnome hero, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["legallas"], picture: "Legallas's card: an elf ranger, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["webseidon"], picture: "Webseidon's card: a harbor warden, in the game style.", made: TEXT_TO_IMAGE },
+  { names: ["guildalf"], picture: "Guildalf's card: a mountain wizard, in the game style.", made: TEXT_TO_IMAGE },
 ];
