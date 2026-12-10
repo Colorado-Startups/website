@@ -1,5 +1,5 @@
 {
-  "comment": "Colorado-Startups/website Process page config and maps file, built with Bastion v7.2.0. Ten library maps, Guard and Decide from Tekton, plus Lighthouse's four website maps (media, stage, reveal, open). Keys: Bastion actions/pages/action.yml; maps: pages/maps/README.md.",
+  "comment": "Colorado-Startups/website Process page config and maps file, built with Bastion v7.2.0. Ten library maps, Guard and Decide from Tekton, plus Webseidon's four website maps (media, stage, reveal, open). Keys: Bastion actions/pages/action.yml; maps: pages/maps/README.md.",
   "repos": [
     "website"
   ],
