@@ -14,8 +14,10 @@
 
 photon-mountain:
   # Tightened under 100 sq mi (Paul, 2026-12-09): CO-93 -> Boulder -> 28th/US-36 ->
-  # McCaslin/Indiana -> W 64th -> McIntyre -> CO-58 -> I-70 -> Brighton Blvd ->
-  # Broadway -> 6th Ave / US-6 -> Golden -> CO-93.
+  # McCaslin/Indiana -> W 64th/McIntyre -> CO-58 -> I-70 -> Brighton Blvd ->
+  # Broadway -> 6th Ave / US-6 -> Golden -> CO-93. (10 roads: direct Indiana St
+  # to I-70 breaks at W 64th-58th, Clear Creek, and Denver West; CO-72/Ward Rd
+  # reaches 102-104 sq mi, over the 100 sq mi cap.)
   - road: CO-93 and Broadway
     names: [State Hwy 93, Broadway, Broadway St, S Broadway St]
     to: [-105.2797, 40.0177] # Pearl St, Boulder
@@ -28,11 +30,8 @@ photon-mountain:
   - road: McCaslin Blvd and Indiana St
     names: [S McCaslin Blvd, McCaslin Blvd, State Hwy 128, Co Rd 128, Indiana St, Co Rd 5]
     to: [-105.1652, 39.8125] # W 64th Ave
-  - road: W 64th Ave
-    names: [W 64th Ave, State Hwy 72]
-    to: [-105.1740, 39.8125] # McIntyre Pkwy / McIntyre St
-  - road: McIntyre St
-    names: [McIntyre Pkwy, McIntyre St, N McIntyre St]
+  - road: W 64th Ave and McIntyre St
+    names: [W 64th Ave, State Hwy 72, McIntyre Pkwy, McIntyre St, N McIntyre St]
     to: [-105.1740, 39.7760] # CO-58
   - road: CO-58
     names: [State Hwy 58, W 44th Ave, Co Rd 58]
@@ -99,9 +98,9 @@ silicon-valley:
     to: [-121.8521, 37.3397] # I-280, San Jose
 
 genome-basin:
-  - road: E 56th Ave
-    names: [E 56th Ave]
-    to: [-104.8100, 39.7972] # Chambers Rd
+  - road: I-70
+    names: [I- 70, I-70]
+    to: [-104.8098, 39.7708] # Chambers Rd
   - road: Chambers Rd
     names: [Chambers Rd, S Chambers Rd]
     to: [-104.8100, 39.6750] # Iliff Ave
@@ -122,10 +121,7 @@ genome-basin:
     to: [-104.9598, 39.7112] # University Blvd
   - road: University Blvd and York St
     names: [S University Blvd, University Blvd, N University Blvd, S Josephine St, Josephine St, N Josephine St, S York St, York St, N York St, State Hwy 177]
-    to: [-104.9568, 39.7940] # Vasquez Blvd
-  - road: Vasquez Blvd
-    names: [State Hwy 265, Vasquez Blvd]
-    to: [-104.9360, 39.7972] # E 56th Ave
+    to: [-104.9593, 39.7800] # I-70
 
 aero-plateau:
   - road: S Buckley Rd and Airport Blvd
@@ -140,18 +136,6 @@ aero-plateau:
   - road: Imboden Rd
     names: [Imboden Rd]
     to: [-104.5834, 39.7976] # E 56th Ave
-  - road: E 56th Ave
-    names: [E 56th Ave, 56th Ave]
-    to: [-104.5646, 39.7973] # Quail Run Rd
-  - road: Quail Run Rd
-    names: [Quail Run Rd]
-    to: [-104.5645, 39.7828] # E 48th Ave (Colorado Air and Space Port)
-  - road: E 48th Ave
-    names: [E 48th Ave]
-    to: [-104.6216, 39.7827] # Hudson Rd
-  - road: Hudson Rd
-    names: [Hudson Rd, Hudson Mile Rd, Co Rd 23]
-    to: [-104.6215, 39.7978] # E 56th Ave
   - road: E 56th Ave
     names: [E 56th Ave, 56th Ave]
     to: [-104.6880, 39.7980] # E-470
@@ -180,19 +164,10 @@ therma-mesa:
     to: [-107.63203, 37.15482] # CO-172
   - road: CO-172
     names: [Hwy 172, State Hwy 172, Goddard Ave]
-    to: [-107.7497, 37.1737] # Airport Rd
-  - road: Airport Rd and CR 309A
-    names: [Airport Rd, Co Rd 309, Co Rd 309A]
-    to: [-107.7502, 37.1301] # CR 307
-  - road: CR 307
-    names: [Co Rd 307]
-    to: [-107.7884, 37.1607] # CR 306
-  - road: CR 306 and CR 305
-    names: [Co Rd 306, Co Rd 305]
-    to: [-107.80498, 37.16940] # CR 302
+    to: [-107.7955, 37.2006] # CR 302
   - road: CR 302
     names: [Co Rd 302]
-    to: [-107.85759, 37.16926] # US-550
+    to: [-107.8576, 37.1693] # US-550
   - road: US-550 and Camino del Rio
     names: [US Hwy 160, US Hwy 550, S Cam del Rio, Cam del Rio, W 14th St, Main Ave]
     to: [-107.87861, 37.27987] # Florida Rd, Durango
