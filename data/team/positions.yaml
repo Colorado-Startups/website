@@ -10,7 +10,7 @@
 # Every apply seat leads with what the seat gives, then the card adds
 # UNPAID_VOLUNTEER_LINE (decision 67).
 
-# ---- Community (online captains & statewide organizer) ----
+# ---- Community (online captains & statewide lead) ----
 
 - id: slack-community-lead
   title: Slack Basecamp Captain
@@ -49,14 +49,22 @@
       - github-mcp-server
 
 - id: community-organizer
-  title: Community organizer, statewide
+  title: Statewide Community Captain
   area: community
-  summary: Connect founders across Colorado and help the region Connectors do their best work.
+  summary: Meet founders across Colorado, support every Regional Connector, grow your network with AI tools, and carry the Statewide Community Captain title on LinkedIn.
   what_you_do:
-    - Help plan meetups and community events.
-    - Connect founders across Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa.
-    - Bring new founders into the community.
+    - Coordinate statewide meetups and flagship community gatherings with our six Regional Connectors.
+    - Connect founders across Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, and Therma Mesa.
+    - Welcome founders in outlying Colorado towns so every builder has a seat at the table.
+    - Help shape shared community playbooks in GitHub using AI desktop tools.
   status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
 
 # ---- Regions (6 Regional Connectors) ----
 
@@ -168,7 +176,7 @@
       - github-contribute-open-source
       - github-mcp-server
 
-# ---- Cities (15 Local City & Place Hosts: 2 to 3 per region) ----
+# ---- Cities (15 City Hosts: 2 to 3 per region, two words + Host max) ----
 
 - id: boulder-host
   title: Boulder Host
@@ -206,11 +214,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: golden-arvada-host
-  title: Golden & Arvada Host
+- id: golden-host
+  title: Golden Host
   area: city
   region: photon-mountain
-  summary: Meet founders across Golden and Arvada, give back locally, grow your circle, and carry the Golden & Arvada Host title on LinkedIn.
+  summary: Meet founders across Golden and Arvada, give back locally, grow your circle, and carry the Golden Host title on LinkedIn.
   what_you_do:
     - Host fun west-foothills founder coffees and Mines corridor meetups in Golden and Arvada.
     - Greet newcomers so every local founder leaves with someone new to call.
@@ -224,11 +232,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: downtown-springs-westside-host
-  title: Downtown Springs & Westside Host
+- id: downtown-springs-host
+  title: Downtown Springs Host
   area: city
   region: space-peak
-  summary: Meet Downtown Colorado Springs and Westside founders, spark fun local meetups, and carry the Downtown Springs & Westside Host title on LinkedIn.
+  summary: Meet Downtown Colorado Springs and Westside founders, spark fun local meetups, and carry the Downtown Springs Host title on LinkedIn.
   what_you_do:
     - Host energizing coffees and casual meetups in Downtown Colorado Springs and Old Colorado City.
     - Connect urban builders with Manitou Springs and Westside peers without long drives.
@@ -250,7 +258,7 @@
   what_you_do:
     - Host fun north-corridor founder mornings near InterQuest, Northgate, Monument, and USAFA.
     - Welcome new defense, space, and software builders into the Space Peak circle.
-    - Share local momentum with the Space Peak Connector and the Downtown and South hosts.
+    - Share local momentum with the Space Peak Connector and the Downtown Springs and South Springs Hosts.
   status: open
   apply:
     open: true
@@ -260,11 +268,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: south-springs-fountain-host
-  title: South Springs & Fountain Host
+- id: south-springs-host
+  title: South Springs Host
   area: city
   region: space-peak
-  summary: Meet South Colorado Springs and Fountain founders, give back to the corridor, and carry the South Springs & Fountain Host title on LinkedIn.
+  summary: Meet South Colorado Springs and Fountain founders, give back to the corridor, and carry the South Springs Host title on LinkedIn.
   what_you_do:
     - Host friendly founder coffees connecting South Colorado Springs and Fountain builders.
     - Make warm introductions across aerospace, cyber, and local startups in the southern corridor.
@@ -332,11 +340,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: aurora-anschutz-host
-  title: Aurora & CU Anschutz Host
+- id: aurora-host
+  title: Aurora Host
   area: city
   region: genome-basin
-  summary: Meet Aurora and Fitzsimons founders, spark life-science and startup intros, and carry the Aurora & CU Anschutz Host title on LinkedIn.
+  summary: Meet Aurora and Fitzsimons founders, spark life-science and startup intros, and carry the Aurora Host title on LinkedIn.
   what_you_do:
     - Host fun coffees near Fitzsimons Innovation Community, CU Anschutz, and central Aurora.
     - Connect biotech scientists and software builders with local startup peers.
@@ -350,11 +358,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: glendale-cherry-hills-host
-  title: Glendale & Cherry Hills Host
+- id: glendale-host
+  title: Glendale Host
   area: city
   region: genome-basin
-  summary: Meet Glendale and Cherry Hills Village founders, expand your network, and carry the Glendale & Cherry Hills Host title on LinkedIn.
+  summary: Meet Glendale and Cherry Hills Village founders, expand your network, and carry the Glendale Host title on LinkedIn.
   what_you_do:
     - Host welcoming coffees connecting Glendale, Cherry Hills Village, and east Denver founders.
     - Make warm one-to-one introductions so West Basin builders know the wider network.
@@ -368,11 +376,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: centennial-greenwood-village-host
-  title: Centennial & Greenwood Village Host
+- id: centennial-host
+  title: Centennial Host
   area: city
   region: aero-plateau
-  summary: Meet Centennial and Greenwood Village founders, build an energized Tech Center circle, and carry the Centennial & Greenwood Village Host title on LinkedIn.
+  summary: Meet Centennial and Greenwood Village founders, build an energized Tech Center circle, and carry the Centennial Host title on LinkedIn.
   what_you_do:
     - Host casual founder coffees across Centennial, Greenwood Village, and the DTC corridor.
     - Greet local enterprise, aerospace, and AI founders looking for real peer friendships.
@@ -386,11 +394,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: lone-tree-air-space-host
-  title: Lone Tree & Air/Space Corridor Host
+- id: lone-tree-host
+  title: Lone Tree Host
   area: city
   region: aero-plateau
-  summary: Meet Lone Tree and High Plains aviation founders, grow your network, and carry the Lone Tree & Air/Space Corridor Host title on LinkedIn.
+  summary: Meet Lone Tree and High Plains aviation founders, grow your network, and carry the Lone Tree Host title on LinkedIn.
   what_you_do:
     - Host energizing founder coffees from Lone Tree out to Centennial Airport and Watkins.
     - Connect supersonic, defense, and B2B founders across the southern aerospace corridor.
@@ -404,11 +412,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: bayfield-pagosa-host
-  title: Bayfield & Pagosa Springs Host
+- id: bayfield-host
+  title: Bayfield Host
   area: city
   region: therma-mesa
-  summary: Meet Bayfield and Pagosa Springs founders, spark east-basin connections, and carry the Bayfield & Pagosa Springs Host title on LinkedIn.
+  summary: Meet Bayfield and Pagosa Springs founders, spark east-basin connections, and carry the Bayfield Host title on LinkedIn.
   what_you_do:
     - Host warm local coffees connecting founders across Bayfield, Pine River, and Pagosa Springs.
     - Welcome rural, clean-tech, and remote builders into the Therma Mesa community.
@@ -440,33 +448,89 @@
       - github-contribute-open-source
       - github-mcp-server
 
-# ---- Projects ----
+# ---- Projects (5 Public GitHub Repo Maintainers) ----
 
-- id: resources-curator
-  title: Startup Resources curator
+- id: events-maintainer
+  title: Events Maintainer
   area: project
-  summary: Keep the Startup Resources directory accurate and useful for founders.
+  summary: Meet founders across Colorado, keep our public Events directory thriving, grow your network using AI tools, and carry the Events Maintainer title on LinkedIn.
   what_you_do:
-    - Review suggested resources.
-    - Check links and descriptions.
-    - Flag gaps a founder would notice.
+    - Serve as the point person for the public Colorado-Startups/events repository on GitHub.
+    - Review submitted startup meetups, demo days, and founder events for the live directory and calendar.
+    - Keep regional event feeds accurate with AI desktop tools and work alongside Eventus.
   status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
 
-- id: startupers-contributor
-  title: Startupers contributor
+- id: investors-maintainer
+  title: Investors Maintainer
   area: project
-  summary: Help the Startupers newsletter tell the stories of Colorado founders.
+  summary: Meet Colorado investors and founders, steward the public Investors Leaderboard and directory, and carry the Investors Maintainer title on LinkedIn.
   what_you_do:
-    - Send founder wins, lessons and events worth sharing.
-    - Help draft editions for review.
+    - Serve as the point person for the public Colorado-Startups/investor-leaderboard repository on GitHub.
+    - Review pull requests for Colorado angel groups, venture funds, and directory updates with AI desktop tools.
+    - Keep the Investor Leaderboard, directory listings, and Venturus data accurate and current.
   status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
+
+- id: resources-maintainer
+  title: Resources Maintainer
+  area: project
+  summary: Meet builders and ecosystem allies statewide, maintain the public Resources directory, and carry the Resources Maintainer title on LinkedIn.
+  what_you_do:
+    - Serve as the point person for the public Colorado-Startups/resources repository on GitHub.
+    - Review suggested founder programs, accelerators, grants, and workspaces using AI desktop tools.
+    - Flag broken links or missing local resources and coordinate with Resourcus.
+  status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
+
+- id: startups-maintainer
+  title: Startups Maintainer
+  area: project
+  summary: Meet high-growth founders across Colorado, steward the public Startups Leaderboard and directory, and carry the Startups Maintainer title on LinkedIn.
+  what_you_do:
+    - Serve as the point person for the public Colorado-Startups/startup-leaderboard repository on GitHub.
+    - Review pull requests, new company nominations, and directory entries using AI desktop tools.
+    - Keep the Startups Leaderboard, directory metadata, and Ascendus honors reliable.
+  status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
 
 - id: website-maintainer
-  title: Website maintainer
+  title: Website Maintainer
   area: project
-  summary: Help steer coloradostartups.org. Review changes, guide new contributors and keep the site fast, safe and kind.
+  summary: Meet open-source builders statewide, steer the public coloradostartups.org repository, and carry the Website Maintainer title on LinkedIn.
   what_you_do:
-    - Approve and merge pull requests that wait for a maintainer, except the merge policy and gates.
-    - Help new contributors pick a good first issue and land it.
-    - Turn accepted ideas into issues.
+    - Serve as the point person for the public Colorado-Startups/website repository on GitHub.
+    - Review pull requests, help new community members pick good first issues, and turn ideas into issues.
+    - Use AI desktop apps and GitHub workflows to keep coloradostartups.org fast, accessible, and welcoming.
   status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server

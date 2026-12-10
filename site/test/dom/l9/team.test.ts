@@ -193,17 +193,9 @@ describe("/get-involved/", () => {
 
   const applying = (p: (typeof positions)[number]) => p.status === "open" && p.apply?.open === true;
 
-  it("opens an email to info@ with the seat in the subject, and shows the address as text", () => {
-    for (const position of positions.filter((p) => p.status === "open" && !applying(p))) {
-      const card = page.querySelector(`[data-position='${position.id}']`)!;
-      const link = card.querySelector<HTMLAnchorElement>("a[data-raise-hand]");
-      const href = new URL(link?.getAttribute("href") ?? "");
-      expect(href.protocol).toBe("mailto:");
-      expect(href.pathname).toBe("info@coloradostartups.org");
-      expect(decodeURIComponent(href.searchParams.get("subject") ?? "")).toContain(position.title);
-      expect(text(link)).toBe(`Email us about this seat (${position.title})`);
-      expect(text(card)).toContain("info@coloradostartups.org");
-    }
+  it("renders zero seat mailto buttons because every open seat takes online applications", () => {
+    expect(positions.filter((p) => p.status === "open" && !applying(p))).toEqual([]);
+    expect(page.querySelectorAll("[data-position] a[data-raise-hand]")).toHaveLength(0);
   });
 
   it("links a seat that takes applications to the form with the seat preselected, and offers no email", () => {
@@ -229,13 +221,12 @@ describe("/get-involved/", () => {
     for (const a of jumps) expect([...a.classList]).toEqual(["btn", "btn--quiet"]);
   });
 
-  it("ranks a seat's buttons: gold to apply, stone to email (#229)", () => {
+  it("ranks a seat's buttons: gold to apply on every open seat (#229)", () => {
     const apply = [...main.querySelectorAll("[data-position] a[data-apply]")];
     const email = [...main.querySelectorAll("[data-position] a[data-raise-hand]")];
-    expect(apply.length).toBeGreaterThan(0);
-    expect(email.length).toBeGreaterThan(0);
+    expect(apply).toHaveLength(positions.filter((p) => p.status === "open").length);
+    expect(email).toHaveLength(0);
     for (const a of apply) expect([...a.classList]).toEqual(["btn", "btn--gold"]);
-    for (const a of email) expect([...a.classList]).toEqual(["btn", "btn--stone"]);
   });
 
   it("links a filled seat to its holder on the Team page", () => {

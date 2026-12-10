@@ -150,7 +150,26 @@ describe("POST /api/apply", () => {
     expect(await rowFor(complete.name)).toMatchObject({ role: "slack-community-lead" });
   });
 
-  it.each(["linkedin-network-captain", "genome-basin-connector", "north-springs-host", "durango-host"])(
+  it.each([
+    "linkedin-network-captain",
+    "community-organizer",
+    "genome-basin-connector",
+    "golden-host",
+    "downtown-springs-host",
+    "north-springs-host",
+    "south-springs-host",
+    "aurora-host",
+    "glendale-host",
+    "centennial-host",
+    "lone-tree-host",
+    "bayfield-host",
+    "durango-host",
+    "events-maintainer",
+    "investors-maintainer",
+    "resources-maintainer",
+    "startups-maintainer",
+    "website-maintainer",
+  ])(
     "stores applications for newly opened seat %s",
     async (role) => {
       server.use(turnstileAccepting(GOOD));

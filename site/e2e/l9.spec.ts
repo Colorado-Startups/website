@@ -41,18 +41,9 @@ test.describe("/team/", () => {
 });
 
 test.describe("/get-involved/", () => {
-  test("names the seat in each seat email link", async ({ page }) => {
+  test("sends all open seats to the form with zero mailto seat links (L19)", async ({ page }) => {
     await page.goto("/get-involved/");
-    const link = page.getByRole("link", { name: "Email us about this seat (Startup Resources curator)" });
-    await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute(
-      "href",
-      /^mailto:info@coloradostartups\.org\?subject=Raise%20my%20hand%3A%20Startup%20Resources%20curator/,
-    );
-  });
-
-  test("sends seats that take applications to the form (L19)", async ({ page }) => {
-    await page.goto("/get-involved/");
+    await expect(page.locator("[data-position] a[data-raise-hand]")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Apply for this seat (Slack Basecamp Captain)" })).toHaveAttribute(
       "href",
       "/get-involved/apply/?role=slack-community-lead",
@@ -61,9 +52,21 @@ test.describe("/get-involved/", () => {
       "href",
       "/get-involved/apply/?role=linkedin-network-captain",
     );
-    await expect(page.getByRole("link", { name: "Apply for this seat (North Springs Host)" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Apply for this seat (Statewide Community Captain)" })).toHaveAttribute(
       "href",
-      "/get-involved/apply/?role=north-springs-host",
+      "/get-involved/apply/?role=community-organizer",
+    );
+    await expect(page.getByRole("link", { name: "Apply for this seat (Golden Host)" })).toHaveAttribute(
+      "href",
+      "/get-involved/apply/?role=golden-host",
+    );
+    await expect(page.getByRole("link", { name: "Apply for this seat (Startups Maintainer)" })).toHaveAttribute(
+      "href",
+      "/get-involved/apply/?role=startups-maintainer",
+    );
+    await expect(page.getByRole("link", { name: "Apply for this seat (Website Maintainer)" })).toHaveAttribute(
+      "href",
+      "/get-involved/apply/?role=website-maintainer",
     );
   });
 });
