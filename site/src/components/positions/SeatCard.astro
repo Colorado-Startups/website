@@ -26,12 +26,13 @@ import { applyHref, RAISE_HAND_EMAIL, raiseHandHref, takesApplications, UNPAID_V
 interface Props {
   position: Position;
   holder?: Person;
+  showRegionArt?: boolean;
 }
 
-const { position, holder } = Astro.props;
+const { position, holder, showRegionArt = true } = Astro.props;
 const open = position.status === "open";
 const applies = takesApplications(position);
-const region = position.region ? REGIONS.find((r) => r.id === position.region) : undefined;
+const region = showRegionArt && position.region ? REGIONS.find((r) => r.id === position.region) : undefined;
 
 // The drawn width on /get-involved/'s .seat-grid: 20rem tracks with 24 px
 // gaps in .wrap, inside the card's 2 px borders.

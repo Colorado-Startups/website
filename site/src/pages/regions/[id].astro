@@ -145,7 +145,7 @@ const jsonLd = {
             <h3 id="city-hosts">Local city and place hosts</h3>
             <p class="meta">Each host builds a welcoming neighborhood founder circle and teams up with the {organizer.position.title}.</p>
             <ul class="hall-grid seat-grid" aria-labelledby="city-hosts">
-              {cityHosts.map((host) => <SeatCard position={host} holder={holderOf(host, people)} />)}
+              {cityHosts.map((host) => <SeatCard position={host} holder={holderOf(host, people)} showRegionArt={false} />)}
             </ul>
           </div>
         )
@@ -271,15 +271,5 @@ const jsonLd = {
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  .city-hosts {
-    margin-top: var(--s-6);
-  }
-  .seat-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    align-items: start;
-  }
-  .seat-grid :global(.position) {
-    height: auto;
   }
 </style>
