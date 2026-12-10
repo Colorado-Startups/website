@@ -146,6 +146,19 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
       },
     ],
   },
+  "Colorado-Startups/webseidon": {
+    // README role and architecture table: Astro 7 starter, Remote /mcp Worker, and 3D Harbor audits on $0 Cloudflare Workers.
+    what: "Builds and ships Astro sites on $0 Cloudflare Workers paired with desktop AI tools over Remote /mcp.",
+    note: "Mac and Windows app at /webseidon-app/. Not affiliated with Cloudflare or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        // README "Quickstart & Verification".
+        commands: ["/plugin marketplace add Colorado-Startups/webseidon", "/plugin install webseidon@webseidon"],
+        steps: "https://github.com/Colorado-Startups/webseidon#quickstart--verification",
+      },
+    ],
+  },
 };
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

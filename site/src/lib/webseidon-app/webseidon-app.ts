@@ -5,6 +5,7 @@
 // Colorado-Startups/webseidon-pro ($99 once, Mac App Store and Microsoft Store only).
 // No Linux build, no Flathub listing, and no Stripe checkout.
 // Tracked under Colorado-Startups/website#230 (store toggle #232, Brand lock bump #231).
+import { PROJECT_AGENTS } from "../agents/agents";
 
 export type CheckoutMode = "closed" | "live";
 
@@ -66,9 +67,14 @@ export function storeProblem(s: Store): string | null {
 export const WEBSEIDON_REPO = "https://github.com/Colorado-Startups/webseidon";
 export const WEBSEIDON_WIKI = `${WEBSEIDON_REPO}/wiki`;
 
-// Matches Colorado-Startups/brand data/world.yaml Decision 130. Swap to PROJECT_AGENTS after #231.
-export const WEBSEIDON_DISCLOSURE =
-  "Webseidon is an open-source AI agent project from Colorado Startups. It runs in your own AI tool and can make mistakes, so inspect its previews and review Cloudflare or DNS changes before shipping.";
+/** Webseidon's entry from the brand release, word for word (lib/agents/agents.ts). */
+export function webseidonAgent() {
+  const webseidon = PROJECT_AGENTS.find((a) => a.repoUrl === WEBSEIDON_REPO);
+  if (!webseidon) throw new Error(`/webseidon-app/: no AI agent project with repo ${WEBSEIDON_REPO} (lib/agents/agents.ts)`);
+  return webseidon;
+}
+
+export const WEBSEIDON_DISCLOSURE = webseidonAgent().disclosure;
 
 export const AI_APPS = [
   "Claude",

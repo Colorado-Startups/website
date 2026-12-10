@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PROJECT_AGENTS } from "../../../src/lib/agents/agents";
 import {
   AI_APPS,
   buyState,
@@ -14,6 +15,9 @@ import {
   storeProblem,
   STORE_NOTES,
   STORES,
+  WEBSEIDON_DISCLOSURE,
+  WEBSEIDON_REPO,
+  webseidonAgent,
 } from "../../../src/lib/webseidon-app/webseidon-app";
 
 const LISTED: Record<Store["os"], string> = {
@@ -38,6 +42,9 @@ describe("/webseidon-app/ config", () => {
     expect(INSTALL_STEPS.length).toBe(6);
     expect(INSTALL_STEPS[0]?.text).toContain(SALE.price);
     expect(OWN_ACCOUNT.title).toContain("yours");
+    const agent = webseidonAgent();
+    expect(agent).toBe(PROJECT_AGENTS.find((a) => a.repoUrl === WEBSEIDON_REPO));
+    expect(WEBSEIDON_DISCLOSURE).toBe(agent.disclosure);
   });
 
   it("blocks live sales when any placeholder remains, and accepts valid store URLs", () => {
