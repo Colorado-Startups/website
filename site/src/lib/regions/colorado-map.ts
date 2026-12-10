@@ -476,6 +476,54 @@ export function coloradoMapSvg(text: ChartText, view: MapView = {}): string {
   });
 }
 
+export interface ZoneHitTarget {
+  id: RegionId;
+  name: string;
+  /** Center coordinates as normalized [0, 1] fractions of the frame. */
+  x: number;
+  y: number;
+  /** Circular hit diameter as % of the frame's width. */
+  sizePct: number;
+}
+
+// The three Front Range metro loops crowd within ~16 px on desktop (8 px on mobile),
+// so each anchors inside its geographic lobe (NW Boulder/Golden, central Denver/Glendale,
+// SE Centennial/Air & Space Port) while outer zones stay at their centroids.
+const METRO_ANCHORS: Partial<Record<RegionId, [number, number]>> = {
+  "photon-mountain": [0.54, 0.276],
+  "genome-basin": [0.582, 0.336],
+  "aero-plateau": [0.625, 0.375],
+};
+
+/**
+ * Statewide hit targets sized and positioned so no two hit rings overlap at any viewport,
+ * including on hover/focus (scale 1.12).
+ */
+export function zoneHitTargets(frame: Frame = VIEWS.state): ZoneHitTarget[] {
+  const aspect = frame.height / frame.width;
+  const anchors = ZONES.features.map((z) => {
+    const override = METRO_ANCHORS[z.id];
+    if (override) return { id: z.id, name: z.properties.name, x: override[0], y: override[1] };
+    const ring = z.geometry.coordinates[0]!;
+    const centre: LonLat = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
+    const [x, y] = inFrame(frame, centre);
+    return { id: z.id, name: z.properties.name, x, y };
+  });
+
+  return anchors.map((a, i) => {
+    let dMin = Infinity;
+    for (let j = 0; j < anchors.length; j++) {
+      if (i === j) continue;
+      const b = anchors[j]!;
+      const d = Math.hypot(a.x - b.x, (a.y - b.y) * aspect);
+      if (d < dMin) dMin = d;
+    }
+    // Max 8.75% (56 px at 640 px); cap at 90% of nearest-neighbor distance so scale(1.12) stays disjoint.
+    const sizePct = Math.min(8.75, dMin * 90);
+    return { ...a, sizePct };
+  });
+}
+
 /** Miles across a view, for a caption or a test. */
 export function viewMiles(view: MapView = {}): number {
   return frameMiles(viewOf(view).frame);

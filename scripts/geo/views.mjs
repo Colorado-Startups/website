@@ -15,7 +15,7 @@
 // Sources: US Census Bureau TIGERweb (roads) and the USGS 3D Elevation Program
 // (relief). Both are public domain; data/geo/README.md credits them.
 // Exit codes (04_tools/README.md): 0 clean, 1 drift, 2 usage error, 3 could not fetch or read.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -221,7 +221,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const reliefs = [];
     for (const [id, v] of Object.entries(views)) {
       const file = join(ASSETS, `relief-${id}.jpg`);
-      if (!force && JSON.stringify(oldViews[id] ?? null) === JSON.stringify(v)) reliefs.push([id, readFileSync(file)]);
+      if (!force && existsSync(file) && JSON.stringify(oldViews[id] ?? null) === JSON.stringify(v)) reliefs.push([id, readFileSync(file)]);
       else reliefs.push([id, await fetchRelief(v)]);
     }
     writeFileSync(

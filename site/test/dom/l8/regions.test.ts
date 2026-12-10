@@ -107,6 +107,15 @@ describe("/regions/", () => {
   it("has a line for founders elsewhere in Colorado", () => {
     const section = index.getElementById("elsewhere")?.parentElement;
     expect(text(section)).toMatch(/anywhere else in Colorado\? You are part of this community too\./);
+    expect(text(section)).not.toContain("Durango");
+  });
+
+  it("describes six regions across Colorado with no stale three-region copy", () => {
+    const mainText = text(index.querySelector("main"));
+    expect(mainText).toContain("Six regions across Colorado");
+    expect(mainText).toContain("Six equals, in their fixed order");
+    expect(mainText).not.toMatch(/\bthree regions\b/i);
+    expect(index.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("six Colorado regions");
   });
 });
 

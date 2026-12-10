@@ -1,5 +1,5 @@
 ---
-// /regions/: the three zones, map first (step H of the 2026-11-15 redesign).
+// /regions/: the six zones, map first (step H of the 2026-11-15 redesign).
 //   1. The big map (ColoradoMap and LiveMaps): a real-map drawing over shaded
 //      relief, the whole map without JavaScript. MapLibre loads only when a
 //      visitor presses "Explore the live map", so the page's entry script
@@ -36,19 +36,19 @@ const statewideSeat = positions.find((p) => p.id === "community-organizer");
 
 <BaseLayout
   title="Regions"
-  description="Colorado Startups gathers founders in three regions along the Front Range: Photon Mountain, Space Peak and Fusion Canyon."
+  description="Colorado Startups gathers founders in six Colorado regions: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa."
   ogImage="regions"
 >
   <section class="section section--lit" aria-labelledby="regions-title">
     <div class="wrap">
-      <p class="kicker">Three regions along the Front Range</p>
+      <p class="kicker">Six regions across Colorado</p>
       <h1 id="regions-title">Regions</h1>
       <p class="lede">Find your region. Meet the founders building near you.</p>
       <div class="hub">
         <ColoradoMap id="regions-map" where="regions-map" />
         <LiveMaps />
         <div>
-          <h2 class="visually-hidden">The three regions</h2>
+          <h2 class="visually-hidden">The six regions</h2>
           <ul class="region-chips" role="list">
             {REGIONS.map((r) => <RegionChip region={r} organizer={organizerFor(r.id, positions, people)} />)}
           </ul>
@@ -60,7 +60,7 @@ const statewideSeat = positions.find((p) => p.id === "community-organizer");
   <section class="section section--lit" aria-labelledby="side-by-side">
     <div class="wrap">
       <h2 id="side-by-side">The regions side by side</h2>
-      <p class="lede">Three equals, in their fixed order. Each bar compares one tally across the three.</p>
+      <p class="lede">Six equals, in their fixed order. Each bar compares one tally across the six.</p>
       <Tallies regions={REGIONS} />
     </div>
   </section>
@@ -91,7 +91,7 @@ const statewideSeat = positions.find((p) => p.id === "community-organizer");
       <div class="elsewhere">
         <h2 id="elsewhere">Elsewhere in Colorado</h2>
         <p>
-          Building in Durango, Grand Junction, Pueblo or anywhere else in Colorado? You are part of this community too.
+          Building in Grand Junction, Pueblo, Steamboat Springs or anywhere else in Colorado? You are part of this community too.
           Find help near you in <a href="/ecosystem-canvas/">Startup Resources</a>.
         </p>
         {

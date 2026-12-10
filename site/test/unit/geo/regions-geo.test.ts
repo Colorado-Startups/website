@@ -29,7 +29,7 @@ import {
 } from "../../../../scripts/geo/build.mjs";
 import { buildViews } from "../../../../scripts/geo/views.mjs";
 import { COLORADO, COLORADO_BOUNDS, ZONES, zoneBounds, zoneById } from "../../../src/lib/regions/colorado-geo";
-import { clockwise, coloradoMapSvg, NARROW_FULL_WIDTH, NARROW_THUMB_WIDTH, signedArea, SMALL_PX, viewOf } from "../../../src/lib/regions/colorado-map";
+import { clockwise, coloradoMapSvg, NARROW_FULL_WIDTH, NARROW_THUMB_WIDTH, signedArea, SMALL_PX, viewOf, zoneHitTargets } from "../../../src/lib/regions/colorado-map";
 import { HIGHWAYS, inFrame, LOOP_ROADS, VIEWS, YARDSTICK } from "../../../src/lib/regions/colorado-views";
 import { REGION_COLORS as REGION_COLOR } from "../../../src/lib/regions/map";
 import { mapFileSvg } from "../../../src/lib/regions/map-file";
@@ -400,5 +400,23 @@ describe.each([undefined, ...REGION_IDS])("mapFileSvg(%s)", (zone) => {
 describe("zoneById", () => {
   it("throws for a zone the data lacks, so a page never draws an empty map", () => {
     expect(() => zoneById("nowhere" as never)).toThrow(/no zone "nowhere"/);
+  });
+});
+
+describe("zoneHitTargets", () => {
+  it("gives every region a disjoint circular hit target even while hovered (scale 1.12)", () => {
+    const targets = zoneHitTargets();
+    expect(targets.map((t) => t.id).sort()).toEqual([...REGION_IDS].sort());
+    const aspect = VIEWS.state.height / VIEWS.state.width;
+    for (let i = 0; i < targets.length; i++) {
+      const a = targets[i]!;
+      expect(a.sizePct, a.id).toBeGreaterThan(4);
+      for (let j = i + 1; j < targets.length; j++) {
+        const b = targets[j]!;
+        const dist = Math.hypot(a.x - b.x, (a.y - b.y) * aspect);
+        const minClearance = ((a.sizePct * 1.12 + b.sizePct) / 200);
+        expect(dist, `${a.id} vs ${b.id}`).toBeGreaterThan(minClearance);
+      }
+    }
   });
 });

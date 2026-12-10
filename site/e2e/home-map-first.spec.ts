@@ -122,3 +122,20 @@ test("on a laptop, the map's relief is asked for first and at high priority, the
     expect(r.priority, `${r.url} priority`).not.toMatch(/^(?:High|VeryHigh)$/);
   }
 });
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 375, height: 812 },
+]) {
+  test(`clicking every #home-map region hit target at ${viewport.width} px opens its own region page`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const regions = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa"];
+    for (const id of regions) {
+      await page.goto("/");
+      const hit = page.locator(`#home-map a.colorado-map__hit[href="/regions/${id}/"]`);
+      await hit.scrollIntoViewIfNeeded();
+      await hit.click();
+      await expect(page, `${id} at ${viewport.width} px`).toHaveURL(new RegExp(`/regions/${id}/$`));
+    }
+  });
+}

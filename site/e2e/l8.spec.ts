@@ -96,6 +96,22 @@ test.describe("/regions/", () => {
     await expect(page.locator(".region-chips [data-region] .region-chip__name")).toHaveText(REGIONS.map((r) => r.name));
     await expect(page.locator("#regions-map")).toBeVisible();
   });
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 375, height: 812 },
+  ]) {
+    test(`clicking every #regions-map hit target at ${viewport.width} px opens its own region page`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      for (const region of REGIONS) {
+        await page.goto("/regions/");
+        const hit = page.locator(`#regions-map a.colorado-map__hit[href="/regions/${region.id}/"]`);
+        await hit.scrollIntoViewIfNeeded();
+        await hit.click();
+        await expect(page, `${region.id} at ${viewport.width} px`).toHaveURL(new RegExp(`/regions/${region.id}/$`));
+      }
+    });
+  }
 });
 
 for (const region of REGIONS) {

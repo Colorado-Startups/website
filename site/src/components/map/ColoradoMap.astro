@@ -48,9 +48,8 @@ import { Image } from "astro:assets";
 
 import type { RegionId } from "@cs/shared";
 
-import { ZONES, zoneById, type LonLat } from "../../lib/regions/colorado-geo";
-import { coloradoMapSvg, viewOf } from "../../lib/regions/colorado-map";
-import { inFrame } from "../../lib/regions/colorado-views";
+import { ZONES, zoneById } from "../../lib/regions/colorado-geo";
+import { coloradoMapSvg, viewOf, zoneHitTargets } from "../../lib/regions/colorado-map";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { andList } from "../../lib/text";
 import { trackAttrs } from "../../lib/track-attrs";
@@ -108,22 +107,19 @@ const relief = reliefs[`../../assets/maps/relief-${view.id}.jpg`]?.default;
 if (!relief) throw new Error(`site/src/assets/maps/relief-${view.id}.jpg is missing; run node scripts/geo/views.mjs`);
 const ratio = `--map-ratio: ${view.frame.width} / ${view.frame.height}`;
 
-// On the statewide drawing each zone is small, so a 56 px link sits over it.
-// The region links beside the map say the same, so these stay out of the tab
-// order and the accessibility tree.
+// On the statewide drawing each zone link scales proportionally with the frame
+// and stays disjoint from its neighbors. The region links beside the map say
+// the same, so unlabeled map hits stay out of the tab order and a11y tree.
 const hits = zone
   ? []
-  : ZONES.features.map((z) => {
-      const ring = z.geometry.coordinates[0]!;
-      const centre: LonLat = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
-      const [x, y] = inFrame(view.frame, centre);
-      const counts = zones?.find((c) => c.id === z.id);
+  : zoneHitTargets(view.frame).map((t) => {
+      const counts = zones?.find((c) => c.id === t.id);
       // A crest not yet in brand.lock.json falls back to the Prism shield below.
-      const crest = counts ? brandArt(regionCrestKey(z.id)) : undefined;
+      const crest = counts ? brandArt(regionCrestKey(t.id)) : undefined;
       return {
-        id: z.id,
-        name: z.properties.name,
-        style: `left: ${(x * 100).toFixed(2)}%; top: ${(y * 100).toFixed(2)}%; --region-color: ${REGION_COLORS[z.id]}`,
+        id: t.id,
+        name: t.name,
+        style: `left: ${(t.x * 100).toFixed(2)}%; top: ${(t.y * 100).toFixed(2)}%; --hit-size: ${t.sizePct.toFixed(2)}%; --region-color: ${REGION_COLORS[t.id]}`,
         counts,
         crest,
       };
@@ -324,10 +320,10 @@ const hits = zone
   }
   .colorado-map__hit {
     position: absolute;
-    width: 56px;
-    height: 56px;
-    margin: -28px 0 0 -28px;
+    width: var(--hit-size, 8.75%);
+    aspect-ratio: 1;
     border-radius: 50%;
+    transform: translate(-50%, -50%);
   }
   .colorado-map__hit:hover {
     box-shadow: 0 0 0 2px var(--c-text);
@@ -345,7 +341,7 @@ const hits = zone
   }
   .colorado-map__hit--zone:is(:hover, :focus-visible, :active) {
     z-index: 2;
-    scale: 1.18;
+    transform: translate(-50%, -50%) scale(1.12);
     background: color-mix(in oklab, var(--region-color) 24%, transparent);
     box-shadow:
       0 0 0 var(--line-bold) var(--region-color),
@@ -421,7 +417,7 @@ const hits = zone
   @media (prefers-reduced-motion: no-preference) {
     .colorado-map__hit--zone {
       transition:
-        scale 180ms ease-out,
+        transform 180ms ease-out,
         box-shadow 180ms ease-out,
         background-color 180ms ease-out;
     }
