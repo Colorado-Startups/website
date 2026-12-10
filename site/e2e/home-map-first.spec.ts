@@ -104,12 +104,20 @@ test.describe("home at 1280 px", () => {
       await expect(card).toBeVisible();
       const hitRect = (await hit.boundingBox())!;
       const cardRect = (await card.boundingBox())!;
-      const overlaps =
-        hitRect.x < cardRect.x + cardRect.width &&
-        cardRect.x < hitRect.x + hitRect.width &&
-        hitRect.y < cardRect.y + cardRect.height &&
-        cardRect.y < hitRect.y + hitRect.height;
-      expect(overlaps, `${zoneId} card vs hit at 500px`).toBe(false);
+      const captionRect = (await page.locator("#home-map figcaption").boundingBox())!;
+      const tableRect = (await page.locator("table[data-zone-counts]").boundingBox())!;
+      for (const [label, target] of [
+        ["hit", hitRect],
+        ["caption", captionRect],
+        ["table", tableRect],
+      ] as const) {
+        const overlaps =
+          target.x < cardRect.x + cardRect.width &&
+          cardRect.x < target.x + target.width &&
+          target.y < cardRect.y + cardRect.height &&
+          cardRect.y < target.y + target.height;
+        expect(overlaps, `${zoneId} card vs ${label} at 500px`).toBe(false);
+      }
     }
   });
 
