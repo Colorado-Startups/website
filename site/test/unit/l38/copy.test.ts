@@ -118,6 +118,8 @@ describe("each seat page's order, sources and head", () => {
   it("reads course lengths in hours, and totals them the way the kit writes hours", () => {
     expect(parseHours("2.5 hours")).toBe(2.5);
     expect(parseHours("45 minutes")).toBe(0.75);
+    expect(parseHours("4 hours 3 minutes")).toBeCloseTo(4.05);
+    expect(() => parseHours("4 hours 3 minutes extra")).toThrow();
     expect(() => parseHours("a while")).toThrow();
     expect(formatHours(2.5 + 4 + 0.75)).toBe("7.25");
     expect(formatHours(2.5 + 4 + 3.5)).toBe("10");

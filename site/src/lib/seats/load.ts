@@ -146,9 +146,9 @@ export function factById(facts: Readonly<Record<string, Fact>>, id: string): Fac
 
 /** A course's length in hours: "4 hours 3 minutes" is 4.05, "27 minutes" is 0.45. */
 export function parseHours(length: string): number {
-  const hm = /^\s*([\d.]+)\s*hours?\s+([\d.]+)\s*minutes?\b/.exec(length);
+  const hm = /^\s*([\d.]+)\s*hours?\s+([\d.]+)\s*minutes?\s*$/.exec(length);
   if (hm) return Number(hm[1]) + Number(hm[2]) / 60;
-  const m = /^\s*([\d.]+)\s*(hours?|minutes?)\b/.exec(length);
+  const m = /^\s*([\d.]+)\s*(hours?|minutes?)\s*$/.exec(length);
   if (!m) throw new Error(`course length not understood: "${length}"`);
   const n = Number(m[1]);
   return m[2]!.startsWith("hour") ? n : n / 60;
