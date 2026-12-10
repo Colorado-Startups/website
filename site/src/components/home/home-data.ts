@@ -10,10 +10,12 @@
 // and /data/*.json use, so the numbers never drift from the pages they open.
 import { getCollection } from "astro:content";
 
-import type { RegionId } from "@cs/shared";
+import { type PlaceRegion, type RegionId } from "@cs/shared";
 
 import { GUIDE_SLUGS } from "../../lib/guides/guides";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { dedupeRegionInvestors } from "../../lib/regions/activity";
+import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 import { factById, loadFacts } from "../../lib/seats/load";
 import { activeCards } from "../canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../events/events";
@@ -83,8 +85,6 @@ export function themes(): Theme[] {
   }));
 }
 
-import { REGIONS } from "../../lib/regions/match";
-
 export interface HomeCounts {
   resources: number;
   companies: number;
@@ -97,11 +97,17 @@ export interface HomeCounts {
 export async function homeCounts(now = new Date()): Promise<HomeCounts> {
   const companies = (await getCollection("companies")).map((e) => e.data);
   const investors = (await getCollection("investors")).map((e) => e.data);
+  const cards = await activeCards();
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
+  const placeIds: PlaceRegion[] = [...REGIONS.map((r) => r.id), ELSEWHERE];
+  const extraInvestors = placeIds.reduce(
+    (sum, id) => sum + dedupeRegionInvestors(id, investors, cards, REGIONS).extraCards.length,
+    0,
+  );
   return {
-    resources: (await activeCards()).length,
+    resources: cards.length,
     companies: edition ? buildBoard(edition, companies).length : 0,
-    investors: investors.length,
+    investors: investors.length + extraInvestors,
     events: upcomingEvents(SNAPSHOT, now).length,
     regions: REGIONS.length,
     // The topic and city guides, plus the startup credits guide.

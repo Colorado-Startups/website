@@ -155,6 +155,10 @@ const rows = ranked.map((r) => ({
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-4);
   }
+  .where > * {
+    min-width: 0;
+    max-width: 100%;
+  }
   .where__title {
     font-size: var(--t-step-2);
     margin: 0;
@@ -164,6 +168,11 @@ const rows = ranked.map((r) => ({
   }
   .where__list {
     margin-top: var(--s-2);
+  }
+  .table-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
   }
   .zones {
     width: 100%;
@@ -259,17 +268,5 @@ const rows = ranked.map((r) => ({
   }
   .zones__as-of {
     margin: var(--s-2) 0 0;
-  }
-  @media (max-width: 640px) {
-    .zones thead th[scope="col"]:nth-child(4),
-    .zones thead th[scope="col"]:nth-child(5),
-    .zones thead th[scope="col"]:nth-child(6),
-    .zones thead th[scope="col"]:nth-child(7),
-    .zones tbody td[data-count="companies"],
-    .zones tbody td[data-count="investors"],
-    .zones tbody td[data-count="events"],
-    .zones tbody td[data-count="resources"] {
-      display: none;
-    }
   }
 </style>

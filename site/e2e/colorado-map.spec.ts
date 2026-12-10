@@ -79,11 +79,11 @@ test("/regions/fusion-canyon/ map: zoomed to the zone, drawing then live map", a
   expect(errors).toEqual([]);
 });
 
-// A Why Colorado card's map thumbnail is a link at the top of a card that
-// clips its overflow. Its focus ring draws inside the link's own box, so the
-// card cannot cut it.
-test("/ map thumbnails keep their focus ring inside the card", async ({ page }) => {
-  await page.goto("/");
+// A region card's map thumbnail is a link at the top of a card that clips
+// its overflow. Its focus ring draws inside the link's own box, so the card
+// cannot cut it.
+test("/regions/ map thumbnails keep their focus ring inside the card", async ({ page }) => {
+  await page.goto("/regions/");
   const link = page.locator("a.colorado-map--thumb").first();
   // Reach it by keyboard, as a visitor tabbing through the page does: a ring shows on keyboard focus.
   for (let i = 0; i < 80; i++) {

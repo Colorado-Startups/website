@@ -15,7 +15,9 @@ describe("Your founder level band on home", () => {
     const tracks = [...band.querySelectorAll<HTMLButtonElement>("[data-level-track]")];
     expect(tracks.map((b) => b.dataset.levelTrack)).toEqual(["revenue", "capital"]);
     expect(text(band)).toContain("no private $$ shown");
-    expect(band.querySelector('a[href="/founders/"]')).not.toBeNull();
+    const cta = band.querySelector<HTMLAnchorElement>("[data-level-cta]");
+    expect(cta?.getAttribute("href")).toBe("/founders/?level=L0&track=revenue#waitlist");
+    expect(text(cta)).toBe("Join level waitlist");
     expect(band.querySelector('a[href="/community/"]')).not.toBeNull();
   });
 
