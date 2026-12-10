@@ -7,19 +7,18 @@ import { isCurrent, NAV, type NavItem } from "../../../src/components/ui/nav";
 import { GUIDE_SLUGS } from "../../../src/lib/guides/guides";
 import { contentPages, readDist } from "../pages";
 
-const LABELS = ["Regions", "Startup Resources", "Leaderboard", "Events", "Community", "Ask"];
-const RESOURCES = NAV.find((item) => item.label === "Startup Resources")!;
+const LABELS = ["Startups", "Investors", "Resources", "Events", "Community"];
+const RESOURCES = NAV.find((item) => item.label === "Resources")!;
 
 describe("NAV", () => {
-  // The redesign's order (2026-11-15): where, what to use, who builds here,
-  // when to meet, the people, then asking the data.
-  it("lists six items, Ask last", () => {
+  it("lists five hub items, Community last", () => {
     expect(NAV.map((item) => item.label)).toEqual(LABELS);
-    expect(NAV.at(-1)?.href).toBe("/ask/");
+    expect(NAV.at(-1)?.href).toBe("/community/");
   });
 
-  it('calls the directory "Startup Resources" and keeps its URL', () => {
+  it('calls the resources hub "Resources" and keeps its URL + guides/perks aliases', () => {
     expect(RESOURCES.href).toBe("/ecosystem-canvas/");
+    expect(RESOURCES.also).toContain("/perks/");
   });
 });
 
@@ -29,9 +28,10 @@ describe("isCurrent", () => {
   it("marks an item current on its own pages (known clean)", () => {
     expect(isCurrent(team, "/team/")).toBe(true);
     expect(isCurrent(RESOURCES, "/ecosystem-canvas/")).toBe(true);
+    expect(isCurrent(RESOURCES, "/perks/")).toBe(true);
   });
 
-  it("marks Startup Resources current under /guides/", () => {
+  it("marks Resources current under /guides/", () => {
     expect(isCurrent(RESOURCES, "/guides/")).toBe(true);
     expect(isCurrent(RESOURCES, "/guides/funding-programs/")).toBe(true);
   });
@@ -52,7 +52,7 @@ const current = (doc: Document) =>
     .map((a) => (a.textContent ?? "").trim());
 
 describe("the built header", () => {
-  it.each(contentPages().map((p) => [p.route, p] as const))("%s lists the six items in order", (_route, page) => {
+  it.each(contentPages().map((p) => [p.route, p] as const))("%s lists the five items in order", (_route, page) => {
     const links = navLinks(parse(page.html));
     expect(links.map((a) => (a.textContent ?? "").trim())).toEqual(LABELS);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(NAV.map((item) => item.href));
@@ -60,15 +60,21 @@ describe("the built header", () => {
 
   const cases: [string, string[]][] = [
     ["index.html", []],
-    ["ecosystem-canvas/index.html", ["Startup Resources"]],
-    ["guides/index.html", ["Startup Resources"]],
-    ...GUIDE_SLUGS.map((slug): [string, string[]] => [`guides/${slug}/index.html`, ["Startup Resources"]]),
-    ["guides/startup-credits/index.html", ["Startup Resources"]],
+    ["leaderboard/index.html", ["Startups"]],
+    ["startups/index.html", ["Startups"]],
+    ["investors/index.html", ["Investors"]],
+    ["ecosystem-canvas/index.html", ["Resources"]],
+    ["perks/index.html", ["Resources"]],
+    ["guides/index.html", ["Resources"]],
+    ...GUIDE_SLUGS.map((slug): [string, string[]] => [`guides/${slug}/index.html`, ["Resources"]]),
+    ["guides/startup-credits/index.html", ["Resources"]],
+    ["event-calendar/index.html", ["Events"]],
     ["get-involved/index.html", ["Community"]],
     ["team/index.html", ["Community"]],
     ["community/index.html", ["Community"]],
-    ["event-calendar/index.html", ["Events"]],
-    ["ask/index.html", ["Ask"]],
+    ["regions/index.html", ["Community"]],
+    ["founders/index.html", ["Community"]],
+    ["ask/index.html", ["Community"]],
   ];
   it.each(cases)("%s marks %j as the current page", (file, expected) => {
     expect(current(parse(readDist(file)))).toEqual(expected);

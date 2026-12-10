@@ -41,8 +41,8 @@ const SENDS = /data-track|dataset\.track|lib\/track|fetch\(|sendBeacon|XMLHttpRe
 describe("header slots", () => {
   it("YourRegion (W8) renders a link to /regions/, a hidden chooser button, a hidden picked state and the chooser", () => {
     const region = template(read("header/YourRegion.astro"));
-    expect(region).toMatch(/<a class="btn btn--stone your-region__pick" href="\/regions\/" data-region-link>/);
-    expect(region).toMatch(/<button class="btn btn--stone your-region__pick" type="button" aria-haspopup="dialog" data-region-open hidden>/);
+    expect(region).toMatch(/<a class="btn btn--stone your-region__pick" href="\/regions\/" aria-label="Pick your region" title="Pick your region" data-region-link>/);
+    expect(region).toMatch(/<button class="btn btn--stone your-region__pick" type="button" aria-label="Pick your region" title="Pick your region" aria-haspopup="dialog" data-region-open hidden>/);
     expect(region).toContain('<span class="your-region__label">Pick your region</span>');
     expect(region).toMatch(/<div class="your-region__mine" data-region-mine hidden>/);
     expect(region).toMatch(/<template data-region-template>\s*<dialog class="region-chooser"/);
@@ -66,7 +66,7 @@ describe("header slots", () => {
 
   it("AskButton (K1) renders a link to /ask/, a hidden Search button and the Ask dialog", () => {
     const ask = template(read("header/AskButton.astro"));
-    expect(ask).toMatch(/<a class="btn btn--stone ask-trigger" href="\/ask\/" data-ask-link>/);
+    expect(ask).toMatch(/<a class="btn btn--stone ask-trigger" href="\/ask\/" aria-label="Search" title="Search" data-ask-link>/);
     expect(ask).toMatch(/<button class="btn btn--stone ask-trigger" type="button"[^>]* data-ask-open hidden>/);
     expect(ask).toContain('<span class="ask-trigger__label">Search</span>');
     expect(ask).toContain("<AskDialog />");

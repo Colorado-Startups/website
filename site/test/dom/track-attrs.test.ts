@@ -106,12 +106,6 @@ const NEEDS: Need[] = [
     selector: `.hero a.btn[href="${WAYS_IN["linkedin-group"]}"]`,
     want: { event: "join_click", where: "home-hero-linkedin" },
   },
-  { route: "/", selector: `.this-week a[data-link="slack"]`, want: { event: "join_click", where: "home-week" } },
-  {
-    route: "/",
-    selector: `.this-week a[data-link="linkedin-group"]`,
-    want: { event: "join_click", where: "home-week-linkedin" },
-  },
   { route: "/", selector: `.ask__form button[type="submit"]`, want: { event: "ask_used", where: "home-ask", kind: "search" } },
   { route: "/", selector: `.ask a[href="/ask/"]`, want: { event: "ask_used", where: "home-ask", kind: "resourcus" } },
   {
@@ -213,11 +207,6 @@ const NEEDS: Need[] = [
   ]),
   ...THEME_REGION_IDS.flatMap((id): Need[] => [
     {
-      route: "/",
-      selector: `section[aria-labelledby="why"] a.colorado-map--thumb[data-zone="${id}"]`,
-      want: { event: "map_region_open", where: "home-why", region: id },
-    },
-    {
       route: "/regions/",
       selector: `section[aria-labelledby="builds"] a.colorado-map--thumb[data-zone="${id}"]`,
       want: { event: "map_region_open", where: "regions-themes", region: id },
@@ -261,16 +250,6 @@ describe("the required controls", () => {
       expect(m?.event, describe1(a)).toBe("event_out");
       expect(["event-calendar-top", "event-calendar-more"]).toContain(m?.where);
       expect(["luma", "google-calendar"]).toContain(m?.source);
-    }
-  });
-
-  it("marks each door on home as door_pick with its kind, and its Join the Slack link", () => {
-    const doors = all(page("/"), "details.doorway");
-    expect(doors.length).toBeGreaterThan(0);
-    for (const door of doors) {
-      const kind = door.getAttribute("data-kind")!;
-      expect(mark(door.querySelector("summary")), kind).toEqual({ event: "door_pick", where: "home-doors", door: kind });
-      expect(mark(door.querySelector("a[data-join]")), kind).toEqual({ event: "join_click", where: "home-doors" });
     }
   });
 

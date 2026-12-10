@@ -25,7 +25,7 @@ describe("home hero actions", () => {
 
 describe("home section titles", () => {
   it("names each section with an h2 its section points to", () => {
-    for (const id of ["where", "why", "explore", "ask"]) {
+    for (const id of ["where", "founder-levels", "explore", "ask"]) {
       expect(home.getElementById(id)?.tagName, id).toBe("H2");
       expect(home.querySelector(`section[aria-labelledby="${id}"]`), id).not.toBeNull();
     }

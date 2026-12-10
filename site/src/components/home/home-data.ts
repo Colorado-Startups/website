@@ -83,20 +83,27 @@ export function themes(): Theme[] {
   }));
 }
 
+import { REGIONS } from "../../lib/regions/match";
+
 export interface HomeCounts {
   resources: number;
   companies: number;
+  investors: number;
   events: number;
+  regions: number;
   guides: number;
 }
 
 export async function homeCounts(now = new Date()): Promise<HomeCounts> {
   const companies = (await getCollection("companies")).map((e) => e.data);
+  const investors = (await getCollection("investors")).map((e) => e.data);
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   return {
     resources: (await activeCards()).length,
     companies: edition ? buildBoard(edition, companies).length : 0,
+    investors: investors.length,
     events: upcomingEvents(SNAPSHOT, now).length,
+    regions: REGIONS.length,
     // The topic and city guides, plus the startup credits guide.
     guides: GUIDE_SLUGS.length + 1,
   };

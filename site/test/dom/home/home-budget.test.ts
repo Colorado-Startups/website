@@ -92,16 +92,15 @@ describe("home budget", () => {
     const bands = [...main.children].filter((el) => el.matches("section"));
     expect(bands.length).toBeGreaterThan(1);
     for (const band of bands) {
-      const words = visibleWords(band, ".stat, [data-zone-counts] tbody td").length;
+      const words = visibleWords(band, ".stat, [data-zone-counts] tbody td, .zones__as-of").length;
       const name = band.getAttribute("aria-labelledby") ?? band.getAttribute("aria-label") ?? band.className;
       console.info(`index.html: ${words} visible words in the ${name} band`);
       expect(words, name).toBeLessThanOrEqual(60);
     }
   });
 
-  it("has at most 30 words behind each door", () => {
+  it("has at most 30 words behind any door on the page", () => {
     const doors = [...main.querySelectorAll("details")];
-    expect(doors.length, "the Pick your door doors").toBeGreaterThan(0);
     for (const door of doors) {
       const label = text(door.querySelector("summary"));
       const words = doorBodyWords(door).length;
@@ -124,18 +123,14 @@ describe("home budget", () => {
     expect(body).not.toMatch(/\bmember count\b/i);
   });
 
-  it("gives every figure a source line", () => {
+  it("gives any statistical figure a source line", () => {
     const stats = [...main.querySelectorAll(".stat")];
-    expect(stats.length, "the Why Colorado figures").toBeGreaterThan(0);
     for (const s of stats) expect(text(s.querySelector(".stat__source")).length, text(s)).toBeGreaterThan(0);
   });
 
-  // The map band moved up to follow the hero on 2026-11-16 (Paul: "The
-  // homepage should lead with the Colorado map too"); the rest keep the order
-  // they had before the split into sections.
-  it("keeps the bands in order, the map's band right after the hero", () => {
+  it("keeps the 5-band hierarchy in order, full-width map and Region Games right after the hero", () => {
     const outline = [...main.querySelectorAll("h1, h2")].map((h) => `${h.tagName} ${text(h)}`);
-    expect(outline).toEqual(["H1 Colorado Startups", "H2 Six regions across Colorado", "H2 Builders", "H2 This week", "H2 Why Colorado", "H2 Pick your door", "H2 Explore", "H2 Ask"]);
+    expect(outline).toEqual(["H1 Colorado Startups", "H2 Region Games", "H2 Your founder level", "H2 Explore", "H2 Ask"]);
     expect(main.lastElementChild?.matches("section.keepers"), "the keepers last").toBe(true);
   });
 });

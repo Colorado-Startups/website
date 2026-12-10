@@ -1,21 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { HALL_ART_ALT } from "../../../src/components/art/keepers";
 import { readDist } from "../pages";
 
-// Home leads with Colorado (Paul, 2026-11-16: "The homepage should lead with
-// the Colorado map too. Everything leads with Colorado."). The statewide map
-// is the page's one statewide map, in the band right after the hero, and its
-// relief is the first image in main and the only one that loads eagerly.
-// Golden's painting is an accent in the last band, the Keepers, and waits
-// until a visitor nears it. Built HTML from dist/ (run `npm run build` first;
-// test:content does). e2e/home-map-first.spec.ts checks the same in a browser.
+// Home leads with Colorado across the full wrap width (up to 1180 px).
+// Built HTML from dist/ (run `npm run build` first; test:content does).
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const main = home.querySelector("main")!;
 const bands = [...main.children].filter((el) => el.matches("section"));
 const relief = main.querySelector<HTMLImageElement>("figure#home-map img.colorado-map__relief")!;
-const painting = main.querySelector<HTMLImageElement>('[data-art="brand/golden"] img')!;
 
 // The `sizes` forms Where.astro uses: "(max-width: N) length" entries and a
 // bare default; a length is "Nrem", "Npx" or "calc(Avw - B)". rem in `sizes`
@@ -46,10 +39,9 @@ function pickedWidth(img: Element, viewport: number, dpr: number): number {
   return widths.find((w) => w >= need) ?? widths.at(-1)!;
 }
 
-/** How wide the map's column draws, from Where.astro's grid: .wrap alone up to 960 px; past it, 13 of 23 parts of .wrap less the gap. */
+/** How wide the full-width map draws, across .wrap (up to 1180 px). */
 function columnWidth(viewport: number): number {
-  const wrap = Math.min(viewport - 48, 1180);
-  return viewport <= 960 ? wrap : ((wrap - 48) * 13) / 23;
+  return Math.min(viewport - 48, 1180);
 }
 
 describe("home leads with the Colorado map", () => {
@@ -86,7 +78,7 @@ describe("home leads with the Colorado map", () => {
   // a laptop at 1280 px and 1x or 2x.
   it.each([
     [412, 1.75, 640],
-    [1280, 1, 640],
+    [1280, 1, 1280],
     [1280, 2, 1280],
   ])("asks for a relief file no narrower than the map draws, at %i px and %fx", (viewport, dpr, file) => {
     expect(drawnWidth(relief.getAttribute("sizes")!, viewport), "sizes covers the column").toBeGreaterThanOrEqual(columnWidth(viewport));
@@ -103,20 +95,8 @@ describe("home leads with the Colorado map", () => {
   });
 });
 
-describe("Golden's painting, an accent at the end", () => {
-  it("sits in the Keepers band, the last, and not in the first two bands", () => {
-    expect(painting).not.toBeNull();
-    expect(painting.closest("section")).toBe(bands.at(-1)!);
-    expect(bands.at(-1)!.matches("section.keepers")).toBe(true);
-    for (const band of bands.slice(0, 2)) expect(band.querySelector('[data-art="brand/golden"]')).toBeNull();
-  });
-
-  it("loads lazily, never at high priority, with the brand's alt and a plain one-line label", () => {
-    expect(painting.getAttribute("loading")).toBe("lazy");
-    expect(painting.getAttribute("fetchpriority")).not.toBe("high");
-    expect(painting.getAttribute("alt")).toBe(HALL_ART_ALT);
-    const label = (painting.closest("figure")?.querySelector("figcaption")?.textContent ?? "").replace(/\s+/g, " ").trim();
-    expect(label).toMatch(/^[A-Z][^.!?]*\.$/);
-    expect(label).toContain("Golden");
+describe("detached gallery art removed from home", () => {
+  it("omits standalone brand/golden figure on index.html while keeping it on disk", () => {
+    expect(main.querySelector('[data-art="brand/golden"]')).toBeNull();
   });
 });

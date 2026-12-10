@@ -12,10 +12,11 @@ const counts = await homeCounts();
   <div class="wrap">
     <h2 id="explore">Explore</h2>
     <ul class="explore-grid" role="list">
-      <li><ExploreTile href={WAYS_IN.canvas} count={counts.resources} label="Startup Resources" icon="book" /></li>
-      <li><ExploreTile href={WAYS_IN.leaderboard} count={counts.companies} label="Leaderboard companies" icon="trophy" /></li>
-      <li><ExploreTile href={WAYS_IN.events} count={counts.events} label="Upcoming events" icon="calendar" /></li>
-      <li><ExploreTile href="/guides/" count={counts.guides} label="Founder guides" icon="compass" /></li>
+      <li><ExploreTile href={WAYS_IN.leaderboard} count={counts.companies} label="Startups" icon="trophy" /></li>
+      <li><ExploreTile href="/investors/" count={counts.investors} label="Investors" icon="compass" /></li>
+      <li><ExploreTile href={WAYS_IN.canvas} count={counts.resources} label="Resources" icon="book" /></li>
+      <li><ExploreTile href={WAYS_IN.events} count={counts.events} label="Events" icon="calendar" /></li>
+      <li><ExploreTile href="/community/" count={counts.regions} label="Community regions" icon="users" /></li>
     </ul>
   </div>
 </section>
@@ -25,7 +26,7 @@ const counts = await homeCounts();
   .explore-grid {
     max-width: none;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--s-4);
     margin: var(--s-5) 0 0;
     padding: 0;

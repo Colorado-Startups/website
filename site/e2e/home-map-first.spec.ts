@@ -10,7 +10,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 const MAP = "#home-map .colorado-map__box";
 const ROWS = "table[data-zone-counts] tbody tr";
-const PAINTING = '[data-art="brand/golden"]';
 
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
 const joinBox = async (page: Page, name: string) => (await page.locator("main").getByRole("link", { name, exact: true }).first().boundingBox())!;
@@ -38,22 +37,20 @@ async function lcpElement(page: Page): Promise<string> {
 test.describe("home at 1280 px", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the map and every region's counts are in the first screen, under the join buttons", async ({ page }) => {
+  test("the full-width map and Region Games scoreboard render cleanly after the join buttons", async ({ page }) => {
     await page.goto("/");
     const map = await box(page, MAP);
     const slack = await joinBox(page, "Join the Slack");
     const linkedin = await joinBox(page, "Join the LinkedIn Group");
     expect(slack.y + slack.height, "Join the Slack in the first screen").toBeLessThanOrEqual(800);
+    expect(map.width, "map spans full width").toBeGreaterThanOrEqual(1000);
     expect(map.y, "the map follows the join buttons").toBeGreaterThanOrEqual(Math.max(slack.y + slack.height, linkedin.y + linkedin.height));
-    expect(map.y + map.height, "the whole map in the first screen").toBeLessThanOrEqual(800);
     const rows = page.locator(ROWS);
     await expect(rows).toHaveCount(6);
     for (const row of await rows.all()) {
       const r = (await row.boundingBox())!;
-      expect(r.x, "the regions beside the map").toBeGreaterThanOrEqual(map.x + map.width);
-      expect(r.y + r.height, "each region's row in the first screen").toBeLessThanOrEqual(800);
+      expect(r.y, "Region Games rows sit beneath the full-width map").toBeGreaterThanOrEqual(map.y + map.height - 2);
     }
-    expect((await box(page, PAINTING)).y, "the painting far below").toBeGreaterThan(2 * 800);
     await expect(page.locator("#home-map .colorado-map__wide")).toBeVisible();
     await expect(page.locator("#home-map .colorado-map__wide svg")).toContainText("Denver Metro");
   });
@@ -129,7 +126,7 @@ test.describe("home at 1280 px", () => {
 test.describe("home at 375 px", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test("the map comes right under the join buttons, before the regions' counts", async ({ page }) => {
+  test("the map comes right under the join buttons, before Region Games", async ({ page }) => {
     await page.goto("/");
     const map = await box(page, MAP);
     const linkedin = await joinBox(page, "Join the LinkedIn Group");
@@ -139,8 +136,7 @@ test.describe("home at 375 px", () => {
     expect(map.y, "the map starts in the first screen").toBeLessThan(812);
     expect(map.y + map.height / 2, "most of the map in the first screen").toBeLessThan(812);
     const first = await box(page, ROWS);
-    expect(first.y, "the counts follow the map").toBeGreaterThanOrEqual(map.y + map.height - 1);
-    expect((await box(page, PAINTING)).y, "the painting far below").toBeGreaterThan(first.y);
+    expect(first.y, "Region Games rows follow the map").toBeGreaterThanOrEqual(map.y + map.height - 1);
   });
 
   test("the map's relief is the largest paint", async ({ page }) => {
@@ -148,34 +144,12 @@ test.describe("home at 375 px", () => {
   });
 });
 
-// loading="lazy" leaves the fetch to the browser, and Chromium starts a lazy
-// image some distance before it reaches the screen: 1250 px on a fast
-// connection and more on a slow or unknown one (web.dev, "Browser-level image
-// lazy loading for the web"). On a phone the painting is far past that, so
-// nothing of it loads with the first screen. On a laptop the page is shorter
-// (the painting starts 3361 px down on the dev server's fixture data) and
-// CI's Chromium fetched it on load (run 43907055785), so there the check is
-// that it never competes with the map: the relief is asked for first, at high
-// priority, and the painting never at high.
-test("on a phone, Golden's painting fetches nothing with the first screen, and loads once it nears the screen", async ({ page }) => {
-  const art: string[] = [];
-  page.on("request", (r) => {
-    if (/\/art\/brand\/golden/.test(r.url())) art.push(r.url());
-  });
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/", { waitUntil: "load" });
-  expect(art, "nothing of the painting loads with the first screen").toEqual([]);
-  await page.locator(`${PAINTING} img`).scrollIntoViewIfNeeded();
-  await expect.poll(() => art.length, { timeout: 15_000 }).toBeGreaterThan(0);
-  await expect(page.locator(`${PAINTING} img`)).toHaveJSProperty("complete", true);
-});
-
-test("on a laptop, the map's relief is asked for first and at high priority, the painting never at high", async ({ page }) => {
+test("on a laptop, the map's relief is asked for at high priority", async ({ page }) => {
   const asked: { url: string; priority: string }[] = [];
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");
   cdp.on("Network.requestWillBeSent", (e) => {
-    if (/relief-state|\/art\/brand\/golden/.test(e.request.url)) asked.push({ url: e.request.url, priority: e.request.initialPriority });
+    if (/relief-state/.test(e.request.url)) asked.push({ url: e.request.url, priority: e.request.initialPriority });
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/", { waitUntil: "load" });
@@ -183,9 +157,6 @@ test("on a laptop, the map's relief is asked for first and at high priority, the
   const relief = asked.findIndex((r) => /relief-state/.test(r.url));
   expect(relief, "the relief is asked for").toBe(0);
   expect(asked[relief]!.priority, "the relief's priority").toMatch(/^(?:High|VeryHigh)$/);
-  for (const r of asked.filter((a) => /\/art\/brand\/golden/.test(a.url))) {
-    expect(r.priority, `${r.url} priority`).not.toMatch(/^(?:High|VeryHigh)$/);
-  }
 });
 
 for (const viewport of [

@@ -16,9 +16,8 @@ const shown = contentPages()
   );
 
 describe("the Great Hall picture", () => {
-  it("appears on the home page, the dispatches and the seat pages, at least", () => {
+  it("appears on the dispatches and the seat pages, with at least five routes", () => {
     const routes = new Set(shown.map(([route]) => route));
-    expect(routes.has("/")).toBe(true);
     expect([...routes].some((r) => r.startsWith("/dispatches/") && r !== "/dispatches/")).toBe(true);
     expect(routes.size).toBeGreaterThanOrEqual(5);
   });

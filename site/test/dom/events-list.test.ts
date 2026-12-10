@@ -32,9 +32,9 @@ const visible = (root: Element) => items(root).filter((li) => !li.hidden);
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 const follows = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-// A clock just before the first listed event ends, so every built event is upcoming.
-const firstEnd = Date.parse(items(list)[0]?.dataset.ends ?? "");
-const NOW = firstEnd - 60_000;
+// A clock just before the earliest listed event ends, so every built event is upcoming.
+const earliestEnd = Math.min(...items(list).map((li) => Date.parse(li.dataset.ends ?? "")));
+const NOW = earliestEnd - 60_000;
 
 describe("the events list", () => {
   it("sits after the next-events cards and before the full calendar", () => {
