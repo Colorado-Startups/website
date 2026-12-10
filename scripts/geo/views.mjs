@@ -112,8 +112,10 @@ const roadLabel = (name) => name.replace(/^I- /, "I-").replace(/^US Hwy /, "US-"
 async function fetchHighways(view, box, layers, types, tolKm) {
   const byName = new Map();
   for (const layer of layers) {
+    const rttyp = `RTTYP IN (${types.map((t) => `'${t}'`).join(",")})`;
     const q = new URLSearchParams({
-      where: `RTTYP IN (${types.map((t) => `'${t}'`).join(",")})`,
+      // Central 70 in Denver carries RTTYP='M' with MTFCC='S1100' in Census TIGERweb.
+      where: types.includes("I") ? `(${rttyp} OR (MTFCC = 'S1100' AND NAME LIKE 'I-%'))` : rttyp,
       geometry: box.join(","),
       geometryType: "esriGeometryEnvelope",
       inSR: "4326",
@@ -128,9 +130,12 @@ async function fetchHighways(view, box, layers, types, tolKm) {
     if (!Array.isArray(d.features)) throw new Error(`road layer ${layer}: no feature list for ${view}`);
     for (const { properties: p, geometry: g } of d.features) {
       // A business route, a spur or an express lane is not the road itself.
-      if (!g || !/^(I- |US Hwy |State Hwy )\d+$/.test(p.NAME ?? "")) continue;
-      const road = byName.get(p.NAME) ?? { kind: KIND[p.RTTYP], lines: [] };
-      byName.set(p.NAME, road);
+      if (!g || !/^(I- ?|US Hwy |State Hwy )\d+$/.test(p.NAME ?? "")) continue;
+      const key = p.NAME.replace(/^I-(\d+)$/, "I- $1");
+      const kind = KIND[p.RTTYP] ?? (key.startsWith("I- ") ? "interstate" : undefined);
+      if (!kind) continue;
+      const road = byName.get(key) ?? { kind, lines: [] };
+      byName.set(key, road);
       for (const line of g.type === "LineString" ? [g.coordinates] : g.coordinates) {
         // Keep the runs of points inside the box.
         let run = [];
