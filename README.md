@@ -1,14 +1,14 @@
 # Colorado Startups website (`coloradostartups.org`)
 
-The [Colorado Startups](https://coloradostartups.org) website, for founders building companies in Colorado. Its art paints real Colorado places, Boulder, Golden, Denver, Colorado Springs and Fort Collins, as a fantasy world. Anyone can improve it: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+The [Colorado Startups](https://coloradostartups.org) website, for founders building companies in Colorado. Its art paints real Colorado places across Boulder, Golden, Denver, Aurora, Centennial, Colorado Springs, Fort Collins and Durango as a fantasy world. Anyone can improve it: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Brand: [Colorado Startups brand guide](https://colorado-startups.github.io/brand/)
 
-[![Map of Colorado with the three Colorado Startups regions: Fusion Canyon, Photon Mountain and Space Peak](https://coloradostartups.org/maps/colorado.svg)](https://coloradostartups.org/regions/)
+[![Map of Colorado with six Colorado Startups regions under 100 square miles: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa](https://coloradostartups.org/maps/colorado.svg?v=6-regions)](https://coloradostartups.org/regions/)
 
-Each region's line follows named roads and is about the size of Silicon Valley: [`data/geo/`](data/geo/README.md).
+Each region's line follows named roads and stays strictly under 100 sq mi (0.75x to 1.05x Silicon Valley's 95 sq mi loop): [`data/geo/`](data/geo/README.md).
 
-| Scores | [Quality, Speed and Consumption](https://colorado-startups.github.io/website/) · [Process maps](https://colorado-startups.github.io/website/process.html) · [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/Colorado-Startups/website) |
+| Scores & Planning | [Website Wiki](https://github.com/Colorado-Startups/website/wiki) · [Project board #13](https://github.com/orgs/Colorado-Startups/projects/13) · [Quality, Speed and Consumption](https://colorado-startups.github.io/website/) · [Process maps](https://colorado-startups.github.io/website/process.html) · [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/Colorado-Startups/website) |
 | --- | --- |
 
 | Section | What | Content |
@@ -16,17 +16,21 @@ Each region's line follows named roads and is about the size of Silicon Valley: 
 | [Community](https://coloradostartups.org/community/) | The Slack, the LinkedIn Group, the newsletter | `site/src/pages/community/` |
 | [Startup Resources](https://coloradostartups.org/ecosystem-canvas/) | The Ecosystem Canvas: the community's resource map | `data/resources/` |
 | [Leaderboard](https://coloradostartups.org/leaderboard/) | Colorado companies we recognize | `data/leaderboard/` |
-| [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Space Peak, Fusion Canyon | `data/regions/` |
+| [Investors](https://coloradostartups.org/investors/) | Colorado investors and backers | `data/investors/` |
+| [Startup Credits](https://coloradostartups.org/perks/) | Cloud credits, perks and starter tiers | `data/perks/` |
+| [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa | `data/regions/` |
 | [Team](https://coloradostartups.org/team/) | The people, open positions, and three AI agents, the keepers | `data/team/` |
+| [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella plus 5 named keepers (`Eventus`, `Resourcus`, `Perkus`, `Ascendus`, `Venturus`) | `site/worker/mcp/` |
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EBF5FE","primaryTextColor":"#001970","primaryBorderColor":"#001970","lineColor":"#001970","textColor":"#001970"}}}%%
 flowchart LR
-  V["Visitor"] --> P["Astro static site<br/>Workers static assets"]
-  V --> W["Worker<br/>/api/*"]
+  V["Visitor or AI"] --> P["Astro static site<br/>Workers static assets"]
+  V --> W["Worker<br/>/api/* and /mcp/*"]
   W --> D["D1"]
-  W --> R["Resourcus, an AI agent<br/>Workers AI"]
+  W --> K["Keepers<br/>Eventus · Resourcus · Perkus<br/>Ascendus · Venturus"]
   S["Slack"] --> C["Communitas, an AI agent<br/>its own Worker"]
-  C --> R
+  C --> K
 ```
 
 | Node | Code |

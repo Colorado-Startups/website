@@ -28,6 +28,7 @@
 ## Who we write for
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EBF5FE","primaryTextColor":"#001970","primaryBorderColor":"#001970","lineColor":"#001970","textColor":"#001970"}}}%%
 flowchart LR
   F["Founders building in Colorado"] -->|"first"| P["Every page and line"]
   W["Talent, capital, service providers"] -->|"second, never a vendor directory"| P
@@ -39,7 +40,7 @@ Founders building companies in Colorado come first in every page and line. The w
 
 ## The fantasy world, used lightly
 
-There is no single hall (Paul, 2026-11-15: "There's multiple places that people are"). Colorado Startups is its real places: Boulder, Golden, Denver, Colorado Springs and Fort Collins, painted as a fantasy Colorado, in three regions. Say "Colorado Startups" or name the place. Use the world's flavor in headings and the keepers' lines. Keep instructions, forms, policies and errors literal: nobody should have to decode a metaphor to subscribe or nominate a company.
+There is no single hall (Paul, 2026-11-15: "There's multiple places that people are"). Colorado Startups is its real places across six regions: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa. Say "Colorado Startups" or name the place. Use the world's flavor in headings and the keepers' lines. Keep instructions, forms, policies and errors literal: nobody should have to decode a metaphor to subscribe or nominate a company.
 
 ## Never
 
