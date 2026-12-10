@@ -159,13 +159,13 @@ test.describe("/ecosystem-canvas/", () => {
     for (const el of await shown.all()) await expect(el).toContainText(/coworking/i);
   });
 
-  test("passes axe, with the list closed and open", async ({ page }) => {
+  test("passes axe with the catalog open by default", async ({ page }) => {
     await page.goto("/ecosystem-canvas/");
-    const closed = await new AxeBuilder({ page }).analyze();
-    expect(closed.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-    await page.getByRole("button", { name: /^Show all \d+ resources$/ }).click();
-    const open = await new AxeBuilder({ page }).analyze();
-    expect(open.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    const initial = await new AxeBuilder({ page }).analyze();
+    expect(initial.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await page.getByRole("button", { name: /^Show \d+ more/ }).click();
+    const expanded = await new AxeBuilder({ page }).analyze();
+    expect(expanded.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 });
 

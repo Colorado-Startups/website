@@ -1,7 +1,14 @@
 ---
+import snapshotRaw from "../../../data/credits/startup-programs.json?raw";
 import perks from "../../../data/perks/open-perks.json";
 
+import Calculator from "../components/credits/Calculator.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { parseCredits, shownPrograms, snapshotDate } from "../lib/guides/credits";
+
+const calcSnapshot = parseCredits(snapshotRaw);
+const calcPrograms = shownPrograms(calcSnapshot);
+const calcDate = snapshotDate(calcSnapshot);
 
 const categories = ["all", "cloud-gpu", "ai-inference", "dev-tools", "finance-legal", "design-productivity"] as const;
 const buckets = ["all", "incorporated", "funded_or_partner"] as const;
@@ -17,6 +24,7 @@ const jsonLd = {
 ---
 
 <BaseLayout title="Startup perks" description="46 verified startup credit and perk programs for Colorado founders, with eligibility, traps, requirements and first-party sources." jsonLd={jsonLd}>
+  <span data-pagefind-filter="type:Guides"></span>
   <section class="section section--band">
     <div class="wrap stack">
       <h1>Startup perks</h1>
@@ -41,6 +49,7 @@ const jsonLd = {
 
   <section class="section section--lit">
     <div class="wrap stack">
+      <Calculator programs={calcPrograms} checked={calcDate.label} />
       <div class="filters" aria-label="Perk filters">
         <div><strong>Category</strong><div class="pills">{categories.map((c) => <button type="button" data-category-filter={c} aria-pressed={c === "all" ? "true" : "false"}>{c.replaceAll("-", " ")}</button>)}</div></div>
         <div><strong>Eligibility</strong><div class="pills">{buckets.map((b) => <button type="button" data-bucket-filter={b} aria-pressed={b === "all" ? "true" : "false"}>{b.replaceAll("_", " ")}</button>)}</div></div>
