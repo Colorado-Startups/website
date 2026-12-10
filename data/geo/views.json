@@ -8,18 +8,18 @@
   "height": 470
  },
  "zone-photon-mountain": {
-  "west": -105.5038,
-  "south": 39.672,
-  "east": -104.76091,
-  "north": 40.09065,
+  "west": -105.51134,
+  "south": 39.65487,
+  "east": -104.73581,
+  "north": 40.09196,
   "width": 640,
   "height": 470
  },
  "thumb-photon-mountain": {
-  "west": -105.68195,
-  "south": 39.644,
-  "east": -104.58275,
-  "north": 40.11847,
+  "west": -105.69732,
+  "south": 39.62563,
+  "east": -104.54983,
+  "north": 40.121,
   "width": 368,
   "height": 207
  },
@@ -56,18 +56,18 @@
   "height": 207
  },
  "zone-genome-basin": {
-  "west": -105.13785,
-  "south": 39.58257,
-  "east": -104.68327,
-  "north": 39.83938,
+  "west": -105.16843,
+  "south": 39.57703,
+  "east": -104.65269,
+  "north": 39.86834,
   "width": 640,
   "height": 470
  },
  "thumb-genome-basin": {
-  "west": -105.24687,
-  "south": 39.56541,
-  "east": -104.57426,
-  "north": 39.85646,
+  "west": -105.29211,
+  "south": 39.55756,
+  "east": -104.52901,
+  "north": 39.88771,
   "width": 368,
   "height": 207
  },
