@@ -19,7 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { distKm, format, OUT, simplify, STITCH_KM } from "./build.mjs";
+import { distKm, format, OUT, simplify, STITCH_KM, toKm } from "./build.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ASSETS = join(ROOT, "site/src/assets/maps");
@@ -132,10 +132,21 @@ export function clipToBox(line, box, clipped = new Set()) {
   return runs;
 }
 
+/** Unit 2D vector from a to b in equirectangular km, or null if zero-length. */
+function unitVec(a, b, lat0) {
+  const [ax, ay] = toKm(a, lat0);
+  const [bx, by] = toKm(b, lat0);
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = Math.hypot(dx, dy);
+  return len > 0 ? [dx / len, dy / len] : null;
+}
+
 /**
  * Connects disconnected interstate components whose interior dead-end endpoints
- * lie within STITCH_KM (such as TIGERweb gaps around Central 70 in Denver),
- * ignoring endpoints created by clipping at the view frame edge.
+ * lie within STITCH_KM and continue in the same heading (dot > 0.5 at both ends),
+ * ignoring endpoints created by clipping at the view frame edge and rejecting
+ * cross-median or hairpin U-turns between opposing carriageways.
  */
 export function bridgeDeadEnds(lines, clipped = new Set()) {
   const nodes = new Map();
@@ -162,8 +173,19 @@ export function bridgeDeadEnds(lines, clipped = new Set()) {
   const pairs = [];
   for (let i = 0; i < ends.length; i++) {
     for (let j = i + 1; j < ends.length; j++) {
-      const km = distKm(ends[i].p, ends[j].p);
-      if (km <= STITCH_KM) pairs.push([km, ends[i], ends[j]]);
+      const a = ends[i];
+      const b = ends[j];
+      const km = distKm(a.p, b.p);
+      if (km > STITCH_KM) continue;
+      const lat0 = (a.p[1] + b.p[1]) / 2;
+      const pPrev = [...a.edges][0].p;
+      const pNext = [...b.edges][0].p;
+      const uA = unitVec(pPrev, a.p, lat0);
+      const uB = unitVec(b.p, pNext, lat0);
+      const v = unitVec(a.p, b.p, lat0);
+      if (!uA || !uB || !v) continue;
+      if (uA[0] * v[0] + uA[1] * v[1] <= 0.5 || v[0] * uB[0] + v[1] * uB[1] <= 0.5) continue;
+      pairs.push([km, a, b]);
     }
   }
   pairs.sort((a, b) => a[0] - b[0]);

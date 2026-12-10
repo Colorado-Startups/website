@@ -194,15 +194,16 @@ describe("data/geo/views.json", () => {
     expect(YARDSTICK.area_sq_mi).toBe(yardstick.area_sq_mi);
   });
 
-  it("bridges interior <= STITCH_KM dead-end gaps without stitching parallel carriageways clipped at a frame edge", () => {
+  it("bridges collinear interior <= STITCH_KM gaps without stitching frame-edge clips or opposing termini", () => {
     const box: [number, number, number, number] = [-105.0, 39.75, -104.9, 39.8];
     const clipped = new Set<string>();
-    // Two parallel carriageways (40 m apart) clipped on the left and right edges of `box`,
-    // plus an interior 250 m gap on the westbound carriageway inside the frame.
+    // 1) Parallel carriageways (44 m apart) clipped on the left edge of `box`
+    // 2) An interior 250 m collinear gap on the north carriageway
+    // 3) Nearby opposing interior termini (44 m apart at -104.92) that must not U-turn
     const raw: [number, number][][] = [
       [[-105.02, 39.7804], [-104.99, 39.7804], [-104.957, 39.7804]],
-      [[-104.954, 39.7804], [-104.91, 39.7804], [-104.88, 39.7804]],
-      [[-105.02, 39.7800], [-104.99, 39.7800], [-104.91, 39.7800], [-104.88, 39.7800]],
+      [[-104.954, 39.7804], [-104.93, 39.7804], [-104.92, 39.7804]],
+      [[-105.02, 39.7800], [-104.99, 39.7800], [-104.93, 39.7800], [-104.92, 39.7800]],
     ];
     const lines = raw.flatMap((l) => clipToBox(l, box, clipped));
     const bridges = bridgeDeadEnds(lines, clipped);
