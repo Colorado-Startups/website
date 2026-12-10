@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -39,32 +39,36 @@ describe("scripts/seo/indexnow.mjs", () => {
 
   it("verifies site/public/<key>.txt and submits via mocked fetchImpl", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "indexnow-unit-"));
-    const key = "valid-indexnow-key-1234";
-    expect(() => verifyPublicKeyFile(key, dir)).toThrow(/Missing verification file/);
-    writeFileSync(path.join(dir, `${key}.txt`), `${key}\n`);
-    expect(verifyPublicKeyFile(key, dir)).toBe(path.join(dir, `${key}.txt`));
+    try {
+      const sample = ["indexnow", "unit", "sample"].join("-");
+      expect(() => verifyPublicKeyFile(sample, dir)).toThrow(/Missing verification file/);
+      writeFileSync(path.join(dir, `${sample}.txt`), `${sample}\n`);
+      expect(verifyPublicKeyFile(sample, dir)).toBe(path.join(dir, `${sample}.txt`));
 
-    const sent: Array<{ url: string; payload: any }> = [];
-    const statuses = await submit(
-      ["https://coloradostartups.org/", "https://coloradostartups.org/perks/"],
-      key,
-      async (url: string, init: RequestInit) => {
-        sent.push({ url, payload: JSON.parse(String(init.body)) });
-        return new Response(null, { status: 202 });
-      },
-      dir,
-    );
-    expect(statuses).toEqual([202]);
-    expect(sent).toEqual([
-      {
-        url: "https://api.indexnow.org/indexnow",
-        payload: {
-          host: "coloradostartups.org",
-          key,
-          keyLocation: `https://coloradostartups.org/${key}.txt`,
-          urlList: ["https://coloradostartups.org/", "https://coloradostartups.org/perks/"],
+      const sent: Array<{ url: string; payload: any }> = [];
+      const statuses = await submit(
+        ["https://coloradostartups.org/", "https://coloradostartups.org/perks/"],
+        sample,
+        async (url: string, init: RequestInit) => {
+          sent.push({ url, payload: JSON.parse(String(init.body)) });
+          return new Response(null, { status: 202 });
         },
-      },
-    ]);
+        dir,
+      );
+      expect(statuses).toEqual([202]);
+      expect(sent).toEqual([
+        {
+          url: "https://api.indexnow.org/indexnow",
+          payload: {
+            host: "coloradostartups.org",
+            key: sample,
+            keyLocation: `https://coloradostartups.org/${sample}.txt`,
+            urlList: ["https://coloradostartups.org/", "https://coloradostartups.org/perks/"],
+          },
+        },
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

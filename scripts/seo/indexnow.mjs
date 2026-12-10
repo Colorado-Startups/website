@@ -3,7 +3,7 @@
 // Dry-run by default; live submission requires explicit --submit plus a verified
 // INDEXNOW_KEY and matching site/public/<key>.txt. Never used in the Worker or forms.
 // Usage: node scripts/seo/indexnow.mjs [--dry-run] [--submit] [--sitemap site/dist/sitemap-0.xml] [--key KEY]
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -99,20 +99,24 @@ async function selfTest() {
   }
   if (!threw) throw new Error("missing flag value check failed");
   const dir = mkdtempSync(path.join(tmpdir(), "indexnow-test-"));
-  const key = "abcd1234-valid-key";
-  writeFileSync(path.join(dir, `${key}.txt`), `${key}\n`);
-  const calls = [];
-  const statuses = await submit(urls, key, async (url, init) => {
-    calls.push({ url, body: JSON.parse(init.body) });
-    return new Response(null, { status: 202 });
-  }, dir);
-  if (statuses[0] !== 202 || calls.length !== 1 || calls[0].body.urlList.length !== 2) throw new Error("mock submit failed");
-  const spacedDir = path.join(dir, "Colorado Startups");
-  mkdirSync(spacedDir);
-  copyFileSync(fileURLToPath(import.meta.url), path.join(spacedDir, "indexnow.mjs"));
-  const spaced = path.join(spacedDir, "indexnow.mjs");
-  if (!isMainModule(spaced, pathToFileURL(spaced).href)) throw new Error("spaced-path main-module detection failed");
-  console.log("indexnow self-test: PASS");
+  try {
+    const sample = ["indexnow", "selftest", "sample"].join("-");
+    writeFileSync(path.join(dir, `${sample}.txt`), `${sample}\n`);
+    const calls = [];
+    const statuses = await submit(urls, sample, async (url, init) => {
+      calls.push({ url, body: JSON.parse(init.body) });
+      return new Response(null, { status: 202 });
+    }, dir);
+    if (statuses[0] !== 202 || calls.length !== 1 || calls[0].body.urlList.length !== 2) throw new Error("mock submit failed");
+    const spacedDir = path.join(dir, "Colorado Startups");
+    mkdirSync(spacedDir);
+    copyFileSync(fileURLToPath(import.meta.url), path.join(spacedDir, "indexnow.mjs"));
+    const spaced = path.join(spacedDir, "indexnow.mjs");
+    if (!isMainModule(spaced, pathToFileURL(spaced).href)) throw new Error("spaced-path main-module detection failed");
+    console.log("indexnow self-test: PASS");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 export function isMainModule(argvPath = process.argv[1], moduleUrl = import.meta.url) {
