@@ -7,11 +7,16 @@ import { describe, expect, it } from "vitest";
 import { builtPages, readDist, SITE_DIR } from "./pages";
 
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
+const links = (page: Document, label: string) =>
+  [...page.querySelectorAll<HTMLAnchorElement>("a")].filter((a) => (a.textContent ?? "").trim() === label).map((a) => a.getAttribute("href") ?? "");
 
 describe("P4 GEO and programmatic SEO", () => {
-  it("ships Content-Signal in the generated headers file", () => {
+  it("ships Content-Signal and discovery CORS headers in the generated headers file", () => {
     const headers = readFileSync(path.join(SITE_DIR, "public", "_headers"), "utf8");
     expect(headers).toContain("Content-Signal: search=yes, ai-input=yes, ai-train=yes");
+    expect(headers).toContain("/.well-known/mcp/*\n  Content-Type: application/mcp-server-card+json; charset=utf-8");
+    expect(headers).toContain("/.well-known/ai-catalog.json\n  Content-Type: application/json; charset=utf-8");
+    expect(headers.match(/Access-Control-Allow-Origin: \*/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
   it("ships upgraded llms.txt with hubs, apps and all five keeper endpoints", () => {
@@ -35,25 +40,51 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
   });
 
-  it("ships SEP-2127 MCP server card metadata", () => {
-    const card = JSON.parse(readDist(".well-known/mcp/server-card.json"));
-    expect(card.license).toBe("CC-BY-4.0");
-    expect(card.servers).toHaveLength(6);
-    for (const server of card.servers) {
-      expect(server.authentication).toBe("keyless");
-      expect(server.access).toBe("read-only");
-      expect(server.disclosure).toContain("AI agent");
+  it("ships six conforming SEP-2127 MCP Server Cards", () => {
+    const expected = [
+      ["server-card", "coloradostartups", "https://coloradostartups.org/mcp"],
+      ["eventus", "eventus", "https://coloradostartups.org/mcp/eventus"],
+      ["resourcus", "resourcus", "https://coloradostartups.org/mcp/resourcus"],
+      ["perkus", "perkus", "https://coloradostartups.org/mcp/perkus"],
+      ["ascendus", "ascendus", "https://coloradostartups.org/mcp/ascendus"],
+      ["venturus", "venturus", "https://coloradostartups.org/mcp/venturus"],
+    ] as const;
+    for (const [file, id, endpoint] of expected) {
+      const card = JSON.parse(readDist(`.well-known/mcp/${file}.json`));
+      expect(card.$schema).toBe("https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json");
+      expect(card.name).toBe(`io.github.Colorado-Startups/${id}`);
+      expect(card.title).toContain("MCP");
+      expect(card.description.length).toBeLessThanOrEqual(100);
+      expect(card.description).toContain("AI agent run by Colorado Startups");
+      expect(card.version).toBe("1.0.0");
+      expect(card.remotes).toEqual([{ type: "streamable-http", url: endpoint }]);
     }
-    expect(card.servers.map((server: { endpoint: string }) => server.endpoint)).toEqual(expect.arrayContaining(["https://coloradostartups.org/mcp", "https://coloradostartups.org/mcp/eventus", "https://coloradostartups.org/mcp/resourcus", "https://coloradostartups.org/mcp/perkus", "https://coloradostartups.org/mcp/ascendus", "https://coloradostartups.org/mcp/venturus"]));
   });
 
-  it("ships a complete AI catalog", () => {
+  it("ships a conforming AI catalog with six server-card entries", () => {
     const catalog = JSON.parse(readDist(".well-known/ai-catalog.json"));
-    expect(catalog.mcp_servers).toHaveLength(6);
-    expect(catalog.data_files).toHaveLength(8);
-    expect(catalog.feeds.map((feed: { path: string }) => feed.path)).toEqual(expect.arrayContaining(["/calendar.ics", "/llms.txt", "/llms-full.txt"]));
-    expect(catalog.repositories).toHaveLength(5);
-    expect(catalog.repositories.map((repo: { project_board: string }) => repo.project_board)).toEqual(expect.arrayContaining([16, 20, 21, 22, 23].map((n) => `https://github.com/orgs/Colorado-Startups/projects/${n}`)));
+    expect(catalog.specVersion).toBe("1.0");
+    expect(catalog.entries).toHaveLength(6);
+    const identifiers = new Set(["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus"].map((id) => `io.github.Colorado-Startups/${id}`));
+    for (const entry of catalog.entries) {
+      expect(identifiers.delete(entry.identifier)).toBe(true);
+      expect(entry.type).toBe("application/mcp-server-card+json");
+      expect(entry.url).toMatch(/^https:\/\/coloradostartups\.org\/\.well-known\/mcp\/[a-z-]+\.json$/);
+    }
+    expect(identifiers.size).toBe(0);
+  });
+
+  it("links every listing card to its detail page across all four hubs", () => {
+    const perksPage = doc("perks/index.html");
+    expect(links(perksPage, "Details").filter((href) => /^\/perks\/[a-z0-9-]+\/$/.test(href))).toHaveLength(perksPage.querySelectorAll(".perk-card").length);
+    const investorsPage = doc("investors/index.html");
+    expect(investorsPage.querySelectorAll(".investor-card").length).toBeGreaterThan(0);
+    expect(links(investorsPage, "Profile").filter((href) => /^\/investors\/[a-z0-9-]+\/$/.test(href))).toHaveLength(investorsPage.querySelectorAll(".investor-card").length);
+    const resourcesPage = doc("ecosystem-canvas/category/funding/index.html");
+    const resourceLinks = links(resourcesPage, "Details").filter((href) => /^\/ecosystem-canvas\/[a-z0-9-]+\/$/.test(href));
+    expect(resourceLinks).toHaveLength(resourcesPage.querySelectorAll(".resource-card").length);
+    const leaderboardPage = doc("leaderboard/index.html");
+    expect(links(leaderboardPage, "Profile").filter((href) => /^\/leaderboard\/[a-z0-9-]+\/$/.test(href))).toHaveLength(leaderboardPage.querySelectorAll('tr[id^="company-"]').length);
   });
 
   it("renders sample startup, investor, perk and resource entity pages", () => {
@@ -70,6 +101,15 @@ describe("P4 GEO and programmatic SEO", () => {
       expect(page.body.textContent).toContain(disclosure);
       expect(page.querySelector('script[type="application/ld+json"]')).not.toBeNull();
     }
+  });
+
+  it("does not label Buoyant Ventures' Chicago headquarters as Colorado in JSON-LD", () => {
+    const page = doc("investors/buoyant-ventures/index.html");
+    const jsonLd = JSON.parse(page.querySelector('script[type="application/ld+json"]')?.textContent ?? "{}");
+    expect(jsonLd["@type"]).toBe("FinancialService");
+    expect(jsonLd.address.addressLocality).toBe("Chicago");
+    expect(jsonLd.address.addressRegion).toBeUndefined();
+    expect(jsonLd.address.addressRegion).not.toBe("Colorado");
   });
 
   it("builds at least 700 crawlable HTML routes", () => {

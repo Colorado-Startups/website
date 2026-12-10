@@ -108,6 +108,7 @@ const themeColor = (sector: string) => THEMES.find((t) => t.id === themeOf(secto
                 <a href={company.website} rel="noopener">
                   {company.name}
                 </a>
+                <a class="profile-link" href={`/leaderboard/${company.id}/`}>Profile</a>
                 <span class="desc">{company.description}</span>
                 {company.founded_year && <span class="founded">Founded {company.founded_year}</span>}
                 {notes[company.id] && <span class="note">{notes[company.id]}</span>}
@@ -272,6 +273,13 @@ const themeColor = (sector: string) => THEMES.find((t) => t.id === themeOf(secto
     display: inline-flex;
     align-items: center;
     min-height: var(--s-5);
+  }
+  .profile-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--s-5);
+    font-size: var(--t-step--2);
+    font-weight: 800;
   }
 
   /* Below 600 px: a card per row, nothing to scroll sideways. The sort

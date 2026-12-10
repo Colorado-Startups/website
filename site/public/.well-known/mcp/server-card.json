@@ -1,74 +1,13 @@
 {
-  "$schema": "https://modelcontextprotocol.io/schemas/server-card.json",
-  "version": "1.0",
-  "publisher": "Colorado Startups",
-  "license": "CC-BY-4.0",
-  "servers": [
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Colorado-Startups/coloradostartups",
+  "title": "Colorado Startups MCP",
+  "description": "Colorado Startups MCP is an AI agent run by Colorado Startups.",
+  "version": "1.0.0",
+  "remotes": [
     {
-      "id": "io.github.Colorado-Startups/coloradostartups",
-      "name": "Colorado Startups",
-      "title": "Colorado Startups MCP",
-      "description": "Keyless read-only Streamable HTTP access to Colorado startup resources, events, guides and companies.",
-      "endpoint": "https://coloradostartups.org/mcp",
-      "transport": "streamable-http",
-      "authentication": "keyless",
-      "access": "read-only",
-      "disclosure": "This umbrella AI agent is run by Colorado Startups."
-    },
-    {
-      "id": "io.github.Colorado-Startups/eventus",
-      "name": "Eventus",
-      "title": "Eventus MCP",
-      "description": "Colorado startup events and calendar subscription links.",
-      "endpoint": "https://coloradostartups.org/mcp/eventus",
-      "transport": "streamable-http",
-      "authentication": "keyless",
-      "access": "read-only",
-      "disclosure": "Eventus is an AI agent run by Colorado Startups."
-    },
-    {
-      "id": "io.github.Colorado-Startups/resourcus",
-      "name": "Resourcus",
-      "title": "Resourcus MCP",
-      "description": "Colorado startup resources by stage, category and region.",
-      "endpoint": "https://coloradostartups.org/mcp/resourcus",
-      "transport": "streamable-http",
-      "authentication": "keyless",
-      "access": "read-only",
-      "disclosure": "Resourcus is an AI agent run by Colorado Startups."
-    },
-    {
-      "id": "io.github.Colorado-Startups/perkus",
-      "name": "Perkus",
-      "title": "Perkus MCP",
-      "description": "Startup credits, eligibility rules, comparisons and trap checks.",
-      "endpoint": "https://coloradostartups.org/mcp/perkus",
-      "transport": "streamable-http",
-      "authentication": "keyless",
-      "access": "read-only",
-      "disclosure": "Perkus is an AI agent run by Colorado Startups."
-    },
-    {
-      "id": "io.github.Colorado-Startups/ascendus",
-      "name": "Ascendus",
-      "title": "Ascendus MCP",
-      "description": "Colorado startup profiles, sectors and Fan Favorites status.",
-      "endpoint": "https://coloradostartups.org/mcp/ascendus",
-      "transport": "streamable-http",
-      "authentication": "keyless",
-      "access": "read-only",
-      "disclosure": "Ascendus is an AI agent run by Colorado Startups."
-    },
-    {
-      "id": "io.github.Colorado-Startups/venturus",
-      "name": "Venturus",
-      "title": "Venturus MCP",
-      "description": "Colorado investor profiles, stages and Fan Favorites status.",
-      "endpoint": "https://coloradostartups.org/mcp/venturus",
-      "transport": "streamable-http",
-      "authentication": "keyless",
-      "access": "read-only",
-      "disclosure": "Venturus is an AI agent run by Colorado Startups."
+      "type": "streamable-http",
+      "url": "https://coloradostartups.org/mcp"
     }
   ]
 }

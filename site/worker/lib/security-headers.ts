@@ -89,7 +89,7 @@ export function applySecurityHeaders(headers: Headers): Headers {
 // src/lib/data/license.ts; test/unit/security-headers.test.ts checks that.
 const LICENSE_LINK: ReadonlyArray<readonly [string, string]> = [["Link", '<https://creativecommons.org/licenses/by/4.0/>; rel="license"']];
 
-export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
+const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
   "/data/resources.json",
   "/data/companies.json",
   "/data/events.json",
@@ -99,6 +99,18 @@ export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonl
   "/data/perks.json",
   "/data/fan-favorites.json",
 ].map((path) => [path, LICENSE_LINK] as const);
+
+const DISCOVERY_CORS: ReadonlyArray<readonly [string, string]> = [
+  ["Access-Control-Allow-Origin", "*"],
+  ["Access-Control-Allow-Methods", "GET, OPTIONS"],
+  ["Access-Control-Allow-Headers", "Accept, Content-Type"],
+];
+
+export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
+  ...DATA_PATH_HEADERS,
+  ["/.well-known/mcp/*", [["Content-Type", "application/mcp-server-card+json; charset=utf-8"], ...DISCOVERY_CORS]],
+  ["/.well-known/ai-catalog.json", [["Content-Type", "application/json; charset=utf-8"], ...DISCOVERY_CORS]],
+];
 
 // The text of public/_headers: the security headers under /*, then each
 // PATH_HEADERS rule.

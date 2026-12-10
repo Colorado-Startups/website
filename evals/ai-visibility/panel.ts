@@ -440,7 +440,7 @@ export function summaryMarkdown(date: string, files: readonly RunFile[], estimat
   lines.push(`# AI-visibility panel, ${date}`, "");
   lines.push(
     `${questions} questions from \`questions.yaml\`, each asked once of ${files.length} provider${files.length === 1 ? "" : "s"} with live web search on.`,
-    "Every count below comes from the results files listed under Sources. A cell like `3/20` means 3 of the 20 answers.",
+    `Every count below comes from the results files listed under Sources. A cell like \`3/${questions}\` means 3 of the ${questions} answers.`,
     "",
   );
   lines.push(...providerTable(files, estimatedUsd), "");

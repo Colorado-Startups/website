@@ -190,23 +190,23 @@
 
 - id: v35
   topic: region
-  region: denver-boulder
-  question: How do founders plug into the startup community around Grand Junction and Genome Basin?
+  region: statewide
+  question: How do founders plug into the startup community around Grand Junction and the Western Slope?
 
 - id: v36
   topic: region
-  region: colorado-springs
-  question: What is the best way to meet founders around Pueblo and Aero Plateau?
+  region: statewide
+  question: What resources support life sciences founders near the Fitzsimons life sciences corridor in Aurora?
 
 - id: v37
   topic: region
-  region: fort-collins
-  question: How do I connect with startup builders around Greeley and Therma Mesa?
+  region: statewide
+  question: Where do aerospace founders connect in the aerospace corridor near Centennial and Aurora?
 
 - id: v38
   topic: region
-  region: denver-boulder
-  question: Where do founders gather around Durango and southwest Colorado?
+  region: statewide
+  question: Where do founders gather around Durango and Southwest Colorado?
 
 - id: v39
   topic: resources

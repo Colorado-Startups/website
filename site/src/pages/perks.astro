@@ -57,7 +57,7 @@ const jsonLd = {
               {p.traps.card_required !== true && p.traps.overage !== "bills" && p.traps.trains_on_data !== true && <span class="trap trap--ok">no major trap stated</span>}
             </div>
             <details><summary>Requirements</summary><ul>{p.requirements.map((r) => <li>{r}</li>)}</ul></details>
-            <p class="btn-row"><a class="btn btn--gold" href={p.link}>Apply</a><a class="btn btn--quiet" href={p.source}>First-party source</a></p>
+            <p class="btn-row"><a class="btn btn--gold" href={p.link}>Apply</a><a class="btn btn--quiet" href={`/perks/${p.id}/`}>Details</a><a class="btn btn--quiet" href={p.source}>First-party source</a></p>
             <p class="meta">Checked <time datetime={p.checked}>{p.checked}</time> · {p.bucket.replaceAll("_", " ")}</p>
           </article>
         ))}

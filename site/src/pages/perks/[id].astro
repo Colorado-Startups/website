@@ -16,7 +16,7 @@ const trapText = (value: unknown) => value === true ? "yes" : value === false ? 
   <section class="section section--lit"><div class="wrap stack narrow">
     <h1>{perk.program}</h1>
     <p class="lede">{perk.provider}. {perk.amount_note}</p>
-    <dl class="facts"><div><dt>Credit cap</dt><dd>{money}</dd></div><div><dt>Eligibility</dt><dd>{perk.bucket.replaceAll("_", " ")}</dd></div><div><dt>Checked</dt><dd>{perk.checked}</dd></div></dl>
+    <dl class="facts"><div><dt>Stated value or cap</dt><dd>{money}</dd></div><div><dt>Eligibility</dt><dd>{perk.bucket.replaceAll("_", " ")}</dd></div><div><dt>Checked</dt><dd>{perk.checked}</dd></div></dl>
     <h2>What it covers</h2><ul>{perk.covers.map((item: string) => <li>{item}</li>)}</ul>
     <h2>Traps</h2><div class="table-wrap"><table><tbody>{Object.entries(perk.traps).map(([key, value]) => <tr><th scope="row">{key.replaceAll("_", " ")}</th><td>{trapText(value)}</td></tr>)}</tbody></table></div>
     <h2>Requirements</h2><ul>{perk.requirements.map((item: string) => <li>{item}</li>)}</ul>

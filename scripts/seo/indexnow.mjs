@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Submit the built sitemap URLs to IndexNow. Stdlib only.
 // Usage: node scripts/seo/indexnow.mjs --dry-run [--sitemap site/dist/sitemap-0.xml] [--key KEY]
-import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HOST = "coloradostartups.org";
 const ENDPOINT = "https://api.indexnow.org/indexnow";
@@ -39,7 +40,16 @@ function selfTest() {
   const file = path.join(dir, "sitemap.xml");
   writeFileSync(file, xml);
   if (urlsFromSitemap(readFileSync(file, "utf8")).length !== 2) throw new Error("file round trip failed");
+  const spacedDir = path.join(dir, "Colorado Startups");
+  mkdirSync(spacedDir);
+  copyFileSync(fileURLToPath(import.meta.url), path.join(spacedDir, "indexnow.mjs"));
+  const spaced = path.join(spacedDir, "indexnow.mjs");
+  if (!isMainModule(spaced, pathToFileURL(spaced).href)) throw new Error("spaced-path main-module detection failed");
   console.log("indexnow self-test: PASS");
+}
+
+export function isMainModule(argvPath = process.argv[1], moduleUrl = import.meta.url) {
+  return pathToFileURL(realpathSync(argvPath)).href === pathToFileURL(realpathSync(fileURLToPath(moduleUrl))).href;
 }
 
 async function main() {
@@ -56,7 +66,7 @@ async function main() {
   console.log(`IndexNow submitted ${urls.length} URLs for ${HOST}: HTTP ${status}.`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule()) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(2);

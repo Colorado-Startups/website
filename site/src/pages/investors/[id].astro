@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { isColoradoPlace } from "../../lib/leaderboard/place-counties";
 
 export async function getStaticPaths() {
   const investors = await getCollection("investors");
@@ -15,7 +16,7 @@ const jsonLd = {
   name: firm.name,
   description: firm.description,
   url: firm.website,
-  address: { "@type": "PostalAddress", addressLocality: firm.hq_city, addressRegion: "Colorado", addressCountry: "US" },
+  address: { "@type": "PostalAddress", addressLocality: firm.hq_city, ...(isColoradoPlace(firm.hq_city) ? { addressRegion: "Colorado" } : {}), addressCountry: "US" },
 };
 ---
 
