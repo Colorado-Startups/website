@@ -4,6 +4,7 @@ import { getCollection } from "astro:content";
 import { INVESTOR_CRITERIA, INVESTOR_STAGES, INVESTOR_TYPES, BAYESIAN_MIN_RATINGS } from "@cs/shared";
 
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { isColoradoPlace } from "../lib/leaderboard/place-counties";
 
 const investors = (await getCollection("investors")).map((e) => e.data).sort((a, b) => a.name.localeCompare(b.name));
 const edition = (await getCollection("investorEditions")).map((e) => e.data)[0];
@@ -22,7 +23,7 @@ const jsonLd = {
       "@id": `https://coloradostartups.org/investors/#investor-${firm.id}`,
       name: firm.name,
       url: firm.website,
-      address: { "@type": "PostalAddress", addressLocality: firm.hq_city, addressRegion: "Colorado", addressCountry: "US" },
+      address: { "@type": "PostalAddress", addressLocality: firm.hq_city, ...(isColoradoPlace(firm.hq_city) ? { addressRegion: "Colorado" } : {}), addressCountry: "US" },
     })),
   ],
 };
@@ -71,6 +72,7 @@ const jsonLd = {
             <p class="meta">{firm.hq_city} · {firm.investor_type.replaceAll("-", " ")}</p>
             <div class="pills">{firm.stages.map((s) => <span>{s.replaceAll("-", " ")}</span>)}</div>
             <p><strong>Sectors:</strong> {firm.sectors.join(", ")}</p>
+            <p class="btn-row"><a class="profile-link" href={`/investors/${firm.id}/`}>Profile</a></p>
             <p class="meta"><a href={firm.sources[0]}>First-party source</a> · directory checked <time datetime={edition?.published}>{edition?.published}</time></p>
           </article>
         ))}
@@ -129,6 +131,7 @@ const jsonLd = {
   .investor-card { padding: var(--s-4); scroll-margin-top: var(--s-6); }
   .investor-card[hidden] { display: none; }
   .investor-card h3 { margin-top: 0; }
+  .profile-link { display: inline-flex; align-items: center; min-height: var(--size-tap); font-weight: 800; }
   .pills { display: flex; flex-wrap: wrap; gap: var(--s-1); }
   .pills span { padding: 2px var(--s-2); border-radius: var(--r-chisel); background: var(--c-surface); font-size: var(--t-step--1); font-weight: 700; }
   .table-wrap { overflow-x: auto; }

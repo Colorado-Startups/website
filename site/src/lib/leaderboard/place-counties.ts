@@ -71,6 +71,7 @@ export const PLACE_COUNTIES: Readonly<Record<string, readonly string[]>> = {
   Silverthorne: ["Summit"],
   "Steamboat Springs": ["Routt"],
   Superior: ["Boulder", "Jefferson"],
+  Telluride: ["San Miguel"],
   Thornton: ["Adams", "Weld"],
   Timnath: ["Larimer", "Weld"],
   Vail: ["Eagle"],
@@ -96,4 +97,9 @@ export function listedCity(city: string): string | undefined {
 export function countiesForCity(city: string): readonly string[] {
   const listed = listedCity(city);
   return listed ? PLACE_COUNTIES[listed]! : [];
+}
+
+/** True when the city is a listed Colorado place, matched without case. */
+export function isColoradoPlace(city: string): boolean {
+  return listedCity(city) !== undefined;
 }

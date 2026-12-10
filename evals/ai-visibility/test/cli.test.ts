@@ -29,8 +29,8 @@ describe("dry run", () => {
     const deps = testDeps({ fetch });
     assert.equal(await main([], deps), 0);
     const out = deps.lines.join("\n");
-    assert.match(out, /20 questions, 3 providers \(anthropic, openai, perplexity\)/);
-    assert.match(out, /Estimated total: \$7\.30 for 60 answers/);
+    assert.match(out, /40 questions, 3 providers \(anthropic, openai, perplexity\)/);
+    assert.match(out, /Estimated total: \$14\.60 for 120 answers/);
     assert.match(out, /platform\.claude\.com\/docs\/en\/about-claude\/pricing, read 2026-10-18/);
     assert.match(out, /developers\.openai\.com\/api\/docs\/pricing, read 2026-10-18/);
     assert.match(out, /docs\.perplexity\.ai\/getting-started\/pricing, read 2026-10-18/);

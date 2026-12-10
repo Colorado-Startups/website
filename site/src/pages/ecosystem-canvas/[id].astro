@@ -1,0 +1,25 @@
+---
+import { getCollection } from "astro:content";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const resources = await getCollection("resources", (entry) => entry.data.status === "active");
+  return resources.map((entry) => ({ params: { id: entry.data.id }, props: { resource: entry.data } }));
+}
+
+const { resource } = Astro.props;
+const jsonLd = { "@context": "https://schema.org", "@type": "Service", name: resource.name, description: resource.description, url: resource.url, areaServed: "Colorado" };
+---
+
+<BaseLayout title={`${resource.name} | Startup Resources`} description={resource.description} jsonLd={jsonLd}>
+  <section class="section section--lit"><div class="wrap stack narrow">
+    <h1>{resource.name}</h1>
+    <p class="lede">{resource.description}</p>
+    <dl class="facts"><div><dt>Category</dt><dd>{resource.type.replaceAll("-", " ")}</dd></div><div><dt>Stage</dt><dd>{resource.stage}</dd></div><div><dt>City</dt><dd>{resource.city}</dd></div></dl>
+    <p class="btn-row"><a class="btn btn--gold" href={resource.url}>Visit website</a><a class="btn btn--stone" href="/connect/#resourcus">Connect Resourcus MCP</a></p>
+    <p class="meta">Resourcus is an AI agent run by Colorado Startups.</p>
+    <p><a href={`/ecosystem-canvas/#r-${resource.id}`}>Back to Startup Resources</a></p>
+  </div></section>
+</BaseLayout>
+<style>.narrow{max-width:48rem}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:var(--s-3);margin:0}.facts div{padding:var(--s-3);border:var(--line-hair) solid var(--c-border);border-radius:var(--r-card);background:white}.facts dt{color:var(--c-text-dim);font-size:var(--t-step--1)}.facts dd{margin:0;font-weight:800}</style>

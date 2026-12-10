@@ -1,0 +1,37 @@
+name: sync-ecosystem
+
+# ADVISORY. No ruleset requires this check, so it reports freshness drift and
+# never blocks a merge.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  validate-ecosystem-freshness:
+    permissions:
+      contents: read
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Validate sibling repository freshness
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          now_epoch=$(date -u +%s)
+          max_age_seconds=$((180 * 86400))
+          for repo in events resources startup-credits startup-leaderboard investor-leaderboard; do
+            pushed_at=$(gh api "repos/Colorado-Startups/${repo}" --jq '.pushed_at')
+            pushed_epoch=$(date -u -d "${pushed_at}" +%s)
+            age_seconds=$((now_epoch - pushed_epoch))
+            age_days=$((age_seconds / 86400))
+            echo "${repo}: pushed ${pushed_at} (${age_days} days ago)"
+            if [ "${age_seconds}" -gt "${max_age_seconds}" ]; then
+              echo "::error::${repo}: no push in 180 days"
+              exit 1
+            fi
+          done

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { BADGE_SIZE, badgeFile, badgeSnippet, KIT_BADGES, SITE_ORIGIN } from "../../../src/components/kit/badges";
 import { axeViolations } from "../l9/axe";
-import { contentPages, DIST_DIR, readDist, sitemapPaths } from "../pages";
+import { contentPageHeads, DIST_DIR, readDist, sitemapPaths } from "../pages";
 
 const doc = (html: string) => new DOMParser().parseFromString(html, "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -31,9 +31,9 @@ describe("/leaderboard/kit/", () => {
     expect(title).toBe("Badge kit | Colorado Startups");
     expect(description.length).toBeGreaterThan(50);
     expect(description.length).toBeLessThanOrEqual(160);
-    const others = contentPages().filter((p) => p.route !== "/leaderboard/kit/").map((p) => doc(p.html));
-    expect(others.map((o) => text(o.querySelector("title")))).not.toContain(title);
-    expect(others.map((o) => o.querySelector("meta[name='description']")?.getAttribute("content"))).not.toContain(description);
+    const others = contentPageHeads().filter((p) => p.route !== "/leaderboard/kit/");
+    expect(others.map((o) => o.title)).not.toContain(title);
+    expect(others.map((o) => o.description)).not.toContain(description);
   });
 
   it("shows both badges, in order, each under its own heading with its preview", () => {

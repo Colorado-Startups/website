@@ -14,11 +14,11 @@ import { ROOT } from "./helpers.ts";
 const questions = parseQuestions(parse(readFileSync(path.join(ROOT, "questions.yaml"), "utf8")));
 
 describe("questions.yaml", () => {
-  it("holds the 20-question panel with stable ids", () => {
-    assert.equal(questions.length, 20);
+  it("holds the 40-question panel with stable ids", () => {
+    assert.equal(questions.length, 40);
     assert.deepEqual(
       questions.map((q) => q.id),
-      Array.from({ length: 20 }, (_, i) => `v${String(i + 1).padStart(2, "0")}`),
+      Array.from({ length: 40 }, (_, i) => `v${String(i + 1).padStart(2, "0")}`),
     );
   });
 

@@ -18,7 +18,7 @@
 
 | Rule | Detail |
 | --- | --- |
-| Estimate | For the full panel the runner estimates $7.30, across three accounts. `test/questions.test.ts` fails if this row and `pricing.yaml` disagree |
+| Estimate | For the full panel the runner estimates $14.60, across three accounts. `test/questions.test.ts` fails if this row and `pricing.yaml` disagree |
 
 ## Results
 
@@ -31,8 +31,8 @@ No live run yet. The baseline goes here after the orchestrator runs it.
 ```mermaid
 flowchart LR
   D["Dry run: no network, keys or cost"] --> Y{"Paul's yes in chat"}
-  Y --> S["Smoke test: about 1/20 of the estimate"]
-  S --> B["Live baseline: $7.30 estimate"]
+  Y --> S["Smoke test: about 1/40 of the estimate"]
+  S --> B["Live baseline: $14.60 estimate"]
   B --> R["--write-report fills Results"]
   R --> M["T+7, then monthly"]
 ```
@@ -43,7 +43,7 @@ flowchart LR
 | --- | --- |
 | Dry run: no network, keys or cost | nothing |
 | Live baseline, after Paul's yes, three keys set | `--live --confirm-spend --write-report` |
-| Smoke test first: about 1/20 of the estimate, proves each key and endpoint | `--live --confirm-spend --questions v01 --date 2026-10-18-smoke` |
+| Smoke test first: about 1/40 of the estimate, proves each key and endpoint | `--live --confirm-spend --questions v01 --date 2026-10-18-smoke` |
 | Cheaper: one provider, a few questions | `--live --confirm-spend --providers anthropic --questions v01,v03` |
 | Re-score after a scorer change, no API calls | `--rescore evals/ai-visibility/results/<date>-<provider>.json` |
 | Tests, offline, on `test/fixtures/` | CI `site-tests` (root `check:push`) and root `npm test` run `test:ai-visibility`. On demand: `gh workflow run cloud-test.yml --ref <branch> -f script=test:ai-visibility` |

@@ -1,0 +1,35 @@
+{
+  "specVersion": "0.9",
+  "entries": [
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:coloradostartups",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/server-card"
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:eventus",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/eventus/server-card"
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:resourcus",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/resourcus/server-card"
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:perkus",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/perkus/server-card"
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:ascendus",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/ascendus/server-card"
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:venturus",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/venturus/server-card"
+    }
+  ]
+}

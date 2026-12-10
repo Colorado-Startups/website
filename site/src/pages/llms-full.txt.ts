@@ -1,0 +1,63 @@
+// GET /llms-full.txt: a compact machine-readable digest of the public data.
+// Names and public facts only: no email addresses, private figures or secrets.
+import type { APIContext } from "astro";
+import { getCollection } from "astro:content";
+
+import perks from "../../../data/perks/open-perks.json";
+import { SNAPSHOT, upcomingEvents } from "../components/events/events";
+
+const clean = (value: unknown) => String(value ?? "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+const yn = (value: unknown) => (value === true ? "yes" : value === false ? "no" : "unknown");
+
+export async function GET(_context: APIContext): Promise<Response> {
+  const [companies, investors, resources, editions] = await Promise.all([
+    getCollection("companies"),
+    getCollection("investors"),
+    getCollection("resources", (entry) => entry.data.status === "active"),
+    getCollection("editions"),
+  ]);
+  const typeCounts = new Map<string, number>();
+  for (const resource of resources) typeCounts.set(resource.data.type, (typeCounts.get(resource.data.type) ?? 0) + 1);
+  const editionByCompany = new Map<string, string[]>();
+  for (const edition of editions) {
+    for (const entry of edition.data.entries) {
+      editionByCompany.set(entry.company, [...(editionByCompany.get(entry.company) ?? []), `${edition.data.title}: ${entry.group}`]);
+    }
+  }
+  const lines = [
+    "# Colorado Startups full machine digest",
+    "",
+    "license: CC-BY-4.0 with credit to Colorado Startups",
+    "canonical: https://coloradostartups.org/llms-full.txt",
+    "",
+    "## MCP servers",
+    "Eventus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/eventus. Read-only keyless Streamable HTTP. Tools cover events, regions, details and calendar links.",
+    "Resourcus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/resourcus. Read-only keyless Streamable HTTP. Tools cover resources, categories, regions and founder paths.",
+    "Perkus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/perkus. Read-only keyless Streamable HTTP. Tools cover perk matching, comparisons, details and trap checks.",
+    "Ascendus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/ascendus. Read-only keyless Streamable HTTP. Tools cover startup search, profiles, sectors and Fan Favorites status.",
+    "Venturus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/venturus. Read-only keyless Streamable HTTP. Tools cover investor search, matching, profiles and Fan Favorites status.",
+    "",
+    "## Startup perks",
+    ...perks.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),
+    "",
+    "## Colorado investors",
+    ...investors.map((entry) => {
+      const firm = entry.data;
+      return clean(`${firm.id} | ${firm.name} | ${firm.investor_type} | ${firm.hq_city} | stages ${firm.stages.join(", ")} | sectors ${firm.sectors.join(", ")} | ${firm.description} | ${firm.website}`);
+    }).sort(),
+    "",
+    "## Leaderboard honorees",
+    ...companies.map((entry) => {
+      const company = entry.data;
+      return clean(`${company.id} | ${company.name} | ${company.sector} | ${company.hq_city} | founded ${company.founded_year ?? "not stated"} | editions ${(editionByCompany.get(company.id) ?? ["directory listing"]).join("; ")} | ${company.description} | ${company.website}`);
+    }).sort(),
+    "",
+    "## Resource type counts",
+    ...[...typeCounts.entries()].sort().map(([type, count]) => `${type}: ${count}`),
+    "",
+    "## Upcoming events",
+    ...upcomingEvents(SNAPSHOT, new Date()).slice(0, 40).map((event) => clean(`${event.start} | ${event.title} | ${event.url ?? "https://coloradostartups.org/event-calendar/"}`)),
+    "",
+  ];
+  return new Response(lines.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}

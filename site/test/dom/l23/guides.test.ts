@@ -10,7 +10,7 @@ import { parse } from "yaml";
 
 import { GUIDE_SLUGS, GUIDES, GUIDES_INDEX } from "../../../src/lib/guides/guides";
 import { REGIONS } from "../../../src/lib/regions/match";
-import { contentPages, readDist, SITE_DIR, sitemapPaths } from "../pages";
+import { contentPageHeads, readDist, SITE_DIR, sitemapPaths } from "../pages";
 
 const DATA = path.resolve(SITE_DIR, "..", "data", "resources");
 const active = new Map<string, { url: string }>(
@@ -89,13 +89,12 @@ describe.each(PAGES)("$route", ({ route, file, title }) => {
 
   it("has its own title and meta description", () => {
     expect(page.title).toBe(`${title} | Colorado Startups`);
-    const others = contentPages().filter((p) => p.route !== route);
+    const others = contentPageHeads().filter((p) => p.route !== route);
     const desc = page.querySelector('meta[name="description"]')?.getAttribute("content");
     expect(desc?.length).toBeGreaterThan(50);
     for (const p of others) {
-      const d = new DOMParser().parseFromString(p.html, "text/html");
-      expect(d.title, p.route).not.toBe(page.title);
-      expect(d.querySelector('meta[name="description"]')?.getAttribute("content"), p.route).not.toBe(desc);
+      expect(p.title, p.route).not.toBe(page.title);
+      expect(p.description, p.route).not.toBe(desc);
     }
   });
 

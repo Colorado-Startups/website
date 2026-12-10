@@ -32,13 +32,30 @@ function walkHtml(dir: string): string[] {
   return out;
 }
 
+export interface PageHead {
+  route: string;
+  title: string;
+  description: string | null;
+  head: HTMLHeadElement;
+}
+
+let cachedBuiltPages: BuiltPage[] | null = null;
+let cachedContentPages: BuiltPage[] | null = null;
+let cachedPageHeads: PageHead[] | null = null;
+
+function headDocumentHtml(html: string): string {
+  const end = html.indexOf("</head>");
+  return end === -1 ? html : `${html.slice(0, end + "</head>".length)}</html>`;
+}
+
 export function builtPages(): BuiltPage[] {
+  if (cachedBuiltPages) return cachedBuiltPages;
   if (!existsSync(DIST_DIR)) {
     throw new Error(
       `dist/ not found at ${DIST_DIR}. Run "npm run build" first (the test:content script does this).`,
     );
   }
-  return walkHtml(DIST_DIR)
+  cachedBuiltPages = walkHtml(DIST_DIR)
     .map((file) => {
       const rel = path.relative(DIST_DIR, file).split(path.sep).join("/");
       let route: string;
@@ -50,11 +67,29 @@ export function builtPages(): BuiltPage[] {
       return { route, file, html, isRedirect };
     })
     .sort((a, b) => a.route.localeCompare(b.route));
+  return cachedBuiltPages;
 }
 
 /** Built pages minus redirect stubs: the full BaseLayout pages tests assert on. */
 export function contentPages(): BuiltPage[] {
-  return builtPages().filter((p) => !p.isRedirect);
+  if (!cachedContentPages) cachedContentPages = builtPages().filter((p) => !p.isRedirect);
+  return cachedContentPages;
+}
+
+/** Parsed <head> elements for contentPages(), cached per test worker. */
+export function contentPageHeads(): PageHead[] {
+  if (!cachedPageHeads) {
+    cachedPageHeads = contentPages().map((page) => {
+      const doc = new DOMParser().parseFromString(headDocumentHtml(page.html), "text/html");
+      return {
+        route: page.route,
+        title: doc.title,
+        description: doc.querySelector('meta[name="description"]')?.getAttribute("content") ?? null,
+        head: doc.head,
+      };
+    });
+  }
+  return cachedPageHeads;
 }
 
 export function readDist(relativePath: string): string {

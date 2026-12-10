@@ -67,6 +67,7 @@ const jsonLd = {
             <h2><a href={card.url}>{card.name}</a></h2>
             <p>{card.description}</p>
             <p class="meta">{card.city} · {card.stage} · {card.substage}</p>
+            <p><a href={`/ecosystem-canvas/${card.id}/`}>Details</a></p>
           </li>
         ))}
       </ul>

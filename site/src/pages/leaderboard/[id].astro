@@ -1,0 +1,61 @@
+---
+import { getCollection } from "astro:content";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { regionForCity } from "../../lib/regions/match";
+
+export async function getStaticPaths() {
+  const [companies, editions] = await Promise.all([getCollection("companies"), getCollection("editions")]);
+  return companies.map((entry) => ({
+    params: { id: entry.data.id },
+    props: {
+      company: entry.data,
+      editions: editions.flatMap((edition) => edition.data.entries.filter((item) => item.company === entry.data.id).map((item) => `${edition.data.title}: ${item.group}`)),
+    },
+  }));
+}
+
+const { company, editions } = Astro.props;
+const region = regionForCity(company.hq_city);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  name: `${company.name} in Colorado`,
+  description: company.description,
+  mainEntity: { "@type": "Thing", name: company.name, description: company.description, url: company.website },
+};
+---
+
+<BaseLayout title={`${company.name} | Colorado startup`} description={company.description} jsonLd={jsonLd}>
+  <section class="section section--lit">
+    <div class="wrap stack narrow">
+      <h1>{company.name}</h1>
+      <p class="lede">{company.description}</p>
+      <dl class="facts">
+        <div><dt>Sector</dt><dd>{company.sector}</dd></div>
+        <div><dt>HQ city</dt><dd>{company.hq_city}</dd></div>
+        <div><dt>Region</dt><dd>{region.replaceAll("-", " ")}</dd></div>
+        <div><dt>Founded</dt><dd>{company.founded_year ?? "Not stated in a cited source"}</dd></div>
+      </dl>
+      <h2>Honoree editions</h2>
+      <ul>{editions.map((edition: string) => <li>{edition}</li>)}</ul>
+      <h2>Sources</h2>
+      <ul>{company.sources.map((source: string, index: number) => <li><a href={source}>First-party or cited source {index + 1}</a></li>)}</ul>
+      <p class="btn-row">
+        <a class="btn btn--gold" href="/leaderboard/rate/">Rate This Startup (7 Criteria)</a>
+        <a class="btn btn--stone" href="/connect/#ascendus">Connect Ascendus MCP</a>
+        <a class="btn btn--quiet" href={company.website}>Company website</a>
+      </p>
+      <p class="meta">Ascendus is an AI agent run by Colorado Startups.</p>
+      <p><a href="/leaderboard/">Back to the Leaderboard</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .narrow { max-width: 48rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s-3); margin: 0; }
+  .facts div { padding: var(--s-3); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-card); background: white; }
+  .facts dt { color: var(--c-text-dim); font-size: var(--t-step--1); }
+  .facts dd { margin: 0; font-weight: 800; }
+</style>

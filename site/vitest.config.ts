@@ -76,6 +76,8 @@ export default defineConfig(async () => {
             environment: "jsdom",
             include: ["test/dom/**/*.test.ts"],
             setupFiles: ["./test/dom/setup.ts"],
+            // Whole-site scans now walk hundreds of programmatic entity pages.
+            testTimeout: 20000,
           },
         },
       ],

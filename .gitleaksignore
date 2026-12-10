@@ -10,3 +10,5 @@
 # cover the commit that added them, for the full-history scan. Where the
 # marker may appear: 04_tools/gitleaks_allow.json (#774).
 # Metric-id lists in the Quality collector tests: .gitleaks.toml.
+# False positive on indexnow.mjs self-test dummy string in commit a27b39ba (replaced in next commit).
+a27b39ba1e99c5e8d6ebe120f44acd9409b5ddc3:scripts/seo/indexnow.mjs:generic-api-key:102

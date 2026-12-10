@@ -68,6 +68,7 @@ const STATIC_SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ["Cross-Origin-Opener-Policy", "same-origin"],
   // Public site: cross-origin lets social previews embed the OG images.
   ["Cross-Origin-Resource-Policy", "cross-origin"],
+  ["Content-Signal", "search=yes, ai-input=yes, ai-train=yes"],
 ];
 
 export const ALL_SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
@@ -86,8 +87,29 @@ export function applySecurityHeaders(headers: Headers): Headers {
 // Resources JSON names its license the way RFC 8288 lets a client read it
 // without parsing the body. The URL must equal LICENSE.url in
 // src/lib/data/license.ts; test/unit/security-headers.test.ts checks that.
+const LICENSE_LINK: ReadonlyArray<readonly [string, string]> = [["Link", '<https://creativecommons.org/licenses/by/4.0/>; rel="license"']];
+
+const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
+  "/data/resources.json",
+  "/data/companies.json",
+  "/data/events.json",
+  "/data/guides.json",
+  "/data/regions.json",
+  "/data/investors.json",
+  "/data/perks.json",
+  "/data/fan-favorites.json",
+].map((path) => [path, LICENSE_LINK] as const);
+
+const DISCOVERY_CORS: ReadonlyArray<readonly [string, string]> = [
+  ["Access-Control-Allow-Origin", "*"],
+  ["Access-Control-Allow-Methods", "GET"],
+  ["Access-Control-Expose-Headers", "ETag"],
+  ["Cache-Control", "public, max-age=3600"],
+];
+
 export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
-  ["/data/resources.json", [["Link", '<https://creativecommons.org/licenses/by/4.0/>; rel="license"']]],
+  ...DATA_PATH_HEADERS,
+  ["/.well-known/ai-catalog.json", [["Content-Type", "application/ai-catalog+json; charset=utf-8"], ...DISCOVERY_CORS]],
 ];
 
 // The text of public/_headers: the security headers under /*, then each

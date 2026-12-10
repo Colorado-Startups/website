@@ -11,6 +11,7 @@ import { isRateLimited, webKey } from "../lib/ratelimit";
 import { loadOpenData } from "./data";
 import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
 import { mcpHandler } from "./server";
+import { handleServerCard, parseServerCardTarget, unknownServerCardResponse } from "./server-cards";
 
 export const MCP_PATH = "/mcp";
 
@@ -41,6 +42,10 @@ function allowedHosts(hostname: string): string[] {
 export async function handleMcp(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const subpath = url.pathname === MCP_PATH ? "" : url.pathname.slice(MCP_PATH.length + 1).replace(/\/+$/, "");
+  const serverCardTarget = parseServerCardTarget(subpath);
+  if (serverCardTarget === "invalid") return unknownServerCardResponse();
+  if (serverCardTarget) return handleServerCard(request, serverCardTarget, env);
+
   const isRoot = subpath === "";
   let keeper: KeeperId | null = null;
   if (!isRoot && !subpath.includes("/") && isKeeperId(subpath)) keeper = subpath;
