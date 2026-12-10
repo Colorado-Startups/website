@@ -146,6 +146,11 @@ const rows = zones.map((z) => ({ ...z, crest: brandArt(regionCrestKey(z.id)) }))
       margin-top: 0;
     }
   }
+  @media (min-width: 76.75rem) {
+    .where {
+      grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+    }
+  }
   @media (min-width: 60.0625rem) and (max-width: 72rem) {
     .region-link {
       flex-direction: column;
