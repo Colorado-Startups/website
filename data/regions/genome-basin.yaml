@@ -5,11 +5,11 @@ id: genome-basin
 name: Genome Basin
 summary: >-
   Genome Basin is the Colorado Startups region from Fitzsimons Innovation
-  Community and CU Anschutz west toward central Denver. It anchors Colorado's
-  cell and gene therapy, genomics and life sciences corridor across the Denver
-  Basin.
-cities: [Glendale, Cherry Hills Village]
-nearby: [Aurora, Sheridan, Commerce City]
+  Community and CU Anschutz in central Aurora west toward Denver. It anchors
+  Colorado's cell and gene therapy, genomics and life sciences corridor across
+  the Denver Basin.
+cities: [Aurora, Glendale, Cherry Hills Village]
+nearby: [Sheridan, Commerce City]
 art: brand/denver
 # Hotspots on brand/denver (step W3a; W3b draws them). x and y are percent of
 # the painting from its top left, spaced at least 12 points apart and clear of
