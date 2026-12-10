@@ -18,6 +18,7 @@ const PAGES = [
   "/leaderboard/nominate/thanks/",
   "/linken-app/",
   "/sponsors/",
+  "/webseidon-app/",
   "/credits/",
   "/styleguide/",
 ];

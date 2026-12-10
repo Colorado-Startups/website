@@ -70,7 +70,16 @@ export const WEBSEIDON_WIKI = `${WEBSEIDON_REPO}/wiki`;
 export const WEBSEIDON_DISCLOSURE =
   "Webseidon is an open-source AI agent project from Colorado Startups. It runs in your own AI tool and can make mistakes, so inspect its previews and review Cloudflare or DNS changes before shipping.";
 
-export const AI_APPS = ["Claude", "VS Code Copilot", "Cursor", "Goose", "OpenCode", "Zed", "Antigravity"] as const;
+export const AI_APPS = [
+  "Claude",
+  "OpenCode",
+  "Devin",
+  "Zed",
+  "Goose",
+  "Copilot",
+  "Gemini",
+  "open-weight models",
+] as const;
 
 export interface BuyOption {
   os: Os;
@@ -134,7 +143,7 @@ export const STORE_NOTES = [
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Mac, Windows, or Linux from git" },
+  { row: "Computers", app: "Mac and Windows", free: "Mac, Windows, or any workstation from git" },
   { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
   { row: "Cloudflare edge", app: "Guided $0 PKCE setup with Direct Upload", free: "Run wrangler commands manually" },
   { row: "GitHub repository", app: "Guided Device Flow repo creation", free: "Set up repo and CI manually" },
@@ -153,7 +162,7 @@ export const NEEDS: readonly { what: string; why: string }[] = [
     why: "Stores your site repository, Harbor snapshots, and deploy checks",
   },
   {
-    what: "One desktop AI app (Claude, VS Code Copilot, Cursor, Goose, OpenCode, Zed, or Antigravity)",
+    what: `One desktop AI app (${AI_APPS.join(", ")})`,
     why: "Connects to your live site /mcp endpoint for design, speed, and copy checks",
   },
 ];
@@ -170,7 +179,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: "Download Webseidon App on Mac App Store or Microsoft Store ($99 once)." },
+  { title: "Get the app", text: `Download Webseidon App on Mac App Store or Microsoft Store (${SALE.price} once).` },
   { title: "Pick a Site Class", text: "Choose Harbor Folio, Launch Beacon, Atlas Wiki, or Signal Gate (20% Voyage starts lit)." },
   { title: "Connect Cloudflare", text: "Sign in with Cloudflare PKCE ($0 No-Card Free Workers + Static Assets)." },
   { title: "Connect GitHub", text: "Approve GitHub Device Flow to create and seed your repository automatically." },

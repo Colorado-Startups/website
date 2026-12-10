@@ -173,7 +173,7 @@ const STEPS = [
   <section class="section section--lit" id="free" aria-labelledby="free-title">
     <div class="wrap stack">
       <h2 id="free-title">Prefer free?</h2>
-      <p>Webseidon is open source under Apache-2.0. Clone the Astro starter, `/mcp` Worker, and Harbor game from GitHub.</p>
+      <p>Webseidon is open source under Apache-2.0. Clone the Astro starter, <code>/mcp</code> Worker, and Harbor game from GitHub.</p>
       <p class="btn-row">
         <Button variant="secondary" href={WEBSEIDON_REPO}>Get Webseidon on GitHub</Button>
         <Button variant="quiet" href={WEBSEIDON_WIKI}>Read the Visual Wiki</Button>
@@ -221,6 +221,8 @@ const STEPS = [
     color: inherit;
     text-decoration: none;
   }
+  .wp-step:hover .wp-step__title,
+  .wp-step:focus-visible .wp-step__title { text-decoration: underline; }
   .wp-step__n, .wp-install__n {
     display: inline-grid;
     place-items: center;
