@@ -40,7 +40,7 @@ export const INSTRUCTIONS = [
   `For the week ahead, this_week gives up to ${WEEK_EVENTS} events in the next 7 days, Mountain Time.`,
   "Two prompts, Plan my founder week and Find my first resources, set out which tools to call and in what order.",
   `Each tool returns at most ${MAX_RESULTS} results, each with a link to its page on the site.`,
-  "The data is free under CC BY 4.0: credit Colorado Startups and link https://coloradostartups.org/data/.",
+  "The data is free under CC0 1.0 (https://coloradostartups.org/data/): credit to Colorado Startups is welcome, not required.",
   "Listings change, so tell people to check each organization's own site.",
   "In hosts that support MCP Apps, this_week and region also show their answer as a small card with links.",
 ].join(" ");

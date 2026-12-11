@@ -148,7 +148,7 @@ describe("renderWeek", () => {
     expect(html).toContain('data-link="https://example.org/pitch"');
     expect(html).not.toContain("javascript:");
     expect(html.match(new RegExp(`data-link="${CALENDAR}"`, "g"))?.length).toBe(3);
-    expect(html).toContain("Open data from Colorado Startups, CC BY 4.0");
+    expect(html).toContain("Open data from Colorado Startups, CC0 1.0");
   });
 
   it("names the region and the events past the first ten", () => {

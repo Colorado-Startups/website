@@ -55,10 +55,10 @@ describe("the fields table on /data/", () => {
 });
 
 describe("the credit line", () => {
-  it("names the title, the author, the source and the license (CC's TASL)", () => {
+  it("names the title, the author, the source and CC0 1.0 public domain dedication", () => {
     const text = attributionText(SITE);
     expect(text).toBe(
-      "Startup Resources by Colorado Startups (https://coloradostartups.org/data/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+      "Startup Resources by Colorado Startups (https://coloradostartups.org/data/) is dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Credit is welcome, not required.",
     );
     const html = attributionHtml(SITE);
     for (const part of [DATASET_NAME, "Colorado Startups", LICENSE.name, LICENSE.url, `${SITE.origin}${DATA_PAGE_PATH}`]) {

@@ -135,7 +135,7 @@ export function eventCard(event, names, calendar) {
   ].join("");
 }
 
-const CREDIT = `<p class="credit">Open data from Colorado Startups, CC BY 4.0</p>`;
+const CREDIT = `<p class="credit">Open data from Colorado Startups, CC0 1.0</p>`;
 
 /** The this_week card: the week's events, soonest first, or one line and the calendar. */
 export function renderWeek(data, names) {

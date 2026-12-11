@@ -27,16 +27,16 @@ const date = asOf(new Date());
 
 <BaseLayout
   title="Open Data & APIs"
-  description={`Open Data & APIs and Startup Resources as free JSON under ${LICENSE.name}: Colorado programs, events, investors and services for founders. Reuse it with credit to Colorado Startups.`}
+  description={`Open Data & APIs and Startup Resources as free JSON under ${LICENSE.name}: Colorado programs, events, investors and services for founders. Copy, change and share freely; credit is welcome, not required.`}
   jsonLd={datasetJsonLd(site, { dateModified: date.iso })}
 >
   <section class="section section--band" aria-labelledby="data-title">
     <div class="wrap stack">
       <h1 id="data-title">Open Data &amp; APIs</h1>
       <p class="lede" data-data-answer>
-        {DATASET_NAME} is free to reuse. The file at <code>{RESOURCES_JSON_PATH}</code> is licensed
+        {DATASET_NAME} is free to reuse. The file at <code>{RESOURCES_JSON_PATH}</code> is dedicated to the public domain
         under <a rel="license" href={LICENSE.url}>{LICENSE.name}</a>, so you may copy, change and share it, commercially
-        too, as long as you credit Colorado Startups.
+        too. Credit is welcome, not required.
       </p>
       <p class="btn-row">
         <Button href={RESOURCES_JSON_PATH} data-data-get>Get resources.json</Button>
@@ -94,13 +94,13 @@ const date = asOf(new Date());
 
   <section class="section section--lit" aria-labelledby="credit-title">
     <div class="wrap stack">
-      <h2 id="credit-title">How to credit it</h2>
-      <p>Copy one of these lines into your page, app or dataset notes.</p>
+      <h2 id="credit-title">How to credit it (optional)</h2>
+      <p>Credit is welcome, not required. Copy one of these lines if you want to link back.</p>
       <h3>Plain text</h3>
       <pre class="data-credit" data-credit="text">{attributionText(site)}</pre>
       <h3>HTML</h3>
       <pre class="data-credit" data-credit="html">{attributionHtml(site)}</pre>
-      <p>If you change the data, say so next to the credit, as the license asks.</p>
+      <p>If you change the data, noting your changes helps users, though {LICENSE.name} asks for nothing.</p>
     </div>
   </section>
 

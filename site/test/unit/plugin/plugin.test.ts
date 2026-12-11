@@ -111,7 +111,7 @@ describe("the skill", () => {
   });
 
   it("credits the data in the server's own words", () => {
-    const credit = INSTRUCTIONS.split(/(?<=\.) /).find((s) => s.includes("CC BY 4.0"));
+    const credit = INSTRUCTIONS.split(/(?<=\.) /).find((s) => s.includes("CC0 1.0"));
     expect(credit).toBeDefined();
     expect(skill).toContain(credit!);
     expect(skill).toContain("check each organization's own site");

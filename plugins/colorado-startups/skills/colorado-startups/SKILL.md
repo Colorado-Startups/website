@@ -66,7 +66,7 @@ Days and times are Mountain Time.
 | Do | How |
 | --- | --- |
 | Link each result | Use the link to its page on coloradostartups.org that each result carries |
-| Credit the data | The data is free under CC BY 4.0: credit Colorado Startups and link https://coloradostartups.org/data/. |
+| Credit the data | The data is free under CC0 1.0 (https://coloradostartups.org/data/): credit to Colorado Startups is welcome, not required. |
 | Send people to the source | Tell people to check each organization's own site, since listings change |
 
 ## What the server does not know

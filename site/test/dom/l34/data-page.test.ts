@@ -24,7 +24,7 @@ const main = page.querySelector("main")!;
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 describe("/data/", () => {
-  it("answers first: the h1's section says the data is free to reuse under CC BY 4.0", () => {
+  it("answers first: the h1's section says the data is free to reuse under CC0 1.0", () => {
     const answer = main.querySelector("[data-data-answer]");
     expect(answer?.closest("section")?.querySelector("h1")).not.toBeNull();
     expect(text(answer)).toMatch(/^Startup Resources is free to reuse\./);

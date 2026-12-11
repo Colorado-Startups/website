@@ -1,9 +1,9 @@
-// The license on Startup Resources data (GO-LIVE C9, decision 70: CC BY 4.0).
+// The license on Startup Resources data (GO-LIVE C9; updated from decision 70's CC BY 4.0 to CC0 1.0).
 // Pure, with no Astro imports: /data/ renders these facts, and
 // test/unit/l34/license.test.ts checks them in plain Node.
 //
 // One source for the license words. The /data/ page, its Dataset JSON-LD and
-// the attribution text people copy all read from here, so they cannot drift.
+// the optional attribution text people copy all read from here, so they cannot drift.
 import {
   COMPANIES_JSON_PATH,
   EVENTS_JSON_PATH,
@@ -25,9 +25,9 @@ const DATASET_DESCRIPTION =
   "Colorado programs, events, investors, service providers and support for founders, sorted by company stage.";
 
 export const LICENSE = {
-  name: "CC BY 4.0",
-  title: "Creative Commons Attribution 4.0 International",
-  url: "https://creativecommons.org/licenses/by/4.0/",
+  name: "CC0 1.0",
+  title: "CC0 1.0 Universal (Public Domain Dedication)",
+  url: "https://creativecommons.org/publicdomain/zero/1.0/",
 } as const;
 
 /** Every file under /data/, resources.json first. The /mcp Worker reads them all. */
@@ -54,17 +54,17 @@ export const CARD_FIELDS = [
   { key: "description", what: "one sentence Colorado Startups wrote about it" },
 ] as const;
 
-/** Title, author, source and license: the credit CC asks for, as plain text. */
+/** Title, author, source and license: optional credit text (CC0 does not require it). */
 export function attributionText(site: URL): string {
   const page = new URL(DATA_PAGE_PATH, site).toString();
-  return `${DATASET_NAME} by ${ORG_NAME} (${page}), licensed under ${LICENSE.name} (${LICENSE.url}).`;
+  return `${DATASET_NAME} by ${ORG_NAME} (${page}) is dedicated to the public domain under ${LICENSE.name} (${LICENSE.url}). Credit is welcome, not required.`;
 }
 
-/** The same credit as HTML, for a page footer or a dataset README. */
+/** The same optional credit as HTML, for a page footer or a dataset README. */
 export function attributionHtml(site: URL): string {
   const page = new URL(DATA_PAGE_PATH, site).toString();
   const home = new URL("/", site).toString();
-  return `<a href="${page}">${DATASET_NAME}</a> by <a href="${home}">${ORG_NAME}</a>, licensed under <a href="${LICENSE.url}">${LICENSE.name}</a>.`;
+  return `<a href="${page}">${DATASET_NAME}</a> by <a href="${home}">${ORG_NAME}</a>, dedicated to the public domain under <a href="${LICENSE.url}">${LICENSE.name}</a>. Credit is welcome, not required.`;
 }
 
 /**

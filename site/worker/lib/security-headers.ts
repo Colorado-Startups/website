@@ -87,7 +87,7 @@ export function applySecurityHeaders(headers: Headers): Headers {
 // Resources JSON names its license the way RFC 8288 lets a client read it
 // without parsing the body. The URL must equal LICENSE.url in
 // src/lib/data/license.ts; test/unit/security-headers.test.ts checks that.
-const LICENSE_LINK: ReadonlyArray<readonly [string, string]> = [["Link", '<https://creativecommons.org/licenses/by/4.0/>; rel="license"']];
+const LICENSE_LINK: ReadonlyArray<readonly [string, string]> = [["Link", '<https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"']];
 
 const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
   "/data/resources.json",

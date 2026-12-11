@@ -314,8 +314,14 @@ describe.each(REGION_IDS)("coloradoMapSvg zoomed to %s", (id) => {
   it("names its cities, and dots the nearby towns in the frame that clear placed labels", () => {
     for (const c of zone.properties.cityPoints) expect(text, c.name).toContain(c.name);
     const circles = root.querySelectorAll("circle").length;
-    expect(circles).toBeGreaterThanOrEqual(zone.properties.cityPoints.length);
-    expect(circles).toBeLessThanOrEqual(zone.properties.cityPoints.length + zone.properties.townPoints.filter(within).length);
+    const townsInFrame = zone.properties.townPoints.filter(within);
+    // Keep > cityPoints.length whenever in-frame nearby towns exist (website#220) so dropped town dots fail loudly.
+    if (townsInFrame.length > 0) {
+      expect(circles).toBeGreaterThan(zone.properties.cityPoints.length);
+    } else {
+      expect(circles).toBeGreaterThanOrEqual(zone.properties.cityPoints.length);
+    }
+    expect(circles).toBeLessThanOrEqual(zone.properties.cityPoints.length + townsInFrame.length);
   });
 
   // The outline is roads: the map says which.
