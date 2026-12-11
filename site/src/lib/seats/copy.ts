@@ -1,7 +1,7 @@
 // Text helpers for the seat pages (lane L38): the keeper disclosure on kit
 // copy, and the bar widths for a chart of facts.
 
-const KEEPER_NAMES = ["Communitas", "Resourcus", "Publicus"] as const;
+const KEEPER_NAMES = ["Guildalf", "Resourcus", "Publicus"] as const;
 const SENTENCE_END = /(?<=[.!?])\s+/;
 
 /**

@@ -141,9 +141,9 @@ describe("networkDiagram", () => {
     expect(text).toContain("You");
   });
 
-  it("calls Communitas an AI agent wherever the Slack diagram names it", () => {
+  it("calls Guildalf an AI agent wherever the Slack diagram names it", () => {
     const svg = svgOf(networkDiagram("slack-community-lead"));
-    const labels = [...svg.querySelectorAll("text, desc")].map((t) => t.textContent ?? "").filter((t) => t.includes("Communitas"));
+    const labels = [...svg.querySelectorAll("text, desc")].map((t) => t.textContent ?? "").filter((t) => t.includes("Guildalf"));
     expect(labels.length).toBeGreaterThan(0);
     for (const label of labels) expect(label).toContain("AI agent");
   });

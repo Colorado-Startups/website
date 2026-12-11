@@ -18,7 +18,7 @@ describe("Communitas ships paused", () => {
 
   it("reports paused on the health check", async () => {
     const res = await SELF.fetch("https://communitas.example/");
-    expect(await res.text()).toBe("Communitas is paused.");
+    expect(await res.text()).toBe("Guildalf is paused.");
   });
 
   it("rejects unsigned Slack traffic with 401 while paused", async () => {

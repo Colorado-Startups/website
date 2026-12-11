@@ -81,7 +81,7 @@ export const slashCommand = (text = "help") =>
     team_id: "T0TEST",
     channel_id: "C0GENERAL",
     user_id: "U0ASKER",
-    command: "/communitas",
+    command: "/guildalf",
     text,
     response_url: "https://hooks.slack.com/commands/T0TEST/1/abc",
     trigger_id: "1.2.3",

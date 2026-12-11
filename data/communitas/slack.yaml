@@ -1,10 +1,10 @@
-# Communitas's Slack copy. Everything Communitas posts in Slack comes from this
+# Guildalf's Slack copy (slug `communitas` kept internally). Everything Guildalf posts in Slack comes from this
 # file, from threads.yaml (the weekly openers) or from Resourcus's answers.
 # L10 owns it since 2026-10-18; Paul approves it.
 #
 # Founders come first in every message (decision 46). The wider startup
 # community (talent, capital and service providers) comes second, and service
-# providers share offers in the Wednesday Asks and Offers thread. Communitas
+# providers share offers in the Wednesday Asks and Offers thread. Guildalf
 # never moderates; people do (decision 43). "Startup Resources" is the
 # Ecosystem Canvas's new title (decision 46).
 #
@@ -19,11 +19,11 @@
 welcome:
   id: welcome-2
   lines:
-    - Welcome to the Colorado Startups Slack, where Colorado founders help each other build. I'm Communitas, the keeper of the doors.
+    - Welcome to the Colorado Startups Slack, where Colorado founders help each other build. I'm Guildalf, the keeper of the doors.
     - If you are building a company, say hello in this week's Monday Welcome thread and tell us what you are building.
     - Bring your asks to the Wednesday Asks and Offers thread. It is also the one place for service providers to share offers.
     - Read the Code of Conduct before you post. People moderate this Slack. I never do.
-    - Have a question about Colorado startup resources? Mention @Communitas in a channel I am in, and I will answer in a thread.
+    - Have a question about Colorado startup resources? Mention @Guildalf in a channel I am in, and I will answer in a thread.
     - This is the only message I will send you unprompted.
   links:
     - label: Code of Conduct
@@ -35,8 +35,8 @@ welcome:
 
 help:
   lines:
-    - I'm Communitas, the keeper of the doors. I welcome new members, open the weekly threads and answer questions about Colorado startup resources.
-    - To ask, mention @Communitas in a channel I am in. I answer in a thread with matches from Startup Resources, which Resourcus finds for me.
+    - I'm Guildalf, the keeper of the doors. I welcome new members, open the weekly threads and answer questions about Colorado startup resources.
+    - To ask, mention @Guildalf in a channel I am in. I answer in a thread with matches from Startup Resources, which Resourcus finds for me.
     - The weekly threads are Monday Welcome, Wednesday Asks and Offers, and Friday Colorado Wins.
     - Founders bring asks on Wednesday. Service providers share offers in that same thread, the one place for offers.
     - I send one welcome message to each new member. I never message anyone else unprompted.

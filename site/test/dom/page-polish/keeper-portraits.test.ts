@@ -51,11 +51,11 @@ describe.each([
 ])("welcome desk on %s", (_name, rel) => {
   const desk = doc(rel).querySelector(".welcome-desk")!;
 
-  it("shows Communitas beside the heading and the line that names it", () => {
+  it("shows Guildalf beside the heading and the line that names it", () => {
     const head = desk.querySelector(".desk-head")!;
     expectSmallPortrait(head, "communitas");
     expect(head.querySelector("h3")).not.toBeNull();
-    expect(text(head.querySelector("p"))).toContain("Communitas");
+    expect(text(head.querySelector("p"))).toContain("Guildalf");
   });
 
   it("keeps the disclosure line from dwarves.yaml", () => {

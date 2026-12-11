@@ -41,7 +41,7 @@ describe("Communitas library parity", () => {
   });
 
   it("refuses to build when a dwarf disclosure is missing", () => {
-    const dwarvesYaml = "- id: communitas\n  name: Communitas\n";
+    const dwarvesYaml = "- id: communitas\n  name: Guildalf\n";
     expect(() =>
       buildLibrary({ threadsYaml: read(SOURCES.threadsYaml), slackYaml: read(SOURCES.slackYaml), dwarvesYaml }, parse),
     ).toThrow(/disclosure/);

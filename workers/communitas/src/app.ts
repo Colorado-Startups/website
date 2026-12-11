@@ -49,7 +49,7 @@ function freshTimestamp(headers: Headers): boolean {
 // The only payloads Communitas acts on. Anything else is dropped before
 // routing, because slack-edge logs the full body of a payload with no handler,
 // and that body carries raw user ids.
-const HANDLED = new Set(["url_verification", "event:app_mention", "event:team_join", "command:/communitas"]);
+const HANDLED = new Set(["url_verification", "event:app_mention", "event:team_join", "command:/guildalf"]);
 
 type SlackBody = { type?: unknown; command?: unknown; event?: { type?: unknown } };
 
@@ -122,7 +122,7 @@ function buildApp(secret: string, botToken: string, deps: Deps) {
   });
 
   // format.ts builds plain block objects; the library types them as a union.
-  app.command("/communitas", async () => helpResponse(deps) as MessageResponse);
+  app.command("/guildalf", async () => helpResponse(deps) as MessageResponse);
 
   return app;
 }

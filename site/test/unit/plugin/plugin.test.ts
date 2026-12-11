@@ -118,7 +118,7 @@ describe("the skill", () => {
   });
 
   it("never names an AI keeper or a word the voice rules out", () => {
-    expect(skill).not.toMatch(/Communitas|Resourcus|Publicus|Outpost|\bHQ\b|\bHall\b/);
+    expect(skill).not.toMatch(/Communitas|Guildalf|Resourcus|Publicus|Outpost|\bHQ\b|\bHall\b/);
   });
 });
 
