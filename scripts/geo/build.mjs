@@ -112,20 +112,31 @@ function segmentsCross(a, b, c, d) {
   return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
 }
 
-function strictCrossingT(a, b, c, d) {
+function segmentSplits(a, b, c, d) {
   const dx1 = b[0] - a[0];
   const dy1 = b[1] - a[1];
   const dx2 = d[0] - c[0];
   const dy2 = d[1] - c[1];
-  const o1 = Math.sign(dx1 * (c[1] - a[1]) - dy1 * (c[0] - a[0]));
-  const o2 = Math.sign(dx1 * (d[1] - a[1]) - dy1 * (d[0] - a[0]));
-  const o3 = Math.sign(dx2 * (a[1] - c[1]) - dy2 * (a[0] - c[0]));
-  const o4 = Math.sign(dx2 * (b[1] - c[1]) - dy2 * (b[0] - c[0]));
-  if (o1 * o2 >= 0 || o3 * o4 >= 0) return null;
+  const len2a = dx1 * dx1 + dy1 * dy1;
+  const len2b = dx2 * dx2 + dy2 * dy2;
+  if (len2a === 0 || len2b === 0) return [];
   const denom = dx1 * dy2 - dy1 * dx2;
-  if (denom === 0) return null;
-  const t = ((c[0] - a[0]) * dy2 - (c[1] - a[1]) * dx2) / denom;
-  return t > 0 && t < 1 ? t : null;
+  const eps = 1e-9;
+  if (Math.abs(denom) > 1e-12 * Math.sqrt(len2a * len2b)) {
+    const t = ((c[0] - a[0]) * dy2 - (c[1] - a[1]) * dx2) / denom;
+    const u = ((c[0] - a[0]) * dy1 - (c[1] - a[1]) * dx1) / denom;
+    if (t > eps && t < 1 - eps && u >= -eps && u <= 1 + eps) return [t];
+    return [];
+  }
+  // Collinear segments: split at endpoints of (c, d) that project onto the interior of (a, b).
+  const cross = dx1 * (c[1] - a[1]) - dy1 * (c[0] - a[0]);
+  if (Math.abs(cross) > 1e-12 * Math.sqrt(len2a * ((c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2))) return [];
+  const out = [];
+  for (const pt of [c, d]) {
+    const t = ((pt[0] - a[0]) * dx1 + (pt[1] - a[1]) * dy1) / len2a;
+    if (t > eps && t < 1 - eps) out.push(t);
+  }
+  return out;
 }
 
 function depthKm(p, ring) {
@@ -152,12 +163,10 @@ function deepPenetration(a, b) {
     const q = a[i + 1];
     if (depthKm(p, b) > SHARED_BORDER_KM) return true;
     const ts = [0, 1];
-    for (let j = 0; j < b.length - 1; j++) {
-      const t = strictCrossingT(p, q, b[j], b[j + 1]);
-      if (t !== null) ts.push(t);
-    }
+    for (let j = 0; j < b.length - 1; j++) ts.push(...segmentSplits(p, q, b[j], b[j + 1]));
     ts.sort((u, v) => u - v);
     for (let k = 0; k < ts.length - 1; k++) {
+      if (ts[k + 1] - ts[k] <= 1e-9) continue;
       const m = (ts[k] + ts[k + 1]) / 2;
       const mid = [p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m];
       if (depthKm(mid, b) > SHARED_BORDER_KM) return true;
@@ -815,6 +824,10 @@ function selfTest() {
     apart: !ringsOverlap(square, [[3, 3], [4, 3], [4, 4], [3, 4], [3, 3]]),
     sharedBorder: !ringsOverlap(square, [[1, 0], [2, 0], [2, 1], [1, 1], [0.99996, 0.5], [1, 0]]),
     crossNoVertices: ringsOverlap([[0.4, 0], [0.6, 0], [0.6, 1], [0.4, 1], [0.4, 0]], [[0, 0.4], [1, 0.4], [1, 0.6], [0, 0.6], [0, 0.4]]),
+    vertexCrossing: ringsOverlap(
+      [[0, -10], [2.4, -10], [2, 0], [2, 20], [-0.8, 20], [0, 2], [0, -10]].map(([x, y]) => [-105 + 0.018 * x, 39 + 0.018 * y]),
+      [[-10, -0.4], [0, 0], [20, 0], [20, 2.8], [2, 2], [-10, 2], [-10, -0.4]].map(([x, y]) => [-105 + 0.018 * x, 39 + 0.018 * y]),
+    ),
     identical: ringsOverlap(square, square),
     simplify: JSON.stringify(simplify([[0, 0], [0.5, 0.00001], [1, 0], [1, 1]], 0.01)) === "[[0,0],[1,0],[1,1]]",
     crossing: selfCrossing([[0, 0], [1, 1], [1, 0], [0, 1], [0, 0]]) !== null && selfCrossing(square) === null,
