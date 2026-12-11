@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
 
+import { computeInvestorRatingAggregates, filterPublicFanFavorites } from "../../worker/lib/investor-ratings";
+
 import { parseEventSubmissionForm } from "../../src/lib/events/submit";
 import { parseFanRatingForm } from "../../src/lib/leaderboard/fan-rating";
 import { parseInvestorNominationForm } from "../../src/lib/leaderboard/investor-nomination";
@@ -498,5 +500,220 @@ describe("event submission purge", () => {
     expect(await purgeEventSubmissions(env.DB)).toBe(1);
     const rows = await env.DB.prepare("SELECT title FROM event_submissions").all<{ title: string }>();
     expect(rows.results.map((r) => r.title)).toEqual(["new"]);
+  });
+});
+
+describe("live D1 investor ratings & Venturus MCP (#167)", () => {
+  beforeEach(clearTables);
+
+  async function verifyInvestorRatings(targetId: string, score: number, count: number, prefix: string) {
+    for (let i = 0; i < count; i++) {
+      server.use(turnstilePasses());
+      const email = fakeEmail();
+      const fields = startupRatingFields({
+        target_type: "investor",
+        target_id: targetId,
+        rater_email: `${prefix}-${i}@example.com`,
+      });
+      for (const criterion of STARTUP_CRITERIA) delete fields[criterion.id];
+      for (const criterion of [
+        "founder_friendliness",
+        "process_speed",
+        "post_invest_support",
+        "colorado_commitment",
+        "domain_insight",
+        "follow_on_network",
+        "communication_trust",
+      ]) {
+        fields[criterion] = String(score);
+      }
+      const res = await callPost(fanRate, "/api/fan-rate", fields, email.binding);
+      expect(res.status).toBe(303);
+      const verified = await verify(mailToken(email.sent[0]!));
+      expect(verified.status).toBe(303);
+      expect(verified.headers.get("Location")).toBe(`${ORIGIN}/investors/rate/thanks/`);
+    }
+  }
+
+  it("unlocks public tiers at N >= 5, applies 24m recency decay, gates caution tiers, and feeds /mcp/venturus", async () => {
+    // 1. 4 ratings stay hidden ("collecting")
+    await verifyInvestorRatings("example-vc", 5, 4, "collect");
+    const beforeUnlock = await SELF.fetch(`${ORIGIN}/api/investor-ratings`);
+    expect(beforeUnlock.status).toBe(200);
+    const beforeBody = (await beforeUnlock.json()) as {
+      entries: Array<{ target_id: string }>;
+      gated_target_ids: string[];
+    };
+    expect(beforeBody.entries).toEqual([]);
+    expect(beforeBody.gated_target_ids).toEqual([]);
+
+    // 2. 5th all-5 rating at distinct staggered timestamps must never overshoot > 5 or 503
+    await verifyInvestorRatings("example-vc", 5, 1, "fifth");
+    const staggerHours = [1, 2, 3, 5, 7];
+    const rows = await env.DB.prepare("SELECT id FROM fan_ratings WHERE target_id = 'example-vc' ORDER BY id").all<{ id: number }>();
+    for (let i = 0; i < rows.results.length; i++) {
+      const ts = new Date(Date.now() - staggerHours[i]! * 3_600_000).toISOString();
+      await env.DB.prepare("UPDATE fan_ratings SET updated_at = ? WHERE id = ?").bind(ts, rows.results[i]!.id).run();
+    }
+
+    // 3. Unlisted slug cannot enter public rankings even with 6 verified ratings
+    await verifyInvestorRatings("unlisted-spoof", 5, 6, "spoof");
+
+    const apiRes = await SELF.fetch(`${ORIGIN}/api/investor-ratings`);
+    expect(apiRes.status).toBe(200);
+    const apiBody = (await apiRes.json()) as {
+      visibility_mode: string;
+      minimum_public_ratings: number;
+      bayesian_m: number;
+      decay_half_life_months: number;
+      entries: Array<{ target_id: string; ratings_count: number; bayesian_score: number; tier: { id: string; label: string } }>;
+      gated_target_ids: string[];
+    };
+    expect(apiBody.visibility_mode).toBe("top-public");
+    expect(apiBody.minimum_public_ratings).toBe(5);
+    expect(apiBody.bayesian_m).toBe(10);
+    expect(apiBody.decay_half_life_months).toBe(24);
+    expect(apiBody.entries.map((e) => e.target_id)).toEqual(["example-vc"]);
+    expect(apiBody.entries[0]!.ratings_count).toBe(5);
+    expect(apiBody.entries[0]!.bayesian_score).toBeCloseTo(3.667, 2);
+    expect(apiBody.entries[0]!.tier.id).toBe("basecamp-ally");
+    expect(apiBody.gated_target_ids).toEqual([]);
+
+    const mcpRes = await SELF.fetch(`${ORIGIN}/mcp/venturus`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "investor_fan_favorites", arguments: {} },
+      }),
+    });
+    expect(mcpRes.status).toBe(200);
+    const rawMcp = await mcpRes.text();
+    const dataLine = rawMcp.split("\n").find((l) => l.startsWith("data: "));
+    const mcpBody = JSON.parse(dataLine ? dataLine.slice(6) : rawMcp) as {
+      result: { content: Array<{ text: string }> };
+    };
+    const fav = JSON.parse(mcpBody.result.content[0]!.text) as {
+      status: string;
+      entries: Array<{ target_id: string; tier: { id: string } }>;
+    };
+    expect(fav.status).toBe("qualified");
+    expect(fav.entries.map((e) => e.target_id)).toEqual(["example-vc"]);
+    expect(fav.entries[0]!.tier.id).toBe("basecamp-ally");
+  });
+
+  it("isolates public scores from below-quorum and caution-tier ratings and clamps distinct-time all-5 floats", async () => {
+    const fixedNow = new Date("2026-12-10T18:00:00Z");
+    const allow = new Set(["ally-firm", "peak-firm", "caution-firm", "collecting-firm", "border-b", "border-c", "border-d"]);
+
+    // 20 all-5 ratings at distinct timestamps reach Peak Backer (>= 4.30) with zero float overshoot
+    for (let i = 0; i < 20; i++) {
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'peak-firm', ?, '{}', 5, '')",
+      )
+        .bind(ts, ts, `p-${i}`)
+        .run();
+    }
+    // Matching rating equal to current average keeps a qualifying firm public monotonically
+    for (let i = 0; i < 6; i++) {
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'ally-firm', ?, '{}', 3.7, '')",
+      )
+        .bind(ts, ts, `a-${i}`)
+        .run();
+    }
+
+    const before = await computeInvestorRatingAggregates(env.DB, fixedNow, "top-public", allow);
+    expect(before.entries.find((e) => e.target_id === "peak-firm")?.tier.id).toBe("peak-backer");
+    expect(before.entries.find((e) => e.target_id === "ally-firm")?.tier.id).toBe("trail-partner");
+
+    // Adding a 7th rating at ally-firm's same 3.7 average keeps it monotonically qualified
+    const seventhTs = new Date(fixedNow.getTime() - 7 * 3_600_000).toISOString();
+    await env.DB.prepare(
+      "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'ally-firm', 'a-6', '{}', 3.7, '')",
+    )
+      .bind(seventhTs, seventhTs)
+      .run();
+
+    // Add below-quorum collecting rows (4x1), caution rows (12x1), and borderline 2.6/2.7 rows; peak-firm stays unchanged
+    await verifyInvestorRatings("collecting-firm", 1, 4, "collect-low");
+    await verifyInvestorRatings("caution-firm", 1, 12, "caution");
+    for (let i = 0; i < 10; i++) {
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'border-b', ?, '{}', 2.6, '')",
+      )
+        .bind(ts, ts, `bb-${i}`)
+        .run();
+    }
+    for (let i = 0; i < 20; i++) {
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'border-c', ?, '{}', 2.7, '')",
+      )
+        .bind(ts, ts, `bc-${i}`)
+        .run();
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'border-d', ?, '{}', 2.5, '')",
+      )
+        .bind(ts, ts, `bd-${i}`)
+        .run();
+    }
+
+    const after = await computeInvestorRatingAggregates(env.DB, fixedNow, "top-public", allow);
+    expect(after.entries.find((e) => e.target_id === "peak-firm")).toEqual(
+      before.entries.find((e) => e.target_id === "peak-firm"),
+    );
+    expect(after.entries.find((e) => e.target_id === "ally-firm")?.tier.id).toBe("trail-partner");
+    expect(after.entries.find((e) => e.target_id === "border-b")?.tier.id).toBe("trail-partner");
+    expect(after.entries.find((e) => e.target_id === "border-c")?.tier.id).toBe("trail-partner");
+    expect(after.gatedTargetIds).toEqual(["border-d", "caution-firm"]);
+    expect(JSON.stringify(after)).not.toContain("rocky-path");
+    expect(JSON.stringify(after)).not.toContain("greedy-goblin");
+  });
+
+  it("weights recent ratings twice as high as 24-month-old ratings", async () => {
+    await verifyInvestorRatings("decay-firm", 5, 5, "recent");
+    await verifyInvestorRatings("decay-firm", 1, 5, "old");
+    const twoYearsAgo = new Date(Date.now() - 24 * 30.4375 * DAY).toISOString();
+    await env.DB.prepare(
+      `UPDATE fan_ratings
+       SET updated_at = ?
+       WHERE target_type = 'investor' AND target_id = 'decay-firm' AND weighted_score = 1`,
+    )
+      .bind(twoYearsAgo)
+      .run();
+
+    const summary = await computeInvestorRatingAggregates(env.DB, new Date());
+    expect(summary.entries).toHaveLength(1);
+    // (5*1.0 + 1*0.5) / 1.5 = 3.667 rather than unweighted 3.000.
+    expect(summary.entries[0]!.weighted_score).toBeCloseTo(3.667, 1);
+  });
+
+  it("filterPublicFanFavorites enforces N >= 5, score bounds, and top-public gating", () => {
+    const base = {
+      target_type: "investor" as const,
+      weighted_score: 4.5,
+      criteria_averages: { founder_friendliness: 4.5 },
+      updated_at: "2026-12-10T00:00:00Z",
+    };
+    const filtered = filterPublicFanFavorites([
+      { ...base, target_id: "too-few", ratings_count: 4, bayesian_score: 4.8 },
+      { ...base, target_id: "zero-score", ratings_count: 6, bayesian_score: 0 },
+      { ...base, target_id: "caution", ratings_count: 6, bayesian_score: 2.2 },
+      { ...base, target_id: "qualified-min", ratings_count: 5, bayesian_score: 3.9 },
+    ]);
+    expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min"]);
   });
 });

@@ -46,13 +46,13 @@ describe("/agents/", () => {
     expect(text(main.querySelector("h1"))).toBe("AI agents");
   });
 
-  it("shows seven AI agents in two groups: On this site, then In your own AI tool", () => {
+  it("shows nine AI agents in two groups: On this site, then In your own AI tool", () => {
     const groups = [...main.querySelectorAll("section[id]")].map((s) => [s.id, text(s.querySelector("h2"))]);
     expect(groups).toEqual([
       ["on-this-site", "On this site"],
       ["in-your-ai-tool", "In your own AI tool"],
     ]);
-    expect(cards).toHaveLength(7);
+    expect(cards).toHaveLength(9);
     expect(inGroup("site").map((c) => c.dataset.agent)).toEqual(SOURCE_KEEPERS.map((k) => k.id));
     expect(inGroup("project").map((c) => c.dataset.agent)).toEqual(SHOWN_CHARACTERS.map((c) => c.name.toLowerCase()));
     expect(main.querySelector("#on-this-site [data-group='site']")).not.toBeNull();

@@ -148,6 +148,13 @@ describe("/mcp/<keeper>", () => {
       expect(body.minimum_verified_ratings).toBe(10);
       expect(body.criteria).toHaveLength(7);
       expect(body.entries[0].target_id).toBe(id);
+      if (path === "/mcp/venturus") {
+        expect(body.minimum_public_ratings).toBe(5);
+        expect(body.decay_half_life_months).toBe(24);
+        expect(body.visibility_mode).toBe("top-public");
+        expect(body.tiers).toHaveLength(5);
+        expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: "Basecamp Ally" });
+      }
     }
   });
 

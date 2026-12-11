@@ -65,6 +65,6 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     );
   }
   const data = await loadOpenData(env.ASSETS);
-  const handler = isRoot ? mcpHandler(data, url.origin) : keeperMcpHandler(keeper!, data, url.origin);
+  const handler = isRoot ? mcpHandler(data, url.origin) : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   return handler.fetch(request);
 }

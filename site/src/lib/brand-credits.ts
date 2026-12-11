@@ -37,6 +37,7 @@ export interface WebsiteArtCredit {
 }
 
 const TEXT_TO_IMAGE = "AI-made with FIBO 2.0, text to image. No source photo.";
+const GEMINI_IMAGE = "AI-made with Gemini Image Generation, text to image. No source photo.";
 const SHIELD_EDIT = "AI-made with FIBO 2.0, an edit of the 2014 Colorado Startups shield.";
 const CREST_EDIT = "AI-made with FIBO 2.0, an edit of the master crest, itself an edit of the 2014 shield.";
 
@@ -61,4 +62,6 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["legallas"], picture: "Legallas's card: an elf ranger, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["webseidon"], picture: "Webseidon's card: a harbor warden, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["guildalf"], picture: "Guildalf's card: a mountain wizard, in the game style.", made: TEXT_TO_IMAGE },
+  { names: ["assistwen"], picture: "Assistwen's card: a starlight elf steward in a sunlit crystal observatory, in the game style.", made: GEMINI_IMAGE },
+  { names: ["perkules"], picture: "Perkules's card: a mountain-forge vault champion in a sandstone hall, in the game style.", made: GEMINI_IMAGE },
 ];

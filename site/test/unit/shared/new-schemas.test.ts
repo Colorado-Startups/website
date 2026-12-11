@@ -4,15 +4,23 @@ import { describe, expect, it } from "vitest";
 
 import {
   BAYESIAN_MIN_RATINGS,
-  bayesianScore,
   CompanySchema,
+  DEFAULT_INVESTOR_VISIBILITY_MODE,
   FanRatingSubmissionSchema,
   INVESTOR_CRITERIA,
+  INVESTOR_DECAY_HALF_LIFE_MONTHS,
+  INVESTOR_RATING_MIN_PUBLIC,
+  INVESTOR_RATING_TIERS,
   InvestorEditionSchema,
   InvestorNominationSchema,
   InvestorSchema,
   OpenPerkSchema,
   STARTUP_CRITERIA,
+  bayesianScore,
+  decayedWeightedMean,
+  investorTierForScore,
+  isInvestorTierVisible,
+  recencyDecayWeight,
   weightedScore,
 } from "@cs/shared";
 
@@ -219,5 +227,55 @@ describe("FanRatingSubmissionSchema", () => {
     expect(
       FanRatingSubmissionSchema.safeParse({ target_type: "startup", target_id: "example-startup", ratings: incomplete }).success,
     ).toBe(false);
+  });
+});
+
+describe("investor tiers, recency decay, and visibility policy (#167)", () => {
+  it("maps every score boundary on [1, 5] cleanly to its Founder Rating Tier", () => {
+    expect(INVESTOR_RATING_TIERS.map((t) => t.id)).toEqual([
+      "peak-backer",
+      "basecamp-ally",
+      "trail-partner",
+      "rocky-path",
+      "greedy-goblin",
+    ]);
+    expect(investorTierForScore(5).id).toBe("peak-backer");
+    expect(investorTierForScore(4.3).id).toBe("peak-backer");
+    expect(investorTierForScore(4.29).id).toBe("basecamp-ally");
+    expect(investorTierForScore(3.6).id).toBe("basecamp-ally");
+    expect(investorTierForScore(2.8).id).toBe("trail-partner");
+    expect(investorTierForScore(2.0).id).toBe("rocky-path");
+    expect(investorTierForScore(1.0).id).toBe("greedy-goblin");
+    expect(() => investorTierForScore(0.9)).toThrow(/between 1 and 5/u);
+    expect(() => investorTierForScore(5.1)).toThrow(/between 1 and 5/u);
+  });
+
+  it("applies 24-month exponential half-life decay and computes decayed means", () => {
+    expect(INVESTOR_DECAY_HALF_LIFE_MONTHS).toBe(24);
+    expect(recencyDecayWeight(0)).toBe(1);
+    expect(recencyDecayWeight(24)).toBeCloseTo(0.5);
+    expect(recencyDecayWeight(48)).toBeCloseTo(0.25);
+    expect(decayedWeightedMean([])).toBeNull();
+    expect(
+      decayedWeightedMean([
+        { score: 5, monthsAgo: 0 },
+        { score: 2, monthsAgo: 24 },
+      ]),
+    ).toBeCloseTo(4);
+    expect(() => recencyDecayWeight(-1)).toThrow(/nonnegative/u);
+  });
+
+  it("requires N >= 5 verified ratings and gates caution tiers in default top-public mode", () => {
+    expect(INVESTOR_RATING_MIN_PUBLIC).toBe(5);
+    expect(DEFAULT_INVESTOR_VISIBILITY_MODE).toBe("top-public");
+    const peak = investorTierForScore(4.5);
+    const rocky = investorTierForScore(2.4);
+    const goblin = investorTierForScore(1.5);
+    expect(isInvestorTierVisible(peak, 4)).toBe(false);
+    expect(isInvestorTierVisible(peak, 5)).toBe(true);
+    expect(isInvestorTierVisible(rocky, 12, "top-public")).toBe(false);
+    expect(isInvestorTierVisible(goblin, 12, "top-public")).toBe(false);
+    expect(isInvestorTierVisible(rocky, 5, "full-public")).toBe(true);
+    expect(isInvestorTierVisible(goblin, 5, "full-public")).toBe(true);
   });
 });
