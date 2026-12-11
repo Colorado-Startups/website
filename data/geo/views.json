@@ -40,18 +40,18 @@
   "height": 207
  },
  "zone-fusion-canyon": {
-  "west": -105.23128,
-  "south": 40.35227,
-  "east": -104.723,
-  "north": 40.63613,
+  "west": -105.1797,
+  "south": 40.3241,
+  "east": -104.5843,
+  "north": 40.65664,
   "width": 640,
   "height": 470
  },
  "thumb-fusion-canyon": {
-  "west": -105.35317,
-  "south": 40.3333,
-  "east": -104.60111,
-  "north": 40.65501,
+  "west": -105.27273,
+  "south": 40.32322,
+  "east": -104.49127,
+  "north": 40.65752,
   "width": 368,
   "height": 207
  },

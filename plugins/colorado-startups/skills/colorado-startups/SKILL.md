@@ -45,7 +45,7 @@ For a whole plan, use a prompt. Each one sets out the tools to call, in order.
 | `stage` | `idea`, `launch`, `growth` or `support` |
 | `region` | `photon-mountain`: Boulder, Golden, Arvada and Denver |
 | `region` | `space-peak`: Colorado Springs and Fountain |
-| `region` | `fusion-canyon`: Fort Collins, Loveland and Windsor |
+| `region` | `fusion-canyon`: Fort Collins, Loveland, Windsor and Greeley |
 | `region` | `genome-basin`: Glendale, Cherry Hills Village and the Fitzsimons campus |
 | `region` | `aero-plateau`: Centennial, Lone Tree and Greenwood Village |
 | `region` | `therma-mesa`: Durango and Bayfield |

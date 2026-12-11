@@ -76,7 +76,7 @@ describe("frontRangeMap", () => {
   // The core cities are data/regions' own, not the kit's narrower set (#180).
   it.each([
     ["photon-mountain", ["Boulder", "Golden", "Arvada", "Denver"]],
-    ["fusion-canyon", ["Fort Collins", "Loveland", "Windsor"]],
+    ["fusion-canyon", ["Fort Collins", "Loveland", "Windsor", "Greeley"]],
     ["space-peak", ["Colorado Springs", "Fountain"]],
   ] as const)("draws %s's core cities as core", (region, cities) => {
     const svg = svgOf(frontRangeMap(region, geo));
