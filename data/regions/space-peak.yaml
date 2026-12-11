@@ -9,9 +9,9 @@ id: space-peak
 name: Space Peak
 summary: >-
   Space Peak is the Colorado Startups region for Colorado Springs and Fountain,
-  under Pikes Peak. Its line follows Interstate 25 and Powers Boulevard, from
-  Northgate to Fountain. Monument, Manitou Springs, Woodland Park and Pueblo
-  are nearby.
+  under Pikes Peak. Its line follows Interstate 25, Northgate Boulevard, CO-83,
+  CO-21 (Powers Boulevard) and CO-16 (Mesa Ridge Parkway). Monument, Manitou
+  Springs, Woodland Park and Pueblo are nearby.
 cities: [Colorado Springs, Fountain]
 nearby: [Security-Widefield, Manitou Springs, Monument, Woodland Park, Cascade, Pueblo]
 art: brand/springs
