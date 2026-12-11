@@ -24,17 +24,17 @@ flowchart LR
 
 Cities sit on the corners. Major roads between them are the edges. Each loop stays under 100 sq mi, calibrated against Silicon Valley's 95 sq mi yardstick (Paul, 2026-12-09, 0.75 to 1.05 times Silicon Valley).
 
-Loops also aim for a soft target of at most 8 major roads (Paul, 2026-12-09). This target is a recommendation, not a hard build gate. Photon Mountain keeps 10 roads because Census lines along Indiana St break in three places. Routing east via CO-72 on Ward Rd grows that loop to 104 sq mi, over the 100 sq mi cap. Sizes are measured from the Census road lines; one block is 10 sq mi.
+Loops also aim for a soft target of at most 8 major roads (Paul, 2026-12-09). This target is a recommendation, not a hard build gate. Photon Mountain keeps 9 roads because Census lines along Indiana St break in three places. Routing east via CO-72 on Ward Rd grows that loop over the 100 sq mi cap. Sizes are measured from the Census road lines; one block is 10 sq mi.
 
 | Loop | Roads | Area | Widest span | |
 | --- | --- | --- | --- | --- |
 | Silicon Valley, the yardstick | US-101 · I-280 · CA-84 | 95 sq mi | 22.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Therma Mesa | Florida Rd · CR 234 · US-160 · CR 516 · CO-172 · CR 302 · US-550/Camino del Rio | 71 sq mi | 17.3 mi | ▇▇▇▇▇▇▇ |
 | Genome Basin | I-70 · Chambers · Iliff · I-25 · Belleview · Santa Fe · Alameda · University/York | 76 sq mi | 14.8 mi | ▇▇▇▇▇▇▇▇ |
-| Fusion Canyon | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 Bus · US-85 · US-34 | 98 sq mi | 24.9 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Space Peak | I-25 · Interquest Pkwy · Powers Blvd · Mesa Ridge Pkwy · US-85 | 89 sq mi | 22.7 mi | ▇▇▇▇▇▇▇▇▇ |
+| Photon Mountain | CO-93/Broadway · US-36/28th · McCaslin/Indiana · W 64th/McIntyre · CO-58 · I-70 · Brighton · Broadway · W Colfax (I-70 Bus)/US-6 | 92 sq mi | 27.3 mi | ▇▇▇▇▇▇▇▇▇ |
 | Aero Plateau | S Buckley/Airport Blvd · Peña · E 72nd/Jackson Gap · Imboden · E 56th · E-470 · I-25 · Arapahoe | 96 sq mi | 24.1 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Photon Mountain | CO-93/Broadway · Pearl · 28th/US-36 · McCaslin/Indiana · W 64th/McIntyre · CO-58 · I-70 · Brighton · Broadway · 6th Ave/US-6 | 99 sq mi | 25.4 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Fusion Canyon | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 Bus · US-85 · US-34 | 98 sq mi | 24.9 mi | ▇▇▇▇▇▇▇▇▇▇ |
 
 A zone is **a proposal, not a legal line**.
 
@@ -103,7 +103,7 @@ This repo holds the loops. Six other places show them, and two of the six follow
 | 4 | [`brand`](https://github.com/Colorado-Startups/brand) `data/world.yaml` | no | Each region's `plain_label` lists its cities |
 | 5 | [`fusion-canyon`](https://github.com/Colorado-Startups/fusion-canyon) `03_deliverables/map/fusion_canyon_corridor.geojson` | no | Copy the loop in, with this repo's commit in `source_url` and `coord_detail` |
 | 6 | [`space-peak`](https://github.com/Colorado-Startups/space-peak) `04_tools/space_peak_map.py` | no | Set `WEBSITE_COMMIT`, and the same commit in `.github/workflows/ci.yml`. Rebuild |
-| 7 | [`photon-mountain`](https://github.com/Colorado-Startups/photon-mountain) `03_deliverables/maps/` | no | Its ring is its own OpenStreetMap trace. Update the facts panel's figures and `MAP_NOTES.md` |
+| 7 | [`photon-mountain`](https://github.com/Colorado-Startups/photon-mountain) `03_deliverables/maps/` and `data/cs-regions.json` | no | Sync `data/cs-regions.json` and update the corridor polygon in `03_deliverables/maps/`, `site/`, and `MAP_NOTES.md` |
 
 ## Commands
 

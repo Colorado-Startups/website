@@ -13,19 +13,15 @@
 # Park to San Jose.
 
 photon-mountain:
-  # Tightened under 100 sq mi (Paul, 2026-12-09): CO-93 -> Boulder -> 28th/US-36 ->
-  # McCaslin/Indiana -> W 64th/McIntyre -> CO-58 -> I-70 -> Brighton Blvd ->
-  # Broadway -> 6th Ave / US-6 -> Golden -> CO-93. (10 roads: direct Indiana St
-  # to I-70 breaks at W 64th-58th, Clear Creek, and Denver West; CO-72/Ward Rd
-  # reaches 102-104 sq mi, over the 100 sq mi cap.)
+  # Broadway in Boulder to Broadway in Denver, I-70 Bus / W Colfax to Golden
+  # (Paul, 2026-12-11): CO-93/Broadway -> US-36/28th -> McCaslin/Indiana ->
+  # W 64th/McIntyre -> CO-58 -> I-70 -> Brighton Blvd -> Broadway ->
+  # W Colfax Ave (I-70 Bus) and US-6 -> Golden -> CO-93 (9 roads, 92 sq mi, 0.97x SV).
   - road: CO-93 and Broadway
     names: [State Hwy 93, Broadway, Broadway St, S Broadway St]
-    to: [-105.2797, 40.0177] # Pearl St, Boulder
-  - road: Pearl St
-    names: [Pearl St, Pearl Pkwy]
-    to: [-105.2584, 40.0177] # 28th St
-  - road: 28th St and US-36
-    names: [28th St, US Hwy 36]
+    to: [-105.2816, 40.0651] # US-36, north Boulder
+  - road: US-36 and 28th St
+    names: [US Hwy 36, N Foothills Hwy, 28th St]
     to: [-105.1657, 39.9578] # McCaslin Blvd
   - road: McCaslin Blvd and Indiana St
     names: [S McCaslin Blvd, McCaslin Blvd, State Hwy 128, Co Rd 128, Indiana St, Co Rd 5]
@@ -44,9 +40,9 @@ photon-mountain:
     to: [-104.9878, 39.7634] # Broadway
   - road: Broadway
     names: [Broadway]
-    to: [-104.9875, 39.7256] # W 6th Ave
-  - road: 6th Ave and US-6
-    names: [W 6th Ave, US Hwy 6]
+    to: [-104.9875, 39.7400] # W Colfax Ave (I-70 Bus), Denver
+  - road: W Colfax Ave (I-70 Bus) and US-6
+    names: [W Colfax Ave, I- 70 Bus, US Hwy 40, US Hwy 6]
     to: [-105.2364, 39.7546] # CO-93, Golden
 
 fusion-canyon:
