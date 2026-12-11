@@ -7,7 +7,7 @@ export const FUSION_CANYON_CONNECTOR: SeatLayout = {
     art: "brand/fortcollins",
     alt: REGION_ART_ALT["fusion-canyon"],
     kicker: "Fusion Canyon",
-    pills: ["Fort Collins", "Loveland", "Windsor"],
+    pills: ["Fort Collins", "Loveland", "Windsor", "Greeley"],
     cta: "See how to apply",
   },
   sections: {
@@ -46,7 +46,7 @@ export const FUSION_CANYON_CONNECTOR: SeatLayout = {
         { kind: "perks" },
         {
           kind: "split",
-          left: [{ kind: "map", region: "fusion-canyon", caption: "Fusion Canyon: Fort Collins, Loveland and Windsor." }],
+          left: [{ kind: "map", region: "fusion-canyon", caption: "Fusion Canyon: Fort Collins, Loveland, Windsor and Greeley." }],
           right: [{ kind: "bars", facts: WEAK_TIES, caption: "How often people saw the contact who led them to new work." }],
         },
       ],
