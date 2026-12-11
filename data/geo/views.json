@@ -56,18 +56,18 @@
   "height": 207
  },
  "zone-genome-basin": {
-  "west": -105.11462,
-  "south": 39.58677,
-  "east": -104.70651,
-  "north": 39.81736,
+  "west": -105.1214,
+  "south": 39.59942,
+  "east": -104.73986,
+  "north": 39.81497,
   "width": 640,
   "height": 470
  },
  "thumb-genome-basin": {
-  "west": -105.21249,
-  "south": 39.57137,
-  "east": -104.60863,
-  "north": 39.83271,
+  "west": -105.2129,
+  "south": 39.58502,
+  "east": -104.64836,
+  "north": 39.82932,
   "width": 368,
   "height": 207
  },

@@ -103,30 +103,33 @@ silicon-valley:
     to: [-121.8521, 37.3397] # I-280, San Jose
 
 genome-basin:
+  # Expanded to I-70, I-225, I-25, US-285, CO-95 (Sheridan), W Colfax (I-70 Bus),
+  # Broadway, and Brighton Blvd (Paul, 2026-12-11): 8 roads, 95 sq mi, 1.00x SV.
   - road: I-70
     names: [I- 70, I-70]
-    to: [-104.8098, 39.7708] # Chambers Rd
-  - road: Chambers Rd
-    names: [Chambers Rd, S Chambers Rd]
-    to: [-104.8100, 39.6750] # Iliff Ave
-  - road: Iliff Ave
-    names: [E Iliff Ave]
-    to: [-104.9090, 39.6750] # I-25
+    to: [-104.8259, 39.7722] # I-225
+  - road: I-225
+    names: [I- 225, I-225]
+    ramps: true
+    to: [-104.9045, 39.6345] # I-25
   - road: I-25
     names: [I- 25]
-    to: [-104.9018, 39.6239] # Belleview Ave
-  - road: Belleview Ave
-    names: [E Belleview Ave, Belleview Ave, W Belleview Ave]
-    to: [-105.0131, 39.6241] # Santa Fe Dr
-  - road: Santa Fe Dr
-    names: [US Hwy 85, Santa Fe Dr, N Santa Fe Dr, S Santa Fe Dr]
-    to: [-104.9989, 39.7112] # Alameda Ave
-  - road: Alameda Ave
-    names: [Alameda Ave, E Alameda Ave, W Alameda Ave]
-    to: [-104.9598, 39.7112] # University Blvd
-  - road: University Blvd and York St
-    names: [S University Blvd, University Blvd, N University Blvd, S Josephine St, Josephine St, N Josephine St, S York St, York St, N York St, State Hwy 177]
-    to: [-104.9593, 39.7800] # I-70
+    to: [-104.9185, 39.6531] # US-285 (Hampden Ave)
+  - road: US-285
+    names: [US Hwy 285, W Hampden Ave, E Hampden Ave, Hampden Ave]
+    to: [-105.0532, 39.6532] # CO-95 (Sheridan Blvd)
+  - road: CO-95
+    names: [State Hwy 95, Sheridan Blvd, S Sheridan Blvd]
+    to: [-105.0532, 39.7403] # W Colfax Ave (I-70 Bus)
+  - road: W Colfax Ave (I-70 Bus)
+    names: [W Colfax Ave, US Hwy 40, I- 70 Bus]
+    to: [-104.9875, 39.7400] # Broadway
+  - road: Broadway
+    names: [Broadway, S Broadway]
+    to: [-104.9878, 39.7634] # Brighton Blvd
+  - road: Brighton Blvd
+    names: [Brighton Blvd, E Brighton Blvd, N Brighton Blvd]
+    to: [-104.9675, 39.7791] # I-70
 
 aero-plateau:
   - road: S Buckley Rd and Airport Blvd
