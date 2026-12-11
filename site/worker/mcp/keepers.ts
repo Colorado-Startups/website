@@ -126,7 +126,7 @@ function disclosure(name: string, scope: string): string {
   return [
     `${name} is an AI agent run by Colorado Startups.`,
     `This server is read-only, needs no key, and answers only from Colorado Startups open data about ${scope}.`,
-    "Link the source pages you use, credit Colorado Startups under CC BY 4.0, and tell people to check each organization's own site because listings change.",
+    "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, and tell people to check each organization's own site because listings change.",
   ].join(" ");
 }
 

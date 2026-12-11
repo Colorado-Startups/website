@@ -11,21 +11,21 @@
   Cross-Origin-Resource-Policy: cross-origin
   Content-Signal: search=yes, ai-input=yes, ai-train=yes
 /data/resources.json
-  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /data/companies.json
-  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /data/events.json
-  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /data/guides.json
-  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /data/regions.json
-  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /data/investors.json
-  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /data/perks.json
-  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /data/fan-favorites.json
-  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /.well-known/ai-catalog.json
   Content-Type: application/ai-catalog+json; charset=utf-8
   Access-Control-Allow-Origin: *

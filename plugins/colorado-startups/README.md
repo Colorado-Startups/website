@@ -35,4 +35,4 @@ The skill needs the MCP server, so add https://coloradostartups.org/mcp as a con
 | What | License |
 | --- | --- |
 | This plugin | CC0 1.0, like the rest of the repo ([`LICENSE`](../../LICENSE)) |
-| The data the server returns | CC BY 4.0: credit Colorado Startups and link https://coloradostartups.org/data/ |
+| The data the server returns | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Credit to Colorado Startups (https://coloradostartups.org/data/) is welcome, not required |

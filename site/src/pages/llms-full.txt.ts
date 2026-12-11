@@ -30,7 +30,7 @@ export async function GET(_context: APIContext): Promise<Response> {
   const lines = [
     "# Colorado Startups full machine digest",
     "",
-    "license: CC-BY-4.0 with credit to Colorado Startups",
+    "license: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); credit to Colorado Startups is welcome, not required",
     "canonical: https://coloradostartups.org/llms-full.txt",
     "",
     "## MCP servers",

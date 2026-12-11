@@ -26,7 +26,7 @@ Answer from the Venturus MCP server at https://coloradostartups.org/mcp/venturus
 | 1 | Call the narrowest tool that fits the question |
 | 2 | Use the detail tool when a result names an id and the person needs the full public record |
 | 3 | Link the source pages in the result |
-| 4 | Credit Colorado Startups under CC BY 4.0 and link https://coloradostartups.org/data/ |
+| 4 | The data is free under CC0 1.0 (credit to Colorado Startups and https://coloradostartups.org/data/ welcome, not required) |
 | 5 | Tell people to check each organization's own site, since listings change |
 
 ## Limits

@@ -60,7 +60,7 @@ function dataFileLine(f: (typeof DATA_FILES)[number], link: (path: string) => st
     f.path === RESOURCES_JSON_PATH
       ? `Every active Startup Resources listing, each with its ${andList(CARD_FIELDS.map((c) => c.key))}`
       : capitalize(f.what);
-  return `- [${f.path.split("/").at(-1)}](${link(f.path)}): ${what}. Free to reuse under ${LICENSE.name}, with credit to Colorado Startups.`;
+  return `- [${f.path.split("/").at(-1)}](${link(f.path)}): ${what}. Free to reuse under ${LICENSE.name}; credit to Colorado Startups is welcome, not required.`;
 }
 
 /** The whole llms.txt. Pure: the data comes in as arguments, with the site's own as defaults. */
@@ -123,7 +123,7 @@ export function buildLlmsTxt(
     "",
     "## Data and feeds",
     "",
-    `- [Open data](${link(DATA_PAGE_PATH)}): Every /data/ file, the ${LICENSE.name} license, the fields and a credit line to copy.`,
+    `- [Open data](${link(DATA_PAGE_PATH)}): Every /data/ file, the ${LICENSE.name} dedication, the fields and an optional credit line to copy.`,
     ...DATA_FILES.map((f) => dataFileLine(f, link)),
     `- [Ask](${link("/ask/")}): Search the whole site by type, ask Resourcus, an AI agent, or connect Claude or OpenCode to the MCP server.`,
     `- [MCP server](${link("/mcp")}): A free, read-only, keyless MCP server (Streamable HTTP). Its tools search, events and region read the /data/ files and return at most ${MAX_RESULTS} results each.`,
