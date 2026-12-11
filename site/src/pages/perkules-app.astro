@@ -1,0 +1,290 @@
+---
+import { WAYS_IN } from "@cs/shared";
+
+import Badge from "../components/ui/Badge.astro";
+import Button from "../components/ui/Button.astro";
+import Panel from "../components/ui/Panel.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  AI_APPS,
+  buyState,
+  COMPARE,
+  INSTALL_STEPS,
+  NEEDS,
+  OWN_ACCOUNT,
+  PERKULES_DISCLOSURE,
+  PERKULES_REPO,
+  PERKULES_WIKI,
+  SALE,
+  STORE_NOTES,
+} from "../lib/perkules-app/perkules-app";
+
+const buy = buyState();
+const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
+
+const STEPS = [
+  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, Mac or Windows` },
+  { id: "get-ready", n: 2, title: "Get ready", line: "Cloudflare, GitHub & AI app" },
+  { id: "install", n: 3, title: "Install", line: "Fork, deploy & pair /mcp" },
+];
+---
+
+<BaseLayout
+  title="Perkules App"
+  description={`Perkules App launches a branded community or company Perks Hub for Mac and Windows on $0 Cloudflare Workers and D1, connecting ${apps}. ${SALE.price} once.`}
+  noindex={buy.noindex}
+>
+  <section class="section section--lit mp-hero" aria-labelledby="mp-title" data-buy-mode={buy.mode}>
+    <div class="wrap stack">
+      <p class="kicker">{buy.kicker}</p>
+      <h1 id="mp-title">Perkules App</h1>
+      <p class="lede">Perkules, an add-on alongside Webseidon, Legallas, Linken, Guildalf, and Assistwen, launches your community or customer Perks Hub on Mac and Windows.</p>
+      <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers, D1, and R2.</p>
+      <p class="mp-promise"><strong>Exclusive partner codes stay redacted from /mcp and unverified visitors.</strong></p>
+      <div class="mp-own" data-own-account>
+        <h2 class="mp-own__title">{OWN_ACCOUNT.title}</h2>
+        <p>{OWN_ACCOUNT.note}</p>
+      </div>
+      <nav aria-label="Three steps">
+        <ol class="mp-steps" role="list" data-steps>
+          {
+            STEPS.map((s) => (
+              <li>
+                <a class="mp-step" href={`#${s.id}`}>
+                  <span class="mp-step__n" aria-hidden="true">{s.n}</span>
+                  <span class="mp-step__title">{s.title}</span>
+                  <span class="mp-step__line">{s.line}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+      <p class="ai-note" data-disclosure>{PERKULES_DISCLOSURE}</p>
+    </div>
+  </section>
+
+  <section class="section section--band" id="buy" aria-labelledby="buy-title">
+    <div class="wrap stack">
+      <h2 id="buy-title">1. Buy</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Perkules App beside free Perkules">
+        <table class="mp-compare" data-compare>
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">What</span></th>
+              <th scope="col">Perkules App</th>
+              <th scope="col">Free Perkules</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              COMPARE.map((r) => (
+                <tr>
+                  <th scope="row">{r.row}</th>
+                  <td><span class="mp-yes" aria-hidden="true">✓</span> {r.app}</td>
+                  <td>{r.free}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <Panel raised class="mp-buy" data-buy={buy.mode}>
+        <p class="mp-price">
+          <span class="mp-price__amount">{SALE.price}</span>
+          <span>once. Every {SALE.updates} update.</span>
+        </p>
+        <ul class="mp-stores" role="list" data-stores>
+          {
+            buy.options.map((o) => (
+              <li class="mp-store" data-os={o.os}>
+                <span class="mp-store__computer">{o.computer}</span>
+                <span class="mp-store__how">{o.how}</span>
+                {o.store && (
+                  <span class="btn-row mp-store__links">
+                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                  </span>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+        {buy.pending && <p><Badge tone="gold">{buy.pending}</Badge></p>}
+        <p class="meta" data-buy-note>{buy.note}</p>
+        {
+          buy.pending && (
+            <p class="btn-row">
+              <Button variant="secondary" href={WAYS_IN.newsletter}>Get the newsletter</Button>
+              <Button variant="quiet" href="#free">Get Perkules free</Button>
+            </p>
+          )
+        }
+        {STORE_NOTES.map((n) => <p class="meta" data-store-note>{n}</p>)}
+      </Panel>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="get-ready" aria-labelledby="get-ready-title">
+    <div class="wrap stack">
+      <h2 id="get-ready-title">2. Get ready</h2>
+      <p>A free Cloudflare account, a free GitHub account, and one supported desktop AI app.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="What you need">
+        <table class="mp-compare" data-needs>
+          <thead>
+            <tr>
+              <th scope="col">You need</th>
+              <th scope="col">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            {NEEDS.map((n) => (
+              <tr>
+                <th scope="row">{n.what}</th>
+                <td>{n.why}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="install" aria-labelledby="install-title">
+    <div class="wrap stack">
+      <h2 id="install-title">3. Install</h2>
+      <ol class="mp-install" role="list" data-install>
+        {
+          INSTALL_STEPS.map((s, i) => (
+            <li class="mp-install__step">
+              <span class="mp-install__n" aria-hidden="true">{i + 1}</span>
+              <div class="mp-install__body">
+                <h3 class="mp-install__title">{s.title}</h3>
+                <p>{s.text}</p>
+                {s.code && <pre class="mp-code"><code>{s.code}</code></pre>}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap stack">
+      <h2 id="privacy-title">Privacy &amp; Store Compliance</h2>
+      <p>Tokens never persist in state files, symlinked config paths are refused, and exclusive sponsor codes stay inside your own Cloudflare account.</p>
+      <p class="btn-row">
+        <Button variant="quiet" href="/privacy/">Read our Privacy Policy</Button>
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--band" id="free" aria-labelledby="free-title">
+    <div class="wrap stack">
+      <h2 id="free-title">Prefer free?</h2>
+      <p>Perkules is open source under Apache-2.0. Clone the Perks Hub Worker, D1 schema, trap checker, and <code>/mcp</code> server from GitHub.</p>
+      <p class="btn-row">
+        <Button variant="secondary" href={PERKULES_REPO}>Get Perkules on GitHub</Button>
+        <Button variant="quiet" href={PERKULES_WIKI}>Read the Visual Wiki</Button>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .mp-hero {
+    background:
+      radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 26%, transparent), transparent 70%),
+      var(--c-ground);
+  }
+  .mp-promise { margin: 0; }
+  .mp-own {
+    max-width: 44rem;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-left: 0.25rem solid var(--c-pine);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+  }
+  .mp-own > * { margin: 0; }
+  .mp-own > * + * { margin-top: var(--s-2); }
+  .mp-own__title { font-size: var(--t-step-0); }
+  #buy, #get-ready, #install, #privacy, #free { scroll-margin-top: var(--s-7); }
+  .mp-steps {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--s-3);
+  }
+  .mp-step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--s-3);
+    align-items: baseline;
+    min-height: var(--size-tap);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+    color: inherit;
+    text-decoration: none;
+  }
+  .mp-step:hover .mp-step__title,
+  .mp-step:focus-visible .mp-step__title { text-decoration: underline; }
+  .mp-step__n, .mp-install__n {
+    display: inline-grid;
+    place-items: center;
+    width: 2em;
+    height: 2em;
+    border-radius: 50%;
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 700;
+  }
+  .mp-step__n { grid-row: span 2; }
+  .mp-step__title { font-weight: 700; }
+  .mp-step__line { grid-column: 2; font-size: var(--t-step--1); }
+  .table-scroll { overflow-x: auto; }
+  .mp-compare { border-collapse: collapse; width: 100%; }
+  .mp-compare th, .mp-compare td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .mp-compare thead th:nth-child(2), .mp-yes { color: var(--c-pine); font-weight: 700; }
+  :global(.mp-buy) > * { margin: 0; }
+  :global(.mp-buy) > * + * { margin-top: var(--s-3); }
+  .mp-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
+  .mp-price__amount { font-size: var(--t-step-3); font-weight: 700; }
+  .mp-stores { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
+  .mp-store {
+    display: grid;
+    grid-template-columns: minmax(5rem, auto) 1fr;
+    column-gap: var(--s-3);
+    row-gap: var(--s-2);
+    align-items: baseline;
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .mp-store__computer { font-weight: 700; }
+  .mp-store__links { grid-column: 1 / -1; margin: 0; }
+  .mp-install { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); }
+  .mp-install__step { display: grid; grid-template-columns: auto 1fr; gap: var(--s-3); align-items: start; }
+  .mp-install__body > * { margin: 0; }
+  .mp-install__body > * + * { margin-top: var(--s-2); }
+  .mp-install__title { font-size: var(--t-step-0); }
+  .mp-code {
+    width: fit-content;
+    max-width: 100%;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    background: var(--c-ground);
+    border-radius: var(--r-chisel);
+    font-size: var(--t-step--1);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>

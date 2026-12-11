@@ -448,7 +448,7 @@
       - github-contribute-open-source
       - github-mcp-server
 
-# ---- Projects (5 Public GitHub Repo Maintainers) ----
+# ---- Projects (6 Public GitHub Repo Maintainers) ----
 
 - id: events-maintainer
   title: Events Maintainer
@@ -475,6 +475,23 @@
     - Serve as the point person for the public Colorado-Startups/investor-leaderboard repository on GitHub.
     - Review pull requests for Colorado angel groups, venture funds, and directory updates with AI desktop tools.
     - Keep the Investor Leaderboard, directory listings, and Venturus data accurate and current.
+  status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
+
+- id: perks-maintainer
+  title: Perks Maintainer
+  area: project
+  summary: Meet founders and ecosystem partners statewide, steward the public Perks and Perkules repositories, and carry the Perks Maintainer title on LinkedIn.
+  what_you_do:
+    - Serve as the point person for the public Colorado-Startups/startup-credits and Colorado-Startups/perkules repositories on GitHub.
+    - Review credit updates, provider trap warnings, and freshness checks using AI desktop tools alongside Perkus.
+    - Keep verified startup credit programs and open Perks Hub releases accurate and easy for founders to use.
   status: open
   apply:
     open: true

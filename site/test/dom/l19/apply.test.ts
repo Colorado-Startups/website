@@ -45,7 +45,7 @@ describe("/get-involved/apply/", () => {
     expect(formEl.getAttribute("enctype")).toBe("multipart/form-data");
   });
 
-  it("offers the 29 seats, in comparePositions() order, by title", () => {
+  it("offers the 30 seats, in comparePositions() order, by title", () => {
     expect(seats.map((s) => s.id)).toEqual([
       "linkedin-network-captain",
       "slack-community-lead",
@@ -73,6 +73,7 @@ describe("/get-involved/apply/", () => {
       "durango-host",
       "events-maintainer",
       "investors-maintainer",
+      "perks-maintainer",
       "resources-maintainer",
       "startups-maintainer",
       "website-maintainer",
@@ -236,7 +237,7 @@ describe("/get-involved/apply/thanks/", () => {
 describe("/get-involved/ sends every open seat to the form", () => {
   const page = doc(readDist("get-involved/index.html"));
 
-  it("links all 29 open seats with ?role= and renders zero mailto seat links", () => {
+  it("links all 30 open seats with ?role= and renders zero mailto seat links", () => {
     const applyLinks = [...page.querySelectorAll<HTMLAnchorElement>("[data-position] a[data-apply]")];
     expect(applyLinks.map((a) => a.getAttribute("href")).sort()).toEqual(
       seats.map((s) => `/get-involved/apply/?role=${s.id}`).sort(),
