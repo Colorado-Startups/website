@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
 
+import { computeInvestorRatingAggregates, filterPublicFanFavorites } from "../../worker/lib/investor-ratings";
+
 import { parseEventSubmissionForm } from "../../src/lib/events/submit";
 import { parseFanRatingForm } from "../../src/lib/leaderboard/fan-rating";
 import { parseInvestorNominationForm } from "../../src/lib/leaderboard/investor-nomination";
@@ -498,5 +500,146 @@ describe("event submission purge", () => {
     expect(await purgeEventSubmissions(env.DB)).toBe(1);
     const rows = await env.DB.prepare("SELECT title FROM event_submissions").all<{ title: string }>();
     expect(rows.results.map((r) => r.title)).toEqual(["new"]);
+  });
+});
+
+describe("live D1 investor ratings & Venturus MCP (#167)", () => {
+  beforeEach(clearTables);
+
+  async function verifyInvestorRatings(targetId: string, score: number, count: number, prefix: string) {
+    for (let i = 0; i < count; i++) {
+      server.use(turnstilePasses());
+      const email = fakeEmail();
+      const fields = startupRatingFields({
+        target_type: "investor",
+        target_id: targetId,
+        rater_email: `${prefix}-${i}@example.com`,
+      });
+      for (const criterion of STARTUP_CRITERIA) delete fields[criterion.id];
+      for (const criterion of [
+        "founder_friendliness",
+        "process_speed",
+        "post_invest_support",
+        "colorado_commitment",
+        "domain_insight",
+        "follow_on_network",
+        "communication_trust",
+      ]) {
+        fields[criterion] = String(score);
+      }
+      const res = await callPost(fanRate, "/api/fan-rate", fields, email.binding);
+      expect(res.status).toBe(303);
+      const verified = await verify(mailToken(email.sent[0]!));
+      expect(verified.status).toBe(303);
+      expect(verified.headers.get("Location")).toBe(`${ORIGIN}/investors/rate/thanks/`);
+    }
+  }
+
+  it("unlocks public tiers at N >= 5, applies 24m recency decay, gates caution tiers, and feeds /mcp/venturus", async () => {
+    await verifyInvestorRatings("collecting-firm", 5, 4, "collect");
+    const beforeUnlock = await SELF.fetch(`${ORIGIN}/api/investor-ratings`);
+    expect(beforeUnlock.status).toBe(200);
+    const beforeBody = (await beforeUnlock.json()) as {
+      entries: Array<{ target_id: string }>;
+      gated_target_ids: string[];
+    };
+    expect(beforeBody.entries).toEqual([]);
+    expect(beforeBody.gated_target_ids).toEqual([]);
+
+    await verifyInvestorRatings("peak-firm", 5, 20, "peak");
+    await verifyInvestorRatings("caution-firm", 1, 12, "caution");
+
+    // Backdate half of peak-firm's 5s by 24 months while holding recent rows at 5 to exercise 24m decay.
+    const twoYearsAgo = new Date(Date.now() - 24 * 30.4375 * DAY).toISOString();
+    await env.DB.prepare(
+      `UPDATE fan_ratings
+       SET updated_at = ?
+       WHERE target_type = 'investor' AND target_id = 'peak-firm'
+         AND id IN (SELECT id FROM fan_ratings WHERE target_id = 'peak-firm' LIMIT 10)`,
+    )
+      .bind(twoYearsAgo)
+      .run();
+
+    const apiRes = await SELF.fetch(`${ORIGIN}/api/investor-ratings`);
+    expect(apiRes.status).toBe(200);
+    const apiBody = (await apiRes.json()) as {
+      visibility_mode: string;
+      minimum_public_ratings: number;
+      bayesian_m: number;
+      decay_half_life_months: number;
+      entries: Array<{ target_id: string; ratings_count: number; tier: { id: string; label: string } }>;
+      gated_target_ids: string[];
+    };
+    expect(apiBody.visibility_mode).toBe("top-public");
+    expect(apiBody.minimum_public_ratings).toBe(5);
+    expect(apiBody.bayesian_m).toBe(10);
+    expect(apiBody.decay_half_life_months).toBe(24);
+    expect(apiBody.entries.map((e) => e.target_id)).toEqual(["peak-firm"]);
+    expect(apiBody.entries[0]!.ratings_count).toBe(20);
+    expect(apiBody.entries[0]!.tier.id).toBe("peak-backer");
+    expect(apiBody.gated_target_ids).toEqual(["caution-firm"]);
+    expect(JSON.stringify(apiBody)).not.toContain("rocky-path");
+    expect(JSON.stringify(apiBody)).not.toContain("greedy-goblin");
+
+    const mcpRes = await SELF.fetch(`${ORIGIN}/mcp/venturus`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "investor_fan_favorites", arguments: {} },
+      }),
+    });
+    expect(mcpRes.status).toBe(200);
+    const rawMcp = await mcpRes.text();
+    const dataLine = rawMcp.split("\n").find((l) => l.startsWith("data: "));
+    const mcpBody = JSON.parse(dataLine ? dataLine.slice(6) : rawMcp) as {
+      result: { content: Array<{ text: string }> };
+    };
+    const fav = JSON.parse(mcpBody.result.content[0]!.text) as {
+      status: string;
+      entries: Array<{ target_id: string; tier: { id: string } }>;
+    };
+    expect(fav.status).toBe("qualified");
+    expect(fav.entries.map((e) => e.target_id)).toEqual(["peak-firm"]);
+    expect(fav.entries[0]!.tier.id).toBe("peak-backer");
+  });
+
+  it("weights recent ratings twice as high as 24-month-old ratings", async () => {
+    await verifyInvestorRatings("decay-firm", 5, 5, "recent");
+    await verifyInvestorRatings("decay-firm", 1, 5, "old");
+    const twoYearsAgo = new Date(Date.now() - 24 * 30.4375 * DAY).toISOString();
+    await env.DB.prepare(
+      `UPDATE fan_ratings
+       SET updated_at = ?
+       WHERE target_type = 'investor' AND target_id = 'decay-firm' AND weighted_score = 1`,
+    )
+      .bind(twoYearsAgo)
+      .run();
+
+    const summary = await computeInvestorRatingAggregates(env.DB, new Date());
+    expect(summary.entries).toHaveLength(1);
+    // (5*1.0 + 1*0.5) / 1.5 = 3.667 rather than unweighted 3.000.
+    expect(summary.entries[0]!.weighted_score).toBeCloseTo(3.667, 1);
+  });
+
+  it("filterPublicFanFavorites enforces N >= 5, score bounds, and top-public gating", () => {
+    const base = {
+      target_type: "investor" as const,
+      weighted_score: 4.5,
+      criteria_averages: { founder_friendliness: 4.5 },
+      updated_at: "2026-12-10T00:00:00Z",
+    };
+    const filtered = filterPublicFanFavorites([
+      { ...base, target_id: "too-few", ratings_count: 4, bayesian_score: 4.8 },
+      { ...base, target_id: "zero-score", ratings_count: 6, bayesian_score: 0 },
+      { ...base, target_id: "caution", ratings_count: 6, bayesian_score: 2.2 },
+      { ...base, target_id: "qualified-min", ratings_count: 5, bayesian_score: 3.9 },
+    ]);
+    expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min"]);
   });
 });

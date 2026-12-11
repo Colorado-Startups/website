@@ -173,15 +173,18 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     ],
   },
   "Colorado-Startups/assistwen": {
-    // README Mirror Spire v2 & Quickstart: Cloudflare Workers + SQLite DO + Remote /mcp executive assistant.
+    // README & AI-Desktop-Setup: Worker deploy ($0 Free Edge + SQLite DO) + connect-ai CLI for Claude Code.
     what: "Runs Mirror Spire Inbox Zero, Chrono Calendar scheduling, and Scroll Vault Drive triage on $0 Cloudflare Workers with Remote /mcp.",
     note: "Mac and Windows app at /assistwen-app/. Not affiliated with Google, Microsoft, Apple, or Anthropic.",
     install: [
       {
         app: "Claude Code",
-        // README "Quickstart".
-        commands: ["npm ci", "npm run typecheck", "npm test"],
-        steps: "https://github.com/Colorado-Startups/assistwen#quickstart",
+        // Worker deploy + docs/wiki/AI-Desktop-Setup.md connect-ai CLI.
+        commands: [
+          "cp worker/wrangler.example.jsonc worker/wrangler.jsonc && npx wrangler deploy --cwd worker",
+          "node tools/connect-ai.mjs --client claude --url https://your-worker.workers.dev/mcp",
+        ],
+        steps: "https://github.com/Colorado-Startups/assistwen#governance--links",
       },
     ],
   },

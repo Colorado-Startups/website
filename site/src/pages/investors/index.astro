@@ -8,6 +8,8 @@ import { getCollection } from "astro:content";
 import {
   BAYESIAN_MIN_RATINGS,
   DEFAULT_INVESTOR_VISIBILITY_MODE,
+  FAN_RATING_MAX,
+  FAN_RATING_MIN,
   INVESTOR_CRITERIA,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
@@ -154,7 +156,8 @@ const jsonLd = {
       <div class="investor-grid">
         {rows.map((firm) => {
           const fav = favoriteByInvestor.get(firm.id);
-          const tier = fav && fav.ratings_count >= INVESTOR_RATING_MIN_PUBLIC ? investorTierForScore(fav.bayesian_score) : undefined;
+          const validScore = fav && fav.bayesian_score >= FAN_RATING_MIN && fav.bayesian_score <= FAN_RATING_MAX;
+          const tier = fav && validScore && fav.ratings_count >= INVESTOR_RATING_MIN_PUBLIC ? investorTierForScore(fav.bayesian_score) : undefined;
           const showPublicTier = tier !== undefined && fav !== undefined && isInvestorTierVisible(tier, fav.ratings_count, DEFAULT_INVESTOR_VISIBILITY_MODE);
           return (
             <article
@@ -170,12 +173,14 @@ const jsonLd = {
               <p>{firm.description}</p>
               <p class="meta">{firm.hq_city} · {firm.investor_type.replaceAll("-", " ")}</p>
               <div class="pills">{firm.stages.map((s) => <span>{s.replaceAll("-", " ")}</span>)}</div>
-              {tier && showPublicTier && (
-                <p class="pills"><span data-investor-tier={tier.id}>{tier.label}</span></p>
-              )}
-              {tier && !showPublicTier && (
-                <p class="meta">Founder feedback gated to <a href="https://community.coloradostartups.org/">verified founders</a>.</p>
-              )}
+              <div data-investor-rating-slot={firm.id}>
+                {tier && showPublicTier && (
+                  <p class="pills"><span data-investor-tier={tier.id}>{tier.label}</span></p>
+                )}
+                {tier && !showPublicTier && (
+                  <p class="meta">Founder feedback gated to <a href="https://community.coloradostartups.org/">verified founders</a>.</p>
+                )}
+              </div>
               <p><strong>Sectors:</strong> {firm.sectors.join(", ")}</p>
               <p class="btn-row"><a class="profile-link" href={`/investors/${firm.id}/`}>Profile</a></p>
               <p class="meta"><a href={firm.sources[0]}>First-party source</a> · directory checked <time datetime={edition?.published}>{edition?.published}</time></p>
@@ -303,6 +308,48 @@ const jsonLd = {
   }
   const initial = new URLSearchParams(window.location.search).get("region");
   if (initial && regionButtons.some((b) => b.dataset.filterRegion === initial)) selectRegion(initial, false);
+
+  void (async () => {
+    try {
+      const res = await fetch("/api/investor-ratings");
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        entries?: Array<{ target_id: string; tier?: { id: string; label: string } }>;
+        gated_target_ids?: string[];
+      };
+      const slots = new Map<string, HTMLElement>();
+      for (const slot of document.querySelectorAll<HTMLElement>("[data-investor-rating-slot]")) {
+        const id = slot.dataset.investorRatingSlot;
+        if (id) slots.set(id, slot);
+      }
+      for (const entry of data.entries ?? []) {
+        const slot = slots.get(entry.target_id);
+        if (!slot || !entry.tier) continue;
+        const p = document.createElement("p");
+        p.className = "pills";
+        const span = document.createElement("span");
+        span.dataset.investorTier = entry.tier.id;
+        span.textContent = entry.tier.label;
+        p.appendChild(span);
+        slot.replaceChildren(p);
+      }
+      for (const id of data.gated_target_ids ?? []) {
+        const slot = slots.get(id);
+        if (!slot) continue;
+        const p = document.createElement("p");
+        p.className = "meta";
+        const link = document.createElement("a");
+        link.href = "https://community.coloradostartups.org/";
+        link.textContent = "verified founders";
+        p.appendChild(document.createTextNode("Founder feedback gated to "));
+        p.appendChild(link);
+        p.appendChild(document.createTextNode("."));
+        slot.replaceChildren(p);
+      }
+    } catch {
+      // Progressive enhancement only; static build snapshot stays intact when offline or unrouted.
+    }
+  })();
 </script>
 
 <style>

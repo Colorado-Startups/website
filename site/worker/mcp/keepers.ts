@@ -6,6 +6,8 @@ import {
   BAYESIAN_MIN_RATINGS,
   CHECK_SIZES,
   DEFAULT_INVESTOR_VISIBILITY_MODE,
+  FAN_RATING_MAX,
+  FAN_RATING_MIN,
   INVESTOR_CRITERIA,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
@@ -21,7 +23,6 @@ import {
   STAGES,
   STARTUP_CRITERIA,
   investorTierForScore,
-  isInvestorTierVisible,
   type CheckSize,
   type InvestorStage,
   type OpenCompany,
@@ -35,6 +36,7 @@ import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextp
 import * as z from "zod";
 
 import type { OpenData } from "./data";
+import { computeInvestorRatingAggregates, filterPublicFanFavorites, type PublicInvestorAggregate } from "../lib/investor-ratings";
 import {
   denverToday,
   events as listEvents,
@@ -104,37 +106,39 @@ function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
   return { ...resource, region: resourceRegion(resource.id, data), link: abs(origin, `/ecosystem-canvas/#r-${resource.id}`) };
 }
 
+function formatInvestorFavoritesResponse(
+  entries: readonly PublicInvestorAggregate[],
+  origin: string,
+) {
+  return {
+    status: entries.length > 0 ? "qualified" : "collecting",
+    minimum_verified_ratings: BAYESIAN_MIN_RATINGS,
+    minimum_public_ratings: INVESTOR_RATING_MIN_PUBLIC,
+    decay_half_life_months: INVESTOR_DECAY_HALF_LIFE_MONTHS,
+    visibility_mode: DEFAULT_INVESTOR_VISIBILITY_MODE,
+    rating_scale: { min: FAN_RATING_MIN, max: FAN_RATING_MAX },
+    tiers: INVESTOR_RATING_TIERS,
+    criteria: INVESTOR_CRITERIA,
+    entries: entries.map((f) => ({
+      ...f,
+      link: abs(origin, `/data/investors.json#${f.target_id}`),
+    })),
+  };
+}
+
 function fanFavorites(data: OpenData, targetType: "startup" | "investor", origin: string) {
-  const criteria = targetType === "startup" ? STARTUP_CRITERIA : INVESTOR_CRITERIA;
   if (targetType === "investor") {
-    const entries = data.fanFavorites
-      .filter((f) => {
-        if (f.target_type !== "investor" || f.ratings_count < INVESTOR_RATING_MIN_PUBLIC) return false;
-        const tier = investorTierForScore(f.bayesian_score);
-        return isInvestorTierVisible(tier, f.ratings_count, DEFAULT_INVESTOR_VISIBILITY_MODE);
-      })
+    const entries = filterPublicFanFavorites(data.fanFavorites)
+      .filter((f) => f.target_type === "investor")
       .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
       .slice(0, MAX_RESULTS)
       .map((f) => {
         const tier = investorTierForScore(f.bayesian_score);
-        return {
-          ...f,
-          tier: { id: tier.id, label: tier.label },
-          link: abs(origin, `/data/investors.json#${f.target_id}`),
-        };
+        return { ...f, tier: { id: tier.id, label: tier.label } };
       });
-    return {
-      status: entries.length > 0 ? "qualified" : "collecting",
-      minimum_verified_ratings: BAYESIAN_MIN_RATINGS,
-      minimum_public_ratings: INVESTOR_RATING_MIN_PUBLIC,
-      decay_half_life_months: INVESTOR_DECAY_HALF_LIFE_MONTHS,
-      visibility_mode: DEFAULT_INVESTOR_VISIBILITY_MODE,
-      rating_scale: { min: 1, max: 5 },
-      tiers: INVESTOR_RATING_TIERS,
-      criteria,
-      entries,
-    };
+    return formatInvestorFavoritesResponse(entries, origin);
   }
+  const criteria = STARTUP_CRITERIA;
   const entries = data.fanFavorites
     .filter((f) => f.target_type === targetType && f.ratings_count >= BAYESIAN_MIN_RATINGS)
     .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
@@ -590,7 +594,7 @@ function investorMatches(investor: OpenInvestor, input: { stage?: InvestorStage;
   );
 }
 
-function buildVenturus(data: OpenData, origin: string, _now: () => Date): McpServer {
+function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
   const server = serverFor("venturus", disclosure("Venturus", "verified Colorado investors and investor fan favorites"));
 
   server.registerTool(
@@ -667,7 +671,15 @@ function buildVenturus(data: OpenData, origin: string, _now: () => Date): McpSer
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => result(fanFavorites(data, "investor", origin)),
+    async () => {
+      if (db) {
+        const live = await computeInvestorRatingAggregates(db, now());
+        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
+          return result(formatInvestorFavoritesResponse(live.entries.slice(0, MAX_RESULTS), origin));
+        }
+      }
+      return result(fanFavorites(data, "investor", origin));
+    },
   );
 
   server.registerTool(
@@ -696,8 +708,8 @@ const BUILDERS = {
 } as const;
 
 /** One web-standard handler for a named keeper, over data already loaded. */
-export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: string, now?: () => Date): McpHttpHandler {
-  return createMcpHandler(() => BUILDERS[keeper](data, origin, now ?? (() => new Date())), {
+export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: string, now?: () => Date, db?: D1Database): McpHttpHandler {
+  return createMcpHandler(() => BUILDERS[keeper](data, origin, now ?? (() => new Date()), db), {
     legacy: "stateless",
     responseMode: "json",
     maxRequestBodySize: 64 * 1024,

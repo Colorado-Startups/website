@@ -12,6 +12,7 @@ import * as eventSubmit from "./event-submit"; // P2.2 public event intake
 import * as fanRate from "./fan-rate"; // P2.2 verified fan ratings
 import * as health from "./health"; // L4 Worker
 import * as investorNominate from "./investor-nominate"; // P2.2 investor leaderboard intake
+import * as investorRatings from "./investor-ratings"; // #167 live D1 investor ratings
 import * as join from "./join"; // L6 Comms, Slack join requests (P5a)
 import * as nominate from "./nominate"; // L2 Leaderboard
 import * as spotlight from "./spotlight"; // orchestrator, "Get featured" for home spotlights (P3a)
@@ -34,6 +35,7 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/nominate": { methods: ["POST"], handle: nominate.handle },
   "/api/event-submit": { methods: ["POST"], handle: eventSubmit.handle },
   "/api/investor-nominate": { methods: ["POST"], handle: investorNominate.handle },
+  "/api/investor-ratings": { methods: ["GET"], handle: investorRatings.handle },
   "/api/fan-rate": { methods: ["POST"], handle: fanRate.handle },
   "/api/verify-rating": { methods: ["GET"], handle: verifyRating.handle },
   "/api/suggest-resource": { methods: ["POST"], handle: suggestResource.handle },
