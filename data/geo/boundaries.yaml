@@ -72,21 +72,24 @@ fusion-canyon:
     to: [-105.0744, 40.4072] # US-287, Loveland
 
 space-peak:
+  # Smoothed north-to-south loop under 100 sq mi (Paul, 2026-12-11):
+  # I-25 -> Northgate Blvd -> CO-83 -> CO-21 (Powers Blvd) -> CO-16 (Mesa Ridge Pkwy) -> I-25
+  # (5 roads, 93 sq mi, 0.98x SV; removes the jagged US-85 Fountain tail).
   - road: I-25
     names: [I- 25]
-    to: [-104.8125, 38.9910] # Interquest Pkwy
-  - road: Interquest Pkwy
-    names: [Interquest Pkwy]
-    to: [-104.7810, 38.9988] # Powers Blvd
-  - road: Powers Blvd
+    to: [-104.835, 39.027] # Northgate Blvd
+  - road: Northgate Blvd
+    names: [N Gate Blvd, Northgate Blvd, N Gate Rd]
+    to: [-104.769, 39.027] # CO-83
+  - road: CO-83
+    names: [State Hwy 83]
+    to: [-104.781, 38.999] # CO-21 (Powers Blvd)
+  - road: CO-21
     names: [State Hwy 21, N Powers Blvd, S Powers Blvd]
-    to: [-104.6823, 38.7212] # Mesa Ridge Pkwy
-  - road: Mesa Ridge Pkwy
-    names: [State Hwy 16]
-    to: [-104.7200, 38.7235] # US-85
-  - road: US-85
-    names: [N Santa Fe Ave, S Santa Fe Ave, Santa Fe Ave]
-    to: [-104.7130, 38.6650] # I-25, Fountain
+    to: [-104.6823, 38.7212] # CO-16 (Mesa Ridge Pkwy)
+  - road: CO-16
+    names: [State Hwy 16, Mesa Ridge Pkwy]
+    to: [-104.733, 38.725] # I-25
 
 silicon-valley:
   - road: I-280
