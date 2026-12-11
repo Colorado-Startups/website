@@ -31,7 +31,7 @@ describe("REGIONS", () => {
       "fusion-canyon": ["Fort Collins", "Loveland", "Windsor", "Greeley"],
       "genome-basin": ["Aurora", "Glendale", "Cherry Hills Village"],
       "aero-plateau": ["Centennial", "Lone Tree", "Greenwood Village"],
-      "therma-mesa": ["Durango", "Bayfield"],
+      "therma-mesa": ["Durango", "Bayfield", "Ignacio"],
     });
   });
 });
@@ -56,6 +56,7 @@ describe("regionForCity", () => {
     ["Greenwood Village", "aero-plateau"],
     ["Durango", "therma-mesa"],
     ["Bayfield", "therma-mesa"],
+    ["Ignacio", "therma-mesa"],
   ])("maps the core city %s to %s", (city, region) => {
     expect(regionForCity(city)).toBe(region);
   });

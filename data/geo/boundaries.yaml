@@ -155,6 +155,8 @@ aero-plateau:
     to: [-104.7918, 39.5949] # S Buckley Rd
 
 therma-mesa:
+  # Expanded 2026-12-11 (Paul): east of Bayfield and south to Ignacio via
+  # CR 526/523, CR 334, and CO-151/CO-172 (98 sq mi, 1.03x SV, 8 roads).
   - road: Florida Rd
     names: [Co Rd 240, Florida Rd]
     to: [-107.77711, 37.31208] # CR 234
@@ -162,13 +164,16 @@ therma-mesa:
     names: [Co Rd 234]
     to: [-107.79572, 37.22968] # US-160
   - road: US-160
-    names: [US Hwy 160, US Hwy 160B]
-    to: [-107.60822, 37.22276] # CR 516, Bayfield
-  - road: CR 516
-    names: [Co Rd 516]
-    to: [-107.63203, 37.15482] # CO-172
-  - road: CO-172
-    names: [Hwy 172, State Hwy 172, Goddard Ave]
+    names: [US Hwy 160, Hwy 160, US Hwy 160B]
+    to: [-107.5731, 37.2454] # CR 526, east of Bayfield
+  - road: CR 526 and CR 523
+    names: [Co Rd 526, Co Rd 523]
+    to: [-107.5644, 37.1401] # CR 334
+  - road: CR 334
+    names: [Co Rd 334]
+    to: [-107.5509, 37.1028] # CO-151, east of Ignacio
+  - road: CO-151 and CO-172
+    names: [State Hwy 151, Hwy 151, Hwy 172, State Hwy 172, Goddard Ave]
     to: [-107.7955, 37.2006] # CR 302
   - road: CR 302
     names: [Co Rd 302]

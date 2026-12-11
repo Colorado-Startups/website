@@ -88,18 +88,18 @@
   "height": 207
  },
  "zone-therma-mesa": {
-  "west": -107.95327,
-  "south": 37.10725,
-  "east": -107.52526,
-  "north": 37.3575,
+  "west": -107.98197,
+  "south": 37.0532,
+  "east": -107.45292,
+  "north": 37.36265,
   "width": 640,
   "height": 470
  },
  "thumb-therma-mesa": {
-  "west": -108.0399,
-  "south": 37.09772,
-  "east": -107.43863,
-  "north": 37.367,
+  "west": -108.10885,
+  "south": 37.03253,
+  "east": -107.32604,
+  "north": 37.38323,
   "width": 368,
   "height": 207
  }
