@@ -54,7 +54,7 @@ const valid = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("the seats and their courses", () => {
-  it("names the 29 seats Paul opened for applications", () => {
+  it("names the 30 seats Paul opened for applications", () => {
     expect([...APPLY_ROLE_IDS]).toEqual([
       "linkedin-network-captain",
       "slack-community-lead",
@@ -82,6 +82,7 @@ describe("the seats and their courses", () => {
       "durango-host",
       "events-maintainer",
       "investors-maintainer",
+      "perks-maintainer",
       "resources-maintainer",
       "startups-maintainer",
       "website-maintainer",
@@ -112,7 +113,7 @@ describe("the seats and their courses", () => {
 describe("positions.yaml agrees with REQUIRED_COURSES", () => {
   const applying = positions.filter((p) => p.apply);
 
-  it("gives all 29 seats an apply block, each open and unpaid in its copy", () => {
+  it("gives all 30 seats an apply block, each open and unpaid in its copy", () => {
     expect(applying.map((p) => p.id).sort()).toEqual([...APPLY_ROLE_IDS].sort());
     expect(positions.filter((p) => p.status === "open" && !p.apply?.open)).toEqual([]);
     for (const p of applying) expect(p.apply?.open, p.id).toBe(true);
@@ -137,6 +138,7 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
     ).toEqual([
       "events-maintainer",
       "investors-maintainer",
+      "perks-maintainer",
       "resources-maintainer",
       "startups-maintainer",
       "website-maintainer",
@@ -178,6 +180,7 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
       "durango-host": "Durango Host",
       "events-maintainer": "Events Maintainer",
       "investors-maintainer": "Investors Maintainer",
+      "perks-maintainer": "Perks Maintainer",
       "resources-maintainer": "Resources Maintainer",
       "startups-maintainer": "Startups Maintainer",
       "website-maintainer": "Website Maintainer",
@@ -320,18 +323,19 @@ describe("LINK_HOSTS: where an applicant's links may point", () => {
   });
 });
 
-describe("0400_applications.sql, 0800_applications_roles.sql, and 0900_applications_roles.sql agree with the contract", () => {
+describe("0400, 0800, 0900, and 1000 applications migrations agree with the contract", () => {
   const sql400 = readFileSync(new URL("migrations/0400_applications.sql", SITE), "utf8");
   const sql800 = readFileSync(new URL("migrations/0800_applications_roles.sql", SITE), "utf8");
   const sql900 = readFileSync(new URL("migrations/0900_applications_roles.sql", SITE), "utf8");
+  const sql1000 = readFileSync(new URL("migrations/1000_applications_roles.sql", SITE), "utf8");
 
-  it("checks role against exactly APPLY_ROLE_IDS in 0900_applications_roles.sql", () => {
-    const list = sql900.match(/CHECK \(role IN \(([^)]+)\)\)/)?.[1] ?? "";
+  it("checks role against exactly APPLY_ROLE_IDS in 1000_applications_roles.sql", () => {
+    const list = sql1000.match(/CHECK \(role IN \(([^)]+)\)\)/)?.[1] ?? "";
     expect(list.split(",").map((v) => v.trim().replace(/'/g, ""))).toEqual([...APPLY_ROLE_IDS]);
   });
 
   it("checks badges is JSON and that a decided row keeps no applicant field", () => {
-    for (const sql of [sql400, sql800, sql900]) {
+    for (const sql of [sql400, sql800, sql900, sql1000]) {
       expect(sql).toContain("CHECK (badges IS NULL OR json_valid(badges))");
       const decided = sql.slice(sql.indexOf("status IN ('new', 'reviewing')"));
       for (const col of ["name", "email", "based_in", "linkedin", "why", "badges", "anything_else"]) {

@@ -78,7 +78,7 @@ describe("comparePositions over data/team/positions.yaml", () => {
   const file = path.resolve(import.meta.dirname, "../../../../data/team/positions.yaml");
   const positions = (parse(readFileSync(file, "utf8")) as unknown[]).map((p) => PositionSchema.parse(p));
 
-  it("lists the 29 seats in the order /get-involved/ shows them", () => {
+  it("lists the 30 seats in the order /get-involved/ shows them", () => {
     expect(ids([...positions].sort(comparePositions(REGIONS)))).toEqual([
       "linkedin-network-captain",
       "slack-community-lead",
@@ -106,6 +106,7 @@ describe("comparePositions over data/team/positions.yaml", () => {
       "durango-host",
       "events-maintainer",
       "investors-maintainer",
+      "perks-maintainer",
       "resources-maintainer",
       "startups-maintainer",
       "website-maintainer",

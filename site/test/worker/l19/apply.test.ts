@@ -166,6 +166,7 @@ describe("POST /api/apply", () => {
     "durango-host",
     "events-maintainer",
     "investors-maintainer",
+    "perks-maintainer",
     "resources-maintainer",
     "startups-maintainer",
     "website-maintainer",

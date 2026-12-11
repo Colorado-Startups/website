@@ -20,6 +20,7 @@ const PAGES = [
   "/sponsors/",
   "/webseidon-app/",
   "/guildalf-app/",
+  "/perkules-app/",
   "/credits/",
   "/styleguide/",
 ];

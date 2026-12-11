@@ -64,6 +64,10 @@ test.describe("/get-involved/", () => {
       "href",
       "/get-involved/apply/?role=startups-maintainer",
     );
+    await expect(page.getByRole("link", { name: "Apply for this seat (Perks Maintainer)" })).toHaveAttribute(
+      "href",
+      "/get-involved/apply/?role=perks-maintainer",
+    );
     await expect(page.getByRole("link", { name: "Apply for this seat (Website Maintainer)" })).toHaveAttribute(
       "href",
       "/get-involved/apply/?role=website-maintainer",
