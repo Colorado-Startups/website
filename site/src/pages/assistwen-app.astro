@@ -7,17 +7,17 @@ import Panel from "../components/ui/Panel.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   AI_APPS,
+  ASSISTWEN_DISCLOSURE,
+  ASSISTWEN_REPO,
+  ASSISTWEN_WIKI,
   buyState,
   COMPARE,
   INSTALL_STEPS,
-  MAILADRIEL_DISCLOSURE,
-  MAILADRIEL_REPO,
-  MAILADRIEL_WIKI,
   NEEDS,
   OWN_ACCOUNT,
   SALE,
   STORE_NOTES,
-} from "../lib/mailadriel-app/mailadriel-app";
+} from "../lib/assistwen-app/assistwen-app";
 
 const buy = buyState();
 const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
@@ -30,15 +30,15 @@ const STEPS = [
 ---
 
 <BaseLayout
-  title="Mailadriel App"
-  description={`Mailadriel App is the desktop app for Mac and Windows. Play Mirror Spire Inbox Zero, schedule Chrono Calendar slots, attach Drive Scrolls, and connect ${apps}. ${SALE.price} once.`}
+  title="Assistwen App"
+  description={`Assistwen App is the desktop executive assistant for Mac and Windows. Play Mirror Spire Inbox Zero, schedule Chrono Calendar slots, organize contacts, attach Drive Scrolls, and connect ${apps}. ${SALE.price} once.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit mp-hero" aria-labelledby="mp-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
-      <h1 id="mp-title">Mailadriel App</h1>
-      <p class="lede">Mailadriel, the sunlit inbox warden, as a desktop app for Mac and Windows.</p>
+      <h1 id="mp-title">Assistwen App</h1>
+      <p class="lede">Assistwen, your sunlit executive assistant for Inbox Zero, Chrono Calendar, contacts, and Drive Scrolls, as a desktop app for Mac and Windows.</p>
       <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers and SQLite Durable Objects.</p>
       <p class="mp-promise"><strong>Nothing sends or changes until you click Seal &amp; Release.</strong></p>
       <div class="mp-own" data-own-account>
@@ -60,20 +60,20 @@ const STEPS = [
           }
         </ol>
       </nav>
-      <p class="ai-note" data-disclosure>{MAILADRIEL_DISCLOSURE}</p>
+      <p class="ai-note" data-disclosure>{ASSISTWEN_DISCLOSURE}</p>
     </div>
   </section>
 
   <section class="section section--band" id="buy" aria-labelledby="buy-title">
     <div class="wrap stack">
       <h2 id="buy-title">1. Buy</h2>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Mailadriel App beside free Mailadriel">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Assistwen App beside free Assistwen">
         <table class="mp-compare" data-compare>
           <thead>
             <tr>
               <th scope="col"><span class="visually-hidden">What</span></th>
-              <th scope="col">Mailadriel App</th>
-              <th scope="col">Free Mailadriel</th>
+              <th scope="col">Assistwen App</th>
+              <th scope="col">Free Assistwen</th>
             </tr>
           </thead>
           <tbody>
@@ -116,7 +116,7 @@ const STEPS = [
           buy.pending && (
             <p class="btn-row">
               <Button variant="secondary" href={WAYS_IN.newsletter}>Get the newsletter</Button>
-              <Button variant="quiet" href="#free">Get Mailadriel free</Button>
+              <Button variant="quiet" href="#free">Get Assistwen free</Button>
             </p>
           )
         }
@@ -183,10 +183,10 @@ const STEPS = [
   <section class="section section--band" id="free" aria-labelledby="free-title">
     <div class="wrap stack">
       <h2 id="free-title">Prefer free?</h2>
-      <p>Mailadriel is open source under Apache-2.0. Clone the triage engine, Worker, HUD, and <code>/mcp</code> server from GitHub.</p>
+      <p>Assistwen is open source under Apache-2.0. Clone the executive assistant engine, Worker, HUD, and <code>/mcp</code> server from GitHub.</p>
       <p class="btn-row">
-        <Button variant="secondary" href={MAILADRIEL_REPO}>Get Mailadriel on GitHub</Button>
-        <Button variant="quiet" href={MAILADRIEL_WIKI}>Read the Visual Wiki</Button>
+        <Button variant="secondary" href={ASSISTWEN_REPO}>Get Assistwen on GitHub</Button>
+        <Button variant="quiet" href={ASSISTWEN_WIKI}>Read the Visual Wiki</Button>
       </p>
     </div>
   </section>
