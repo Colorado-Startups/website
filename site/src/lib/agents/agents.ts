@@ -172,6 +172,32 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
       },
     ],
   },
+  "Colorado-Startups/assistwen": {
+    // README Mirror Spire v2 & Quickstart: Cloudflare Workers + SQLite DO + Remote /mcp executive assistant.
+    what: "Runs Mirror Spire Inbox Zero, Chrono Calendar scheduling, and Scroll Vault Drive triage on $0 Cloudflare Workers with Remote /mcp.",
+    note: "Mac and Windows app at /assistwen-app/. Not affiliated with Google, Microsoft, Apple, or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        // README "Quickstart".
+        commands: ["npm ci", "npm run typecheck", "npm test"],
+        steps: "https://github.com/Colorado-Startups/assistwen#quickstart",
+      },
+    ],
+  },
+  "Colorado-Startups/perkules": {
+    // README Architecture & Quickstart: Cloudflare Workers + D1 + R2 + Remote /mcp perks hub.
+    what: "Launches a branded, trap-checked startup and community Perks Hub on $0 Cloudflare Workers and D1 with Remote /mcp.",
+    note: "Mac and Windows app at /perkules-app/. Not affiliated with Cloudflare or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        // README "Quickstart".
+        commands: ["node --test worker/test/*.test.mjs", "npx wrangler deploy"],
+        steps: "https://github.com/Colorado-Startups/perkules#quickstart",
+      },
+    ],
+  },
 };
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

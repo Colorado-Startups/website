@@ -27,8 +27,120 @@ export const INVESTOR_CRITERIA = [
 ] as const;
 
 export const BAYESIAN_MIN_RATINGS = 10;
+export const INVESTOR_RATING_MIN_PUBLIC = 5;
+export const INVESTOR_DECAY_HALF_LIFE_MONTHS = 24;
 export const FAN_RATING_MIN = 1;
 export const FAN_RATING_MAX = 5;
+
+export const INVESTOR_VISIBILITY_MODES = ["top-public", "full-public"] as const;
+export type InvestorVisibilityMode = (typeof INVESTOR_VISIBILITY_MODES)[number];
+export const DEFAULT_INVESTOR_VISIBILITY_MODE: InvestorVisibilityMode = "top-public";
+
+export interface InvestorRatingTier {
+  readonly id: "peak-backer" | "basecamp-ally" | "trail-partner" | "rocky-path" | "greedy-goblin";
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly tone: "positive" | "neutral" | "caution";
+  readonly publicDefault: boolean;
+  readonly summary: string;
+}
+
+export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
+  {
+    id: "peak-backer",
+    label: "Peak Backer",
+    min: 4.3,
+    max: 5.0,
+    tone: "positive",
+    publicDefault: true,
+    summary: "Standout founder-friendly terms, responsiveness, and follow-through.",
+  },
+  {
+    id: "basecamp-ally",
+    label: "Basecamp Ally",
+    min: 3.6,
+    max: 4.29,
+    tone: "positive",
+    publicDefault: true,
+    summary: "Supportive partner with reliable communication and Colorado engagement.",
+  },
+  {
+    id: "trail-partner",
+    label: "Trail Partner",
+    min: 2.8,
+    max: 3.59,
+    tone: "neutral",
+    publicDefault: true,
+    summary: "Solid standard investor experience with mixed speed or support.",
+  },
+  {
+    id: "rocky-path",
+    label: "Rocky Path",
+    min: 2.0,
+    max: 2.79,
+    tone: "caution",
+    publicDefault: false,
+    summary: "Reported friction in responsiveness, terms, or founder alignment.",
+  },
+  {
+    id: "greedy-goblin",
+    label: "Greedy Goblin",
+    min: 1.0,
+    max: 1.99,
+    tone: "caution",
+    publicDefault: false,
+    summary: "Persistent founder-reported red flags; gated to verified founders on community.coloradostartups.org.",
+  },
+] as const;
+
+/** Maps a verified score on the 1 to 5 scale to its Founder Rating Tier. */
+export function investorTierForScore(score: number): InvestorRatingTier {
+  if (!Number.isFinite(score) || score < FAN_RATING_MIN || score > FAN_RATING_MAX) {
+    throw new Error(`score must be between ${FAN_RATING_MIN} and ${FAN_RATING_MAX}`);
+  }
+  if (score >= 4.3) return INVESTOR_RATING_TIERS[0]!;
+  if (score >= 3.6) return INVESTOR_RATING_TIERS[1]!;
+  if (score >= 2.8) return INVESTOR_RATING_TIERS[2]!;
+  if (score >= 2.0) return INVESTOR_RATING_TIERS[3]!;
+  return INVESTOR_RATING_TIERS[4]!;
+}
+
+/** Exponential recency weight with a 24-month default half-life. */
+export function recencyDecayWeight(monthsAgo: number, halfLifeMonths = INVESTOR_DECAY_HALF_LIFE_MONTHS): number {
+  if (!Number.isFinite(monthsAgo) || monthsAgo < 0) throw new Error("monthsAgo must be nonnegative");
+  if (!Number.isFinite(halfLifeMonths) || halfLifeMonths <= 0) throw new Error("halfLifeMonths must be positive");
+  return Math.pow(0.5, monthsAgo / halfLifeMonths);
+}
+
+/** Computes a recency-decayed weighted mean across verified ratings, or null when empty. */
+export function decayedWeightedMean(
+  entries: readonly { score: number; monthsAgo: number }[],
+  halfLifeMonths = INVESTOR_DECAY_HALF_LIFE_MONTHS,
+): number | null {
+  if (entries.length === 0) return null;
+  let weightedSum = 0;
+  let totalWeight = 0;
+  for (const entry of entries) {
+    if (!Number.isFinite(entry.score) || entry.score < FAN_RATING_MIN || entry.score > FAN_RATING_MAX) {
+      throw new Error(`score must be between ${FAN_RATING_MIN} and ${FAN_RATING_MAX}`);
+    }
+    const weight = recencyDecayWeight(entry.monthsAgo, halfLifeMonths);
+    weightedSum += entry.score * weight;
+    totalWeight += weight;
+  }
+  return totalWeight > 0 ? weightedSum / totalWeight : null;
+}
+
+/** Returns true when a firm meets the minimum public count and visibility policy for its tier. */
+export function isInvestorTierVisible(
+  tier: InvestorRatingTier,
+  ratingsCount: number,
+  mode: InvestorVisibilityMode = DEFAULT_INVESTOR_VISIBILITY_MODE,
+): boolean {
+  if (!Number.isInteger(ratingsCount) || ratingsCount < INVESTOR_RATING_MIN_PUBLIC) return false;
+  return mode === "full-public" || tier.publicDefault;
+}
 
 type Criterion = { readonly id: string; readonly weight: number };
 export type FanRatingTargetType = "startup" | "investor";

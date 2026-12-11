@@ -131,6 +131,19 @@ describe("P3 hubs", () => {
     }
   });
 
+  it("/investors/ exposes the 5-tier Founder Rating Rubric, 24-month decay, and gating notice cleanly", () => {
+    const page = doc("investors/index.html");
+    const rubric = page.querySelector("[data-tier-rubric]");
+    expect(rubric).not.toBeNull();
+    const textBody = page.body.textContent ?? "";
+    expect(textBody).toContain("Founder Rating Tier Rubric");
+    expect(textBody).toContain("24-month half-life");
+    for (const label of ["Peak Backer", "Basecamp Ally", "Trail Partner", "Rocky Path", "Greedy Goblin"]) {
+      expect(textBody).toContain(label);
+    }
+    expect(textBody).toContain("community.coloradostartups.org");
+  });
+
   it("new P3 pages carry no forbidden rating words or long dashes", () => {
     for (const file of [
       "event-calendar/index.html",

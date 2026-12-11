@@ -5,7 +5,23 @@
 // the KPI strip and directory never disagree. JSON-LD in <BaseLayout>.
 import { getCollection } from "astro:content";
 
-import { BAYESIAN_MIN_RATINGS, INVESTOR_CRITERIA, INVESTOR_STAGES, INVESTOR_TYPES, type PlaceRegion } from "@cs/shared";
+import {
+  BAYESIAN_MIN_RATINGS,
+  DEFAULT_INVESTOR_VISIBILITY_MODE,
+  INVESTOR_CRITERIA,
+  INVESTOR_DECAY_HALF_LIFE_MONTHS,
+  INVESTOR_RATING_MIN_PUBLIC,
+  INVESTOR_RATING_TIERS,
+  INVESTOR_STAGES,
+  INVESTOR_TYPES,
+  OpenFanFavoriteSchema,
+  type PlaceRegion,
+  investorTierForScore,
+  isInvestorTierVisible,
+} from "@cs/shared";
+import * as z from "zod";
+
+import favoritesRaw from "../../../../data/fan-favorites/2026.json";
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { activeCards } from "../../components/canvas/canvas-data";
@@ -17,6 +33,8 @@ import { ELSEWHERE, REGIONS, regionForCity } from "../../lib/regions/match";
 
 const investors = (await getCollection("investors")).map((e) => e.data).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 const edition = (await getCollection("investorEditions")).map((e) => e.data)[0];
+const favorites = z.array(OpenFanFavoriteSchema).parse(favoritesRaw);
+const favoriteByInvestor = new Map(favorites.filter((f) => f.target_type === "investor").map((f) => [f.target_id, f]));
 const cards = await activeCards();
 const rows = investors.map((firm) => ({ ...firm, region: regionForCity(firm.hq_city, REGIONS) }));
 
@@ -134,25 +152,36 @@ const jsonLd = {
       </div>
       <p class="meta" data-investor-count>{rows.length} firms shown</p>
       <div class="investor-grid">
-        {rows.map((firm) => (
-          <article
-            class="panel investor-card"
-            id={`investor-${firm.id}`}
-            data-region={firm.region}
-            data-type={firm.investor_type}
-            data-stages={firm.stages.join(" ")}
-            data-city={firm.hq_city}
-            data-search={`${firm.name} ${firm.hq_city} ${firm.sectors.join(" ")}`.toLowerCase()}
-          >
-            <h3><a href={firm.website}>{firm.name}</a></h3>
-            <p>{firm.description}</p>
-            <p class="meta">{firm.hq_city} · {firm.investor_type.replaceAll("-", " ")}</p>
-            <div class="pills">{firm.stages.map((s) => <span>{s.replaceAll("-", " ")}</span>)}</div>
-            <p><strong>Sectors:</strong> {firm.sectors.join(", ")}</p>
-            <p class="btn-row"><a class="profile-link" href={`/investors/${firm.id}/`}>Profile</a></p>
-            <p class="meta"><a href={firm.sources[0]}>First-party source</a> · directory checked <time datetime={edition?.published}>{edition?.published}</time></p>
-          </article>
-        ))}
+        {rows.map((firm) => {
+          const fav = favoriteByInvestor.get(firm.id);
+          const tier = fav && fav.ratings_count >= INVESTOR_RATING_MIN_PUBLIC ? investorTierForScore(fav.bayesian_score) : undefined;
+          const showPublicTier = tier !== undefined && fav !== undefined && isInvestorTierVisible(tier, fav.ratings_count, DEFAULT_INVESTOR_VISIBILITY_MODE);
+          return (
+            <article
+              class="panel investor-card"
+              id={`investor-${firm.id}`}
+              data-region={firm.region}
+              data-type={firm.investor_type}
+              data-stages={firm.stages.join(" ")}
+              data-city={firm.hq_city}
+              data-search={`${firm.name} ${firm.hq_city} ${firm.sectors.join(" ")}`.toLowerCase()}
+            >
+              <h3><a href={firm.website}>{firm.name}</a></h3>
+              <p>{firm.description}</p>
+              <p class="meta">{firm.hq_city} · {firm.investor_type.replaceAll("-", " ")}</p>
+              <div class="pills">{firm.stages.map((s) => <span>{s.replaceAll("-", " ")}</span>)}</div>
+              {tier && showPublicTier && (
+                <p class="pills"><span data-investor-tier={tier.id}>{tier.label}</span></p>
+              )}
+              {tier && !showPublicTier && (
+                <p class="meta">Founder feedback gated to <a href="https://community.coloradostartups.org/">verified founders</a>.</p>
+              )}
+              <p><strong>Sectors:</strong> {firm.sectors.join(", ")}</p>
+              <p class="btn-row"><a class="profile-link" href={`/investors/${firm.id}/`}>Profile</a></p>
+              <p class="meta"><a href={firm.sources[0]}>First-party source</a> · directory checked <time datetime={edition?.published}>{edition?.published}</time></p>
+            </article>
+          );
+        })}
       </div>
       <p class="meta">
         Open data: <a href="/data/investors.json">investors.json</a>. Activity ranks: <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>.
@@ -186,8 +215,25 @@ const jsonLd = {
   <section class="section section--lit" aria-labelledby="investor-fan-favorites">
     <div class="wrap stack">
       <h2 id="investor-fan-favorites">Investor Fan Favorites (7 Criteria)</h2>
-      <p>Verified raters score every criterion from 1 to 5. The weighted total is Bayesian adjusted with <strong>m = {BAYESIAN_MIN_RATINGS}</strong>, so a firm needs at least {BAYESIAN_MIN_RATINGS} verified ratings before it qualifies as a Fan Favorite.</p>
+      <p>Verified raters score every criterion from 1 to 5 with a {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month half-life recency decay. Public tiers unlock once a firm reaches {INVESTOR_RATING_MIN_PUBLIC} verified ratings, and Bayesian ranking shrinkage uses <strong>m = {BAYESIAN_MIN_RATINGS}</strong>.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion investor Fan Favorites weights"><table><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{INVESTOR_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
+      <h3 id="investor-rating-tiers">Founder Rating Tier Rubric</h3>
+      <p>Default visibility shows the top three tiers publicly once a firm reaches {INVESTOR_RATING_MIN_PUBLIC} verified ratings and gates caution tiers to verified founders on <a href="https://community.coloradostartups.org/">community.coloradostartups.org</a>.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Founder rating tier rubric and visibility">
+        <table data-tier-rubric>
+          <thead><tr><th>Tier</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>
+          <tbody>
+            {INVESTOR_RATING_TIERS.map((tier) => (
+              <tr data-tier-id={tier.id}>
+                <th scope="row">{tier.label}</th>
+                <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
+                <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified founders)"}</td>
+                <td>{tier.summary}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate an investor</a></p>
     </div>
   </section>

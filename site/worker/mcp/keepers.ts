@@ -5,7 +5,11 @@
 import {
   BAYESIAN_MIN_RATINGS,
   CHECK_SIZES,
+  DEFAULT_INVESTOR_VISIBILITY_MODE,
   INVESTOR_CRITERIA,
+  INVESTOR_DECAY_HALF_LIFE_MONTHS,
+  INVESTOR_RATING_MIN_PUBLIC,
+  INVESTOR_RATING_TIERS,
   INVESTOR_STAGES,
   INVESTOR_TYPES,
   PERK_BUCKETS,
@@ -16,6 +20,8 @@ import {
   SlugSchema,
   STAGES,
   STARTUP_CRITERIA,
+  investorTierForScore,
+  isInvestorTierVisible,
   type CheckSize,
   type InvestorStage,
   type OpenCompany,
@@ -100,13 +106,42 @@ function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
 
 function fanFavorites(data: OpenData, targetType: "startup" | "investor", origin: string) {
   const criteria = targetType === "startup" ? STARTUP_CRITERIA : INVESTOR_CRITERIA;
+  if (targetType === "investor") {
+    const entries = data.fanFavorites
+      .filter((f) => {
+        if (f.target_type !== "investor" || f.ratings_count < INVESTOR_RATING_MIN_PUBLIC) return false;
+        const tier = investorTierForScore(f.bayesian_score);
+        return isInvestorTierVisible(tier, f.ratings_count, DEFAULT_INVESTOR_VISIBILITY_MODE);
+      })
+      .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
+      .slice(0, MAX_RESULTS)
+      .map((f) => {
+        const tier = investorTierForScore(f.bayesian_score);
+        return {
+          ...f,
+          tier: { id: tier.id, label: tier.label },
+          link: abs(origin, `/data/investors.json#${f.target_id}`),
+        };
+      });
+    return {
+      status: entries.length > 0 ? "qualified" : "collecting",
+      minimum_verified_ratings: BAYESIAN_MIN_RATINGS,
+      minimum_public_ratings: INVESTOR_RATING_MIN_PUBLIC,
+      decay_half_life_months: INVESTOR_DECAY_HALF_LIFE_MONTHS,
+      visibility_mode: DEFAULT_INVESTOR_VISIBILITY_MODE,
+      rating_scale: { min: 1, max: 5 },
+      tiers: INVESTOR_RATING_TIERS,
+      criteria,
+      entries,
+    };
+  }
   const entries = data.fanFavorites
     .filter((f) => f.target_type === targetType && f.ratings_count >= BAYESIAN_MIN_RATINGS)
     .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
     .slice(0, MAX_RESULTS)
     .map((f) => ({
       ...f,
-      link: abs(origin, targetType === "startup" ? `/leaderboard/#company-${f.target_id}` : `/data/investors.json#${f.target_id}`),
+      link: abs(origin, `/leaderboard/#company-${f.target_id}`),
     }));
   return {
     status: entries.length > 0 ? "qualified" : "collecting",
