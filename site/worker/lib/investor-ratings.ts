@@ -21,6 +21,7 @@ import {
 } from "@cs/shared";
 
 const MS_PER_MONTH = (365.25 * 86_400_000) / 12;
+const NEUTRAL_MIDPOINT = (FAN_RATING_MIN + FAN_RATING_MAX) / 2;
 
 interface RatingRow {
   target_id: string;
@@ -36,6 +37,14 @@ export interface PublicInvestorAggregate extends FanFavoriteAggregate {
 export interface InvestorRatingSummary {
   entries: PublicInvestorAggregate[];
   gatedTargetIds: string[];
+}
+
+function clampRating(score: number): number {
+  return Math.max(FAN_RATING_MIN, Math.min(FAN_RATING_MAX, score));
+}
+
+function roundRating(score: number): number {
+  return clampRating(Math.round(score * 1000) / 1000);
 }
 
 function normalizeIsoTimestamp(raw: string): { ms: number; iso: string } {
@@ -83,11 +92,16 @@ export function filterPublicFanFavorites(
   });
 }
 
-/** Aggregates verified investor ratings from D1 with 24m decay, Bayesian shrinkage, and visibility gating. */
+/**
+ * Aggregates verified investor ratings from D1 with 24m decay, Bayesian shrinkage,
+ * directory allowlist filtering, and visibility gating. Below-quorum and caution-tier
+ * rows never enter `boardMean` so hidden votes cannot perturb published scores.
+ */
 export async function computeInvestorRatingAggregates(
   db: D1Database,
   now: Date = new Date(),
   mode: InvestorVisibilityMode = DEFAULT_INVESTOR_VISIBILITY_MODE,
+  allowedTargetIds?: ReadonlySet<string>,
 ): Promise<InvestorRatingSummary> {
   const { results } = await db
     .prepare(
@@ -108,9 +122,11 @@ export async function computeInvestorRatingAggregates(
   }
 
   const byTarget = new Map<string, ParsedEntry[]>();
-  const allEntries: { score: number; monthsAgo: number }[] = [];
 
   for (const row of results) {
+    if (allowedTargetIds && !allowedTargetIds.has(row.target_id)) {
+      continue;
+    }
     if (
       typeof row.weighted_score !== "number" ||
       !Number.isFinite(row.weighted_score) ||
@@ -128,56 +144,74 @@ export async function computeInvestorRatingAggregates(
       updatedIso: iso,
       criteria: parseCriterionScores(row.scores_json),
     };
-    allEntries.push({ score: entry.score, monthsAgo: entry.monthsAgo });
     const list = byTarget.get(row.target_id);
     if (list) list.push(entry);
     else byTarget.set(row.target_id, [entry]);
   }
 
-  const boardMean = decayedWeightedMean(allEntries, INVESTOR_DECAY_HALF_LIFE_MONTHS);
-  if (boardMean === null) {
-    return { entries: [], gatedTargetIds: [] };
-  }
-
-  const entries: PublicInvestorAggregate[] = [];
+  const eligibleFirms: { targetId: string; entries: ParsedEntry[]; weighted: number }[] = [];
   const gatedTargetIds: string[] = [];
 
   for (const [targetId, targetEntries] of [...byTarget.entries()].sort(([a], [b]) => a.localeCompare(b, "en"))) {
     const count = targetEntries.length;
     if (count < INVESTOR_RATING_MIN_PUBLIC) continue;
 
-    const weighted = decayedWeightedMean(targetEntries, INVESTOR_DECAY_HALF_LIFE_MONTHS);
-    if (weighted === null) continue;
-    const bayesian = bayesianScore(weighted, count, boardMean, BAYESIAN_MIN_RATINGS);
-    const tier = investorTierForScore(bayesian);
+    const rawWeighted = decayedWeightedMean(targetEntries, INVESTOR_DECAY_HALF_LIFE_MONTHS);
+    if (rawWeighted === null) continue;
+    const weighted = clampRating(rawWeighted);
 
-    if (!isInvestorTierVisible(tier, count, mode)) {
+    const prelimRounded = roundRating(bayesianScore(weighted, count, NEUTRAL_MIDPOINT, BAYESIAN_MIN_RATINGS));
+    const prelimTier = investorTierForScore(prelimRounded);
+    if (!isInvestorTierVisible(prelimTier, count, mode)) {
       gatedTargetIds.push(targetId);
+      continue;
+    }
+
+    eligibleFirms.push({ targetId, entries: targetEntries, weighted });
+  }
+
+  if (eligibleFirms.length === 0) {
+    return { entries: [], gatedTargetIds };
+  }
+
+  const publicRows = eligibleFirms.flatMap((f) => f.entries.map((e) => ({ score: e.score, monthsAgo: e.monthsAgo })));
+  const rawBoardMean = decayedWeightedMean(publicRows, INVESTOR_DECAY_HALF_LIFE_MONTHS);
+  const boardMean = rawBoardMean === null ? NEUTRAL_MIDPOINT : clampRating(rawBoardMean);
+
+  const entries: PublicInvestorAggregate[] = [];
+
+  for (const firm of eligibleFirms) {
+    const count = firm.entries.length;
+    const roundedBayesian = roundRating(bayesianScore(firm.weighted, count, boardMean, BAYESIAN_MIN_RATINGS));
+    const tier = investorTierForScore(roundedBayesian);
+    if (!isInvestorTierVisible(tier, count, mode)) {
+      gatedTargetIds.push(firm.targetId);
       continue;
     }
 
     const criteriaAverages: Record<string, number> = {};
     for (const criterion of INVESTOR_CRITERIA) {
-      const criterionEntries = targetEntries
+      const criterionEntries = firm.entries
         .filter((e) => Object.hasOwn(e.criteria, criterion.id))
         .map((e) => ({ score: e.criteria[criterion.id]!, monthsAgo: e.monthsAgo }));
       const avg = decayedWeightedMean(criterionEntries, INVESTOR_DECAY_HALF_LIFE_MONTHS);
-      if (avg !== null) criteriaAverages[criterion.id] = Math.round(avg * 1000) / 1000;
+      if (avg !== null) criteriaAverages[criterion.id] = roundRating(avg);
     }
 
-    const latest = targetEntries.reduce((best, cur) => (cur.updatedMs > best.updatedMs ? cur : best), targetEntries[0]!);
+    const latest = firm.entries.reduce((best, cur) => (cur.updatedMs > best.updatedMs ? cur : best), firm.entries[0]!);
     const aggregate = FanFavoriteAggregateSchema.parse({
       target_type: "investor",
-      target_id: targetId,
+      target_id: firm.targetId,
       ratings_count: count,
-      weighted_score: Math.round(weighted * 1000) / 1000,
-      bayesian_score: Math.round(bayesian * 1000) / 1000,
+      weighted_score: roundRating(firm.weighted),
+      bayesian_score: roundedBayesian,
       criteria_averages: criteriaAverages,
       updated_at: latest.updatedIso,
     });
     entries.push({ ...aggregate, tier: { id: tier.id, label: tier.label } });
   }
 
+  gatedTargetIds.sort((a, b) => a.localeCompare(b, "en"));
   entries.sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id, "en"));
   return { entries, gatedTargetIds };
 }

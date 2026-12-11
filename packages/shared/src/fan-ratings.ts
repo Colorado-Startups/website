@@ -129,7 +129,7 @@ export function decayedWeightedMean(
     weightedSum += entry.score * weight;
     totalWeight += weight;
   }
-  return totalWeight > 0 ? weightedSum / totalWeight : null;
+  return totalWeight > 0 ? Math.max(FAN_RATING_MIN, Math.min(FAN_RATING_MAX, weightedSum / totalWeight)) : null;
 }
 
 /** Returns true when a firm meets the minimum public count and visibility policy for its tier. */

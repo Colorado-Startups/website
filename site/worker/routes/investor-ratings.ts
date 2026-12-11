@@ -1,5 +1,5 @@
 // GET /api/investor-ratings: live D1 investor rating tiers with 24m recency
-// decay, Bayesian shrinkage (m = 10), and top-public caution-tier gating.
+// decay, Bayesian shrinkage (m = 10), directory allowlist, and top-public gating.
 
 import {
   BAYESIAN_MIN_RATINGS,
@@ -11,10 +11,18 @@ import {
 import { errText } from "../lib/errors";
 import { json } from "../lib/forms";
 import { computeInvestorRatingAggregates } from "../lib/investor-ratings";
+import { loadOpenData } from "../mcp/data";
 
 export async function handle(_request: Request, env: Env): Promise<Response> {
   try {
-    const { entries, gatedTargetIds } = await computeInvestorRatingAggregates(env.DB, new Date());
+    const data = await loadOpenData(env.ASSETS);
+    const allowedIds = new Set(data.investors.map((i) => i.id));
+    const { entries, gatedTargetIds } = await computeInvestorRatingAggregates(
+      env.DB,
+      new Date(),
+      DEFAULT_INVESTOR_VISIBILITY_MODE,
+      allowedIds,
+    );
     return json({
       visibility_mode: DEFAULT_INVESTOR_VISIBILITY_MODE,
       minimum_public_ratings: INVESTOR_RATING_MIN_PUBLIC,

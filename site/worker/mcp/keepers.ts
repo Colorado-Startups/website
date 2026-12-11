@@ -673,7 +673,8 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
     },
     async () => {
       if (db) {
-        const live = await computeInvestorRatingAggregates(db, now());
+        const allowedIds = new Set(data.investors.map((i) => i.id));
+        const live = await computeInvestorRatingAggregates(db, now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
         if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
           return result(formatInvestorFavoritesResponse(live.entries.slice(0, MAX_RESULTS), origin));
         }
