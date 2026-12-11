@@ -28,7 +28,7 @@ describe("REGIONS", () => {
     expect(cities).toEqual({
       "photon-mountain": ["Boulder", "Golden", "Arvada", "Denver"],
       "space-peak": ["Colorado Springs", "Fountain"],
-      "fusion-canyon": ["Fort Collins", "Loveland", "Windsor"],
+      "fusion-canyon": ["Fort Collins", "Loveland", "Windsor", "Greeley"],
       "genome-basin": ["Aurora", "Glendale", "Cherry Hills Village"],
       "aero-plateau": ["Centennial", "Lone Tree", "Greenwood Village"],
       "therma-mesa": ["Durango", "Bayfield"],
@@ -47,6 +47,7 @@ describe("regionForCity", () => {
     ["Fort Collins", "fusion-canyon"],
     ["Loveland", "fusion-canyon"],
     ["Windsor", "fusion-canyon"],
+    ["Greeley", "fusion-canyon"],
     ["Aurora", "genome-basin"],
     ["Glendale", "genome-basin"],
     ["Cherry Hills Village", "genome-basin"],
@@ -87,7 +88,7 @@ describe("regionForCity", () => {
   // The default fallback (fallbackRegion in src/lib/regions/match.ts; Paul's
   // rule is a Project 2 card). When Paul writes his own rule, these cases
   // change with it.
-  it.each(["Greeley", "Grand Junction", "Frederick", "Bailey", "Nowhere Junction"])(
+  it.each(["Grand Junction", "Frederick", "Bailey", "Nowhere Junction"])(
     "sends the unlisted city %s to elsewhere",
     (city) => {
       expect(regionForCity(city)).toBe(ELSEWHERE);

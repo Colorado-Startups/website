@@ -369,7 +369,7 @@ export function stateCallouts(frame: Frame, narrow = false): StateCallout[] {
         { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 210, swatchEdgeX: 78 },
       ]
     : [
-        { id: "fusion-canyon", anchorSide: "east", labelSide: "east", labelY: 71, swatchEdgeX: 398 },
+        { id: "fusion-canyon", anchorSide: "east", labelSide: "east", labelY: 71, swatchEdgeX: 414 },
         { id: "photon-mountain", anchorSide: "west", targetY: 138, labelSide: "west", labelY: 138, swatchEdgeX: 322 },
         { id: "genome-basin", anchorSide: "north", labelSide: "east", elbow: true, labelY: 126, swatchEdgeX: 406 },
         { id: "aero-plateau", anchorSide: "east", targetY: 168, labelSide: "east", labelY: 168, swatchEdgeX: 414 },

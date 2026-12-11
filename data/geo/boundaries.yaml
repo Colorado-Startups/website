@@ -64,7 +64,13 @@ fusion-canyon:
     to: [-104.8880, 40.4800] # CO-257, Windsor
   - road: CO-257
     names: [State Hwy 257]
-    to: [-104.8698, 40.4064] # US-34
+    to: [-104.8698, 40.4150] # US-34 Bus, southeast of Windsor
+  - road: US-34 Bus
+    names: [US Hwy 34 Bus, W 10th St, 10th St]
+    to: [-104.6790, 40.4150] # US-85, Greeley
+  - road: US-85
+    names: [US Hwy 85]
+    to: [-104.6880, 40.3910] # US-34, Garden City
   - road: US-34
     names: [US Hwy 34]
     to: [-105.0744, 40.4072] # US-287, Loveland
