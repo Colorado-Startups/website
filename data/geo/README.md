@@ -32,7 +32,7 @@ Loops also aim for a soft target of at most 8 major roads (Paul, 2026-12-09). Th
 | Photon Mountain | CO-93/Broadway · US-36/28th · McCaslin/Indiana · W 64th/McIntyre · CO-58 · I-70 · Brighton · Broadway · W Colfax (I-70 Bus)/US-6 | 92 sq mi | 27.3 mi | ▇▇▇▇▇▇▇▇▇ |
 | Space Peak | I-25 · Northgate Blvd · CO-83 · CO-21 · CO-16 | 93 sq mi | 22.7 mi | ▇▇▇▇▇▇▇▇▇ |
 | Genome Basin | I-70 · I-225 · I-25 · US-285 · CO-95 · W Colfax (I-70 Bus) · Broadway · Brighton | 95 sq mi | 14.6 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Aero Plateau | S Buckley/Airport Blvd · Peña · E 72nd/Jackson Gap · Imboden · E 56th · E-470 · I-25 · Arapahoe | 96 sq mi | 24.1 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Aero Plateau | I-70 · E-470 · I-25 · I-225 | 98 sq mi | 15.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Fusion Canyon | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 Bus · US-85 · US-34 | 98 sq mi | 24.9 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Therma Mesa | Florida Rd · CR 234 · US-160 · CR 526/CR 523 · CR 334 · CO-151/CO-172 · CR 302 · US-550/Camino del Rio | 98 sq mi | 21.8 mi | ▇▇▇▇▇▇▇▇▇▇ |
 

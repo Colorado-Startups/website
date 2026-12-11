@@ -72,18 +72,18 @@
   "height": 207
  },
  "zone-aero-plateau": {
-  "west": -105.14208,
-  "south": 39.45941,
-  "east": -104.35295,
-  "north": 39.90541,
+  "west": -105.12603,
+  "south": 39.47409,
+  "east": -104.49868,
+  "north": 39.8288,
   "width": 640,
   "height": 470
  },
  "thumb-aero-plateau": {
-  "west": -105.33133,
-  "south": 39.42958,
-  "east": -104.1637,
-  "north": 39.93504,
+  "west": -105.27647,
+  "south": 39.45038,
+  "east": -104.34824,
+  "north": 39.85238,
   "width": 368,
   "height": 207
  },
