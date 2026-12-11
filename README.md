@@ -19,7 +19,7 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 | [Investors](https://coloradostartups.org/investors/) | Colorado investors and backers | `data/investors/` |
 | [Startup Credits](https://coloradostartups.org/perks/) | Cloud credits, perks and starter tiers | `data/perks/` |
 | [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa | `data/regions/` |
-| [Team](https://coloradostartups.org/team/) | The people, open positions, and three AI agents, the keepers | `data/team/` |
+| [Team](https://coloradostartups.org/team/) | The people, 30 volunteer seats, and three AI keepers (Guildalf, Resourcus, Publicus) | `data/team/` |
 | [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella plus 5 named keepers (`Eventus`, `Resourcus`, `Perkus`, `Ascendus`, `Venturus`) | `site/worker/mcp/` |
 
 ```mermaid
@@ -29,7 +29,7 @@ flowchart LR
   V --> W["Worker<br/>/api/* and /mcp/*"]
   W --> D["D1"]
   W --> K["Keepers<br/>Eventus · Resourcus · Perkus<br/>Ascendus · Venturus"]
-  S["Slack"] --> C["Communitas, an AI agent<br/>its own Worker"]
+  S["Slack"] --> C["Guildalf (id: communitas)<br/>its own Worker"]
   C --> R["ResourcusRPC<br/>Service binding"]
   R --> W
 ```
@@ -40,7 +40,7 @@ flowchart LR
 | Worker | [`site/worker/`](site/worker/) |
 | D1 | [`site/migrations/`](site/migrations/) |
 | Resourcus | [`site/worker/resourcus/`](site/worker/resourcus/) |
-| Communitas | [`workers/communitas/`](workers/communitas/) |
+| Guildalf (`communitas`) | [`workers/communitas/`](workers/communitas/) |
 
 ## Run it
 

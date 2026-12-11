@@ -24,18 +24,18 @@
   "height": 207
  },
  "zone-space-peak": {
-  "west": -105.17817,
-  "south": 38.59594,
-  "east": -104.34016,
-  "north": 39.07531,
+  "west": -105.20653,
+  "south": 38.60011,
+  "east": -104.3118,
+  "north": 39.11178,
   "width": 640,
   "height": 470
  },
  "thumb-space-peak": {
-  "west": -105.37913,
-  "south": 38.56387,
-  "east": -104.1392,
-  "north": 39.10715,
+  "west": -105.4211,
+  "south": 38.56587,
+  "east": -104.09723,
+  "north": 39.14576,
   "width": 368,
   "height": 207
  },
@@ -56,50 +56,50 @@
   "height": 207
  },
  "zone-genome-basin": {
-  "west": -105.11462,
-  "south": 39.58677,
-  "east": -104.70651,
-  "north": 39.81736,
+  "west": -105.1214,
+  "south": 39.59942,
+  "east": -104.73986,
+  "north": 39.81497,
   "width": 640,
   "height": 470
  },
  "thumb-genome-basin": {
-  "west": -105.21249,
-  "south": 39.57137,
-  "east": -104.60863,
-  "north": 39.83271,
+  "west": -105.2129,
+  "south": 39.58502,
+  "east": -104.64836,
+  "north": 39.82932,
   "width": 368,
   "height": 207
  },
  "zone-aero-plateau": {
-  "west": -105.12575,
-  "south": 39.47414,
-  "east": -104.49896,
-  "north": 39.82854,
+  "west": -105.12603,
+  "south": 39.47409,
+  "east": -104.49868,
+  "north": 39.8288,
   "width": 640,
   "height": 470
  },
  "thumb-aero-plateau": {
-  "west": -105.27607,
-  "south": 39.45045,
-  "east": -104.34864,
-  "north": 39.8521,
+  "west": -105.27647,
+  "south": 39.45038,
+  "east": -104.34824,
+  "north": 39.85238,
   "width": 368,
   "height": 207
  },
  "zone-therma-mesa": {
-  "west": -107.95327,
-  "south": 37.10725,
-  "east": -107.52526,
-  "north": 37.3575,
+  "west": -107.98197,
+  "south": 37.0532,
+  "east": -107.45292,
+  "north": 37.36265,
   "width": 640,
   "height": 470
  },
  "thumb-therma-mesa": {
-  "west": -108.0399,
-  "south": 37.09772,
-  "east": -107.43863,
-  "north": 37.367,
+  "west": -108.10885,
+  "south": 37.03253,
+  "east": -107.32604,
+  "north": 37.38323,
   "width": 368,
   "height": 207
  }

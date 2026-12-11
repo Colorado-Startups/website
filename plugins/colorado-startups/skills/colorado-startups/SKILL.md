@@ -48,7 +48,7 @@ For a whole plan, use a prompt. Each one sets out the tools to call, in order.
 | `region` | `fusion-canyon`: Fort Collins, Loveland, Windsor and Greeley |
 | `region` | `genome-basin`: Glendale, Cherry Hills Village and the Fitzsimons campus |
 | `region` | `aero-plateau`: Centennial, Lone Tree and Greenwood Village |
-| `region` | `therma-mesa`: Durango and Bayfield |
+| `region` | `therma-mesa`: Durango, Bayfield and Ignacio |
 
 ## Limits
 

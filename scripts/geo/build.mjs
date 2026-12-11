@@ -46,6 +46,8 @@ export const STITCH_KM = 0.5;
 const CARRIAGEWAY_KM = 0.15;
 /** How far from its hint a junction may sit. */
 const JUNCTION_KM = 3;
+/** Maximum wiggle (km) allowed along a shared road border between adjacent zones. */
+const SHARED_BORDER_KM = 0.05;
 /** A stored road keeps every bend over 5 m; a zone's ring, every bend over 10 m. */
 const ROAD_TOLERANCE_KM = 0.005;
 const RING_TOLERANCE_KM = 0.01;
@@ -53,8 +55,6 @@ const RING_TOLERANCE_KM = 0.01;
 export const ON_THE_LINE_MI = 3;
 /** Maximum zone area in square miles (Paul, 2026-12-09). */
 export const MAX_AREA_SQ_MI = 100;
-/** Shared highway borders between adjacent loops may weave within this tolerance (50 m). */
-const SHARED_BORDER_KM = 0.05;
 /** A zone's area, as a multiple of the yardstick's (all six stay under 100 sq mi). */
 export const SIZE_BAND = [0.75, 1.05];
 
@@ -112,57 +112,93 @@ function segmentsCross(a, b, c, d) {
   return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
 }
 
-function segmentIntersectionT(a, b, c, d) {
-  const denom = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
-  if (denom === 0) return null;
-  const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / denom;
-  const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / denom;
-  return t > 0 && t < 1 && u > 0 && u < 1 ? t : null;
+function segmentSplits(a, b, c, d) {
+  const dx1 = b[0] - a[0];
+  const dy1 = b[1] - a[1];
+  const dx2 = d[0] - c[0];
+  const dy2 = d[1] - c[1];
+  const len2a = dx1 * dx1 + dy1 * dy1;
+  const len2b = dx2 * dx2 + dy2 * dy2;
+  if (len2a === 0 || len2b === 0) return [];
+  const denom = dx1 * dy2 - dy1 * dx2;
+  const eps = 1e-9;
+  if (Math.abs(denom) > 1e-12 * Math.sqrt(len2a * len2b)) {
+    const t = ((c[0] - a[0]) * dy2 - (c[1] - a[1]) * dx2) / denom;
+    const u = ((c[0] - a[0]) * dy1 - (c[1] - a[1]) * dx1) / denom;
+    if (t > eps && t < 1 - eps && u >= -eps && u <= 1 + eps) return [t];
+    return [];
+  }
+  // Collinear segments: split at endpoints of (c, d) that project onto the interior of (a, b).
+  const cross = dx1 * (c[1] - a[1]) - dy1 * (c[0] - a[0]);
+  if (Math.abs(cross) > 1e-12 * Math.sqrt(len2a * ((c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2))) return [];
+  const out = [];
+  for (const pt of [c, d]) {
+    const t = ((pt[0] - a[0]) * dx1 + (pt[1] - a[1]) * dy1) / len2a;
+    if (t > eps && t < 1 - eps) out.push(t);
+  }
+  return out;
 }
 
-function deepInside(p, ring) {
-  return insideRing(p, ring) && milesToRing(p, ring) * KM_PER_MI > SHARED_BORDER_KM;
+function depthKm(p, ring) {
+  return insideRing(p, ring) ? milesToRing(p, ring) * KM_PER_MI : 0;
 }
 
-function penetrates(rA, rB) {
-  for (let i = 0; i < rA.length - 1; i++) {
-    const a = rA[i];
-    const b = rA[i + 1];
-    if (deepInside(a, rB)) return true;
-    const ts = [];
-    for (let j = 0; j < rB.length - 1; j++) {
-      const t = segmentIntersectionT(a, b, rB[j], rB[j + 1]);
-      if (t !== null) ts.push(t);
+function ringBounds(ring) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of ring) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return [minX, maxX, minY, maxY];
+}
+
+function deepPenetration(a, b) {
+  const [minXa, maxXa, minYa, maxYa] = ringBounds(a);
+  const [minXb, maxXb, minYb, maxYb] = ringBounds(b);
+  if (maxXa < minXb || maxXb < minXa || maxYa < minYb || maxYb < minYa) return false;
+  for (let i = 0; i < a.length - 1; i++) {
+    const p = a[i];
+    const q = a[i + 1];
+    if (depthKm(p, b) > SHARED_BORDER_KM) return true;
+    const ts = [0, 1];
+    for (let j = 0; j < b.length - 1; j++) ts.push(...segmentSplits(p, q, b[j], b[j + 1]));
+    ts.sort((u, v) => u - v);
+    for (let k = 0; k < ts.length - 1; k++) {
+      if (ts[k + 1] - ts[k] <= 1e-9) continue;
+      const m = (ts[k] + ts[k + 1]) / 2;
+      const mid = [p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m];
+      if (depthKm(mid, b) > SHARED_BORDER_KM) return true;
     }
-    ts.sort((x, y) => x - y);
-    const stops = [0, ...ts, 1];
-    for (let k = 0; k < stops.length - 1; k++) {
-      const tm = (stops[k] + stops[k + 1]) / 2;
-      if (deepInside([a[0] + (b[0] - a[0]) * tm, a[1] + (b[1] - a[1]) * tm], rB)) return true;
+  }
+  // Catch identical or nearly identical polygons whose edges all sit on b's border.
+  const n = a.length - 1;
+  let checkedInterior = false;
+  for (let i = 0; i < n; i++) {
+    const prev = a[(i - 1 + n) % n];
+    const curr = a[i];
+    const next = a[(i + 1) % n];
+    const c = [(prev[0] + curr[0] + next[0]) / 3, (prev[1] + curr[1] + next[1]) / 3];
+    if (depthKm(c, a) > SHARED_BORDER_KM) {
+      checkedInterior = true;
+      if (depthKm(c, b) > SHARED_BORDER_KM) return true;
+      break;
     }
-    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    if (milesToRing(mid, rB) * KM_PER_MI <= SHARED_BORDER_KM) {
-      const cosLat = Math.cos((mid[1] * Math.PI) / 180);
-      const dx = (b[0] - a[0]) * 111.32 * cosLat;
-      const dy = (b[1] - a[1]) * KM_PER_DEG_LAT;
-      const len = Math.hypot(dx, dy);
-      if (len > 0) {
-        const step = SHARED_BORDER_KM * 2;
-        const dlon = ((-dy / len) * step) / (111.32 * cosLat);
-        const dlat = ((dx / len) * step) / KM_PER_DEG_LAT;
-        for (const s of [1, -1]) {
-          const probe = [mid[0] + s * dlon, mid[1] + s * dlat];
-          if (deepInside(probe, rA) && deepInside(probe, rB)) return true;
-        }
-      }
-    }
+  }
+  if (!checkedInterior && n > 0) {
+    const centroid = [
+      a.slice(0, n).reduce((s, p) => s + p[0], 0) / n,
+      a.slice(0, n).reduce((s, p) => s + p[1], 0) / n,
+    ];
+    if (depthKm(centroid, a) > SHARED_BORDER_KM && depthKm(centroid, b) > SHARED_BORDER_KM) return true;
   }
   return false;
 }
 
-/** Do two closed rings overlap in their interiors (adjacent shared highway borders <= 50 m allowed)? */
+/** Do two closed rings overlap beyond a shared road centerline tolerance? */
 export function ringsOverlap(r1, r2) {
-  return penetrates(r1, r2) || penetrates(r2, r1);
+  return deepPenetration(r1, r2) || deepPenetration(r2, r1);
 }
 
 /** Where a closed ring first crosses itself, or null. */
@@ -497,8 +533,8 @@ function loopRoads(roads, id) {
 
 /** Says so when roads.geojson was traced from a boundaries.yaml that has since changed; else null. */
 export function roadsDrift(boundaries, roads) {
-  const want = Object.entries(boundaries).flatMap(([loop, legs]) => legs.map((l, i) => JSON.stringify([loop, i + 1, l.road, l.names, l.to])));
-  const have = roads.features.map(({ properties: p }) => JSON.stringify([p.loop, p.order, p.road, p.names, p.to]));
+  const want = Object.entries(boundaries).flatMap(([loop, legs]) => legs.map((l, i) => JSON.stringify([loop, i + 1, l.road, l.names, l.to, Boolean(l.ramps)])));
+  const have = roads.features.map(({ properties: p }) => JSON.stringify([p.loop, p.order, p.road, p.names, p.to, Boolean(p.ramps)]));
   return want.length === have.length && want.every((w, i) => w === have[i]) ? null : "data/geo/roads.geojson was traced from an older data/geo/boundaries.yaml";
 }
 
@@ -703,10 +739,34 @@ async function fetchLines(names, box) {
   return lines;
 }
 
+/** Unnamed Census interchange ramps (MTFCC S1630) near a junction hint. */
+async function fetchRamps(hint) {
+  const RAMP_PAD = 0.015;
+  const box = [hint[0] - RAMP_PAD, hint[1] - RAMP_PAD, hint[0] + RAMP_PAD, hint[1] + RAMP_PAD].map(round5);
+  const q = new URLSearchParams({
+    where: "MTFCC = 'S1630'",
+    geometry: box.join(","),
+    geometryType: "esriGeometryEnvelope",
+    inSR: "4326",
+    outSR: "4326",
+    spatialRel: "esriSpatialRelIntersects",
+    outFields: "NAME,MTFCC",
+    geometryPrecision: "5",
+    f: "geojson",
+  });
+  const d = await getJson(`${TIGER}/Transportation/MapServer/8/query?${q}`);
+  const lines = [];
+  for (const { geometry: g } of d.features ?? []) {
+    if (g?.type === "LineString") lines.push(g.coordinates);
+    else if (g?.type === "MultiLineString") lines.push(...g.coordinates);
+  }
+  return lines;
+}
+
 /** Does an existing road feature match this leg exactly enough that a retrace would be byte-for-byte identical? */
 function sameLeg(loop, leg, order, feature) {
   const p = feature?.properties ?? {};
-  return JSON.stringify([p.loop, p.order, p.road, p.names, p.to]) === JSON.stringify([loop, order, leg.road, leg.names, leg.to]);
+  return JSON.stringify([p.loop, p.order, p.road, p.names, p.to, Boolean(p.ramps)]) === JSON.stringify([loop, order, leg.road, leg.names, leg.to, Boolean(leg.ramps)]);
 }
 
 /** roads.geojson as an object: every loop in boundaries.yaml, each road traced between its junctions. */
@@ -723,7 +783,11 @@ export async function buildRoads(boundaries, linesFor = fetchLines, { reuse = nu
     for (let i = 0; i < legs.length; i++) {
       const [a, b] = [legs.at(i - 1).to, legs[i].to];
       const box = [Math.min(a[0], b[0]) - PAD, Math.min(a[1], b[1]) - PAD, Math.max(a[0], b[0]) + PAD, Math.max(a[1], b[1]) + PAD];
-      lines.push(await linesFor(legs[i].names, box.map(round5)));
+      const legLines = await linesFor(legs[i].names, box.map(round5));
+      if (legs[i].ramps && linesFor === fetchLines) {
+        legLines.push(...(await fetchRamps(a)), ...(await fetchRamps(b)));
+      }
+      lines.push(legLines);
     }
     let traced;
     try {
@@ -757,10 +821,14 @@ function selfTest() {
   const checks = {
     inside: insideRing([0.5, 0.5], square) && !insideRing([2, 2], square),
     overlap: ringsOverlap(square, [[0.5, 0.5], [2, 0.5], [2, 2], [0.5, 2], [0.5, 0.5]]),
-    adjacent: !ringsOverlap(square, [[1, 0], [2, 0], [2, 1], [1, 1], [1, 0]]),
-    identical: ringsOverlap(square, square),
-    cross: ringsOverlap([[0, 1], [3, 1], [3, 2], [0, 2], [0, 1]], [[1, 0], [2, 0], [2, 3], [1, 3], [1, 0]]),
     apart: !ringsOverlap(square, [[3, 3], [4, 3], [4, 4], [3, 4], [3, 3]]),
+    sharedBorder: !ringsOverlap(square, [[1, 0], [2, 0], [2, 1], [1, 1], [0.99996, 0.5], [1, 0]]),
+    crossNoVertices: ringsOverlap([[0.4, 0], [0.6, 0], [0.6, 1], [0.4, 1], [0.4, 0]], [[0, 0.4], [1, 0.4], [1, 0.6], [0, 0.6], [0, 0.4]]),
+    vertexCrossing: ringsOverlap(
+      [[0, -10], [2.4, -10], [2, 0], [2, 20], [-0.8, 20], [0, 2], [0, -10]].map(([x, y]) => [-105 + 0.018 * x, 39 + 0.018 * y]),
+      [[-10, -0.4], [0, 0], [20, 0], [20, 2.8], [2, 2], [-10, 2], [-10, -0.4]].map(([x, y]) => [-105 + 0.018 * x, 39 + 0.018 * y]),
+    ),
+    identical: ringsOverlap(square, square),
     simplify: JSON.stringify(simplify([[0, 0], [0.5, 0.00001], [1, 0], [1, 1]], 0.01)) === "[[0,0],[1,0],[1,1]]",
     crossing: selfCrossing([[0, 0], [1, 1], [1, 0], [0, 1], [0, 0]]) !== null && selfCrossing(square) === null,
     // One degree at the equator is about 69 miles a side.

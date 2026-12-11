@@ -36,9 +36,9 @@ export const REGION_TILES: Partial<Record<RegionId, readonly (readonly [factId: 
 
 // The three 2026-12-09 regions read inline tiles instead of data/positions/facts.yaml,
 // which the Wave 1B brief froze. Each value was verified against its source on
-// 2026-12-09: the Fitzsimons master plan, CU's September 2024 research release,
-// the 2020 Census, Centennial Airport, Adams County and the FAA, Denver
-// International Airport, Guinness World Records, and Fort Lewis College.
+// 2026-12-09 and 2026-12-10: the Fitzsimons master plan, CU's September 2024
+// research release, the 2020 Census, Centennial Airport, US Space Force (2024),
+// the FAA, Guinness World Records, and Fort Lewis College.
 const INLINE_TILES: Partial<Record<RegionId, readonly StatTileData[]>> = {
   "genome-basin": [
     { value: "184 acres", label: "Fitzsimons Innovation Community campus in Aurora", source: "Fitzsimons Innovation Community master plan" },
@@ -48,9 +48,9 @@ const INLINE_TILES: Partial<Record<RegionId, readonly StatTileData[]>> = {
   ],
   "aero-plateau": [
     { value: "360,725", label: "aircraft operations at Centennial Airport in 2023, the busiest general aviation airport in the nation", source: "Centennial Airport fact sheet" },
-    { value: "3,200 acres", label: "at the Colorado Air and Space Port site in Watkins", source: "Adams County, August 2018" },
-    { value: "52.4 sq mi", label: "of land at Denver International Airport, the largest airport in North America by area", source: "Denver International Airport" },
-    { value: "11th", label: "commercial launch site license the FAA issued in the United States, to Colorado Air and Space Port in 2018, the first in Colorado", source: "Federal Aviation Administration, August 2018" },
+    { value: "125+", label: "aviation businesses based at Centennial Airport", source: "Centennial Airport" },
+    { value: "12,000+", label: "base personnel at Buckley Space Force Base", source: "US Space Force, 2024" },
+    { value: "11th", label: "commercial launch site license the FAA issued in the United States, to nearby Colorado Air and Space Port in Watkins in 2018", source: "Federal Aviation Administration, August 2018" },
   ],
   "therma-mesa": [
     { value: "1,002 ft", label: "measured depth of Pagosa Springs' Mother Spring, the deepest geothermal hot spring measured by a plumb line", source: "Guinness World Records, 2011" },

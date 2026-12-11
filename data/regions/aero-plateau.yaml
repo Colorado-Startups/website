@@ -1,14 +1,15 @@
-# Wave 1B (Paul, 2026-12-09): Denver International Airport and Colorado Air
-# and Space Port through Buckley Space Force Base to Centennial Airport. The
-# summary leaves the organizer out: the seat's state lives in
+# Wave 1B (Paul, 2026-12-09), boundary simplified 2026-12-11 (Paul):
+# 4-highway loop (I-70, E-470, I-25, I-225) through Buckley Space Force Base
+# to Centennial Airport, with DIA and Colorado Air and Space Port nearby.
+# The summary leaves the organizer out: the seat's state lives in
 # data/team/positions.yaml, and the region page shows it.
 id: aero-plateau
 name: Aero Plateau
 summary: >-
-  Aero Plateau is the Colorado Startups region from Denver International Airport
-  and Colorado Air and Space Port through Buckley Space Force Base to Centennial
-  Airport. It spans Colorado's High Plains aerospace, supersonic aviation and
-  space corridor.
+  Aero Plateau is the Colorado Startups region for Centennial, Lone Tree and
+  Greenwood Village. Its line follows I-70, E-470, I-25 and I-225 through
+  Buckley Space Force Base to Centennial Airport. Denver International Airport
+  and Colorado Air and Space Port in Watkins are nearby.
 cities: [Centennial, Lone Tree, Greenwood Village]
 nearby: [Watkins, Englewood, Parker, Littleton, Highlands Ranch, Castle Rock, Bennett, Foxfield, Dove Valley, Inverness, Meridian]
 art: brand/golden
