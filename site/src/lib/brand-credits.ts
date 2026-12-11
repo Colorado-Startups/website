@@ -41,7 +41,7 @@ const SHIELD_EDIT = "AI-made with FIBO 2.0, an edit of the 2014 Colorado Startup
 const CREST_EDIT = "AI-made with FIBO 2.0, an edit of the master crest, itself an edit of the 2014 shield.";
 
 export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
-  { names: ["communitas", "communitas-small"], picture: "Communitas, an AI agent, painted as a dwarf with a lantern on a pole.", made: TEXT_TO_IMAGE },
+  { names: ["communitas", "communitas-small"], picture: "Guildalf, an AI agent, painted as a dwarf with a lantern on a pole." , made: TEXT_TO_IMAGE },
   { names: ["resourcus", "resourcus-small"], picture: "Resourcus, an AI agent, painted as a gnome mapkeeper.", made: TEXT_TO_IMAGE },
   { names: ["publicus", "publicus-small"], picture: "Publicus, an AI agent, painted as a dwarf herald.", made: TEXT_TO_IMAGE },
   { names: ["passage"], picture: "The 404 scene: a cog railway in a pink-granite passage ends at a blank wall.", made: TEXT_TO_IMAGE },

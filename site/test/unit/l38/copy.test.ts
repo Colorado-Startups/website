@@ -9,20 +9,20 @@ import { formatHours, seatPageDescription, seatPageTitle } from "../../../src/li
 import { COURSES_REF, factSentence, numberSources, readDate } from "../../../src/lib/seats/sources";
 
 describe("withKeeperDisclosure", () => {
-  it("adds the words to a sentence that names Communitas without them (known bad, from roles.json)", () => {
-    expect(withKeeperDisclosure("People moderate this Slack. Communitas never does, so the judgment calls are yours.")).toBe(
-      "People moderate this Slack. Communitas, an AI agent, never does, so the judgment calls are yours.",
+  it("adds the words to a sentence that names Guildalf without them (known bad, from roles.json)", () => {
+    expect(withKeeperDisclosure("People moderate this Slack. Guildalf never does, so the judgment calls are yours.")).toBe(
+      "People moderate this Slack. Guildalf, an AI agent, never does, so the judgment calls are yours.",
     );
   });
 
   it("leaves a sentence that already says AI agent, or names no keeper, as it was (known clean)", () => {
-    const said = "Work beside Communitas, the AI agent that greets new members, and tell us where it gets things wrong.";
+    const said = "Work beside Guildalf, the AI agent that greets new members, and tell us where it gets things wrong.";
     expect(withKeeperDisclosure(said)).toBe(said);
     expect(withKeeperDisclosure("Everyone is welcome.")).toBe("Everyone is welcome.");
   });
 
   it("handles a keeper at the end of a sentence, and the other two keepers", () => {
-    expect(withKeeperDisclosure("Say hello to Communitas.")).toBe("Say hello to Communitas, an AI agent.");
+    expect(withKeeperDisclosure("Say hello to Guildalf.")).toBe("Say hello to Guildalf, an AI agent.");
     expect(withKeeperDisclosure("Resourcus answers from the map.")).toBe("Resourcus, an AI agent, answers from the map.");
   });
 });

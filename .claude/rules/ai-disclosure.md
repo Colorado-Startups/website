@@ -38,4 +38,4 @@ Every keeper (the dwarves and the gnome) is disclosed as an AI agent wherever it
 | The model-readable site summary | `site/src/pages/llms.txt.ts` |
 | Open Graph cards whose art is a keeper portrait; the card text must say "AI agent" | `art/og/cards.txt`, built by `scripts/og/build.mjs` |
 | The `.ai-note` paragraph on every page | `site/src/components/ui/SiteFooter.astro` |
-| The Communitas Slack app profile and its welcome DM | `workers/communitas/`, `data/communitas/` |
+| The Guildalf Slack app profile and its welcome DM (`cs-communitas` Worker) | `workers/communitas/`, `data/communitas/` |

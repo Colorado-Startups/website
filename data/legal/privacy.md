@@ -105,7 +105,7 @@ How we use what you send:
 - A weekly job deletes each checkout record 365 days after you buy. No record stays in our database longer than 372 days (our commitment). After that, write to us for a new download.
 - Deleted records can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 
-**Communitas in our Slack.** Communitas is an AI agent in the Colorado Startups Slack. It sends one welcome message when you join, and it reads only messages that mention it. When it passes a question to Resourcus, it replaces your Slack user ID with a one-way code first. Slack's own privacy policy covers your Slack account.
+**Guildalf in our Slack.** Guildalf is an AI agent in the Colorado Startups Slack. It sends one welcome message when you join, and it reads only messages that mention it. When it passes a question to Resourcus, it replaces your Slack user ID with a one-way code first. Slack's own privacy policy covers your Slack account.
 
 **Messages to us.** When you write to info@coloradostartups.org, we keep the conversation so we can reply and follow up. At our monthly check, we delete each conversation whose last message is more than 12 months old (our commitment). The nomination, suggestion and application forms also email Paul a short notice of each new entry. A notice names the company, resource or seat and gives a record number. It never includes your name or contact details.
 
@@ -133,7 +133,7 @@ How we use what you send:
 |---|---|
 | Cloudflare | Hosts the website, runs our forms and our database, protects forms from bots, counts visits, and runs the AI models behind Resourcus (Workers AI) |
 | Kit | Sends the Startupers newsletter and holds the subscriber list |
-| Slack | Hosts our community workspace, where Communitas runs |
+| Slack | Hosts our community workspace, where Guildalf runs |
 | Google | Our email (Google Workspace), the embedded event calendar, and the form you fill in to join our Slack (Google Forms) |
 | PostHog | Counts the anonymous click events our server passes on |
 | Stripe | Runs checkout for what we sell, as the seller of record |

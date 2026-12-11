@@ -33,7 +33,7 @@ export const SLACK_COMMUNITY_LEAD: SeatLayout = {
             { name: "Thursday", icon: "chat", label: "Open channels" },
             { name: "Friday", icon: "star", thread: "Colorado Wins", label: "Cheer launches and first customers" },
           ],
-          caption: "Communitas, an AI agent, opens each thread. You keep it going.",
+          caption: "Guildalf, an AI agent, opens each thread. You keep it going.",
         },
         { kind: "bring", heading: "What you bring" },
       ],

@@ -88,7 +88,7 @@ export const LAYOUTS: Readonly<Record<NetworkSeat, Layout>> = {
   "slack-community-lead": {
     nodes: [
       node("you", "You", 330, 215, "you"),
-      node("ai", "Communitas, AI agent", 330, 80, "ai"),
+      node("ai", "Guildalf, AI agent", 330, 80, "ai"),
       node("pm", "Photon Mountain", 120, 140, "hub"),
       node("fc", "Fusion Canyon", 540, 140, "hub"),
       node("sp", "Space Peak", 120, 330, "hub"),

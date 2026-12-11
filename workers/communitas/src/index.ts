@@ -25,7 +25,7 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/") {
-      return new Response(isPaused(env) ? "Communitas is paused." : "Communitas is awake.", {
+      return new Response(isPaused(env) ? "Guildalf is paused." : "Guildalf is awake.", {
         headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
       });
     }

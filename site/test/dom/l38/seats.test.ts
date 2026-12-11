@@ -62,17 +62,17 @@ function keeperProblems(page: Document | Element): string[] {
   const root = "body" in page ? page.body : page;
   for (const el of [root, ...root.querySelectorAll("*")]) {
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("");
-    if (/Communitas|Resourcus|Publicus/.test(own)) {
+    if (/Guildalf|Resourcus|Publicus/.test(own)) {
       const block = el.closest(BLOCK) ?? el;
       for (const s of text(block).split(SENTENCE)) sentences.add(s);
     }
     for (const attr of ["alt", "aria-label", "title"]) {
       const value = el.getAttribute(attr);
-      if (value && /Communitas|Resourcus|Publicus/.test(value)) for (const s of value.split(SENTENCE)) sentences.add(s);
+      if (value && /Guildalf|Resourcus|Publicus/.test(value)) for (const s of value.split(SENTENCE)) sentences.add(s);
     }
   }
   for (const s of sentences) {
-    if (!/Communitas|Resourcus|Publicus/.test(s)) continue;
+    if (!/Guildalf|Resourcus|Publicus/.test(s)) continue;
     if (!/\bAI agents?\b/i.test(s)) problems.push(`no disclosure: "${s}"`);
     if (/\bmoderat/i.test(s) && !/\bnever\b/i.test(s)) problems.push(`keeper moderating: "${s}"`);
   }
@@ -110,12 +110,12 @@ describe("the matchers (self-tests)", () => {
   });
 
   it("keeperProblems flags a bare keeper and a moderating keeper (known bad) and passes disclosed ones (known clean)", () => {
-    const bad = doc("<p>Communitas greets you.</p><p>Communitas, an AI agent, moderates the Slack.</p>");
+    const bad = doc("<p>Guildalf greets you.</p><p>Guildalf, an AI agent, moderates the Slack.</p>");
     expect(keeperProblems(bad)).toEqual([
-      'no disclosure: "Communitas greets you."',
-      'keeper moderating: "Communitas, an AI agent, moderates the Slack."',
+      'no disclosure: "Guildalf greets you."',
+      'keeper moderating: "Guildalf, an AI agent, moderates the Slack."',
     ]);
-    const clean = doc('<p>People moderate. Communitas, an AI agent, never does.</p><img alt="Communitas, Keeper of the Doors: an AI agent.">');
+    const clean = doc('<p>People moderate. Guildalf, an AI agent, never does.</p><img alt="Guildalf, Keeper of the Doors: an AI agent.">');
     expect(keeperProblems(clean)).toEqual([]);
   });
 

@@ -126,7 +126,7 @@ describe("while paused", () => {
       contentType: "application/x-www-form-urlencoded",
     });
     const { rec } = await send(req, PAUSED);
-    expect(rec.logs).toEqual([{ event: "paused_drop", data: { type: "command:/communitas" } }]);
+    expect(rec.logs).toEqual([{ event: "paused_drop", data: { type: "command:/guildalf" } }]);
   });
 
   it("logs a paused mention as a mention when a link in it holds &command=", async () => {
@@ -266,8 +266,8 @@ describe("payloads Communitas does not handle", () => {
     }
   });
 
-  it("drops a slash command other than /communitas", async () => {
-    const body = slashCommand("x").replace("%2Fcommunitas", "%2Fother");
+  it("drops a slash command other than /guildalf", async () => {
+    const body = slashCommand("x").replace("%2Fguildalf", "%2Fother");
     const req = await signedRequest("/slack/commands", body, { contentType: "application/x-www-form-urlencoded" });
     const { res, rec } = await send(req, AWAKE);
     expect(res.status).toBe(200);

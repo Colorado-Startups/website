@@ -11,7 +11,7 @@ import { keeperNames, sentences, undisclosedKeeperSentences } from "./keeper-dis
 
 const llms = buildLlmsTxt(new URL("https://coloradostartups.org"));
 const line = (title: string) => llms.split("\n").find((l) => l.startsWith(`- [${title}](`)) ?? "";
-const KEEPERS = ["Communitas", "Resourcus", "Publicus"];
+const KEEPERS = ["Guildalf", "Resourcus", "Publicus"];
 
 describe("keeper disclosure check: self-test", () => {
   it("splits sentences at . ! or ? followed by whitespace, and nowhere else", () => {
@@ -21,26 +21,26 @@ describe("keeper disclosure check: self-test", () => {
   });
 
   it("fails a known-bad sample: a keeper sentence without AI agent", () => {
-    const bad = "AI agents help on this site. Communitas welcomes newcomers. Resourcus, an AI agent, answers questions.";
-    expect(undisclosedKeeperSentences(bad, KEEPERS)).toEqual(["Communitas welcomes newcomers."]);
+    const bad = "AI agents help on this site. Guildalf welcomes newcomers. Resourcus, an AI agent, answers questions.";
+    expect(undisclosedKeeperSentences(bad, KEEPERS)).toEqual(["Guildalf welcomes newcomers."]);
   });
 
   it("fails the old llms.txt shape, where one sentence disclosed all three", () => {
     const old =
       "AI agents help on this site, and each one is disclosed as an AI agent wherever it appears. " +
-      "Communitas welcomes newcomers. Resourcus answers questions. Publicus drafts news.";
+      "Guildalf welcomes newcomers. Resourcus answers questions. Publicus drafts news.";
     expect(undisclosedKeeperSentences(old, KEEPERS)).toHaveLength(3);
   });
 
   it("passes a known-clean sample", () => {
     const clean =
-      "Communitas, an AI agent, welcomes newcomers. Resourcus, an AI agent, answers questions. " +
+      "Guildalf, an AI agent, welcomes newcomers. Resourcus, an AI agent, answers questions. " +
       "Publicus, an AI agent, drafts news, and a person publishes it. Only people moderate.";
     expect(undisclosedKeeperSentences(clean, KEEPERS)).toEqual([]);
   });
 
   it("matches whole names only", () => {
-    expect(undisclosedKeeperSentences("Communitasville is a town.", KEEPERS)).toEqual([]);
+    expect(undisclosedKeeperSentences("Guildalfville is a town.", KEEPERS)).toEqual([]);
   });
 });
 
