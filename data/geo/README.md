@@ -30,10 +30,10 @@ Loops also aim for a soft target of at most 8 major roads (Paul, 2026-12-09). Th
 | --- | --- | --- | --- | --- |
 | Silicon Valley, the yardstick | US-101 · I-280 · CA-84 | 95 sq mi | 22.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Therma Mesa | Florida Rd · CR 234 · US-160 · CR 516 · CO-172 · CR 302 · US-550/Camino del Rio | 71 sq mi | 17.3 mi | ▇▇▇▇▇▇▇ |
-| Genome Basin | I-70 · Chambers · Iliff · I-25 · Belleview · Santa Fe · Alameda · University/York | 76 sq mi | 14.8 mi | ▇▇▇▇▇▇▇▇ |
+| Genome Basin | I-70 · I-225 · I-25 · Belleview · Santa Fe · Alameda · University/York | 80 sq mi | 14.3 mi | ▇▇▇▇▇▇▇▇ |
 | Space Peak | I-25 · Interquest Pkwy · Powers Blvd · Mesa Ridge Pkwy · US-85 | 89 sq mi | 22.7 mi | ▇▇▇▇▇▇▇▇▇ |
 | Photon Mountain | CO-93/Broadway · US-36/28th · McCaslin/Indiana · W 64th/McIntyre · CO-58 · I-70 · Brighton · Broadway · W Colfax (I-70 Bus)/US-6 | 92 sq mi | 27.3 mi | ▇▇▇▇▇▇▇▇▇ |
-| Aero Plateau | S Buckley/Airport Blvd · Peña · E 72nd/Jackson Gap · Imboden · E 56th · E-470 · I-25 · Arapahoe | 96 sq mi | 24.1 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Aero Plateau | I-70 · E-470 · I-25 · I-225 | 98 sq mi | 15.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Fusion Canyon | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 Bus · US-85 · US-34 | 98 sq mi | 24.9 mi | ▇▇▇▇▇▇▇▇▇▇ |
 
 A zone is **a proposal, not a legal line**.
@@ -86,7 +86,7 @@ Each is the relief and the drawing in one standalone SVG, built with the site by
 | Check | Limit |
 | --- | --- |
 | Two roads do not meet, or a road does not connect its junctions | 500 m |
-| A loop crosses itself, or two zones overlap | never |
+| A loop crosses itself, or two zones overlap in their interiors | never (adjacent shared highway borders within 50 m allowed) |
 | A city sits off its loop | 3 miles outside the line |
 | A loop is the wrong size | 0.75 to 1.05 times Silicon Valley's area, under 100 sq mi |
 | A town has no centre and no Census place | never |

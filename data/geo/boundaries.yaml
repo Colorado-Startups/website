@@ -100,15 +100,14 @@ silicon-valley:
     to: [-121.8521, 37.3397] # I-280, San Jose
 
 genome-basin:
+  # Shared I-225 eastern border with Aero Plateau (Paul, 2026-12-11):
+  # 7 roads, 80 sq mi, 0.84x SV; CU Anschutz / Fitzsimons stays inside.
   - road: I-70
     names: [I- 70, I-70]
-    to: [-104.8098, 39.7708] # Chambers Rd
-  - road: Chambers Rd
-    names: [Chambers Rd, S Chambers Rd]
-    to: [-104.8100, 39.6750] # Iliff Ave
-  - road: Iliff Ave
-    names: [E Iliff Ave]
-    to: [-104.9090, 39.6750] # I-25
+    to: [-104.8232, 39.7720] # I-225
+  - road: I-225
+    names: [I- 225, Abilene St]
+    to: [-104.9040, 39.6348] # I-25
   - road: I-25
     names: [I- 25]
     to: [-104.9018, 39.6239] # Belleview Ave
@@ -126,30 +125,20 @@ genome-basin:
     to: [-104.9593, 39.7800] # I-70
 
 aero-plateau:
-  - road: S Buckley Rd and Airport Blvd
-    names: [S Buckley Rd, Airport Blvd]
-    to: [-104.7914, 39.7694] # Peña Blvd
-  - road: Peña Blvd
-    names: [Peña Blvd]
-    to: [-104.6929, 39.8342] # Jackson Gap Rd (DIA)
-  - road: E 72nd Ave and Jackson Gap Rd
-    names: [Jackson Gap Rd, Jackson Gap St, E 71st Ave, E 68th Ave, Valley Head St, E 70th Ave, E 72nd Ave]
-    to: [-104.5833, 39.8264] # Imboden Rd
-  - road: Imboden Rd
-    names: [Imboden Rd]
-    to: [-104.5834, 39.7976] # E 56th Ave
-  - road: E 56th Ave
-    names: [E 56th Ave, 56th Ave]
-    to: [-104.6880, 39.7980] # E-470
+  # Pure 4-highway loop under 100 sq mi (Paul, 2026-12-11):
+  # I-70 -> E-470 -> I-25 -> I-225 (4 roads, 98 sq mi, 1.03x SV).
+  - road: I-70
+    names: [I- 70, I-70]
+    to: [-104.7189, 39.7403] # E-470
   - road: E-470
     names: [E-470, State Hwy 470]
     to: [-104.8704, 39.5554] # I-25
   - road: I-25
     names: [I- 25]
-    to: [-104.8850, 39.5948] # Arapahoe Rd
-  - road: Arapahoe Rd
-    names: [E Arapahoe Rd, Arapahoe Rd, State Hwy 88]
-    to: [-104.7918, 39.5949] # S Buckley Rd
+    to: [-104.9040, 39.6348] # I-225
+  - road: I-225
+    names: [I- 225, Abilene St]
+    to: [-104.8232, 39.7720] # I-70
 
 therma-mesa:
   - road: Florida Rd

@@ -53,6 +53,8 @@ const RING_TOLERANCE_KM = 0.01;
 export const ON_THE_LINE_MI = 3;
 /** Maximum zone area in square miles (Paul, 2026-12-09). */
 export const MAX_AREA_SQ_MI = 100;
+/** Shared highway borders between adjacent loops may weave within this tolerance (50 m). */
+const SHARED_BORDER_KM = 0.05;
 /** A zone's area, as a multiple of the yardstick's (all six stay under 100 sq mi). */
 export const SIZE_BAND = [0.75, 1.05];
 
@@ -110,12 +112,57 @@ function segmentsCross(a, b, c, d) {
   return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
 }
 
-/** Do two closed rings overlap (an edge crossing, or one inside the other)? */
-export function ringsOverlap(r1, r2) {
-  for (let i = 0; i < r1.length - 1; i++) {
-    for (let j = 0; j < r2.length - 1; j++) if (segmentsCross(r1[i], r1[i + 1], r2[j], r2[j + 1])) return true;
+function segmentIntersectionT(a, b, c, d) {
+  const denom = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
+  if (denom === 0) return null;
+  const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / denom;
+  const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / denom;
+  return t > 0 && t < 1 && u > 0 && u < 1 ? t : null;
+}
+
+function deepInside(p, ring) {
+  return insideRing(p, ring) && milesToRing(p, ring) * KM_PER_MI > SHARED_BORDER_KM;
+}
+
+function penetrates(rA, rB) {
+  for (let i = 0; i < rA.length - 1; i++) {
+    const a = rA[i];
+    const b = rA[i + 1];
+    if (deepInside(a, rB)) return true;
+    const ts = [];
+    for (let j = 0; j < rB.length - 1; j++) {
+      const t = segmentIntersectionT(a, b, rB[j], rB[j + 1]);
+      if (t !== null) ts.push(t);
+    }
+    ts.sort((x, y) => x - y);
+    const stops = [0, ...ts, 1];
+    for (let k = 0; k < stops.length - 1; k++) {
+      const tm = (stops[k] + stops[k + 1]) / 2;
+      if (deepInside([a[0] + (b[0] - a[0]) * tm, a[1] + (b[1] - a[1]) * tm], rB)) return true;
+    }
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (milesToRing(mid, rB) * KM_PER_MI <= SHARED_BORDER_KM) {
+      const cosLat = Math.cos((mid[1] * Math.PI) / 180);
+      const dx = (b[0] - a[0]) * 111.32 * cosLat;
+      const dy = (b[1] - a[1]) * KM_PER_DEG_LAT;
+      const len = Math.hypot(dx, dy);
+      if (len > 0) {
+        const step = SHARED_BORDER_KM * 2;
+        const dlon = ((-dy / len) * step) / (111.32 * cosLat);
+        const dlat = ((dx / len) * step) / KM_PER_DEG_LAT;
+        for (const s of [1, -1]) {
+          const probe = [mid[0] + s * dlon, mid[1] + s * dlat];
+          if (deepInside(probe, rA) && deepInside(probe, rB)) return true;
+        }
+      }
+    }
   }
-  return insideRing(r1[0], r2) || insideRing(r2[0], r1);
+  return false;
+}
+
+/** Do two closed rings overlap in their interiors (adjacent shared highway borders <= 50 m allowed)? */
+export function ringsOverlap(r1, r2) {
+  return penetrates(r1, r2) || penetrates(r2, r1);
 }
 
 /** Where a closed ring first crosses itself, or null. */
@@ -710,6 +757,9 @@ function selfTest() {
   const checks = {
     inside: insideRing([0.5, 0.5], square) && !insideRing([2, 2], square),
     overlap: ringsOverlap(square, [[0.5, 0.5], [2, 0.5], [2, 2], [0.5, 2], [0.5, 0.5]]),
+    adjacent: !ringsOverlap(square, [[1, 0], [2, 0], [2, 1], [1, 1], [1, 0]]),
+    identical: ringsOverlap(square, square),
+    cross: ringsOverlap([[0, 1], [3, 1], [3, 2], [0, 2], [0, 1]], [[1, 0], [2, 0], [2, 3], [1, 3], [1, 0]]),
     apart: !ringsOverlap(square, [[3, 3], [4, 3], [4, 4], [3, 4], [3, 3]]),
     simplify: JSON.stringify(simplify([[0, 0], [0.5, 0.00001], [1, 0], [1, 1]], 0.01)) === "[[0,0],[1,0],[1,1]]",
     crossing: selfCrossing([[0, 0], [1, 1], [1, 0], [0, 1], [0, 0]]) !== null && selfCrossing(square) === null,
