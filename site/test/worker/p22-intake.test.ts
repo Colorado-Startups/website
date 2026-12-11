@@ -575,8 +575,8 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     expect(apiBody.decay_half_life_months).toBe(24);
     expect(apiBody.entries.map((e) => e.target_id)).toEqual(["example-vc"]);
     expect(apiBody.entries[0]!.ratings_count).toBe(5);
-    expect(apiBody.entries[0]!.bayesian_score).toBe(5);
-    expect(apiBody.entries[0]!.tier.id).toBe("peak-backer");
+    expect(apiBody.entries[0]!.bayesian_score).toBeCloseTo(3.667, 2);
+    expect(apiBody.entries[0]!.tier.id).toBe("basecamp-ally");
     expect(apiBody.gated_target_ids).toEqual([]);
 
     const mcpRes = await SELF.fetch(`${ORIGIN}/mcp/venturus`, {
@@ -604,15 +604,15 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     };
     expect(fav.status).toBe("qualified");
     expect(fav.entries.map((e) => e.target_id)).toEqual(["example-vc"]);
-    expect(fav.entries[0]!.tier.id).toBe("peak-backer");
+    expect(fav.entries[0]!.tier.id).toBe("basecamp-ally");
   });
 
-  it("isolates public scores from below-quorum and caution-tier votes and clamps distinct-time all-5 floats", async () => {
+  it("isolates public scores from below-quorum and caution-tier ratings and clamps distinct-time all-5 floats", async () => {
     const fixedNow = new Date("2026-12-10T18:00:00Z");
-    const allow = new Set(["ally-firm", "peak-firm", "caution-firm", "collecting-firm"]);
+    const allow = new Set(["ally-firm", "peak-firm", "caution-firm", "collecting-firm", "border-b", "border-c", "border-d"]);
 
-    // Fixed timestamps reproduced in Node IEEE-754 weightedSum/totalWeight > 5 check
-    for (let i = 0; i < 5; i++) {
+    // 20 all-5 ratings at distinct timestamps reach Peak Backer (>= 4.30) with zero float overshoot
+    for (let i = 0; i < 20; i++) {
       const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
       await env.DB.prepare(
         "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'peak-firm', ?, '{}', 5, '')",
@@ -620,8 +620,9 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
         .bind(ts, ts, `p-${i}`)
         .run();
     }
+    // Matching rating equal to current average keeps a qualifying firm public monotonically
     for (let i = 0; i < 6; i++) {
-      const ts = new Date(fixedNow.getTime() - (i + 1) * 86_400_000).toISOString();
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
       await env.DB.prepare(
         "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'ally-firm', ?, '{}', 3.7, '')",
       )
@@ -631,14 +632,53 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
 
     const before = await computeInvestorRatingAggregates(env.DB, fixedNow, "top-public", allow);
     expect(before.entries.find((e) => e.target_id === "peak-firm")?.tier.id).toBe("peak-backer");
+    expect(before.entries.find((e) => e.target_id === "ally-firm")?.tier.id).toBe("trail-partner");
 
-    // Now add below-quorum collecting rows (4x1) and caution-tier rows (12x1); public scores must not budge
+    // Adding a 7th rating at ally-firm's same 3.7 average keeps it monotonically qualified
+    const seventhTs = new Date(fixedNow.getTime() - 7 * 3_600_000).toISOString();
+    await env.DB.prepare(
+      "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'ally-firm', 'a-6', '{}', 3.7, '')",
+    )
+      .bind(seventhTs, seventhTs)
+      .run();
+
+    // Add below-quorum collecting rows (4x1), caution rows (12x1), and borderline 2.6/2.7 rows; peak-firm stays unchanged
     await verifyInvestorRatings("collecting-firm", 1, 4, "collect-low");
     await verifyInvestorRatings("caution-firm", 1, 12, "caution");
+    for (let i = 0; i < 10; i++) {
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'border-b', ?, '{}', 2.6, '')",
+      )
+        .bind(ts, ts, `bb-${i}`)
+        .run();
+    }
+    for (let i = 0; i < 20; i++) {
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'border-c', ?, '{}', 2.7, '')",
+      )
+        .bind(ts, ts, `bc-${i}`)
+        .run();
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'investor', 'border-d', ?, '{}', 2.5, '')",
+      )
+        .bind(ts, ts, `bd-${i}`)
+        .run();
+    }
 
     const after = await computeInvestorRatingAggregates(env.DB, fixedNow, "top-public", allow);
-    expect(after.entries).toEqual(before.entries);
-    expect(after.gatedTargetIds).toEqual(["caution-firm"]);
+    expect(after.entries.find((e) => e.target_id === "peak-firm")).toEqual(
+      before.entries.find((e) => e.target_id === "peak-firm"),
+    );
+    expect(after.entries.find((e) => e.target_id === "ally-firm")?.tier.id).toBe("trail-partner");
+    expect(after.entries.find((e) => e.target_id === "border-b")?.tier.id).toBe("trail-partner");
+    expect(after.entries.find((e) => e.target_id === "border-c")?.tier.id).toBe("trail-partner");
+    expect(after.gatedTargetIds).toEqual(["border-d", "caution-firm"]);
     expect(JSON.stringify(after)).not.toContain("rocky-path");
     expect(JSON.stringify(after)).not.toContain("greedy-goblin");
   });

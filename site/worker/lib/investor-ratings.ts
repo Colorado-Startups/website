@@ -1,6 +1,7 @@
 // Computes public investor Fan Favorite aggregates from verified D1 rows
-// using 24-month exponential recency decay, Bayesian shrinkage (m = 10), and
-// the reversible top-public visibility policy (N >= 5; caution tiers gated).
+// using 24-month exponential recency decay, Bayesian shrinkage (m = 10) toward
+// the scale midpoint (3.0) so hidden below-quorum or caution-tier ratings cannot
+// perturb published scores or flip visibility between passes, and top-public gating.
 
 import {
   BAYESIAN_MIN_RATINGS,
@@ -21,7 +22,7 @@ import {
 } from "@cs/shared";
 
 const MS_PER_MONTH = (365.25 * 86_400_000) / 12;
-const NEUTRAL_MIDPOINT = (FAN_RATING_MIN + FAN_RATING_MAX) / 2;
+const BAYESIAN_PRIOR_MEAN = (FAN_RATING_MIN + FAN_RATING_MAX) / 2;
 
 interface RatingRow {
   target_id: string;
@@ -94,8 +95,9 @@ export function filterPublicFanFavorites(
 
 /**
  * Aggregates verified investor ratings from D1 with 24m decay, Bayesian shrinkage,
- * directory allowlist filtering, and visibility gating. Below-quorum and caution-tier
- * rows never enter `boardMean` so hidden votes cannot perturb published scores.
+ * directory allowlist filtering, and visibility gating. Uses a single uniform scoring
+ * basis (scale midpoint 3.0) for both eligibility and publication so below-quorum or
+ * gated ratings have zero influence on published public scores.
  */
 export async function computeInvestorRatingAggregates(
   db: D1Database,
@@ -149,7 +151,7 @@ export async function computeInvestorRatingAggregates(
     else byTarget.set(row.target_id, [entry]);
   }
 
-  const eligibleFirms: { targetId: string; entries: ParsedEntry[]; weighted: number }[] = [];
+  const entries: PublicInvestorAggregate[] = [];
   const gatedTargetIds: string[] = [];
 
   for (const [targetId, targetEntries] of [...byTarget.entries()].sort(([a], [b]) => a.localeCompare(b, "en"))) {
@@ -159,51 +161,29 @@ export async function computeInvestorRatingAggregates(
     const rawWeighted = decayedWeightedMean(targetEntries, INVESTOR_DECAY_HALF_LIFE_MONTHS);
     if (rawWeighted === null) continue;
     const weighted = clampRating(rawWeighted);
-
-    const prelimRounded = roundRating(bayesianScore(weighted, count, NEUTRAL_MIDPOINT, BAYESIAN_MIN_RATINGS));
-    const prelimTier = investorTierForScore(prelimRounded);
-    if (!isInvestorTierVisible(prelimTier, count, mode)) {
-      gatedTargetIds.push(targetId);
-      continue;
-    }
-
-    eligibleFirms.push({ targetId, entries: targetEntries, weighted });
-  }
-
-  if (eligibleFirms.length === 0) {
-    return { entries: [], gatedTargetIds };
-  }
-
-  const publicRows = eligibleFirms.flatMap((f) => f.entries.map((e) => ({ score: e.score, monthsAgo: e.monthsAgo })));
-  const rawBoardMean = decayedWeightedMean(publicRows, INVESTOR_DECAY_HALF_LIFE_MONTHS);
-  const boardMean = rawBoardMean === null ? NEUTRAL_MIDPOINT : clampRating(rawBoardMean);
-
-  const entries: PublicInvestorAggregate[] = [];
-
-  for (const firm of eligibleFirms) {
-    const count = firm.entries.length;
-    const roundedBayesian = roundRating(bayesianScore(firm.weighted, count, boardMean, BAYESIAN_MIN_RATINGS));
+    const roundedBayesian = roundRating(bayesianScore(weighted, count, BAYESIAN_PRIOR_MEAN, BAYESIAN_MIN_RATINGS));
     const tier = investorTierForScore(roundedBayesian);
+
     if (!isInvestorTierVisible(tier, count, mode)) {
-      gatedTargetIds.push(firm.targetId);
+      gatedTargetIds.push(targetId);
       continue;
     }
 
     const criteriaAverages: Record<string, number> = {};
     for (const criterion of INVESTOR_CRITERIA) {
-      const criterionEntries = firm.entries
+      const criterionEntries = targetEntries
         .filter((e) => Object.hasOwn(e.criteria, criterion.id))
         .map((e) => ({ score: e.criteria[criterion.id]!, monthsAgo: e.monthsAgo }));
       const avg = decayedWeightedMean(criterionEntries, INVESTOR_DECAY_HALF_LIFE_MONTHS);
       if (avg !== null) criteriaAverages[criterion.id] = roundRating(avg);
     }
 
-    const latest = firm.entries.reduce((best, cur) => (cur.updatedMs > best.updatedMs ? cur : best), firm.entries[0]!);
+    const latest = targetEntries.reduce((best, cur) => (cur.updatedMs > best.updatedMs ? cur : best), targetEntries[0]!);
     const aggregate = FanFavoriteAggregateSchema.parse({
       target_type: "investor",
-      target_id: firm.targetId,
+      target_id: targetId,
       ratings_count: count,
-      weighted_score: roundRating(firm.weighted),
+      weighted_score: roundRating(weighted),
       bayesian_score: roundedBayesian,
       criteria_averages: criteriaAverages,
       updated_at: latest.updatedIso,
