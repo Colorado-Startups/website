@@ -1,8 +1,8 @@
 // /perkules-app/: the facts the Perkules App page shows, and its store sale switch.
 //
 // Perkules is the free, open-source self-hostable perks hub on Cloudflare
-// Workers + D1 + /mcp (Colorado-Startups/perkules), with free Linux builds
-// (.AppImage and .deb) in Colorado-Startups/perkules releases.
+// Workers + D1 + /mcp (Colorado-Startups/perkules), with free Linux source
+// builds (.AppImage, .deb, Flatpak) in Colorado-Startups/perkules.
 // Perkules App is the desktop add-on for Mac and Windows, built in private
 // Colorado-Startups/perkules-pro ($99 once, Mac App Store and Microsoft Store only).
 
@@ -64,7 +64,6 @@ export function storeProblem(s: Store): string | null {
 }
 
 export const PERKULES_REPO = "https://github.com/Colorado-Startups/perkules";
-export const PERKULES_RELEASES = `${PERKULES_REPO}/releases`;
 export const PERKULES_DEMO = "https://perkules.coloradostartups.workers.dev/";
 export const PERKULES_WIKI = `${PERKULES_REPO}/wiki`;
 
