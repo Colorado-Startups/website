@@ -149,15 +149,41 @@ function addOverlay(map: MlMap, zone: RegionId | undefined) {
 /** MapLibre needs WebGL2; without it the drawing stays, and nothing downloads. */
 const hasWebGl2 = () => Boolean(document.createElement("canvas").getContext("webgl2"));
 
+const mapStylesheetPromises = new Map<string, Promise<void>>();
+
+function loadStylesheet(href: string): Promise<void> {
+  const existing = mapStylesheetPromises.get(href);
+  if (existing) return existing;
+  if (document.querySelector(`link[data-maplibre-css][href="${CSS.escape(href)}"]`)) {
+    return Promise.resolve();
+  }
+  const pending = new Promise<void>((resolve, reject) => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.dataset.maplibreCss = "true";
+    link.onload = () => resolve();
+    link.onerror = () => {
+      link.remove();
+      mapStylesheetPromises.delete(href);
+      reject(new Error(`Failed to load ${href}`));
+    };
+    document.head.appendChild(link);
+  });
+  mapStylesheetPromises.set(href, pending);
+  return pending;
+}
+
 async function mount(figure: HTMLElement) {
   const host = figure.querySelector<HTMLElement>("[data-map-canvas]");
   if (!host || !hasWebGl2()) return;
   figure.dataset.map = "loading";
-  const [maplibregl, { default: workerUrl }] = await Promise.all([
+  const [maplibregl, { default: workerUrl }, { default: mapCssUrl }] = await Promise.all([
     import("maplibre-gl"),
     import("maplibre-gl/dist/maplibre-gl-worker.mjs?url"),
-    import("maplibre-gl/dist/maplibre-gl.css"),
+    import("maplibre-gl/dist/maplibre-gl.css?url"),
   ]);
+  await loadStylesheet(mapCssUrl);
   maplibregl.setWorkerUrl(workerUrl);
   const zone = figure.dataset.zone as RegionId | undefined;
   const map = new maplibregl.Map({

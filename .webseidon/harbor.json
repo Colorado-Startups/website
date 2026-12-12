@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "siteName": "coloradostartups",
+  "siteClass": "startup",
+  "workersUrl": "https://coloradostartups.org",
+  "client": "antigravity",
+  "expressMode": false,
+  "weeklyStreak": 4,
+  "completedNodes": [
+    "node-ai",
+    "node-github",
+    "node-cloudflare",
+    "node-live",
+    "node-adventures"
+  ],
+  "clearedBosses": [
+    "siren-secrets",
+    "hydra-bloat",
+    "kraken-drift",
+    "leviathan-lag",
+    "phantom-fog"
+  ],
+  "completedAdventureSteps": [
+    "struct-roles",
+    "struct-nav",
+    "theme-tokens",
+    "theme-motion",
+    "brand-design",
+    "brand-disclosure",
+    "seo-meta",
+    "seo-cwv",
+    "aeo-llms",
+    "aeo-mcp",
+    "sec-csp",
+    "dom-dns",
+    "launch-board",
+    "launch-preview"
+  ],
+  "telemetry": {
+    "hasCspHeaders": true,
+    "scopedWorker": true,
+    "hasLlmsTxt": true,
+    "hasServerJson": true,
+    "lighthouseScore": 98,
+    "cls": 0.01,
+    "measuredAtIso": "2026-12-11T00:00:00.000Z"
+  }
+}

@@ -78,6 +78,7 @@
     {"glob": "data/team/dwarves.yaml", "public": true, "reason": "The AI keepers' personas, which the live Team page shows"},
     {"glob": "data/team/positions.yaml", "public": true, "reason": "The open seats the live site lists"},
     {"glob": "data/team/**", "public": false, "reason": "People data; anything new here stays private until a rule above names it"},
+    {"glob": ".webseidon/**", "public": true, "reason": "Webseidon Harbor blueprint and dogfooding state"},
     {"glob": "data/**", "public": true, "reason": "The content the live site already shows, plus the fixtures"},
     {"glob": "evals/**", "public": true, "reason": "npm test runs evals/ai-visibility"},
     {"glob": "packages/**", "public": true, "reason": "Shared schemas the site and Workers import"},

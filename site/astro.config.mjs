@@ -22,6 +22,7 @@ export default defineConfig({
   site: "https://coloradostartups.org",
   output: "static",
   trailingSlash: "always",
+  build: { inlineStylesheets: "always" },
   // Path redirects live in public/_redirects (owned by L6), not here: Astro's
   // static redirects emit meta-refresh pages, and the Workers static-asset
   // _redirects file returns real 301s.

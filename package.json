@@ -43,7 +43,8 @@
   "overrides": {
     "zod": "^4.6.7",
     "@maplibre/geojson-vt": "6.3.0",
-    "@maplibre/maplibre-gl-style-spec": "26.4.4"
+    "@maplibre/maplibre-gl-style-spec": "26.4.4",
+    "css-what": "8.1.0"
   },
   "allowScripts": {
     "msw": false,
