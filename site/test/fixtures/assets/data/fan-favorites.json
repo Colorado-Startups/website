@@ -34,5 +34,23 @@
     },
     "updated_at": "2026-12-09T12:00:00Z",
     "region": "photon-mountain"
+  },
+  {
+    "target_type": "sponsor",
+    "target_id": "example-sponsor",
+    "ratings_count": 11,
+    "weighted_score": 4.35,
+    "bayesian_score": 4.18,
+    "criteria_averages": {
+      "founder_value": 4.5,
+      "program_backing": 4.4,
+      "low_pitch_respect": 4.3,
+      "grassroots_commitment": 4.5,
+      "mentor_access": 4.2,
+      "regional_reach": 4.1,
+      "reliability": 4.4
+    },
+    "updated_at": "2026-12-09T12:00:00Z",
+    "region": "photon-mountain"
   }
 ]

@@ -7,7 +7,7 @@ import Turnstile from "../forms/Turnstile.astro";
 interface Props {
   targetType: FanRatingTargetType;
   options: { id: string; name: string }[];
-  criteria: readonly { id: string; weight: number }[];
+  criteria: readonly { id: string; weight: number; label?: string }[];
   returnTo: string;
   targetLabel: string;
 }
@@ -32,14 +32,17 @@ const errors = {
     <label for="rate-target">{targetLabel}</label>
     <select id="rate-target" name={F.targetId} required><option value="">Choose one</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
   </div>
-  {criteria.map((criterion) => (
-    <fieldset class="criterion">
-      <legend>{criterion.id.replaceAll("_", " ")} <span>{Math.round(criterion.weight * 100)}%</span></legend>
-      <div class="scores" role="radiogroup" aria-label={`${criterion.id.replaceAll("_", " ")} score`}>
-        {[1, 2, 3, 4, 5].map((score) => <label><input type="radio" name={criterion.id} value={score} required /> <span>{score}</span></label>)}
-      </div>
-    </fieldset>
-  ))}
+  {criteria.map((criterion) => {
+    const label = criterion.label ?? criterion.id.replaceAll("_", " ");
+    return (
+      <fieldset class="criterion">
+        <legend>{label} <span>{Math.round(criterion.weight * 100)}%</span></legend>
+        <div class="scores" role="radiogroup" aria-label={`${label} score`}>
+          {[1, 2, 3, 4, 5].map((score) => <label><input type="radio" name={criterion.id} value={score} required /> <span>{score}</span></label>)}
+        </div>
+      </fieldset>
+    );
+  })}
   <div class="field">
     <label for="rate-note">Note (optional)</label>
     <textarea id="rate-note" name={F.note} rows="3" maxlength="500"></textarea>

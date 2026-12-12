@@ -1,0 +1,12 @@
+id: colorado-bioscience-association
+name: "Colorado BioScience Association"
+website: "https://cobioscience.com/"
+hq_city: "Aurora"
+region: genome-basin
+sponsor_type: industry-association
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Statewide life sciences association supporting Colorado health founders through member programming and workforce outreach."
+sources:
+  - "https://cobioscience.com/"

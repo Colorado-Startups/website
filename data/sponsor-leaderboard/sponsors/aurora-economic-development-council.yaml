@@ -1,0 +1,12 @@
+id: aurora-economic-development-council
+name: "Aurora Economic Development Council"
+website: "https://auroraedc.com/"
+hq_city: "Aurora"
+region: genome-basin
+sponsor_type: economic-development
+support_types:
+  - "ecosystem-ops"
+  - "event-backing"
+description: "Regional economic development council supporting bioscience, aerospace, and startup growth in Aurora."
+sources:
+  - "https://auroraedc.com/"

@@ -15,7 +15,12 @@ import {
   InvestorNominationSchema,
   InvestorSchema,
   OpenPerkSchema,
+  OpenSponsorSchema,
+  SPONSOR_CRITERIA,
+  SPONSOR_LEADERBOARD_JSON_PATH,
   STARTUP_CRITERIA,
+  SponsorEditionSchema,
+  SponsorEntrySchema,
   bayesianScore,
   decayedWeightedMean,
   investorTierForScore,
@@ -24,8 +29,11 @@ import {
   weightedScore,
 } from "@cs/shared";
 
+import { openSponsors } from "../../../src/lib/data/open-data";
+
 const startupRatings = Object.fromEntries(STARTUP_CRITERIA.map((c) => [c.id, 4]));
 const investorRatings = Object.fromEntries(INVESTOR_CRITERIA.map((c) => [c.id, 5]));
+const sponsorRatings = Object.fromEntries(SPONSOR_CRITERIA.map((c) => [c.id, 5]));
 
 describe("InvestorSchema", () => {
   it("accepts a sourced public investor record", () => {
@@ -185,11 +193,13 @@ describe("OpenPerkSchema", () => {
 });
 
 describe("fan rating criteria and scoring", () => {
-  it("sums startup and investor weights to exactly 1", () => {
+  it("sums startup, investor, and sponsor weights to exactly 1", () => {
     expect(STARTUP_CRITERIA.reduce((sum, c) => sum + c.weight, 0)).toBe(1);
     expect(INVESTOR_CRITERIA.reduce((sum, c) => sum + c.weight, 0)).toBe(1);
+    expect(SPONSOR_CRITERIA.reduce((sum, c) => sum + c.weight, 0)).toBeCloseTo(1, 10);
     expect(STARTUP_CRITERIA).toHaveLength(7);
     expect(INVESTOR_CRITERIA).toHaveLength(7);
+    expect(SPONSOR_CRITERIA).toHaveLength(7);
   });
 
   it("computes a weighted score", () => {
@@ -218,15 +228,54 @@ describe("FanRatingSubmissionSchema", () => {
     expect(submission.target_id).toBe("example-startup");
   });
 
-  it("accepts a complete investor rating and rejects missing criteria", () => {
+  it("accepts a complete investor or sponsor rating and rejects missing criteria", () => {
     expect(
       FanRatingSubmissionSchema.parse({ target_type: "investor", target_id: "example-vc", ratings: investorRatings }).target_type,
     ).toBe("investor");
+    expect(
+      FanRatingSubmissionSchema.parse({ target_type: "sponsor", target_id: "example-sponsor", ratings: sponsorRatings }).target_type,
+    ).toBe("sponsor");
     const incomplete = { ...startupRatings };
     delete incomplete.momentum;
     expect(
       FanRatingSubmissionSchema.safeParse({ target_type: "startup", target_id: "example-startup", ratings: incomplete }).success,
     ).toBe(false);
+  });
+});
+
+describe("SponsorEntrySchema, SponsorEditionSchema, and openSponsors", () => {
+  it("validates sponsor records, unranked editions, and region resolution", () => {
+    expect(SPONSOR_LEADERBOARD_JSON_PATH).toBe("/data/sponsor-leaderboard.json");
+    const sponsor = SponsorEntrySchema.parse({
+      id: "example-sponsor",
+      name: "Example Sponsor",
+      website: "https://example.org/sponsor",
+      hq_city: "Centennial",
+      sponsor_type: "corporate-partner",
+      support_types: ["event-backing", "mentorship"],
+      description: "Centennial sponsor backing founder programs across Colorado.",
+      sources: ["https://example.org/sponsor"],
+    });
+    const edition = SponsorEditionSchema.parse({
+      id: "2026-directory",
+      title: "Colorado Community Sponsor Directory",
+      kind: "honorees",
+      published: "2026-12-11",
+      summary: "Unranked directory of community sponsors.",
+      method: "Alphabetical listing.",
+      entries: [{ sponsor: "example-sponsor", name: "Example Sponsor" }],
+    });
+    expect(
+      SponsorEditionSchema.safeParse({
+        ...edition,
+        entries: [{ sponsor: "example-sponsor", rank: 1 }],
+      }).success,
+    ).toBe(false);
+
+    const shaped = openSponsors([sponsor], [edition]);
+    expect(shaped).toHaveLength(1);
+    expect(OpenSponsorSchema.parse(shaped[0]).region).toBe("aero-plateau");
+    expect(shaped[0]!.groups).toEqual(["Colorado Community Sponsor Directory"]);
   });
 });
 

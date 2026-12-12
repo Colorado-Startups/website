@@ -1,0 +1,12 @@
+id: bowtie
+name: "Bowtie"
+website: "https://bowtie.co/"
+hq_city: "Denver"
+region: photon-mountain
+sponsor_type: service-provider
+support_types:
+  - "founder-perks"
+  - "mentorship"
+description: "Denver software engineering studio supporting local founder workshops and technical community events."
+sources:
+  - "https://bowtie.co/"

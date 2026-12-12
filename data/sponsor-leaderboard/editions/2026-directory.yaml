@@ -1,0 +1,35 @@
+id: 2026-directory
+title: "Colorado Community Sponsor Directory"
+kind: "honorees"
+published: "2026-12-11"
+summary: "Unranked directory of community sponsors backing Colorado startup programs and events."
+method: "Names appear alphabetically; zero sponsorship dollar totals or community ratings are inferred."
+entries:
+  - sponsor: arrow
+    name: "Arrow Electronics"
+  - sponsor: aurora-economic-development-council
+    name: "Aurora Economic Development Council"
+  - sponsor: boulder-chamber
+    name: "Boulder Chamber"
+  - sponsor: bowtie
+    name: "Bowtie"
+  - sponsor: catalyst-campus
+    name: "Catalyst Campus for Technology and Innovation"
+  - sponsor: clearpivot
+    name: "ClearPivot"
+  - sponsor: cochran-freund-and-young
+    name: "Cochran Freund & Young"
+  - sponsor: colorado-bioscience-association
+    name: "Colorado BioScience Association"
+  - sponsor: colorado-cleantech-association
+    name: "Colorado Cleantech Association"
+  - sponsor: colorado-enterprise-fund
+    name: "Colorado Enterprise Fund"
+  - sponsor: deloitte
+    name: "Deloitte"
+  - sponsor: downtown-denver-partnership
+    name: "Downtown Denver Partnership"
+  - sponsor: durango-chamber-of-commerce
+    name: "Durango Chamber of Commerce"
+  - sponsor: fort-collins-area-chamber
+    name: "Fort Collins Area Chamber of Commerce"

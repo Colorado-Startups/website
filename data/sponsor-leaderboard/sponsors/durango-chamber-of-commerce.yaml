@@ -1,0 +1,12 @@
+id: durango-chamber-of-commerce
+name: "Durango Chamber of Commerce"
+website: "https://durangobusiness.org/"
+hq_city: "Durango"
+region: therma-mesa
+sponsor_type: economic-development
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Business association connecting startups, remote teams, and rural enterprises across Southwest Colorado."
+sources:
+  - "https://durangobusiness.org/"

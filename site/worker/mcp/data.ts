@@ -17,9 +17,11 @@ import {
   OpenEventSchema,
   OpenGuideSchema,
   OpenRegionSchema,
+  OpenSponsorSchema,
   REGIONS_JSON_PATH,
   ResourceCardSchema,
   RESOURCES_JSON_PATH,
+  SPONSOR_LEADERBOARD_JSON_PATH,
   type OpenCompany,
   type OpenEvent,
   type OpenFanFavorite,
@@ -27,6 +29,7 @@ import {
   type OpenInvestor,
   type OpenPerk,
   type OpenRegion,
+  type OpenSponsor,
   type ResourceCard,
 } from "@cs/shared";
 import * as z from "zod";
@@ -40,6 +43,7 @@ export interface OpenData {
   guides: readonly OpenGuide[];
   regions: readonly OpenRegion[];
   investors: readonly OpenInvestor[];
+  sponsors: readonly OpenSponsor[];
   perks: readonly OpenPerk[];
   fanFavorites: readonly OpenFanFavorite[];
 }
@@ -56,20 +60,21 @@ async function readList<T>(assets: AssetsFetcher, path: string, schema: z.ZodTyp
 
 /** Reads every file. Throws when one cannot be read, so nothing half-loaded is kept. */
 async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
-  const [resources, companies, events, guides, regions, investors, perks, fanFavorites] = await Promise.all([
+  const [resources, companies, events, guides, regions, investors, sponsors, perks, fanFavorites] = await Promise.all([
     readList(assets, RESOURCES_JSON_PATH, ResourceCardSchema),
     readList(assets, COMPANIES_JSON_PATH, OpenCompanySchema),
     readList(assets, EVENTS_JSON_PATH, OpenEventSchema),
     readList(assets, GUIDES_JSON_PATH, OpenGuideSchema),
     readList(assets, REGIONS_JSON_PATH, OpenRegionSchema),
     readList(assets, INVESTORS_JSON_PATH, OpenInvestorSchema),
+    readList(assets, SPONSOR_LEADERBOARD_JSON_PATH, OpenSponsorSchema),
     readList(assets, PERKS_JSON_PATH, OpenPerkSchema),
     readList(assets, FAN_FAVORITES_JSON_PATH, OpenFanFavoriteSchema),
   ]);
-  return { resources, companies, events, guides, regions, investors, perks, fanFavorites };
+  return { resources, companies, events, guides, regions, investors, sponsors, perks, fanFavorites };
 }
 
-const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [], investors: [], perks: [], fanFavorites: [] };
+const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [], investors: [], sponsors: [], perks: [], fanFavorites: [] };
 
 let cached: Promise<OpenData> | null = null;
 

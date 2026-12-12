@@ -5,10 +5,11 @@
 import {
   BAYESIAN_MIN_RATINGS,
   CHECK_SIZES,
+  criteriaFor,
   DEFAULT_INVESTOR_VISIBILITY_MODE,
   FAN_RATING_MAX,
   FAN_RATING_MIN,
-  INVESTOR_CRITERIA,
+  type FanRatingTargetType,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
   INVESTOR_RATING_TIERS,
@@ -20,6 +21,8 @@ import {
   REGION_IDS,
   RESOURCE_TYPES,
   SlugSchema,
+  SPONSOR_SUPPORT_TYPES,
+  SPONSOR_TYPES,
   STAGES,
   STARTUP_CRITERIA,
   investorTierForScore,
@@ -29,6 +32,7 @@ import {
   type OpenEvent,
   type OpenInvestor,
   type OpenPerk,
+  type OpenSponsor,
   type RegionId,
   type ResourceCard,
 } from "@cs/shared";
@@ -36,7 +40,7 @@ import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextp
 import * as z from "zod";
 
 import type { OpenData } from "./data";
-import { computeInvestorRatingAggregates, filterPublicFanFavorites, type PublicInvestorAggregate } from "../lib/investor-ratings";
+import { computeTargetRatingAggregates, filterPublicFanFavorites, type PublicTargetAggregate } from "../lib/investor-ratings";
 import {
   denverToday,
   events as listEvents,
@@ -48,7 +52,7 @@ import {
 } from "./tools";
 import { REGION_UI, registerUiResources, THIS_WEEK_UI, uiToolMeta } from "./ui/index";
 
-export const KEEPER_IDS = ["eventus", "resourcus", "perkus", "ascendus", "venturus"] as const;
+export const KEEPER_IDS = ["eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus"] as const;
 export type KeeperId = (typeof KEEPER_IDS)[number];
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -102,41 +106,53 @@ function investorCard(investor: OpenInvestor, origin: string) {
   return { ...investor, link: abs(origin, `/data/investors.json#${investor.id}`) };
 }
 
+function sponsorCard(sponsor: OpenSponsor, origin: string) {
+  return { ...sponsor, link: abs(origin, `/sponsor-leaderboard/#sponsor-${sponsor.id}`) };
+}
+
 function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
   return { ...resource, region: resourceRegion(resource.id, data), link: abs(origin, `/ecosystem-canvas/#r-${resource.id}`) };
 }
 
-function formatInvestorFavoritesResponse(
-  entries: readonly PublicInvestorAggregate[],
+function targetLink(targetType: FanRatingTargetType, targetId: string): string {
+  if (targetType === "investor") return `/data/investors.json#${targetId}`;
+  if (targetType === "sponsor") return `/sponsor-leaderboard/#sponsor-${targetId}`;
+  return `/leaderboard/#company-${targetId}`;
+}
+
+function formatTargetFavoritesResponse(
+  entries: readonly PublicTargetAggregate[],
+  targetType: FanRatingTargetType,
   origin: string,
 ) {
   return {
     status: entries.length > 0 ? "qualified" : "collecting",
-    minimum_verified_ratings: BAYESIAN_MIN_RATINGS,
     minimum_public_ratings: INVESTOR_RATING_MIN_PUBLIC,
+    ...(targetType === "sponsor" ? {} : { minimum_verified_ratings: INVESTOR_RATING_MIN_PUBLIC }),
+    bayesian_m: BAYESIAN_MIN_RATINGS,
     decay_half_life_months: INVESTOR_DECAY_HALF_LIFE_MONTHS,
     visibility_mode: DEFAULT_INVESTOR_VISIBILITY_MODE,
     rating_scale: { min: FAN_RATING_MIN, max: FAN_RATING_MAX },
     tiers: INVESTOR_RATING_TIERS,
-    criteria: INVESTOR_CRITERIA,
+    criteria: criteriaFor(targetType),
     entries: entries.map((f) => ({
       ...f,
-      link: abs(origin, `/data/investors.json#${f.target_id}`),
+      link: abs(origin, targetLink(targetType, f.target_id)),
     })),
   };
 }
 
-function fanFavorites(data: OpenData, targetType: "startup" | "investor", origin: string) {
-  if (targetType === "investor") {
+function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: string) {
+  if (targetType === "investor" || targetType === "sponsor") {
     const entries = filterPublicFanFavorites(data.fanFavorites)
-      .filter((f) => f.target_type === "investor")
+      .filter((f) => f.target_type === targetType)
       .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
       .slice(0, MAX_RESULTS)
       .map((f) => {
         const tier = investorTierForScore(f.bayesian_score);
         return { ...f, tier: { id: tier.id, label: tier.label } };
       });
-    return formatInvestorFavoritesResponse(entries, origin);
+    return formatTargetFavoritesResponse(entries, targetType, origin);
   }
   const criteria = STARTUP_CRITERIA;
   const entries = data.fanFavorites
@@ -145,7 +161,7 @@ function fanFavorites(data: OpenData, targetType: "startup" | "investor", origin
     .slice(0, MAX_RESULTS)
     .map((f) => ({
       ...f,
-      link: abs(origin, `/leaderboard/#company-${f.target_id}`),
+      link: abs(origin, targetLink(targetType, f.target_id)),
     }));
   return {
     status: entries.length > 0 ? "qualified" : "collecting",
@@ -493,7 +509,7 @@ function buildPerkus(data: OpenData, _origin: string, _now: () => Date): McpServ
   return server;
 }
 
-function buildAscendus(data: OpenData, origin: string, _now: () => Date): McpServer {
+function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
   const server = serverFor("ascendus", disclosure("Ascendus", "Colorado Leaderboard companies and fan favorites"));
 
   server.registerTool(
@@ -546,7 +562,16 @@ function buildAscendus(data: OpenData, origin: string, _now: () => Date): McpSer
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => result(fanFavorites(data, "startup", origin)),
+    async () => {
+      if (db) {
+        const allowedIds = new Set(data.companies.map((c) => c.id));
+        const live = await computeTargetRatingAggregates(db, "startup", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
+        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
+          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "startup", origin));
+        }
+      }
+      return result(fanFavorites(data, "startup", origin));
+    },
   );
 
   server.registerTool(
@@ -681,9 +706,9 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
     async () => {
       if (db) {
         const allowedIds = new Set(data.investors.map((i) => i.id));
-        const live = await computeInvestorRatingAggregates(db, now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
+        const live = await computeTargetRatingAggregates(db, "investor", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
         if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
-          return result(formatInvestorFavoritesResponse(live.entries.slice(0, MAX_RESULTS), origin));
+          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "investor", origin));
         }
       }
       return result(fanFavorites(data, "investor", origin));
@@ -707,12 +732,145 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
   return server;
 }
 
+function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
+  const server = serverFor("sponsorus", disclosure("Sponsorus", "Colorado community sponsors and Impact Karma"));
+
+  server.registerTool(
+    "search_sponsors",
+    {
+      title: "Search Colorado community sponsors",
+      description: `Search listed community sponsors by words, city, region, sponsor type and support type. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        words: z.string().max(200).optional(),
+        city: z.string().min(1).max(60).optional(),
+        region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
+        sponsor_type: z.enum(SPONSOR_TYPES).optional(),
+        support_type: z.enum(SPONSOR_SUPPORT_TYPES).optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const q = query(input.words);
+      const city = input.city?.toLowerCase();
+      const rows = data.sponsors
+        .filter(
+          (sponsor) =>
+            (!city || sponsor.hq_city.toLowerCase().includes(city)) &&
+            (!input.region || sponsor.region === input.region) &&
+            (!input.sponsor_type || sponsor.sponsor_type === input.sponsor_type) &&
+            (!input.support_type || sponsor.support_types.includes(input.support_type)),
+        )
+        .map((sponsor) => ({
+          sponsor,
+          rank: score(q, sponsor.name, `${sponsor.description} ${sponsor.hq_city} ${sponsor.sponsor_type} ${sponsor.support_types.join(" ")}`),
+        }))
+        .filter(({ rank }) => rank > 0)
+        .sort((a, b) => b.rank - a.rank || a.sponsor.name.localeCompare(b.sponsor.name, "en"))
+        .slice(0, MAX_RESULTS)
+        .map(({ sponsor }) => sponsorCard(sponsor, origin));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "sponsor_profile",
+    {
+      title: "One community sponsor profile",
+      description: "One Colorado community sponsor's public record by id.",
+      inputSchema: z.object({ id: SlugSchema }),
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const sponsor = data.sponsors.find((s) => s.id === id);
+      return sponsor
+        ? result(sponsorCard(sponsor, origin))
+        : errorResult({ error: `No sponsor with id ${id}. Use search_sponsors to find one.` });
+    },
+  );
+
+  server.registerTool(
+    "top_sponsors",
+    {
+      title: "Top community sponsors",
+      description: "The current honest status of the verified three-year Community Sponsor Dollars ($) edition.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () =>
+      result({
+        status: "not_published",
+        collection_window: "March",
+        reveal_window: "April",
+        raw_contracts_purge_days: 90,
+        notice:
+          "The April verified edition will rank three-year verified Community Sponsor Dollars ($) after private figures are verified. No sponsor dollar ranking is published yet.",
+        sponsor_directory: abs(origin, "/sponsor-leaderboard/"),
+      }),
+  );
+
+  server.registerTool(
+    "sponsor_impact_karma",
+    {
+      title: "Sponsor Impact Karma",
+      description: "Qualified Bayesian sponsor Impact Karma, or the collecting status and seven-criterion rubric.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => {
+      if (db) {
+        const allowedIds = new Set(data.sponsors.map((s) => s.id));
+        const live = await computeTargetRatingAggregates(db, "sponsor", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
+        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
+          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "sponsor", origin));
+        }
+      }
+      return result(fanFavorites(data, "sponsor", origin));
+    },
+  );
+
+  server.registerTool(
+    "sponsor_category_stats",
+    {
+      title: "Sponsor category and region counts",
+      description: "Counts of listed community sponsors by sponsor type, support type, region and city.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => {
+      const countMany = (keys: (s: OpenSponsor) => readonly string[]) => {
+        const map = new Map<string, number>();
+        for (const sponsor of data.sponsors) {
+          for (const key of keys(sponsor)) map.set(key, (map.get(key) ?? 0) + 1);
+        }
+        return [...map.entries()]
+          .map(([name, sponsors]) => ({ name, sponsors }))
+          .sort((a, b) => b.sponsors - a.sponsors || a.name.localeCompare(b.name, "en"));
+      };
+      const sponsorTypes = countMany((s) => [s.sponsor_type]);
+      const supportTypes = countMany((s) => s.support_types);
+      const regions = countMany((s) => [s.region]);
+      const cities = countMany((s) => [s.hq_city]);
+      return result({
+        sponsor_types: sponsorTypes,
+        support_types: supportTypes,
+        regions,
+        cities: cities.slice(0, MAX_RESULTS),
+        total_cities: cities.length,
+        total_sponsors: data.sponsors.length,
+      });
+    },
+  );
+
+  return server;
+}
+
 const BUILDERS = {
   eventus: buildEventus,
   resourcus: buildResourcus,
   perkus: buildPerkus,
   ascendus: buildAscendus,
   venturus: buildVenturus,
+  sponsorus: buildSponsorus,
 } as const;
 
 /** One web-standard handler for a named keeper, over data already loaded. */

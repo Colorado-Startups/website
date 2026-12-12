@@ -39,6 +39,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "Perkus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/perkus. Read-only keyless Streamable HTTP. Tools cover perk matching, comparisons, details and trap checks.",
     "Ascendus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/ascendus. Read-only keyless Streamable HTTP. Tools cover startup search, profiles, sectors and Fan Favorites status.",
     "Venturus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/venturus. Read-only keyless Streamable HTTP. Tools cover investor search, matching, profiles and Fan Favorites status.",
+    "Sponsorus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/sponsorus. Read-only keyless Streamable HTTP. Tools cover sponsor search, profiles, community sponsor rankings, Impact Karma and category counts.",
     "",
     "## Regions",
     ...REGIONS.map((r) => {
@@ -49,6 +50,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "## Directories",
     "Startups directory: https://coloradostartups.org/startups/ (filterable by all six regions).",
     "Investors directory: https://coloradostartups.org/investors/ (filterable by all six regions).",
+    "Sponsor directory: https://coloradostartups.org/sponsor-leaderboard/ (unranked alphabetical community sponsor directory).",
     "",
     "## Startup perks",
     ...perks.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),

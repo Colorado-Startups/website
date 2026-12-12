@@ -1,0 +1,12 @@
+id: downtown-denver-partnership
+name: "Downtown Denver Partnership"
+website: "https://www.downtowndenver.com/"
+hq_city: "Denver"
+region: photon-mountain
+sponsor_type: economic-development
+support_types:
+  - "venue-hosting"
+  - "event-backing"
+description: "Civic partnership backing downtown Denver startup events, public spaces, and economic programming."
+sources:
+  - "https://www.downtowndenver.com/"

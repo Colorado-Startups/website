@@ -12,9 +12,12 @@ import type {
   OpenGuide,
   OpenInvestor,
   OpenRegion,
+  OpenSponsor,
   PlaceRegion,
   Region,
   ResourceCard,
+  SponsorEdition,
+  SponsorEntry,
 } from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
@@ -56,6 +59,26 @@ export function openInvestors(
   }
   return investors
     .map((investor) => ({ ...investor, groups: groups.get(investor.id) ?? [], region: regionForCity(investor.hq_city, regions) }))
+    .sort(byId);
+}
+
+/** The listed community sponsors, one per organization, sorted by id. */
+export function openSponsors(
+  sponsors: readonly SponsorEntry[],
+  editions: readonly SponsorEdition[],
+  regions?: readonly Region[],
+): OpenSponsor[] {
+  const groups = new Map<string, string[]>();
+  for (const edition of editions) {
+    for (const entry of edition.entries) {
+      const group = entry.group ?? edition.title;
+      const list = groups.get(entry.sponsor) ?? [];
+      if (!list.includes(group)) list.push(group);
+      groups.set(entry.sponsor, list);
+    }
+  }
+  return sponsors
+    .map((sponsor) => ({ ...sponsor, groups: groups.get(sponsor.id) ?? [], region: sponsor.region ?? regionForCity(sponsor.hq_city, regions) }))
     .sort(byId);
 }
 

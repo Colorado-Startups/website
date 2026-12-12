@@ -1,0 +1,12 @@
+id: boulder-chamber
+name: "Boulder Chamber"
+website: "https://boulderchamber.com/"
+hq_city: "Boulder"
+region: photon-mountain
+sponsor_type: economic-development
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Boulder business association supporting founder networking, civic programs, and regional economic vitality."
+sources:
+  - "https://boulderchamber.com/"

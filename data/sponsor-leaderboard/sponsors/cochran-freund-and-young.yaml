@@ -1,0 +1,12 @@
+id: cochran-freund-and-young
+name: "Cochran Freund & Young"
+website: "https://patentlegal.com/"
+hq_city: "Fort Collins"
+region: fusion-canyon
+sponsor_type: legal-firm
+support_types:
+  - "founder-perks"
+  - "mentorship"
+description: "Colorado intellectual property law firm advising startup founders on patents and trademarks."
+sources:
+  - "https://patentlegal.com/"

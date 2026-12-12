@@ -2,12 +2,13 @@
 // the verification link; the Worker stores a salted hash and never the text.
 
 import {
+  criteriaFor,
   FAN_RATING_MAX,
   FAN_RATING_MIN,
+  FAN_RATING_TARGET_TYPES,
   type FanRatingSubmission,
   FanRatingSubmissionSchema,
-  INVESTOR_CRITERIA,
-  STARTUP_CRITERIA,
+  type FanRatingTargetType,
   weightedScore,
 } from "@cs/shared";
 
@@ -21,9 +22,9 @@ export const FAN_RATE_FIELDS = {
 export const FAN_RATINGS_EDITION = "2026";
 export const FAN_RATE_STARTUP_PATH = "/leaderboard/rate/";
 export const FAN_RATE_INVESTOR_PATH = "/investors/rate/";
+export const FAN_RATE_SPONSOR_PATH = "/sponsor-leaderboard/rate/";
 
 const F = FAN_RATE_FIELDS;
-const criteriaFor = (targetType: string) => (targetType === "investor" ? INVESTOR_CRITERIA : STARTUP_CRITERIA);
 
 function text(form: FormData, name: string): string {
   const v = form.get(name);
@@ -43,11 +44,11 @@ export function parseFanRatingForm(form: FormData): FanRatingParse {
   const targetType = text(form, F.targetType);
   const ratings: Record<string, number> = {};
   const fields: string[] = [];
-  const validTarget = targetType === "startup" || targetType === "investor";
+  const validTarget = (FAN_RATING_TARGET_TYPES as readonly string[]).includes(targetType);
   if (!validTarget) fields.push(F.targetType);
 
   if (validTarget) {
-    for (const criterion of criteriaFor(targetType)) {
+    for (const criterion of criteriaFor(targetType as FanRatingTargetType)) {
       const rawScore = text(form, criterion.id);
       const score = /^[1-5]$/.test(rawScore) ? Number(rawScore) : Number.NaN;
       ratings[criterion.id] = score;
@@ -66,8 +67,10 @@ export function parseFanRatingForm(form: FormData): FanRatingParse {
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const first = issue.path[0];
-      if (first === "ratings") {
-        for (const criterion of criteriaFor(targetType)) if (!fields.includes(criterion.id)) fields.push(criterion.id);
+      if (first === "ratings" && validTarget) {
+        for (const criterion of criteriaFor(targetType as FanRatingTargetType)) {
+          if (!fields.includes(criterion.id)) fields.push(criterion.id);
+        }
       } else {
         fields.push(String(first ?? "form"));
       }

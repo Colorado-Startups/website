@@ -84,10 +84,11 @@ describe("P3 hubs", () => {
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
   });
 
-  it("startup and investor rating forms post exact target types and seven criteria", () => {
+  it("startup, investor, and sponsor rating forms post exact target types and seven criteria", () => {
     for (const [file, target] of [
       ["leaderboard/rate/index.html", "startup"],
       ["investors/rate/index.html", "investor"],
+      ["sponsor-leaderboard/rate/index.html", "sponsor"],
     ] as const) {
       const page = doc(file);
       const form = page.querySelector<HTMLFormElement>('form[action="/api/fan-rate"]');
@@ -114,7 +115,7 @@ describe("P3 hubs", () => {
 
   it("/connect/ exposes the selector anchors while keeping the seven app cards and config blocks", () => {
     const page = doc("connect/index.html");
-    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus"]) {
+    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
     expect(page.querySelectorAll("[data-client]")).toHaveLength(8);
@@ -123,9 +124,9 @@ describe("P3 hubs", () => {
     }
   });
 
-  it("/agents/ discloses all five keeper MCP agents", () => {
+  it("/agents/ discloses all keeper MCP agents", () => {
     const page = doc("agents/index.html");
-    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus"]) {
+    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus"]) {
       expect(page.body.textContent).toContain(`${keeper} is an AI agent run by Colorado Startups`);
       expect(page.querySelector(`a[href="/connect/#${keeper.toLowerCase()}"]`), keeper).not.toBeNull();
     }
@@ -154,6 +155,8 @@ describe("P3 hubs", () => {
       "investors/nominate/index.html",
       "leaderboard/rate/index.html",
       "investors/rate/index.html",
+      "sponsor-leaderboard/index.html",
+      "sponsor-leaderboard/rate/index.html",
       "connect/index.html",
       "agents/index.html",
     ]) {

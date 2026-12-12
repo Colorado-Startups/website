@@ -1,0 +1,40 @@
+[
+  {
+    "id": "example-sponsor",
+    "name": "Example Sponsor",
+    "website": "https://example.org/example-sponsor",
+    "hq_city": "Denver",
+    "sponsor_type": "corporate-partner",
+    "support_types": [
+      "event-backing",
+      "mentorship"
+    ],
+    "description": "A fictional community sponsor used only in worker tests.",
+    "sources": [
+      "https://example.org/example-sponsor"
+    ],
+    "groups": [
+      "Colorado Community Sponsor Directory"
+    ],
+    "region": "photon-mountain"
+  },
+  {
+    "id": "statewide-sponsor",
+    "name": "Statewide Sponsor",
+    "website": "https://example.org/statewide-sponsor",
+    "hq_city": "Statewide",
+    "sponsor_type": "civic-nonprofit",
+    "support_types": [
+      "program-grants",
+      "mentorship"
+    ],
+    "description": "A fictional statewide community sponsor used only in worker tests.",
+    "sources": [
+      "https://example.org/statewide-sponsor"
+    ],
+    "groups": [
+      "Colorado Community Sponsor Directory"
+    ],
+    "region": "elsewhere"
+  }
+]

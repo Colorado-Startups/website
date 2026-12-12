@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           now_epoch=$(date -u +%s)
           max_age_seconds=$((180 * 86400))
-          for repo in events resources startup-credits startup-leaderboard investor-leaderboard; do
+          for repo in events resources startup-credits startup-leaderboard investor-leaderboard sponsor-leaderboard leaderbeard; do
             pushed_at=$(gh api "repos/Colorado-Startups/${repo}" --jq '.pushed_at')
             pushed_epoch=$(date -u -d "${pushed_at}" +%s)
             age_seconds=$((now_epoch - pushed_epoch))

@@ -51,6 +51,7 @@ describe("the marketplace", () => {
       expect.objectContaining({ name: "perkus", source: "./plugins/perkus" }),
       expect.objectContaining({ name: "ascendus", source: "./plugins/ascendus" }),
       expect.objectContaining({ name: "venturus", source: "./plugins/venturus" }),
+      expect.objectContaining({ name: "sponsorus", source: "./plugins/sponsorus" }),
       expect.objectContaining({ name: "calendriel", source: "./plugins/calendriel" }),
     ]);
   });
@@ -124,7 +125,11 @@ describe("the skill", () => {
 });
 
 describe("the plugin's files", () => {
-  const files = [path.join(ROOT, ".claude-plugin", "marketplace.json"), ...filesUnder(PLUGIN)];
+  const files = [
+    path.join(ROOT, ".claude-plugin", "marketplace.json"),
+    ...filesUnder(PLUGIN),
+    ...filesUnder(path.join(ROOT, "plugins", "sponsorus")),
+  ];
 
   it.each(files.map((f) => [path.relative(ROOT, f), f]))("%s has no em dash or spaced en dash", (_rel, f) => {
     const text = read(f);

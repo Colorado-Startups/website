@@ -4,6 +4,7 @@
 import {
   FAN_RATE_FIELDS,
   FAN_RATE_INVESTOR_PATH,
+  FAN_RATE_SPONSOR_PATH,
   FAN_RATE_STARTUP_PATH,
   FAN_RATINGS_EDITION,
   parseFanRatingForm,
@@ -15,11 +16,19 @@ const ROUTE_PATH = "/api/fan-rate";
 export const FAN_RATING_TOKEN_HOURS = 24;
 
 export function fanRatePath(targetType: unknown): string {
-  return targetType === "investor" ? FAN_RATE_INVESTOR_PATH : FAN_RATE_STARTUP_PATH;
+  if (targetType === "investor") return FAN_RATE_INVESTOR_PATH;
+  if (targetType === "sponsor") return FAN_RATE_SPONSOR_PATH;
+  return FAN_RATE_STARTUP_PATH;
 }
 
 function checkEmailPath(targetType: string): string {
-  return `${targetType === "investor" ? "/investors" : "/leaderboard"}/rate/check-email/`;
+  const base =
+    targetType === "investor"
+      ? "/investors"
+      : targetType === "sponsor"
+        ? "/sponsor-leaderboard"
+        : "/leaderboard";
+  return `${base}/rate/check-email/`;
 }
 
 async function sha256Hex(text: string): Promise<string> {
