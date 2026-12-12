@@ -45,7 +45,7 @@ export const STORES: readonly Store[] = [
     store: "Microsoft Store",
     how: `${SALE.price} in the Microsoft Store`,
     action: "Get it from the Microsoft Store",
-    url: "",
+    url: "https://apps.microsoft.com/detail/9N40BR42MJND",
   },
 ];
 
@@ -64,6 +64,7 @@ export function storeProblem(s: Store): string | null {
 }
 
 export const PERKULES_REPO = "https://github.com/Colorado-Startups/perkules";
+export const PERKULES_RELEASE_LINUX = `${PERKULES_REPO}/releases/tag/desktop-v1.0.0`;
 export const PERKULES_DEMO = "https://perkules.coloradostartups.workers.dev/";
 export const PERKULES_WIKI = `${PERKULES_REPO}/wiki`;
 
@@ -148,8 +149,8 @@ export const STORE_NOTES = [
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Free Linux source build (.AppImage, .deb, Flatpak)" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone OSS repo and build Linux target" },
+  { row: "Computers", app: "Mac and Windows", free: "Free Linux desktop release (.AppImage, .deb)" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Download free Linux v1.0.0 release or build from source" },
   { row: "Cloudflare edge", app: "Guided $0 cardless Workers + D1 setup in 5 Labors", free: "Provision Wrangler D1 manually" },
   { row: "Discovery model", app: "Pure topic-first AI discovery + 3-Head Hydra Boss audit", free: "Edit blueprints, YAML & SQL seeds by hand" },
   { row: "Member gating", app: "Email-domain & HMAC passcode setup wizard", free: "Configure Worker vars by hand" },

@@ -28,7 +28,10 @@ describe("/perkules-app/ config", () => {
   it("lists Mac App Store and Microsoft Store only at $99 with zero store checkout or Stripe rows", () => {
     expect(SALE.price).toBe("$99");
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
-    expect(STORES.every(isPlaceholder)).toBe(true);
+    expect(isPlaceholder(STORES[0]!)).toBe(true);
+    expect(isPlaceholder(STORES[1]!)).toBe(false);
+    expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9N40BR42MJND");
+    expect(storeProblem(STORES[1]!)).toBeNull();
     expect(AI_APPS.length).toBeGreaterThanOrEqual(13);
     for (const bad of NEVER_OFFER) {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));

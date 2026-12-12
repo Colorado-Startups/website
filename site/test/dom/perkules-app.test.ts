@@ -9,6 +9,7 @@ import {
   NEEDS,
   OWN_ACCOUNT,
   PERKULES_DISCLOSURE,
+  PERKULES_RELEASE_LINUX,
   STORE_NOTES,
   STORES,
 } from "../../src/lib/perkules-app/perkules-app";
@@ -56,6 +57,7 @@ describe("/perkules-app/ DOM", () => {
     expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Cursor|Bard|AI Studio|Meta AI)\b/i);
     expect(text(main.querySelector("[data-stores]"))).not.toMatch(/\bLinux\b/);
     expect(text(main.querySelector("#free"))).toContain("Linux");
+    expect(main.querySelector(`#free a[href='${PERKULES_RELEASE_LINUX}']`)).not.toBeNull();
 
     for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       const href = a.getAttribute("href") ?? "";
