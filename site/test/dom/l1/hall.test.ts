@@ -49,7 +49,6 @@ const EXTERNAL_HOSTS = new Set([
   "luma.com",
   "github.com",
   "guild.coloradostartups.org",
-  "community.coloradostartups.org",
   "photonmountain.co",
   "spacepeak.co",
   "fusioncanyon.co",
