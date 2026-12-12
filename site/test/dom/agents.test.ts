@@ -1,10 +1,10 @@
 // Step A6a over the built site (run `npm run build` first; test:content does):
-// /agents/ shows seven AI agents in two groups, the three keepers "On this
+// /agents/ shows ten AI agents in two groups, the three keepers "On this
 // site" and the brand's flagged projects "In your own AI tool". Each card
 // carries its disclosure exactly as its source writes it (test/agents-source.ts
-// reads the sources off disk), every picture's alt says "AI agent", Legallas
-// stays off, and every link in a project card goes to its own repo or to
-// Claude or OpenCode (01_doctrine/ai_recommend.yaml).
+// reads the sources off disk), every picture's alt says "AI agent", and every
+// link in a project card goes to its own repo or to Claude or OpenCode
+// (01_doctrine/ai_recommend.yaml).
 //
 // The words lead (Paul, 2026-11-16: "they're supposed to be getting info"):
 // each picture is a thumbnail of at most THUMB_MAX px beside the agent's name,
@@ -46,13 +46,13 @@ describe("/agents/", () => {
     expect(text(main.querySelector("h1"))).toBe("AI agents");
   });
 
-  it("shows nine AI agents in two groups: On this site, then In your own AI tool", () => {
+  it("shows ten AI agents in two groups: On this site, then In your own AI tool", () => {
     const groups = [...main.querySelectorAll("section[id]")].map((s) => [s.id, text(s.querySelector("h2"))]);
     expect(groups).toEqual([
       ["on-this-site", "On this site"],
       ["in-your-ai-tool", "In your own AI tool"],
     ]);
-    expect(cards).toHaveLength(9);
+    expect(cards).toHaveLength(10);
     expect(inGroup("site").map((c) => c.dataset.agent)).toEqual(SOURCE_KEEPERS.map((k) => k.id));
     expect(inGroup("project").map((c) => c.dataset.agent)).toEqual(SHOWN_CHARACTERS.map((c) => c.name.toLowerCase()));
     expect(main.querySelector("#on-this-site [data-group='site']")).not.toBeNull();
@@ -156,12 +156,12 @@ describe("/agents/", () => {
     expect(before.filter((el) => el.tagName === "P").map((p) => p.classList.contains("lede"))).toEqual([true]);
   });
 
-  it("leaves Legallas off while the brand's agents_page flag is false", () => {
+  it("shows Legallas once the brand's agents_page flag is true", () => {
     const legallas = SOURCE_CHARACTERS.find((c) => c.name === "Legallas");
-    expect(legallas?.agents_page, "the brand flipped Legallas's flag: add it to the page and this test").toBe(false);
-    expect(main.querySelector("[data-agent='legallas']")).toBeNull();
-    expect(text(page.body)).not.toMatch(/Legallas/);
-    expect(readDist("agents/index.html")).not.toMatch(/legallas/i);
+    expect(legallas?.agents_page).toBe(true);
+    const card = main.querySelector("[data-agent='legallas']");
+    expect(card).not.toBeNull();
+    expect(text(card!.querySelector("[data-disclosure]"))).toBe(legallas!.disclosure);
   });
 
   it("links each keeper to where it works on this site", () => {
