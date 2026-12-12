@@ -31,7 +31,7 @@ flowchart LR
 
 ## How a cell is graded
 
-A path answers when it returns 2xx, or redirects within the site to a page that does.
+A path answers when it returns 2xx, or redirects within the site to a page that does. A redirect to the home page is a soft 404 and does not count. Neither does a redirect loop.
 
 | Kind | ● present | ◐ partial | ○ missing |
 | --- | --- | --- | --- |
@@ -68,7 +68,14 @@ A ✓ is stricter. Every contract path answers, the main nav carries the contrac
 | `node scripts/sites/check.mjs --live` | Reads the seven live sites and draws the grid | The network |
 | `node scripts/sites/check.mjs --from sites/baseline/observations.json` | Redraws the grid recorded on 2026-12-12: 16 present, 16 partial, 31 missing | Node only |
 
-Exit codes follow [`04_tools/README.md`](../04_tools/README.md#exit-contract): 0 clean, 1 a cell below its baseline, 2 usage error, 3 could not check. The `site-contract` workflow runs both commands on a pull request that touches this folder, and on dispatch.
+| Exit | Means |
+| --- | --- |
+| 0 | Every site was read and no cell is below its baseline |
+| 1 | A cell fell below its baseline, or a file in this folder is unsound |
+| 2 | Usage error, or the `--from` file is not an observation file |
+| 3 | Could not check: a site did not answer, refused (401, 403, 407, 429), timed out, returned 5xx or served a bot challenge. The other sites are still graded, and its column shows `?` |
+
+The codes follow [`04_tools/README.md`](../04_tools/README.md#exit-contract). A bug in the check itself throws, so CI goes red and never reads it as exit 3. The `site-contract` workflow runs both commands on a pull request that touches this folder, and on dispatch.
 
 ## When a cell rises
 

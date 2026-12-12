@@ -59,6 +59,58 @@ test("exit 3 when a site cannot be read or a file is missing", async () => {
   const down = async () => {
     throw new CouldNotCheck("https://x.example/: fetch failed");
   };
-  assert.equal(await run(["--live"], { ...io, observe: down }), 3);
+  assert.equal(await run(["--live"], { ...io, observe: down }), 3, "every site down");
   assert.equal(await run(["--from", "/nonexistent/observations.json"], io), 3);
+});
+
+// Exit 3 passes in CI (04_tools/ci_gate.sh), so only "the site did not answer" may
+// use it. A bug in the check or an unsound sites/ folder must turn the run red.
+test("a programming error while observing is thrown, never reported as could not check", async () => {
+  const { io } = quiet();
+  const buggy = async () => {
+    throw new TypeError("x is not a function");
+  };
+  await assert.rejects(run(["--live"], { ...io, observe: buggy }), TypeError);
+});
+
+test("exit 1 when sites/ is not sound", async () => {
+  const { out, io } = quiet();
+  const unsound = () => {
+    throw new Error("sites/ is not sound:\n  sites/main/site.json baseline has no grade for \"map\"");
+  };
+  assert.equal(await run(["--live"], { ...io, loadSites: unsound }), 1);
+  assert.match(out.join("\n"), /not sound/);
+});
+
+test("exit 2 when the --from file is not an observation file", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "bad.json");
+  writeFileSync(file, "{ not json");
+  const { io } = quiet();
+  assert.equal(await run(["--from", file], io), 2);
+});
+
+// One site that does not answer must not void the other six.
+test("one unreadable site: the rest are graded, and the exit is 3 when nothing fell", async () => {
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  const observe = async (contract, site) => {
+    if (site.id === "genome-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    return data.sites[site.id];
+  };
+  const { out, io } = quiet();
+  assert.equal(await run(["--live"], { ...io, observe }), 3);
+  const text = out.join("\n");
+  assert.match(text, /could not check genome-basin/);
+  assert.match(text, /\| Startups \| ● \| ○ \| ○ \| ○ \| \? \| ○ \| ○ \|/);
+});
+
+test("one unreadable site and a fallen cell elsewhere: exit 1 wins", async () => {
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  data.sites.main.paths["/community/"] = { status: 404 };
+  const observe = async (contract, site) => {
+    if (site.id === "genome-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    return data.sites[site.id];
+  };
+  const { out, io } = quiet();
+  assert.equal(await run(["--live"], { ...io, observe }), 1);
+  assert.match(out.join("\n"), /FELL: main community/);
 });

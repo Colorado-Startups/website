@@ -10,7 +10,8 @@
 // are in sites/<id>/site.json; the rules are in sites/README.md. Read-only: GET requests only.
 // Where $GITHUB_STEP_SUMMARY is set, the grid is appended to it.
 // Exit codes (04_tools/README.md): 0 clean, 1 a cell below its baseline, 2 usage error,
-// 3 could not check (a site did not answer, or a file could not be read).
+// 3 could not check (a site did not answer, refused, or the --from file is absent).
+// An unsound sites/ folder is exit 1. A bug in the check throws, so CI goes red.
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -34,27 +35,48 @@ export function parseArgs(argv) {
   return args;
 }
 
-export async function run(argv, { log = console.log, warn = console.error, observe = observeSite } = {}) {
+export async function run(argv, { log = console.log, warn = console.error, observe = observeSite, loadSites = load } = {}) {
   const args = parseArgs(argv);
   if (!args) {
     warn(USAGE);
     return 2;
   }
 
+  // An unsound sites/ folder is this repo's own fault: red, never "could not check".
   let contract;
   let sites;
-  let observed;
   try {
-    ({ contract, sites } = load());
-    if (args.from) {
-      observed = JSON.parse(readFileSync(args.from, "utf8")).sites;
-    } else {
-      const all = await Promise.all(sites.map((site) => observe(contract, site)));
-      observed = Object.fromEntries(all.map((obs) => [obs.site, obs]));
-    }
+    ({ contract, sites } = loadSites());
   } catch (err) {
-    warn(`site contract: could not check. ${err instanceof CouldNotCheck ? err.message : err}`);
-    return 3;
+    warn(`site contract: ${err.message}`);
+    return 1;
+  }
+
+  let observed;
+  if (args.from) {
+    let text;
+    try {
+      text = readFileSync(args.from, "utf8");
+    } catch (err) {
+      warn(`site contract: could not check. ${err.message}`);
+      return 3;
+    }
+    try {
+      observed = JSON.parse(text).sites ?? {};
+    } catch (err) {
+      warn(`site contract: ${args.from} is not an observation file. ${err.message}`);
+      return 2;
+    }
+  } else {
+    // One site that does not answer must not void the others: each is read on its own.
+    // Only "a site did not answer" is exit 3. A bug in the check is thrown, so the run goes red.
+    const all = await Promise.allSettled(sites.map((site) => observe(contract, site)));
+    observed = {};
+    all.forEach((result, i) => {
+      if (result.status === "fulfilled") observed[sites[i].id] = result.value;
+      else if (result.reason instanceof CouldNotCheck) warn(`site contract: could not check ${sites[i].id}. ${result.reason.message}`);
+      else throw result.reason;
+    });
   }
 
   if (args.record) {
@@ -65,10 +87,11 @@ export async function run(argv, { log = console.log, warn = console.error, obser
   const grid = {};
   const below = [];
   const above = [];
+  const unread = [];
   for (const site of sites) {
     if (!observed[site.id]) {
-      warn(`site contract: could not check. No observations for ${site.id}.`);
-      return 3;
+      unread.push(site.id);
+      continue;
     }
     grid[site.id] = gradeSite(contract, site, observed[site.id]);
     const moved = compare(site, grid[site.id]);
@@ -77,12 +100,15 @@ export async function run(argv, { log = console.log, warn = console.error, obser
   }
 
   const lines = [renderGrid(contract, sites, grid)];
+  for (const id of unread) lines.push(`- NOT READ: ${id} has no observations, so its cells are not graded.`);
   for (const m of below) lines.push(`- FELL: ${m.site} ${m.surface} was ${m.baseline}, is ${m.now}.`);
   for (const m of above) lines.push(`- ROSE: ${m.site} ${m.surface} was ${m.baseline}, is ${m.now}. Raise the baseline in sites/${m.site}/site.json.`);
   const report = lines.join("\n");
   log(report);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Site contract\n\n${report}\n`);
-  return below.length ? 1 : 0;
+  // A fallen cell on a site that answered outranks a site that could not be read.
+  if (below.length) return 1;
+  return unread.length ? 3 : 0;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

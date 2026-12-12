@@ -12,6 +12,7 @@ const contract = {
   endpoint: "/mcp",
 };
 const site = { id: "x", domain: "x.example", standIns: { search: "/directory/" } };
+const HOME = "<title>X</title>";
 
 function fakeFetch(routes) {
   const calls = [];
@@ -28,7 +29,7 @@ function fakeFetch(routes) {
 
 test("observeSite records each path, follows a same-site redirect and reads the pages it grades", async () => {
   const fetchImpl = fakeFetch({
-    "https://x.example/": { body: `<nav aria-label="Main"><a href="/map/">Map</a></nav>` },
+    "https://x.example/": { body: `<title>X</title><nav aria-label="Main"><a href="/map/">Map</a></nav>` },
     "https://x.example/resources/": { status: 301, headers: { location: "/canvas/" } },
     "https://x.example/canvas/": { body: "ok" },
     "https://x.example/map/": { body: `<div data-live-map></div>` },
@@ -38,7 +39,7 @@ test("observeSite records each path, follows a same-site redirect and reads the 
   const obs = await observeSite(contract, site, { fetchImpl, retries: 0 });
   assert.equal(obs.site, "x");
   assert.equal(obs.origin, "https://x.example");
-  assert.deepEqual(obs.paths["/resources/"], { status: 301, location: "/canvas/", final: 200 });
+  assert.deepEqual(obs.paths["/resources/"], { status: 301, location: "/canvas/", final: 200, landed: "/canvas/" });
   assert.deepEqual(obs.paths["/map/"], { status: 200 });
   assert.deepEqual(obs.paths["/search/"], { status: 404 });
   assert.deepEqual(obs.paths["/mcp"], { status: 405 });
@@ -50,7 +51,7 @@ test("observeSite records each path, follows a same-site redirect and reads the 
 
 test("a redirect that leaves the site is marked external and not followed", async () => {
   const fetchImpl = fakeFetch({
-    "https://x.example/": { body: "" },
+    "https://x.example/": { body: HOME },
     "https://x.example/search/": { status: 302, headers: { location: "https://forms.example/q" } },
   });
   const obs = await observeSite(contract, site, { fetchImpl, retries: 0 });
@@ -61,7 +62,7 @@ test("a redirect that leaves the site is marked external and not followed", asyn
 test("a network failure or a 5xx is CouldNotCheck, never a grade", async () => {
   const down = fakeFetch({ "https://x.example/": new TypeError("fetch failed") });
   await assert.rejects(observeSite(contract, site, { fetchImpl: down, retries: 0 }), CouldNotCheck);
-  const broken = fakeFetch({ "https://x.example/": { body: "" }, "https://x.example/map/": { status: 503 } });
+  const broken = fakeFetch({ "https://x.example/": { body: HOME }, "https://x.example/map/": { status: 503 } });
   await assert.rejects(observeSite(contract, site, { fetchImpl: broken, retries: 0 }), CouldNotCheck);
 });
 
@@ -69,7 +70,7 @@ test("a failed fetch is retried before it gives up", async () => {
   let homeTries = 0;
   const fetchImpl = async (url) => {
     if (url === "https://x.example/" && homeTries++ === 0) throw new TypeError("fetch failed");
-    return new Response("", { status: url.endsWith("/") && url !== "https://x.example/" ? 404 : 200 });
+    return new Response(HOME, { status: url.endsWith("/") && url !== "https://x.example/" ? 404 : 200 });
   };
   const obs = await observeSite(contract, site, { fetchImpl, retries: 1, backoffMs: 0 });
   assert.equal(homeTries, 2);
@@ -82,11 +83,47 @@ test("the endpoint is asked as an AI client, every page as a browser", async () 
   const seen = {};
   const fetchImpl = async (url, init) => {
     seen[new URL(url).pathname] = init.headers.accept;
-    return new Response("", { status: url.endsWith("/mcp") ? 405 : 200 });
+    return new Response(HOME, { status: url.endsWith("/mcp") ? 405 : 200 });
   };
   const obs = await observeSite(contract, site, { fetchImpl, retries: 0 });
   assert.equal(obs.paths["/mcp"].status, 405);
   assert.doesNotMatch(seen["/mcp"], /text\/html|\*\/\*/);
   assert.match(seen["/mcp"], /application\/json/);
   assert.match(seen["/map/"], /text\/html/);
+});
+
+// A wall is not a grade. A refused request or a bot challenge says nothing about
+// whether the page exists, so it must stop the check, never read as "missing".
+test("a refused request (401, 403, 407) is CouldNotCheck, not a missing page", async () => {
+  for (const status of [401, 403, 407]) {
+    const fetchImpl = fakeFetch({ "https://x.example/": { body: "<title>x</title>" }, "https://x.example/map/": { status } });
+    await assert.rejects(observeSite(contract, site, { fetchImpl, retries: 0 }), CouldNotCheck, `status ${status}`);
+  }
+});
+
+test("a bot challenge served as the home page is CouldNotCheck", async () => {
+  const challenge = `<html><head><title>Just a moment...</title></head><body><div id="cf-chl-widget"></div></body></html>`;
+  const fetchImpl = fakeFetch({ "https://x.example/": { body: challenge } });
+  await assert.rejects(observeSite(contract, site, { fetchImpl, retries: 0 }), CouldNotCheck);
+});
+
+// A page that redirects to the home page is a soft 404. The grader needs to see where it landed.
+test("a redirect records the path it landed on", async () => {
+  const fetchImpl = fakeFetch({
+    "https://x.example/": { body: HOME },
+    "https://x.example/map/": { status: 302, headers: { location: "/" } },
+  });
+  const obs = await observeSite(contract, site, { fetchImpl, retries: 0 });
+  assert.deepEqual(obs.paths["/map/"], { status: 302, location: "/", final: 200, landed: "/" });
+  assert.equal(obs.pages["/map/"], undefined, "the home page's body is not the map page's");
+});
+
+test("a redirect loop is recorded as a loop, a defect of the page, and the check goes on", async () => {
+  const fetchImpl = fakeFetch({
+    "https://x.example/": { body: HOME },
+    "https://x.example/map/": { status: 301, headers: { location: "/map/" } },
+  });
+  const obs = await observeSite(contract, site, { fetchImpl, retries: 0 });
+  assert.deepEqual(obs.paths["/map/"], { status: 301, location: "/map/", loop: true });
+  assert.equal(obs.paths["/search/"].status, 404);
 });

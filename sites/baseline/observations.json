@@ -17,12 +17,14 @@
         "/resources/": {
           "status": 301,
           "location": "/ecosystem-canvas/",
-          "final": 200
+          "final": 200,
+          "landed": "/ecosystem-canvas/"
         },
         "/events/": {
           "status": 301,
           "location": "/event-calendar/",
-          "final": 200
+          "final": 200,
+          "landed": "/event-calendar/"
         },
         "/map/": {
           "status": 404
@@ -138,7 +140,8 @@
         "/connect/": {
           "status": 301,
           "location": "/ai/",
-          "final": 200
+          "final": 200,
+          "landed": "/ai/"
         },
         "/mcp": {
           "status": 405

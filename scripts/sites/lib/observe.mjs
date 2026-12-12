@@ -9,6 +9,10 @@ export class CouldNotCheck extends Error {}
 
 const AGENT = "site-contract-check (+https://github.com/Colorado-Startups/website/tree/main/sites)";
 const MAX_HOPS = 5;
+// A wall, not an answer: refused, rate limited or asked to prove we are a person.
+// None of these says whether the page exists, so none may become a grade.
+const WALLS = new Set([401, 403, 407, 429]);
+const CHALLENGE = /<title>\s*just a moment|cf-chl|challenge-platform|\bcaptcha\b/i;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const AS_BROWSER = "text/html,*/*";
@@ -26,7 +30,7 @@ async function get(url, accept, { fetchImpl, retries, backoffMs, timeoutMs }) {
         headers: { "user-agent": AGENT, accept },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (res.status < 500 && res.status !== 429) return res;
+      if (res.status < 500 && !WALLS.has(res.status)) return res;
       last = `HTTP ${res.status}`;
     } catch (err) {
       last = err?.message ?? String(err);
@@ -35,26 +39,38 @@ async function get(url, accept, { fetchImpl, retries, backoffMs, timeoutMs }) {
   throw new CouldNotCheck(`${url}: ${last}`);
 }
 
-/** One path: its first status, where it redirects, and the body of where it lands. */
+/**
+ * One path: its first status, where it redirects, where it lands and that page's body.
+ * A redirect off the site is marked external and not followed. A redirect loop is
+ * marked as one: it is the page's defect, not a reason to stop the check.
+ */
 async function visit(origin, path, accept, opts) {
   let res = await get(origin + path, accept, opts);
   const record = { status: res.status };
-  let hops = 0;
+  const seen = new Set([origin + path]);
   while (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
     const location = res.headers.get("location");
     record.location ??= location;
-    const next = new URL(location, origin + path);
+    const next = new URL(location, [...seen].at(-1));
     if (next.origin !== origin) {
       record.external = true;
       return { record, body: null };
     }
-    hops += 1;
-    if (hops > MAX_HOPS) throw new CouldNotCheck(`${origin}${path}: more than ${MAX_HOPS} redirects`);
+    if (seen.has(next.href) || seen.size > MAX_HOPS) {
+      delete record.final;
+      delete record.landed;
+      record.loop = true;
+      return { record, body: null };
+    }
+    seen.add(next.href);
     res = await get(next.href, accept, opts);
     record.final = res.status;
+    record.landed = next.pathname;
   }
   const landed = record.final ?? record.status;
-  return { record, body: landed >= 200 && landed < 300 ? await res.text() : null };
+  // A page that lands on the home page has no body of its own to read.
+  const ownPage = landed >= 200 && landed < 300 && !(record.landed === "/" && path !== "/");
+  return { record, body: ownPage ? await res.text() : null };
 }
 
 /**
@@ -67,6 +83,9 @@ export async function observeSite(contract, site, options = {}) {
 
   const home = await visit(origin, "/", AS_BROWSER, opts);
   if (home.body === null) throw new CouldNotCheck(`${origin}/: home page answered ${home.record.final ?? home.record.status}`);
+  if (!/<title\b/i.test(home.body) || CHALLENGE.test(home.body)) {
+    throw new CouldNotCheck(`${origin}/: the home page is not the site's own page (no title, or a bot challenge)`);
+  }
 
   const standIns = Object.values(site.standIns ?? {});
   const readPages = new Set([...contract.surfaces.filter((s) => s.kind === "map").flatMap((s) => s.paths), ...standIns]);

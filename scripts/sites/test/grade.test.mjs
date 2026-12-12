@@ -31,6 +31,8 @@ test("answers: 2xx, or a same-site redirect that lands on 2xx", () => {
       "/c/": { status: 302, location: "https://forms.example/x", final: 200, external: true },
       "/d/": { status: 301, location: "/gone/", final: 404 },
       "/e/": gone,
+      "/f/": { status: 302, location: "/", final: 200, landed: "/" },
+      "/g/": { status: 301, location: "/g/", loop: true },
     },
   });
   assert.equal(answers(o, "/a/"), true);
@@ -38,6 +40,8 @@ test("answers: 2xx, or a same-site redirect that lands on 2xx", () => {
   assert.equal(answers(o, "/c/"), false);
   assert.equal(answers(o, "/d/"), false);
   assert.equal(answers(o, "/e/"), false);
+  assert.equal(answers(o, "/f/"), false, "a redirect to the home page is a soft 404");
+  assert.equal(answers(o, "/g/"), false, "a redirect loop");
   assert.equal(answers(o, "/never-fetched/"), false);
 });
 

@@ -12,12 +12,16 @@ const RANK = { missing: 0, partial: 1, present: 2 };
 
 const is2xx = (n) => Number.isInteger(n) && n >= 200 && n < 300;
 
-/** A path answers with 2xx, or with a same-site redirect that lands on 2xx. */
+/**
+ * A path answers with 2xx, or with a same-site redirect that lands on 2xx.
+ * A redirect to the home page is a soft 404, and a redirect loop is no answer.
+ */
 export function answers(obs, path) {
   const hit = obs.paths?.[path];
   if (!hit) return false;
   if (is2xx(hit.status)) return true;
-  return hit.status >= 300 && hit.status < 400 && !hit.external && is2xx(hit.final);
+  const redirected = hit.status >= 300 && hit.status < 400;
+  return redirected && !hit.external && !hit.loop && hit.landed !== "/" && is2xx(hit.final);
 }
 
 /** GET on the endpoint: 200, or 405 from a server that only takes POST. */
