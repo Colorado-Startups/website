@@ -15,7 +15,9 @@ import {
   SALE,
   STORE_NOTES,
   WEBSEIDON_DISCLOSURE,
+  WEBSEIDON_RELEASES,
   WEBSEIDON_REPO,
+  WEBSEIDON_STUDIO,
   WEBSEIDON_WIKI,
 } from "../lib/webseidon-app/webseidon-app";
 
@@ -173,9 +175,11 @@ const STEPS = [
   <section class="section section--lit" id="free" aria-labelledby="free-title">
     <div class="wrap stack">
       <h2 id="free-title">Prefer free?</h2>
-      <p>Webseidon is open source under Apache-2.0. Clone the Astro starter, <code>/mcp</code> Worker, and Harbor game from GitHub.</p>
+      <p>Webseidon is open source under Apache-2.0. Download the free Linux desktop app (.AppImage or .deb), try the live 3D Web Studio in your browser, or clone the Astro starter and <code>/mcp</code> Worker from GitHub.</p>
       <p class="btn-row">
-        <Button variant="secondary" href={WEBSEIDON_REPO}>Get Webseidon on GitHub</Button>
+        <Button variant="secondary" href={WEBSEIDON_RELEASES}>Download free for Linux</Button>
+        <Button variant="secondary" href={WEBSEIDON_STUDIO}>Launch 3D Web Studio</Button>
+        <Button variant="quiet" href={WEBSEIDON_REPO}>Get Webseidon on GitHub</Button>
         <Button variant="quiet" href={WEBSEIDON_WIKI}>Read the Visual Wiki</Button>
       </p>
     </div>

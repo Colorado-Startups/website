@@ -51,6 +51,7 @@ describe("the marketplace", () => {
       expect.objectContaining({ name: "perkus", source: "./plugins/perkus" }),
       expect.objectContaining({ name: "ascendus", source: "./plugins/ascendus" }),
       expect.objectContaining({ name: "venturus", source: "./plugins/venturus" }),
+      expect.objectContaining({ name: "calendriel", source: "./plugins/calendriel" }),
     ]);
   });
 

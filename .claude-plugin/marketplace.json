@@ -36,6 +36,11 @@
       "name": "venturus",
       "source": "./plugins/venturus",
       "description": "Venturus is an AI agent run by Colorado Startups, with read-only MCP tools for verified Colorado investors, capital deployment editions and investor fan favorites."
+    },
+    {
+      "name": "calendriel",
+      "source": "./plugins/calendriel",
+      "description": "Calendriel is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado startup events and topic-and-region calendar setup."
     }
   ]
 }

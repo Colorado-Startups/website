@@ -9,7 +9,7 @@ import { originValidationResponse } from "@modelcontextprotocol/server";
 
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import { loadOpenData } from "./data";
-import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
+import { calendrielMcpHandler, isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
 import { mcpHandler } from "./server";
 import { handleServerCard, parseServerCardTarget, unknownServerCardResponse } from "./server-cards";
 
@@ -47,17 +47,19 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   if (serverCardTarget) return handleServerCard(request, serverCardTarget, env);
 
   const isRoot = subpath === "";
+  const isCalendriel = subpath === "calendriel";
   let keeper: KeeperId | null = null;
-  if (!isRoot && !subpath.includes("/") && isKeeperId(subpath)) keeper = subpath;
-  if (!isRoot && !keeper) return unknownServer();
+  if (!isRoot && !isCalendriel && !subpath.includes("/") && isKeeperId(subpath)) keeper = subpath;
+  if (!isRoot && !isCalendriel && !keeper) return unknownServer();
 
   const accept = request.headers.get("Accept") ?? "";
   if (request.method === "GET" && accept.includes("text/html")) {
-    return new Response(null, { status: 303, headers: { Location: keeper ? `${MCP_HUMAN_PAGE}#${keeper}` : MCP_HUMAN_PAGE } });
+    const hashTarget = isCalendriel ? "calendriel" : keeper;
+    return new Response(null, { status: 303, headers: { Location: hashTarget ? `${MCP_HUMAN_PAGE}#${hashTarget}` : MCP_HUMAN_PAGE } });
   }
   const rejected = originValidationResponse(request, allowedHosts(url.hostname));
   if (rejected) return rejected;
-  const canonicalPath = isRoot ? MCP_PATH : `${MCP_PATH}/${keeper}`;
+  const canonicalPath = isRoot ? MCP_PATH : isCalendriel ? `${MCP_PATH}/calendriel` : `${MCP_PATH}/${keeper}`;
   if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, canonicalPath))) {
     return Response.json(
       { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests. Try again in a minute." } },
@@ -65,6 +67,10 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     );
   }
   const data = await loadOpenData(env.ASSETS);
-  const handler = isRoot ? mcpHandler(data, url.origin) : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
+  const handler = isRoot
+    ? mcpHandler(data, url.origin)
+    : isCalendriel
+      ? calendrielMcpHandler(data, url.origin)
+      : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   return handler.fetch(request);
 }

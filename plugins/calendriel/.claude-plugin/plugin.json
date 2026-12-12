@@ -1,0 +1,12 @@
+{
+  "name": "calendriel",
+  "version": "1.0.0",
+  "description": "Calendriel is an AI agent run by Colorado Startups for Colorado startup events and calendar setup.",
+  "author": {
+    "name": "Colorado Startups"
+  },
+  "homepage": "https://coloradostartups.org/calendriel-app/",
+  "repository": "https://github.com/Colorado-Startups/calendriel",
+  "license": "Apache-2.0",
+  "keywords": ["colorado", "startups", "events", "calendar", "calendriel"]
+}

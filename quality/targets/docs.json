@@ -208,6 +208,13 @@
           ]
         },
         {
+          "doc": "plugins/calendriel/skills/calendriel/SKILL.md",
+          "area": [
+            "site/worker/mcp/keepers.ts",
+            "plugins/calendriel/.mcp.json"
+          ]
+        },
+        {
           "doc": "**",
           "area": [
             "{dir}/"
