@@ -1,0 +1,24 @@
+{
+  "id": "fusion-canyon",
+  "name": "Fusion Canyon",
+  "domain": "fusioncanyon.co",
+  "region": "fusion-canyon",
+  "standIns": {
+    "resources": "/directory/",
+    "search": "/directory/"
+  },
+  "baseline": {
+    "date": "2026-12-12",
+    "grades": {
+      "startups": "missing",
+      "investors": "missing",
+      "sponsors": "missing",
+      "resources": "partial",
+      "events": "missing",
+      "map": "present",
+      "community": "missing",
+      "search": "missing",
+      "connect": "present"
+    }
+  }
+}

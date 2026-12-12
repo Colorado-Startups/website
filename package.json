@@ -20,6 +20,8 @@
     "eval:resourcus": "node evals/resourcus/run.mjs",
     "eval:ai-visibility": "node evals/ai-visibility/run.ts",
     "test:ai-visibility": "node --test evals/ai-visibility/test/",
+    "test:sites": "node --test scripts/sites/test/",
+    "sites:check": "node scripts/sites/check.mjs --live",
     "test:unit": "node scripts/tmp-leak-check.mjs npm run -w @cs/site test:unit --",
     "test:worker": "node scripts/tmp-leak-check.mjs npm run -w @cs/site test:worker --",
     "test:dom": "npm run -w @cs/site test:dom --",

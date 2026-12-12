@@ -1,0 +1,75 @@
+# The site contract
+
+Colorado Startups runs seven sites: coloradostartups.org and one for each of the six regions. Every site carries the same nine surfaces. This folder says what they are, and a check grades each site against them.
+
+```mermaid
+flowchart LR
+  C["contract.json<br/>nine surfaces"] --> K["scripts/sites/check.mjs"]
+  S["&lt;id&gt;/site.json<br/>domain, stand-ins, baseline"] --> K
+  L["Seven live sites<br/>GET only"] --> K
+  K --> G["A grid: 9 by 7"]
+  K --> X{"A cell below<br/>its baseline?"}
+  X -->|"yes"| R["Exit 1"]
+  X -->|"no"| O["Exit 0"]
+```
+
+## The nine surfaces
+
+| # | Nav label | Path on every site | Kind |
+| --- | --- | --- | --- |
+| 1 | Startups | `/startups/` | tab |
+| 2 | Investors | `/investors/` | tab |
+| 3 | Sponsors | `/sponsors/` | tab |
+| 4 | Resources | `/resources/` | tab |
+| 5 | Events | `/events/` | tab |
+| 6 | Map | `/map/` | map |
+| 7 | Community | `/community/` | community |
+| 8 | Search | `/search/` | search |
+| 9 | Connect your AI | `/ai/` and `/connect/` | connect |
+
+`contract.json` is the source. This table restates it, and the file wins.
+
+## How a cell is graded
+
+A path answers when it returns 2xx, or redirects within the site to a page that does.
+
+| Kind | ● present | ◐ partial | ○ missing |
+| --- | --- | --- | --- |
+| tab | The path answers and the main nav carries the label | The path answers off the nav, or only the stand-in page answers | Nothing answers |
+| map | The path answers with a live map | The path answers with a drawing, or only the stand-in answers | Nothing answers |
+| community | The path answers, and the home page links Slack and the LinkedIn group | Any one of those three | None of them |
+| search | The path answers, or the home page has a site search | The stand-in page has a filter | Neither |
+| connect | A connect page answers and `/mcp` answers an AI client | One of the two | Neither |
+
+A ✓ is stricter. Every contract path answers, the main nav carries the contract label on a contract path, and the grade is present. The goal of the shared shell is 63 of 63 cells with a ✓.
+
+| The check reads | As |
+| --- | --- |
+| The main nav | The first `<nav>` whose `aria-label` starts with "Main" |
+| A live map | `data-live-map` or `data-map` on an element, or the map library's name in the page |
+| A filter | An `<input>` or a button with `aria-pressed` |
+| A site search | `type="search"` or `role="search"` on the home page |
+| `/mcp` | A GET with an AI client's `accept` header. 200 or 405 counts. A browser gets a redirect to the connect page instead |
+
+## One file per site
+
+| Field in `<id>/site.json` | Meaning |
+| --- | --- |
+| `domain` | The bare host. For a region it must equal `REGION_META` in `packages/shared/src/regions.ts`; a test fails on drift |
+| `region` | The region id, or `null` for the statewide site |
+| `standIns` | A page that does part of a surface's job today, under another path |
+| `baseline.grades` | The grade of each surface on `baseline.date`. The check fails when a live cell falls below it |
+
+## Run it
+
+| Command | Does | Needs |
+| --- | --- | --- |
+| `node --test scripts/sites/test/` | Runs the unit tests on recorded observations | Node only |
+| `node scripts/sites/check.mjs --live` | Reads the seven live sites and draws the grid | The network |
+| `node scripts/sites/check.mjs --from sites/baseline/observations.json` | Redraws the grid recorded on 2026-12-12: 16 present, 16 partial, 31 missing | Node only |
+
+Exit codes follow [`04_tools/README.md`](../04_tools/README.md#exit-contract): 0 clean, 1 a cell below its baseline, 2 usage error, 3 could not check. The `site-contract` workflow runs both commands on a pull request that touches this folder, and on dispatch.
+
+## When a cell rises
+
+The check prints a `ROSE` line and still passes. Raise that cell in `<id>/site.json` in the same pull request as the change that lifted it, so it cannot slip back unseen.

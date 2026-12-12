@@ -1,0 +1,24 @@
+{
+  "id": "genome-basin",
+  "name": "Genome Basin",
+  "domain": "genomebasin.co",
+  "region": "genome-basin",
+  "standIns": {
+    "resources": "/directory/",
+    "search": "/directory/"
+  },
+  "baseline": {
+    "date": "2026-12-12",
+    "grades": {
+      "startups": "missing",
+      "investors": "missing",
+      "sponsors": "missing",
+      "resources": "partial",
+      "events": "missing",
+      "map": "partial",
+      "community": "missing",
+      "search": "partial",
+      "connect": "present"
+    }
+  }
+}

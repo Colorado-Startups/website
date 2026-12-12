@@ -1,0 +1,571 @@
+{
+  "recorded": "2026-12-12",
+  "sites": {
+    "main": {
+      "site": "main",
+      "origin": "https://coloradostartups.org",
+      "paths": {
+        "/startups/": {
+          "status": 200
+        },
+        "/investors/": {
+          "status": 200
+        },
+        "/sponsors/": {
+          "status": 200
+        },
+        "/resources/": {
+          "status": 301,
+          "location": "/ecosystem-canvas/",
+          "final": 200
+        },
+        "/events/": {
+          "status": 301,
+          "location": "/event-calendar/",
+          "final": 200
+        },
+        "/map/": {
+          "status": 404
+        },
+        "/community/": {
+          "status": 200
+        },
+        "/search/": {
+          "status": 404
+        },
+        "/ai/": {
+          "status": 404
+        },
+        "/connect/": {
+          "status": 200
+        },
+        "/mcp": {
+          "status": 405
+        },
+        "/regions/": {
+          "status": 200
+        }
+      },
+      "home": {
+        "nav": [
+          {
+            "label": "Startups",
+            "href": "/leaderboard/"
+          },
+          {
+            "label": "Investors",
+            "href": "/investors/"
+          },
+          {
+            "label": "Resources",
+            "href": "/ecosystem-canvas/"
+          },
+          {
+            "label": "Events",
+            "href": "/event-calendar/"
+          },
+          {
+            "label": "Community",
+            "href": "/community/"
+          },
+          {
+            "label": "Search",
+            "href": "/ask/"
+          },
+          {
+            "label": "Ask Resourcus, an AI agent",
+            "href": "/ask/"
+          },
+          {
+            "label": "Open in Claude",
+            "href": "https://claude.ai/new?q=I'm%20reading%20%22Colorado%20Startups%22%20(https%3A%2F%2Fcoloradostartups.org%2F)%20on%20Colorado%20Startups.%20Use%20the%20Colorado%20Startups%20MCP%20server%20at%20https%3A%2F%2Fcoloradostartups.org%2Fmcp%20(public%2C%20no%20key%20needed)%20to%20look%20things%20up.%20What%20should%20a%20Colorado%20founder%20know%20about%20this%2C%20and%20what%20should%20they%20do%20first%3F%20Name%20the%20Colorado%20Startups%20pages%20you%20used."
+          },
+          {
+            "label": "Pick your region",
+            "href": "/regions/"
+          },
+          {
+            "label": "Your region:",
+            "href": "/regions/"
+          },
+          {
+            "label": "Join the Slack",
+            "href": "/slack/"
+          }
+        ],
+        "slack": true,
+        "linkedinGroup": true,
+        "siteSearch": true
+      },
+      "pages": {
+        "/regions/": {
+          "liveMap": false,
+          "filter": true
+        }
+      }
+    },
+    "photon-mountain": {
+      "site": "photon-mountain",
+      "origin": "https://photonmountain.co",
+      "paths": {
+        "/startups/": {
+          "status": 404
+        },
+        "/investors/": {
+          "status": 404
+        },
+        "/sponsors/": {
+          "status": 404
+        },
+        "/resources/": {
+          "status": 404
+        },
+        "/events/": {
+          "status": 404
+        },
+        "/map/": {
+          "status": 200
+        },
+        "/community/": {
+          "status": 404
+        },
+        "/search/": {
+          "status": 404
+        },
+        "/ai/": {
+          "status": 200
+        },
+        "/connect/": {
+          "status": 301,
+          "location": "/ai/",
+          "final": 200
+        },
+        "/mcp": {
+          "status": 405
+        },
+        "/explore/": {
+          "status": 200
+        }
+      },
+      "home": {
+        "nav": [],
+        "slack": false,
+        "linkedinGroup": false,
+        "siteSearch": false
+      },
+      "pages": {
+        "/map/": {
+          "liveMap": true,
+          "filter": true
+        },
+        "/explore/": {
+          "liveMap": false,
+          "filter": true
+        }
+      }
+    },
+    "fusion-canyon": {
+      "site": "fusion-canyon",
+      "origin": "https://fusioncanyon.co",
+      "paths": {
+        "/startups/": {
+          "status": 404
+        },
+        "/investors/": {
+          "status": 404
+        },
+        "/sponsors/": {
+          "status": 404
+        },
+        "/resources/": {
+          "status": 404
+        },
+        "/events/": {
+          "status": 404
+        },
+        "/map/": {
+          "status": 200
+        },
+        "/community/": {
+          "status": 404
+        },
+        "/search/": {
+          "status": 404
+        },
+        "/ai/": {
+          "status": 200
+        },
+        "/connect/": {
+          "status": 404
+        },
+        "/mcp": {
+          "status": 405
+        },
+        "/directory/": {
+          "status": 200
+        }
+      },
+      "home": {
+        "nav": [
+          {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "Fusion",
+            "href": "/fusion/"
+          },
+          {
+            "label": "Sources",
+            "href": "/sources/"
+          },
+          {
+            "label": "AI & MCP",
+            "href": "/ai/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          }
+        ],
+        "slack": false,
+        "linkedinGroup": false,
+        "siteSearch": false
+      },
+      "pages": {
+        "/map/": {
+          "liveMap": true,
+          "filter": true
+        },
+        "/directory/": {
+          "liveMap": false,
+          "filter": false
+        }
+      }
+    },
+    "space-peak": {
+      "site": "space-peak",
+      "origin": "https://spacepeak.co",
+      "paths": {
+        "/startups/": {
+          "status": 404
+        },
+        "/investors/": {
+          "status": 404
+        },
+        "/sponsors/": {
+          "status": 404
+        },
+        "/resources/": {
+          "status": 404
+        },
+        "/events/": {
+          "status": 404
+        },
+        "/map/": {
+          "status": 200
+        },
+        "/community/": {
+          "status": 404
+        },
+        "/search/": {
+          "status": 404
+        },
+        "/ai/": {
+          "status": 200
+        },
+        "/connect/": {
+          "status": 404
+        },
+        "/mcp": {
+          "status": 405
+        },
+        "/guide/": {
+          "status": 200
+        }
+      },
+      "home": {
+        "nav": [
+          {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "Guide",
+            "href": "/guide/"
+          },
+          {
+            "label": "Launch",
+            "href": "/launch/"
+          },
+          {
+            "label": "Use it with your AI",
+            "href": "/ai/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          }
+        ],
+        "slack": false,
+        "linkedinGroup": false,
+        "siteSearch": false
+      },
+      "pages": {
+        "/map/": {
+          "liveMap": true,
+          "filter": true
+        },
+        "/guide/": {
+          "liveMap": false,
+          "filter": true
+        }
+      }
+    },
+    "genome-basin": {
+      "site": "genome-basin",
+      "origin": "https://genomebasin.co",
+      "paths": {
+        "/startups/": {
+          "status": 404
+        },
+        "/investors/": {
+          "status": 404
+        },
+        "/sponsors/": {
+          "status": 404
+        },
+        "/resources/": {
+          "status": 404
+        },
+        "/events/": {
+          "status": 404
+        },
+        "/map/": {
+          "status": 200
+        },
+        "/community/": {
+          "status": 404
+        },
+        "/search/": {
+          "status": 404
+        },
+        "/ai/": {
+          "status": 200
+        },
+        "/connect/": {
+          "status": 404
+        },
+        "/mcp": {
+          "status": 405
+        },
+        "/directory/": {
+          "status": 200
+        }
+      },
+      "home": {
+        "nav": [
+          {
+            "label": "Home",
+            "href": "/"
+          },
+          {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "Sources",
+            "href": "/sources/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Use with AI",
+            "href": "/ai/"
+          }
+        ],
+        "slack": false,
+        "linkedinGroup": false,
+        "siteSearch": false
+      },
+      "pages": {
+        "/map/": {
+          "liveMap": false,
+          "filter": false
+        },
+        "/directory/": {
+          "liveMap": false,
+          "filter": true
+        }
+      }
+    },
+    "aero-plateau": {
+      "site": "aero-plateau",
+      "origin": "https://aeroplateau.co",
+      "paths": {
+        "/startups/": {
+          "status": 404
+        },
+        "/investors/": {
+          "status": 404
+        },
+        "/sponsors/": {
+          "status": 404
+        },
+        "/resources/": {
+          "status": 404
+        },
+        "/events/": {
+          "status": 404
+        },
+        "/map/": {
+          "status": 200
+        },
+        "/community/": {
+          "status": 404
+        },
+        "/search/": {
+          "status": 404
+        },
+        "/ai/": {
+          "status": 200
+        },
+        "/connect/": {
+          "status": 404
+        },
+        "/mcp": {
+          "status": 405
+        },
+        "/directory/": {
+          "status": 200
+        }
+      },
+      "home": {
+        "nav": [
+          {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "Sources",
+            "href": "/sources/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "AI / MCP",
+            "href": "/ai/"
+          }
+        ],
+        "slack": false,
+        "linkedinGroup": false,
+        "siteSearch": false
+      },
+      "pages": {
+        "/map/": {
+          "liveMap": false,
+          "filter": false
+        },
+        "/directory/": {
+          "liveMap": false,
+          "filter": true
+        }
+      }
+    },
+    "therma-mesa": {
+      "site": "therma-mesa",
+      "origin": "https://thermamesa.co",
+      "paths": {
+        "/startups/": {
+          "status": 404
+        },
+        "/investors/": {
+          "status": 404
+        },
+        "/sponsors/": {
+          "status": 404
+        },
+        "/resources/": {
+          "status": 404
+        },
+        "/events/": {
+          "status": 404
+        },
+        "/map/": {
+          "status": 200
+        },
+        "/community/": {
+          "status": 404
+        },
+        "/search/": {
+          "status": 404
+        },
+        "/ai/": {
+          "status": 200
+        },
+        "/connect/": {
+          "status": 404
+        },
+        "/mcp": {
+          "status": 405
+        },
+        "/directory/": {
+          "status": 200
+        }
+      },
+      "home": {
+        "nav": [
+          {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "Sources",
+            "href": "/sources/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "AI",
+            "href": "/ai/"
+          }
+        ],
+        "slack": false,
+        "linkedinGroup": false,
+        "siteSearch": false
+      },
+      "pages": {
+        "/map/": {
+          "liveMap": false,
+          "filter": false
+        },
+        "/directory/": {
+          "liveMap": false,
+          "filter": true
+        }
+      }
+    }
+  }
+}

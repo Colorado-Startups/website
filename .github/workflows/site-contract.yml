@@ -1,0 +1,63 @@
+name: site-contract
+
+# ADVISORY. No ruleset requires this check. It grades nine surfaces on the
+# seven live sites (coloradostartups.org and the six region sites) against
+# sites/contract.json, and draws the grid in the run summary.
+#
+# Two steps. The unit tests run offline on recorded observations, so they are
+# exact: they fail if the grader, the contract or a baseline stops adding up.
+# The live step reads the seven sites with GET requests only. It goes red when
+# a surface falls below the baseline its sites/<id>/site.json records. A site
+# that does not answer is exit 3, which 04_tools/ci_gate.sh turns into a
+# warning: could not check is not the same as checked and red.
+#
+# A pull request cannot change what the live sites serve, so the live step on
+# a pull request shows the grid a reviewer should expect, and catches a
+# baseline raised above what is live. `gh workflow run site-contract.yml`
+# runs it on demand, for example after a region deploys.
+#
+# No secret, no install and no build: the check uses Node's own fetch and test
+# runner, so it needs no node_modules.
+on:
+  pull_request:
+    paths:
+      - "sites/**"
+      - "scripts/sites/**"
+      - "packages/shared/src/regions.ts"
+      - ".github/workflows/site-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sites/**"
+      - "scripts/sites/**"
+      - "packages/shared/src/regions.ts"
+      - ".github/workflows/site-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-contract-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  site-contract:
+    name: site-contract
+    # ubuntu-slim: the job takes seconds (ops/ci/compute-plan.md, step 4).
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Unit tests (the grader, the readers and the recorded 2026-12-12 grid)
+        run: node --test scripts/sites/test/
+
+      - name: Live check (nine surfaces on seven sites, against each baseline)
+        run: bash 04_tools/ci_gate.sh node scripts/sites/check.mjs --live

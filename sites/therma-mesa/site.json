@@ -1,0 +1,24 @@
+{
+  "id": "therma-mesa",
+  "name": "Therma Mesa",
+  "domain": "thermamesa.co",
+  "region": "therma-mesa",
+  "standIns": {
+    "resources": "/directory/",
+    "search": "/directory/"
+  },
+  "baseline": {
+    "date": "2026-12-12",
+    "grades": {
+      "startups": "missing",
+      "investors": "missing",
+      "sponsors": "missing",
+      "resources": "partial",
+      "events": "missing",
+      "map": "partial",
+      "community": "missing",
+      "search": "partial",
+      "connect": "present"
+    }
+  }
+}
