@@ -12,7 +12,9 @@ const MAX_HOPS = 5;
 // A wall, not an answer: refused, rate limited or asked to prove we are a person.
 // None of these says whether the page exists, so none may become a grade.
 const WALLS = new Set([401, 403, 407, 429]);
-const CHALLENGE = /<title>\s*just a moment|cf-chl|challenge-platform|\bcaptcha\b/i;
+// Only the interstitial's own title. Cloudflare adds its challenge-platform script to
+// healthy pages too, so the script, a class name or the word "captcha" proves nothing.
+const CHALLENGE = /<title>\s*just a moment/i;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const AS_BROWSER = "text/html,*/*";

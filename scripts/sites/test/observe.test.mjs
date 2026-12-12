@@ -127,3 +127,15 @@ test("a redirect loop is recorded as a loop, a defect of the page, and the check
   assert.deepEqual(obs.paths["/map/"], { status: 301, location: "/map/", loop: true });
   assert.equal(obs.paths["/search/"].status, 404);
 });
+
+// Cloudflare adds its challenge-platform script to healthy pages, and a form may say
+// "captcha". Neither is a challenge page: only the interstitial's own title is.
+test("a healthy home page that carries Cloudflare's script or the word captcha is read", async () => {
+  const healthy = `<html><head><title>X</title></head><body>
+    <nav aria-label="Main"><a href="/map/">Map</a></nav>
+    <p>This form is protected by a captcha.</p>
+    <script src="/cdn-cgi/challenge-platform/h/g/scripts/jsd/main.js"></script><div class="cf-chl-note"></div></body></html>`;
+  const fetchImpl = fakeFetch({ "https://x.example/": { body: healthy } });
+  const obs = await observeSite(contract, site, { fetchImpl, retries: 0 });
+  assert.deepEqual(obs.home.nav, [{ label: "Map", href: "/map/" }]);
+});

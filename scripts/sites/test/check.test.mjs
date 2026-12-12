@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -113,4 +113,26 @@ test("one unreadable site and a fallen cell elsewhere: exit 1 wins", async () =>
   const { out, io } = quiet();
   assert.equal(await run(["--live"], { ...io, observe }), 1);
   assert.match(out.join("\n"), /FELL: main community/);
+});
+
+// A recording is the evidence for a baseline. One with a site missing would look whole.
+test("--record writes nothing while a site is unread", async () => {
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  const observe = async (contract, site) => {
+    if (site.id === "genome-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    return data.sites[site.id];
+  };
+  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "partial.json");
+  const { out, io } = quiet();
+  assert.equal(await run(["--live", "--record", file], { ...io, observe }), 3);
+  assert.equal(existsSync(file), false);
+  assert.match(out.join("\n"), /not recorded/);
+});
+
+test("--record writes every site when all were read", async () => {
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "whole.json");
+  const { io } = quiet();
+  assert.equal(await run(["--live", "--record", file], { ...io, observe: async (c, site) => data.sites[site.id] }), 0);
+  assert.equal(Object.keys(JSON.parse(readFileSync(file, "utf8")).sites).length, 7);
 });

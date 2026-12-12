@@ -80,8 +80,14 @@ export async function run(argv, { log = console.log, warn = console.error, obser
   }
 
   if (args.record) {
-    const recorded = new Date().toISOString().slice(0, 10);
-    writeFileSync(args.record, `${JSON.stringify({ recorded, sites: observed }, null, 2)}\n`);
+    // A recording is the evidence for a baseline, so it is whole or it is not written.
+    const missing = sites.filter((site) => !observed[site.id]).map((site) => site.id);
+    if (missing.length) {
+      warn(`site contract: not recorded. ${missing.join(", ")} could not be read, and a recording holds every site.`);
+    } else {
+      const recorded = new Date().toISOString().slice(0, 10);
+      writeFileSync(args.record, `${JSON.stringify({ recorded, sites: observed }, null, 2)}\n`);
+    }
   }
 
   const grid = {};
