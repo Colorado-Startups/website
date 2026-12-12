@@ -39,7 +39,7 @@ flowchart LR
 
 | Fact | Source |
 | --- | --- |
-| No daily rebuild is set up. | No workflow has a `schedule:` trigger (`git grep -n "schedule:" -- .github/workflows`, 2026-11-02) |
+| `.github/workflows/events-sync.yml` runs on a 6-hour `schedule:` (`15 */6 * * *`) checking the `Colorado-Startups/events` live Pages feed and optionally calling `secrets.CLOUDFLARE_DEPLOY_HOOK` when `vars.CLOUDFLARE_DEPLOY_HOOK_ENABLED == 'true'`. | Zero-PAT sync (`Colorado-Startups/events#14` + `website#285`, `2026-12-12`) |
 | Production deploys on each green merge, from `production`, since 2026-11-03; it and every hand build fetch the feed. | the Workers Builds runbook (private archive); decisions 70, 72, 91. |
 | The 2026-11-02 deploy fetched 65 events; the page listed dates through 2026-12-31. | `fetchedAt` 2026-11-02T23:50:57Z in `upcoming.json`; `curl` of `/event-calendar/`, 2026-11-02. |
 | Before it, the page stopped at 2026-12-17, the 2026-10-19 snapshot's window. | #396 |

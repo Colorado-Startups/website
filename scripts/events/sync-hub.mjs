@@ -9,8 +9,9 @@
 //
 // Zero URL inputs from CLI/env: fetches only the fixed public Pages JSON URL.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   EXIT,
@@ -212,6 +213,6 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   return syncHub({ ...deps, log });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   process.exitCode = await main();
 }

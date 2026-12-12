@@ -2,7 +2,7 @@
 // normalization ("" -> null, @-free IDs, dash cleaning), deduplication,
 // cs_site_lint.py content gate filtering, --prebuild env gating, and fail-safe errors.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -62,7 +62,7 @@ describe("sync-hub", () => {
       events: [
         // Duplicate day + title of existing gcal-1: skipped
         {
-          id: "dup@meetup.com",
+          id: "dup@example.org",
           title: "Founder Coffee - Denver!",
           start: "2026-10-21T18:00:00-06:00",
           end: "2026-10-21T20:00:00-06:00",
@@ -73,8 +73,8 @@ describe("sync-hub", () => {
         },
         // Clean new timed event with em dash & empty URL
         {
-          id: "boulder@luma.com",
-          title: "Colorado AI Demo Night — Boulder",
+          id: "boulder@example.org",
+          title: "Colorado AI Demo Night \u2014 Boulder",
           start: "2026-10-25T17:30:00-06:00",
           end: "2026-10-25T19:30:00-06:00",
           allDay: false,
@@ -133,5 +133,21 @@ describe("sync-hub", () => {
 
   it("exits 2 on unknown options", async () => {
     expect(await main(["--url", "https://example.org/events.json"], {}, { log: quiet })).toBe(2);
+  });
+
+  it("runs CLI entry point when path contains spaces", () => {
+    const dir = path.join(tempDir(), "Colorado Startups Space");
+    const eventsDir = path.join(dir, "scripts", "events", "lib");
+    const canvasDir = path.join(dir, "scripts", "canvas", "lib");
+    mkdirSync(eventsDir, { recursive: true });
+    mkdirSync(canvasDir, { recursive: true });
+    cpSync(path.join(ROOT, "scripts/events/sync-hub.mjs"), path.join(dir, "scripts/events/sync-hub.mjs"));
+    cpSync(path.join(ROOT, "scripts/events/fetch-ics.mjs"), path.join(dir, "scripts/events/fetch-ics.mjs"));
+    cpSync(path.join(ROOT, "scripts/events/lib"), eventsDir, { recursive: true });
+    cpSync(path.join(ROOT, "scripts/canvas/lib"), canvasDir, { recursive: true });
+    symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"), "dir");
+    const run = spawnSync("node", [path.join(dir, "scripts/events/sync-hub.mjs"), "--help"], { encoding: "utf8" });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("usage: node scripts/events/sync-hub.mjs [--prebuild]");
   });
 });

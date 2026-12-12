@@ -24,7 +24,7 @@ jobs:
 
       - name: Check live Colorado-Startups/events Pages feed
         run: |
-          if curl -fsSL "https://colorado-startups.github.io/events/events.json" | grep -q '"events"'; then
+          if curl -fsSL --max-time 30 "https://colorado-startups.github.io/events/events.json" | python3 -c 'import json, sys; d = json.load(sys.stdin); sys.exit(0 if isinstance(d.get("events"), list) else 1)'; then
             echo "events-sync: live Colorado-Startups/events feed is reachable."
           else
             echo "::warning::events-sync: live Colorado-Startups/events feed returned non-200 or empty payload."
@@ -36,7 +36,7 @@ jobs:
           DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |
           if [ -n "${DEPLOY_HOOK_URL:-}" ]; then
-            curl -fsS -X POST "$DEPLOY_HOOK_URL" >/dev/null
+            curl -fsS --max-time 30 -X POST "$DEPLOY_HOOK_URL" >/dev/null
           else
             echo "events-sync: CLOUDFLARE_DEPLOY_HOOK secret is unset; skipping rebuild trigger." >&2
           fi
