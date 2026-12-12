@@ -902,7 +902,10 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     },
     async (input) => {
       const wordsList = query(input.q);
-      const cat = input.category?.trim().toLowerCase();
+      const rawCat = input.category?.trim().toLowerCase() ?? "";
+      const catSlug = rawCat.replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
+      const hasEnumCat = (values: readonly string[]) =>
+        catSlug.length > 0 && values.some((v) => v.trim().toLowerCase().replace(/[\s_-]+/g, "-") === catSlug);
       const want = (k: "startups" | "investors" | "sponsors") => input.kind === "all" || input.kind === k;
       const matches: Array<{
         rank: number;
@@ -921,7 +924,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (want("startups")) {
         for (const c of data.companies) {
           if (input.region && c.region !== input.region) continue;
-          if (cat && !c.sector.toLowerCase().includes(cat)) continue;
+          if (rawCat && !c.sector.toLowerCase().includes(rawCat)) continue;
           const rank = score(wordsList, c.name, `${c.description} ${c.sector} ${c.hq_city}`);
           if (rank > 0) {
             matches.push({
@@ -943,12 +946,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (want("investors")) {
         for (const inv of data.investors) {
           if (input.region && inv.region !== input.region) continue;
-          if (
-            cat &&
-            !inv.investor_type.toLowerCase().includes(cat) &&
-            !inv.sectors.some((s) => s.toLowerCase().includes(cat)) &&
-            !inv.stages.some((s) => s.toLowerCase().includes(cat))
-          ) {
+          if (rawCat && !hasEnumCat([inv.investor_type, ...inv.stages]) && !inv.sectors.some((s) => s.toLowerCase().includes(rawCat))) {
             continue;
           }
           const rank = score(
@@ -977,11 +975,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (want("sponsors")) {
         for (const sp of data.sponsors) {
           if (input.region && sp.region !== input.region) continue;
-          if (
-            cat &&
-            !sp.sponsor_type.toLowerCase().includes(cat) &&
-            !sp.support_types.some((s) => s.toLowerCase().includes(cat))
-          ) {
+          if (rawCat && !hasEnumCat([sp.sponsor_type, ...sp.support_types])) {
             continue;
           }
           const rank = score(wordsList, sp.name, `${sp.description} ${sp.hq_city} ${sp.sponsor_type} ${sp.support_types.join(" ")}`);
