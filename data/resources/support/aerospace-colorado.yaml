@@ -1,0 +1,18 @@
+id: aerospace-colorado
+name: Aerospace Colorado
+url: https://aerospacecolorado.org/
+stage: support
+substage: organizations
+city: Lone Tree
+type: nonprofit
+description: Industry advocacy, ecosystem reports, and aerospace company directory representing spaceflight, aviation, and orbital hardware builders across southern Denver metro and statewide Colorado.
+tags:
+  - aerospace
+  - space
+  - industry
+  - aero-plateau
+source: cs
+status: active
+last_checked: "2026-12-10"
+
+added: "2026-12-10"
