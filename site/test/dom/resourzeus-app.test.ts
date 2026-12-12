@@ -10,6 +10,7 @@ import {
   NEEDS,
   OWN_ACCOUNT,
   RESOURZEUS_DISCLOSURE,
+  RESOURZEUS_RELEASE_LINUX,
   STORE_NOTES,
   STORES,
 } from "../../src/lib/resourzeus-app/resourzeus-app";
@@ -50,6 +51,7 @@ describe("/resourzeus-app/ DOM", () => {
     expect(text(main)).toContain(STORE_NOTES[0]);
     expect(text(main.querySelector("#open-source"))).toContain("Apache-2.0");
     expect(text(main.querySelector("#open-source"))).toContain("Linux");
+    expect(main.querySelector(`#open-source a[href='${RESOURZEUS_RELEASE_LINUX}']`)).not.toBeNull();
 
     if (buy.noindex) {
       expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");

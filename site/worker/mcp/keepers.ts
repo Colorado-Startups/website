@@ -314,7 +314,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
         stage: z.enum(STAGES).optional(),
         region: RegionArg.optional(),
       }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Search Startup Resources" },
     },
     async (input) => {
       const q = query(input.words);
@@ -340,7 +340,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
         need: z.string().min(1).max(200).optional(),
         region: RegionArg.optional(),
       }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Suggest a Founder Path" },
     },
     async (input) => result(founderPath(data, input, origin)),
   );
@@ -355,7 +355,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
         category: z.string().min(1).max(80).optional(),
         region: RegionArg.optional(),
       }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Startup Resources by Category" },
     },
     async (input) => {
       const category = input.category?.toLowerCase();
@@ -375,7 +375,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
       title: "A Colorado Startups region",
       description: "One region's summary, cities, resources, companies and upcoming events.",
       inputSchema: z.object({ id: RegionArg }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Colorado Startups Region Overview" },
       _meta: uiToolMeta(REGION_UI),
     },
     async ({ id }) => {
@@ -390,7 +390,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
       title: "One Startup Resource",
       description: "The public details for one Startup Resource by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "One Startup Resource" },
     },
     async ({ id }) => {
       const resource = data.resources.find((r) => r.id === id);

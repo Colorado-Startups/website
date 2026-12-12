@@ -6,6 +6,7 @@ import YAML from "yaml";
 import {
   AI_APPS,
   buyState,
+  isPlaceholder,
   SALE,
   storeProblem,
   STORES,
@@ -21,10 +22,14 @@ const GOOD_LINKS = {
 } as const;
 
 describe("/resourzeus-app/ config", () => {
-  it("allows closed mode with empty store URLs and requires real store links when live", () => {
+  it("allows closed mode with empty Mac URL, validates Microsoft Store ID 9NC58FVRGBF2, and requires real links when live", () => {
     const closed = buyState({ mode: "closed" });
     expect(closed.noindex).toBe(true);
     expect(closed.options.every((o) => o.store === null)).toBe(true);
+    expect(isPlaceholder(STORES[0]!)).toBe(true);
+    expect(isPlaceholder(STORES[1]!)).toBe(false);
+    expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9NC58FVRGBF2");
+    expect(storeProblem(STORES[1]!)).toBeNull();
 
     expect(() => buyState({ mode: "live" }, STORES)).toThrow(/still a placeholder/);
 

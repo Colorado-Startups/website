@@ -78,6 +78,11 @@ describe("/mcp/<keeper>", () => {
       expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual([...spec.tools].sort());
       expect(result.tools).toHaveLength(5);
       for (const tool of result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
+      if (keeper === "resourcus") {
+        for (const tool of result.tools) expect(tool.annotations.title?.length ?? 0).toBeGreaterThan(0);
+      } else {
+        for (const tool of result.tools) expect(tool.annotations.title).toBeUndefined();
+      }
     });
 
     it(`${keeper} executes its sample detail tool cleanly`, async () => {
