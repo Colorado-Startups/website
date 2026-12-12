@@ -139,3 +139,37 @@ test("a healthy home page that carries Cloudflare's script or the word captcha i
   const obs = await observeSite(contract, site, { fetchImpl, retries: 0 });
   assert.deepEqual(obs.home.nav, [{ label: "Map", href: "/map/" }]);
 });
+
+// fetch resolves when the headers arrive, so a stalled body fails later, outside the retry.
+test("a body that fails after its headers arrived is CouldNotCheck", async () => {
+  const fetchImpl = async (url) => {
+    if (url !== "https://x.example/map/") return new Response(HOME, { status: url === "https://x.example/" ? 200 : 404 });
+    return {
+      status: 200,
+      headers: new Headers(),
+      text: async () => {
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      },
+    };
+  };
+  await assert.rejects(observeSite(contract, site, { fetchImpl, retries: 0 }), CouldNotCheck);
+});
+
+const chain = (hops) => {
+  const routes = { "https://x.example/": { body: HOME }, [`https://x.example/r${hops}/`]: { body: "ok" } };
+  for (let i = 0; i < hops; i += 1) {
+    const from = i === 0 ? "https://x.example/map/" : `https://x.example/r${i}/`;
+    routes[from] = { status: 301, headers: { location: `/r${i + 1}/` } };
+  }
+  return fakeFetch(routes);
+};
+
+test("five new hops are followed to the page they end on", async () => {
+  const obs = await observeSite(contract, site, { fetchImpl: chain(5), retries: 0 });
+  assert.deepEqual(obs.paths["/map/"], { status: 301, location: "/r1/", final: 200, landed: "/r5/" });
+});
+
+// Past the limit the destination was never seen, so the chain is not a loop and not a grade.
+test("a chain of new URLs past the hop limit is CouldNotCheck, not a loop", async () => {
+  await assert.rejects(observeSite(contract, site, { fetchImpl: chain(6), retries: 0 }), CouldNotCheck);
+});

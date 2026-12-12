@@ -28,10 +28,10 @@ test("exit 2 on a usage error", async () => {
   assert.equal(await run(["--nope"], io), 2);
 });
 
-test("exit 0 and the 16, 16, 31 grid on the recorded observations", async () => {
+test("exit 0 and a whole grid on the recorded observations", async () => {
   const { out, io } = quiet();
   assert.equal(await run(["--from", RECORDED], io), 0);
-  assert.match(out.join("\n"), /16 present, 16 partial, 31 missing of 63/);
+  assert.match(out.join("\n"), /\d+ present, \d+ partial, \d+ missing of 63/);
 });
 
 test("exit 1 and a FELL line when a cell drops below its baseline", async () => {
@@ -84,9 +84,12 @@ test("exit 1 when sites/ is not sound", async () => {
 
 test("exit 2 when the --from file is not an observation file", async () => {
   const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "bad.json");
-  writeFileSync(file, "{ not json");
   const { io } = quiet();
-  assert.equal(await run(["--from", file], io), 2);
+  // Valid JSON with no sites object is not "every site unread": CI would pass that as exit 3.
+  for (const text of ["{ not json", "{}", '{"sites":[]}', "null"]) {
+    writeFileSync(file, text);
+    assert.equal(await run(["--from", file], io), 2, text);
+  }
 });
 
 // One site that does not answer must not void the other six.

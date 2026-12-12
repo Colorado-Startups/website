@@ -4,13 +4,30 @@
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 // Drops every tag by walking the characters, so a nested or unclosed tag leaves nothing behind.
+// A quoted attribute value and a comment are skipped whole: a "<" or ">" inside one is no delimiter.
 function untagged(fragment) {
   let out = "";
   let depth = 0;
-  for (const ch of fragment) {
-    if (ch === "<") depth += 1;
-    else if (ch === ">" && depth > 0) depth -= 1;
-    else if (depth === 0) out += ch;
+  let quote = null;
+  let afterEquals = false;
+  for (let i = 0; i < fragment.length; i += 1) {
+    const ch = fragment[i];
+    if (depth === 0) {
+      if (fragment.startsWith("<!--", i)) {
+        const end = fragment.indexOf("-->", i + 4);
+        if (end === -1) break;
+        i = end + 2;
+      } else if (ch === "<") depth = 1;
+      else out += ch;
+    } else if (quote) {
+      if (ch === quote) quote = null;
+    } else {
+      // Only a quote that follows "=" opens a value. An apostrophe elsewhere is text.
+      if (afterEquals && (ch === '"' || ch === "'")) quote = ch;
+      else if (ch === "<") depth += 1;
+      else if (ch === ">") depth -= 1;
+      afterEquals = ch === "=" || (afterEquals && /\s/.test(ch));
+    }
   }
   return out;
 }

@@ -44,7 +44,8 @@ async function get(url, accept, { fetchImpl, retries, backoffMs, timeoutMs }) {
 /**
  * One path: its first status, where it redirects, where it lands and that page's body.
  * A redirect off the site is marked external and not followed. A redirect loop is
- * marked as one: it is the page's defect, not a reason to stop the check.
+ * marked as one: it is the page's defect, not a reason to stop the check. A chain of
+ * new URLs past MAX_HOPS, or a body that cannot be read, is CouldNotCheck.
  */
 async function visit(origin, path, accept, opts) {
   let res = await get(origin + path, accept, opts);
@@ -58,12 +59,14 @@ async function visit(origin, path, accept, opts) {
       record.external = true;
       return { record, body: null };
     }
-    if (seen.has(next.href) || seen.size > MAX_HOPS) {
+    if (seen.has(next.href)) {
       delete record.final;
       delete record.landed;
       record.loop = true;
       return { record, body: null };
     }
+    // Past the limit the destination was never seen: not a loop, and not a grade.
+    if (seen.size > MAX_HOPS) throw new CouldNotCheck(`${origin}${path}: more than ${MAX_HOPS} redirects`);
     seen.add(next.href);
     res = await get(next.href, accept, opts);
     record.final = res.status;
@@ -72,7 +75,13 @@ async function visit(origin, path, accept, opts) {
   const landed = record.final ?? record.status;
   // A page that lands on the home page has no body of its own to read.
   const ownPage = landed >= 200 && landed < 300 && !(record.landed === "/" && path !== "/");
-  return { record, body: ownPage ? await res.text() : null };
+  if (!ownPage) return { record, body: null };
+  // fetch resolves when the headers arrive, so a stalled body fails here, after the retries.
+  try {
+    return { record, body: await res.text() };
+  } catch (err) {
+    throw new CouldNotCheck(`${origin}${path}: the body could not be read. ${err?.message ?? err}`);
+  }
 }
 
 /**

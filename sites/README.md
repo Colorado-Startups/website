@@ -66,7 +66,7 @@ A ✓ is stricter. Every contract path answers, the main nav carries the contrac
 | --- | --- | --- |
 | `node --test scripts/sites/test/` | Runs the unit tests on recorded observations | Node only |
 | `node scripts/sites/check.mjs --live` | Reads the seven live sites and draws the grid | The network |
-| `node scripts/sites/check.mjs --from sites/baseline/observations.json` | Redraws the grid recorded on 2026-12-12: 16 present, 16 partial, 31 missing | Node only |
+| `node scripts/sites/check.mjs --from sites/baseline/observations.json` | Redraws the recorded grid, with no network | Node only |
 
 | Exit | Means |
 | --- | --- |
@@ -79,4 +79,4 @@ The codes follow [`04_tools/README.md`](../04_tools/README.md#exit-contract). A 
 
 ## When a cell rises
 
-The check prints a `ROSE` line and still passes. Raise that cell in `<id>/site.json` in the same pull request as the change that lifted it, so it cannot slip back unseen.
+The check prints a `ROSE` line and still passes. Once the change that lifted it is live, raise that cell in `<id>/site.json`, so it cannot slip back unseen. Record the seven sites again in the same pull request: `node scripts/sites/check.mjs --live --record sites/baseline/observations.json`. The unit tests fail while the recording and the baselines disagree.

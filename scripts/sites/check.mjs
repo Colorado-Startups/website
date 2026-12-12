@@ -62,7 +62,8 @@ export async function run(argv, { log = console.log, warn = console.error, obser
       return 3;
     }
     try {
-      observed = JSON.parse(text).sites ?? {};
+      observed = JSON.parse(text)?.sites;
+      if (!observed || typeof observed !== "object" || Array.isArray(observed)) throw new Error("It has no sites object.");
     } catch (err) {
       warn(`site contract: ${args.from} is not an observation file. ${err.message}`);
       return 2;

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { gradeSite, tally } from "../lib/grade.mjs";
+import { gradeSite } from "../lib/grade.mjs";
 import { ROOT, SITES_DIR, load, problems } from "../lib/load.mjs";
 
 const { contract, sites } = load();
@@ -37,26 +37,21 @@ test("each region site's domain equals the one in packages/shared REGION_META", 
   }
 });
 
-test("the baselines in the site files add up to the 2026-12-12 grid: 16, 16, 31", () => {
-  const grid = Object.fromEntries(
-    sites.map((s) => [s.id, Object.fromEntries(Object.entries(s.baseline.grades).map(([k, grade]) => [k, { grade }]))]),
-  );
-  const t = tally(grid);
-  assert.deepEqual([t.present, t.partial, t.missing, t.cells], [16, 16, 31, 63]);
-});
-
-test("the observations recorded on 2026-12-12 grade to exactly those baselines", () => {
+// The recording is the evidence for every baseline. A raised baseline comes with a new
+// recording in the same pull request, so no total or date is fixed here.
+test("the recorded observations grade to exactly the baselines in the site files", () => {
   const recorded = JSON.parse(readFileSync(join(SITES_DIR, "baseline/observations.json"), "utf8"));
-  assert.equal(recorded.recorded, "2026-12-12");
-  const grid = {};
+  assert.match(recorded.recorded, /^\d{4}-\d{2}-\d{2}$/);
   for (const site of sites) {
     const obs = recorded.sites[site.id];
     assert.ok(obs, `no recorded observations for ${site.id}`);
-    grid[site.id] = gradeSite(contract, site, obs);
+    const grid = gradeSite(contract, site, obs);
     for (const [surface, grade] of Object.entries(site.baseline.grades)) {
-      assert.equal(grid[site.id][surface].grade, grade, `${site.id} ${surface}`);
+      assert.equal(
+        grid[surface].grade,
+        grade,
+        `${site.id} ${surface}: record again with --live --record sites/baseline/observations.json`,
+      );
     }
   }
-  const t = tally(grid);
-  assert.deepEqual([t.present, t.partial, t.missing], [16, 16, 31]);
 });

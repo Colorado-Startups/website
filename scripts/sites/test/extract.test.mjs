@@ -60,3 +60,12 @@ test("pageFacts sees a filter by an input or a pressed-state button", () => {
   assert.equal(pageFacts(`<button aria-pressed="false">Labs</button>`).filter, true);
   assert.equal(pageFacts(`<ul><li>One</li></ul>`).filter, false);
 });
+
+// A "<" or ">" in a quoted attribute value or a comment is not a tag delimiter.
+test("a < or > inside a quoted attribute or a comment does not hide the label", () => {
+  const nav = (inner) => mainNav(`<nav aria-label="Main"><a href="/investors/">${inner}</a></nav>`)[0].label;
+  assert.equal(nav(`<span title="Teams with < 50 staff">Investors</span>`), "Investors");
+  assert.equal(nav(`<span title='a > b'>Investors</span>`), "Investors");
+  assert.equal(nav(`<!-- 2 > 1 and 1 < 2 -->Investors`), "Investors");
+  assert.equal(nav(`<span data-x=it's>Investors</span>`), "Investors");
+});

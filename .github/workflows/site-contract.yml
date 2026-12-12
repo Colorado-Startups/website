@@ -56,7 +56,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Unit tests (the grader, the readers and the recorded 2026-12-12 grid)
+      - name: Unit tests (the grader, the readers and the recorded grid)
         run: node --test scripts/sites/test/
 
       - name: Live check (nine surfaces on seven sites, against each baseline)
