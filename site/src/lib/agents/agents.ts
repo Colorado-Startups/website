@@ -147,20 +147,14 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     ],
   },
   "Colorado-Startups/legallas": {
-    // README & Layout: private legal data room (Startup Formation, Fundraising, Litigation) on free Cloudflare Workers, D1, and R2 with Remote /mcp.
+    // README & web/connect/claude-code.md: private legal data room (Startup Formation, Fundraising, Litigation) on free Cloudflare Workers, D1, and R2 with Remote /mcp.
     what: "Runs private startup formation, fundraising, and litigation data rooms on free Cloudflare Workers, D1, and R2 with Remote /mcp.",
-    note: "Mac and Windows app at /legallas-app/. Not a lawyer or law firm; not affiliated with Cloudflare or Anthropic.",
+    note: "Not a lawyer or law firm; not affiliated with Cloudflare or Anthropic.",
     install: [
       {
         app: "Claude Code",
-        // README "Set up a room".
-        commands: [
-          "cd web",
-          "cp wrangler.example.jsonc wrangler.jsonc",
-          "cp wrangler.mcp.example.jsonc wrangler.mcp.jsonc",
-          "npm ci",
-          "npm run dev:seed && npm run dev",
-        ],
+        // web/connect/claude-code.md registration command; root README #set-up-a-room holds room setup.
+        commands: ["claude mcp add --transport http legallas https://your-room.example.com/mcp"],
         steps: "https://github.com/Colorado-Startups/legallas#set-up-a-room",
       },
     ],
