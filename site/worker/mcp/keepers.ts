@@ -156,7 +156,7 @@ function fanFavorites(data: OpenData, targetType: "startup" | "investor", origin
   };
 }
 
-function serverFor(id: KeeperId, instructions: string): McpServer {
+function serverFor(id: string, instructions: string): McpServer {
   const title = `${id[0]!.toUpperCase()}${id.slice(1)} by Colorado Startups`;
   return new McpServer({ name: id, title, version: "1.0.0" }, { instructions });
 }
@@ -169,8 +169,15 @@ function disclosure(name: string, scope: string): string {
   ].join(" ");
 }
 
-function buildEventus(data: OpenData, origin: string, now: () => Date): McpServer {
-  const server = serverFor("eventus", disclosure("Eventus", "the Colorado startup event calendar"));
+function buildEventus(
+  data: OpenData,
+  origin: string,
+  now: () => Date,
+  _db?: D1Database,
+  id: "eventus" | "calendriel" = "eventus",
+): McpServer {
+  const displayName = id === "calendriel" ? "Calendriel" : "Eventus";
+  const server = serverFor(id, disclosure(displayName, "the Colorado startup event calendar"));
 
   server.registerTool(
     "search_events",
@@ -715,6 +722,16 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
     responseMode: "json",
     maxRequestBodySize: 64 * 1024,
     onerror: (err) => console.error(`mcp ${keeper}:`, err.message),
+  });
+}
+
+/** Calendriel community calendar MCP handler powered by Eventus event open data. */
+export function calendrielMcpHandler(data: OpenData, origin: string, now?: () => Date): McpHttpHandler {
+  return createMcpHandler(() => buildEventus(data, origin, now ?? (() => new Date()), undefined, "calendriel"), {
+    legacy: "stateless",
+    responseMode: "json",
+    maxRequestBodySize: 64 * 1024,
+    onerror: (err) => console.error("mcp calendriel:", err.message),
   });
 }
 

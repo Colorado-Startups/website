@@ -182,4 +182,15 @@ describe("/mcp/<keeper>", () => {
     expect(stats.cities.length).toBeLessThanOrEqual(25);
     expect(stats.total_sectors).toBeGreaterThanOrEqual(stats.sectors.length);
   });
+
+  it("serves /mcp/calendriel alongside legacy /mcp/eventus", async () => {
+    for (const [endpoint, expectedName] of [
+      ["/mcp/eventus", "eventus"],
+      ["/mcp/calendriel", "calendriel"],
+    ] as const) {
+      const init = await rpcBody(await post(endpoint, "initialize", INIT));
+      expect(init.result.serverInfo.name).toBe(expectedName);
+      expect(init.result.instructions).toContain("AI agent run by Colorado Startups");
+    }
+  });
 });
