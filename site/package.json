@@ -33,29 +33,29 @@
     "test:visual": "playwright test --config playwright.visual.config.ts"
   },
   "dependencies": {
-    "@astrojs/sitemap": "3.7.5",
+    "@astrojs/sitemap": "3.7.6",
     "@cs/shared": "*",
     "@modelcontextprotocol/server": "2.4.0",
     "@observablehq/plot": "0.6.19",
-    "astro": "7.4.12",
-    "maplibre-gl": "6.18.0",
+    "astro": "7.4.13",
+    "maplibre-gl": "6.20.0",
     "yaml": "2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@axe-core/playwright": "4.14.0",
-    "@cloudflare/vitest-plugin": "1.8.3",
-    "@mswjs/interceptors": "0.45.12",
+    "@axe-core/playwright": "4.14.1",
+    "@cloudflare/vitest-plugin": "1.10.0",
+    "@mswjs/interceptors": "0.45.14",
     "@playwright/test": "1.65.1",
     "axe-core": "4.14.1",
     "fontkitten": "1.0.3",
     "jsdom": "30.1.3",
-    "msw": "3.0.6",
+    "msw": "3.0.8",
     "pagefind": "1.6.0",
     "sharp": "0.35.5",
     "typescript": "6.0.3",
-    "vitest": "5.1.0",
-    "wrangler": "4.163.0"
+    "vitest": "5.1.2",
+    "wrangler": "4.169.0"
   }
 }
