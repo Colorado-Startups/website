@@ -74,6 +74,7 @@ describe("/sponsor-leaderboard/", () => {
       expect(text, file).not.toMatch(/\bCO\b/);
       const forbiddenElection = ["vo" + "te", "vot" + "ing", "vot" + "er", "ball" + "ot", "elec" + "tion", "candi" + "date", "endor" + "se"];
       expect(text.toLowerCase(), file).not.toMatch(new RegExp(`\\b(?:${forbiddenElection.join("|")})\\b`));
+      expect(text.toLowerCase(), file).not.toContain("investor");
       expect(text.match(NEVER_OFFER_RE), file).toBeNull();
     }
   });

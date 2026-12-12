@@ -152,17 +152,31 @@ describe("/mcp/<keeper>", () => {
       const { result } = await rpcBody(res);
       const body = JSON.parse(result.content[0].text);
       expect(body.status).toBe("qualified");
-      expect(body.minimum_verified_ratings).toBe(10);
       expect(body.criteria).toHaveLength(7);
       expect(body.entries[0].target_id).toBe(id);
+      if (path === "/mcp/ascendus") {
+        expect(body.minimum_verified_ratings).toBe(10);
+      }
       if (path === "/mcp/venturus" || path === "/mcp/sponsorus") {
         expect(body.minimum_public_ratings).toBe(5);
+        expect(body.bayesian_m).toBe(10);
+        expect(body.minimum_verified_ratings).toBeUndefined();
         expect(body.decay_half_life_months).toBe(24);
         expect(body.visibility_mode).toBe("top-public");
         expect(body.tiers).toHaveLength(5);
         expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: "Basecamp Ally" });
       }
     }
+  });
+
+  it("supports region: elsewhere in Sponsorus search_sponsors for statewide sponsors", async () => {
+    const res = await callTool("/mcp/sponsorus", "search_sponsors", { region: "elsewhere" });
+    expect(res.status).toBe(200);
+    const { result } = await rpcBody(res);
+    expect(result.isError).not.toBe(true);
+    const hits = JSON.parse(result.content[0].text) as Array<{ id: string; region: string }>;
+    expect(hits.map((h) => h.id)).toEqual(["statewide-sponsor"]);
+    expect(hits[0]!.region).toBe("elsewhere");
   });
 
   it("keeps growth, capital, and sponsor dollar rankings honest future-tense notices", async () => {

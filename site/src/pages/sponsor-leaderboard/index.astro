@@ -40,6 +40,14 @@ const labelFor = (slug: string) =>
     .map((part) => (part === "ops" ? "Ops" : part.charAt(0).toUpperCase() + part.slice(1)))
     .join(" ");
 
+const SPONSOR_TIER_SUMMARIES: Readonly<Record<(typeof INVESTOR_RATING_TIERS)[number]["id"], string>> = {
+  "peak-backer": "Standout founder value, program backing, and follow-through.",
+  "basecamp-ally": "Supportive community partner with reliable follow-through and Colorado engagement.",
+  "trail-partner": "Solid standard sponsor experience with mixed perks or program follow-through.",
+  "rocky-path": "Reported friction in founder value, low-pitch respect, or follow-through.",
+  "greedy-goblin": "Persistent founder-reported red flags; gated to verified founders on community.coloradostartups.org.",
+};
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
@@ -193,7 +201,7 @@ const jsonLd = {
                     {tier.min.toFixed(2)} to {tier.max.toFixed(2)}
                   </td>
                   <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified founders)"}</td>
-                  <td>{tier.summary}</td>
+                  <td>{SPONSOR_TIER_SUMMARIES[tier.id]}</td>
                 </tr>
               ))
             }

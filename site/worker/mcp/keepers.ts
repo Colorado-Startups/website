@@ -127,8 +127,8 @@ function formatTargetFavoritesResponse(
 ) {
   return {
     status: entries.length > 0 ? "qualified" : "collecting",
-    minimum_verified_ratings: BAYESIAN_MIN_RATINGS,
     minimum_public_ratings: INVESTOR_RATING_MIN_PUBLIC,
+    bayesian_m: BAYESIAN_MIN_RATINGS,
     decay_half_life_months: INVESTOR_DECAY_HALF_LIFE_MONTHS,
     visibility_mode: DEFAULT_INVESTOR_VISIBILITY_MODE,
     rating_scale: { min: FAN_RATING_MIN, max: FAN_RATING_MAX },
@@ -742,7 +742,7 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
       inputSchema: z.object({
         words: z.string().max(200).optional(),
         city: z.string().min(1).max(60).optional(),
-        region: RegionArg.optional(),
+        region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
         sponsor_type: z.enum(SPONSOR_TYPES).optional(),
         support_type: z.enum(SPONSOR_SUPPORT_TYPES).optional(),
       }),

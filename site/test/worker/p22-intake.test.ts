@@ -803,12 +803,16 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       const fav = JSON.parse(mcpBody.result.content[0]!.text) as {
         status: string;
         minimum_public_ratings: number;
+        bayesian_m: number;
+        minimum_verified_ratings?: number;
         decay_half_life_months: number;
         visibility_mode: string;
         entries: Array<{ target_id: string; ratings_count: number; tier: { id: string } }>;
       };
       expect(fav.status).toBe("qualified");
       expect(fav.minimum_public_ratings).toBe(5);
+      expect(fav.bayesian_m).toBe(10);
+      expect(fav.minimum_verified_ratings).toBeUndefined();
       expect(fav.decay_half_life_months).toBe(24);
       expect(fav.visibility_mode).toBe("top-public");
       expect(fav.entries.map((e) => e.target_id)).toEqual([targetId]);
