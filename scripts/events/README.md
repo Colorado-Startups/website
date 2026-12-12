@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-  F["Public ICS feed"] --> P["Parse, expand series"] --> G["Content gate"] --> J["upcoming.json"] --> B["Build renders it"]
+  F["Public ICS feed"] --> P["Parse, expand series"] --> G["Content gate"] --> J["upcoming.json"] --> H["sync-hub.mjs + gate"] --> B["Build renders it"]
 ```
 
 | Step | File | What happens |
@@ -14,8 +14,9 @@ flowchart LR
 | 1 | [`fetch-ics.mjs`](fetch-ics.mjs) | Reads the feed, whose URL `CALENDAR_ID` fixes in [`links.ts`](../../site/src/components/info/links.ts); it takes no URL. |
 | 2 | [`lib/ics.mjs`](lib/ics.mjs), [`lib/events.mjs`](lib/events.mjs) | Expands recurring series (weekly, every other week, "second Thursday", "last Thursday", COUNT, UNTIL). Drops EXDATEs, cancelled and private events; swaps in moved instances. |
 | 3 | [`lib/lint.mjs`](lib/lint.mjs) | Lints each title, location, link and description with [`cs_site_lint.py`](../../04_tools/cs_site_lint.py), the hooks' and CI's gate. Any term-rule finding (FAIL or WARN), or a prose FAIL in the shown title or location, keeps the event off the page. The log names the rule. |
-| 4 | [`data/events/upcoming.json`](../../data/events/) | The snapshot |
-| 5 | [`site/src/components/events/`](../../site/src/components/events/) | At build time keeps what has not ended, rendered in Mountain Time. |
+| 4 | [`sync-hub.mjs`](sync-hub.mjs) | On `WORKERS_CI=1` or `CS_EVENTS_FETCH=1`, merges Colorado-Startups/events public Pages feed through the same `cs_site_lint.py` content gate with zero PATs. |
+| 5 | [`data/events/upcoming.json`](../../data/events/) | The snapshot |
+| 6 | [`site/src/components/events/`](../../site/src/components/events/) | At build time keeps what has not ended, rendered in Mountain Time. |
 
 ## When it runs
 
