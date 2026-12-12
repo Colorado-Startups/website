@@ -32,9 +32,7 @@
     "aeo-llms",
     "aeo-mcp",
     "sec-csp",
-    "sec-privacy",
     "dom-dns",
-    "dom-dnssec",
     "launch-board",
     "launch-preview"
   ],

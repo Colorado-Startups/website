@@ -149,19 +149,29 @@ function addOverlay(map: MlMap, zone: RegionId | undefined) {
 /** MapLibre needs WebGL2; without it the drawing stays, and nothing downloads. */
 const hasWebGl2 = () => Boolean(document.createElement("canvas").getContext("webgl2"));
 
+const mapStylesheetPromises = new Map<string, Promise<void>>();
+
 function loadStylesheet(href: string): Promise<void> {
+  const existing = mapStylesheetPromises.get(href);
+  if (existing) return existing;
   if (document.querySelector(`link[data-maplibre-css][href="${CSS.escape(href)}"]`)) {
     return Promise.resolve();
   }
-  return new Promise((resolve, reject) => {
+  const pending = new Promise<void>((resolve, reject) => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = href;
     link.dataset.maplibreCss = "true";
     link.onload = () => resolve();
-    link.onerror = () => reject(new Error(`Failed to load ${href}`));
+    link.onerror = () => {
+      link.remove();
+      mapStylesheetPromises.delete(href);
+      reject(new Error(`Failed to load ${href}`));
+    };
     document.head.appendChild(link);
   });
+  mapStylesheetPromises.set(href, pending);
+  return pending;
 }
 
 async function mount(figure: HTMLElement) {
