@@ -1,7 +1,8 @@
 // /perkules-app/: the facts the Perkules App page shows, and its store sale switch.
 //
 // Perkules is the free, open-source self-hostable perks hub on Cloudflare
-// Workers + D1 + R2 + /mcp (Colorado-Startups/perkules).
+// Workers + D1 + /mcp (Colorado-Startups/perkules), with free Linux source
+// builds (.AppImage, .deb, Flatpak) in Colorado-Startups/perkules.
 // Perkules App is the desktop add-on for Mac and Windows, built in private
 // Colorado-Startups/perkules-pro ($99 once, Mac App Store and Microsoft Store only).
 
@@ -63,20 +64,26 @@ export function storeProblem(s: Store): string | null {
 }
 
 export const PERKULES_REPO = "https://github.com/Colorado-Startups/perkules";
+export const PERKULES_DEMO = "https://perkules.coloradostartups.workers.dev/";
 export const PERKULES_WIKI = `${PERKULES_REPO}/wiki`;
 
 export const PERKULES_DISCLOSURE =
-  "Perkules is an open-source AI perks hub project from Colorado Startups. It checks public credit eligibility and trap warnings while keeping exclusive community partner codes redacted from /mcp and unverified visitors.";
+  "Perkules is an open-source topic-first AI perks hub project from Colorado Startups. It checks credit eligibility and trap warnings while keeping exclusive community partner codes redacted from /mcp and unverified visitors.";
 
 export const AI_APPS = [
+  "ChatGPT",
   "Claude",
-  "OpenCode",
-  "Devin",
-  "Zed",
-  "Goose",
-  "Copilot",
+  "Microsoft 365 Copilot",
+  "GitHub Copilot",
   "Gemini",
   "Antigravity",
+  "Grok Build",
+  "Devin",
+  "OpenCode",
+  "LM Studio",
+  "AnythingLLM",
+  "Goose",
+  "Zed",
 ] as const;
 
 export interface BuyOption {
@@ -141,28 +148,28 @@ export const STORE_NOTES = [
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Mac, Windows, or any workstation from git" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
-  { row: "Cloudflare edge", app: "Guided Workers + D1 + R2 setup in 5 quests", free: "Provision Wrangler D1 & R2 manually" },
-  { row: "Starter catalog", app: "Verified credits, trap alerts & sponsor deal packager", free: "Edit SQL & JSON seeds by hand" },
+  { row: "Computers", app: "Mac and Windows", free: "Free Linux source build (.AppImage, .deb, Flatpak)" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone OSS repo and build Linux target" },
+  { row: "Cloudflare edge", app: "Guided $0 cardless Workers + D1 setup in 5 Labors", free: "Provision Wrangler D1 manually" },
+  { row: "Discovery model", app: "Pure topic-first AI discovery + 3-Head Hydra Boss audit", free: "Edit blueprints, YAML & SQL seeds by hand" },
   { row: "Member gating", app: "Email-domain & HMAC passcode setup wizard", free: "Configure Worker vars by hand" },
-  { row: "Remote /mcp", app: "One-click atomic 0600 pairing for 8 AI desktop apps", free: "Configure /mcp client JSON manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
+  { row: "Remote /mcp", app: "One-click 13+ AI desktop bundle & atomic 0600 pairing", free: "Configure /mcp client JSON manually" },
+  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull updates from GitHub main" },
   { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
   {
-    what: "A free Cloudflare account",
-    why: "Hosts your Perkules Worker, D1 catalog, R2 sponsor assets, and Remote /mcp endpoint at $0",
+    what: "A free cardless Cloudflare account",
+    why: "Hosts your Perkules Worker, D1 catalog, and dual-spec Remote /mcp endpoint at $0 (no credit card or R2 required)",
   },
   {
     what: "A free GitHub account",
-    why: "Stores your community or company perks blueprint and triggers HMAC-verified catalog updates",
+    why: "Stores your custom-topic perks blueprint and runs weekly freshness & HMAC-verified catalog syncs",
   },
   {
     what: `One desktop AI app (${AI_APPS.join(", ")})`,
-    why: "Connects over Remote /mcp so members match credits and inspect traps without exposing partner codes",
+    why: "Discovers verified offers for your topic and connects over Remote /mcp without exposing partner codes",
   },
 ];
 
@@ -178,10 +185,10 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download Perkules App on Mac App Store or Microsoft Store (${SALE.price} once).` },
-  { title: "Fork & brand", text: "Clone your Perkules blueprint in Quest 1 and set your community or company name." },
-  { title: "Deploy Cloudflare Free Edge", text: "Provision your $0 Cloudflare Worker, D1 catalog, and R2 media bucket." },
-  { title: "Add credits & sponsor perks", text: "Seed verified startup credits, trap checks, and member-gated partner offers." },
-  { title: "Pair your AI desktop app", text: "Write atomic 0600 /mcp configs across supported desktop AI tools.", code: "https://<your-perks-hub>.workers.dev/mcp" },
-  { title: "Maintain freshness", text: "Keep links verified and member perks current alongside Webseidon, Legallas, Linken, Guildalf, and Assistwen." },
+  { title: "Get the app", text: `Download Perkules App on Mac App Store or Microsoft Store (${SALE.price} once), starting at Endowed L0 (100 / 850 XP).` },
+  { title: "Forge topic & repo", text: "Enter your custom topic, community name, and dynamic categories in Labor 1." },
+  { title: "Discover offers with AI", text: "Export 13+ AI Desktop configs in Labor 2 so your AI verifies first-party https:// offers into a PR." },
+  { title: "Raise $0 cardless Cloudflare Edge", text: "Provision your $0 Cloudflare Worker and D1 database via PKCE in Labor 3." },
+  { title: "Sever the 3-Head Hydra Boss", text: "Run Card Trap, HTTPS Freshness, and Zero-Leak /mcp checks in Labor 4 to unlock the Aegis Seal.", code: "https://<your-perks-hub>.workers.dev/mcp" },
+  { title: "Crown Treasury Titan", text: "Verify live HTTP 200 & /mcp responses in Labor 5 to open your Savings Vault HUD." },
 ];

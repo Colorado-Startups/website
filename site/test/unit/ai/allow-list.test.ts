@@ -71,19 +71,24 @@ function scannedFiles(): string[] {
 describe("the AI allow list data", () => {
   it("quotes the owner's rule with its date", () => {
     expect(list.source.who).toMatch(/Paul/u);
-    expect(String(list.source.date)).toBe("2026-12-09");
-    expect(list.source.words).toMatch(/Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini Desktop/u);
+    expect(String(list.source.date)).toBe("2026-12-11");
+    expect(list.source.words).toMatch(/ChatGPT, Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini Desktop/u);
   });
 
-  it("recommends the eight allowed names, and nothing on the never list", () => {
+  it("recommends the allowed names, and nothing on the never list", () => {
     expect(list.recommend).toEqual([
+      { name: "ChatGPT", covers: ["ChatGPT Desktop", "Codex"] },
       { name: "Claude", covers: ["claude.ai", "Claude Desktop", "Claude Code"] },
       { name: "OpenCode", covers: ["OpenCode Desktop", "OpenCode"] },
       { name: "Devin", covers: ["Devin Desktop", "Devin CLI"] },
       { name: "Zed", covers: ["Zed Desktop", "Zed"] },
       { name: "Goose", covers: ["Goose Desktop", "Goose"] },
-      { name: "Copilot", covers: ["Copilot Desktop", "VS Code Copilot", "Microsoft 365 Copilot"] },
+      { name: "Copilot", covers: ["Copilot Desktop", "VS Code Copilot", "Microsoft 365 Copilot", "GitHub Copilot"] },
       { name: "Gemini", covers: ["Gemini Desktop", "Gemini CLI", "Gemini App"] },
+      { name: "Antigravity", covers: ["Antigravity"] },
+      { name: "Grok Build", covers: ["Grok Build", "Grok"] },
+      { name: "LM Studio", covers: ["LM Studio"] },
+      { name: "AnythingLLM", covers: ["AnythingLLM"] },
       { name: "open-weight models", covers: ["open-weight models in general, with no lab named"] },
     ]);
     const never = termPattern(list.never_offer);
@@ -109,13 +114,12 @@ describe("the AI allow list gate", () => {
   const pattern = termPattern(list.never_offer);
 
   it("finds each term in a known-bad sample, whole words, any case, with file and line", () => {
-    const bad = ["<a href={x}>Open in ChatGPT</a>", "", "Ask Bard or GROK", "https://chatgpt.com/?q=1", "Try Meta  AI"].join("\n");
+    const bad = ["<a href={x}>Open in Bard</a>", "", "Ask AI Studio or META AI", "https://meta.ai/?q=1"].join("\n");
     expect(hitsIn("site/src/x.astro", bad, pattern)).toEqual([
-      "site/src/x.astro:1: ChatGPT",
-      "site/src/x.astro:3: Bard",
-      "site/src/x.astro:3: GROK",
-      "site/src/x.astro:4: chatgpt.com",
-      "site/src/x.astro:5: Meta  AI",
+      "site/src/x.astro:1: Bard",
+      "site/src/x.astro:3: AI Studio",
+      "site/src/x.astro:3: META AI",
+      "site/src/x.astro:4: meta.ai",
     ]);
   });
 

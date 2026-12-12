@@ -52,10 +52,11 @@ describe("P3 hubs", () => {
     expect(jsonLd(page, "ItemList")).toBeTruthy();
   });
 
-  it("/perks/ renders all 46 anchors, filters, traps and OfferCatalog JSON-LD", () => {
+  it("/perks/ renders all 47 anchors, filters, traps and OfferCatalog JSON-LD", () => {
     const page = doc("perks/index.html");
-    expect(page.querySelectorAll('[id^="p-"]')).toHaveLength(46);
+    expect(page.querySelectorAll('[id^="p-"]')).toHaveLength(47);
     expect(page.querySelector("#p-aws-activate")).not.toBeNull();
+    expect(page.querySelector("#p-databricks-for-startups")).not.toBeNull();
     expect(page.querySelectorAll("[data-category-filter]")).toHaveLength(6);
     expect(page.querySelectorAll("[data-bucket-filter]")).toHaveLength(3);
     expect(page.body.textContent).toContain("card required");
@@ -118,7 +119,7 @@ describe("P3 hubs", () => {
     for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
-    expect(page.querySelectorAll("[data-client]")).toHaveLength(8);
+    expect(page.querySelectorAll("[data-client]")).toHaveLength(10);
     for (const id of ["cmd-claude-code", "cmd-opencode", "cmd-devin", "cmd-gemini", "cfg-opencode", "cfg-devin", "cfg-zed", "cfg-copilot", "cfg-gemini"]) {
       expect(page.getElementById(id), id).not.toBeNull();
     }

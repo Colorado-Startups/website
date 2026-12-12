@@ -107,3 +107,27 @@
   note: Gemini CLI uses httpUrl in ~/.gemini/settings.json. In the Gemini app, add a custom app with this URL.
   docs: https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md
   read: 2026-12-09
+
+- id: chatgpt
+  group: desktop
+  name: ChatGPT & Codex
+  effort: guided
+  steps:
+    - Open ChatGPT Plugins, choose Add custom MCP server, and paste the URL
+    - For Codex CLI, run codex mcp add with the Remote MCP URL above
+    - Or add a named mcp_servers url entry in ~/.codex/config.toml
+  note: ChatGPT Plugins and Codex CLI both support Streamable HTTP with no key.
+  docs: https://developers.openai.com/codex/mcp/
+  read: 2026-12-12
+
+- id: grok-build
+  group: desktop
+  name: Grok Build
+  effort: guided
+  steps:
+    - Open Customize then MCPs in Grok Build, or edit ~/.cursor/mcp.json
+    - Add a named entry under mcpServers with url set to the URL
+    - Save ~/.cursor/mcp.json and restart Grok Build
+  note: Listed servers install in Customize and MCPs; custom remote URLs use mcpServers in mcp.json.
+  docs: https://docs.grok.com/build/agents-window/help/customization/mcp
+  read: 2026-12-12

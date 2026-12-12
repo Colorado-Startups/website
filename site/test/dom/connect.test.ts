@@ -21,7 +21,7 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
-  it("names all eight clients, in page order, in three groups", () => {
+  it("names all ten clients, in page order, in three groups", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
       "claude",
       "claude-code",
@@ -31,6 +31,8 @@ describe("/connect/", () => {
       "goose",
       "copilot",
       "gemini",
+      "chatgpt",
+      "grok-build",
     ]);
     expect([...page.querySelectorAll<HTMLElement>("[data-group]")].map((g) => g.dataset.group)).toEqual([
       "claude",
@@ -97,8 +99,8 @@ describe("/connect/", () => {
     );
   });
 
-  it("gives Zed, Goose and Copilot their guided steps", () => {
-    for (const id of ["zed", "goose", "copilot"]) {
+  it("gives Zed, Goose, Copilot, ChatGPT and Grok Build their guided steps", () => {
+    for (const id of ["zed", "goose", "copilot", "chatgpt", "grok-build"]) {
       expect(card(id).dataset.effort).toBe("guided");
       expect(card(id).querySelectorAll("ol li")).toHaveLength(3);
     }

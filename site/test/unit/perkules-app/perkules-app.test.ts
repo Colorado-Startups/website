@@ -22,19 +22,20 @@ const LISTED: Record<Store["os"], string> = {
   windows: "https://apps.microsoft.com/detail/9ABCDEFGHJKL",
 };
 
-const NEVER_OFFER = ["ChatGPT", "OpenAI", "GPT", "Bard", "AI Studio", "Grok", "xAI", "Meta AI"];
+const NEVER_OFFER = ["Bard", "AI Studio", "Meta AI"];
 
 describe("/perkules-app/ config", () => {
-  it("lists Mac App Store and Microsoft Store only at $99 with zero Linux or payment gateway rows", () => {
+  it("lists Mac App Store and Microsoft Store only at $99 with zero store checkout or Stripe rows", () => {
     expect(SALE.price).toBe("$99");
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(STORES.every(isPlaceholder)).toBe(true);
+    expect(AI_APPS.length).toBeGreaterThanOrEqual(13);
     for (const bad of NEVER_OFFER) {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
     }
     expect(AI_APPS).not.toContain("Cursor");
     expect(COMPARE.length).toBeGreaterThanOrEqual(6);
-    expect(JSON.stringify({ COMPARE, STORE_NOTES })).not.toMatch(/\b(Linux|Flathub|Stripe|SFTP)\b/i);
+    expect(JSON.stringify({ STORES, STORE_NOTES })).not.toMatch(/\b(Linux|Flathub|Stripe|SFTP)\b/i);
     expect(NEEDS.length).toBe(3);
     expect(INSTALL_STEPS.length).toBe(6);
     expect(INSTALL_STEPS[0]?.text).toContain(SALE.price);
