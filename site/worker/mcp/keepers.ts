@@ -1048,7 +1048,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           metric: "Three-year verified Colorado-only capital deployed",
           status: "not_published",
           notice: "The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified. No capital deployed ranking is published yet.",
-          url: abs(origin, "/investor-leaderboard/"),
+          url: abs(origin, "/investors/"),
         },
         {
           kind: "sponsors",

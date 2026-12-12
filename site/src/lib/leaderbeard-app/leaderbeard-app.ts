@@ -138,7 +138,12 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
   if (problem) throw new Error(`/leaderbeard-app/: ${problem} (lib/leaderbeard-app/leaderbeard-app.ts)`);
 
   const live = c.mode === "live";
-  const partialLive = live && stores.some(isPlaceholder);
+  const liveStores = stores.filter((s) => !isPlaceholder(s));
+  const soonStores = stores.filter(isPlaceholder);
+  const partialLive = live && soonStores.length > 0;
+  const partialLiveNote = partialLive
+    ? `${liveStores.map((s) => `${s.store} is live for ${s.computer}`).join(" and ")}. ${soonStores.map((s) => s.store).join(" and ")} ${soonStores.length === 1 ? "is" : "are"} coming soon; free Open-Source Linux on GitHub is open today.`
+    : "Install from your store and launch your dual-pillar leaderboard on your own Cloudflare account.";
   const options = stores.map(
     (s): BuyOption => ({
       os: s.os,
@@ -163,9 +168,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: partialLive
-      ? "Microsoft Store is live for Windows. Mac App Store is coming soon; free Open-Source Linux on GitHub is open today."
-      : "Install from your store and launch your dual-pillar leaderboard on your own Cloudflare account.",
+    note: partialLiveNote,
     options,
     noindex: false,
   };
