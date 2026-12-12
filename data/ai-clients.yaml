@@ -113,21 +113,21 @@
   name: ChatGPT & Codex
   effort: guided
   steps:
-    - Settings › Connectors › Advanced › Developer mode
-    - Click Create app and paste the Remote MCP URL
-    - For Codex CLI, add mcp_servers in ~/.codex/config.toml
-  note: ChatGPT Desktop custom connectors and Codex TOML both support Streamable HTTP with no key.
-  docs: https://developers.openai.com/api/docs/mcp
-  read: 2026-12-11
+    - Open ChatGPT Plugins, choose Add custom MCP server, and paste https://coloradostartups.org/mcp
+    - For Codex CLI, run codex mcp add coloradostartups --url https://coloradostartups.org/mcp
+    - Or configure [mcp_servers.coloradostartups] with url in ~/.codex/config.toml
+  note: ChatGPT Plugins and Codex CLI both support Streamable HTTP with no key.
+  docs: https://developers.openai.com/codex/mcp/
+  read: 2026-12-12
 
 - id: grok-build
   group: desktop
   name: Grok Build
   effort: guided
   steps:
-    - Open Grok Build MCP Settings
-    - Add a new streamable-http server entry
-    - Name it and paste the URL with no auth headers
-  note: Works with Grok Build streamable-http server entries and local config files.
-  docs: https://docs.x.ai
-  read: 2026-12-11
+    - Open Customize then MCPs in Grok Build, or edit ~/.cursor/mcp.json for custom remote servers
+    - Add coloradostartups under mcpServers with url set to https://coloradostartups.org/mcp
+    - Save ~/.cursor/mcp.json and restart Grok Build
+  note: Listed servers install in Customize and MCPs; custom remote URLs use mcpServers in mcp.json.
+  docs: https://docs.grok.com/build/agents-window/help/customization/mcp
+  read: 2026-12-12

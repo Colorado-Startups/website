@@ -149,13 +149,13 @@ export const STORE_NOTES = [
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Free Linux app (.AppImage, .deb) or build from git" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Download OSS Linux build or clone repo" },
+  { row: "Computers", app: "Mac and Windows", free: "Free Linux source build (.AppImage, .deb, Flatpak)" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone OSS repo and build Linux target" },
   { row: "Cloudflare edge", app: "Guided $0 cardless Workers + D1 setup in 5 Labors", free: "Provision Wrangler D1 manually" },
   { row: "Discovery model", app: "Pure topic-first AI discovery + 3-Head Hydra Boss audit", free: "Edit blueprints, YAML & SQL seeds by hand" },
   { row: "Member gating", app: "Email-domain & HMAC passcode setup wizard", free: "Configure Worker vars by hand" },
   { row: "Remote /mcp", app: "One-click 13+ AI desktop bundle & atomic 0600 pairing", free: "Configure /mcp client JSON manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub releases" },
+  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull updates from GitHub main" },
   { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
 ];
 
