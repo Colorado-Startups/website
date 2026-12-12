@@ -17,7 +17,7 @@ export const SERVER_CARD_CORS_HEADERS: ReadonlyArray<readonly [string, string]> 
   ["Access-Control-Expose-Headers", "ETag"],
 ];
 
-export type ServerCardTarget = "coloradostartups" | KeeperId | "calendriel";
+export type ServerCardTarget = "coloradostartups" | KeeperId | "calendriel" | "leaderbeard";
 
 export interface ServerCardDocument {
   $schema: typeof SERVER_CARD_SCHEMA;
@@ -95,6 +95,14 @@ const CARDS: Readonly<Record<ServerCardTarget, ServerCardDocument>> = {
     version: "1.0.0",
     remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/calendriel` }],
   },
+  leaderbeard: {
+    $schema: SERVER_CARD_SCHEMA,
+    name: `${ORG_NAMESPACE}/leaderbeard`,
+    title: "Leaderbeard by Colorado Startups",
+    description: "Leaderbeard is an AI agent run by Colorado Startups.",
+    version: "1.0.1",
+    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/leaderbeard` }],
+  },
 };
 
 function fnv1aHex(input: string, seed: number): string {
@@ -143,6 +151,10 @@ const SERIALIZED: Readonly<Record<ServerCardTarget, { body: string; etag: string
     const body = JSON.stringify(CARDS.calendriel, null, 2) + "\n";
     return { body, etag: makeEtag(body), path: "/mcp/calendriel/server-card" };
   })(),
+  leaderbeard: (() => {
+    const body = JSON.stringify(CARDS.leaderbeard, null, 2) + "\n";
+    return { body, etag: makeEtag(body), path: "/mcp/leaderbeard/server-card" };
+  })(),
 };
 
 function withCorsHeaders(extra?: ReadonlyArray<readonly [string, string]>): Headers {
@@ -166,7 +178,11 @@ export function etagMatches(ifNoneMatch: string | null, etag: string): boolean {
 export function parseServerCardTarget(subpath: string): ServerCardTarget | "invalid" | null {
   if (subpath === "server-card") return "coloradostartups";
   const parts = subpath.split("/");
-  if (parts.length === 2 && parts[1] === "server-card" && (parts[0] === "calendriel" || isKeeperId(parts[0]!))) {
+  if (
+    parts.length === 2 &&
+    parts[1] === "server-card" &&
+    (parts[0] === "calendriel" || parts[0] === "leaderbeard" || isKeeperId(parts[0]!))
+  ) {
     return parts[0] as ServerCardTarget;
   }
   if (parts.includes("server-card")) return "invalid";

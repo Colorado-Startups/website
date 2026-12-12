@@ -30,7 +30,8 @@ describe("/leaderbeard-app/ config", () => {
   it("lists Mac App Store and Microsoft Store at $99, free Apache-2.0 Linux, dual pillars, and zero Stripe", () => {
     expect(SALE.price).toBe("$99");
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
-    expect(STORES.every(isPlaceholder)).toBe(true);
+    expect(STORES[0]!.url).toBe("");
+    expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9P7JGK30560N");
     expect(AI_APPS).toEqual(["Claude", "OpenCode", "Devin", "Zed", "Goose", "Copilot", "Gemini", "open-weight models"]);
     for (const bad of NEVER_OFFER) {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
@@ -54,16 +55,30 @@ describe("/leaderbeard-app/ config", () => {
     expect(LEADERBEARD_DISCLOSURE).toBe("Leaderbeard is an AI agent run by Colorado Startups.");
   });
 
-  it("blocks live sales when any placeholder remains, and accepts valid store URLs", () => {
+  it("supports Windows-first live sales with Mac coming soon, and blocks live sales when all links are placeholders", () => {
     expect(buyState(CHECKOUT).noindex).toBe(true);
-    expect(buyState(CHECKOUT).options.every((o) => o.store === null)).toBe(true);
-    expect(() => buyState({ mode: "live" }, STORES)).toThrow(/still a placeholder/);
+    expect(buyState(CHECKOUT).options.every((o) => o.store === null && o.comingSoon === null)).toBe(true);
+    const allEmpty = STORES.map((s) => ({ ...s, url: "" }));
+    expect(() => buyState({ mode: "live" }, allEmpty)).toThrow(/still a placeholder/);
     expect(() =>
       buyState({ mode: "closed" }, [{ ...STORES[0]!, url: "https://evil.example/mac" }, STORES[1]!]),
     ).toThrow(/Mac App Store/);
+    const windowsFirst = buyState({ mode: "live" }, STORES);
+    expect(windowsFirst.noindex).toBe(false);
+    expect(windowsFirst.options.find((o) => o.os === "windows")?.store?.href).toBe(STORES[1]!.url);
+    expect(windowsFirst.options.find((o) => o.os === "mac")?.store).toBeNull();
+    expect(windowsFirst.options.find((o) => o.os === "mac")?.comingSoon).toBe("Coming soon");
+    expect(windowsFirst.note).toContain("Microsoft Store is live for Windows");
+    const macFirst = buyState({ mode: "live" }, [
+      { ...STORES[0]!, url: LISTED.mac },
+      { ...STORES[1]!, url: "" },
+    ]);
+    expect(macFirst.note).toContain("Mac App Store is live for Mac");
+    expect(macFirst.note).toContain("Microsoft Store is coming soon");
     const live = buyState({ mode: "live" }, STORES.map((s) => ({ ...s, url: LISTED[s.os] })));
     expect(live.noindex).toBe(false);
     expect(live.options.map((o) => o.store?.href)).toEqual([LISTED.mac, LISTED.windows]);
+    expect(live.options.every((o) => o.comingSoon === null)).toBe(true);
   });
 
   it("validates Mac App Store and Microsoft Store listing regexes strictly", () => {

@@ -99,15 +99,15 @@ function eventCard(event: OpenEvent, origin: string) {
 }
 
 function companyCard(company: OpenCompany, origin: string) {
-  return { ...company, link: abs(origin, `/leaderboard/#company-${company.id}`) };
+  return { ...company, link: abs(origin, targetLink("startup", company.id)) };
 }
 
 function investorCard(investor: OpenInvestor, origin: string) {
-  return { ...investor, link: abs(origin, `/data/investors.json#${investor.id}`) };
+  return { ...investor, link: abs(origin, targetLink("investor", investor.id)) };
 }
 
 function sponsorCard(sponsor: OpenSponsor, origin: string) {
-  return { ...sponsor, link: abs(origin, `/sponsor-leaderboard/#sponsor-${sponsor.id}`) };
+  return { ...sponsor, link: abs(origin, targetLink("sponsor", sponsor.id)) };
 }
 
 function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
@@ -115,7 +115,7 @@ function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
 }
 
 function targetLink(targetType: FanRatingTargetType, targetId: string): string {
-  if (targetType === "investor") return `/data/investors.json#${targetId}`;
+  if (targetType === "investor") return `/investors/${targetId}/`;
   if (targetType === "sponsor") return `/sponsor-leaderboard/#sponsor-${targetId}`;
   return `/leaderboard/#company-${targetId}`;
 }
@@ -170,6 +170,24 @@ function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: s
     criteria,
     entries,
   };
+}
+
+async function resolveKarmaFavorites(
+  data: OpenData,
+  targetType: FanRatingTargetType,
+  origin: string,
+  now: () => Date,
+  db?: D1Database,
+) {
+  if (db) {
+    const items = targetType === "startup" ? data.companies : targetType === "investor" ? data.investors : data.sponsors;
+    const allowedIds = new Set(items.map((item) => item.id));
+    const live = await computeTargetRatingAggregates(db, targetType, now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
+    if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
+      return formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), targetType, origin);
+    }
+  }
+  return fanFavorites(data, targetType, origin);
 }
 
 function serverFor(id: string, instructions: string): McpServer {
@@ -562,16 +580,7 @@ function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1D
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => {
-      if (db) {
-        const allowedIds = new Set(data.companies.map((c) => c.id));
-        const live = await computeTargetRatingAggregates(db, "startup", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
-        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
-          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "startup", origin));
-        }
-      }
-      return result(fanFavorites(data, "startup", origin));
-    },
+    async () => result(await resolveKarmaFavorites(data, "startup", origin, now, db)),
   );
 
   server.registerTool(
@@ -703,16 +712,7 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => {
-      if (db) {
-        const allowedIds = new Set(data.investors.map((i) => i.id));
-        const live = await computeTargetRatingAggregates(db, "investor", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
-        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
-          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "investor", origin));
-        }
-      }
-      return result(fanFavorites(data, "investor", origin));
-    },
+    async () => result(await resolveKarmaFavorites(data, "investor", origin, now, db)),
   );
 
   server.registerTool(
@@ -816,16 +816,7 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => {
-      if (db) {
-        const allowedIds = new Set(data.sponsors.map((s) => s.id));
-        const live = await computeTargetRatingAggregates(db, "sponsor", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
-        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
-          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "sponsor", origin));
-        }
-      }
-      return result(fanFavorites(data, "sponsor", origin));
-    },
+    async () => result(await resolveKarmaFavorites(data, "sponsor", origin, now, db)),
   );
 
   server.registerTool(
@@ -883,6 +874,259 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
   });
 }
 
+const LEADERBEARD_INSTRUCTIONS = [
+  "Leaderbeard is an AI agent run by Colorado Startups.",
+  "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, and Community Sponsor directories, Proof ($) standings, and Bayesian Community Karma.",
+  "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
+].join(" ");
+
+function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
+  const server = new McpServer(
+    { name: "leaderbeard", title: "Leaderbeard by Colorado Startups", version: "1.0.1" },
+    { instructions: LEADERBEARD_INSTRUCTIONS },
+  );
+
+  server.registerTool(
+    "search_directory",
+    {
+      title: "Search Colorado Startups leaderboards",
+      description: `Search Startup, Investor, and Community Sponsor directories by words, category, and region. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        kind: z.enum(["all", "startups", "investors", "sponsors"]).default("all"),
+        q: z.string().max(200).optional(),
+        category: z.string().max(60).describe("Sector, investor type/stage, or sponsor/support category filter").optional(),
+        region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
+        limit,
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const wordsList = query(input.q);
+      const rawCat = input.category?.trim().toLowerCase() ?? "";
+      const catSlug = rawCat.replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
+      const hasEnumCat = (values: readonly string[]) =>
+        catSlug.length > 0 && values.some((v) => v.trim().toLowerCase().replace(/[\s_-]+/g, "-") === catSlug);
+      const want = (k: "startups" | "investors" | "sponsors") => input.kind === "all" || input.kind === k;
+      const matches: Array<{
+        rank: number;
+        item: {
+          kind: "startup" | "investor" | "sponsor";
+          id: string;
+          name: string;
+          hq_city: string;
+          region: string;
+          website: string;
+          link: string;
+          summary: string;
+        };
+      }> = [];
+
+      if (want("startups")) {
+        for (const c of data.companies) {
+          if (input.region && c.region !== input.region) continue;
+          if (rawCat && !c.sector.toLowerCase().includes(rawCat)) continue;
+          const rank = score(wordsList, c.name, `${c.description} ${c.sector} ${c.hq_city}`);
+          if (rank > 0) {
+            matches.push({
+              rank,
+              item: {
+                kind: "startup",
+                id: c.id,
+                name: c.name,
+                hq_city: c.hq_city,
+                region: c.region,
+                website: c.website,
+                link: abs(origin, targetLink("startup", c.id)),
+                summary: `${c.sector} (${c.hq_city}). ${c.description}`,
+              },
+            });
+          }
+        }
+      }
+      if (want("investors")) {
+        for (const inv of data.investors) {
+          if (input.region && inv.region !== input.region) continue;
+          if (rawCat && !hasEnumCat([inv.investor_type, ...inv.stages]) && !inv.sectors.some((s) => s.toLowerCase().includes(rawCat))) {
+            continue;
+          }
+          const rank = score(
+            wordsList,
+            inv.name,
+            `${inv.description} ${inv.hq_city} ${inv.investor_type} ${inv.stages.join(" ")} ${inv.sectors.join(" ")}`,
+          );
+          if (rank > 0) {
+            const investorDetail = inv.check_size ?? (inv.stages.length > 0 ? inv.stages.join(", ") : inv.hq_city);
+            matches.push({
+              rank,
+              item: {
+                kind: "investor",
+                id: inv.id,
+                name: inv.name,
+                hq_city: inv.hq_city,
+                region: inv.region,
+                website: inv.website,
+                link: abs(origin, targetLink("investor", inv.id)),
+                summary: `${inv.investor_type} (${investorDetail}). ${inv.description}`,
+              },
+            });
+          }
+        }
+      }
+      if (want("sponsors")) {
+        for (const sp of data.sponsors) {
+          if (input.region && sp.region !== input.region) continue;
+          if (rawCat && !hasEnumCat([sp.sponsor_type, ...sp.support_types])) {
+            continue;
+          }
+          const rank = score(wordsList, sp.name, `${sp.description} ${sp.hq_city} ${sp.sponsor_type} ${sp.support_types.join(" ")}`);
+          if (rank > 0) {
+            matches.push({
+              rank,
+              item: {
+                kind: "sponsor",
+                id: sp.id,
+                name: sp.name,
+                hq_city: sp.hq_city,
+                region: sp.region,
+                website: sp.website,
+                link: abs(origin, targetLink("sponsor", sp.id)),
+                summary: `${sp.sponsor_type} (${sp.support_types.join(", ")}). ${sp.description}`,
+              },
+            });
+          }
+        }
+      }
+
+      const sorted = matches
+        .sort((a, b) => b.rank - a.rank || a.item.name.localeCompare(b.item.name, "en") || a.item.kind.localeCompare(b.item.kind, "en"))
+        .slice(0, input.limit)
+        .map(({ item }) => item);
+      return result(sorted);
+    },
+  );
+
+  server.registerTool(
+    "entity_profile",
+    {
+      title: "One leaderboard entity profile",
+      description: "One Colorado Startups startup, investor, or community sponsor public record by kind and id.",
+      inputSchema: z.object({
+        kind: z.enum(["startup", "investor", "sponsor"]),
+        id: SlugSchema,
+      }),
+      annotations: READ_ONLY,
+    },
+    async ({ kind, id }) => {
+      if (kind === "startup") {
+        const company = data.companies.find((c) => c.id === id);
+        return company ? result(companyCard(company, origin)) : errorResult({ error: `No startup with id ${id}. Use search_directory to find one.` });
+      }
+      if (kind === "investor") {
+        const investor = data.investors.find((i) => i.id === id);
+        return investor ? result(investorCard(investor, origin)) : errorResult({ error: `No investor with id ${id}. Use search_directory to find one.` });
+      }
+      const sponsor = data.sponsors.find((s) => s.id === id);
+      return sponsor ? result(sponsorCard(sponsor, origin)) : errorResult({ error: `No sponsor with id ${id}. Use search_directory to find one.` });
+    },
+  );
+
+  server.registerTool(
+    "proof_leaderboard_status",
+    {
+      title: "Proof ($) leaderboard standing status",
+      description: "Honest March-to-April status of verified Proof ($) rankings across Startups, Investors, and Sponsors.",
+      inputSchema: z.object({
+        kind: z.enum(["all", "startups", "investors", "sponsors"]).default("all"),
+      }),
+      annotations: READ_ONLY,
+    },
+    async ({ kind }) => {
+      const boards = [
+        {
+          kind: "startups",
+          keeper: "Ascendus",
+          metric: "Three-year verified revenue growth and funding growth",
+          status: "not_published",
+          notice: "The April verified edition will rank three-year revenue growth and funding growth after private figures are verified. No growth ranking is published yet.",
+          url: abs(origin, "/leaderboard/"),
+        },
+        {
+          kind: "investors",
+          keeper: "Venturus",
+          metric: "Three-year verified Colorado-only capital deployed",
+          status: "not_published",
+          notice: "The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified. No capital deployed ranking is published yet.",
+          url: abs(origin, "/investors/"),
+        },
+        {
+          kind: "sponsors",
+          keeper: "Sponsorus",
+          metric: "Three-year verified Community Sponsor Dollars ($)",
+          status: "not_published",
+          notice: "The April verified edition will rank three-year verified Community Sponsor Dollars ($) after private figures are verified. No sponsor dollar ranking is published yet.",
+          url: abs(origin, "/sponsor-leaderboard/"),
+        },
+      ] as const;
+      return result({
+        status: "not_published",
+        collection_window: "March",
+        reveal_window: "April",
+        raw_proof_purge_days: 90,
+        leaderboards: kind === "all" ? boards : boards.filter((b) => b.kind === kind),
+      });
+    },
+  );
+
+  server.registerTool(
+    "karma_leaderboard",
+    {
+      title: "Community Karma leaderboard",
+      description: "Qualified Bayesian Community Karma standings and seven-criterion rubric for startups, investors, or sponsors.",
+      inputSchema: z.object({
+        kind: z.enum(["startup", "investor", "sponsor"]),
+      }),
+      annotations: READ_ONLY,
+    },
+    async ({ kind }) => result(await resolveKarmaFavorites(data, kind, origin, now, db)),
+  );
+
+  server.registerTool(
+    "leaderboard_stats",
+    {
+      title: "Leaderboard ecosystem counts",
+      description: "Counts of listed Colorado startups, investors, and community sponsors by region, plus links to Leaderbeard App.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => {
+      const regionCounts = new Map<string, { startups: number; investors: number; sponsors: number }>();
+      const bump = (region: string, field: "startups" | "investors" | "sponsors") => {
+        const entry = regionCounts.get(region) ?? { startups: 0, investors: 0, sponsors: 0 };
+        entry[field] += 1;
+        regionCounts.set(region, entry);
+      };
+      for (const c of data.companies) bump(c.region, "startups");
+      for (const inv of data.investors) bump(inv.region, "investors");
+      for (const sp of data.sponsors) bump(sp.region, "sponsors");
+      const byRegion = [...regionCounts.entries()]
+        .sort(([a], [b]) => a.localeCompare(b, "en"))
+        .map(([region, counts]) => ({ region, ...counts }));
+      return result({
+        totals: {
+          startups: data.companies.length,
+          investors: data.investors.length,
+          sponsors: data.sponsors.length,
+        },
+        by_region: byRegion,
+        app_url: abs(origin, "/leaderbeard-app/"),
+        repo_url: "https://github.com/Colorado-Startups/leaderbeard",
+      });
+    },
+  );
+
+  return server;
+}
+
 /** Calendriel community calendar MCP handler powered by Eventus event open data. */
 export function calendrielMcpHandler(data: OpenData, origin: string, now?: () => Date): McpHttpHandler {
   return createMcpHandler(() => buildEventus(data, origin, now ?? (() => new Date()), undefined, "calendriel"), {
@@ -890,6 +1134,16 @@ export function calendrielMcpHandler(data: OpenData, origin: string, now?: () =>
     responseMode: "json",
     maxRequestBodySize: 64 * 1024,
     onerror: (err) => console.error("mcp calendriel:", err.message),
+  });
+}
+
+/** Leaderbeard unified dual-pillar leaderboard MCP handler across startups, investors, and sponsors. */
+export function leaderbeardMcpHandler(data: OpenData, origin: string, now?: () => Date, db?: D1Database): McpHttpHandler {
+  return createMcpHandler(() => buildLeaderbeard(data, origin, now ?? (() => new Date()), db), {
+    legacy: "stateless",
+    responseMode: "json",
+    maxRequestBodySize: 64 * 1024,
+    onerror: (err) => console.error("mcp leaderbeard:", err.message),
   });
 }
 

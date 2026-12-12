@@ -64,7 +64,7 @@ describe("/leaderbeard-app/ DOM", () => {
 
     for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       const href = a.getAttribute("href") ?? "";
-      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/leaderbeard)/);
+      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/leaderbeard|https:\/\/apps\.microsoft\.com\/detail\/|https:\/\/apps\.apple\.com\/)/);
     }
 
     expect(await axeViolations(page.documentElement.outerHTML)).toEqual([]);

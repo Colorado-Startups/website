@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { leaderbeardMcpHandler } from "../../../worker/mcp/keepers";
 
 const BASE = "https://coloradostartups.org";
 const HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
@@ -228,5 +229,225 @@ describe("/mcp/<keeper>", () => {
       expect(init.result.serverInfo.name).toBe(expectedName);
       expect(init.result.instructions).toContain("AI agent run by Colorado Startups");
     }
+  });
+
+  it("serves unified /mcp/leaderbeard across startups, investors, and sponsors", async () => {
+    const init = await rpcBody(await post("/mcp/leaderbeard", "initialize", INIT));
+    expect(init.result.serverInfo.name).toBe("leaderbeard");
+    expect(init.result.serverInfo.title).toBe("Leaderbeard by Colorado Startups");
+    expect(init.result.serverInfo.version).toBe("1.0.1");
+    expect(init.result.instructions).toContain("Leaderbeard is an AI agent run by Colorado Startups.");
+
+    const listed = await rpcBody(await post("/mcp/leaderbeard", "tools/list"));
+    expect(listed.result.tools.map((t: { name: string }) => t.name).sort()).toEqual([
+      "entity_profile",
+      "karma_leaderboard",
+      "leaderboard_stats",
+      "proof_leaderboard_status",
+      "search_directory",
+    ]);
+    for (const tool of listed.result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
+
+    const searchRes = await rpcBody(await callTool("/mcp/leaderbeard", "search_directory", { kind: "all", q: "example" }));
+    expect(searchRes.result.isError).not.toBe(true);
+    const hits = JSON.parse(searchRes.result.content[0].text) as Array<{ kind: string; id: string; link: string }>;
+    expect(hits.map((h) => `${h.kind}:${h.id}`)).toEqual(expect.arrayContaining(["investor:example-vc", "sponsor:example-sponsor"]));
+    expect(hits.find((h) => h.kind === "investor" && h.id === "example-vc")?.link).toBe(`${BASE}/investors/example-vc/`);
+
+    const profileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "startup", id: "peak-robotics" }));
+    expect(profileRes.result.isError).not.toBe(true);
+    expect(profileRes.result.content[0].text).toContain("peak-robotics");
+
+    const invProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "investor", id: "example-vc" }));
+    expect(invProfileRes.result.isError).not.toBe(true);
+    expect(invProfileRes.result.content[0].text).toContain("example-vc");
+    expect(JSON.parse(invProfileRes.result.content[0].text).link).toBe(`${BASE}/investors/example-vc/`);
+
+    const spProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "sponsor", id: "example-sponsor" }));
+    expect(spProfileRes.result.isError).not.toBe(true);
+    expect(spProfileRes.result.content[0].text).toContain("example-sponsor");
+
+    const missingProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "startup", id: "missing-co" }));
+    expect(missingProfileRes.result.isError).toBe(true);
+
+    const proofRes = await rpcBody(await callTool("/mcp/leaderbeard", "proof_leaderboard_status", { kind: "all" }));
+    const proofBody = JSON.parse(proofRes.result.content[0].text);
+    expect(proofBody.status).toBe("not_published");
+    expect(proofBody.leaderboards.map((b: { url: string }) => b.url)).toEqual([
+      `${BASE}/leaderboard/`,
+      `${BASE}/investors/`,
+      `${BASE}/sponsor-leaderboard/`,
+    ]);
+
+    for (const [kind, targetId] of [
+      ["startup", "peak-robotics"],
+      ["investor", "example-vc"],
+      ["sponsor", "example-sponsor"],
+    ] as const) {
+      const karmaRes = await rpcBody(await callTool("/mcp/leaderbeard", "karma_leaderboard", { kind }));
+      const karmaBody = JSON.parse(karmaRes.result.content[0].text);
+      expect(karmaBody.status).toBe("qualified");
+      expect(karmaBody.entries[0].target_id).toBe(targetId);
+      if (kind === "investor") expect(karmaBody.entries[0].link).toBe(`${BASE}/investors/example-vc/`);
+    }
+
+    const statsRes = await rpcBody(await callTool("/mcp/leaderbeard", "leaderboard_stats", {}));
+    const statsBody = JSON.parse(statsRes.result.content[0].text);
+    expect(statsBody.totals).toEqual({ startups: 2, investors: 1, sponsors: 2 });
+    expect(statsBody.app_url).toBe("https://coloradostartups.org/leaderbeard-app/");
+
+    const browser = await SELF.fetch(`${BASE}/mcp/leaderbeard`, { headers: { Accept: "text/html" }, redirect: "manual" });
+    expect(browser.status).toBe(303);
+    expect(browser.headers.get("Location")).toBe("/leaderbeard-app/");
+
+    const badOrigin = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {
+      method: "POST",
+      headers: { ...HEADERS, Origin: "https://evil.example" },
+      body: rpc("initialize", INIT),
+    });
+    expect(badOrigin.status).toBe(403);
+    const spoofedHost = await SELF.fetch(`https://evil.example/mcp/leaderbeard`, {
+      method: "POST",
+      headers: { ...HEADERS, Origin: "https://evil.example" },
+      body: rpc("initialize", INIT),
+    });
+    expect(spoofedHost.status).toBe(403);
+  });
+
+  it("supports category filtering and individual investor links without check_size on /mcp/leaderbeard", async () => {
+    const handler = leaderbeardMcpHandler(
+      {
+        resources: [],
+        companies: [],
+        events: [],
+        guides: [],
+        regions: [],
+        investors: [
+          {
+            id: "ridge-seed",
+            name: "Ridge Seed Partners",
+            website: "https://example.com",
+            hq_city: "Boulder",
+            region: "boulder",
+            groups: [],
+            investor_type: "vc",
+            stages: ["pre-seed", "seed"],
+            sectors: ["software"],
+            description: "Boulder early stage investor.",
+            sources: ["https://example.com"],
+          },
+          {
+            id: "front-range-angels",
+            name: "Front Range Angels",
+            website: "https://example.com",
+            hq_city: "Denver",
+            region: "denver",
+            groups: [],
+            investor_type: "angel-group",
+            stages: ["pre-seed", "series-a"],
+            sectors: ["software"],
+            description: "Denver angel syndicate.",
+            sources: ["https://example.com"],
+          },
+        ],
+        sponsors: [
+          {
+            id: "campus-venue",
+            name: "Campus Venue",
+            website: "https://example.com",
+            hq_city: "Colorado Springs",
+            region: "colorado-springs",
+            groups: [],
+            sponsor_type: "coworking-venue",
+            support_types: ["venue-hosting"],
+            description: "Community event space.",
+            sources: ["https://example.com"],
+          },
+        ],
+        perks: [],
+        fanFavorites: [],
+      },
+      BASE,
+    );
+    const byCategory = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "search_directory", arguments: { kind: "investors", category: "vc" } }),
+        }),
+      ),
+    );
+    expect(byCategory.result.isError).not.toBe(true);
+    const catItems = JSON.parse(byCategory.result.content[0].text) as Array<{ id: string; link: string; summary: string }>;
+    expect(catItems).toHaveLength(1);
+    expect(catItems[0]!.id).toBe("ridge-seed");
+    expect(catItems[0]!.link).toBe(`${BASE}/investors/ridge-seed/`);
+    expect(catItems[0]!.summary).toBe("vc (pre-seed, seed). Boulder early stage investor.");
+    expect(catItems[0]!.summary).not.toContain("undefined");
+
+    const seedOnly = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "search_directory", arguments: { kind: "investors", category: "seed" } }),
+        }),
+      ),
+    );
+    expect((JSON.parse(seedOnly.result.content[0].text) as Array<{ id: string }>).map((i) => i.id)).toEqual(["ridge-seed"]);
+
+    const seriesSpace = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "search_directory", arguments: { kind: "investors", category: "series a" } }),
+        }),
+      ),
+    );
+    const seriesSlug = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "search_directory", arguments: { kind: "investors", category: "series-a" } }),
+        }),
+      ),
+    );
+    expect(JSON.parse(seriesSpace.result.content[0].text)).toEqual(JSON.parse(seriesSlug.result.content[0].text));
+    expect((JSON.parse(seriesSpace.result.content[0].text) as Array<{ id: string }>).map((i) => i.id)).toEqual(["front-range-angels"]);
+
+    const sponsorLabel = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "search_directory", arguments: { kind: "sponsors", category: "Venue Hosting" } }),
+        }),
+      ),
+    );
+    const sponsorSlug = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "search_directory", arguments: { kind: "sponsors", category: "venue-hosting" } }),
+        }),
+      ),
+    );
+    expect(JSON.parse(sponsorLabel.result.content[0].text)).toEqual(JSON.parse(sponsorSlug.result.content[0].text));
+    expect((JSON.parse(sponsorLabel.result.content[0].text) as Array<{ id: string }>).map((i) => i.id)).toEqual(["campus-venue"]);
+
+    const byFreeText = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "search_directory", arguments: { kind: "investors", q: "vc" } }),
+        }),
+      ),
+    );
+    expect((JSON.parse(byFreeText.result.content[0].text) as Array<{ id: string }>).map((i) => i.id)).toEqual(["ridge-seed"]);
   });
 });
