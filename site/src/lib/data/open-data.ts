@@ -78,7 +78,7 @@ export function openSponsors(
     }
   }
   return sponsors
-    .map((sponsor) => ({ ...sponsor, groups: groups.get(sponsor.id) ?? [], region: regionForCity(sponsor.hq_city, regions) }))
+    .map((sponsor) => ({ ...sponsor, groups: groups.get(sponsor.id) ?? [], region: sponsor.region ?? regionForCity(sponsor.hq_city, regions) }))
     .sort(byId);
 }
 

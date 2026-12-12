@@ -128,6 +128,7 @@ function formatTargetFavoritesResponse(
   return {
     status: entries.length > 0 ? "qualified" : "collecting",
     minimum_public_ratings: INVESTOR_RATING_MIN_PUBLIC,
+    ...(targetType === "sponsor" ? {} : { minimum_verified_ratings: INVESTOR_RATING_MIN_PUBLIC }),
     bayesian_m: BAYESIAN_MIN_RATINGS,
     decay_half_life_months: INVESTOR_DECAY_HALF_LIFE_MONTHS,
     visibility_mode: DEFAULT_INVESTOR_VISIBILITY_MODE,

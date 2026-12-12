@@ -160,7 +160,11 @@ describe("/mcp/<keeper>", () => {
       if (path === "/mcp/venturus" || path === "/mcp/sponsorus") {
         expect(body.minimum_public_ratings).toBe(5);
         expect(body.bayesian_m).toBe(10);
-        expect(body.minimum_verified_ratings).toBeUndefined();
+        if (path === "/mcp/venturus") {
+          expect(body.minimum_verified_ratings).toBe(5);
+        } else {
+          expect(body.minimum_verified_ratings).toBeUndefined();
+        }
         expect(body.decay_half_life_months).toBe(24);
         expect(body.visibility_mode).toBe("top-public");
         expect(body.tiers).toHaveLength(5);
