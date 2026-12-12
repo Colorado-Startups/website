@@ -516,7 +516,7 @@ function buildPerkus(data: OpenData, _origin: string, _now: () => Date): McpServ
       title: "One startup perk",
       description: "The public details for one credit or perk program by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: { ...READ_ONLY, title: "One Startup Resource" },
+      annotations: READ_ONLY,
     },
     async ({ id }) => {
       const perk = data.perks.find((p) => p.id === id);
@@ -589,7 +589,7 @@ function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1D
       title: "One startup profile",
       description: "One Leaderboard honoree company's public record by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: { ...READ_ONLY, title: "One Startup Resource" },
+      annotations: READ_ONLY,
     },
     async ({ id }) => {
       const company = data.companies.find((c) => c.id === id);
@@ -721,7 +721,7 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
       title: "One investor profile",
       description: "One verified investor firm's public record by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: { ...READ_ONLY, title: "One Startup Resource" },
+      annotations: READ_ONLY,
     },
     async ({ id }) => {
       const investor = data.investors.find((i) => i.id === id);
@@ -778,7 +778,7 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
       title: "One community sponsor profile",
       description: "One Colorado community sponsor's public record by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: { ...READ_ONLY, title: "One Startup Resource" },
+      annotations: READ_ONLY,
     },
     async ({ id }) => {
       const sponsor = data.sponsors.find((s) => s.id === id);

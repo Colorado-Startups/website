@@ -80,6 +80,8 @@ describe("/mcp/<keeper>", () => {
       for (const tool of result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
       if (keeper === "resourcus") {
         for (const tool of result.tools) expect(tool.annotations.title?.length ?? 0).toBeGreaterThan(0);
+      } else {
+        for (const tool of result.tools) expect(tool.annotations.title).toBeUndefined();
       }
     });
 
