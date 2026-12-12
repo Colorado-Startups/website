@@ -3,9 +3,20 @@
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
+// Drops every tag by walking the characters, so a nested or unclosed tag leaves nothing behind.
+function untagged(fragment) {
+  let out = "";
+  let depth = 0;
+  for (const ch of fragment) {
+    if (ch === "<") depth += 1;
+    else if (ch === ">" && depth > 0) depth -= 1;
+    else if (depth === 0) out += ch;
+  }
+  return out;
+}
+
 function text(fragment) {
-  return fragment
-    .replace(/<[^>]+>/g, "")
+  return untagged(fragment)
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (whole, name) => {
       if (name[0] !== "#") return ENTITIES[name.toLowerCase()] ?? whole;
       const code = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);

@@ -56,7 +56,7 @@ test("a redirect that leaves the site is marked external and not followed", asyn
   });
   const obs = await observeSite(contract, site, { fetchImpl, retries: 0 });
   assert.deepEqual(obs.paths["/search/"], { status: 302, location: "https://forms.example/q", external: true });
-  assert.ok(!fetchImpl.calls.some((c) => c.url.startsWith("https://forms.example")));
+  assert.ok(!fetchImpl.calls.some((c) => new URL(c.url).host === "forms.example"));
 });
 
 test("a network failure or a 5xx is CouldNotCheck, never a grade", async () => {

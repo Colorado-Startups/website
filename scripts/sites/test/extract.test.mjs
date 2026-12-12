@@ -16,6 +16,14 @@ test("mainNav reads the nav labelled Main and skips the others", () => {
   ]);
 });
 
+test("a label never keeps a tag, whole, nested or unclosed", () => {
+  const nav = (inner) => mainNav(`<nav aria-label="Main"><a href="/map/">${inner}</a></nav>`)[0].label;
+  assert.equal(nav("<b>Map</b>"), "Map");
+  assert.equal(nav("<<i>b>Map"), "Map");
+  assert.equal(nav("Map<script"), "Map");
+  assert.equal(nav("Fish &gt; chips"), "Fish > chips");
+});
+
 test("mainNav is empty when no nav is labelled Main", () => {
   assert.deepEqual(mainNav(`<nav aria-label="About"><a href="/team/">Team</a></nav>`), []);
   assert.deepEqual(mainNav("<main>no nav</main>"), []);
