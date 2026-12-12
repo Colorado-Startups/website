@@ -58,7 +58,7 @@ describe("/webseidon-app/ DOM", () => {
 
     for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       const href = a.getAttribute("href") ?? "";
-      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/webseidon|https:\/\/webseidon-game\.coloradostartups\.workers\.dev)/);
+      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/webseidon(\/|$)|https:\/\/webseidon-game\.coloradostartups\.workers\.dev(\/|$))/);
     }
 
     expect(await axeViolations(page.documentElement.outerHTML)).toEqual([]);

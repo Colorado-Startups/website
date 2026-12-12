@@ -155,7 +155,7 @@ export const STORE_NOTES = [
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Computers", app: "Mac and Windows", free: "Linux (.AppImage / .deb, Apache-2.0), web studio, or git" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "3D Web Studio, Linux .AppImage / .deb, or CLI" },
   { row: "Cloudflare edge", app: "Guided $0 PKCE setup with Direct Upload", free: "Run wrangler commands manually" },
   { row: "GitHub repository", app: "Guided Device Flow repo creation", free: "Set up repo and CI manually" },
   { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing + ZIP pack", free: "Configure desktop MCP clients manually" },
