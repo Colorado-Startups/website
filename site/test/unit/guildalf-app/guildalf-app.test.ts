@@ -6,7 +6,9 @@ import {
   buyState,
   CHECKOUT,
   COMPARE,
+  GUILDALF_DEMO,
   GUILDALF_DISCLOSURE,
+  GUILDALF_RELEASES,
   GUILDALF_REPO,
   guildalfAgent,
   INSTALL_STEPS,
@@ -37,7 +39,11 @@ describe("/guildalf-app/ config", () => {
     }
     expect(AI_APPS).not.toContain("Cursor");
     expect(COMPARE.length).toBeGreaterThanOrEqual(6);
-    expect(JSON.stringify({ COMPARE, STORE_NOTES })).not.toMatch(/\b(Linux|Flathub|Stripe|SFTP)\b/i);
+    expect(COMPARE.find((r) => r.row === "Computers")?.free).toMatch(/Linux.*Apache-2\.0|Apache-2\.0.*Linux/i);
+    expect(JSON.stringify({ appCols: COMPARE.map((r) => r.app), STORE_NOTES, STORES })).not.toMatch(/\b(Linux|Flathub|Stripe|SFTP)\b/i);
+    expect(JSON.stringify({ COMPARE, STORE_NOTES, STORES })).not.toMatch(/\b(Flathub|Stripe|SFTP)\b/i);
+    expect(GUILDALF_RELEASES).toBe(`${GUILDALF_REPO}/releases`);
+    expect(GUILDALF_DEMO).toBe("https://guildalf-demo.coloradostartups.workers.dev");
     expect(NEEDS.length).toBe(3);
     expect(INSTALL_STEPS.length).toBe(6);
     expect(INSTALL_STEPS[0]?.text).toContain(SALE.price);

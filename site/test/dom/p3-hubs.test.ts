@@ -141,7 +141,7 @@ describe("P3 hubs", () => {
     for (const label of ["Peak Backer", "Basecamp Ally", "Trail Partner", "Rocky Path", "Greedy Goblin"]) {
       expect(textBody).toContain(label);
     }
-    expect(textBody).toContain("community.coloradostartups.org");
+    expect(textBody).toContain("guild.coloradostartups.org");
   });
 
   it("new P3 pages carry no forbidden rating words or long dashes", () => {

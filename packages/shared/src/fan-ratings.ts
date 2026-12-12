@@ -90,7 +90,7 @@ export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
     max: 1.99,
     tone: "caution",
     publicDefault: false,
-    summary: "Persistent founder-reported red flags; gated to verified founders on community.coloradostartups.org.",
+    summary: "Persistent founder-reported red flags; gated to verified founders on guild.coloradostartups.org.",
   },
 ] as const;
 

@@ -9,7 +9,9 @@ import {
   AI_APPS,
   buyState,
   COMPARE,
+  GUILDALF_DEMO,
   GUILDALF_DISCLOSURE,
+  GUILDALF_RELEASES,
   GUILDALF_REPO,
   GUILDALF_WIKI,
   INSTALL_STEPS,
@@ -173,9 +175,11 @@ const STEPS = [
   <section class="section section--lit" id="free" aria-labelledby="free-title">
     <div class="wrap stack">
       <h2 id="free-title">Prefer free?</h2>
-      <p>Guildalf is open source under Apache-2.0. Clone the blueprint, Worker, D1 migrations, and <code>/mcp</code> server from GitHub.</p>
+      <p>Guildalf is open source under Apache-2.0. Download the free Linux desktop app (.AppImage or .deb), try the live public sandbox with 8 trophies, FTS5 search, and optional Discourse bridge, or clone the repo from GitHub.</p>
       <p class="btn-row">
-        <Button variant="secondary" href={GUILDALF_REPO}>Get Guildalf on GitHub</Button>
+        <Button variant="secondary" href={GUILDALF_RELEASES}>Download free for Linux</Button>
+        <Button variant="secondary" href={GUILDALF_DEMO}>Launch live demo</Button>
+        <Button variant="quiet" href={GUILDALF_REPO}>Get Guildalf on GitHub</Button>
         <Button variant="quiet" href={GUILDALF_WIKI}>Read the Visual Wiki</Button>
       </p>
     </div>

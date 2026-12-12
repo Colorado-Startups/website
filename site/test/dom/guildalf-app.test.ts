@@ -53,11 +53,12 @@ describe("/guildalf-app/ DOM", () => {
     const fullText = text(main);
     expect(fullText).not.toMatch(/`\/mcp`/);
     expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Cursor|ChatGPT|OpenAI|GPT|Bard|Grok|xAI|Meta AI)\b/i);
-    expect(fullText).not.toMatch(/\bLinux\b/);
+    expect(text(main.querySelector("[data-stores]"))).not.toMatch(/\bLinux\b/);
+    expect(text(main.querySelector("#free"))).toContain("Linux");
 
     for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       const href = a.getAttribute("href") ?? "";
-      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/guildalf)/);
+      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/guildalf(\/|$)|https:\/\/guildalf-demo\.coloradostartups\.workers\.dev(\/|$))/);
     }
 
     expect(await axeViolations(page.documentElement.outerHTML)).toEqual([]);
