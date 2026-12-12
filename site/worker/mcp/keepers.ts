@@ -99,15 +99,15 @@ function eventCard(event: OpenEvent, origin: string) {
 }
 
 function companyCard(company: OpenCompany, origin: string) {
-  return { ...company, link: abs(origin, `/leaderboard/#company-${company.id}`) };
+  return { ...company, link: abs(origin, targetLink("startup", company.id)) };
 }
 
 function investorCard(investor: OpenInvestor, origin: string) {
-  return { ...investor, link: abs(origin, `/data/investors.json#${investor.id}`) };
+  return { ...investor, link: abs(origin, targetLink("investor", investor.id)) };
 }
 
 function sponsorCard(sponsor: OpenSponsor, origin: string) {
-  return { ...sponsor, link: abs(origin, `/sponsor-leaderboard/#sponsor-${sponsor.id}`) };
+  return { ...sponsor, link: abs(origin, targetLink("sponsor", sponsor.id)) };
 }
 
 function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
@@ -115,7 +115,7 @@ function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
 }
 
 function targetLink(targetType: FanRatingTargetType, targetId: string): string {
-  if (targetType === "investor") return `/data/investors.json#${targetId}`;
+  if (targetType === "investor") return `/investors/${targetId}/`;
   if (targetType === "sponsor") return `/sponsor-leaderboard/#sponsor-${targetId}`;
   return `/leaderboard/#company-${targetId}`;
 }
@@ -894,6 +894,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       inputSchema: z.object({
         kind: z.enum(["all", "startups", "investors", "sponsors"]).default("all"),
         q: z.string().max(200).optional(),
+        category: z.string().max(60).describe("Sector, investor type/stage, or sponsor/support category filter").optional(),
         region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
         limit,
       }),
@@ -901,6 +902,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     },
     async (input) => {
       const wordsList = query(input.q);
+      const cat = input.category?.trim().toLowerCase();
       const want = (k: "startups" | "investors" | "sponsors") => input.kind === "all" || input.kind === k;
       const matches: Array<{
         rank: number;
@@ -919,6 +921,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (want("startups")) {
         for (const c of data.companies) {
           if (input.region && c.region !== input.region) continue;
+          if (cat && !c.sector.toLowerCase().includes(cat)) continue;
           const rank = score(wordsList, c.name, `${c.description} ${c.sector} ${c.hq_city}`);
           if (rank > 0) {
             matches.push({
@@ -930,7 +933,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
                 hq_city: c.hq_city,
                 region: c.region,
                 website: c.website,
-                link: abs(origin, `/leaderboard/#company-${c.id}`),
+                link: abs(origin, targetLink("startup", c.id)),
                 summary: `${c.sector} (${c.hq_city}). ${c.description}`,
               },
             });
@@ -940,7 +943,19 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (want("investors")) {
         for (const inv of data.investors) {
           if (input.region && inv.region !== input.region) continue;
-          const rank = score(wordsList, inv.name, `${inv.description} ${inv.hq_city} ${inv.sectors.join(" ")}`);
+          if (
+            cat &&
+            !inv.investor_type.toLowerCase().includes(cat) &&
+            !inv.sectors.some((s) => s.toLowerCase().includes(cat)) &&
+            !inv.stages.some((s) => s.toLowerCase().includes(cat))
+          ) {
+            continue;
+          }
+          const rank = score(
+            wordsList,
+            inv.name,
+            `${inv.description} ${inv.hq_city} ${inv.investor_type} ${inv.stages.join(" ")} ${inv.sectors.join(" ")}`,
+          );
           if (rank > 0) {
             const investorDetail = inv.check_size ?? (inv.stages.length > 0 ? inv.stages.join(", ") : inv.hq_city);
             matches.push({
@@ -952,7 +967,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
                 hq_city: inv.hq_city,
                 region: inv.region,
                 website: inv.website,
-                link: abs(origin, `/data/investors.json#${inv.id}`),
+                link: abs(origin, targetLink("investor", inv.id)),
                 summary: `${inv.investor_type} (${investorDetail}). ${inv.description}`,
               },
             });
@@ -962,6 +977,13 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (want("sponsors")) {
         for (const sp of data.sponsors) {
           if (input.region && sp.region !== input.region) continue;
+          if (
+            cat &&
+            !sp.sponsor_type.toLowerCase().includes(cat) &&
+            !sp.support_types.some((s) => s.toLowerCase().includes(cat))
+          ) {
+            continue;
+          }
           const rank = score(wordsList, sp.name, `${sp.description} ${sp.hq_city} ${sp.sponsor_type} ${sp.support_types.join(" ")}`);
           if (rank > 0) {
             matches.push({
@@ -973,7 +995,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
                 hq_city: sp.hq_city,
                 region: sp.region,
                 website: sp.website,
-                link: abs(origin, `/sponsor-leaderboard/#sponsor-${sp.id}`),
+                link: abs(origin, targetLink("sponsor", sp.id)),
                 summary: `${sp.sponsor_type} (${sp.support_types.join(", ")}). ${sp.description}`,
               },
             });
