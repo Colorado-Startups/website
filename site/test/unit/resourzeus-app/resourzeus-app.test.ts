@@ -1,13 +1,19 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import YAML from "yaml";
 
 import {
   AI_APPS,
   buyState,
-  NEVER_OFFER,
   SALE,
   storeProblem,
   STORES,
 } from "../../../src/lib/resourzeus-app/resourzeus-app";
+
+const ALLOW_LIST = YAML.parse(
+  readFileSync(path.resolve(__dirname, "../../../../01_doctrine/ai_recommend.yaml"), "utf8"),
+) as { never_offer: string[] };
 
 const GOOD_LINKS = {
   mac: "https://apps.apple.com/us/app/resourzeus-app/id1234567890?mt=12",
@@ -41,8 +47,8 @@ describe("/resourzeus-app/ config", () => {
   it("locks $99 pricing, approved 8 AI clients, and banned AI client exclusion", () => {
     expect(SALE.price).toBe("$99");
     expect(AI_APPS).toHaveLength(8);
-    for (const banned of NEVER_OFFER) {
-      expect((AI_APPS as readonly string[]).includes(banned)).toBe(false);
+    for (const banned of ALLOW_LIST.never_offer) {
+      expect((AI_APPS as readonly string[]).map((a) => a.toLowerCase()).includes(banned.toLowerCase())).toBe(false);
     }
   });
 });

@@ -59,8 +59,7 @@ export function storeProblem(s: Store): string | null {
 
 export const RESOURZEUS_REPO_SLUG = "Colorado-Startups/resourzeus";
 export const RESOURZEUS_REPO = `https://github.com/${RESOURZEUS_REPO_SLUG}`;
-export const RESOURZEUS_RELEASES = `${RESOURZEUS_REPO}/releases`;
-export const RESOURZEUS_WIKI = `${RESOURZEUS_REPO}/wiki`;
+export const RESOURZEUS_WIKI = `${RESOURZEUS_REPO}/blob/main/docs/wiki/Home.md`;
 export const RESOURZEUS_DISCLOSURE = "Resourzeus is an open-source AI agent project from Colorado Startups.";
 
 export const AI_APPS = [
@@ -72,18 +71,6 @@ export const AI_APPS = [
   "Devin",
   "Zed",
   "Goose",
-] as const;
-
-export const NEVER_OFFER = [
-  "ChatGPT",
-  "OpenAI",
-  "GPT",
-  "Bard",
-  "AI Studio",
-  "Grok",
-  "xAI",
-  "Meta AI",
-  "Cursor",
 ] as const;
 
 export interface Capability {
@@ -173,7 +160,7 @@ export const STORE_NOTES = [
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Computers", app: "Mac and Windows", free: "Free open-source Apache-2.0 (.AppImage and .deb) for Linux" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Download Linux release or clone on GitHub" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Build or clone open-source Linux packages on GitHub" },
   { row: "Cloudflare edge", app: "Guided $0 Workers Static Assets and /mcp deployment", free: "Run CLI build and Wrangler manually" },
   { row: "Atlas coverage", app: "Live Fog-of-War matrix, 5 health shields, and 60s verification queue", free: "Run atlas audit CLI command" },
   { row: "Desktop AI sync", app: "One-click ZIP export for 8 desktop AI apps plus open-weight tools", free: "Configure desktop MCP clients manually" },

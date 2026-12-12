@@ -1,6 +1,6 @@
 id: cu-innovations
 name: CU Innovations
-url: https://innovations.cuanschutz.edu
+url: https://www.cuanschutz.edu/innovations
 stage: idea
 substage: educate
 city: Aurora
@@ -9,7 +9,9 @@ description: The technology transfer office of the CU Anschutz Medical Campus. H
 tags:
   - university
   - life-sciences
+  - biotech
+  - genome-basin
 source: cs
 status: active
-last_checked: "2026-12-09"
+last_checked: "2026-12-10"
 added: "2026-12-09"
