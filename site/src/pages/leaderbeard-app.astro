@@ -1,0 +1,312 @@
+---
+import { WAYS_IN } from "@cs/shared";
+
+import Badge from "../components/ui/Badge.astro";
+import Button from "../components/ui/Button.astro";
+import Panel from "../components/ui/Panel.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  AI_APPS,
+  buyState,
+  COMPARE,
+  DUAL_PILLARS,
+  INSTALL_STEPS,
+  LEADERBEARD_DISCLOSURE,
+  LEADERBEARD_REPO,
+  LEADERBEARD_WIKI,
+  NEEDS,
+  OWN_ACCOUNT,
+  SALE,
+  STORE_NOTES,
+} from "../lib/leaderbeard-app/leaderbeard-app";
+
+const buy = buyState();
+const apps = `${AI_APPS.join(", ")}, and any Streamable HTTP MCP client`;
+
+const STEPS = [
+  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, Mac or Windows` },
+  { id: "get-ready", n: 2, title: "Get ready", line: "Cloudflare, GitHub and AI client" },
+  { id: "install", n: 3, title: "Install", line: "Dual pillars, pair /mcp, approve" },
+];
+---
+
+<BaseLayout
+  title="Leaderbeard App"
+  description={`Leaderbeard App is the desktop app for Mac and Windows, plus Free Open-Source Linux. Launch dual-pillar Proof ($) and Community Karma leaderboards on Cloudflare with ${apps}. ${SALE.price} once.`}
+  noindex={buy.noindex}
+>
+  <section class="section section--lit gp-hero" aria-labelledby="gp-title" data-buy-mode={buy.mode}>
+    <div class="wrap stack">
+      <p class="kicker">{buy.kicker}</p>
+      <h1 id="gp-title">Leaderbeard App</h1>
+      <p class="lede">Leaderbeard, the dual-pillar Proof ($) and Community Karma leaderboard engine, as a desktop app for Mac and Windows with Free Open-Source Linux on GitHub.</p>
+      <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers, D1, and R2.</p>
+      <p class="gp-promise"><strong>Nothing deploys until you click Approve.</strong></p>
+      <div class="gp-own" data-own-account>
+        <h2 class="gp-own__title">{OWN_ACCOUNT.title}</h2>
+        <p>{OWN_ACCOUNT.note}</p>
+      </div>
+      <nav aria-label="Three steps">
+        <ol class="gp-steps" role="list" data-steps>
+          {
+            STEPS.map((s) => (
+              <li>
+                <a class="gp-step" href={`#${s.id}`}>
+                  <span class="gp-step__n" aria-hidden="true">{s.n}</span>
+                  <span class="gp-step__title">{s.title}</span>
+                  <span class="gp-step__line">{s.line}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+      <p class="ai-note" data-disclosure>{LEADERBEARD_DISCLOSURE}</p>
+    </div>
+  </section>
+
+  <section class="section section--band" id="buy" aria-labelledby="buy-title">
+    <div class="wrap stack">
+      <h2 id="buy-title">1. Buy</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Leaderbeard App beside free Leaderbeard">
+        <table class="gp-compare" data-compare>
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">What</span></th>
+              <th scope="col">Leaderbeard App</th>
+              <th scope="col">Free Leaderbeard</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              COMPARE.map((r) => (
+                <tr>
+                  <th scope="row">{r.row}</th>
+                  <td><span class="gp-yes" aria-hidden="true">✓</span> {r.app}</td>
+                  <td>{r.free}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <Panel raised class="gp-buy" data-buy={buy.mode}>
+        <p class="gp-price">
+          <span class="gp-price__amount">{SALE.price}</span>
+          <span>once. Every {SALE.updates} update.</span>
+        </p>
+        <ul class="gp-stores" role="list" data-stores>
+          {
+            buy.options.map((o) => (
+              <li class="gp-store" data-os={o.os}>
+                <span class="gp-store__computer">{o.computer}</span>
+                <span class="gp-store__how">{o.how}</span>
+                {o.store && (
+                  <span class="btn-row gp-store__links">
+                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                  </span>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+        {buy.pending && <p><Badge tone="gold">{buy.pending}</Badge></p>}
+        <p class="meta" data-buy-note>{buy.note}</p>
+        {
+          buy.pending && (
+            <p class="btn-row">
+              <Button variant="secondary" href={WAYS_IN.newsletter}>Get the newsletter</Button>
+              <Button variant="quiet" href="#free">Get Leaderbeard free</Button>
+            </p>
+          )
+        }
+        {STORE_NOTES.map((n) => <p class="meta" data-store-note>{n}</p>)}
+      </Panel>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="pillars" aria-labelledby="pillars-title">
+    <div class="wrap stack">
+      <h2 id="pillars-title">Dual-pillar scoring</h2>
+      <p>Combine verified Proof ($) rankings with Bayesian Community Karma while keeping private verification records out of git.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Dual-pillar Proof and Community Karma summary">
+        <table class="gp-compare" data-pillars>
+          <thead>
+            <tr>
+              <th scope="col">Layer</th>
+              <th scope="col">Cadence</th>
+              <th scope="col">Rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              DUAL_PILLARS.map((p) => (
+                <tr>
+                  <th scope="row">{p.pillar}</th>
+                  <td>{p.cadence}</td>
+                  <td>{p.rule}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="get-ready" aria-labelledby="get-ready-title">
+    <div class="wrap stack">
+      <h2 id="get-ready-title">2. Get ready</h2>
+      <p>A free Cloudflare account, a free GitHub account, and one supported AI client.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="What you need">
+        <table class="gp-compare" data-needs>
+          <thead>
+            <tr>
+              <th scope="col">You need</th>
+              <th scope="col">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              NEEDS.map((n) => (
+                <tr>
+                  <th scope="row">{n.what}</th>
+                  <td>{n.why}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="install" aria-labelledby="install-title">
+    <div class="wrap stack">
+      <h2 id="install-title">3. Install</h2>
+      <ol class="gp-install" role="list" data-install>
+        {
+          INSTALL_STEPS.map((s, i) => (
+            <li class="gp-install__step">
+              <span class="gp-install__n" aria-hidden="true">{i + 1}</span>
+              <div class="gp-install__body">
+                <h3 class="gp-install__title">{s.title}</h3>
+                <p>{s.text}</p>
+                {s.code && <pre class="gp-code"><code>{s.code}</code></pre>}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--band" id="free" aria-labelledby="free-title">
+    <div class="wrap stack">
+      <h2 id="free-title">Prefer free?</h2>
+      <p>Leaderbeard is free open source under Apache-2.0, including the Free Linux desktop release. Clone the leaderboard engine, Worker, D1 migrations, and <code>/mcp</code> server from GitHub.</p>
+      <p class="btn-row">
+        <Button variant="secondary" href={LEADERBEARD_REPO}>Get Leaderbeard on GitHub</Button>
+        <Button variant="quiet" href={LEADERBEARD_WIKI}>Read the Visual Wiki</Button>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .gp-hero {
+    background:
+      radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 26%, transparent), transparent 70%),
+      var(--c-ground);
+  }
+  .gp-promise { margin: 0; }
+  .gp-own {
+    max-width: 44rem;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-left: 0.25rem solid var(--c-pine);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+  }
+  .gp-own > * { margin: 0; }
+  .gp-own > * + * { margin-top: var(--s-2); }
+  .gp-own__title { font-size: var(--t-step-0); }
+  #buy, #pillars, #get-ready, #install, #free { scroll-margin-top: var(--s-7); }
+  .gp-steps {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--s-3);
+  }
+  .gp-step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--s-3);
+    align-items: baseline;
+    min-height: var(--size-tap);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+    color: inherit;
+    text-decoration: none;
+  }
+  .gp-step:hover .gp-step__title,
+  .gp-step:focus-visible .gp-step__title { text-decoration: underline; }
+  .gp-step__n, .gp-install__n {
+    display: inline-grid;
+    place-items: center;
+    width: 2em;
+    height: 2em;
+    border-radius: 50%;
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 700;
+  }
+  .gp-step__n { grid-row: span 2; }
+  .gp-step__title { font-weight: 700; }
+  .gp-step__line { grid-column: 2; font-size: var(--t-step--1); }
+  .table-scroll { overflow-x: auto; }
+  .gp-compare { border-collapse: collapse; width: 100%; }
+  .gp-compare th, .gp-compare td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .gp-compare thead th:nth-child(2), .gp-yes { color: var(--c-pine); font-weight: 700; }
+  :global(.gp-buy) > * { margin: 0; }
+  :global(.gp-buy) > * + * { margin-top: var(--s-3); }
+  .gp-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
+  .gp-price__amount { font-size: var(--t-step-3); font-weight: 700; }
+  .gp-stores { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
+  .gp-store {
+    display: grid;
+    grid-template-columns: minmax(5rem, auto) 1fr;
+    column-gap: var(--s-3);
+    row-gap: var(--s-2);
+    align-items: baseline;
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .gp-store__computer { font-weight: 700; }
+  .gp-store__links { grid-column: 1 / -1; margin: 0; }
+  .gp-install { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); }
+  .gp-install__step { display: grid; grid-template-columns: auto 1fr; gap: var(--s-3); align-items: start; }
+  .gp-install__body > * { margin: 0; }
+  .gp-install__body > * + * { margin-top: var(--s-2); }
+  .gp-install__title { font-size: var(--t-step-0); }
+  .gp-code {
+    width: fit-content;
+    max-width: 100%;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    background: var(--c-ground);
+    border-radius: var(--r-chisel);
+    font-size: var(--t-step--1);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>
