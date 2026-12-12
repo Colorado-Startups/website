@@ -1,0 +1,23 @@
+{
+  "id": "main",
+  "name": "Colorado Startups",
+  "domain": "coloradostartups.org",
+  "region": null,
+  "standIns": {
+    "map": "/regions/"
+  },
+  "baseline": {
+    "date": "2026-12-12",
+    "grades": {
+      "startups": "present",
+      "investors": "present",
+      "sponsors": "partial",
+      "resources": "present",
+      "events": "present",
+      "map": "partial",
+      "community": "present",
+      "search": "present",
+      "connect": "present"
+    }
+  }
+}

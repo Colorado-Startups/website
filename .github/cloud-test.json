@@ -11,6 +11,7 @@
     "test:communitas": {"run": ["npm", "run", "test:communitas"], "shard": ["--", "--shard={index}/{total}"]},
     "test:e2e": {"run": ["npm", "run", "test:e2e"], "shard": ["--", "--shard={index}/{total}"], "before": [["npm", "run", "-w", "@cs/site", "e2e:install"]], "timeout": 30},
     "test:ai-visibility": {"run": ["npm", "run", "test:ai-visibility"]},
+    "test:sites": {"run": ["npm", "run", "test:sites"]},
     "lint:selftest": {"run": ["npm", "run", "lint:selftest"]},
     "build": {"run": ["npm", "run", "build"], "timeout": 30}
   }

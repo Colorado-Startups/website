@@ -1,0 +1,24 @@
+{
+  "id": "photon-mountain",
+  "name": "Photon Mountain",
+  "domain": "photonmountain.co",
+  "region": "photon-mountain",
+  "standIns": {
+    "resources": "/explore/",
+    "search": "/explore/"
+  },
+  "baseline": {
+    "date": "2026-12-12",
+    "grades": {
+      "startups": "missing",
+      "investors": "missing",
+      "sponsors": "missing",
+      "resources": "partial",
+      "events": "missing",
+      "map": "present",
+      "community": "missing",
+      "search": "partial",
+      "connect": "present"
+    }
+  }
+}

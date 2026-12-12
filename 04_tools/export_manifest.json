@@ -84,6 +84,7 @@
     {"glob": "packages/**", "public": true, "reason": "Shared schemas the site and Workers import"},
     {"glob": "scripts/**", "public": true, "reason": "Build and data scripts, the people overlay included"},
     {"glob": "site/**", "public": true, "reason": "The Astro site, its Worker, tests and public files"},
+    {"glob": "sites/**", "public": true, "reason": "The site contract: nine surfaces, and each of the seven sites' domain, stand-in pages and baseline, all read from public pages"},
     {"glob": "workers/**", "public": true, "reason": "The Communitas Slack Worker"},
     {"glob": "package.json", "public": true, "reason": "Root workspace manifest"},
     {"glob": "package-lock.json", "public": true, "reason": "Lockfile for npm install"},

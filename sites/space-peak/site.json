@@ -1,0 +1,24 @@
+{
+  "id": "space-peak",
+  "name": "Space Peak",
+  "domain": "spacepeak.co",
+  "region": "space-peak",
+  "standIns": {
+    "resources": "/guide/",
+    "search": "/guide/"
+  },
+  "baseline": {
+    "date": "2026-12-12",
+    "grades": {
+      "startups": "missing",
+      "investors": "missing",
+      "sponsors": "missing",
+      "resources": "partial",
+      "events": "missing",
+      "map": "present",
+      "community": "missing",
+      "search": "partial",
+      "connect": "present"
+    }
+  }
+}
