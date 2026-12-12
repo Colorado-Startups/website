@@ -114,8 +114,8 @@ export const KEEPER_HOMES: Readonly<Record<KeeperId, { href: string; label: stri
  * Each project's line and install paths, keyed by repo, from its README on
  * GitHub (gh api repos/<repo>/readme, read 2026-11-16; Linken's entry re-read
  * 2026-11-20, after its rename from Link). Only Claude and OpenCode paths are
- * kept (01_doctrine/ai_recommend.yaml). All seven brand characters carry
- * agents_page: true (Legallas joined at brand v5.5.0). A key is the brand's
+ * kept (01_doctrine/ai_recommend.yaml). All eight brand characters carry
+ * agents_page: true (Legallas joined at brand v5.5.0; Calendriel joined at 68654dd). A key is the brand's
  * `repo` for that character (brand v4.5.0 moved Linken's to
  * Colorado-Startups/linken); the tests tie the key and each `steps` URL to it.
  */
@@ -211,6 +211,19 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
         // README "Quickstart".
         commands: ["node --test worker/test/*.test.mjs", "npx wrangler deploy"],
         steps: "https://github.com/Colorado-Startups/perkules#quickstart",
+      },
+    ],
+  },
+  "Colorado-Startups/calendriel": {
+    // README Architecture & Dual AI Desktop Pack: topic-and-region event calendar on $0 Cloudflare Workers + Remote /mcp.
+    what: "Runs a topic-and-region event calendar, .ics and RSS feeds, and read-only Remote /mcp on $0 Cloudflare Workers.",
+    note: "Free Linux desktop app; Mac and Windows app at /calendriel-app/. Not affiliated with Cloudflare or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        // README "Connect to Claude Code" remote MCP connect command.
+        commands: ["claude mcp add --transport http calendriel https://coloradostartups.org/mcp/calendriel"],
+        steps: "https://github.com/Colorado-Startups/calendriel#connect-to-claude-code",
       },
     ],
   },

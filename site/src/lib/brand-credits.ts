@@ -64,4 +64,5 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["guildalf"], picture: "Guildalf's card: a mountain wizard, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["assistwen"], picture: "Assistwen's card: a starlight elf steward in a sunlit crystal observatory, in the game style.", made: GEMINI_IMAGE },
   { names: ["perkules"], picture: "Perkules's card: a mountain-forge vault champion in a sandstone hall, in the game style.", made: GEMINI_IMAGE },
+  { names: ["calendriel"], picture: "Calendriel's card: a starlight calendar keeper holding a golden astrolabe and sundial beside a constellation mirror basin in golden Colorado aspens, in the game style.", made: GEMINI_IMAGE },
 ];
