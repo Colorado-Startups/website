@@ -1534,6 +1534,50 @@
     "url": "/perks/#p-cloudflare-tier2-1"
   },
   {
+    "id": "databricks-for-startups",
+    "program": "Databricks for Startups",
+    "provider": "Databricks",
+    "bucket": "funded_or_partner",
+    "category": "cloud-gpu",
+    "credit_first": null,
+    "credit_max": 200000,
+    "amount_note": "Up to $200,000 in combined credits ($100,000 for Databricks Data Intelligence Platform and $100,000 for Neon Serverless Postgres). Applicants choose Both ($200K), Databricks ($100K), or Neon ($100K).",
+    "covers": [
+      "cpu",
+      "inference",
+      "other"
+    ],
+    "requirements": [
+      "Early-stage startup building a product or MVP on data, analytics, or AI (pre-seed through Series A, or bootstrapped)",
+      "Venture-backed criteria list at least $1M raised or backing from a recognized accelerator or fund (such as Y Combinator, a16z, Insight, Accel)",
+      "Databricks and/or Neon account with a payment method (credit card) on file; Neon requires a paid plan",
+      "Company domain email (free email providers rejected) and LinkedIn sign-in for real-person verification"
+    ],
+    "funding_rule": "pre-Series B",
+    "term": null,
+    "traps": {
+      "card_required": true,
+      "expiry": null,
+      "overage": "unknown",
+      "trains_on_data": null,
+      "other": [
+        "Up to $200K is split as $100K for Databricks and $100K for Neon; applicants pick Both, Databricks only, or Neon only.",
+        "Neon requires a paid plan with a credit card on file before credits can be applied.",
+        "LinkedIn sign-in is required on the application form for real-person verification.",
+        "Neither the product page nor the application page publishes a credit expiry window or review timeline."
+      ]
+    },
+    "link": "https://www.databricks.com/product/startups",
+    "source": "https://sites.google.com/databricks.com/startup-program-apply",
+    "checked": "2026-12-12",
+    "apply_steps": [
+      "Choose Both ($200K), Databricks ($100K), or Neon ($100K) on the Databricks Startup Program Apply page.",
+      "Create your Databricks and/or Neon account with a credit card on file (putting Neon on a paid plan) and paste your Account or Org ID.",
+      "Verify your identity via LinkedIn sign-in, use your company domain email, and submit the form."
+    ],
+    "url": "/perks/#p-databricks-for-startups"
+  },
+  {
     "id": "github-startups",
     "program": "GitHub for Startups",
     "provider": "GitHub",

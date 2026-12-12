@@ -202,14 +202,14 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     ],
   },
   "Colorado-Startups/perkules": {
-    // README Architecture & Quickstart: Cloudflare Workers + D1 + R2 + Remote /mcp perks hub.
-    what: "Launches a branded, trap-checked startup and community Perks Hub on $0 Cloudflare Workers and D1 with Remote /mcp.",
-    note: "Mac and Windows app at /perkules-app/. Not affiliated with Cloudflare or Anthropic.",
+    // README Capabilities & Quickstart: topic-first Workers + D1 + dual-spec Remote /mcp perks hub + free Linux app.
+    what: "Launches a branded, topic-first, trap-checked Perks Hub and free Linux app on $0 cardless Cloudflare Workers and D1 with Remote /mcp.",
+    note: "Free Linux app on GitHub; Mac and Windows app at /perkules-app/. Not affiliated with Cloudflare or Anthropic.",
     install: [
       {
         app: "Claude Code",
         // README "Quickstart".
-        commands: ["node --test worker/test/*.test.mjs", "npx wrangler deploy"],
+        commands: ["npm test", "npx wrangler deploy"],
         steps: "https://github.com/Colorado-Startups/perkules#quickstart",
       },
     ],

@@ -12,7 +12,9 @@ import {
   INSTALL_STEPS,
   NEEDS,
   OWN_ACCOUNT,
+  PERKULES_DEMO,
   PERKULES_DISCLOSURE,
+  PERKULES_RELEASES,
   PERKULES_REPO,
   PERKULES_WIKI,
   SALE,
@@ -38,8 +40,8 @@ const STEPS = [
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
       <h1 id="mp-title">Perkules App</h1>
-      <p class="lede">Perkules, an add-on alongside Webseidon, Legallas, Linken, Guildalf, and Assistwen, launches your community or customer Perks Hub on Mac and Windows.</p>
-      <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers, D1, and R2.</p>
+      <p class="lede">Perkules, an add-on alongside Webseidon, Legallas, Linken, Guildalf, and Assistwen, launches your custom-topic Perks Hub on Mac and Windows.</p>
+      <p data-apps>Works with {apps} over Remote <code>/mcp</code> on $0 cardless Cloudflare Workers and D1 (zero R2 card gate).</p>
       <p class="mp-promise"><strong>Exclusive partner codes stay redacted from /mcp and unverified visitors.</strong></p>
       <div class="mp-own" data-own-account>
         <h2 class="mp-own__title">{OWN_ACCOUNT.title}</h2>
@@ -183,9 +185,11 @@ const STEPS = [
   <section class="section section--band" id="free" aria-labelledby="free-title">
     <div class="wrap stack">
       <h2 id="free-title">Prefer free?</h2>
-      <p>Perkules is open source under Apache-2.0. Clone the Perks Hub Worker, D1 schema, trap checker, and <code>/mcp</code> server from GitHub.</p>
+      <p>Perkules is open source under Apache-2.0. Download the free Linux desktop app (.AppImage or .deb), try the live reference edge with topic-first discovery and dual-spec <code>/mcp</code>, or clone the repo from GitHub.</p>
       <p class="btn-row">
-        <Button variant="secondary" href={PERKULES_REPO}>Get Perkules on GitHub</Button>
+        <Button variant="secondary" href={PERKULES_RELEASES}>Download free for Linux</Button>
+        <Button variant="secondary" href={PERKULES_DEMO}>Launch live demo</Button>
+        <Button variant="quiet" href={PERKULES_REPO}>Get Perkules on GitHub</Button>
         <Button variant="quiet" href={PERKULES_WIKI}>Read the Visual Wiki</Button>
       </p>
     </div>

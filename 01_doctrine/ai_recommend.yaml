@@ -5,14 +5,17 @@
 
 source:
   who: Paul Foley, founder
-  date: 2026-12-09
+  date: 2026-12-11
   words: >-
-    "Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini Desktop, and
-    open-weight models may be offered for MCP connections. ChatGPT, OpenAI,
-    GPT, Bard, Grok, xAI, and Meta AI remain excluded."
+    "ChatGPT, Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini Desktop,
+    Antigravity, Grok Build, LM Studio, AnythingLLM, and open-weight models
+    may be offered for MCP connections. Bard, Google AI Studio, and Meta AI
+    remain excluded."
 
 # What the site may name when it offers a way to connect, open or ask.
 recommend:
+  - name: ChatGPT
+    covers: [ChatGPT Desktop, Codex]
   - name: Claude
     covers: [claude.ai, Claude Desktop, Claude Code]
   - name: OpenCode
@@ -24,27 +27,26 @@ recommend:
   - name: Goose
     covers: [Goose Desktop, Goose]
   - name: Copilot
-    covers: [Copilot Desktop, VS Code Copilot, Microsoft 365 Copilot]
+    covers: [Copilot Desktop, VS Code Copilot, Microsoft 365 Copilot, GitHub Copilot]
   - name: Gemini
     covers: [Gemini Desktop, Gemini CLI, Gemini App]
+  - name: Antigravity
+    covers: [Antigravity]
+  - name: Grok Build
+    covers: [Grok Build, Grok]
+  - name: LM Studio
+    covers: [LM Studio]
+  - name: AnythingLLM
+    covers: [AnythingLLM]
   - name: open-weight models
     covers: ["open-weight models in general, with no lab named"]
 
 # Names the site never offers as a way to connect, open or ask.
 never_offer:
-  - ChatGPT
-  - chatgpt.com
-  - OpenAI
-  - openai.com
-  - GPT
   - Bard
   - Google AI Studio
   - AI Studio
   - aistudio.google.com
-  - Grok
-  - grok.com
-  - xAI
-  - x.ai
   - Meta AI
   - meta.ai
 
