@@ -1,0 +1,29 @@
+---
+import { SPONSOR_CRITERIA } from "@cs/shared";
+import { getCollection } from "astro:content";
+
+import RatingForm from "../../../components/leaderboard/RatingForm.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const options = (await getCollection("sponsorLeaderboard"))
+  .map((e) => ({ id: e.data.id, name: e.data.name }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+---
+<BaseLayout title="Rate a Sponsor (7 Criteria)" description="Rate a Colorado community sponsor across seven Impact Karma criteria.">
+  <section class="section section--lit">
+    <div class="wrap stack narrow">
+      <h1>Rate a Sponsor (7 Criteria)</h1>
+      <p class="lede">
+        Score every Impact Karma criterion from 1 to 5. We email you a one-time verification link before the rating counts.
+      </p>
+      <RatingForm
+        targetType="sponsor"
+        options={options}
+        criteria={SPONSOR_CRITERIA}
+        returnTo="/sponsor-leaderboard/rate/"
+        targetLabel="Community sponsor"
+      />
+    </div>
+  </section>
+</BaseLayout>
+<style>.narrow { max-width: 52rem; }</style>

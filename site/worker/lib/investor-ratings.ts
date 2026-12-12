@@ -5,14 +5,16 @@
 
 import {
   BAYESIAN_MIN_RATINGS,
+  BAYESIAN_PRIOR_MEAN,
+  criteriaFor,
   DEFAULT_INVESTOR_VISIBILITY_MODE,
   FAN_RATING_MAX,
   FAN_RATING_MIN,
   FanFavoriteAggregateSchema,
-  INVESTOR_CRITERIA,
+  type FanFavoriteAggregate,
+  type FanRatingTargetType,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
-  type FanFavoriteAggregate,
   type InvestorRatingTier,
   type InvestorVisibilityMode,
   bayesianScore,
@@ -22,7 +24,6 @@ import {
 } from "@cs/shared";
 
 const MS_PER_MONTH = (365.25 * 86_400_000) / 12;
-const BAYESIAN_PRIOR_MEAN = (FAN_RATING_MIN + FAN_RATING_MAX) / 2;
 
 interface RatingRow {
   target_id: string;
@@ -31,14 +32,18 @@ interface RatingRow {
   weighted_score: number;
 }
 
-export interface PublicInvestorAggregate extends FanFavoriteAggregate {
+export interface PublicTargetAggregate extends FanFavoriteAggregate {
   tier: Pick<InvestorRatingTier, "id" | "label">;
 }
 
-export interface InvestorRatingSummary {
-  entries: PublicInvestorAggregate[];
+export type PublicInvestorAggregate = PublicTargetAggregate;
+
+export interface TargetRatingSummary {
+  entries: PublicTargetAggregate[];
   gatedTargetIds: string[];
 }
+
+export type InvestorRatingSummary = TargetRatingSummary;
 
 function clampRating(score: number): number {
   return Math.max(FAN_RATING_MIN, Math.min(FAN_RATING_MAX, score));
@@ -60,12 +65,12 @@ function normalizeIsoTimestamp(raw: string): { ms: number; iso: string } {
   return { ms: Number.NaN, iso: new Date(0).toISOString() };
 }
 
-function parseCriterionScores(scoresJson: string): Record<string, number> {
+function parseCriterionScores(scoresJson: string, targetType: FanRatingTargetType): Record<string, number> {
   try {
     const parsed = JSON.parse(scoresJson) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
     const out: Record<string, number> = {};
-    for (const criterion of INVESTOR_CRITERIA) {
+    for (const criterion of criteriaFor(targetType)) {
       const value = (parsed as Record<string, unknown>)[criterion.id];
       if (typeof value === "number" && Number.isFinite(value) && value >= FAN_RATING_MIN && value <= FAN_RATING_MAX) {
         out[criterion.id] = value;
@@ -77,7 +82,7 @@ function parseCriterionScores(scoresJson: string): Record<string, number> {
   }
 }
 
-/** Filters static fan-favorite rows so premature or caution-tier investors are never leaked publicly. */
+/** Filters static fan-favorite rows so premature or caution-tier entries are never leaked publicly. */
 export function filterPublicFanFavorites(
   favorites: readonly FanFavoriteAggregate[],
   mode: InvestorVisibilityMode = DEFAULT_INVESTOR_VISIBILITY_MODE,
@@ -94,21 +99,24 @@ export function filterPublicFanFavorites(
 }
 
 /**
- * Aggregates verified investor ratings from D1 with 24m decay, Bayesian shrinkage,
- * directory allowlist filtering, and visibility gating. Uses a single uniform scoring
- * basis (scale midpoint 3.0) for both eligibility and publication so below-quorum or
- * gated ratings have zero influence on published public scores.
+ * Aggregates verified ratings for one target type from D1 with 24m decay,
+ * Bayesian shrinkage, directory allowlist filtering, and visibility gating.
+ * Uses a single uniform scoring basis (scale midpoint 3.0) for both eligibility
+ * and publication so below-quorum or gated ratings have zero influence on
+ * published public scores.
  */
-export async function computeInvestorRatingAggregates(
+export async function computeTargetRatingAggregates(
   db: D1Database,
+  targetType: FanRatingTargetType,
   now: Date = new Date(),
   mode: InvestorVisibilityMode = DEFAULT_INVESTOR_VISIBILITY_MODE,
   allowedTargetIds?: ReadonlySet<string>,
-): Promise<InvestorRatingSummary> {
+): Promise<TargetRatingSummary> {
   const { results } = await db
     .prepare(
-      "SELECT target_id, updated_at, scores_json, weighted_score FROM fan_ratings WHERE target_type = 'investor'",
+      "SELECT target_id, updated_at, scores_json, weighted_score FROM fan_ratings WHERE target_type = ?",
     )
+    .bind(targetType)
     .all<RatingRow>();
 
   if (!results || results.length === 0) {
@@ -144,15 +152,16 @@ export async function computeInvestorRatingAggregates(
       monthsAgo,
       updatedMs: Number.isFinite(ms) ? ms : 0,
       updatedIso: iso,
-      criteria: parseCriterionScores(row.scores_json),
+      criteria: parseCriterionScores(row.scores_json, targetType),
     };
     const list = byTarget.get(row.target_id);
     if (list) list.push(entry);
     else byTarget.set(row.target_id, [entry]);
   }
 
-  const entries: PublicInvestorAggregate[] = [];
+  const entries: PublicTargetAggregate[] = [];
   const gatedTargetIds: string[] = [];
+  const criteria = criteriaFor(targetType);
 
   for (const [targetId, targetEntries] of [...byTarget.entries()].sort(([a], [b]) => a.localeCompare(b, "en"))) {
     const count = targetEntries.length;
@@ -170,7 +179,7 @@ export async function computeInvestorRatingAggregates(
     }
 
     const criteriaAverages: Record<string, number> = {};
-    for (const criterion of INVESTOR_CRITERIA) {
+    for (const criterion of criteria) {
       const criterionEntries = targetEntries
         .filter((e) => Object.hasOwn(e.criteria, criterion.id))
         .map((e) => ({ score: e.criteria[criterion.id]!, monthsAgo: e.monthsAgo }));
@@ -180,7 +189,7 @@ export async function computeInvestorRatingAggregates(
 
     const latest = targetEntries.reduce((best, cur) => (cur.updatedMs > best.updatedMs ? cur : best), targetEntries[0]!);
     const aggregate = FanFavoriteAggregateSchema.parse({
-      target_type: "investor",
+      target_type: targetType,
       target_id: targetId,
       ratings_count: count,
       weighted_score: roundRating(weighted),
@@ -194,4 +203,14 @@ export async function computeInvestorRatingAggregates(
   gatedTargetIds.sort((a, b) => a.localeCompare(b, "en"));
   entries.sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id, "en"));
   return { entries, gatedTargetIds };
+}
+
+/** Aggregates verified investor ratings from D1 using the unified 5-rating / 24m / m=10 / top-public rubric. */
+export async function computeInvestorRatingAggregates(
+  db: D1Database,
+  now: Date = new Date(),
+  mode: InvestorVisibilityMode = DEFAULT_INVESTOR_VISIBILITY_MODE,
+  allowedTargetIds?: ReadonlySet<string>,
+): Promise<InvestorRatingSummary> {
+  return computeTargetRatingAggregates(db, "investor", now, mode, allowedTargetIds);
 }

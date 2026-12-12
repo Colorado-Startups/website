@@ -1,0 +1,12 @@
+id: fort-collins-area-chamber
+name: "Fort Collins Area Chamber of Commerce"
+website: "https://fortcollinschamber.com/"
+hq_city: "Fort Collins"
+region: fusion-canyon
+sponsor_type: economic-development
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Northern Colorado business association hosting founder programming and industry workforce partnerships."
+sources:
+  - "https://fortcollinschamber.com/"

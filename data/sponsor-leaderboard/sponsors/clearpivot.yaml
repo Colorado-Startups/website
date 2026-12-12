@@ -1,0 +1,12 @@
+id: clearpivot
+name: "ClearPivot"
+website: "https://www.clearpivot.com/"
+hq_city: "Statewide"
+region: elsewhere
+sponsor_type: service-provider
+support_types:
+  - "founder-perks"
+  - "mentorship"
+description: "Colorado revenue operations consultancy helping startup marketing and sales teams scale."
+sources:
+  - "https://www.clearpivot.com/"

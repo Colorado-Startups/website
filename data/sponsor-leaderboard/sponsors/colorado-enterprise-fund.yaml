@@ -1,0 +1,12 @@
+id: colorado-enterprise-fund
+name: "Colorado Enterprise Fund"
+website: "https://coloradoenterprisefund.org/"
+hq_city: "Statewide"
+region: elsewhere
+sponsor_type: civic-nonprofit
+support_types:
+  - "program-grants"
+  - "mentorship"
+description: "Nonprofit community lender supporting Colorado founders through small business loans and advising programs."
+sources:
+  - "https://coloradoenterprisefund.org/"

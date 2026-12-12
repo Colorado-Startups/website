@@ -71,6 +71,7 @@ const DATA: OpenData = {
     },
   ],
   investors: [],
+  sponsors: [],
   perks: [],
   fanFavorites: [],
   regions: [

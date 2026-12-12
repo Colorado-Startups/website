@@ -31,6 +31,8 @@ import {
   PersonSchema,
   PositionSchema,
   ResourceSchema,
+  SponsorEditionSchema,
+  SponsorEntrySchema,
   ThreadOpenerSchema,
   WelcomeRouteSchema,
 } from "@cs/shared";
@@ -63,6 +65,16 @@ const investors = defineCollection({
 const investorEditions = defineCollection({
   loader: glob({ pattern: "*.yaml", base: `${DATA}/investors/editions` }),
   schema: InvestorEditionSchema,
+});
+
+const sponsorLeaderboard = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/sponsor-leaderboard/sponsors` }),
+  schema: SponsorEntrySchema,
+});
+
+const sponsorEditions = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/sponsor-leaderboard/editions` }),
+  schema: SponsorEditionSchema,
 });
 
 const dwarves = defineCollection({
@@ -121,6 +133,8 @@ export const collections = {
   editions,
   investors,
   investorEditions,
+  sponsorLeaderboard,
+  sponsorEditions,
   dwarves,
   people,
   positions,

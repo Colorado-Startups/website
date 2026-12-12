@@ -451,7 +451,7 @@ describe("fan ratings", () => {
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
   });
 
-  it("redirects investor ratings to investor pages", async () => {
+  it("redirects investor and sponsor ratings to their respective pages", async () => {
     server.use(turnstilePasses());
     const fields = startupRatingFields({ target_type: "investor", target_id: "example-ventures" });
     for (const criterion of STARTUP_CRITERIA) delete fields[criterion.id];
@@ -462,6 +462,25 @@ describe("fan ratings", () => {
     expect(res.headers.get("Location")).toBe(`${ORIGIN}/investors/rate/check-email/`);
     const verified = await verify(mailToken(email.sent[0]!));
     expect(verified.headers.get("Location")).toBe(`${ORIGIN}/investors/rate/thanks/`);
+
+    server.use(turnstilePasses());
+    const sponsorFields = startupRatingFields({ target_type: "sponsor", target_id: "example-sponsor" });
+    for (const criterion of STARTUP_CRITERIA) delete sponsorFields[criterion.id];
+    for (const criterion of [
+      "founder_value",
+      "program_backing",
+      "low_pitch_respect",
+      "grassroots_commitment",
+      "mentor_access",
+      "regional_reach",
+      "reliability",
+    ]) {
+      sponsorFields[criterion] = "5";
+    }
+    const sponsorSubmit = await submitRating(sponsorFields);
+    expect(sponsorSubmit.res.headers.get("Location")).toBe(`${ORIGIN}/sponsor-leaderboard/rate/check-email/`);
+    const sponsorVerified = await verify(mailToken(sponsorSubmit.email.sent[0]!));
+    expect(sponsorVerified.headers.get("Location")).toBe(`${ORIGIN}/sponsor-leaderboard/rate/thanks/`);
   });
 
   it("purges only expired or used tokens older than seven days", async () => {
@@ -715,5 +734,86 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       { ...base, target_id: "qualified-min", ratings_count: 5, bayesian_score: 3.9 },
     ]);
     expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min"]);
+  });
+
+  it("wires live D1 startup and sponsor ratings into /mcp/ascendus and /mcp/sponsorus", async () => {
+    for (let i = 0; i < 5; i++) {
+      server.use(turnstilePasses());
+      const email = fakeEmail();
+      const fields = startupRatingFields({
+        target_type: "startup",
+        target_id: "peak-robotics",
+        rater_email: `startup-${i}@example.com`,
+      });
+      const res = await callPost(fanRate, "/api/fan-rate", fields, email.binding);
+      expect(res.status).toBe(303);
+      const verified = await verify(mailToken(email.sent[0]!));
+      expect(verified.status).toBe(303);
+    }
+
+    for (let i = 0; i < 5; i++) {
+      server.use(turnstilePasses());
+      const email = fakeEmail();
+      const fields = startupRatingFields({
+        target_type: "sponsor",
+        target_id: "example-sponsor",
+        rater_email: `sponsor-${i}@example.com`,
+      });
+      for (const criterion of STARTUP_CRITERIA) delete fields[criterion.id];
+      for (const criterion of [
+        "founder_value",
+        "program_backing",
+        "low_pitch_respect",
+        "grassroots_commitment",
+        "mentor_access",
+        "regional_reach",
+        "reliability",
+      ]) {
+        fields[criterion] = "5";
+      }
+      const res = await callPost(fanRate, "/api/fan-rate", fields, email.binding);
+      expect(res.status).toBe(303);
+      const verified = await verify(mailToken(email.sent[0]!));
+      expect(verified.status).toBe(303);
+    }
+
+    for (const [mcpPath, tool, targetId, expectedTier] of [
+      ["/mcp/ascendus", "fan_favorites", "peak-robotics", "trail-partner"],
+      ["/mcp/sponsorus", "sponsor_impact_karma", "example-sponsor", "basecamp-ally"],
+    ] as const) {
+      const mcpRes = await SELF.fetch(`${ORIGIN}${mcpPath}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: tool, arguments: {} },
+        }),
+      });
+      expect(mcpRes.status).toBe(200);
+      const rawMcp = await mcpRes.text();
+      const dataLine = rawMcp.split("\n").find((l) => l.startsWith("data: "));
+      const mcpBody = JSON.parse(dataLine ? dataLine.slice(6) : rawMcp) as {
+        result: { content: Array<{ text: string }> };
+      };
+      const fav = JSON.parse(mcpBody.result.content[0]!.text) as {
+        status: string;
+        minimum_public_ratings: number;
+        decay_half_life_months: number;
+        visibility_mode: string;
+        entries: Array<{ target_id: string; ratings_count: number; tier: { id: string } }>;
+      };
+      expect(fav.status).toBe("qualified");
+      expect(fav.minimum_public_ratings).toBe(5);
+      expect(fav.decay_half_life_months).toBe(24);
+      expect(fav.visibility_mode).toBe("top-public");
+      expect(fav.entries.map((e) => e.target_id)).toEqual([targetId]);
+      expect(fav.entries[0]!.ratings_count).toBe(5);
+      expect(fav.entries[0]!.tier.id).toBe(expectedTier);
+    }
   });
 });

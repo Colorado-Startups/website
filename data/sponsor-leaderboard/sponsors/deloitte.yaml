@@ -1,0 +1,12 @@
+id: deloitte
+name: "Deloitte"
+website: "https://www2.deloitte.com/us/en.html"
+hq_city: "Denver"
+region: photon-mountain
+sponsor_type: accounting-firm
+support_types:
+  - "event-backing"
+  - "mentorship"
+description: "Audit, tax, and advisory firm backing Colorado technology founder programs and regional events."
+sources:
+  - "https://www2.deloitte.com/us/en.html"

@@ -26,11 +26,22 @@ export const INVESTOR_CRITERIA = [
   { id: "communication_trust", weight: 0.1 },
 ] as const;
 
+export const SPONSOR_CRITERIA = [
+  { id: "founder_value", label: "Direct Founder Value & Perks", weight: 0.2 },
+  { id: "program_backing", label: "Year-Round Event & Program Backing", weight: 0.2 },
+  { id: "low_pitch_respect", label: "Zero-Spam & Low-Pitch Respect", weight: 0.15 },
+  { id: "grassroots_commitment", label: "Colorado Grassroots Commitment", weight: 0.15 },
+  { id: "mentor_access", label: "Access to Mentors & Resources", weight: 0.1 },
+  { id: "regional_reach", label: "Inclusivity Across Colorado Regions", weight: 0.1 },
+  { id: "reliability", label: "Follow-Through & Reliability", weight: 0.1 },
+] as const;
+
 export const BAYESIAN_MIN_RATINGS = 10;
 export const INVESTOR_RATING_MIN_PUBLIC = 5;
 export const INVESTOR_DECAY_HALF_LIFE_MONTHS = 24;
 export const FAN_RATING_MIN = 1;
 export const FAN_RATING_MAX = 5;
+export const BAYESIAN_PRIOR_MEAN = (FAN_RATING_MIN + FAN_RATING_MAX) / 2;
 
 export const INVESTOR_VISIBILITY_MODES = ["top-public", "full-public"] as const;
 export type InvestorVisibilityMode = (typeof INVESTOR_VISIBILITY_MODES)[number];
@@ -143,7 +154,8 @@ export function isInvestorTierVisible(
 }
 
 type Criterion = { readonly id: string; readonly weight: number };
-export type FanRatingTargetType = "startup" | "investor";
+export const FAN_RATING_TARGET_TYPES = ["startup", "investor", "sponsor"] as const;
+export type FanRatingTargetType = (typeof FAN_RATING_TARGET_TYPES)[number];
 
 /** The weighted mean for one complete set of criterion ratings. Throws when a criterion is missing. */
 export function weightedScore(criteria: readonly Criterion[], ratings: Readonly<Record<string, number>>): number {
@@ -164,11 +176,14 @@ export function bayesianScore(rawAvg: number, count: number, boardMean: number, 
 
 const RatingValueSchema = z.number().min(FAN_RATING_MIN).max(FAN_RATING_MAX);
 const RatingsSchema = z.record(z.string(), RatingValueSchema);
-const criteriaFor = (targetType: FanRatingTargetType): readonly Criterion[] =>
-  targetType === "startup" ? STARTUP_CRITERIA : INVESTOR_CRITERIA;
+export function criteriaFor(targetType: FanRatingTargetType): readonly Criterion[] {
+  if (targetType === "startup") return STARTUP_CRITERIA;
+  if (targetType === "investor") return INVESTOR_CRITERIA;
+  return SPONSOR_CRITERIA;
+}
 
 const fanTarget = {
-  target_type: z.enum(["startup", "investor"]),
+  target_type: z.enum(FAN_RATING_TARGET_TYPES),
   target_id: SlugSchema,
 };
 

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "example-sponsor",
+    "name": "Example Sponsor",
+    "website": "https://example.org/example-sponsor",
+    "hq_city": "Denver",
+    "sponsor_type": "corporate-partner",
+    "support_types": [
+      "event-backing",
+      "mentorship"
+    ],
+    "description": "A fictional community sponsor used only in worker tests.",
+    "sources": [
+      "https://example.org/example-sponsor"
+    ],
+    "groups": [
+      "Colorado Community Sponsor Directory"
+    ],
+    "region": "photon-mountain"
+  }
+]

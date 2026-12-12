@@ -50,6 +50,12 @@ const KEEPERS = {
     sample: ["investor_profile", { id: "example-vc" }],
     id: "example-vc",
   },
+  sponsorus: {
+    title: "Sponsorus",
+    tools: ["search_sponsors", "sponsor_category_stats", "sponsor_impact_karma", "sponsor_profile", "top_sponsors"],
+    sample: ["sponsor_profile", { id: "example-sponsor" }],
+    id: "example-sponsor",
+  },
 } as const;
 
 describe("/mcp/<keeper>", () => {
@@ -136,10 +142,11 @@ describe("/mcp/<keeper>", () => {
     expect(body.unknown_ids).toEqual(["missing-perk"]);
   });
 
-  it("returns qualified startup and investor fan favorites", async () => {
+  it("returns qualified startup, investor, and sponsor fan favorites", async () => {
     for (const [path, tool, id] of [
       ["/mcp/ascendus", "fan_favorites", "peak-robotics"],
       ["/mcp/venturus", "investor_fan_favorites", "example-vc"],
+      ["/mcp/sponsorus", "sponsor_impact_karma", "example-sponsor"],
     ] as const) {
       const res = await callTool(path, tool, {});
       const { result } = await rpcBody(res);
@@ -148,7 +155,7 @@ describe("/mcp/<keeper>", () => {
       expect(body.minimum_verified_ratings).toBe(10);
       expect(body.criteria).toHaveLength(7);
       expect(body.entries[0].target_id).toBe(id);
-      if (path === "/mcp/venturus") {
+      if (path === "/mcp/venturus" || path === "/mcp/sponsorus") {
         expect(body.minimum_public_ratings).toBe(5);
         expect(body.decay_half_life_months).toBe(24);
         expect(body.visibility_mode).toBe("top-public");
@@ -158,7 +165,7 @@ describe("/mcp/<keeper>", () => {
     }
   });
 
-  it("keeps growth and capital rankings honest future-tense notices", async () => {
+  it("keeps growth, capital, and sponsor dollar rankings honest future-tense notices", async () => {
     const growth = await rpcBody(await callTool("/mcp/ascendus", "top_growth", {}));
     const growthBody = JSON.parse(growth.result.content[0].text);
     expect(growthBody.status).toBe("not_published");
@@ -167,6 +174,17 @@ describe("/mcp/<keeper>", () => {
     const capitalBody = JSON.parse(capital.result.content[0].text);
     expect(capitalBody.status).toBe("not_published");
     expect(capitalBody.notice).toContain("will rank three-year Colorado-only capital deployed");
+    const sponsors = await rpcBody(await callTool("/mcp/sponsorus", "top_sponsors", {}));
+    const sponsorsBody = JSON.parse(sponsors.result.content[0].text);
+    expect(sponsorsBody.status).toBe("not_published");
+    expect(sponsorsBody.collection_window).toBe("March");
+    expect(sponsorsBody.reveal_window).toBe("April");
+    expect(sponsorsBody.notice).toContain("will rank three-year verified Community Sponsor Dollars ($)");
+
+    const sponsorStatsRes = await rpcBody(await callTool("/mcp/sponsorus", "sponsor_category_stats", {}));
+    const sponsorStats = JSON.parse(sponsorStatsRes.result.content[0].text);
+    expect(sponsorStats.total_sponsors).toBeGreaterThanOrEqual(1);
+    expect(sponsorStats.sponsor_types.length).toBeGreaterThanOrEqual(1);
   });
 
   it("requires incorporation for funded-or-partner perks and caps sector_stats", async () => {

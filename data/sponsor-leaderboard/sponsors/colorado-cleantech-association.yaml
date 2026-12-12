@@ -1,0 +1,12 @@
+id: colorado-cleantech-association
+name: "Colorado Cleantech Association"
+website: "https://www.coloradocleantech.com/"
+hq_city: "Denver"
+region: photon-mountain
+sponsor_type: industry-association
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Colorado clean energy network connecting entrepreneurs, utilities, researchers, and ecosystem backers."
+sources:
+  - "https://www.coloradocleantech.com/"

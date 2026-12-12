@@ -86,5 +86,11 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
     return rateError(url, row.target_type, "invalid");
   }
 
-  return redirect(url, `${row.target_type === "investor" ? "/investors" : "/leaderboard"}/rate/thanks/`);
+  const basePath =
+    row.target_type === "investor"
+      ? "/investors"
+      : row.target_type === "sponsor"
+        ? "/sponsor-leaderboard"
+        : "/leaderboard";
+  return redirect(url, `${basePath}/rate/thanks/`);
 }
