@@ -1,7 +1,7 @@
 // Step A6a: lib/agents/agents.ts, the data behind /agents/, against its
 // sources (test/agents-source.ts reads them off disk). Every disclosure is
-// its source's to the character, Legallas stays off while the brand says so,
-// and every install path names Claude or OpenCode only
+// its source's to the character, every brand character with agents_page: true
+// has a README entry, and every install path names Claude or OpenCode only
 // (01_doctrine/ai_recommend.yaml). test/dom/agents.test.ts checks the built page.
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -76,27 +76,24 @@ describe("On this site: the keepers", () => {
 describe("In your own AI tool: the projects", () => {
   it("shows exactly the characters the brand flags agents_page: true, in brand order", () => {
     expect(PROJECT_AGENTS.map((a) => a.name)).toEqual(SHOWN_CHARACTERS.map((c) => c.name));
-    expect(PROJECT_AGENTS.map((a) => a.name)).toEqual(["Claudius", "Linken", "Webseidon", "Guildalf", "Assistwen", "Perkules"]);
+    expect(PROJECT_AGENTS.map((a) => a.name)).toEqual(["Claudius", "Linken", "Legallas", "Webseidon", "Guildalf", "Assistwen", "Perkules"]);
   });
 
   it("carries each project's disclosure word for word", () => {
     expect(disclosureProblems(PROJECT_AGENTS, SHOWN_CHARACTERS)).toEqual([]);
   });
 
-  // Legallas's repo is private (brand v4.4.0 agents_page_note). When a brand
-  // release flips the flag, this fails: give Legallas a PROJECT_README entry
-  // from its public README, then change this test with the page.
-  it("leaves Legallas off while the brand says agents_page: false", () => {
+  it("includes Legallas once the brand sets agents_page: true", () => {
     const legallas = SOURCE_CHARACTERS.find((c) => c.name === "Legallas");
     expect(legallas, "brand.json still names Legallas").toBeDefined();
-    expect(legallas!.agents_page, "the brand flipped Legallas's flag: add it to the page and this test").toBe(false);
-    expect(PROJECT_AGENTS.map((a) => a.name)).not.toContain("Legallas");
-    expect(Object.keys(PROJECT_README)).not.toContain(legallas!.repo);
+    expect(legallas!.agents_page).toBe(true);
+    expect(PROJECT_AGENTS.map((a) => a.name)).toContain("Legallas");
+    expect(Object.keys(PROJECT_README)).toContain(legallas!.repo);
   });
 
   it("stops the build for a flagged character with no README entry (known bad)", () => {
-    const flipped: Character[] = SOURCE_CHARACTERS.map((c) => ({ ...c, agents_page: true }));
-    expect(() => projectAgents(flipped, PROJECT_README, () => true)).toThrow(/Legallas/);
+    const { "Colorado-Startups/legallas": _removed, ...withoutLegallas } = PROJECT_README;
+    expect(() => projectAgents(SHOWN_CHARACTERS, withoutLegallas, () => true)).toThrow(/Legallas/);
   });
 
   it("stops the build for a card the lock does not pull (known bad)", () => {

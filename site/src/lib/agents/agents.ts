@@ -114,10 +114,10 @@ export const KEEPER_HOMES: Readonly<Record<KeeperId, { href: string; label: stri
  * Each project's line and install paths, keyed by repo, from its README on
  * GitHub (gh api repos/<repo>/readme, read 2026-11-16; Linken's entry re-read
  * 2026-11-20, after its rename from Link). Only Claude and OpenCode paths are
- * kept (01_doctrine/ai_recommend.yaml). Legallas has no entry: its repo is
- * private, and the brand sets agents_page: false. A key is the brand's `repo`
- * for that character (brand v4.5.0 moved Linken's to Colorado-Startups/linken);
- * the tests tie the key and each `steps` URL to it.
+ * kept (01_doctrine/ai_recommend.yaml). All seven brand characters carry
+ * agents_page: true (Legallas joined at brand v5.5.0). A key is the brand's
+ * `repo` for that character (brand v4.5.0 moved Linken's to
+ * Colorado-Startups/linken); the tests tie the key and each `steps` URL to it.
  */
 export const PROJECT_README: Readonly<Record<string, { what: string; note: string; install: readonly InstallPath[] }>> = {
   "Colorado-Startups/claudius": {
@@ -143,6 +143,19 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
         // README "Install", step 1.
         commands: ["/plugin install linken --marketplace Colorado-Startups/linken"],
         steps: "https://github.com/Colorado-Startups/linken#install",
+      },
+    ],
+  },
+  "Colorado-Startups/legallas": {
+    // README & web/connect/claude-code.md: private legal data room (Startup Formation, Fundraising, Litigation) on free Cloudflare Workers, D1, and R2 with Remote /mcp.
+    what: "Runs private startup formation, fundraising, and litigation data rooms on free Cloudflare Workers, D1, and R2 with Remote /mcp.",
+    note: "Not a lawyer or law firm; not affiliated with Cloudflare or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        // web/connect/claude-code.md registration command; root README #set-up-a-room holds room setup.
+        commands: ["claude mcp add --transport http legallas https://your-room.example.com/mcp"],
+        steps: "https://github.com/Colorado-Startups/legallas#set-up-a-room",
       },
     ],
   },
