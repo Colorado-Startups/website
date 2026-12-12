@@ -223,7 +223,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
         app: "Claude Code",
         // plugins/calendriel/skills/calendriel/SKILL.md remote MCP connect command.
         commands: ["claude mcp add --transport http calendriel https://coloradostartups.org/mcp/calendriel"],
-        steps: "https://github.com/Colorado-Startups/calendriel#architecture",
+        steps: "https://github.com/Colorado-Startups/calendriel#connect-to-claude-code",
       },
     ],
   },
