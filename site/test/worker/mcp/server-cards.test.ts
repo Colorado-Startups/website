@@ -23,6 +23,7 @@ const EXPECTED = [
   { id: "perkus", endpoint: "/mcp/perkus", cardPath: "/mcp/perkus/server-card", title: "Perkus by Colorado Startups", version: "1.0.0" },
   { id: "ascendus", endpoint: "/mcp/ascendus", cardPath: "/mcp/ascendus/server-card", title: "Ascendus by Colorado Startups", version: "1.0.0" },
   { id: "venturus", endpoint: "/mcp/venturus", cardPath: "/mcp/venturus/server-card", title: "Venturus by Colorado Startups", version: "1.0.0" },
+  { id: "calendriel", endpoint: "/mcp/calendriel", cardPath: "/mcp/calendriel/server-card", title: "Calendriel by Colorado Startups", version: "1.0.0" },
 ] as const;
 
 describe("SEP-2127 Worker Server Cards", () => {

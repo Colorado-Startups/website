@@ -16,7 +16,7 @@ const assetsInlineLimit = (/** @type {string} */ filePath) =>
 // out until step P5b links it, and /get-featured/ until step P3b links it
 // (each is noindex until then too). /linken-app/ stays out until its sale
 // opens, once lib/linken-app/linken-app.ts CHECKOUT is live (linken-pro#76).
-const SITEMAP_EXCLUDE = /\/(styleguide|thanks|join\/slack|get-featured|linken-app|webseidon-app|guildalf-app|assistwen-app|perkules-app|legallas-app|download)\//;
+const SITEMAP_EXCLUDE = /\/(styleguide|thanks|join\/slack|get-featured|linken-app|webseidon-app|guildalf-app|assistwen-app|perkules-app|legallas-app|calendriel-app|download)\//;
 
 export default defineConfig({
   site: "https://coloradostartups.org",

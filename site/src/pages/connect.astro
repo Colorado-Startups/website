@@ -31,6 +31,7 @@ const KEEPERS = [
   { id: "perkus", name: "Perkus", path: "/mcp/perkus", repo: "https://github.com/Colorado-Startups/startup-credits", board: "https://github.com/orgs/Colorado-Startups/projects/16" },
   { id: "ascendus", name: "Ascendus", path: "/mcp/ascendus", repo: "https://github.com/Colorado-Startups/startup-leaderboard", board: "https://github.com/orgs/Colorado-Startups/projects/22" },
   { id: "venturus", name: "Venturus", path: "/mcp/venturus", repo: "https://github.com/Colorado-Startups/investor-leaderboard", board: "https://github.com/orgs/Colorado-Startups/projects/23" },
+  { id: "calendriel", name: "Calendriel", path: "/mcp/calendriel", repo: "https://github.com/Colorado-Startups/calendriel", board: "https://github.com/orgs/Colorado-Startups/projects/36" },
 ] as const;
 
 // The server's counts, read from worker/mcp/server.ts by the DOM test.
@@ -115,8 +116,8 @@ const asks = [
           </a>
         ))}
       </nav>
-      <p class="meta">Eventus, Resourcus, Perkus, Ascendus and Venturus are AI agents run by Colorado Startups.</p>
-      <p class="meta direct-endpoints">Direct endpoints: <a href="/mcp">Colorado Startups MCP</a>, <a href="/mcp/eventus">Eventus</a>, <a href="/mcp/resourcus">Resourcus</a>, <a href="/mcp/perkus">Perkus</a>, <a href="/mcp/ascendus">Ascendus</a> and <a href="/mcp/venturus">Venturus</a>.</p>
+      <p class="meta">Eventus, Resourcus, Perkus, Ascendus, Venturus and Calendriel are AI agents run by Colorado Startups.</p>
+      <p class="meta direct-endpoints">Direct endpoints: <a href="/mcp">Colorado Startups MCP</a>, <a href="/mcp/eventus">Eventus</a>, <a href="/mcp/resourcus">Resourcus</a>, <a href="/mcp/perkus">Perkus</a>, <a href="/mcp/ascendus">Ascendus</a>, <a href="/mcp/venturus">Venturus</a> and <a href="/mcp/calendriel">Calendriel</a>.</p>
       <div class="panel keeper-panel" data-keeper-panel>
         <h2>Colorado Startups MCP</h2>
         <p data-keeper-disclosure>Colorado Startups MCP is a read-only AI agent server run by Colorado Startups.</p>
@@ -203,7 +204,7 @@ const asks = [
                     </details>
                   )}
                   {c.skill && (
-                    <p>
+                    <p data-skill-row>
                       Then <a href={c.skill} {...skillAttrs(c.id)}>download the skill</a> and add it as a skill.
                     </p>
                   )}
@@ -279,10 +280,10 @@ const asks = [
   }
 
   const pickerLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
-  const endpointPattern = /https:\/\/coloradostartups\.org\/mcp(?:\/(?:eventus|resourcus|perkus|ascendus|venturus))?/g;
-  const keyPattern = /"(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus)":\s*\{/g;
-  const cmdKeyPattern = /\b(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus)\b(?=\s+(?:--url\s+)?https:\/\/coloradostartups\.org\/mcp)/g;
-  const pluginPattern = /\/plugin install (?:colorado-startups|eventus|resourcus|perkus|ascendus|venturus)@colorado-startups/g;
+  const endpointPattern = /https:\/\/coloradostartups\.org\/mcp(?:\/(?:eventus|resourcus|perkus|ascendus|venturus|calendriel))?/g;
+  const keyPattern = /"(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus|calendriel)":\s*\{/g;
+  const cmdKeyPattern = /\b(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus|calendriel)\b(?=\s+(?:--url\s+)?https:\/\/coloradostartups\.org\/mcp)/g;
+  const pluginPattern = /(\/plugin install|claude plugin install)\s+(?:colorado-startups|eventus|resourcus|perkus|ascendus|venturus|calendriel)@colorado-startups/g;
 
   function selectKeeper(id: string, updateHash = true): void {
     const picked = pickerLinks.find((link) => link.dataset.keeper === id) ?? pickerLinks[0];
@@ -302,7 +303,10 @@ const asks = [
       if (el.textContent) el.textContent = el.textContent.replace(endpointPattern, endpoint).replace(keyPattern, `"${keeperId}": {`);
     }
     for (const el of document.querySelectorAll<HTMLElement>('[id^="plugin-"]')) {
-      if (el.textContent) el.textContent = el.textContent.replace(pluginPattern, `/plugin install ${pluginId}@colorado-startups`);
+      if (el.textContent) el.textContent = el.textContent.replace(pluginPattern, (_, prefix) => `${prefix} ${pluginId}@colorado-startups`);
+    }
+    for (const row of document.querySelectorAll<HTMLElement>("[data-skill-row]")) {
+      row.hidden = keeperId !== "coloradostartups";
     }
     const panel = document.querySelector<HTMLElement>("[data-keeper-panel]");
     const disclosure = document.querySelector<HTMLElement>("[data-keeper-disclosure]");
