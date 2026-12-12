@@ -1,29 +1,15 @@
 ---
-// /linken-app/: buy Linken App, get ready, and install it, on one page.
+// /linken-app/: buy Linken App, review the 3 Adventures and 4 Setup Quests, and install it.
 //
-// Linken App is the Linken desktop app for Mac, Windows and Linux. It works
-// with the three AI apps the owner chose (AI_APPS), and nothing posts until
-// you click Publish in the Linken window. Three steps lead the page as a
-// strip of links, then one section each: Buy (Linken App beside free Linken,
-// and one row per computer: the Mac App Store, the Microsoft Store, and
-// Flathub with a Stripe unlock for Linux), Get ready (the brief's "What the
-// buyer needs" table) and Install (seven numbered steps). Free Linken closes
-// the page for people who want the open-source path.
+// Linken App is the Linken desktop app for Mac and Windows ($99 flat once on
+// Mac App Store and Microsoft Store, Apple & Microsoft as Merchant of Record),
+// with $0 free open-source Linux v1.5.0 releases on GitHub. It supports 13+
+// verified AI desktop hosts over one shared /mcp + SKILL.md + server.json
+// (io.github.Colorado-Startups/linken), and nothing posts until you click Publish.
 //
-// The store links show as plain buttons, not the stores' badge art: the
-// listings do not exist yet, so each link is a placeholder until the owner
-// publishes it (STORES). Swap in the badge art with the real links.
-//
-// The checkout switch, the store links and every fact live in
-// lib/linken-app/linken-app.ts.
-// While checkout is not live, the page is noindex and out of the sitemap
-// (astro.config.mjs SITEMAP_EXCLUDE). Opening the sale drops both: the
-// owner's click, once the brief's "When sales open" rows are all true.
-//
-// Those app names come only from lib/linken-app/linken-app.ts, which
-// 01_doctrine/ai_recommend.yaml exempts for the owner's 2026-12-07 choice.
-// The page links only to Claude.
-// Linken's disclosure is the brand's, word for word, as on /agents/.
+// All verified AI host names live in lib/linken-app/linken-app.ts, which
+// 01_doctrine/ai_recommend.yaml exempts. This template never literals-in any
+// never_offer term directly and links only to Claude, GitHub, and internal routes.
 import { WAYS_IN } from "@cs/shared";
 
 import Badge from "../components/ui/Badge.astro";
@@ -31,16 +17,21 @@ import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
+  ADVENTURES,
   AI_APPS,
   buyState,
   COMPARE,
+  HOST_ARCHITECTURE,
   INSTALL_STEPS,
+  LINKEN_LINUX_RELEASE,
   LINKEN_REPO,
   LINKEN_SETUP,
   linkenAgent,
+  LINUX_INSTALL_STEPS,
   NEEDS,
   OWN_ACCOUNT,
   SALE,
+  SETUP_QUESTS,
   STORE_NOTES,
 } from "../lib/linken-app/linken-app";
 
@@ -49,23 +40,40 @@ const linken = linkenAgent();
 const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
 
 const STEPS = [
-  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, in your app store` },
-  { id: "get-ready", n: 2, title: "Get ready", line: "LinkedIn, Cloudflare and one AI app" },
-  { id: "install", n: 3, title: "Install", line: "Get it, open it, connect" },
+  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, Mac or Windows` },
+  { id: "get-ready", n: 2, title: "Get ready", line: "LinkedIn, Cloudflare, GitHub, AI host" },
+  { id: "install", n: 3, title: "Install", line: "4 Setup Quests, 1-Click PKCE" },
+];
+const INSTALL_TRACKS = [
+  {
+    id: "store",
+    heading: `Mac & Windows Store App (${SALE.price})`,
+    steps: INSTALL_STEPS,
+    note: "Store app tokens last 60 days. Renew anytime inside the wizard with 1-Click PKCE.",
+  },
+  {
+    id: "linux",
+    heading: "Linux Open-Source Release ($0, Apache-2.0)",
+    steps: LINUX_INSTALL_STEPS,
+  },
 ];
 ---
 
 <BaseLayout
   title="Linken App"
-  description={`Linken App is the Linken desktop app for Mac, Windows and Linux. It works with ${apps}. ${SALE.price} once. Nothing posts until you click Publish.`}
+  description={`Linken App is the Linken desktop app for Mac and Windows (${SALE.price} once) plus $0 Linux open source. It works with 13+ verified AI hosts (${apps}). Nothing posts until you click Publish.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
       <h1 id="lp-title">Linken App</h1>
-      <p class="lede">Linken, the LinkedIn agent, as a desktop app for Mac, Windows and Linux.</p>
-      <p data-apps>It works with {apps}. Your AI app drafts.</p>
+      <p class="lede">
+        Linken, the LinkedIn agent, as a desktop app for Mac and Windows ({SALE.price} once), with $0 open-source Linux
+        releases on GitHub.
+      </p>
+      <p data-apps>Works with 13+ verified AI desktop hosts: {apps}. {HOST_ARCHITECTURE.summary}</p>
+      <p class="meta" data-sovereignty>{HOST_ARCHITECTURE.guardrail}</p>
       <p class="lp-promise"><strong>Nothing posts until you click Publish.</strong></p>
       <div class="lp-own" data-own-account>
         <h2 class="lp-own__title">{OWN_ACCOUNT.title}</h2>
@@ -126,7 +134,7 @@ const STEPS = [
       <Panel raised class="lp-buy" data-buy={buy.mode}>
         <p class="lp-price">
           <span class="lp-price__amount">{SALE.price}</span>
-          <span>once. Every {SALE.updates} update.</span>
+          <span>flat once on Mac App Store or Microsoft Store. Every {SALE.updates} update.</span>
         </p>
         <ul class="lp-stores" role="list" data-stores>
           {
@@ -134,18 +142,11 @@ const STEPS = [
               <li class="lp-store" data-os={o.os}>
                 <span class="lp-store__computer">{o.computer}</span>
                 <span class="lp-store__how">{o.how}</span>
-                {(o.store || o.checkout) && (
+                {o.store && (
                   <span class="btn-row lp-store__links">
-                    {o.store && (
-                      <Button variant={o.checkout ? "secondary" : "primary"} href={o.store.href} data-store={o.os}>
-                        {o.store.label}
-                      </Button>
-                    )}
-                    {o.checkout && (
-                      <Button href={o.checkout.href} data-checkout>
-                        {o.checkout.label}
-                      </Button>
-                    )}
+                    <Button variant="primary" href={o.store.href} data-store={o.os}>
+                      {o.store.label}
+                    </Button>
                   </span>
                 )}
               </li>
@@ -167,7 +168,7 @@ const STEPS = [
                 Get the newsletter
               </Button>
               <Button variant="quiet" href="#free">
-                Get Linken free
+                Get Linux free ($0)
               </Button>
             </p>
           )
@@ -184,10 +185,35 @@ const STEPS = [
     </div>
   </section>
 
-  <section class="section section--lit" id="get-ready" aria-labelledby="get-ready-title">
+  <section class="section section--lit" id="adventures" aria-labelledby="adventures-title">
+    <div class="wrap stack">
+      <h2 id="adventures-title">Three Adventures &amp; 4-Step Setup Quests</h2>
+      <p>Choose your LinkedIn mode, then complete the four setup quests. Nothing posts until you click Publish.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Three Adventures">
+        <table class="lp-compare" data-adventures>
+          <thead><tr><th scope="col">Adventure</th><th scope="col">What it covers</th></tr></thead>
+          <tbody>{ADVENTURES.map((a) => (<tr><th scope="row">{a.name}</th><td>{a.focus}</td></tr>))}</tbody>
+        </table>
+      </div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="4-Step Setup Quest Wizard">
+        <table class="lp-compare" data-quests>
+          <thead><tr><th scope="col">Step</th><th scope="col">Quest</th><th scope="col">What happens</th></tr></thead>
+          <tbody>{SETUP_QUESTS.map((q) => (<tr><th scope="row">{q.step}</th><td>{q.title}</td><td>{q.summary}</td></tr>))}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="get-ready" aria-labelledby="get-ready-title">
     <div class="wrap stack">
       <h2 id="get-ready-title">2. Get ready</h2>
-      <p>A LinkedIn Page, a free Cloudflare account, and one of three AI apps.</p>
+      <p>
+        A LinkedIn account, a free Cloudflare account, a GitHub App Vault, and one of {AI_APPS.length} verified AI
+        desktop hosts.
+      </p>
+      <ul class="lp-hosts" role="list" data-hosts>
+        {AI_APPS.map((host) => <li class="lp-host">{host}</li>)}
+      </ul>
       <div class="table-scroll" tabindex="0" role="region" aria-label="What you need">
         <table class="lp-compare" data-needs>
           <thead>
@@ -219,38 +245,43 @@ const STEPS = [
     </div>
   </section>
 
-  <section class="section section--band" id="install" aria-labelledby="install-title">
+  <section class="section section--lit" id="install" aria-labelledby="install-title">
     <div class="wrap stack">
       <h2 id="install-title">3. Install</h2>
-      <ol class="lp-install" role="list" data-install>
-        {
-          INSTALL_STEPS.map((s, i) => (
-            <li class="lp-install__step">
-              <span class="lp-install__n" aria-hidden="true">
-                {i + 1}
-              </span>
-              <div class="lp-install__body">
-                <h3 class="lp-install__title">{s.title}</h3>
-                <p>{s.text}</p>
-                {s.code && <pre class="lp-code"><code>{s.code}</code></pre>}
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-      <p class="meta">
-        LinkedIn tokens last 60 days, per the <a href={LINKEN_SETUP}>Linken setup guide</a>. Make a new one and save it
-        again to renew.
+      {
+        INSTALL_TRACKS.map((track) => (
+          <>
+            <h3 data-install-heading={track.id}>{track.heading}</h3>
+            <ol class="lp-install" role="list" data-install-list={track.id}>
+              {track.steps.map((s, i) => (
+                <li class="lp-install__step">
+                  <span class="lp-install__n" aria-hidden="true">{i + 1}</span>
+                  <div class="lp-install__body">
+                    <h4 class="lp-install__title">{s.title}</h4>
+                    <p>{s.text}</p>
+                    {s.code && <pre class="lp-code"><code>{s.code}</code></pre>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {track.note && <p class="meta" data-store-renewal>{track.note}</p>}
+          </>
+        ))
+      }
+      <p class="meta" data-linux-links>
+        Download <a href={LINKEN_LINUX_RELEASE}>Linux v1.5.0 ($0)</a> and follow the{" "}
+        <a href={LINKEN_SETUP}>Linken setup guide</a> to create and renew your LinkedIn token every 60 days.
       </p>
     </div>
   </section>
 
-  <section class="section section--lit" id="free" aria-labelledby="free-title">
+  <section class="section section--band" id="free" aria-labelledby="free-title">
     <div class="wrap stack">
       <h2 id="free-title">Prefer free?</h2>
-      <p>Linken is open source under Apache-2.0. On a Mac, install it yourself from GitHub.</p>
+      <p>Linken is free open source under Apache-2.0. Linux users download the $0 v1.5.0 release directly on GitHub with zero paid unlock.</p>
       <p class="btn-row">
-        <Button variant="secondary" href={LINKEN_REPO}>Get Linken on GitHub</Button>
+        <Button variant="secondary" href={LINKEN_LINUX_RELEASE}>Download Linux v1.5.0 ($0)</Button>
+        <Button variant="quiet" href={LINKEN_REPO}>Get Linken on GitHub</Button>
         <Button variant="quiet" href={LINKEN_SETUP}>Read the setup guide</Button>
       </p>
     </div>
@@ -285,6 +316,7 @@ const STEPS = [
     font-size: var(--t-step-0);
   }
   #buy,
+  #adventures,
   #get-ready,
   #install,
   #free {
@@ -338,7 +370,24 @@ const STEPS = [
     font-size: var(--t-step--1);
   }
 
-  /* Linken App beside free Linken, and what you need. */
+  /* Verified AI host chips. */
+  .lp-hosts {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .lp-host {
+    padding: var(--s-1) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+  }
+
+  /* Linken App beside free Linken, adventures, quests, and what you need. */
   .table-scroll {
     overflow-x: auto;
   }

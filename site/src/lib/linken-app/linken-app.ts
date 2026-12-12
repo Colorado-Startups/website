@@ -1,48 +1,36 @@
-// /linken-app/: the facts the Linken App page shows, and its one checkout switch.
+// /linken-app/: the facts the Linken App page shows, and its store checkout switch.
 //
 // Linken is the free, open-source LinkedIn agent (Colorado-Startups/linken).
-// Linken App is the Linken desktop app for Mac, Windows and Linux, which
+// Linken App is the Linken desktop app for Mac and Windows, which
 // Colorado Startups sells and builds in the private Colorado-Startups/linken-pro.
-// That repo's docs/brief.md is the home of these facts (the owner's decisions
-// of 2026-11-13 and 2026-12-07); it wins over this file.
+// Paul's 2026-12-11 decisions (Colorado-Startups/linken-pro#226#issuecomment-7642858518)
+// lock Mac App Store + Microsoft Store at $99 flat once (Merchant of Record,
+// 15% store fee), $0 free open-source Linux downloads from GitHub v1.5.0,
+// 13+ verified AI desktop hosts over one shared /mcp + SKILL.md + server.json,
+// 3 Adventures, and the 4-Step Setup Quest Wizard.
 //
-// Where it sells (owner, 2026-12-07): the Mac App Store and the Microsoft
-// Store at $99 each, and Linux as a free Flathub listing that a $99 Stripe
-// purchase unlocks. STORES holds the three listings; each is a placeholder
-// ("") until the owner publishes it.
-//
-// CHECKOUT is the switch for the whole sale. "closed" shows "Sales open soon",
-// shows no store or checkout link, and keeps the page out of search. "test"
-// points the Linux button at a Stripe test-mode Payment Link, which charges no
-// card; the stores have no test mode, so their links stay hidden. "live" shows
-// every link, and only the owner's yes to live selling sets it (linken-pro#76).
-// The build stops on a link that does not match its mode or its store, and on
-// a live sale with a placeholder left.
+// STORES holds the two paid listings; each is a placeholder ("") until the owner
+// publishes it. CHECKOUT.mode stays "closed" (noindex and out of sitemap) until
+// Apple and Microsoft Store URLs are live.
 import { PROJECT_AGENTS } from "../agents/agents";
 
-export type CheckoutMode = "closed" | "test" | "live";
+export type CheckoutMode = "closed" | "live";
 
 export interface Checkout {
   mode: CheckoutMode;
-  /** A Stripe Payment Link (https://buy.stripe.com/...), empty while closed. */
-  url: string;
 }
 
 /**
- * Closed until the owner switches the sale on: no early access and no
- * pre-orders (linken-pro docs/brief.md, "When sales open", owner 2026-12-07).
+ * Closed until the owner publishes the Mac App Store and Microsoft Store URLs.
  */
-export const CHECKOUT: Checkout = { mode: "closed", url: "" };
+export const CHECKOUT: Checkout = { mode: "closed" };
 
-/** linken-pro docs/brief.md, "The sale" (owner, 2026-11-13 and 2026-12-07). */
 export const SALE = {
   price: "$99",
-  /** On Stripe sales only. Store sales follow Apple's and Microsoft's refund processes. */
-  refundDays: 30,
   updates: "1.x",
 } as const;
 
-export type Os = "mac" | "windows" | "linux";
+export type Os = "mac" | "windows";
 
 export interface Store {
   os: Os;
@@ -52,48 +40,24 @@ export interface Store {
   how: string;
   /** The listing link's words, once it shows. */
   action: string;
-  /** The store listing. "" is a placeholder until the owner publishes it (brief, "Owner's queue"). */
+  /** The store listing. "" is a placeholder until the owner publishes it. */
   url: string;
 }
 
-/** linken-pro docs/brief.md, "The sale" and "Delivery" (owner, 2026-12-07). */
 export const STORES: readonly Store[] = [
-  {
-    os: "mac",
-    computer: "Mac",
-    store: "Mac App Store",
-    how: `${SALE.price} in the Mac App Store`,
-    action: "Download on the Mac App Store",
-    url: "",
-  },
-  {
-    os: "windows",
-    computer: "Windows",
-    store: "Microsoft Store",
-    how: `${SALE.price} in the Microsoft Store`,
-    action: "Get it from the Microsoft Store",
-    url: "",
-  },
-  {
-    os: "linux",
-    computer: "Linux",
-    store: "Flathub",
-    how: `Free on Flathub, then unlocked by a ${SALE.price} purchase through Stripe`,
-    action: "Get it on Flathub",
-    url: "",
-  },
+  { os: "mac", computer: "Mac", store: "Mac App Store", how: `${SALE.price} flat once in the Mac App Store`, action: "Download on the Mac App Store", url: "" },
+  { os: "windows", computer: "Windows", store: "Microsoft Store", how: `${SALE.price} flat once in the Microsoft Store`, action: "Get it from the Microsoft Store", url: "" },
 ];
 
 /**
  * Each store's listing link, as each store shapes it: apps.apple.com/.../id
- * with Apple's numeric id (and Apple's optional ?mt=12), apps.microsoft.com/
- * detail/ with the 12-character Store ID, and flathub.org/apps/ with the
- * reverse-DNS app id. No other query string: strip one before pasting a link.
+ * with Apple's numeric id (and Apple's optional ?mt=12), and
+ * apps.microsoft.com/detail/ with the 12-character Store ID.
+ * No other query string: strip one before pasting a link.
  */
 const STORE_LINK: Record<Os, RegExp> = {
   mac: /^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([a-z0-9-]+\/)?id\d+(\?mt=12)?$/,
   windows: /^https:\/\/apps\.microsoft\.com\/detail\/[0-9A-Za-z]{12}$/,
-  linux: /^https:\/\/flathub\.org\/apps\/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$/,
 };
 
 /** A store link still waiting on its listing. */
@@ -108,22 +72,10 @@ export function storeProblem(s: Store): string | null {
 }
 
 export const LINKEN_REPO = "https://github.com/Colorado-Startups/linken";
+export const LINKEN_LINUX_RELEASE = `${LINKEN_REPO}/releases/tag/v1.5.0`;
 export const LINKEN_SETUP = `${LINKEN_REPO}/blob/main/docs/setup.md`;
+export const LINKEN_SERVER_ID = "io.github.Colorado-Startups/linken";
 export const CLAUDE_DOWNLOAD = "https://claude.ai/download";
-
-/** A Stripe Payment Link: test-mode ids start with test_ (docs.stripe.com/payment-links). */
-const STRIPE_LINK = /^https:\/\/buy\.stripe\.com\/(test_)?[A-Za-z0-9]+$/;
-
-/** Why a checkout setting is wrong, or null when it is right. */
-export function checkoutProblem(c: Checkout): string | null {
-  if (c.mode === "closed") return c.url === "" ? null : "a closed checkout has no link";
-  const m = STRIPE_LINK.exec(c.url);
-  if (!m) return `${c.mode} checkout needs a https://buy.stripe.com/ Payment Link`;
-  const isTest = m[1] === "test_";
-  if (c.mode === "test" && !isTest) return "test checkout needs a test-mode link (buy.stripe.com/test_...)";
-  if (c.mode === "live" && isTest) return "live checkout cannot use a test-mode link";
-  return null;
-}
 
 export interface BuyOption {
   os: Os;
@@ -131,8 +83,6 @@ export interface BuyOption {
   how: string;
   /** The store listing and its words, or null while the sale is not live. */
   store: { href: string; label: string } | null;
-  /** Linux only: the Stripe Payment Link for the unlock, or null while closed. */
-  checkout: { href: string; label: string } | null;
 }
 
 export interface BuyState {
@@ -141,7 +91,7 @@ export interface BuyState {
   /** Shown in place of the links while the sale is closed, or null. */
   pending: string | null;
   note: string;
-  /** Mac, Windows and Linux, in that order. */
+  /** Mac and Windows store options, in that order. */
   options: BuyOption[];
   /** Kept out of search until sales open. */
   noindex: boolean;
@@ -153,7 +103,6 @@ export interface BuyState {
  */
 export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STORES): BuyState {
   const problem =
-    checkoutProblem(c) ??
     stores.map(storeProblem).find((p) => p !== null) ??
     (c.mode === "live" && stores.some(isPlaceholder)
       ? `a live sale needs every store link; still a placeholder: ${stores
@@ -170,47 +119,33 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       computer: s.computer,
       how: s.how,
       store: live ? { href: s.url, label: s.action } : null,
-      checkout:
-        s.os === "linux" && c.mode !== "closed"
-          ? { href: c.url, label: live ? `Buy for Linux, ${SALE.price}` : "Try the test checkout" }
-          : null,
     }),
   );
-  switch (c.mode) {
-    case "closed":
-      return {
-        mode: c.mode,
-        kicker: "Sales open soon",
-        pending: "Sales open soon",
-        note: "Get the newsletter to hear when it opens. Linken itself is free today.",
-        options,
-        noindex: true,
-      };
-    case "test":
-      return {
-        mode: c.mode,
-        kicker: "Test checkout",
-        pending: null,
-        note: "Stripe test mode. No card is charged, and nothing is sold.",
-        options,
-        noindex: true,
-      };
-    case "live":
-      return {
-        mode: c.mode,
-        kicker: "Desktop app",
-        pending: null,
-        note: "The Linux checkout runs on Stripe.",
-        options,
-        noindex: false,
-      };
+
+  if (c.mode === "closed") {
+    return {
+      mode: c.mode,
+      kicker: "Sales open soon",
+      pending: "Sales open soon",
+      note: "Mac App Store and Microsoft Store listings open soon. Free $0 open-source Linux v1.5.0 downloads are live on GitHub today.",
+      options,
+      noindex: true,
+    };
   }
+  return {
+    mode: c.mode,
+    kicker: "Desktop app",
+    pending: null,
+    note: "Install from the Mac App Store or Microsoft Store, then deploy your own Linken Worker on Cloudflare.",
+    options,
+    noindex: false,
+  };
 }
 
-/** One purchase per store, and who refunds what (brief, "The sale"). */
+/** One purchase per store, Merchant of Record refund handling, and free Linux OSS. */
 export const STORE_NOTES = [
   "One purchase per store. A Mac and a Windows PC each need their own.",
-  `Refunds for ${SALE.refundDays} days on the Linux purchase through Stripe. Apple and Microsoft handle refunds for their stores.`,
+  "Apple and Microsoft serve as Merchant of Record (15% store fee, source: Apple and Microsoft store terms) and handle refunds for their stores. Linux is $0 open source on GitHub with no paid unlock.",
 ] as const;
 
 /** Linken's line from the brand, word for word, and its note (lib/agents/agents.ts). */
@@ -220,23 +155,81 @@ export function linkenAgent() {
   return linken;
 }
 
-/** The AI apps Linken App works with on day one (brief, "The product", owner 2026-12-07). */
-export const AI_APPS = ["Claude Desktop", "Microsoft 365 Copilot", "Gemini"] as const;
+/** All 13+ verified AI desktop hosts supported in v1.5.0 (Paul, 2026-12-11). */
+export const AI_APPS = [
+  "Claude Desktop, Cowork & Code", "OpenAI ChatGPT & Codex", "xAI Grok Build",
+  "Antigravity & Gemini", "Microsoft 365 Copilot", "GitHub Copilot", "Devin Desktop",
+  "Cursor", "Windsurf", "Zed", "OpenCode", "Goose", "Ollama", "LM Studio & AnythingLLM",
+] as const;
+
+export const HOST_ARCHITECTURE = {
+  summary: `All ${AI_APPS.length} verified AI desktop hosts share one /mcp endpoint, one SKILL.md, and one server.json (${LINKEN_SERVER_ID}).`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your LinkedIn tokens, exports, and drafts never leave approved jurisdictions.",
+} as const;
+
+export interface Adventure {
+  name: string;
+  focus: string;
+}
+
+export const ADVENTURES: readonly Adventure[] = [
+  {
+    name: "Adventure 1: Personal Profile",
+    focus: "Draft posts, reply to comments, clear your inbox, and reconnect with allies at paced limits behind your Publish click.",
+  },
+  {
+    name: "Adventure 2: Company Page",
+    focus: "Run Company Pages in Terms-safe guided mode or API-ready mode with pillar scoring, comment triage, and analytics sync.",
+  },
+  {
+    name: "Adventure 3: Group Citadel",
+    focus: "Review group join requests and audit member fit locally from visible cards with pace caps and human click approval.",
+  },
+];
+
+export interface SetupQuest {
+  step: string;
+  title: string;
+  summary: string;
+}
+
+export const SETUP_QUESTS: readonly SetupQuest[] = [
+  {
+    step: "Quest 1",
+    title: "13+ AI Host",
+    summary: `Pick any of the ${AI_APPS.length} verified AI desktop hosts over one shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).`,
+  },
+  {
+    step: "Quest 2",
+    title: "GitHub App Vault",
+    summary: "Connect your private GitHub App Vault so your voice guide, rater rules, and drafts live in your repository.",
+  },
+  {
+    step: "Quest 3",
+    title: "Buyer Cloudflare Worker + Auto-Pair",
+    summary: "Deploy your own free Cloudflare Worker and auto-pair your desktop AI host with your Streamable HTTP /mcp address.",
+  },
+  {
+    step: "Quest 4",
+    title: "LinkedIn 1-Click PKCE",
+    summary: "Authorize LinkedIn with 1-Click PKCE into your Cloudflare secret store. Nothing posts until you click Publish.",
+  },
+];
 
 /**
- * Free Linken beside Linken App. App: linken-pro docs/brief.md, "The product",
- * "The sale" and "Design calls". Free: Linken's README and docs/setup.md
- * ("macOS only", Node 26, clone and install.sh).
+ * Free Linken beside Linken App.
  */
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac, Windows and Linux", free: "Mac only" },
-  { row: "Install", app: "From your computer's app store", free: "Clone, build, run a script" },
+  { row: "Computers", app: "Mac and Windows", free: "Free Apache-2.0 Linux v1.5.0 release, plus Mac from source" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Download Linux v1.5.0 release or clone on GitHub" },
   { row: "Node.js", app: "Not needed", free: "Install Node 26 yourself" },
-  { row: "Where it runs", app: "Your own free Cloudflare account", free: "Your Mac" },
-  { row: "AI apps", app: "Claude Desktop, Microsoft 365 Copilot and Gemini, each by your server's address", free: "Claude and other MCP apps, set up by hand" },
-  { row: "LinkedIn setup", app: "The app walks you through it", free: "Follow the setup guide" },
-  { row: "Updates", app: `Every ${SALE.updates} update`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once`, free: "Free" },
+  { row: "Where it runs", app: "Your own free Cloudflare Worker and GitHub App Vault", free: "Your own machine or self-deployed Worker" },
+  { row: "AI platforms", app: `13+ verified AI hosts (${AI_APPS.length} supported) via /mcp, SKILL.md, and server.json`, free: "Same shared /mcp, SKILL.md, and server.json, configured by hand" },
+  { row: "Setup wizard", app: "4-Step Setup Quest Wizard with 1-Click PKCE and Auto-Pair", free: "Follow the manual setup guide" },
+  { row: "Adventures", app: "Personal Profile, Company Page, and Group Citadel", free: "Personal Profile, Company Page, and Group Citadel" },
+  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once`, free: "$0 (Free, Apache-2.0)" },
 ];
 
 export interface Need {
@@ -247,43 +240,16 @@ export interface Need {
   link?: string;
 }
 
-/**
- * linken-pro docs/brief.md, "What the buyer needs", row for row, in the
- * buyer's words. The brief cites each row's source.
- */
 export const NEEDS: readonly Need[] = [
-  {
-    what: "A LinkedIn Page you administer, and your own LinkedIn developer app",
-    why: "LinkedIn grants posting through a developer app tied to a Page",
-  },
-  {
-    what: "A free Cloudflare account",
-    why: "Your own Linken server runs there",
-  },
-  {
-    what: "Claude Desktop, on any plan. The free plan allows one custom connector",
-    why: "Claude adds your Linken server as a custom connector by its address, and you sign in",
-    href: CLAUDE_DOWNLOAD,
-    link: "Get Claude",
-  },
-  {
-    what: "Or Microsoft 365 Copilot, with a work or school account whose admin allows custom apps",
-    why: "Copilot reaches tools through an agent with an MCP plugin",
-  },
-  {
-    what: "Or the Gemini app, with a personal Google account, in the US, in English",
-    why: "Gemini adds tools by server address, set in the web app",
-  },
+  { what: "A LinkedIn account (Personal Profile, Company Page, or Group)", why: "Linken authorizes with 1-Click PKCE and holds every action behind your Publish click" },
+  { what: "A free Cloudflare account", why: "Your own Linken Worker and Streamable HTTP /mcp endpoint run there at $0" },
+  { what: "A GitHub account for your App Vault", why: "Stores your voice guide, rater rules, and drafts inside your own private repository" },
+  { what: `One verified AI desktop host (${AI_APPS.join(", ")})`, why: `Connects over the shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID})`, href: CLAUDE_DOWNLOAD, link: "Get Claude" },
 ];
 
-/**
- * The brief's hard rule: the server, the token and the data stay on the
- * buyer's account, never ours. The owner, 2026-12-07: "We don't want to touch
- * their data. Their data is theirs." We keep only the record of the purchase.
- */
 export const OWN_ACCOUNT = {
   title: "Your data is yours",
-  note: "Your Linken server, your LinkedIn token and your posts stay on your own Cloudflare account. Colorado Startups never sees them. We keep only the record that you bought Linken App.",
+  note: "Your Linken Worker, GitHub App Vault, LinkedIn token, and drafts stay on your own accounts. Colorado Startups never sees them, and China-hosted platforms are excluded.",
 } as const;
 
 export interface InstallStep {
@@ -293,30 +259,17 @@ export interface InstallStep {
   code?: string;
 }
 
-/**
- * The desktop app's path, from linken-pro docs/brief.md ("The product",
- * "The sale", "Design calls", "Delivery", "The hard rule") and Linken
- * docs/setup.md for the LinkedIn app and token. The brief's design calls stay
- * reversible until launch; change these steps with them.
- */
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  {
-    title: "Get the app",
-    text: "On a Mac, from the Mac App Store. On Windows, from the Microsoft Store. On Linux, from Flathub, then unlock it with your purchase.",
-  },
-  { title: "Open it", text: "Open Linken like any app from your store. It walks you through the rest." },
-  {
-    title: "Set up your server",
-    text: "Sign in to your free Cloudflare account when Linken asks. Linken sets up your own Linken server there.",
-  },
-  { title: "Make your LinkedIn app", text: "Linken shows each step of making your LinkedIn developer app and its token." },
-  {
-    title: "Save your token",
-    text: "Paste the token into Linken. It saves it as an encrypted secret on your Cloudflare account, never with us.",
-  },
-  {
-    title: "Connect your AI app",
-    text: "Linken shows your server's address. Add it to Claude Desktop, Copilot or Gemini, and sign in when it asks.",
-  },
-  { title: "Check it", text: "Ask your AI app this. It checks the connection.", code: "Call linken_status" },
+  { title: "Get Linken App", text: `Download Linken App on the Mac App Store or Microsoft Store (${SALE.price} flat once).` },
+  { title: "Quest 1: Pick your AI host", text: `Choose any of the ${AI_APPS.length} verified AI desktop hosts. All share one /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).` },
+  { title: "Quest 2: Connect GitHub App Vault", text: "Connect your private GitHub App Vault so your voice guide, rater rules, and drafts stay in your repository." },
+  { title: "Quest 3: Deploy Cloudflare Worker + Auto-Pair", text: "Sign in to your free Cloudflare account. Linken deploys your Worker and auto-pairs your desktop AI host." },
+  { title: "Quest 4: LinkedIn 1-Click PKCE", text: "Complete LinkedIn 1-Click PKCE OAuth. Your token is saved as an encrypted secret on your Cloudflare account, never with us." },
+  { title: "Verify with linken_status", text: "Ask your AI host to check the connection. Nothing posts until you click Publish.", code: "Call linken_status" },
+];
+
+export const LINUX_INSTALL_STEPS: readonly InstallStep[] = [
+  { title: "Download Linux v1.5.0 ($0)", text: "Grab the free Apache-2.0 Linux v1.5.0 release directly from GitHub with zero paid unlock." },
+  { title: "Create your LinkedIn app and token", text: "Follow the Linken setup guide to install the local helper, create your LinkedIn developer app, and store your manual token." },
+  { title: "Pair your AI host and verify", text: "Point one of the 13+ verified AI hosts at your MCP config, then verify. Renew your manual token every 60 days.", code: "Call linken_status" },
 ];

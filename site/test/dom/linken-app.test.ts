@@ -1,16 +1,25 @@
 // /linken-app/ over the built site (run `npm run build` first; test:content
-// does). The page sells the Linken desktop app for Mac, Windows and Linux,
-// with the three AI apps the owner chose. Three steps lead the page and jump
-// to Buy, Get ready and Install.
-// The Buy panel matches the checkout switch and the store links
-// (lib/linken-app/linken-app.ts): one row each for Mac, Windows and Linux, and
-// while the sale is not live no store or checkout link, and the page stays
-// noindex and out of the sitemap. Linken's disclosure is the brand's, word for
-// word. Every link goes to this site, Linken's repo, Claude, a store listing or
-// the checkout.
+// does). Checks the Mac App Store + Microsoft Store ($99) model, $0 free
+// open-source Linux v1.5.0 path, 13+ verified AI desktop hosts, 3 Adventures,
+// 4-Step Setup Quest Wizard, brand hygiene, disclosure, and axe a11y.
 import { describe, expect, it } from "vitest";
 
-import { AI_APPS, buyState, CHECKOUT, INSTALL_STEPS, linkenAgent, NEEDS, OWN_ACCOUNT, STORE_NOTES } from "../../src/lib/linken-app/linken-app";
+import {
+  ADVENTURES,
+  AI_APPS,
+  buyState,
+  CHECKOUT,
+  HOST_ARCHITECTURE,
+  INSTALL_STEPS,
+  LINKEN_LINUX_RELEASE,
+  LINKEN_SETUP,
+  linkenAgent,
+  LINUX_INSTALL_STEPS,
+  NEEDS,
+  OWN_ACCOUNT,
+  SETUP_QUESTS,
+  STORE_NOTES,
+} from "../../src/lib/linken-app/linken-app";
 import { axeViolations } from "./l9/axe";
 import { readDist, sitemapPaths } from "./pages";
 
@@ -21,38 +30,51 @@ const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace
 const buy = buyState(CHECKOUT);
 
 describe("/linken-app/", () => {
-  it("is titled Linken App and says nothing posts until you click", () => {
+  it("is titled Linken App and says nothing posts until you click Publish", () => {
     expect(text(main.querySelector("h1"))).toBe("Linken App");
     expect(text(main)).toContain("Nothing posts until you click Publish.");
   });
 
-  it("says near the top that the buyer's data stays theirs and we keep only the purchase", () => {
+  it("says near the top that the buyer's data stays theirs", () => {
     const own = main.querySelector("[data-own-account]");
     expect(own?.closest("section")?.id).toBe("");
     expect(text(own?.querySelector("h2"))).toBe(OWN_ACCOUNT.title);
     expect(text(own?.querySelector("p"))).toBe(OWN_ACCOUNT.note);
   });
 
-  it("sells a desktop app for Mac, Windows and Linux that works with the three AI apps", () => {
-    expect(text(main.querySelector(".lede"))).toContain("desktop app for Mac, Windows and Linux");
+  it("shows Mac/Windows ($99), $0 Linux v1.5.0, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
+    expect(text(main.querySelector(".lede"))).toContain("desktop app for Mac and Windows ($99 once)");
+    expect(text(main.querySelector(".lede"))).toContain("$0 open-source Linux");
     const apps = text(main.querySelector("[data-apps]"));
     for (const app of AI_APPS) expect(apps).toContain(app);
-    expect(text(main)).not.toMatch(/Mac installer|Terminal|Keychain/);
+    expect(apps).toContain(HOST_ARCHITECTURE.summary);
+    expect(text(main.querySelector("[data-sovereignty]"))).toBe(HOST_ARCHITECTURE.guardrail);
+    expect([...main.querySelectorAll("[data-hosts] > li")].map(text)).toEqual([...AI_APPS]);
   });
 
-  it("shows the brief's needs table, one row per need", () => {
+  it("shows the 3 Adventures and 4-Step Setup Quest Wizard", () => {
+    expect([...main.querySelectorAll("[data-adventures] tbody tr th")].map(text)).toEqual(
+      ADVENTURES.map((a) => a.name),
+    );
+    expect([...main.querySelectorAll("[data-quests] tbody tr td:nth-child(2)")].map(text)).toEqual(
+      SETUP_QUESTS.map((q) => q.title),
+    );
+  });
+
+  it("shows the needs table, one row per need", () => {
     const rows = [...main.querySelectorAll("[data-needs] tbody tr")];
     expect(rows.map((r) => text(r.querySelector("th")))).toEqual(
       NEEDS.map((n) => (n.link ? `${n.what} ${n.link}` : n.what)),
     );
   });
 
-  it("leads with three steps that jump to Buy, Get ready and Install, in that order", () => {
+  it("leads with three steps and renders Buy, Adventures & Quests, Get ready, Install, and Prefer free", () => {
     const steps = [...main.querySelectorAll<HTMLAnchorElement>("[data-steps] a")].map((a) => a.getAttribute("href"));
     expect(steps).toEqual(["#buy", "#get-ready", "#install"]);
     const sections = [...main.querySelectorAll("section[id]")].map((s) => [s.id, text(s.querySelector("h2"))]);
     expect(sections).toEqual([
       ["buy", "1. Buy"],
+      ["adventures", "Three Adventures & 4-Step Setup Quests"],
       ["get-ready", "2. Get ready"],
       ["install", "3. Install"],
       ["free", "Prefer free?"],
@@ -63,7 +85,7 @@ describe("/linken-app/", () => {
     expect(text(main.querySelector("[data-disclosure]"))).toBe(linkenAgent().disclosure);
   });
 
-  it("shows the Buy panel the checkout switch asks for: a row per computer, with its links only once open", () => {
+  it("shows the Buy panel for Mac App Store and Microsoft Store with zero Stripe or Flathub", () => {
     const panel = main.querySelector<HTMLElement>("[data-buy]")!;
     expect(panel.dataset.buy).toBe(CHECKOUT.mode);
     const rows = [...panel.querySelectorAll<HTMLElement>("[data-stores] > li")];
@@ -72,21 +94,39 @@ describe("/linken-app/", () => {
       const row = rows[i]!;
       expect(text(row)).toContain(o.how);
       expect(row.querySelector(`[data-store]`)?.getAttribute("href") ?? null).toBe(o.store?.href ?? null);
-      expect(row.querySelector("[data-checkout]")?.getAttribute("href") ?? null).toBe(o.checkout?.href ?? null);
     }
+    expect(panel.querySelector("[data-checkout]")).toBeNull();
     expect(text(panel.querySelector("[data-buy-note]"))).toBe(buy.note);
     expect([...panel.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
   });
 
-  it("lists the seven install steps, ending with linken_status", () => {
-    const steps = [...main.querySelectorAll("[data-install] > li")];
-    expect(steps).toHaveLength(7);
-    expect(steps.map((s) => text(s.querySelector("h3")))).toEqual(INSTALL_STEPS.map((s) => s.title));
-    expect(text(steps.at(-1))).toContain("Call linken_status");
+  it("labels and links separate Store App and Linux OSS install paths ending with linken_status", () => {
+    expect(text(main.querySelector('[data-install-heading="store"]'))).toBe("Mac & Windows Store App ($99)");
+    expect(text(main.querySelector('[data-install-heading="linux"]'))).toBe("Linux Open-Source Release ($0, Apache-2.0)");
+    const storeSteps = [...main.querySelectorAll('[data-install-list="store"] > li')];
+    expect(storeSteps).toHaveLength(INSTALL_STEPS.length);
+    expect(storeSteps.map((s) => text(s.querySelector("h4")))).toEqual(INSTALL_STEPS.map((s) => s.title));
+    expect(text(storeSteps.at(-1))).toContain("Call linken_status");
+    expect(text(main.querySelector("[data-store-renewal]"))).toContain("1-Click PKCE");
+
+    const linuxSteps = [...main.querySelectorAll('[data-install-list="linux"] > li')];
+    expect(linuxSteps).toHaveLength(LINUX_INSTALL_STEPS.length);
+    expect(linuxSteps.map((s) => text(s.querySelector("h4")))).toEqual(LINUX_INSTALL_STEPS.map((s) => s.title));
+    expect(text(linuxSteps.at(-1))).toContain("Call linken_status");
+    const linuxLinks = main.querySelector("[data-linux-links]")!;
+    expect(linuxLinks.querySelector(`a[href="${LINKEN_LINUX_RELEASE}"]`)).not.toBeNull();
+    expect(linuxLinks.querySelector(`a[href="${LINKEN_SETUP}"]`)).not.toBeNull();
   });
 
-  it("links only to this site, Linken's repo, Claude, the store listings and the checkout", () => {
-    const sale = new Set(buy.options.flatMap((o) => [o.store?.href, o.checkout?.href]).filter((h) => h !== undefined));
+  it("keeps zero Stripe, Flathub, third-party trademarks, em dashes, or spaced en dashes", () => {
+    const fullText = text(main);
+    expect(fullText).not.toMatch(/`\/mcp`/);
+    expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Zelda|Ocarina of Time|Hyrule)\b/i);
+    expect(fullText).not.toMatch(/\u2014|\s\u2013\s/);
+  });
+
+  it("links only to this site, Linken's repo, Claude, and the store listings", () => {
+    const sale = new Set(buy.options.map((o) => o.store?.href).filter((h): h is string => Boolean(h)));
     const allowed = (href: string) =>
       href.startsWith("/") ||
       href.startsWith("#") ||
