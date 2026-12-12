@@ -3,7 +3,8 @@
 // Guildalf is the free, open-source community platform (Colorado-Startups/guildalf).
 // Guildalf App is the desktop store app for Mac and Windows, built in private
 // Colorado-Startups/guildalf-pro ($99 once, Mac App Store and Microsoft Store only).
-// No Linux build, no Flathub listing, and no Stripe checkout.
+// Free Linux builds (.AppImage and .deb) publish from Colorado-Startups/guildalf releases.
+// No Flathub listing and no Stripe checkout.
 // Tracked under Colorado-Startups/website#243 and Colorado-Startups/guildalf-pro#3.
 import { PROJECT_AGENTS } from "../agents/agents";
 
@@ -65,6 +66,8 @@ export function storeProblem(s: Store): string | null {
 }
 
 export const GUILDALF_REPO = "https://github.com/Colorado-Startups/guildalf";
+export const GUILDALF_RELEASES = `${GUILDALF_REPO}/releases`;
+export const GUILDALF_DEMO = "https://guildalf-demo.coloradostartups.workers.dev";
 export const GUILDALF_WIKI = `${GUILDALF_REPO}/wiki`;
 
 /** Guildalf's entry from the brand release, word for word (lib/agents/agents.ts). */
@@ -78,12 +81,15 @@ export const GUILDALF_DISCLOSURE = guildalfAgent().disclosure;
 
 export const AI_APPS = [
   "Claude",
+  "Antigravity",
   "OpenCode",
   "Devin",
   "Zed",
   "Goose",
   "Copilot",
   "Gemini",
+  "LM Studio",
+  "AnythingLLM",
   "open-weight models",
 ] as const;
 
@@ -149,11 +155,11 @@ export const STORE_NOTES = [
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Mac, Windows, or any workstation from git" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
-  { row: "Cloudflare edge", app: "Guided Workers, D1 database, and R2 media setup", free: "Provision D1, R2, and migrations manually" },
+  { row: "Computers", app: "Mac and Windows", free: "Linux (.AppImage / .deb, Apache-2.0), live demo, or git" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Live sandbox, Linux .AppImage / .deb, or CLI" },
+  { row: "Cloudflare edge", app: "Guided Workers, D1 database, optional R2, and /mcp setup", free: "Provision D1, optional R2, and migrations manually" },
   { row: "GitHub repository", app: "Guided Device Flow repo creation and webhook wiring", free: "Configure repo and webhooks manually" },
-  { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing for desktop AI tools", free: "Configure desktop MCP clients manually" },
+  { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing + ZIP bundle pack", free: "Configure desktop MCP clients manually" },
   { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
   { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
 ];

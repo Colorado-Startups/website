@@ -178,7 +178,7 @@ const jsonLd = {
                   <p class="pills"><span data-investor-tier={tier.id}>{tier.label}</span></p>
                 )}
                 {tier && !showPublicTier && (
-                  <p class="meta">Founder feedback gated to <a href="https://community.coloradostartups.org/">verified founders</a>.</p>
+                  <p class="meta">Founder feedback gated to <a href="https://guild.coloradostartups.org/">verified founders</a>.</p>
                 )}
               </div>
               <p><strong>Sectors:</strong> {firm.sectors.join(", ")}</p>
@@ -223,7 +223,7 @@ const jsonLd = {
       <p>Verified raters score every criterion from 1 to 5 with a {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month half-life recency decay. Public tiers unlock once a firm reaches {INVESTOR_RATING_MIN_PUBLIC} verified ratings, and Bayesian ranking shrinkage uses <strong>m = {BAYESIAN_MIN_RATINGS}</strong>.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion investor Fan Favorites weights"><table><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{INVESTOR_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
       <h3 id="investor-rating-tiers">Founder Rating Tier Rubric</h3>
-      <p>Default visibility shows the top three tiers publicly once a firm reaches {INVESTOR_RATING_MIN_PUBLIC} verified ratings and gates caution tiers to verified founders on <a href="https://community.coloradostartups.org/">community.coloradostartups.org</a>.</p>
+      <p>Default visibility shows the top three tiers publicly once a firm reaches {INVESTOR_RATING_MIN_PUBLIC} verified ratings and gates caution tiers to verified founders on <a href="https://guild.coloradostartups.org/">guild.coloradostartups.org</a>.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Founder rating tier rubric and visibility">
         <table data-tier-rubric>
           <thead><tr><th>Tier</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>
@@ -339,7 +339,7 @@ const jsonLd = {
         const p = document.createElement("p");
         p.className = "meta";
         const link = document.createElement("a");
-        link.href = "https://community.coloradostartups.org/";
+        link.href = "https://guild.coloradostartups.org/";
         link.textContent = "verified founders";
         p.appendChild(document.createTextNode("Founder feedback gated to "));
         p.appendChild(link);
