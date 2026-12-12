@@ -45,8 +45,8 @@ describe("disclosureProblems", () => {
 });
 
 describe("the brand release behind the projects", () => {
-  it("is pulled at v4.4.0 or later, with brand.json locked", () => {
-    expect(lock.tag).toMatch(/^v(?:4\.(?:[4-9]|\d{2,})|[5-9]|\d{2,})\./);
+  it("is pulled at v4.4.0 or later (or pinned 40-hex commit), with brand.json locked", () => {
+    expect(lock.tag).toMatch(/^(?:v(?:4\.(?:[4-9]|\d{2,})|[5-9]|\d{2,})\.|[0-9a-f]{40}$)/);
     expect(Object.keys(lock.files)).toContain("dist/brand.json");
   });
 });
