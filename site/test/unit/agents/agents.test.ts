@@ -76,7 +76,7 @@ describe("On this site: the keepers", () => {
 describe("In your own AI tool: the projects", () => {
   it("shows exactly the characters the brand flags agents_page: true, in brand order", () => {
     expect(PROJECT_AGENTS.map((a) => a.name)).toEqual(SHOWN_CHARACTERS.map((c) => c.name));
-    expect(PROJECT_AGENTS.map((a) => a.name)).toEqual(["Claudius", "Linken", "Legallas", "Webseidon", "Guildalf", "Assistwen", "Perkules"]);
+    expect(PROJECT_AGENTS.map((a) => a.name)).toEqual(["Claudius", "Linken", "Legallas", "Webseidon", "Guildalf", "Assistwen", "Perkules", "Calendriel"]);
   });
 
   it("carries each project's disclosure word for word", () => {

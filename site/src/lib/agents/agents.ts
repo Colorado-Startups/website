@@ -214,6 +214,19 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
       },
     ],
   },
+  "Colorado-Startups/calendriel": {
+    // README Architecture & Dual AI Desktop Pack: topic-and-region event calendar on $0 Cloudflare Workers + Remote /mcp.
+    what: "Runs a topic-and-region event calendar, .ics and RSS feeds, and read-only Remote /mcp on $0 Cloudflare Workers.",
+    note: "Free Linux desktop app; Mac and Windows app at /calendriel-app/. Not affiliated with Cloudflare or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        // plugins/calendriel/skills/calendriel/SKILL.md remote MCP connect command.
+        commands: ["claude mcp add --transport http calendriel https://coloradostartups.org/mcp/calendriel"],
+        steps: "https://github.com/Colorado-Startups/calendriel#architecture",
+      },
+    ],
+  },
 };
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

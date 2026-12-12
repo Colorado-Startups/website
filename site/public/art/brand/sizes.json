@@ -228,6 +228,15 @@
       1280
     ]
   },
+  "calendriel": {
+    "file": "calendriel.jpg",
+    "width": 1280,
+    "height": 640,
+    "widths": [
+      720,
+      1280
+    ]
+  },
   "genome-basin-512": {
     "file": "genome-basin-512.png",
     "width": 512,

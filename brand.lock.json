@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from Colorado-Startups/brand commit 844ed9c23d2e0edf8f6d343e76819339b948d876. Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from Colorado-Startups/brand commit 68654dd94bc807283d336c16d9f106b88f1ab25e. Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "844ed9c23d2e0edf8f6d343e76819339b948d876",
+  "tag": "68654dd94bc807283d336c16d9f106b88f1ab25e",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -42,7 +42,8 @@
     "dist/social/guildalf.jpg": "a8e4c19b6a6b72f0e23a82b89503359729ebcd7f7a36ffab6cdf6f8362222f52",
     "dist/social/assistwen.jpg": "cd592967791ea26923667fcbafc412ea103ff235dda31243635528986ab62781",
     "dist/social/perkules.jpg": "17b847dad21701ee4d672ee088e93dde20512f7c7eb5cd7f5e74d2a3331a6c3a",
-    "dist/brand.json": "1af81c63e8166de7cfcddb75d972fb5658e4f397dd32753cddd720fdd1ba173b",
+    "dist/social/calendriel.jpg": "170dec13bb3b17be0711150990f547dd20f477c650bd61b97dde7aa9623e3c5a",
+    "dist/brand.json": "29f896a498e90bdaf038d83d5cabbdc980e0dceb9ce52601128404ee1411eab2",
     "dist/crests/genome-basin-512.png": "bc4fe36ddf52746c4799b864ffc8539c45cb50fd70e5f94b6e303e81ad3ebd44",
     "dist/crests/aero-plateau-512.png": "ec18292ab765d0f503cf4988d9a539330c1ad6375ad20b18fb5a9ce4fac75ba2",
     "dist/crests/therma-mesa-512.png": "5a3426cbe7e666dad3283a795178bf29bab4807addfeffb19ee23108ffbfde6e"
