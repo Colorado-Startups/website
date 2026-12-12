@@ -43,17 +43,25 @@ function text(fragment) {
     .trim();
 }
 
+// An opening tag's attributes. A quoted value is taken whole, so a ">" inside one does not end the tag.
+const ATTRS = `((?:[^>"']|"[^"]*"|'[^']*')*)`;
+const LINK = new RegExp(`<a\\b${ATTRS}>([\\s\\S]*?)</a>`, "gi");
+const NAV = new RegExp(`<nav\\b${ATTRS}>([\\s\\S]*?)</nav>`, "gi");
+const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+
 function links(html) {
-  return [...html.matchAll(/<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => ({
-    label: text(m[2]),
-    href: m[1],
-  }));
+  const found = [];
+  for (const m of html.matchAll(LINK)) {
+    const href = HREF.exec(m[1]);
+    if (href) found.push({ label: text(m[2]), href: href[1] ?? href[2] });
+  }
+  return found;
 }
 
 /** The links of the first <nav> whose aria-label starts with "Main". */
 export function mainNav(html) {
-  for (const nav of html.matchAll(/<nav\b([^>]*)>([\s\S]*?)<\/nav>/gi)) {
-    if (/\baria-label="main\b/i.test(nav[1])) return links(nav[2]);
+  for (const nav of html.matchAll(NAV)) {
+    if (/\baria-label=["']main\b/i.test(nav[1])) return links(nav[2]);
   }
   return [];
 }

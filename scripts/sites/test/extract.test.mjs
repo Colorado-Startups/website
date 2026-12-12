@@ -69,3 +69,12 @@ test("a < or > inside a quoted attribute or a comment does not hide the label", 
   assert.equal(nav(`<!-- 2 > 1 and 1 < 2 -->Investors`), "Investors");
   assert.equal(nav(`<span data-x=it's>Investors</span>`), "Investors");
 });
+
+// The same rule for the link's and the nav's own opening tag.
+test("a > inside a link's or a nav's own attribute does not end its tag early", () => {
+  const html = `<nav class="a>b" aria-label="Main"><a href="/investors/" title="a > b">Investors</a><a title='x>y' href='/map/'>Map</a></nav>`;
+  assert.deepEqual(mainNav(html), [
+    { label: "Investors", href: "/investors/" },
+    { label: "Map", href: "/map/" },
+  ]);
+});
