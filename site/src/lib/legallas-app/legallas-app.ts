@@ -1,0 +1,216 @@
+// /legallas-app/: the facts the Legallas App page shows, and its store sale switch.
+//
+// Legallas is the free, open-source legal AI agent project (Colorado-Startups/legallas).
+// Legallas App is the desktop app for Mac and Windows, built in private
+// Colorado-Startups/legallas-pro ($99 once, Mac App Store and Microsoft Store only).
+// Linux users run the free open-source Apache-2.0 release from GitHub.
+// Zero Stripe checkout and zero Flathub listing.
+import BRAND from "../../../../data/brand/brand.json";
+
+export type CheckoutMode = "closed" | "live";
+
+export interface Checkout {
+  mode: CheckoutMode;
+}
+
+export const CHECKOUT: Checkout = { mode: "closed" };
+
+export const SALE = {
+  price: "$99",
+  updates: "1.x",
+} as const;
+
+export type Os = "mac" | "windows";
+
+export interface Store {
+  os: Os;
+  computer: string;
+  store: string;
+  how: string;
+  action: string;
+  url: string;
+}
+
+export const STORES: readonly Store[] = [
+  {
+    os: "mac",
+    computer: "Mac",
+    store: "Mac App Store",
+    how: `${SALE.price} in the Mac App Store`,
+    action: "Download on the Mac App Store",
+    url: "",
+  },
+  {
+    os: "windows",
+    computer: "Windows",
+    store: "Microsoft Store",
+    how: `${SALE.price} in the Microsoft Store`,
+    action: "Get it from the Microsoft Store",
+    url: "",
+  },
+];
+
+const STORE_LINK: Record<Os, RegExp> = {
+  mac: /^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([a-z0-9-]+\/)?id\d+(\?mt=12)?$/,
+  windows: /^https:\/\/apps\.microsoft\.com\/detail\/[0-9A-Za-z]{12}$/,
+};
+
+export const isPlaceholder = (s: Store) => s.url === "";
+
+export function storeProblem(s: Store): string | null {
+  if (isPlaceholder(s)) return null;
+  return STORE_LINK[s.os].test(s.url)
+    ? null
+    : `the ${s.store} link is not a ${s.store} listing (strip any query string): ${s.url}`;
+}
+
+export const LEGALLAS_REPO_SLUG = "Colorado-Startups/legallas";
+export const LEGALLAS_REPO = `https://github.com/${LEGALLAS_REPO_SLUG}`;
+export const LEGALLAS_WIKI = `${LEGALLAS_REPO}/wiki`;
+
+/** Legallas's entry from the brand release, word for word (data/brand/brand.json). */
+export function legallasBrandEntry() {
+  const legallas = BRAND.characters.find((c) => c.repo === LEGALLAS_REPO_SLUG);
+  if (!legallas) throw new Error(`/legallas-app/: no brand character with repo ${LEGALLAS_REPO_SLUG} (data/brand/brand.json)`);
+  return legallas;
+}
+
+export const LEGALLAS_DISCLOSURE = legallasBrandEntry().disclosure;
+
+export const AI_APPS = [
+  "Claude",
+  "OpenCode",
+  "Devin",
+  "Zed",
+  "Goose",
+  "Copilot",
+  "Gemini",
+  "open-weight models",
+] as const;
+
+export interface Adventure {
+  name: string;
+  focus: string;
+}
+
+export const ADVENTURES: readonly Adventure[] = [
+  {
+    name: "Startup Formation",
+    focus: "Initial company agreements, founder equity checklists, and starter folders synced from iCloud Drive, OneDrive, or Google Drive.",
+  },
+  {
+    name: "Fundraising Data Room",
+    focus: "Investor-ready diligence folders with control-numbered document indexing and invite-only access for angels and VCs.",
+  },
+  {
+    name: "Litigation Data Room",
+    focus: "Case timeline views, discovery document indexing, and dual guest-scoped counsel access when a dispute arises.",
+  },
+];
+
+export interface BuyOption {
+  os: Os;
+  computer: string;
+  how: string;
+  store: { href: string; label: string } | null;
+}
+
+export interface BuyState {
+  mode: CheckoutMode;
+  kicker: string;
+  pending: string | null;
+  note: string;
+  options: BuyOption[];
+  noindex: boolean;
+}
+
+export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STORES): BuyState {
+  const problem =
+    stores.map(storeProblem).find((p) => p !== null) ??
+    (c.mode === "live" && stores.some(isPlaceholder)
+      ? `a live sale needs every store link; still a placeholder: ${stores
+          .filter(isPlaceholder)
+          .map((s) => s.store)
+          .join(", ")}`
+      : null);
+  if (problem) throw new Error(`/legallas-app/: ${problem} (lib/legallas-app/legallas-app.ts)`);
+
+  const live = c.mode === "live";
+  const options = stores.map(
+    (s): BuyOption => ({
+      os: s.os,
+      computer: s.computer,
+      how: s.how,
+      store: live ? { href: s.url, label: s.action } : null,
+    }),
+  );
+
+  if (c.mode === "closed") {
+    return {
+      mode: c.mode,
+      kicker: "Sales open soon",
+      pending: "Sales open soon",
+      note: "Get the newsletter to hear when it opens. Free Apache-2.0 Legallas on GitHub is open today for Linux, Mac, and Windows.",
+      options,
+      noindex: true,
+    };
+  }
+  return {
+    mode: c.mode,
+    kicker: "Desktop app",
+    pending: null,
+    note: "Install from your store and launch your private data room on your own Cloudflare account.",
+    options,
+    noindex: false,
+  };
+}
+
+export const STORE_NOTES = [
+  "One purchase per store. Apple handles Mac App Store refunds; Microsoft handles Microsoft Store refunds.",
+] as const;
+
+export const COMPARE: readonly { row: string; app: string; free: string }[] = [
+  { row: "Computers", app: "Mac and Windows", free: "Free open-source Apache-2.0 for Linux, Mac, and Windows" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
+  { row: "Cloudflare edge", app: "Guided free Cloudflare Workers, D1, and R2 setup", free: "Provision D1, R2, and migrations manually" },
+  { row: "3 Adventures", app: "Startup Formation, Fundraising Data Room, and Litigation Data Room", free: "Configure room modes and folders manually" },
+  { row: "Document sync", app: "Guided iCloud Drive, OneDrive, or Google Drive folder sync", free: "Run sync and ingestion scripts manually" },
+  { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing for desktop AI tools", free: "Configure desktop MCP clients manually" },
+  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
+];
+
+export const NEEDS: readonly { what: string; why: string }[] = [
+  {
+    what: "A free Cloudflare account",
+    why: "Hosts your private data room Worker, D1 catalog, R2 document storage, and Remote /mcp endpoint at $0",
+  },
+  {
+    what: "Your folder (iCloud Drive, OneDrive, or Google Drive)",
+    why: "Keeps your original files in your own folder; approved drafts save back cleanly",
+  },
+  {
+    what: `One desktop AI app (${AI_APPS.join(", ")})`,
+    why: "Connects over Remote /mcp to search your room, cite pages, and stage proposals",
+  },
+];
+
+export const OWN_ACCOUNT = {
+  title: "Your documents and data room stay yours",
+  note: "Your documents, Cloudflare Workers, D1 catalog, R2 storage, and AI connections stay on your own accounts. Colorado Startups never hosts your room or touches your documents.",
+} as const;
+
+export interface InstallStep {
+  title: string;
+  text: string;
+  code?: string;
+}
+
+export const INSTALL_STEPS: readonly InstallStep[] = [
+  { title: "Get the app", text: `Download Legallas App on Mac App Store or Microsoft Store (${SALE.price} once).` },
+  { title: "Pick an Adventure", text: "Choose Startup Formation, Fundraising Data Room, or Litigation Data Room." },
+  { title: "Connect Cloudflare", text: "Deploy your Worker, D1 catalog, R2 storage, and Access gate on your own free Cloudflare account." },
+  { title: "Link your folder", text: "Select your iCloud Drive, OneDrive, or Google Drive folder to index files privately." },
+  { title: "Pair your AI desktop app", text: "Write or copy your room Streamable HTTP /mcp endpoint config.", code: "https://<your-room>.workers.dev/mcp" },
+  { title: "Approve & Launch", text: "Review your plan and click Approve before anything runs or deploys." },
+];
