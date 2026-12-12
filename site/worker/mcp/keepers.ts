@@ -172,6 +172,24 @@ function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: s
   };
 }
 
+async function resolveKarmaFavorites(
+  data: OpenData,
+  targetType: FanRatingTargetType,
+  origin: string,
+  now: () => Date,
+  db?: D1Database,
+) {
+  if (db) {
+    const items = targetType === "startup" ? data.companies : targetType === "investor" ? data.investors : data.sponsors;
+    const allowedIds = new Set(items.map((item) => item.id));
+    const live = await computeTargetRatingAggregates(db, targetType, now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
+    if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
+      return formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), targetType, origin);
+    }
+  }
+  return fanFavorites(data, targetType, origin);
+}
+
 function serverFor(id: string, instructions: string): McpServer {
   const title = `${id[0]!.toUpperCase()}${id.slice(1)} by Colorado Startups`;
   return new McpServer({ name: id, title, version: "1.0.0" }, { instructions });
@@ -562,16 +580,7 @@ function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1D
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => {
-      if (db) {
-        const allowedIds = new Set(data.companies.map((c) => c.id));
-        const live = await computeTargetRatingAggregates(db, "startup", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
-        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
-          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "startup", origin));
-        }
-      }
-      return result(fanFavorites(data, "startup", origin));
-    },
+    async () => result(await resolveKarmaFavorites(data, "startup", origin, now, db)),
   );
 
   server.registerTool(
@@ -703,16 +712,7 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => {
-      if (db) {
-        const allowedIds = new Set(data.investors.map((i) => i.id));
-        const live = await computeTargetRatingAggregates(db, "investor", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
-        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
-          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "investor", origin));
-        }
-      }
-      return result(fanFavorites(data, "investor", origin));
-    },
+    async () => result(await resolveKarmaFavorites(data, "investor", origin, now, db)),
   );
 
   server.registerTool(
@@ -816,16 +816,7 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => {
-      if (db) {
-        const allowedIds = new Set(data.sponsors.map((s) => s.id));
-        const live = await computeTargetRatingAggregates(db, "sponsor", now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
-        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
-          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), "sponsor", origin));
-        }
-      }
-      return result(fanFavorites(data, "sponsor", origin));
-    },
+    async () => result(await resolveKarmaFavorites(data, "sponsor", origin, now, db)),
   );
 
   server.registerTool(
@@ -951,6 +942,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           if (input.region && inv.region !== input.region) continue;
           const rank = score(wordsList, inv.name, `${inv.description} ${inv.hq_city} ${inv.sectors.join(" ")}`);
           if (rank > 0) {
+            const investorDetail = inv.check_size ?? (inv.stages.length > 0 ? inv.stages.join(", ") : inv.hq_city);
             matches.push({
               rank,
               item: {
@@ -961,7 +953,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
                 region: inv.region,
                 website: inv.website,
                 link: abs(origin, `/data/investors.json#${inv.id}`),
-                summary: `${inv.investor_type} (${inv.check_size}). ${inv.description}`,
+                summary: `${inv.investor_type} (${investorDetail}). ${inv.description}`,
               },
             });
           }
@@ -1079,22 +1071,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       }),
       annotations: READ_ONLY,
     },
-    async ({ kind }) => {
-      if (db) {
-        const allowedIds = new Set(
-          kind === "startup"
-            ? data.companies.map((c) => c.id)
-            : kind === "investor"
-              ? data.investors.map((i) => i.id)
-              : data.sponsors.map((s) => s.id),
-        );
-        const live = await computeTargetRatingAggregates(db, kind, now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
-        if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
-          return result(formatTargetFavoritesResponse(live.entries.slice(0, MAX_RESULTS), kind, origin));
-        }
-      }
-      return result(fanFavorites(data, kind, origin));
-    },
+    async ({ kind }) => result(await resolveKarmaFavorites(data, kind, origin, now, db)),
   );
 
   server.registerTool(

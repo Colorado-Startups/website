@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { leaderbeardMcpHandler } from "../../../worker/mcp/keepers";
 
 const BASE = "https://coloradostartups.org";
 const HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
@@ -308,5 +309,49 @@ describe("/mcp/<keeper>", () => {
       body: rpc("initialize", INIT),
     });
     expect(spoofedHost.status).toBe(403);
+  });
+
+  it("omits undefined when /mcp/leaderbeard searches an investor without check_size", async () => {
+    const handler = leaderbeardMcpHandler(
+      {
+        resources: [],
+        companies: [],
+        events: [],
+        guides: [],
+        regions: [],
+        investors: [
+          {
+            id: "ridge-seed",
+            name: "Ridge Seed Partners",
+            website: "https://example.com",
+            hq_city: "Boulder",
+            region: "boulder",
+            groups: [],
+            investor_type: "vc",
+            stages: ["pre-seed", "seed"],
+            sectors: ["software"],
+            description: "Boulder early stage investor.",
+            sources: ["https://example.com"],
+          },
+        ],
+        sponsors: [],
+        perks: [],
+        fanFavorites: [],
+      },
+      BASE,
+    );
+    const res = await handler.fetch(
+      new Request(`${BASE}/mcp/leaderbeard`, {
+        method: "POST",
+        headers: HEADERS,
+        body: rpc("tools/call", { name: "search_directory", arguments: { kind: "investors", q: "Ridge" } }),
+      }),
+    );
+    const body = await rpcBody(res);
+    expect(body.result.isError).not.toBe(true);
+    const items = JSON.parse(body.result.content[0].text) as Array<{ summary: string }>;
+    expect(items).toHaveLength(1);
+    expect(items[0]!.summary).toBe("vc (pre-seed, seed). Boulder early stage investor.");
+    expect(items[0]!.summary).not.toContain("undefined");
   });
 });
