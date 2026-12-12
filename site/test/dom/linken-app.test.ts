@@ -12,7 +12,9 @@ import {
   HOST_ARCHITECTURE,
   INSTALL_STEPS,
   LINKEN_LINUX_RELEASE,
+  LINKEN_SETUP,
   linkenAgent,
+  LINUX_INSTALL_STEPS,
   NEEDS,
   OWN_ACCOUNT,
   SETUP_QUESTS,
@@ -98,12 +100,22 @@ describe("/linken-app/", () => {
     expect([...panel.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
   });
 
-  it("lists the install steps ending with linken_status and links Linux $0 release v1.5.0", () => {
-    const steps = [...main.querySelectorAll("[data-install] > li")];
-    expect(steps).toHaveLength(INSTALL_STEPS.length);
-    expect(steps.map((s) => text(s.querySelector("h3")))).toEqual(INSTALL_STEPS.map((s) => s.title));
-    expect(text(steps.at(-1))).toContain("Call linken_status");
-    expect(main.querySelector(`a[href="${LINKEN_LINUX_RELEASE}"]`)).not.toBeNull();
+  it("labels and links separate Store App and Linux OSS install paths ending with linken_status", () => {
+    expect(text(main.querySelector('[data-install-heading="store"]'))).toBe("Mac & Windows Store App ($99)");
+    expect(text(main.querySelector('[data-install-heading="linux"]'))).toBe("Linux Open-Source Release ($0, Apache-2.0)");
+    const storeSteps = [...main.querySelectorAll('[data-install-list="store"] > li')];
+    expect(storeSteps).toHaveLength(INSTALL_STEPS.length);
+    expect(storeSteps.map((s) => text(s.querySelector("h4")))).toEqual(INSTALL_STEPS.map((s) => s.title));
+    expect(text(storeSteps.at(-1))).toContain("Call linken_status");
+    expect(text(main.querySelector("[data-store-renewal]"))).toContain("1-Click PKCE");
+
+    const linuxSteps = [...main.querySelectorAll('[data-install-list="linux"] > li')];
+    expect(linuxSteps).toHaveLength(LINUX_INSTALL_STEPS.length);
+    expect(linuxSteps.map((s) => text(s.querySelector("h4")))).toEqual(LINUX_INSTALL_STEPS.map((s) => s.title));
+    expect(text(linuxSteps.at(-1))).toContain("Call linken_status");
+    const linuxLinks = main.querySelector("[data-linux-links]")!;
+    expect(linuxLinks.querySelector(`a[href="${LINKEN_LINUX_RELEASE}"]`)).not.toBeNull();
+    expect(linuxLinks.querySelector(`a[href="${LINKEN_SETUP}"]`)).not.toBeNull();
   });
 
   it("keeps zero Stripe, Flathub, third-party trademarks, em dashes, or spaced en dashes", () => {

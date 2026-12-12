@@ -45,22 +45,8 @@ export interface Store {
 }
 
 export const STORES: readonly Store[] = [
-  {
-    os: "mac",
-    computer: "Mac",
-    store: "Mac App Store",
-    how: `${SALE.price} flat once in the Mac App Store`,
-    action: "Download on the Mac App Store",
-    url: "",
-  },
-  {
-    os: "windows",
-    computer: "Windows",
-    store: "Microsoft Store",
-    how: `${SALE.price} flat once in the Microsoft Store`,
-    action: "Get it from the Microsoft Store",
-    url: "",
-  },
+  { os: "mac", computer: "Mac", store: "Mac App Store", how: `${SALE.price} flat once in the Mac App Store`, action: "Download on the Mac App Store", url: "" },
+  { os: "windows", computer: "Windows", store: "Microsoft Store", how: `${SALE.price} flat once in the Microsoft Store`, action: "Get it from the Microsoft Store", url: "" },
 ];
 
 /**
@@ -235,7 +221,7 @@ export const SETUP_QUESTS: readonly SetupQuest[] = [
  * Free Linken beside Linken App.
  */
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Free Apache-2.0 Linux v1.5.0 release, plus Mac and Windows from source" },
+  { row: "Computers", app: "Mac and Windows", free: "Free Apache-2.0 Linux v1.5.0 release, plus Mac from source" },
   { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Download Linux v1.5.0 release or clone on GitHub" },
   { row: "Node.js", app: "Not needed", free: "Install Node 26 yourself" },
   { row: "Where it runs", app: "Your own free Cloudflare Worker and GitHub App Vault", free: "Your own machine or self-deployed Worker" },
@@ -255,24 +241,10 @@ export interface Need {
 }
 
 export const NEEDS: readonly Need[] = [
-  {
-    what: "A LinkedIn account (Personal Profile, Company Page, or Group)",
-    why: "Linken authorizes with 1-Click PKCE and holds every action behind your Publish click",
-  },
-  {
-    what: "A free Cloudflare account",
-    why: "Your own Linken Worker and Streamable HTTP /mcp endpoint run there at $0",
-  },
-  {
-    what: "A GitHub account for your App Vault",
-    why: "Stores your voice guide, rater rules, and drafts inside your own private repository",
-  },
-  {
-    what: `One verified AI desktop host (${AI_APPS.join(", ")})`,
-    why: `Connects over the shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID})`,
-    href: CLAUDE_DOWNLOAD,
-    link: "Get Claude",
-  },
+  { what: "A LinkedIn account (Personal Profile, Company Page, or Group)", why: "Linken authorizes with 1-Click PKCE and holds every action behind your Publish click" },
+  { what: "A free Cloudflare account", why: "Your own Linken Worker and Streamable HTTP /mcp endpoint run there at $0" },
+  { what: "A GitHub account for your App Vault", why: "Stores your voice guide, rater rules, and drafts inside your own private repository" },
+  { what: `One verified AI desktop host (${AI_APPS.join(", ")})`, why: `Connects over the shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID})`, href: CLAUDE_DOWNLOAD, link: "Get Claude" },
 ];
 
 export const OWN_ACCOUNT = {
@@ -288,10 +260,16 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get Linken App", text: `Download Linken App on the Mac App Store or Microsoft Store (${SALE.price} once), or get the $0 Linux v1.5.0 open-source release on GitHub.` },
+  { title: "Get Linken App", text: `Download Linken App on the Mac App Store or Microsoft Store (${SALE.price} flat once).` },
   { title: "Quest 1: Pick your AI host", text: `Choose any of the ${AI_APPS.length} verified AI desktop hosts. All share one /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).` },
   { title: "Quest 2: Connect GitHub App Vault", text: "Connect your private GitHub App Vault so your voice guide, rater rules, and drafts stay in your repository." },
   { title: "Quest 3: Deploy Cloudflare Worker + Auto-Pair", text: "Sign in to your free Cloudflare account. Linken deploys your Worker and auto-pairs your desktop AI host." },
   { title: "Quest 4: LinkedIn 1-Click PKCE", text: "Complete LinkedIn 1-Click PKCE OAuth. Your token is saved as an encrypted secret on your Cloudflare account, never with us." },
   { title: "Verify with linken_status", text: "Ask your AI host to check the connection. Nothing posts until you click Publish.", code: "Call linken_status" },
+];
+
+export const LINUX_INSTALL_STEPS: readonly InstallStep[] = [
+  { title: "Download Linux v1.5.0 ($0)", text: "Grab the free Apache-2.0 Linux v1.5.0 release directly from GitHub with zero paid unlock." },
+  { title: "Create your LinkedIn app and token", text: "Follow the Linken setup guide to install the local helper, create your LinkedIn developer app, and store your manual token." },
+  { title: "Pair your AI host and verify", text: "Point one of the 13+ verified AI hosts at your MCP config, then verify. Renew your manual token every 60 days.", code: "Call linken_status" },
 ];

@@ -22,6 +22,7 @@ import {
   LINKEN_REPO,
   LINKEN_SERVER_ID,
   linkenAgent,
+  LINUX_INSTALL_STEPS,
   NEEDS,
   OWN_ACCOUNT,
   SALE,
@@ -168,13 +169,17 @@ describe("page facts", () => {
     expect(OWN_ACCOUNT.note).toMatch(/Colorado Startups never sees them/);
   });
 
-  it("walks through the 4-Step Setup Quest Wizard and ends with linken_status", () => {
+  it("walks through the 4-Step Setup Quest Wizard for store apps and keeps a separate Linux OSS path", () => {
     expect(INSTALL_STEPS).toHaveLength(6);
     expect(INSTALL_STEPS[0]!.text).toContain("Mac App Store");
     expect(INSTALL_STEPS[0]!.text).toContain("Microsoft Store");
-    expect(INSTALL_STEPS[0]!.text).toContain("$0 Linux v1.5.0");
+    expect(INSTALL_STEPS[0]!.text).not.toMatch(/Linux/i);
     expect(INSTALL_STEPS.filter((s) => s.code).map((s) => s.code)).toEqual(["Call linken_status"]);
-    const text = INSTALL_STEPS.map((s) => `${s.title} ${s.text}`).join(" ");
+    expect(LINUX_INSTALL_STEPS).toHaveLength(3);
+    expect(LINUX_INSTALL_STEPS[0]!.title).toContain("Linux v1.5.0 ($0)");
+    expect(LINUX_INSTALL_STEPS[1]!.text).toContain("manual token");
+    expect(LINUX_INSTALL_STEPS.at(-1)?.code).toBe("Call linken_status");
+    const text = [...INSTALL_STEPS, ...LINUX_INSTALL_STEPS].map((s) => `${s.title} ${s.text}`).join(" ");
     expect(text).not.toMatch(/Terminal|linken-token|admin password|Flathub|Stripe/i);
     expect(text).not.toMatch(/\u2014|\s\u2013\s/);
   });
