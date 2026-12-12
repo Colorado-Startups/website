@@ -89,7 +89,7 @@ describe("buyState", () => {
     expect(s.options.map((o) => o.store)).toEqual([null, null]);
     expect(s.noindex).toBe(true);
     expect(s.pending).toBe("Sales open soon");
-    expect(s.note).toMatch(/Linux v1\.5\.0/);
+    expect(s.note).toMatch(/Linux latest release/);
   });
 
   it("shows both store links when live, and lets search in", () => {
@@ -147,14 +147,14 @@ describe("page facts", () => {
     expect(SETUP_QUESTS.at(-1)?.summary).toContain("Nothing posts until you click Publish.");
   });
 
-  it("points Linux downloads directly to v1.5.0 on GitHub at $0", () => {
-    expect(LINKEN_LINUX_RELEASE).toBe("https://github.com/Colorado-Startups/linken/releases/tag/v1.5.0");
+  it("points Linux downloads directly to latest release on GitHub at $0", () => {
+    expect(LINKEN_LINUX_RELEASE).toBe("https://github.com/Colorado-Startups/linken/releases/latest");
     expect(COMPARE.find((r) => r.row === "Price")).toEqual({
       row: "Price",
       app: `${SALE.price} once`,
       free: "$0 (Free, Apache-2.0)",
     });
-    expect(COMPARE.find((r) => r.row === "Computers")?.free).toMatch(/Linux v1\.5\.0/);
+    expect(COMPARE.find((r) => r.row === "Computers")?.free).toMatch(/latest Linux release/);
   });
 
   it("lists what the buyer needs and links only Claude for direct download", () => {
@@ -176,7 +176,7 @@ describe("page facts", () => {
     expect(INSTALL_STEPS[0]!.text).not.toMatch(/Linux/i);
     expect(INSTALL_STEPS.filter((s) => s.code).map((s) => s.code)).toEqual(["Call linken_status"]);
     expect(LINUX_INSTALL_STEPS).toHaveLength(3);
-    expect(LINUX_INSTALL_STEPS[0]!.title).toContain("Linux v1.5.0 ($0)");
+    expect(LINUX_INSTALL_STEPS[0]!.title).toContain("Linux latest ($0)");
     expect(LINUX_INSTALL_STEPS[1]!.text).toContain("manual token");
     expect(LINUX_INSTALL_STEPS.at(-1)?.code).toBe("Call linken_status");
     const text = [...INSTALL_STEPS, ...LINUX_INSTALL_STEPS].map((s) => `${s.title} ${s.text}`).join(" ");

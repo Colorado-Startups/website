@@ -42,7 +42,7 @@ describe("/linken-app/", () => {
     expect(text(own?.querySelector("p"))).toBe(OWN_ACCOUNT.note);
   });
 
-  it("shows Mac/Windows ($99), $0 Linux v1.5.0, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
+  it("shows Mac/Windows ($99), $0 Linux latest, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
     expect(text(main.querySelector(".lede"))).toContain("desktop app for Mac and Windows ($99 once)");
     expect(text(main.querySelector(".lede"))).toContain("$0 open-source Linux");
     const apps = text(main.querySelector("[data-apps]"));
