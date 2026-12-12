@@ -1,10 +1,13 @@
 name: events-sync
 
-# ADVISORY. Receives repository_dispatch notifications from Colorado-Startups/events.
+# ADVISORY. Receives repository_dispatch notifications from Colorado-Startups/events
+# or runs on a 6-hour schedule without requiring cross-repo PATs or automated PRs.
 
 on:
   repository_dispatch:
     types: [events-sync]
+  schedule:
+    - cron: "15 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -18,4 +21,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: echo "Received events-sync dispatch from Colorado-Startups/events (${{ github.event_name }})"
+
+      - name: Check live Colorado-Startups/events Pages feed
+        run: |
+          if curl -fsSL --max-time 30 "https://colorado-startups.github.io/events/events.json" | python3 -c 'import json, sys; d = json.load(sys.stdin); sys.exit(0 if isinstance(d.get("events"), list) else 1)'; then
+            echo "events-sync: live Colorado-Startups/events feed is reachable."
+          else
+            echo "::warning::events-sync: live Colorado-Startups/events feed returned non-200 or empty payload."
+          fi
+
+      - name: Trigger Cloudflare Workers Builds deploy hook
+        if: vars.CLOUDFLARE_DEPLOY_HOOK_ENABLED == 'true'
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -n "${DEPLOY_HOOK_URL:-}" ]; then
+            curl -fsS --max-time 30 -X POST "$DEPLOY_HOOK_URL" >/dev/null
+          else
+            echo "events-sync: CLOUDFLARE_DEPLOY_HOOK secret is unset; skipping rebuild trigger." >&2
+          fi
