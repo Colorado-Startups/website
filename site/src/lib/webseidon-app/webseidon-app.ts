@@ -65,6 +65,8 @@ export function storeProblem(s: Store): string | null {
 }
 
 export const WEBSEIDON_REPO = "https://github.com/Colorado-Startups/webseidon";
+export const WEBSEIDON_RELEASES = `${WEBSEIDON_REPO}/releases`;
+export const WEBSEIDON_STUDIO = "https://webseidon-game.coloradostartups.workers.dev";
 export const WEBSEIDON_WIKI = `${WEBSEIDON_REPO}/wiki`;
 
 /** Webseidon's entry from the brand release, word for word (lib/agents/agents.ts). */
@@ -78,12 +80,15 @@ export const WEBSEIDON_DISCLOSURE = webseidonAgent().disclosure;
 
 export const AI_APPS = [
   "Claude",
+  "Antigravity",
   "OpenCode",
   "Devin",
   "Zed",
   "Goose",
   "Copilot",
   "Gemini",
+  "LM Studio",
+  "AnythingLLM",
   "open-weight models",
 ] as const;
 
@@ -149,7 +154,7 @@ export const STORE_NOTES = [
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Mac, Windows, or any workstation from git" },
+  { row: "Computers", app: "Mac and Windows", free: "Linux (.AppImage / .deb, Apache-2.0), web studio, or git" },
   { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
   { row: "Cloudflare edge", app: "Guided $0 PKCE setup with Direct Upload", free: "Run wrangler commands manually" },
   { row: "GitHub repository", app: "Guided Device Flow repo creation", free: "Set up repo and CI manually" },
