@@ -6,10 +6,14 @@
 //   node scripts/sites/check.mjs --live --record FILE   the same, and save what was observed
 //   node scripts/sites/check.mjs --from FILE            grade a saved observation file, offline
 //
+//   --site ID       grade only this site (repeat for more)
+//   --origin URL    with --live and one --site: read that site from URL, such as a build served locally
+//   --target        fail unless every graded cell is present at the contract path and label
+//
 // The contract is sites/contract.json; each site's domain, stand-in pages and baseline
 // are in sites/<id>/site.json; the rules are in sites/README.md. Read-only: GET requests only.
 // Where $GITHUB_STEP_SUMMARY is set, the grid is appended to it.
-// Exit codes (04_tools/README.md): 0 clean, 1 a cell below its baseline, 2 usage error,
+// Exit codes (04_tools/README.md): 0 clean, 1 a cell below its baseline or short of --target, 2 usage error,
 // 3 could not check (a site did not answer, refused, or the --from file is absent).
 // An unsound sites/ folder is exit 1. A bug in the check throws, so CI goes red.
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,18 +24,25 @@ import { load } from "./lib/load.mjs";
 import { CouldNotCheck, observeSite } from "./lib/observe.mjs";
 import { renderGrid } from "./lib/report.mjs";
 
-const USAGE = "usage: node scripts/sites/check.mjs (--live [--record FILE] | --from FILE)";
+const USAGE =
+  "usage: node scripts/sites/check.mjs (--live [--record FILE] | --from FILE) [--site ID]... [--origin URL] [--target]";
 
 export function parseArgs(argv) {
-  const args = { live: false, from: null, record: null };
+  const args = { live: false, from: null, record: null, sites: [], origin: null, target: false };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--live") args.live = true;
     else if (argv[i] === "--from" && argv[i + 1]) args.from = argv[(i += 1)];
     else if (argv[i] === "--record" && argv[i + 1]) args.record = argv[(i += 1)];
+    else if (argv[i] === "--site" && argv[i + 1]) args.sites.push(argv[(i += 1)]);
+    else if (argv[i] === "--origin" && argv[i + 1]) args.origin = argv[(i += 1)];
+    else if (argv[i] === "--target") args.target = true;
     else return null;
   }
   if (args.live === Boolean(args.from)) return null;
   if (args.record && !args.live) return null;
+  // A recording is the evidence for every site's baseline, so it never holds a subset.
+  if (args.record && args.sites.length) return null;
+  if (args.origin && !(args.live && args.sites.length === 1 && /^https?:\/\/[^/]+$/.test(args.origin))) return null;
   return args;
 }
 
@@ -51,6 +62,15 @@ export async function run(argv, { log = console.log, warn = console.error, obser
     warn(`site contract: ${err.message}`);
     return 1;
   }
+  if (args.sites.length) {
+    const unknown = args.sites.filter((id) => !sites.some((site) => site.id === id));
+    if (unknown.length) {
+      warn(`site contract: no site "${unknown.join('", "')}". The sites are ${sites.map((site) => site.id).join(", ")}.`);
+      return 2;
+    }
+    sites = sites.filter((site) => args.sites.includes(site.id));
+  }
+  const options = args.origin ? { origin: args.origin } : undefined;
 
   let observed;
   if (args.from) {
@@ -71,7 +91,7 @@ export async function run(argv, { log = console.log, warn = console.error, obser
   } else {
     // One site that does not answer must not void the others: each is read on its own.
     // Only "a site did not answer" is exit 3. A bug in the check is thrown, so the run goes red.
-    const all = await Promise.allSettled(sites.map((site) => observe(contract, site)));
+    const all = await Promise.allSettled(sites.map((site) => (options ? observe(contract, site, options) : observe(contract, site))));
     observed = {};
     all.forEach((result, i) => {
       if (result.status === "fulfilled") observed[sites[i].id] = result.value;
@@ -95,6 +115,7 @@ export async function run(argv, { log = console.log, warn = console.error, obser
   const below = [];
   const above = [];
   const unread = [];
+  const short = [];
   for (const site of sites) {
     if (!observed[site.id]) {
       unread.push(site.id);
@@ -104,17 +125,28 @@ export async function run(argv, { log = console.log, warn = console.error, obser
     const moved = compare(site, grid[site.id]);
     below.push(...moved.below.map((m) => ({ site: site.id, ...m })));
     above.push(...moved.above.map((m) => ({ site: site.id, ...m })));
+    if (args.target) {
+      for (const [surface, cell] of Object.entries(grid[site.id])) {
+        if (!cell.conforms) short.push({ site: site.id, surface, grade: cell.grade });
+      }
+    }
   }
 
   const lines = [renderGrid(contract, sites, grid)];
   for (const id of unread) lines.push(`- NOT READ: ${id} has no observations, so its cells are not graded.`);
   for (const m of below) lines.push(`- FELL: ${m.site} ${m.surface} was ${m.baseline}, is ${m.now}.`);
-  for (const m of above) lines.push(`- ROSE: ${m.site} ${m.surface} was ${m.baseline}, is ${m.now}. Raise the baseline in sites/${m.site}/site.json.`);
+  // Against the target, a rise is the point of the run, and the baseline moves once the build is live.
+  if (!args.target) {
+    for (const m of above) lines.push(`- ROSE: ${m.site} ${m.surface} was ${m.baseline}, is ${m.now}. Raise the baseline in sites/${m.site}/site.json.`);
+  }
+  for (const m of short) {
+    lines.push(`- SHORT: ${m.site} ${m.surface} is ${m.grade}${m.grade === "present" ? ", but not at the contract path and label" : ""}.`);
+  }
   const report = lines.join("\n");
   log(report);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Site contract\n\n${report}\n`);
   // A fallen cell on a site that answered outranks a site that could not be read.
-  if (below.length) return 1;
+  if (below.length || short.length) return 1;
   return unread.length ? 3 : 0;
 }
 

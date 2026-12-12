@@ -173,3 +173,10 @@ test("five new hops are followed to the page they end on", async () => {
 test("a chain of new URLs past the hop limit is CouldNotCheck, not a loop", async () => {
   await assert.rejects(observeSite(contract, site, { fetchImpl: chain(6), retries: 0 }), CouldNotCheck);
 });
+
+test("an origin option replaces the site's own domain, for a build served locally", async () => {
+  const fetchImpl = fakeFetch({ "http://localhost:8787/": { body: HOME } });
+  const obs = await observeSite(contract, site, { fetchImpl, retries: 0, origin: "http://localhost:8787" });
+  assert.equal(obs.origin, "http://localhost:8787");
+  assert.ok(fetchImpl.calls.every((c) => new URL(c.url).host === "localhost:8787"));
+});
