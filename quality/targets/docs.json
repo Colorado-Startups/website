@@ -208,6 +208,13 @@
           ]
         },
         {
+          "doc": "plugins/sponsorus/skills/sponsorus/SKILL.md",
+          "area": [
+            "site/worker/mcp/keepers.ts",
+            "plugins/sponsorus/.mcp.json"
+          ]
+        },
+        {
           "doc": "plugins/calendriel/skills/calendriel/SKILL.md",
           "area": [
             "site/worker/mcp/keepers.ts",
