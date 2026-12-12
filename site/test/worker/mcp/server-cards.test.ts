@@ -25,6 +25,7 @@ const EXPECTED = [
   { id: "venturus", endpoint: "/mcp/venturus", cardPath: "/mcp/venturus/server-card", title: "Venturus by Colorado Startups", version: "1.0.0" },
   { id: "sponsorus", endpoint: "/mcp/sponsorus", cardPath: "/mcp/sponsorus/server-card", title: "Sponsorus by Colorado Startups", version: "1.0.0" },
   { id: "calendriel", endpoint: "/mcp/calendriel", cardPath: "/mcp/calendriel/server-card", title: "Calendriel by Colorado Startups", version: "1.0.0" },
+  { id: "leaderbeard", endpoint: "/mcp/leaderbeard", cardPath: "/mcp/leaderbeard/server-card", title: "Leaderbeard by Colorado Startups", version: "1.0.1" },
 ] as const;
 
 describe("SEP-2127 Worker Server Cards", () => {

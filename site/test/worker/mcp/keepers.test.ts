@@ -229,4 +229,50 @@ describe("/mcp/<keeper>", () => {
       expect(init.result.instructions).toContain("AI agent run by Colorado Startups");
     }
   });
+
+  it("serves unified /mcp/leaderbeard across startups, investors, and sponsors", async () => {
+    const init = await rpcBody(await post("/mcp/leaderbeard", "initialize", INIT));
+    expect(init.result.serverInfo.name).toBe("leaderbeard");
+    expect(init.result.serverInfo.title).toBe("Leaderbeard by Colorado Startups");
+    expect(init.result.serverInfo.version).toBe("1.0.1");
+    expect(init.result.instructions).toContain("Leaderbeard is an AI agent run by Colorado Startups.");
+
+    const listed = await rpcBody(await post("/mcp/leaderbeard", "tools/list"));
+    expect(listed.result.tools.map((t: { name: string }) => t.name).sort()).toEqual([
+      "entity_profile",
+      "karma_leaderboard",
+      "leaderboard_stats",
+      "proof_leaderboard_status",
+      "search_directory",
+    ]);
+    for (const tool of listed.result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
+
+    const searchRes = await rpcBody(await callTool("/mcp/leaderbeard", "search_directory", { kind: "all", q: "example" }));
+    expect(searchRes.result.isError).not.toBe(true);
+    const hits = JSON.parse(searchRes.result.content[0].text) as Array<{ kind: string; id: string }>;
+    expect(hits.map((h) => `${h.kind}:${h.id}`)).toEqual(expect.arrayContaining(["investor:example-vc", "sponsor:example-sponsor"]));
+
+    const profileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "startup", id: "peak-robotics" }));
+    expect(profileRes.result.isError).not.toBe(true);
+    expect(profileRes.result.content[0].text).toContain("peak-robotics");
+
+    const proofRes = await rpcBody(await callTool("/mcp/leaderbeard", "proof_leaderboard_status", { kind: "all" }));
+    const proofBody = JSON.parse(proofRes.result.content[0].text);
+    expect(proofBody.status).toBe("not_published");
+    expect(proofBody.leaderboards).toHaveLength(3);
+
+    const karmaRes = await rpcBody(await callTool("/mcp/leaderbeard", "karma_leaderboard", { kind: "investor" }));
+    const karmaBody = JSON.parse(karmaRes.result.content[0].text);
+    expect(karmaBody.status).toBe("qualified");
+    expect(karmaBody.entries[0].target_id).toBe("example-vc");
+
+    const statsRes = await rpcBody(await callTool("/mcp/leaderbeard", "leaderboard_stats", {}));
+    const statsBody = JSON.parse(statsRes.result.content[0].text);
+    expect(statsBody.totals).toEqual({ startups: 2, investors: 1, sponsors: 2 });
+    expect(statsBody.app_url).toBe("https://coloradostartups.org/leaderbeard-app/");
+
+    const browser = await SELF.fetch(`${BASE}/mcp/leaderbeard`, { headers: { Accept: "text/html" }, redirect: "manual" });
+    expect(browser.status).toBe(303);
+    expect(browser.headers.get("Location")).toBe("/leaderbeard-app/");
+  });
 });

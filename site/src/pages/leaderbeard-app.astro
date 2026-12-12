@@ -102,11 +102,15 @@ const STEPS = [
               <li class="gp-store" data-os={o.os}>
                 <span class="gp-store__computer">{o.computer}</span>
                 <span class="gp-store__how">{o.how}</span>
-                {o.store && (
-                  <span class="btn-row gp-store__links">
-                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
-                  </span>
-                )}
+                {
+                  o.store ? (
+                    <span class="btn-row gp-store__links">
+                      <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    </span>
+                  ) : (
+                    o.comingSoon && <Badge tone="gold">{o.comingSoon}</Badge>
+                  )
+                }
               </li>
             ))
           }

@@ -72,7 +72,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(existsSync(path.join(DIST_DIR, ".well-known", "mcp"))).toBe(false);
     const catalog = JSON.parse(readDist(".well-known/ai-catalog.json"));
     expect(catalog.specVersion).toBe("0.9");
-    expect(catalog.entries).toHaveLength(8);
+    expect(catalog.entries).toHaveLength(9);
     const expectedUrls = new Map([
       ["urn:air:coloradostartups.org:mcp:coloradostartups", "https://coloradostartups.org/mcp/server-card"],
       ["urn:air:coloradostartups.org:mcp:eventus", "https://coloradostartups.org/mcp/eventus/server-card"],
@@ -82,6 +82,7 @@ describe("P4 GEO and programmatic SEO", () => {
       ["urn:air:coloradostartups.org:mcp:venturus", "https://coloradostartups.org/mcp/venturus/server-card"],
       ["urn:air:coloradostartups.org:mcp:sponsorus", "https://coloradostartups.org/mcp/sponsorus/server-card"],
       ["urn:air:coloradostartups.org:mcp:calendriel", "https://coloradostartups.org/mcp/calendriel/server-card"],
+      ["urn:air:coloradostartups.org:mcp:leaderbeard", "https://coloradostartups.org/mcp/leaderbeard/server-card"],
     ]);
     for (const entry of catalog.entries) {
       expect(entry.type).toBe("application/mcp-server-card+json");

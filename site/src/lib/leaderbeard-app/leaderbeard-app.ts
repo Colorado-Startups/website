@@ -45,7 +45,7 @@ export const STORES: readonly Store[] = [
     store: "Microsoft Store",
     how: `${SALE.price} in the Microsoft Store`,
     action: "Get it from the Microsoft Store",
-    url: "",
+    url: "https://apps.microsoft.com/detail/9P7JGK30560N",
   },
 ];
 
@@ -114,6 +114,7 @@ export interface BuyOption {
   computer: string;
   how: string;
   store: { href: string; label: string } | null;
+  comingSoon: string | null;
 }
 
 export interface BuyState {
@@ -128,8 +129,8 @@ export interface BuyState {
 export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STORES): BuyState {
   const problem =
     stores.map(storeProblem).find((p) => p !== null) ??
-    (c.mode === "live" && stores.some(isPlaceholder)
-      ? `a live sale needs every store link; still a placeholder: ${stores
+    (c.mode === "live" && stores.every(isPlaceholder)
+      ? `a live sale needs at least one store link; still a placeholder: ${stores
           .filter(isPlaceholder)
           .map((s) => s.store)
           .join(", ")}`
@@ -137,12 +138,14 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
   if (problem) throw new Error(`/leaderbeard-app/: ${problem} (lib/leaderbeard-app/leaderbeard-app.ts)`);
 
   const live = c.mode === "live";
+  const partialLive = live && stores.some(isPlaceholder);
   const options = stores.map(
     (s): BuyOption => ({
       os: s.os,
       computer: s.computer,
       how: s.how,
-      store: live ? { href: s.url, label: s.action } : null,
+      store: live && !isPlaceholder(s) ? { href: s.url, label: s.action } : null,
+      comingSoon: live && isPlaceholder(s) ? "Coming soon" : null,
     }),
   );
 
@@ -160,7 +163,9 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Install from your store and launch your dual-pillar leaderboard on your own Cloudflare account.",
+    note: partialLive
+      ? "Microsoft Store is live for Windows. Mac App Store is coming soon; free Open-Source Linux on GitHub is open today."
+      : "Install from your store and launch your dual-pillar leaderboard on your own Cloudflare account.",
     options,
     noindex: false,
   };
