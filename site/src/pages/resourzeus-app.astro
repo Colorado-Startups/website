@@ -14,6 +14,7 @@ import {
   NEEDS,
   OWN_ACCOUNT,
   RESOURZEUS_DISCLOSURE,
+  RESOURZEUS_RELEASE_LINUX,
   RESOURZEUS_REPO,
   RESOURZEUS_WIKI,
   SALE,
@@ -209,8 +210,9 @@ const STEPS = [
   <section class="section section--lit" id="open-source" aria-labelledby="oss-title">
     <div class="wrap stack">
       <h2 id="oss-title">Free Open Source for Linux</h2>
-      <p>Resourzeus is Apache-2.0 open source on GitHub. Free Linux AppImage and Debian (.deb) bundles built in Ubuntu 22.04 CI will publish to GitHub Releases soon.</p>
+      <p>Resourzeus is Apache-2.0 open source on GitHub. Download the free Linux v1.0.0 (.AppImage or .deb) release built in Ubuntu 22.04 CI, or clone the source repository.</p>
       <p class="btn-row">
+        <Button variant="secondary" href={RESOURZEUS_RELEASE_LINUX}>Download free for Linux</Button>
         <Button variant="secondary" href={RESOURZEUS_REPO}>View Resourzeus on GitHub</Button>
         <Button variant="quiet" href={RESOURZEUS_WIKI}>Read the Visual Wiki</Button>
       </p>

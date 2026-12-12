@@ -314,7 +314,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
         stage: z.enum(STAGES).optional(),
         region: RegionArg.optional(),
       }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Search Startup Resources" },
     },
     async (input) => {
       const q = query(input.words);
@@ -340,7 +340,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
         need: z.string().min(1).max(200).optional(),
         region: RegionArg.optional(),
       }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Suggest a Founder Path" },
     },
     async (input) => result(founderPath(data, input, origin)),
   );
@@ -355,7 +355,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
         category: z.string().min(1).max(80).optional(),
         region: RegionArg.optional(),
       }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Startup Resources by Category" },
     },
     async (input) => {
       const category = input.category?.toLowerCase();
@@ -375,7 +375,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
       title: "A Colorado Startups region",
       description: "One region's summary, cities, resources, companies and upcoming events.",
       inputSchema: z.object({ id: RegionArg }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Colorado Startups Region Overview" },
       _meta: uiToolMeta(REGION_UI),
     },
     async ({ id }) => {
@@ -390,7 +390,7 @@ function buildResourcus(data: OpenData, origin: string, now: () => Date): McpSer
       title: "One Startup Resource",
       description: "The public details for one Startup Resource by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "One Startup Resource" },
     },
     async ({ id }) => {
       const resource = data.resources.find((r) => r.id === id);
@@ -516,7 +516,7 @@ function buildPerkus(data: OpenData, _origin: string, _now: () => Date): McpServ
       title: "One startup perk",
       description: "The public details for one credit or perk program by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "One Startup Resource" },
     },
     async ({ id }) => {
       const perk = data.perks.find((p) => p.id === id);
@@ -589,7 +589,7 @@ function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1D
       title: "One startup profile",
       description: "One Leaderboard honoree company's public record by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "One Startup Resource" },
     },
     async ({ id }) => {
       const company = data.companies.find((c) => c.id === id);
@@ -721,7 +721,7 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
       title: "One investor profile",
       description: "One verified investor firm's public record by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "One Startup Resource" },
     },
     async ({ id }) => {
       const investor = data.investors.find((i) => i.id === id);
@@ -778,7 +778,7 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
       title: "One community sponsor profile",
       description: "One Colorado community sponsor's public record by id.",
       inputSchema: z.object({ id: SlugSchema }),
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "One Startup Resource" },
     },
     async ({ id }) => {
       const sponsor = data.sponsors.find((s) => s.id === id);

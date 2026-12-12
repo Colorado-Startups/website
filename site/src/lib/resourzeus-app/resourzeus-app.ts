@@ -39,7 +39,7 @@ export const STORES: readonly Store[] = [
     store: "Microsoft Store",
     how: `${SALE.price} in the Microsoft Store`,
     action: "Get it from the Microsoft Store",
-    url: "",
+    url: "https://apps.microsoft.com/detail/9NC58FVRGBF2",
   },
 ];
 
@@ -59,7 +59,8 @@ export function storeProblem(s: Store): string | null {
 
 export const RESOURZEUS_REPO_SLUG = "Colorado-Startups/resourzeus";
 export const RESOURZEUS_REPO = `https://github.com/${RESOURZEUS_REPO_SLUG}`;
-export const RESOURZEUS_WIKI = `${RESOURZEUS_REPO}/blob/main/docs/wiki/Home.md`;
+export const RESOURZEUS_RELEASE_LINUX = `${RESOURZEUS_REPO}/releases/tag/v1.0.0`;
+export const RESOURZEUS_WIKI = `${RESOURZEUS_REPO}/wiki`;
 export const RESOURZEUS_DISCLOSURE = "Resourzeus is an open-source AI agent project from Colorado Startups.";
 
 export const AI_APPS = [
@@ -159,8 +160,8 @@ export const STORE_NOTES = [
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Free open-source Apache-2.0 (.AppImage and .deb) for Linux" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Build or clone open-source Linux packages on GitHub" },
+  { row: "Computers", app: "Mac and Windows", free: "Free Linux desktop release (.AppImage and .deb)" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Download free Linux v1.0.0 release or build from source" },
   { row: "Cloudflare edge", app: "Guided $0 Workers Static Assets and /mcp deployment", free: "Run CLI build and Wrangler manually" },
   { row: "Atlas coverage", app: "Live Fog-of-War matrix, 5 health shields, and 60s verification queue", free: "Run atlas audit CLI command" },
   { row: "Desktop AI sync", app: "One-click ZIP export for 8 desktop AI apps plus open-weight tools", free: "Configure desktop MCP clients manually" },
