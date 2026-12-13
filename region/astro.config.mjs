@@ -12,7 +12,7 @@ const site = JSON.parse(readFileSync(new URL(`../sites/${id}/site.json`, import.
 if (!site.region) throw new Error(`sites/${id}/site.json has no region; the region app builds region sites only`);
 
 // Every hoisted <script> stays an external /_astro/*.js file, as on the main
-// site: the CSP is script-src 'self' with no 'unsafe-inline'.
+// site: region/public/_headers sets script-src 'self' with no 'unsafe-inline'.
 const assetsInlineLimit = (/** @type {string} */ filePath) => (filePath.endsWith(".js") ? false : undefined);
 
 export default defineConfig({

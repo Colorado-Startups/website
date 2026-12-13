@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { TABS, tabRows, type Data } from "../src/tabs.ts";
+import { safeHref, TABS, tabRows, type Data } from "../src/tabs.ts";
 
 const data: Data = {
   startups: [{ id: "acme", name: "Acme", website: "https://acme.example", hq_city: "Aurora", sector: "Biotech", description: "Makes things.", region: "genome-basin" }],
@@ -36,4 +36,15 @@ test("an event row shows its day in Colorado time, its time unless all day, and 
   assert.deepEqual(night.facts, ["Tue, Dec 15, 2026", "6:30 PM", "Taft, 675 15th Street, Denver, Colorado"]);
   assert.deepEqual(hours.facts, ["Wed, Dec 16, 2026", "Online"]);
   assert.equal(hours.href, null);
+});
+
+// Links come from pulled JSON, so only http(s) may become an href.
+test("safeHref keeps http(s) links and drops script, data and broken ones", () => {
+  assert.equal(safeHref("https://acme.example/a"), "https://acme.example/a");
+  assert.equal(safeHref("http://acme.example"), "http://acme.example/");
+  for (const bad of ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "data:text/html,x", "not a url", "", null, undefined]) {
+    assert.equal(safeHref(bad), null, String(bad));
+  }
+  const evil: Data = { ...data, startups: [{ ...data.startups[0], website: "javascript:alert(1)" }] };
+  assert.equal(tabRows("startups", evil)[0].href, null);
 });

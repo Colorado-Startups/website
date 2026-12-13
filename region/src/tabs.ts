@@ -65,25 +65,36 @@ const TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digi
 // A date with no time is that calendar day, wherever the build runs.
 const day = (iso: string): string => DAY.format(new Date(iso.length === 10 ? `${iso}T12:00:00-07:00` : iso));
 
+/** A link from pulled data, only when it is http(s); anything else (javascript:, data:) is dropped. */
+export function safeHref(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return /^https?:$/.test(parsed.protocol) ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One dataset as the rows of its tab, in the order the main site publishes it. */
 export function tabRows(id: TabId, data: Data): Row[] {
   if (id === "events") {
     return data.events.map((e) => ({
       id: e.id,
       title: e.title,
-      href: e.url,
+      href: safeHref(e.url),
       facts: facts(day(e.start), e.allDay ? null : TIME.format(new Date(e.start)), e.location ?? (e.inPerson ? null : "Online")),
       text: "",
       region: e.region,
     }));
   }
   if (id === "resources") {
-    return data.resources.map((r) => ({ id: r.id, title: r.name, href: r.url, facts: facts(words(r.type), r.city), text: r.description, region: r.region }));
+    return data.resources.map((r) => ({ id: r.id, title: r.name, href: safeHref(r.url), facts: facts(words(r.type), r.city), text: r.description, region: r.region }));
   }
   const listed = (row: Listed, ...lead: string[]): Row => ({
     id: row.id,
     title: row.name,
-    href: row.website ?? null,
+    href: safeHref(row.website),
     facts: facts(...lead, row.hq_city),
     text: row.description,
     region: row.region,
