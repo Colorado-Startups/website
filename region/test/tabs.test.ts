@@ -24,7 +24,7 @@ test("the five tabs are the contract's five, in its order, each with a nominate 
 
 test("each dataset becomes rows with a title, a link, a line of facts and its region", () => {
   assert.deepEqual(tabRows("startups", data), [
-    { id: "acme", title: "Acme", href: "https://acme.example", facts: ["Biotech", "Aurora"], text: "Makes things.", region: "genome-basin" },
+    { id: "acme", title: "Acme", href: "https://acme.example/", facts: ["Biotech", "Aurora"], text: "Makes things.", region: "genome-basin" },
   ]);
   assert.deepEqual(tabRows("investors", data)[0].facts, ["Venture capital", "Seed, Series A", "Denver"]);
   assert.deepEqual(tabRows("sponsors", data)[0].facts, ["Economic development", "Aurora"]);
