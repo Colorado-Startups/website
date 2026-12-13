@@ -68,15 +68,15 @@ A ✓ is stricter. Every contract path answers, the main nav carries the contrac
 | `node scripts/sites/check.mjs --live` | Reads the seven live sites and draws the grid | The network |
 | `node scripts/sites/check.mjs --from sites/baseline/observations.json` | Redraws the recorded grid, with no network | Node only |
 | `node scripts/sites/check.mjs --live --site genome-basin` | Grades one site. Repeat `--site` for more | The network |
-| `node scripts/sites/check.mjs --live --site genome-basin --origin http://localhost:8787` | Grades that site's build where it is served, before it goes live | A served build |
+| `node scripts/sites/check.mjs --live --site genome-basin --origin http://localhost:8787` | Grades that site's build where it is served, before it goes live. The origin has no path or query | A served build |
 | `node scripts/sites/check.mjs --live --site genome-basin --target` | Fails unless every cell is present at the contract path and label, and lists each short cell | The network |
 
 | Exit | Means |
 | --- | --- |
 | 0 | Every site was read and no cell is below its baseline |
-| 1 | A cell fell below its baseline, a cell is short of `--target`, or a file in this folder is unsound |
+| 1 | A cell fell below its baseline, a file in this folder is unsound, or, with `--target`, a cell is short or a site could not be read |
 | 2 | Usage error, a `--site` that names no site, or the `--from` file is not an observation file |
-| 3 | Could not check: a site did not answer, refused (401, 403, 407, 429), timed out, returned 5xx or served a bot challenge. The other sites are still graded, and its column shows `?` |
+| 3 | Could not check: a site did not answer, refused (401, 403, 407, 429), timed out, returned 5xx or served a bot challenge. The other sites are still graded, and its column shows `?`. With `--target` this is exit 1 |
 
 The codes follow [`04_tools/README.md`](../04_tools/README.md#exit-contract). A bug in the check itself throws, so CI goes red and never reads it as exit 3. The `site-contract` workflow runs both commands on a pull request that touches this folder, and on dispatch.
 

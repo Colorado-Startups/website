@@ -78,3 +78,13 @@ test("a > inside a link's or a nav's own attribute does not end its tag early", 
     { label: "Map", href: "/map/" },
   ]);
 });
+
+// An attribute is read by its name, never found inside another attribute's value.
+test("href and aria-label are whole attributes, in either quote or none", () => {
+  const nav = (attrs) => mainNav(`<nav aria-label="Main"><a ${attrs}>Map</a></nav>`).map((l) => l.href);
+  assert.deepEqual(nav(`data-x="href='/evil/'" href="/good/"`), ["/good/"]);
+  assert.deepEqual(nav(`data-x='href="/evil/"' href='/good/'`), ["/good/"]);
+  assert.deepEqual(nav(`data-href="/evil/" HREF=/good/`), ["/good/"]);
+  assert.deepEqual(nav(`title="no link here"`), []);
+  assert.deepEqual(mainNav(`<nav data-x="aria-label='Main'"><a href="/x/">X</a></nav>`), []);
+});

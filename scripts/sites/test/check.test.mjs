@@ -207,3 +207,30 @@ test("--target: exit 0 when every cell conforms", async () => {
   assert.equal(await run(["--from", file, "--site", "genome-basin", "--target"], io), 0, out.join("\n"));
   assert.match(out.join("\n"), /9 of 9 at the contract path and label/);
 });
+
+// An origin is compared with each redirect's own origin, so it is held in the form a URL reports.
+test("parseArgs: --origin is normalised, and takes no path, query, fragment or sign-in", () => {
+  const origin = (value) => parseArgs(["--live", "--site", "a", "--origin", value])?.origin ?? null;
+  assert.equal(origin("http://localhost:80"), "http://localhost");
+  assert.equal(origin("https://Preview.Example:443"), "https://preview.example");
+  assert.equal(origin("http://localhost:8787/"), "http://localhost:8787");
+  for (const bad of ["http://localhost:8787?x=1", "http://localhost:8787/#top", "http://localhost:8787/app", "http://user:pw@localhost:8787", "ftp://localhost"]) {
+    assert.equal(origin(bad), null, bad);
+  }
+});
+
+test("parseArgs: a flag is never taken as another flag's value", () => {
+  assert.equal(parseArgs(["--live", "--record", "--target"]), null);
+  assert.equal(parseArgs(["--live", "--site", "--target"]), null);
+  assert.equal(parseArgs(["--from", "--live"]), null);
+});
+
+// A gate that passes when the build is not served would let an unseen build through.
+test("--target: exit 1 when the site could not be read", async () => {
+  const observe = async () => {
+    throw new CouldNotCheck("http://localhost:8787/: fetch failed");
+  };
+  const { out, io } = quiet();
+  assert.equal(await run(["--live", "--site", "genome-basin", "--origin", "http://localhost:8787", "--target"], { ...io, observe }), 1);
+  assert.match(out.join("\n"), /NOT READ: genome-basin/);
+});

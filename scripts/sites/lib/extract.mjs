@@ -47,13 +47,22 @@ function text(fragment) {
 const ATTRS = `((?:[^>"']|"[^"]*"|'[^']*')*)`;
 const LINK = new RegExp(`<a\\b${ATTRS}>([\\s\\S]*?)</a>`, "gi");
 const NAV = new RegExp(`<nav\\b${ATTRS}>([\\s\\S]*?)</nav>`, "gi");
-const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+// One attribute with its value. A value is matched whole, so a name inside one is never an attribute.
+const ATTR = /([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+
+/** The value of one attribute of an opening tag, by its whole name. Null when the tag has none. */
+function attr(attrs, name) {
+  for (const m of attrs.matchAll(ATTR)) {
+    if (m[1].toLowerCase() === name) return m[2] ?? m[3] ?? m[4] ?? "";
+  }
+  return null;
+}
 
 function links(html) {
   const found = [];
   for (const m of html.matchAll(LINK)) {
-    const href = HREF.exec(m[1]);
-    if (href) found.push({ label: text(m[2]), href: href[1] ?? href[2] });
+    const href = attr(m[1], "href");
+    if (href !== null) found.push({ label: text(m[2]), href });
   }
   return found;
 }
@@ -61,7 +70,7 @@ function links(html) {
 /** The links of the first <nav> whose aria-label starts with "Main". */
 export function mainNav(html) {
   for (const nav of html.matchAll(NAV)) {
-    if (/\baria-label=["']main\b/i.test(nav[1])) return links(nav[2]);
+    if (/^main\b/i.test(attr(nav[1], "aria-label") ?? "")) return links(nav[2]);
   }
   return [];
 }

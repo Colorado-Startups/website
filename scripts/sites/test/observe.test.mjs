@@ -180,3 +180,14 @@ test("an origin option replaces the site's own domain, for a build served locall
   assert.equal(obs.origin, "http://localhost:8787");
   assert.ok(fetchImpl.calls.every((c) => new URL(c.url).host === "localhost:8787"));
 });
+
+test("observeSite normalises origin for direct callers so same-origin redirects follow", async () => {
+  const fetchImpl = fakeFetch({
+    "http://localhost/": { body: HOME },
+    "http://localhost/map/": { status: 301, headers: { location: "/live-map/" } },
+    "http://localhost/live-map/": { body: `<div data-live-map></div>` },
+  });
+  const obs = await observeSite(contract, site, { fetchImpl, retries: 0, origin: "HTTP://Localhost:80/" });
+  assert.equal(obs.origin, "http://localhost");
+  assert.deepEqual(obs.paths["/map/"], { status: 301, location: "/live-map/", final: 200, landed: "/live-map/" });
+});

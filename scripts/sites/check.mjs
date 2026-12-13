@@ -27,22 +27,44 @@ import { renderGrid } from "./lib/report.mjs";
 const USAGE =
   "usage: node scripts/sites/check.mjs (--live [--record FILE] | --from FILE) [--site ID]... [--origin URL] [--target]";
 
+// The origin in the form a URL reports it, or null. A redirect's origin is compared with it,
+// so "http://localhost:80" must become "http://localhost". No path, query, fragment or sign-in.
+function bareOrigin(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  const bare = /^https?:$/.test(url.protocol) && url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password;
+  return bare ? url.origin : null;
+}
+
+const TAKES_VALUE = { "--from": "from", "--record": "record", "--origin": "origin", "--site": "sites" };
+
 export function parseArgs(argv) {
   const args = { live: false, from: null, record: null, sites: [], origin: null, target: false };
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === "--live") args.live = true;
-    else if (argv[i] === "--from" && argv[i + 1]) args.from = argv[(i += 1)];
-    else if (argv[i] === "--record" && argv[i + 1]) args.record = argv[(i += 1)];
-    else if (argv[i] === "--site" && argv[i + 1]) args.sites.push(argv[(i += 1)]);
-    else if (argv[i] === "--origin" && argv[i + 1]) args.origin = argv[(i += 1)];
-    else if (argv[i] === "--target") args.target = true;
-    else return null;
+    const flag = argv[i];
+    if (flag === "--live") args.live = true;
+    else if (flag === "--target") args.target = true;
+    else if (flag in TAKES_VALUE) {
+      const value = argv[(i += 1)];
+      // A flag is never another flag's value.
+      if (!value || value.startsWith("--")) return null;
+      if (flag === "--site") args.sites.push(value);
+      else args[TAKES_VALUE[flag]] = value;
+    } else return null;
   }
   if (args.live === Boolean(args.from)) return null;
   if (args.record && !args.live) return null;
   // A recording is the evidence for every site's baseline, so it never holds a subset.
   if (args.record && args.sites.length) return null;
-  if (args.origin && !(args.live && args.sites.length === 1 && /^https?:\/\/[^/]+$/.test(args.origin))) return null;
+  if (args.origin) {
+    if (!(args.live && args.sites.length === 1)) return null;
+    args.origin = bareOrigin(args.origin);
+    if (!args.origin) return null;
+  }
   return args;
 }
 
@@ -146,7 +168,8 @@ export async function run(argv, { log = console.log, warn = console.error, obser
   log(report);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Site contract\n\n${report}\n`);
   // A fallen cell on a site that answered outranks a site that could not be read.
-  if (below.length || short.length) return 1;
+  // Against the target an unread site fails too: a gate must not pass a build nobody saw.
+  if (below.length || short.length || (args.target && unread.length)) return 1;
   return unread.length ? 3 : 0;
 }
 
