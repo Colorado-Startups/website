@@ -15,8 +15,8 @@ const quiet = () => {
 };
 
 test("parseArgs takes exactly one of --live and --from, and --record only with --live", () => {
-  assert.deepEqual(parseArgs(["--live"]), { live: true, from: null, record: null });
-  assert.deepEqual(parseArgs(["--from", "x.json"]), { live: false, from: "x.json", record: null });
+  assert.deepEqual(parseArgs(["--live"]), { live: true, from: null, record: null, sites: [], origin: null, target: false });
+  assert.deepEqual(parseArgs(["--from", "x.json"]), { live: false, from: "x.json", record: null, sites: [], origin: null, target: false });
   assert.equal(parseArgs([]), null);
   assert.equal(parseArgs(["--live", "--from", "x.json"]), null);
   assert.equal(parseArgs(["--from", "x.json", "--record", "y.json"]), null);
@@ -138,4 +138,108 @@ test("--record writes every site when all were read", async () => {
   const { io } = quiet();
   assert.equal(await run(["--live", "--record", file], { ...io, observe: async (c, site) => data.sites[site.id] }), 0);
   assert.equal(Object.keys(JSON.parse(readFileSync(file, "utf8")).sites).length, 7);
+});
+
+// Phase 1 grades one site's new build before it goes live: one site, another origin, the full target.
+test("parseArgs: --site repeats, --origin needs --live and one --site, --record takes every site", () => {
+  assert.deepEqual(parseArgs(["--live", "--site", "main", "--site", "genome-basin"]).sites, ["main", "genome-basin"]);
+  assert.equal(parseArgs(["--live", "--site", "main", "--origin", "http://localhost:8787"]).origin, "http://localhost:8787");
+  assert.equal(parseArgs(["--live", "--origin", "http://localhost:8787"]), null, "no site named");
+  assert.equal(parseArgs(["--live", "--site", "a", "--site", "b", "--origin", "http://localhost:8787"]), null, "two sites");
+  assert.equal(parseArgs(["--from", "x.json", "--site", "a", "--origin", "http://localhost:8787"]), null, "not live");
+  assert.equal(parseArgs(["--live", "--site", "a", "--origin", "localhost:8787"]), null, "not a URL");
+  assert.equal(parseArgs(["--live", "--site", "a", "--record", "y.json"]), null, "a recording holds every site");
+  assert.equal(parseArgs(["--from", "x.json", "--target"]).target, true);
+});
+
+test("--site grades only the sites named", async () => {
+  const { out, io } = quiet();
+  assert.equal(await run(["--from", RECORDED, "--site", "genome-basin"], io), 0);
+  const text = out.join("\n");
+  assert.match(text, /\| Surface \| Genome Basin \|\n/);
+  assert.match(text, /of 9\./);
+});
+
+test("exit 2 when --site names no site", async () => {
+  const { out, io } = quiet();
+  assert.equal(await run(["--from", RECORDED, "--site", "nope"], io), 2);
+  assert.match(out.join("\n"), /no site "nope"/);
+});
+
+test("--origin reads the one site from that origin", async () => {
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  const calls = [];
+  const observe = async (contract, site, options) => {
+    calls.push([site.id, options]);
+    return data.sites[site.id];
+  };
+  const { io } = quiet();
+  assert.equal(await run(["--live", "--site", "genome-basin", "--origin", "http://localhost:8787"], { ...io, observe }), 0);
+  assert.deepEqual(calls, [["genome-basin", { origin: "http://localhost:8787" }]]);
+});
+
+test("--target: exit 1 and a SHORT line for each cell not at the contract path and label", async () => {
+  const { out, io } = quiet();
+  assert.equal(await run(["--from", RECORDED, "--site", "genome-basin", "--target"], io), 1);
+  const text = out.join("\n");
+  assert.match(text, /SHORT: genome-basin startups is missing/);
+  assert.match(text, /SHORT: genome-basin connect is present, but not at the contract path and label/);
+  assert.doesNotMatch(text, /ROSE/);
+});
+
+test("--target: exit 0 when every cell conforms", async () => {
+  const { contract } = (await import("../lib/load.mjs")).load();
+  const paths = Object.fromEntries(contract.surfaces.flatMap((s) => s.paths).map((p) => [p, { status: 200 }]));
+  paths[contract.endpoint] = { status: 405 };
+  const whole = {
+    paths,
+    home: {
+      nav: contract.surfaces.map((s) => ({ label: s.label, href: s.paths[0] })),
+      slack: true,
+      linkedinGroup: true,
+      siteSearch: true,
+    },
+    pages: { "/map/": { liveMap: true, filter: false } },
+  };
+  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "whole-site.json");
+  writeFileSync(file, JSON.stringify({ sites: { "genome-basin": whole } }));
+  const { out, io } = quiet();
+  assert.equal(await run(["--from", file, "--site", "genome-basin", "--target"], io), 0, out.join("\n"));
+  assert.match(out.join("\n"), /9 of 9 at the contract path and label/);
+});
+
+// An origin is compared with each redirect's own origin, so it is held in the form a URL reports.
+test("parseArgs: --origin is normalised, and takes no path, query, fragment or sign-in", () => {
+  const origin = (value) => parseArgs(["--live", "--site", "a", "--origin", value])?.origin ?? null;
+  assert.equal(origin("http://localhost:80"), "http://localhost");
+  assert.equal(origin("https://Preview.Example:443"), "https://preview.example");
+  assert.equal(origin("http://localhost:8787/"), "http://localhost:8787");
+  for (const bad of [
+    "http://localhost:8787?x=1",
+    "http://localhost:8787?",
+    "http://localhost:8787/#top",
+    "http://localhost:8787#",
+    "http://localhost:8787/app",
+    "http://localhost:8787/preview/../",
+    "http://user:pw@localhost:8787",
+    "ftp://localhost",
+  ]) {
+    assert.equal(origin(bad), null, bad);
+  }
+});
+
+test("parseArgs: a flag is never taken as another flag's value", () => {
+  assert.equal(parseArgs(["--live", "--record", "--target"]), null);
+  assert.equal(parseArgs(["--live", "--site", "--target"]), null);
+  assert.equal(parseArgs(["--from", "--live"]), null);
+});
+
+// A gate that passes when the build is not served would let an unseen build through.
+test("--target: exit 1 when the site could not be read", async () => {
+  const observe = async () => {
+    throw new CouldNotCheck("http://localhost:8787/: fetch failed");
+  };
+  const { out, io } = quiet();
+  assert.equal(await run(["--live", "--site", "genome-basin", "--origin", "http://localhost:8787", "--target"], { ...io, observe }), 1);
+  assert.match(out.join("\n"), /NOT READ: genome-basin/);
 });

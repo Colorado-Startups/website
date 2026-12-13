@@ -90,7 +90,9 @@ async function visit(origin, path, accept, opts) {
  */
 export async function observeSite(contract, site, options = {}) {
   const opts = { fetchImpl: fetch, retries: 2, backoffMs: 1500, timeoutMs: 20000, ...options };
-  const origin = `https://${site.domain}`;
+  // A build served locally is read the same way: pass its origin in place of the site's domain.
+  // Normalise through URL so direct callers with uppercase hosts or default ports match redirect origins.
+  const origin = opts.origin == null ? `https://${site.domain}` : new URL(opts.origin).origin;
 
   const home = await visit(origin, "/", AS_BROWSER, opts);
   if (home.body === null) throw new CouldNotCheck(`${origin}/: home page answered ${home.record.final ?? home.record.status}`);
