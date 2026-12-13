@@ -30,6 +30,7 @@ const USAGE =
 // The origin in the form a URL reports it, or null. A redirect's origin is compared with it,
 // so "http://localhost:80" must become "http://localhost". No path, query, fragment or sign-in.
 function bareOrigin(value) {
+  if (!/^https?:\/\/[^/?#\s@]+\/?$/i.test(value)) return null;
   let url;
   try {
     url = new URL(value);

@@ -214,7 +214,16 @@ test("parseArgs: --origin is normalised, and takes no path, query, fragment or s
   assert.equal(origin("http://localhost:80"), "http://localhost");
   assert.equal(origin("https://Preview.Example:443"), "https://preview.example");
   assert.equal(origin("http://localhost:8787/"), "http://localhost:8787");
-  for (const bad of ["http://localhost:8787?x=1", "http://localhost:8787/#top", "http://localhost:8787/app", "http://user:pw@localhost:8787", "ftp://localhost"]) {
+  for (const bad of [
+    "http://localhost:8787?x=1",
+    "http://localhost:8787?",
+    "http://localhost:8787/#top",
+    "http://localhost:8787#",
+    "http://localhost:8787/app",
+    "http://localhost:8787/preview/../",
+    "http://user:pw@localhost:8787",
+    "ftp://localhost",
+  ]) {
     assert.equal(origin(bad), null, bad);
   }
 });
