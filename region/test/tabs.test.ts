@@ -14,12 +14,17 @@ const data: Data = {
   ],
 };
 
-test("the five tabs are the contract's five, in its order, each with a nominate link on the main site", () => {
+test("the five tabs are the contract's five, in its order, each linking to its main-site page and form", () => {
   assert.deepEqual(TABS.map((t) => t.id), ["startups", "investors", "sponsors", "resources", "events"]);
   for (const tab of TABS) {
     assert.match(tab.nominate.href, /^https:\/\/coloradostartups\.org\//);
-    assert.equal(tab.more.href, `https://coloradostartups.org/${tab.id}/`);
+    assert.match(tab.more.href, /^https:\/\/coloradostartups\.org\//);
   }
+  const by = Object.fromEntries(TABS.map((t) => [t.id, t]));
+  // /sponsors/ on the main site is GitHub Sponsors, not the community sponsor directory.
+  assert.equal(by.sponsors.more.href, "https://coloradostartups.org/sponsor-leaderboard/");
+  assert.equal(by.resources.nominate.href, "https://coloradostartups.org/ecosystem-canvas/suggest/");
+  assert.equal(by.events.nominate.href, "https://coloradostartups.org/event-calendar/submit/");
 });
 
 test("each dataset becomes rows with a title, a link, a line of facts and its region", () => {

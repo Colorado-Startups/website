@@ -10,6 +10,7 @@
   "scripts": {
     "prebuild": "node ../scripts/sources/pull.mjs",
     "build": "astro build && pagefind --site dist",
+    "predev": "node ../scripts/sources/pull.mjs",
     "dev": "astro dev",
     "test": "node --test test/"
   },

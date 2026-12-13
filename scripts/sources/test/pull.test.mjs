@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 
 import { FILES, pull, tagResources } from "../pull.mjs";
 
@@ -23,7 +23,14 @@ const serve = (files) => async (url) => {
   if (!(name in files)) return new Response("not found", { status: 404 });
   return new Response(typeof files[name] === "string" ? files[name] : JSON.stringify(files[name]), { status: 200 });
 };
-const dir = () => mkdtempSync(join(tmpdir(), "sources-"));
+// Every fixture folder is removed after the suite: CI's tmp-leak-check fails on any left in TMPDIR.
+const made = [];
+after(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
+const dir = () => {
+  const d = mkdtempSync(join(tmpdir(), "sources-"));
+  made.push(d);
+  return d;
+};
 
 test("tagResources gives each resource the region that lists it, or elsewhere", () => {
   assert.deepEqual(tagResources(data.resources, regions), [

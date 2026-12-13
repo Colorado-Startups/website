@@ -39,20 +39,22 @@ export interface Tab {
   nominate: { label: string; href: string };
 }
 
-const tab = (id: TabId, label: string, noun: string, more: string, nominate: string, nominatePath: string): Tab => ({
+// Each tab links to the main site's full page and its own submission page. /sponsors/ there is
+// GitHub Sponsors, so the sponsor directory is /sponsor-leaderboard/.
+const tab = (id: TabId, label: string, noun: string, more: string, morePath: string, nominate: string, nominatePath: string): Tab => ({
   id,
   label,
   noun,
-  more: { label: more, href: `${MAIN_SITE}/${id}/` },
+  more: { label: more, href: `${MAIN_SITE}${morePath}` },
   nominate: { label: nominate, href: `${MAIN_SITE}${nominatePath}` },
 });
 
 export const TABS: readonly Tab[] = [
-  tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "Nominate a startup", "/leaderboard/nominate/"),
-  tab("investors", "Investors", "investors", "The Colorado investor directory", "Nominate an investor", "/investors/nominate/"),
-  tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "Suggest a sponsor", "/contribute/"),
-  tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "Suggest a resource", "/contribute/"),
-  tab("events", "Events", "upcoming events", "The Colorado startup calendar", "Suggest an event", "/contribute/"),
+  tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Nominate a startup", "/leaderboard/nominate/"),
+  tab("investors", "Investors", "investors", "The Colorado investor directory", "/investors/", "Nominate an investor", "/investors/nominate/"),
+  tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Suggest a sponsor", "/contribute/"),
+  tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "/resources/", "Suggest a resource", "/ecosystem-canvas/suggest/"),
+  tab("events", "Events", "upcoming events", "The Colorado startup calendar", "/events/", "Suggest an event", "/event-calendar/submit/"),
 ];
 
 const SPELLED: Record<string, string> = { vc: "Venture capital", cvc: "Corporate venture", "series-a": "Series A", "series-b": "Series B", "pre-seed": "Pre-seed" };

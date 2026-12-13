@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,8 +29,9 @@ test("the layout's nav is the contract: nine labels at their first paths", () =>
   );
 });
 
-test("loadData maps the pulled files to the five tabs and names a missing file", () => {
+test("loadData maps the pulled files to the five tabs and names a missing file", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "region-data-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const name of ["companies", "investors", "sponsor-leaderboard", "resources", "events"]) {
     writeFileSync(join(dir, `${name}.json`), JSON.stringify([{ id: name }]));
   }
