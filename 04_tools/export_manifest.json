@@ -82,6 +82,7 @@
     {"glob": "data/**", "public": true, "reason": "The content the live site already shows, plus the fixtures"},
     {"glob": "evals/**", "public": true, "reason": "npm test runs evals/ai-visibility"},
     {"glob": "packages/**", "public": true, "reason": "Shared schemas the site and Workers import"},
+    {"glob": "region/**", "public": true, "reason": "The region app the seven-sites plan builds once per region site"},
     {"glob": "scripts/**", "public": true, "reason": "Build and data scripts, the people overlay included"},
     {"glob": "site/**", "public": true, "reason": "The Astro site, its Worker, tests and public files"},
     {"glob": "sites/**", "public": true, "reason": "The site contract: nine surfaces, and each of the seven sites' domain, stand-in pages and baseline, all read from public pages"},

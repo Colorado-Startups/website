@@ -1,0 +1,83 @@
+---
+// The five data tabs: /startups/, /investors/, /sponsors/, /resources/ and
+// /events/. One route, one dataset each. The region's own rows come first,
+// then a Statewide group, then the nominate link, so a tab is never empty.
+import { join } from "node:path";
+
+import RegionLayout from "../../layouts/RegionLayout.astro";
+import { loadData, loadSite, tabGroups } from "../../site.ts";
+import { TABS, tabRows, type Row, type Tab } from "../../tabs.ts";
+
+export function getStaticPaths() {
+  return TABS.map((tab) => ({ params: { tab: tab.id }, props: { tab } }));
+}
+
+const { tab } = Astro.props as { tab: Tab };
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+const data = loadData(join(process.cwd(), ".data"));
+const { own, statewide, more } = tabGroups(tabRows(tab.id, data), site.region);
+const groups: { id: string; title: string; rows: Row[] }[] = [
+  { id: "own", title: `In ${site.name}`, rows: own },
+  { id: "statewide", title: "Across Colorado", rows: statewide },
+];
+---
+
+<RegionLayout title={tab.label} description={`The ${tab.noun} in ${site.name}, then across Colorado.`}>
+  <span data-pagefind-filter={`type:${tab.label}`}></span>
+  <h1>{tab.label}</h1>
+  <p class="count">
+    <strong>{own.length}</strong> in {site.name} · <strong>{statewide.length + more}</strong> across Colorado
+  </p>
+  {
+    groups.map((g) => (
+      <section aria-labelledby={`g-${g.id}`}>
+        <h2 id={`g-${g.id}`}>{g.title}</h2>
+        {g.rows.length === 0 ? (
+          <p class="empty">None listed here yet. <a href={tab.nominate.href}>{tab.nominate.label}</a>.</p>
+        ) : (
+          <ul class="rows">
+            {g.rows.map((r) => (
+              <li>
+                {r.href ? <a href={r.href} rel="noopener">{r.title}</a> : <strong>{r.title}</strong>}
+                {r.facts.length > 0 && <span class="facts">{r.facts.join(" · ")}</span>}
+                {r.text && <span class="text">{r.text}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    ))
+  }
+  <p class="more">
+    {more > 0 && <span>{more} more across Colorado. </span>}
+    <a href={tab.more.href}>{tab.more.label}</a> · <a href={tab.nominate.href}>{tab.nominate.label}</a>
+  </p>
+</RegionLayout>
+
+<style>
+  .count {
+    color: var(--c-text-dim);
+  }
+  .rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-3);
+    padding: 0;
+    list-style: none;
+  }
+  .rows li {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-rule);
+    border-left: var(--line-bold) solid var(--region);
+    border-radius: var(--r-card);
+  }
+  .facts {
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+  }
+  .text {
+    font-size: var(--t-step--1);
+  }
+</style>

@@ -1,0 +1,94 @@
+// The five tabs of a region site, and how each dataset becomes a row on one.
+// Pure, so region/test/tabs.test.ts runs it in plain Node. The records are the
+// main site's open data, pulled by scripts/sources/pull.mjs.
+
+export const MAIN_SITE = "https://coloradostartups.org";
+
+interface Listed {
+  id: string;
+  name: string;
+  hq_city: string;
+  description: string;
+  region: string;
+  website?: string | null;
+}
+export interface Data {
+  startups: (Listed & { sector: string })[];
+  investors: (Listed & { investor_type: string; stages: string[] })[];
+  sponsors: (Listed & { sponsor_type: string })[];
+  resources: { id: string; name: string; url: string; stage: string; city: string; type: string; description: string; region: string }[];
+  events: { id: string; title: string; start: string; end: string; allDay: boolean; location: string | null; url: string | null; inPerson: boolean; region: string }[];
+}
+export type TabId = keyof Data;
+
+export interface Row {
+  id: string;
+  title: string;
+  href: string | null;
+  facts: string[];
+  text: string;
+  region: string;
+}
+
+export interface Tab {
+  id: TabId;
+  label: string;
+  /** What the page lists, as the sentence under its heading says it. */
+  noun: string;
+  more: { label: string; href: string };
+  nominate: { label: string; href: string };
+}
+
+const tab = (id: TabId, label: string, noun: string, more: string, nominate: string, nominatePath: string): Tab => ({
+  id,
+  label,
+  noun,
+  more: { label: more, href: `${MAIN_SITE}/${id}/` },
+  nominate: { label: nominate, href: `${MAIN_SITE}${nominatePath}` },
+});
+
+export const TABS: readonly Tab[] = [
+  tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "Nominate a startup", "/leaderboard/nominate/"),
+  tab("investors", "Investors", "investors", "The Colorado investor directory", "Nominate an investor", "/investors/nominate/"),
+  tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "Suggest a sponsor", "/contribute/"),
+  tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "Suggest a resource", "/contribute/"),
+  tab("events", "Events", "upcoming events", "The Colorado startup calendar", "Suggest an event", "/contribute/"),
+];
+
+const SPELLED: Record<string, string> = { vc: "Venture capital", cvc: "Corporate venture", "series-a": "Series A", "series-b": "Series B", "pre-seed": "Pre-seed" };
+/** "economic-development" reads as "Economic development". */
+const words = (slug: string): string => SPELLED[slug] ?? (slug.charAt(0).toUpperCase() + slug.slice(1)).replaceAll("-", " ");
+const facts = (...parts: (string | null | undefined)[]): string[] => parts.filter((p): p is string => Boolean(p));
+
+const DAY = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/Denver" });
+const TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Denver" });
+// A date with no time is that calendar day, wherever the build runs.
+const day = (iso: string): string => DAY.format(new Date(iso.length === 10 ? `${iso}T12:00:00-07:00` : iso));
+
+/** One dataset as the rows of its tab, in the order the main site publishes it. */
+export function tabRows(id: TabId, data: Data): Row[] {
+  if (id === "events") {
+    return data.events.map((e) => ({
+      id: e.id,
+      title: e.title,
+      href: e.url,
+      facts: facts(day(e.start), e.allDay ? null : TIME.format(new Date(e.start)), e.location ?? (e.inPerson ? null : "Online")),
+      text: "",
+      region: e.region,
+    }));
+  }
+  if (id === "resources") {
+    return data.resources.map((r) => ({ id: r.id, title: r.name, href: r.url, facts: facts(words(r.type), r.city), text: r.description, region: r.region }));
+  }
+  const listed = (row: Listed, ...lead: string[]): Row => ({
+    id: row.id,
+    title: row.name,
+    href: row.website ?? null,
+    facts: facts(...lead, row.hq_city),
+    text: row.description,
+    region: row.region,
+  });
+  if (id === "startups") return data.startups.map((c) => listed(c, c.sector));
+  if (id === "investors") return data.investors.map((i) => listed(i, words(i.investor_type), i.stages.map(words).join(", ")));
+  return data.sponsors.map((s) => listed(s, words(s.sponsor_type)));
+}

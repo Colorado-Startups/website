@@ -1,0 +1,136 @@
+---
+// Every region page uses this layout: the nine contract surfaces as the main
+// nav (built from sites/contract.json, never typed by hand), the region's color
+// and a site search box that sends ?q= to /search/.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { isCurrent, mainNav, type Surface } from "@cs/webseidon/nav";
+
+import "../../../site/src/styles/tokens.css";
+import { loadSite } from "../site.ts";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const root = join(process.cwd(), "..");
+const site = loadSite(root, process.env.CS_SITE_ID ?? "genome-basin");
+const contract = JSON.parse(readFileSync(join(root, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
+const nav = mainNav(contract.surfaces);
+const here = Astro.url.pathname;
+const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(here, Astro.site).toString()} />
+    <meta name="color-scheme" content="only light" />
+  </head>
+  <body style={`--region: var(--c-region-${site.region}); --on-region: var(--c-on-region-${site.region})`}>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <a class="brand" href="/">{site.name}</a>
+      <form class="find" role="search" action="/search/" method="get">
+        <label class="sr" for="q">Search {site.name}</label>
+        <input id="q" name="q" type="search" placeholder="Search" />
+      </form>
+      <nav aria-label="Main">
+        <ul>
+          {
+            nav.map((link) => (
+              <li>
+                <a href={link.href} aria-current={isCurrent(link, here) ? "page" : undefined}>
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer class="foot">
+      <p>Part of <a href="https://coloradostartups.org/">Colorado Startups</a>. Open data, CC0.</p>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    color: var(--c-text);
+    background: var(--c-ground);
+    line-height: 1.5;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .skip {
+    position: absolute;
+    left: -9999px;
+  }
+  .skip:focus {
+    left: var(--s-3);
+    top: var(--s-3);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+    padding: var(--s-3) var(--s-5);
+    border-bottom: var(--line-bold) solid var(--region);
+  }
+  .brand {
+    font-weight: 800;
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .find input {
+    min-height: var(--size-tap);
+    padding: 0 var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+  }
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  nav a {
+    display: inline-flex;
+    min-height: var(--size-tap);
+    align-items: center;
+    color: var(--c-text);
+  }
+  nav a[aria-current="page"] {
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 var(--region);
+  }
+  main {
+    max-width: var(--size-wrap);
+    margin: 0 auto;
+    padding: var(--s-6) var(--s-5);
+  }
+  .foot {
+    padding: var(--s-5);
+    color: var(--c-text-dim);
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+</style>
