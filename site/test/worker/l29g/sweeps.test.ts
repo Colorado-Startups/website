@@ -29,6 +29,7 @@ const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
 const CLEARED = [
   "base_year_revenue_usd",
   "current_year_revenue_usd",
+  "past_year_costs_usd",
   "fte_headcount",
   "base_year_funding_usd",
   "current_3yr_funding_usd",
@@ -53,6 +54,7 @@ describe("sweepNominations", () => {
       hq_county: "Boulder",
       base_year_revenue_usd: 1_000_000,
       current_year_revenue_usd: 2_000_000,
+      past_year_costs_usd: 800_000,
       fte_headcount: 12,
       contact_name: "Sweep Tester",
       contact_email: "sweep@example.org",

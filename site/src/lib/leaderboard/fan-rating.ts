@@ -23,6 +23,7 @@ export const FAN_RATINGS_EDITION = "2026";
 export const FAN_RATE_STARTUP_PATH = "/leaderboard/rate/";
 export const FAN_RATE_INVESTOR_PATH = "/investors/rate/";
 export const FAN_RATE_SPONSOR_PATH = "/sponsor-leaderboard/rate/";
+export const FAN_RATE_MENTOR_PATH = "/mentors/rate/";
 
 const F = FAN_RATE_FIELDS;
 

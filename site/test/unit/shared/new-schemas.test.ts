@@ -14,6 +14,8 @@ import {
   InvestorEditionSchema,
   InvestorNominationSchema,
   InvestorSchema,
+  MENTOR_CRITERIA,
+  NominationSchema,
   OpenPerkSchema,
   OpenSponsorSchema,
   SPONSOR_CRITERIA,
@@ -128,6 +130,7 @@ describe("InvestorNominationSchema", () => {
       investor_type: "vc",
       base_year: 2025,
       colorado_deployed_3yr_usd: 2500000,
+      past_year_invested_usd: 900000,
       colorado_deals_3yr_count: 8,
       total_aum_usd: 75000000,
       contact_name: "A Partner",
@@ -136,8 +139,31 @@ describe("InvestorNominationSchema", () => {
       consent_to_publish: true,
       attestation: true,
     };
-    expect(InvestorNominationSchema.parse(nomination).firm_name).toBe("Example VC");
+    const parsedInvestor = InvestorNominationSchema.parse(nomination);
+    expect(parsedInvestor.firm_name).toBe("Example VC");
+    expect(parsedInvestor.past_year_invested_usd).toBe(900000);
     expect(InvestorNominationSchema.safeParse({ ...nomination, attestation: false }).success).toBe(false);
+
+    const startupNomination = NominationSchema.parse({
+      legal_name: "Example Robotics, Inc.",
+      website: "https://example.com",
+      hq_city: "Boulder",
+      hq_county: "Boulder",
+      founded_year: 2019,
+      private_independent_for_profit: true,
+      base_year: 2022,
+      base_year_revenue_usd: 1200000,
+      current_year_revenue_usd: 4800000,
+      past_year_costs_usd: 2100000,
+      fte_headcount: 32,
+      sector: "Software",
+      contact_name: "Sam Founder",
+      contact_email: "sam@example.com",
+      consent_to_publish: true,
+      attestation: true,
+    });
+    expect(startupNomination.past_year_costs_usd).toBe(2100000);
+    expect(MENTOR_CRITERIA).toHaveLength(7);
   });
 });
 

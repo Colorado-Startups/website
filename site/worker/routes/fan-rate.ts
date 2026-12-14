@@ -4,6 +4,7 @@
 import {
   FAN_RATE_FIELDS,
   FAN_RATE_INVESTOR_PATH,
+  FAN_RATE_MENTOR_PATH,
   FAN_RATE_SPONSOR_PATH,
   FAN_RATE_STARTUP_PATH,
   FAN_RATINGS_EDITION,
@@ -18,6 +19,7 @@ export const FAN_RATING_TOKEN_HOURS = 24;
 export function fanRatePath(targetType: unknown): string {
   if (targetType === "investor") return FAN_RATE_INVESTOR_PATH;
   if (targetType === "sponsor") return FAN_RATE_SPONSOR_PATH;
+  if (targetType === "mentor") return FAN_RATE_MENTOR_PATH;
   return FAN_RATE_STARTUP_PATH;
 }
 
@@ -27,7 +29,9 @@ function checkEmailPath(targetType: string): string {
       ? "/investors"
       : targetType === "sponsor"
         ? "/sponsor-leaderboard"
-        : "/leaderboard";
+        : targetType === "mentor"
+          ? "/mentors"
+          : "/leaderboard";
   return `${base}/rate/check-email/`;
 }
 

@@ -172,6 +172,16 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
         />
       </div>
       <div class="field">
+        <label for="nm-past-year-costs">Operating costs in the past year (USD, optional)</label>
+        <input
+          id="nm-past-year-costs"
+          name={F.pastYearCosts}
+          inputmode="numeric"
+          pattern={USD_PATTERN}
+          title={USD_TITLE}
+        />
+      </div>
+      <div class="field">
         <label for="nm-fte">Full-time employees today</label>
         <input id="nm-fte" name={F.fteHeadcount} type="number" required min="0" step="1" />
       </div>

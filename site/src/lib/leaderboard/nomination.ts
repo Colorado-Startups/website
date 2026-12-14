@@ -22,6 +22,7 @@ export const NOMINATION_FIELDS = {
   baseYear: "base_year",
   baseYearRevenue: "base_year_revenue_usd",
   currentYearRevenue: "current_year_revenue_usd",
+  pastYearCosts: "past_year_costs_usd",
   baseYearFunding: "base_year_funding_usd",
   current3yrFunding: "current_3yr_funding_usd",
   fundingVerificationUrl: "funding_verification_url",
@@ -69,6 +70,7 @@ export const NOMINATION_DRAFT = {
     F.attestation,
     F.baseYearRevenue,
     F.currentYearRevenue,
+    F.pastYearCosts,
     F.baseYearFunding,
     F.current3yrFunding,
     F.fundingVerificationUrl,
@@ -137,6 +139,7 @@ export function parseNominationForm(form: FormData): NominationParse {
     base_year: parseWholeNumber(text(form, F.baseYear)),
     base_year_revenue_usd: parseUsd(text(form, F.baseYearRevenue)),
     current_year_revenue_usd: parseUsd(text(form, F.currentYearRevenue)),
+    ...(text(form, F.pastYearCosts) ? { past_year_costs_usd: parseUsd(text(form, F.pastYearCosts)) } : {}),
     ...(text(form, F.baseYearFunding) ? { base_year_funding_usd: parseUsd(text(form, F.baseYearFunding)) } : {}),
     ...(text(form, F.current3yrFunding) ? { current_3yr_funding_usd: parseUsd(text(form, F.current3yrFunding)) } : {}),
     ...(text(form, F.fundingVerificationUrl)

@@ -351,11 +351,11 @@ function placementBadge(placement?: PlacementKind, distanceKm?: number, regionNa
   if (!placement || placement === "statewide") return "";
   const area = escapeHtml(regionName || "region");
   if (placement === "inside") {
-    return `<div style="font-size:11px;color:#067272;font-weight:600;margin-top:2px;">Inside ${area} boundary</div>`;
+    return `<div style="font-size:11px;color:#067272;font-weight:600;margin-top:2px;">Core ${area} corridor</div>`;
   }
   if (placement === "surrounding") {
-    const miles = typeof distanceKm === "number" && Number.isFinite(distanceKm) ? ` (${(distanceKm * 0.621371).toFixed(1)} mi away)` : "";
-    return `<div style="font-size:11px;color:#9A4901;font-weight:600;margin-top:2px;">Surrounding ${area}${miles}</div>`;
+    const miles = typeof distanceKm === "number" && Number.isFinite(distanceKm) ? ` (${(distanceKm * 0.621371).toFixed(1)} mi from core loop)` : "";
+    return `<div style="font-size:11px;color:#9A4901;font-weight:600;margin-top:2px;">Nearby ${area}${miles}</div>`;
   }
   return `<div style="font-size:11px;color:#384C8F;font-weight:600;margin-top:2px;">Elsewhere in Colorado</div>`;
 }

@@ -79,12 +79,12 @@ const surroundingTotal = payload.counts
       <p class="kicker">Six Regions, One Map</p>
       <h1 id="page-title">Colorado 3D Startup Map</h1>
       <p class="lede">
-        Explore all six canonical startup regions over 3D terrain, filter inside-boundary vs surrounding locations, or jump into a regional site.
+        Explore all six startup regions over 3D terrain. Road loops serve as descriptive area guides, much like Silicon Valley, so nearby organizations just beyond a road loop still count as part of their regional community.
       </p>
 
       <div class="map-kpis" role="region" aria-label="Placement summary">
-        <span class="kpi"><strong>{inBoundaryTotal}</strong> Inside Boundary</span>
-        <span class="kpi"><strong>{surroundingTotal}</strong> Surrounding Area</span>
+        <span class="kpi"><strong>{inBoundaryTotal}</strong> Core Area</span>
+        <span class="kpi"><strong>{surroundingTotal}</strong> Nearby Area</span>
         <span class="kpi"><strong>{payload.counts?.totalPins ?? payload.pins.length}</strong> Mapped Addresses</span>
       </div>
 
@@ -101,13 +101,13 @@ const surroundingTotal = payload.counts
             <button type="button" class="filter-btn" data-map3d-filter="events" aria-pressed="false">Events</button>
             <span class="filter-sep" aria-hidden="true">|</span>
             <button type="button" class="filter-btn" data-map3d-placement="all" aria-pressed="true">All Areas</button>
-            <button type="button" class="filter-btn" data-map3d-placement="inside" aria-pressed="false">Inside Boundary</button>
-            <button type="button" class="filter-btn" data-map3d-placement="surrounding" aria-pressed="false">Surrounding Area</button>
+            <button type="button" class="filter-btn" data-map3d-placement="inside" aria-pressed="false">Core Area</button>
+            <button type="button" class="filter-btn" data-map3d-placement="surrounding" aria-pressed="false">Nearby Area</button>
           </div>
         </div>
 
         <p class="status" data-map3d-status aria-live="polite">
-          Static region boundary view below. Open the 3D map for Globe fly-in, 1.5x terrain, road labels, and street-address pins.
+          Static road-loop guide below. Open the 3D map for Globe fly-in, 1.5x terrain, 3D buildings, road labels, and street-address pins.
         </p>
 
         <div class="frame">

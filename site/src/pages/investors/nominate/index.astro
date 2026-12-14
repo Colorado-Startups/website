@@ -35,6 +35,7 @@ const thisYear = new Date().getUTCFullYear();
       <fieldset><legend>Colorado deployment</legend>
         <div class="field"><label for="in-base-year">Base year</label><input id="in-base-year" name={F.baseYear} type="number" required min="2000" max={thisYear} step="1" /></div>
         <div class="field"><label for="in-deployed">Colorado-only capital deployed over three years (USD)</label><input id="in-deployed" name={F.coloradoDeployed3yr} inputmode="numeric" required pattern={USD_PATTERN} /></div>
+        <div class="field"><label for="in-past-year-invested">Colorado amount invested in the past year (USD, optional)</label><input id="in-past-year-invested" name={F.pastYearInvested} inputmode="numeric" pattern={USD_PATTERN} /></div>
         <div class="field"><label for="in-deals">Colorado deals over three years</label><input id="in-deals" name={F.coloradoDeals3yrCount} type="number" required min="0" step="1" /></div>
         <div class="field"><label for="in-aum">Total assets under management (USD, optional)</label><input id="in-aum" name={F.totalAum} inputmode="numeric" pattern={USD_PATTERN} /></div>
       </fieldset>

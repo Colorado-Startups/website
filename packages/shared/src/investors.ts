@@ -97,6 +97,7 @@ export const InvestorNominationSchema = z.object({
   investor_type: z.enum(INVESTOR_TYPES),
   base_year: z.number().int().min(2000).max(2100),
   colorado_deployed_3yr_usd: z.number().nonnegative(),
+  past_year_invested_usd: z.number().nonnegative().optional(),
   colorado_deals_3yr_count: z.number().int().nonnegative(),
   total_aum_usd: z.number().nonnegative().optional(),
   contact_name: z.string().min(1).max(120),

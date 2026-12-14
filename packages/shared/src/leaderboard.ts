@@ -82,6 +82,7 @@ export const NominationSchema = z.object({
   base_year: z.number().int().min(2000).max(2100),
   base_year_revenue_usd: z.number().nonnegative(),
   current_year_revenue_usd: z.number().nonnegative(),
+  past_year_costs_usd: z.number().nonnegative().optional(),
   base_year_funding_usd: z.number().nonnegative().optional(),
   current_3yr_funding_usd: z.number().nonnegative().optional(),
   funding_verification_url: z.url({ protocol: /^https?$/ }).max(2048).optional(),

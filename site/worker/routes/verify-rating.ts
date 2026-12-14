@@ -91,6 +91,8 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
       ? "/investors"
       : row.target_type === "sponsor"
         ? "/sponsor-leaderboard"
-        : "/leaderboard";
+        : row.target_type === "mentor"
+          ? "/mentors"
+          : "/leaderboard";
   return redirect(url, `${basePath}/rate/thanks/`);
 }
