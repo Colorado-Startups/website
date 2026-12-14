@@ -92,7 +92,7 @@ export function buildMapPayload(
     const text = (raw ?? "").trim();
     if (!text) return undefined;
     // Try comma-separated segments from right to left so street addresses like "123 Pearl St, Boulder, CO 80302" resolve cleanly.
-    const parts = text.split(",").map((p) => normCity(p.replace(/\s+\d{5}(?:-\d{4})?$/, "")));
+    const parts = text.split(",").map((p) => normCity(p.trimEnd().replace(/(?:^|\s)\d{5}(?:-\d{4})?$/, "")));
     for (let i = parts.length - 1; i >= 0; i--) {
       const part = parts[i]!;
       if (!part || part === "co" || part === "colorado" || part === "usa") continue;
