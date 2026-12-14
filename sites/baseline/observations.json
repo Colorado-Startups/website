@@ -14,6 +14,9 @@
         "/sponsors/": {
           "status": 200
         },
+        "/mentors/": {
+          "status": 200
+        },
         "/resources/": {
           "status": 301,
           "location": "/ecosystem-canvas/",
@@ -61,6 +64,10 @@
           {
             "label": "Sponsors",
             "href": "/sponsors/"
+          },
+          {
+            "label": "Mentors",
+            "href": "/mentors/"
           },
           {
             "label": "Resources",
@@ -135,6 +142,9 @@
         "/sponsors/": {
           "status": 200
         },
+        "/mentors/": {
+          "status": 200
+        },
         "/resources/": {
           "status": 200
         },
@@ -158,12 +168,6 @@
         },
         "/mcp": {
           "status": 405
-        },
-        "/explore/": {
-          "status": 301,
-          "location": "/search/",
-          "final": 200,
-          "landed": "/search/"
         }
       },
       "home": {
@@ -179,6 +183,10 @@
           {
             "label": "Sponsors",
             "href": "/sponsors/"
+          },
+          {
+            "label": "Mentors",
+            "href": "/mentors/"
           },
           {
             "label": "Resources",
@@ -216,10 +224,6 @@
       "pages": {
         "/map/": {
           "liveMap": true,
-          "filter": true
-        },
-        "/explore/": {
-          "liveMap": false,
           "filter": true
         }
       }
@@ -237,6 +241,9 @@
         "/sponsors/": {
           "status": 200
         },
+        "/mentors/": {
+          "status": 200
+        },
         "/resources/": {
           "status": 200
         },
@@ -260,9 +267,6 @@
         },
         "/mcp": {
           "status": 405
-        },
-        "/directory/": {
-          "status": 200
         }
       },
       "home": {
@@ -278,6 +282,10 @@
           {
             "label": "Sponsors",
             "href": "/sponsors/"
+          },
+          {
+            "label": "Mentors",
+            "href": "/mentors/"
           },
           {
             "label": "Resources",
@@ -315,10 +323,6 @@
       "pages": {
         "/map/": {
           "liveMap": true,
-          "filter": true
-        },
-        "/directory/": {
-          "liveMap": false,
           "filter": true
         }
       }
@@ -336,6 +340,9 @@
         "/sponsors/": {
           "status": 200
         },
+        "/mentors/": {
+          "status": 200
+        },
         "/resources/": {
           "status": 200
         },
@@ -359,12 +366,6 @@
         },
         "/mcp": {
           "status": 405
-        },
-        "/guide/": {
-          "status": 301,
-          "location": "/search/",
-          "final": 200,
-          "landed": "/search/"
         }
       },
       "home": {
@@ -380,6 +381,10 @@
           {
             "label": "Sponsors",
             "href": "/sponsors/"
+          },
+          {
+            "label": "Mentors",
+            "href": "/mentors/"
           },
           {
             "label": "Resources",
@@ -418,10 +423,6 @@
         "/map/": {
           "liveMap": true,
           "filter": true
-        },
-        "/guide/": {
-          "liveMap": false,
-          "filter": true
         }
       }
     },
@@ -436,6 +437,9 @@
           "status": 200
         },
         "/sponsors/": {
+          "status": 200
+        },
+        "/mentors/": {
           "status": 200
         },
         "/resources/": {
@@ -476,6 +480,10 @@
           {
             "label": "Sponsors",
             "href": "/sponsors/"
+          },
+          {
+            "label": "Mentors",
+            "href": "/mentors/"
           },
           {
             "label": "Resources",
@@ -530,6 +538,9 @@
         "/sponsors/": {
           "status": 200
         },
+        "/mentors/": {
+          "status": 200
+        },
         "/resources/": {
           "status": 200
         },
@@ -553,9 +564,6 @@
         },
         "/mcp": {
           "status": 405
-        },
-        "/directory/": {
-          "status": 200
         }
       },
       "home": {
@@ -571,6 +579,10 @@
           {
             "label": "Sponsors",
             "href": "/sponsors/"
+          },
+          {
+            "label": "Mentors",
+            "href": "/mentors/"
           },
           {
             "label": "Resources",
@@ -608,10 +620,6 @@
       "pages": {
         "/map/": {
           "liveMap": true,
-          "filter": true
-        },
-        "/directory/": {
-          "liveMap": false,
           "filter": true
         }
       }
@@ -629,6 +637,9 @@
         "/sponsors/": {
           "status": 200
         },
+        "/mentors/": {
+          "status": 200
+        },
         "/resources/": {
           "status": 200
         },
@@ -652,9 +663,6 @@
         },
         "/mcp": {
           "status": 405
-        },
-        "/directory/": {
-          "status": 200
         }
       },
       "home": {
@@ -670,6 +678,10 @@
           {
             "label": "Sponsors",
             "href": "/sponsors/"
+          },
+          {
+            "label": "Mentors",
+            "href": "/mentors/"
           },
           {
             "label": "Resources",
@@ -707,10 +719,6 @@
       "pages": {
         "/map/": {
           "liveMap": true,
-          "filter": true
-        },
-        "/directory/": {
-          "liveMap": false,
           "filter": true
         }
       }

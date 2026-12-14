@@ -4,12 +4,12 @@
   "domain": "coloradostartups.org",
   "region": null,
   "baseline": {
-    "date": "2026-12-13",
+    "date": "2026-12-14",
     "grades": {
       "startups": "present",
       "investors": "present",
       "sponsors": "present",
-      "mentors": "missing",
+      "mentors": "present",
       "resources": "present",
       "events": "present",
       "map": "present",
