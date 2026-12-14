@@ -3,6 +3,9 @@
   "name": "Fusion Canyon",
   "domain": "fusioncanyon.co",
   "region": "fusion-canyon",
+  "extraLinks": [
+    { "label": "About", "href": "/about/" }
+  ],
   "standIns": {
     "resources": "/directory/",
     "search": "/directory/"

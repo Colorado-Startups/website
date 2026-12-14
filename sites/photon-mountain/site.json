@@ -3,6 +3,9 @@
   "name": "Photon Mountain",
   "domain": "photonmountain.co",
   "region": "photon-mountain",
+  "extraLinks": [
+    { "label": "About", "href": "/about/" }
+  ],
   "standIns": {
     "resources": "/explore/",
     "search": "/explore/"

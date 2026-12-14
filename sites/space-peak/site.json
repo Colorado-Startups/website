@@ -3,6 +3,9 @@
   "name": "Space Peak",
   "domain": "spacepeak.co",
   "region": "space-peak",
+  "extraLinks": [
+    { "label": "About", "href": "/about/" }
+  ],
   "standIns": {
     "resources": "/guide/",
     "search": "/guide/"
