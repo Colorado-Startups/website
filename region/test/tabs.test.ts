@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { safeHref, TABS, tabRows, type Data } from "../src/tabs.ts";
+import { splitOwnByPlacement } from "../src/site.ts";
 
 const data: Data = {
   startups: [{ id: "acme", name: "Acme", website: "https://acme.example", hq_city: "Aurora", sector: "Biotech", description: "Makes things.", region: "genome-basin" }],
@@ -54,4 +55,22 @@ test("safeHref keeps http(s) links and drops script, data and broken ones", () =
   }
   const evil: Data = { ...data, startups: [{ ...data.startups[0], website: "javascript:alert(1)" }] };
   assert.equal(tabRows("startups", evil)[0].href, null);
+});
+
+test("tabRows preserves placement metadata when present and splitOwnByPlacement separates inside vs surrounding", () => {
+  const geoData: Data = {
+    startups: [
+      { ...data.startups[0], id: "in-co", region: "genome-basin", placement: "inside", address: "12635 E Montview Blvd, Aurora, CO" },
+      { ...data.startups[0], id: "sur-co", region: "genome-basin", placement: "surrounding", distance_km: 4.2, address: "24000 E Colfax Ave, Aurora, CO" },
+    ],
+    investors: [],
+    sponsors: [],
+    resources: [],
+    events: [],
+  };
+  const rows = tabRows("startups", geoData);
+  const split = splitOwnByPlacement(rows);
+  assert.equal(split.inside.length, 1);
+  assert.equal(split.surrounding.length, 1);
+  assert.equal(split.surrounding[0]!.distanceKm, 4.2);
 });

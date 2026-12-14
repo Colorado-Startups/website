@@ -1,13 +1,21 @@
-// Pure GeoJSON + dataset aggregation helpers shared by region/src/pages/map/index.astro
-// and site/src/pages/map/index.astro.
+// Pure GeoJSON + dataset aggregation + address placement helpers for Webseidon websites.
 import {
   boundsFromCoords,
-  type CityCoord,
+  CATEGORY_ACCENT,
   type CityDatasetCounts,
+  type CityEntry,
   type Map3DPayload,
   type MapPinRecord,
+  type PlacementCounts,
   type RegionRing,
 } from "./geo.ts";
+import {
+  classifyAddressPlacement,
+  normalizePlaceKey,
+  type ClassifyOptions,
+  type PlacementKind,
+  type PolygonFeature,
+} from "./placement.ts";
 
 export interface GeoZoneFeature {
   id: string;
@@ -15,21 +23,41 @@ export interface GeoZoneFeature {
     id: string;
     name: string;
     cityPoints?: { name: string; lon: number; lat: number }[];
+    cities?: string[];
+    nearby?: string[];
+    towns?: string[];
     area_sq_mi?: number;
     roads?: string[];
   };
   geometry: {
-    type: "Polygon";
-    coordinates: [number, number][][];
+    type: "Polygon" | "MultiPolygon";
+    coordinates: number[][][] | number[][][][];
   };
 }
 
+export interface RawMapRecord {
+  id: string;
+  name?: string;
+  title?: string;
+  hq_city?: string;
+  city?: string;
+  location?: string | null;
+  address?: string | null;
+  region?: string | null;
+  website?: string | null;
+  url?: string | null;
+  lat?: number | null;
+  lon?: number | null;
+  statewide?: boolean;
+  online?: boolean;
+}
+
 export interface RawDatasets {
-  startups?: readonly { id: string; name: string; hq_city?: string; city?: string; region?: string; website?: string | null; lat?: number; lon?: number }[];
-  investors?: readonly { id: string; name: string; hq_city?: string; city?: string; region?: string; website?: string | null; lat?: number; lon?: number }[];
-  sponsors?: readonly { id: string; name: string; hq_city?: string; city?: string; region?: string; website?: string | null; lat?: number; lon?: number }[];
-  resources?: readonly { id: string; name: string; city?: string; region?: string; url?: string | null; lat?: number; lon?: number }[];
-  events?: readonly { id: string; title: string; location?: string | null; region?: string; url?: string | null; lat?: number; lon?: number }[];
+  startups?: readonly RawMapRecord[];
+  investors?: readonly RawMapRecord[];
+  sponsors?: readonly RawMapRecord[];
+  resources?: readonly RawMapRecord[];
+  events?: readonly RawMapRecord[];
 }
 
 export const REGION_ACCENT: Record<string, string> = {
@@ -41,8 +69,21 @@ export const REGION_ACCENT: Record<string, string> = {
   "therma-mesa": "#B45309",
 };
 
-function normCity(s: string | null | undefined): string {
-  return (s ?? "").trim().toLowerCase().replace(/,\s*co$/i, "");
+function emptyCounts(): CityDatasetCounts {
+  return { startups: 0, investors: 0, sponsors: 0, resources: 0, events: 0 };
+}
+
+function extractCityText(raw: string | null | undefined): string {
+  const text = (raw ?? "").trim();
+  if (!text) return "";
+  const parts = text.split(",").map((p) => p.trimEnd().replace(/(?:^|\s)\d{5}(?:-\d{4})?$/, "").trim());
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const part = parts[i] ?? "";
+    const low = part.toLowerCase();
+    if (!low || low === "co" || low === "colorado" || low === "usa") continue;
+    return part;
+  }
+  return text;
 }
 
 export function buildMapPayload(
@@ -50,104 +91,177 @@ export function buildMapPayload(
   regionId: string | null,
   zones: readonly GeoZoneFeature[],
   datasets: RawDatasets,
+  classifyOptions?: ClassifyOptions,
 ): Map3DPayload {
-  const selected = regionId ? zones.filter((z) => z.id === regionId) : [...zones];
-  const regions: RegionRing[] = selected.map((z) => ({
-    id: z.id,
-    name: z.properties.name,
-    color: REGION_ACCENT[z.id] ?? "#0568A4",
-    coordinates: z.geometry.coordinates,
-  }));
+  const selected = regionId ? zones.filter((z) => (z.properties.id || z.id) === regionId) : [...zones];
+  const regionNameById = new Map(zones.map((z) => [z.properties.id || z.id, z.properties.name]));
 
-  const cityMap = new Map<string, CityCoord & CityDatasetCounts>();
-  for (const z of selected) {
-    const color = REGION_ACCENT[z.id] ?? "#0568A4";
+  const regions: RegionRing[] = selected.map((z) => {
+    const id = z.properties.id || z.id;
+    const polygons: [number, number][][][] =
+      z.geometry.type === "Polygon"
+        ? [z.geometry.coordinates as [number, number][][]]
+        : (z.geometry.coordinates as [number, number][][][]);
+    const coords = polygons.flat();
+    return {
+      id,
+      name: z.properties.name,
+      color: REGION_ACCENT[id] ?? "#0568A4",
+      coordinates: coords,
+      polygons,
+    };
+  });
+
+  const cityMap = new Map<string, CityEntry>();
+  const cityLookup = new Map<string, { region: string; placement: "inside" | "surrounding" }>();
+
+  for (const z of zones) {
+    const zId = z.properties.id || z.id;
+    for (const c of z.properties.cities ?? []) {
+      cityLookup.set(normalizePlaceKey(c), { region: zId, placement: "inside" });
+    }
+    for (const c of z.properties.nearby ?? z.properties.towns ?? []) {
+      const k = normalizePlaceKey(c);
+      if (!cityLookup.has(k)) cityLookup.set(k, { region: zId, placement: "surrounding" });
+    }
     for (const c of z.properties.cityPoints ?? []) {
-      const key = `${z.id}:${normCity(c.name)}`;
+      const k = normalizePlaceKey(c.name);
+      if (!cityLookup.has(k)) cityLookup.set(k, { region: zId, placement: "inside" });
+    }
+  }
+
+  for (const z of selected) {
+    const zId = z.properties.id || z.id;
+    const color = REGION_ACCENT[zId] ?? "#0568A4";
+    for (const c of z.properties.cityPoints ?? []) {
+      const key = `${zId}:${normalizePlaceKey(c.name)}`;
       cityMap.set(key, {
         name: c.name,
         lon: c.lon,
         lat: c.lat,
-        regionId: z.id,
+        regionId: zId,
         regionName: z.properties.name,
         color,
-        startups: 0,
-        investors: 0,
-        sponsors: 0,
-        resources: 0,
-        events: 0,
+        ...emptyCounts(),
+        insideCounts: emptyCounts(),
       });
     }
   }
 
-  const byCityName = new Map<string, (CityCoord & CityDatasetCounts)[]>();
+  const byCityName = new Map<string, CityEntry[]>();
   for (const entry of cityMap.values()) {
-    const k = normCity(entry.name);
+    const k = normalizePlaceKey(entry.name);
     const list = byCityName.get(k) ?? [];
     list.push(entry);
     byCityName.set(k, list);
   }
 
-  const matchCity = (raw: string | null | undefined, region?: string) => {
+  const matchCity = (raw: string | null | undefined, resolvedRegion?: string) => {
     const text = (raw ?? "").trim();
     if (!text) return undefined;
-    // Try comma-separated segments from right to left so street addresses like "123 Pearl St, Boulder, CO 80302" resolve cleanly.
-    const parts = text.split(",").map((p) => normCity(p.trimEnd().replace(/(?:^|\s)\d{5}(?:-\d{4})?$/, "")));
+    const parts = text.split(",").map((p) => normalizePlaceKey(p.trimEnd().replace(/(?:^|\s)\d{5}(?:-\d{4})?$/, "")));
+    const hasScopedRegion = Boolean(resolvedRegion && resolvedRegion !== "elsewhere" && resolvedRegion !== "statewide");
     for (let i = parts.length - 1; i >= 0; i--) {
       const part = parts[i]!;
       if (!part || part === "co" || part === "colorado" || part === "usa") continue;
-      const exact = region ? cityMap.get(`${region}:${part}`) : undefined;
-      if (exact) return exact;
+      if (hasScopedRegion) {
+        const exact = cityMap.get(`${resolvedRegion}:${part}`);
+        if (exact) return exact;
+        continue;
+      }
       const fallback = byCityName.get(part)?.[0];
       if (fallback) return fallback;
     }
     return undefined;
   };
 
-  const tally = (
-    rows: readonly { hq_city?: string; city?: string; location?: string | null; region?: string }[] | undefined,
-    field: keyof CityDatasetCounts,
-  ) => {
-    for (const r of rows ?? []) {
-      if (regionId && r.region && r.region !== regionId) continue;
-      const hit = matchCity(r.hq_city ?? r.city ?? r.location ?? "", r.region);
-      if (hit) hit[field] += 1;
-    }
+  const featuresForClassification: PolygonFeature[] = zones.map((z) => ({
+    id: z.properties.id || z.id,
+    properties: { id: z.properties.id || z.id, name: z.properties.name },
+    geometry: z.geometry,
+  }));
+
+  const resolvedOpts: ClassifyOptions = {
+    regionOrder: classifyOptions?.regionOrder ?? zones.map((z) => z.properties.id || z.id),
+    surroundingMaxKm: classifyOptions?.surroundingMaxKm,
+    cityLookup: classifyOptions?.cityLookup ?? cityLookup,
   };
 
-  tally(datasets.startups, "startups");
-  tally(datasets.investors, "investors");
-  tally(datasets.sponsors, "sponsors");
-  tally(datasets.resources, "resources");
-  tally(datasets.events, "events");
-
-  // citySummaryPins carries clickable city markers today; pushGeoPins activates automatically for per-record lat/lon pins in Phase 4.
+  const counts: PlacementCounts = {
+    inside: emptyCounts(),
+    surrounding: emptyCounts(),
+    totalPins: 0,
+    insidePins: 0,
+    surroundingPins: 0,
+  };
   const pins: MapPinRecord[] = [];
-  const pushGeoPins = (
-    rows: readonly { id: string; name?: string; title?: string; hq_city?: string; city?: string; region?: string; url?: string | null; website?: string | null; lat?: number; lon?: number }[] | undefined,
-    category: MapPinRecord["category"],
+
+  const processCategory = (
+    rows: readonly RawMapRecord[] | undefined,
+    category: keyof CityDatasetCounts,
   ) => {
     for (const r of rows ?? []) {
-      if (typeof r.lat !== "number" || typeof r.lon !== "number") continue;
-      if (regionId && r.region !== regionId) continue;
-      pins.push({
-        id: r.id,
-        title: r.name ?? r.title ?? r.id,
-        category,
-        city: r.hq_city ?? r.city ?? "",
-        regionId: r.region ?? "",
-        lon: r.lon,
-        lat: r.lat,
-        href: r.website ?? r.url ?? null,
-      });
+      const cityText = extractCityText(r.hq_city ?? r.city ?? r.location ?? "");
+      const hasCoords =
+        typeof r.lat === "number" &&
+        Number.isFinite(r.lat) &&
+        typeof r.lon === "number" &&
+        Number.isFinite(r.lon);
+      const result = classifyAddressPlacement(
+        {
+          id: r.id,
+          region: r.region,
+          city: cityText,
+          lat: r.lat,
+          lon: r.lon,
+          statewide: r.statewide,
+          online: r.online,
+        },
+        featuresForClassification,
+        resolvedOpts,
+      );
+
+      const belongsToSite = regionId ? result.region === regionId : result.region !== "elsewhere" && result.region !== "statewide";
+      if (belongsToSite) {
+        if (result.placement === "inside") counts.inside[category] += 1;
+        else if (result.placement === "surrounding") counts.surrounding[category] += 1;
+
+        const cityHit = matchCity(r.hq_city ?? r.city ?? r.location ?? "", result.region);
+        if (cityHit) {
+          cityHit[category] += 1;
+          if (result.placement === "inside" && cityHit.insideCounts) {
+            cityHit.insideCounts[category] += 1;
+          }
+        }
+      }
+
+      if (hasCoords && (!regionId || result.region === regionId)) {
+        pins.push({
+          id: r.id,
+          title: r.name ?? r.title ?? r.id,
+          category,
+          city: cityText,
+          address: r.address ?? r.location ?? null,
+          regionId: result.region,
+          regionName: regionNameById.get(result.region) ?? result.region,
+          placement: result.placement as PlacementKind,
+          ...(typeof result.distanceKm === "number" ? { distanceKm: result.distanceKm } : {}),
+          lon: r.lon!,
+          lat: r.lat!,
+          href: r.website ?? r.url ?? null,
+        });
+        counts.totalPins += 1;
+        if (result.placement === "inside") counts.insidePins += 1;
+        else if (result.placement === "surrounding") counts.surroundingPins += 1;
+      }
     }
   };
 
-  pushGeoPins(datasets.startups, "startups");
-  pushGeoPins(datasets.investors, "investors");
-  pushGeoPins(datasets.sponsors, "sponsors");
-  pushGeoPins(datasets.resources, "resources");
-  pushGeoPins(datasets.events, "events");
+  processCategory(datasets.startups, "startups");
+  processCategory(datasets.investors, "investors");
+  processCategory(datasets.sponsors, "sponsors");
+  processCategory(datasets.resources, "resources");
+  processCategory(datasets.events, "events");
 
   return {
     siteName,
@@ -155,6 +269,7 @@ export function buildMapPayload(
     regions,
     cities: [...cityMap.values()],
     pins,
+    counts,
   };
 }
 
@@ -162,8 +277,21 @@ export function serializeMapPayload(payload: Map3DPayload): string {
   return JSON.stringify(payload).replaceAll("<", "\\u003c");
 }
 
-export function projectSvgPoster(regions: readonly RegionRing[], cities: readonly (CityCoord & CityDatasetCounts)[], width = 640, height = 340) {
-  const allCoords = regions.flatMap((r) => r.coordinates[0] ?? []);
+export function projectSvgPoster(
+  regions: readonly RegionRing[],
+  cities: readonly CityEntry[],
+  pins: readonly MapPinRecord[] = [],
+  width = 640,
+  height = 340,
+) {
+  const finitePins = pins.filter(
+    (p) => typeof p.lon === "number" && Number.isFinite(p.lon) && typeof p.lat === "number" && Number.isFinite(p.lat),
+  );
+  const allCoords: [number, number][] = [
+    ...regions.flatMap((r) => (r.polygons ? r.polygons.flat(2) : r.coordinates.flat())),
+    ...cities.map((c) => [c.lon, c.lat] as [number, number]),
+    ...finitePins.map((p) => [p.lon!, p.lat!] as [number, number]),
+  ];
   const [[w, s], [e, n]] = boundsFromCoords(allCoords);
   const pad = 28;
   const spanLon = Math.max(0.01, e - w);
@@ -177,26 +305,58 @@ export function projectSvgPoster(regions: readonly RegionRing[], cities: readonl
     Number((height - oy - (lat - s) * scale).toFixed(1)),
   ];
 
+  const svgPathForRing = (ring: readonly [number, number][]) => {
+    if (ring.length === 0) return "";
+    return `${ring.map((pt, idx) => {
+      const [x, y] = project(pt);
+      return `${idx === 0 ? "M" : "L"}${x},${y}`;
+    }).join(" ")} Z`;
+  };
+
   return {
     width,
     height,
-    rings: regions.map((r) => ({
-      id: r.id,
-      name: r.name,
-      color: r.color,
-      points: (r.coordinates[0] ?? []).map(project).map(([x, y]) => `${x},${y}`).join(" "),
-    })),
+    rings: regions.map((r) => {
+      const polygons = r.polygons ?? [r.coordinates];
+      const d = polygons
+        .flat()
+        .map(svgPathForRing)
+        .filter(Boolean)
+        .join(" ");
+      return {
+        id: r.id,
+        name: r.name,
+        color: r.color,
+        points: (r.coordinates[0] ?? []).map(project).map(([x, y]) => `${x},${y}`).join(" "),
+        d,
+      };
+    }),
     cities: cities.map((c) => {
       const [cx, cy] = project([c.lon, c.lat]);
       const total = c.startups + c.investors + c.sponsors + c.resources + c.events;
+      const clampX = Math.max(16, Math.min(width - 16, cx));
+      const clampY = Math.max(16, Math.min(height - 16, cy));
       return {
         name: c.name,
         regionName: c.regionName ?? "",
         color: c.color ?? "#0568A4",
-        cx,
-        cy,
+        cx: clampX,
+        cy: clampY,
         r: Math.min(11, Math.max(4, Math.round(3 + Math.sqrt(total)))),
         total,
+      };
+    }),
+    addressPins: finitePins.map((p) => {
+      const [cx, cy] = project([p.lon!, p.lat!]);
+      return {
+        id: p.id,
+        title: p.title,
+        category: p.category,
+        placement: p.placement ?? "inside",
+        address: p.address ?? null,
+        color: CATEGORY_ACCENT[p.category] ?? "#0568A4",
+        cx: Math.max(8, Math.min(width - 8, cx)),
+        cy: Math.max(8, Math.min(height - 8, cy)),
       };
     }),
   };

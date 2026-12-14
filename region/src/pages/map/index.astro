@@ -19,14 +19,33 @@ const geoJson = JSON.parse(readFileSync(join(root, "data/geo/regions.geojson"), 
   features: GeoZoneFeature[];
 };
 const payload = buildMapPayload(site.name, site.region, geoJson.features, data);
-const poster = projectSvgPoster(payload.regions, payload.cities);
+const poster = projectSvgPoster(payload.regions, payload.cities, payload.pins);
 const payloadJson = serializeMapPayload(payload);
+const inBoundaryTotal = payload.counts
+  ? payload.counts.inside.startups +
+    payload.counts.inside.investors +
+    payload.counts.inside.sponsors +
+    payload.counts.inside.resources +
+    payload.counts.inside.events
+  : 0;
+const surroundingTotal = payload.counts
+  ? payload.counts.surrounding.startups +
+    payload.counts.surrounding.investors +
+    payload.counts.surrounding.sponsors +
+    payload.counts.surrounding.resources +
+    payload.counts.surrounding.events
+  : 0;
 ---
 
 <RegionLayout title={`3D Map - ${site.name}`} description={`Interactive 3D map and city activity across ${site.name}.`}>
   <section class="head">
     <h1>{site.name} 3D Map</h1>
-    <p>Canonical road loop, Mapterhorn 3D terrain, and city density across startups, investors, sponsors, resources, and events.</p>
+    <p>Canonical road loop, Mapterhorn 3D terrain, street-address pins, and city density across startups, investors, sponsors, resources, and events.</p>
+    <div class="map-kpis" role="region" aria-label="Placement summary">
+      <span class="kpi"><strong>{inBoundaryTotal}</strong> Inside Boundary</span>
+      <span class="kpi"><strong>{surroundingTotal}</strong> Surrounding Area</span>
+      <span class="kpi"><strong>{payload.counts?.totalPins ?? payload.pins.length}</strong> Mapped Addresses</span>
+    </div>
   </section>
 
   <section class="map-shell" data-map3d-root>
@@ -39,17 +58,21 @@ const payloadJson = serializeMapPayload(payload);
         <button type="button" class="filter-btn" data-map3d-filter="sponsors" aria-pressed="false">Sponsors</button>
         <button type="button" class="filter-btn" data-map3d-filter="resources" aria-pressed="false">Resources</button>
         <button type="button" class="filter-btn" data-map3d-filter="events" aria-pressed="false">Events</button>
+        <span class="filter-sep" aria-hidden="true">|</span>
+        <button type="button" class="filter-btn" data-map3d-placement="all" aria-pressed="true">All Areas</button>
+        <button type="button" class="filter-btn" data-map3d-placement="inside" aria-pressed="false">Inside Boundary</button>
+        <button type="button" class="filter-btn" data-map3d-placement="surrounding" aria-pressed="false">Surrounding Area</button>
       </div>
     </div>
 
-    <p class="status" data-map3d-status aria-live="polite">Static boundary map below. Open the 3D map for Globe zoom, 1.5x terrain, and city pillars.</p>
+    <p class="status" data-map3d-status aria-live="polite">Static boundary map below. Open the 3D map for Globe zoom, 1.5x terrain, road labels, and street-address pins.</p>
 
     <div class="frame">
       <div class="live-canvas" data-map3d-canvas data-live-map hidden></div>
       <svg class="poster" viewBox={`0 0 ${poster.width} ${poster.height}`} role="img" aria-label={`${site.name} region boundary and cities`}>
         <rect width={poster.width} height={poster.height} rx="8" fill="var(--c-surface)" />
         {poster.rings.map((r) => (
-          <polygon points={r.points} fill={r.color} fill-opacity="0.16" stroke={r.color} stroke-width="3" stroke-linejoin="round" />
+          <path d={r.d} fill={r.color} fill-opacity="0.16" fill-rule="evenodd" stroke={r.color} stroke-width="3" stroke-linejoin="round" />
         ))}
         {poster.cities.map((c) => {
           const anchorEnd = c.cx > poster.width - 120;
@@ -69,6 +92,18 @@ const payloadJson = serializeMapPayload(payload);
             </g>
           );
         })}
+        {poster.addressPins.map((p) => (
+          <circle
+            cx={p.cx}
+            cy={p.cy}
+            r="3.2"
+            fill={p.placement === "surrounding" ? "#ffffff" : p.color}
+            stroke={p.placement === "surrounding" ? p.color : "#ffffff"}
+            stroke-width={p.placement === "surrounding" ? "1.6" : "1"}
+          >
+            <title>{`${p.title}${p.address ? ` - ${p.address}` : ""}`}</title>
+          </circle>
+        ))}
       </svg>
     </div>
 
@@ -115,9 +150,26 @@ const payloadJson = serializeMapPayload(payload);
     font-size: clamp(1.75rem, 3.5vw, 2.5rem);
   }
   .head p {
-    margin: 0 0 1.25rem;
+    margin: 0 0 0.75rem;
     color: var(--c-text-dim);
     max-width: 66ch;
+  }
+  .map-kpis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+  }
+  .kpi {
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    background: var(--c-surface);
+    font-size: 0.9rem;
+  }
+  .filter-sep {
+    align-self: center;
+    color: var(--c-rule);
   }
   .toolbar {
     display: flex;

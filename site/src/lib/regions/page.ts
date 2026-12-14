@@ -16,7 +16,7 @@ import {
 import { holderOf, takesApplications } from "../../components/positions/positions";
 import { hasLayout } from "../seats/layouts";
 import { seatPagePath } from "../seats/page";
-import { regionForCity } from "./match";
+import { assignRegionPlacement, regionForCity } from "./match";
 
 export interface Organizer {
   position: Position;
@@ -60,9 +60,18 @@ export function regionSeatHref(position: Pick<Position, "id" | "status" | "apply
   return takesApplications(position) && hasLayout(position.id) ? seatPagePath(position.id) : "#organizer";
 }
 
-/** Items whose city maps to the region, in their input order. */
-export function inRegion<T>(region: RegionId, items: readonly T[], city: (item: T) => string, regions?: readonly Region[]): T[] {
-  return items.filter((item) => regionForCity(city(item), regions) === region);
+/** Items whose coordinates or city map to the region, in their input order. */
+export function inRegion<T extends { id?: string; lat?: number; lon?: number }>(
+  region: RegionId,
+  items: readonly T[],
+  city: (item: T) => string,
+  regions?: readonly Region[],
+): T[] {
+  return items.filter((item) =>
+    typeof item.lat === "number" && Number.isFinite(item.lat) && typeof item.lon === "number" && Number.isFinite(item.lon)
+      ? assignRegionPlacement({ id: item.id, city: city(item), lat: item.lat, lon: item.lon }, regions).region === region
+      : regionForCity(city(item), regions) === region,
+  );
 }
 
 /** Honorees headquartered in the region: the board's company rows, A to Z. */

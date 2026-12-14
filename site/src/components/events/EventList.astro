@@ -15,7 +15,8 @@
 // an event's own link with its host as `source` (eventSource), Add to
 // calendar as "ics" and the subscribe link as "calendar-feed".
 import { calendarFeedSubscribeUrl } from "../info/links";
-import { regionForCity, REGIONS } from "../../lib/regions/match";
+import { placementForRecord } from "../../lib/data/open-data";
+import { REGIONS } from "../../lib/regions/match";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { eventSource, trackAttrs } from "../../lib/track-attrs";
 import { cardPlace, type CalendarEvent, dateParts, endsAt, startsAt, whenText } from "./events";
@@ -32,23 +33,14 @@ const { events } = Astro.props;
 /** A way out's click mark. */
 const out = (source: string) => trackAttrs("event_out", { where: "event-calendar-list", source });
 
-const STATE = /^[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?$/;
-
-/** The city in a location ("ID345, 3960 High St, Denver, CO 80205, USA" is Denver), or null. */
-function cityOf(location: string): string | null {
-  const parts = location
-    .replace(/,\s*(?:USA|United States)$/i, "")
-    .split(",")
-    .map((p) => p.trim());
-  const state = parts.findIndex((p) => STATE.test(p));
-  return state >= 1 ? parts[state - 1]! : null;
-}
-
-/** The event's region id, "elsewhere" for another Colorado place, or "" when it is online or has no place. */
-function regionOf(e: CalendarEvent): string {
-  if (!e.inPerson || !e.location) return "";
-  const city = cityOf(e.location);
-  return city ? regionForCity(city) : "elsewhere";
+/** The event's placement (region + inside/surrounding), preferring coordinates/geocoded region before city text. */
+function placementOf(e: CalendarEvent): { region: string; placement?: string } {
+  if (typeof e.lat === "number" && Number.isFinite(e.lat) && typeof e.lon === "number" && Number.isFinite(e.lon)) {
+    return placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, REGIONS);
+  }
+  if (!e.inPerson || !e.location) return { region: "" };
+  const resolved = placementForRecord({ id: e.id, region: e.region, location: e.location }, REGIONS);
+  return { region: resolved.region, placement: resolved.placement ?? e.placement };
 }
 
 const ELSEWHERE_LABEL = "Elsewhere in Colorado";
@@ -56,10 +48,12 @@ const regionName = (id: string) => REGIONS.find((r) => r.id === id)?.name ?? ELS
 
 const rows = events.map((e) => {
   const format = formatOf(e);
+  const placed = placementOf(e);
   return {
     event: e,
     day: denverDay(startsAt(e)),
-    region: regionOf(e),
+    region: placed.region,
+    placement: placed.placement,
     type: formatTokens(format),
     formatTag: formatLabel(format),
     // Recurring events share a title, so the day keeps each link's name distinct.
@@ -188,7 +182,7 @@ const placeText = (location: string | null, tag: string | null) => {
                 </time>
               </h3>
               <ol class="day__events" role="list">
-                {dayRows.map(({ event, day: startDay, region, type, formatTag, addName }) => (
+                {dayRows.map(({ event, day: startDay, region, placement, type, formatTag, addName }) => (
                   <li
                     class="ev"
                     data-ends={new Date(endsAt(event)).toISOString()}
@@ -224,6 +218,7 @@ const placeText = (location: string | null, tag: string | null) => {
                               />
                             )}
                             {regionName(region)}
+                            {placement === "surrounding" ? " (surrounding)" : ""}
                           </span>
                         )}
                         {formatTag && (

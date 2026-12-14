@@ -302,14 +302,17 @@ export function assignRegionPlacement(
         if (pointInFeature(input.lon!, input.lat!, feature)) {
           return { region: regionId, placement: "inside", distanceKm: 0 };
         }
-        return {
-          region: regionId,
-          placement: "surrounding",
-          distanceKm: roundKm(distanceToFeatureKm(input.lat!, input.lon!, feature)),
-        };
+        const km = distanceToFeatureKm(input.lat!, input.lon!, feature);
+        if (Number.isFinite(km) && km <= surroundingLimit(regionId, options)) {
+          return { region: regionId, placement: "surrounding", distanceKm: roundKm(km) };
+        }
+        // Outside tagged polygon beyond its cutoff: fall through to coordinate search across all regions.
+      } else {
+        return { region: regionId, placement: "inside" };
       }
+    } else {
+      return { region: regionId, placement: "inside" };
     }
-    return { region: regionId, placement: "inside" };
   }
 
   if (hasCoords && features.length > 0) {
@@ -332,22 +335,26 @@ export function assignRegionPlacement(
       .filter((entry) => Number.isFinite(entry.km));
 
     if (distances.length > 0) {
-      let minKm = Number.POSITIVE_INFINITY;
+      const eligible = distances.filter((entry) => entry.km <= surroundingLimit(entry.id, options));
+      if (eligible.length > 0) {
+        let minKm = Number.POSITIVE_INFINITY;
+        for (const entry of eligible) {
+          if (entry.km < minKm) minKm = entry.km;
+        }
+        const tied = eligible.filter((entry) => entry.km <= minKm + 0.001);
+        tied.sort((a, b) => {
+          const oa = orderOf.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+          const ob = orderOf.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+          return oa !== ob ? oa - ob : a.id.localeCompare(b.id);
+        });
+        const winner = tied[0]!;
+        return { region: winner.id, placement: "surrounding", distanceKm: roundKm(winner.km) };
+      }
+      let minAll = Number.POSITIVE_INFINITY;
       for (const entry of distances) {
-        if (entry.km < minKm) minKm = entry.km;
+        if (entry.km < minAll) minAll = entry.km;
       }
-      const tied = distances.filter((entry) => entry.km <= minKm + 0.001);
-      tied.sort((a, b) => {
-        const oa = orderOf.get(a.id) ?? Number.MAX_SAFE_INTEGER;
-        const ob = orderOf.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-        return oa !== ob ? oa - ob : a.id.localeCompare(b.id);
-      });
-      const winner = tied[0]!;
-      const rounded = roundKm(winner.km);
-      if (minKm <= surroundingLimit(winner.id, options)) {
-        return { region: winner.id, placement: "surrounding", distanceKm: rounded };
-      }
-      return { region: ELSEWHERE, placement: ELSEWHERE, distanceKm: rounded };
+      return { region: ELSEWHERE, placement: ELSEWHERE, distanceKm: roundKm(minAll) };
     }
   }
 

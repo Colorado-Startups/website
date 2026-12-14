@@ -48,6 +48,10 @@ export const InvestorSchema = z.object({
   aum_range: z.enum(AUM_RANGES).optional(),
   sectors: z.array(z.string().min(1).max(60)).min(1),
   colorado_portfolio: z.array(z.string().min(1).max(160)).optional(),
+  address: z.string().min(1).max(200).optional(),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  geo_source: url.optional(),
   description: z.string().min(1).max(220),
   sources: z.array(url).min(1),
 });

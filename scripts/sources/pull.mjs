@@ -20,7 +20,10 @@ const AGENT = "region-build (+https://github.com/Colorado-Startups/website/tree/
 /** resources.json carries no region. regions.json lists each region's resource ids. */
 export function tagResources(resources, regions) {
   const home = new Map(regions.flatMap((r) => (r.resources ?? []).map((id) => [id, r.id])));
-  return resources.map((r) => ({ ...r, region: home.get(r.id) ?? "elsewhere" }));
+  return resources.map((r) => ({
+    ...r,
+    region: r.region && r.region !== "elsewhere" ? r.region : (home.get(r.id) ?? "elsewhere"),
+  }));
 }
 
 async function one(name, source, fetchImpl) {

@@ -5,12 +5,13 @@ stage: idea
 substage: educate
 city: Aurora
 type: university
-description: The technology transfer office of the CU Anschutz Medical Campus. Helps researchers turn health science discoveries into companies.
+description: "Technology transfer, patent licensing, faculty venture creation, and clinical commercialization gateway at the University of Colorado Anschutz Medical Campus in Aurora."
 tags:
   - university
   - life-sciences
   - biotech
   - genome-basin
+  - tech-transfer
 source: cs
 status: active
 last_checked: "2026-12-10"

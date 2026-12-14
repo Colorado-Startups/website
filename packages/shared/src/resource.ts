@@ -58,6 +58,10 @@ export const ResourceSchema = z
     // resource by it, because last_checked moves on every link check. A record
     // without it stays out of /feed.json and /rss.xml. Optional and additive.
     added: z.iso.date().optional(),
+    address: z.string().min(1).max(200).optional(),
+    lat: z.number().min(-90).max(90).optional(),
+    lon: z.number().min(-180).max(180).optional(),
+    geo_source: z.url({ protocol: /^https?$/ }).optional(),
   })
   .refine((r) => SUBSTAGES[r.stage].includes(r.substage), {
     message: "substage must belong to stage",
@@ -76,14 +80,30 @@ export const ResourceCardSchema = z.object({
   city: z.string(),
   type: z.enum(RESOURCE_TYPES),
   description: z.string(),
+  address: z.string().min(1).max(200).optional(),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  geo_source: z.string().optional(),
 });
 export type ResourceCard = z.infer<typeof ResourceCardSchema>;
 
 // The public card for a resource: only the fields the UI and Slack render, so
 // a new private field on Resource never reaches a card.
 export function toCard(r: Resource): ResourceCard {
-  const { id, name, url, stage, substage, city, type, description } = r;
-  return { id, name, url, stage, substage, city, type, description };
+  const { id, name, url, stage, substage, city, type, description, address, lat, lon, geo_source } = r;
+  return {
+    id,
+    name,
+    url,
+    stage,
+    substage,
+    city,
+    type,
+    description,
+    ...(address !== undefined ? { address } : {}),
+    ...(lat !== undefined && lon !== undefined ? { lat, lon } : {}),
+    ...(geo_source !== undefined ? { geo_source } : {}),
+  };
 }
 
 // Filters a visitor or Slack user can apply to a question.

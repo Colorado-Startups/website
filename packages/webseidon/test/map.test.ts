@@ -130,9 +130,11 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(payload.cities[0]!.events, 1);
     assert.equal(payload.pins.length, 1);
 
-    const poster = projectSvgPoster(payload.regions, payload.cities);
+    const poster = projectSvgPoster(payload.regions, payload.cities, payload.pins);
     assert.equal(poster.rings.length, 1);
     assert.equal(poster.cities[0]!.total, 2);
+    assert.equal(poster.addressPins.length, 1);
+    assert.equal(poster.addressPins[0]!.placement, "inside");
 
     const raw = serializeMapPayload(payload);
     assert.ok(!raw.includes("</script>"));

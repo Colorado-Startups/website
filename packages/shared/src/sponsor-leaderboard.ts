@@ -39,6 +39,10 @@ export const SponsorEntrySchema = z.object({
   region: z.enum([...REGION_IDS, "elsewhere"]).optional(),
   sponsor_type: z.enum(SPONSOR_TYPES),
   support_types: z.array(z.enum(SPONSOR_SUPPORT_TYPES)).min(1),
+  address: z.string().min(1).max(200).optional(),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  geo_source: url.optional(),
   description: z.string().min(1).max(220),
   sources: z.array(url).min(1),
 });
@@ -72,5 +76,7 @@ export type SponsorEdition = z.infer<typeof SponsorEditionSchema>;
 export const OpenSponsorSchema = SponsorEntrySchema.extend({
   groups: z.array(z.string()),
   region: z.enum([...REGION_IDS, "elsewhere"]),
+  placement: z.enum(["inside", "surrounding", "statewide", "elsewhere"]).optional(),
+  distance_km: z.number().nonnegative().optional(),
 });
 export type OpenSponsor = z.infer<typeof OpenSponsorSchema>;

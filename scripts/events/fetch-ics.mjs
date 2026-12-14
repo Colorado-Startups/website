@@ -29,7 +29,7 @@
 // it runs, so production needs a daily Workers Builds deploy hook (see
 // scripts/events/README.md).
 
-import { renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,6 +40,18 @@ import { CouldNotLint, dropReason, lintSources, termRuleIds } from "./lib/lint.m
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, "../..");
 export const SNAPSHOT_PATH = path.join(ROOT, "data/events/upcoming.json");
+export const VENUE_GEO_PATH = path.join(ROOT, "data/events/venue-geo.json");
+
+function loadVenueGeo(repoRoot) {
+  const filePath = path.join(repoRoot, "data/events/venue-geo.json");
+  if (!existsSync(filePath)) return new Map();
+  const doc = JSON.parse(readFileSync(filePath, "utf8"));
+  const out = new Map();
+  for (const [k, v] of Object.entries(doc?.venues ?? {})) {
+    if (v && typeof v === "object") out.set(k.trim().replace(/\s+/g, " ").toLowerCase(), v);
+  }
+  return out;
+}
 export const WINDOW_DAYS = 60;
 export const MAX_FEED_BYTES = 16 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 30_000;
@@ -110,10 +122,13 @@ export function buildSnapshot(text, { now, timeZone, source, repoRoot = ROOT, py
     if (reason) dropped.push({ uid: sources[sourceIndex].uid, title: sources[sourceIndex].title, reason });
     else keep.add(sourceIndex);
   });
+  const venues = loadVenueGeo(repoRoot);
   const events = occurrences
     .filter((o) => keep.has(o.sourceIndex))
     .map((o) => {
       const s = sources[o.sourceIndex];
+      const key = String(s.location ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+      const geo = key ? venues.get(key) : undefined;
       return {
         id: `${s.uid}#${o.start}`,
         title: s.title,
@@ -123,6 +138,12 @@ export function buildSnapshot(text, { now, timeZone, source, repoRoot = ROOT, py
         location: s.location,
         url: s.url,
         inPerson: s.inPerson,
+        ...(geo && typeof geo.region === "string" ? { region: geo.region } : {}),
+        ...(geo && typeof geo.placement === "string" ? { placement: geo.placement } : {}),
+        ...(geo && typeof geo.distance_km === "number" ? { distance_km: geo.distance_km } : {}),
+        ...(geo && typeof geo.address === "string" ? { address: geo.address } : {}),
+        ...(geo && typeof geo.lat === "number" && typeof geo.lon === "number" ? { lat: geo.lat, lon: geo.lon } : {}),
+        ...(geo && typeof geo.geo_source === "string" ? { geo_source: geo.geo_source } : {}),
       };
     })
     .filter((e) => e.title);
