@@ -40,22 +40,33 @@ test("all six region site.json files wire extraLinks after the 10 contract surfa
 });
 
 test("all pack/anchors.json files have valid https URLs and zero em dashes", () => {
-  for (const id of ["genome-basin", "aero-plateau"]) {
+  for (const id of REGION_IDS) {
     const raw = readFileSync(join(ROOT, `sites/${id}/pack/anchors.json`), "utf8");
     assert.equal(raw.includes("\u2014"), false, `${id} contains em dash`);
     const data = JSON.parse(raw) as {
       region: string;
-      anchors: Array<{ id: string; name: string; url?: string; fact?: { sourceUrl?: string }; sources?: Array<{ url?: string }> }>;
+      anchors: Array<{ id: string; name: string; url?: string; fact?: { sourceUrl?: string; sourceTitle?: string }; sources?: Array<{ url?: string }> }>;
     };
     assert.equal(data.region, id);
     assert.ok(data.anchors.length > 0);
+    const seenIds = new Set<string>();
     for (const a of data.anchors) {
+      assert.equal(seenIds.has(a.id), false, `${id} duplicate anchor id ${a.id}`);
+      seenIds.add(a.id);
       const primary = a.url ?? a.sources?.[0]?.url;
       assert.ok(primary, `${id}/${a.id} missing url or sources[0].url`);
       assert.match(primary, /^https:\/\//);
       if (a.fact?.sourceUrl) assert.match(a.fact.sourceUrl, /^https:\/\//);
+      if (a.fact?.sourceTitle) {
+        assert.equal(/^(census_geocoder|eia)$/i.test(a.fact.sourceTitle), false, `${id}/${a.id} raw internal sourceTitle`);
+      }
+      const seenSourceUrls = new Set<string>();
       for (const s of a.sources ?? []) {
-        if (s.url) assert.match(s.url, /^https:\/\//);
+        if (s.url) {
+          assert.match(s.url, /^https:\/\//);
+          assert.equal(seenSourceUrls.has(s.url), false, `${id}/${a.id} duplicate source url ${s.url}`);
+          seenSourceUrls.add(s.url);
+        }
       }
     }
   }

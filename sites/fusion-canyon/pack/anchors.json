@@ -1,0 +1,340 @@
+{
+  "region": "fusion-canyon",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "updated": "2026-12-14",
+  "anchors": [
+    {
+      "id": "aleph-laser-csu-advanced-beam-laboratory",
+      "name": "ALEPH laser, CSU Advanced Beam Laboratory",
+      "kind": "operating",
+      "city": "Fort Collins",
+      "area": "4325 Laporte Avenue, Fort Collins, CO 80521",
+      "url": "https://lasers.colostate.edu/maps-directions/",
+      "summary": "CSU's ALEPH laser sits in the Advanced Beam Laboratory on the Foothills Campus, which CSU places at 4325 Laporte Avenue.",
+      "fact": {
+        "text": "CSU's ALEPH laser sits in the Advanced Beam Laboratory on the Foothills Campus, which CSU places at 4325 Laporte Avenue.",
+        "sourceUrl": "https://lasers.colostate.edu/maps-directions/",
+        "sourceTitle": "CSU Lasers - Maps & Directions",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "ALEPH laser, CSU Advanced Beam Laboratory",
+          "url": "https://lasers.colostate.edu/maps-directions/"
+        }
+      ],
+      "location": {
+        "lat": 40.59007,
+        "lon": -105.1558,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "advanced-energy-fort-collins-site",
+      "name": "Advanced Energy, Fort Collins site",
+      "kind": "operating",
+      "city": "Fort Collins",
+      "area": "1625 Sharp Point Drive, Fort Collins, CO 80525",
+      "url": "https://www.sec.gov/Archives/edgar/data/927003/000155837025001038/aeis-20241231x10k.htm",
+      "summary": "Advanced Energy's FY2024 10-K lists Fort Collins as a leased research and development, distribution, sales and service site, with corporate headquarters in Denver.",
+      "fact": {
+        "text": "Advanced Energy's FY2024 10-K lists Fort Collins as a leased research and development, distribution, sales and service site, with corporate headquarters in Denver.",
+        "sourceUrl": "https://www.sec.gov/Archives/edgar/data/927003/000155837025001038/aeis-20241231x10k.htm",
+        "sourceTitle": "U.S. SEC EDGAR (AEIS FY2024 10-K)",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Advanced Energy, Fort Collins site",
+          "url": "https://www.sec.gov/Archives/edgar/data/927003/000155837025001038/aeis-20241231x10k.htm"
+        }
+      ],
+      "location": {
+        "lat": 40.56654,
+        "lon": -105.02979,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "woodward-global-headquarters",
+      "name": "Woodward, global headquarters",
+      "kind": "operating",
+      "city": "Fort Collins",
+      "area": "1081 Woodward Way, Fort Collins, CO 80524",
+      "url": "https://www.woodward.com/en/contact-us",
+      "summary": "Woodward lists its corporate address as 1081 Woodward Way in Fort Collins.",
+      "fact": {
+        "text": "Woodward lists its corporate address as 1081 Woodward Way in Fort Collins.",
+        "sourceUrl": "https://www.woodward.com/en/contact-us",
+        "sourceTitle": "Woodward - Contact Us",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Woodward, global headquarters",
+          "url": "https://www.woodward.com/en/contact-us"
+        }
+      ],
+      "location": {
+        "lat": 40.58673,
+        "lon": -105.05741,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "broadcom-fort-collins",
+      "name": "Broadcom, Fort Collins",
+      "kind": "operating",
+      "city": "Fort Collins",
+      "area": "4380 Ziegler Road, Fort Collins, CO 80525",
+      "url": "https://www.broadcom.com/company/contact/locations",
+      "summary": "Broadcom lists a Fort Collins location on Ziegler Road among its company locations.",
+      "fact": {
+        "text": "Broadcom lists a Fort Collins location on Ziegler Road among its company locations.",
+        "sourceUrl": "https://www.broadcom.com/company/contact/locations",
+        "sourceTitle": "Broadcom - Locations",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Broadcom, Fort Collins",
+          "url": "https://www.broadcom.com/company/contact/locations"
+        }
+      ],
+      "location": {
+        "lat": 40.52563,
+        "lon": -105.02022,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "atlas-facility-csu-foothills-campus",
+      "name": "ATLAS facility, CSU Foothills Campus",
+      "kind": "opening-2026",
+      "city": "Fort Collins",
+      "area": "4203 Laporte Avenue, Fort Collins, CO 80521",
+      "url": "https://events.colostate.edu/en/8XFV416/g/4p445R4Em5/atlas-topping-out-celebration-4a8VVH7JCP/overview",
+      "summary": "CSU gave 4203 Laporte Avenue as the ATLAS construction site for its April 24, 2026 topping-out event; it is a site address, not a confirmed building address.",
+      "fact": {
+        "text": "CSU gave 4203 Laporte Avenue as the ATLAS construction site for its April 24, 2026 topping-out event; it is a site address, not a confirmed building address.",
+        "sourceUrl": "https://events.colostate.edu/en/8XFV416/g/4p445R4Em5/atlas-topping-out-celebration-4a8VVH7JCP/overview",
+        "sourceTitle": "CSU Events - ATLAS Topping-Out Celebration",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "ATLAS facility, CSU Foothills Campus",
+          "url": "https://events.colostate.edu/en/8XFV416/g/4p445R4Em5/atlas-topping-out-celebration-4a8VVH7JCP/overview"
+        }
+      ],
+      "location": {
+        "lat": 40.59,
+        "lon": -105.1541,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "rawhide-energy-station",
+      "name": "Rawhide Energy Station",
+      "kind": "changing-by-2030",
+      "city": "Wellington",
+      "area": "2700 East County Road 82, Wellington, CO 80549",
+      "url": "https://prpa.org/generation/rawhide-energy-station/",
+      "summary": "Platte River says Rawhide Unit 1, its 280 MW coal unit, will be removed from its energy mix by Dec. 31, 2029.",
+      "fact": {
+        "text": "Platte River says Rawhide Unit 1, its 280 MW coal unit, will be removed from its energy mix by Dec. 31, 2029.",
+        "sourceUrl": "https://prpa.org/generation/rawhide-energy-station/",
+        "sourceTitle": "Platte River Power Authority - Rawhide Energy Station",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Rawhide Energy Station",
+          "url": "https://prpa.org/generation/rawhide-energy-station/"
+        }
+      ],
+      "location": {
+        "lat": 40.86091,
+        "lon": -105.02121,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "xcimer-energy",
+      "name": "Xcimer Energy",
+      "kind": "context",
+      "city": "Denver",
+      "area": "10325 East 47th Ave., Denver, CO 80238",
+      "url": "https://xcimer.energy/",
+      "summary": "Xcimer says its Phoenix laser is up and running in its Denver laser bay.",
+      "fact": {
+        "text": "Xcimer says its Phoenix laser is up and running in its Denver laser bay.",
+        "sourceUrl": "https://xcimer.energy/",
+        "sourceTitle": "Xcimer Energy",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Xcimer Energy",
+          "url": "https://xcimer.energy/"
+        }
+      ],
+      "location": {
+        "lat": 39.78257,
+        "lon": -104.86843,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "colorado-state-university-main-campus",
+      "name": "Colorado State University, main campus",
+      "kind": "context",
+      "city": "Fort Collins",
+      "area": "900 Oval Drive, Fort Collins, CO 80521",
+      "url": "https://www.budgets.colostate.edu/Staff_Lists/Budgets_Staff.aspx",
+      "summary": "CSU's Administration Building on the main campus is at 900 Oval Drive.",
+      "fact": {
+        "text": "CSU's Administration Building on the main campus is at 900 Oval Drive.",
+        "sourceUrl": "https://www.budgets.colostate.edu/Staff_Lists/Budgets_Staff.aspx",
+        "sourceTitle": "CSU Budgets - Main Campus Address",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Colorado State University, main campus",
+          "url": "https://www.budgets.colostate.edu/Staff_Lists/Budgets_Staff.aspx"
+        }
+      ],
+      "location": {
+        "lat": 40.57737,
+        "lon": -105.0807,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "kaufman-robinson-kri",
+      "name": "Kaufman & Robinson (KRI)",
+      "kind": "context",
+      "city": "Fort Collins",
+      "area": "1330 Blue Spruce Drive, Fort Collins, CO 80524",
+      "url": "https://ionsources.com/contact-us/",
+      "summary": "KRI designs and manufactures broad-beam ion sources, plasma sources and power supplies, and lists photonics, lasers and precision optics among its applications.",
+      "fact": {
+        "text": "KRI designs and manufactures broad-beam ion sources, plasma sources and power supplies, and lists photonics, lasers and precision optics among its applications.",
+        "sourceUrl": "https://ionsources.com/contact-us/",
+        "sourceTitle": "Kaufman & Robinson (KRI) - Contact Us",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Kaufman & Robinson (KRI)",
+          "url": "https://ionsources.com/contact-us/"
+        }
+      ],
+      "location": {
+        "lat": 40.60588,
+        "lon": -105.07169,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "intlvac-thin-film-corporation",
+      "name": "Intlvac Thin Film Corporation",
+      "kind": "context",
+      "city": "Fort Collins",
+      "area": "1401 Duff Drive, Unit 600, Fort Collins, CO 80524",
+      "url": "https://www.intlvac.com/en-us/about-us/contact",
+      "summary": "Intlvac lists its US address in Fort Collins and sells etch, evaporation and sputter coating systems to precision optics and photonics markets.",
+      "fact": {
+        "text": "Intlvac lists its US address in Fort Collins and sells etch, evaporation and sputter coating systems to precision optics and photonics markets.",
+        "sourceUrl": "https://www.intlvac.com/en-us/about-us/contact",
+        "sourceTitle": "Intlvac Thin Film Corporation - Contact",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Intlvac Thin Film Corporation",
+          "url": "https://www.intlvac.com/en-us/about-us/contact"
+        }
+      ],
+      "location": {
+        "lat": 40.58949,
+        "lon": -105.0507,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "shanghai-optics-midwest-office",
+      "name": "Shanghai Optics, Midwest Office",
+      "kind": "context",
+      "city": "Loveland",
+      "area": "1151 Eagle Drive, Loveland, CO 80537",
+      "url": "https://www.shanghai-optics.com/contact-us/",
+      "summary": "Shanghai Optics, a custom optics maker headquartered in Metuchen, New Jersey, lists a Midwest Office in Loveland.",
+      "fact": {
+        "text": "Shanghai Optics, a custom optics maker headquartered in Metuchen, New Jersey, lists a Midwest Office in Loveland.",
+        "sourceUrl": "https://www.shanghai-optics.com/contact-us/",
+        "sourceTitle": "Shanghai Optics - Contact Us",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Shanghai Optics, Midwest Office",
+          "url": "https://www.shanghai-optics.com/contact-us/"
+        }
+      ],
+      "location": {
+        "lat": 40.38057,
+        "lon": -105.09798,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "marvel-fusion-fort-collins",
+      "name": "Marvel Fusion (US operations)",
+      "kind": "laser_facility",
+      "city": "Fort Collins",
+      "area": "Fort Collins",
+      "url": "https://www.marvelfusion.com/about-us",
+      "summary": "Munich-based laser fusion company with Fort Collins operations partnering with CSU on the $160M ATLAS facility. Company reports 120+ staff and EUR 385M raised globally.",
+      "fact": {
+        "text": "Munich-based laser fusion company with Fort Collins operations partnering with CSU on the $160M ATLAS facility.",
+        "sourceUrl": "https://www.marvelfusion.com/about-us",
+        "sourceTitle": "Marvel Fusion About Us",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "Marvel Fusion About Us",
+          "url": "https://www.marvelfusion.com/about-us"
+        }
+      ]
+    },
+    {
+      "id": "doe-rise-hub",
+      "name": "RISE Inertial Fusion Energy Hub (CSU & SLAC)",
+      "kind": "institution",
+      "city": "Fort Collins",
+      "area": "900 Oval Drive, Fort Collins, CO 80521",
+      "url": "https://www.energy.gov/articles/doe-announces-42-million-inertial-fusion-energy-hubs",
+      "summary": "$16M over four years DOE-funded multi-institution inertial fusion energy hub co-led by Colorado State University and SLAC National Accelerator Laboratory.",
+      "fact": {
+        "text": "$16M over four years DOE-funded multi-institution inertial fusion energy hub co-led by Colorado State University and SLAC National Accelerator Laboratory.",
+        "sourceUrl": "https://www.energy.gov/articles/doe-announces-42-million-inertial-fusion-energy-hubs",
+        "sourceTitle": "U.S. DOE IFE Hubs Announcement",
+        "read": "2026-12-11"
+      },
+      "sources": [
+        {
+          "title": "U.S. DOE IFE Hubs Announcement",
+          "url": "https://www.energy.gov/articles/doe-announces-42-million-inertial-fusion-energy-hubs"
+        }
+      ],
+      "location": {
+        "lat": 40.57737,
+        "lon": -105.0807,
+        "precision": "point"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1002 @@
+{
+  "region": "space-peak",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "updated": "2026-12-14",
+  "anchors": [
+    {
+      "id": "1st-space-brigade",
+      "name": "1st Space Brigade",
+      "kind": "command_base",
+      "city": "El Paso County",
+      "area": "nearby",
+      "url": "https://home.army.mil/carson/units-tenants/tenants",
+      "summary": "A tenant unit at Fort Carson, on the garrison's tenants page.",
+      "fact": {
+        "text": "Fort Carson lists the 1st Space Brigade among its tenant units.",
+        "sourceUrl": "https://home.army.mil/carson/units-tenants/tenants",
+        "sourceTitle": "U.S. Army Garrison, Fort Carson",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "U.S. Army Garrison, Fort Carson",
+          "url": "https://home.army.mil/carson/units-tenants/tenants",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Fort+Carson%27",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau Geocoder",
+          "url": "https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=-104.8280969&y=38.5608226&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,Incorporated%20Places,Census%20Designated%20Places&format=json",
+          "read": "2026-12-07"
+        },
+        {
+          "title": "City of Colorado Springs GIS",
+          "url": "https://gis.coloradosprings.gov/arcgis/rest/services/GeneralUse/CityLimits/MapServer/0/query?geometry=-104.8280969,38.5608226&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json",
+          "read": "2026-12-07"
+        }
+      ],
+      "location": {
+        "lat": 38.5608226,
+        "lon": -104.8280969,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "atlas-space-operations",
+      "name": "ATLAS Space Operations",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://atlasspace.com/contact/",
+      "summary": "A satellite ground network company with an office on East Pikes Peak Avenue in Colorado Springs.",
+      "fact": {
+        "text": "ATLAS Space Operations lists a Colorado Springs office at 559 E Pikes Peak Ave., Suite 100-7.",
+        "sourceUrl": "https://atlasspace.com/contact/",
+        "sourceTitle": "ATLAS Space Operations",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "ATLAS Space Operations",
+          "url": "https://atlasspace.com/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "ATLAS Space Operations",
+          "url": "https://atlasspace.com/contact/",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.83339,
+        "lon": -104.81385,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "bluestaq",
+      "name": "Bluestaq",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://bluestaq.com/us/contact.html",
+      "summary": "A company headquartered in Colorado Springs, with offices in London, Canberra and Brisbane.",
+      "fact": {
+        "text": "Bluestaq lists its headquarters at 2 South Cascade Ave, Suite 200, in Colorado Springs.",
+        "sourceUrl": "https://bluestaq.com/us/contact.html",
+        "sourceTitle": "Bluestaq",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Bluestaq",
+          "url": "https://bluestaq.com/us/contact.html",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.83381,
+        "lon": -104.82529,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "booz-allen-hamilton",
+      "name": "Booz Allen Hamilton",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://www.boozallen.com/menu/office-locations.html",
+      "summary": "A company that lists an office on Space Center Drive in Colorado Springs.",
+      "fact": {
+        "text": "Booz Allen Hamilton lists a Colorado Springs office at 745 Space Center Drive.",
+        "sourceUrl": "https://www.boozallen.com/menu/office-locations.html",
+        "sourceTitle": "Booz Allen Hamilton",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Booz Allen Hamilton",
+          "url": "https://www.boozallen.com/menu/office-locations.html",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.84585,
+        "lon": -104.72285,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "catalyst-accelerator",
+      "name": "Catalyst Accelerator",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://catalystaccelerator.space/about/",
+      "summary": "The accelerator programme of Catalyst Campus, run in cohorts around defense and space challenges.",
+      "fact": {
+        "text": "The Catalyst Accelerator is a three-month programme that helps nontraditional small businesses break into national security work.",
+        "sourceUrl": "https://catalystaccelerator.space/about/",
+        "sourceTitle": "Catalyst Accelerator",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Catalyst Accelerator",
+          "url": "https://catalystaccelerator.space/about/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=555+E+Pikes+Peak+Ave%2C+Colorado+Springs%2C+CO+80903",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.83339,
+        "lon": -104.81393,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "catalyst-campus",
+      "name": "Catalyst Campus",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://catalystcampus.org/aboutus/",
+      "summary": "A non-profit campus in Colorado Springs that links government mission owners with small firms.",
+      "fact": {
+        "text": "Catalyst Campus connects government mission owners with small businesses and startups.",
+        "sourceUrl": "https://catalystcampus.org/aboutus/",
+        "sourceTitle": "Catalyst Campus",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Catalyst Campus",
+          "url": "https://catalystcampus.org/aboutus/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "Catalyst Campus",
+          "url": "https://catalystcampus.org/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=555+E+Pikes+Peak+Ave%2C+Colorado+Springs%2C+CO+80903",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.83339,
+        "lon": -104.81393,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "challenger-learning-center-colorado",
+      "name": "Challenger Learning Center of Colorado",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://www.challengercolorado.org/",
+      "summary": "A not-for-profit center in Colorado Springs that runs STEM field trips built around space exploration.",
+      "fact": {
+        "text": "Challenger Colorado says its field trips use hands-on space exploration and engineering challenges.",
+        "sourceUrl": "https://www.challengercolorado.org/",
+        "sourceTitle": "Challenger Learning Center of Colorado",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Challenger Learning Center of Colorado",
+          "url": "https://www.challengercolorado.org/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "Challenger Learning Center of Colorado",
+          "url": "https://www.challengercolorado.org/who-we-are/contact.html",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.867255,
+        "lon": -104.760749,
+        "precision": "city"
+      }
+    },
+    {
+      "id": "cheyenne-mountain-sfs",
+      "name": "Cheyenne Mountain Space Force Station",
+      "kind": "command_base",
+      "city": "El Paso County",
+      "area": "nearby",
+      "url": "https://www.petersonschriever.spaceforce.mil/Cheyenne-Mountain-SFS-Colorado/",
+      "summary": "Space Force station. The Cheyenne Mountain Complex serves as NORAD and USNORTHCOM's alternate command center.",
+      "fact": {
+        "text": "The complex serves as the NORAD and USNORTHCOM Alternate Command Center.",
+        "sourceUrl": "https://www.petersonschriever.spaceforce.mil/Cheyenne-Mountain-SFS-Colorado/",
+        "sourceTitle": "Peterson and Schriever Space Force Base",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Peterson and Schriever Space Force Base",
+          "url": "https://www.petersonschriever.spaceforce.mil/Cheyenne-Mountain-SFS-Colorado/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Cheyenne+Mountain+Space+Force+Station%27",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "City of Colorado Springs GIS",
+          "url": "https://gis.coloradosprings.gov/arcgis/rest/services/GeneralUse/CityLimits/MapServer/0/query?geometry=-104.8451016,38.7404781&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json",
+          "read": "2026-12-07"
+        },
+        {
+          "title": "U.S. Census Bureau Geocoder",
+          "url": "https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=-104.8451016&y=38.7404781&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,Incorporated%20Places&format=json",
+          "read": "2026-12-07"
+        }
+      ],
+      "location": {
+        "lat": 38.7404781,
+        "lon": -104.8451016,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "citra",
+      "name": "Citra",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://citra.space/",
+      "summary": "A Colorado Springs company offering hardware, software and infrastructure for space superiority.",
+      "fact": {
+        "text": "Citra lists a Colorado Springs office at 4815 List Drive, Suite 102.",
+        "sourceUrl": "https://citra.space/",
+        "sourceTitle": "Citra",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Citra",
+          "url": "https://citra.space/",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.9022,
+        "lon": -104.85254,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "colorado-springs-chamber-edc",
+      "name": "Colorado Springs Chamber & EDC",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://coloradospringschamberedc.com/",
+      "summary": "The chamber of commerce and economic development corporation for Colorado Springs.",
+      "fact": {
+        "text": "The Chamber & EDC names aerospace and defense among the region's industries.",
+        "sourceUrl": "https://coloradospringschamberedc.com/",
+        "sourceTitle": "Colorado Springs Chamber & EDC",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Colorado Springs Chamber & EDC",
+          "url": "https://coloradospringschamberedc.com/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=102+S+Tejon+St%2C+Colorado+Springs%2C+CO+80903",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.83233,
+        "lon": -104.82366,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "combat-forces-command",
+      "name": "U.S. Space Force Combat Forces Command",
+      "kind": "command_base",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://www.ussf-cfc.spaceforce.mil/About-Us/About-Combat-Forces-Command",
+      "summary": "Space Force command that was Space Operations Command (SpOC) until November 3, 2025.",
+      "fact": {
+        "text": "Space Operations Command was redesignated Combat Forces Command on November 3, 2025.",
+        "sourceUrl": "https://www.ussf-cfc.spaceforce.mil/About-Us/About-Combat-Forces-Command",
+        "sourceTitle": "U.S. Space Force Combat Forces Command",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "U.S. Space Force Combat Forces Command",
+          "url": "https://www.ussf-cfc.spaceforce.mil/About-Us/About-Combat-Forces-Command",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Peterson+Space+Force+Base%27",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.8196534,
+        "lon": -104.6961291,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "fort-carson",
+      "name": "Fort Carson",
+      "kind": "command_base",
+      "city": "El Paso County",
+      "area": "nearby",
+      "url": "https://home.army.mil/carson/units-tenants/us-army-garrison-fort-carson",
+      "summary": "Installation established in 1942, following Japan's attack on Pearl Harbor.",
+      "fact": {
+        "text": "Fort Carson was established in 1942.",
+        "sourceUrl": "https://home.army.mil/carson/units-tenants/us-army-garrison-fort-carson",
+        "sourceTitle": "U.S. Army Garrison, Fort Carson",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "U.S. Army Garrison, Fort Carson",
+          "url": "https://home.army.mil/carson/units-tenants/us-army-garrison-fort-carson",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Fort+Carson%27",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau Geocoder",
+          "url": "https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=-104.8280969&y=38.5608226&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,Incorporated%20Places&format=json",
+          "read": "2026-12-07"
+        }
+      ],
+      "location": {
+        "lat": 38.5608226,
+        "lon": -104.8280969,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "kratos",
+      "name": "Kratos Defense",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://www.kratosdefense.com/contact/locations-kratos",
+      "summary": "A company whose Unmanned Systems business lists a site on Academy Ridge View in Colorado Springs.",
+      "fact": {
+        "text": "Kratos lists an Unmanned Systems site at Academy Ridge View in Colorado Springs.",
+        "sourceUrl": "https://www.kratosdefense.com/contact/locations-kratos",
+        "sourceTitle": "Kratos Defense",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Kratos Defense",
+          "url": "https://www.kratosdefense.com/contact/locations-kratos",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 39.01254,
+        "lon": -104.8203,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "l3harris",
+      "name": "L3Harris",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://careers.l3harris.com/en/colorado",
+      "summary": "A company with a geospatial business in Colorado Springs and support work at Schriever Space Force Base.",
+      "fact": {
+        "text": "L3Harris says it sustains the U.S. Space Test and Training Range at Schriever Space Force Base.",
+        "sourceUrl": "https://careers.l3harris.com/en/colorado",
+        "sourceTitle": "L3Harris",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "L3Harris",
+          "url": "https://careers.l3harris.com/en/colorado",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.867255,
+        "lon": -104.760749,
+        "precision": "city"
+      }
+    },
+    {
+      "id": "lockheed-martin",
+      "name": "Lockheed Martin",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://news.lockheedmartin.com/news-releases?item=128807",
+      "summary": "A company with teams in Denver, Boulder, Littleton and Colorado Springs, where it built a facility.",
+      "fact": {
+        "text": "Lockheed Martin built a facility in Colorado Springs.",
+        "sourceUrl": "https://news.lockheedmartin.com/news-releases?item=128807",
+        "sourceTitle": "Lockheed Martin",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Lockheed Martin",
+          "url": "https://news.lockheedmartin.com/news-releases?item=128807",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "Lockheed Martin",
+          "url": "https://www.lockheedmartin.com/en-us/careers/locations/colorado.html",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.867255,
+        "lon": -104.760749,
+        "precision": "city"
+      }
+    },
+    {
+      "id": "millennium-space-systems",
+      "name": "Millennium Space Systems",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://www.millennium-space.com/",
+      "summary": "A wholly owned subsidiary of The Boeing Company, with an office on Tech Center Drive in Colorado Springs.",
+      "fact": {
+        "text": "Millennium Space Systems lists a Colorado Springs office at 5555 Tech Center Drive, Suite 400.",
+        "sourceUrl": "https://www.millennium-space.com/",
+        "sourceTitle": "Millennium Space Systems",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Millennium Space Systems",
+          "url": "https://www.millennium-space.com/",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.91354,
+        "lon": -104.82682,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "mission-delta-3",
+      "name": "Mission Delta 3, Space Electromagnetic Warfare",
+      "kind": "command_base",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://www.ussf-cfc.spaceforce.mil/About-Us/Fact-Sheets/Display/Article/3878152/mission-delta-3-space-electromagnetic-warfare",
+      "summary": "Space electromagnetic warfare mission delta headquartered at Peterson Space Force Base, Colorado.",
+      "fact": {
+        "text": "Mission Delta 3 is headquartered at Peterson SFB.",
+        "sourceUrl": "https://www.ussf-cfc.spaceforce.mil/About-Us/Fact-Sheets/Display/Article/3878152/mission-delta-3-space-electromagnetic-warfare",
+        "sourceTitle": "U.S. Space Force Combat Forces Command",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "U.S. Space Force Combat Forces Command",
+          "url": "https://www.ussf-cfc.spaceforce.mil/About-Us/Fact-Sheets/Display/Article/3878152/mission-delta-3-space-electromagnetic-warfare",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Peterson+Space+Force+Base%27",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.8196534,
+        "lon": -104.6961291,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "national-cybersecurity-center",
+      "name": "National Cybersecurity Center",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://www.cyber-center.org/about",
+      "summary": "A Colorado Springs centre that works on cyber awareness and resilience.",
+      "fact": {
+        "text": "The National Cybersecurity Center was founded in 2016 and is chartered by law.",
+        "sourceUrl": "https://www.cyber-center.org/about",
+        "sourceTitle": "National Cybersecurity Center",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "National Cybersecurity Center",
+          "url": "https://www.cyber-center.org/about",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=3650+N+Nevada+Ave%2C+Colorado+Springs%2C+CO+80907",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.88367,
+        "lon": -104.81898,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "norad",
+      "name": "North American Aerospace Defense Command",
+      "kind": "command_base",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://www.norad.mil/About-NORAD/",
+      "summary": "Command whose commander keeps headquarters at Peterson Space Force Base, Colorado.",
+      "fact": {
+        "text": "The NORAD commander keeps headquarters at Peterson SFB.",
+        "sourceUrl": "https://www.norad.mil/About-NORAD/",
+        "sourceTitle": "North American Aerospace Defense Command",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "North American Aerospace Defense Command",
+          "url": "https://www.norad.mil/About-NORAD/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Peterson+Space+Force+Base%27",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.8196534,
+        "lon": -104.6961291,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "parsons",
+      "name": "Parsons",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://www.parsons.com/locations/",
+      "summary": "A company that lists an office on Tech Center Drive in Colorado Springs.",
+      "fact": {
+        "text": "Parsons lists a Colorado Springs office at 5450 Tech Center Drive.",
+        "sourceUrl": "https://www.parsons.com/locations/",
+        "sourceTitle": "Parsons",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Parsons",
+          "url": "https://www.parsons.com/locations/",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.91407,
+        "lon": -104.82741,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "peterson-sfb",
+      "name": "Peterson Space Force Base",
+      "kind": "command_base",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://www.petersonschriever.spaceforce.mil/About-Us/Fact-Sheets/Display/Article/1124362/peterson-space-force-base-history/",
+      "summary": "Space Force base in Colorado Springs that began in 1942 as an Army air base.",
+      "fact": {
+        "text": "The base began as Colorado Springs Army Air Base, established on April 28, 1942.",
+        "sourceUrl": "https://www.petersonschriever.spaceforce.mil/About-Us/Fact-Sheets/Display/Article/1124362/peterson-space-force-base-history/",
+        "sourceTitle": "Peterson and Schriever Space Force Base",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Peterson and Schriever Space Force Base",
+          "url": "https://www.petersonschriever.spaceforce.mil/About-Us/Fact-Sheets/Display/Article/1124362/peterson-space-force-base-history/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Peterson+Space+Force+Base%27",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.8196534,
+        "lon": -104.6961291,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "pikes-peak-state-college",
+      "name": "Pikes Peak State College",
+      "kind": "institution",
+      "city": "El Paso County",
+      "area": "nearby",
+      "url": "https://www.pikespeak.edu/",
+      "summary": "A state college with campuses across the Pikes Peak region.",
+      "fact": {
+        "text": "The college's cybersecurity programme is a nationally recognised Center of Excellence.",
+        "sourceUrl": "https://www.pikespeak.edu/",
+        "sourceTitle": "Pikes Peak State College",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Pikes Peak State College",
+          "url": "https://www.pikespeak.edu/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=5675+S+Academy+Blvd%2C+Colorado+Springs%2C+CO+80906",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau Geocoder",
+          "url": "https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=-104.7848&y=38.76538&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,Incorporated%20Places,Census%20Designated%20Places&format=json",
+          "read": "2026-12-07"
+        },
+        {
+          "title": "City of Colorado Springs GIS",
+          "url": "https://gis.coloradosprings.gov/arcgis/rest/services/GeneralUse/CityLimits/MapServer/0/query?geometry=-104.7848,38.76538&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json",
+          "read": "2026-12-07"
+        }
+      ],
+      "location": {
+        "lat": 38.76538,
+        "lon": -104.7848,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "schriever-sfb",
+      "name": "Schriever Space Force Base",
+      "kind": "command_base",
+      "city": "El Paso County",
+      "area": "nearby",
+      "url": "https://www.petersonschriever.spaceforce.mil/SpaceBaseDelta41/",
+      "summary": "Space Force base about 10 miles east of Peterson Space Force Base, according to Space Base Delta 41.",
+      "fact": {
+        "text": "The base sits about 10 miles east of Peterson Space Force Base, according to Space Base Delta 41.",
+        "sourceUrl": "https://www.petersonschriever.spaceforce.mil/SpaceBaseDelta41/",
+        "sourceTitle": "Peterson and Schriever Space Force Base",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Peterson and Schriever Space Force Base",
+          "url": "https://www.petersonschriever.spaceforce.mil/SpaceBaseDelta41/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Schriever+Space+Force+Base%27",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "Peterson and Schriever Space Force Base",
+          "url": "https://www.petersonschriever.spaceforce.mil/Schriever-SFB-Colorado/",
+          "read": "2026-12-07"
+        },
+        {
+          "title": "U.S. Census Bureau Geocoder",
+          "url": "https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=-104.5204987&y=38.8057759&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,Incorporated%20Places&format=json",
+          "read": "2026-12-07"
+        }
+      ],
+      "location": {
+        "lat": 38.8057759,
+        "lon": -104.5204987,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "space-base-delta-1",
+      "name": "Space Base Delta 1",
+      "kind": "command_base",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://www.petersonschriever.spaceforce.mil/SpaceBaseDelta1/",
+      "summary": "Unit that hosts real property at four installations, including Peterson SFB.",
+      "fact": {
+        "text": "Space Base Delta 1 hosts real property at four installations, including Peterson SFB.",
+        "sourceUrl": "https://www.petersonschriever.spaceforce.mil/SpaceBaseDelta1/",
+        "sourceTitle": "Peterson and Schriever Space Force Base",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Peterson and Schriever Space Force Base",
+          "url": "https://www.petersonschriever.spaceforce.mil/SpaceBaseDelta1/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Peterson+Space+Force+Base%27",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.8196534,
+        "lon": -104.6961291,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "space-force-association",
+      "name": "Space Force Association",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://ussfa.org/",
+      "summary": "A 501(c)(3) organization in Colorado Springs that researches, informs and advocates on space power.",
+      "fact": {
+        "text": "The Space Force Association says it is committed to achieving superior national space power.",
+        "sourceUrl": "https://ussfa.org/",
+        "sourceTitle": "Space Force Association",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Space Force Association",
+          "url": "https://ussfa.org/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "Space Force Association",
+          "url": "https://ussfa.org/imprint/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=555+E+Pikes+Peak+Ave%2C+Colorado+Springs%2C+CO+80903",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.83339,
+        "lon": -104.81393,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "space-isac",
+      "name": "Space ISAC",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://spaceisac.org/",
+      "summary": "The Space Information Sharing and Analysis Center, headquartered in Colorado Springs.",
+      "fact": {
+        "text": "Space ISAC describes itself as the global information sharing and analysis center for the space sector.",
+        "sourceUrl": "https://spaceisac.org/",
+        "sourceTitle": "Space ISAC",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "Space ISAC",
+          "url": "https://spaceisac.org/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "National Cybersecurity Center",
+          "url": "https://www.cyber-center.org/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=3650+N+Nevada+Ave%2C+Colorado+Springs%2C+CO+80907",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.88367,
+        "lon": -104.81898,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "true-anomaly",
+      "name": "True Anomaly",
+      "kind": "company",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://www.trueanomaly.space/",
+      "summary": "A company that designs and builds spacecraft, software and payloads for space superiority, with locations in Centennial and Colorado Springs.",
+      "fact": {
+        "text": "True Anomaly lists Colorado Springs, CO among its locations.",
+        "sourceUrl": "https://www.trueanomaly.space/",
+        "sourceTitle": "True Anomaly",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "True Anomaly",
+          "url": "https://www.trueanomaly.space/",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.867255,
+        "lon": -104.760749,
+        "precision": "city"
+      }
+    },
+    {
+      "id": "uccs",
+      "name": "University of Colorado Colorado Springs",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "loop",
+      "url": "https://eas.uccs.edu/",
+      "summary": "The Colorado Springs campus of the University of Colorado.",
+      "fact": {
+        "text": "The UCCS College of Engineering and Applied Science offers a minor in aerospace engineering.",
+        "sourceUrl": "https://eas.uccs.edu/",
+        "sourceTitle": "UCCS College of Engineering and Applied Science",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "UCCS College of Engineering and Applied Science",
+          "url": "https://eas.uccs.edu/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=1420+Austin+Bluffs+Pkwy%2C+Colorado+Springs%2C+CO+80918",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.89124,
+        "lon": -104.80001,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "us-air-force-academy",
+      "name": "U.S. Air Force Academy",
+      "kind": "institution",
+      "city": "El Paso County",
+      "area": "nearby",
+      "url": "https://www.usafa.edu/",
+      "summary": "The academy that develops officers to lead the Air Force and the Space Force.",
+      "fact": {
+        "text": "Cadets learn the fundamentals of satellites, rockets, and other space systems.",
+        "sourceUrl": "https://www.usafa.edu/",
+        "sourceTitle": "U.S. Air Force Academy",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "U.S. Air Force Academy",
+          "url": "https://www.usafa.edu/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "US Census Bureau",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/5/query?where=GEOID%3D%270800870%27&outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Air Force Academy",
+          "url": "https://www.usafa.edu/visitors/",
+          "read": "2026-12-07"
+        },
+        {
+          "title": "U.S. Census Bureau Geocoder",
+          "url": "https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=-104.86392&y=38.99419&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,Incorporated%20Places,Census%20Designated%20Places&format=json",
+          "read": "2026-12-07"
+        },
+        {
+          "title": "City of Colorado Springs GIS",
+          "url": "https://gis.coloradosprings.gov/arcgis/rest/services/GeneralUse/CityLimits/MapServer/0/query?geometry=-104.86392,38.99419&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json",
+          "read": "2026-12-07"
+        }
+      ],
+      "location": {
+        "lat": 38.99419,
+        "lon": -104.86392,
+        "precision": "city"
+      }
+    },
+    {
+      "id": "us-northern-command",
+      "name": "U.S. Northern Command",
+      "kind": "command_base",
+      "city": "Colorado Springs",
+      "area": "nearby",
+      "url": "https://www.northcom.mil/About/",
+      "summary": "Command established on October 1, 2002.",
+      "fact": {
+        "text": "U.S. Northern Command was established on October 1, 2002.",
+        "sourceUrl": "https://www.northcom.mil/About/",
+        "sourceTitle": "U.S. Northern Command",
+        "read": "2026-11-27"
+      },
+      "sources": [
+        {
+          "title": "U.S. Northern Command",
+          "url": "https://www.northcom.mil/About/",
+          "read": "2026-11-27"
+        },
+        {
+          "title": "U.S. Census Bureau TIGERweb",
+          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Special_Land_Use_Areas/MapServer/3/query?outFields=NAME,INTPTLAT,INTPTLON&returnGeometry=false&f=json&where=NAME%3D%27Peterson+Space+Force+Base%27",
+          "read": "2026-11-27"
+        }
+      ],
+      "location": {
+        "lat": 38.8196534,
+        "lon": -104.6961291,
+        "precision": "campus"
+      }
+    }
+  ]
+}

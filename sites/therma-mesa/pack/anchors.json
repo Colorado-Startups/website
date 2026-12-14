@@ -1,0 +1,371 @@
+{
+  "region": "therma-mesa",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "updated": "2026-12-14",
+  "anchors": [
+    {
+      "id": "florida-mesa-geothermal",
+      "name": "Florida Mesa Enhanced Geothermal Project (SIMCOE LLC)",
+      "kind": "geothermal",
+      "city": "Durango",
+      "area": "Florida Mesa",
+      "url": "https://energyoffice.colorado.gov/press-releases/polis-administration-awards-14.4-million-to-support-nation-leading-efforts-in",
+      "summary": "Enhanced geothermal system exploration on Florida Mesa in La Plata County by SIMCOE LLC, backed by a $1M Colorado Energy Office GETCO tax credit reservation supporting up to 20 MW of geothermal electricity and a $1M exploration grant.",
+      "fact": {
+        "text": "Enhanced geothermal system exploration on Florida Mesa in La Plata County by SIMCOE LLC, backed by a $1M Colorado Energy Office GETCO tax credit reservation supporting up to 20 MW of geothermal electricity and a $1M exploration grant.",
+        "sourceUrl": "https://energyoffice.colorado.gov/press-releases/polis-administration-awards-14.4-million-to-support-nation-leading-efforts-in",
+        "sourceTitle": "Colorado Energy Office press release (GETCO tax credit reservation)",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "Colorado Energy Office press release (GETCO tax credit reservation)",
+          "url": "https://energyoffice.colorado.gov/press-releases/polis-administration-awards-14.4-million-to-support-nation-leading-efforts-in",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Energy Office Geothermal Incentive Awards",
+          "url": "https://kiowacountypress.net/content/colorado-awards-77-million-grants-geothermal-energy",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.21,
+        "lon": -107.76,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "pagosa-springs-geothermal-district",
+      "name": "Pagosa Springs Geothermal Heating District",
+      "kind": "geothermal",
+      "city": "Pagosa Springs",
+      "area": "San Juan Basin",
+      "url": "https://www.pagosasprings.co.gov",
+      "summary": "Municipal geothermal district heating system in Pagosa Springs built between 1979 and 1984 with U.S. Department of Energy support, distributing moderate-temperature geothermal heat (~140 F) to schools, civic buildings, and local businesses.",
+      "fact": {
+        "text": "Municipal geothermal district heating system in Pagosa Springs built between 1979 and 1984 with U.S. Department of Energy support, distributing moderate-temperature geothermal heat (~140 F) to schools, civic buildings, and local businesses.",
+        "sourceUrl": "https://www.osti.gov/biblio/6223938",
+        "sourceTitle": "U.S. DOE OSTI Final Report: Pagosa Springs Geothermal District Heating System",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "U.S. DOE OSTI Final Report: Pagosa Springs Geothermal District Heating System",
+          "url": "https://www.osti.gov/biblio/6223938",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Town of Pagosa Springs",
+          "url": "https://www.pagosasprings.co.gov",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.2694,
+        "lon": -107.0098,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "agile-space-industries",
+      "name": "Agile Space Industries",
+      "kind": "aerospace",
+      "city": "Durango",
+      "area": "Durango",
+      "url": "https://agilespaceindustries.com",
+      "summary": "Founded in 2009 in Durango. Designs, additively manufactures, and hot-fire tests rocket engines and thrusters for spacecraft and in-space propulsion.",
+      "fact": {
+        "text": "Founded in 2009 in Durango. Designs, additively manufactures, and hot-fire tests rocket engines and thrusters for spacecraft and in-space propulsion.",
+        "sourceUrl": "https://agilespaceindustries.com/contact",
+        "sourceTitle": "Agile Space Industries",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "Agile Space Industries",
+          "url": "https://agilespaceindustries.com/contact",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Startups Companies data",
+          "url": "https://coloradostartups.org/data/companies.json",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.2753,
+        "lon": -107.8801,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "voormi",
+      "name": "Voormi",
+      "kind": "apparel",
+      "city": "Pagosa Springs",
+      "area": "Pagosa Springs",
+      "url": "https://voormi.com",
+      "summary": "Pagosa Springs performance apparel maker producing technical wool textiles and sensor-equipped clothing sold online and through regional stores.",
+      "fact": {
+        "text": "Pagosa Springs performance apparel maker producing technical wool textiles and sensor-equipped clothing sold online and through regional stores.",
+        "sourceUrl": "https://voormi.com/",
+        "sourceTitle": "Voormi",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "Voormi",
+          "url": "https://voormi.com/",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Startups Companies data",
+          "url": "https://coloradostartups.org/data/companies.json",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.267,
+        "lon": -107.01,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "king-energy",
+      "name": "King Energy",
+      "kind": "solar",
+      "city": "Durango",
+      "area": "Animas Valley",
+      "url": "https://kingenergy.com",
+      "summary": "Headquartered in Durango (founded 2020). Develops, owns, and operates multi-tenant commercial solar and battery installations with enterprise billing software.",
+      "fact": {
+        "text": "Headquartered in Durango (founded 2020). Develops, owns, and operates multi-tenant commercial solar and battery installations with enterprise billing software.",
+        "sourceUrl": "https://kingenergy.com",
+        "sourceTitle": "King Energy",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "King Energy",
+          "url": "https://kingenergy.com",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.2735,
+        "lon": -107.8812,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "bront-energy",
+      "name": "Bront Energy",
+      "kind": "geothermal",
+      "city": "Durango",
+      "area": "Durango",
+      "url": "https://brontenergy.com",
+      "summary": "Durango energy company (founded 2025) focused on modular Enhanced Geothermal Systems (EGS) for 24/7 baseload electricity.",
+      "fact": {
+        "text": "Durango energy company (founded 2025) focused on modular Enhanced Geothermal Systems (EGS) for 24/7 baseload electricity.",
+        "sourceUrl": "https://brontenergy.com",
+        "sourceTitle": "Bront Energy",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "Bront Energy",
+          "url": "https://brontenergy.com",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.271,
+        "lon": -107.878,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "scape",
+      "name": "SCAPE (Southwest Colorado Accelerator Program for Entrepreneurs)",
+      "kind": "accelerator",
+      "city": "Durango",
+      "area": "Durango",
+      "url": "https://www.goscape.org/",
+      "summary": "Durango accelerator and mentoring program helping high-growth Southwest Colorado companies scale and raise regional capital.",
+      "fact": {
+        "text": "Durango accelerator and mentoring program helping high-growth Southwest Colorado companies scale and raise regional capital.",
+        "sourceUrl": "https://www.goscape.org/",
+        "sourceTitle": "SCAPE",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "SCAPE",
+          "url": "https://www.goscape.org/",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Startups Resources data",
+          "url": "https://coloradostartups.org/data/resources.json",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.276,
+        "lon": -107.876,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "scape-invest",
+      "name": "SCAPE Invest",
+      "kind": "accelerator",
+      "city": "Durango",
+      "area": "Durango",
+      "url": "https://www.goscape.org/invest",
+      "summary": "The seed-stage investment arm of SCAPE in Durango, funding companies that complete its Southwest Colorado accelerator cohorts.",
+      "fact": {
+        "text": "The seed-stage investment arm of SCAPE in Durango, funding companies that complete its Southwest Colorado accelerator cohorts.",
+        "sourceUrl": "https://www.goscape.org/invest",
+        "sourceTitle": "SCAPE Invest",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "SCAPE Invest",
+          "url": "https://www.goscape.org/invest",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Startups Investors data",
+          "url": "https://coloradostartups.org/data/investors.json",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.276,
+        "lon": -107.876,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "fort-lewis-college",
+      "name": "Fort Lewis College",
+      "kind": "education",
+      "city": "Durango",
+      "area": "Durango",
+      "url": "https://www.fortlewis.edu",
+      "summary": "Durango's public liberal arts college (~3,500 students) and home to the Colorado Center for AI at Fort Lewis College.",
+      "fact": {
+        "text": "Durango's public liberal arts college (~3,500 students) and home to the Colorado Center for AI at Fort Lewis College.",
+        "sourceUrl": "https://www.fortlewis.edu",
+        "sourceTitle": "Fort Lewis College",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "Fort Lewis College",
+          "url": "https://www.fortlewis.edu",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Startups Resources data",
+          "url": "https://coloradostartups.org/data/resources.json",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.2747,
+        "lon": -107.8692,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "southwest-colorado-sbdc",
+      "name": "Southwest Colorado SBDC",
+      "kind": "consulting",
+      "city": "Durango",
+      "area": "Durango",
+      "url": "https://www.coloradosbdc.org/centers/southwest-colorado-sbdc",
+      "summary": "No-cost business consulting, capital readiness coaching, and founder training across Southwest Colorado as part of the Colorado SBDC network.",
+      "fact": {
+        "text": "No-cost business consulting, capital readiness coaching, and founder training across Southwest Colorado as part of the Colorado SBDC network.",
+        "sourceUrl": "https://www.coloradosbdc.org/centers/southwest-colorado-sbdc",
+        "sourceTitle": "Southwest Colorado SBDC",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "Southwest Colorado SBDC",
+          "url": "https://www.coloradosbdc.org/centers/southwest-colorado-sbdc",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.2742,
+        "lon": -107.871,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "telluride-venture-accelerator",
+      "name": "Telluride Venture Accelerator",
+      "kind": "accelerator",
+      "city": "Telluride",
+      "area": "San Juan Basin",
+      "url": "https://tellurideventurenetwork.com/",
+      "summary": "Southwest Colorado accelerator network connecting mountain and regional founders to mentors and seed-stage capital.",
+      "fact": {
+        "text": "Southwest Colorado accelerator network connecting mountain and regional founders to mentors and seed-stage capital.",
+        "sourceUrl": "https://tellurideventurenetwork.com/",
+        "sourceTitle": "Telluride Venture Network",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "Telluride Venture Network",
+          "url": "https://tellurideventurenetwork.com/",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Startups Investors data",
+          "url": "https://coloradostartups.org/data/investors.json",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.9375,
+        "lon": -107.8123,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "ewing-school",
+      "name": "Ewing School",
+      "kind": "consulting",
+      "city": "Durango",
+      "area": "Durango",
+      "url": "https://ewingschool.com/",
+      "summary": "Durango public speaking and executive communication coaching for founders, leaders, and technical teams.",
+      "fact": {
+        "text": "Durango public speaking and executive communication coaching for founders, leaders, and technical teams.",
+        "sourceUrl": "https://ewingschool.com/",
+        "sourceTitle": "Ewing School",
+        "read": "2026-12-10"
+      },
+      "sources": [
+        {
+          "title": "Ewing School",
+          "url": "https://ewingschool.com/",
+          "read": "2026-12-10"
+        }
+      ],
+      "location": {
+        "lat": 37.272,
+        "lon": -107.882,
+        "precision": "point"
+      }
+    }
+  ]
+}

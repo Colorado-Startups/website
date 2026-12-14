@@ -1,0 +1,259 @@
+{
+  "region": "photon-mountain",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "updated": "2026-12-14",
+  "anchors": [
+    {
+      "id": "nist-boulder",
+      "name": "NIST Boulder",
+      "kind": "institution",
+      "city": "Boulder",
+      "area": "Boulder",
+      "url": "https://www.nist.gov/pml/time-and-frequency-division",
+      "summary": "Time and frequency, laser frequency combs, precision photonic synthesis.",
+      "fact": {
+        "text": "Time and frequency, laser frequency combs, precision photonic synthesis.",
+        "sourceUrl": "https://www.nist.gov/pml/time-and-frequency-division",
+        "sourceTitle": "nist.gov",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "nist.gov",
+          "url": "https://www.nist.gov/pml/time-and-frequency-division"
+        }
+      ]
+    },
+    {
+      "id": "jila-nist-cu-boulder",
+      "name": "JILA (NIST + CU Boulder)",
+      "kind": "institution",
+      "city": "Boulder",
+      "area": "Boulder",
+      "url": "https://jila.colorado.edu/",
+      "summary": "Quantum optics, optical atomic clocks, ultrafast lasers.",
+      "fact": {
+        "text": "Quantum optics, optical atomic clocks, ultrafast lasers.",
+        "sourceUrl": "https://jila.colorado.edu/",
+        "sourceTitle": "jila.colorado.edu",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "jila.colorado.edu",
+          "url": "https://jila.colorado.edu/"
+        }
+      ]
+    },
+    {
+      "id": "university-of-colorado-boulder",
+      "name": "University of Colorado Boulder",
+      "kind": "institution",
+      "city": "Boulder",
+      "area": "Boulder",
+      "url": "https://www.colorado.edu/",
+      "summary": "Photonics and quantum engineering programs; nanophotonics labs.",
+      "fact": {
+        "text": "Photonics and quantum engineering programs; nanophotonics labs.",
+        "sourceUrl": "https://www.colorado.edu/",
+        "sourceTitle": "colorado.edu",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "colorado.edu",
+          "url": "https://www.colorado.edu/"
+        }
+      ]
+    },
+    {
+      "id": "laboratory-for-atmospheric-and-space-physics-lasp-cu-boulder",
+      "name": "Laboratory for Atmospheric and Space Physics (LASP), CU Boulder",
+      "kind": "institution",
+      "city": "Boulder",
+      "area": "Boulder",
+      "url": "https://lasp.colorado.edu/",
+      "summary": "CU Boulder research institute for optical space instruments (spectrometers, photometers, imagers). Runs an optical calibration facility; has sent instruments to all eight planets and Pluto, per LASP.",
+      "fact": {
+        "text": "CU Boulder research institute for optical space instruments (spectrometers, photometers, imagers). Runs an optical calibration facility; has sent instruments to all eight planets and Pluto, per LASP.",
+        "sourceUrl": "https://lasp.colorado.edu/",
+        "sourceTitle": "lasp.colorado.edu",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "lasp.colorado.edu",
+          "url": "https://lasp.colorado.edu/"
+        }
+      ]
+    },
+    {
+      "id": "national-laboratory-of-the-rockies-nlr-formerly-nrel",
+      "name": "National Laboratory of the Rockies (NLR, formerly NREL)",
+      "kind": "institution",
+      "city": "Golden",
+      "area": "Golden",
+      "url": "https://www.energy.gov/cmei/articles/energy-department-renames-nrel-national-lab-rockies",
+      "summary": "DOE national lab; photovoltaics and applied-energy research. Renamed from NREL on 2025-12-01, effective immediately per the DOE release. Some sources still use NREL.",
+      "fact": {
+        "text": "DOE national lab; photovoltaics and applied-energy research. Renamed from NREL on 2025-12-01, effective immediately per the DOE release. Some sources still use NREL.",
+        "sourceUrl": "https://www.energy.gov/cmei/articles/energy-department-renames-nrel-national-lab-rockies",
+        "sourceTitle": "energy.gov",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "energy.gov",
+          "url": "https://www.energy.gov/cmei/articles/energy-department-renames-nrel-national-lab-rockies"
+        }
+      ]
+    },
+    {
+      "id": "national-solar-observatory-nso",
+      "name": "National Solar Observatory (NSO)",
+      "kind": "institution",
+      "city": "Boulder",
+      "area": "Boulder",
+      "url": "https://nso.edu/",
+      "summary": "Federally funded R&D center for solar physics, headquartered on CU Boulder's East Campus. Operates the world's largest solar telescope (the 4 m Inouye, in Hawaii). Solar and optical.",
+      "fact": {
+        "text": "Federally funded R&D center for solar physics, headquartered on CU Boulder's East Campus. Operates the world's largest solar telescope (the 4 m Inouye, in Hawaii). Solar and optical.",
+        "sourceUrl": "https://nso.edu/",
+        "sourceTitle": "nso.edu",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "nso.edu",
+          "url": "https://nso.edu/"
+        }
+      ]
+    },
+    {
+      "id": "colorado-state-university",
+      "name": "Colorado State University",
+      "kind": "institution",
+      "city": "Fort Collins",
+      "area": "Fort Collins",
+      "url": "https://lasers.colostate.edu/",
+      "summary": "High-power lasers (the ALEPH petawatt laser) and a DOE laser-fusion hub (RISE). Outside the named corridor.",
+      "fact": {
+        "text": "High-power lasers (the ALEPH petawatt laser) and a DOE laser-fusion hub (RISE). Outside the named corridor.",
+        "sourceUrl": "https://lasers.colostate.edu/",
+        "sourceTitle": "lasers.colostate.edu",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "lasers.colostate.edu",
+          "url": "https://lasers.colostate.edu/"
+        }
+      ]
+    },
+    {
+      "id": "colorado-school-of-mines",
+      "name": "Colorado School of Mines",
+      "kind": "institution",
+      "city": "Golden",
+      "area": "Golden",
+      "url": "https://www.mines.edu/",
+      "summary": "Ultrafast-laser and applied-optics research; partner in the Quantum Commons campus.",
+      "fact": {
+        "text": "Ultrafast-laser and applied-optics research; partner in the Quantum Commons campus.",
+        "sourceUrl": "https://www.mines.edu/",
+        "sourceTitle": "mines.edu",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "mines.edu",
+          "url": "https://www.mines.edu/"
+        }
+      ]
+    },
+    {
+      "id": "university-of-colorado-colorado-springs-uccs",
+      "name": "University of Colorado Colorado Springs (UCCS)",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "Colorado Springs",
+      "url": "https://physics.uccs.edu/research/centers",
+      "summary": "Centers for Plasmonics, Nanophotonics and Metamaterials (CPNM) and Advanced Technologies and Optical Materials (CATOM). Research spans nanophotonics, plasmonics, metamaterials, beam-steering and tunable optics.",
+      "fact": {
+        "text": "Centers for Plasmonics, Nanophotonics and Metamaterials (CPNM) and Advanced Technologies and Optical Materials (CATOM). Research spans nanophotonics, plasmonics, metamaterials, beam-steering and tunable optics.",
+        "sourceUrl": "https://physics.uccs.edu/research/centers",
+        "sourceTitle": "physics.uccs.edu",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "physics.uccs.edu",
+          "url": "https://physics.uccs.edu/research/centers"
+        }
+      ]
+    },
+    {
+      "id": "u-s-air-force-academy-laser-and-optics-research-center",
+      "name": "U.S. Air Force Academy, Laser and Optics Research Center",
+      "kind": "institution",
+      "city": "Colorado Springs",
+      "area": "Colorado Springs",
+      "url": "https://www.usafa.edu/research/research-centers/laser-optics-research-center/",
+      "summary": "Federal service-academy research center for laser development, laser applications, and large optics for space and directed-energy uses.",
+      "fact": {
+        "text": "Federal service-academy research center for laser development, laser applications, and large optics for space and directed-energy uses.",
+        "sourceUrl": "https://www.usafa.edu/research/research-centers/laser-optics-research-center/",
+        "sourceTitle": "usafa.edu",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "usafa.edu",
+          "url": "https://www.usafa.edu/research/research-centers/laser-optics-research-center/"
+        }
+      ]
+    },
+    {
+      "id": "elevate-quantum-tech-hub",
+      "name": "Elevate Quantum (Tech Hub)",
+      "kind": "institution",
+      "city": "Arvada",
+      "area": "Quantum Commons",
+      "url": "https://www.elevatequantum.org/quantum-commons",
+      "summary": "Federally designated quantum Tech Hub building the Arvada photonic-IC fab.",
+      "fact": {
+        "text": "Federally designated quantum Tech Hub building the Arvada photonic-IC fab.",
+        "sourceUrl": "https://www.elevatequantum.org/quantum-commons",
+        "sourceTitle": "elevatequantum.org",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "elevatequantum.org",
+          "url": "https://www.elevatequantum.org/quantum-commons"
+        }
+      ]
+    },
+    {
+      "id": "colorado-photonics-industry-association-cpia",
+      "name": "Colorado Photonics Industry Association (CPIA)",
+      "kind": "institution",
+      "city": "Statewide",
+      "area": "Statewide",
+      "url": "https://coloradophotonics.org/",
+      "summary": "The state's photonics trade association; publishes a member directory.",
+      "fact": {
+        "text": "The state's photonics trade association; publishes a member directory.",
+        "sourceUrl": "https://coloradophotonics.org/",
+        "sourceTitle": "coloradophotonics.org",
+        "read": "2026-11-25"
+      },
+      "sources": [
+        {
+          "title": "coloradophotonics.org",
+          "url": "https://coloradophotonics.org/"
+        }
+      ]
+    }
+  ]
+}
