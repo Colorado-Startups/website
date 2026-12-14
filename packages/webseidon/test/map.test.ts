@@ -201,5 +201,42 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(surroundingFc.features.length, 1);
     assert.equal(surroundingFc.features[0]!.properties.city, "Longmont");
     assert.equal(surroundingFc.features[0]!.properties.total, 1);
+
+    const aeroPayload = buildMapPayload(
+      "Aero Plateau",
+      "aero-plateau",
+      [
+        {
+          id: "aero-plateau",
+          properties: {
+            id: "aero-plateau",
+            name: "Aero Plateau",
+            cities: ["Centennial"],
+            nearby: ["Dove Valley", "Inverness"],
+            cityPoints: [{ name: "Centennial", lon: -104.8635, lat: 39.5906 }],
+            townPoints: [
+              { name: "Dove Valley", lon: -104.8324, lat: 39.5749 },
+              { name: "Inverness", lon: -104.8654, lat: 39.5758 },
+            ],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-105.05, 39.48], [-104.40, 39.48], [-104.40, 39.75], [-105.05, 39.75], [-105.05, 39.48]]],
+          },
+        },
+      ],
+      {
+        startups: [
+          { id: "c1", name: "Centennial Co", hq_city: "Centennial", region: "aero-plateau" },
+          { id: "c2", name: "Inverness Co", hq_city: "Inverness", region: "aero-plateau" },
+          { id: "c3", name: "Dove Valley Co", hq_city: "Dove Valley", region: "aero-plateau" },
+        ],
+      },
+    );
+    const poster = projectSvgPoster(aeroPayload.regions, aeroPayload.cities, aeroPayload.pins);
+    const centennialPoster = poster.cities.find((c) => c.name === "Centennial");
+    const visibleLabels = poster.cities.filter((c) => c.showLabel);
+    assert.equal(centennialPoster?.showLabel, true);
+    assert.ok(visibleLabels.length < 3, "colliding surrounding town labels should be omitted on the static SVG poster");
   });
 });

@@ -78,17 +78,21 @@ const surroundingTotal = payload.counts
           const anchorEnd = c.cx > poster.width - 120;
           return (
             <g>
-              <circle cx={c.cx} cy={c.cy} r={c.r} fill={c.color} stroke="var(--c-ground)" stroke-width="2" />
-              <text
-                x={anchorEnd ? c.cx - c.r - 5 : c.cx + c.r + 5}
-                y={c.cy + 4}
-                text-anchor={anchorEnd ? "end" : "start"}
-                fill="var(--c-text)"
-                font-size="12"
-                font-weight="600"
-              >
-                {c.name} ({c.total})
-              </text>
+              <circle cx={c.cx} cy={c.cy} r={c.r} fill={c.color} stroke="var(--c-ground)" stroke-width="2">
+                <title>{`${c.name} (${c.total})`}</title>
+              </circle>
+              {c.showLabel !== false && (
+                <text
+                  x={anchorEnd ? c.cx - c.r - 5 : c.cx + c.r + 5}
+                  y={c.cy + 4}
+                  text-anchor={anchorEnd ? "end" : "start"}
+                  fill="var(--c-text)"
+                  font-size="12"
+                  font-weight="600"
+                >
+                  {c.name} ({c.total})
+                </text>
+              )}
             </g>
           );
         })}

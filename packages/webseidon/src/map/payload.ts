@@ -134,7 +134,11 @@ export function buildMapPayload(
   for (const z of selected) {
     const zId = z.properties.id || z.id;
     const color = REGION_ACCENT[zId] ?? "#0568A4";
-    for (const c of [...(z.properties.cityPoints ?? []), ...(z.properties.townPoints ?? [])]) {
+    const entries: Array<{ name: string; lon: number; lat: number; isCore: boolean }> = [
+      ...(z.properties.cityPoints ?? []).map((c) => ({ ...c, isCore: true })),
+      ...(z.properties.townPoints ?? []).map((t) => ({ ...t, isCore: false })),
+    ];
+    for (const c of entries) {
       const key = `${zId}:${normalizePlaceKey(c.name)}`;
       if (cityMap.has(key)) continue;
       cityMap.set(key, {
@@ -144,6 +148,7 @@ export function buildMapPayload(
         regionId: zId,
         regionName: z.properties.name,
         color,
+        isCore: c.isCore,
         ...emptyCounts(),
         insideCounts: emptyCounts(),
         surroundingCounts: emptyCounts(),
@@ -336,21 +341,44 @@ export function projectSvgPoster(
         d,
       };
     }),
-    cities: cities.map((c) => {
-      const [cx, cy] = project([c.lon, c.lat]);
-      const total = c.startups + c.investors + c.sponsors + c.resources + c.events;
-      const clampX = Math.max(16, Math.min(width - 16, cx));
-      const clampY = Math.max(16, Math.min(height - 16, cy));
-      return {
-        name: c.name,
-        regionName: c.regionName ?? "",
-        color: c.color ?? "#0568A4",
-        cx: clampX,
-        cy: clampY,
-        r: Math.min(11, Math.max(4, Math.round(3 + Math.sqrt(total)))),
-        total,
-      };
-    }),
+    cities: (() => {
+      const projected = cities.map((c) => {
+        const [cx, cy] = project([c.lon, c.lat]);
+        const total = c.startups + c.investors + c.sponsors + c.resources + c.events;
+        const clampX = Math.max(16, Math.min(width - 16, cx));
+        const clampY = Math.max(16, Math.min(height - 16, cy));
+        return {
+          name: c.name,
+          regionName: c.regionName ?? "",
+          color: c.color ?? "#0568A4",
+          cx: clampX,
+          cy: clampY,
+          r: Math.min(11, Math.max(4, Math.round(3 + Math.sqrt(total)))),
+          total,
+          isCore: c.isCore !== false,
+          showLabel: false,
+        };
+      });
+      const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+      const order = projected
+        .map((c, idx) => ({ c, idx }))
+        .sort((a, b) => Number(b.c.isCore) - Number(a.c.isCore) || b.c.total - a.c.total || a.idx - b.idx);
+      for (const { c } of order) {
+        if (!c.isCore && c.total === 0) continue;
+        const labelW = Math.max(48, `${c.name} (${c.total})`.length * 7.2);
+        const anchorEnd = c.cx > width - 120;
+        const x1 = (anchorEnd ? c.cx - c.r - 5 - labelW : c.cx + c.r + 5) - 3;
+        const x2 = (anchorEnd ? c.cx - c.r - 5 : c.cx + c.r + 5 + labelW) + 3;
+        const y1 = c.cy - 10;
+        const y2 = c.cy + 6;
+        const overlaps = placed.some((b) => !(x2 < b.x1 || x1 > b.x2 || y2 < b.y1 || y1 > b.y2));
+        if (!overlaps) {
+          c.showLabel = true;
+          placed.push({ x1, y1, x2, y2 });
+        }
+      }
+      return projected;
+    })(),
     addressPins: finitePins.map((p) => {
       const [cx, cy] = project([p.lon!, p.lat!]);
       return {

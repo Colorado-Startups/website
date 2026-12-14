@@ -32,6 +32,7 @@ export interface CityCoord {
   regionId?: string;
   regionName?: string;
   color?: string;
+  isCore?: boolean;
 }
 
 export interface RegionRing {
