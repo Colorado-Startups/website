@@ -17,10 +17,25 @@ export const FILES = ["companies", "investors", "sponsor-leaderboard", "resource
 const DEFAULT_OUT = join(dirname(fileURLToPath(import.meta.url)), "../../region/.data");
 const AGENT = "region-build (+https://github.com/Colorado-Startups/website/tree/main/sites)";
 
-/** resources.json carries no region. regions.json lists each region's resource ids. */
+function placeKey(v) {
+  return String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** resources.json carries no region. regions.json lists each region's resource ids and nearby towns. */
 export function tagResources(resources, regions) {
   const home = new Map(regions.flatMap((r) => (r.resources ?? []).map((id) => [id, r.id])));
-  return resources.map((r) => ({ ...r, region: home.get(r.id) ?? "elsewhere" }));
+  const byId = new Map(regions.map((r) => [r.id, r]));
+  return resources.map((r) => {
+    const region = r.region && r.region !== "elsewhere" ? r.region : (home.get(r.id) ?? "elsewhere");
+    const regObj = byId.get(region);
+    let placement = r.placement;
+    if (!placement && regObj && r.city) {
+      const ck = placeKey(r.city);
+      if ((regObj.nearby ?? []).some((c) => placeKey(c) === ck)) placement = "surrounding";
+      else if ((regObj.cities ?? []).some((c) => placeKey(c) === ck)) placement = "inside";
+    }
+    return placement ? { ...r, region, placement } : { ...r, region };
+  });
 }
 
 async function one(name, source, fetchImpl) {

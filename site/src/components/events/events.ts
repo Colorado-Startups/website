@@ -28,6 +28,13 @@ const CalendarEventSchema = z
       .regex(/^https?:\/\/\S+$/)
       .nullable(),
     inPerson: z.boolean(),
+    region: z.string().optional(),
+    placement: z.enum(["inside", "surrounding", "statewide", "elsewhere"]).optional(),
+    distance_km: z.number().nonnegative().optional(),
+    address: z.string().min(1).max(200).optional(),
+    lat: z.number().min(-90).max(90).optional(),
+    lon: z.number().min(-180).max(180).optional(),
+    geo_source: z.string().optional(),
   })
   .refine((e) => (e.allDay ? DATE.test(e.start) && DATE.test(e.end) : DATE_TIME.test(e.start) && DATE_TIME.test(e.end)), {
     message: "start and end are dates for all-day events and offset date-times otherwise",

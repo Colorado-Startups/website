@@ -22,13 +22,35 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check live Colorado-Startups/events Pages feed
+      - name: Check live Colorado-Startups GitHub Pages feeds
         run: |
-          if curl -fsSL --max-time 30 "https://colorado-startups.github.io/events/events.json" | python3 -c 'import json, sys; d = json.load(sys.stdin); sys.exit(0 if isinstance(d.get("events"), list) else 1)'; then
-            echo "events-sync: live Colorado-Startups/events feed is reachable."
-          else
-            echo "::warning::events-sync: live Colorado-Startups/events feed returned non-200 or empty payload."
-          fi
+          python3 - <<'PY'
+          import json, sys, urllib.request
+          feeds = [
+            ("events", "https://colorado-startups.github.io/events/events.json", "events"),
+            ("startup-leaderboard", "https://colorado-startups.github.io/startup-leaderboard/startups.json", "companies"),
+            ("investor-leaderboard", "https://colorado-startups.github.io/investor-leaderboard/investors.json", "investors"),
+            ("sponsor-leaderboard", "https://colorado-startups.github.io/sponsor-leaderboard/sponsors.json", "sponsors"),
+            ("resources", "https://colorado-startups.github.io/resources/resources.json", "resources"),
+            ("guild", "https://colorado-startups.github.io/guild/halls.json", "halls"),
+          ]
+          failed = 0
+          for name, url, key in feeds:
+            try:
+              with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "cs-website-sync/1.0"}), timeout=20) as res:
+                if res.status != 200:
+                  raise RuntimeError(f"HTTP {res.status}")
+                doc = json.load(res)
+                items = doc.get(key)
+                if not isinstance(items, list):
+                  raise RuntimeError(f"missing {key} list")
+                print(f"events-sync: {name} HTTP 200 ({len(items)} {key})")
+            except Exception as err:
+              failed += 1
+              print(f"::warning::events-sync: {name} ({url}) failed: {err}")
+          if failed == len(feeds):
+            sys.exit(1)
+          PY
 
       - name: Trigger Cloudflare Workers Builds deploy hook
         if: vars.CLOUDFLARE_DEPLOY_HOOK_ENABLED == 'true'

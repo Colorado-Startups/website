@@ -5,6 +5,7 @@ import type { GeoJSONSource, IControl, Map as MapLibreMap } from "maplibre-gl";
 import {
   BASE_STYLE,
   boundsFromCoords,
+  buildAddressPins,
   buildCityPillars,
   buildOverviewPins,
   firstSymbolLayerId,
@@ -18,6 +19,7 @@ import {
   TERRAIN_TILES,
   type Map3DPayload,
   type MapCategory,
+  type PlacementFilter,
 } from "./geo.ts";
 
 const WAIT_MS = 20_000;
@@ -146,7 +148,10 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
     await ensureStylesheet(document, cssUrl);
     maplibre.setWorkerUrl(workerUrl);
 
-    const allPoints = payload.regions.flatMap((r) => r.coordinates[0] ?? []);
+    const allPoints: [number, number][] = [
+      ...payload.regions.flatMap((r) => (r.polygons ? r.polygons.flat(2) : r.coordinates.flat())),
+      ...payload.cities.map((c) => [c.lon, c.lat] as [number, number]),
+    ];
     const bounds = boundsFromCoords(allPoints);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const [[w, s], [e, n]] = bounds;
@@ -170,6 +175,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
     map.addControl(addControls(map, bounds, frame, still), "top-right");
 
     let activeCategory: MapCategory = "all";
+    let activePlacement: PlacementFilter = "all";
 
     map.once("style.load", () => {
       if (!map) return;
@@ -189,11 +195,19 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
 
       const regionGeo = {
         type: "FeatureCollection" as const,
-        features: payload.regions.map((r) => ({
-          type: "Feature" as const,
-          properties: { id: r.id, name: r.name, color: r.color },
-          geometry: { type: "Polygon" as const, coordinates: r.coordinates },
-        })),
+        features: payload.regions.map((r) =>
+          r.polygons && r.polygons.length > 1
+            ? {
+                type: "Feature" as const,
+                properties: { id: r.id, name: r.name, color: r.color },
+                geometry: { type: "MultiPolygon" as const, coordinates: r.polygons },
+              }
+            : {
+                type: "Feature" as const,
+                properties: { id: r.id, name: r.name, color: r.color },
+                geometry: { type: "Polygon" as const, coordinates: r.coordinates },
+              },
+        ),
       };
 
       map.addSource("ws-regions", { type: "geojson", data: regionGeo });
@@ -218,7 +232,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
 
       map.addSource("ws-pillars", {
         type: "geojson",
-        data: buildCityPillars(payload.cities, activeCategory),
+        data: buildCityPillars(payload.cities, activeCategory, "#D4AF37", activePlacement),
       });
       map.addLayer(
         {
@@ -238,7 +252,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
 
       map.addSource("ws-pins", {
         type: "geojson",
-        data: buildOverviewPins(payload.cities, payload.pins, activeCategory),
+        data: buildOverviewPins(payload.cities, [], activeCategory, "#D4AF37", activePlacement),
       });
       map.addLayer({
         id: "ws-pins-circle",
@@ -248,6 +262,47 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
           "circle-radius": 6,
           "circle-color": ["get", "color"],
           "circle-stroke-width": 2,
+          "circle-stroke-color": "#ffffff",
+        },
+      });
+
+      map.addSource("ws-address-pins", {
+        type: "geojson",
+        data: buildAddressPins(payload.pins, activeCategory, activePlacement),
+      });
+      map.addLayer({
+        id: "ws-address-inside",
+        type: "circle",
+        source: "ws-address-pins",
+        filter: ["==", ["get", "placement"], "inside"],
+        paint: {
+          "circle-radius": 4.5,
+          "circle-color": ["get", "color"],
+          "circle-stroke-width": 1.5,
+          "circle-stroke-color": "#ffffff",
+        },
+      });
+      map.addLayer({
+        id: "ws-address-surrounding",
+        type: "circle",
+        source: "ws-address-pins",
+        filter: ["==", ["get", "placement"], "surrounding"],
+        paint: {
+          "circle-radius": 5,
+          "circle-color": "#ffffff",
+          "circle-stroke-width": 2.2,
+          "circle-stroke-color": ["get", "color"],
+        },
+      });
+      map.addLayer({
+        id: "ws-address-elsewhere",
+        type: "circle",
+        source: "ws-address-pins",
+        filter: ["==", ["get", "placement"], "elsewhere"],
+        paint: {
+          "circle-radius": 4,
+          "circle-color": "#384C8F",
+          "circle-stroke-width": 1.5,
           "circle-stroke-color": "#ffffff",
         },
       });
@@ -278,11 +333,13 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         new maplibre.Popup().setLngLat(coords).setHTML(renderPopupHtml(props)).addTo(map);
       };
 
-      map.on("click", "ws-pins-circle", (e) => {
-        const feat = e.features?.[0];
-        if (!feat || feat.geometry.type !== "Point") return;
-        openPopupAt(feat.geometry.coordinates as [number, number], (feat.properties ?? {}) as Record<string, unknown>);
-      });
+      for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding", "ws-address-elsewhere"]) {
+        map.on("click", layerId, (e) => {
+          const feat = e.features?.[0];
+          if (!feat || feat.geometry.type !== "Point") return;
+          openPopupAt(feat.geometry.coordinates as [number, number], (feat.properties ?? {}) as Record<string, unknown>);
+        });
+      }
 
       map.on("click", "ws-pillars-3d", (e) => {
         const feat = e.features?.[0];
@@ -290,7 +347,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         openPopupAt([e.lngLat.lng, e.lngLat.lat], (feat.properties ?? {}) as Record<string, unknown>);
       });
 
-      for (const layerId of ["ws-pins-circle", "ws-pillars-3d"]) {
+      for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding", "ws-address-elsewhere", "ws-pillars-3d"]) {
         map.on("mouseenter", layerId, () => {
           if (map) map.getCanvas().style.cursor = "pointer";
         });
@@ -299,15 +356,36 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         });
       }
 
+      const refreshLayers = () => {
+        if (!map) return;
+        (map.getSource("ws-pillars") as GeoJSONSource | undefined)?.setData(
+          buildCityPillars(payload.cities, activeCategory, "#D4AF37", activePlacement),
+        );
+        (map.getSource("ws-pins") as GeoJSONSource | undefined)?.setData(
+          buildOverviewPins(payload.cities, [], activeCategory, "#D4AF37", activePlacement),
+        );
+        (map.getSource("ws-address-pins") as GeoJSONSource | undefined)?.setData(
+          buildAddressPins(payload.pins, activeCategory, activePlacement),
+        );
+      };
+
       root.querySelectorAll<HTMLButtonElement>("[data-map3d-filter]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          if (!map) return;
           activeCategory = (btn.dataset.map3dFilter as MapCategory) || "all";
           root.querySelectorAll<HTMLButtonElement>("[data-map3d-filter]").forEach((b) => {
             b.setAttribute("aria-pressed", String(b === btn));
           });
-          (map.getSource("ws-pillars") as GeoJSONSource | undefined)?.setData(buildCityPillars(payload.cities, activeCategory));
-          (map.getSource("ws-pins") as GeoJSONSource | undefined)?.setData(buildOverviewPins(payload.cities, payload.pins, activeCategory));
+          refreshLayers();
+        });
+      });
+
+      root.querySelectorAll<HTMLButtonElement>("[data-map3d-placement]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activePlacement = (btn.dataset.map3dPlacement as PlacementFilter) || "all";
+          root.querySelectorAll<HTMLButtonElement>("[data-map3d-placement]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          refreshLayers();
         });
       });
     });

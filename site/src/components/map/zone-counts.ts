@@ -19,10 +19,10 @@
 import type { RegionId } from "@cs/shared";
 import { getCollection } from "astro:content";
 
-import { activeCards } from "../canvas/canvas-data";
+import { activeGeoCards } from "../canvas/canvas-data";
 import { SNAPSHOT, startsAt, upcomingEvents } from "../events/events";
 import { startsWithinWeek, WEEK_MS } from "../events/list-filter";
-import { placeRegion } from "../../lib/data/open-data";
+import { placementForRecord } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
 import { countRegionInvestors } from "../../lib/regions/activity";
 import { REGIONS } from "../../lib/regions/match";
@@ -50,7 +50,7 @@ export const COUNT_LABELS = [
 
 export async function zoneCounts(now = new Date()): Promise<ZoneCounts[]> {
   const regions = [...REGIONS];
-  const cards = await activeCards();
+  const cards = await activeGeoCards();
   const companies = (await getCollection("companies")).map((e) => e.data);
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   const board = edition ? buildBoard(edition, companies).map((row) => row.company) : [];
@@ -61,7 +61,7 @@ export async function zoneCounts(now = new Date()): Promise<ZoneCounts[]> {
     name: r.name,
     companies: honoreesIn(r.id, board, regions).length,
     investors: countRegionInvestors(r.id, investors, cards, regions),
-    events: week.filter((e) => placeRegion(e.location, regions) === r.id).length,
+    events: week.filter((e) => e.inPerson && placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region === r.id).length,
     resources: inRegion(r.id, cards, (c) => c.city, regions).length,
   }));
 }

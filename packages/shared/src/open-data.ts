@@ -31,11 +31,16 @@ export const SPONSOR_LEADERBOARD_JSON_PATH = "/data/sponsor-leaderboard.json";
 export const PlaceRegionSchema = z.enum([...REGION_IDS, "elsewhere"]);
 export type PlaceRegion = z.infer<typeof PlaceRegionSchema>;
 
+export const PlacementKindSchema = z.enum(["inside", "surrounding", "statewide", "elsewhere"]);
+export type PlacementKindValue = z.infer<typeof PlacementKindSchema>;
+
 // One Leaderboard honoree: its public company record, the boards it is on,
 // and its region.
 export const OpenCompanySchema = CompanySchema.extend({
   groups: z.array(z.string()),
   region: PlaceRegionSchema,
+  placement: PlacementKindSchema.optional(),
+  distance_km: z.number().nonnegative().optional(),
 });
 export type OpenCompany = z.infer<typeof OpenCompanySchema>;
 
@@ -43,6 +48,8 @@ export type OpenCompany = z.infer<typeof OpenCompanySchema>;
 export const OpenInvestorSchema = InvestorSchema.extend({
   groups: z.array(z.string()),
   region: PlaceRegionSchema,
+  placement: PlacementKindSchema.optional(),
+  distance_km: z.number().nonnegative().optional(),
 });
 export type OpenInvestor = z.infer<typeof OpenInvestorSchema>;
 
@@ -63,6 +70,12 @@ export const OpenEventSchema = z.object({
   url: z.string().nullable(),
   inPerson: z.boolean(),
   region: PlaceRegionSchema,
+  placement: PlacementKindSchema.optional(),
+  distance_km: z.number().nonnegative().optional(),
+  address: z.string().min(1).max(200).optional(),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  geo_source: z.string().optional(),
   category: z.string().optional(),
   source_name: z.string().optional(),
   organizer: z.string().optional(),
@@ -89,6 +102,22 @@ export const OpenRegionCountsSchema = z.object({
   investors: z.number(),
   events: z.number(),
   resources: z.number(),
+  inBoundary: z
+    .object({
+      startups: z.number(),
+      investors: z.number(),
+      events: z.number(),
+      resources: z.number(),
+    })
+    .optional(),
+  surrounding: z
+    .object({
+      startups: z.number(),
+      investors: z.number(),
+      events: z.number(),
+      resources: z.number(),
+    })
+    .optional(),
 });
 export const OpenRegionSchema = z.object({
   id: z.enum(REGION_IDS),

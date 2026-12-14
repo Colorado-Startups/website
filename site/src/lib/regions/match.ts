@@ -8,6 +8,12 @@
 // City names follow the spelling in resource.city and company.hq_city.
 
 import { REGION_IDS, RegionSchema, type Region, type RegionId } from "@cs/shared";
+import {
+  distanceToFeatureKm as webseidonDistanceToFeatureKm,
+  haversineKm,
+  pointInPolygonFeature,
+  type PolygonFeature,
+} from "@cs/webseidon/map";
 import { parse } from "yaml";
 
 export const ELSEWHERE = "elsewhere";
@@ -155,30 +161,8 @@ function fallbackRegion(city: string, regions: readonly Region[]): RegionOrElsew
   return ELSEWHERE;
 }
 
-function pointInRing(lon: number, lat: number, ring: readonly number[][]): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi = 0, yi = 0] = ring[i]!;
-    const [xj = 0, yj = 0] = ring[j]!;
-    const intersects = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
-    if (intersects) inside = !inside;
-  }
-  return inside;
-}
-
-function pointInPolygonCoords(lon: number, lat: number, rings: readonly number[][][]): boolean {
-  if (!rings.length || !pointInRing(lon, lat, rings[0]!)) return false;
-  for (let i = 1; i < rings.length; i++) {
-    if (pointInRing(lon, lat, rings[i]!)) return false;
-  }
-  return true;
-}
-
 function pointInFeature(lon: number, lat: number, feature: GeoFeature): boolean {
-  if (feature.geometry.type === "Polygon") {
-    return pointInPolygonCoords(lon, lat, feature.geometry.coordinates as number[][][]);
-  }
-  return (feature.geometry.coordinates as number[][][][]).some((poly) => pointInPolygonCoords(lon, lat, poly));
+  return pointInPolygonFeature(lon, lat, feature as unknown as PolygonFeature);
 }
 
 const geoFiles = import.meta.glob<string>("../../../../data/geo/regions.geojson", {
@@ -192,64 +176,12 @@ if (!rawGeo) throw new Error("data/geo/regions.geojson is missing; run node scri
 /** Canonical region boundary polygons from data/geo/regions.geojson. */
 export const REGION_GEO_FEATURES: readonly GeoFeature[] = (JSON.parse(rawGeo) as { features: GeoFeature[] }).features ?? [];
 
-const EARTH_RADIUS_KM = 6371;
-const DEG_TO_RAD = Math.PI / 180;
-
 /** Great-circle distance in kilometers between two WGS84 points. */
-export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const dLat = (lat2 - lat1) * DEG_TO_RAD;
-  const dLon = (lon2 - lon1) * DEG_TO_RAD;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * DEG_TO_RAD) * Math.cos(lat2 * DEG_TO_RAD) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
-}
-
-function distancePointToSegmentKm(
-  lat: number,
-  lon: number,
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const cosLat = Math.max(0.01, Math.cos(lat * DEG_TO_RAD));
-  const px = lon * cosLat;
-  const py = lat;
-  const ax = lon1 * cosLat;
-  const ay = lat1;
-  const bx = lon2 * cosLat;
-  const by = lat2;
-  const dx = bx - ax;
-  const dy = by - ay;
-  const len2 = dx * dx + dy * dy;
-  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
-  const closestLon = (ax + t * dx) / cosLat;
-  const closestLat = ay + t * dy;
-  return haversineKm(lat, lon, closestLat, closestLon);
-}
+export { haversineKm };
 
 /** Minimum distance in kilometers from (lat, lon) to a polygon feature's boundary edges. */
 export function distanceToFeatureKm(lat: number, lon: number, feature: GeoFeature): number {
-  const polygons =
-    feature.geometry.type === "Polygon"
-      ? [feature.geometry.coordinates as number[][][]]
-      : (feature.geometry.coordinates as number[][][][]);
-  let best = Number.POSITIVE_INFINITY;
-  for (const poly of polygons) {
-    for (const ring of poly) {
-      if (!ring || ring.length < 2) continue;
-      const len = ring.length;
-      for (let i = 0; i < len; i++) {
-        const [lon1 = 0, lat1 = 0] = ring[i]!;
-        const [lon2 = 0, lat2 = 0] = ring[(i + 1) % len]!;
-        if (i === len - 1 && lon1 === lon2 && lat1 === lat2) continue;
-        const d = distancePointToSegmentKm(lat, lon, lat1, lon1, lat2, lon2);
-        if (d < best) best = d;
-      }
-    }
-  }
-  return best;
+  return webseidonDistanceToFeatureKm(lat, lon, feature as unknown as PolygonFeature);
 }
 
 const VALID_REGION_SET: ReadonlySet<string> = new Set([...REGION_IDS, STATEWIDE, ELSEWHERE]);
@@ -264,6 +196,21 @@ function surroundingLimit(id: RegionId, options?: AssignRegionOptions): number {
     return options.surroundingMaxKm[id]!;
   }
   return SURROUNDING_RADIUS_KM[id];
+}
+
+function explicitRegionFallback(
+  regionId: RegionId,
+  input: AssignRegionInput,
+  regions: readonly Region[],
+): RegionPlacement {
+  if (input.city) {
+    const key = cityKey(input.city);
+    const reg = regions.find((r) => r.id === regionId);
+    if (reg && reg.nearby.some((c) => cityKey(c) === key)) {
+      return { region: regionId, placement: "surrounding" };
+    }
+  }
+  return { region: regionId, placement: "inside" };
 }
 
 /**
@@ -302,14 +249,17 @@ export function assignRegionPlacement(
         if (pointInFeature(input.lon!, input.lat!, feature)) {
           return { region: regionId, placement: "inside", distanceKm: 0 };
         }
-        return {
-          region: regionId,
-          placement: "surrounding",
-          distanceKm: roundKm(distanceToFeatureKm(input.lat!, input.lon!, feature)),
-        };
+        const km = distanceToFeatureKm(input.lat!, input.lon!, feature);
+        if (Number.isFinite(km) && km <= surroundingLimit(regionId, options)) {
+          return { region: regionId, placement: "surrounding", distanceKm: roundKm(km) };
+        }
+        // Outside tagged polygon beyond its cutoff: fall through to coordinate search across all regions.
+      } else {
+        return explicitRegionFallback(regionId, input, regions);
       }
+    } else {
+      return explicitRegionFallback(regionId, input, regions);
     }
-    return { region: regionId, placement: "inside" };
   }
 
   if (hasCoords && features.length > 0) {
@@ -332,22 +282,26 @@ export function assignRegionPlacement(
       .filter((entry) => Number.isFinite(entry.km));
 
     if (distances.length > 0) {
-      let minKm = Number.POSITIVE_INFINITY;
+      const eligible = distances.filter((entry) => entry.km <= surroundingLimit(entry.id, options));
+      if (eligible.length > 0) {
+        let minKm = Number.POSITIVE_INFINITY;
+        for (const entry of eligible) {
+          if (entry.km < minKm) minKm = entry.km;
+        }
+        const tied = eligible.filter((entry) => entry.km <= minKm + 0.001);
+        tied.sort((a, b) => {
+          const oa = orderOf.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+          const ob = orderOf.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+          return oa !== ob ? oa - ob : a.id.localeCompare(b.id);
+        });
+        const winner = tied[0]!;
+        return { region: winner.id, placement: "surrounding", distanceKm: roundKm(winner.km) };
+      }
+      let minAll = Number.POSITIVE_INFINITY;
       for (const entry of distances) {
-        if (entry.km < minKm) minKm = entry.km;
+        if (entry.km < minAll) minAll = entry.km;
       }
-      const tied = distances.filter((entry) => entry.km <= minKm + 0.001);
-      tied.sort((a, b) => {
-        const oa = orderOf.get(a.id) ?? Number.MAX_SAFE_INTEGER;
-        const ob = orderOf.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-        return oa !== ob ? oa - ob : a.id.localeCompare(b.id);
-      });
-      const winner = tied[0]!;
-      const rounded = roundKm(winner.km);
-      if (minKm <= surroundingLimit(winner.id, options)) {
-        return { region: winner.id, placement: "surrounding", distanceKm: rounded };
-      }
-      return { region: ELSEWHERE, placement: ELSEWHERE, distanceKm: rounded };
+      return { region: ELSEWHERE, placement: ELSEWHERE, distanceKm: roundKm(minAll) };
     }
   }
 

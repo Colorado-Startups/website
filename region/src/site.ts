@@ -56,3 +56,10 @@ export function tabGroups(rows: readonly Row[], region: string, shown = STATEWID
   const { own, statewide } = regionFirst(rows, region);
   return { own, statewide: statewide.slice(0, shown), more: Math.max(0, statewide.length - shown) };
 }
+
+/** Splits a region's own rows into in-boundary vs closest-boundary surrounding area. */
+export function splitOwnByPlacement(own: readonly Row[]) {
+  const inside = own.filter((r) => r.placement !== "surrounding");
+  const surrounding = own.filter((r) => r.placement === "surrounding");
+  return { inside, surrounding };
+}

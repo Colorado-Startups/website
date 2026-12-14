@@ -130,11 +130,113 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(payload.cities[0]!.events, 1);
     assert.equal(payload.pins.length, 1);
 
-    const poster = projectSvgPoster(payload.regions, payload.cities);
+    const poster = projectSvgPoster(payload.regions, payload.cities, payload.pins);
     assert.equal(poster.rings.length, 1);
     assert.equal(poster.cities[0]!.total, 2);
+    assert.equal(poster.addressPins.length, 1);
+    assert.equal(poster.addressPins[0]!.placement, "inside");
 
     const raw = serializeMapPayload(payload);
     assert.ok(!raw.includes("</script>"));
+  });
+
+  it("tracks surroundingCounts for surrounding city markers and consults cityLookup when region has no coords", () => {
+    const fc = buildCityPillars(
+      [
+        {
+          name: "Denver",
+          lon: -105.0,
+          lat: 39.75,
+          regionId: "genome-basin",
+          startups: 3,
+          investors: 0,
+          sponsors: 0,
+          resources: 0,
+          events: 0,
+          insideCounts: { startups: 2, investors: 0, sponsors: 0, resources: 0, events: 0 },
+          surroundingCounts: { startups: 1, investors: 0, sponsors: 0, resources: 0, events: 0 },
+        },
+      ],
+      "all",
+      "#D4AF37",
+      "surrounding",
+    );
+    assert.equal(fc.features.length, 1);
+    assert.equal(fc.features[0]!.properties.total, 1);
+  });
+
+  it("indexes townPoints so coordinate-less surrounding records tally into surroundingCounts", () => {
+    const payload = buildMapPayload(
+      "Test Zone",
+      "photon-mountain",
+      [
+        {
+          id: "photon-mountain",
+          properties: {
+            id: "photon-mountain",
+            name: "Photon Mountain",
+            cities: ["Boulder"],
+            nearby: ["Longmont"],
+            cityPoints: [{ name: "Boulder", lon: -105.27, lat: 40.01 }],
+            townPoints: [{ name: "Longmont", lon: -105.10, lat: 40.17 }],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-105.30, 40.0], [-105.25, 40.0], [-105.25, 40.05], [-105.30, 40.05], [-105.30, 40.0]]],
+          },
+        },
+      ],
+      {
+        startups: [{ id: "s1", name: "Longmont Co", hq_city: "Longmont", region: "photon-mountain" }],
+      },
+    );
+
+    const longmont = payload.cities.find((c) => c.name === "Longmont");
+    assert.ok(longmont, "expected Longmont townPoint to be indexed");
+    assert.equal(longmont.startups, 1);
+    assert.equal(longmont.surroundingCounts?.startups, 1);
+    assert.equal(longmont.insideCounts?.startups, 0);
+
+    const surroundingFc = buildCityPillars(payload.cities, "all", "#0568A4", "surrounding");
+    assert.equal(surroundingFc.features.length, 1);
+    assert.equal(surroundingFc.features[0]!.properties.city, "Longmont");
+    assert.equal(surroundingFc.features[0]!.properties.total, 1);
+
+    const aeroPayload = buildMapPayload(
+      "Aero Plateau",
+      "aero-plateau",
+      [
+        {
+          id: "aero-plateau",
+          properties: {
+            id: "aero-plateau",
+            name: "Aero Plateau",
+            cities: ["Centennial"],
+            nearby: ["Dove Valley", "Inverness"],
+            cityPoints: [{ name: "Centennial", lon: -104.8635, lat: 39.5906 }],
+            townPoints: [
+              { name: "Dove Valley", lon: -104.8324, lat: 39.5749 },
+              { name: "Inverness", lon: -104.8654, lat: 39.5758 },
+            ],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-105.05, 39.48], [-104.40, 39.48], [-104.40, 39.75], [-105.05, 39.75], [-105.05, 39.48]]],
+          },
+        },
+      ],
+      {
+        startups: [
+          { id: "c1", name: "Centennial Co", hq_city: "Centennial", region: "aero-plateau" },
+          { id: "c2", name: "Inverness Co", hq_city: "Inverness", region: "aero-plateau" },
+          { id: "c3", name: "Dove Valley Co", hq_city: "Dove Valley", region: "aero-plateau" },
+        ],
+      },
+    );
+    const poster = projectSvgPoster(aeroPayload.regions, aeroPayload.cities, aeroPayload.pins);
+    const centennialPoster = poster.cities.find((c) => c.name === "Centennial");
+    const visibleLabels = poster.cities.filter((c) => c.showLabel);
+    assert.equal(centennialPoster?.showLabel, true);
+    assert.ok(visibleLabels.length < 3, "colliding surrounding town labels should be omitted on the static SVG poster");
   });
 });

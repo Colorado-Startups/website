@@ -11,13 +11,47 @@ interface Listed {
   description: string;
   region: string;
   website?: string | null;
+  address?: string | null;
+  lat?: number;
+  lon?: number;
+  placement?: "inside" | "surrounding" | "statewide" | "elsewhere";
+  distance_km?: number;
 }
 export interface Data {
   startups: (Listed & { sector: string })[];
   investors: (Listed & { investor_type: string; stages: string[] })[];
   sponsors: (Listed & { sponsor_type: string })[];
-  resources: { id: string; name: string; url: string; stage: string; city: string; type: string; description: string; region: string }[];
-  events: { id: string; title: string; start: string; end: string; allDay: boolean; location: string | null; url: string | null; inPerson: boolean; region: string }[];
+  resources: {
+    id: string;
+    name: string;
+    url: string;
+    stage: string;
+    city: string;
+    type: string;
+    description: string;
+    region: string;
+    address?: string | null;
+    lat?: number;
+    lon?: number;
+    placement?: "inside" | "surrounding" | "statewide" | "elsewhere";
+    distance_km?: number;
+  }[];
+  events: {
+    id: string;
+    title: string;
+    start: string;
+    end: string;
+    allDay: boolean;
+    location: string | null;
+    url: string | null;
+    inPerson: boolean;
+    region: string;
+    address?: string | null;
+    lat?: number;
+    lon?: number;
+    placement?: "inside" | "surrounding" | "statewide" | "elsewhere";
+    distance_km?: number;
+  }[];
 }
 export type TabId = keyof Data;
 
@@ -28,6 +62,8 @@ export interface Row {
   facts: string[];
   text: string;
   region: string;
+  placement?: "inside" | "surrounding" | "statewide" | "elsewhere";
+  distanceKm?: number;
 }
 
 export interface Tab {
@@ -78,6 +114,11 @@ export function safeHref(url: string | null | undefined): string | null {
   }
 }
 
+const placementProps = (row: { placement?: Row["placement"]; distance_km?: number }) => ({
+  ...(row.placement !== undefined ? { placement: row.placement } : {}),
+  ...(row.distance_km !== undefined ? { distanceKm: row.distance_km } : {}),
+});
+
 /** One dataset as the rows of its tab, in the order the main site publishes it. */
 export function tabRows(id: TabId, data: Data): Row[] {
   if (id === "events") {
@@ -85,21 +126,31 @@ export function tabRows(id: TabId, data: Data): Row[] {
       id: e.id,
       title: e.title,
       href: safeHref(e.url),
-      facts: facts(day(e.start), e.allDay ? null : TIME.format(new Date(e.start)), e.location ?? (e.inPerson ? null : "Online")),
+      facts: facts(day(e.start), e.allDay ? null : TIME.format(new Date(e.start)), e.location ?? e.address ?? (e.inPerson ? null : "Online")),
       text: "",
       region: e.region,
+      ...placementProps(e),
     }));
   }
   if (id === "resources") {
-    return data.resources.map((r) => ({ id: r.id, title: r.name, href: safeHref(r.url), facts: facts(words(r.type), r.city), text: r.description, region: r.region }));
+    return data.resources.map((r) => ({
+      id: r.id,
+      title: r.name,
+      href: safeHref(r.url),
+      facts: facts(words(r.type), r.address ?? r.city),
+      text: r.description,
+      region: r.region,
+      ...placementProps(r),
+    }));
   }
   const listed = (row: Listed, ...lead: string[]): Row => ({
     id: row.id,
     title: row.name,
     href: safeHref(row.website),
-    facts: facts(...lead, row.hq_city),
+    facts: facts(...lead, row.address ?? row.hq_city),
     text: row.description,
     region: row.region,
+    ...placementProps(row),
   });
   if (id === "startups") return data.startups.map((c) => listed(c, c.sector));
   if (id === "investors") return data.investors.map((i) => listed(i, words(i.investor_type), i.stages.map(words).join(", ")));

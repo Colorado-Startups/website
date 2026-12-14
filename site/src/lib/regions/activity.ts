@@ -9,11 +9,10 @@
 //   investors  data/investors/firms plus investor-type resource cards, deduped
 //   events     upcoming calendar events by venue city
 //   resources  active non-investor Startup Resources cards by city
-import { REGION_META, type Company, type Investor, type PlaceRegion, type Region, type RegionId, type ResourceCard } from "@cs/shared";
+import { REGION_META, type Company, type Investor, type OpenResourceCard, type PlaceRegion, type Region, type RegionId } from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
-import { placeRegion } from "../data/open-data";
-import { regionForCity } from "./match";
+import { placementForRecord } from "../data/open-data";
 
 export interface RegionCounts {
   startups: number;
@@ -58,7 +57,7 @@ export function normalizeUrl(raw: string | undefined): string | null {
 
 export interface DedupeInvestorsResult {
   firms: Investor[];
-  extraCards: ResourceCard[];
+  extraCards: OpenResourceCard[];
   total: number;
 }
 
@@ -70,7 +69,7 @@ export interface DedupeInvestorsResult {
 export function dedupeRegionInvestors(
   region: PlaceRegion,
   investors: readonly Investor[],
-  cards: readonly ResourceCard[],
+  cards: readonly OpenResourceCard[],
   regions?: readonly Region[],
 ): DedupeInvestorsResult {
   const firms: Investor[] = [];
@@ -84,15 +83,15 @@ export function dedupeRegionInvestors(
     seenNames.add(nameKey(inv.name));
     const url = normalizeUrl(inv.website);
     if (url) seenUrls.add(url);
-    if (regionForCity(inv.hq_city, regions) === region) {
+    if (placementForRecord({ id: inv.id, city: inv.hq_city, lat: inv.lat, lon: inv.lon }, regions).region === region) {
       firms.push(inv);
     }
   }
 
-  const extraCards: ResourceCard[] = [];
+  const extraCards: OpenResourceCard[] = [];
   for (const c of cards) {
     if (c.type !== "investor") continue;
-    if (regionForCity(c.city, regions) !== region) continue;
+    if (placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions).region !== region) continue;
     const nk = nameKey(c.name);
     const uk = normalizeUrl(c.url);
     if (seenNames.has(nk) || (uk && seenUrls.has(uk))) continue;
@@ -108,7 +107,7 @@ export function dedupeRegionInvestors(
 export function countRegionInvestors(
   region: PlaceRegion,
   investors: readonly Investor[],
-  cards: readonly ResourceCard[],
+  cards: readonly OpenResourceCard[],
   regions?: readonly Region[],
 ): number {
   return dedupeRegionInvestors(region, investors, cards, regions).total;
@@ -119,15 +118,49 @@ export function regionCounts(
   region: RegionId,
   board: readonly Company[],
   investors: readonly Investor[],
-  cards: readonly ResourceCard[],
+  cards: readonly OpenResourceCard[],
   events: readonly CalendarEvent[],
   regions?: readonly Region[],
 ): RegionCounts {
-  const startups = board.filter((c) => regionForCity(c.hq_city, regions) === region).length;
+  const startups = board.filter((c) => placementForRecord({ id: c.id, city: c.hq_city, lat: c.lat, lon: c.lon }, regions).region === region).length;
   const investorCount = countRegionInvestors(region, investors, cards, regions);
-  const eventCount = events.filter((e) => placeRegion(e.location, regions) === region).length;
-  const resourceCount = cards.filter((c) => c.type !== "investor" && regionForCity(c.city, regions) === region).length;
+  const eventCount = events.filter(
+    (e) => e.inPerson && placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region === region,
+  ).length;
+  const resourceCount = cards.filter((c) => c.type !== "investor" && placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions).region === region).length;
   return { startups, investors: investorCount, events: eventCount, resources: resourceCount };
+}
+
+/** In-boundary vs surrounding-area count breakdown for one region. */
+export function regionPlacementBreakdown(
+  region: RegionId,
+  board: readonly Company[],
+  investors: readonly Investor[],
+  cards: readonly OpenResourceCard[],
+  events: readonly CalendarEvent[],
+  regions?: readonly Region[],
+): { inBoundary: RegionCounts; surrounding: RegionCounts } {
+  const inBoundary: RegionCounts = { startups: 0, investors: 0, events: 0, resources: 0 };
+  const surrounding: RegionCounts = { startups: 0, investors: 0, events: 0, resources: 0 };
+  const add = (bucket: keyof RegionCounts, res: { region: PlaceRegion; placement?: string }) => {
+    if (res.region !== region) return;
+    if (res.placement === "surrounding") surrounding[bucket] += 1;
+    else inBoundary[bucket] += 1;
+  };
+  for (const c of board) add("startups", placementForRecord({ id: c.id, city: c.hq_city, lat: c.lat, lon: c.lon }, regions));
+  const dedupedInv = dedupeRegionInvestors(region, investors, cards, regions);
+  for (const f of dedupedInv.firms) add("investors", placementForRecord({ id: f.id, city: f.hq_city, lat: f.lat, lon: f.lon }, regions));
+  for (const c of dedupedInv.extraCards) add("investors", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
+  for (const c of cards) if (c.type !== "investor") add("resources", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
+  for (const e of events) {
+    if (!e.inPerson) continue;
+    const res = placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions);
+    const hasCoords = typeof e.lat === "number" && Number.isFinite(e.lat) && typeof e.lon === "number" && Number.isFinite(e.lon);
+    const explicit = e.placement === "inside" || e.placement === "surrounding" ? e.placement : undefined;
+    const placement = !hasCoords && explicit && (!e.region || res.region === e.region) ? explicit : res.placement;
+    add("events", { region: res.region, placement });
+  }
+  return { inBoundary, surrounding };
 }
 
 /** The six regions ranked #1 to #6 by activity, deterministic at every tie. */

@@ -5,7 +5,7 @@
 import { join } from "node:path";
 
 import RegionLayout from "../../layouts/RegionLayout.astro";
-import { loadData, loadSite, tabGroups } from "../../site.ts";
+import { loadData, loadSite, splitOwnByPlacement, tabGroups } from "../../site.ts";
 import { TABS, tabRows, type Row, type Tab } from "../../tabs.ts";
 
 export function getStaticPaths() {
@@ -16,8 +16,10 @@ const { tab } = Astro.props as { tab: Tab };
 const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
 const data = loadData(join(process.cwd(), ".data"));
 const { own, statewide, more } = tabGroups(tabRows(tab.id, data), site.region);
+const { inside, surrounding } = splitOwnByPlacement(own);
 const groups: { id: string; title: string; rows: Row[] }[] = [
-  { id: "own", title: `In ${site.name}`, rows: own },
+  { id: "own", title: `In ${site.name}`, rows: inside },
+  ...(surrounding.length > 0 ? [{ id: "surrounding", title: `Surrounding ${site.name}`, rows: surrounding }] : []),
   { id: "statewide", title: "Across Colorado", rows: statewide },
 ];
 ---
@@ -26,7 +28,8 @@ const groups: { id: string; title: string; rows: Row[] }[] = [
   <span data-pagefind-filter={`type:${tab.label}`}></span>
   <h1>{tab.label}</h1>
   <p class="count">
-    <strong>{own.length}</strong> in {site.name} · <strong>{statewide.length + more}</strong> across Colorado
+    <strong>{inside.length}</strong> inside boundary{surrounding.length > 0 && <> · <strong>{surrounding.length}</strong> surrounding area</>} · <strong>{statewide.length + more}</strong> across Colorado
+    {tab.id === "events" && <> · <a href="/calendar.ics">Subscribe (.ics)</a></>}
   </p>
   {
     groups.map((g) => (
@@ -39,7 +42,12 @@ const groups: { id: string; title: string; rows: Row[] }[] = [
             {g.rows.map((r) => (
               <li>
                 {r.href ? <a href={r.href} rel="noopener">{r.title}</a> : <strong>{r.title}</strong>}
-                {r.facts.length > 0 && <span class="facts">{r.facts.join(" · ")}</span>}
+                {r.facts.length > 0 && (
+                  <span class="facts">
+                    {r.facts.join(" · ")}
+                    {r.placement === "surrounding" && typeof r.distanceKm === "number" ? ` · ${r.distanceKm} km from boundary` : ""}
+                  </span>
+                )}
                 {r.text && <span class="text">{r.text}</span>}
               </li>
             ))}

@@ -5,11 +5,13 @@ stage: launch
 substage: develop
 city: Aurora
 type: incubator
-description: A 184-acre health and life sciences campus in Aurora with lab space, manufacturing and community for companies growing out of CU Anschutz.
+description: "Life sciences and biotech innovation campus in Aurora adjacent to CU Anschutz offering wet labs, modular office suites, and clinical research community space for therapeutic and health technology companies."
 tags:
-  - incubator
+  - biotech
   - life-sciences
+  - lab-space
+  - genome-basin
 source: cs
 status: active
-last_checked: "2026-12-09"
+last_checked: "2026-12-10"
 added: "2026-12-09"

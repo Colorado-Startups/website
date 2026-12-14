@@ -12,20 +12,59 @@ import type {
   OpenGuide,
   OpenInvestor,
   OpenRegion,
+  OpenResourceCard,
   OpenSponsor,
   PlaceRegion,
   Region,
-  ResourceCard,
   SponsorEdition,
   SponsorEntry,
 } from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
 import type { BoardRow } from "../leaderboard/board";
-import { ACTIVITY_FORMULA, rankRegions, regionCounts } from "../regions/activity";
-import { ELSEWHERE, regionForCity } from "../regions/match";
+import { ACTIVITY_FORMULA, rankRegions, regionCounts, regionPlacementBreakdown } from "../regions/activity";
+import { assignRegionPlacement, ELSEWHERE, regionForCity, type AssignRegionInput, type PlacementKind } from "../regions/match";
 
 const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
+
+function geoFields(r: { address?: string | null; lat?: number | null; lon?: number | null; geo_source?: string | null }) {
+  const out: { address?: string; lat?: number; lon?: number; geo_source?: string } = {};
+  if (typeof r.address === "string" && r.address.trim()) out.address = r.address;
+  if (typeof r.lat === "number" && Number.isFinite(r.lat) && typeof r.lon === "number" && Number.isFinite(r.lon)) {
+    out.lat = r.lat;
+    out.lon = r.lon;
+  }
+  if (typeof r.geo_source === "string" && r.geo_source.trim()) out.geo_source = r.geo_source;
+  return out;
+}
+
+function locationCityHint(location: string | null | undefined, regions?: readonly Region[]): string {
+  if (!location) return "";
+  const parts = location.split(",").reverse();
+  for (const part of parts) {
+    if (regionForCity(part, regions) !== ELSEWHERE) {
+      return part.trim();
+    }
+  }
+  return "";
+}
+
+export function placementForRecord(
+  input: AssignRegionInput & { location?: string | null },
+  regions?: readonly Region[],
+): { region: PlaceRegion; placement: PlacementKind; distance_km?: number } {
+  const resolvedInput: AssignRegionInput =
+    !input.city && input.location
+      ? { ...input, city: locationCityHint(input.location, regions) }
+      : input;
+  const res = assignRegionPlacement(resolvedInput, regions);
+  const mapped: PlaceRegion = res.region === "statewide" ? ELSEWHERE : res.region;
+  return {
+    region: mapped,
+    placement: res.placement,
+    ...(typeof res.distanceKm === "number" ? { distance_km: res.distanceKm } : {}),
+  };
+}
 
 /** One JSON response, the way resources.json.ts answers. */
 export function jsonFile(data: unknown): Response {
@@ -37,10 +76,14 @@ export function jsonFile(data: unknown): Response {
 /** The Leaderboard's honorees, one per company, sorted by id. */
 export function openCompanies(rows: readonly BoardRow[], regions?: readonly Region[]): OpenCompany[] {
   return rows
-    .map(({ company, groups }) => ({ ...company, groups, region: regionForCity(company.hq_city, regions) }))
+    .map(({ company, groups }) => ({
+      ...company,
+      ...geoFields(company),
+      groups,
+      ...placementForRecord({ id: company.id, city: company.hq_city, lat: company.lat, lon: company.lon }, regions),
+    }))
     .sort(byId);
 }
-
 
 /** The listed investors, one per firm, sorted by id. Each entry's group is its edition group, or the edition title when ungrouped. */
 export function openInvestors(
@@ -58,7 +101,12 @@ export function openInvestors(
     }
   }
   return investors
-    .map((investor) => ({ ...investor, groups: groups.get(investor.id) ?? [], region: regionForCity(investor.hq_city, regions) }))
+    .map((investor) => ({
+      ...investor,
+      ...geoFields(investor),
+      groups: groups.get(investor.id) ?? [],
+      ...placementForRecord({ id: investor.id, city: investor.hq_city, lat: investor.lat, lon: investor.lon }, regions),
+    }))
     .sort(byId);
 }
 
@@ -78,7 +126,15 @@ export function openSponsors(
     }
   }
   return sponsors
-    .map((sponsor) => ({ ...sponsor, groups: groups.get(sponsor.id) ?? [], region: sponsor.region ?? regionForCity(sponsor.hq_city, regions) }))
+    .map((sponsor) => ({
+      ...sponsor,
+      ...geoFields(sponsor),
+      groups: groups.get(sponsor.id) ?? [],
+      ...placementForRecord(
+        { id: sponsor.id, region: sponsor.region, city: sponsor.hq_city, lat: sponsor.lat, lon: sponsor.lon },
+        regions,
+      ),
+    }))
     .sort(byId);
 }
 
@@ -98,17 +154,36 @@ export function placeRegion(location: string | null, regions?: readonly Region[]
 
 /** Upcoming events as the calendar page lists them, each with its region. */
 export function openEvents(events: readonly CalendarEvent[], regions?: readonly Region[]): OpenEvent[] {
-  return events.map((e) => ({
-    id: e.id,
-    title: e.title,
-    start: e.start,
-    end: e.end,
-    allDay: e.allDay,
-    location: e.location,
-    url: e.url,
-    inPerson: e.inPerson,
-    region: placeRegion(e.location, regions),
-  }));
+  return events.map((e) => {
+    const hasCoords = typeof e.lat === "number" && Number.isFinite(e.lat) && typeof e.lon === "number" && Number.isFinite(e.lon);
+    const resolved = !e.inPerson
+      ? { region: ELSEWHERE as PlaceRegion, placement: "statewide" as const }
+      : placementForRecord(
+          {
+            id: e.id,
+            region: e.region,
+            location: e.location,
+            lat: e.lat,
+            lon: e.lon,
+            online: !hasCoords && !e.location,
+          },
+          regions,
+        );
+    return {
+      id: e.id,
+      title: e.title,
+      start: e.start,
+      end: e.end,
+      allDay: e.allDay,
+      location: e.location,
+      url: e.url,
+      inPerson: e.inPerson,
+      ...geoFields(e),
+      ...resolved,
+      ...(e.placement !== undefined && (!hasCoords || resolved.placement === undefined) ? { placement: e.placement } : {}),
+      ...(e.distance_km !== undefined && resolved.distance_km === undefined ? { distance_km: e.distance_km } : {}),
+    };
+  });
 }
 
 /** A guide's row: a city guide takes its city's region, a topic guide is statewide. */
@@ -144,7 +219,7 @@ export interface RegionActivityInputs {
  * counts, rank, standalone site and geography, so /data/regions.json is the
  * one open file a reader needs for the game.
  */
-export function openRegions(regions: readonly Region[], cards: readonly ResourceCard[], activity?: RegionActivityInputs): OpenRegion[] {
+export function openRegions(regions: readonly Region[], cards: readonly OpenResourceCard[], activity?: RegionActivityInputs): OpenRegion[] {
   const countsBy = new Map(regions.map((r) => [r.id, regionCounts(r.id, activity?.board ?? [], activity?.investors ?? [], cards, activity?.events ?? [], regions)]));
   const ranked = rankRegions(regions, (id) => countsBy.get(id)!);
   const rankBy = new Map(ranked.map((row) => [row.id, row]));
@@ -157,12 +232,13 @@ export function openRegions(regions: readonly Region[], cards: readonly Resource
       cities: [...r.cities],
       nearby: [...r.nearby],
       resources: cards
-        .filter((c) => regionForCity(c.city, regions) === r.id)
+        .filter((c) => placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions).region === r.id)
         .map((c) => c.id)
         .sort(),
     };
     if (!activity) return base;
     const row = rankBy.get(r.id)!;
+    const breakdown = regionPlacementBreakdown(r.id, activity.board, activity.investors, cards, activity.events, regions);
     const geo = activity.geography?.(r.id);
     return {
       ...base,
@@ -170,7 +246,14 @@ export function openRegions(regions: readonly Region[], cards: readonly Resource
       repoUrl: row.repoUrl,
       boardUrl: row.boardUrl,
       mcpUrl: row.mcpUrl,
-      counts: { startups: row.startups, investors: row.investors, events: row.events, resources: row.resources },
+      counts: {
+        startups: row.startups,
+        investors: row.investors,
+        events: row.events,
+        resources: row.resources,
+        inBoundary: breakdown.inBoundary,
+        surrounding: breakdown.surrounding,
+      },
       activity: {
         score: row.score,
         rank: row.rank,

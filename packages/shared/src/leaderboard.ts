@@ -17,6 +17,10 @@ export const CompanySchema = z.object({
   // Optional public context, additive for existing records.
   stage: z.string().min(1).max(60).optional(),
   funding_range: z.string().min(1).max(60).optional(),
+  address: z.string().min(1).max(200).optional(),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  geo_source: z.url({ protocol: /^https?$/ }).optional(),
   description: z.string().min(1).max(220),
   sources: z.array(z.url()).min(1),
 });
