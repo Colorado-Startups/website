@@ -40,8 +40,9 @@ describe("sitemap lastmod", () => {
     }
   });
 
-  it("dates the privacy policy from its updated field", () => {
+  it("dates the privacy policy and terms of use from their updated fields", () => {
     expect(day(sitemap.get("/privacy/"))).toBe(String(frontMatter(path.join(DATA, "legal/privacy.md")).updated).slice(0, 10));
+    expect(day(sitemap.get("/terms/"))).toBe(String(frontMatter(path.join(DATA, "legal/terms.md")).updated).slice(0, 10));
   });
 
   it("has no lastmod for a page whose data has no date", () => {
@@ -53,7 +54,7 @@ describe("sitemap lastmod", () => {
 
   it("dates only the pages with a data date, so no lastmod comes from the build", () => {
     const dated = [...sitemap].filter(([, lastmod]) => lastmod !== null).map(([route]) => route);
-    const expected = ["/dispatches/", "/leaderboard/", "/privacy/", ...dispatches.map((f) => `/dispatches/${f.replace(/\.md$/, "")}/`)];
+    const expected = ["/dispatches/", "/leaderboard/", "/privacy/", "/terms/", ...dispatches.map((f) => `/dispatches/${f.replace(/\.md$/, "")}/`)];
     expect(dated.sort()).toEqual(expected.sort());
   });
 });

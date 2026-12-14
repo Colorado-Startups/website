@@ -46,4 +46,4 @@ To the fullest extent permitted by law, Colorado Startups, Ltd. will not be liab
 
 ## Changes and contact
 
-We may update these terms as the platform evolves and will update the date at the top of this page when we do. Questions about these terms can be sent to `contact@coloradostartups.org` or through our [contact page](/contact/).
+We may update these terms as the platform evolves and will update the date at the top of this page when we do. Send questions to `info@coloradostartups.org` or through our [contact page](/contact/).
