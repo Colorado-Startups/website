@@ -1,0 +1,39 @@
+---
+import { join } from "node:path";
+
+import RegionLayout from "../../layouts/RegionLayout.astro";
+import { loadSite } from "../../site.ts";
+
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+const feeds = [
+  { label: "Startups", path: "/data/companies.json" },
+  { label: "Investors", path: "/data/investors.json" },
+  { label: "Sponsors", path: "/data/sponsor-leaderboard.json" },
+  { label: "Resources", path: "/data/resources.json" },
+  { label: "Events", path: "/data/events.json" },
+  { label: "Regions", path: "/data/regions.json" },
+] as const;
+---
+
+<RegionLayout title={`Sources & Open Data | ${site.name}`} description={`CC0 open data feeds and attribution for ${site.name}.`}>
+  <h1>Sources &amp; Open Data</h1>
+  <p>
+    {site.name} publishes regional records from <a href="https://coloradostartups.org/" rel="noopener">Colorado Startups</a> under{" "}
+    <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0 1.0 Public Domain</a>.
+  </p>
+
+  <h2>JSON Feeds</h2>
+  <ul>
+    {feeds.map((f) => (
+      <li>
+        <a href={f.path}>{f.label}</a> (<code>{f.path}</code>)
+      </li>
+    ))}
+  </ul>
+
+  <h2>AI &amp; Search</h2>
+  <p>
+    Query the same data programmatically via <a href="/ai/">Connect your AI</a> (<code>https://{site.domain}/mcp</code>) or browse via{" "}
+    <a href="/search/">Site Search</a>.
+  </p>
+</RegionLayout>

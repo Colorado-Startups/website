@@ -1,0 +1,19 @@
+---
+import { join } from "node:path";
+
+import RegionLayout from "../layouts/RegionLayout.astro";
+import { loadSite } from "../site.ts";
+
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+---
+
+<RegionLayout title={`Not Found | ${site.name}`} description={`Page not found on ${site.name}.`}>
+  <h1>Page not found</h1>
+  <p>That page does not exist on {site.name}.</p>
+  <ul>
+    <li><a href="/">Home</a></li>
+    <li><a href="/search/">Search</a></li>
+    <li><a href="/map/">3D Map</a></li>
+    <li><a href="/resources/">Resources</a></li>
+  </ul>
+</RegionLayout>

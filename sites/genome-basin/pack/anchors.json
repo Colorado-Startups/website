@@ -1,0 +1,190 @@
+{
+  "region": "genome-basin",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "updated": "2026-12-10",
+  "anchors": [
+    {
+      "id": "cu-anschutz-bioscience-5",
+      "name": "CU Anschutz Medical Campus / Bioscience 5",
+      "kind": "campus",
+      "city": "Aurora",
+      "area": "Aurora / Fitzsimons",
+      "url": "https://www.cuanschutz.edu/",
+      "summary": "Academic health sciences campus in Aurora anchored alongside the Fitzsimons Bioscience corridor, advancing medical education, clinical care, and biomedical discovery.",
+      "fact": {
+        "text": "University of Colorado Anschutz anchors academic medical research and biomedical innovation in Aurora along East Montview Boulevard.",
+        "sourceUrl": "https://www.cuanschutz.edu/about",
+        "sourceTitle": "About Us | CU Anschutz",
+        "read": "2026-12-10"
+      },
+      "location": {
+        "lat": 39.748208,
+        "lon": -104.839703,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "fitzsimons-innovation-community",
+      "name": "Fitzsimons Innovation Community",
+      "kind": "incubator",
+      "city": "Aurora",
+      "area": "Aurora / Fitzsimons",
+      "url": "https://www.fitzsimonsinnovation.com",
+      "csResourceId": "fitzsimons-innovation-community",
+      "summary": "A 184-acre health and life sciences campus in Aurora with lab space, manufacturing, and community for companies growing out of CU Anschutz.",
+      "fact": {
+        "text": "A 184-acre health and life sciences campus in Aurora with lab space, manufacturing, and community for companies growing out of CU Anschutz.",
+        "sourceUrl": "https://coloradostartups.org/data/resources.json",
+        "sourceTitle": "Colorado Startups Resources",
+        "read": "2026-12-09"
+      },
+      "location": {
+        "lat": 39.747813,
+        "lon": -104.840847,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "gates-biomanufacturing-facility",
+      "name": "Gates Biomanufacturing Facility",
+      "kind": "manufacturing",
+      "city": "Aurora",
+      "area": "Aurora / Fitzsimons",
+      "url": "https://www.gatesbiomanufacturing.com",
+      "csResourceId": "gates-biomanufacturing-facility",
+      "summary": "A good manufacturing practice facility on the CU Anschutz campus that manufactures cell and gene therapies for early clinical trials.",
+      "fact": {
+        "text": "A good manufacturing practice facility on the CU Anschutz campus that manufactures cell and gene therapies for early clinical trials.",
+        "sourceUrl": "https://coloradostartups.org/data/resources.json",
+        "sourceTitle": "Colorado Startups Resources",
+        "read": "2026-12-09"
+      },
+      "location": {
+        "lat": 39.7475,
+        "lon": -104.8415,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "cu-innovations",
+      "name": "CU Innovations",
+      "kind": "tech_transfer",
+      "city": "Aurora",
+      "area": "Aurora / Fitzsimons",
+      "url": "https://innovations.cuanschutz.edu",
+      "csResourceId": "cu-innovations",
+      "summary": "The technology transfer office of the CU Anschutz Medical Campus. Helps researchers turn health science discoveries into companies.",
+      "fact": {
+        "text": "The technology transfer office of the CU Anschutz Medical Campus, helping researchers turn health science discoveries into companies.",
+        "sourceUrl": "https://coloradostartups.org/data/resources.json",
+        "sourceTitle": "Colorado Startups Resources",
+        "read": "2026-12-09"
+      },
+      "location": {
+        "lat": 39.745191,
+        "lon": -104.837587,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "uchealth",
+      "name": "UCHealth",
+      "kind": "health_system",
+      "city": "Aurora",
+      "area": "Aurora / Fitzsimons",
+      "url": "https://www.uchealth.org/",
+      "summary": "Academic health system anchored by University of Colorado Hospital on the Anschutz Medical Campus in Aurora.",
+      "fact": {
+        "text": "UCHealth University of Colorado Hospital operates on East 16th Avenue on the Aurora medical campus.",
+        "sourceUrl": "https://www.uchealth.org/",
+        "sourceTitle": "UCHealth",
+        "read": "2026-12-10"
+      },
+      "location": {
+        "lat": 39.742544,
+        "lon": -104.841661,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "childrens-hospital-colorado",
+      "name": "Children's Hospital Colorado",
+      "kind": "health_system",
+      "city": "Aurora",
+      "area": "Aurora / Fitzsimons",
+      "url": "https://www.childrenscolorado.org/",
+      "summary": "Pediatric hospital and research campus in Aurora adjacent to the CU Anschutz Medical Campus.",
+      "fact": {
+        "text": "Children's Hospital Colorado operates its flagship pediatric hospital campus on the Anschutz Medical Campus in Aurora.",
+        "sourceUrl": "https://www.childrenscolorado.org/about/",
+        "sourceTitle": "About Children's Hospital Colorado",
+        "read": "2026-12-10"
+      },
+      "location": {
+        "lat": 39.742501,
+        "lon": -104.835535,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "national-jewish-health",
+      "name": "National Jewish Health",
+      "kind": "research_institute",
+      "city": "Denver",
+      "area": "Central Denver / Colfax corridor",
+      "url": "https://www.nationaljewish.org/",
+      "summary": "Respiratory, cardiac, and immune care and biomedical research center located on Jackson Street in central Denver.",
+      "fact": {
+        "text": "National Jewish Health provides respiratory, cardiac, and immune care alongside clinical research from 1400 Jackson Street in Denver.",
+        "sourceUrl": "https://www.nationaljewish.org/home",
+        "sourceTitle": "National Jewish Health",
+        "read": "2026-12-10"
+      },
+      "location": {
+        "lat": 39.73921,
+        "lon": -104.942378,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "denver-health",
+      "name": "Denver Health",
+      "kind": "health_system",
+      "city": "Denver",
+      "area": "Central Denver / Bannock corridor",
+      "url": "https://www.denverhealth.org/",
+      "summary": "Denver's primary safety-net academic health system, founded in 1860, anchored at 777 Bannock Street in central Denver.",
+      "fact": {
+        "text": "Founded in 1860, Denver Health serves as the Denver region's primary safety-net health system at 777 Bannock Street.",
+        "sourceUrl": "https://www.denverhealth.org/about-denver-health",
+        "sourceTitle": "About Denver Health",
+        "read": "2026-12-10"
+      },
+      "location": {
+        "lat": 39.727328,
+        "lon": -104.991209,
+        "precision": "campus"
+      }
+    },
+    {
+      "id": "csu-spur",
+      "name": "CSU Spur",
+      "kind": "research_institute",
+      "city": "Denver",
+      "area": "North Central Denver / National Western",
+      "url": "https://csuspur.org/",
+      "summary": "Free public research and innovation campus in Denver focused on food, water, and health sciences.",
+      "fact": {
+        "text": "CSU Spur is a free public research and innovation campus in Denver at 4777 National Western Drive focused on food, water, and health.",
+        "sourceUrl": "https://csuspur.org/",
+        "sourceTitle": "CSU Spur",
+        "read": "2026-12-10"
+      },
+      "location": {
+        "lat": 39.788035,
+        "lon": -104.968464,
+        "precision": "campus"
+      }
+    }
+  ]
+}
