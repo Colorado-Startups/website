@@ -129,7 +129,7 @@ describe("coordinate-based region placement and breakdowns", () => {
   it("assigns placement for coordinate-less cities/events, guards online events, and matches Pueblo radius", () => {
     const preTaggedNearby = placementForRecord({ id: "longmont-co", region: "photon-mountain", city: "Longmont" }, REGIONS);
     expect(preTaggedNearby.region).toBe("photon-mountain");
-    expect(preTaggedNearby.placement).toBe("inside");
+    expect(preTaggedNearby.placement).toBe("surrounding");
 
     const untaggedNearby = placementForRecord({ id: "parker-co", city: "Parker" }, REGIONS);
     expect(untaggedNearby.region).toBe("aero-plateau");

@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { REGION_META, type RegionId } from "@cs/shared";
 import { buildMapPayload, projectSvgPoster, serializeMapPayload, type GeoZoneFeature } from "@cs/webseidon/map";
 
-import { activeCards } from "../../components/canvas/canvas-data";
+import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { openCompanies, openEvents, openInvestors, openSponsors } from "../../lib/data/open-data";
@@ -32,7 +32,7 @@ const sponsors = openSponsors(
   (await getCollection("sponsorLeaderboard")).map((e) => e.data),
   (await getCollection("sponsorEditions")).map((e) => e.data),
 );
-const resources = await activeCards();
+const resources = await activeGeoCards();
 const events = openEvents(upcomingEvents(SNAPSHOT, new Date()));
 
 const payload = buildMapPayload(

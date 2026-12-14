@@ -4,7 +4,7 @@
 // region filter on resources and the regions_ranking tool (worker/mcp/data.ts).
 import { getCollection } from "astro:content";
 
-import { activeCards } from "../../components/canvas/canvas-data";
+import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import { jsonFile, openRegions } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
@@ -12,7 +12,7 @@ import { zoneById } from "../../lib/regions/colorado-geo";
 import { REGIONS } from "../../lib/regions/match";
 
 export async function GET() {
-  const cards = await activeCards();
+  const cards = await activeGeoCards();
   const companies = (await getCollection("companies")).map((e) => e.data);
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   const board = edition ? buildBoard(edition, companies).map(({ company }) => company) : [];

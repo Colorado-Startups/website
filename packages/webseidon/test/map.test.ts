@@ -164,4 +164,42 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(fc.features.length, 1);
     assert.equal(fc.features[0]!.properties.total, 1);
   });
+
+  it("indexes townPoints so coordinate-less surrounding records tally into surroundingCounts", () => {
+    const payload = buildMapPayload(
+      "Test Zone",
+      "photon-mountain",
+      [
+        {
+          id: "photon-mountain",
+          properties: {
+            id: "photon-mountain",
+            name: "Photon Mountain",
+            cities: ["Boulder"],
+            nearby: ["Longmont"],
+            cityPoints: [{ name: "Boulder", lon: -105.27, lat: 40.01 }],
+            townPoints: [{ name: "Longmont", lon: -105.10, lat: 40.17 }],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-105.30, 40.0], [-105.25, 40.0], [-105.25, 40.05], [-105.30, 40.05], [-105.30, 40.0]]],
+          },
+        },
+      ],
+      {
+        startups: [{ id: "s1", name: "Longmont Co", hq_city: "Longmont", region: "photon-mountain" }],
+      },
+    );
+
+    const longmont = payload.cities.find((c) => c.name === "Longmont");
+    assert.ok(longmont, "expected Longmont townPoint to be indexed");
+    assert.equal(longmont.startups, 1);
+    assert.equal(longmont.surroundingCounts?.startups, 1);
+    assert.equal(longmont.insideCounts?.startups, 0);
+
+    const surroundingFc = buildCityPillars(payload.cities, "all", "#0568A4", "surrounding");
+    assert.equal(surroundingFc.features.length, 1);
+    assert.equal(surroundingFc.features[0]!.properties.city, "Longmont");
+    assert.equal(surroundingFc.features[0]!.properties.total, 1);
+  });
 });

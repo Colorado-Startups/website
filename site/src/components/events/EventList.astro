@@ -41,7 +41,9 @@ function placementOf(e: CalendarEvent): { region: string; placement?: string } {
   }
   if (!e.location) return { region: "" };
   const resolved = placementForRecord({ id: e.id, region: e.region, location: e.location }, REGIONS);
-  return { region: resolved.region, placement: resolved.placement ?? e.placement };
+  const explicit = e.placement === "inside" || e.placement === "surrounding" ? e.placement : undefined;
+  const keepExplicit = explicit && (!e.region || resolved.region === e.region);
+  return { region: resolved.region, placement: keepExplicit ? explicit : resolved.placement };
 }
 
 const ELSEWHERE_LABEL = "Elsewhere in Colorado";

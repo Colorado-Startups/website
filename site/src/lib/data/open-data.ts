@@ -12,10 +12,10 @@ import type {
   OpenGuide,
   OpenInvestor,
   OpenRegion,
+  OpenResourceCard,
   OpenSponsor,
   PlaceRegion,
   Region,
-  ResourceCard,
   SponsorEdition,
   SponsorEntry,
 } from "@cs/shared";
@@ -219,7 +219,7 @@ export interface RegionActivityInputs {
  * counts, rank, standalone site and geography, so /data/regions.json is the
  * one open file a reader needs for the game.
  */
-export function openRegions(regions: readonly Region[], cards: readonly ResourceCard[], activity?: RegionActivityInputs): OpenRegion[] {
+export function openRegions(regions: readonly Region[], cards: readonly OpenResourceCard[], activity?: RegionActivityInputs): OpenRegion[] {
   const countsBy = new Map(regions.map((r) => [r.id, regionCounts(r.id, activity?.board ?? [], activity?.investors ?? [], cards, activity?.events ?? [], regions)]));
   const ranked = rankRegions(regions, (id) => countsBy.get(id)!);
   const rankBy = new Map(ranked.map((row) => [row.id, row]));

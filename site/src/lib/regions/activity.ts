@@ -9,7 +9,7 @@
 //   investors  data/investors/firms plus investor-type resource cards, deduped
 //   events     upcoming calendar events by venue city
 //   resources  active non-investor Startup Resources cards by city
-import { REGION_META, type Company, type Investor, type PlaceRegion, type Region, type RegionId, type ResourceCard } from "@cs/shared";
+import { REGION_META, type Company, type Investor, type OpenResourceCard, type PlaceRegion, type Region, type RegionId } from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
 import { placementForRecord } from "../data/open-data";
@@ -57,7 +57,7 @@ export function normalizeUrl(raw: string | undefined): string | null {
 
 export interface DedupeInvestorsResult {
   firms: Investor[];
-  extraCards: ResourceCard[];
+  extraCards: OpenResourceCard[];
   total: number;
 }
 
@@ -69,7 +69,7 @@ export interface DedupeInvestorsResult {
 export function dedupeRegionInvestors(
   region: PlaceRegion,
   investors: readonly Investor[],
-  cards: readonly ResourceCard[],
+  cards: readonly OpenResourceCard[],
   regions?: readonly Region[],
 ): DedupeInvestorsResult {
   const firms: Investor[] = [];
@@ -88,7 +88,7 @@ export function dedupeRegionInvestors(
     }
   }
 
-  const extraCards: ResourceCard[] = [];
+  const extraCards: OpenResourceCard[] = [];
   for (const c of cards) {
     if (c.type !== "investor") continue;
     if (placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions).region !== region) continue;
@@ -107,7 +107,7 @@ export function dedupeRegionInvestors(
 export function countRegionInvestors(
   region: PlaceRegion,
   investors: readonly Investor[],
-  cards: readonly ResourceCard[],
+  cards: readonly OpenResourceCard[],
   regions?: readonly Region[],
 ): number {
   return dedupeRegionInvestors(region, investors, cards, regions).total;
@@ -118,7 +118,7 @@ export function regionCounts(
   region: RegionId,
   board: readonly Company[],
   investors: readonly Investor[],
-  cards: readonly ResourceCard[],
+  cards: readonly OpenResourceCard[],
   events: readonly CalendarEvent[],
   regions?: readonly Region[],
 ): RegionCounts {
@@ -136,7 +136,7 @@ export function regionPlacementBreakdown(
   region: RegionId,
   board: readonly Company[],
   investors: readonly Investor[],
-  cards: readonly ResourceCard[],
+  cards: readonly OpenResourceCard[],
   events: readonly CalendarEvent[],
   regions?: readonly Region[],
 ): { inBoundary: RegionCounts; surrounding: RegionCounts } {
@@ -154,7 +154,11 @@ export function regionPlacementBreakdown(
   for (const c of cards) if (c.type !== "investor") add("resources", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
   for (const e of events) {
     if (!e.inPerson) continue;
-    add("events", placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions));
+    const res = placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions);
+    const hasCoords = typeof e.lat === "number" && Number.isFinite(e.lat) && typeof e.lon === "number" && Number.isFinite(e.lon);
+    const explicit = e.placement === "inside" || e.placement === "surrounding" ? e.placement : undefined;
+    const placement = !hasCoords && explicit && (!e.region || res.region === e.region) ? explicit : res.placement;
+    add("events", { region: res.region, placement });
   }
   return { inBoundary, surrounding };
 }

@@ -23,6 +23,7 @@ export interface GeoZoneFeature {
     id: string;
     name: string;
     cityPoints?: { name: string; lon: number; lat: number }[];
+    townPoints?: { name: string; lon: number; lat: number }[];
     cities?: string[];
     nearby?: string[];
     towns?: string[];
@@ -133,8 +134,9 @@ export function buildMapPayload(
   for (const z of selected) {
     const zId = z.properties.id || z.id;
     const color = REGION_ACCENT[zId] ?? "#0568A4";
-    for (const c of z.properties.cityPoints ?? []) {
+    for (const c of [...(z.properties.cityPoints ?? []), ...(z.properties.townPoints ?? [])]) {
       const key = `${zId}:${normalizePlaceKey(c.name)}`;
+      if (cityMap.has(key)) continue;
       cityMap.set(key, {
         name: c.name,
         lon: c.lon,

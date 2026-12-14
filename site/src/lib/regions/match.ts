@@ -198,6 +198,21 @@ function surroundingLimit(id: RegionId, options?: AssignRegionOptions): number {
   return SURROUNDING_RADIUS_KM[id];
 }
 
+function explicitRegionFallback(
+  regionId: RegionId,
+  input: AssignRegionInput,
+  regions: readonly Region[],
+): RegionPlacement {
+  if (input.city) {
+    const key = cityKey(input.city);
+    const reg = regions.find((r) => r.id === regionId);
+    if (reg && reg.nearby.some((c) => cityKey(c) === key)) {
+      return { region: regionId, placement: "surrounding" };
+    }
+  }
+  return { region: regionId, placement: "inside" };
+}
+
 /**
  * Centralized single-home region + placement assignment:
  *   1. Explicit `region` written on the record (validated).
@@ -240,10 +255,10 @@ export function assignRegionPlacement(
         }
         // Outside tagged polygon beyond its cutoff: fall through to coordinate search across all regions.
       } else {
-        return { region: regionId, placement: "inside" };
+        return explicitRegionFallback(regionId, input, regions);
       }
     } else {
-      return { region: regionId, placement: "inside" };
+      return explicitRegionFallback(regionId, input, regions);
     }
   }
 

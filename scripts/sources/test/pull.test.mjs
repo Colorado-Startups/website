@@ -38,6 +38,22 @@ test("tagResources gives each resource the region that lists it, or elsewhere", 
     { id: "r2", region: "photon-mountain" },
     { id: "r3", region: "elsewhere" },
   ]);
+  const geoRegions = [
+    { id: "photon-mountain", cities: ["Boulder"], nearby: ["Longmont"], resources: ["r1", "r2"] },
+  ];
+  assert.deepEqual(
+    tagResources(
+      [
+        { id: "r1", city: "Boulder" },
+        { id: "r2", city: "Longmont" },
+      ],
+      geoRegions,
+    ),
+    [
+      { id: "r1", city: "Boulder", region: "photon-mountain", placement: "inside" },
+      { id: "r2", city: "Longmont", region: "photon-mountain", placement: "surrounding" },
+    ],
+  );
 });
 
 test("pull writes the six files, with a region on every resource", async () => {

@@ -19,7 +19,7 @@
 import type { RegionId } from "@cs/shared";
 import { getCollection } from "astro:content";
 
-import { activeCards } from "../canvas/canvas-data";
+import { activeGeoCards } from "../canvas/canvas-data";
 import { SNAPSHOT, startsAt, upcomingEvents } from "../events/events";
 import { startsWithinWeek, WEEK_MS } from "../events/list-filter";
 import { placementForRecord } from "../../lib/data/open-data";
@@ -50,7 +50,7 @@ export const COUNT_LABELS = [
 
 export async function zoneCounts(now = new Date()): Promise<ZoneCounts[]> {
   const regions = [...REGIONS];
-  const cards = await activeCards();
+  const cards = await activeGeoCards();
   const companies = (await getCollection("companies")).map((e) => e.data);
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   const board = edition ? buildBoard(edition, companies).map((row) => row.company) : [];
