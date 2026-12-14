@@ -22,10 +22,10 @@ export function bindGuildLadder(doc: Document = document): void {
       detail.appendChild(link);
     };
 
-    root.querySelectorAll<HTMLButtonElement>("[data-track]").forEach((tBtn) => {
+    root.querySelectorAll<HTMLButtonElement>("[data-ladder-track]").forEach((tBtn) => {
       tBtn.addEventListener("click", () => {
-        track = tBtn.dataset.track === "capital" ? "capital" : "revenue";
-        root.querySelectorAll<HTMLButtonElement>("[data-track]").forEach((b) => {
+        track = tBtn.dataset.ladderTrack === "capital" ? "capital" : "revenue";
+        root.querySelectorAll<HTMLButtonElement>("[data-ladder-track]").forEach((b) => {
           b.setAttribute("aria-pressed", String(b === tBtn));
         });
         btns.forEach((b) => {

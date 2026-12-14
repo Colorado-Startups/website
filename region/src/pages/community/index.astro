@@ -17,6 +17,7 @@ import { loadSite } from "../../site";
 
 const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
 const hall = hallForRegion(site.region);
+const initialTier = CANONICAL_TIERS[0]!;
 ---
 
 <RegionLayout title="Community" description={`Community channels, ${site.name} Guild Hall, and L0 to L5 founder progression.`}>
@@ -34,19 +35,19 @@ const hall = hallForRegion(site.region);
     <section class="hall-card" aria-labelledby="hall-title">
       <h2 id="hall-title">{hall.name}</h2>
       <p>Regional hall for <strong>{hall.corridor}</strong>. Resetting 30-day Sparks quests reward shipped PRs, region event check-ins, and peer solutions.</p>
-      <p class="ai-note">Guildalf is an AI agent run by Colorado Startups. People moderate our community spaces.</p>
     </section>
   )}
+  <p class="ai-note">Guildalf is an AI agent run by Colorado Startups. People moderate our community spaces.</p>
 
   <section class="ladder" aria-labelledby="ladder-title" data-guild-ladder>
     <div class="ladder__head">
       <div>
         <h2 id="ladder-title">Founder Character Leveling (L0 to L5)</h2>
-        <p>Your level reflects the larger of your revenue or capital track (Decision 131).</p>
+        <p>Your level reflects the larger of your annual customer revenue or capital raised (Decision 131).</p>
       </div>
       <div class="track-switch" role="group" aria-label="Leveling track">
-        <button type="button" class="track-btn" data-track="revenue" aria-pressed="true">Revenue-led</button>
-        <button type="button" class="track-btn" data-track="capital" aria-pressed="false">Capital-led</button>
+        <button type="button" class="track-btn" data-ladder-track="revenue" aria-pressed="true">Revenue-led</button>
+        <button type="button" class="track-btn" data-ladder-track="capital" aria-pressed="false">Capital-led</button>
       </div>
     </div>
 
@@ -76,8 +77,8 @@ const hall = hallForRegion(site.region);
     </ol>
 
     <div class="tier-detail" data-tier-detail aria-live="polite">
-      <strong>L0 Trailhead ($0 to $10K ARR)</strong>: First Ascent quest, Welcome a newcomer in your regional hall (+15 Sparks).
-      <a href={tierUrl("l0-trailhead")} rel="noopener">Enter stage hall on Guildalf</a>
+      <strong>{initialTier.code} {initialTier.name} ({initialTier.revLabel})</strong>: {initialTier.adventure} quest ({initialTier.quest}, +{initialTier.sparksReward} Sparks).
+      <a href={tierUrl(initialTier.hallSlug)} rel="noopener">Enter stage hall on Guildalf</a>
     </div>
   </section>
 </RegionLayout>
@@ -154,7 +155,7 @@ const hall = hallForRegion(site.region);
   .tier-card[aria-pressed="true"] { border-color: var(--c-accent); border-width: 2px; }
   .tier-code { font-weight: 700; }
   .tier-band { color: var(--c-text-dim); font-size: 0.92rem; }
-  .tier-quest { font-size: 0.85rem; color: var(--c-accent); }
+  .tier-quest { font-size: 0.85rem; color: var(--c-text-dim); }
   .tier-detail {
     padding: 0.9rem 1rem;
     border: 1px solid var(--c-rule);

@@ -25,7 +25,9 @@ describe("@cs/guildalf tiers and regional halls", () => {
     assert.equal(CANONICAL_TIERS.length, 6);
     assert.equal(REGIONAL_HALLS.length, 6);
     assert.equal(hallForRegion("therma-mesa")?.name, "Therma Mesa Hall");
+    assert.equal(hallForRegion("therma-mesa")?.hallUrl, `${GUILD_URL}/halls/therma-mesa`);
     assert.equal(hallForRegion("unknown"), undefined);
-    assert.equal(tierUrl("l2-basecamp"), `${GUILD_URL}/l2-basecamp`);
+    assert.equal(tierUrl("l2-basecamp"), `${GUILD_URL}/halls/l2-basecamp`);
+    assert.ok(CANONICAL_TIERS[0]!.revLabel.includes("revenue"));
   });
 });

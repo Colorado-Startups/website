@@ -114,8 +114,8 @@ const BANNER_SIZES = "(max-width: 480px) 120px, (max-width: 760px) 150px, 240px"
       </p>
       <div class="guild-ladder" data-guild-ladder>
         <div class="guild-ladder__tracks" role="group" aria-label="Leveling track">
-          <button type="button" class="btn btn--quiet" data-track="revenue" aria-pressed="true">Revenue-led</button>
-          <button type="button" class="btn btn--quiet" data-track="capital" aria-pressed="false">Capital-led</button>
+          <button type="button" class="btn btn--quiet" data-ladder-track="revenue" aria-pressed="true">Revenue-led</button>
+          <button type="button" class="btn btn--quiet" data-ladder-track="capital" aria-pressed="false">Capital-led</button>
         </div>
         <ol class="guild-ladder__grid">
           {CANONICAL_TIERS.map((t, idx) => (
@@ -142,8 +142,8 @@ const BANNER_SIZES = "(max-width: 480px) 120px, (max-width: 760px) 150px, 240px"
           ))}
         </ol>
         <p class="guild-ladder__detail" data-tier-detail aria-live="polite">
-          <strong>L0 Trailhead ($0 to $10K ARR)</strong>: First Ascent quest, Welcome a newcomer in your regional hall (+15 Sparks).{" "}
-          <a href={tierUrl("l0-trailhead")} rel="noopener">Enter stage hall on Guildalf</a>
+          <strong>{CANONICAL_TIERS[0]!.code} {CANONICAL_TIERS[0]!.name} ({CANONICAL_TIERS[0]!.revLabel})</strong>: {CANONICAL_TIERS[0]!.adventure} quest ({CANONICAL_TIERS[0]!.quest}, +{CANONICAL_TIERS[0]!.sparksReward} Sparks).{" "}
+          <a href={tierUrl(CANONICAL_TIERS[0]!.hallSlug)} rel="noopener">Enter stage hall on Guildalf</a>
         </p>
       </div>
       <ul class="guild-halls" aria-label="Regional Guild Halls">
