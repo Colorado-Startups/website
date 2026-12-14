@@ -255,6 +255,9 @@ const surroundingTotal = payload.counts
     display: none;
   }
   :global(.ws-map3d-controls) {
+    position: relative;
+    z-index: 4;
+    pointer-events: auto;
     display: grid;
     grid-template-columns: repeat(3, minmax(2.5rem, auto));
     gap: 0.25rem;
@@ -262,6 +265,9 @@ const surroundingTotal = payload.counts
     background: var(--c-surface);
     border: var(--line-hair) solid var(--c-rule);
     border-radius: var(--r-bevel);
+  }
+  :global(.live-canvas .maplibregl-ctrl-top-right) {
+    z-index: 4;
   }
   :global(.ws-map3d-controls button) {
     min-height: 2rem;

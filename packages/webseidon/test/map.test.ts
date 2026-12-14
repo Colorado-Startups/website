@@ -244,4 +244,49 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(centennialPoster?.showLabel, true);
     assert.ok(visibleLabels.length < 3, "colliding surrounding town labels should be omitted on the static SVG poster");
   });
+
+  it("synthesizes a city entry when a split-metro city like Denver resolves inside genome-basin", () => {
+    const splitPayload = buildMapPayload(
+      "Genome Basin",
+      "genome-basin",
+      [
+        {
+          id: "photon-mountain",
+          properties: {
+            id: "photon-mountain",
+            name: "Photon Mountain",
+            cities: ["Denver"],
+            cityPoints: [{ name: "Denver", lon: -105.0, lat: 39.75 }],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-105.3, 39.65], [-104.988, 39.65], [-104.988, 40.05], [-105.3, 40.05], [-105.3, 39.65]]],
+          },
+        },
+        {
+          id: "genome-basin",
+          properties: {
+            id: "genome-basin",
+            name: "Genome Basin",
+            cities: ["Aurora"],
+            cityPoints: [{ name: "Aurora", lon: -104.83, lat: 39.73 }],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-104.987, 39.65], [-104.7, 39.65], [-104.7, 39.8], [-104.987, 39.8], [-104.987, 39.65]]],
+          },
+        },
+      ],
+      {
+        startups: [{ id: "gb-s1", name: "East Denver Bio", hq_city: "Denver", lat: 39.726, lon: -104.94, address: "1400 Jackson St, Denver, Colorado 80206" }],
+        mentors: [{ id: "gb-m1", name: "CBSA", hq_city: "Denver", region: "genome-basin", lat: 39.7258, lon: -104.9834, address: "600 Grant St, Denver, Colorado 80203" }],
+      },
+    );
+    const denverRow = splitPayload.cities.find((c) => c.name === "Denver" && c.regionId === "genome-basin");
+    assert.ok(denverRow, "expected Denver city entry synthesized for genome-basin");
+    assert.equal(denverRow.startups, 1);
+    assert.equal(denverRow.mentors, 1);
+    assert.equal(denverRow.insideCounts?.startups, 1);
+    assert.equal(denverRow.insideCounts?.mentors, 1);
+  });
 });
