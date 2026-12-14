@@ -3,6 +3,9 @@
   "name": "Aero Plateau",
   "domain": "aeroplateau.co",
   "region": "aero-plateau",
+  "extraLinks": [
+    { "label": "About", "href": "/about/" }
+  ],
   "standIns": {
     "resources": "/directory/",
     "search": "/directory/"

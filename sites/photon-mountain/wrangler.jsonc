@@ -1,0 +1,31 @@
+{
+  "name": "photon-mountain-site",
+  "account_id": "437b80fdd39fee1c4daab6da32fa5aeb",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "../../region/worker/index.ts",
+  "routes": [
+    {
+      "pattern": "photonmountain.co",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": false,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "CS_REGION": "photon-mountain",
+    "CS_SITE_DOMAIN": "photonmountain.co"
+  },
+  "assets": {
+    "directory": "../../region/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/mcp", "/mcp/"],
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

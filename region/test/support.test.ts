@@ -11,51 +11,74 @@ import { loadSite } from "../src/site.ts";
 const REGION_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(REGION_DIR, "..");
 
-test("genome-basin site.json wires extraLinks after the 9 contract surfaces", () => {
-  const site = loadSite(ROOT, "genome-basin");
-  assert.ok(site.extraLinks?.length);
-  const contract = JSON.parse(readFileSync(join(ROOT, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
-  const own = (site.extraLinks ?? []).map((e) => ({
-    id: e.id ?? (e.href.replace(/^\/+|\/+$/g, "").replaceAll("/", "-") || "extra"),
-    label: e.label,
-    href: e.href,
-  }));
-  const nav = mainNav(contract.surfaces, own);
-  assert.equal(nav.length, 10);
-  assert.equal(nav.at(-1)?.label, "About");
-  assert.equal(nav.at(-1)?.href, "/about/");
-});
+const EXPECTED_WORKERS: Record<string, { name: string; domain: string }> = {
+  "genome-basin": { name: "genome-basin-site", domain: "genomebasin.co" },
+  "aero-plateau": { name: "aero-plateau-site", domain: "aeroplateau.co" },
+  "therma-mesa": { name: "therma-mesa-site", domain: "thermamesa.co" },
+  "fusion-canyon": { name: "fusion-canyon-site", domain: "fusioncanyon.co" },
+  "space-peak": { name: "spacepeak", domain: "spacepeak.co" },
+  "photon-mountain": { name: "photon-mountain-site", domain: "photonmountain.co" },
+};
 
-test("sites/genome-basin/pack/anchors.json has valid https URLs and zero em dashes", () => {
-  const raw = readFileSync(join(ROOT, "sites/genome-basin/pack/anchors.json"), "utf8");
-  assert.equal(raw.includes("\u2014"), false);
-  const data = JSON.parse(raw) as {
-    region: string;
-    anchors: Array<{ id: string; name: string; url: string; fact?: { sourceUrl?: string } }>;
-  };
-  assert.equal(data.region, "genome-basin");
-  assert.equal(data.anchors.length, 9);
-  for (const a of data.anchors) {
-    assert.match(a.url, /^https:\/\//);
-    if (a.fact?.sourceUrl) assert.match(a.fact.sourceUrl, /^https:\/\//);
+const REGION_IDS = Object.keys(EXPECTED_WORKERS);
+
+test("all six region site.json files wire extraLinks after the 9 contract surfaces", () => {
+  const contract = JSON.parse(readFileSync(join(ROOT, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
+  for (const id of REGION_IDS) {
+    const site = loadSite(ROOT, id);
+    assert.ok(site.extraLinks?.length, `${id} missing extraLinks`);
+    const own = (site.extraLinks ?? []).map((e) => ({
+      id: e.id ?? (e.href.replace(/^\/+|\/+$/g, "").replaceAll("/", "-") || "extra"),
+      label: e.label,
+      href: e.href,
+    }));
+    const nav = mainNav(contract.surfaces, own);
+    assert.equal(nav.length, 10);
+    assert.equal(nav.at(-1)?.label, "About");
+    assert.equal(nav.at(-1)?.href, "/about/");
   }
 });
 
-test("sites/genome-basin/wrangler.jsonc resolves main, assets, and disables workers.dev", () => {
-  const siteDir = join(ROOT, "sites/genome-basin");
-  const cfg = JSON.parse(readFileSync(join(siteDir, "wrangler.jsonc"), "utf8")) as {
-    name: string;
-    main: string;
-    workers_dev: boolean;
-    vars: { CS_REGION: string; CS_SITE_DOMAIN: string };
-    assets: { directory: string; binding: string };
-  };
-  assert.equal(cfg.name, "genome-basin-site");
-  assert.equal(cfg.workers_dev, false);
-  assert.equal(cfg.vars.CS_REGION, "genome-basin");
-  assert.equal(cfg.vars.CS_SITE_DOMAIN, "genomebasin.co");
-  assert.equal(cfg.assets.binding, "ASSETS");
-  assert.equal(existsSync(resolve(siteDir, cfg.main)), true);
+test("all pack/anchors.json files have valid https URLs and zero em dashes", () => {
+  for (const id of ["genome-basin", "aero-plateau"]) {
+    const raw = readFileSync(join(ROOT, `sites/${id}/pack/anchors.json`), "utf8");
+    assert.equal(raw.includes("\u2014"), false, `${id} contains em dash`);
+    const data = JSON.parse(raw) as {
+      region: string;
+      anchors: Array<{ id: string; name: string; url?: string; fact?: { sourceUrl?: string }; sources?: Array<{ url?: string }> }>;
+    };
+    assert.equal(data.region, id);
+    assert.ok(data.anchors.length > 0);
+    for (const a of data.anchors) {
+      const primary = a.url ?? a.sources?.[0]?.url;
+      assert.ok(primary, `${id}/${a.id} missing url or sources[0].url`);
+      assert.match(primary, /^https:\/\//);
+      if (a.fact?.sourceUrl) assert.match(a.fact.sourceUrl, /^https:\/\//);
+      for (const s of a.sources ?? []) {
+        if (s.url) assert.match(s.url, /^https:\/\//);
+      }
+    }
+  }
+});
+
+test("all six region wrangler.jsonc configs resolve main, assets, and disable workers.dev", () => {
+  for (const id of REGION_IDS) {
+    const expected = EXPECTED_WORKERS[id]!;
+    const siteDir = join(ROOT, "sites", id);
+    const cfg = JSON.parse(readFileSync(join(siteDir, "wrangler.jsonc"), "utf8")) as {
+      name: string;
+      main: string;
+      workers_dev: boolean;
+      vars: { CS_REGION: string; CS_SITE_DOMAIN: string };
+      assets: { directory: string; binding: string };
+    };
+    assert.equal(cfg.name, expected.name);
+    assert.equal(cfg.workers_dev, false);
+    assert.equal(cfg.vars.CS_REGION, id);
+    assert.equal(cfg.vars.CS_SITE_DOMAIN, expected.domain);
+    assert.equal(cfg.assets.binding, "ASSETS");
+    assert.equal(existsSync(resolve(siteDir, cfg.main)), true);
+  }
 });
 
 test("machine-readable routes (robots.txt, llms.txt, security.txt, anchors.json) produce valid outputs", async () => {

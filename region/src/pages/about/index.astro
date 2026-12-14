@@ -19,6 +19,10 @@ interface Anchor {
     sourceUrl?: string;
     sourceTitle?: string;
   };
+  sources?: Array<{
+    title?: string;
+    url?: string;
+  }>;
 }
 
 interface RegionRow {
@@ -66,8 +70,9 @@ const anchors: Anchor[] = existsSync(anchorsPath)
       <h2 id="anchors-title">Regional Ecosystem Anchors</h2>
       <div class="anchor-grid">
         {anchors.map((a) => {
-          const siteUrl = safeHref(a.url);
-          const sourceUrl = safeHref(a.fact?.sourceUrl);
+          const siteUrl = safeHref(a.url ?? a.sources?.[0]?.url);
+          const sourceUrl = safeHref(a.fact?.sourceUrl ?? a.sources?.[0]?.url);
+          const sourceTitle = a.fact?.sourceTitle ?? a.sources?.[0]?.title ?? sourceUrl;
           return (
             <article class="anchor-card">
               <h3>
@@ -83,7 +88,7 @@ const anchors: Anchor[] = existsSync(anchorsPath)
               {a.summary ? <p>{a.summary}</p> : null}
               {sourceUrl ? (
                 <p class="anchor-source">
-                  Source: <a href={sourceUrl} rel="noopener">{a.fact?.sourceTitle ?? sourceUrl}</a>
+                  Source: <a href={sourceUrl} rel="noopener">{sourceTitle}</a>
                 </p>
               ) : null}
             </article>

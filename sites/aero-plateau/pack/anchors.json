@@ -1,0 +1,231 @@
+{
+  "generated": "2026-12-10",
+  "region": "aero-plateau",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "anchors": [
+    {
+      "id": "denver-international-airport",
+      "name": "Denver International Airport (DIA)",
+      "kind": "airport-gateway",
+      "city": "Denver",
+      "corridorRole": "Northern aviation gateway",
+      "insideBoundary": false,
+      "summary": "Major international air hub anchoring the northern High Plains aviation corridor above I-70 and Airport Blvd.",
+      "location": {
+        "lat": 39.8561,
+        "lon": -104.6737,
+        "precision": "campus"
+      },
+      "sources": [
+        {
+          "title": "Denver International Airport",
+          "url": "https://www.flydenver.com/",
+          "read": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "colorado-air-and-space-port",
+      "name": "Colorado Air and Space Port",
+      "kind": "spaceport",
+      "city": "Watkins",
+      "corridorRole": "FAA-licensed commercial spaceport",
+      "insideBoundary": false,
+      "summary": "Colorado's first FAA-licensed commercial spaceport in Watkins on the I-70 corridor, supporting horizontal launch and landing operations.",
+      "location": {
+        "lat": 39.7853,
+        "lon": -104.5372,
+        "precision": "campus"
+      },
+      "sources": [
+        {
+          "title": "Colorado Air and Space Port",
+          "url": "https://www.coloradoairandspaceport.com/",
+          "read": "2026-12-09"
+        },
+        {
+          "title": "Colorado Startups Resource Listing",
+          "url": "https://coloradostartups.org/data/resources.json",
+          "read": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "buckley-space-force-base",
+      "name": "Buckley Space Force Base",
+      "kind": "defense-space",
+      "city": "Aurora",
+      "corridorRole": "Space Force missile warning and defense base",
+      "insideBoundary": true,
+      "summary": "U.S. Space Force installation in Aurora with more than 12,000 base personnel (per US Space Force, 2024), anchoring defense and space operations along the corridor.",
+      "location": {
+        "lat": 39.7017,
+        "lon": -104.7517,
+        "precision": "campus"
+      },
+      "sources": [
+        {
+          "title": "Buckley Space Force Base",
+          "url": "https://www.buckley.spaceforce.mil/",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Buckley Annual State of the Base 2024",
+          "url": "https://www.buckley.spaceforce.mil/News/Article-Display/Article/3655452/buckley-annual-state-of-the-base-2024/",
+          "read": "2026-11-15"
+        }
+      ]
+    },
+    {
+      "id": "centennial-airport",
+      "name": "Centennial Airport (APA)",
+      "kind": "airport-hub",
+      "city": "Centennial",
+      "corridorRole": "Southern general aviation and aerospace hub",
+      "insideBoundary": true,
+      "summary": "The busiest general aviation airport in the nation in 2023, home to more than 125 aviation businesses in the south Denver metro.",
+      "location": {
+        "lat": 39.5701,
+        "lon": -104.8493,
+        "precision": "campus"
+      },
+      "sources": [
+        {
+          "title": "Centennial Airport",
+          "url": "https://centennialairport.com/",
+          "read": "2026-12-09"
+        },
+        {
+          "title": "Colorado Startups Resource Listing",
+          "url": "https://coloradostartups.org/data/resources.json",
+          "read": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "boom-supersonic",
+      "name": "Boom Supersonic",
+      "kind": "aerospace-company",
+      "city": "Centennial",
+      "corridorRole": "Supersonic aviation manufacturer",
+      "insideBoundary": true,
+      "summary": "Develops the Overture supersonic airliner and XB-1 supersonic demonstrator, with headquarters operations in the Centennial Airport / Denver metro corridor.",
+      "location": {
+        "lat": 39.572,
+        "lon": -104.846,
+        "precision": "campus"
+      },
+      "sources": [
+        {
+          "title": "Boom Supersonic Company",
+          "url": "https://boomsupersonic.com/company",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Boom Supersonic Superpower Superfactory",
+          "url": "https://boomsupersonic.com/denver",
+          "read": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "united-launch-alliance",
+      "name": "United Launch Alliance (ULA)",
+      "kind": "aerospace-company",
+      "city": "Centennial",
+      "corridorRole": "Launch vehicle headquarters and mission support",
+      "insideBoundary": true,
+      "summary": "Headquartered at 9501 East Panorama Circle in Centennial for program management, engineering, test, and mission support.",
+      "location": {
+        "lat": 39.5768,
+        "lon": -104.8725,
+        "precision": "campus"
+      },
+      "sources": [
+        {
+          "title": "United Launch Alliance About",
+          "url": "https://www.ulalaunch.com/about",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "United Launch Alliance Contact",
+          "url": "https://www.ulalaunch.com/contact-ula",
+          "read": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "bye-aerospace",
+      "name": "Bye Aerospace",
+      "kind": "aerospace-company",
+      "city": "Centennial",
+      "corridorRole": "Electric aviation developer",
+      "insideBoundary": true,
+      "summary": "Develops the all-electric eFlyer family of training and general aviation aircraft at Centennial Airport in the Denver metro area.",
+      "location": {
+        "lat": 39.5692,
+        "lon": -104.8482,
+        "precision": "campus"
+      },
+      "sources": [
+        {
+          "title": "Bye Aerospace",
+          "url": "https://byeaerospace.com/",
+          "read": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "true-anomaly",
+      "name": "True Anomaly",
+      "kind": "aerospace-company",
+      "city": "Centennial",
+      "corridorRole": "Colorado Startups Leaderboard honoree",
+      "insideBoundary": true,
+      "summary": "Builds spacecraft and autonomy software in Centennial. Defense customers use them to run and inspect assets in orbit.",
+      "location": {
+        "lat": 39.575,
+        "lon": -104.835,
+        "precision": "city"
+      },
+      "sources": [
+        {
+          "title": "True Anomaly Expansion Newsroom",
+          "url": "https://www.trueanomaly.space/newsroom/true-anomaly-announces-significant-expansion-into-california-with-long-beach-campus",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Startups Companies Open Data",
+          "url": "https://coloradostartups.org/data/companies.json",
+          "read": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "sierra-space",
+      "name": "Sierra Space",
+      "kind": "front-range-peer",
+      "city": "Louisville",
+      "corridorRole": "Front Range Leaderboard peer (Photon Mountain)",
+      "insideBoundary": false,
+      "summary": "Designs and builds satellites, spacecraft, reusable spaceplanes, and propulsion systems from Louisville (Photon Mountain region in Colorado Startups open data), partnering across the Front Range aerospace corridor.",
+      "location": {
+        "lat": 39.9619,
+        "lon": -105.1342,
+        "precision": "city"
+      },
+      "sources": [
+        {
+          "title": "Sierra Space",
+          "url": "https://www.sierraspace.com",
+          "read": "2026-12-10"
+        },
+        {
+          "title": "Colorado Startups Companies Open Data",
+          "url": "https://coloradostartups.org/data/companies.json",
+          "read": "2026-12-10"
+        }
+      ]
+    }
+  ]
+}
