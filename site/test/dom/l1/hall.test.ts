@@ -38,6 +38,8 @@ const OTHER_LANE_ROUTES = new Set([
   "/dispatches/",
   "/newsletter/",
   "/event-calendar/",
+  "/resources/",
+  "/events/",
   "/code-of-conduct/",
   "/contact/",
   "/privacy/",
