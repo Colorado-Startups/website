@@ -51,14 +51,24 @@ const payloadJson = serializeMapPayload(payload);
         {poster.rings.map((r) => (
           <polygon points={r.points} fill={r.color} fill-opacity="0.16" stroke={r.color} stroke-width="3" stroke-linejoin="round" />
         ))}
-        {poster.cities.map((c) => (
-          <g>
-            <circle cx={c.cx} cy={c.cy} r={c.r} fill={c.color} stroke="var(--c-ground)" stroke-width="2" />
-            <text x={c.cx + c.r + 5} y={c.cy + 4} fill="var(--c-text)" font-size="12" font-weight="600">
-              {c.name} ({c.total})
-            </text>
-          </g>
-        ))}
+        {poster.cities.map((c) => {
+          const anchorEnd = c.cx > poster.width - 120;
+          return (
+            <g>
+              <circle cx={c.cx} cy={c.cy} r={c.r} fill={c.color} stroke="var(--c-ground)" stroke-width="2" />
+              <text
+                x={anchorEnd ? c.cx - c.r - 5 : c.cx + c.r + 5}
+                y={c.cy + 4}
+                text-anchor={anchorEnd ? "end" : "start"}
+                fill="var(--c-text)"
+                font-size="12"
+                font-weight="600"
+              >
+                {c.name} ({c.total})
+              </text>
+            </g>
+          );
+        })}
       </svg>
     </div>
 
@@ -177,7 +187,7 @@ const payloadJson = serializeMapPayload(payload);
   }
   :global(.ws-map3d-controls) {
     display: grid;
-    grid-template-columns: repeat(3, 2rem);
+    grid-template-columns: repeat(3, minmax(2.5rem, auto));
     gap: 0.25rem;
     padding: 0.35rem;
     background: var(--c-surface);
@@ -186,6 +196,7 @@ const payloadJson = serializeMapPayload(payload);
   }
   :global(.ws-map3d-controls button) {
     min-height: 2rem;
+    padding: 0 0.35rem;
     border: 1px solid var(--c-rule);
     border-radius: 4px;
     background: var(--c-ground);

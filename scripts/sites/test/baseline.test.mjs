@@ -18,7 +18,7 @@ test("sites/ holds nine surfaces and seven sites, main first", () => {
 test("problems() names a missing baseline grade, an unknown stand-in and a site with no folder", () => {
   const bad = structuredClone(sites[1]);
   delete bad.baseline.grades.map;
-  bad.standIns.nonsense = "directory";
+  bad.standIns = { ...(bad.standIns ?? {}), nonsense: "directory" };
   const found = problems(contract, [bad], [bad.id]).join("\n");
   assert.match(found, /baseline has no grade for "map"/);
   assert.match(found, /unknown surface "nonsense"/);

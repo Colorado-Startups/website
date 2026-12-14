@@ -188,7 +188,7 @@ const payloadJson = serializeMapPayload(payload);
   }
   :global(.ws-map3d-controls) {
     display: grid;
-    grid-template-columns: repeat(3, 2rem);
+    grid-template-columns: repeat(3, minmax(2.5rem, auto));
     gap: 0.25rem;
     padding: 0.35rem;
     background: var(--c-surface);
@@ -197,6 +197,7 @@ const payloadJson = serializeMapPayload(payload);
   }
   :global(.ws-map3d-controls button) {
     min-height: 2rem;
+    padding: 0 0.35rem;
     border: var(--line-hair) solid var(--c-rule);
     border-radius: 4px;
     background: var(--c-ground);
