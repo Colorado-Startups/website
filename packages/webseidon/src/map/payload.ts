@@ -88,21 +88,30 @@ export function buildMapPayload(
     byCityName.set(k, list);
   }
 
+  const matchCity = (raw: string | null | undefined, region?: string) => {
+    const text = (raw ?? "").trim();
+    if (!text) return undefined;
+    // Try comma-separated segments from right to left so street addresses like "123 Pearl St, Boulder, CO 80302" resolve cleanly.
+    const parts = text.split(",").map((p) => normCity(p.replace(/\s+\d{5}(?:-\d{4})?$/, "")));
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const part = parts[i]!;
+      if (!part || part === "co" || part === "colorado" || part === "usa") continue;
+      const exact = region ? cityMap.get(`${region}:${part}`) : undefined;
+      if (exact) return exact;
+      const fallback = byCityName.get(part)?.[0];
+      if (fallback) return fallback;
+    }
+    return undefined;
+  };
+
   const tally = (
     rows: readonly { hq_city?: string; city?: string; location?: string | null; region?: string }[] | undefined,
     field: keyof CityDatasetCounts,
   ) => {
     for (const r of rows ?? []) {
       if (regionId && r.region && r.region !== regionId) continue;
-      const cityKey = normCity(r.hq_city ?? r.city ?? r.location ?? "");
-      if (!cityKey) continue;
-      const exact = r.region ? cityMap.get(`${r.region}:${cityKey}`) : undefined;
-      if (exact) {
-        exact[field] += 1;
-        continue;
-      }
-      const fallback = byCityName.get(cityKey)?.[0];
-      if (fallback) fallback[field] += 1;
+      const hit = matchCity(r.hq_city ?? r.city ?? r.location ?? "", r.region);
+      if (hit) hit[field] += 1;
     }
   };
 
@@ -112,6 +121,7 @@ export function buildMapPayload(
   tally(datasets.resources, "resources");
   tally(datasets.events, "events");
 
+  // citySummaryPins carries clickable city markers today; pushGeoPins activates automatically for per-record lat/lon pins in Phase 4.
   const pins: MapPinRecord[] = [];
   const pushGeoPins = (
     rows: readonly { id: string; name?: string; title?: string; hq_city?: string; city?: string; region?: string; url?: string | null; website?: string | null; lat?: number; lon?: number }[] | undefined,

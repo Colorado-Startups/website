@@ -48,7 +48,7 @@ const payloadJson = serializeMapPayload(payload);
 <BaseLayout title="Colorado 3D Startup Map" description="Interactive 3D map of Colorado's six startup regions, cities, startups, investors, sponsors, resources, and events.">
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
-      <p class="eyebrow">Six Regions, One Map</p>
+      <p class="kicker">Six Regions, One Map</p>
       <h1 id="page-title">Colorado 3D Startup Map</h1>
       <p class="lede">
         Explore all six canonical startup regions over 3D terrain, filter by dataset, or jump into a regional site.
@@ -57,7 +57,7 @@ const payloadJson = serializeMapPayload(payload);
       <div class="map-shell" data-map3d-root>
         <div class="toolbar">
           <button type="button" class="open-btn" data-map3d-open hidden>Open 3D Interactive Map</button>
-          <div class="filters" role="group" aria-label="Filter map layers">
+          <div class="filters" data-map3d-filters hidden role="group" aria-label="Filter map layers">
             <button type="button" class="filter-btn" data-map3d-filter="all" aria-pressed="true">All</button>
             <button type="button" class="filter-btn" data-map3d-filter="startups" aria-pressed="false">Startups</button>
             <button type="button" class="filter-btn" data-map3d-filter="investors" aria-pressed="false">Investors</button>
@@ -117,13 +117,6 @@ const payloadJson = serializeMapPayload(payload);
 </script>
 
 <style>
-  .eyebrow {
-    font-size: var(--t-step--1);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--c-text-dim);
-    margin: 0 0 var(--s-2);
-  }
   .lede {
     max-width: var(--t-measure);
     margin-bottom: var(--s-5);

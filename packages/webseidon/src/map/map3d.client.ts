@@ -96,6 +96,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
   const status = root.querySelector<HTMLElement>("[data-map3d-status]");
   const payloadEl = root.querySelector<HTMLScriptElement>("script[data-map3d-payload]");
   const openBtn = root.querySelector<HTMLButtonElement>("[data-map3d-open]");
+  const filtersEl = root.querySelector<HTMLElement>("[data-map3d-filters]");
   if (!frame || !status || !payloadEl || frame.dataset.state) return;
 
   const say = (msg: string) => {
@@ -132,6 +133,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       openBtn.hidden = false;
       openBtn.disabled = false;
     }
+    if (filtersEl) filtersEl.hidden = true;
     say(msg);
   };
 
@@ -265,6 +267,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       frame.dataset.state = "open";
       frame.dataset.projection = String(map.getProjection()?.type ?? "globe");
       if (openBtn) openBtn.hidden = true;
+      if (filtersEl) filtersEl.hidden = false;
       if (!still) {
         map.fitBounds(bounds, { padding: 28, duration: FLY_MS });
       }

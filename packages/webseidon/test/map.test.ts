@@ -121,7 +121,7 @@ describe("@cs/webseidon/map geo helpers", () => {
       ],
       {
         startups: [{ id: "1", name: "Bio</script>", hq_city: "Aurora", region: "genome-basin" }],
-        events: [{ id: "e1", title: "Lab", location: "Aurora", region: "genome-basin", lat: 39.74, lon: -104.84 }],
+        events: [{ id: "e1", title: "Lab", location: "1234 Colfax Ave, Aurora, CO 80045", region: "genome-basin", lat: 39.74, lon: -104.84 }],
       },
     );
 

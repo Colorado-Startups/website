@@ -32,7 +32,7 @@ const payloadJson = serializeMapPayload(payload);
   <section class="map-shell" data-map3d-root>
     <div class="toolbar">
       <button type="button" class="open-btn" data-map3d-open hidden>Open 3D Interactive Map</button>
-      <div class="filters" role="group" aria-label="Filter map layers">
+      <div class="filters" data-map3d-filters hidden role="group" aria-label="Filter map layers">
         <button type="button" class="filter-btn" data-map3d-filter="all" aria-pressed="true">All</button>
         <button type="button" class="filter-btn" data-map3d-filter="startups" aria-pressed="false">Startups</button>
         <button type="button" class="filter-btn" data-map3d-filter="investors" aria-pressed="false">Investors</button>
