@@ -4,23 +4,22 @@
   "domain": "spacepeak.co",
   "region": "space-peak",
   "extraLinks": [
-    { "label": "About", "href": "/about/" }
+    {
+      "label": "About",
+      "href": "/about/"
+    }
   ],
-  "standIns": {
-    "resources": "/guide/",
-    "search": "/guide/"
-  },
   "baseline": {
-    "date": "2026-12-12",
+    "date": "2026-12-13",
     "grades": {
-      "startups": "missing",
-      "investors": "missing",
-      "sponsors": "missing",
-      "resources": "partial",
-      "events": "missing",
+      "startups": "present",
+      "investors": "present",
+      "sponsors": "present",
+      "resources": "present",
+      "events": "present",
       "map": "present",
-      "community": "missing",
-      "search": "partial",
+      "community": "present",
+      "search": "present",
       "connect": "present"
     }
   }

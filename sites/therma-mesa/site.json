@@ -4,23 +4,22 @@
   "domain": "thermamesa.co",
   "region": "therma-mesa",
   "extraLinks": [
-    { "label": "About", "href": "/about/" }
+    {
+      "label": "About",
+      "href": "/about/"
+    }
   ],
-  "standIns": {
-    "resources": "/directory/",
-    "search": "/directory/"
-  },
   "baseline": {
-    "date": "2026-12-12",
+    "date": "2026-12-13",
     "grades": {
-      "startups": "missing",
-      "investors": "missing",
-      "sponsors": "missing",
-      "resources": "partial",
-      "events": "missing",
-      "map": "partial",
-      "community": "missing",
-      "search": "partial",
+      "startups": "present",
+      "investors": "present",
+      "sponsors": "present",
+      "resources": "present",
+      "events": "present",
+      "map": "present",
+      "community": "present",
+      "search": "present",
       "connect": "present"
     }
   }
