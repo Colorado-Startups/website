@@ -1,40 +1,79 @@
 ---
-// /search/: Pagefind's Component UI over this site's pages, filtered by the
-// type each tab tags. Pagefind indexes dist/ after the build, so it is empty
-// in `astro dev`. A ?q= from the header box fills the input.
+// /search/: Pagefind's Component UI over this region plus opt-in 7-site cross-search.
+// Pagefind indexes dist/ after the build, so it is empty in `astro dev`.
+import { join } from "node:path";
+
+import { otherSearchSites } from "@cs/webseidon/search";
+
 import RegionLayout from "../../layouts/RegionLayout.astro";
+import { loadSite } from "../../site";
+
+const root = join(process.cwd(), "..");
+const siteId = process.env.CS_SITE_ID ?? "genome-basin";
+const site = loadSite(root, siteId);
+const otherSites = otherSearchSites(site.id);
 ---
 
-<RegionLayout title="Search" description="Search this region's startups, investors, sponsors, mentors, resources and events.">
+<RegionLayout title="Search" description={`Search ${site.name} or all 7 Colorado Startups sites for startups, investors, sponsors, mentors, resources and events.`}>
   <section data-pagefind-ignore>
     <h1>Search</h1>
     <link rel="stylesheet" href="/pagefind/pagefind-component-ui.css" />
     <script is:inline type="module" src="/pagefind/pagefind-component-ui.js"></script>
-    <div class="search" data-search>
-      <pagefind-config></pagefind-config>
-      <pagefind-input placeholder="Search startups, investors, sponsors, mentors, resources and events"></pagefind-input>
-      <pagefind-filter-dropdown filter="type" label="Type"></pagefind-filter-dropdown>
-      <pagefind-summary></pagefind-summary>
-      <pagefind-results></pagefind-results>
+    <div class="search" data-search data-current-site={site.id}>
+      <div class="search-scope" role="group" aria-label="Search scope">
+        <button type="button" class="scope-btn" data-search-scope="local" aria-pressed="true">{site.name} only</button>
+        <button type="button" class="scope-btn" data-search-scope="all" aria-pressed="false">All 7 Colorado sites</button>
+      </div>
+
+      <div class="local-search" data-local-search>
+        <pagefind-config></pagefind-config>
+        <pagefind-input placeholder="Search startups, investors, sponsors, mentors, resources and events"></pagefind-input>
+        <pagefind-filter-dropdown filter="type" label="Type"></pagefind-filter-dropdown>
+        <pagefind-summary></pagefind-summary>
+        <pagefind-results></pagefind-results>
+      </div>
+
+      <div class="federated-search" data-federated-search hidden>
+        <form class="fed-form" role="search">
+          <label class="sr" for="fed-q">Search all 7 Colorado Startups sites</label>
+          <input
+            id="fed-q"
+            type="search"
+            class="fed-input"
+            data-federated-input
+            placeholder="Search across coloradostartups.org and all 6 regional .co sites"
+          />
+          <button type="submit" class="fed-submit">Search all</button>
+        </form>
+        <p class="fed-status" data-federated-status aria-live="polite">
+          Enter keywords to search across Colorado Startups and all 6 regional sites.
+        </p>
+        <ul class="fed-results" data-federated-results></ul>
+      </div>
+
+      <nav class="site-pills" aria-label="Search other Colorado Startups sites">
+        <span class="pills-label">Jump to site search:</span>
+        {
+          otherSites.map((s) => (
+            <a
+              class="site-pill"
+              data-domain-jump
+              data-domain-origin={s.origin}
+              href={`${s.origin}/search/`}
+              style={`--pill-accent: ${s.accent}`}
+            >
+              {s.name}
+            </a>
+          ))
+        }
+      </nav>
     </div>
   </section>
 </RegionLayout>
 
 <script>
-  const q = new URLSearchParams(location.search).get("q")?.trim();
-  if (q) {
-    void customElements.whenDefined("pagefind-input").then(() => {
-      const fill = (tries: number) => {
-        const host = document.querySelector("[data-search] pagefind-input");
-        const input = host?.querySelector("input") ?? host?.shadowRoot?.querySelector("input");
-        if (input) {
-          input.value = q;
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        } else if (tries > 0) setTimeout(() => fill(tries - 1), 100);
-      };
-      fill(30);
-    });
-  }
+  import { initEcosystemSearch } from "@cs/webseidon/search/client";
+  initEcosystemSearch();
 </script>
 
 <style>
@@ -46,5 +85,118 @@ import RegionLayout from "../../layouts/RegionLayout.astro";
     --pf-font: inherit;
     display: grid;
     gap: var(--s-3);
+  }
+  .local-search {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .local-search[hidden],
+  .federated-search[hidden] {
+    display: none;
+  }
+  .search-scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .scope-btn {
+    min-height: 2.35rem;
+    padding: 0 0.85rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .scope-btn[aria-pressed="true"] {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+    color: #001970;
+    font-weight: 700;
+  }
+  .fed-form {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .fed-input {
+    flex: 1 1 18rem;
+    min-height: 2.6rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+  }
+  .fed-submit {
+    min-height: 2.6rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 6px;
+    background: var(--c-accent);
+    color: #001970;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .fed-status {
+    margin: 0;
+    color: var(--c-text-dim);
+    font-size: 0.9rem;
+  }
+  .fed-results {
+    display: grid;
+    gap: 0.75rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  :global(.fed-card) {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    background: var(--c-surface);
+  }
+  :global(.fed-badge) {
+    justify-self: start;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--site-accent, #001970);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  :global(.fed-title) {
+    font-weight: 700;
+    color: var(--c-text);
+  }
+  :global(.fed-excerpt) {
+    margin: 0;
+    color: var(--c-text-dim);
+    font-size: 0.9rem;
+  }
+  .site-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding-top: 0.5rem;
+  }
+  .pills-label {
+    color: var(--c-text-dim);
+    font-size: 0.88rem;
+  }
+  .site-pill {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--pill-accent, var(--c-rule));
+    border-radius: 999px;
+    font-size: 0.85rem;
+    text-decoration: none;
+    color: var(--c-text);
   }
 </style>

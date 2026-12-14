@@ -29,6 +29,7 @@ import {
   type PlacementFilter,
   type PopupProps,
 } from "./geo.ts";
+import { buildDistrictHudModel, CAMERA_PRESETS, type CameraPreset, type DistrictHudTarget } from "./hud.ts";
 
 const WAIT_MS = 20_000;
 const RELIEF_SOURCE = "ws-terrain-hillshade";
@@ -117,6 +118,191 @@ function addControls(
   return { onAdd: () => box, onRemove: () => box.remove() };
 }
 
+function enableTerrain3D(map: MapLibreMap): void {
+  if (!map.getSource(RELIEF_3D_SOURCE)) {
+    map.addSource(RELIEF_3D_SOURCE, { ...TERRAIN_SPEC });
+  }
+  if (!map.getTerrain()) {
+    map.setTerrain({ source: RELIEF_3D_SOURCE, exaggeration: TERRAIN_EXAGGERATION });
+  }
+}
+
+function mountDistrictHud(
+  frame: HTMLElement,
+  map: MapLibreMap,
+  payload: Map3DPayload,
+  bounds: [[number, number], [number, number]],
+  still: boolean,
+  singleRegionFocus: [number, number] | null,
+): { update: (category: MapCategory, placement: PlacementFilter) => void; destroy: () => void } {
+  const hud = document.createElement("aside");
+  hud.className = "ws-hud";
+  hud.setAttribute("data-map3d-hud", "");
+  hud.setAttribute("aria-label", "Command HUD");
+  hud.addEventListener("click", (ev) => ev.stopPropagation());
+
+  const header = document.createElement("div");
+  header.className = "ws-hud-head";
+
+  const titleEl = document.createElement("strong");
+  titleEl.className = "ws-hud-title";
+  titleEl.textContent = "Command HUD";
+
+  const extLink = document.createElement("a");
+  extLink.className = "ws-hud-link";
+  extLink.hidden = true;
+  extLink.rel = "noopener";
+
+  const collapseBtn = document.createElement("button");
+  collapseBtn.type = "button";
+  collapseBtn.className = "ws-hud-toggle";
+  collapseBtn.setAttribute("aria-expanded", "true");
+  collapseBtn.textContent = "Hide";
+
+  header.append(titleEl, extLink, collapseBtn);
+
+  const body = document.createElement("div");
+  body.className = "ws-hud-body";
+
+  collapseBtn.addEventListener("click", () => {
+    const expanded = collapseBtn.getAttribute("aria-expanded") === "true";
+    const next = !expanded;
+    collapseBtn.setAttribute("aria-expanded", String(next));
+    collapseBtn.textContent = next ? "Hide" : "Show";
+    body.hidden = !next;
+  });
+
+  const telemetryRow = document.createElement("div");
+  telemetryRow.className = "ws-hud-telemetry";
+
+  const presetRow = document.createElement("div");
+  presetRow.className = "ws-hud-presets";
+  presetRow.setAttribute("role", "group");
+  presetRow.setAttribute("aria-label", "Camera presets");
+
+  const targetsRow = document.createElement("div");
+  targetsRow.className = "ws-hud-targets";
+  targetsRow.setAttribute("role", "group");
+  targetsRow.setAttribute("aria-label", payload.regions.length > 1 ? "District jump" : "City hub jump");
+
+  let activeTargetCenter: [number, number] =
+    singleRegionFocus ?? [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
+  let activeTargetId: string | null = null;
+  let activePresetId: CameraPreset["id"] = "strategic";
+  const animMs = still ? 0 : 750;
+
+  const syncPresetButtons = () => {
+    for (const btn of presetRow.querySelectorAll<HTMLButtonElement>("button")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.hudPreset === activePresetId));
+    }
+  };
+
+  for (const preset of CAMERA_PRESETS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.hudPreset = preset.id;
+    btn.textContent = preset.label;
+    btn.setAttribute("aria-pressed", String(preset.id === activePresetId));
+    btn.addEventListener("click", () => {
+      activePresetId = preset.id;
+      syncPresetButtons();
+      if (preset.zoom === null) {
+        map.setTerrain(null);
+        map.fitBounds(bounds, { padding: 28, pitch: preset.pitch, bearing: preset.bearing, duration: animMs });
+        return;
+      }
+      enableTerrain3D(map);
+      map.easeTo({
+        center: activeTargetCenter,
+        zoom: preset.zoom,
+        pitch: preset.pitch,
+        bearing: preset.bearing,
+        duration: animMs,
+      });
+    });
+    presetRow.append(btn);
+  }
+
+  const focusTarget = (target: DistrictHudTarget) => {
+    activeTargetId = target.id;
+    activeTargetCenter = target.center;
+    titleEl.textContent = target.label;
+    if (target.siteUrl) {
+      extLink.href = target.siteUrl;
+      extLink.textContent = target.siteUrl.replace("https://", "");
+      extLink.hidden = false;
+    } else {
+      extLink.hidden = true;
+    }
+    for (const chip of targetsRow.querySelectorAll<HTMLButtonElement>("button")) {
+      chip.setAttribute("aria-pressed", String(chip.dataset.hudTarget === target.id));
+    }
+    enableTerrain3D(map);
+    if (target.bounds) {
+      activePresetId = "isometric";
+      syncPresetButtons();
+      map.fitBounds(target.bounds, { padding: 36, pitch: 48, bearing: -12, duration: animMs });
+    } else {
+      activePresetId = "isometric";
+      syncPresetButtons();
+      map.easeTo({ center: target.center, zoom: 12.5, pitch: 54, bearing: -16, duration: animMs });
+    }
+  };
+
+  const update = (category: MapCategory, placement: PlacementFilter) => {
+    const model = buildDistrictHudModel(payload, category, placement);
+    const t = model.telemetry;
+    const chips: [string, number][] = [
+      ["Total", t.total],
+      ["S", t.startups],
+      ["I", t.investors],
+      ["Sp", t.sponsors],
+      ["M", t.mentors],
+      ["R", t.resources],
+      ["E", t.events],
+    ];
+    telemetryRow.replaceChildren(
+      ...chips.map(([k, v]) => {
+        const span = document.createElement("span");
+        span.className = "ws-hud-stat";
+        const b = document.createElement("strong");
+        b.textContent = String(v);
+        span.append(`${k} `, b);
+        return span;
+      }),
+    );
+
+    targetsRow.replaceChildren(
+      ...model.targets.map((target) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ws-hud-chip";
+        btn.dataset.hudTarget = target.id;
+        btn.setAttribute("aria-pressed", String(target.id === activeTargetId));
+        btn.style.setProperty("--hud-dot", target.color);
+        const dot = document.createElement("span");
+        dot.className = "ws-hud-dot";
+        dot.setAttribute("aria-hidden", "true");
+        const count = document.createElement("span");
+        count.className = "ws-hud-count";
+        count.textContent = String(target.total);
+        btn.append(dot, `${target.label} `, count);
+        btn.addEventListener("click", () => focusTarget(target));
+        return btn;
+      }),
+    );
+  };
+
+  body.append(telemetryRow, presetRow, targetsRow);
+  hud.append(header, body);
+  frame.append(hud);
+
+  return {
+    update,
+    destroy: () => hud.remove(),
+  };
+}
+
 export async function mountMap3D(root: HTMLElement): Promise<void> {
   const frame = root.querySelector<HTMLElement>("[data-map3d-canvas]");
   const status = root.querySelector<HTMLElement>("[data-map3d-status]");
@@ -147,11 +333,14 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
   say("Loading 3D map and terrain tiles...");
 
   let map: MapLibreMap | undefined;
+  let hudHandle: { update: (category: MapCategory, placement: PlacementFilter) => void; destroy: () => void } | undefined;
   let loaded = false;
 
   const cleanupFail = (msg: string) => {
     const prev = map;
     map = undefined;
+    hudHandle?.destroy();
+    hudHandle = undefined;
     prev?.remove();
     frame.hidden = true;
     delete frame.dataset.state;
@@ -374,7 +563,9 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       if (!still) {
         map.fitBounds(bounds, { padding: 28, duration: FLY_MS });
       }
-      say("3D map ready: toggle 3D for terrain and buildings, zoom into cities, or click any pin.");
+      hudHandle = mountDistrictHud(frame, map, payload, bounds, still, singleRegionFocus);
+      hudHandle.update(activeCategory, activePlacement);
+      say("3D map ready: switch Strategic/3D Iso/Street views, jump to any district, or click any pin.");
 
       let activePopup: MapLibrePopup | null = null;
       const interactiveLayers = [
@@ -434,6 +625,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         (map.getSource("ws-address-pins") as GeoJSONSource | undefined)?.setData(
           buildAddressPins(payload.pins, activeCategory, activePlacement),
         );
+        hudHandle?.update(activeCategory, activePlacement);
       };
 
       root.querySelectorAll<HTMLButtonElement>("[data-map3d-filter]").forEach((btn) => {

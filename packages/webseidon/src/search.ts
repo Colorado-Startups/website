@@ -1,0 +1,160 @@
+// Pure cross-site search configuration, URL safety, and Pagefind excerpt token helpers.
+export interface EcosystemSearchSite {
+  id: string;
+  name: string;
+  origin: string;
+  accent: string;
+  scopeLabel: string;
+}
+
+export const ECOSYSTEM_SEARCH_SITES: readonly EcosystemSearchSite[] = [
+  {
+    id: "main",
+    name: "Colorado Startups",
+    origin: "https://coloradostartups.org",
+    accent: "#001970",
+    scopeLabel: "All 6 Regions",
+  },
+  {
+    id: "photon-mountain",
+    name: "Photon Mountain",
+    origin: "https://photonmountain.co",
+    accent: "#0568A4",
+    scopeLabel: "Denver North Metro",
+  },
+  {
+    id: "fusion-canyon",
+    name: "Fusion Canyon",
+    origin: "https://fusioncanyon.co",
+    accent: "#067272",
+    scopeLabel: "Boulder & Northern Front Range",
+  },
+  {
+    id: "space-peak",
+    name: "Space Peak",
+    origin: "https://spacepeak.co",
+    accent: "#384C8F",
+    scopeLabel: "Colorado Springs & Pikes Peak",
+  },
+  {
+    id: "genome-basin",
+    name: "Genome Basin",
+    origin: "https://genomebasin.co",
+    accent: "#9A4901",
+    scopeLabel: "Denver South & Aurora",
+  },
+  {
+    id: "aero-plateau",
+    name: "Aero Plateau",
+    origin: "https://aeroplateau.co",
+    accent: "#7A3B8E",
+    scopeLabel: "Eastern Plains & Airport",
+  },
+  {
+    id: "therma-mesa",
+    name: "Therma Mesa",
+    origin: "https://thermamesa.co",
+    accent: "#B45309",
+    scopeLabel: "Western Slope & Mountains",
+  },
+];
+
+const ORIGIN_SET = new Set(ECOSYSTEM_SEARCH_SITES.map((s) => s.origin));
+
+export function findSearchSite(siteId: string): EcosystemSearchSite | undefined {
+  return ECOSYSTEM_SEARCH_SITES.find((s) => s.id === siteId);
+}
+
+export function otherSearchSites(currentSiteId: string): EcosystemSearchSite[] {
+  return ECOSYSTEM_SEARCH_SITES.filter((s) => s.id !== currentSiteId);
+}
+
+export function buildSiteSearchUrl(origin: string, query: string): string {
+  const url = new URL("/search/", origin);
+  const q = query.trim();
+  if (q) url.searchParams.set("q", q);
+  return url.toString();
+}
+
+export function isTrustedEcosystemOrigin(origin: string): boolean {
+  if (ORIGIN_SET.has(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+  } catch {
+    return false;
+  }
+}
+
+export function resolveResultUrl(rawUrl: string, fallbackOrigin: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
+  try {
+    const resolved = new URL(trimmed, fallbackOrigin);
+    if (!isTrustedEcosystemOrigin(resolved.origin)) return null;
+    if (resolved.protocol === "https:") return resolved.toString();
+    if (resolved.protocol === "http:" && (resolved.hostname === "127.0.0.1" || resolved.hostname === "localhost")) {
+      return resolved.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function identifySiteForUrl(url: string, currentSiteId: string): EcosystemSearchSite {
+  try {
+    const origin = new URL(url).origin;
+    const match = ECOSYSTEM_SEARCH_SITES.find((s) => s.origin === origin);
+    if (match) return match;
+  } catch {
+    // Fall back to current site below.
+  }
+  return findSearchSite(currentSiteId) ?? ECOSYSTEM_SEARCH_SITES[0];
+}
+
+export interface ExcerptSegment {
+  text: string;
+  highlighted: boolean;
+}
+
+const ENTITY_DECODE: Readonly<Record<string, string>> = {
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&#x27;": "'",
+  "&nbsp;": " ",
+  "&amp;": "&",
+};
+
+function decodeBasicEntities(text: string): string {
+  return text.replace(/&(?:lt|gt|quot|#39|#x27|nbsp|amp);/gi, (ent) => ENTITY_DECODE[ent.toLowerCase()] ?? ent);
+}
+
+/** Splits a Pagefind HTML excerpt safely into plain text and highlighted `<mark>` spans without HTML execution. */
+export function parseExcerptSegments(rawExcerpt: string): ExcerptSegment[] {
+  const segments: ExcerptSegment[] = [];
+  const pattern = /<mark>(.*?)<\/mark>/gi;
+  let lastIndex = 0;
+
+  const cleanText = (s: string) => decodeBasicEntities(s.replace(/<[^>]*>/g, ""));
+
+  for (const match of rawExcerpt.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > lastIndex) {
+      const before = cleanText(rawExcerpt.slice(lastIndex, start));
+      if (before) segments.push({ text: before, highlighted: false });
+    }
+    const marked = cleanText(match[1] ?? "");
+    if (marked) segments.push({ text: marked, highlighted: true });
+    lastIndex = start + match[0].length;
+  }
+
+  if (lastIndex < rawExcerpt.length) {
+    const tail = cleanText(rawExcerpt.slice(lastIndex));
+    if (tail) segments.push({ text: tail, highlighted: false });
+  }
+  return segments;
+}
