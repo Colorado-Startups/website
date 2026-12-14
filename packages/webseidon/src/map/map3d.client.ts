@@ -1,6 +1,6 @@
 // Lazy-loaded 3D interactive MapLibre engine for @cs/webseidon/map.
 // Stays 0 KB until the user clicks "Open 3D Interactive Map" and keeps strict 'self' CSP.
-import type { GeoJSONSource, IControl, Map as MapLibreMap, SkySpecification } from "maplibre-gl";
+import type { GeoJSONSource, IControl, Map as MapLibreMap, Popup as MapLibrePopup, SkySpecification } from "maplibre-gl";
 
 import {
   BASE_STYLE,
@@ -376,7 +376,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       }
       say("3D map ready: toggle 3D for terrain and buildings, zoom into cities, or click any pin.");
 
-      let activePopup: maplibre.Popup | null = null;
+      let activePopup: MapLibrePopup | null = null;
       const interactiveLayers = [
         "ws-address-inside",
         "ws-address-surrounding",
@@ -414,7 +414,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         }
       });
 
-      for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding", "ws-address-elsewhere", "ws-pillars-3d"]) {
+      for (const layerId of interactiveLayers) {
         map.on("mouseenter", layerId, () => {
           if (map) map.getCanvas().style.cursor = "pointer";
         });
