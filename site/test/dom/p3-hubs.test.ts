@@ -163,6 +163,8 @@ describe("P3 hubs", () => {
       "sponsor-leaderboard/rate/index.html",
       "mentors/index.html",
       "mentors/rate/index.html",
+      "contributors/index.html",
+      "contributors/rate/index.html",
       "connect/index.html",
       "agents/index.html",
     ]) {
@@ -172,5 +174,20 @@ describe("P3 hubs", () => {
       expect(body, file).not.toContain("\u2014");
       expect(body, file).not.toContain(" \u2013 ");
     }
+  });
+
+  it("/contributors/ and /contributors/rate/ render synced contributor data and seven criteria", () => {
+    const hub = doc("contributors/index.html");
+    const hubText = hub.body.textContent ?? "";
+    expect(hubText).toContain("Contributor Leaderboard");
+    expect(hubText).toContain("|additions| + |deletions|");
+    expect(hubText).toContain("paul-co-startups");
+    expect(hub.querySelector('a[href="/contributors/rate/"]')).not.toBeNull();
+
+    const rate = doc("contributors/rate/index.html");
+    const rateText = rate.body.textContent ?? "";
+    expect(rateText).toContain("Rate a Contributor (7 Criteria)");
+    expect(rateText).toContain("Code Craft");
+    expect(rate.querySelector('input[name="target_type"]')?.getAttribute("value")).toBe("contributor");
   });
 });

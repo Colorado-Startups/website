@@ -55,6 +55,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "Investors directory: https://coloradostartups.org/investors/ (filterable by all six regions).",
     "Sponsor directory: https://coloradostartups.org/sponsor-leaderboard/ (unranked alphabetical community sponsor directory).",
     "Mentors directory: https://coloradostartups.org/mentors/ (unranked alphabetical Colorado mentor program directory).",
+    "Contributor leaderboard: https://coloradostartups.org/contributors/ (open-source contributors tracked by |additions| + |deletions| and World Impact Karma).",
     "",
     "## Startup perks",
     ...perks.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),

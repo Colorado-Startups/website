@@ -6,7 +6,7 @@ import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { MENTOR_CRITERIA, REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
+import { CONTRIBUTOR_CRITERIA, MENTOR_CRITERIA, REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
 
 import { computeInvestorRatingAggregates, filterPublicFanFavorites } from "../../worker/lib/investor-ratings";
 
@@ -498,6 +498,15 @@ describe("fan ratings", () => {
     expect(mentorSubmit.res.headers.get("Location")).toBe(`${ORIGIN}/mentors/rate/check-email/`);
     const mentorVerified = await verify(mailToken(mentorSubmit.email.sent[0]!));
     expect(mentorVerified.headers.get("Location")).toBe(`${ORIGIN}/mentors/rate/thanks/`);
+
+    server.use(turnstilePasses());
+    const contributorFields = startupRatingFields({ target_type: "contributor", target_id: "example-contributor", return_to: "/contributors/rate/" });
+    for (const criterion of STARTUP_CRITERIA) delete contributorFields[criterion.id];
+    for (const criterion of CONTRIBUTOR_CRITERIA) contributorFields[criterion.id] = "5";
+    const contributorSubmit = await submitRating(contributorFields);
+    expect(contributorSubmit.res.headers.get("Location")).toBe(`${ORIGIN}/contributors/rate/check-email/`);
+    const contributorVerified = await verify(mailToken(contributorSubmit.email.sent[0]!));
+    expect(contributorVerified.headers.get("Location")).toBe(`${ORIGIN}/contributors/rate/thanks/`);
   });
 
   it("purges only expired or used tokens older than seven days", async () => {

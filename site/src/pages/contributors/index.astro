@@ -1,0 +1,410 @@
+---
+import { BAYESIAN_MIN_RATINGS, CONTRIBUTOR_CRITERIA, CONTRIBUTOR_LEADERBOARD_JSON_PATH } from "@cs/shared";
+
+import Banner from "../../components/ui/Banner.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CONTRIBUTOR_SUMMARY, CONTRIBUTORS_SNAPSHOT } from "../../lib/leaderboard/contributors";
+
+const contributors = CONTRIBUTORS_SNAPSHOT.contributors;
+const maxPastYear = Math.max(1, ...contributors.map((c) => c.past_year_lines_changed));
+const maxAllTime = Math.max(1, ...contributors.map((c) => c.lines_changed));
+
+const fmt = (n: number) => n.toLocaleString("en-US");
+const updatedDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+}).format(new Date(CONTRIBUTORS_SNAPSHOT.generated_at));
+
+const description =
+  "Colorado Startups Open-Source Contributor Leaderboard, tracking public-repo builders by absolute lines changed (|additions| + |deletions|) and World Impact Karma.";
+---
+
+<BaseLayout title="Contributor Leaderboard" description={description}>
+  <section class="section section--lit" aria-labelledby="page-title">
+    <div class="wrap stack">
+      <Banner as="h1" variant="lintel" class="cb-title">Contributor Leaderboard</Banner>
+      <p class="lede">
+        Open-source builders across Colorado Startups public repositories, tracked by absolute lines changed (|additions| + |deletions|) and World Impact Karma.
+      </p>
+      <div class="btn-row">
+        <a class="btn btn--gold" href="/contributors/rate/">Rate a Contributor (7 Criteria)</a>
+        <a class="btn btn--stone" href="/contribute/">How to Contribute</a>
+        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups">GitHub Organization</a>
+        <a class="btn btn--quiet" href={CONTRIBUTOR_LEADERBOARD_JSON_PATH}>Open JSON Data</a>
+      </div>
+      <p class="meta">
+        Code cleanup matters as much as new features: deletions weight equally with additions in |additions| + |deletions|. Snapshot synced{" "}
+        <time datetime={CONTRIBUTORS_SNAPSHOT.generated_at}>{updatedDate}</time>, excluding bot accounts.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="kpi-title">
+    <div class="wrap stack">
+      <h2 id="kpi-title">Open-Source Activity at a Glance</h2>
+      <div class="cb-kpis">
+        <article class="panel cb-kpi">
+          <p class="cb-kpi__label">Contributors tracked</p>
+          <p class="cb-kpi__value">{fmt(CONTRIBUTOR_SUMMARY.contributorsCount)}</p>
+          <p class="cb-kpi__note">Human &amp; active non-bot handles</p>
+        </article>
+        <article class="panel cb-kpi">
+          <p class="cb-kpi__label">Public repos scanned</p>
+          <p class="cb-kpi__value">{fmt(CONTRIBUTOR_SUMMARY.reposScanned)}</p>
+          <p class="cb-kpi__note">Active Colorado-Startups repos</p>
+        </article>
+        <article class="panel cb-kpi">
+          <p class="cb-kpi__label">Past-year |additions| + |deletions|</p>
+          <p class="cb-kpi__value">{fmt(CONTRIBUTOR_SUMMARY.pastYearLinesChanged)}</p>
+          <p class="cb-kpi__note">+{fmt(CONTRIBUTOR_SUMMARY.pastYearAdditions)} added / -{fmt(CONTRIBUTOR_SUMMARY.pastYearDeletions)} removed</p>
+        </article>
+        <article class="panel cb-kpi">
+          <p class="cb-kpi__label">Total commits counted</p>
+          <p class="cb-kpi__value">{fmt(CONTRIBUTOR_SUMMARY.totalCommits)}</p>
+          <p class="cb-kpi__note">{fmt(CONTRIBUTOR_SUMMARY.totalLinesChanged)} all-time lines changed</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="board-title">
+    <div class="wrap stack">
+      <div class="cb-head">
+        <div>
+          <h2 id="board-title">Lines Changed &amp; World Impact Standings</h2>
+          <p class="meta">Each bar splits additions (emerald) and deletions (gold) side by side. Select a contributor to submit a verified 7-criterion World Impact Karma rating.</p>
+        </div>
+        <div class="cb-controls">
+          <label class="cb-search">
+            <span class="visually-hidden">Filter contributors by handle or repository</span>
+            <input type="search" id="cb-filter" placeholder="Filter by @handle or repo..." autocomplete="off" />
+          </label>
+          <div class="cb-window" role="group" aria-label="Activity time window">
+            <button type="button" class="btn btn--gold cb-win-btn" data-window="year" aria-pressed="true">Past 52 weeks</button>
+            <button type="button" class="btn btn--stone cb-win-btn" data-window="all" aria-pressed="false">All time</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Colorado Startups open-source contributor leaderboard">
+        <table class="cb-table" id="cb-table">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Contributor</th>
+              <th scope="col">|Lines Changed|</th>
+              <th scope="col">Additions vs Deletions</th>
+              <th scope="col">Commits &amp; Repos</th>
+              <th scope="col">Top Repositories</th>
+              <th scope="col">World Impact Karma</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              contributors.map((c, idx) => {
+                const yearAddPct = Math.round((c.past_year_additions / maxPastYear) * 1000) / 10;
+                const yearDelPct = Math.round((c.past_year_deletions / maxPastYear) * 1000) / 10;
+                const allAddPct = Math.round((c.additions / maxAllTime) * 1000) / 10;
+                const allDelPct = Math.round((c.deletions / maxAllTime) * 1000) / 10;
+                const repoSearch = c.top_repos.map((r) => r.repo).join(" ").toLowerCase();
+                return (
+                  <tr
+                    class="cb-row"
+                    data-search={`${c.login.toLowerCase()} ${repoSearch}`}
+                    data-year-total={fmt(c.past_year_lines_changed)}
+                    data-year-add={`+${fmt(c.past_year_additions)}`}
+                    data-year-del={`-${fmt(c.past_year_deletions)}`}
+                    data-year-add-pct={yearAddPct}
+                    data-year-del-pct={yearDelPct}
+                    data-all-total={fmt(c.lines_changed)}
+                    data-all-add={`+${fmt(c.additions)}`}
+                    data-all-del={`-${fmt(c.deletions)}`}
+                    data-all-add-pct={allAddPct}
+                    data-all-del-pct={allDelPct}
+                  >
+                    <td class="cb-rank">#{idx + 1}</td>
+                    <td>
+                      <div class="cb-person">
+                        <img src={c.avatar_url} alt="" width="36" height="36" loading="lazy" />
+                        <div>
+                          <a href={c.profile_url} rel="noopener noreferrer">@{c.login}</a>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="cb-total">
+                      <strong data-total>{fmt(c.past_year_lines_changed)}</strong>
+                      <div class="cb-split">
+                        <span class="cb-add" data-add>+{fmt(c.past_year_additions)}</span>
+                        {" / "}
+                        <span class="cb-del" data-del>-{fmt(c.past_year_deletions)}</span>
+                      </div>
+                    </td>
+                    <td class="cb-bar-cell">
+                      <div class="cb-bar" role="img" aria-label={`@${c.login}: ${fmt(c.past_year_lines_changed)} lines changed (${fmt(c.past_year_additions)} additions and ${fmt(c.past_year_deletions)} deletions)`}>
+                        <span class="cb-bar__add" data-bar-add style={`width: ${Math.max(yearAddPct, c.past_year_additions > 0 ? 1.5 : 0)}%`}></span>
+                        <span class="cb-bar__del" data-bar-del style={`width: ${Math.max(yearDelPct, c.past_year_deletions > 0 ? 1.5 : 0)}%`}></span>
+                      </div>
+                    </td>
+                    <td>
+                      <strong>{fmt(c.commits)}</strong> commits
+                      <div class="cb-sub">{c.repos_count} {c.repos_count === 1 ? "repo" : "repos"}</div>
+                    </td>
+                    <td>
+                      <ul class="cb-repos">
+                        {c.top_repos.slice(0, 3).map((r) => (
+                          <li>
+                            <a href={`https://github.com/${CONTRIBUTORS_SNAPSHOT.org}/${r.repo}`} rel="noopener noreferrer">
+                              {r.repo}
+                            </a>{" "}
+                            <span class="cb-repo-n">({fmt(r.past_year_lines_changed)})</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                    <td>
+                      <a class="btn btn--gold cb-rate-btn" href={`/contributors/rate/?target=${encodeURIComponent(c.id)}`}>
+                        Rate Karma
+                      </a>
+                    </td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="karma-title">
+    <div class="wrap stack">
+      <h2 id="karma-title">Contributor World Impact Karma (7 Criteria)</h2>
+      <p>
+        Raw volume pairs with community trust. Verified raters score every criterion from 1 to 5. Weighted totals use Bayesian shrinkage with{" "}
+        <strong>m = {BAYESIAN_MIN_RATINGS}</strong> verified ratings before unlocking public standings.
+      </p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion contributor World Impact Karma weights">
+        <table class="rubric">
+          <thead>
+            <tr>
+              <th scope="col">Criterion</th>
+              <th scope="col">Weight</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              CONTRIBUTOR_CRITERIA.map((c) => (
+                <tr>
+                  <th scope="row">{c.label}</th>
+                  <td>{Math.round(c.weight * 100)}%</td>
+                </tr>
+              ))
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td>100%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn--gold" href="/contributors/rate/">Rate a Contributor</a>
+        <a class="btn btn--stone" href="/leaderboard/">Startups Leaderboard</a>
+        <a class="btn btn--stone" href="/investors/">Investors Directory</a>
+        <a class="btn btn--stone" href="/sponsor-leaderboard/">Sponsors</a>
+        <a class="btn btn--stone" href="/mentors/">Mentors</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const filterInput = document.getElementById("cb-filter");
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>(".cb-row")];
+  const winButtons = [...document.querySelectorAll<HTMLButtonElement>(".cb-win-btn")];
+
+  if (filterInput instanceof HTMLInputElement) {
+    filterInput.addEventListener("input", () => {
+      const q = filterInput.value.trim().toLowerCase();
+      for (const row of rows) {
+        const hay = row.dataset.search ?? "";
+        row.hidden = q.length > 0 && !hay.includes(q);
+      }
+    });
+  }
+
+  for (const btn of winButtons) {
+    btn.addEventListener("click", () => {
+      const win = btn.dataset.window === "all" ? "all" : "year";
+      for (const b of winButtons) {
+        const active = b === btn;
+        b.setAttribute("aria-pressed", String(active));
+        b.classList.toggle("btn--gold", active);
+        b.classList.toggle("btn--stone", !active);
+      }
+      for (const row of rows) {
+        const totalEl = row.querySelector("[data-total]");
+        const addEl = row.querySelector("[data-add]");
+        const delEl = row.querySelector("[data-del]");
+        const addBar = row.querySelector<HTMLElement>("[data-bar-add]");
+        const delBar = row.querySelector<HTMLElement>("[data-bar-del]");
+        if (win === "all") {
+          if (totalEl) totalEl.textContent = row.dataset.allTotal ?? "";
+          if (addEl) addEl.textContent = row.dataset.allAdd ?? "";
+          if (delEl) delEl.textContent = row.dataset.allDel ?? "";
+          if (addBar) addBar.style.width = `${Math.max(Number(row.dataset.allAddPct || 0), 1.5)}%`;
+          if (delBar) delBar.style.width = `${Math.max(Number(row.dataset.allDelPct || 0), 1.5)}%`;
+        } else {
+          if (totalEl) totalEl.textContent = row.dataset.yearTotal ?? "";
+          if (addEl) addEl.textContent = row.dataset.yearAdd ?? "";
+          if (delEl) delEl.textContent = row.dataset.yearDel ?? "";
+          if (addBar) addBar.style.width = `${Math.max(Number(row.dataset.yearAddPct || 0), 1.5)}%`;
+          if (delBar) delBar.style.width = `${Math.max(Number(row.dataset.yearDelPct || 0), 1.5)}%`;
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .cb-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--s-4);
+  }
+  .cb-kpi {
+    padding: var(--s-4);
+    display: grid;
+    gap: var(--s-1);
+  }
+  .cb-kpi__label {
+    margin: 0;
+    font-weight: 700;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .cb-kpi__value {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--t-step-3);
+    line-height: 1.1;
+  }
+  .cb-kpi__note {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .cb-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: var(--s-4);
+  }
+  .cb-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .cb-search input {
+    min-height: var(--size-tap);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+  }
+  .cb-window {
+    display: flex;
+    gap: var(--s-2);
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .cb-table,
+  .rubric {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 48rem;
+  }
+  .cb-table th,
+  .cb-table td,
+  .rubric th,
+  .rubric td {
+    padding: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    text-align: left;
+    vertical-align: middle;
+  }
+  .cb-rank {
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .cb-person {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-weight: 700;
+  }
+  .cb-person img {
+    border-radius: 50%;
+    border: var(--line-hair) solid var(--c-border);
+    flex-shrink: 0;
+  }
+  .cb-total {
+    white-space: nowrap;
+  }
+  .cb-split,
+  .cb-sub,
+  .cb-repo-n {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .cb-add {
+    color: var(--c-pine);
+    font-weight: 700;
+  }
+  .cb-del {
+    color: var(--c-gold-on-night);
+    font-weight: 700;
+  }
+  .cb-bar-cell {
+    min-width: 11rem;
+  }
+  .cb-bar {
+    display: flex;
+    height: 12px;
+    width: 100%;
+    background: var(--c-surface);
+    border-radius: var(--r-chisel);
+    overflow: hidden;
+    border: var(--line-hair) solid var(--c-rule);
+  }
+  .cb-bar__add {
+    background: var(--c-pine);
+    display: block;
+    height: 100%;
+  }
+  .cb-bar__del {
+    background: var(--c-accent-deep);
+    display: block;
+    height: 100%;
+  }
+  .cb-repos {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: var(--s-1);
+    font-size: var(--t-step--1);
+  }
+  .cb-rate-btn {
+    white-space: nowrap;
+  }
+</style>
