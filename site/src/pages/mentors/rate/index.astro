@@ -1,0 +1,29 @@
+---
+import { MENTOR_CRITERIA } from "@cs/shared";
+import { getCollection } from "astro:content";
+
+import RatingForm from "../../../components/leaderboard/RatingForm.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const options = (await getCollection("mentorLeaderboard"))
+  .map((e) => ({ id: e.data.id, name: e.data.name }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+---
+<BaseLayout title="Rate a Mentor (7 Criteria)" description="Rate a Colorado startup mentor program across seven World Impact Karma criteria.">
+  <section class="section section--lit">
+    <div class="wrap stack narrow">
+      <h1>Rate a Mentor (7 Criteria)</h1>
+      <p class="lede">
+        Score every World Impact Karma criterion from 1 to 5. We email you a one-time verification link before the rating counts.
+      </p>
+      <RatingForm
+        targetType="mentor"
+        options={options}
+        criteria={MENTOR_CRITERIA}
+        returnTo="/mentors/rate/"
+        targetLabel="Mentor program or mentor"
+      />
+    </div>
+  </section>
+</BaseLayout>
+<style>.narrow { max-width: 52rem; }</style>

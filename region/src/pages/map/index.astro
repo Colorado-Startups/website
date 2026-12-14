@@ -42,10 +42,10 @@ const surroundingTotal = payload.counts
 <RegionLayout title={`3D Map - ${site.name}`} description={`Interactive 3D map and city activity across ${site.name}.`}>
   <section class="head">
     <h1>{site.name} 3D Map</h1>
-    <p>Canonical road loop, Mapterhorn 3D terrain, street-address pins, and city density across startups, investors, sponsors, mentors, resources, and events.</p>
+    <p>Descriptive road-loop guide, Mapterhorn 3D terrain, 3D buildings, street-address pins, and city density across core and nearby startups, investors, sponsors, mentors, resources, and events.</p>
     <div class="map-kpis" role="region" aria-label="Placement summary">
-      <span class="kpi"><strong>{inBoundaryTotal}</strong> Inside Boundary</span>
-      <span class="kpi"><strong>{surroundingTotal}</strong> Surrounding Area</span>
+      <span class="kpi"><strong>{inBoundaryTotal}</strong> Core Area</span>
+      <span class="kpi"><strong>{surroundingTotal}</strong> Nearby Area</span>
       <span class="kpi"><strong>{payload.counts?.totalPins ?? payload.pins.length}</strong> Mapped Addresses</span>
     </div>
   </section>
@@ -63,12 +63,12 @@ const surroundingTotal = payload.counts
         <button type="button" class="filter-btn" data-map3d-filter="events" aria-pressed="false">Events</button>
         <span class="filter-sep" aria-hidden="true">|</span>
         <button type="button" class="filter-btn" data-map3d-placement="all" aria-pressed="true">All Areas</button>
-        <button type="button" class="filter-btn" data-map3d-placement="inside" aria-pressed="false">Inside Boundary</button>
-        <button type="button" class="filter-btn" data-map3d-placement="surrounding" aria-pressed="false">Surrounding Area</button>
+        <button type="button" class="filter-btn" data-map3d-placement="inside" aria-pressed="false">Core Area</button>
+        <button type="button" class="filter-btn" data-map3d-placement="surrounding" aria-pressed="false">Nearby Area</button>
       </div>
     </div>
 
-    <p class="status" data-map3d-status aria-live="polite">Static boundary map below. Open the 3D map for Globe zoom, 1.5x terrain, road labels, and street-address pins.</p>
+    <p class="status" data-map3d-status aria-live="polite">Static road-loop guide below. Open the 3D map for Globe zoom, 1.5x terrain, 3D buildings, road labels, and street-address pins.</p>
 
     <div class="frame">
       <div class="live-canvas" data-map3d-canvas data-live-map hidden></div>

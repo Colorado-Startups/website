@@ -79,17 +79,20 @@ describe("P3 hubs", () => {
     const page = doc("investors/nominate/index.html");
     const form = page.querySelector<HTMLFormElement>('form[action="/api/investor-nominate"]');
     expect(form).not.toBeNull();
-    for (const name of ["firm_name", "firm_website", "hq_county", "colorado_deployed_3yr_usd", "colorado_deals_3yr_count", "colorado_only_attestation", "website"]) {
+    for (const name of ["firm_name", "firm_website", "hq_county", "colorado_deployed_3yr_usd", "past_year_invested_usd", "colorado_deals_3yr_count", "colorado_only_attestation", "website"]) {
       expect(form!.querySelector(`[name="${name}"]`), name).not.toBeNull();
     }
+    const nominatePage = doc("leaderboard/nominate/index.html");
+    expect(nominatePage.querySelector('input[name="past_year_costs_usd"]')).not.toBeNull();
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
   });
 
-  it("startup, investor, and sponsor rating forms post exact target types and seven criteria", () => {
+  it("startup, investor, sponsor, and mentor rating forms post exact target types and seven criteria", () => {
     for (const [file, target] of [
       ["leaderboard/rate/index.html", "startup"],
       ["investors/rate/index.html", "investor"],
       ["sponsor-leaderboard/rate/index.html", "sponsor"],
+      ["mentors/rate/index.html", "mentor"],
     ] as const) {
       const page = doc(file);
       const form = page.querySelector<HTMLFormElement>('form[action="/api/fan-rate"]');
@@ -158,6 +161,8 @@ describe("P3 hubs", () => {
       "investors/rate/index.html",
       "sponsor-leaderboard/index.html",
       "sponsor-leaderboard/rate/index.html",
+      "mentors/index.html",
+      "mentors/rate/index.html",
       "connect/index.html",
       "agents/index.html",
     ]) {

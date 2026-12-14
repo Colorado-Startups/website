@@ -167,7 +167,8 @@ describe("pathWithInvalidFields (#132)", () => {
 
   it("covers every field the parser can report", () => {
     const blank = new FormData();
-    // Optional funding fields are reported only when posted, so make each one invalid.
+    // Optional numeric/URL fields are reported only when posted, so make each one invalid.
+    blank.set(F.pastYearCosts, "not-a-number");
     blank.set(F.baseYearFunding, "not-a-number");
     blank.set(F.current3yrFunding, "not-a-number");
     blank.set(F.fundingVerificationUrl, "javascript:alert(1)");
