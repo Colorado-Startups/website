@@ -1,25 +1,33 @@
 // Lazy-loaded 3D interactive MapLibre engine for @cs/webseidon/map.
 // Stays 0 KB until the user clicks "Open 3D Interactive Map" and keeps strict 'self' CSP.
-import type { GeoJSONSource, IControl, Map as MapLibreMap } from "maplibre-gl";
+import type { GeoJSONSource, IControl, Map as MapLibreMap, SkySpecification } from "maplibre-gl";
 
 import {
   BASE_STYLE,
   boundsFromCoords,
   buildAddressPins,
+  buildBuildings3DLayerSpec,
   buildCityPillars,
   buildOverviewPins,
+  BUILDING_FOCUS_ZOOM,
+  dedupePopupFeatures,
   firstSymbolLayerId,
   FLY_MS,
   GLOBE_ZOOM,
+  MAP_LIGHT_SPEC,
+  MAP_SKY_SPEC,
+  pickPrimaryCityCenter,
   PILLAR_MIN_ZOOM,
-  renderPopupHtml,
+  renderPopupStackHtml,
   TERRAIN_ATTRIBUTION,
+  TERRAIN_BEARING,
   TERRAIN_EXAGGERATION,
   TERRAIN_PITCH,
   TERRAIN_TILES,
   type Map3DPayload,
   type MapCategory,
   type PlacementFilter,
+  type PopupProps,
 } from "./geo.ts";
 
 const WAIT_MS = 20_000;
@@ -50,7 +58,13 @@ function ensureStylesheet(doc: Document, href: string): Promise<void> {
   });
 }
 
-function addControls(map: MapLibreMap, bounds: [[number, number], [number, number]], frame: HTMLElement, still: boolean): IControl {
+function addControls(
+  map: MapLibreMap,
+  bounds: [[number, number], [number, number]],
+  frame: HTMLElement,
+  still: boolean,
+  singleRegionFocus: [number, number] | null,
+): IControl {
   const box = Object.assign(document.createElement("div"), { className: "maplibregl-ctrl ws-map3d-controls" });
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Map controls");
@@ -63,13 +77,23 @@ function addControls(map: MapLibreMap, bounds: [[number, number], [number, numbe
   };
 
   const step = () => Math.max(48, Math.round(Math.min(frame.clientWidth, frame.clientHeight) / 4));
-  const terrainBtn = makeBtn("Toggle 3D terrain", "3D", () => {
+  const terrainBtn = makeBtn("Toggle 3D terrain and buildings", "3D", () => {
     const on = !map.getTerrain();
     if (on && !map.getSource(RELIEF_3D_SOURCE)) {
       map.addSource(RELIEF_3D_SOURCE, { ...TERRAIN_SPEC });
     }
     map.setTerrain(on ? { source: RELIEF_3D_SOURCE, exaggeration: TERRAIN_EXAGGERATION } : null);
-    map.easeTo({ pitch: on ? TERRAIN_PITCH : 0, ...(still ? { duration: 0 } : {}) });
+    if (on) {
+      const focusNow = singleRegionFocus && map.getZoom() < BUILDING_FOCUS_ZOOM;
+      map.easeTo({
+        pitch: TERRAIN_PITCH,
+        bearing: TERRAIN_BEARING,
+        ...(focusNow ? { center: singleRegionFocus, zoom: BUILDING_FOCUS_ZOOM } : {}),
+        ...(still ? { duration: 0 } : {}),
+      });
+    } else {
+      map.easeTo({ pitch: 0, bearing: 0, ...(still ? { duration: 0 } : {}) });
+    }
   });
   terrainBtn.setAttribute("aria-pressed", "false");
 
@@ -172,7 +196,8 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       map.jumpTo({ center: [(w + e) / 2, (s + n) / 2], zoom: GLOBE_ZOOM });
     }
 
-    map.addControl(addControls(map, bounds, frame, still), "top-right");
+    const singleRegionFocus = payload.regions.length === 1 ? pickPrimaryCityCenter(payload.cities) : null;
+    map.addControl(addControls(map, bounds, frame, still, singleRegionFocus), "top-right");
 
     let activeCategory: MapCategory = "all";
     let activePlacement: PlacementFilter = "all";
@@ -180,6 +205,10 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
     map.once("style.load", () => {
       if (!map) return;
       map.setProjection({ type: "globe" });
+      map.setLight(MAP_LIGHT_SPEC);
+      if (typeof map.setSky === "function") {
+        map.setSky(MAP_SKY_SPEC as SkySpecification);
+      }
       const below = firstSymbolLayerId(map.getStyle().layers);
 
       map.addSource(RELIEF_SOURCE, { ...TERRAIN_SPEC });
@@ -188,7 +217,12 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
           id: "ws-hillshade",
           type: "hillshade",
           source: RELIEF_SOURCE,
-          paint: { "hillshade-exaggeration": 0.4 },
+          paint: {
+            "hillshade-exaggeration": 0.45,
+            "hillshade-highlight-color": "#FFF9EB",
+            "hillshade-shadow-color": "#263B5E",
+            "hillshade-accent-color": "#384C8F",
+          },
         },
         below,
       );
@@ -222,6 +256,15 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       );
       map.addLayer(
         {
+          id: "ws-regions-glow",
+          type: "line",
+          source: "ws-regions",
+          paint: { "line-color": ["get", "color"], "line-width": 7, "line-opacity": 0.18, "line-blur": 4 },
+        },
+        below,
+      );
+      map.addLayer(
+        {
           id: "ws-regions-line",
           type: "line",
           source: "ws-regions",
@@ -229,6 +272,10 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         },
         below,
       );
+
+      if (map.getSource("openmaptiles")) {
+        map.addLayer(buildBuildings3DLayerSpec("openmaptiles") as unknown as Parameters<MapLibreMap["addLayer"]>[0], below);
+      }
 
       map.addSource("ws-pillars", {
         type: "geojson",
@@ -244,7 +291,8 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
             "fill-extrusion-color": ["get", "color"],
             "fill-extrusion-height": ["get", "height"],
             "fill-extrusion-base": 0,
-            "fill-extrusion-opacity": 0.82,
+            "fill-extrusion-opacity": 0.72,
+            "fill-extrusion-vertical-gradient": true,
           },
         },
         below,
@@ -326,25 +374,44 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       if (!still) {
         map.fitBounds(bounds, { padding: 28, duration: FLY_MS });
       }
-      say("3D map ready: toggle 3D terrain, zoom in for city pillars, or click any pin.");
+      say("3D map ready: toggle 3D for terrain and buildings, zoom into cities, or click any pin.");
 
-      const openPopupAt = (coords: [number, number], props: Record<string, unknown>) => {
+      let activePopup: maplibre.Popup | null = null;
+      const interactiveLayers = [
+        "ws-address-inside",
+        "ws-address-surrounding",
+        "ws-address-elsewhere",
+        "ws-pins-circle",
+        "ws-pillars-3d",
+      ];
+      map.on("click", (e) => {
         if (!map) return;
-        new maplibre.Popup().setLngLat(coords).setHTML(renderPopupHtml(props)).addTo(map);
-      };
-
-      for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding", "ws-address-elsewhere"]) {
-        map.on("click", layerId, (e) => {
-          const feat = e.features?.[0];
-          if (!feat || feat.geometry.type !== "Point") return;
-          openPopupAt(feat.geometry.coordinates as [number, number], (feat.properties ?? {}) as Record<string, unknown>);
+        const presentLayers = interactiveLayers.filter((id) => Boolean(map?.getLayer(id)));
+        if (presentLayers.length === 0) return;
+        const raw = map.queryRenderedFeatures(e.point, { layers: presentLayers });
+        const items = dedupePopupFeatures(raw.map((f) => (f.properties ?? {}) as PopupProps));
+        if (items.length === 0) return;
+        const coords: [number, number] =
+          raw[0]?.geometry.type === "Point"
+            ? (raw[0].geometry.coordinates as [number, number])
+            : [e.lngLat.lng, e.lngLat.lat];
+        activePopup?.remove();
+        const popup = new maplibre.Popup().setLngLat(coords).setHTML(renderPopupStackHtml(items, 0)).addTo(map);
+        activePopup = popup;
+        popup.on("close", () => {
+          if (activePopup === popup) activePopup = null;
         });
-      }
-
-      map.on("click", "ws-pillars-3d", (e) => {
-        const feat = e.features?.[0];
-        if (!feat) return;
-        openPopupAt([e.lngLat.lng, e.lngLat.lat], (feat.properties ?? {}) as Record<string, unknown>);
+        if (items.length > 1) {
+          let idx = 0;
+          popup.getElement().addEventListener("click", (ev) => {
+            const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-map3d-step]");
+            if (!btn) return;
+            ev.stopPropagation();
+            const dir = btn.dataset.map3dStep === "prev" ? -1 : 1;
+            idx = (idx + dir + items.length) % items.length;
+            popup.setHTML(renderPopupStackHtml(items, idx));
+          });
+        }
       });
 
       for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding", "ws-address-elsewhere", "ws-pillars-3d"]) {
