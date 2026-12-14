@@ -178,7 +178,7 @@ async function main() {
         commits: c.commits,
         repos_count: sortedRepos.length,
         repos: sortedRepos.map((r) => r.repo),
-        top_repos: sortedRepos.slice(0, 6),
+        top_repos: sortedRepos,
       };
     })
     .sort(

@@ -5,6 +5,8 @@
 // read is not kept, so the next request tries again.
 import {
   COMPANIES_JSON_PATH,
+  CONTRIBUTOR_LEADERBOARD_JSON_PATH,
+  ContributorLeaderboardSnapshotSchema,
   EVENTS_JSON_PATH,
   FAN_FAVORITES_JSON_PATH,
   GUIDES_JSON_PATH,
@@ -24,6 +26,7 @@ import {
   ResourceCardSchema,
   RESOURCES_JSON_PATH,
   SPONSOR_LEADERBOARD_JSON_PATH,
+  type ContributorLeaderboardSnapshot,
   type OpenCompany,
   type OpenEvent,
   type OpenFanFavorite,
@@ -48,6 +51,7 @@ export interface OpenData {
   investors: readonly OpenInvestor[];
   sponsors: readonly OpenSponsor[];
   mentors?: readonly OpenMentor[];
+  contributors?: ContributorLeaderboardSnapshot;
   perks: readonly OpenPerk[];
   fanFavorites: readonly OpenFanFavorite[];
 }
@@ -70,9 +74,20 @@ async function readOptionalList<T>(assets: AssetsFetcher, path: string, schema: 
   }
 }
 
+async function readOptionalObject<T>(assets: AssetsFetcher, path: string, schema: z.ZodType<T>): Promise<T | undefined> {
+  try {
+    const res = await assets.fetch(new Request(`https://assets.invalid${path}`));
+    if (!res.ok) return undefined;
+    const parsed = schema.safeParse(await res.json());
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Reads every file. Throws when one cannot be read, so nothing half-loaded is kept. */
 async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
-  const [resources, companies, events, guides, regions, investors, sponsors, mentors, perks, fanFavorites] = await Promise.all([
+  const [resources, companies, events, guides, regions, investors, sponsors, mentors, contributors, perks, fanFavorites] = await Promise.all([
     readList(assets, RESOURCES_JSON_PATH, ResourceCardSchema),
     readList(assets, COMPANIES_JSON_PATH, OpenCompanySchema),
     readList(assets, EVENTS_JSON_PATH, OpenEventSchema),
@@ -81,10 +96,11 @@ async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
     readList(assets, INVESTORS_JSON_PATH, OpenInvestorSchema),
     readList(assets, SPONSOR_LEADERBOARD_JSON_PATH, OpenSponsorSchema),
     readOptionalList(assets, MENTOR_LEADERBOARD_JSON_PATH, OpenMentorSchema),
+    readOptionalObject(assets, CONTRIBUTOR_LEADERBOARD_JSON_PATH, ContributorLeaderboardSnapshotSchema),
     readList(assets, PERKS_JSON_PATH, OpenPerkSchema),
     readList(assets, FAN_FAVORITES_JSON_PATH, OpenFanFavoriteSchema),
   ]);
-  return { resources, companies, events, guides, regions, investors, sponsors, mentors, perks, fanFavorites };
+  return { resources, companies, events, guides, regions, investors, sponsors, mentors, contributors, perks, fanFavorites };
 }
 
 const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [], investors: [], sponsors: [], mentors: [], perks: [], fanFavorites: [] };
