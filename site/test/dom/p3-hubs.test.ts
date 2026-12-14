@@ -190,6 +190,10 @@ describe("P3 hubs", () => {
     expect(firstRow?.getAttribute("data-handle")).toBe("paul-co-startups");
     expect(firstRow?.getAttribute("data-search") ?? "").toContain(".github");
     expect(hub.querySelector('img[src*="avatars.githubusercontent.com"]')).toBeNull();
+    const beehtrixRow = hub.querySelector('.cb-row[data-handle="beehtrix"]');
+    expect(beehtrixRow).not.toBeNull();
+    expect(beehtrixRow!.textContent).toContain("1 commit");
+    expect(beehtrixRow!.textContent).not.toContain("1 commits");
 
     const rate = doc("contributors/rate/index.html");
     const rateText = rate.body.textContent ?? "";

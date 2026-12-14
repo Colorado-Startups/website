@@ -154,7 +154,7 @@ const description =
                       </div>
                     </td>
                     <td>
-                      <strong>{fmt(c.commits)}</strong> commits
+                      <strong>{fmt(c.commits)}</strong> {c.commits === 1 ? "commit" : "commits"}
                       <div class="cb-sub">{c.repos_count} {c.repos_count === 1 ? "repo" : "repos"}</div>
                     </td>
                     <td>
@@ -361,6 +361,8 @@ const description =
     gap: var(--s-3);
   }
   .cb-search input {
+    min-width: 17rem;
+    width: min(100%, 20rem);
     min-height: var(--size-tap);
     padding: var(--s-2) var(--s-3);
     border: var(--line-hair) solid var(--c-border);

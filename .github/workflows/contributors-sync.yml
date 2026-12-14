@@ -1,0 +1,66 @@
+name: contributors-sync
+
+# ADVISORY. No ruleset requires this check. Runs weekly on Monday UTC on GitHub's
+# free Ubuntu runner to keep data/contributor-leaderboard/contributors.json current.
+
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: contributors-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-contributors:
+    name: sync-contributors
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Sync public repo contributor stats
+        id: sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/contributors/sync-contributors.mjs
+          CHANGED=$(node -e '
+            const fs = require("fs");
+            const cp = require("child_process");
+            const strip = (s) => {
+              const d = JSON.parse(s);
+              return JSON.stringify({ org: d.org, repos_scanned: d.repos_scanned, window_weeks: d.window_weeks, formula: d.formula, contributors: d.contributors });
+            };
+            const prev = strip(cp.execFileSync("git", ["show", "HEAD:data/contributor-leaderboard/contributors.json"], { encoding: "utf8" }));
+            const next = strip(fs.readFileSync("data/contributor-leaderboard/contributors.json", "utf8"));
+            process.stdout.write(prev === next ? "false" : "true");
+          ')
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update contributor sync PR
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B chore/contributors-sync
+          git add data/contributor-leaderboard/contributors.json
+          git commit -s -m "chore(contributors): sync weekly public repository contributor stats"
+          git push --force-with-lease origin chore/contributors-sync
+          if [ "$(gh pr list --repo "$GITHUB_REPOSITORY" --head chore/contributors-sync --state open --json number --jq length)" = "0" ]; then
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head chore/contributors-sync \
+              --title "chore(contributors): weekly public repo contributor stats sync" \
+              --body "Automated weekly sync of \`data/contributor-leaderboard/contributors.json\` across active public \`Colorado-Startups\` repositories."
+          fi

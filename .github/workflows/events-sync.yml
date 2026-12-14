@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -31,6 +31,7 @@ jobs:
             ("startup-leaderboard", "https://colorado-startups.github.io/startup-leaderboard/startups.json", "companies"),
             ("investor-leaderboard", "https://colorado-startups.github.io/investor-leaderboard/investors.json", "investors"),
             ("sponsor-leaderboard", "https://colorado-startups.github.io/sponsor-leaderboard/sponsors.json", "sponsors"),
+            ("mentor-leaderboard", "https://colorado-startups.github.io/mentor-leaderboard/mentors.json", "mentors"),
             ("resources", "https://colorado-startups.github.io/resources/resources.json", "resources"),
             ("guild", "https://colorado-startups.github.io/guild/halls.json", "halls"),
           ]
