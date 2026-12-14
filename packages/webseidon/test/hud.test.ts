@@ -70,6 +70,7 @@ const statewidePayload: Map3DPayload = {
     { id: "s1", title: "Alpha", category: "startups", city: "Denver North", regionId: "photon-mountain", placement: "inside", lon: -104.99, lat: 39.77 },
     { id: "i1", title: "Peak VC", category: "investors", city: "Denver North", regionId: "photon-mountain", placement: "surrounding", lon: -105.0, lat: 39.8 },
     { id: "m1", title: "COS Mentor", category: "mentors", city: "Colorado Springs", regionId: "space-peak", placement: "inside", lon: -104.82, lat: 38.83 },
+    { id: "e-vail", title: "Ski Day", category: "events", city: "Vail", regionId: "therma-mesa", placement: "elsewhere", lon: -106.37, lat: 39.64 },
   ],
 };
 
@@ -95,11 +96,13 @@ test("computePolygonBounds handles single and MultiPolygon rings", () => {
   assert.deepEqual(bounds, [[-105.1, 39.7], [-104.8, 39.95]]);
 });
 
-test("buildDistrictHudModel derives telemetry from city aggregates (including zero-pin resources) and filters inside/surrounding cleanly", () => {
+test("buildDistrictHudModel derives telemetry from city aggregates (plus elsewhere pins) and filters inside/surrounding cleanly", () => {
   const all = buildDistrictHudModel(statewidePayload, "all", "all");
   assert.equal(all.mode, "statewide");
   assert.equal(all.telemetry.resources, 12);
-  assert.equal(all.telemetry.total, 43);
+  assert.equal(all.telemetry.events, 4);
+  assert.equal(all.telemetry.elsewhere, 1);
+  assert.equal(all.telemetry.total, 44);
   assert.equal(all.telemetry.inside, 39);
   assert.equal(all.telemetry.surrounding, 4);
   assert.equal(all.targets.length, 2);
@@ -110,11 +113,13 @@ test("buildDistrictHudModel derives telemetry from city aggregates (including ze
   const mentorsInside = buildDistrictHudModel(statewidePayload, "mentors", "inside");
   assert.equal(mentorsInside.telemetry.total, 2);
   assert.equal(mentorsInside.telemetry.mentors, 2);
+  assert.equal(mentorsInside.telemetry.elsewhere, 0);
   assert.equal(mentorsInside.targets[0]?.total, 0);
   assert.equal(mentorsInside.targets[1]?.total, 2);
 
   const zeroMentorsSurrounding = buildDistrictHudModel(statewidePayload, "mentors", "surrounding");
   assert.equal(zeroMentorsSurrounding.telemetry.total, 0);
+  assert.equal(zeroMentorsSurrounding.telemetry.elsewhere, 0);
   assert.equal(zeroMentorsSurrounding.targets[0]?.total, 0);
   assert.equal(zeroMentorsSurrounding.targets[1]?.total, 0);
 });

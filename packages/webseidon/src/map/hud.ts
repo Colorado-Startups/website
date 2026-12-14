@@ -145,6 +145,11 @@ export function buildDistrictHudModel(
         telemetry.surrounding += countForCategory(city.surroundingCounts ?? ZERO_CITY_COUNTS, category);
       }
     }
+    for (const pin of pins) {
+      if (pin.placement === "inside" || pin.placement === "surrounding") continue;
+      telemetry[pin.category] += 1;
+      telemetry.elsewhere += 1;
+    }
     telemetry.total =
       telemetry.startups +
       telemetry.investors +

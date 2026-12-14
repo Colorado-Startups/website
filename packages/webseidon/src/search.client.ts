@@ -242,6 +242,11 @@ export function initEcosystemSearch(root: HTMLElement | null = document.querySel
   };
   localBox?.addEventListener("input", syncFromLocal);
   localBox?.addEventListener("change", syncFromLocal);
+  // Pagefind's internal Clear button and Escape key reset input.value without firing input/change.
+  localBox?.addEventListener("click", () => queueMicrotask(syncFromLocal));
+  localBox?.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") queueMicrotask(syncFromLocal);
+  });
 
   federatedInput?.addEventListener("input", () => {
     clearTimeout(timer);
