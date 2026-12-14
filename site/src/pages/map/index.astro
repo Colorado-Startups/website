@@ -1,0 +1,195 @@
+---
+// /map/: Webseidon 3D Interactive Map Builder across all 6 canonical Colorado regions.
+// Ships an instant static SVG poster + regional summary table at 0 KB startup JS,
+// and lazy-loads MapLibre 6 (Globe + 1.5x Mapterhorn DEM + 3D city pillars + pins) on press.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { REGION_META } from "@cs/shared";
+import { buildMapPayload, projectSvgPoster, serializeMapPayload, type GeoZoneFeature } from "@cs/webseidon/map";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { openCompanies, openEvents, openInvestors, openResources, openSponsors } from "../../lib/data/open-data";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const geoJson = JSON.parse(readFileSync(join(root, "data/geo/regions.geojson"), "utf8")) as {
+  features: GeoZoneFeature[];
+};
+
+const [companies, investors, sponsors, resources, events] = await Promise.all([
+  openCompanies(),
+  openInvestors(),
+  openSponsors(),
+  openResources(),
+  openEvents(),
+]);
+
+const payload = buildMapPayload("Colorado Startups", null, geoJson.features, {
+  startups: companies,
+  investors,
+  sponsors,
+  resources,
+  events,
+});
+const poster = projectSvgPoster(payload.regions, payload.cities, 720, 400);
+const payloadJson = serializeMapPayload(payload);
+---
+
+<BaseLayout title="Colorado 3D Startup Map" description="Interactive 3D map of Colorado's six startup regions, cities, startups, investors, sponsors, resources, and events.">
+  <section class="section section--lit" aria-labelledby="page-title">
+    <div class="wrap">
+      <p class="eyebrow">Six Regions, One Map</p>
+      <h1 id="page-title">Colorado 3D Startup Map</h1>
+      <p class="lede">
+        Explore all six canonical startup regions over 3D terrain, filter by dataset, or jump into a regional site.
+      </p>
+
+      <div class="map-shell" data-map3d-root>
+        <div class="toolbar">
+          <button type="button" class="open-btn" data-map3d-open hidden>Open 3D Interactive Map</button>
+          <div class="filters" role="group" aria-label="Filter map layers">
+            <button type="button" class="filter-btn" data-map3d-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-btn" data-map3d-filter="startups" aria-pressed="false">Startups</button>
+            <button type="button" class="filter-btn" data-map3d-filter="investors" aria-pressed="false">Investors</button>
+            <button type="button" class="filter-btn" data-map3d-filter="sponsors" aria-pressed="false">Sponsors</button>
+            <button type="button" class="filter-btn" data-map3d-filter="resources" aria-pressed="false">Resources</button>
+            <button type="button" class="filter-btn" data-map3d-filter="events" aria-pressed="false">Events</button>
+          </div>
+        </div>
+
+        <p class="status" data-map3d-status aria-live="polite">
+          Static region boundary view below. Open the 3D map for Globe fly-in, 1.5x terrain, and 3D city pillars.
+        </p>
+
+        <div class="frame">
+          <div class="live-canvas" data-map3d-canvas hidden></div>
+          <svg class="poster" viewBox={`0 0 ${poster.width} ${poster.height}`} role="img" aria-label="Six Colorado startup regions and city activity">
+            <rect width={poster.width} height={poster.height} rx="8" fill="var(--c-surface)" />
+            {poster.rings.map((r) => (
+              <polygon points={r.points} fill={r.color} fill-opacity="0.16" stroke={r.color} stroke-width="2.5" stroke-linejoin="round" />
+            ))}
+            {poster.cities.map((c) => (
+              <circle cx={c.cx} cy={c.cy} r={c.r} fill={c.color} stroke="var(--c-ground)" stroke-width="1.5">
+                <title>{`${c.name} (${c.regionName}): ${c.total}`}</title>
+              </circle>
+            ))}
+          </svg>
+        </div>
+
+        <script type="application/json" data-map3d-payload set:html={payloadJson} />
+      </div>
+
+      <section class="regions-grid" aria-label="Six startup regions">
+        <h2>Regional Sites</h2>
+        <ul>
+          {Object.entries(REGION_META).map(([id, meta]) => (
+            <li>
+              <a href={`/regions/${id}/`}>
+                <strong>{meta.name}</strong>
+              </a>
+              <span class="meta"> · <a href={meta.site}>{meta.site.replace("https://", "")}</a></span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { bindMap3D } from "@cs/webseidon/map/client";
+  bindMap3D();
+</script>
+
+<style>
+  .eyebrow {
+    font-size: var(--t-step--1);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--c-text-dim);
+    margin: 0 0 var(--s-2);
+  }
+  .lede {
+    max-width: var(--t-measure);
+    margin-bottom: var(--s-5);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    align-items: center;
+    margin-bottom: var(--s-3);
+  }
+  .open-btn {
+    min-height: var(--size-tap);
+    padding: 0 var(--s-4);
+    border: 0;
+    border-radius: var(--r-bevel);
+    background: var(--c-accent);
+    color: var(--c-accent-ink, #001970);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .filter-btn {
+    min-height: 2.25rem;
+    padding: 0 var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    cursor: pointer;
+  }
+  .filter-btn[aria-pressed="true"] {
+    border-color: var(--c-accent);
+    background: color-mix(in srgb, var(--c-accent) 18%, var(--c-surface));
+    font-weight: 700;
+  }
+  .status {
+    margin: 0 0 var(--s-3);
+    color: var(--c-text-dim);
+  }
+  .frame {
+    position: relative;
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel);
+    overflow: hidden;
+    background: var(--c-surface);
+  }
+  .poster {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .live-canvas {
+    width: 100%;
+    height: clamp(360px, 60vh, 560px);
+  }
+  .live-canvas[data-state="open"] + .poster {
+    display: none;
+  }
+  .regions-grid {
+    margin-top: var(--s-7);
+  }
+  .regions-grid ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-3);
+    list-style: none;
+    padding: 0;
+  }
+  .regions-grid li {
+    padding: var(--s-3);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel);
+  }
+</style>

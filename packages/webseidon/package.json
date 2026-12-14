@@ -6,7 +6,9 @@
   "description": "The frame every Colorado Startups site shares: the main nav from sites/contract.json and the region-first record rule. Astro reads it as TypeScript source.",
   "exports": {
     "./nav": "./src/nav.ts",
-    "./records": "./src/records.ts"
+    "./records": "./src/records.ts",
+    "./map": "./src/map/index.ts",
+    "./map/client": "./src/map/map3d.client.ts"
   },
   "scripts": {
     "test": "node --test test/"

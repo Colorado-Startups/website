@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  boundsFromCoords,
+  buildCityPillars,
+  buildOverviewPins,
+  clampPillarHeight,
+  firstSymbolLayerId,
+  PILLAR_MAX_HEIGHT_M,
+  PILLAR_MIN_HEIGHT_M,
+  renderPopupHtml,
+  safeHref,
+} from "../src/map/geo.ts";
+import { buildMapPayload, projectSvgPoster, serializeMapPayload } from "../src/map/payload.ts";
+
+describe("@cs/webseidon/map geo helpers", () => {
+  it("computes bounding box and falls back to Colorado bounds when empty", () => {
+    assert.deepEqual(
+      boundsFromCoords([
+        [-105.2, 40.0],
+        [-104.8, 40.5],
+      ]),
+      [
+        [-105.2, 40.0],
+        [-104.8, 40.5],
+      ],
+    );
+    assert.deepEqual(boundsFromCoords([]), [
+      [-109.06, 36.99],
+      [-102.04, 41.0],
+    ]);
+  });
+
+  it("finds the first symbol layer id so 3D layers stay below map labels", () => {
+    const id = firstSymbolLayerId([
+      { id: "water", type: "fill" },
+      { id: "road", type: "line" },
+      { id: "place_city", type: "symbol" },
+      { id: "poi", type: "symbol" },
+    ]);
+    assert.equal(id, "place_city");
+    assert.equal(firstSymbolLayerId([{ id: "bg", type: "background" }]), undefined);
+  });
+
+  it("builds octagonal 3D city pillars clamped within valid extrusion heights", () => {
+    assert.equal(clampPillarHeight(0), PILLAR_MIN_HEIGHT_M);
+    assert.equal(clampPillarHeight(10_000), PILLAR_MAX_HEIGHT_M);
+
+    const fc = buildCityPillars([
+      {
+        name: "Aurora",
+        lon: -104.83,
+        lat: 39.73,
+        regionId: "genome-basin",
+        regionName: "Genome Basin",
+        color: "#067272",
+        startups: 12,
+        investors: 2,
+        sponsors: 1,
+        resources: 9,
+        events: 4,
+      },
+    ]);
+
+    assert.equal(fc.features.length, 1);
+    const feat = fc.features[0]!;
+    assert.equal(feat.geometry.type, "Polygon");
+    assert.equal(feat.geometry.coordinates[0]!.length, 9);
+    assert.equal(feat.properties.total, 28);
+    assert.ok(feat.properties.height > PILLAR_MIN_HEIGHT_M);
+  });
+
+  it("filters overview pins by category and drops unsafe URLs", () => {
+    assert.equal(safeHref("javascript:alert(1)"), null);
+    assert.equal(safeHref("https://coloradostartups.org/startups/"), "https://coloradostartups.org/startups/");
+
+    const fc = buildOverviewPins(
+      [],
+      [
+        { id: "a", title: "Alpha", category: "startups", city: "Boulder", regionId: "photon-mountain", lon: -105.27, lat: 40.01, href: "javascript:alert(1)" },
+        { id: "b", title: "Beta", category: "events", city: "Denver", regionId: "photon-mountain", lon: -104.99, lat: 39.74, href: "https://example.org" },
+      ],
+      "events",
+    );
+
+    assert.equal(fc.features.length, 1);
+    assert.equal(fc.features[0]!.properties.id, "b");
+    assert.equal(fc.features[0]!.properties.href, "https://example.org/");
+  });
+
+  it("escapes XSS payloads in popup HTML", () => {
+    const html = renderPopupHtml({
+      title: '<script>alert("x")</script>',
+      city: "Aurora & Denver",
+      category: "startups",
+      href: "javascript:evil()",
+    });
+    assert.ok(!html.includes("<script>"));
+    assert.ok(html.includes("&lt;script&gt;"));
+    assert.ok(!html.includes("javascript:"));
+  });
+
+  it("aggregates region city counts, projects SVG poster, and safely serializes JSON", () => {
+    const payload = buildMapPayload(
+      "Genome Basin",
+      "genome-basin",
+      [
+        {
+          id: "genome-basin",
+          properties: {
+            id: "genome-basin",
+            name: "Genome Basin",
+            cityPoints: [{ name: "Aurora", lon: -104.83, lat: 39.73 }],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-104.9, 39.65], [-104.7, 39.65], [-104.7, 39.8], [-104.9, 39.8], [-104.9, 39.65]]],
+          },
+        },
+      ],
+      {
+        startups: [{ id: "1", name: "Bio</script>", hq_city: "Aurora", region: "genome-basin" }],
+        events: [{ id: "e1", title: "Lab", location: "Aurora", region: "genome-basin", lat: 39.74, lon: -104.84 }],
+      },
+    );
+
+    assert.equal(payload.cities.length, 1);
+    assert.equal(payload.cities[0]!.startups, 1);
+    assert.equal(payload.cities[0]!.events, 1);
+    assert.equal(payload.pins.length, 1);
+
+    const poster = projectSvgPoster(payload.regions, payload.cities);
+    assert.equal(poster.rings.length, 1);
+    assert.equal(poster.cities[0]!.total, 2);
+
+    const raw = serializeMapPayload(payload);
+    assert.ok(!raw.includes("</script>"));
+  });
+});
