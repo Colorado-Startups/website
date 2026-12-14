@@ -44,7 +44,7 @@
 # Exit:   0 decided, 2 usage error (no or unknown SUITE).
 set -uo pipefail
 
-COMMON='site/|packages/|data/|art/|scripts/|01_doctrine/brand_tokens\.yaml$|package(-lock)?\.json$|\.npmrc$|\.nvmrc$|04_tools/site_changed\.sh$'
+COMMON='site/|region/|packages/|data/|art/|scripts/|01_doctrine/brand_tokens\.yaml$|package(-lock)?\.json$|\.npmrc$|\.nvmrc$|04_tools/site_changed\.sh$'
 
 # The anchored pattern for SUITE, or nothing for an unknown suite.
 pattern() {
@@ -144,6 +144,8 @@ self_test() {
     if [ "$got" = "$want" ]; then echo "  OK   $suite $path: $got"; else echo "  FAIL $suite $path: $got, expected $want"; wrong=$((wrong + 1)); fi
   done <<'SAMPLES'
 site-tests site/src/pages/index.astro run
+site-tests region/src/tabs.ts run
+e2e region/src/tabs.ts run
 site-tests workers/communitas/src/index.ts run
 site-tests packages/shared/src/index.ts run
 site-tests package-lock.json run

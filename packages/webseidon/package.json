@@ -1,0 +1,14 @@
+{
+  "name": "@cs/webseidon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The frame every Colorado Startups site shares: the main nav from sites/contract.json and the region-first record rule. Astro reads it as TypeScript source.",
+  "exports": {
+    "./nav": "./src/nav.ts",
+    "./records": "./src/records.ts"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

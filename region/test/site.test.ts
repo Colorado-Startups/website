@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+import { mainNav } from "@cs/webseidon/nav";
+
+import { loadData, loadSite, tabGroups } from "../src/site.ts";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const contract = JSON.parse((await import("node:fs")).readFileSync(join(root, "sites/contract.json"), "utf8"));
+
+test("every region site in sites/ loads, and the main site is refused", () => {
+  for (const id of contract.sites.filter((s: string) => s !== "main")) {
+    const site = loadSite(root, id);
+    assert.equal(site.region, id);
+    assert.match(site.domain, /\.co$/);
+  }
+  assert.throws(() => loadSite(root, "main"), /no region/);
+});
+
+test("the layout's nav is the contract: nine labels at their first paths", () => {
+  const nav = mainNav(contract.surfaces);
+  assert.deepEqual(
+    nav.map((l) => [l.label, l.href]),
+    contract.surfaces.map((s: { label: string; paths: string[] }) => [s.label, s.paths[0]]),
+  );
+});
+
+test("loadData maps the pulled files to the five tabs and names a missing file", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "region-data-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const name of ["companies", "investors", "sponsor-leaderboard", "resources", "events"]) {
+    writeFileSync(join(dir, `${name}.json`), JSON.stringify([{ id: name }]));
+  }
+  const data = loadData(dir);
+  assert.equal(data.startups[0].id, "companies");
+  assert.equal(data.sponsors[0].id, "sponsor-leaderboard");
+  assert.throws(() => loadData(join(dir, "nowhere")), /pull\.mjs/);
+});
+
+test("tabGroups keeps every own row, caps statewide rows and counts the rest", () => {
+  const rows = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, title: "", href: null, facts: [], text: "", region: i < 2 ? "therma-mesa" : "photon-mountain" }));
+  const g = tabGroups(rows, "therma-mesa", 10);
+  assert.equal(g.own.length, 2);
+  assert.equal(g.statewide.length, 10);
+  assert.equal(g.more, 18);
+  assert.deepEqual(tabGroups([], "therma-mesa"), { own: [], statewide: [], more: 0 });
+});

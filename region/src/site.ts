@@ -1,0 +1,51 @@
+// The region site a build serves, and the pulled data shaped for its tabs.
+// Pure apart from the file reads, so region/test/site.test.ts runs it in Node.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { regionFirst } from "@cs/webseidon/records";
+
+import type { Data, Row } from "./tabs.ts";
+
+export interface SiteFile {
+  id: string;
+  name: string;
+  domain: string;
+  region: string;
+}
+
+/** How many statewide rows a region tab shows before it links to the main site. */
+export const STATEWIDE_SHOWN = 24;
+
+const read = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
+
+/** sites/<id>/site.json under `root` (the repo). Throws for a site with no region. */
+export function loadSite(root: string, id: string): SiteFile {
+  const site = read(join(root, "sites", id, "site.json")) as SiteFile;
+  if (!site.region) throw new Error(`sites/${id}/site.json has no region`);
+  return site;
+}
+
+/** The files scripts/sources/pull.mjs wrote to `dir`, as the tabs read them. */
+export function loadData(dir: string): Data {
+  const file = (name: string) => {
+    try {
+      return read(join(dir, `${name}.json`)) as never;
+    } catch (err) {
+      throw new Error(`${join(dir, `${name}.json`)} is missing or not JSON; run node scripts/sources/pull.mjs (${(err as Error).message})`);
+    }
+  };
+  return {
+    startups: file("companies"),
+    investors: file("investors"),
+    sponsors: file("sponsor-leaderboard"),
+    resources: file("resources"),
+    events: file("events"),
+  };
+}
+
+/** A tab's rows: the region's own, then up to `shown` statewide rows and how many more there are. */
+export function tabGroups(rows: readonly Row[], region: string, shown = STATEWIDE_SHOWN) {
+  const { own, statewide } = regionFirst(rows, region);
+  return { own, statewide: statewide.slice(0, shown), more: Math.max(0, statewide.length - shown) };
+}

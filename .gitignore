@@ -3,6 +3,8 @@ node_modules/
 dist/
 .astro/
 .wrangler/
+# the main site's open data, pulled at build by scripts/sources/pull.mjs
+region/.data/
 .dev.vars
 .env
 .env.*

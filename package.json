@@ -7,6 +7,8 @@
   },
   "workspaces": [
     "packages/shared",
+    "packages/webseidon",
+    "region",
     "site",
     "workers/communitas"
   ],
@@ -16,10 +18,11 @@
     "test": "npm run -w @cs/site test && npm run -w @cs/communitas test && npm run test:ai-visibility",
     "check": "npm run -w @cs/site check",
     "check:push": "node scripts/tmp-leak-check.mjs --self-test && node scripts/tmp-leak-check.mjs npm run check:push:steps",
-    "check:push:steps": "npm run brand:check && npm run -w @cs/site check && npm run -w @cs/site test && npm run -w @cs/communitas test && npm run test:ai-visibility",
+    "check:push:steps": "npm run brand:check && npm run -w @cs/site check && npm run -w @cs/site test && npm run -w @cs/communitas test && npm run test:ai-visibility && npm run test:region",
     "eval:resourcus": "node evals/resourcus/run.mjs",
     "eval:ai-visibility": "node evals/ai-visibility/run.ts",
     "test:ai-visibility": "node --test evals/ai-visibility/test/",
+    "test:region": "node --test packages/webseidon/test/ region/test/ scripts/sources/test/",
     "test:sites": "node --test scripts/sites/test/",
     "sites:check": "node scripts/sites/check.mjs --live",
     "test:unit": "node scripts/tmp-leak-check.mjs npm run -w @cs/site test:unit --",
