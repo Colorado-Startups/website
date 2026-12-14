@@ -11,7 +11,53 @@ import { REGION_IDS, RegionSchema, type Region, type RegionId } from "@cs/shared
 import { parse } from "yaml";
 
 export const ELSEWHERE = "elsewhere";
+export const STATEWIDE = "statewide";
 export type RegionOrElsewhere = RegionId | typeof ELSEWHERE;
+export type AssignedRegion = RegionId | typeof STATEWIDE | typeof ELSEWHERE;
+export type PlacementKind = "inside" | "surrounding" | "statewide" | "elsewhere";
+
+export interface RegionPlacement {
+  region: AssignedRegion;
+  placement: PlacementKind;
+  distanceKm?: number;
+}
+
+export interface GeoFeature {
+  properties: { id: RegionId };
+  geometry: {
+    type: "Polygon" | "MultiPolygon";
+    coordinates: number[][][] | number[][][][];
+  };
+}
+
+export interface AssignRegionInput {
+  id?: string;
+  region?: string | null;
+  city?: string | null;
+  lat?: number | null;
+  lon?: number | null;
+  statewide?: boolean;
+  online?: boolean;
+}
+
+export interface AssignRegionOptions {
+  surroundingMaxKm?: number | Partial<Record<RegionId, number>>;
+}
+
+/**
+ * Default surrounding-area radius (km) from each canonical region polygon
+ * boundary based on townPoints extents in data/geo/regions.geojson:
+ * front-range/metro loops 40 km, Space Peak 55 km (Pueblo 50.4 km),
+ * Therma Mesa 95 km (Ridgway 93.9 km, Telluride 69.4 km).
+ */
+export const SURROUNDING_RADIUS_KM: Readonly<Record<RegionId, number>> = {
+  "photon-mountain": 40,
+  "genome-basin": 40,
+  "aero-plateau": 40,
+  "fusion-canyon": 40,
+  "space-peak": 55,
+  "therma-mesa": 95,
+};
 
 // resource.city also holds these two values. They are not places, so they never
 // reach the fallback below: a statewide program belongs to no single region.
@@ -107,4 +153,224 @@ function fallbackRegion(city: string, regions: readonly Region[]): RegionOrElsew
   void city;
   void regions;
   return ELSEWHERE;
+}
+
+function pointInRing(lon: number, lat: number, ring: readonly number[][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi = 0, yi = 0] = ring[i]!;
+    const [xj = 0, yj = 0] = ring[j]!;
+    const intersects = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInPolygonCoords(lon: number, lat: number, rings: readonly number[][][]): boolean {
+  if (!rings.length || !pointInRing(lon, lat, rings[0]!)) return false;
+  for (let i = 1; i < rings.length; i++) {
+    if (pointInRing(lon, lat, rings[i]!)) return false;
+  }
+  return true;
+}
+
+function pointInFeature(lon: number, lat: number, feature: GeoFeature): boolean {
+  if (feature.geometry.type === "Polygon") {
+    return pointInPolygonCoords(lon, lat, feature.geometry.coordinates as number[][][]);
+  }
+  return (feature.geometry.coordinates as number[][][][]).some((poly) => pointInPolygonCoords(lon, lat, poly));
+}
+
+const geoFiles = import.meta.glob<string>("../../../../data/geo/regions.geojson", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+const rawGeo = Object.values(geoFiles)[0];
+/** Canonical region boundary polygons from data/geo/regions.geojson. */
+export const REGION_GEO_FEATURES: readonly GeoFeature[] = rawGeo
+  ? ((JSON.parse(rawGeo) as { features: GeoFeature[] }).features ?? [])
+  : [];
+
+const EARTH_RADIUS_KM = 6371;
+const DEG_TO_RAD = Math.PI / 180;
+
+/** Great-circle distance in kilometers between two WGS84 points. */
+export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const dLat = (lat2 - lat1) * DEG_TO_RAD;
+  const dLon = (lon2 - lon1) * DEG_TO_RAD;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * DEG_TO_RAD) * Math.cos(lat2 * DEG_TO_RAD) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a));
+}
+
+function distancePointToSegmentKm(
+  lat: number,
+  lon: number,
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const cosLat = Math.max(0.01, Math.cos(lat * DEG_TO_RAD));
+  const px = lon * cosLat;
+  const py = lat;
+  const ax = lon1 * cosLat;
+  const ay = lat1;
+  const bx = lon2 * cosLat;
+  const by = lat2;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+  const closestLon = (ax + t * dx) / cosLat;
+  const closestLat = ay + t * dy;
+  return haversineKm(lat, lon, closestLat, closestLon);
+}
+
+/** Minimum distance in kilometers from (lat, lon) to a polygon feature's boundary edges. */
+export function distanceToFeatureKm(lat: number, lon: number, feature: GeoFeature): number {
+  const polygons =
+    feature.geometry.type === "Polygon"
+      ? [feature.geometry.coordinates as number[][][]]
+      : (feature.geometry.coordinates as number[][][][]);
+  let best = Number.POSITIVE_INFINITY;
+  for (const poly of polygons) {
+    const outer = poly[0];
+    if (!outer || outer.length < 2) continue;
+    for (let i = 0; i < outer.length - 1; i++) {
+      const [lon1 = 0, lat1 = 0] = outer[i]!;
+      const [lon2 = 0, lat2 = 0] = outer[i + 1]!;
+      const d = distancePointToSegmentKm(lat, lon, lat1, lon1, lat2, lon2);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+const VALID_REGION_SET: ReadonlySet<string> = new Set([...REGION_IDS, STATEWIDE, ELSEWHERE]);
+
+function roundKm(km: number): number {
+  return Math.round(km * 10) / 10;
+}
+
+function surroundingLimit(id: RegionId, options?: AssignRegionOptions): number {
+  if (typeof options?.surroundingMaxKm === "number") return options.surroundingMaxKm;
+  if (options?.surroundingMaxKm && typeof options.surroundingMaxKm[id] === "number") {
+    return options.surroundingMaxKm[id]!;
+  }
+  return SURROUNDING_RADIUS_KM[id];
+}
+
+/**
+ * Centralized single-home region + placement assignment:
+ *   1. Explicit `region` written on the record (validated).
+ *   2. Coordinates inside a canonical region polygon (throws if overlapping).
+ *   3. Coordinates outside all polygons but within `surroundingMaxKm`: closest boundary (`surrounding`).
+ *   4. City fallback (`cities` -> `inside`, `nearby` -> `surrounding`, `statewide`/`online` -> `statewide`).
+ *   5. Explicit `statewide` / `online` boolean flags -> `statewide`.
+ *   6. Fallback -> `elsewhere`.
+ */
+export function assignRegionPlacement(
+  input: AssignRegionInput,
+  regions: readonly Region[] = REGIONS,
+  features: readonly GeoFeature[] = REGION_GEO_FEATURES,
+  options?: AssignRegionOptions,
+): RegionPlacement {
+  const label = input.id ?? input.city ?? "record";
+  const hasCoords =
+    typeof input.lat === "number" &&
+    Number.isFinite(input.lat) &&
+    typeof input.lon === "number" &&
+    Number.isFinite(input.lon);
+
+  if (input.region !== undefined && input.region !== null && String(input.region).trim() !== "") {
+    const explicit = String(input.region).trim().toLowerCase();
+    if (!VALID_REGION_SET.has(explicit)) {
+      throw new Error(`${label}: unknown region "${input.region}"`);
+    }
+    if (explicit === STATEWIDE) return { region: STATEWIDE, placement: STATEWIDE };
+    if (explicit === ELSEWHERE) return { region: ELSEWHERE, placement: ELSEWHERE };
+    const regionId = explicit as RegionId;
+    if (hasCoords) {
+      const feature = features.find((f) => f.properties.id === regionId);
+      if (feature) {
+        if (pointInFeature(input.lon!, input.lat!, feature)) {
+          return { region: regionId, placement: "inside", distanceKm: 0 };
+        }
+        return {
+          region: regionId,
+          placement: "surrounding",
+          distanceKm: roundKm(distanceToFeatureKm(input.lat!, input.lon!, feature)),
+        };
+      }
+    }
+    return { region: regionId, placement: "inside" };
+  }
+
+  if (hasCoords && features.length > 0) {
+    const lat = input.lat!;
+    const lon = input.lon!;
+    const hits: RegionId[] = [];
+    for (const f of features) {
+      if (pointInFeature(lon, lat, f)) hits.push(f.properties.id);
+    }
+    if (hits.length > 1) {
+      throw new Error(`${label}: coordinates (${lat}, ${lon}) match multiple regions: ${hits.join(", ")}`);
+    }
+    if (hits.length === 1) {
+      return { region: hits[0]!, placement: "inside", distanceKm: 0 };
+    }
+
+    const orderOf = new Map(regions.map((r, idx) => [r.id, idx]));
+    let bestId: RegionId | null = null;
+    let bestKm = Number.POSITIVE_INFINITY;
+    for (const f of features) {
+      const d = distanceToFeatureKm(lat, lon, f);
+      const id = f.properties.id;
+      const isCloser = d + 0.001 < bestKm;
+      const isTie = Math.abs(d - bestKm) <= 0.001 && bestId !== null && (orderOf.get(id) ?? 99) < (orderOf.get(bestId) ?? 99);
+      if (isCloser || isTie) {
+        bestId = id;
+        bestKm = d;
+      }
+    }
+    if (bestId !== null) {
+      const rounded = roundKm(bestKm);
+      if (bestKm <= surroundingLimit(bestId, options)) {
+        return { region: bestId, placement: "surrounding", distanceKm: rounded };
+      }
+      return { region: ELSEWHERE, placement: ELSEWHERE, distanceKm: rounded };
+    }
+  }
+
+  if (input.city) {
+    const key = cityKey(input.city);
+    if (NOT_CITIES.has(key)) return { region: STATEWIDE, placement: STATEWIDE };
+    for (const r of regions) {
+      if (r.cities.some((c) => cityKey(c) === key)) {
+        return { region: r.id, placement: "inside" };
+      }
+    }
+    for (const r of regions) {
+      if (r.nearby.some((c) => cityKey(c) === key)) {
+        return { region: r.id, placement: "surrounding" };
+      }
+    }
+  }
+
+  if (input.statewide || input.online) return { region: STATEWIDE, placement: STATEWIDE };
+  return { region: ELSEWHERE, placement: ELSEWHERE };
+}
+
+/** Convenience wrapper returning only the AssignedRegion id from assignRegionPlacement(). */
+export function assignRegion(
+  input: AssignRegionInput,
+  regions: readonly Region[] = REGIONS,
+  features: readonly GeoFeature[] = REGION_GEO_FEATURES,
+  options?: AssignRegionOptions,
+): AssignedRegion {
+  return assignRegionPlacement(input, regions, features, options).region;
 }
