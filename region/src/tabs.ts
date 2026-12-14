@@ -53,8 +53,8 @@ export const TABS: readonly Tab[] = [
   tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Nominate a startup", "/leaderboard/nominate/"),
   tab("investors", "Investors", "investors", "The Colorado investor directory", "/investors/", "Nominate an investor", "/investors/nominate/"),
   tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Suggest a sponsor", "/contribute/"),
-  tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "/resources/", "Suggest a resource", "/ecosystem-canvas/suggest/"),
-  tab("events", "Events", "upcoming events", "The Colorado startup calendar", "/events/", "Suggest an event", "/event-calendar/submit/"),
+  tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "/ecosystem-canvas/", "Suggest a resource", "/ecosystem-canvas/suggest/"),
+  tab("events", "Events", "upcoming events", "The Colorado startup calendar", "/event-calendar/", "Suggest an event", "/event-calendar/submit/"),
 ];
 
 const SPELLED: Record<string, string> = { vc: "Venture capital", cvc: "Corporate venture", "series-a": "Series A", "series-b": "Series B", "pre-seed": "Pre-seed" };

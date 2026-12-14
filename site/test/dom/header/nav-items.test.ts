@@ -7,17 +7,28 @@ import { isCurrent, NAV, type NavItem } from "../../../src/components/ui/nav";
 import { GUIDE_SLUGS } from "../../../src/lib/guides/guides";
 import { contentPages, readDist } from "../pages";
 
-const LABELS = ["Startups", "Investors", "Resources", "Events", "Community"];
+const LABELS = [
+  "Startups",
+  "Investors",
+  "Sponsors",
+  "Resources",
+  "Events",
+  "Map",
+  "Community",
+  "Search",
+  "Connect your AI",
+];
 const RESOURCES = NAV.find((item) => item.label === "Resources")!;
 
 describe("NAV", () => {
-  it("lists five hub items, Community last", () => {
+  it("lists the nine contract items in order, Connect your AI last", () => {
     expect(NAV.map((item) => item.label)).toEqual(LABELS);
-    expect(NAV.at(-1)?.href).toBe("/community/");
+    expect(NAV.at(-1)?.href).toBe("/connect/");
   });
 
-  it('calls the resources hub "Resources" and keeps its URL + guides/perks aliases', () => {
-    expect(RESOURCES.href).toBe("/ecosystem-canvas/");
+  it('calls the resources hub "Resources" and keeps its URL + ecosystem-canvas/guides/perks aliases', () => {
+    expect(RESOURCES.href).toBe("/resources/");
+    expect(RESOURCES.also).toContain("/ecosystem-canvas/");
     expect(RESOURCES.also).toContain("/perks/");
   });
 });
@@ -52,7 +63,7 @@ const current = (doc: Document) =>
     .map((a) => (a.textContent ?? "").trim());
 
 describe("the built header", () => {
-  it.each(contentPages().map((p) => [p.route, p] as const))("%s lists the five items in order", (_route, page) => {
+  it.each(contentPages().map((p) => [p.route, p] as const))("%s lists the nine items in order", (_route, page) => {
     const links = navLinks(parse(page.html));
     expect(links.map((a) => (a.textContent ?? "").trim())).toEqual(LABELS);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(NAV.map((item) => item.href));
@@ -63,17 +74,21 @@ describe("the built header", () => {
     ["leaderboard/index.html", ["Startups"]],
     ["startups/index.html", ["Startups"]],
     ["investors/index.html", ["Investors"]],
+    ["sponsors/index.html", ["Sponsors"]],
     ["ecosystem-canvas/index.html", ["Resources"]],
     ["perks/index.html", ["Resources"]],
     ["guides/index.html", ["Resources"]],
     ...GUIDE_SLUGS.map((slug): [string, string[]] => [`guides/${slug}/index.html`, ["Resources"]]),
     ["event-calendar/index.html", ["Events"]],
+    ["map/index.html", ["Map"]],
     ["get-involved/index.html", ["Community"]],
     ["team/index.html", ["Community"]],
     ["community/index.html", ["Community"]],
     ["regions/index.html", ["Community"]],
     ["founders/index.html", ["Community"]],
-    ["ask/index.html", ["Community"]],
+    ["search/index.html", ["Search"]],
+    ["ask/index.html", ["Search"]],
+    ["connect/index.html", ["Connect your AI"]],
   ];
   it.each(cases)("%s marks %j as the current page", (file, expected) => {
     expect(current(parse(readDist(file)))).toEqual(expected);

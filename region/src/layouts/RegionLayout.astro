@@ -58,7 +58,12 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
     </header>
     <main id="main" tabindex="-1"><slot /></main>
     <footer class="foot">
-      <p>Part of <a href="https://coloradostartups.org/">Colorado Startups</a>. Open data, CC0.</p>
+      <p>
+        Part of <a href="https://coloradostartups.org/">Colorado Startups</a> ·{" "}
+        <a href="https://coloradostartups.org/slack/" rel="noopener">Join Slack</a> ·{" "}
+        <a href="https://www.linkedin.com/groups/6786402" rel="noopener">LinkedIn Group</a> ·{" "}
+        Open data, CC0.
+      </p>
     </footer>
   </body>
 </html>

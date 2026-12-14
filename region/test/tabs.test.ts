@@ -23,7 +23,9 @@ test("the five tabs are the contract's five, in its order, each linking to its m
   const by = Object.fromEntries(TABS.map((t) => [t.id, t]));
   // /sponsors/ on the main site is GitHub Sponsors, not the community sponsor directory.
   assert.equal(by.sponsors.more.href, "https://coloradostartups.org/sponsor-leaderboard/");
+  assert.equal(by.resources.more.href, "https://coloradostartups.org/ecosystem-canvas/");
   assert.equal(by.resources.nominate.href, "https://coloradostartups.org/ecosystem-canvas/suggest/");
+  assert.equal(by.events.more.href, "https://coloradostartups.org/event-calendar/");
   assert.equal(by.events.nominate.href, "https://coloradostartups.org/event-calendar/submit/");
 });
 

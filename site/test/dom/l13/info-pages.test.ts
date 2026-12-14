@@ -211,7 +211,7 @@ describe("404", () => {
   it("links home and to Startup Resources", () => {
     const hrefs = [...main(d).querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/");
-    expect(hrefs).toContain(WAYS_IN.canvas);
+    expect(hrefs).toContain("/resources/");
   });
 
   it("stays out of search", () => {

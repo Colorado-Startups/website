@@ -72,7 +72,7 @@ const payloadJson = serializeMapPayload(payload);
         </p>
 
         <div class="frame">
-          <div class="live-canvas" data-map3d-canvas hidden></div>
+          <div class="live-canvas" data-map3d-canvas data-live-map hidden></div>
           <svg class="poster" viewBox={`0 0 ${poster.width} ${poster.height}`} role="img" aria-label="Six Colorado startup regions and city activity">
             <rect width={poster.width} height={poster.height} rx="8" fill="var(--c-surface)" />
             {poster.rings.map((r) => (
