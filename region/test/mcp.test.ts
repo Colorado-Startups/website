@@ -11,6 +11,10 @@ const FIXTURES: Record<string, unknown> = {
   "/data/sponsor-leaderboard.json": [{ id: "bb", name: "Boulder Bank", region: "genome-basin" }],
   "/data/resources.json": [{ id: "lg", name: "Lab Grant", region: "genome-basin" }],
   "/data/events.json": [{ id: "fd", name: "Founder Demo", region: "genome-basin" }],
+  "/data/anchors.json": {
+    region: "genome-basin",
+    anchors: [{ id: "cu-anschutz", name: "CU Anschutz", city: "Aurora", url: "https://www.cuanschutz.edu/" }],
+  },
   "/data/regions.json": [
     { id: "genome-basin", name: "Genome Basin", url: "/regions/genome-basin/" },
     { id: "space-peak", name: "Space Peak", url: "/regions/space-peak/" },
@@ -63,8 +67,17 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
   assert.deepEqual(
     listJson.result.tools.map((t) => t.name),
-    ["list_startups", "list_investors", "list_sponsors", "list_resources", "list_events", "get_region_summary"],
+    ["list_startups", "list_investors", "list_sponsors", "list_resources", "list_events", "get_region_summary", "list_anchors"],
   );
+
+  const anchorsCall = await worker.fetch(
+    mcpPost({ jsonrpc: "2.0", id: 21, method: "tools/call", params: { name: "list_anchors", arguments: { city: "Aurora" } } }),
+    env,
+  );
+  const anchorsBody = (await anchorsCall.json()) as { result: { content: Array<{ text: string }> } };
+  const parsedAnchors = JSON.parse(anchorsBody.result.content[0]!.text) as { count: number; anchors: Array<{ id: string }> };
+  assert.equal(parsedAnchors.count, 1);
+  assert.equal(parsedAnchors.anchors[0]!.id, "cu-anschutz");
 
   const defaultCall = await worker.fetch(
     mcpPost({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "list_startups", arguments: {} } }),

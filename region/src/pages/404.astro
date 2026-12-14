@@ -7,7 +7,7 @@ import { loadSite } from "../site.ts";
 const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
 ---
 
-<RegionLayout title={`Not Found | ${site.name}`} description={`Page not found on ${site.name}.`}>
+<RegionLayout title="Not Found" description={`Page not found on ${site.name}.`} noindex>
   <h1>Page not found</h1>
   <p>That page does not exist on {site.name}.</p>
   <ul>

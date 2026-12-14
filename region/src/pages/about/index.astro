@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import RegionLayout from "../../layouts/RegionLayout.astro";
 import { loadSite } from "../../site.ts";
+import { safeHref } from "../../tabs.ts";
 
 interface Anchor {
   id: string;
@@ -64,26 +65,30 @@ const anchors: Anchor[] = existsSync(anchorsPath)
     <section class="about-anchors" aria-labelledby="anchors-title">
       <h2 id="anchors-title">Regional Ecosystem Anchors</h2>
       <div class="anchor-grid">
-        {anchors.map((a) => (
-          <article class="anchor-card">
-            <h3>
-              {a.url ? (
-                <a href={a.url} rel="noopener">{a.name}</a>
-              ) : (
-                a.name
-              )}
-            </h3>
-            {(a.city || a.kind) ? (
-              <p class="anchor-meta">{[a.city, a.kind?.replaceAll("_", " ")].filter(Boolean).join(" · ")}</p>
-            ) : null}
-            {a.summary ? <p>{a.summary}</p> : null}
-            {a.fact?.sourceUrl ? (
-              <p class="anchor-source">
-                Source: <a href={a.fact.sourceUrl} rel="noopener">{a.fact.sourceTitle ?? a.fact.sourceUrl}</a>
-              </p>
-            ) : null}
-          </article>
-        ))}
+        {anchors.map((a) => {
+          const siteUrl = safeHref(a.url);
+          const sourceUrl = safeHref(a.fact?.sourceUrl);
+          return (
+            <article class="anchor-card">
+              <h3>
+                {siteUrl ? (
+                  <a href={siteUrl} rel="noopener">{a.name}</a>
+                ) : (
+                  a.name
+                )}
+              </h3>
+              {(a.city || a.kind) ? (
+                <p class="anchor-meta">{[a.city, a.kind?.replaceAll("_", " ")].filter(Boolean).join(" · ")}</p>
+              ) : null}
+              {a.summary ? <p>{a.summary}</p> : null}
+              {sourceUrl ? (
+                <p class="anchor-source">
+                  Source: <a href={sourceUrl} rel="noopener">{a.fact?.sourceTitle ?? sourceUrl}</a>
+                </p>
+              ) : null}
+            </article>
+          );
+        })}
       </div>
     </section>
   ) : null}
