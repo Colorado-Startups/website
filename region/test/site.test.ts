@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,4 +49,11 @@ test("tabGroups keeps every own row, caps statewide rows and counts the rest", (
   assert.equal(g.statewide.length, 10);
   assert.equal(g.more, 18);
   assert.deepEqual(tabGroups([], "therma-mesa"), { own: [], statewide: [], more: 0 });
+});
+
+test("regional /community/ page links to the Contributor Leaderboard and rating flow", () => {
+  const communityAstro = readFileSync(join(root, "region/src/pages/community/index.astro"), "utf8");
+  assert.match(communityAstro, /https:\/\/coloradostartups\.org\/contributors\//);
+  assert.match(communityAstro, /https:\/\/coloradostartups\.org\/contributors\/rate\//);
+  assert.match(communityAstro, /https:\/\/github\.com\/Colorado-Startups\/\$\{site\.id\}/);
 });

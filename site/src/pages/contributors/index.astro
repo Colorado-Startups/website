@@ -114,6 +114,7 @@ const description =
                 const allAria = `@${c.login}: ${fmt(c.lines_changed)} lines changed (${fmt(c.additions)} additions and ${fmt(c.deletions)} deletions)`;
                 return (
                   <tr
+                    id={`contributor-${c.id}`}
                     class="cb-row"
                     data-handle={c.login.toLowerCase()}
                     data-search={`${c.login.toLowerCase()} ${repoSearch}`}

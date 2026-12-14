@@ -1,4 +1,5 @@
 import { SELF } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { leaderbeardMcpHandler } from "../../../worker/mcp/keepers";
 
@@ -236,7 +237,7 @@ describe("/mcp/<keeper>", () => {
     }
   });
 
-  it("serves unified /mcp/leaderbeard across startups, investors, and sponsors", async () => {
+  it("serves unified /mcp/leaderbeard across startups, investors, sponsors, mentors, and contributors", async () => {
     const init = await rpcBody(await post("/mcp/leaderbeard", "initialize", INIT));
     expect(init.result.serverInfo.name).toBe("leaderbeard");
     expect(init.result.serverInfo.title).toBe("Leaderbeard by Colorado Startups");
@@ -245,6 +246,7 @@ describe("/mcp/<keeper>", () => {
 
     const listed = await rpcBody(await post("/mcp/leaderbeard", "tools/list"));
     expect(listed.result.tools.map((t: { name: string }) => t.name).sort()).toEqual([
+      "contributor_leaderboard",
       "entity_profile",
       "karma_leaderboard",
       "leaderboard_stats",
@@ -256,8 +258,13 @@ describe("/mcp/<keeper>", () => {
     const searchRes = await rpcBody(await callTool("/mcp/leaderbeard", "search_directory", { kind: "all", q: "example" }));
     expect(searchRes.result.isError).not.toBe(true);
     const hits = JSON.parse(searchRes.result.content[0].text) as Array<{ kind: string; id: string; link: string }>;
-    expect(hits.map((h) => `${h.kind}:${h.id}`)).toEqual(expect.arrayContaining(["investor:example-vc", "sponsor:example-sponsor"]));
+    expect(hits.map((h) => `${h.kind}:${h.id}`)).toEqual(
+      expect.arrayContaining(["investor:example-vc", "sponsor:example-sponsor", "contributor:example-contributor"]),
+    );
     expect(hits.find((h) => h.kind === "investor" && h.id === "example-vc")?.link).toBe(`${BASE}/investors/example-vc/`);
+    expect(hits.find((h) => h.kind === "contributor" && h.id === "example-contributor")?.link).toBe(
+      `${BASE}/contributors/#contributor-example-contributor`,
+    );
 
     const profileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "startup", id: "peak-robotics" }));
     expect(profileRes.result.isError).not.toBe(true);
@@ -272,6 +279,14 @@ describe("/mcp/<keeper>", () => {
     expect(spProfileRes.result.isError).not.toBe(true);
     expect(spProfileRes.result.content[0].text).toContain("example-sponsor");
 
+    const contribProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "contributor", id: "example-contributor" }));
+    expect(contribProfileRes.result.isError).not.toBe(true);
+    const contribProfile = JSON.parse(contribProfileRes.result.content[0].text);
+    expect(contribProfile.id).toBe("example-contributor");
+    expect(contribProfile.link).toBe(`${BASE}/contributors/#contributor-example-contributor`);
+    expect(contribProfile.rate_url).toBe(`${BASE}/contributors/rate/?target=example-contributor`);
+    expect(contribProfile.karma).toBeNull();
+
     const missingProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "startup", id: "missing-co" }));
     expect(missingProfileRes.result.isError).toBe(true);
 
@@ -283,7 +298,13 @@ describe("/mcp/<keeper>", () => {
       `${BASE}/investors/`,
       `${BASE}/sponsor-leaderboard/`,
       `${BASE}/mentors/`,
+      `${BASE}/contributors/`,
     ]);
+
+    const contribStatusRes = await rpcBody(await callTool("/mcp/leaderbeard", "proof_leaderboard_status", { kind: "contributors" }));
+    const contribStatus = JSON.parse(contribStatusRes.result.content[0].text);
+    expect(contribStatus.status).toBe("live");
+    expect(contribStatus.leaderboards[0].contributors_count).toBe(1);
 
     for (const [kind, targetId] of [
       ["startup", "peak-robotics"],
@@ -297,9 +318,25 @@ describe("/mcp/<keeper>", () => {
       if (kind === "investor") expect(karmaBody.entries[0].link).toBe(`${BASE}/investors/example-vc/`);
     }
 
+    const contribListRes = await rpcBody(
+      await callTool("/mcp/leaderbeard", "contributor_leaderboard", { window: "past_year", repo: "website", limit: 5 }),
+    );
+    const contribList = JSON.parse(contribListRes.result.content[0].text);
+    expect(contribList.formula).toBe("abs(additions) + abs(deletions)");
+    expect(contribList.entries).toHaveLength(1);
+    expect(contribList.entries[0].rank).toBe(1);
+    expect(contribList.entries[0].lines_changed).toBe(2000);
+    expect(contribList.entries[0].karma).toBeNull();
+
+    const emptyRepoRes = await rpcBody(
+      await callTool("/mcp/leaderbeard", "contributor_leaderboard", { window: "all_time", repo: "nonexistent-repo" }),
+    );
+    expect(JSON.parse(emptyRepoRes.result.content[0].text).entries).toEqual([]);
+
     const statsRes = await rpcBody(await callTool("/mcp/leaderbeard", "leaderboard_stats", {}));
     const statsBody = JSON.parse(statsRes.result.content[0].text);
-    expect(statsBody.totals).toEqual({ startups: 2, investors: 1, sponsors: 2, mentors: 0 });
+    expect(statsBody.totals).toEqual({ startups: 2, investors: 1, sponsors: 2, mentors: 0, contributors: 1 });
+    expect(statsBody.contributor_snapshot.url).toBe(`${BASE}/contributors/`);
     expect(statsBody.app_url).toBe("https://coloradostartups.org/leaderbeard-app/");
 
     const browser = await SELF.fetch(`${BASE}/mcp/leaderbeard`, { headers: { Accept: "text/html" }, redirect: "manual" });
@@ -480,5 +517,37 @@ describe("/mcp/<keeper>", () => {
       ),
     );
     expect((JSON.parse(mentorSearch.result.content[0].text) as Array<{ id: string }>).map((m) => m.id)).toEqual(["campus-mentor"]);
+  });
+
+  it("attaches live qualified D1 contributor karma aggregates in karma_leaderboard and contributor_leaderboard", async () => {
+    const nowIso = new Date().toISOString();
+    try {
+      for (let i = 0; i < 10; i += 1) {
+        await env.DB.prepare(
+          "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note) VALUES (?, ?, '2026', 'contributor', 'example-contributor', ?, '{}', 4.8, '')",
+        )
+          .bind(nowIso, nowIso, `contrib-rater-${i}`)
+          .run();
+      }
+      const karmaRes = await rpcBody(await callTool("/mcp/leaderbeard", "karma_leaderboard", { kind: "contributor" }));
+      const karmaBody = JSON.parse(karmaRes.result.content[0].text);
+      expect(karmaBody.status).toBe("qualified");
+      expect(karmaBody.visibility_mode).toBe("full-public");
+      expect(karmaBody.entries).toHaveLength(1);
+      expect(karmaBody.entries[0].target_id).toBe("example-contributor");
+      expect(karmaBody.entries[0].ratings_count).toBe(10);
+      expect(karmaBody.entries[0].link).toBe(`${BASE}/contributors/#contributor-example-contributor`);
+
+      const listRes = await rpcBody(await callTool("/mcp/leaderbeard", "contributor_leaderboard", { window: "past_year" }));
+      const listBody = JSON.parse(listRes.result.content[0].text);
+      expect(listBody.entries[0].karma.ratings_count).toBe(10);
+
+      const profileRes = await rpcBody(
+        await callTool("/mcp/leaderbeard", "entity_profile", { kind: "contributor", id: "example-contributor" }),
+      );
+      expect(JSON.parse(profileRes.result.content[0].text).karma.ratings_count).toBe(10);
+    } finally {
+      await env.DB.prepare("DELETE FROM fan_ratings WHERE target_type = 'contributor'").run();
+    }
   });
 });
