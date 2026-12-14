@@ -370,9 +370,13 @@ describe("Contributor Leaderboard contracts & World Impact Karma criteria", () =
     expect(isBotContributor("dependabot[bot]")).toBe(true);
     expect(isBotContributor("devin-ai-integration")).toBe(true);
     expect(isBotContributor("claude", "User")).toBe(true);
+    expect(isBotContributor("@claude", "User")).toBe(true);
     expect(isBotContributor("ci-helper", "Bot")).toBe(true);
     expect(isBotContributor("Soul-Craft", "User")).toBe(false);
     expect(normalizeContributorId("Soul-Craft")).toBe("soul-craft");
+    const longId = normalizeContributorId(`---a---${"b".repeat(100)}---`);
+    expect(longId.length).toBeLessThanOrEqual(80);
+    expect(longId.endsWith("-")).toBe(false);
   });
 
   it("validates 7 contributor criteria summing to 1.0 and snapshot schema", () => {

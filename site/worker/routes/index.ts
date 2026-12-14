@@ -4,6 +4,7 @@
 
 import * as apply from "./apply"; // L19 Seat applications
 import * as ask from "./ask"; // L4 Resourcus
+import * as contributorRatings from "./contributor-ratings"; // live D1 contributor karma ratings
 import * as cspReport from "./csp-report"; // orchestrator
 import * as download from "./download"; // website#181 delivery, the signed file link
 import * as downloadPage from "./download-page"; // website#181 delivery, the page after checkout
@@ -36,6 +37,7 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/event-submit": { methods: ["POST"], handle: eventSubmit.handle },
   "/api/investor-nominate": { methods: ["POST"], handle: investorNominate.handle },
   "/api/investor-ratings": { methods: ["GET"], handle: investorRatings.handle },
+  "/api/contributor-ratings": { methods: ["GET"], handle: contributorRatings.handle },
   "/api/fan-rate": { methods: ["POST"], handle: fanRate.handle },
   "/api/verify-rating": { methods: ["GET"], handle: verifyRating.handle },
   "/api/suggest-resource": { methods: ["POST"], handle: suggestResource.handle },

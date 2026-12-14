@@ -24,7 +24,7 @@ const description =
 <BaseLayout title="Contributor Leaderboard" description={description}>
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap stack">
-      <Banner as="h1" variant="lintel" class="cb-title">Contributor Leaderboard</Banner>
+      <Banner as="h1" id="page-title" variant="lintel" class="cb-title">Contributor Leaderboard</Banner>
       <p class="lede">
         Open-source builders across Colorado Startups public repositories, tracked by absolute lines changed (|additions| + |deletions|) and World Impact Karma.
       </p>
@@ -36,7 +36,7 @@ const description =
       </div>
       <p class="meta">
         Code cleanup matters as much as new features: deletions weight equally with additions in |additions| + |deletions|. Snapshot synced{" "}
-        <time datetime={CONTRIBUTORS_SNAPSHOT.generated_at}>{updatedDate}</time>, excluding bot accounts.
+        <time datetime={CONTRIBUTORS_SNAPSHOT.generated_at}>{updatedDate}</time>, excluding bot and AI automation accounts.
       </p>
     </div>
   </section>
@@ -48,7 +48,7 @@ const description =
         <article class="panel cb-kpi">
           <p class="cb-kpi__label">Contributors tracked</p>
           <p class="cb-kpi__value">{fmt(CONTRIBUTOR_SUMMARY.contributorsCount)}</p>
-          <p class="cb-kpi__note">Human &amp; active non-bot handles</p>
+          <p class="cb-kpi__note">Human open-source contributors</p>
         </article>
         <article class="panel cb-kpi">
           <p class="cb-kpi__label">Public repos scanned</p>
@@ -104,11 +104,14 @@ const description =
           <tbody>
             {
               contributors.map((c, idx) => {
-                const yearAddPct = Math.round((c.past_year_additions / maxPastYear) * 1000) / 10;
-                const yearDelPct = Math.round((c.past_year_deletions / maxPastYear) * 1000) / 10;
-                const allAddPct = Math.round((c.additions / maxAllTime) * 1000) / 10;
-                const allDelPct = Math.round((c.deletions / maxAllTime) * 1000) / 10;
-                const repoSearch = c.top_repos.map((r) => r.repo).join(" ").toLowerCase();
+                const yearAddPct = c.past_year_additions > 0 ? Math.max(Math.round((c.past_year_additions / maxPastYear) * 1000) / 10, 1.5) : 0;
+                const yearDelPct = c.past_year_deletions > 0 ? Math.max(Math.round((c.past_year_deletions / maxPastYear) * 1000) / 10, 1.5) : 0;
+                const allAddPct = c.additions > 0 ? Math.max(Math.round((c.additions / maxAllTime) * 1000) / 10, 1.5) : 0;
+                const allDelPct = c.deletions > 0 ? Math.max(Math.round((c.deletions / maxAllTime) * 1000) / 10, 1.5) : 0;
+                const allRepos = c.repos && c.repos.length > 0 ? c.repos : c.top_repos.map((r) => r.repo);
+                const repoSearch = allRepos.join(" ").toLowerCase();
+                const yearAria = `@${c.login}: ${fmt(c.past_year_lines_changed)} lines changed (${fmt(c.past_year_additions)} additions and ${fmt(c.past_year_deletions)} deletions)`;
+                const allAria = `@${c.login}: ${fmt(c.lines_changed)} lines changed (${fmt(c.additions)} additions and ${fmt(c.deletions)} deletions)`;
                 return (
                   <tr
                     class="cb-row"
@@ -118,11 +121,13 @@ const description =
                     data-year-del={`-${fmt(c.past_year_deletions)}`}
                     data-year-add-pct={yearAddPct}
                     data-year-del-pct={yearDelPct}
+                    data-year-aria={yearAria}
                     data-all-total={fmt(c.lines_changed)}
                     data-all-add={`+${fmt(c.additions)}`}
                     data-all-del={`-${fmt(c.deletions)}`}
                     data-all-add-pct={allAddPct}
                     data-all-del-pct={allDelPct}
+                    data-all-aria={allAria}
                   >
                     <td class="cb-rank">#{idx + 1}</td>
                     <td>
@@ -142,9 +147,9 @@ const description =
                       </div>
                     </td>
                     <td class="cb-bar-cell">
-                      <div class="cb-bar" role="img" aria-label={`@${c.login}: ${fmt(c.past_year_lines_changed)} lines changed (${fmt(c.past_year_additions)} additions and ${fmt(c.past_year_deletions)} deletions)`}>
-                        <span class="cb-bar__add" data-bar-add style={`width: ${Math.max(yearAddPct, c.past_year_additions > 0 ? 1.5 : 0)}%`}></span>
-                        <span class="cb-bar__del" data-bar-del style={`width: ${Math.max(yearDelPct, c.past_year_deletions > 0 ? 1.5 : 0)}%`}></span>
+                      <div class="cb-bar" role="img" data-bar-wrap aria-label={yearAria}>
+                        <span class="cb-bar__add" data-bar-add style={`width: ${yearAddPct}%`}></span>
+                        <span class="cb-bar__del" data-bar-del style={`width: ${yearDelPct}%`}></span>
                       </div>
                     </td>
                     <td>
@@ -155,18 +160,27 @@ const description =
                       <ul class="cb-repos">
                         {c.top_repos.slice(0, 3).map((r) => (
                           <li>
-                            <a href={`https://github.com/${CONTRIBUTORS_SNAPSHOT.org}/${r.repo}`} rel="noopener noreferrer">
+                            <a href={`https://github.com/${encodeURIComponent(CONTRIBUTORS_SNAPSHOT.org)}/${encodeURIComponent(r.repo)}`} rel="noopener noreferrer">
                               {r.repo}
                             </a>{" "}
-                            <span class="cb-repo-n">({fmt(r.past_year_lines_changed)})</span>
+                            <span
+                              class="cb-repo-n"
+                              data-repo-year={`(${fmt(r.past_year_lines_changed)})`}
+                              data-repo-all={`(${fmt(r.lines_changed)})`}
+                            >
+                              ({fmt(r.past_year_lines_changed)})
+                            </span>
                           </li>
                         ))}
                       </ul>
                     </td>
                     <td>
-                      <a class="btn btn--gold cb-rate-btn" href={`/contributors/rate/?target=${encodeURIComponent(c.id)}`}>
-                        Rate Karma
-                      </a>
+                      <div class="cb-karma-cell">
+                        <div class="cb-karma-slot" data-contributor-rating-slot={c.id}></div>
+                        <a class="btn btn--gold cb-rate-btn" href={`/contributors/rate/?target=${encodeURIComponent(c.id)}`}>
+                          Rate Karma
+                        </a>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -229,7 +243,8 @@ const description =
 
   if (filterInput instanceof HTMLInputElement) {
     filterInput.addEventListener("input", () => {
-      const q = filterInput.value.trim().toLowerCase();
+      const trimmed = filterInput.value.trim().toLowerCase();
+      const q = trimmed.startsWith("@") ? trimmed.slice(1) : trimmed;
       for (const row of rows) {
         const hay = row.dataset.search ?? "";
         row.hidden = q.length > 0 && !hay.includes(q);
@@ -250,24 +265,55 @@ const description =
         const totalEl = row.querySelector("[data-total]");
         const addEl = row.querySelector("[data-add]");
         const delEl = row.querySelector("[data-del]");
+        const barWrap = row.querySelector<HTMLElement>("[data-bar-wrap]");
         const addBar = row.querySelector<HTMLElement>("[data-bar-add]");
         const delBar = row.querySelector<HTMLElement>("[data-bar-del]");
+        const repoCounts = row.querySelectorAll<HTMLElement>("[data-repo-year]");
         if (win === "all") {
           if (totalEl) totalEl.textContent = row.dataset.allTotal ?? "";
           if (addEl) addEl.textContent = row.dataset.allAdd ?? "";
           if (delEl) delEl.textContent = row.dataset.allDel ?? "";
-          if (addBar) addBar.style.width = `${Math.max(Number(row.dataset.allAddPct || 0), 1.5)}%`;
-          if (delBar) delBar.style.width = `${Math.max(Number(row.dataset.allDelPct || 0), 1.5)}%`;
+          if (barWrap && row.dataset.allAria) barWrap.setAttribute("aria-label", row.dataset.allAria);
+          if (addBar) addBar.style.width = `${Number(row.dataset.allAddPct || 0)}%`;
+          if (delBar) delBar.style.width = `${Number(row.dataset.allDelPct || 0)}%`;
+          for (const rc of repoCounts) rc.textContent = rc.dataset.repoAll ?? rc.textContent;
         } else {
           if (totalEl) totalEl.textContent = row.dataset.yearTotal ?? "";
           if (addEl) addEl.textContent = row.dataset.yearAdd ?? "";
           if (delEl) delEl.textContent = row.dataset.yearDel ?? "";
-          if (addBar) addBar.style.width = `${Math.max(Number(row.dataset.yearAddPct || 0), 1.5)}%`;
-          if (delBar) delBar.style.width = `${Math.max(Number(row.dataset.yearDelPct || 0), 1.5)}%`;
+          if (barWrap && row.dataset.yearAria) barWrap.setAttribute("aria-label", row.dataset.yearAria);
+          if (addBar) addBar.style.width = `${Number(row.dataset.yearAddPct || 0)}%`;
+          if (delBar) delBar.style.width = `${Number(row.dataset.yearDelPct || 0)}%`;
+          for (const rc of repoCounts) rc.textContent = rc.dataset.repoYear ?? rc.textContent;
         }
       }
     });
   }
+
+  void (async () => {
+    try {
+      const res = await fetch("/api/contributor-ratings");
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        entries?: Array<{ target_id: string; bayesian_score: number; ratings_count: number }>;
+      };
+      const slots = new Map<string, HTMLElement>();
+      for (const slot of document.querySelectorAll<HTMLElement>("[data-contributor-rating-slot]")) {
+        const id = slot.dataset.contributorRatingSlot;
+        if (id) slots.set(id, slot);
+      }
+      for (const entry of data.entries ?? []) {
+        const slot = slots.get(entry.target_id);
+        if (!slot) continue;
+        const badge = document.createElement("span");
+        badge.className = "cb-karma-score";
+        badge.textContent = `${entry.bayesian_score.toFixed(1)} / 5 (${entry.ratings_count} verified)`;
+        slot.replaceChildren(badge);
+      }
+    } catch {
+      // Static snapshot view remains usable if live API is offline.
+    }
+  })();
 </script>
 
 <style>
@@ -403,6 +449,21 @@ const description =
     display: grid;
     gap: var(--s-1);
     font-size: var(--t-step--1);
+  }
+  .cb-karma-cell {
+    display: grid;
+    gap: var(--s-2);
+    justify-items: start;
+  }
+  .cb-karma-score {
+    display: inline-block;
+    padding: 2px var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-pine-wash);
+    color: var(--c-pine);
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    white-space: nowrap;
   }
   .cb-rate-btn {
     white-space: nowrap;

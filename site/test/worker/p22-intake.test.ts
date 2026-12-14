@@ -507,6 +507,49 @@ describe("fan ratings", () => {
     expect(contributorSubmit.res.headers.get("Location")).toBe(`${ORIGIN}/contributors/rate/check-email/`);
     const contributorVerified = await verify(mailToken(contributorSubmit.email.sent[0]!));
     expect(contributorVerified.headers.get("Location")).toBe(`${ORIGIN}/contributors/rate/thanks/`);
+
+    // Contributor ratings stay gated below m = 10 and unlock on the 10th verified rating.
+    // (1 verified rating for example-contributor was already recorded above.)
+    for (let i = 1; i < 9; i++) {
+      server.use(turnstilePasses());
+      const fields = startupRatingFields({
+        target_type: "contributor",
+        target_id: "example-contributor",
+        return_to: "/contributors/rate/",
+        rater_email: `contrib-${i}@example.com`,
+      });
+      for (const criterion of STARTUP_CRITERIA) delete fields[criterion.id];
+      for (const criterion of CONTRIBUTOR_CRITERIA) fields[criterion.id] = "5";
+      const sub = await submitRating(fields);
+      await verify(mailToken(sub.email.sent[0]!));
+    }
+    const gatedRes = await SELF.fetch(`${ORIGIN}/api/contributor-ratings`);
+    expect(gatedRes.status).toBe(200);
+    const gatedBody = (await gatedRes.json()) as { entries: Array<{ target_id: string }> };
+    expect(gatedBody.entries).toEqual([]);
+
+    server.use(turnstilePasses());
+    const tenth = startupRatingFields({
+      target_type: "contributor",
+      target_id: "example-contributor",
+      return_to: "/contributors/rate/",
+      rater_email: "contrib-9@example.com",
+    });
+    for (const criterion of STARTUP_CRITERIA) delete tenth[criterion.id];
+    for (const criterion of CONTRIBUTOR_CRITERIA) tenth[criterion.id] = "5";
+    const tenthSub = await submitRating(tenth);
+    await verify(mailToken(tenthSub.email.sent[0]!));
+
+    const unlockedRes = await SELF.fetch(`${ORIGIN}/api/contributor-ratings`);
+    expect(unlockedRes.status).toBe(200);
+    const unlockedBody = (await unlockedRes.json()) as {
+      bayesian_m: number;
+      entries: Array<{ target_id: string; ratings_count: number; bayesian_score: number }>;
+    };
+    expect(unlockedBody.bayesian_m).toBe(10);
+    expect(unlockedBody.entries.map((e) => e.target_id)).toEqual(["example-contributor"]);
+    expect(unlockedBody.entries[0]!.ratings_count).toBe(10);
+    expect(unlockedBody.entries[0]!.bayesian_score).toBe(4);
   });
 
   it("purges only expired or used tokens older than seven days", async () => {

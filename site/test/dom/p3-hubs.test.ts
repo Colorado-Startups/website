@@ -87,12 +87,13 @@ describe("P3 hubs", () => {
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
   });
 
-  it("startup, investor, sponsor, and mentor rating forms post exact target types and seven criteria", () => {
+  it("startup, investor, sponsor, mentor, and contributor rating forms post exact target types and seven criteria", () => {
     for (const [file, target] of [
       ["leaderboard/rate/index.html", "startup"],
       ["investors/rate/index.html", "investor"],
       ["sponsor-leaderboard/rate/index.html", "sponsor"],
       ["mentors/rate/index.html", "mentor"],
+      ["contributors/rate/index.html", "contributor"],
     ] as const) {
       const page = doc(file);
       const form = page.querySelector<HTMLFormElement>('form[action="/api/fan-rate"]');
@@ -179,10 +180,14 @@ describe("P3 hubs", () => {
   it("/contributors/ and /contributors/rate/ render synced contributor data and seven criteria", () => {
     const hub = doc("contributors/index.html");
     const hubText = hub.body.textContent ?? "";
+    expect(hub.getElementById("page-title")).not.toBeNull();
     expect(hubText).toContain("Contributor Leaderboard");
     expect(hubText).toContain("|additions| + |deletions|");
     expect(hubText).toContain("paul-co-startups");
     expect(hub.querySelector('a[href="/contributors/rate/"]')).not.toBeNull();
+    expect(hub.querySelector('[data-contributor-rating-slot="soul-craft"]')).not.toBeNull();
+    const firstRowSearch = hub.querySelector(".cb-row")?.getAttribute("data-search") ?? "";
+    expect(firstRowSearch).toContain(".github");
 
     const rate = doc("contributors/rate/index.html");
     const rateText = rate.body.textContent ?? "";

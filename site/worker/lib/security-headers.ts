@@ -35,7 +35,7 @@ export const CSP_DIRECTIVES: readonly string[] = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://challenges.cloudflare.com",
+  "img-src 'self' data: blob: https://challenges.cloudflare.com https://avatars.githubusercontent.com",
   "font-src 'self'",
   "connect-src 'self' https://cloudflareinsights.com https://challenges.cloudflare.com https://tiles.openfreemap.org https://tiles.mapterhorn.com",
   "frame-src https://challenges.cloudflare.com https://calendar.google.com",
@@ -96,6 +96,7 @@ const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly 
   "/data/guides.json",
   "/data/regions.json",
   "/data/investors.json",
+  "/data/contributor-leaderboard.json",
   "/data/perks.json",
   "/data/fan-favorites.json",
 ].map((path) => [path, LICENSE_LINK] as const);

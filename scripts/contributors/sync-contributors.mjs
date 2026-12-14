@@ -4,7 +4,7 @@
 // data/contributor-leaderboard/contributors.json.
 //
 // Metric: |additions| + |deletions| (removing dead code weighs equally with adding
-// code), both all-time and trailing 52 weeks, excluding bot accounts.
+// code), both all-time and trailing 52 weeks, excluding bot/AI automation accounts.
 
 import { execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -12,52 +12,19 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import {
+  CONTRIBUTOR_FORMULA,
+  CONTRIBUTOR_WINDOW_WEEKS,
+  computeLinesChanged,
+  isBotContributor,
+  normalizeContributorId,
+} from "../../packages/shared/src/contributor-math.ts";
+
 const execFileAsync = promisify(execFile);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT_FILE = path.join(ROOT, "data/contributor-leaderboard/contributors.json");
 const ORG = "Colorado-Startups";
-const WINDOW_WEEKS = 52;
-const FORMULA = "abs(additions) + abs(deletions)";
-
-const KNOWN_BOT_LOGINS = new Set([
-  "allcontributors",
-  "claude",
-  "cloudflare-workers-and-pages",
-  "codecov",
-  "copilot-swe-agent",
-  "dependabot",
-  "dependabot-preview",
-  "devin-ai-integration",
-  "github-actions",
-  "mergify",
-  "pre-commit-ci",
-  "renovate",
-  "semantic-release-bot",
-  "snyk-bot",
-]);
-
-function isBotContributor(login, accountType) {
-  const trimmed = String(login ?? "").trim();
-  if (!trimmed) return true;
-  if (accountType && String(accountType).toLowerCase() === "bot") return true;
-  const lower = trimmed.toLowerCase();
-  if (lower.endsWith("[bot]")) return true;
-  return KNOWN_BOT_LOGINS.has(lower);
-}
-
-function normalizeId(login) {
-  return String(login)
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
-
-function computeLinesChanged(additions, deletions) {
-  return Math.abs(Math.trunc(additions || 0)) + Math.abs(Math.trunc(deletions || 0));
-}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -107,7 +74,7 @@ async function main() {
     .filter((r) => !r.archived && !r.fork)
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  const cutoffEpoch = Math.floor(Date.now() / 1000) - WINDOW_WEEKS * 7 * 24 * 3600;
+  const cutoffEpoch = Math.floor(Date.now() / 1000) - CONTRIBUTOR_WINDOW_WEEKS * 7 * 24 * 3600;
   const contributorsById = new Map();
 
   // Fetch stats in small batches to avoid secondary rate limits while remaining fast.
@@ -126,7 +93,7 @@ async function main() {
         const author = entry?.author;
         const login = author?.login;
         if (!login || isBotContributor(login, author?.type)) continue;
-        const id = normalizeId(login);
+        const id = normalizeContributorId(login);
         if (!id) continue;
 
         let additions = 0;
@@ -210,6 +177,7 @@ async function main() {
         past_year_lines_changed: c.past_year_lines_changed,
         commits: c.commits,
         repos_count: sortedRepos.length,
+        repos: sortedRepos.map((r) => r.repo),
         top_repos: sortedRepos.slice(0, 6),
       };
     })
@@ -225,8 +193,8 @@ async function main() {
     generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     org: ORG,
     repos_scanned: activeRepos.length,
-    window_weeks: WINDOW_WEEKS,
-    formula: FORMULA,
+    window_weeks: CONTRIBUTOR_WINDOW_WEEKS,
+    formula: CONTRIBUTOR_FORMULA,
     contributors,
   };
 

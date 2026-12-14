@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T16:54:58Z",
+  "generated_at": "2026-12-14T17:02:57Z",
   "org": "Colorado-Startups",
   "repos_scanned": 27,
   "window_weeks": 52,
@@ -10,14 +10,43 @@
       "login": "paul-co-startups",
       "avatar_url": "https://avatars.githubusercontent.com/u/292968908?v=4",
       "profile_url": "https://github.com/paul-co-startups",
-      "additions": 1194902,
-      "deletions": 131229,
-      "lines_changed": 1326131,
-      "past_year_additions": 1194902,
-      "past_year_deletions": 131229,
-      "past_year_lines_changed": 1326131,
-      "commits": 984,
+      "additions": 1194910,
+      "deletions": 131232,
+      "lines_changed": 1326142,
+      "past_year_additions": 1194910,
+      "past_year_deletions": 131232,
+      "past_year_lines_changed": 1326142,
+      "commits": 985,
       "repos_count": 27,
+      "repos": [
+        "legallas",
+        "website",
+        "brand",
+        "photon-mountain",
+        "space-peak",
+        "guildalf",
+        "assistwen",
+        "linken",
+        "webseidon",
+        "character-kit",
+        "fusion-canyon",
+        "resources",
+        "startup-credits",
+        "startup-leaderboard",
+        "perkules",
+        "therma-mesa",
+        "aero-plateau",
+        "genome-basin",
+        "leaderbeard",
+        "calendriel",
+        "investor-leaderboard",
+        "resourzeus",
+        "events",
+        "sponsor-leaderboard",
+        "mentor-leaderboard",
+        ".github",
+        "guild"
+      ],
       "top_repos": [
         {
           "repo": "legallas",
@@ -94,6 +123,15 @@
       "past_year_lines_changed": 32943,
       "commits": 90,
       "repos_count": 7,
+      "repos": [
+        "legallas",
+        "linken",
+        "website",
+        "assistwen",
+        "brand",
+        "startup-credits",
+        ".github"
+      ],
       "top_repos": [
         {
           "repo": "legallas",
@@ -170,6 +208,17 @@
       "past_year_lines_changed": 11857,
       "commits": 108,
       "repos_count": 9,
+      "repos": [
+        "legallas",
+        "linken",
+        ".github",
+        "website",
+        "brand",
+        "photon-mountain",
+        "space-peak",
+        "fusion-canyon",
+        "startup-credits"
+      ],
       "top_repos": [
         {
           "repo": "legallas",
@@ -246,6 +295,9 @@
       "past_year_lines_changed": 52,
       "commits": 1,
       "repos_count": 1,
+      "repos": [
+        "photon-mountain"
+      ],
       "top_repos": [
         {
           "repo": "photon-mountain",
@@ -272,6 +324,9 @@
       "past_year_lines_changed": 47,
       "commits": 2,
       "repos_count": 1,
+      "repos": [
+        "website"
+      ],
       "top_repos": [
         {
           "repo": "website",
