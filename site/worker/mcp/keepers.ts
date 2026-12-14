@@ -1386,39 +1386,28 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       annotations: READ_ONLY,
     },
     async ({ window, repo, limit: maxEntries }) => {
+      const allContributors = data.contributors?.contributors ?? [];
       const repoFilter = repo?.trim().toLowerCase() ?? "";
-      const summarizeMatchedRepos = (c: ContributorEntry) => {
-        if (!repoFilter) return null;
-        const exact = c.top_repos.filter((r) => r.repo.toLowerCase() === repoFilter);
-        const matched = exact.length > 0 ? exact : c.top_repos.filter((r) => r.repo.toLowerCase().includes(repoFilter));
-        if (matched.length === 0) return null;
-        let additions = 0;
-        let deletions = 0;
-        let lines_changed = 0;
-        let past_year_additions = 0;
-        let past_year_deletions = 0;
-        let past_year_lines_changed = 0;
-        let commits = 0;
-        for (const r of matched) {
-          additions += r.additions;
-          deletions += r.deletions;
-          lines_changed += r.lines_changed;
-          past_year_additions += r.past_year_additions;
-          past_year_deletions += r.past_year_deletions;
-          past_year_lines_changed += r.past_year_lines_changed;
-          commits += r.commits;
+      let resolvedRepo: string | null = null;
+      if (repoFilter) {
+        const allRepos = [...new Set(allContributors.flatMap((c) => contributorRepos(c)))];
+        const exactMatch = allRepos.find((r) => r.toLowerCase() === repoFilter);
+        if (exactMatch) {
+          resolvedRepo = exactMatch;
+        } else {
+          const partialMatches = allRepos
+            .filter((r) => r.toLowerCase().includes(repoFilter))
+            .sort((a, b) => a.localeCompare(b, "en"));
+          if (partialMatches.length === 1) {
+            resolvedRepo = partialMatches[0]!;
+          } else if (partialMatches.length > 1) {
+            return errorResult({
+              error: `Ambiguous repository filter "${repo?.trim()}". Specify one repository name.`,
+              matching_repositories: partialMatches,
+            });
+          }
         }
-        return {
-          matched_repos: matched.map((r) => r.repo),
-          additions,
-          deletions,
-          lines_changed,
-          past_year_additions,
-          past_year_deletions,
-          past_year_lines_changed,
-          commits,
-        };
-      };
+      }
       const orgTotals = (c: ContributorEntry) => ({
         additions: c.additions,
         deletions: c.deletions,
@@ -1430,15 +1419,22 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
         repos_count: c.repos_count,
       });
 
-      const candidates = (data.contributors?.contributors ?? [])
-        .filter((c) => !repoFilter || contributorRepos(c).some((r) => r.toLowerCase().includes(repoFilter)))
-        .map((c) => ({ contributor: c, repoTotals: summarizeMatchedRepos(c) }));
+      const candidates = !repoFilter
+        ? allContributors.map((c) => ({ contributor: c, repoTotals: null }))
+        : !resolvedRepo
+          ? []
+          : allContributors
+              .filter((c) => contributorRepos(c).includes(resolvedRepo!))
+              .map((c) => ({
+                contributor: c,
+                repoTotals: c.top_repos.find((r) => r.repo === resolvedRepo) ?? null,
+              }));
 
       const entriesList = candidates
         .sort((a, b) => {
           const ac = a.contributor;
           const bc = b.contributor;
-          if (repoFilter) {
+          if (resolvedRepo) {
             const aRepoMetric = a.repoTotals
               ? window === "all_time"
                 ? a.repoTotals.lines_changed
@@ -1472,7 +1468,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
         formula: data.contributors?.formula ?? "abs(additions) + abs(deletions)",
         window,
         ranking_scope: repoFilter ? "repository" : "organization",
-        repo_filter: repo?.trim() || null,
+        repo_filter: resolvedRepo ?? (repo?.trim() || null),
         url: abs(origin, "/contributors/"),
         rate_url: abs(origin, "/contributors/rate/"),
         entries: entriesList.map(({ contributor, repoTotals }, idx) => ({

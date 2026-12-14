@@ -676,5 +676,30 @@ describe("/mcp/<keeper>", () => {
       expect(repoBody.entries[1].repo_totals.past_year_lines_changed).toBe(20);
       expect(repoBody.entries[1].organization_totals.past_year_lines_changed).toBe(10000);
     }
+
+    const uniquePartialRes = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "contributor_leaderboard", arguments: { repo: "photon" } }),
+        }),
+      ),
+    );
+    const uniquePartial = JSON.parse(uniquePartialRes.result.content[0].text);
+    expect(uniquePartial.repo_filter).toBe("photon-mountain");
+    expect(uniquePartial.entries.map((e: { id: string }) => e.id)).toEqual(["repo-heavy", "org-heavy"]);
+
+    const ambiguousRes = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "contributor_leaderboard", arguments: { repo: "t" } }),
+        }),
+      ),
+    );
+    expect(ambiguousRes.result.isError).toBe(true);
+    expect(JSON.parse(ambiguousRes.result.content[0].text).matching_repositories).toEqual(["photon-mountain", "website"]);
   });
 });
