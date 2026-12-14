@@ -115,9 +115,11 @@ export function buildMapPayload(
   });
 
   const cityMap = new Map<string, CityEntry>();
+  const knownPlacePoints = new Map<string, { lon: number; lat: number }>();
   const cityLookup = new Map<string, { region: string; placement: "inside" | "surrounding" }>();
   const regionCenters = new Map<string, [number, number]>();
   const synthesizedWithoutCoords = new Set<string>();
+  const synthesizedNeedsInsideCoords = new Set<string>();
 
   for (const z of selected) {
     const zId = z.properties.id || z.id;
@@ -141,6 +143,11 @@ export function buildMapPayload(
     for (const c of z.properties.cityPoints ?? []) {
       const k = normalizePlaceKey(c.name);
       if (!cityLookup.has(k)) cityLookup.set(k, { region: zId, placement: "inside" });
+      if (!knownPlacePoints.has(k)) knownPlacePoints.set(k, { lon: c.lon, lat: c.lat });
+    }
+    for (const t of z.properties.townPoints ?? []) {
+      const k = normalizePlaceKey(t.name);
+      if (!knownPlacePoints.has(k)) knownPlacePoints.set(k, { lon: t.lon, lat: t.lat });
     }
   }
 
@@ -221,7 +228,26 @@ export function buildMapPayload(
     Boolean(name) &&
     name.length <= 40 &&
     !/\d|https?:|\/|@/i.test(name) &&
-    !/^(?:online|statewide|virtual|remote|tbd|tba|unknown|elsewhere)$/i.test(name);
+    !/^(?:online|statewide|virtual|remote|tbd|tba|unknown|elsewhere|co|colorado|usa)$/i.test(name);
+
+  const upgradeSynthesizedCity = (
+    entry: CityEntry,
+    regionKey: string,
+    placement: string,
+    lon?: number | null,
+    lat?: number | null,
+  ) => {
+    const key = `${regionKey}:${normalizePlaceKey(entry.name)}`;
+    if (!synthesizedWithoutCoords.has(key) && !synthesizedNeedsInsideCoords.has(key)) return;
+    if (placement === "inside") entry.isCore = true;
+    const hasPoint = typeof lat === "number" && Number.isFinite(lat) && typeof lon === "number" && Number.isFinite(lon);
+    if (hasPoint && (synthesizedWithoutCoords.has(key) || (placement === "inside" && synthesizedNeedsInsideCoords.has(key)))) {
+      entry.lon = lon!;
+      entry.lat = lat!;
+      synthesizedWithoutCoords.delete(key);
+      if (placement === "inside") synthesizedNeedsInsideCoords.delete(key);
+    }
+  };
 
   const ensureDynamicCity = (
     regionKey: string,
@@ -236,14 +262,10 @@ export function buildMapPayload(
     const existing = cityMap.get(key);
     const hasPoint = typeof lat === "number" && Number.isFinite(lat) && typeof lon === "number" && Number.isFinite(lon);
     if (existing) {
-      if (synthesizedWithoutCoords.has(key) && hasPoint) {
-        existing.lon = lon!;
-        existing.lat = lat!;
-        synthesizedWithoutCoords.delete(key);
-      }
+      upgradeSynthesizedCity(existing, regionKey, placement, lon, lat);
       return existing;
     }
-    const refPoint = byCityName.get(normalizePlaceKey(cityLabel))?.[0] ?? regionCenters.get(regionKey);
+    const refPoint = knownPlacePoints.get(normalizePlaceKey(cityLabel)) ?? regionCenters.get(regionKey);
     const fallbackLon = refPoint ? (Array.isArray(refPoint) ? refPoint[0] : refPoint.lon) : -104.99;
     const fallbackLat = refPoint ? (Array.isArray(refPoint) ? refPoint[1] : refPoint.lat) : 39.74;
     const entry: CityEntry = {
@@ -258,7 +280,12 @@ export function buildMapPayload(
       insideCounts: emptyCounts(),
       surroundingCounts: emptyCounts(),
     };
-    if (!hasPoint) synthesizedWithoutCoords.add(key);
+    if (!hasPoint) {
+      synthesizedWithoutCoords.add(key);
+      synthesizedNeedsInsideCoords.add(key);
+    } else if (placement !== "inside") {
+      synthesizedNeedsInsideCoords.add(key);
+    }
     cityMap.set(key, entry);
     const k = normalizePlaceKey(entry.name);
     byCityName.set(k, [...(byCityName.get(k) ?? []), entry]);
@@ -270,12 +297,16 @@ export function buildMapPayload(
     category: keyof CityDatasetCounts,
   ) => {
     for (const r of rows ?? []) {
-      const cityText = extractCityText(r.hq_city ?? r.city ?? r.location ?? "");
       const hasCoords =
         typeof r.lat === "number" &&
         Number.isFinite(r.lat) &&
         typeof r.lon === "number" &&
         Number.isFinite(r.lon);
+      const addressCity = r.address && r.address.includes(",") ? extractCityText(r.address) : "";
+      const hasVerifiedAddrCity = hasCoords && isValidCityLabel(addressCity);
+      const citySource = hasVerifiedAddrCity ? addressCity : (r.city ?? r.location ?? r.hq_city ?? "");
+      const cityText = extractCityText(citySource);
+      const allowDynamicCity = !hasCoords || hasVerifiedAddrCity || Boolean(r.city ?? r.location);
       const result = classifyAddressPlacement(
         {
           id: r.id,
@@ -295,9 +326,12 @@ export function buildMapPayload(
         if (result.placement === "inside") counts.inside[category] = (counts.inside[category] ?? 0) + 1;
         else if (result.placement === "surrounding") counts.surrounding[category] = (counts.surrounding[category] ?? 0) + 1;
 
-        const cityHit =
-          matchCity(r.hq_city ?? r.city ?? r.location ?? "", result.region) ??
-          (regionId ? ensureDynamicCity(result.region, cityText, result.placement, r.lon, r.lat) : undefined);
+        let cityHit = matchCity(citySource, result.region);
+        if (cityHit) {
+          upgradeSynthesizedCity(cityHit, result.region, result.placement, r.lon, r.lat);
+        } else if (regionId && allowDynamicCity) {
+          cityHit = ensureDynamicCity(result.region, cityText, result.placement, r.lon, r.lat);
+        }
         if (cityHit) {
           cityHit[category] = (cityHit[category] ?? 0) + 1;
           if (result.placement === "inside" && cityHit.insideCounts) {

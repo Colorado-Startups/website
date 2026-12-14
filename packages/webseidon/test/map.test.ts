@@ -256,7 +256,9 @@ describe("@cs/webseidon/map geo helpers", () => {
             id: "photon-mountain",
             name: "Photon Mountain",
             cities: ["Denver"],
+            nearby: ["Northglenn"],
             cityPoints: [{ name: "Denver", lon: -105.0, lat: 39.75 }],
+            townPoints: [{ name: "Northglenn", lon: -104.981, lat: 39.885 }],
           },
           geometry: {
             type: "Polygon",
@@ -278,15 +280,38 @@ describe("@cs/webseidon/map geo helpers", () => {
         },
       ],
       {
-        startups: [{ id: "gb-s1", name: "East Denver Bio", hq_city: "Denver", lat: 39.726, lon: -104.94, address: "1400 Jackson St, Denver, Colorado 80206" }],
+        startups: [
+          { id: "gb-un", name: "Ungeocoded Denver", hq_city: "Denver", region: "genome-basin" },
+          { id: "gb-sur", name: "Surrounding Denver", hq_city: "Denver", region: "genome-basin", lat: 39.71, lon: -104.69, address: "20000 E Colfax Ave, Denver, Colorado 80249" },
+          { id: "gb-s1", name: "East Denver Bio", hq_city: "Denver", lat: 39.726, lon: -104.94, address: "1400 Jackson St, Denver, Colorado 80206" },
+        ],
+        investors: [
+          { id: "wsa", name: "West Slope Angels", hq_city: "Grand Junction", region: "genome-basin", lat: 39.7202, lon: -104.9533, address: "250 Filmore St #225, Denver, Colorado 80206" },
+          { id: "chi", name: "Out Of State Office", hq_city: "Chicago", region: "genome-basin", lat: 39.722, lon: -104.945 },
+        ],
+        resources: [
+          { id: "gd-1", name: "Gizmo Dojo", city: "Northglenn", region: "genome-basin" },
+        ],
         mentors: [{ id: "gb-m1", name: "CBSA", hq_city: "Denver", region: "genome-basin", lat: 39.7258, lon: -104.9834, address: "600 Grant St, Denver, Colorado 80203" }],
       },
     );
     const denverRow = splitPayload.cities.find((c) => c.name === "Denver" && c.regionId === "genome-basin");
     assert.ok(denverRow, "expected Denver city entry synthesized for genome-basin");
-    assert.equal(denverRow.startups, 1);
+    assert.equal(denverRow.startups, 3);
+    assert.equal(denverRow.investors, 1);
     assert.equal(denverRow.mentors, 1);
-    assert.equal(denverRow.insideCounts?.startups, 1);
+    assert.equal(denverRow.isCore, true, "inside record upgrades isCore to true even after surrounding record");
+    assert.equal(denverRow.lon, -104.94, "inside geocoded record overrides fallback and surrounding lon");
+    assert.equal(denverRow.lat, 39.726, "inside geocoded record overrides fallback and surrounding lat");
+    assert.equal(splitPayload.cities.some((c) => c.name === "Grand Junction"), false, "address locality prevents plotting HQ city in wrong region");
+    assert.equal(splitPayload.cities.some((c) => c.name === "Chicago"), false, "geocoded investor with no address/city does not synthesize hq_city");
+    assert.equal(splitPayload.counts?.inside.investors, 2, "investor count still increments even when Chicago is not synthesized");
+    assert.equal(splitPayload.pins.some((p) => p.id === "chi"), true);
+    const northglennRow = splitPayload.cities.find((c) => c.name === "Northglenn");
+    assert.equal(northglennRow?.lon, -104.981, "reuses known townPoint coordinates from sibling zone");
+    assert.equal(northglennRow?.lat, 39.885);
+    assert.equal(denverRow.insideCounts?.startups, 2);
+    assert.equal(denverRow.surroundingCounts?.startups, 1);
     assert.equal(denverRow.insideCounts?.mentors, 1);
   });
 });
