@@ -35,14 +35,28 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node scripts/contributors/sync-contributors.mjs
-          CHANGED=$(node -e '
+          cp data/contributor-leaderboard/contributors.json "$RUNNER_TEMP/contributors.json"
+          BASE_REF="HEAD"
+          if git ls-remote --exit-code --heads origin chore/contributors-sync >/dev/null 2>&1; then
+            git fetch origin chore/contributors-sync
+            BASE_REF="FETCH_HEAD"
+            echo "has_remote=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_remote=false" >> "$GITHUB_OUTPUT"
+          fi
+          CHANGED=$(BASE_REF="$BASE_REF" node -e '
             const fs = require("fs");
             const cp = require("child_process");
             const strip = (s) => {
               const d = JSON.parse(s);
               return JSON.stringify({ org: d.org, repos_scanned: d.repos_scanned, window_weeks: d.window_weeks, formula: d.formula, contributors: d.contributors });
             };
-            const prev = strip(cp.execFileSync("git", ["show", "HEAD:data/contributor-leaderboard/contributors.json"], { encoding: "utf8" }));
+            let prev = "";
+            try {
+              prev = strip(cp.execFileSync("git", ["show", `${process.env.BASE_REF}:data/contributor-leaderboard/contributors.json`], { encoding: "utf8" }));
+            } catch (_) {
+              prev = "";
+            }
             const next = strip(fs.readFileSync("data/contributor-leaderboard/contributors.json", "utf8"));
             process.stdout.write(prev === next ? "false" : "true");
           ')
@@ -55,11 +69,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B chore/contributors-sync
+          if [ "${{ steps.sync.outputs.has_remote }}" = "true" ]; then
+            git checkout -B chore/contributors-sync FETCH_HEAD
+          else
+            git checkout -B chore/contributors-sync
+          fi
+          cp "$RUNNER_TEMP/contributors.json" data/contributor-leaderboard/contributors.json
           git add data/contributor-leaderboard/contributors.json
           git commit -s -m "chore(contributors): sync weekly public repository contributor stats"
-          REMOTE_SHA=$(git ls-remote --heads origin chore/contributors-sync | awk '{print $1}')
-          git push --force-with-lease="chore/contributors-sync:${REMOTE_SHA}" origin chore/contributors-sync
+          git push origin chore/contributors-sync
           if [ "$(gh pr list --repo "$GITHUB_REPOSITORY" --head chore/contributors-sync --state open --json number --jq length)" = "0" ]; then
             gh pr create --repo "$GITHUB_REPOSITORY" --base main --head chore/contributors-sync \
               --title "chore(contributors): weekly public repo contributor stats sync" \

@@ -197,8 +197,8 @@ describe("P3 hubs", () => {
       const row = hub.querySelector(`.cb-row[data-handle="${c.id}"]`);
       expect(row, c.id).not.toBeNull();
       const rowText = row!.textContent ?? "";
-      expect(rowText).toContain(`${c.commits} ${c.commits === 1 ? "commit" : "commits"}`);
-      expect(rowText).toContain(`${c.repos_count} ${c.repos_count === 1 ? "repo" : "repos"}`);
+      expect(rowText).toContain(`${c.commits.toLocaleString("en-US")} ${c.commits === 1 ? "commit" : "commits"}`);
+      expect(rowText).toContain(`${c.repos_count.toLocaleString("en-US")} ${c.repos_count === 1 ? "repo" : "repos"}`);
       expect(rowText).not.toMatch(/\b1\s+(commits|repos)\b/);
     }
 
