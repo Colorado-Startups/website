@@ -15,11 +15,11 @@
     "test": "node --test test/"
   },
   "dependencies": {
-    "@astrojs/sitemap": "3.7.5",
+    "@astrojs/sitemap": "3.7.6",
     "@cs/guildalf": "*",
     "@cs/webseidon": "*",
-    "astro": "7.4.12",
-    "maplibre-gl": "6.18.0"
+    "astro": "7.4.13",
+    "maplibre-gl": "6.20.0"
   },
   "devDependencies": {
     "pagefind": "1.6.0"
