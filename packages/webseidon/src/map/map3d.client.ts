@@ -51,7 +51,7 @@ function ensureStylesheet(doc: Document, href: string): Promise<void> {
 }
 
 function addControls(map: MapLibreMap, bounds: [[number, number], [number, number]], frame: HTMLElement, still: boolean): IControl {
-  const box = Object.assign(document.createElement("div"), { className: "ws-map3d-controls" });
+  const box = Object.assign(document.createElement("div"), { className: "maplibregl-ctrl ws-map3d-controls" });
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Map controls");
 

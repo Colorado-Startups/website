@@ -244,4 +244,156 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(centennialPoster?.showLabel, true);
     assert.ok(visibleLabels.length < 3, "colliding surrounding town labels should be omitted on the static SVG poster");
   });
+
+  it("synthesizes a city entry when a split-metro city like Denver resolves inside genome-basin", () => {
+    const splitPayload = buildMapPayload(
+      "Genome Basin",
+      "genome-basin",
+      [
+        {
+          id: "photon-mountain",
+          properties: {
+            id: "photon-mountain",
+            name: "Photon Mountain",
+            cities: ["Denver"],
+            nearby: ["Northglenn"],
+            cityPoints: [{ name: "Denver", lon: -105.0, lat: 39.75 }],
+            townPoints: [{ name: "Northglenn", lon: -104.981, lat: 39.885 }],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-105.3, 39.65], [-104.988, 39.65], [-104.988, 40.05], [-105.3, 40.05], [-105.3, 39.65]]],
+          },
+        },
+        {
+          id: "genome-basin",
+          properties: {
+            id: "genome-basin",
+            name: "Genome Basin",
+            cities: ["Aurora"],
+            cityPoints: [{ name: "Aurora", lon: -104.83, lat: 39.73 }],
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[[-104.987, 39.65], [-104.7, 39.65], [-104.7, 39.8], [-104.987, 39.8], [-104.987, 39.65]]],
+          },
+        },
+      ],
+      {
+        startups: [
+          { id: "gb-un", name: "Ungeocoded Denver", hq_city: "Denver", region: "genome-basin" },
+          { id: "gb-sur", name: "Surrounding Denver", hq_city: "Denver", region: "genome-basin", lat: 39.71, lon: -104.69, address: "20000 E Colfax Ave, Denver, Colorado 80249" },
+          { id: "gb-s1", name: "East Denver Bio", hq_city: "Denver", lat: 39.726, lon: -104.94, address: "1400 Jackson St, Denver, Colorado 80206" },
+        ],
+        investors: [
+          { id: "wsa", name: "West Slope Angels", hq_city: "Grand Junction", region: "genome-basin", lat: 39.7202, lon: -104.9533, address: "250 Filmore St #225, Denver, Colorado 80206" },
+          { id: "chi", name: "Out Of State Office", hq_city: "Chicago", region: "genome-basin", lat: 39.722, lon: -104.945 },
+        ],
+        resources: [
+          { id: "gd-1", name: "Gizmo Dojo", city: "Northglenn", region: "genome-basin" },
+        ],
+        mentors: [{ id: "gb-m1", name: "CBSA", hq_city: "Denver", region: "genome-basin", lat: 39.7258, lon: -104.9834, address: "600 Grant St, Denver, Colorado 80203" }],
+      },
+    );
+    const denverRow = splitPayload.cities.find((c) => c.name === "Denver" && c.regionId === "genome-basin");
+    assert.ok(denverRow, "expected Denver city entry synthesized for genome-basin");
+    assert.equal(denverRow.startups, 3);
+    assert.equal(denverRow.investors, 1);
+    assert.equal(denverRow.mentors, 1);
+    assert.equal(denverRow.isCore, true, "inside record upgrades isCore to true even after surrounding record");
+    assert.equal(denverRow.lon, -104.94, "inside geocoded record overrides fallback and surrounding lon");
+    assert.equal(denverRow.lat, 39.726, "inside geocoded record overrides fallback and surrounding lat");
+    assert.equal(splitPayload.cities.some((c) => c.name === "Grand Junction"), false, "address locality prevents plotting HQ city in wrong region");
+    assert.equal(splitPayload.cities.some((c) => c.name === "Chicago"), false, "geocoded investor with no address/city does not synthesize hq_city");
+    assert.equal(splitPayload.counts?.inside.investors, 2, "investor count still increments even when Chicago is not synthesized");
+    assert.equal(splitPayload.pins.some((p) => p.id === "chi"), true);
+    const northglennRow = splitPayload.cities.find((c) => c.name === "Northglenn");
+    assert.equal(northglennRow?.lon, -104.981, "reuses known townPoint coordinates from sibling zone");
+    assert.equal(northglennRow?.lat, 39.885);
+    assert.equal(denverRow.insideCounts?.startups, 2);
+    assert.equal(denverRow.surroundingCounts?.startups, 1);
+    assert.equal(denverRow.insideCounts?.mentors, 1);
+  });
+
+  it("preserves explicit resource city ahead of mailing address and synthesizes split-metro entries on statewide maps", () => {
+    const zones = [
+      {
+        id: "photon-mountain",
+        properties: {
+          id: "photon-mountain",
+          name: "Photon Mountain",
+          cities: ["Denver"],
+          cityPoints: [{ name: "Denver", lon: -105.0, lat: 39.75 }],
+        },
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: [[[-105.3, 39.65], [-104.988, 39.65], [-104.988, 40.05], [-105.3, 40.05], [-105.3, 39.65]]],
+        },
+      },
+      {
+        id: "genome-basin",
+        properties: {
+          id: "genome-basin",
+          name: "Genome Basin",
+          cities: ["Aurora"],
+          cityPoints: [{ name: "Aurora", lon: -104.83, lat: 39.73 }],
+        },
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: [[[-104.987, 39.65], [-104.7, 39.65], [-104.7, 39.8], [-104.987, 39.8], [-104.987, 39.65]]],
+        },
+      },
+      {
+        id: "aero-plateau",
+        properties: {
+          id: "aero-plateau",
+          name: "Aero Plateau",
+          cities: ["Centennial", "Englewood"],
+          cityPoints: [
+            { name: "Centennial", lon: -104.86, lat: 39.58 },
+            { name: "Englewood", lon: -104.99, lat: 39.65 },
+          ],
+        },
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: [[[-105.05, 39.5], [-104.7, 39.5], [-104.7, 39.649], [-105.05, 39.649], [-105.05, 39.5]]],
+        },
+      },
+    ];
+    const payload = buildMapPayload("Colorado Startups", null, zones, {
+      resources: [
+        {
+          id: "centennial-airport",
+          name: "Centennial Airport",
+          city: "Centennial",
+          region: "aero-plateau",
+          lat: 39.5701,
+          lon: -104.8493,
+          address: "7565 South Peoria Street, Unit D9, Englewood, Colorado 80112",
+        },
+      ],
+      sponsors: [
+        {
+          id: "cbsa",
+          name: "Colorado BioScience Association",
+          hq_city: "Aurora",
+          region: "genome-basin",
+          lat: 39.7258,
+          lon: -104.9834,
+          address: "600 Grant St, Suite 306, Denver, Colorado 80203",
+        },
+      ],
+    });
+
+    const centennial = payload.cities.find((c) => c.name === "Centennial" && c.regionId === "aero-plateau");
+    const englewood = payload.cities.find((c) => c.name === "Englewood" && c.regionId === "aero-plateau");
+    assert.equal(centennial?.resources, 1, "explicit resource city overrides Englewood mailing address");
+    assert.equal(englewood?.resources, 0);
+
+    const gbDenver = payload.cities.find((c) => c.name === "Denver" && c.regionId === "genome-basin");
+    const pmDenver = payload.cities.find((c) => c.name === "Denver" && c.regionId === "photon-mountain");
+    assert.ok(gbDenver, "statewide map synthesizes genome-basin Denver entry for verified split-metro record");
+    assert.equal(gbDenver.sponsors, 1);
+    assert.equal(pmDenver?.sponsors, 0, "does not misattribute Genome Basin sponsor to Photon Mountain Denver");
+  });
 });
