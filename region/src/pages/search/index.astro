@@ -5,14 +5,14 @@
 import RegionLayout from "../../layouts/RegionLayout.astro";
 ---
 
-<RegionLayout title="Search" description="Search this region's startups, investors, sponsors, resources and events.">
+<RegionLayout title="Search" description="Search this region's startups, investors, sponsors, mentors, resources and events.">
   <section data-pagefind-ignore>
     <h1>Search</h1>
     <link rel="stylesheet" href="/pagefind/pagefind-component-ui.css" />
     <script is:inline type="module" src="/pagefind/pagefind-component-ui.js"></script>
     <div class="search" data-search>
       <pagefind-config></pagefind-config>
-      <pagefind-input placeholder="Search startups, investors, sponsors, resources and events"></pagefind-input>
+      <pagefind-input placeholder="Search startups, investors, sponsors, mentors, resources and events"></pagefind-input>
       <pagefind-filter-dropdown filter="type" label="Type"></pagefind-filter-dropdown>
       <pagefind-summary></pagefind-summary>
       <pagefind-results></pagefind-results>

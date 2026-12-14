@@ -13,9 +13,11 @@ const clean = (value: unknown) => String(value ?? "").replace(/[\r\n]+/g, " ").r
 const yn = (value: unknown) => (value === true ? "yes" : value === false ? "no" : "unknown");
 
 export async function GET(_context: APIContext): Promise<Response> {
-  const [companies, investors, resources, editions] = await Promise.all([
+  const [companies, investors, sponsors, mentors, resources, editions] = await Promise.all([
     getCollection("companies"),
     getCollection("investors"),
+    getCollection("sponsorLeaderboard"),
+    getCollection("mentorLeaderboard"),
     getCollection("resources", (entry) => entry.data.status === "active"),
     getCollection("editions"),
   ]);
@@ -40,6 +42,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "Ascendus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/ascendus. Read-only keyless Streamable HTTP. Tools cover startup search, profiles, sectors and Fan Favorites status.",
     "Venturus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/venturus. Read-only keyless Streamable HTTP. Tools cover investor search, matching, profiles and Fan Favorites status.",
     "Sponsorus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/sponsorus. Read-only keyless Streamable HTTP. Tools cover sponsor search, profiles, community sponsor rankings, Impact Karma and category counts.",
+    "Mentorus is an AI agent run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/mentorus. Read-only keyless Streamable HTTP. Tools cover mentor search, profiles, Time Mentored standings, World Impact Karma and category counts.",
     "",
     "## Regions",
     ...REGIONS.map((r) => {
@@ -51,6 +54,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "Startups directory: https://coloradostartups.org/startups/ (filterable by all six regions).",
     "Investors directory: https://coloradostartups.org/investors/ (filterable by all six regions).",
     "Sponsor directory: https://coloradostartups.org/sponsor-leaderboard/ (unranked alphabetical community sponsor directory).",
+    "Mentors directory: https://coloradostartups.org/mentors/ (unranked alphabetical Colorado mentor program directory).",
     "",
     "## Startup perks",
     ...perks.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),
@@ -65,6 +69,18 @@ export async function GET(_context: APIContext): Promise<Response> {
     ...companies.map((entry) => {
       const company = entry.data;
       return clean(`${company.id} | ${company.name} | ${company.sector} | ${company.hq_city} | founded ${company.founded_year ?? "not stated"} | editions ${(editionByCompany.get(company.id) ?? ["directory listing"]).join("; ")} | ${company.description} | ${company.website}`);
+    }).sort(),
+    "",
+    "## Community sponsors",
+    ...sponsors.map((entry) => {
+      const sp = entry.data;
+      return clean(`${sp.id} | ${sp.name} | ${sp.sponsor_type} | ${sp.hq_city} | ${sp.description} | ${sp.website}`);
+    }).sort(),
+    "",
+    "## Colorado mentor programs",
+    ...mentors.map((entry) => {
+      const m = entry.data;
+      return clean(`${m.id} | ${m.name} | ${m.mentor_type} | ${m.hq_city} | focus ${m.focus_areas.join(", ")} | ${m.description} | ${m.website}`);
     }).sort(),
     "",
     "## Resource type counts",

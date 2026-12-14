@@ -1,0 +1,12 @@
+id: score-denver
+name: "SCORE Denver"
+website: "https://denver.score.org/"
+hq_city: "Denver"
+region: photon-mountain
+mentor_type: mentor-network
+focus_areas:
+  - "founder-coaching"
+  - "office-hours"
+description: "Denver volunteer mentor chapter offering free advising and small business workshops."
+sources:
+  - "https://denver.score.org/"

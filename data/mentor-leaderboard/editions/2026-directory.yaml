@@ -1,0 +1,35 @@
+id: 2026-directory
+title: "Colorado Mentor Directory"
+kind: "honorees"
+published: "2026-12-13"
+summary: "Unranked directory of mentor programs and hubs supporting Colorado startup founders."
+method: "Names appear alphabetically; zero mentoring hour totals or community ratings are inferred."
+entries:
+  - mentor: boulder-small-business-development-center
+    name: "Boulder Small Business Development Center"
+  - mentor: catalyze-cu
+    name: "Catalyze CU"
+  - mentor: colorado-bioscience-institute
+    name: "Colorado BioScience Institute"
+  - mentor: denver-metro-small-business-development-center
+    name: "Denver Metro Small Business Development Center"
+  - mentor: exponential-impact
+    name: "Exponential Impact"
+  - mentor: founders-network
+    name: "Founders Network"
+  - mentor: innosphere
+    name: "Innosphere"
+  - mentor: larimer-small-business-development-center
+    name: "Larimer Small Business Development Center"
+  - mentor: scale-to-1m-startup-program
+    name: "Scale to $1M Startup Program"
+  - mentor: scape
+    name: "SCAPE"
+  - mentor: score-colorado-springs
+    name: "SCORE Colorado Springs"
+  - mentor: score-denver
+    name: "SCORE Denver"
+  - mentor: unreasonable-group
+    name: "Unreasonable Group"
+  - mentor: watson-institute
+    name: "Watson Institute"

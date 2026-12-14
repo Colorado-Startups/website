@@ -10,3 +10,7 @@ support_types:
 description: "Audit, tax, and advisory firm backing Colorado technology founder programs and regional events."
 sources:
   - "https://www2.deloitte.com/us/en.html"
+address: "1601 Wewatta St, Suite 400, Denver, Colorado 80202"
+lat: 39.753275
+lon: -105.002579
+geo_source: "https://www.deloitte.com/us/en/pages/about-us/articles/denver.html"

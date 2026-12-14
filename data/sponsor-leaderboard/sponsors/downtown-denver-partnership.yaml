@@ -10,3 +10,7 @@ support_types:
 description: "Civic partnership backing downtown Denver startup events, public spaces, and economic programming."
 sources:
   - "https://www.downtowndenver.com/"
+address: "1515 Arapahoe St, Tower 3, Suite 100, Denver, Colorado 80202"
+lat: 39.74714
+lon: -104.996723
+geo_source: "https://www.downtowndenver.com/"

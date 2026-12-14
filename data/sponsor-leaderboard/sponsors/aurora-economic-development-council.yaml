@@ -10,3 +10,7 @@ support_types:
 description: "Regional economic development council supporting bioscience, aerospace, and startup growth in Aurora."
 sources:
   - "https://auroraedc.com/"
+address: "12510 E Iliff, Ave Ste 115, Aurora, Colorado 80014"
+lat: 39.674847
+lon: -104.842322
+geo_source: "https://auroraedc.com/"

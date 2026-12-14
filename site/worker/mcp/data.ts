@@ -9,8 +9,10 @@ import {
   FAN_FAVORITES_JSON_PATH,
   GUIDES_JSON_PATH,
   INVESTORS_JSON_PATH,
+  MENTOR_LEADERBOARD_JSON_PATH,
   OpenFanFavoriteSchema,
   OpenInvestorSchema,
+  OpenMentorSchema,
   OpenPerkSchema,
   PERKS_JSON_PATH,
   OpenCompanySchema,
@@ -27,6 +29,7 @@ import {
   type OpenFanFavorite,
   type OpenGuide,
   type OpenInvestor,
+  type OpenMentor,
   type OpenPerk,
   type OpenRegion,
   type OpenSponsor,
@@ -44,6 +47,7 @@ export interface OpenData {
   regions: readonly OpenRegion[];
   investors: readonly OpenInvestor[];
   sponsors: readonly OpenSponsor[];
+  mentors?: readonly OpenMentor[];
   perks: readonly OpenPerk[];
   fanFavorites: readonly OpenFanFavorite[];
 }
@@ -58,9 +62,17 @@ async function readList<T>(assets: AssetsFetcher, path: string, schema: z.ZodTyp
   return parsed.data;
 }
 
+async function readOptionalList<T>(assets: AssetsFetcher, path: string, schema: z.ZodType<T>): Promise<T[]> {
+  try {
+    return await readList(assets, path, schema);
+  } catch {
+    return [];
+  }
+}
+
 /** Reads every file. Throws when one cannot be read, so nothing half-loaded is kept. */
 async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
-  const [resources, companies, events, guides, regions, investors, sponsors, perks, fanFavorites] = await Promise.all([
+  const [resources, companies, events, guides, regions, investors, sponsors, mentors, perks, fanFavorites] = await Promise.all([
     readList(assets, RESOURCES_JSON_PATH, ResourceCardSchema),
     readList(assets, COMPANIES_JSON_PATH, OpenCompanySchema),
     readList(assets, EVENTS_JSON_PATH, OpenEventSchema),
@@ -68,13 +80,14 @@ async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
     readList(assets, REGIONS_JSON_PATH, OpenRegionSchema),
     readList(assets, INVESTORS_JSON_PATH, OpenInvestorSchema),
     readList(assets, SPONSOR_LEADERBOARD_JSON_PATH, OpenSponsorSchema),
+    readOptionalList(assets, MENTOR_LEADERBOARD_JSON_PATH, OpenMentorSchema),
     readList(assets, PERKS_JSON_PATH, OpenPerkSchema),
     readList(assets, FAN_FAVORITES_JSON_PATH, OpenFanFavoriteSchema),
   ]);
-  return { resources, companies, events, guides, regions, investors, sponsors, perks, fanFavorites };
+  return { resources, companies, events, guides, regions, investors, sponsors, mentors, perks, fanFavorites };
 }
 
-const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [], investors: [], sponsors: [], perks: [], fanFavorites: [] };
+const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [], investors: [], sponsors: [], mentors: [], perks: [], fanFavorites: [] };
 
 let cached: Promise<OpenData> | null = null;
 

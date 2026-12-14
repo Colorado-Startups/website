@@ -83,7 +83,7 @@ export function dedupeRegionInvestors(
     seenNames.add(nameKey(inv.name));
     const url = normalizeUrl(inv.website);
     if (url) seenUrls.add(url);
-    if (placementForRecord({ id: inv.id, city: inv.hq_city, lat: inv.lat, lon: inv.lon }, regions).region === region) {
+    if (placementForRecord({ id: inv.id, region: inv.region, city: inv.hq_city, lat: inv.lat, lon: inv.lon }, regions).region === region) {
       firms.push(inv);
     }
   }
@@ -122,7 +122,7 @@ export function regionCounts(
   events: readonly CalendarEvent[],
   regions?: readonly Region[],
 ): RegionCounts {
-  const startups = board.filter((c) => placementForRecord({ id: c.id, city: c.hq_city, lat: c.lat, lon: c.lon }, regions).region === region).length;
+  const startups = board.filter((c) => placementForRecord({ id: c.id, region: c.corridor, city: c.hq_city, lat: c.lat, lon: c.lon }, regions).region === region).length;
   const investorCount = countRegionInvestors(region, investors, cards, regions);
   const eventCount = events.filter(
     (e) => e.inPerson && placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region === region,
@@ -147,9 +147,9 @@ export function regionPlacementBreakdown(
     if (res.placement === "surrounding") surrounding[bucket] += 1;
     else inBoundary[bucket] += 1;
   };
-  for (const c of board) add("startups", placementForRecord({ id: c.id, city: c.hq_city, lat: c.lat, lon: c.lon }, regions));
+  for (const c of board) add("startups", placementForRecord({ id: c.id, region: c.corridor, city: c.hq_city, lat: c.lat, lon: c.lon }, regions));
   const dedupedInv = dedupeRegionInvestors(region, investors, cards, regions);
-  for (const f of dedupedInv.firms) add("investors", placementForRecord({ id: f.id, city: f.hq_city, lat: f.lat, lon: f.lon }, regions));
+  for (const f of dedupedInv.firms) add("investors", placementForRecord({ id: f.id, region: f.region, city: f.hq_city, lat: f.lat, lon: f.lon }, regions));
   for (const c of dedupedInv.extraCards) add("investors", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
   for (const c of cards) if (c.type !== "investor") add("resources", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
   for (const e of events) {

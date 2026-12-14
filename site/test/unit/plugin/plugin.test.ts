@@ -42,7 +42,7 @@ function filesUnder(dir: string): string[] {
 }
 
 describe("the marketplace", () => {
-  it("lists the umbrella plugin first and the five keeper plugins after it", () => {
+  it("lists the umbrella plugin first and the keeper plugins after it", () => {
     expect(marketplace.name).toBe("colorado-startups");
     expect(marketplace.plugins).toEqual([
       expect.objectContaining({ name: "colorado-startups", source: "./plugins/colorado-startups" }),
@@ -52,6 +52,7 @@ describe("the marketplace", () => {
       expect.objectContaining({ name: "ascendus", source: "./plugins/ascendus" }),
       expect.objectContaining({ name: "venturus", source: "./plugins/venturus" }),
       expect.objectContaining({ name: "sponsorus", source: "./plugins/sponsorus" }),
+      expect.objectContaining({ name: "mentorus", source: "./plugins/mentorus" }),
       expect.objectContaining({ name: "calendriel", source: "./plugins/calendriel" }),
     ]);
   });

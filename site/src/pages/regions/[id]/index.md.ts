@@ -2,7 +2,7 @@
 import type { APIContext, GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 
-import { activeCards } from "../../../components/canvas/canvas-data";
+import { activeGeoCards } from "../../../components/canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../../components/events/events";
 import { buildBoard, latestEdition } from "../../../lib/leaderboard/board";
 import { rankRegions, regionCounts } from "../../../lib/regions/activity";
@@ -21,7 +21,7 @@ export async function GET({ props, site }: APIContext) {
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   const board = edition ? buildBoard(edition, companies).map((row) => row.company) : [];
   const investors = (await getCollection("investors")).map((e) => e.data);
-  const cards = await activeCards();
+  const cards = await activeGeoCards();
   const events = upcomingEvents(SNAPSHOT, new Date());
   const ranked = rankRegions(REGIONS, (id) => regionCounts(id, board, investors, cards, events, REGIONS));
   const row = ranked.find((r) => r.id === region.id);

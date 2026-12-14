@@ -36,6 +36,7 @@ const DATA_FILES: Record<string, string> = {
   list_startups: "/data/companies.json",
   list_investors: "/data/investors.json",
   list_sponsors: "/data/sponsor-leaderboard.json",
+  list_mentors: "/data/mentor-leaderboard.json",
   list_resources: "/data/resources.json",
   list_events: "/data/events.json",
 };
@@ -75,6 +76,17 @@ const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: "list_mentors",
+    description: "List community mentor programs in the region.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        region: { type: "string", description: "Optional region slug filter or 'all'." },
+        limit: { type: "number", description: "Max items to return (default 20, max 100)." },
+      },
+    },
+  },
+  {
     name: "list_resources",
     description: "List ecosystem resources, grants, and programs in the region.",
     inputSchema: {
@@ -98,7 +110,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: "get_region_summary",
-    description: "Return region metadata and record counts across all five datasets.",
+    description: "Return region metadata and record counts across all six datasets.",
     inputSchema: {
       type: "object",
       properties: {
@@ -228,7 +240,7 @@ async function runTool(
       rawInfo && typeof rawInfo.url === "string" && rawInfo.url.startsWith("/") && !rawInfo.url.startsWith("//")
         ? { ...rawInfo, url: new URL(rawInfo.url, "https://coloradostartups.org").href }
         : rawInfo;
-    const keys = ["startups", "investors", "sponsors", "resources", "events"];
+    const keys = ["startups", "investors", "sponsors", "mentors", "resources", "events"];
     const counts = Object.fromEntries(
       keys.map((k, i) => [k, toRows(datasets[i]).filter((r) => matchesDatasetRegion(r, region)).length]),
     );

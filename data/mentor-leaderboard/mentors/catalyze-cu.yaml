@@ -1,0 +1,16 @@
+id: catalyze-cu
+name: "Catalyze CU"
+website: "https://www.colorado.edu/catalyzecu/"
+hq_city: "Boulder"
+region: photon-mountain
+mentor_type: university-accelerator
+focus_areas:
+  - "founder-coaching"
+  - "product-strategy"
+description: "Boulder university accelerator pairing university ventures with experienced founder mentors."
+sources:
+  - "https://www.colorado.edu/catalyzecu/"
+address: "1111 Engineering Dr, Boulder, Colorado 80309"
+lat: 40.006391
+lon: -105.26203
+geo_source: "https://www.colorado.edu/engineering/entrepreneurship"

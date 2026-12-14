@@ -18,7 +18,7 @@ function withRegionSandbox(events: unknown[], fn: () => Promise<void> | void) {
     join(root, "sites", "photon-mountain", "site.json"),
     JSON.stringify({ id: "photon-mountain", name: "Photon Mountain", domain: "photonmountain.org", region: "photon-mountain" }),
   );
-  for (const name of ["companies", "investors", "sponsor-leaderboard", "resources"]) {
+  for (const name of ["companies", "investors", "sponsor-leaderboard", "mentor-leaderboard", "resources"]) {
     writeFileSync(join(dataDir, `${name}.json`), "[]");
   }
   writeFileSync(join(dataDir, "events.json"), JSON.stringify(events));

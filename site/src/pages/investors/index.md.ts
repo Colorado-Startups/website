@@ -3,22 +3,26 @@ import { type PlaceRegion } from "@cs/shared";
 import type { APIContext } from "astro";
 import { getCollection } from "astro:content";
 
-import { activeCards } from "../../components/canvas/canvas-data";
+import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { cityLabel } from "../../components/canvas/labels";
+import { placementForRecord } from "../../lib/data/open-data";
 import { dedupeRegionInvestors } from "../../lib/regions/activity";
 import { markdownResponse } from "../../lib/regions/markdown";
-import { ELSEWHERE, REGIONS, regionForCity } from "../../lib/regions/match";
+import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 
 export async function GET({ site }: APIContext) {
   const link = (path: string) => new URL(path, site!).href;
   const investors = (await getCollection("investors")).map((e) => e.data);
-  const cards = await activeCards();
+  const cards = await activeGeoCards();
   const placeIds: PlaceRegion[] = [...REGIONS.map((r) => r.id), ELSEWHERE];
   const extraRows = placeIds
     .flatMap((id) => dedupeRegionInvestors(id, investors, cards, REGIONS).extraCards.map((card) => ({ ...card, region: id })))
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
   const rows = investors
-    .map((inv) => ({ ...inv, region: regionForCity(inv.hq_city, REGIONS) }))
+    .map((inv) => ({
+      ...inv,
+      region: placementForRecord({ id: inv.id, region: inv.region, city: inv.hq_city, lat: inv.lat, lon: inv.lon }, REGIONS).region,
+    }))
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
   const lines = [
     "# Colorado startup investors",

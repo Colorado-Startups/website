@@ -93,9 +93,9 @@ export const DUAL_PILLARS: readonly PillarSummary[] = [
     rule: "Alphabetical A-to-Z records backed by first-party HTTPS sources with zero private financials in git.",
   },
   {
-    pillar: "Proof Pillar ($)",
+    pillar: "Proof Pillar ($ / #)",
     cadence: "Annual (March intake, April reveal)",
-    rule: "Rolling 3-year verified dollar or growth ranking; raw verification files purge 90 days after publication.",
+    rule: "Past-year verified dollar (Startups, Investors, Sponsors) or mentoring-hour (Mentors) ranking; raw verification files purge 90 days after publication.",
   },
   {
     pillar: "Community Karma (1 to 5)",

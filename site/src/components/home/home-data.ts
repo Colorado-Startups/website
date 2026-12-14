@@ -17,7 +17,7 @@ import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
 import { dedupeRegionInvestors } from "../../lib/regions/activity";
 import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 import { factById, loadFacts } from "../../lib/seats/load";
-import { activeCards } from "../canvas/canvas-data";
+import { activeGeoCards } from "../canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../events/events";
 
 export interface StatTileData {
@@ -97,7 +97,7 @@ export interface HomeCounts {
 export async function homeCounts(now = new Date()): Promise<HomeCounts> {
   const companies = (await getCollection("companies")).map((e) => e.data);
   const investors = (await getCollection("investors")).map((e) => e.data);
-  const cards = await activeCards();
+  const cards = await activeGeoCards();
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   const placeIds: PlaceRegion[] = [...REGIONS.map((r) => r.id), ELSEWHERE];
   const extraInvestors = placeIds.reduce(

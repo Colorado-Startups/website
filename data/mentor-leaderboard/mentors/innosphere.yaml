@@ -1,0 +1,16 @@
+id: innosphere
+name: "Innosphere"
+website: "https://innosphereventures.org/"
+hq_city: "Fort Collins"
+region: fusion-canyon
+mentor_type: incubator-network
+focus_areas:
+  - "go-to-market"
+  - "fundraising-readiness"
+description: "Fort Collins science incubator supporting Colorado deep tech founders with mentor teams."
+sources:
+  - "https://innosphereventures.org/"
+address: "320 East Vine Drive, Suite 101, Fort Collins, Colorado 80524"
+lat: 40.596189
+lon: -105.073147
+geo_source: "https://innosphere.org/"

@@ -12,12 +12,13 @@ const sections = [
   { label: "Startups", href: "/startups/", count: own(data.startups).length },
   { label: "Investors", href: "/investors/", count: own(data.investors).length },
   { label: "Sponsors", href: "/sponsors/", count: own(data.sponsors).length },
+  { label: "Mentors", href: "/mentors/", count: own(data.mentors).length },
   { label: "Resources", href: "/resources/", count: own(data.resources).length },
   { label: "Events", href: "/events/", count: own(data.events).length },
 ] as const;
 ---
 
-<RegionLayout title="Directory" description={`Browse startups, investors, sponsors, resources, and events in ${site.name}.`}>
+<RegionLayout title="Directory" description={`Browse startups, investors, sponsors, mentors, resources, and events in ${site.name}.`}>
   <h1>{site.name} Directory</h1>
   <p>Explore the regional ecosystem by category, or <a href="/search/">search across all pages</a>.</p>
   <ul class="dir-grid">

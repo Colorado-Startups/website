@@ -8,7 +8,8 @@
     "./nav": "./src/nav.ts",
     "./records": "./src/records.ts",
     "./map": "./src/map/index.ts",
-    "./map/client": "./src/map/map3d.client.ts"
+    "./map/client": "./src/map/map3d.client.ts",
+    "./copy": "./src/copy/index.ts"
   },
   "scripts": {
     "test": "node --test test/"

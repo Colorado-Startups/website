@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const SOURCE = "https://coloradostartups.org/data/";
-export const FILES = ["companies", "investors", "sponsor-leaderboard", "resources", "events", "regions"];
+export const FILES = ["companies", "investors", "sponsor-leaderboard", "mentor-leaderboard", "resources", "events", "regions"];
 const DEFAULT_OUT = join(dirname(fileURLToPath(import.meta.url)), "../../region/.data");
 const AGENT = "region-build (+https://github.com/Colorado-Startups/website/tree/main/sites)";
 
@@ -38,11 +38,17 @@ export function tagResources(resources, regions) {
   });
 }
 
+const OPTIONAL_ON_404 = new Set(["mentor-leaderboard"]);
+
 async function one(name, source, fetchImpl) {
   const url = new URL(`${name}.json`, source).href;
   let rows;
   try {
     const res = await fetchImpl(url, { method: "GET", headers: { "user-agent": AGENT, accept: "application/json" } });
+    if (res.status === 404 && OPTIONAL_ON_404.has(name)) {
+      console.warn(`pull: ${url} returned 404 (not deployed yet); using []`);
+      return [];
+    }
     if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
     rows = JSON.parse(await res.text());
     if (!Array.isArray(rows)) throw new Error("it is not a list");

@@ -10,3 +10,7 @@ support_types:
 description: "Northern Colorado business association hosting founder programming and industry workforce partnerships."
 sources:
   - "https://fortcollinschamber.com/"
+address: "225 S. Meldrum St, Fort Collins, Colorado 80521"
+lat: 40.585246
+lon: -105.082579
+geo_source: "https://fortcollinschamber.com/"

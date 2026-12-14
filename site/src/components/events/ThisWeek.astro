@@ -37,7 +37,7 @@ import { getCollection } from "astro:content";
 
 import { clampWords } from "../../lib/communitas/doors";
 import { SLACK_JOIN } from "../../lib/communitas/join";
-import { placeRegion } from "../../lib/data/open-data";
+import { placementForRecord } from "../../lib/data/open-data";
 import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 import { joinAttrs } from "../../lib/track-attrs";
 import { countdown } from "./countdown";
@@ -60,7 +60,15 @@ const KEEP = 9;
 const TITLE_WORDS = 5;
 
 const now = Date.now();
-const placed = upcomingEvents(SNAPSHOT, new Date(now)).map((event) => ({ event, place: placeRegion(event.location) }));
+const placed = upcomingEvents(SNAPSHOT, new Date(now)).map((event) => ({
+  event,
+  place: event.inPerson
+    ? placementForRecord(
+        { id: event.id, region: event.region, location: event.location, lat: event.lat, lon: event.lon },
+        REGIONS,
+      ).region
+    : ELSEWHERE,
+}));
 const events = (region ? placed.filter((p) => p.place === region.id) : placed).slice(0, KEEP);
 /** The band, as join_click's `where`. */
 const where = region ? `regions-${region.id}-week` : "home-week";

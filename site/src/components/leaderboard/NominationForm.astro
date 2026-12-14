@@ -127,10 +127,9 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
     </fieldset>
 
     <fieldset>
-      <legend>Growth</legend>
+      <legend>Revenue and employment</legend>
       <p class="hint">
-        Verified editions rank three-year revenue growth. Give revenue for a base year and for the most recent full year.
-        Whole US dollars; commas are fine.
+        Give baseline and most recent full-year revenue in whole US dollars; commas are fine. Verified April editions score past-year economic activity (Revenue + Fundraised Amount + Costs) after document verification.
       </p>
       <div class="field">
         <label for="nm-base-year">Base year</label>
@@ -147,7 +146,7 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
           data-base-year
         />
         <span class="hint" id="nm-base-year-hint">
-          Filled in as three years before your most recent full year. Change it if your books close on another schedule.
+          Default is three years before the last full year. Change it if your books closed earlier.
         </span>
       </div>
       <div class="field">
@@ -179,14 +178,14 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
     </fieldset>
 
     <fieldset>
-      <legend>Three-year funding growth (optional)</legend>
-      <p class="hint">Optional. These figures stay private in D1 with the revenue figures and are never saved in this browser's draft.</p>
+      <legend>Funding history (optional)</legend>
+      <p class="hint">Optional. These figures stay private in D1 with revenue and are never saved in this browser's draft.</p>
       <div class="field">
         <label for="nm-base-funding">Funding raised through the base year (USD)</label>
         <input id="nm-base-funding" name={F.baseYearFunding} inputmode="numeric" pattern={USD_PATTERN} title={USD_TITLE} />
       </div>
       <div class="field">
-        <label for="nm-current-funding">Funding raised across the last three years (USD)</label>
+        <label for="nm-current-funding">Funding raised through the last full year (USD)</label>
         <input id="nm-current-funding" name={F.current3yrFunding} inputmode="numeric" pattern={USD_PATTERN} title={USD_TITLE} />
       </div>
       <div class="field">

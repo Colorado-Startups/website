@@ -10,3 +10,7 @@ support_types:
 description: "Colorado intellectual property law firm advising startup founders on patents and trademarks."
 sources:
   - "https://patentlegal.com/"
+address: "2026 Caribou Drive, Suite 201, Fort Collins, Colorado 80525"
+lat: 40.530791
+lon: -105.04059
+geo_source: "https://patentlegal.com/contact-us/"

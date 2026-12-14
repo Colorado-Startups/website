@@ -16,7 +16,7 @@ import {
 import { holderOf, takesApplications } from "../../components/positions/positions";
 import { hasLayout } from "../seats/layouts";
 import { seatPagePath } from "../seats/page";
-import { assignRegionPlacement, regionForCity } from "./match";
+import { assignRegionPlacement } from "./match";
 
 export interface Organizer {
   position: Position;
@@ -60,17 +60,19 @@ export function regionSeatHref(position: Pick<Position, "id" | "status" | "apply
   return takesApplications(position) && hasLayout(position.id) ? seatPagePath(position.id) : "#organizer";
 }
 
-/** Items whose coordinates or city map to the region, in their input order. */
-export function inRegion<T extends { id?: string; lat?: number; lon?: number }>(
+/** Items whose explicit region/corridor, coordinates, or city map to the region, in their input order. */
+export function inRegion<T extends { id?: string; region?: string; corridor?: string; lat?: number; lon?: number }>(
   region: RegionId,
   items: readonly T[],
   city: (item: T) => string,
   regions?: readonly Region[],
 ): T[] {
-  return items.filter((item) =>
-    typeof item.lat === "number" && Number.isFinite(item.lat) && typeof item.lon === "number" && Number.isFinite(item.lon)
-      ? assignRegionPlacement({ id: item.id, city: city(item), lat: item.lat, lon: item.lon }, regions).region === region
-      : regionForCity(city(item), regions) === region,
+  return items.filter(
+    (item) =>
+      assignRegionPlacement(
+        { id: item.id, region: item.region ?? item.corridor, city: city(item), lat: item.lat, lon: item.lon },
+        regions,
+      ).region === region,
   );
 }
 
@@ -79,9 +81,11 @@ export function honoreesIn(region: RegionId, companies: readonly Company[], regi
   return inRegion(region, companies, (c) => c.hq_city, regions);
 }
 
-/** A Startup Resources link that opens filtered to one city (L3 reads ?city=). */
-export function canvasCityHref(city: string): string {
-  return `/ecosystem-canvas/?city=${encodeURIComponent(city)}`;
+/** A Startup Resources link that opens filtered to one city (and optional region). */
+export function canvasCityHref(city: string, region?: RegionId): string {
+  return region
+    ? `/ecosystem-canvas/?region=${encodeURIComponent(region)}&city=${encodeURIComponent(city)}`
+    : `/ecosystem-canvas/?city=${encodeURIComponent(city)}`;
 }
 
 /**

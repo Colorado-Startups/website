@@ -4,6 +4,7 @@
 
 import * as z from "zod";
 
+import { REGION_IDS } from "./regions";
 import { SlugSchema } from "./resource";
 
 export const INVESTOR_TYPES = [
@@ -40,6 +41,7 @@ export const InvestorSchema = z.object({
   name: z.string().min(1).max(120),
   website: url,
   hq_city: z.string().min(1).max(60),
+  region: z.enum([...REGION_IDS, "elsewhere"]).optional(),
   other_cities: z.array(z.string().min(1).max(80)).optional(),
   founded_year: z.number().int().min(1950).max(2100).optional(),
   investor_type: z.enum(INVESTOR_TYPES),

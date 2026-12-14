@@ -1,0 +1,16 @@
+id: watson-institute
+name: "Watson Institute"
+website: "https://watson.is/"
+hq_city: "Boulder"
+region: photon-mountain
+mentor_type: fellowship-program
+focus_areas:
+  - "community-impact"
+  - "founder-coaching"
+description: "Boulder social impact fellowship offering training, mentors, and community support."
+sources:
+  - "https://watson.is/"
+address: "4845 Pearl E. Circle, Suite 101, Boulder, Colorado 80301"
+lat: 40.021253
+lon: -105.239681
+geo_source: "https://watson.is/"

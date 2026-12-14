@@ -19,7 +19,7 @@
 import AskAi from "../../components/ai/AskAi.astro";
 import CanvasFilters from "../../components/canvas/CanvasFilters.astro";
 import CanvasSearch from "../../components/canvas/CanvasSearch.astro";
-import { activeCards, groupByStage } from "../../components/canvas/canvas-data";
+import { activeGeoCards, groupByStage } from "../../components/canvas/canvas-data";
 import { groupCountText, moreText, PAGE_SIZE, shownText } from "../../components/canvas/filter-logic";
 import { STAGE_LABELS, STAGE_SUMMARIES } from "../../components/canvas/labels";
 import ResourceRow from "../../components/canvas/ResourceRow.astro";
@@ -29,7 +29,7 @@ import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
-const cards = await activeCards();
+const cards = await activeGeoCards();
 const groups = groupByStage(cards);
 ---
 

@@ -21,6 +21,7 @@ export interface Data {
   startups: (Listed & { sector: string })[];
   investors: (Listed & { investor_type: string; stages: string[] })[];
   sponsors: (Listed & { sponsor_type: string })[];
+  mentors: (Listed & { mentor_type: string; focus_areas?: string[] })[];
   resources: {
     id: string;
     name: string;
@@ -89,13 +90,14 @@ export const TABS: readonly Tab[] = [
   tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Nominate a startup", "/leaderboard/nominate/"),
   tab("investors", "Investors", "investors", "The Colorado investor directory", "/investors/", "Nominate an investor", "/investors/nominate/"),
   tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Suggest a sponsor", "/contribute/"),
+  tab("mentors", "Mentors", "community mentors", "The Colorado mentor directory", "/mentors/", "Suggest a mentor", "/contribute/"),
   tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "/ecosystem-canvas/", "Suggest a resource", "/ecosystem-canvas/suggest/"),
   tab("events", "Events", "upcoming events", "The Colorado startup calendar", "/event-calendar/", "Suggest an event", "/event-calendar/submit/"),
 ];
 
-const SPELLED: Record<string, string> = { vc: "Venture capital", cvc: "Corporate venture", "series-a": "Series A", "series-b": "Series B", "pre-seed": "Pre-seed" };
+const SPELLED: Record<string, string> = { vc: "Venture capital", cvc: "Corporate venture", "series-a": "Series A", "series-b": "Series B", "pre-seed": "Pre-seed", sbdc: "SBDC", "sbdc-office": "SBDC Office" };
 /** "economic-development" reads as "Economic development". */
-const words = (slug: string): string => SPELLED[slug] ?? (slug.charAt(0).toUpperCase() + slug.slice(1)).replaceAll("-", " ");
+const words = (slug: string): string => SPELLED[slug] ?? slug.split("-").map((part, i) => (part === "sbdc" ? "SBDC" : i === 0 ? part.charAt(0).toUpperCase() + part.slice(1) : part)).join(" ");
 const facts = (...parts: (string | null | undefined)[]): string[] => parts.filter((p): p is string => Boolean(p));
 
 const DAY = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/Denver" });
@@ -154,5 +156,6 @@ export function tabRows(id: TabId, data: Data): Row[] {
   });
   if (id === "startups") return data.startups.map((c) => listed(c, c.sector));
   if (id === "investors") return data.investors.map((i) => listed(i, words(i.investor_type), i.stages.map(words).join(", ")));
+  if (id === "mentors") return data.mentors.map((m) => listed(m, words(m.mentor_type)));
   return data.sponsors.map((s) => listed(s, words(s.sponsor_type)));
 }

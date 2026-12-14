@@ -231,8 +231,13 @@ describe("@cs/webseidon/map geo helpers", () => {
           { id: "c2", name: "Inverness Co", hq_city: "Inverness", region: "aero-plateau" },
           { id: "c3", name: "Dove Valley Co", hq_city: "Dove Valley", region: "aero-plateau" },
         ],
+        mentors: [
+          { id: "m1", name: "Mentor Ctr", hq_city: "Centennial", region: "aero-plateau", lat: 39.591, lon: -104.863, address: "100 Main, Centennial, Colorado 80112" },
+        ],
       },
     );
+    assert.equal(aeroPayload.counts?.inside.mentors, 1);
+    assert.equal(aeroPayload.pins.some((p) => p.id === "m1" && p.category === "mentors"), true);
     const poster = projectSvgPoster(aeroPayload.regions, aeroPayload.cities, aeroPayload.pins);
     const centennialPoster = poster.cities.find((c) => c.name === "Centennial");
     const visibleLabels = poster.cities.filter((c) => c.showLabel);

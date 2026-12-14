@@ -15,6 +15,8 @@ import {
   INVESTOR_RATING_TIERS,
   INVESTOR_STAGES,
   INVESTOR_TYPES,
+  MENTOR_FOCUS_AREAS,
+  MENTOR_TYPES,
   PERK_BUCKETS,
   PERK_CATEGORIES,
   PERK_COVERS,
@@ -31,6 +33,7 @@ import {
   type OpenCompany,
   type OpenEvent,
   type OpenInvestor,
+  type OpenMentor,
   type OpenPerk,
   type OpenSponsor,
   type RegionId,
@@ -52,7 +55,7 @@ import {
 } from "./tools";
 import { REGION_UI, registerUiResources, THIS_WEEK_UI, uiToolMeta } from "./ui/index";
 
-export const KEEPER_IDS = ["eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus"] as const;
+export const KEEPER_IDS = ["eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus"] as const;
 export type KeeperId = (typeof KEEPER_IDS)[number];
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -110,6 +113,10 @@ function sponsorCard(sponsor: OpenSponsor, origin: string) {
   return { ...sponsor, link: abs(origin, targetLink("sponsor", sponsor.id)) };
 }
 
+function mentorCard(mentor: OpenMentor, origin: string) {
+  return { ...mentor, link: abs(origin, targetLink("mentor", mentor.id)) };
+}
+
 function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
   return { ...resource, region: resourceRegion(resource.id, data), link: abs(origin, `/ecosystem-canvas/#r-${resource.id}`) };
 }
@@ -117,6 +124,7 @@ function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
 function targetLink(targetType: FanRatingTargetType, targetId: string): string {
   if (targetType === "investor") return `/investors/${targetId}/`;
   if (targetType === "sponsor") return `/sponsor-leaderboard/#sponsor-${targetId}`;
+  if (targetType === "mentor") return `/mentors/#mentor-${targetId}`;
   return `/leaderboard/#company-${targetId}`;
 }
 
@@ -143,7 +151,7 @@ function formatTargetFavoritesResponse(
 }
 
 function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: string) {
-  if (targetType === "investor" || targetType === "sponsor") {
+  if (targetType === "investor" || targetType === "sponsor" || targetType === "mentor") {
     const entries = filterPublicFanFavorites(data.fanFavorites)
       .filter((f) => f.target_type === targetType)
       .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
@@ -180,7 +188,14 @@ async function resolveKarmaFavorites(
   db?: D1Database,
 ) {
   if (db) {
-    const items = targetType === "startup" ? data.companies : targetType === "investor" ? data.investors : data.sponsors;
+    const items =
+      targetType === "startup"
+        ? data.companies
+        : targetType === "investor"
+          ? data.investors
+          : targetType === "sponsor"
+            ? data.sponsors
+            : (data.mentors ?? []);
     const allowedIds = new Set(items.map((item) => item.id));
     const live = await computeTargetRatingAggregates(db, targetType, now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
     if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
@@ -567,7 +582,7 @@ function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1D
     async () =>
       result({
         status: "not_published",
-        notice: "The April verified edition will rank three-year revenue growth and funding growth after private figures are verified. No growth ranking is published yet.",
+        notice: "The April verified edition will rank past-year verified economic activity (Revenue + Fundraised Amount + Costs) after private figures are verified. No activity ranking is published yet.",
         honoree_directory: abs(origin, "/leaderboard/"),
       }),
   );
@@ -699,7 +714,7 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
     async () =>
       result({
         status: "not_published",
-        notice: "The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified. No capital deployed ranking is published yet.",
+        notice: "The April verified edition will rank past-year verified Amount Invested ($) after private figures are verified. No capital deployed ranking is published yet.",
         investor_directory: abs(origin, "/data/investors.json"),
       }),
   );
@@ -792,7 +807,7 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
     "top_sponsors",
     {
       title: "Top community sponsors",
-      description: "The current honest status of the verified three-year Community Sponsor Dollars ($) edition.",
+      description: "The current honest status of the verified Past-Year Amount Sponsored ($) edition.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
@@ -803,7 +818,7 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
         reveal_window: "April",
         raw_contracts_purge_days: 90,
         notice:
-          "The April verified edition will rank three-year verified Community Sponsor Dollars ($) after private figures are verified. No sponsor dollar ranking is published yet.",
+          "The April verified edition will rank past-year verified Amount Sponsored ($) after private figures are verified. No sponsor dollar ranking is published yet.",
         sponsor_directory: abs(origin, "/sponsor-leaderboard/"),
       }),
   );
@@ -855,6 +870,130 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
   return server;
 }
 
+function buildMentorus(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
+  const server = serverFor("mentorus", disclosure("Mentorus", "Colorado mentor programs, Time Mentored, and World Impact Karma"));
+  const mentors = data.mentors ?? [];
+
+  server.registerTool(
+    "search_mentors",
+    {
+      title: "Search Colorado mentor programs",
+      description: `Search listed Colorado mentor programs by words, city, region, mentor type, and focus area. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        words: z.string().max(200).optional(),
+        city: z.string().min(1).max(60).optional(),
+        region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
+        mentor_type: z.enum(MENTOR_TYPES).optional(),
+        focus_area: z.enum(MENTOR_FOCUS_AREAS).optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const q = query(input.words);
+      const city = input.city?.toLowerCase();
+      const rows = mentors
+        .filter(
+          (mentor) =>
+            (!city || mentor.hq_city.toLowerCase().includes(city)) &&
+            (!input.region || mentor.region === input.region) &&
+            (!input.mentor_type || mentor.mentor_type === input.mentor_type) &&
+            (!input.focus_area || mentor.focus_areas.includes(input.focus_area)),
+        )
+        .map((mentor) => ({
+          mentor,
+          rank: score(q, mentor.name, `${mentor.description} ${mentor.hq_city} ${mentor.mentor_type} ${mentor.focus_areas.join(" ")}`),
+        }))
+        .filter(({ rank }) => rank > 0)
+        .sort((a, b) => b.rank - a.rank || a.mentor.name.localeCompare(b.mentor.name, "en"))
+        .slice(0, MAX_RESULTS)
+        .map(({ mentor }) => mentorCard(mentor, origin));
+      return result(rows);
+    },
+  );
+
+  server.registerTool(
+    "mentor_profile",
+    {
+      title: "One mentor program profile",
+      description: "One Colorado mentor program's public record by id.",
+      inputSchema: z.object({ id: SlugSchema }),
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const mentor = mentors.find((m) => m.id === id);
+      return mentor
+        ? result(mentorCard(mentor, origin))
+        : errorResult({ error: `No mentor program with id ${id}. Use search_mentors to find one.` });
+    },
+  );
+
+  server.registerTool(
+    "top_mentors",
+    {
+      title: "Top mentor programs",
+      description: "The current honest status of the verified Past-Year Time Mentored (Hours) edition.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () =>
+      result({
+        status: "not_published",
+        collection_window: "March",
+        reveal_window: "April",
+        raw_logs_purge_days: 90,
+        notice:
+          "The April verified edition will rank past-year verified Time Mentored (Hours) and World Impact Karma after private logs are verified. No mentoring hours ranking is published yet.",
+        mentor_directory: abs(origin, "/mentors/"),
+      }),
+  );
+
+  server.registerTool(
+    "mentor_world_impact_karma",
+    {
+      title: "Mentor World Impact Karma",
+      description: "Qualified Bayesian mentor World Impact Karma, or the collecting status and seven-criterion rubric.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => result(await resolveKarmaFavorites(data, "mentor", origin, now, db)),
+  );
+
+  server.registerTool(
+    "mentor_category_stats",
+    {
+      title: "Mentor category and region counts",
+      description: "Counts of listed Colorado mentor programs by mentor type, focus area, region, and city.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => {
+      const countMany = (extract: (m: OpenMentor) => readonly string[]) => {
+        const map = new Map<string, number>();
+        for (const mentor of mentors) {
+          for (const key of extract(mentor)) map.set(key, (map.get(key) ?? 0) + 1);
+        }
+        return [...map.entries()]
+          .map(([name, count]) => ({ name, mentors: count }))
+          .sort((a, b) => b.mentors - a.mentors || a.name.localeCompare(b.name, "en"));
+      };
+      const mentorTypes = countMany((m) => [m.mentor_type]);
+      const focusAreas = countMany((m) => m.focus_areas);
+      const regions = countMany((m) => [m.region]);
+      const cities = countMany((m) => [m.hq_city]);
+      return result({
+        mentor_types: mentorTypes,
+        focus_areas: focusAreas,
+        regions,
+        cities: cities.slice(0, MAX_RESULTS),
+        total_cities: cities.length,
+        total_mentors: mentors.length,
+      });
+    },
+  );
+
+  return server;
+}
+
 const BUILDERS = {
   eventus: buildEventus,
   resourcus: buildResourcus,
@@ -862,6 +1001,7 @@ const BUILDERS = {
   ascendus: buildAscendus,
   venturus: buildVenturus,
   sponsorus: buildSponsorus,
+  mentorus: buildMentorus,
 } as const;
 
 /** One web-standard handler for a named keeper, over data already loaded. */
@@ -876,7 +1016,7 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 
 const LEADERBEARD_INSTRUCTIONS = [
   "Leaderbeard is an AI agent run by Colorado Startups.",
-  "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, and Community Sponsor directories, Proof ($) standings, and Bayesian Community Karma.",
+  "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, Community Sponsor, and Mentor directories, Proof ($ / #) standings, and Bayesian World Impact Karma.",
   "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");
 
@@ -890,11 +1030,11 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "search_directory",
     {
       title: "Search Colorado Startups leaderboards",
-      description: `Search Startup, Investor, and Community Sponsor directories by words, category, and region. Up to ${MAX_RESULTS}.`,
+      description: `Search Startup, Investor, Community Sponsor, and Mentor directories by words, category, and region. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
-        kind: z.enum(["all", "startups", "investors", "sponsors"]).default("all"),
+        kind: z.enum(["all", "startups", "investors", "sponsors", "mentors"]).default("all"),
         q: z.string().max(200).optional(),
-        category: z.string().max(60).describe("Sector, investor type/stage, or sponsor/support category filter").optional(),
+        category: z.string().max(60).describe("Sector, investor type/stage, sponsor/support, or mentor focus category filter").optional(),
         region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
         limit,
       }),
@@ -906,11 +1046,11 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       const catSlug = rawCat.replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
       const hasEnumCat = (values: readonly string[]) =>
         catSlug.length > 0 && values.some((v) => v.trim().toLowerCase().replace(/[\s_-]+/g, "-") === catSlug);
-      const want = (k: "startups" | "investors" | "sponsors") => input.kind === "all" || input.kind === k;
+      const want = (k: "startups" | "investors" | "sponsors" | "mentors") => input.kind === "all" || input.kind === k;
       const matches: Array<{
         rank: number;
         item: {
-          kind: "startup" | "investor" | "sponsor";
+          kind: "startup" | "investor" | "sponsor" | "mentor";
           id: string;
           name: string;
           hq_city: string;
@@ -996,6 +1136,30 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           }
         }
       }
+      if (want("mentors")) {
+        for (const mentor of data.mentors ?? []) {
+          if (input.region && mentor.region !== input.region) continue;
+          if (rawCat && !hasEnumCat([mentor.mentor_type, ...mentor.focus_areas])) {
+            continue;
+          }
+          const rank = score(wordsList, mentor.name, `${mentor.description} ${mentor.hq_city} ${mentor.mentor_type} ${mentor.focus_areas.join(" ")}`);
+          if (rank > 0) {
+            matches.push({
+              rank,
+              item: {
+                kind: "mentor",
+                id: mentor.id,
+                name: mentor.name,
+                hq_city: mentor.hq_city,
+                region: mentor.region,
+                website: mentor.website,
+                link: abs(origin, targetLink("mentor", mentor.id)),
+                summary: `${mentor.mentor_type} (${mentor.focus_areas.join(", ")}). ${mentor.description}`,
+              },
+            });
+          }
+        }
+      }
 
       const sorted = matches
         .sort((a, b) => b.rank - a.rank || a.item.name.localeCompare(b.item.name, "en") || a.item.kind.localeCompare(b.item.kind, "en"))
@@ -1009,9 +1173,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "entity_profile",
     {
       title: "One leaderboard entity profile",
-      description: "One Colorado Startups startup, investor, or community sponsor public record by kind and id.",
+      description: "One Colorado Startups startup, investor, community sponsor, or mentor program public record by kind and id.",
       inputSchema: z.object({
-        kind: z.enum(["startup", "investor", "sponsor"]),
+        kind: z.enum(["startup", "investor", "sponsor", "mentor"]),
         id: SlugSchema,
       }),
       annotations: READ_ONLY,
@@ -1025,6 +1189,10 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
         const investor = data.investors.find((i) => i.id === id);
         return investor ? result(investorCard(investor, origin)) : errorResult({ error: `No investor with id ${id}. Use search_directory to find one.` });
       }
+      if (kind === "mentor") {
+        const mentor = (data.mentors ?? []).find((m) => m.id === id);
+        return mentor ? result(mentorCard(mentor, origin)) : errorResult({ error: `No mentor program with id ${id}. Use search_directory to find one.` });
+      }
       const sponsor = data.sponsors.find((s) => s.id === id);
       return sponsor ? result(sponsorCard(sponsor, origin)) : errorResult({ error: `No sponsor with id ${id}. Use search_directory to find one.` });
     },
@@ -1033,10 +1201,10 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
   server.registerTool(
     "proof_leaderboard_status",
     {
-      title: "Proof ($) leaderboard standing status",
-      description: "Honest March-to-April status of verified Proof ($) rankings across Startups, Investors, and Sponsors.",
+      title: "Proof ($ / #) leaderboard standing status",
+      description: "Honest March-to-April status of verified Proof standings across Startups, Investors, Sponsors, and Mentors.",
       inputSchema: z.object({
-        kind: z.enum(["all", "startups", "investors", "sponsors"]).default("all"),
+        kind: z.enum(["all", "startups", "investors", "sponsors", "mentors"]).default("all"),
       }),
       annotations: READ_ONLY,
     },
@@ -1045,26 +1213,34 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
         {
           kind: "startups",
           keeper: "Ascendus",
-          metric: "Three-year verified revenue growth and funding growth",
+          metric: "Past-year verified economic activity (Revenue + Fundraised Amount + Costs)",
           status: "not_published",
-          notice: "The April verified edition will rank three-year revenue growth and funding growth after private figures are verified. No growth ranking is published yet.",
+          notice: "The April verified edition will rank past-year verified economic activity (Revenue + Fundraised Amount + Costs) after private figures are verified. No activity ranking is published yet.",
           url: abs(origin, "/leaderboard/"),
         },
         {
           kind: "investors",
           keeper: "Venturus",
-          metric: "Three-year verified Colorado-only capital deployed",
+          metric: "Past-year verified Amount Invested ($)",
           status: "not_published",
-          notice: "The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified. No capital deployed ranking is published yet.",
+          notice: "The April verified edition will rank past-year verified Amount Invested ($) after private figures are verified. No capital deployed ranking is published yet.",
           url: abs(origin, "/investors/"),
         },
         {
           kind: "sponsors",
           keeper: "Sponsorus",
-          metric: "Three-year verified Community Sponsor Dollars ($)",
+          metric: "Past-year verified Amount Sponsored ($)",
           status: "not_published",
-          notice: "The April verified edition will rank three-year verified Community Sponsor Dollars ($) after private figures are verified. No sponsor dollar ranking is published yet.",
+          notice: "The April verified edition will rank past-year verified Amount Sponsored ($) after private figures are verified. No sponsor dollar ranking is published yet.",
           url: abs(origin, "/sponsor-leaderboard/"),
+        },
+        {
+          kind: "mentors",
+          keeper: "Mentorus",
+          metric: "Past-year verified Time Mentored (Hours)",
+          status: "not_published",
+          notice: "The April verified edition will rank past-year verified Time Mentored (Hours) and World Impact Karma after private logs are verified. No mentoring hours ranking is published yet.",
+          url: abs(origin, "/mentors/"),
         },
       ] as const;
       return result({
@@ -1081,9 +1257,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "karma_leaderboard",
     {
       title: "Community Karma leaderboard",
-      description: "Qualified Bayesian Community Karma standings and seven-criterion rubric for startups, investors, or sponsors.",
+      description: "Qualified Bayesian Community Karma standings and seven-criterion rubric for startups, investors, sponsors, or mentors.",
       inputSchema: z.object({
-        kind: z.enum(["startup", "investor", "sponsor"]),
+        kind: z.enum(["startup", "investor", "sponsor", "mentor"]),
       }),
       annotations: READ_ONLY,
     },
@@ -1094,20 +1270,21 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "leaderboard_stats",
     {
       title: "Leaderboard ecosystem counts",
-      description: "Counts of listed Colorado startups, investors, and community sponsors by region, plus links to Leaderbeard App.",
+      description: "Counts of listed Colorado startups, investors, community sponsors, and mentor programs by region, plus links to Leaderbeard App.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     async () => {
-      const regionCounts = new Map<string, { startups: number; investors: number; sponsors: number }>();
-      const bump = (region: string, field: "startups" | "investors" | "sponsors") => {
-        const entry = regionCounts.get(region) ?? { startups: 0, investors: 0, sponsors: 0 };
+      const regionCounts = new Map<string, { startups: number; investors: number; sponsors: number; mentors: number }>();
+      const bump = (region: string, field: "startups" | "investors" | "sponsors" | "mentors") => {
+        const entry = regionCounts.get(region) ?? { startups: 0, investors: 0, sponsors: 0, mentors: 0 };
         entry[field] += 1;
         regionCounts.set(region, entry);
       };
       for (const c of data.companies) bump(c.region, "startups");
       for (const inv of data.investors) bump(inv.region, "investors");
       for (const sp of data.sponsors) bump(sp.region, "sponsors");
+      for (const m of data.mentors ?? []) bump(m.region, "mentors");
       const byRegion = [...regionCounts.entries()]
         .sort(([a], [b]) => a.localeCompare(b, "en"))
         .map(([region, counts]) => ({ region, ...counts }));
@@ -1116,6 +1293,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           startups: data.companies.length,
           investors: data.investors.length,
           sponsors: data.sponsors.length,
+          mentors: (data.mentors ?? []).length,
         },
         by_region: byRegion,
         app_url: abs(origin, "/leaderbeard-app/"),
@@ -1137,7 +1315,7 @@ export function calendrielMcpHandler(data: OpenData, origin: string, now?: () =>
   });
 }
 
-/** Leaderbeard unified dual-pillar leaderboard MCP handler across startups, investors, and sponsors. */
+/** Leaderbeard unified dual-pillar leaderboard MCP handler across startups, investors, sponsors, and mentors. */
 export function leaderbeardMcpHandler(data: OpenData, origin: string, now?: () => Date, db?: D1Database): McpHttpHandler {
   return createMcpHandler(() => buildLeaderbeard(data, origin, now ?? (() => new Date()), db), {
     legacy: "stateless",

@@ -6,7 +6,7 @@ import { getCollection } from "astro:content";
 
 import { brandArt } from "../../art/art-assets";
 import { REGION_CREST_ALT, regionCrestKey } from "../../art/keepers";
-import { activeCards } from "../../canvas/canvas-data";
+import { activeGeoCards } from "../../canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../events/events";
 import { CALENDAR_TIMEZONE } from "../../info/links";
 import ColoradoMap from "../../map/ColoradoMap.astro";
@@ -26,7 +26,7 @@ const companies = (await getCollection("companies")).map((e) => e.data);
 const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
 const board = edition ? buildBoard(edition, companies).map((row) => row.company) : [];
 const investors = (await getCollection("investors")).map((e) => e.data);
-const cards = await activeCards();
+const cards = await activeGeoCards();
 const events = upcomingEvents(SNAPSHOT, now);
 
 const ranked = rankRegions(REGIONS, (id) => regionCounts(id, board, investors, cards, events, REGIONS));

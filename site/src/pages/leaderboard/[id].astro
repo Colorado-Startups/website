@@ -2,7 +2,8 @@
 import { getCollection } from "astro:content";
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { regionForCity } from "../../lib/regions/match";
+import { placementForRecord } from "../../lib/data/open-data";
+import { REGIONS } from "../../lib/regions/match";
 
 export async function getStaticPaths() {
   const [companies, editions] = await Promise.all([getCollection("companies"), getCollection("editions")]);
@@ -16,7 +17,10 @@ export async function getStaticPaths() {
 }
 
 const { company, editions } = Astro.props;
-const region = regionForCity(company.hq_city);
+const region = placementForRecord(
+  { id: company.id, region: company.corridor, city: company.hq_city, lat: company.lat, lon: company.lon },
+  REGIONS,
+).region;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "AboutPage",

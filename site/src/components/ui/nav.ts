@@ -20,6 +20,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/startups/", label: "Startups", also: ["/leaderboard/"] },
   { href: "/investors/", label: "Investors" },
   { href: "/sponsors/", label: "Sponsors", also: ["/sponsor-leaderboard/"] },
+  { href: "/mentors/", label: "Mentors" },
   { href: "/resources/", label: "Resources", also: ["/ecosystem-canvas/", "/perks/", GUIDES_INDEX.path] },
   { href: "/events/", label: "Events", also: ["/event-calendar/"] },
   { href: "/map/", label: "Map" },

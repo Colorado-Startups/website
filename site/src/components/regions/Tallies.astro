@@ -14,14 +14,15 @@ import { getCollection } from "astro:content";
 
 import { brandArt } from "../art/art-assets";
 import { REGION_CREST_ALT, regionCrestKey } from "../art/keepers";
-import { activeCards } from "../canvas/canvas-data";
+import { activeGeoCards } from "../canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../events/events";
 import { CALENDAR_TIMEZONE } from "../info/links";
+import { placementForRecord } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
 import { countRegionInvestors } from "../../lib/regions/activity";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { honoreesIn, inRegion } from "../../lib/regions/page";
-import { EVENT_WINDOW_DAYS, eventCity, shares, startingWithin } from "./tallies";
+import { EVENT_WINDOW_DAYS, shares, startingWithin } from "./tallies";
 
 interface Props {
   regions: readonly Region[];
@@ -35,7 +36,7 @@ const companies = (await getCollection("companies")).map((e) => e.data);
 const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
 if (!edition) throw new Error("no Leaderboard edition in data/leaderboard/editions/");
 const board = buildBoard(edition, companies).map((row) => row.company);
-const cards = await activeCards();
+const cards = await activeGeoCards();
 const investors = (await getCollection("investors")).map((e) => e.data);
 const events = startingWithin(upcomingEvents(SNAPSHOT, now), now);
 
@@ -60,7 +61,13 @@ const tallies = [
     id: "events",
     label: `Events in the next ${EVENT_WINDOW_DAYS} days`,
     source: `the community event calendar as of ${buildDay}, the day this page was built (calendar snapshot of ${snapshotDay}), by venue city`,
-    count: (r: Region) => inRegion(r.id, events, eventCity, regions).length,
+    count: (r: Region) =>
+      events.filter(
+        (e) =>
+          e.inPerson &&
+          placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region ===
+            r.id,
+      ).length,
   },
   {
     id: "resources",

@@ -8,6 +8,7 @@ const data: Data = {
   startups: [{ id: "acme", name: "Acme", website: "https://acme.example", hq_city: "Aurora", sector: "Biotech", description: "Makes things.", region: "genome-basin" }],
   investors: [{ id: "fund", name: "Fund", website: "https://fund.example/", hq_city: "Denver", investor_type: "vc", stages: ["seed", "series-a"], description: "Invests.", region: "photon-mountain" }],
   sponsors: [{ id: "edc", name: "EDC", website: "https://edc.example/", hq_city: "Aurora", sponsor_type: "economic-development", description: "Backs founders.", region: "genome-basin" }],
+  mentors: [{ id: "sbdc", name: "Denver SBDC", website: "https://sbdc.example/", hq_city: "Denver", mentor_type: "sbdc-office", description: "Advises founders.", region: "photon-mountain" }],
   resources: [{ id: "lab", name: "Lab", url: "https://lab.example/", stage: "support", city: "Aurora", type: "nonprofit", description: "Bench space.", region: "genome-basin" }],
   events: [
     { id: "e1", title: "Demo night", start: "2026-12-15T18:30:00-07:00", end: "2026-12-15T20:00:00-07:00", allDay: false, location: "Taft, 675 15th Street, Denver, Colorado", url: "https://ev.example/1", inPerson: true, region: "photon-mountain" },
@@ -15,8 +16,8 @@ const data: Data = {
   ],
 };
 
-test("the five tabs are the contract's five, in its order, each linking to its main-site page and form", () => {
-  assert.deepEqual(TABS.map((t) => t.id), ["startups", "investors", "sponsors", "resources", "events"]);
+test("the six tabs are the contract's six, in its order, each linking to its main-site page and form", () => {
+  assert.deepEqual(TABS.map((t) => t.id), ["startups", "investors", "sponsors", "mentors", "resources", "events"]);
   for (const tab of TABS) {
     assert.match(tab.nominate.href, /^https:\/\/coloradostartups\.org\//);
     assert.match(tab.more.href, /^https:\/\/coloradostartups\.org\//);
@@ -36,6 +37,7 @@ test("each dataset becomes rows with a title, a link, a line of facts and its re
   ]);
   assert.deepEqual(tabRows("investors", data)[0].facts, ["Venture capital", "Seed, Series A", "Denver"]);
   assert.deepEqual(tabRows("sponsors", data)[0].facts, ["Economic development", "Aurora"]);
+  assert.deepEqual(tabRows("mentors", data)[0].facts, ["SBDC Office", "Denver"]);
   assert.deepEqual(tabRows("resources", data)[0].facts, ["Nonprofit", "Aurora"]);
 });
 

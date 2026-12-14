@@ -87,6 +87,14 @@ const CARDS: Readonly<Record<ServerCardTarget, ServerCardDocument>> = {
     version: "1.0.0",
     remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/sponsorus` }],
   },
+  mentorus: {
+    $schema: SERVER_CARD_SCHEMA,
+    name: `${ORG_NAMESPACE}/mentorus`,
+    title: "Mentorus by Colorado Startups",
+    description: "Mentorus is an AI agent run by Colorado Startups.",
+    version: "1.0.0",
+    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/mentorus` }],
+  },
   calendriel: {
     $schema: SERVER_CARD_SCHEMA,
     name: `${ORG_NAMESPACE}/calendriel`,
@@ -146,6 +154,10 @@ const SERIALIZED: Readonly<Record<ServerCardTarget, { body: string; etag: string
   sponsorus: (() => {
     const body = JSON.stringify(CARDS.sponsorus, null, 2) + "\n";
     return { body, etag: makeEtag(body), path: "/mcp/sponsorus/server-card" };
+  })(),
+  mentorus: (() => {
+    const body = JSON.stringify(CARDS.mentorus, null, 2) + "\n";
+    return { body, etag: makeEtag(body), path: "/mcp/mentorus/server-card" };
   })(),
   calendriel: (() => {
     const body = JSON.stringify(CARDS.calendriel, null, 2) + "\n";

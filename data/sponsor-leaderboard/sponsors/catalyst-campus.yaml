@@ -11,3 +11,7 @@ support_types:
 description: "Colorado Springs innovation campus linking startups, workforce training, and aerospace community programs."
 sources:
   - "https://catalystcampus.org/"
+address: "555 E. Pikes Peak Ave, Suite 120, Colorado Springs, Colorado 80903"
+lat: 38.833388
+lon: -104.813929
+geo_source: "https://catalystcampus.org/locations/"

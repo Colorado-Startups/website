@@ -16,6 +16,8 @@ export { OpenPerkSchema } from "./perks";
 export type { OpenPerk } from "./perks";
 export { OpenSponsorSchema } from "./sponsor-leaderboard";
 export type { OpenSponsor } from "./sponsor-leaderboard";
+export { OpenMentorSchema } from "./mentor-leaderboard";
+export type { OpenMentor } from "./mentor-leaderboard";
 
 export const COMPANIES_JSON_PATH = "/data/companies.json";
 export const EVENTS_JSON_PATH = "/data/events.json";
@@ -25,6 +27,7 @@ export const INVESTORS_JSON_PATH = "/data/investors.json";
 export const PERKS_JSON_PATH = "/data/perks.json";
 export const FAN_FAVORITES_JSON_PATH = "/data/fan-favorites.json";
 export const SPONSOR_LEADERBOARD_JSON_PATH = "/data/sponsor-leaderboard.json";
+export const MENTOR_LEADERBOARD_JSON_PATH = "/data/mentor-leaderboard.json";
 
 // A region id, or "elsewhere" for a place no region lists (statewide, online,
 // or a city outside the three).

@@ -25,6 +25,7 @@ const inBoundaryTotal = payload.counts
   ? payload.counts.inside.startups +
     payload.counts.inside.investors +
     payload.counts.inside.sponsors +
+    (payload.counts.inside.mentors ?? 0) +
     payload.counts.inside.resources +
     payload.counts.inside.events
   : 0;
@@ -32,6 +33,7 @@ const surroundingTotal = payload.counts
   ? payload.counts.surrounding.startups +
     payload.counts.surrounding.investors +
     payload.counts.surrounding.sponsors +
+    (payload.counts.surrounding.mentors ?? 0) +
     payload.counts.surrounding.resources +
     payload.counts.surrounding.events
   : 0;
@@ -40,7 +42,7 @@ const surroundingTotal = payload.counts
 <RegionLayout title={`3D Map - ${site.name}`} description={`Interactive 3D map and city activity across ${site.name}.`}>
   <section class="head">
     <h1>{site.name} 3D Map</h1>
-    <p>Canonical road loop, Mapterhorn 3D terrain, street-address pins, and city density across startups, investors, sponsors, resources, and events.</p>
+    <p>Canonical road loop, Mapterhorn 3D terrain, street-address pins, and city density across startups, investors, sponsors, mentors, resources, and events.</p>
     <div class="map-kpis" role="region" aria-label="Placement summary">
       <span class="kpi"><strong>{inBoundaryTotal}</strong> Inside Boundary</span>
       <span class="kpi"><strong>{surroundingTotal}</strong> Surrounding Area</span>
@@ -56,6 +58,7 @@ const surroundingTotal = payload.counts
         <button type="button" class="filter-btn" data-map3d-filter="startups" aria-pressed="false">Startups</button>
         <button type="button" class="filter-btn" data-map3d-filter="investors" aria-pressed="false">Investors</button>
         <button type="button" class="filter-btn" data-map3d-filter="sponsors" aria-pressed="false">Sponsors</button>
+        <button type="button" class="filter-btn" data-map3d-filter="mentors" aria-pressed="false">Mentors</button>
         <button type="button" class="filter-btn" data-map3d-filter="resources" aria-pressed="false">Resources</button>
         <button type="button" class="filter-btn" data-map3d-filter="events" aria-pressed="false">Events</button>
         <span class="filter-sep" aria-hidden="true">|</span>
@@ -123,6 +126,7 @@ const surroundingTotal = payload.counts
           <th>Startups</th>
           <th>Investors</th>
           <th>Sponsors</th>
+          <th>Mentors</th>
           <th>Resources</th>
           <th>Events</th>
         </tr>
@@ -134,6 +138,7 @@ const surroundingTotal = payload.counts
             <td>{c.startups}</td>
             <td>{c.investors}</td>
             <td>{c.sponsors}</td>
+            <td>{c.mentors ?? 0}</td>
             <td>{c.resources}</td>
             <td>{c.events}</td>
           </tr>

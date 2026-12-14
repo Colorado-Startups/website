@@ -11,6 +11,7 @@ const LABELS = [
   "Startups",
   "Investors",
   "Sponsors",
+  "Mentors",
   "Resources",
   "Events",
   "Map",
@@ -21,7 +22,7 @@ const LABELS = [
 const RESOURCES = NAV.find((item) => item.label === "Resources")!;
 
 describe("NAV", () => {
-  it("lists the nine contract items in order, Connect your AI last", () => {
+  it("lists the ten contract items in order, Connect your AI last", () => {
     expect(NAV.map((item) => item.label)).toEqual(LABELS);
     expect(NAV.at(-1)?.href).toBe("/connect/");
   });
@@ -63,7 +64,7 @@ const current = (doc: Document) =>
     .map((a) => (a.textContent ?? "").trim());
 
 describe("the built header", () => {
-  it.each(contentPages().map((p) => [p.route, p] as const))("%s lists the nine items in order", (_route, page) => {
+  it.each(contentPages().map((p) => [p.route, p] as const))("%s lists the ten items in order", (_route, page) => {
     const links = navLinks(parse(page.html));
     expect(links.map((a) => (a.textContent ?? "").trim())).toEqual(LABELS);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(NAV.map((item) => item.href));

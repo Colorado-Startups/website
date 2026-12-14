@@ -14,6 +14,7 @@
     { "id": "startups", "label": "Startups", "kind": "tab", "paths": ["/startups/"] },
     { "id": "investors", "label": "Investors", "kind": "tab", "paths": ["/investors/"] },
     { "id": "sponsors", "label": "Sponsors", "kind": "tab", "paths": ["/sponsors/"] },
+    { "id": "mentors", "label": "Mentors", "kind": "tab", "paths": ["/mentors/"] },
     { "id": "resources", "label": "Resources", "kind": "tab", "paths": ["/resources/"] },
     { "id": "events", "label": "Events", "kind": "tab", "paths": ["/events/"] },
     { "id": "map", "label": "Map", "kind": "map", "paths": ["/map/"] },

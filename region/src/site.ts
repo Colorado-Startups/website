@@ -46,6 +46,7 @@ export function loadData(dir: string): Data {
     startups: file("companies"),
     investors: file("investors"),
     sponsors: file("sponsor-leaderboard"),
+    mentors: file("mentor-leaderboard"),
     resources: file("resources"),
     events: file("events"),
   };

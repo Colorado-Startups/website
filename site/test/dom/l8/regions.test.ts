@@ -29,6 +29,10 @@ import { summaryAfterLede } from "../../../src/lib/regions/page";
 import { INSIDE_A_CANYON } from "../../unit/l8/canyon-rule";
 import { DIST_DIR, readDist, SITE_DIR } from "../pages";
 
+const regionsApi = JSON.parse(readDist("data/regions.json")) as Array<{ id: string; resources: string[] }>;
+const companiesApi = JSON.parse(readDist("data/companies.json")) as Array<{ id: string; region: string }>;
+const resourcesApi = JSON.parse(readDist("data/resources.json")) as Array<{ id: string; city: string }>;
+
 const doc = (html: string) => new DOMParser().parseFromString(html, "text/html");
 const index = doc(readDist("regions/index.html"));
 const pages = Object.fromEntries(REGION_IDS.map((id) => [id, doc(readDist(`regions/${id}/index.html`))]));
@@ -442,9 +446,10 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
   it("shows six of its Startup Resources at most, each based in the region, and links to all of them", () => {
     const section = page.querySelector("[data-region-resources]")!;
     const items = [...section.querySelectorAll<HTMLElement>("li[data-city]")];
+    const regionResources = new Set(regionsApi.find((r) => r.id === id)?.resources ?? []);
     expect(items.length).toBeGreaterThan(0);
     expect(items.length).toBeLessThanOrEqual(SHOWN);
-    for (const li of items) expect(regionForCity(li.dataset.city!), li.dataset.id).toBe(id);
+    for (const li of items) expect(regionResources.has(li.dataset.id!), li.dataset.id).toBe(true);
     // The tally is the whole region: the sum of its city counts.
     const tally = Number(text(section.querySelector(".tally__n")));
     const cityCounts = [...section.querySelectorAll(".city-links a:not([data-statewide]) .count")].map((c) => Number(text(c)));
@@ -457,19 +462,24 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
 
   it("links each of its cities into the directory's city filter", () => {
     const links = [...page.querySelectorAll<HTMLAnchorElement>("[data-region-resources] .city-links a:not([data-statewide])")];
+    const regionResources = new Set(regionsApi.find((r) => r.id === id)?.resources ?? []);
+    const regionCities = new Set(resourcesApi.filter((r) => regionResources.has(r.id)).map((r) => r.city));
     expect(links.length).toBeGreaterThan(0);
     for (const a of links) {
-      const city = new URLSearchParams(a.getAttribute("href")!.split("?")[1]).get("city")!;
-      expect(regionForCity(city)).toBe(id);
+      const qs = new URLSearchParams(a.getAttribute("href")!.split("?")[1]);
+      const city = qs.get("city")!;
+      expect(qs.get("region")).toBe(id);
+      expect(regionCities.has(city) || regionForCity(city) === id, city).toBe(true);
     }
   });
 
   it("shows six of its honorees at most, each headquartered here, with no investing language, and links to all", () => {
     const section = page.querySelector("[data-region-honorees]")!;
     const items = [...section.querySelectorAll<HTMLElement>("li[data-hq]")];
+    const companyRegion = new Map(companiesApi.map((c) => [c.id, c.region]));
     const tally = Number(text(section.querySelector(".tally__n")));
     expect(items).toHaveLength(Math.min(SHOWN, tally));
-    for (const li of items) expect(regionForCity(li.dataset.hq!), li.dataset.id).toBe(id);
+    for (const li of items) expect(companyRegion.get(li.dataset.id!), li.dataset.id).toBe(id);
     const all = section.querySelector("a[data-see-all]");
     expect(all?.getAttribute("href")).toBe(`/leaderboard/?region=${id}`);
     if (tally > 0) {

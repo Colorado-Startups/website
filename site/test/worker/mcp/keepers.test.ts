@@ -193,17 +193,17 @@ describe("/mcp/<keeper>", () => {
     const growth = await rpcBody(await callTool("/mcp/ascendus", "top_growth", {}));
     const growthBody = JSON.parse(growth.result.content[0].text);
     expect(growthBody.status).toBe("not_published");
-    expect(growthBody.notice).toContain("will rank three-year revenue growth and funding growth");
+    expect(growthBody.notice).toContain("will rank past-year verified economic activity (Revenue + Fundraised Amount + Costs)");
     const capital = await rpcBody(await callTool("/mcp/venturus", "top_deployers", {}));
     const capitalBody = JSON.parse(capital.result.content[0].text);
     expect(capitalBody.status).toBe("not_published");
-    expect(capitalBody.notice).toContain("will rank three-year Colorado-only capital deployed");
+    expect(capitalBody.notice).toContain("will rank past-year verified Amount Invested ($)");
     const sponsors = await rpcBody(await callTool("/mcp/sponsorus", "top_sponsors", {}));
     const sponsorsBody = JSON.parse(sponsors.result.content[0].text);
     expect(sponsorsBody.status).toBe("not_published");
     expect(sponsorsBody.collection_window).toBe("March");
     expect(sponsorsBody.reveal_window).toBe("April");
-    expect(sponsorsBody.notice).toContain("will rank three-year verified Community Sponsor Dollars ($)");
+    expect(sponsorsBody.notice).toContain("will rank past-year verified Amount Sponsored ($)");
 
     const sponsorStatsRes = await rpcBody(await callTool("/mcp/sponsorus", "sponsor_category_stats", {}));
     const sponsorStats = JSON.parse(sponsorStatsRes.result.content[0].text);
@@ -282,6 +282,7 @@ describe("/mcp/<keeper>", () => {
       `${BASE}/leaderboard/`,
       `${BASE}/investors/`,
       `${BASE}/sponsor-leaderboard/`,
+      `${BASE}/mentors/`,
     ]);
 
     for (const [kind, targetId] of [
@@ -298,7 +299,7 @@ describe("/mcp/<keeper>", () => {
 
     const statsRes = await rpcBody(await callTool("/mcp/leaderbeard", "leaderboard_stats", {}));
     const statsBody = JSON.parse(statsRes.result.content[0].text);
-    expect(statsBody.totals).toEqual({ startups: 2, investors: 1, sponsors: 2 });
+    expect(statsBody.totals).toEqual({ startups: 2, investors: 1, sponsors: 2, mentors: 0 });
     expect(statsBody.app_url).toBe("https://coloradostartups.org/leaderbeard-app/");
 
     const browser = await SELF.fetch(`${BASE}/mcp/leaderbeard`, { headers: { Accept: "text/html" }, redirect: "manual" });
@@ -366,6 +367,20 @@ describe("/mcp/<keeper>", () => {
             sponsor_type: "coworking-venue",
             support_types: ["venue-hosting"],
             description: "Community event space.",
+            sources: ["https://example.com"],
+          },
+        ],
+        mentors: [
+          {
+            id: "campus-mentor",
+            name: "Campus Mentor",
+            website: "https://example.com",
+            hq_city: "Boulder",
+            region: "photon-mountain",
+            groups: [],
+            mentor_type: "university-accelerator",
+            focus_areas: ["founder-coaching"],
+            description: "University mentor hub.",
             sources: ["https://example.com"],
           },
         ],
@@ -454,5 +469,16 @@ describe("/mcp/<keeper>", () => {
       ),
     );
     expect((JSON.parse(byFreeText.result.content[0].text) as Array<{ id: string }>).map((i) => i.id)).toEqual(["ridge-seed"]);
+
+    const mentorSearch = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "search_directory", arguments: { kind: "mentors", category: "founder-coaching" } }),
+        }),
+      ),
+    );
+    expect((JSON.parse(mentorSearch.result.content[0].text) as Array<{ id: string }>).map((m) => m.id)).toEqual(["campus-mentor"]);
   });
 });

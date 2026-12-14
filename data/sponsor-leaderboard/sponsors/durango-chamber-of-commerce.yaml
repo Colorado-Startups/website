@@ -10,3 +10,7 @@ support_types:
 description: "Business association connecting startups, remote teams, and rural enterprises across Southwest Colorado."
 sources:
   - "https://durangobusiness.org/"
+address: "2301 Main Ave, Durango, Colorado 81301"
+lat: 37.288513
+lon: -107.875812
+geo_source: "https://www.uschamber.com/co/colorado/durango/durango-chamber-of-commerce-2"

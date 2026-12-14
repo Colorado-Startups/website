@@ -1,0 +1,12 @@
+id: founders-network
+name: "Founders Network"
+website: "https://foundersnetwork.com/mentoring-programs/denver/"
+hq_city: "Denver"
+region: photon-mountain
+mentor_type: peer-network
+focus_areas:
+  - "founder-coaching"
+  - "fundraising-readiness"
+description: "Denver peer mentoring chapter connecting tech founders with structured mentor tracks."
+sources:
+  - "https://foundersnetwork.com/mentoring-programs/denver/"

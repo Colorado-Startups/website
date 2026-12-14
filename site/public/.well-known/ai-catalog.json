@@ -37,6 +37,11 @@
       "url": "https://coloradostartups.org/mcp/sponsorus/server-card"
     },
     {
+      "identifier": "urn:air:coloradostartups.org:mcp:mentorus",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/mentorus/server-card"
+    },
+    {
       "identifier": "urn:air:coloradostartups.org:mcp:calendriel",
       "type": "application/mcp-server-card+json",
       "url": "https://coloradostartups.org/mcp/calendriel/server-card"

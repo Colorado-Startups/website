@@ -2,6 +2,7 @@
 
 import * as z from "zod";
 
+import { REGION_IDS } from "./regions";
 import { SlugSchema } from "./resource";
 
 // A company CS lists. Every fact carries a source URL CS gathered itself
@@ -12,6 +13,7 @@ export const CompanySchema = z.object({
   name: z.string().min(1).max(120),
   website: z.url({ protocol: /^https?$/ }),
   hq_city: z.string().min(1).max(60),
+  corridor: z.enum([...REGION_IDS, "elsewhere"]).optional(),
   founded_year: z.number().int().min(1950).max(2100).optional(),
   sector: z.string().min(1).max(60),
   // Optional public context, additive for existing records.

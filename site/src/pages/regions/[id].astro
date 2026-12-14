@@ -18,7 +18,7 @@ import { comparePositions, regionLede, WAYS_IN } from "@cs/shared";
 import type { GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 
-import { activeCards } from "../../components/canvas/canvas-data";
+import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import ColoradoMap from "../../components/map/ColoradoMap.astro";
 import LiveMaps from "../../components/map/LiveMaps.astro";
@@ -59,7 +59,7 @@ const people = (await getCollection("people")).map((e) => e.data);
 const organizer = organizerFor(region.id, positions, people);
 const cityHosts = positions.filter((p) => p.area === "city" && p.region === region.id).sort(comparePositions(regions));
 
-const cards = await activeCards();
+const cards = await activeGeoCards();
 const regionCards = inRegion(region.id, cards, (c) => c.city, regions);
 const statewide = cards.filter((c) => c.city === "statewide").length;
 

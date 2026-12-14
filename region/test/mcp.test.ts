@@ -9,6 +9,7 @@ const FIXTURES: Record<string, unknown> = {
   ],
   "/data/investors.json": [{ id: "frv", name: "Front Range Ventures", region: "genome-basin" }],
   "/data/sponsor-leaderboard.json": [{ id: "bb", name: "Boulder Bank", region: "genome-basin" }],
+  "/data/mentor-leaderboard.json": [{ id: "ci", name: "Colorado Bio Institute", region: "genome-basin" }],
   "/data/resources.json": [{ id: "lg", name: "Lab Grant", region: "genome-basin" }],
   "/data/events.json": [{ id: "fd", name: "Founder Demo", region: "genome-basin" }],
   "/data/anchors.json": {
@@ -67,7 +68,7 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
   assert.deepEqual(
     listJson.result.tools.map((t) => t.name),
-    ["list_startups", "list_investors", "list_sponsors", "list_resources", "list_events", "get_region_summary", "list_anchors"],
+    ["list_startups", "list_investors", "list_sponsors", "list_mentors", "list_resources", "list_events", "get_region_summary", "list_anchors"],
   );
 
   const anchorsCall = await worker.fetch(
@@ -147,7 +148,7 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   assert.equal(parsedSummary.region, "genome-basin");
   assert.equal(parsedSummary.info?.name, "Genome Basin");
   assert.equal(parsedSummary.info?.url, "https://coloradostartups.org/regions/genome-basin/");
-  assert.deepEqual(parsedSummary.counts, { startups: 1, investors: 1, sponsors: 1, resources: 1, events: 1 });
+  assert.deepEqual(parsedSummary.counts, { startups: 1, investors: 1, sponsors: 1, mentors: 1, resources: 1, events: 1 });
 
   const batchRes = await worker.fetch(
     mcpPost([
