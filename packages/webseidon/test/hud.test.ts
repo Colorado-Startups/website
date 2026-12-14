@@ -30,9 +30,25 @@ const statewidePayload: Map3DPayload = {
       startups: 12,
       investors: 3,
       sponsors: 2,
-      mentors: 1,
+      mentors: 0,
       resources: 4,
       events: 2,
+      insideCounts: { startups: 10, investors: 2, sponsors: 2, mentors: 0, resources: 4, events: 2 },
+      surroundingCounts: { startups: 2, investors: 1, sponsors: 0, mentors: 0, resources: 0, events: 0 },
+    },
+    {
+      name: "Lakewood",
+      lon: -105.08,
+      lat: 39.7,
+      regionId: "photon-mountain",
+      startups: 2,
+      investors: 0,
+      sponsors: 0,
+      mentors: 0,
+      resources: 5,
+      events: 0,
+      insideCounts: { startups: 2, investors: 0, sponsors: 0, mentors: 0, resources: 5, events: 0 },
+      surroundingCounts: { startups: 0, investors: 0, sponsors: 0, mentors: 0, resources: 0, events: 0 },
     },
     {
       name: "Colorado Springs",
@@ -45,8 +61,11 @@ const statewidePayload: Map3DPayload = {
       mentors: 2,
       resources: 3,
       events: 1,
+      insideCounts: { startups: 5, investors: 1, sponsors: 1, mentors: 2, resources: 3, events: 0 },
+      surroundingCounts: { startups: 0, investors: 0, sponsors: 0, mentors: 0, resources: 0, events: 1 },
     },
   ],
+  // Only a subset of records have street coordinates (matching production payloads where Resources lack pins).
   pins: [
     { id: "s1", title: "Alpha", category: "startups", city: "Denver North", regionId: "photon-mountain", placement: "inside", lon: -104.99, lat: 39.77 },
     { id: "i1", title: "Peak VC", category: "investors", city: "Denver North", regionId: "photon-mountain", placement: "surrounding", lon: -105.0, lat: 39.8 },
@@ -76,39 +95,67 @@ test("computePolygonBounds handles single and MultiPolygon rings", () => {
   assert.deepEqual(bounds, [[-105.1, 39.7], [-104.8, 39.95]]);
 });
 
-test("buildDistrictHudModel builds statewide district targets and filters telemetry", () => {
+test("buildDistrictHudModel derives telemetry from city aggregates (including zero-pin resources) and filters inside/surrounding cleanly", () => {
   const all = buildDistrictHudModel(statewidePayload, "all", "all");
   assert.equal(all.mode, "statewide");
-  assert.equal(all.telemetry.total, 3);
-  assert.equal(all.telemetry.inside, 2);
-  assert.equal(all.telemetry.surrounding, 1);
+  assert.equal(all.telemetry.resources, 12);
+  assert.equal(all.telemetry.total, 43);
+  assert.equal(all.telemetry.inside, 39);
+  assert.equal(all.telemetry.surrounding, 4);
   assert.equal(all.targets.length, 2);
   assert.equal(all.targets[0]?.kind, "region");
-  assert.equal(all.targets[0]?.total, 2);
+  assert.equal(all.targets[0]?.total, 30);
   assert.equal(all.targets[0]?.siteUrl, "https://photonmountain.co");
 
-  const mentorsOnly = buildDistrictHudModel(statewidePayload, "mentors", "inside");
-  assert.equal(mentorsOnly.telemetry.total, 1);
-  assert.equal(mentorsOnly.telemetry.mentors, 1);
-  assert.equal(mentorsOnly.targets[0]?.total, 0);
-  assert.equal(mentorsOnly.targets[1]?.total, 1);
+  const mentorsInside = buildDistrictHudModel(statewidePayload, "mentors", "inside");
+  assert.equal(mentorsInside.telemetry.total, 2);
+  assert.equal(mentorsInside.telemetry.mentors, 2);
+  assert.equal(mentorsInside.targets[0]?.total, 0);
+  assert.equal(mentorsInside.targets[1]?.total, 2);
 
-  const emptyFilter = buildDistrictHudModel(statewidePayload, "events", "surrounding");
-  assert.equal(emptyFilter.telemetry.total, 0);
-  assert.equal(emptyFilter.targets[0]?.total, 0);
-  assert.equal(emptyFilter.targets[1]?.total, 0);
+  const zeroMentorsSurrounding = buildDistrictHudModel(statewidePayload, "mentors", "surrounding");
+  assert.equal(zeroMentorsSurrounding.telemetry.total, 0);
+  assert.equal(zeroMentorsSurrounding.targets[0]?.total, 0);
+  assert.equal(zeroMentorsSurrounding.targets[1]?.total, 0);
 });
 
-test("buildDistrictHudModel builds top sorted city hub targets in regional mode", () => {
+test("buildDistrictHudModel ranks regional city shortcuts by full city counts so zero-pin cities keep their slot", () => {
+  const manyLowPinCities = Array.from({ length: 8 }, (_, idx) => ({
+    name: `SmallPinCity ${idx + 1}`,
+    lon: -105.0 - idx * 0.01,
+    lat: 39.75,
+    regionId: "photon-mountain",
+    startups: 1,
+    investors: 0,
+    sponsors: 0,
+    mentors: 0,
+    resources: 0,
+    events: 0,
+  }));
   const regional: Map3DPayload = {
-    ...statewidePayload,
     siteName: "Photon Mountain",
     regionId: "photon-mountain",
     regions: [statewidePayload.regions[0]!],
+    cities: [
+      statewidePayload.cities[1]!, // Lakewood: 2 startups, 0 startup pins
+      ...manyLowPinCities,
+    ],
+    pins: manyLowPinCities.map((c, idx) => ({
+      id: `p-${idx}`,
+      title: c.name,
+      category: "startups" as const,
+      city: c.name,
+      regionId: "photon-mountain",
+      placement: "inside" as const,
+      lon: c.lon,
+      lat: c.lat,
+    })),
   };
-  const hud = buildDistrictHudModel(regional, "all", "all");
+
+  const hud = buildDistrictHudModel(regional, "startups", "all");
   assert.equal(hud.mode, "regional");
+  assert.equal(hud.targets.length, 8);
   assert.equal(hud.targets[0]?.kind, "city");
-  assert.equal(hud.targets[0]?.label, "Denver North");
+  assert.equal(hud.targets[0]?.label, "Lakewood");
   assert.equal(hud.targets[0]?.total, 2);
 });

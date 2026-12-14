@@ -22,8 +22,9 @@ test("buildSiteSearchUrl appends trimmed query string cleanly", () => {
   assert.equal(buildSiteSearchUrl("https://spacepeak.co", "   "), "https://spacepeak.co/search/");
 });
 
-test("resolveResultUrl accepts first-party paths and rejects unsafe, non-HTTP localhost, or off-network URLs", () => {
+test("resolveResultUrl accepts first-party and staging same-origin paths while rejecting unsafe or off-network URLs", () => {
   assert.equal(resolveResultUrl("/startups/acme/", "https://photonmountain.co"), "https://photonmountain.co/startups/acme/");
+  assert.equal(resolveResultUrl("/startups/acme/", "https://preview-123.coloradostartups.workers.dev"), "https://preview-123.coloradostartups.workers.dev/startups/acme/");
   assert.equal(resolveResultUrl("https://genomebasin.co/events/", "https://coloradostartups.org"), "https://genomebasin.co/events/");
   assert.equal(resolveResultUrl("http://127.0.0.1:4321/search/", "http://127.0.0.1:4321"), "http://127.0.0.1:4321/search/");
   assert.equal(resolveResultUrl("ftp://localhost/file", "https://coloradostartups.org"), null);

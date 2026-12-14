@@ -87,11 +87,29 @@ function emptyTelemetry(): DistrictHudTelemetry {
   };
 }
 
-function countFilteredCity(city: CityEntry, category: MapCategory, placement: PlacementFilter): number {
-  if (placement === "inside" && city.insideCounts) return countForCategory(city.insideCounts, category);
-  if (placement === "surrounding" && city.surroundingCounts) return countForCategory(city.surroundingCounts, category);
-  if (placement !== "all" && !city.insideCounts && !city.surroundingCounts) return 0;
-  return countForCategory(city, category);
+const ZERO_CITY_COUNTS: CityDatasetCounts = {
+  startups: 0,
+  investors: 0,
+  sponsors: 0,
+  mentors: 0,
+  resources: 0,
+  events: 0,
+};
+
+function countsForPlacement(city: CityEntry, placement: PlacementFilter): CityDatasetCounts {
+  if (placement === "inside") return city.insideCounts ?? city;
+  if (placement === "surrounding") return city.surroundingCounts ?? ZERO_CITY_COUNTS;
+  return city;
+}
+
+function addCategoryCounts(target: DistrictHudTelemetry, src: CityDatasetCounts, category: MapCategory): void {
+  const pick = (key: keyof CityDatasetCounts) => (category === "all" || category === key ? (src[key] ?? 0) : 0);
+  target.startups += pick("startups");
+  target.investors += pick("investors");
+  target.sponsors += pick("sponsors");
+  target.mentors += pick("mentors");
+  target.resources += pick("resources");
+  target.events += pick("events");
 }
 
 function filterMapPins(
@@ -113,35 +131,19 @@ export function buildDistrictHudModel(
   placement: PlacementFilter,
 ): DistrictHudModel {
   const pins = filterMapPins(payload.pins, category, placement);
-  const usePinSource = payload.pins.length > 0;
+  const useCitySource = payload.cities.length > 0;
   const telemetry = emptyTelemetry();
 
-  if (usePinSource) {
-    for (const pin of pins) {
-      telemetry[pin.category] += 1;
-      telemetry.total += 1;
-      if (pin.placement === "inside") telemetry.inside += 1;
-      else if (pin.placement === "surrounding") telemetry.surrounding += 1;
-      else telemetry.elsewhere += 1;
-    }
-  } else {
+  if (useCitySource) {
     for (const city of payload.cities) {
-      const src =
-        placement === "inside" && city.insideCounts
-          ? city.insideCounts
-          : placement === "surrounding" && city.surroundingCounts
-            ? city.surroundingCounts
-            : placement === "all"
-              ? city
-              : null;
-      if (!src) continue;
-      const add = (key: keyof CityDatasetCounts) => (category === "all" || category === key ? (src[key] ?? 0) : 0);
-      telemetry.startups += add("startups");
-      telemetry.investors += add("investors");
-      telemetry.sponsors += add("sponsors");
-      telemetry.mentors += add("mentors");
-      telemetry.resources += add("resources");
-      telemetry.events += add("events");
+      const src = countsForPlacement(city, placement);
+      addCategoryCounts(telemetry, src, category);
+      if (placement !== "surrounding") {
+        telemetry.inside += countForCategory(city.insideCounts ?? city, category);
+      }
+      if (placement !== "inside") {
+        telemetry.surrounding += countForCategory(city.surroundingCounts ?? ZERO_CITY_COUNTS, category);
+      }
     }
     telemetry.total =
       telemetry.startups +
@@ -150,22 +152,30 @@ export function buildDistrictHudModel(
       telemetry.mentors +
       telemetry.resources +
       telemetry.events;
+  } else {
+    for (const pin of pins) {
+      telemetry[pin.category] += 1;
+      telemetry.total += 1;
+      if (pin.placement === "inside") telemetry.inside += 1;
+      else if (pin.placement === "surrounding") telemetry.surrounding += 1;
+      else telemetry.elsewhere += 1;
+    }
   }
 
   const isStatewide = payload.regions.length > 1;
   const targets: DistrictHudTarget[] = isStatewide
     ? payload.regions.map((region) => {
         const bounds = computePolygonBounds(region);
-        const pinCount = pins.filter((p) => p.regionId === region.id).length;
-        const cityFallback = payload.cities
+        const cityTotal = payload.cities
           .filter((c) => c.regionId === region.id)
-          .reduce((sum, c) => sum + countFilteredCity(c, category, placement), 0);
+          .reduce((sum, c) => sum + countForCategory(countsForPlacement(c, placement), category), 0);
+        const pinTotal = pins.filter((p) => p.regionId === region.id).length;
         return {
           kind: "region",
           id: region.id,
           label: region.name,
           color: region.color,
-          total: usePinSource ? pinCount : cityFallback,
+          total: useCitySource ? cityTotal : pinTotal,
           bounds,
           center: boundsCenter(bounds),
           siteUrl: REGION_SITE_URLS[region.id],
@@ -173,14 +183,14 @@ export function buildDistrictHudModel(
       })
     : [...payload.cities]
         .map((city) => {
-          const pinCount = pins.filter((p) => p.city.toLowerCase() === city.name.toLowerCase()).length;
-          const fallback = countFilteredCity(city, category, placement);
+          const cityTotal = countForCategory(countsForPlacement(city, placement), category);
+          const pinTotal = pins.filter((p) => p.city.toLowerCase() === city.name.toLowerCase()).length;
           return {
             kind: "city" as const,
             id: city.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
             label: city.name,
             color: city.color || payload.regions[0]?.color || "#0568A4",
-            total: usePinSource ? pinCount : fallback,
+            total: useCitySource ? cityTotal : pinTotal,
             center: [city.lon, city.lat] as [number, number],
           };
         })

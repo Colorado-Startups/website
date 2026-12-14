@@ -220,7 +220,11 @@ export function initEcosystemSearch(root: HTMLElement | null = document.querySel
       }
       if (localBox) localBox.hidden = next !== "local";
       if (federatedBox) federatedBox.hidden = next !== "all";
-      if (next === "all" && federatedInput) {
+      if (next === "local") {
+        syncDomainLinks(readLocalInputValue(root));
+        return;
+      }
+      if (federatedInput) {
         if (!federatedInput.value.trim()) {
           const fromLocal = readLocalInputValue(root);
           if (fromLocal) federatedInput.value = fromLocal;
@@ -230,6 +234,14 @@ export function initEcosystemSearch(root: HTMLElement | null = document.querySel
       }
     });
   }
+
+  const syncFromLocal = () => {
+    if (activeScope === "local") {
+      syncDomainLinks(readLocalInputValue(root));
+    }
+  };
+  localBox?.addEventListener("input", syncFromLocal);
+  localBox?.addEventListener("change", syncFromLocal);
 
   federatedInput?.addEventListener("input", () => {
     clearTimeout(timer);

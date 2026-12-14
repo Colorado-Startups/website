@@ -91,8 +91,11 @@ export function resolveResultUrl(rawUrl: string, fallbackOrigin: string): string
   if (!trimmed) return null;
   if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
   try {
-    const resolved = new URL(trimmed, fallbackOrigin);
-    if (!isTrustedEcosystemOrigin(resolved.origin)) return null;
+    const fallback = new URL(fallbackOrigin);
+    const resolved = new URL(trimmed, fallback);
+    if (resolved.origin !== fallback.origin && !isTrustedEcosystemOrigin(resolved.origin)) {
+      return null;
+    }
     if (resolved.protocol === "https:") return resolved.toString();
     if (resolved.protocol === "http:" && (resolved.hostname === "127.0.0.1" || resolved.hostname === "localhost")) {
       return resolved.toString();
