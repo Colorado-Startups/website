@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { readDist } from "./pages";
+import { CONTRIBUTORS_SNAPSHOT } from "../../src/lib/leaderboard/contributors";
 
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
 const text = (file: string) => doc(file).body.textContent ?? "";
@@ -190,10 +191,16 @@ describe("P3 hubs", () => {
     expect(firstRow?.getAttribute("data-handle")).toBe("paul-co-startups");
     expect(firstRow?.getAttribute("data-search") ?? "").toContain(".github");
     expect(hub.querySelector('img[src*="avatars.githubusercontent.com"]')).toBeNull();
-    const beehtrixRow = hub.querySelector('.cb-row[data-handle="beehtrix"]');
-    expect(beehtrixRow).not.toBeNull();
-    expect(beehtrixRow!.textContent).toContain("1 commit");
-    expect(beehtrixRow!.textContent).not.toContain("1 commits");
+    const rows = [...hub.querySelectorAll(".cb-row")];
+    expect(rows).toHaveLength(CONTRIBUTORS_SNAPSHOT.contributors.length);
+    for (const c of CONTRIBUTORS_SNAPSHOT.contributors) {
+      const row = hub.querySelector(`.cb-row[data-handle="${c.id}"]`);
+      expect(row, c.id).not.toBeNull();
+      const rowText = row!.textContent ?? "";
+      expect(rowText).toContain(`${c.commits} ${c.commits === 1 ? "commit" : "commits"}`);
+      expect(rowText).toContain(`${c.repos_count} ${c.repos_count === 1 ? "repo" : "repos"}`);
+      expect(rowText).not.toMatch(/\b1\s+(commits|repos)\b/);
+    }
 
     const rate = doc("contributors/rate/index.html");
     const rateText = rate.body.textContent ?? "";

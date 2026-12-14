@@ -23,9 +23,9 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
 
@@ -49,7 +49,7 @@ jobs:
           echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
 
       - name: Open or update contributor sync PR
-        if: steps.sync.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -58,7 +58,8 @@ jobs:
           git checkout -B chore/contributors-sync
           git add data/contributor-leaderboard/contributors.json
           git commit -s -m "chore(contributors): sync weekly public repository contributor stats"
-          git push --force-with-lease origin chore/contributors-sync
+          REMOTE_SHA=$(git ls-remote --heads origin chore/contributors-sync | awk '{print $1}')
+          git push --force-with-lease="chore/contributors-sync:${REMOTE_SHA}" origin chore/contributors-sync
           if [ "$(gh pr list --repo "$GITHUB_REPOSITORY" --head chore/contributors-sync --state open --json number --jq length)" = "0" ]; then
             gh pr create --repo "$GITHUB_REPOSITORY" --base main --head chore/contributors-sync \
               --title "chore(contributors): weekly public repo contributor stats sync" \
