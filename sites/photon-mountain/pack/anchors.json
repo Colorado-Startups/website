@@ -217,8 +217,8 @@
       "id": "elevate-quantum-tech-hub",
       "name": "Elevate Quantum (Tech Hub)",
       "kind": "institution",
-      "city": "Arvada (Quantum Commons)",
-      "area": "Arvada (Quantum Commons)",
+      "city": "Arvada",
+      "area": "Quantum Commons",
       "url": "https://www.elevatequantum.org/quantum-commons",
       "summary": "Federally designated quantum Tech Hub building the Arvada photonic-IC fab.",
       "fact": {
