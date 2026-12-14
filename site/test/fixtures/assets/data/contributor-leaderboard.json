@@ -1,0 +1,36 @@
+{
+  "generated_at": "2026-12-14T00:00:00Z",
+  "org": "Colorado-Startups",
+  "repos_scanned": 2,
+  "window_weeks": 52,
+  "formula": "abs(additions) + abs(deletions)",
+  "contributors": [
+    {
+      "id": "example-contributor",
+      "login": "example-contributor",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1?v=4",
+      "profile_url": "https://github.com/example-contributor",
+      "additions": 1200,
+      "deletions": 800,
+      "lines_changed": 2000,
+      "past_year_additions": 1200,
+      "past_year_deletions": 800,
+      "past_year_lines_changed": 2000,
+      "commits": 14,
+      "repos_count": 1,
+      "repos": ["website"],
+      "top_repos": [
+        {
+          "repo": "website",
+          "additions": 1200,
+          "deletions": 800,
+          "lines_changed": 2000,
+          "past_year_additions": 1200,
+          "past_year_deletions": 800,
+          "past_year_lines_changed": 2000,
+          "commits": 14
+        }
+      ]
+    }
+  ]
+}

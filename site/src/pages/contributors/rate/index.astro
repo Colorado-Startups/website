@@ -1,0 +1,29 @@
+---
+import { CONTRIBUTOR_CRITERIA } from "@cs/shared";
+
+import RatingForm from "../../../components/leaderboard/RatingForm.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { CONTRIBUTORS_SNAPSHOT } from "../../../lib/leaderboard/contributors";
+
+const options = CONTRIBUTORS_SNAPSHOT.contributors
+  .map((c) => ({ id: c.id, name: `@${c.login}` }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+---
+<BaseLayout title="Rate a Contributor (7 Criteria)" description="Rate a Colorado Startups open-source contributor across seven World Impact Karma criteria.">
+  <section class="section section--lit">
+    <div class="wrap stack narrow">
+      <h1>Rate a Contributor (7 Criteria)</h1>
+      <p class="lede">
+        Score every World Impact Karma criterion from 1 to 5. We email you a one-time verification link before the rating counts.
+      </p>
+      <RatingForm
+        targetType="contributor"
+        options={options}
+        criteria={CONTRIBUTOR_CRITERIA}
+        returnTo="/contributors/rate/"
+        targetLabel="Contributor GitHub handle"
+      />
+    </div>
+  </section>
+</BaseLayout>
+<style>.narrow { max-width: 52rem; }</style>

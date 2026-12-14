@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   BAYESIAN_MIN_RATINGS,
+  CONTRIBUTOR_CRITERIA,
+  CONTRIBUTOR_LEADERBOARD_JSON_PATH,
   CompanySchema,
+  ContributorLeaderboardSnapshotSchema,
   DEFAULT_INVESTOR_VISIBILITY_MODE,
   FanRatingSubmissionSchema,
   INVESTOR_CRITERIA,
@@ -24,9 +27,13 @@ import {
   SponsorEditionSchema,
   SponsorEntrySchema,
   bayesianScore,
+  computeLinesChanged,
+  criteriaFor,
   decayedWeightedMean,
   investorTierForScore,
+  isBotContributor,
   isInvestorTierVisible,
+  normalizeContributorId,
   recencyDecayWeight,
   weightedScore,
 } from "@cs/shared";
@@ -352,5 +359,76 @@ describe("investor tiers, recency decay, and visibility policy (#167)", () => {
     expect(isInvestorTierVisible(goblin, 12, "top-public")).toBe(false);
     expect(isInvestorTierVisible(rocky, 5, "full-public")).toBe(true);
     expect(isInvestorTierVisible(goblin, 5, "full-public")).toBe(true);
+  });
+});
+
+describe("Contributor Leaderboard contracts & World Impact Karma criteria", () => {
+  it("computes |additions| + |deletions| equally and filters bots", () => {
+    expect(CONTRIBUTOR_LEADERBOARD_JSON_PATH).toBe("/data/contributor-leaderboard.json");
+    expect(computeLinesChanged(120, 80)).toBe(200);
+    expect(computeLinesChanged(0, -150)).toBe(150);
+    expect(isBotContributor("dependabot[bot]")).toBe(true);
+    expect(isBotContributor("devin-ai-integration")).toBe(true);
+    expect(isBotContributor("claude", "User")).toBe(true);
+    expect(isBotContributor("@claude", "User")).toBe(true);
+    expect(isBotContributor("ci-helper", "Bot")).toBe(true);
+    expect(isBotContributor("Soul-Craft", "User")).toBe(false);
+    expect(normalizeContributorId("Soul-Craft")).toBe("soul-craft");
+    const longId = normalizeContributorId(`---a---${"b".repeat(100)}---`);
+    expect(longId.length).toBeLessThanOrEqual(80);
+    expect(longId.endsWith("-")).toBe(false);
+  });
+
+  it("validates 7 contributor criteria summing to 1.0 and snapshot schema", () => {
+    expect(CONTRIBUTOR_CRITERIA).toHaveLength(7);
+    const weightSum = CONTRIBUTOR_CRITERIA.reduce((sum, c) => sum + c.weight, 0);
+    expect(weightSum).toBeCloseTo(1, 10);
+    expect(criteriaFor("contributor")).toEqual(CONTRIBUTOR_CRITERIA);
+
+    const contributorRatings = Object.fromEntries(CONTRIBUTOR_CRITERIA.map((c) => [c.id, 5]));
+    expect(
+      FanRatingSubmissionSchema.parse({
+        target_type: "contributor",
+        target_id: "soul-craft",
+        ratings: contributorRatings,
+      }).target_type,
+    ).toBe("contributor");
+
+    const parsed = ContributorLeaderboardSnapshotSchema.parse({
+      generated_at: "2026-12-14T00:00:00Z",
+      org: "Colorado-Startups",
+      repos_scanned: 27,
+      window_weeks: 52,
+      formula: "abs(additions) + abs(deletions)",
+      contributors: [
+        {
+          id: "soul-craft",
+          login: "Soul-Craft",
+          avatar_url: "https://example.com/avatar.png",
+          profile_url: "https://github.com/Soul-Craft",
+          additions: 100,
+          deletions: 50,
+          lines_changed: 150,
+          past_year_additions: 100,
+          past_year_deletions: 50,
+          past_year_lines_changed: 150,
+          commits: 4,
+          repos_count: 1,
+          top_repos: [
+            {
+              repo: "website",
+              additions: 100,
+              deletions: 50,
+              lines_changed: 150,
+              past_year_additions: 100,
+              past_year_deletions: 50,
+              past_year_lines_changed: 150,
+              commits: 4,
+            },
+          ],
+        },
+      ],
+    });
+    expect(parsed.contributors[0]!.lines_changed).toBe(150);
   });
 });

@@ -46,6 +46,16 @@ export const MENTOR_CRITERIA = [
   { id: "inclusivity_trust", label: "Trust, Candor & Inclusivity", weight: 0.1 },
 ] as const;
 
+export const CONTRIBUTOR_CRITERIA = [
+  { id: "world_impact", label: "World Impact, Goodwill & Community Benefit", weight: 0.2 },
+  { id: "code_craft", label: "Code Craft, Simplification & Tech-Debt Removal", weight: 0.2 },
+  { id: "constructive_reviews", label: "Constructive PR Reviews & Unblocking Others", weight: 0.15 },
+  { id: "docs_clarity", label: "Clear Documentation, Tests & Visual Explanations", weight: 0.15 },
+  { id: "colorado_ecosystem", label: "Colorado Ecosystem Commitment", weight: 0.1 },
+  { id: "responsiveness", label: "Responsiveness & Follow-Through", weight: 0.1 },
+  { id: "inclusivity_trust", label: "Welcoming Mentorship, Trust & Candor", weight: 0.1 },
+] as const;
+
 export const BAYESIAN_MIN_RATINGS = 10;
 export const INVESTOR_RATING_MIN_PUBLIC = 5;
 export const INVESTOR_DECAY_HALF_LIFE_MONTHS = 24;
@@ -164,7 +174,7 @@ export function isInvestorTierVisible(
 }
 
 type Criterion = { readonly id: string; readonly weight: number };
-export const FAN_RATING_TARGET_TYPES = ["startup", "investor", "sponsor", "mentor"] as const;
+export const FAN_RATING_TARGET_TYPES = ["startup", "investor", "sponsor", "mentor", "contributor"] as const;
 export type FanRatingTargetType = (typeof FAN_RATING_TARGET_TYPES)[number];
 
 /** The weighted mean for one complete set of criterion ratings. Throws when a criterion is missing. */
@@ -190,6 +200,7 @@ export function criteriaFor(targetType: FanRatingTargetType): readonly Criterion
   if (targetType === "startup") return STARTUP_CRITERIA;
   if (targetType === "investor") return INVESTOR_CRITERIA;
   if (targetType === "mentor") return MENTOR_CRITERIA;
+  if (targetType === "contributor") return CONTRIBUTOR_CRITERIA;
   return SPONSOR_CRITERIA;
 }
 

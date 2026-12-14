@@ -96,6 +96,7 @@ const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly 
   "/data/guides.json",
   "/data/regions.json",
   "/data/investors.json",
+  "/data/contributor-leaderboard.json",
   "/data/perks.json",
   "/data/fan-favorites.json",
 ].map((path) => [path, LICENSE_LINK] as const);

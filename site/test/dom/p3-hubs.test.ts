@@ -87,12 +87,13 @@ describe("P3 hubs", () => {
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
   });
 
-  it("startup, investor, sponsor, and mentor rating forms post exact target types and seven criteria", () => {
+  it("startup, investor, sponsor, mentor, and contributor rating forms post exact target types and seven criteria", () => {
     for (const [file, target] of [
       ["leaderboard/rate/index.html", "startup"],
       ["investors/rate/index.html", "investor"],
       ["sponsor-leaderboard/rate/index.html", "sponsor"],
       ["mentors/rate/index.html", "mentor"],
+      ["contributors/rate/index.html", "contributor"],
     ] as const) {
       const page = doc(file);
       const form = page.querySelector<HTMLFormElement>('form[action="/api/fan-rate"]');
@@ -163,6 +164,8 @@ describe("P3 hubs", () => {
       "sponsor-leaderboard/rate/index.html",
       "mentors/index.html",
       "mentors/rate/index.html",
+      "contributors/index.html",
+      "contributors/rate/index.html",
       "connect/index.html",
       "agents/index.html",
     ]) {
@@ -172,5 +175,26 @@ describe("P3 hubs", () => {
       expect(body, file).not.toContain("\u2014");
       expect(body, file).not.toContain(" \u2013 ");
     }
+  });
+
+  it("/contributors/ and /contributors/rate/ render synced contributor data and seven criteria", () => {
+    const hub = doc("contributors/index.html");
+    const hubText = hub.body.textContent ?? "";
+    expect(hub.getElementById("page-title")).not.toBeNull();
+    expect(hubText).toContain("Contributor Leaderboard");
+    expect(hubText).toContain("|additions| + |deletions|");
+    expect(hubText).toContain("paul-co-startups");
+    expect(hub.querySelector('a[href="/contributors/rate/"]')).not.toBeNull();
+    expect(hub.querySelector('[data-contributor-rating-slot="soul-craft"]')).not.toBeNull();
+    const firstRow = hub.querySelector(".cb-row");
+    expect(firstRow?.getAttribute("data-handle")).toBe("paul-co-startups");
+    expect(firstRow?.getAttribute("data-search") ?? "").toContain(".github");
+    expect(hub.querySelector('img[src*="avatars.githubusercontent.com"]')).toBeNull();
+
+    const rate = doc("contributors/rate/index.html");
+    const rateText = rate.body.textContent ?? "";
+    expect(rateText).toContain("Rate a Contributor (7 Criteria)");
+    expect(rateText).toContain("Code Craft");
+    expect(rate.querySelector('input[name="target_type"]')?.getAttribute("value")).toBe("contributor");
   });
 });

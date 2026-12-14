@@ -60,7 +60,15 @@ const errors = {
   import { showErrorMessage, stampLoadTime } from "../forms/form-status";
   stampLoadTime(document);
   for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
-  showErrorMessage(document, new URLSearchParams(location.search).get("error"));
+  const params = new URLSearchParams(location.search);
+  const preTarget = params.get("target");
+  if (preTarget) {
+    const sel = document.getElementById("rate-target");
+    if (sel instanceof HTMLSelectElement && [...sel.options].some((opt) => opt.value === preTarget)) {
+      sel.value = preTarget;
+    }
+  }
+  showErrorMessage(document, params.get("error"));
 </script>
 
 <style>

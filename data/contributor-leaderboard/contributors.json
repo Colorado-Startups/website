@@ -1,0 +1,344 @@
+{
+  "generated_at": "2026-12-14T17:02:57Z",
+  "org": "Colorado-Startups",
+  "repos_scanned": 27,
+  "window_weeks": 52,
+  "formula": "abs(additions) + abs(deletions)",
+  "contributors": [
+    {
+      "id": "paul-co-startups",
+      "login": "paul-co-startups",
+      "avatar_url": "https://avatars.githubusercontent.com/u/292968908?v=4",
+      "profile_url": "https://github.com/paul-co-startups",
+      "additions": 1194910,
+      "deletions": 131232,
+      "lines_changed": 1326142,
+      "past_year_additions": 1194910,
+      "past_year_deletions": 131232,
+      "past_year_lines_changed": 1326142,
+      "commits": 985,
+      "repos_count": 27,
+      "repos": [
+        "legallas",
+        "website",
+        "brand",
+        "photon-mountain",
+        "space-peak",
+        "guildalf",
+        "assistwen",
+        "linken",
+        "webseidon",
+        "character-kit",
+        "fusion-canyon",
+        "resources",
+        "startup-credits",
+        "startup-leaderboard",
+        "perkules",
+        "therma-mesa",
+        "aero-plateau",
+        "genome-basin",
+        "leaderbeard",
+        "calendriel",
+        "investor-leaderboard",
+        "resourzeus",
+        "events",
+        "sponsor-leaderboard",
+        "mentor-leaderboard",
+        ".github",
+        "guild"
+      ],
+      "top_repos": [
+        {
+          "repo": "legallas",
+          "additions": 384993,
+          "deletions": 29136,
+          "lines_changed": 414129,
+          "past_year_additions": 384993,
+          "past_year_deletions": 29136,
+          "past_year_lines_changed": 414129,
+          "commits": 32
+        },
+        {
+          "repo": "website",
+          "additions": 246349,
+          "deletions": 25908,
+          "lines_changed": 272257,
+          "past_year_additions": 246349,
+          "past_year_deletions": 25908,
+          "past_year_lines_changed": 272257,
+          "commits": 184
+        },
+        {
+          "repo": "brand",
+          "additions": 123466,
+          "deletions": 18330,
+          "lines_changed": 141796,
+          "past_year_additions": 123466,
+          "past_year_deletions": 18330,
+          "past_year_lines_changed": 141796,
+          "commits": 156
+        },
+        {
+          "repo": "photon-mountain",
+          "additions": 45953,
+          "deletions": 16949,
+          "lines_changed": 62902,
+          "past_year_additions": 45953,
+          "past_year_deletions": 16949,
+          "past_year_lines_changed": 62902,
+          "commits": 88
+        },
+        {
+          "repo": "space-peak",
+          "additions": 43302,
+          "deletions": 9289,
+          "lines_changed": 52591,
+          "past_year_additions": 43302,
+          "past_year_deletions": 9289,
+          "past_year_lines_changed": 52591,
+          "commits": 176
+        },
+        {
+          "repo": "guildalf",
+          "additions": 38064,
+          "deletions": 2734,
+          "lines_changed": 40798,
+          "past_year_additions": 38064,
+          "past_year_deletions": 2734,
+          "past_year_lines_changed": 40798,
+          "commits": 22
+        }
+      ]
+    },
+    {
+      "id": "soul-craft",
+      "login": "Soul-Craft",
+      "avatar_url": "https://avatars.githubusercontent.com/u/8870031?v=4",
+      "profile_url": "https://github.com/Soul-Craft",
+      "additions": 26154,
+      "deletions": 6789,
+      "lines_changed": 32943,
+      "past_year_additions": 26154,
+      "past_year_deletions": 6789,
+      "past_year_lines_changed": 32943,
+      "commits": 90,
+      "repos_count": 7,
+      "repos": [
+        "legallas",
+        "linken",
+        "website",
+        "assistwen",
+        "brand",
+        "startup-credits",
+        ".github"
+      ],
+      "top_repos": [
+        {
+          "repo": "legallas",
+          "additions": 12919,
+          "deletions": 2829,
+          "lines_changed": 15748,
+          "past_year_additions": 12919,
+          "past_year_deletions": 2829,
+          "past_year_lines_changed": 15748,
+          "commits": 21
+        },
+        {
+          "repo": "linken",
+          "additions": 5219,
+          "deletions": 934,
+          "lines_changed": 6153,
+          "past_year_additions": 5219,
+          "past_year_deletions": 934,
+          "past_year_lines_changed": 6153,
+          "commits": 39
+        },
+        {
+          "repo": "website",
+          "additions": 2919,
+          "deletions": 2776,
+          "lines_changed": 5695,
+          "past_year_additions": 2919,
+          "past_year_deletions": 2776,
+          "past_year_lines_changed": 5695,
+          "commits": 17
+        },
+        {
+          "repo": "assistwen",
+          "additions": 4581,
+          "deletions": 0,
+          "lines_changed": 4581,
+          "past_year_additions": 4581,
+          "past_year_deletions": 0,
+          "past_year_lines_changed": 4581,
+          "commits": 2
+        },
+        {
+          "repo": "brand",
+          "additions": 499,
+          "deletions": 233,
+          "lines_changed": 732,
+          "past_year_additions": 499,
+          "past_year_deletions": 233,
+          "past_year_lines_changed": 732,
+          "commits": 8
+        },
+        {
+          "repo": "startup-credits",
+          "additions": 13,
+          "deletions": 13,
+          "lines_changed": 26,
+          "past_year_additions": 13,
+          "past_year_deletions": 13,
+          "past_year_lines_changed": 26,
+          "commits": 1
+        }
+      ]
+    },
+    {
+      "id": "paulfoley",
+      "login": "paulfoley",
+      "avatar_url": "https://avatars.githubusercontent.com/u/268432743?v=4",
+      "profile_url": "https://github.com/paulfoley",
+      "additions": 9121,
+      "deletions": 2736,
+      "lines_changed": 11857,
+      "past_year_additions": 9121,
+      "past_year_deletions": 2736,
+      "past_year_lines_changed": 11857,
+      "commits": 108,
+      "repos_count": 9,
+      "repos": [
+        "legallas",
+        "linken",
+        ".github",
+        "website",
+        "brand",
+        "photon-mountain",
+        "space-peak",
+        "fusion-canyon",
+        "startup-credits"
+      ],
+      "top_repos": [
+        {
+          "repo": "legallas",
+          "additions": 6952,
+          "deletions": 1474,
+          "lines_changed": 8426,
+          "past_year_additions": 6952,
+          "past_year_deletions": 1474,
+          "past_year_lines_changed": 8426,
+          "commits": 59
+        },
+        {
+          "repo": "linken",
+          "additions": 1972,
+          "deletions": 1068,
+          "lines_changed": 3040,
+          "past_year_additions": 1972,
+          "past_year_deletions": 1068,
+          "past_year_lines_changed": 3040,
+          "commits": 28
+        },
+        {
+          "repo": ".github",
+          "additions": 128,
+          "deletions": 110,
+          "lines_changed": 238,
+          "past_year_additions": 128,
+          "past_year_deletions": 110,
+          "past_year_lines_changed": 238,
+          "commits": 2
+        },
+        {
+          "repo": "website",
+          "additions": 37,
+          "deletions": 60,
+          "lines_changed": 97,
+          "past_year_additions": 37,
+          "past_year_deletions": 60,
+          "past_year_lines_changed": 97,
+          "commits": 7
+        },
+        {
+          "repo": "brand",
+          "additions": 19,
+          "deletions": 10,
+          "lines_changed": 29,
+          "past_year_additions": 19,
+          "past_year_deletions": 10,
+          "past_year_lines_changed": 29,
+          "commits": 5
+        },
+        {
+          "repo": "photon-mountain",
+          "additions": 9,
+          "deletions": 13,
+          "lines_changed": 22,
+          "past_year_additions": 9,
+          "past_year_deletions": 13,
+          "past_year_lines_changed": 22,
+          "commits": 3
+        }
+      ]
+    },
+    {
+      "id": "beehtrix",
+      "login": "Beehtrix",
+      "avatar_url": "https://avatars.githubusercontent.com/u/26940511?v=4",
+      "profile_url": "https://github.com/Beehtrix",
+      "additions": 44,
+      "deletions": 8,
+      "lines_changed": 52,
+      "past_year_additions": 44,
+      "past_year_deletions": 8,
+      "past_year_lines_changed": 52,
+      "commits": 1,
+      "repos_count": 1,
+      "repos": [
+        "photon-mountain"
+      ],
+      "top_repos": [
+        {
+          "repo": "photon-mountain",
+          "additions": 44,
+          "deletions": 8,
+          "lines_changed": 52,
+          "past_year_additions": 44,
+          "past_year_deletions": 8,
+          "past_year_lines_changed": 52,
+          "commits": 1
+        }
+      ]
+    },
+    {
+      "id": "turgunovabb",
+      "login": "turgunovabb",
+      "avatar_url": "https://avatars.githubusercontent.com/u/308080385?v=4",
+      "profile_url": "https://github.com/turgunovabb",
+      "additions": 29,
+      "deletions": 18,
+      "lines_changed": 47,
+      "past_year_additions": 29,
+      "past_year_deletions": 18,
+      "past_year_lines_changed": 47,
+      "commits": 2,
+      "repos_count": 1,
+      "repos": [
+        "website"
+      ],
+      "top_repos": [
+        {
+          "repo": "website",
+          "additions": 29,
+          "deletions": 18,
+          "lines_changed": 47,
+          "past_year_additions": 29,
+          "past_year_deletions": 18,
+          "past_year_lines_changed": 47,
+          "commits": 2
+        }
+      ]
+    }
+  ]
+}
