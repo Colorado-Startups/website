@@ -10,6 +10,7 @@ import {
   FAN_FAVORITES_JSON_PATH,
   GUIDES_JSON_PATH,
   INVESTORS_JSON_PATH,
+  MENTOR_LEADERBOARD_JSON_PATH,
   PERKS_JSON_PATH,
   REGIONS_JSON_PATH,
   RESOURCES_JSON_PATH,
@@ -38,6 +39,7 @@ export const DATA_FILES = [
   { path: GUIDES_JSON_PATH, what: "the guides for founders, each answer as plain text" },
   { path: REGIONS_JSON_PATH, what: "the six regions, their cities and their listings" },
   { path: INVESTORS_JSON_PATH, what: "verified investor firms, with type, stage, city and region" },
+  { path: MENTOR_LEADERBOARD_JSON_PATH, what: "verified mentor programs, with focus areas, city, region and methodology" },
   { path: PERKS_JSON_PATH, what: "startup credit and perk programs, with requirements and traps" },
   { path: FAN_FAVORITES_JSON_PATH, what: "verified fan favorite aggregates, empty while ratings are collecting" },
 ] as const;

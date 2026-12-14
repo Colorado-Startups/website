@@ -15,3 +15,4 @@ export * from "./investors";
 export * from "./perks";
 export * from "./fan-ratings";
 export * from "./sponsor-leaderboard";
+export * from "./mentor-leaderboard";

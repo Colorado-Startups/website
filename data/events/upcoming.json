@@ -1,69 +1,9 @@
 {
   "source": "https://calendar.google.com/calendar/ical/c_9ae087f89282cf071479ae85476c1f22a42706b2cb05d9d3eb99204a41a5aaed%40group.calendar.google.com/public/basic.ics",
-  "fetchedAt": "2026-12-10T00:42:17.063Z",
+  "fetchedAt": "2026-12-14T05:09:45.172Z",
   "timeZone": "America/Denver",
   "windowDays": 60,
   "events": [
-    {
-      "id": "pbd25lql1dkosgdn23u35a53rl@google.com#2026-12-09T16:30:00-07:00",
-      "title": "Boulder Meetup for entrepreneurs and startups",
-      "start": "2026-12-09T16:30:00-07:00",
-      "end": "2026-12-09T19:00:00-07:00",
-      "allDay": false,
-      "location": "1515 Walnut St #200, Boulder, CO 80302, USA",
-      "url": "https://meetup.com/entrepreneur-startups",
-      "inPerson": true
-    },
-    {
-      "id": "3686t31g8j400hpc5ffpi3b8t8@google.com#2026-12-09T17:00:00-07:00",
-      "title": "GenAI Media Meetup at ID345 Hosted by Let’s Vibe",
-      "start": "2026-12-09T17:00:00-07:00",
-      "end": "2026-12-09T19:00:00-07:00",
-      "allDay": false,
-      "location": "ID345, 3960 High St, Denver, CO 80205, USA",
-      "url": null,
-      "inPerson": true
-    },
-    {
-      "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2026-12-10T09:00:00-07:00",
-      "title": "Tech Connect: Coffee & Community",
-      "start": "2026-12-10T09:00:00-07:00",
-      "end": "2026-12-10T10:00:00-07:00",
-      "allDay": false,
-      "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
-      "url": "https://luma.com/ekryvoqm",
-      "inPerson": true
-    },
-    {
-      "id": "5bl96bqkhp85jgofuaag5vej99@google.com#2026-12-10T17:00:00-07:00",
-      "title": "Let's Vibe AI Meetup at Exponential Impact in Colorado Springs",
-      "start": "2026-12-10T17:00:00-07:00",
-      "end": "2026-12-10T19:00:00-07:00",
-      "allDay": false,
-      "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
-      "url": "https://letsvibe.org/",
-      "inPerson": true
-    },
-    {
-      "id": "1qs2b0s87920t94ibs3so9g9gd_R20261113T000000@google.com#2026-12-10T17:00:00-07:00",
-      "title": "Welcome to Boulder",
-      "start": "2026-12-10T17:00:00-07:00",
-      "end": "2026-12-10T18:00:00-07:00",
-      "allDay": false,
-      "location": "Wild Provisions by 4 Noses Brewing Company, 2209 Central Ave, Boulder, CO 80301, USA",
-      "url": null,
-      "inPerson": true
-    },
-    {
-      "id": "cl8esiids09oktpdk9soim1e7k@google.com#2026-12-11T08:00:00-07:00",
-      "title": "Colorado Startup Ski Day - Eldora",
-      "start": "2026-12-11T08:00:00-07:00",
-      "end": "2026-12-11T16:00:00-07:00",
-      "allDay": false,
-      "location": "Eldora Mountain, 2861 Eldora Ski Rd, Nederland, CO 80466, USA",
-      "url": "https://luma.com/ty57jfqa",
-      "inPerson": true
-    },
     {
       "id": "60mj6390i3mgo6fa42g51mtkli@google.com#2026-12-15T08:00:00-07:00",
       "title": "Boulder Open Coffee Club (BOCC)",
@@ -92,7 +32,14 @@
       "allDay": false,
       "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
       "url": "https://www.luma.com/1mcden/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "55u7e2pvnanme0s7e0erk603rf_R20260701T214500@google.com#2026-12-16T15:45:00-07:00",
@@ -102,7 +49,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "6v985kmbevdffr5slsiri7gc2v_R20251022T230000@google.com#2026-12-16T17:00:00-07:00",
@@ -112,7 +66,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2026-12-17T09:00:00-07:00",
@@ -122,6 +83,23 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://luma.com/ekryvoqm",
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "1ahapmt8a7b1kopl6284idnaca@google.com#2026-12-17T17:30:00-07:00",
+      "title": "Startup Grind Holiday Happy Hour",
+      "start": "2026-12-17T17:30:00-07:00",
+      "end": "2026-12-17T19:30:00-07:00",
+      "allDay": false,
+      "location": "TARRA Work, 935 Albion Street, Denver, 80220",
+      "url": "https://www.startupgrind.com/events/details/startup-grind-denver-presents-holiday-happy-hour/",
       "inPerson": true
     },
     {
@@ -132,7 +110,14 @@
       "allDay": false,
       "location": "The Guild, 3435 S Inca St Apt C, Englewood, CO 80110, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3435 S Inca St Apt C, Englewood, Colorado 80110",
+      "lat": 39.654659,
+      "lon": -104.998106,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "b20qmful007sjcrnts99p76mqt_R20261125T153000@google.com#2026-12-23T08:30:00-07:00",
@@ -142,7 +127,14 @@
       "allDay": false,
       "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
       "url": "https://www.luma.com/1mcden/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "3686t31g8j400hpc5ffpi3b8t8@google.com#2026-12-23T17:00:00-07:00",
@@ -152,7 +144,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": null,
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2026-12-24T09:00:00-07:00",
@@ -162,7 +161,14 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://luma.com/ekryvoqm",
-      "inPerson": true
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "60mj6390i3mgo6fa42g51mtkli@google.com#2026-12-29T08:00:00-07:00",
@@ -182,7 +188,14 @@
       "allDay": false,
       "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
       "url": "https://www.luma.com/1mcden/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "55u7e2pvnanme0s7e0erk603rf_R20260701T214500@google.com#2026-12-30T15:45:00-07:00",
@@ -192,7 +205,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "6v985kmbevdffr5slsiri7gc2v_R20251022T230000@google.com#2026-12-30T17:00:00-07:00",
@@ -202,7 +222,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2026-12-31T09:00:00-07:00",
@@ -212,7 +239,14 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://luma.com/ekryvoqm",
-      "inPerson": true
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "pe1fs9480pabm6p38m41umgm1v_R20260606T160000@google.com#2027-01-02T10:00:00-07:00",
@@ -222,7 +256,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://babyrave.club/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "uqu3cudnjrj281vs2cll94uu0j_R20261103T230000@google.com#2027-01-05T16:00:00-07:00",
@@ -232,7 +273,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": null,
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "34pn1vi49nv9hvb5f8cbvtf1tf_R20261201T230000@google.com#2027-01-05T16:00:00-07:00",
@@ -242,7 +290,14 @@
       "allDay": false,
       "location": "1023 Walnut St, Boulder, CO 80302, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 0.2,
+      "address": "1023 Walnut St, Boulder, Colorado 80302",
+      "lat": 40.016483,
+      "lon": -105.281831,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "b20qmful007sjcrnts99p76mqt_R20261125T153000@google.com#2027-01-06T08:30:00-07:00",
@@ -252,7 +307,14 @@
       "allDay": false,
       "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
       "url": "https://www.luma.com/1mcden/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "3686t31g8j400hpc5ffpi3b8t8@google.com#2027-01-06T17:00:00-07:00",
@@ -262,7 +324,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": null,
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2027-01-07T09:00:00-07:00",
@@ -272,7 +341,14 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://luma.com/ekryvoqm",
-      "inPerson": true
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "144pv1p50gi9prt5eak6cioo77_R20250207T010000@google.com#2027-01-07T18:00:00-07:00",
@@ -302,7 +378,14 @@
       "allDay": false,
       "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
       "url": "https://www.luma.com/1mcden/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "fm60o2g4sqi248bjidstsnv4dv@google.com#2027-01-13T09:00:00-07:00",
@@ -312,7 +395,14 @@
       "allDay": false,
       "location": "Morris & Mae Food Hall, 18475 W Colfax Ave Suite 132, Golden, CO 80401, USA",
       "url": "https://www.connectsworkspace.com/golden-startup-coffee",
-      "inPerson": true
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 0.4,
+      "address": "18475 W Colfax Ave Suite 132, Golden, Colorado 80401",
+      "lat": 39.721473,
+      "lon": -105.197631,
+      "geo_source": "https://nominatim.openstreetmap.org/"
     },
     {
       "id": "55u7e2pvnanme0s7e0erk603rf_R20260701T214500@google.com#2027-01-13T15:45:00-07:00",
@@ -322,7 +412,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "pbd25lql1dkosgdn23u35a53rl@google.com#2027-01-13T16:30:00-07:00",
@@ -332,7 +429,14 @@
       "allDay": false,
       "location": "1515 Walnut St #200, Boulder, CO 80302, USA",
       "url": "https://meetup.com/entrepreneur-startups",
-      "inPerson": true
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "1515 Walnut St #200, Boulder, Colorado 80302",
+      "lat": 40.017792,
+      "lon": -105.275471,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "6v985kmbevdffr5slsiri7gc2v_R20251022T230000@google.com#2027-01-13T17:00:00-07:00",
@@ -342,7 +446,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2027-01-14T09:00:00-07:00",
@@ -352,7 +463,14 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://luma.com/ekryvoqm",
-      "inPerson": true
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "5bl96bqkhp85jgofuaag5vej99@google.com#2027-01-14T17:00:00-07:00",
@@ -362,7 +480,14 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "1qs2b0s87920t94ibs3so9g9gd_R20261113T000000@google.com#2027-01-14T17:00:00-07:00",
@@ -372,7 +497,14 @@
       "allDay": false,
       "location": "Wild Provisions by 4 Noses Brewing Company, 2209 Central Ave, Boulder, CO 80301, USA",
       "url": null,
-      "inPerson": true
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 3.4,
+      "address": "2209 Central Ave, Boulder, Colorado 80301",
+      "lat": 40.024634,
+      "lon": -105.218513,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "663que6kb769ke6vvsr3k9trcf_R20251212T010000@google.com#2027-01-14T18:00:00-07:00",
@@ -382,7 +514,14 @@
       "allDay": false,
       "location": "Founder Central by Sweater, 2000 Central Ave #100, Boulder, CO 80301, USA",
       "url": "https://www.meetup.com/bdnewtech/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 3.4,
+      "address": "2000 Central Ave #100, Boulder, Colorado 80301",
+      "lat": 40.020162,
+      "lon": -105.218883,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "jb78kd4g3rdeusisq822hvunio@google.com#2027-01-15T08:00:00-07:00",
@@ -392,7 +531,13 @@
       "allDay": false,
       "location": "Vail, CO 81657, USA",
       "url": "https://luma.com/8vo3jlwe",
-      "inPerson": true
+      "inPerson": true,
+      "placement": "elsewhere",
+      "distance_km": 97.8,
+      "address": "458 Vail Valley Dr, Vail, Colorado 81657",
+      "lat": 39.639416,
+      "lon": -106.369061,
+      "geo_source": "https://www.vail.com/"
     },
     {
       "id": "21qrbac2luc3n5t0t7hcm9tbvo@google.com#2027-01-19T17:30:00-07:00",
@@ -412,7 +557,14 @@
       "allDay": false,
       "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
       "url": "https://www.luma.com/1mcden/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "3686t31g8j400hpc5ffpi3b8t8@google.com#2027-01-20T17:00:00-07:00",
@@ -422,7 +574,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": null,
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2027-01-21T09:00:00-07:00",
@@ -432,7 +591,14 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://luma.com/ekryvoqm",
-      "inPerson": true
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "60mj6390i3mgo6fa42g51mtkli@google.com#2027-01-26T08:00:00-07:00",
@@ -452,7 +618,14 @@
       "allDay": false,
       "location": "The Guild, 3435 S Inca St Apt C, Englewood, CO 80110, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3435 S Inca St Apt C, Englewood, Colorado 80110",
+      "lat": 39.654659,
+      "lon": -104.998106,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "b20qmful007sjcrnts99p76mqt_R20261125T153000@google.com#2027-01-27T08:30:00-07:00",
@@ -462,7 +635,14 @@
       "allDay": false,
       "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
       "url": "https://www.luma.com/1mcden/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "55u7e2pvnanme0s7e0erk603rf_R20260701T214500@google.com#2027-01-27T15:45:00-07:00",
@@ -472,7 +652,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "6v985kmbevdffr5slsiri7gc2v_R20251022T230000@google.com#2027-01-27T17:00:00-07:00",
@@ -482,7 +669,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2027-01-28T09:00:00-07:00",
@@ -492,7 +686,14 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://luma.com/ekryvoqm",
-      "inPerson": true
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "uqu3cudnjrj281vs2cll94uu0j_R20261103T230000@google.com#2027-02-02T16:00:00-07:00",
@@ -502,7 +703,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": null,
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "34pn1vi49nv9hvb5f8cbvtf1tf_R20261201T230000@google.com#2027-02-02T16:00:00-07:00",
@@ -512,7 +720,14 @@
       "allDay": false,
       "location": "1023 Walnut St, Boulder, CO 80302, USA",
       "url": "https://letsvibe.org/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 0.2,
+      "address": "1023 Walnut St, Boulder, Colorado 80302",
+      "lat": 40.016483,
+      "lon": -105.281831,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "b20qmful007sjcrnts99p76mqt_R20261125T153000@google.com#2027-02-03T08:30:00-07:00",
@@ -522,7 +737,14 @@
       "allDay": false,
       "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
       "url": "https://www.luma.com/1mcden/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "3686t31g8j400hpc5ffpi3b8t8@google.com#2027-02-03T17:00:00-07:00",
@@ -532,7 +754,14 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": null,
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2027-02-04T09:00:00-07:00",
@@ -542,7 +771,14 @@
       "allDay": false,
       "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
       "url": "https://luma.com/ekryvoqm",
-      "inPerson": true
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
       "id": "144pv1p50gi9prt5eak6cioo77_R20250207T010000@google.com#2027-02-04T18:00:00-07:00",
@@ -562,7 +798,13 @@
       "allDay": false,
       "location": "Copper Mountain, CO 80443, USA",
       "url": "https://luma.com/tjk6me77",
-      "inPerson": true
+      "inPerson": true,
+      "placement": "elsewhere",
+      "distance_km": 83.5,
+      "address": "209 Ten Mile Circle, Copper Mountain, Colorado 80443",
+      "lat": 39.500816,
+      "lon": -106.153659,
+      "geo_source": "https://www.coppercolorado.com/"
     },
     {
       "id": "pe1fs9480pabm6p38m41umgm1v_R20260606T160000@google.com#2027-02-06T10:00:00-07:00",
@@ -572,7 +814,177 @@
       "allDay": false,
       "location": "ID345, 3960 High St, Denver, CO 80205, USA",
       "url": "https://babyrave.club/",
-      "inPerson": true
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "60mj6390i3mgo6fa42g51mtkli@google.com#2027-02-09T08:00:00-07:00",
+      "title": "Boulder Open Coffee Club (BOCC)",
+      "start": "2027-02-09T08:00:00-07:00",
+      "end": "2027-02-09T09:00:00-07:00",
+      "allDay": false,
+      "location": "Virtual and in person (check registration)",
+      "url": "https://www.meetup.com/boulder-open-coffee/",
+      "inPerson": false
+    },
+    {
+      "id": "b20qmful007sjcrnts99p76mqt_R20261125T153000@google.com#2027-02-10T08:30:00-07:00",
+      "title": "1 Million Cups Denver",
+      "start": "2027-02-10T08:30:00-07:00",
+      "end": "2027-02-10T10:30:00-07:00",
+      "allDay": false,
+      "location": "Enterprise Coworking RiNo, 3000 Lawrence St, Denver, CO 80205, USA",
+      "url": "https://www.luma.com/1mcden/",
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "fm60o2g4sqi248bjidstsnv4dv@google.com#2027-02-10T09:00:00-07:00",
+      "title": "Golden Startup Coffee",
+      "start": "2027-02-10T09:00:00-07:00",
+      "end": "2027-02-10T11:00:00-07:00",
+      "allDay": false,
+      "location": "Morris & Mae Food Hall, 18475 W Colfax Ave Suite 132, Golden, CO 80401, USA",
+      "url": "https://www.connectsworkspace.com/golden-startup-coffee",
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 0.4,
+      "address": "18475 W Colfax Ave Suite 132, Golden, Colorado 80401",
+      "lat": 39.721473,
+      "lon": -105.197631,
+      "geo_source": "https://nominatim.openstreetmap.org/"
+    },
+    {
+      "id": "55u7e2pvnanme0s7e0erk603rf_R20260701T214500@google.com#2027-02-10T15:45:00-07:00",
+      "title": "Let's Vibe AI Power Hour",
+      "start": "2027-02-10T15:45:00-07:00",
+      "end": "2027-02-10T17:00:00-07:00",
+      "allDay": false,
+      "location": "ID345, 3960 High St, Denver, CO 80205, USA",
+      "url": "https://letsvibe.org/",
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "pbd25lql1dkosgdn23u35a53rl@google.com#2027-02-10T16:30:00-07:00",
+      "title": "Boulder Meetup for entrepreneurs and startups",
+      "start": "2027-02-10T16:30:00-07:00",
+      "end": "2027-02-10T19:00:00-07:00",
+      "allDay": false,
+      "location": "1515 Walnut St #200, Boulder, CO 80302, USA",
+      "url": "https://meetup.com/entrepreneur-startups",
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "1515 Walnut St #200, Boulder, Colorado 80302",
+      "lat": 40.017792,
+      "lon": -105.275471,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "6v985kmbevdffr5slsiri7gc2v_R20251022T230000@google.com#2027-02-10T17:00:00-07:00",
+      "title": "Vibe AI Meetup at ID345 Hosted by Let’s Vibe",
+      "start": "2027-02-10T17:00:00-07:00",
+      "end": "2027-02-10T19:00:00-07:00",
+      "allDay": false,
+      "location": "ID345, 3960 High St, Denver, CO 80205, USA",
+      "url": "https://letsvibe.org/",
+      "inPerson": true,
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "0eudae7nvh5b6b3lvfstgvfjs9@google.com#2027-02-11T09:00:00-07:00",
+      "title": "Tech Connect: Coffee & Community",
+      "start": "2027-02-11T09:00:00-07:00",
+      "end": "2027-02-11T10:00:00-07:00",
+      "allDay": false,
+      "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
+      "url": "https://luma.com/ekryvoqm",
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "5bl96bqkhp85jgofuaag5vej99@google.com#2027-02-11T17:00:00-07:00",
+      "title": "Let's Vibe AI Meetup at Exponential Impact in Colorado Springs",
+      "start": "2027-02-11T17:00:00-07:00",
+      "end": "2027-02-11T19:00:00-07:00",
+      "allDay": false,
+      "location": "Exponential Impact, 3650 N Nevada Ave, Colorado Springs, CO 80907, USA",
+      "url": "https://letsvibe.org/",
+      "inPerson": true,
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0,
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "1qs2b0s87920t94ibs3so9g9gd_R20261113T000000@google.com#2027-02-11T17:00:00-07:00",
+      "title": "Welcome to Boulder",
+      "start": "2027-02-11T17:00:00-07:00",
+      "end": "2027-02-11T18:00:00-07:00",
+      "allDay": false,
+      "location": "Wild Provisions by 4 Noses Brewing Company, 2209 Central Ave, Boulder, CO 80301, USA",
+      "url": null,
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 3.4,
+      "address": "2209 Central Ave, Boulder, Colorado 80301",
+      "lat": 40.024634,
+      "lon": -105.218513,
+      "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "663que6kb769ke6vvsr3k9trcf_R20251212T010000@google.com#2027-02-11T18:00:00-07:00",
+      "title": "Boulder New Tech",
+      "start": "2027-02-11T18:00:00-07:00",
+      "end": "2027-02-11T20:00:00-07:00",
+      "allDay": false,
+      "location": "Founder Central by Sweater, 2000 Central Ave #100, Boulder, CO 80301, USA",
+      "url": "https://www.meetup.com/bdnewtech/",
+      "inPerson": true,
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 3.4,
+      "address": "2000 Central Ave #100, Boulder, Colorado 80301",
+      "lat": 40.020162,
+      "lon": -105.218883,
+      "geo_source": "https://geocoding.geo.census.gov/"
     }
   ]
 }

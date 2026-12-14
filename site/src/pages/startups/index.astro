@@ -6,9 +6,10 @@
 import { getCollection } from "astro:content";
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { placementForRecord } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
 import { REGION_COLORS } from "../../lib/regions/map";
-import { ELSEWHERE, REGIONS, regionForCity } from "../../lib/regions/match";
+import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 
 const companies = (await getCollection("companies")).map((e) => e.data);
 const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
@@ -16,7 +17,13 @@ if (!edition) throw new Error("no Leaderboard edition in data/leaderboard/editio
 const boardRows = buildBoard(edition, companies);
 
 const rows = boardRows
-  .map(({ company }) => ({ ...company, region: regionForCity(company.hq_city, REGIONS) }))
+  .map(({ company }) => ({
+    ...company,
+    region: placementForRecord(
+      { id: company.id, region: company.corridor, city: company.hq_city, lat: company.lat, lon: company.lon },
+      REGIONS,
+    ).region,
+  }))
   .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 
 const regionCounts = new Map<string, number>();

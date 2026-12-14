@@ -1,0 +1,16 @@
+id: colorado-bioscience-institute
+name: "Colorado BioScience Institute"
+website: "https://www.cobioinstitute.org/"
+hq_city: "Denver"
+region: genome-basin
+mentor_type: civic-nonprofit
+focus_areas:
+  - "founder-coaching"
+  - "go-to-market"
+description: "Life sciences workforce and executive mentorship program supporting biotech founders across Colorado."
+sources:
+  - "https://www.cobioinstitute.org/"
+address: "600 Grant St, Suite 306, Denver, Colorado 80203"
+lat: 39.725686
+lon: -104.983545
+geo_source: "https://www.coloradogives.org/organization/Colorado-BioScience-Institute"

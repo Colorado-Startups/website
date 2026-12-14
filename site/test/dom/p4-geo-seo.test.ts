@@ -29,6 +29,7 @@ describe("P4 GEO and programmatic SEO", () => {
       "/startups/",
       "/investors/",
       "/sponsor-leaderboard/",
+      "/mentors/",
       "/calendar.ics",
       "/llms-full.txt",
       "/connect/",
@@ -38,6 +39,7 @@ describe("P4 GEO and programmatic SEO", () => {
       "/mcp/ascendus",
       "/mcp/venturus",
       "/mcp/sponsorus",
+      "/mcp/mentorus",
       "Photon Mountain",
       "Space Peak",
       "Fusion Canyon",
@@ -62,7 +64,7 @@ describe("P4 GEO and programmatic SEO", () => {
     }
     expect(full).toContain("/startups/");
     expect(full).toContain("/investors/");
-    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus"]) {
+    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus", "Mentorus"]) {
       expect(full).toContain(`${keeper} is an AI agent run by Colorado Startups`);
     }
     expect(full).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
@@ -72,7 +74,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(existsSync(path.join(DIST_DIR, ".well-known", "mcp"))).toBe(false);
     const catalog = JSON.parse(readDist(".well-known/ai-catalog.json"));
     expect(catalog.specVersion).toBe("0.9");
-    expect(catalog.entries).toHaveLength(9);
+    expect(catalog.entries).toHaveLength(10);
     const expectedUrls = new Map([
       ["urn:air:coloradostartups.org:mcp:coloradostartups", "https://coloradostartups.org/mcp/server-card"],
       ["urn:air:coloradostartups.org:mcp:eventus", "https://coloradostartups.org/mcp/eventus/server-card"],
@@ -81,6 +83,7 @@ describe("P4 GEO and programmatic SEO", () => {
       ["urn:air:coloradostartups.org:mcp:ascendus", "https://coloradostartups.org/mcp/ascendus/server-card"],
       ["urn:air:coloradostartups.org:mcp:venturus", "https://coloradostartups.org/mcp/venturus/server-card"],
       ["urn:air:coloradostartups.org:mcp:sponsorus", "https://coloradostartups.org/mcp/sponsorus/server-card"],
+      ["urn:air:coloradostartups.org:mcp:mentorus", "https://coloradostartups.org/mcp/mentorus/server-card"],
       ["urn:air:coloradostartups.org:mcp:calendriel", "https://coloradostartups.org/mcp/calendriel/server-card"],
       ["urn:air:coloradostartups.org:mcp:leaderbeard", "https://coloradostartups.org/mcp/leaderbeard/server-card"],
     ]);

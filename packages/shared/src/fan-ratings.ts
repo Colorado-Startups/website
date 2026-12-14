@@ -30,10 +30,20 @@ export const SPONSOR_CRITERIA = [
   { id: "founder_value", label: "Direct Founder Value & Perks", weight: 0.2 },
   { id: "program_backing", label: "Year-Round Event & Program Backing", weight: 0.2 },
   { id: "low_pitch_respect", label: "Zero-Spam & Low-Pitch Respect", weight: 0.15 },
-  { id: "grassroots_commitment", label: "Colorado Grassroots Commitment", weight: 0.15 },
+  { id: "grassroots_commitment", label: "World Impact, Goodwill & Grassroots Benefit", weight: 0.15 },
   { id: "mentor_access", label: "Access to Mentors & Resources", weight: 0.1 },
   { id: "regional_reach", label: "Inclusivity Across Colorado Regions", weight: 0.1 },
   { id: "reliability", label: "Follow-Through & Reliability", weight: 0.1 },
+] as const;
+
+export const MENTOR_CRITERIA = [
+  { id: "world_impact", label: "World Impact, Goodwill & Community Benefit", weight: 0.2 },
+  { id: "goodwill_generosity", label: "Generosity & No-Strings Help", weight: 0.2 },
+  { id: "founder_benefit", label: "Clear Founder Benefit & Outcomes", weight: 0.15 },
+  { id: "actionable_guidance", label: "Practical, Specific Guidance", weight: 0.15 },
+  { id: "colorado_commitment", label: "Colorado Ecosystem Commitment", weight: 0.1 },
+  { id: "responsiveness", label: "Responsiveness & Follow-Through", weight: 0.1 },
+  { id: "inclusivity_trust", label: "Trust, Candor & Inclusivity", weight: 0.1 },
 ] as const;
 
 export const BAYESIAN_MIN_RATINGS = 10;
@@ -154,7 +164,7 @@ export function isInvestorTierVisible(
 }
 
 type Criterion = { readonly id: string; readonly weight: number };
-export const FAN_RATING_TARGET_TYPES = ["startup", "investor", "sponsor"] as const;
+export const FAN_RATING_TARGET_TYPES = ["startup", "investor", "sponsor", "mentor"] as const;
 export type FanRatingTargetType = (typeof FAN_RATING_TARGET_TYPES)[number];
 
 /** The weighted mean for one complete set of criterion ratings. Throws when a criterion is missing. */
@@ -179,6 +189,7 @@ const RatingsSchema = z.record(z.string(), RatingValueSchema);
 export function criteriaFor(targetType: FanRatingTargetType): readonly Criterion[] {
   if (targetType === "startup") return STARTUP_CRITERIA;
   if (targetType === "investor") return INVESTOR_CRITERIA;
+  if (targetType === "mentor") return MENTOR_CRITERIA;
   return SPONSOR_CRITERIA;
 }
 

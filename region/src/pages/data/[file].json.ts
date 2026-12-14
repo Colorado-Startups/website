@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const FILES = ["companies", "investors", "sponsor-leaderboard", "resources", "events", "regions"] as const;
+const FILES = ["companies", "investors", "sponsor-leaderboard", "mentor-leaderboard", "resources", "events", "regions"] as const;
 
 export function getStaticPaths() {
   return FILES.map((file) => ({ params: { file } }));

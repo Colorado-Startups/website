@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const SOURCE = "https://coloradostartups.org/data/";
-export const FILES = ["companies", "investors", "sponsor-leaderboard", "resources", "events", "regions"];
+export const FILES = ["companies", "investors", "sponsor-leaderboard", "mentor-leaderboard", "resources", "events", "regions"];
 const DEFAULT_OUT = join(dirname(fileURLToPath(import.meta.url)), "../../region/.data");
 const AGENT = "region-build (+https://github.com/Colorado-Startups/website/tree/main/sites)";
 

@@ -57,6 +57,7 @@ export interface RawDatasets {
   startups?: readonly RawMapRecord[];
   investors?: readonly RawMapRecord[];
   sponsors?: readonly RawMapRecord[];
+  mentors?: readonly RawMapRecord[];
   resources?: readonly RawMapRecord[];
   events?: readonly RawMapRecord[];
 }
@@ -71,7 +72,7 @@ export const REGION_ACCENT: Record<string, string> = {
 };
 
 function emptyCounts(): CityDatasetCounts {
-  return { startups: 0, investors: 0, sponsors: 0, resources: 0, events: 0 };
+  return { startups: 0, investors: 0, sponsors: 0, mentors: 0, resources: 0, events: 0 };
 }
 
 function extractCityText(raw: string | null | undefined): string {
@@ -231,16 +232,16 @@ export function buildMapPayload(
 
       const belongsToSite = regionId ? result.region === regionId : result.region !== "elsewhere" && result.region !== "statewide";
       if (belongsToSite) {
-        if (result.placement === "inside") counts.inside[category] += 1;
-        else if (result.placement === "surrounding") counts.surrounding[category] += 1;
+        if (result.placement === "inside") counts.inside[category] = (counts.inside[category] ?? 0) + 1;
+        else if (result.placement === "surrounding") counts.surrounding[category] = (counts.surrounding[category] ?? 0) + 1;
 
         const cityHit = matchCity(r.hq_city ?? r.city ?? r.location ?? "", result.region);
         if (cityHit) {
-          cityHit[category] += 1;
+          cityHit[category] = (cityHit[category] ?? 0) + 1;
           if (result.placement === "inside" && cityHit.insideCounts) {
-            cityHit.insideCounts[category] += 1;
+            cityHit.insideCounts[category] = (cityHit.insideCounts[category] ?? 0) + 1;
           } else if (result.placement === "surrounding" && cityHit.surroundingCounts) {
-            cityHit.surroundingCounts[category] += 1;
+            cityHit.surroundingCounts[category] = (cityHit.surroundingCounts[category] ?? 0) + 1;
           }
         }
       }
@@ -270,6 +271,7 @@ export function buildMapPayload(
   processCategory(datasets.startups, "startups");
   processCategory(datasets.investors, "investors");
   processCategory(datasets.sponsors, "sponsors");
+  processCategory(datasets.mentors, "mentors");
   processCategory(datasets.resources, "resources");
   processCategory(datasets.events, "events");
 

@@ -31,7 +31,7 @@ test("exit 2 on a usage error", async () => {
 test("exit 0 and a whole grid on the recorded observations", async () => {
   const { out, io } = quiet();
   assert.equal(await run(["--from", RECORDED], io), 0);
-  assert.match(out.join("\n"), /\d+ present, \d+ partial, \d+ missing of 63/);
+  assert.match(out.join("\n"), /\d+ present, \d+ partial, \d+ missing of 70/);
 });
 
 test("exit 1 and a FELL line when a cell drops below its baseline", async () => {
@@ -161,7 +161,7 @@ test("--site grades only the sites named", async () => {
   assert.equal(await run(["--from", RECORDED, "--site", "genome-basin"], io), 0);
   const text = out.join("\n");
   assert.match(text, /\| Surface \| Genome Basin \|\n/);
-  assert.match(text, /of 9\./);
+  assert.match(text, /of 10\./);
 });
 
 test("exit 2 when --site names no site", async () => {
@@ -214,7 +214,7 @@ test("--target: exit 0 when every cell conforms", async () => {
   writeFileSync(file, JSON.stringify({ sites: { "genome-basin": whole } }));
   const { out, io } = quiet();
   assert.equal(await run(["--from", file, "--site", "genome-basin", "--target"], io), 0, out.join("\n"));
-  assert.match(out.join("\n"), /9 of 9 at the contract path and label/);
+  assert.match(out.join("\n"), /10 of 10 at the contract path and label/);
 });
 
 // An origin is compared with each redirect's own origin, so it is held in the form a URL reports.

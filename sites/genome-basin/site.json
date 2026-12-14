@@ -4,7 +4,10 @@
   "domain": "genomebasin.co",
   "region": "genome-basin",
   "extraLinks": [
-    { "label": "About", "href": "/about/" }
+    {
+      "label": "About",
+      "href": "/about/"
+    }
   ],
   "baseline": {
     "date": "2026-12-13",
@@ -12,6 +15,7 @@
       "startups": "present",
       "investors": "present",
       "sponsors": "present",
+      "mentors": "present",
       "resources": "present",
       "events": "present",
       "map": "present",

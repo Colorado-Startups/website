@@ -10,3 +10,7 @@ support_types:
 description: "Boulder business association supporting founder networking, civic programs, and regional economic vitality."
 sources:
   - "https://boulderchamber.com/"
+address: "2440 Pearl St, Boulder, Colorado 80302"
+lat: 40.02113
+lon: -105.263885
+geo_source: "https://www.boulderchamber.com/"

@@ -10,3 +10,7 @@ support_types:
 description: "Colorado clean energy network connecting entrepreneurs, utilities, researchers, and ecosystem backers."
 sources:
   - "https://www.coloradocleantech.com/"
+address: "1607 Cole Blvd, Building 16, Lakewood, Colorado 80401"
+lat: 39.740005
+lon: -105.153943
+geo_source: "https://www.cleantechalliance.org/members/"

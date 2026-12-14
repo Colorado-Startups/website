@@ -10,3 +10,7 @@ support_types:
 description: "Statewide life sciences association supporting Colorado health founders through member programming and workforce outreach."
 sources:
   - "https://cobioscience.com/"
+address: "600 Grant St, Suite 306, Denver, Colorado 80203"
+lat: 39.725686
+lon: -104.983545
+geo_source: "https://cobioscience.com/contact/"

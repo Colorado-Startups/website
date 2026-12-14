@@ -45,7 +45,7 @@ describe("/sponsor-leaderboard/", () => {
 
   it("shows the Dual-Pillar summary, 7 Impact Karma criteria, Sponsorus link and disclosure", () => {
     const text = mainText("sponsor-leaderboard/index.html");
-    expect(text).toContain("3-Year Verified Community Sponsor Dollars ($)");
+    expect(text).toContain("Past-Year Verified Amount Sponsored ($)");
     expect(text).toContain("Impact Karma");
     expect(text).toContain("Sponsorus is an AI agent run by Colorado Startups.");
     for (const criterion of SPONSOR_CRITERIA) {

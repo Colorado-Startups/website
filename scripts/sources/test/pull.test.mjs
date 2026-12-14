@@ -14,6 +14,7 @@ const data = {
   companies: [{ id: "c1", region: "genome-basin" }],
   investors: [],
   "sponsor-leaderboard": [{ id: "s1", region: "elsewhere" }],
+  "mentor-leaderboard": [{ id: "m1", region: "photon-mountain" }],
   resources: [{ id: "r1" }, { id: "r2" }, { id: "r3" }],
   events: [{ id: "e1", region: "photon-mountain" }],
   regions,
@@ -60,7 +61,7 @@ test("pull writes the six files, with a region on every resource", async () => {
   const out = dir();
   const counts = await pull({ fetchImpl: serve(data), out });
   assert.deepEqual(readdirSync(out).sort(), FILES.map((f) => `${f}.json`).sort());
-  assert.deepEqual(counts, { companies: 1, investors: 0, "sponsor-leaderboard": 1, resources: 3, events: 1, regions: 2 });
+  assert.deepEqual(counts, { companies: 1, investors: 0, "sponsor-leaderboard": 1, "mentor-leaderboard": 1, resources: 3, events: 1, regions: 2 });
   assert.equal(JSON.parse(readFileSync(join(out, "resources.json"), "utf8"))[2].region, "elsewhere");
 });
 

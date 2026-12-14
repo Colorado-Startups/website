@@ -67,7 +67,7 @@ describe("P3 hubs", () => {
   it("/investors/ renders all 42 cards, future-tense honesty and structured data", () => {
     const page = doc("investors/index.html");
     expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(42);
-    expect(page.body.textContent).toContain("The April verified edition will rank three-year Colorado-only capital deployed after private figures are verified.");
+    expect(page.body.textContent).toContain("The April verified edition will rank past-year verified Amount Invested ($) and World Impact Karma after private figures are verified.");
     expect(page.body.textContent).toContain("Venturus is an AI agent run by Colorado Startups");
     expect(page.querySelector('a[href="/investors/nominate/"]')).not.toBeNull();
     expect(page.querySelector('a[href="/investors/rate/"]')).not.toBeNull();
@@ -116,7 +116,7 @@ describe("P3 hubs", () => {
 
   it("/connect/ exposes the selector anchors while keeping the seven app cards and config blocks", () => {
     const page = doc("connect/index.html");
-    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus"]) {
+    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
     expect(page.querySelectorAll("[data-client]")).toHaveLength(10);
@@ -127,7 +127,7 @@ describe("P3 hubs", () => {
 
   it("/agents/ discloses all keeper MCP agents", () => {
     const page = doc("agents/index.html");
-    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus"]) {
+    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus", "Mentorus"]) {
       expect(page.body.textContent).toContain(`${keeper} is an AI agent run by Colorado Startups`);
       expect(page.querySelector(`a[href="/connect/#${keeper.toLowerCase()}"]`), keeper).not.toBeNull();
     }

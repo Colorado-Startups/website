@@ -1,0 +1,291 @@
+---
+// /mentors/: unranked alphabetical directory of Colorado mentor programs,
+// dual-pillar methodology (Past-Year Verified Time Mentored (Hours) and
+// 7-criterion World Impact Karma), and Mentorus MCP discovery. Core-register UI
+// only: zero keeper art beside mentor marks.
+import { getCollection } from "astro:content";
+
+import {
+  BAYESIAN_MIN_RATINGS,
+  BAYESIAN_PRIOR_MEAN,
+  DEFAULT_INVESTOR_VISIBILITY_MODE,
+  INVESTOR_DECAY_HALF_LIFE_MONTHS,
+  INVESTOR_RATING_MIN_PUBLIC,
+  INVESTOR_RATING_TIERS,
+  MENTOR_CRITERIA,
+} from "@cs/shared";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { placementForRecord } from "../../lib/data/open-data";
+import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
+
+const mentors = (await getCollection("mentorLeaderboard"))
+  .map((e) => e.data)
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id, "en"));
+
+const edition = (await getCollection("mentorEditions")).map((e) => e.data)[0];
+
+const regionNames = new Map<string, string>([
+  ...REGIONS.map((r) => [r.id, r.name] as const),
+  [ELSEWHERE, "Statewide & elsewhere"],
+]);
+
+const rows = mentors.map((mentor) => {
+  const placed = placementForRecord(
+    { id: mentor.id, region: mentor.region, city: mentor.hq_city, lat: mentor.lat, lon: mentor.lon },
+    REGIONS,
+  );
+  return { ...mentor, ...placed, regionName: regionNames.get(placed.region) ?? "Statewide & elsewhere" };
+});
+
+const labelFor = (slug: string) =>
+  slug
+    .split("-")
+    .map((part) => (part === "sbdc" ? "SBDC" : part === "to" ? "to" : part.charAt(0).toUpperCase() + part.slice(1)))
+    .join(" ");
+
+const MENTOR_TIER_SUMMARIES: Readonly<Record<(typeof INVESTOR_RATING_TIERS)[number]["id"], string>> = {
+  "peak-backer": "Standout world impact, generosity, and no-strings founder help.",
+  "basecamp-ally": "Supportive mentor program with clear founder outcomes and responsiveness.",
+  "trail-partner": "Reliable advising with mixed scheduling or depth.",
+  "rocky-path": "Reported friction in responsiveness or practical value.",
+  "greedy-goblin": "Persistent founder-reported concerns; gated to verified founders on guild.coloradostartups.org.",
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: edition?.title ?? "Colorado Community Mentor Directory",
+  numberOfItems: rows.length,
+  itemListElement: rows.map((mentor, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: mentor.name,
+    url: mentor.website,
+  })),
+};
+---
+
+<BaseLayout
+  title="Mentors Leaderboard"
+  description="Unranked directory of Colorado startup mentor programs, tracked by past-year mentoring hours and World Impact Karma."
+  jsonLd={jsonLd}
+>
+  <section class="section section--band" aria-labelledby="mentor-title">
+    <div class="wrap stack">
+      <h1 id="mentor-title">Colorado Mentor Leaderboard</h1>
+      <p class="lede">
+        Alphabetical directory of Colorado mentor programs, accelerators, and advisory centers. Core-register UI only,
+        with verified hours and ratings published as ranges and aggregates.
+      </p>
+      <dl class="kpis">
+        <div class="panel"><dt>Listed mentors</dt><dd>{rows.length}</dd></div>
+        <div class="panel"><dt>Edition</dt><dd>{edition?.id ?? "2026-directory"}</dd></div>
+        <div class="panel"><dt>Tracks</dt><dd>2</dd></div>
+        <div class="panel"><dt>Directory date</dt><dd>{edition?.published ?? "2026-12-13"}</dd></div>
+      </dl>
+      <div class="notice panel">
+        <h2>Past-Year Verified Time Mentored (Hours)</h2>
+        <p>
+          March private intake will collect verified past-year mentoring hours, and the April edition will rank confirmed
+          totals after review. Raw logs are purged 90 days after publication.
+        </p>
+      </div>
+      <p class="btn-row">
+        <a class="btn btn--stone" href="/connect/#mentorus">Connect Mentorus MCP</a>
+        <a class="btn btn--quiet" href="/data/mentor-leaderboard.json">Open data JSON</a>
+        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/mentor-leaderboard">GitHub</a>
+      </p>
+      <p class="meta">Mentorus is an AI agent run by Colorado Startups.</p>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="directory-title">
+    <div class="wrap stack">
+      <h2 id="directory-title">{edition?.title ?? "Colorado Mentor Directory"} (2026-directory)</h2>
+      <p class="meta">
+        {rows.length} mentor programs listed alphabetically without rank, from Colorado Startups source records as of{" "}
+        <time datetime={edition?.published ?? "2026-12-13"}>{edition?.published ?? "2026-12-13"}</time>.
+      </p>
+      <div class="mentor-grid">
+        {
+          rows.map((mentor) => (
+            <article class="panel mentor-card" id={`mentor-${mentor.id}`} data-region={mentor.region} data-type={mentor.mentor_type}>
+              <h3>
+                <a href={mentor.website}>{mentor.name}</a>
+              </h3>
+              <p>{mentor.description}</p>
+              <p class="meta">
+                {mentor.address ?? mentor.hq_city} · {mentor.regionName} · {labelFor(mentor.mentor_type)}
+              </p>
+              <div class="pills">
+                {mentor.focus_areas.map((area) => (
+                  <span>{labelFor(area)}</span>
+                ))}
+              </div>
+              <p class="meta">
+                <a href={mentor.sources[0]}>First-party source</a> · <a href={mentor.website}>Website</a>
+              </p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="impact-karma-title">
+    <div class="wrap stack">
+      <h2 id="impact-karma-title">Dual-Pillar Methodology: Time Mentored &amp; World Impact Karma</h2>
+      <div class="pillars-grid">
+        <article class="panel pillar-card">
+          <h3>Pillar 1: Past-Year Verified Time Mentored (Hours)</h3>
+          <p>
+            March private intake gathers past-year verified mentoring hours across Colorado startup hubs and cohorts.
+            Verified standings publish in April, and raw calendar logs are purged 90 days after publication.
+          </p>
+        </article>
+        <article class="panel pillar-card">
+          <h3>Pillar 2: World Impact Karma (7 Criteria)</h3>
+          <p>
+            Verified founders score each criterion from 1 to 5 with a {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month half-life
+            recency decay. Public tiers open at N &gt;= {INVESTOR_RATING_MIN_PUBLIC} verified ratings using Bayesian
+            shrinkage (C = {BAYESIAN_PRIOR_MEAN.toFixed(1)}, m = {BAYESIAN_MIN_RATINGS}) and{" "}
+            {DEFAULT_INVESTOR_VISIBILITY_MODE} visibility.
+          </p>
+        </article>
+      </div>
+
+      <h3>World Impact Karma Criteria Weights</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion World Impact Karma weights">
+        <table>
+          <thead>
+            <tr>
+              <th>Criterion</th>
+              <th>Weight</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              MENTOR_CRITERIA.map((criterion) => (
+                <tr>
+                  <th scope="row">{criterion.label}</th>
+                  <td>{Math.round(criterion.weight * 100)}%</td>
+                </tr>
+              ))
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td>100%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <h3>World Impact Karma Tier Rubric</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="World Impact Karma tier rubric">
+        <table>
+          <thead>
+            <tr>
+              <th>Tier</th>
+              <th>Score range</th>
+              <th>Public visibility</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              INVESTOR_RATING_TIERS.map((tier) => (
+                <tr data-tier-id={tier.id}>
+                  <th scope="row">{tier.label}</th>
+                  <td>
+                    {tier.min.toFixed(2)} to {tier.max.toFixed(2)}
+                  </td>
+                  <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified founders)"}</td>
+                  <td>{MENTOR_TIER_SUMMARIES[tier.id]}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="btn-row">
+        <a class="btn btn--stone" href="/connect/#mentorus">Connect Mentorus MCP</a>
+        <a class="btn btn--quiet" href="/data/mentor-leaderboard.json">Open data JSON</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--s-3);
+    margin: 0;
+    max-width: none;
+  }
+  .kpis div,
+  .notice,
+  .pillar-card {
+    padding: var(--s-4);
+  }
+  .kpis dt {
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+  }
+  .kpis dd {
+    margin: 0;
+    font-size: var(--t-step-2);
+    font-weight: 800;
+  }
+  .notice {
+    border-left: var(--line-bold) solid var(--c-accent);
+  }
+  .mentor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: var(--s-4);
+  }
+  .mentor-card {
+    padding: var(--s-4);
+    scroll-margin-top: var(--s-6);
+  }
+  .mentor-card h3,
+  .pillar-card h3 {
+    margin-top: 0;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    margin-bottom: var(--s-3);
+  }
+  .pills span {
+    padding: 2px var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
+  .pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    border-collapse: collapse;
+    min-width: 30rem;
+  }
+  th,
+  td {
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    text-align: left;
+  }
+</style>

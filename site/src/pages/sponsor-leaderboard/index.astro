@@ -1,7 +1,7 @@
 ---
 // /sponsor-leaderboard/: unranked alphabetical directory of Colorado community
-// sponsors, dual-pillar methodology (3-Year Verified Community Sponsor Dollars ($)
-// and 7-criterion Impact Karma), and Sponsorus MCP discovery. Core-register UI
+// sponsors, dual-pillar methodology (Past-Year Verified Amount Sponsored ($)
+// and 7-criterion World Impact Karma), and Sponsorus MCP discovery. Core-register UI
 // only: zero keeper art beside sponsor names or logos.
 import { getCollection } from "astro:content";
 
@@ -16,7 +16,8 @@ import {
 } from "@cs/shared";
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { ELSEWHERE, REGIONS, regionForCity } from "../../lib/regions/match";
+import { placementForRecord } from "../../lib/data/open-data";
+import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 
 const sponsors = (await getCollection("sponsorLeaderboard"))
   .map((e) => e.data)
@@ -30,7 +31,10 @@ const regionNames = new Map<string, string>([
 ]);
 
 const rows = sponsors.map((sponsor) => {
-  const region = sponsor.region ?? regionForCity(sponsor.hq_city, REGIONS);
+  const region = placementForRecord(
+    { id: sponsor.id, region: sponsor.region, city: sponsor.hq_city, lat: sponsor.lat, lon: sponsor.lon },
+    REGIONS,
+  ).region;
   return { ...sponsor, region, regionName: regionNames.get(region) ?? "Statewide & elsewhere" };
 });
 
@@ -81,10 +85,10 @@ const jsonLd = {
         <div class="panel"><dt>Directory date</dt><dd>{edition?.published ?? "2026-12-11"}</dd></div>
       </dl>
       <div class="notice panel">
-        <h2>3-Year Verified Community Sponsor Dollars ($)</h2>
+        <h2>Past-Year Verified Amount Sponsored ($)</h2>
         <p>
-          Private March intake will collect verified Colorado community sponsorship figures, and the April edition will
-          rank verified three-year totals after review. Raw contracts are purged 90 days after publication.
+          Private March intake will collect verified past-year Amount Sponsored ($) figures, and the April edition will
+          rank verified totals after review. Raw contracts are purged 90 days after publication.
         </p>
       </div>
       <p class="btn-row">
@@ -133,12 +137,12 @@ const jsonLd = {
 
   <section class="section section--band" aria-labelledby="impact-karma-title">
     <div class="wrap stack">
-      <h2 id="impact-karma-title">Dual-Pillar Methodology: Sponsor Dollars &amp; Impact Karma</h2>
+      <h2 id="impact-karma-title">Dual-Pillar Methodology: Amount Sponsored &amp; Impact Karma</h2>
       <div class="pillars-grid">
         <article class="panel pillar-card">
-          <h3>Pillar 1: 3-Year Verified Community Sponsor Dollars ($)</h3>
+          <h3>Pillar 1: Past-Year Verified Amount Sponsored ($)</h3>
           <p>
-            March private intake gathers three-year verified USD sponsored into Colorado startup community programs and
+            March private intake gathers past-year verified Amount Sponsored ($) into Colorado startup community programs and
             events. Verified rankings will publish in April, and raw contracts are purged 90 days after publication.
           </p>
         </article>
@@ -146,7 +150,7 @@ const jsonLd = {
           <h3>Pillar 2: Impact Karma (7 Criteria)</h3>
           <p>
             Verified raters score each criterion from 1 to 5 with a {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month half-life
-            recency decay. Public tiers unlock at N &gt;= {INVESTOR_RATING_MIN_PUBLIC} verified ratings using Bayesian
+            recency decay. Public tiers open at N &gt;= {INVESTOR_RATING_MIN_PUBLIC} verified ratings using Bayesian
             shrinkage (C = {BAYESIAN_PRIOR_MEAN.toFixed(1)}, m = {BAYESIAN_MIN_RATINGS}) and{" "}
             {DEFAULT_INVESTOR_VISIBILITY_MODE} visibility.
           </p>

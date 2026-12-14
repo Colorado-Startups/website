@@ -1,0 +1,16 @@
+id: scale-to-1m-startup-program
+name: "Scale to $1M Startup Program"
+website: "https://ventureattractor.org/scale-to-1million/"
+hq_city: "Colorado Springs"
+region: space-peak
+mentor_type: mentor-program
+focus_areas:
+  - "founder-coaching"
+  - "fundraising-readiness"
+description: "Colorado Springs pre accelerator pairing early founders with dedicated executive mentors."
+sources:
+  - "https://ventureattractor.org/scale-to-1million/"
+address: "1420 Austin Bluffs Parkway, Colorado Springs, Colorado 80918"
+lat: 38.891238
+lon: -104.800012
+geo_source: "https://ventureattractor.org/contact/"

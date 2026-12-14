@@ -7,10 +7,13 @@ import type {
   Company,
   Investor,
   InvestorEdition,
+  MentorEdition,
+  MentorEntry,
   OpenCompany,
   OpenEvent,
   OpenGuide,
   OpenInvestor,
+  OpenMentor,
   OpenRegion,
   OpenResourceCard,
   OpenSponsor,
@@ -132,6 +135,34 @@ export function openSponsors(
       groups: groups.get(sponsor.id) ?? [],
       ...placementForRecord(
         { id: sponsor.id, region: sponsor.region, city: sponsor.hq_city, lat: sponsor.lat, lon: sponsor.lon },
+        regions,
+      ),
+    }))
+    .sort(byId);
+}
+
+/** The listed community mentors, one per organization, sorted by id. */
+export function openMentors(
+  mentors: readonly MentorEntry[],
+  editions: readonly MentorEdition[],
+  regions?: readonly Region[],
+): OpenMentor[] {
+  const groups = new Map<string, string[]>();
+  for (const edition of editions) {
+    for (const entry of edition.entries) {
+      const group = entry.group ?? edition.title;
+      const list = groups.get(entry.mentor) ?? [];
+      if (!list.includes(group)) list.push(group);
+      groups.set(entry.mentor, list);
+    }
+  }
+  return mentors
+    .map((mentor) => ({
+      ...mentor,
+      ...geoFields(mentor),
+      groups: groups.get(mentor.id) ?? [],
+      ...placementForRecord(
+        { id: mentor.id, region: mentor.region, city: mentor.hq_city, lat: mentor.lat, lon: mentor.lon },
         regions,
       ),
     }))

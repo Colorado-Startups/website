@@ -14,13 +14,14 @@ export const PILLAR_MIN_ZOOM = 11;
 export const PILLAR_MIN_HEIGHT_M = 350;
 export const PILLAR_MAX_HEIGHT_M = 6000;
 
-export type MapCategory = "all" | "startups" | "investors" | "sponsors" | "resources" | "events";
+export type MapCategory = "all" | "startups" | "investors" | "sponsors" | "mentors" | "resources" | "events";
 export type PlacementFilter = "all" | "inside" | "surrounding";
 
 export const CATEGORY_ACCENT: Readonly<Record<Exclude<MapCategory, "all">, string>> = {
   startups: "#0568A4",
   investors: "#9A4901",
   sponsors: "#7A3B8E",
+  mentors: "#0F766E",
   resources: "#067272",
   events: "#B45309",
 };
@@ -47,6 +48,7 @@ export interface CityDatasetCounts {
   startups: number;
   investors: number;
   sponsors: number;
+  mentors?: number;
   resources: number;
   events: number;
 }
@@ -115,6 +117,7 @@ export interface PinProperties {
   startups?: number;
   investors?: number;
   sponsors?: number;
+  mentors?: number;
   resources?: number;
   events?: number;
 }
@@ -176,9 +179,9 @@ function octagonRing(lon: number, lat: number, radiusMeters = 520): [number, num
 
 export function countForCategory(counts: CityDatasetCounts, category: MapCategory): number {
   if (category === "all") {
-    return counts.startups + counts.investors + counts.sponsors + counts.resources + counts.events;
+    return counts.startups + counts.investors + counts.sponsors + (counts.mentors ?? 0) + counts.resources + counts.events;
   }
-  return counts[category];
+  return counts[category] ?? 0;
 }
 
 export function clampPillarHeight(total: number): number {
@@ -217,6 +220,7 @@ export function buildCityPillars(
           startups: src.startups,
           investors: src.investors,
           sponsors: src.sponsors,
+          ...(src.mentors ? { mentors: src.mentors } : {}),
           resources: src.resources,
           events: src.events,
           total,
@@ -304,6 +308,7 @@ export function buildOverviewPins(
           startups: src.startups,
           investors: src.investors,
           sponsors: src.sponsors,
+          ...(src.mentors ? { mentors: src.mentors } : {}),
           resources: src.resources,
           events: src.events,
         } satisfies PinProperties,
@@ -350,6 +355,7 @@ export function renderPopupHtml(props: PopupProps): string {
     const s = Number(props.startups ?? 0);
     const inv = Number(props.investors ?? 0);
     const sp = Number(props.sponsors ?? 0);
+    const m = Number(props.mentors ?? 0);
     const res = Number(props.resources ?? 0);
     const ev = Number(props.events ?? 0);
     return `
@@ -358,7 +364,7 @@ export function renderPopupHtml(props: PopupProps): string {
         <strong>${title}</strong>
         <div style="margin-top:4px;font-size:12px;">
           ${s} startups · ${inv} investors · ${sp} sponsors<br/>
-          ${res} resources · ${ev} events
+          ${m > 0 ? `${m} mentors · ` : ""}${res} resources · ${ev} events
         </div>
         ${link}
       </div>

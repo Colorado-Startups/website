@@ -12,7 +12,7 @@ import { buildMapPayload, projectSvgPoster, serializeMapPayload, type GeoZoneFea
 import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { openCompanies, openEvents, openInvestors, openSponsors } from "../../lib/data/open-data";
+import { openCompanies, openEvents, openInvestors, openMentors, openSponsors } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
 import { SURROUNDING_RADIUS_KM } from "../../lib/regions/match";
 
@@ -32,6 +32,10 @@ const sponsors = openSponsors(
   (await getCollection("sponsorLeaderboard")).map((e) => e.data),
   (await getCollection("sponsorEditions")).map((e) => e.data),
 );
+const mentors = openMentors(
+  (await getCollection("mentorLeaderboard")).map((e) => e.data),
+  (await getCollection("mentorEditions")).map((e) => e.data),
+);
 const resources = await activeGeoCards();
 const events = openEvents(upcomingEvents(SNAPSHOT, new Date()));
 
@@ -43,6 +47,7 @@ const payload = buildMapPayload(
     startups: companies,
     investors,
     sponsors,
+    mentors,
     resources,
     events,
   },
@@ -54,6 +59,7 @@ const inBoundaryTotal = payload.counts
   ? payload.counts.inside.startups +
     payload.counts.inside.investors +
     payload.counts.inside.sponsors +
+    (payload.counts.inside.mentors ?? 0) +
     payload.counts.inside.resources +
     payload.counts.inside.events
   : 0;
@@ -61,12 +67,13 @@ const surroundingTotal = payload.counts
   ? payload.counts.surrounding.startups +
     payload.counts.surrounding.investors +
     payload.counts.surrounding.sponsors +
+    (payload.counts.surrounding.mentors ?? 0) +
     payload.counts.surrounding.resources +
     payload.counts.surrounding.events
   : 0;
 ---
 
-<BaseLayout title="Colorado 3D Startup Map" description="Interactive 3D map of Colorado's six startup regions, cities, startups, investors, sponsors, resources, and events.">
+<BaseLayout title="Colorado 3D Startup Map" description="Interactive 3D map of Colorado's six startup regions, cities, startups, investors, sponsors, mentors, resources, and events.">
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
       <p class="kicker">Six Regions, One Map</p>
@@ -89,6 +96,7 @@ const surroundingTotal = payload.counts
             <button type="button" class="filter-btn" data-map3d-filter="startups" aria-pressed="false">Startups</button>
             <button type="button" class="filter-btn" data-map3d-filter="investors" aria-pressed="false">Investors</button>
             <button type="button" class="filter-btn" data-map3d-filter="sponsors" aria-pressed="false">Sponsors</button>
+            <button type="button" class="filter-btn" data-map3d-filter="mentors" aria-pressed="false">Mentors</button>
             <button type="button" class="filter-btn" data-map3d-filter="resources" aria-pressed="false">Resources</button>
             <button type="button" class="filter-btn" data-map3d-filter="events" aria-pressed="false">Events</button>
             <span class="filter-sep" aria-hidden="true">|</span>

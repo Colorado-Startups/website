@@ -28,6 +28,8 @@ import {
   InvestorEditionSchema,
   InvestorSchema,
   EditionSchema,
+  MentorEditionSchema,
+  MentorEntrySchema,
   PersonSchema,
   PositionSchema,
   ResourceSchema,
@@ -75,6 +77,16 @@ const sponsorLeaderboard = defineCollection({
 const sponsorEditions = defineCollection({
   loader: glob({ pattern: "*.yaml", base: `${DATA}/sponsor-leaderboard/editions` }),
   schema: SponsorEditionSchema,
+});
+
+const mentorLeaderboard = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/mentor-leaderboard/mentors` }),
+  schema: MentorEntrySchema,
+});
+
+const mentorEditions = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/mentor-leaderboard/editions` }),
+  schema: MentorEditionSchema,
 });
 
 const dwarves = defineCollection({
@@ -135,6 +147,8 @@ export const collections = {
   investorEditions,
   sponsorLeaderboard,
   sponsorEditions,
+  mentorLeaderboard,
+  mentorEditions,
   dwarves,
   people,
   positions,

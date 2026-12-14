@@ -22,7 +22,7 @@ const EXPECTED_WORKERS: Record<string, { name: string; domain: string }> = {
 
 const REGION_IDS = Object.keys(EXPECTED_WORKERS);
 
-test("all six region site.json files wire extraLinks after the 9 contract surfaces", () => {
+test("all six region site.json files wire extraLinks after the 10 contract surfaces", () => {
   const contract = JSON.parse(readFileSync(join(ROOT, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
   for (const id of REGION_IDS) {
     const site = loadSite(ROOT, id);
@@ -33,7 +33,7 @@ test("all six region site.json files wire extraLinks after the 9 contract surfac
       href: e.href,
     }));
     const nav = mainNav(contract.surfaces, own);
-    assert.equal(nav.length, 10);
+    assert.equal(nav.length, 11);
     assert.equal(nav.at(-1)?.label, "About");
     assert.equal(nav.at(-1)?.href, "/about/");
   }
