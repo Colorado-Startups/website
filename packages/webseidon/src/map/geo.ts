@@ -260,11 +260,11 @@ export function renderPopupHtml(props: Partial<PillarProperties & PinProperties>
     : "";
 
   if (typeof props.total === "number") {
-    const s = props.startups ?? 0;
-    const inv = props.investors ?? 0;
-    const sp = props.sponsors ?? 0;
-    const res = props.resources ?? 0;
-    const ev = props.events ?? 0;
+    const s = Number(props.startups ?? 0);
+    const inv = Number(props.investors ?? 0);
+    const sp = Number(props.sponsors ?? 0);
+    const res = Number(props.resources ?? 0);
+    const ev = Number(props.events ?? 0);
     return `
       <div style="color:#001970;font-size:13px;max-width:240px;line-height:1.4;">
         <div style="font-size:11px;text-transform:uppercase;color:#384C8F;font-weight:700;">${sub}</div>

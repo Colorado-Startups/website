@@ -2,28 +2,37 @@
 // /map/: Webseidon 3D Interactive Map Builder across all 6 canonical Colorado regions.
 // Ships an instant static SVG poster + regional summary table at 0 KB startup JS,
 // and lazy-loads MapLibre 6 (Globe + 1.5x Mapterhorn DEM + 3D city pillars + pins) on press.
+import { getCollection } from "astro:content";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-import { REGION_META } from "@cs/shared";
+import { REGION_META, type RegionId } from "@cs/shared";
 import { buildMapPayload, projectSvgPoster, serializeMapPayload, type GeoZoneFeature } from "@cs/webseidon/map";
 
+import { activeCards } from "../../components/canvas/canvas-data";
+import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { openCompanies, openEvents, openInvestors, openResources, openSponsors } from "../../lib/data/open-data";
+import { openCompanies, openEvents, openInvestors, openSponsors } from "../../lib/data/open-data";
+import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const root = join(process.cwd(), "..");
 const geoJson = JSON.parse(readFileSync(join(root, "data/geo/regions.geojson"), "utf8")) as {
   features: GeoZoneFeature[];
 };
 
-const [companies, investors, sponsors, resources, events] = await Promise.all([
-  openCompanies(),
-  openInvestors(),
-  openSponsors(),
-  openResources(),
-  openEvents(),
-]);
+const companiesRaw = (await getCollection("companies")).map((e) => e.data);
+const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
+const companies = edition ? openCompanies(buildBoard(edition, companiesRaw)) : [];
+const investors = openInvestors(
+  (await getCollection("investors")).map((e) => e.data),
+  (await getCollection("investorEditions")).map((e) => e.data),
+);
+const sponsors = openSponsors(
+  (await getCollection("sponsorLeaderboard")).map((e) => e.data),
+  (await getCollection("sponsorEditions")).map((e) => e.data),
+);
+const resources = await activeCards();
+const events = openEvents(upcomingEvents(SNAPSHOT, new Date()));
 
 const payload = buildMapPayload("Colorado Startups", null, geoJson.features, {
   startups: companies,
@@ -83,14 +92,19 @@ const payloadJson = serializeMapPayload(payload);
       <section class="regions-grid" aria-label="Six startup regions">
         <h2>Regional Sites</h2>
         <ul>
-          {Object.entries(REGION_META).map(([id, meta]) => (
-            <li>
-              <a href={`/regions/${id}/`}>
-                <strong>{meta.name}</strong>
-              </a>
-              <span class="meta"> · <a href={meta.site}>{meta.site.replace("https://", "")}</a></span>
-            </li>
-          ))}
+          {payload.regions.map((r) => {
+            const meta = REGION_META[r.id as RegionId];
+            return (
+              <li>
+                <a href={`/regions/${r.id}/`}>
+                  <strong>{r.name}</strong>
+                </a>
+                {meta?.siteUrl && (
+                  <span class="meta"> · <a href={meta.siteUrl}>{meta.siteUrl.replace("https://", "")}</a></span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>
@@ -175,6 +189,29 @@ const payloadJson = serializeMapPayload(payload);
   }
   .live-canvas[data-state="open"] + .poster {
     display: none;
+  }
+  :global(.ws-map3d-controls) {
+    display: grid;
+    grid-template-columns: repeat(3, 2rem);
+    gap: 0.25rem;
+    padding: 0.35rem;
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel);
+  }
+  :global(.ws-map3d-controls button) {
+    min-height: 2rem;
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: 4px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  :global(.ws-map3d-controls button[aria-pressed="true"]) {
+    background: var(--c-accent);
+    color: #001970;
+    font-weight: 700;
   }
   .regions-grid {
     margin-top: var(--s-7);

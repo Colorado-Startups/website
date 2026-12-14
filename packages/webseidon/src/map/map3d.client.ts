@@ -48,7 +48,7 @@ function ensureStylesheet(doc: Document, href: string): Promise<void> {
   });
 }
 
-function addControls(map: MapLibreMap, bounds: [[number, number], [number, number]], frame: HTMLElement): IControl {
+function addControls(map: MapLibreMap, bounds: [[number, number], [number, number]], frame: HTMLElement, still: boolean): IControl {
   const box = Object.assign(document.createElement("div"), { className: "ws-map3d-controls" });
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Map controls");
@@ -67,7 +67,7 @@ function addControls(map: MapLibreMap, bounds: [[number, number], [number, numbe
       map.addSource(RELIEF_3D_SOURCE, { ...TERRAIN_SPEC });
     }
     map.setTerrain(on ? { source: RELIEF_3D_SOURCE, exaggeration: TERRAIN_EXAGGERATION } : null);
-    map.easeTo({ pitch: on ? TERRAIN_PITCH : 0 });
+    map.easeTo({ pitch: on ? TERRAIN_PITCH : 0, ...(still ? { duration: 0 } : {}) });
   });
   terrainBtn.setAttribute("aria-pressed", "false");
 
@@ -78,14 +78,14 @@ function addControls(map: MapLibreMap, bounds: [[number, number], [number, numbe
   });
 
   box.append(
-    makeBtn("Move north", "↑", () => map.panBy([0, -step()])),
-    makeBtn("Move west", "←", () => map.panBy([-step(), 0])),
-    makeBtn("Move east", "→", () => map.panBy([step(), 0])),
-    makeBtn("Move south", "↓", () => map.panBy([0, step()])),
-    makeBtn("Zoom in", "+", () => map.zoomIn()),
-    makeBtn("Zoom out", "−", () => map.zoomOut()),
+    makeBtn("Move north", "↑", () => map.panBy([0, -step()], still ? { duration: 0 } : undefined)),
+    makeBtn("Move west", "←", () => map.panBy([-step(), 0], still ? { duration: 0 } : undefined)),
+    makeBtn("Move east", "→", () => map.panBy([step(), 0], still ? { duration: 0 } : undefined)),
+    makeBtn("Move south", "↓", () => map.panBy([0, step()], still ? { duration: 0 } : undefined)),
+    makeBtn("Zoom in", "+", () => map.zoomIn(still ? { duration: 0 } : undefined)),
+    makeBtn("Zoom out", "−", () => map.zoomOut(still ? { duration: 0 } : undefined)),
     terrainBtn,
-    makeBtn("Reset view", "Reset", () => map.fitBounds(bounds, { padding: 28, pitch: 0, bearing: 0 })),
+    makeBtn("Reset view", "Reset", () => map.fitBounds(bounds, { padding: 28, pitch: 0, bearing: 0, ...(still ? { duration: 0 } : {}) })),
   );
 
   return { onAdd: () => box, onRemove: () => box.remove() };
@@ -165,7 +165,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       map.jumpTo({ center: [(w + e) / 2, (s + n) / 2], zoom: GLOBE_ZOOM });
     }
 
-    map.addControl(addControls(map, bounds, frame), "top-right");
+    map.addControl(addControls(map, bounds, frame, still), "top-right");
 
     let activeCategory: MapCategory = "all";
 

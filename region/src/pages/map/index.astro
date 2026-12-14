@@ -3,18 +3,17 @@
 // Ships an instant static SVG boundary poster + city count table at 0 KB startup JS,
 // and lazy-loads MapLibre 6 (Globe + 1.5x Mapterhorn DEM + 3D city pillars + pins) on press.
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 import { buildMapPayload, projectSvgPoster, serializeMapPayload, type GeoZoneFeature } from "@cs/webseidon/map";
 
 import RegionLayout from "../../layouts/RegionLayout.astro";
 import { loadData, loadSite } from "../../site";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const root = join(process.cwd(), "..");
 const siteId = process.env.CS_SITE_ID ?? "genome-basin";
 const site = loadSite(root, siteId);
-const data = loadData(join(root, "region/.data"));
+const data = loadData(join(process.cwd(), ".data"));
 
 const geoJson = JSON.parse(readFileSync(join(root, "data/geo/regions.geojson"), "utf8")) as {
   features: GeoZoneFeature[];
@@ -24,7 +23,7 @@ const poster = projectSvgPoster(payload.regions, payload.cities);
 const payloadJson = serializeMapPayload(payload);
 ---
 
-<RegionLayout site={site} title={`3D Map - ${site.name}`} description={`Interactive 3D map and city activity across ${site.name}.`} surface="map">
+<RegionLayout title={`3D Map - ${site.name}`} description={`Interactive 3D map and city activity across ${site.name}.`}>
   <section class="head">
     <h1>{site.name} 3D Map</h1>
     <p>Canonical road loop, Mapterhorn 3D terrain, and city density across startups, investors, sponsors, resources, and events.</p>
