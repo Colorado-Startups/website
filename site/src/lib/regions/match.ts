@@ -188,10 +188,9 @@ const geoFiles = import.meta.glob<string>("../../../../data/geo/regions.geojson"
 });
 
 const rawGeo = Object.values(geoFiles)[0];
+if (!rawGeo) throw new Error("data/geo/regions.geojson is missing; run node scripts/geo/build.mjs");
 /** Canonical region boundary polygons from data/geo/regions.geojson. */
-export const REGION_GEO_FEATURES: readonly GeoFeature[] = rawGeo
-  ? ((JSON.parse(rawGeo) as { features: GeoFeature[] }).features ?? [])
-  : [];
+export const REGION_GEO_FEATURES: readonly GeoFeature[] = (JSON.parse(rawGeo) as { features: GeoFeature[] }).features ?? [];
 
 const EARTH_RADIUS_KM = 6371;
 const DEG_TO_RAD = Math.PI / 180;
@@ -203,7 +202,7 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
   const a =
     Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1 * DEG_TO_RAD) * Math.cos(lat2 * DEG_TO_RAD) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a));
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
 function distancePointToSegmentKm(
@@ -238,13 +237,16 @@ export function distanceToFeatureKm(lat: number, lon: number, feature: GeoFeatur
       : (feature.geometry.coordinates as number[][][][]);
   let best = Number.POSITIVE_INFINITY;
   for (const poly of polygons) {
-    const outer = poly[0];
-    if (!outer || outer.length < 2) continue;
-    for (let i = 0; i < outer.length - 1; i++) {
-      const [lon1 = 0, lat1 = 0] = outer[i]!;
-      const [lon2 = 0, lat2 = 0] = outer[i + 1]!;
-      const d = distancePointToSegmentKm(lat, lon, lat1, lon1, lat2, lon2);
-      if (d < best) best = d;
+    for (const ring of poly) {
+      if (!ring || ring.length < 2) continue;
+      const len = ring.length;
+      for (let i = 0; i < len; i++) {
+        const [lon1 = 0, lat1 = 0] = ring[i]!;
+        const [lon2 = 0, lat2 = 0] = ring[(i + 1) % len]!;
+        if (i === len - 1 && lon1 === lon2 && lat1 === lat2) continue;
+        const d = distancePointToSegmentKm(lat, lon, lat1, lon1, lat2, lon2);
+        if (d < best) best = d;
+      }
     }
   }
   return best;
@@ -325,22 +327,25 @@ export function assignRegionPlacement(
     }
 
     const orderOf = new Map(regions.map((r, idx) => [r.id, idx]));
-    let bestId: RegionId | null = null;
-    let bestKm = Number.POSITIVE_INFINITY;
-    for (const f of features) {
-      const d = distanceToFeatureKm(lat, lon, f);
-      const id = f.properties.id;
-      const isCloser = d + 0.001 < bestKm;
-      const isTie = Math.abs(d - bestKm) <= 0.001 && bestId !== null && (orderOf.get(id) ?? 99) < (orderOf.get(bestId) ?? 99);
-      if (isCloser || isTie) {
-        bestId = id;
-        bestKm = d;
+    const distances = features
+      .map((f) => ({ id: f.properties.id, km: distanceToFeatureKm(lat, lon, f) }))
+      .filter((entry) => Number.isFinite(entry.km));
+
+    if (distances.length > 0) {
+      let minKm = Number.POSITIVE_INFINITY;
+      for (const entry of distances) {
+        if (entry.km < minKm) minKm = entry.km;
       }
-    }
-    if (bestId !== null) {
-      const rounded = roundKm(bestKm);
-      if (bestKm <= surroundingLimit(bestId, options)) {
-        return { region: bestId, placement: "surrounding", distanceKm: rounded };
+      const tied = distances.filter((entry) => entry.km <= minKm + 0.001);
+      tied.sort((a, b) => {
+        const oa = orderOf.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+        const ob = orderOf.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+        return oa !== ob ? oa - ob : a.id.localeCompare(b.id);
+      });
+      const winner = tied[0]!;
+      const rounded = roundKm(winner.km);
+      if (minKm <= surroundingLimit(winner.id, options)) {
+        return { region: winner.id, placement: "surrounding", distanceKm: rounded };
       }
       return { region: ELSEWHERE, placement: ELSEWHERE, distanceKm: rounded };
     }

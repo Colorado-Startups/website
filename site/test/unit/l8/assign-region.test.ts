@@ -7,9 +7,13 @@ import { describe, expect, it } from "vitest";
 import {
   assignRegion,
   assignRegionPlacement,
+  distanceToFeatureKm,
   ELSEWHERE,
+  haversineKm,
+  REGION_GEO_FEATURES,
   REGIONS,
   STATEWIDE,
+  SURROUNDING_RADIUS_KM,
   type GeoFeature,
 } from "../../../src/lib/regions/match";
 
@@ -28,6 +32,10 @@ describe("assignRegionPlacement", () => {
       placement: "inside",
       distanceKm: 0,
     });
+    const explicitOutside = assignRegionPlacement({ id: "x-out", region: "photon-mountain", lat: 40.1672, lon: -105.1019 }, REGIONS, GEO.features);
+    expect(explicitOutside.region).toBe("photon-mountain");
+    expect(explicitOutside.placement).toBe("surrounding");
+    expect(explicitOutside.distanceKm).toBeGreaterThan(10);
     expect(() => assignRegion({ id: "bad-rec", region: "front-range" }, REGIONS, GEO.features)).toThrow(/bad-rec.*unknown region/);
   });
 
@@ -188,5 +196,68 @@ describe("assignRegionPlacement", () => {
       region: ELSEWHERE,
       placement: ELSEWHERE,
     });
+  });
+
+  it("6. breaks near-ties deterministically independent of feature order and honors surroundingMaxKm", () => {
+    // Default REGION_GEO_FEATURES loads automatically when omitted.
+    expect(REGION_GEO_FEATURES.length).toBe(6);
+    expect(assignRegionPlacement({ id: "default-boulder", lat: 40.015, lon: -105.2705 })).toEqual({
+      region: "photon-mountain",
+      placement: "inside",
+      distanceKm: 0,
+    });
+
+    // Scalar & per-region surroundingMaxKm overrides.
+    expect(
+      assignRegionPlacement({ id: "parker-strict", lat: 39.5186, lon: -104.7614 }, REGIONS, GEO.features, {
+        surroundingMaxKm: 2,
+      }).region,
+    ).toBe(ELSEWHERE);
+    expect(
+      assignRegionPlacement({ id: "parker-region", lat: 39.5186, lon: -104.7614 }, REGIONS, GEO.features, {
+        surroundingMaxKm: { "aero-plateau": 5 },
+      }).region,
+    ).toBe("aero-plateau");
+    expect(SURROUNDING_RADIUS_KM["therma-mesa"]).toBe(95);
+
+    // Order-independent tie-break within 1m tolerance picks canonical REGIONS order.
+    const polyA: GeoFeature = {
+      properties: { id: "genome-basin" },
+      geometry: { type: "Polygon", coordinates: [[[-104.9, 39.0], [-104.8, 39.0], [-104.8, 39.1], [-104.9, 39.1], [-104.9, 39.0]]] },
+    };
+    const polyB: GeoFeature = {
+      properties: { id: "fusion-canyon" },
+      geometry: { type: "Polygon", coordinates: [[[-105.1, 39.0], [-105.0, 39.0], [-105.0, 39.1], [-105.1, 39.1], [-105.1, 39.0]]] },
+    };
+    const polyC: GeoFeature = {
+      properties: { id: "aero-plateau" },
+      geometry: { type: "Polygon", coordinates: [[[-104.96, 39.20001], [-104.94, 39.20001], [-104.94, 39.25], [-104.96, 39.25], [-104.96, 39.20001]]] },
+    };
+    const perms = [
+      [polyA, polyB, polyC],
+      [polyC, polyB, polyA],
+      [polyB, polyC, polyA],
+    ];
+    for (const p of perms) {
+      const hit = assignRegionPlacement({ id: "tie-mid", lat: 39.05, lon: -104.95 }, REGIONS, p);
+      expect(hit.region).toBe("fusion-canyon");
+      expect(hit.placement).toBe("surrounding");
+    }
+
+    // MultiPolygon, interior hole distance, and haversineKm antipodal safety.
+    expect(haversineKm(0, 0, 0, 180)).toBeGreaterThan(20_000);
+    const multi: GeoFeature = {
+      properties: { id: "photon-mountain" },
+      geometry: {
+        type: "MultiPolygon",
+        coordinates: [
+          [
+            [[-105.2, 40.0], [-105.0, 40.0], [-105.0, 40.2], [-105.2, 40.2]],
+            [[-105.12, 40.08], [-105.08, 40.08], [-105.08, 40.12], [-105.12, 40.12]],
+          ],
+        ],
+      },
+    };
+    expect(distanceToFeatureKm(40.1, -105.1, multi)).toBeLessThan(3);
   });
 });
