@@ -186,8 +186,10 @@ describe("P3 hubs", () => {
     expect(hubText).toContain("paul-co-startups");
     expect(hub.querySelector('a[href="/contributors/rate/"]')).not.toBeNull();
     expect(hub.querySelector('[data-contributor-rating-slot="soul-craft"]')).not.toBeNull();
-    const firstRowSearch = hub.querySelector(".cb-row")?.getAttribute("data-search") ?? "";
-    expect(firstRowSearch).toContain(".github");
+    const firstRow = hub.querySelector(".cb-row");
+    expect(firstRow?.getAttribute("data-handle")).toBe("paul-co-startups");
+    expect(firstRow?.getAttribute("data-search") ?? "").toContain(".github");
+    expect(hub.querySelector('img[src*="avatars.githubusercontent.com"]')).toBeNull();
 
     const rate = doc("contributors/rate/index.html");
     const rateText = rate.body.textContent ?? "";

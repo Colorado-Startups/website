@@ -115,6 +115,7 @@ const description =
                 return (
                   <tr
                     class="cb-row"
+                    data-handle={c.login.toLowerCase()}
                     data-search={`${c.login.toLowerCase()} ${repoSearch}`}
                     data-year-total={fmt(c.past_year_lines_changed)}
                     data-year-add={`+${fmt(c.past_year_additions)}`}
@@ -132,7 +133,7 @@ const description =
                     <td class="cb-rank">#{idx + 1}</td>
                     <td>
                       <div class="cb-person">
-                        <img src={c.avatar_url} alt="" width="36" height="36" loading="lazy" />
+                        <span class="cb-avatar" aria-hidden="true">{c.login.slice(0, 2).toUpperCase()}</span>
                         <div>
                           <a href={c.profile_url} rel="noopener noreferrer">@{c.login}</a>
                         </div>
@@ -244,9 +245,10 @@ const description =
   if (filterInput instanceof HTMLInputElement) {
     filterInput.addEventListener("input", () => {
       const trimmed = filterInput.value.trim().toLowerCase();
-      const q = trimmed.startsWith("@") ? trimmed.slice(1) : trimmed;
+      const handleOnly = trimmed.startsWith("@");
+      const q = handleOnly ? trimmed.slice(1) : trimmed;
       for (const row of rows) {
-        const hay = row.dataset.search ?? "";
+        const hay = handleOnly ? (row.dataset.handle ?? "") : (row.dataset.search ?? "");
         row.hidden = q.length > 0 && !hay.includes(q);
       }
     });
@@ -398,9 +400,17 @@ const description =
     gap: var(--s-2);
     font-weight: 700;
   }
-  .cb-person img {
+  .cb-avatar {
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     border: var(--line-hair) solid var(--c-border);
+    background: var(--c-night);
+    color: var(--c-text);
+    display: inline-grid;
+    place-items: center;
+    font-size: var(--t-step--1);
+    font-weight: 800;
     flex-shrink: 0;
   }
   .cb-total {

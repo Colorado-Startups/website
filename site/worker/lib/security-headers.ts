@@ -35,7 +35,7 @@ export const CSP_DIRECTIVES: readonly string[] = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://challenges.cloudflare.com https://avatars.githubusercontent.com",
+  "img-src 'self' data: blob: https://challenges.cloudflare.com",
   "font-src 'self'",
   "connect-src 'self' https://cloudflareinsights.com https://challenges.cloudflare.com https://tiles.openfreemap.org https://tiles.mapterhorn.com",
   "frame-src https://challenges.cloudflare.com https://calendar.google.com",
