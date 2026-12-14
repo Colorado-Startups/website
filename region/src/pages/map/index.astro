@@ -271,7 +271,8 @@ const surroundingTotal = payload.counts
     font-size: 0.8rem;
     cursor: pointer;
   }
-  :global(.ws-map3d-controls button[aria-pressed="true"]) {
+  :global(.live-canvas .ws-map3d-controls button[aria-pressed="true"]),
+  :global(.live-canvas .ws-map3d-controls button[aria-pressed="true"]:hover) {
     background: var(--c-accent);
     color: #001970;
     font-weight: 700;

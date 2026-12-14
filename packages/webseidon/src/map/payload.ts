@@ -302,11 +302,17 @@ export function buildMapPayload(
         Number.isFinite(r.lat) &&
         typeof r.lon === "number" &&
         Number.isFinite(r.lon);
+      const explicitCity = extractCityText(r.city ?? "");
+      const hasExplicitCity = isValidCityLabel(explicitCity);
       const addressCity = r.address && r.address.includes(",") ? extractCityText(r.address) : "";
       const hasVerifiedAddrCity = hasCoords && isValidCityLabel(addressCity);
-      const citySource = hasVerifiedAddrCity ? addressCity : (r.city ?? r.location ?? r.hq_city ?? "");
+      const citySource = hasExplicitCity
+        ? (r.city ?? "")
+        : hasVerifiedAddrCity
+          ? addressCity
+          : (r.location ?? r.hq_city ?? "");
       const cityText = extractCityText(citySource);
-      const allowDynamicCity = !hasCoords || hasVerifiedAddrCity || Boolean(r.city ?? r.location);
+      const allowDynamicCity = !hasCoords || hasExplicitCity || hasVerifiedAddrCity || Boolean(r.location);
       const result = classifyAddressPlacement(
         {
           id: r.id,
@@ -329,7 +335,7 @@ export function buildMapPayload(
         let cityHit = matchCity(citySource, result.region);
         if (cityHit) {
           upgradeSynthesizedCity(cityHit, result.region, result.placement, r.lon, r.lat);
-        } else if (regionId && allowDynamicCity) {
+        } else if (allowDynamicCity && (regionId || knownPlacePoints.has(normalizePlaceKey(cityText)))) {
           cityHit = ensureDynamicCity(result.region, cityText, result.placement, r.lon, r.lat);
         }
         if (cityHit) {

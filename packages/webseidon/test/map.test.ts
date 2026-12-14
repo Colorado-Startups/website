@@ -314,4 +314,86 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(denverRow.surroundingCounts?.startups, 1);
     assert.equal(denverRow.insideCounts?.mentors, 1);
   });
+
+  it("preserves explicit resource city ahead of mailing address and synthesizes split-metro entries on statewide maps", () => {
+    const zones = [
+      {
+        id: "photon-mountain",
+        properties: {
+          id: "photon-mountain",
+          name: "Photon Mountain",
+          cities: ["Denver"],
+          cityPoints: [{ name: "Denver", lon: -105.0, lat: 39.75 }],
+        },
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: [[[-105.3, 39.65], [-104.988, 39.65], [-104.988, 40.05], [-105.3, 40.05], [-105.3, 39.65]]],
+        },
+      },
+      {
+        id: "genome-basin",
+        properties: {
+          id: "genome-basin",
+          name: "Genome Basin",
+          cities: ["Aurora"],
+          cityPoints: [{ name: "Aurora", lon: -104.83, lat: 39.73 }],
+        },
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: [[[-104.987, 39.65], [-104.7, 39.65], [-104.7, 39.8], [-104.987, 39.8], [-104.987, 39.65]]],
+        },
+      },
+      {
+        id: "aero-plateau",
+        properties: {
+          id: "aero-plateau",
+          name: "Aero Plateau",
+          cities: ["Centennial", "Englewood"],
+          cityPoints: [
+            { name: "Centennial", lon: -104.86, lat: 39.58 },
+            { name: "Englewood", lon: -104.99, lat: 39.65 },
+          ],
+        },
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: [[[-105.05, 39.5], [-104.7, 39.5], [-104.7, 39.649], [-105.05, 39.649], [-105.05, 39.5]]],
+        },
+      },
+    ];
+    const payload = buildMapPayload("Colorado Startups", null, zones, {
+      resources: [
+        {
+          id: "centennial-airport",
+          name: "Centennial Airport",
+          city: "Centennial",
+          region: "aero-plateau",
+          lat: 39.5701,
+          lon: -104.8493,
+          address: "7565 South Peoria Street, Unit D9, Englewood, Colorado 80112",
+        },
+      ],
+      sponsors: [
+        {
+          id: "cbsa",
+          name: "Colorado BioScience Association",
+          hq_city: "Aurora",
+          region: "genome-basin",
+          lat: 39.7258,
+          lon: -104.9834,
+          address: "600 Grant St, Suite 306, Denver, Colorado 80203",
+        },
+      ],
+    });
+
+    const centennial = payload.cities.find((c) => c.name === "Centennial" && c.regionId === "aero-plateau");
+    const englewood = payload.cities.find((c) => c.name === "Englewood" && c.regionId === "aero-plateau");
+    assert.equal(centennial?.resources, 1, "explicit resource city overrides Englewood mailing address");
+    assert.equal(englewood?.resources, 0);
+
+    const gbDenver = payload.cities.find((c) => c.name === "Denver" && c.regionId === "genome-basin");
+    const pmDenver = payload.cities.find((c) => c.name === "Denver" && c.regionId === "photon-mountain");
+    assert.ok(gbDenver, "statewide map synthesizes genome-basin Denver entry for verified split-metro record");
+    assert.equal(gbDenver.sponsors, 1);
+    assert.equal(pmDenver?.sponsors, 0, "does not misattribute Genome Basin sponsor to Photon Mountain Denver");
+  });
 });
