@@ -10,9 +10,30 @@ export const FLY_MS = 1400;
 export const GLOBE_ZOOM = 1.5;
 export const TERRAIN_EXAGGERATION = 1.5;
 export const TERRAIN_PITCH = 58;
+export const TERRAIN_BEARING = -16;
 export const PILLAR_MIN_ZOOM = 11;
 export const PILLAR_MIN_HEIGHT_M = 350;
 export const PILLAR_MAX_HEIGHT_M = 6000;
+export const BUILDING_MIN_ZOOM = 12.5;
+export const BUILDING_FOCUS_ZOOM = 13.2;
+export const BUILDING_LAYER_ID = "ws-buildings-3d";
+
+export const MAP_LIGHT_SPEC = {
+  anchor: "viewport" as const,
+  color: "#FFF6E5",
+  intensity: 0.42,
+  position: [1.3, 225, 36] as [number, number, number],
+};
+
+export const MAP_SKY_SPEC = {
+  "sky-color": "#7BA8DA",
+  "sky-horizon-blend": 0.45,
+  "horizon-color": "#F7EFE2",
+  "horizon-fog-blend": 0.5,
+  "fog-color": "#EFF3F8",
+  "fog-ground-blend": 0.45,
+  "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 2, 0.9, 8, 0.55, 13, 0.25],
+};
 
 export type MapCategory = "all" | "startups" | "investors" | "sponsors" | "mentors" | "resources" | "events";
 export type PlacementFilter = "all" | "inside" | "surrounding";
@@ -383,6 +404,102 @@ export function renderPopupHtml(props: PopupProps): string {
       ${addrLine}
       ${badge}
       ${link}
+    </div>
+  `.trim();
+}
+
+export function buildBuildings3DLayerSpec(source = "openmaptiles") {
+  return {
+    id: BUILDING_LAYER_ID,
+    type: "fill-extrusion" as const,
+    source,
+    "source-layer": "building",
+    minzoom: BUILDING_MIN_ZOOM,
+    filter: ["!", ["has", "hide_3d"]],
+    paint: {
+      "fill-extrusion-color": [
+        "interpolate",
+        ["linear"],
+        ["coalesce", ["get", "render_height"], 10],
+        0,
+        "#E6E2D8",
+        18,
+        "#D2D8E4",
+        45,
+        "#9CB0CC",
+        110,
+        "#6E87AD",
+      ],
+      "fill-extrusion-height": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        BUILDING_MIN_ZOOM,
+        0,
+        BUILDING_FOCUS_ZOOM,
+        ["coalesce", ["get", "render_height"], 10],
+      ],
+      "fill-extrusion-base": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        BUILDING_MIN_ZOOM,
+        0,
+        BUILDING_FOCUS_ZOOM,
+        ["coalesce", ["get", "render_min_height"], 0],
+      ],
+      "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], BUILDING_MIN_ZOOM, 0, BUILDING_FOCUS_ZOOM, 0.88],
+      "fill-extrusion-vertical-gradient": true,
+    },
+  };
+}
+
+export function pickPrimaryCityCenter(cities: readonly CityEntry[]): [number, number] | null {
+  let best: CityEntry | null = null;
+  let bestScore = -1;
+  for (const c of cities) {
+    if (!Number.isFinite(c.lon) || !Number.isFinite(c.lat)) continue;
+    const total = countForCategory(c, "all");
+    const coreBonus = c.isCore !== false ? 0.5 : 0;
+    const score = total + coreBonus;
+    if (score > bestScore) {
+      best = c;
+      bestScore = score;
+    }
+  }
+  return best ? [best.lon, best.lat] : null;
+}
+
+export function dedupePopupFeatures(features: readonly PopupProps[]): PopupProps[] {
+  const seen = new Set<string>();
+  const out: PopupProps[] = [];
+  for (const f of features) {
+    const key =
+      typeof f.total === "number"
+        ? `city:${f.regionId ?? ""}:${f.city ?? ""}`
+        : `pin:${f.id ?? ""}:${f.category ?? ""}:${f.title ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(f);
+  }
+  return out;
+}
+
+export function renderPopupStackHtml(items: readonly PopupProps[], activeIndex = 0): string {
+  if (items.length === 0) return "";
+  if (items.length === 1) return renderPopupHtml(items[0]!);
+  const safeIdx = ((activeIndex % items.length) + items.length) % items.length;
+  const body = renderPopupHtml(items[safeIdx]!);
+  const btnStyle =
+    "border:1px solid #C5D0E6;border-radius:4px;background:#FFFDF7;color:#001970;font-size:11px;font-weight:700;padding:2px 8px;cursor:pointer;";
+  return `
+    <div>
+      ${body}
+      <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#001970;font-size:11px;font-weight:600;">
+        <button type="button" data-map3d-step="prev" aria-label="Previous overlapping item" style="${btnStyle}">Prev</button>
+        <span>${safeIdx + 1} of ${items.length}</span>
+        <button type="button" data-map3d-step="next" aria-label="Next overlapping item" style="${btnStyle}">Next</button>
+      </div>
     </div>
   `.trim();
 }

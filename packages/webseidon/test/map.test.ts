@@ -3,13 +3,19 @@ import { describe, it } from "node:test";
 
 import {
   boundsFromCoords,
+  buildBuildings3DLayerSpec,
   buildCityPillars,
   buildOverviewPins,
+  BUILDING_LAYER_ID,
+  BUILDING_MIN_ZOOM,
   clampPillarHeight,
+  dedupePopupFeatures,
   firstSymbolLayerId,
+  pickPrimaryCityCenter,
   PILLAR_MAX_HEIGHT_M,
   PILLAR_MIN_HEIGHT_M,
   renderPopupHtml,
+  renderPopupStackHtml,
   safeHref,
 } from "../src/map/geo.ts";
 import { buildMapPayload, projectSvgPoster, serializeMapPayload } from "../src/map/payload.ts";
@@ -395,5 +401,67 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.ok(gbDenver, "statewide map synthesizes genome-basin Denver entry for verified split-metro record");
     assert.equal(gbDenver.sponsors, 1);
     assert.equal(pmDenver?.sponsors, 0, "does not misattribute Genome Basin sponsor to Photon Mountain Denver");
+  });
+
+  it("builds realistic 3D building layer spec, picks primary city center, and deduplicates overlapping popups", () => {
+    const spec = buildBuildings3DLayerSpec("openmaptiles");
+    assert.equal(spec.id, BUILDING_LAYER_ID);
+    assert.equal(spec.type, "fill-extrusion");
+    assert.equal(spec.source, "openmaptiles");
+    assert.equal(spec["source-layer"], "building");
+    assert.equal(spec.minzoom, BUILDING_MIN_ZOOM);
+    assert.equal(spec.paint["fill-extrusion-vertical-gradient"], true);
+
+    const primary = pickPrimaryCityCenter([
+      { name: "Aurora", lon: -104.83, lat: 39.73, startups: 0, investors: 0, sponsors: 1, resources: 4, events: 0, isCore: true },
+      { name: "Denver", lon: -104.95, lat: 39.72, startups: 13, investors: 5, sponsors: 2, resources: 18, events: 27, isCore: true },
+    ]);
+    assert.deepEqual(primary, [-104.95, 39.72]);
+    assert.equal(pickPrimaryCityCenter([]), null);
+
+    const addrFeature = {
+      kind: "address" as const,
+      id: "doida-crow-legal",
+      title: "Doida Crow Legal <Corp>",
+      category: "resources" as const,
+      city: "Denver",
+      regionId: "aero-plateau",
+    };
+    const cityFeature = {
+      kind: "pin" as const,
+      id: "city-aero-plateau-denver",
+      title: "Denver",
+      category: "all" as const,
+      city: "Denver",
+      regionId: "aero-plateau",
+      regionName: "Aero Plateau",
+      total: 4,
+      startups: 1,
+      investors: 0,
+      sponsors: 0,
+      resources: 3,
+      events: 0,
+    };
+    const deduped = dedupePopupFeatures([
+      addrFeature,
+      addrFeature,
+      cityFeature,
+      { ...cityFeature, kind: "pillar" as const },
+    ]);
+    assert.equal(deduped.length, 2, "deduplicates tile-split duplicates while keeping distinct overlapping pin and city summary");
+    assert.equal(deduped[0]?.id, "doida-crow-legal");
+    assert.equal(deduped[1]?.total, 4);
+
+    assert.equal(renderPopupStackHtml([]), "");
+    const singleHtml = renderPopupStackHtml([addrFeature]);
+    assert.equal(singleHtml.includes("data-map3d-step"), false);
+    const firstPage = renderPopupStackHtml(deduped, 0);
+    assert.ok(firstPage.includes("1 of 2"));
+    assert.ok(firstPage.includes("Doida Crow Legal &lt;Corp&gt;"));
+    assert.ok(firstPage.includes('data-map3d-step="prev"'));
+    assert.ok(firstPage.includes('data-map3d-step="next"'));
+    const wrappedPage = renderPopupStackHtml(deduped, -1);
+    assert.ok(wrappedPage.includes("2 of 2"));
+    assert.ok(wrappedPage.includes("Aero Plateau"));
   });
 });
