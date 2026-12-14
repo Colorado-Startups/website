@@ -44,6 +44,7 @@ import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextp
 import * as z from "zod";
 
 import type { OpenData } from "./data";
+import { errText } from "../lib/errors";
 import { computeTargetRatingAggregates, filterPublicFanFavorites, type PublicTargetAggregate } from "../lib/investor-ratings";
 import {
   denverToday,
@@ -170,7 +171,9 @@ function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: s
   if (targetType === "investor" || targetType === "sponsor" || targetType === "mentor" || targetType === "contributor") {
     const raw =
       targetType === "contributor"
-        ? data.fanFavorites.filter((f) => f.target_type === "contributor" && f.ratings_count >= BAYESIAN_MIN_RATINGS)
+        ? filterPublicFanFavorites(data.fanFavorites, "full-public").filter(
+            (f) => f.target_type === "contributor" && f.ratings_count >= BAYESIAN_MIN_RATINGS,
+          )
         : filterPublicFanFavorites(data.fanFavorites).filter((f) => f.target_type === targetType);
     const entries = raw
       .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
@@ -219,7 +222,7 @@ async function resolveContributorKarmaMap(
       }
     }
   } catch (err) {
-    console.error("mcp leaderbeard contributor karma unavailable:", err);
+    console.error("mcp leaderbeard contributor karma unavailable:", errText(err));
   }
   return out;
 }
@@ -1374,7 +1377,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "contributor_leaderboard",
     {
       title: "Open-source Contributor Leaderboard",
-      description: `Open-source contributors across public Colorado Startups GitHub repositories ranked by absolute lines changed (|additions| + |deletions|), paired with live World Impact Karma. Up to ${MAX_RESULTS}.`,
+      description: `Open-source contributors across public Colorado Startups GitHub repositories ranked by absolute lines changed (|additions| + |deletions|) for the organization or a filtered repository, paired with live World Impact Karma. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
         window: z.enum(["past_year", "all_time"]).default("past_year"),
         repo: z.string().max(120).describe("Optional Colorado-Startups GitHub repository name filter").optional(),
@@ -1384,19 +1387,82 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     },
     async ({ window, repo, limit: maxEntries }) => {
       const repoFilter = repo?.trim().toLowerCase() ?? "";
-      const entriesList = (data.contributors?.contributors ?? [])
+      const summarizeMatchedRepos = (c: ContributorEntry) => {
+        if (!repoFilter) return null;
+        const exact = c.top_repos.filter((r) => r.repo.toLowerCase() === repoFilter);
+        const matched = exact.length > 0 ? exact : c.top_repos.filter((r) => r.repo.toLowerCase().includes(repoFilter));
+        if (matched.length === 0) return null;
+        let additions = 0;
+        let deletions = 0;
+        let lines_changed = 0;
+        let past_year_additions = 0;
+        let past_year_deletions = 0;
+        let past_year_lines_changed = 0;
+        let commits = 0;
+        for (const r of matched) {
+          additions += r.additions;
+          deletions += r.deletions;
+          lines_changed += r.lines_changed;
+          past_year_additions += r.past_year_additions;
+          past_year_deletions += r.past_year_deletions;
+          past_year_lines_changed += r.past_year_lines_changed;
+          commits += r.commits;
+        }
+        return {
+          matched_repos: matched.map((r) => r.repo),
+          additions,
+          deletions,
+          lines_changed,
+          past_year_additions,
+          past_year_deletions,
+          past_year_lines_changed,
+          commits,
+        };
+      };
+      const orgTotals = (c: ContributorEntry) => ({
+        additions: c.additions,
+        deletions: c.deletions,
+        lines_changed: c.lines_changed,
+        past_year_additions: c.past_year_additions,
+        past_year_deletions: c.past_year_deletions,
+        past_year_lines_changed: c.past_year_lines_changed,
+        commits: c.commits,
+        repos_count: c.repos_count,
+      });
+
+      const candidates = (data.contributors?.contributors ?? [])
         .filter((c) => !repoFilter || contributorRepos(c).some((r) => r.toLowerCase().includes(repoFilter)))
+        .map((c) => ({ contributor: c, repoTotals: summarizeMatchedRepos(c) }));
+
+      const entriesList = candidates
         .sort((a, b) => {
-          const metricDiff =
-            window === "all_time" ? b.lines_changed - a.lines_changed : b.past_year_lines_changed - a.past_year_lines_changed;
-          return metricDiff || b.commits - a.commits || a.login.localeCompare(b.login, "en");
+          const ac = a.contributor;
+          const bc = b.contributor;
+          if (repoFilter) {
+            const aRepoMetric = a.repoTotals
+              ? window === "all_time"
+                ? a.repoTotals.lines_changed
+                : a.repoTotals.past_year_lines_changed
+              : -1;
+            const bRepoMetric = b.repoTotals
+              ? window === "all_time"
+                ? b.repoTotals.lines_changed
+                : b.repoTotals.past_year_lines_changed
+              : -1;
+            if (bRepoMetric !== aRepoMetric) return bRepoMetric - aRepoMetric;
+            const repoCommitDiff = (b.repoTotals?.commits ?? -1) - (a.repoTotals?.commits ?? -1);
+            if (repoCommitDiff !== 0) return repoCommitDiff;
+          }
+          const orgMetricDiff =
+            window === "all_time" ? bc.lines_changed - ac.lines_changed : bc.past_year_lines_changed - ac.past_year_lines_changed;
+          return orgMetricDiff || bc.commits - ac.commits || ac.login.localeCompare(bc.login, "en");
         })
         .slice(0, maxEntries);
       const karmaMap = await resolveContributorKarmaMap(
         data,
         now,
         db,
-        new Set(entriesList.map((entry) => entry.id)),
+        new Set(entriesList.map(({ contributor }) => contributor.id)),
       );
       return result({
         generated_at: data.contributors?.generated_at ?? null,
@@ -1405,11 +1471,15 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
         window_weeks: data.contributors?.window_weeks ?? 52,
         formula: data.contributors?.formula ?? "abs(additions) + abs(deletions)",
         window,
+        ranking_scope: repoFilter ? "repository" : "organization",
+        repo_filter: repo?.trim() || null,
         url: abs(origin, "/contributors/"),
         rate_url: abs(origin, "/contributors/rate/"),
-        entries: entriesList.map((entry, idx) => ({
+        entries: entriesList.map(({ contributor, repoTotals }, idx) => ({
           rank: idx + 1,
-          ...contributorCard(entry, origin, karmaMap.get(entry.id) ?? null),
+          ...contributorCard(contributor, origin, karmaMap.get(contributor.id) ?? null),
+          ...(repoFilter ? { repo_totals: repoTotals } : {}),
+          organization_totals: orgTotals(contributor),
         })),
       });
     },

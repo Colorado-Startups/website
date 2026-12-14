@@ -550,4 +550,131 @@ describe("/mcp/<keeper>", () => {
       await env.DB.prepare("DELETE FROM fan_ratings WHERE target_type = 'contributor'").run();
     }
   });
+
+  it("ranks repo-filtered contributor_leaderboard queries by the selected repo's lines rather than org totals", async () => {
+    const handler = leaderbeardMcpHandler(
+      {
+        resources: [],
+        companies: [],
+        events: [],
+        guides: [],
+        regions: [],
+        investors: [],
+        sponsors: [],
+        perks: [],
+        fanFavorites: [],
+        contributors: {
+          generated_at: "2026-12-14T00:00:00Z",
+          org: "Colorado-Startups",
+          repos_scanned: 2,
+          window_weeks: 52,
+          formula: "abs(additions) + abs(deletions)",
+          contributors: [
+            {
+              id: "org-heavy",
+              login: "org-heavy",
+              avatar_url: "https://avatars.githubusercontent.com/u/1?v=4",
+              profile_url: "https://github.com/org-heavy",
+              additions: 8000,
+              deletions: 2000,
+              lines_changed: 10000,
+              past_year_additions: 8000,
+              past_year_deletions: 2000,
+              past_year_lines_changed: 10000,
+              commits: 50,
+              repos_count: 2,
+              repos: ["website", "photon-mountain"],
+              top_repos: [
+                {
+                  repo: "website",
+                  additions: 7980,
+                  deletions: 2000,
+                  lines_changed: 9980,
+                  past_year_additions: 7980,
+                  past_year_deletions: 2000,
+                  past_year_lines_changed: 9980,
+                  commits: 49,
+                },
+                {
+                  repo: "photon-mountain",
+                  additions: 20,
+                  deletions: 0,
+                  lines_changed: 20,
+                  past_year_additions: 20,
+                  past_year_deletions: 0,
+                  past_year_lines_changed: 20,
+                  commits: 1,
+                },
+              ],
+            },
+            {
+              id: "repo-heavy",
+              login: "repo-heavy",
+              avatar_url: "https://avatars.githubusercontent.com/u/2?v=4",
+              profile_url: "https://github.com/repo-heavy",
+              additions: 40,
+              deletions: 20,
+              lines_changed: 60,
+              past_year_additions: 40,
+              past_year_deletions: 20,
+              past_year_lines_changed: 60,
+              commits: 3,
+              repos_count: 1,
+              repos: ["photon-mountain"],
+              top_repos: [
+                {
+                  repo: "photon-mountain",
+                  additions: 40,
+                  deletions: 20,
+                  lines_changed: 60,
+                  past_year_additions: 40,
+                  past_year_deletions: 20,
+                  past_year_lines_changed: 60,
+                  commits: 3,
+                },
+              ],
+            },
+          ],
+        },
+      },
+      BASE,
+    );
+
+    const orgRes = await rpcBody(
+      await handler.fetch(
+        new Request(`${BASE}/mcp/leaderbeard`, {
+          method: "POST",
+          headers: HEADERS,
+          body: rpc("tools/call", { name: "contributor_leaderboard", arguments: { window: "past_year" } }),
+        }),
+      ),
+    );
+    const orgBody = JSON.parse(orgRes.result.content[0].text);
+    expect(orgBody.ranking_scope).toBe("organization");
+    expect(orgBody.repo_filter).toBeNull();
+    expect(orgBody.entries.map((e: { id: string }) => e.id)).toEqual(["org-heavy", "repo-heavy"]);
+    expect(orgBody.entries[0].organization_totals.past_year_lines_changed).toBe(10000);
+
+    for (const window of ["past_year", "all_time"] as const) {
+      const repoRes = await rpcBody(
+        await handler.fetch(
+          new Request(`${BASE}/mcp/leaderbeard`, {
+            method: "POST",
+            headers: HEADERS,
+            body: rpc("tools/call", { name: "contributor_leaderboard", arguments: { window, repo: "photon-mountain" } }),
+          }),
+        ),
+      );
+      const repoBody = JSON.parse(repoRes.result.content[0].text);
+      expect(repoBody.ranking_scope).toBe("repository");
+      expect(repoBody.repo_filter).toBe("photon-mountain");
+      expect(repoBody.entries.map((e: { id: string; rank: number }) => [e.id, e.rank])).toEqual([
+        ["repo-heavy", 1],
+        ["org-heavy", 2],
+      ]);
+      expect(repoBody.entries[0].repo_totals.past_year_lines_changed).toBe(60);
+      expect(repoBody.entries[1].repo_totals.past_year_lines_changed).toBe(20);
+      expect(repoBody.entries[1].organization_totals.past_year_lines_changed).toBe(10000);
+    }
+  });
 });
