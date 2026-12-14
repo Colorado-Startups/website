@@ -1,0 +1,87 @@
+name: contributors-sync
+
+# ADVISORY. No ruleset requires this check. Runs weekly on Monday UTC on GitHub's
+# free Ubuntu runner to keep data/contributor-leaderboard/contributors.json current.
+
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: contributors-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-contributors:
+    name: sync-contributors
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Sync public repo contributor stats
+        id: sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/contributors/sync-contributors.mjs
+          cp data/contributor-leaderboard/contributors.json "$RUNNER_TEMP/contributors.json"
+          BASE_REF="HEAD"
+          if git ls-remote --exit-code --heads origin chore/contributors-sync >/dev/null 2>&1; then
+            git fetch origin chore/contributors-sync
+            BASE_REF="FETCH_HEAD"
+            echo "has_remote=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_remote=false" >> "$GITHUB_OUTPUT"
+          fi
+          CHANGED=$(BASE_REF="$BASE_REF" node -e '
+            const fs = require("fs");
+            const cp = require("child_process");
+            const strip = (s) => {
+              const d = JSON.parse(s);
+              return JSON.stringify({ org: d.org, repos_scanned: d.repos_scanned, window_weeks: d.window_weeks, formula: d.formula, contributors: d.contributors });
+            };
+            let prev = "";
+            try {
+              prev = strip(cp.execFileSync("git", ["show", `${process.env.BASE_REF}:data/contributor-leaderboard/contributors.json`], { encoding: "utf8" }));
+            } catch (_) {
+              prev = "";
+            }
+            const next = strip(fs.readFileSync("data/contributor-leaderboard/contributors.json", "utf8"));
+            process.stdout.write(prev === next ? "false" : "true");
+          ')
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update contributor sync PR
+        if: steps.sync.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_REMOTE: ${{ steps.sync.outputs.has_remote }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$HAS_REMOTE" = "true" ]; then
+            git restore -- data/contributor-leaderboard/contributors.json
+            git checkout -B chore/contributors-sync FETCH_HEAD
+          else
+            git checkout -B chore/contributors-sync
+          fi
+          cp "$RUNNER_TEMP/contributors.json" data/contributor-leaderboard/contributors.json
+          git add data/contributor-leaderboard/contributors.json
+          git commit -s -m "chore(contributors): sync weekly public repository contributor stats"
+          git push origin chore/contributors-sync
+          if [ "$(gh pr list --repo "$GITHUB_REPOSITORY" --head chore/contributors-sync --state open --json number --jq length)" = "0" ]; then
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head chore/contributors-sync \
+              --title "chore(contributors): weekly public repo contributor stats sync" \
+              --body "Automated weekly sync of \`data/contributor-leaderboard/contributors.json\` across active public \`Colorado-Startups\` repositories."
+          fi
