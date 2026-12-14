@@ -55,7 +55,7 @@ const cities = countBy(cards, (c) => c.city);
     {
       cities.map((c) => (
         <li>
-          <a class="tap-target" href={canvasCityHref(c.key)}>
+          <a class="tap-target" href={canvasCityHref(c.key, region.id)}>
             {cityLabel(c.key)} <span class="count">{c.count}</span>
           </a>
         </li>

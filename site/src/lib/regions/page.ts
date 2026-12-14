@@ -81,9 +81,11 @@ export function honoreesIn(region: RegionId, companies: readonly Company[], regi
   return inRegion(region, companies, (c) => c.hq_city, regions);
 }
 
-/** A Startup Resources link that opens filtered to one city (L3 reads ?city=). */
-export function canvasCityHref(city: string): string {
-  return `/ecosystem-canvas/?city=${encodeURIComponent(city)}`;
+/** A Startup Resources link that opens filtered to one city (and optional region). */
+export function canvasCityHref(city: string, region?: RegionId): string {
+  return region
+    ? `/ecosystem-canvas/?region=${encodeURIComponent(region)}&city=${encodeURIComponent(city)}`
+    : `/ecosystem-canvas/?city=${encodeURIComponent(city)}`;
 }
 
 /**

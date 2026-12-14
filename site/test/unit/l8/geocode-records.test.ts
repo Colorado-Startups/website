@@ -147,6 +147,9 @@ describe("Phase D real-address geocoding helpers", () => {
     expect(isBlockedHostname("127.0.0.1")).toBe(true);
     expect(isBlockedHostname("169.254.169.254")).toBe(true);
     expect(isBlockedHostname("metadata.google.internal")).toBe(true);
+    expect(isBlockedHostname("fd80::1")).toBe(true);
+    expect(isBlockedHostname("fc-startup.com")).toBe(false);
+    expect(isBlockedHostname("fd-example.org")).toBe(false);
     expect(isBlockedHostname("coloradostartups.org")).toBe(false);
 
     const ssrfFetch = async () =>

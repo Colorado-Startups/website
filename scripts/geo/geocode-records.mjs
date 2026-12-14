@@ -136,8 +136,11 @@ export function isBlockedHostname(hostname) {
   if (!h) return true;
   if (SKIP_HOSTS.has(h)) return true;
   if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
-  if (h === "::1" || h === "::" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80:") || h.startsWith("::ffff:")) {
-    return true;
+  if (h === "::1" || h === "::") return true;
+  if (h.includes(":")) {
+    if (/^f[cd][0-9a-f]{2}:/i.test(h) || h.startsWith("fe80:") || h.startsWith("::ffff:")) {
+      return true;
+    }
   }
   const m4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
   if (m4) {

@@ -215,6 +215,13 @@
           ]
         },
         {
+          "doc": "plugins/mentorus/skills/mentorus/SKILL.md",
+          "area": [
+            "site/worker/mcp/keepers.ts",
+            "plugins/mentorus/.mcp.json"
+          ]
+        },
+        {
           "doc": "plugins/calendriel/skills/calendriel/SKILL.md",
           "area": [
             "site/worker/mcp/keepers.ts",

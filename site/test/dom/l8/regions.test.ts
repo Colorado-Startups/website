@@ -466,7 +466,9 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     const regionCities = new Set(resourcesApi.filter((r) => regionResources.has(r.id)).map((r) => r.city));
     expect(links.length).toBeGreaterThan(0);
     for (const a of links) {
-      const city = new URLSearchParams(a.getAttribute("href")!.split("?")[1]).get("city")!;
+      const qs = new URLSearchParams(a.getAttribute("href")!.split("?")[1]);
+      const city = qs.get("city")!;
+      expect(qs.get("region")).toBe(id);
       expect(regionCities.has(city) || regionForCity(city) === id, city).toBe(true);
     }
   });

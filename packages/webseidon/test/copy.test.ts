@@ -185,6 +185,17 @@ test("auditHtmlCopy catches HTML dash entities, strips HTML comments, and avoids
   assert.equal(scriptCommentBait.passed, false);
   assert.ok(scriptCommentBait.issues.some((i) => i.rule === "ai-tell"));
 
+  const selfClosingSvg = auditHtmlCopy("<p>Find grants.</p><svg/><p>Unlock growth.</p>");
+  assert.equal(selfClosingSvg.passed, false);
+  assert.ok(selfClosingSvg.issues.some((i) => i.rule === "ai-tell"));
+
+  const omittedHeadClose = auditHtmlCopy("<html><head><title>Test</title><body><p>Unlock growth today.</p></body></html>");
+  assert.equal(omittedHeadClose.passed, false);
+  assert.ok(omittedHeadClose.issues.some((i) => i.rule === "ai-tell"));
+
+  const bangRun = tightenCopy("See https://coloradostartups.org/credits/!!!!! now.", "section");
+  assert.equal(bangRun.afterAudit.passed, true);
+
   const encodedLiteral = auditHtmlCopy("<p>Use &amp;lt;div&amp;gt; tags carefully in HTML demos.</p>");
   assert.equal(encodedLiteral.passed, true);
 

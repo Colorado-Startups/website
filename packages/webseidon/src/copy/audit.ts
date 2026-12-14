@@ -80,7 +80,9 @@ export const URL_TOKEN_PREFIX = "__WS_URL_";
 export function maskUrls(text: string): { masked: string; restore: (input: string) => string } {
   const urls: string[] = [];
   const masked = text.replace(/https?:\/\/[^\s<>"`)\u2013\u2014]+/gi, (rawUrl) => {
-    const cleaned = rawUrl.replace(/[.,;:!?']+$/, "");
+    let end = rawUrl.length;
+    while (end > 0 && ".,;:!?'".includes(rawUrl[end - 1]!)) end -= 1;
+    const cleaned = rawUrl.slice(0, end);
     if (!cleaned) return rawUrl;
     const suffix = rawUrl.slice(cleaned.length);
     const token = `${URL_TOKEN_PREFIX}${urls.length}__`;
@@ -279,7 +281,7 @@ function decodeBasicEntities(value: string): string {
     .replaceAll("&amp;", "&");
 }
 
-const NON_VISIBLE_OPEN_RX = /^<(head|title|script|style|noscript|template|code|pre|svg)(?=[\s/>])/i;
+const NON_VISIBLE_OPEN_RX = /^<(title|script|style|noscript|template|code|pre|svg)(?=[\s/>])/i;
 
 function stripNonVisibleHtml(html: string): string {
   let out = "";
@@ -304,6 +306,10 @@ function stripNonVisibleHtml(html: string): string {
       const gt = html.indexOf(">", lt + 1);
       out += " ";
       if (gt === -1) break;
+      if (gt > lt && html[gt - 1] === "/" && tag !== "script" && tag !== "style") {
+        pos = gt + 1;
+        continue;
+      }
       const closeRx = new RegExp(`</${tag}\\s*>`, "gi");
       closeRx.lastIndex = gt + 1;
       const closeMatch = closeRx.exec(html);
@@ -321,8 +327,29 @@ function stripNonVisibleHtml(html: string): string {
 const CTA_ATTR_RX =
   /(?:^|\s)(?:class\s*=\s*(?:"[^"]*\b(?:cta|btn|button)\b[^"]*"|'[^']*\b(?:cta|btn|button)\b[^']*'|\b(?:cta|btn|button)\b)|role\s*=\s*(?:"button"|'button'|\bbutton\b))/i;
 
+function stripSimpleTags(rawInner: string): string {
+  let out = "";
+  let pos = 0;
+  while (pos < rawInner.length) {
+    const lt = rawInner.indexOf("<", pos);
+    if (lt === -1) {
+      out += rawInner.slice(pos);
+      break;
+    }
+    out += rawInner.slice(pos, lt);
+    const gt = rawInner.indexOf(">", lt + 1);
+    if (gt === -1) {
+      out += " ";
+      break;
+    }
+    out += " ";
+    pos = gt + 1;
+  }
+  return out;
+}
+
 function cleanInnerHtml(rawInner: string): string {
-  return decodeBasicEntities(rawInner.replace(/<[^>]+>/g, " "))
+  return decodeBasicEntities(stripSimpleTags(rawInner))
     .replace(/\s+/g, " ")
     .trim();
 }
