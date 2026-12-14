@@ -79,6 +79,16 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   assert.equal(parsedAnchors.count, 1);
   assert.equal(parsedAnchors.anchors[0]!.id, "cu-anschutz");
 
+  const otherAnchorsCall = await worker.fetch(
+    mcpPost({ jsonrpc: "2.0", id: 22, method: "tools/call", params: { name: "list_anchors", arguments: { region: "space-peak" } } }),
+    env,
+  );
+  const otherAnchorsBody = (await otherAnchorsCall.json()) as { result: { content: Array<{ text: string }> } };
+  const parsedOther = JSON.parse(otherAnchorsBody.result.content[0]!.text) as { region: string; count: number; anchors: unknown[] };
+  assert.equal(parsedOther.region, "space-peak");
+  assert.equal(parsedOther.count, 0);
+  assert.equal(parsedOther.anchors.length, 0);
+
   const defaultCall = await worker.fetch(
     mcpPost({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "list_startups", arguments: {} } }),
     env,

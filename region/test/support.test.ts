@@ -28,7 +28,7 @@ test("genome-basin site.json wires extraLinks after the 9 contract surfaces", ()
 
 test("sites/genome-basin/pack/anchors.json has valid https URLs and zero em dashes", () => {
   const raw = readFileSync(join(ROOT, "sites/genome-basin/pack/anchors.json"), "utf8");
-  assert.equal(raw.includes("—"), false);
+  assert.equal(raw.includes("\u2014"), false);
   const data = JSON.parse(raw) as {
     region: string;
     anchors: Array<{ id: string; name: string; url: string; fact?: { sourceUrl?: string } }>;

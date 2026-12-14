@@ -38,7 +38,7 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
-    <link rel="canonical" href={new URL(here, Astro.site).toString()} />
+    {!noindex && <link rel="canonical" href={new URL(here, Astro.site).toString()} />}
     <meta name="color-scheme" content="only light" />
   </head>
   <body style={`--region: var(--c-region-${site.region}); --on-region: var(--c-on-region-${site.region})`}>
