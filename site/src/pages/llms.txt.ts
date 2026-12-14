@@ -142,6 +142,7 @@ export function buildLlmsTxt(
     "",
     `- [Dispatches](${link("/dispatches/")}): News from Colorado Startups, newest first.`,
     `- [Privacy Policy](${link("/privacy/")}): What the site collects, who helps run it, and how to ask us to delete your information.`,
+    `- [Terms of Use](${link("/terms/")}): Plain-English terms for using coloradostartups.org, its open data, its AI connectors, and Colorado Startups apps.`,
     "",
   ];
   return lines.join("\n");

@@ -1,0 +1,104 @@
+---
+// /terms/: renders data/legal/terms.md (OpenAI plugin ZIPs and storefront apps link here).
+import type { MarkdownHeading } from "astro";
+import { getEntry } from "astro:content";
+
+import InfoHeader from "../components/info/InfoHeader.astro";
+import Callout from "../components/ui/Callout.astro";
+import { DRAFT_NOTICE, formatUpdated, isDraftPolicy, stripHtmlComments } from "../components/info/privacy";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const entry = await getEntry("legal", "terms");
+if (!entry) throw new Error("data/legal/terms.md is missing; the /terms/ page cannot build without it.");
+const html = entry.rendered?.html;
+if (!html) throw new Error("data/legal/terms.md rendered no HTML.");
+const draft = isDraftPolicy(entry.data.status);
+const updated = entry.data.updated;
+
+const body = stripHtmlComments(html);
+const listed = entry.rendered?.metadata?.headings;
+const sections = (Array.isArray(listed) ? (listed as MarkdownHeading[]) : []).filter((h) => h.depth === 2);
+const split = sections[1] ? body.indexOf(`<h2 id="${sections[1].slug}"`) : -1;
+const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [body, ""];
+---
+
+<BaseLayout title={entry.data.title} description={entry.data.summary}>
+  <section class="section section--lit" aria-labelledby="page-title">
+    <div class="wrap">
+      <InfoHeader kicker="Using the site" title={entry.data.title}>
+        <p class="meta">Updated <time datetime={updated.toISOString().slice(0, 10)}>{formatUpdated(updated)}</time></p>
+      </InfoHeader>
+      {
+        draft && (
+          <Callout tone="slate" title={DRAFT_NOTICE.title}>
+            <p>{DRAFT_NOTICE.body}</p>
+          </Callout>
+        )
+      }
+      <div class="prose" set:html={intro} />
+      {
+        rest && (
+          <nav class="jump" aria-labelledby="terms-jump-label" data-terms-jump>
+            <p class="jump-label" id="terms-jump-label">
+              On this page
+            </p>
+            <ul>
+              {sections.map((s) => (
+                <li>
+                  <a href={`#${s.slug}`}>{s.text}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+      {rest && <div class="prose" set:html={rest} />}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .jump {
+    margin-top: var(--s-6);
+    max-width: var(--t-measure);
+  }
+  .jump-label {
+    margin-bottom: var(--s-2);
+    font-weight: 700;
+  }
+  .jump ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0 var(--s-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+  }
+  .prose :global(h2) {
+    margin-top: var(--s-7);
+    font-size: var(--t-step-2);
+  }
+  .prose :global(li) {
+    margin-bottom: var(--s-2);
+  }
+  .prose :global(h2:first-of-type + ul) {
+    padding: var(--s-5) var(--s-5) var(--s-5) calc(var(--s-6) + 1em);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-left: 4px solid var(--c-accent);
+    border-radius: var(--r-bevel);
+  }
+  .prose :global(h2:first-of-type + ul > li:last-child) {
+    margin-bottom: 0;
+  }
+  @supports (corner-shape: bevel) {
+    .prose :global(h2:first-of-type + ul) {
+      corner-shape: bevel;
+    }
+  }
+</style>
