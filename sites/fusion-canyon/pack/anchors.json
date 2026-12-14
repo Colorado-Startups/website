@@ -14,7 +14,7 @@
       "fact": {
         "text": "CSU's ALEPH laser sits in the Advanced Beam Laboratory on the Foothills Campus, which CSU places at 4325 Laporte Avenue.",
         "sourceUrl": "https://lasers.colostate.edu/maps-directions/",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "CSU Lasers - Maps & Directions",
         "read": "2026-12-11"
       },
       "sources": [
@@ -40,7 +40,7 @@
       "fact": {
         "text": "Advanced Energy's FY2024 10-K lists Fort Collins as a leased research and development, distribution, sales and service site, with corporate headquarters in Denver.",
         "sourceUrl": "https://www.sec.gov/Archives/edgar/data/927003/000155837025001038/aeis-20241231x10k.htm",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "U.S. SEC EDGAR (AEIS FY2024 10-K)",
         "read": "2026-12-11"
       },
       "sources": [
@@ -66,7 +66,7 @@
       "fact": {
         "text": "Woodward lists its corporate address as 1081 Woodward Way in Fort Collins.",
         "sourceUrl": "https://www.woodward.com/en/contact-us",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "Woodward - Contact Us",
         "read": "2026-12-11"
       },
       "sources": [
@@ -92,7 +92,7 @@
       "fact": {
         "text": "Broadcom lists a Fort Collins location on Ziegler Road among its company locations.",
         "sourceUrl": "https://www.broadcom.com/company/contact/locations",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "Broadcom - Locations",
         "read": "2026-12-11"
       },
       "sources": [
@@ -118,7 +118,7 @@
       "fact": {
         "text": "CSU gave 4203 Laporte Avenue as the ATLAS construction site for its April 24, 2026 topping-out event; it is a site address, not a confirmed building address.",
         "sourceUrl": "https://events.colostate.edu/en/8XFV416/g/4p445R4Em5/atlas-topping-out-celebration-4a8VVH7JCP/overview",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "CSU Events - ATLAS Topping-Out Celebration",
         "read": "2026-12-11"
       },
       "sources": [
@@ -144,7 +144,7 @@
       "fact": {
         "text": "Platte River says Rawhide Unit 1, its 280 MW coal unit, will be removed from its energy mix by Dec. 31, 2029.",
         "sourceUrl": "https://prpa.org/generation/rawhide-energy-station/",
-        "sourceTitle": "eia",
+        "sourceTitle": "Platte River Power Authority - Rawhide Energy Station",
         "read": "2026-12-11"
       },
       "sources": [
@@ -170,7 +170,7 @@
       "fact": {
         "text": "Xcimer says its Phoenix laser is up and running in its Denver laser bay.",
         "sourceUrl": "https://xcimer.energy/",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "Xcimer Energy",
         "read": "2026-12-11"
       },
       "sources": [
@@ -196,7 +196,7 @@
       "fact": {
         "text": "CSU's Administration Building on the main campus is at 900 Oval Drive.",
         "sourceUrl": "https://www.budgets.colostate.edu/Staff_Lists/Budgets_Staff.aspx",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "CSU Budgets - Main Campus Address",
         "read": "2026-12-11"
       },
       "sources": [
@@ -222,7 +222,7 @@
       "fact": {
         "text": "KRI designs and manufactures broad-beam ion sources, plasma sources and power supplies, and lists photonics, lasers and precision optics among its applications.",
         "sourceUrl": "https://ionsources.com/contact-us/",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "Kaufman & Robinson (KRI) - Contact Us",
         "read": "2026-12-11"
       },
       "sources": [
@@ -248,7 +248,7 @@
       "fact": {
         "text": "Intlvac lists its US address in Fort Collins and sells etch, evaporation and sputter coating systems to precision optics and photonics markets.",
         "sourceUrl": "https://www.intlvac.com/en-us/about-us/contact",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "Intlvac Thin Film Corporation - Contact",
         "read": "2026-12-11"
       },
       "sources": [
@@ -274,7 +274,7 @@
       "fact": {
         "text": "Shanghai Optics, a custom optics maker headquartered in Metuchen, New Jersey, lists a Midwest Office in Loveland.",
         "sourceUrl": "https://www.shanghai-optics.com/contact-us/",
-        "sourceTitle": "census_geocoder",
+        "sourceTitle": "Shanghai Optics - Contact Us",
         "read": "2026-12-11"
       },
       "sources": [
