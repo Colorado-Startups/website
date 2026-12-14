@@ -20,7 +20,7 @@ const FIXTURES: Record<string, unknown> = {
 function makeEnv(csRegion = "genome-basin"): Env {
   return {
     CS_REGION: csRegion,
-    CS_SITE_DOMAIN: "genomebasin.org",
+    CS_SITE_DOMAIN: "genomebasin.co",
     ASSETS: {
       async fetch(input: Request | string): Promise<Response> {
         const url = typeof input === "string" ? new URL(input) : new URL(input.url);
@@ -36,22 +36,26 @@ function makeEnv(csRegion = "genome-basin"): Env {
   };
 }
 
-function mcpPost(body: unknown, origin = "https://genomebasin.org"): Request {
-  return new Request("https://genomebasin.org/mcp", {
+function mcpPost(body: unknown, origin = "https://genomebasin.co", url = "https://genomebasin.co/mcp"): Request {
+  return new Request(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: origin },
     body: JSON.stringify(body),
   });
 }
 
-test("region worker MCP handles initialize, tools/list, and tools/call with default, override, and all region", async () => {
+test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC batches", async () => {
   const env = makeEnv();
 
-  const initRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "initialize" }), env);
+  const initRes = await worker.fetch(
+    mcpPost({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }),
+    env,
+  );
   assert.equal(initRes.status, 200);
   assert.equal(initRes.headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal(initRes.headers.get("Cache-Control"), "no-store");
-  const initJson = (await initRes.json()) as { result: { serverInfo: { name: string } } };
+  const initJson = (await initRes.json()) as { result: { protocolVersion: string; serverInfo: { name: string } } };
+  assert.equal(initJson.result.protocolVersion, "2025-06-18");
   assert.equal(initJson.result.serverInfo.name, "colorado-startups-genome-basin-mcp");
 
   const listRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 2, method: "tools/list" }), env);
@@ -121,29 +125,62 @@ test("region worker MCP handles initialize, tools/list, and tools/call with defa
   assert.equal(parsedSummary.info?.name, "Genome Basin");
   assert.equal(parsedSummary.info?.url, "https://coloradostartups.org/regions/genome-basin/");
   assert.deepEqual(parsedSummary.counts, { startups: 1, investors: 1, sponsors: 1, resources: 1, events: 1 });
+
+  const batchRes = await worker.fetch(
+    mcpPost([
+      { jsonrpc: "2.0", id: 10, method: "ping" },
+      { jsonrpc: "2.0", id: 11, method: "tools/list" },
+    ]),
+    env,
+  );
+  assert.equal(batchRes.status, 200);
+  const batchJson = (await batchRes.json()) as Array<{ id: number }>;
+  assert.equal(batchJson.length, 2);
+  assert.deepEqual(
+    batchJson.map((r) => r.id),
+    [10, 11],
+  );
+
+  const notifBatch = await worker.fetch(mcpPost([{ jsonrpc: "2.0", method: "notifications/initialized" }]), env);
+  assert.equal(notifBatch.status, 202);
+
+  const emptyBatch = await worker.fetch(mcpPost([]), env);
+  assert.equal(emptyBatch.status, 400);
 });
 
-test("region worker validates Origin, GET Accept header, JSON-RPC shape, and notifications", async () => {
+test("region worker validates Host, Origin, Content-Type, GET Accept header, and notifications", async () => {
   const env = makeEnv();
+
+  const badHost = await worker.fetch(
+    new Request("https://evil.example/mcp", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }),
+    env,
+  );
+  assert.equal(badHost.status, 403);
+
+  const localOriginOnProd = await worker.fetch(
+    mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }, "http://localhost:4321"),
+    env,
+  );
+  assert.equal(localOriginOnProd.status, 403);
 
   const badOrigin = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }, "https://evil.example"), env);
   assert.equal(badOrigin.status, 403);
 
-  const evilWorkersOrigin = await worker.fetch(
-    mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }, "https://evil.workers.dev"),
+  const badContentType = await worker.fetch(
+    new Request("https://genomebasin.co/mcp", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "{}" }),
     env,
   );
-  assert.equal(evilWorkersOrigin.status, 403);
+  assert.equal(badContentType.status, 415);
 
   const browserGet = await worker.fetch(
-    new Request("https://genomebasin.org/mcp", { method: "GET", headers: { Accept: "text/html" } }),
+    new Request("https://genomebasin.co/mcp", { method: "GET", headers: { Accept: "text/html" } }),
     env,
   );
   assert.equal(browserGet.status, 303);
-  assert.equal(browserGet.headers.get("Location"), "https://genomebasin.org/ai/");
+  assert.equal(browserGet.headers.get("Location"), "https://genomebasin.co/ai/");
 
   const clientGet = await worker.fetch(
-    new Request("https://genomebasin.org/mcp", { method: "GET", headers: { Accept: "application/json, text/event-stream" } }),
+    new Request("https://genomebasin.co/mcp", { method: "GET", headers: { Accept: "application/json, text/event-stream" } }),
     env,
   );
   assert.equal(clientGet.status, 405);
@@ -155,6 +192,6 @@ test("region worker validates Origin, GET Accept header, JSON-RPC shape, and not
   const notif = await worker.fetch(mcpPost({ jsonrpc: "2.0", method: "notifications/initialized" }), env);
   assert.equal(notif.status, 202);
 
-  const assetFallback = await worker.fetch(new Request("https://genomebasin.org/map/"), env);
+  const assetFallback = await worker.fetch(new Request("https://genomebasin.co/map/"), env);
   assert.equal(await assetFallback.text(), "static-asset");
 });

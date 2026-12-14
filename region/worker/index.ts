@@ -29,6 +29,9 @@ interface ToolDef {
   };
 }
 
+const SUPPORTED_VERSIONS = new Set(["2025-03-26", "2025-06-18"]);
+const MAX_BATCH_SIZE = 20;
+
 const DATA_FILES: Record<string, string> = {
   list_startups: "/data/companies.json",
   list_investors: "/data/investors.json",
@@ -110,18 +113,30 @@ const MCP_HEADERS = {
   "Cache-Control": "no-store",
 };
 
-function jsonResponse(body: unknown, status = 200): Response {
+function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       ...MCP_HEADERS,
+      ...extraHeaders,
     },
   });
 }
 
+function isLocalHost(host: string): boolean {
+  const h = host.toLowerCase();
+  return h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+}
+
+function isAllowedHost(host: string, env: Env): boolean {
+  const h = host.toLowerCase();
+  if (isLocalHost(h) || h.endsWith(".workers.dev")) return true;
+  if (env.CS_SITE_DOMAIN && h === env.CS_SITE_DOMAIN.toLowerCase()) return true;
+  return h === "coloradostartups.org" || h.endsWith(".coloradostartups.org");
+}
+
 function isAllowedOrigin(origin: string, url: URL, env: Env): boolean {
-  if (origin === url.origin) return true;
   let parsed: URL;
   try {
     parsed = new URL(origin);
@@ -129,14 +144,12 @@ function isAllowedOrigin(origin: string, url: URL, env: Env): boolean {
     return false;
   }
   const host = parsed.hostname.toLowerCase();
-  if ((parsed.protocol === "http:" || parsed.protocol === "https:") && (host === "localhost" || host === "127.0.0.1")) {
-    return true;
+  if (isLocalHost(host)) {
+    return isLocalHost(url.hostname) && (parsed.protocol === "http:" || parsed.protocol === "https:");
   }
+  if (origin === url.origin && parsed.protocol === "https:") return true;
   if (parsed.protocol !== "https:") return false;
-  if (env.CS_SITE_DOMAIN && host === env.CS_SITE_DOMAIN.toLowerCase()) {
-    return true;
-  }
-  return host === "coloradostartups.org" || host.endsWith(".coloradostartups.org");
+  return Boolean(env.CS_SITE_DOMAIN && host === env.CS_SITE_DOMAIN.toLowerCase());
 }
 
 async function loadJsonAsset(assets: Fetcher, origin: string, path: string): Promise<unknown> {
@@ -200,8 +213,8 @@ async function runTool(
     ]);
     const rawInfo = toRows(regionsRaw).find((r) => matchesRegionMeta(r, region)) ?? null;
     const regionInfo =
-      rawInfo && typeof rawInfo.url === "string" && rawInfo.url.startsWith("/")
-        ? { ...rawInfo, url: `https://coloradostartups.org${rawInfo.url}` }
+      rawInfo && typeof rawInfo.url === "string" && rawInfo.url.startsWith("/") && !rawInfo.url.startsWith("//")
+        ? { ...rawInfo, url: new URL(rawInfo.url, "https://coloradostartups.org").href }
         : rawInfo;
     const keys = ["startups", "investors", "sponsors", "resources", "events"];
     const counts = Object.fromEntries(
@@ -227,8 +240,71 @@ async function runTool(
   };
 }
 
+async function dispatchRpc(
+  item: unknown,
+  env: Env,
+  origin: string,
+): Promise<{ status: number; body: unknown } | null> {
+  if (!item || typeof item !== "object" || Array.isArray(item) || typeof (item as JsonRpcRequest).method !== "string") {
+    return { status: 400, body: { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } } };
+  }
+
+  const rpc = item as JsonRpcRequest;
+  if (rpc.id === undefined && rpc.method.startsWith("notifications/")) {
+    return null;
+  }
+
+  const id = rpc.id ?? null;
+  if (rpc.method === "initialize") {
+    const requested = typeof rpc.params?.protocolVersion === "string" ? rpc.params.protocolVersion : "";
+    const protocolVersion = SUPPORTED_VERSIONS.has(requested) ? requested : "2025-03-26";
+    return {
+      status: 200,
+      body: {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          protocolVersion,
+          capabilities: { tools: {} },
+          serverInfo: {
+            name: `colorado-startups-${env.CS_REGION ?? "region"}-mcp`,
+            version: "1.0.0",
+          },
+        },
+      },
+    };
+  }
+
+  if (rpc.method === "notifications/initialized" || rpc.method === "ping") {
+    return { status: 200, body: { jsonrpc: "2.0", id, result: {} } };
+  }
+
+  if (rpc.method === "tools/list") {
+    return { status: 200, body: { jsonrpc: "2.0", id, result: { tools: TOOLS } } };
+  }
+
+  if (rpc.method === "tools/call") {
+    const params = rpc.params ?? {};
+    const name = typeof params.name === "string" ? params.name : "";
+    const args = (params.arguments && typeof params.arguments === "object"
+      ? params.arguments
+      : {}) as Record<string, unknown>;
+    const result = await runTool(name, args, env, origin);
+    return { status: 200, body: { jsonrpc: "2.0", id, result } };
+  }
+
+  return {
+    status: 404,
+    body: { jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${rpc.method}` } },
+  };
+}
+
 export async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if (!isAllowedHost(url.hostname, env)) {
+    return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Forbidden host" } }, 403);
+  }
+
   const origin = request.headers.get("Origin");
   if (origin && !isAllowedOrigin(origin, url, env)) {
     return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Forbidden origin" } }, 403);
@@ -249,7 +325,12 @@ export async function handleMcpRequest(request: Request, env: Env): Promise<Resp
   }
 
   if (request.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405);
+    return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "POST" });
+  }
+
+  const contentType = request.headers.get("Content-Type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Unsupported Media Type" } }, 415);
   }
 
   let parsed: unknown;
@@ -259,50 +340,23 @@ export async function handleMcpRequest(request: Request, env: Env): Promise<Resp
     return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
   }
 
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || typeof (parsed as JsonRpcRequest).method !== "string") {
-    return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } }, 400);
+  if (Array.isArray(parsed)) {
+    if (parsed.length === 0 || parsed.length > MAX_BATCH_SIZE) {
+      return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid batch" } }, 400);
+    }
+    const results = await Promise.all(parsed.map((item) => dispatchRpc(item, env, url.origin)));
+    const bodies = results.filter((r): r is { status: number; body: unknown } => r !== null).map((r) => r.body);
+    if (bodies.length === 0) {
+      return new Response(null, { status: 202, headers: MCP_HEADERS });
+    }
+    return jsonResponse(bodies, 200);
   }
 
-  const rpc = parsed as JsonRpcRequest;
-  if (rpc.id === undefined && rpc.method.startsWith("notifications/")) {
+  const res = await dispatchRpc(parsed, env, url.origin);
+  if (res === null) {
     return new Response(null, { status: 202, headers: MCP_HEADERS });
   }
-
-  const id = rpc.id ?? null;
-  if (rpc.method === "initialize") {
-    return jsonResponse({
-      jsonrpc: "2.0",
-      id,
-      result: {
-        protocolVersion: "2025-03-26",
-        capabilities: { tools: {} },
-        serverInfo: {
-          name: `colorado-startups-${env.CS_REGION ?? "region"}-mcp`,
-          version: "1.0.0",
-        },
-      },
-    });
-  }
-
-  if (rpc.method === "notifications/initialized" || rpc.method === "ping") {
-    return jsonResponse({ jsonrpc: "2.0", id, result: {} });
-  }
-
-  if (rpc.method === "tools/list") {
-    return jsonResponse({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
-  }
-
-  if (rpc.method === "tools/call") {
-    const params = rpc.params ?? {};
-    const name = typeof params.name === "string" ? params.name : "";
-    const args = (params.arguments && typeof params.arguments === "object"
-      ? params.arguments
-      : {}) as Record<string, unknown>;
-    const result = await runTool(name, args, env, url.origin);
-    return jsonResponse({ jsonrpc: "2.0", id, result });
-  }
-
-  return jsonResponse({ jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${rpc.method}` } }, 404);
+  return jsonResponse(res.body, res.status);
 }
 
 export default {
