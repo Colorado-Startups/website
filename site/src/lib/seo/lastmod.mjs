@@ -127,6 +127,9 @@ export function dataDates(dataDir = DATA_DIR) {
   const privacy = calendarDate(frontMatter(readText(path.join(dataDir, "legal/privacy.md")))?.updated);
   if (privacy !== null) dates.set("/privacy/", privacy);
 
+  const terms = calendarDate(frontMatter(readText(path.join(dataDir, "legal/terms.md")))?.updated);
+  if (terms !== null) dates.set("/terms/", terms);
+
   // The Leaderboard shows the newest edition by `published` (lib/leaderboard/board.ts).
   const editionDir = path.join(dataDir, "leaderboard/editions");
   /** @type {string | null} */
