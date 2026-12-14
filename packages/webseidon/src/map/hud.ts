@@ -113,9 +113,10 @@ export function buildDistrictHudModel(
   placement: PlacementFilter,
 ): DistrictHudModel {
   const pins = filterMapPins(payload.pins, category, placement);
+  const usePinSource = payload.pins.length > 0;
   const telemetry = emptyTelemetry();
 
-  if (pins.length > 0) {
+  if (usePinSource) {
     for (const pin of pins) {
       telemetry[pin.category] += 1;
       telemetry.total += 1;
@@ -164,7 +165,7 @@ export function buildDistrictHudModel(
           id: region.id,
           label: region.name,
           color: region.color,
-          total: pins.length > 0 ? pinCount : cityFallback,
+          total: usePinSource ? pinCount : cityFallback,
           bounds,
           center: boundsCenter(bounds),
           siteUrl: REGION_SITE_URLS[region.id],
@@ -179,7 +180,7 @@ export function buildDistrictHudModel(
             id: city.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
             label: city.name,
             color: city.color || payload.regions[0]?.color || "#0568A4",
-            total: pins.length > 0 ? pinCount : fallback,
+            total: usePinSource ? pinCount : fallback,
             center: [city.lon, city.lat] as [number, number],
           };
         })

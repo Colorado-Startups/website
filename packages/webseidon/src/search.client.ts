@@ -159,12 +159,22 @@ export function initEcosystemSearch(root: HTMLElement | null = document.querySel
       return;
     }
 
-    const searchRes = await api.search(query);
-    if (mySeq !== seq) return;
-
-    const hits = searchRes.results.slice(0, MAX_FEDERATED_RESULTS);
-    const items = await Promise.all(hits.map((h) => h.data()));
-    if (mySeq !== seq) return;
+    let items: PagefindData[] = [];
+    try {
+      const searchRes = await api.search(query);
+      if (mySeq !== seq) return;
+      const hits = searchRes.results.slice(0, MAX_FEDERATED_RESULTS);
+      const settled = await Promise.allSettled(hits.map((h) => h.data()));
+      if (mySeq !== seq) return;
+      items = settled
+        .filter((r): r is PromiseFulfilledResult<PagefindData> => r.status === "fulfilled")
+        .map((r) => r.value);
+    } catch {
+      if (mySeq !== seq) return;
+      federatedStatus.textContent = "Federated search hit a network issue; use the site links below to search directly.";
+      federatedList.replaceChildren();
+      return;
+    }
 
     const cards: HTMLElement[] = [];
     for (const item of items) {

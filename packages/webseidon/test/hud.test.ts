@@ -92,6 +92,11 @@ test("buildDistrictHudModel builds statewide district targets and filters teleme
   assert.equal(mentorsOnly.telemetry.mentors, 1);
   assert.equal(mentorsOnly.targets[0]?.total, 0);
   assert.equal(mentorsOnly.targets[1]?.total, 1);
+
+  const emptyFilter = buildDistrictHudModel(statewidePayload, "events", "surrounding");
+  assert.equal(emptyFilter.telemetry.total, 0);
+  assert.equal(emptyFilter.targets[0]?.total, 0);
+  assert.equal(emptyFilter.targets[1]?.total, 0);
 });
 
 test("buildDistrictHudModel builds top sorted city hub targets in regional mode", () => {

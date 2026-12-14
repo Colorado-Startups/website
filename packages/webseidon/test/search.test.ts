@@ -37,11 +37,19 @@ test("identifySiteForUrl matches exact origin badge or falls back cleanly", () =
   assert.equal(identifySiteForUrl("http://127.0.0.1:4321/events/", "photon-mountain").id, "photon-mountain");
 });
 
-test("parseExcerptSegments keeps mark highlights, strips HTML tags, and decodes basic entities in one pass", () => {
+test("parseExcerptSegments keeps mark highlights, drops tags in O(n), and decodes basic entities in one pass", () => {
   const segs = parseExcerptSegments("Lead <b>bold</b> &amp; <mark>quantum</mark> &amp;lt;tag&amp;gt; <img src=x>");
   assert.deepEqual(segs, [
     { text: "Lead bold & ", highlighted: false },
     { text: "quantum", highlighted: true },
     { text: " &lt;tag&gt; ", highlighted: false },
+  ]);
+
+  const tricky = parseExcerptSegments("A <scr<script>ipt> <MARK>one</MARK> <mark>unclosed <<< text");
+  assert.deepEqual(tricky, [
+    { text: "A ipt> ", highlighted: false },
+    { text: "one", highlighted: true },
+    { text: " ", highlighted: false },
+    { text: "unclosed <<< text", highlighted: true },
   ]);
 });

@@ -133,28 +133,42 @@ function decodeBasicEntities(text: string): string {
   return text.replace(/&(?:lt|gt|quot|#39|#x27|nbsp|amp);/gi, (ent) => ENTITY_DECODE[ent.toLowerCase()] ?? ent);
 }
 
-/** Splits a Pagefind HTML excerpt safely into plain text and highlighted `<mark>` spans without HTML execution. */
+/** Splits a Pagefind HTML excerpt safely in O(n) without HTML tag regexes or HTML execution. */
 export function parseExcerptSegments(rawExcerpt: string): ExcerptSegment[] {
   const segments: ExcerptSegment[] = [];
-  const pattern = /<mark>(.*?)<\/mark>/gi;
-  let lastIndex = 0;
+  let highlighted = false;
+  let cursor = 0;
 
-  const cleanText = (s: string) => decodeBasicEntities(s.replace(/<[^>]*>/g, ""));
-
-  for (const match of rawExcerpt.matchAll(pattern)) {
-    const start = match.index ?? 0;
-    if (start > lastIndex) {
-      const before = cleanText(rawExcerpt.slice(lastIndex, start));
-      if (before) segments.push({ text: before, highlighted: false });
+  const pushText = (chunk: string) => {
+    const cleaned = decodeBasicEntities(chunk);
+    if (!cleaned) return;
+    const prev = segments.at(-1);
+    if (prev && prev.highlighted === highlighted) {
+      prev.text += cleaned;
+    } else {
+      segments.push({ text: cleaned, highlighted });
     }
-    const marked = cleanText(match[1] ?? "");
-    if (marked) segments.push({ text: marked, highlighted: true });
-    lastIndex = start + match[0].length;
+  };
+
+  while (cursor < rawExcerpt.length) {
+    const lt = rawExcerpt.indexOf("<", cursor);
+    if (lt === -1) {
+      pushText(rawExcerpt.slice(cursor));
+      break;
+    }
+    if (lt > cursor) {
+      pushText(rawExcerpt.slice(cursor, lt));
+    }
+    const gt = rawExcerpt.indexOf(">", lt + 1);
+    if (gt === -1) {
+      pushText(rawExcerpt.slice(lt));
+      break;
+    }
+    const tag = rawExcerpt.slice(lt + 1, gt).trim().toLowerCase();
+    if (tag === "mark") highlighted = true;
+    else if (tag === "/mark") highlighted = false;
+    cursor = gt + 1;
   }
 
-  if (lastIndex < rawExcerpt.length) {
-    const tail = cleanText(rawExcerpt.slice(lastIndex));
-    if (tail) segments.push({ text: tail, highlighted: false });
-  }
   return segments;
 }
