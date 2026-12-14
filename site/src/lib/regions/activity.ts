@@ -124,7 +124,9 @@ export function regionCounts(
 ): RegionCounts {
   const startups = board.filter((c) => placementForRecord({ id: c.id, city: c.hq_city, lat: c.lat, lon: c.lon }, regions).region === region).length;
   const investorCount = countRegionInvestors(region, investors, cards, regions);
-  const eventCount = events.filter((e) => placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region === region).length;
+  const eventCount = events.filter(
+    (e) => e.inPerson && placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region === region,
+  ).length;
   const resourceCount = cards.filter((c) => c.type !== "investor" && placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions).region === region).length;
   return { startups, investors: investorCount, events: eventCount, resources: resourceCount };
 }
@@ -140,20 +142,20 @@ export function regionPlacementBreakdown(
 ): { inBoundary: RegionCounts; surrounding: RegionCounts } {
   const inBoundary: RegionCounts = { startups: 0, investors: 0, events: 0, resources: 0 };
   const surrounding: RegionCounts = { startups: 0, investors: 0, events: 0, resources: 0 };
-  const add = (bucket: keyof RegionCounts, res: { region: PlaceRegion; placement?: string }, cityHint: string) => {
+  const add = (bucket: keyof RegionCounts, res: { region: PlaceRegion; placement?: string }) => {
     if (res.region !== region) return;
-    const isSur =
-      res.placement === "surrounding" ||
-      (!res.placement && !regions?.find((r) => r.id === region)?.cities.some((c) => c.toLowerCase() === cityHint.trim().toLowerCase()));
-    if (isSur) surrounding[bucket] += 1;
+    if (res.placement === "surrounding") surrounding[bucket] += 1;
     else inBoundary[bucket] += 1;
   };
-  for (const c of board) add("startups", placementForRecord({ id: c.id, city: c.hq_city, lat: c.lat, lon: c.lon }, regions), c.hq_city);
+  for (const c of board) add("startups", placementForRecord({ id: c.id, city: c.hq_city, lat: c.lat, lon: c.lon }, regions));
   const dedupedInv = dedupeRegionInvestors(region, investors, cards, regions);
-  for (const f of dedupedInv.firms) add("investors", placementForRecord({ id: f.id, city: f.hq_city, lat: f.lat, lon: f.lon }, regions), f.hq_city);
-  for (const c of dedupedInv.extraCards) add("investors", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions), c.city);
-  for (const c of cards) if (c.type !== "investor") add("resources", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions), c.city);
-  for (const e of events) add("events", placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions), "");
+  for (const f of dedupedInv.firms) add("investors", placementForRecord({ id: f.id, city: f.hq_city, lat: f.lat, lon: f.lon }, regions));
+  for (const c of dedupedInv.extraCards) add("investors", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
+  for (const c of cards) if (c.type !== "investor") add("resources", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
+  for (const e of events) {
+    if (!e.inPerson) continue;
+    add("events", placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions));
+  }
   return { inBoundary, surrounding };
 }
 

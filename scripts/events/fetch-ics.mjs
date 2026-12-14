@@ -42,13 +42,47 @@ export const ROOT = path.resolve(here, "../..");
 export const SNAPSHOT_PATH = path.join(ROOT, "data/events/upcoming.json");
 export const VENUE_GEO_PATH = path.join(ROOT, "data/events/venue-geo.json");
 
-function loadVenueGeo(repoRoot) {
+const VALID_PLACEMENTS = new Set(["inside", "surrounding", "statewide", "elsewhere"]);
+
+export function sanitizeVenueGeoEntry(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out = {};
+  if (typeof raw.region === "string" && raw.region.trim()) out.region = raw.region.trim();
+  if (typeof raw.placement === "string" && VALID_PLACEMENTS.has(raw.placement)) out.placement = raw.placement;
+  if (typeof raw.distance_km === "number" && Number.isFinite(raw.distance_km) && raw.distance_km >= 0) {
+    out.distance_km = raw.distance_km;
+  }
+  if (typeof raw.address === "string") {
+    const trimmed = raw.address.trim().slice(0, 200);
+    if (trimmed.length > 0) out.address = trimmed;
+  }
+  if (
+    typeof raw.lat === "number" &&
+    Number.isFinite(raw.lat) &&
+    raw.lat >= -90 &&
+    raw.lat <= 90 &&
+    typeof raw.lon === "number" &&
+    Number.isFinite(raw.lon) &&
+    raw.lon >= -180 &&
+    raw.lon <= 180
+  ) {
+    out.lat = raw.lat;
+    out.lon = raw.lon;
+  }
+  if (typeof raw.geo_source === "string" && /^https:\/\/\S+$/.test(raw.geo_source.trim())) {
+    out.geo_source = raw.geo_source.trim();
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+export function loadVenueGeo(repoRoot) {
   const filePath = path.join(repoRoot, "data/events/venue-geo.json");
   if (!existsSync(filePath)) return new Map();
   const doc = JSON.parse(readFileSync(filePath, "utf8"));
   const out = new Map();
   for (const [k, v] of Object.entries(doc?.venues ?? {})) {
-    if (v && typeof v === "object") out.set(k.trim().replace(/\s+/g, " ").toLowerCase(), v);
+    const clean = sanitizeVenueGeoEntry(v);
+    if (clean) out.set(k.trim().replace(/\s+/g, " ").toLowerCase(), clean);
   }
   return out;
 }

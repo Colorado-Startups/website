@@ -144,6 +144,7 @@ export function buildMapPayload(
         color,
         ...emptyCounts(),
         insideCounts: emptyCounts(),
+        surroundingCounts: emptyCounts(),
       });
     }
   }
@@ -231,6 +232,8 @@ export function buildMapPayload(
           cityHit[category] += 1;
           if (result.placement === "inside" && cityHit.insideCounts) {
             cityHit.insideCounts[category] += 1;
+          } else if (result.placement === "surrounding" && cityHit.surroundingCounts) {
+            cityHit.surroundingCounts[category] += 1;
           }
         }
       }

@@ -38,27 +38,32 @@ function geoFields(r: { address?: string | null; lat?: number | null; lon?: numb
   return out;
 }
 
+function locationCityHint(location: string | null | undefined, regions?: readonly Region[]): string {
+  if (!location) return "";
+  const parts = location.split(",").reverse();
+  for (const part of parts) {
+    if (regionForCity(part, regions) !== ELSEWHERE) {
+      return part.trim();
+    }
+  }
+  return "";
+}
+
 export function placementForRecord(
   input: AssignRegionInput & { location?: string | null },
   regions?: readonly Region[],
-): { region: PlaceRegion; placement?: PlacementKind; distance_km?: number } {
-  const hasCoords =
-    typeof input.lat === "number" &&
-    Number.isFinite(input.lat) &&
-    typeof input.lon === "number" &&
-    Number.isFinite(input.lon);
-  const hasExplicit = Boolean(input.region && String(input.region).trim());
-  if (hasCoords || hasExplicit) {
-    const res = assignRegionPlacement(input, regions);
-    const mapped: PlaceRegion = res.region === "statewide" ? ELSEWHERE : res.region;
-    return {
-      region: mapped,
-      ...(hasCoords ? { placement: res.placement } : {}),
-      ...(typeof res.distanceKm === "number" ? { distance_km: res.distanceKm } : {}),
-    };
-  }
-  const cityRegion = input.location ? placeRegion(input.location, regions) : regionForCity(input.city ?? "", regions);
-  return { region: cityRegion };
+): { region: PlaceRegion; placement: PlacementKind; distance_km?: number } {
+  const resolvedInput: AssignRegionInput =
+    !input.city && input.location
+      ? { ...input, city: locationCityHint(input.location, regions) }
+      : input;
+  const res = assignRegionPlacement(resolvedInput, regions);
+  const mapped: PlaceRegion = res.region === "statewide" ? ELSEWHERE : res.region;
+  return {
+    region: mapped,
+    placement: res.placement,
+    ...(typeof res.distanceKm === "number" ? { distance_km: res.distanceKm } : {}),
+  };
 }
 
 /** One JSON response, the way resources.json.ts answers. */
@@ -150,17 +155,20 @@ export function placeRegion(location: string | null, regions?: readonly Region[]
 /** Upcoming events as the calendar page lists them, each with its region. */
 export function openEvents(events: readonly CalendarEvent[], regions?: readonly Region[]): OpenEvent[] {
   return events.map((e) => {
-    const resolved = placementForRecord(
-      {
-        id: e.id,
-        region: e.region,
-        location: e.location,
-        lat: e.lat,
-        lon: e.lon,
-        online: !e.inPerson && !e.location,
-      },
-      regions,
-    );
+    const hasCoords = typeof e.lat === "number" && Number.isFinite(e.lat) && typeof e.lon === "number" && Number.isFinite(e.lon);
+    const resolved = !e.inPerson
+      ? { region: ELSEWHERE as PlaceRegion, placement: "statewide" as const }
+      : placementForRecord(
+          {
+            id: e.id,
+            region: e.region,
+            location: e.location,
+            lat: e.lat,
+            lon: e.lon,
+            online: !hasCoords && !e.location,
+          },
+          regions,
+        );
     return {
       id: e.id,
       title: e.title,
@@ -172,7 +180,7 @@ export function openEvents(events: readonly CalendarEvent[], regions?: readonly 
       inPerson: e.inPerson,
       ...geoFields(e),
       ...resolved,
-      ...(e.placement !== undefined && resolved.placement === undefined ? { placement: e.placement } : {}),
+      ...(e.placement !== undefined && (!hasCoords || resolved.placement === undefined) ? { placement: e.placement } : {}),
       ...(e.distance_km !== undefined && resolved.distance_km === undefined ? { distance_km: e.distance_km } : {}),
     };
   });

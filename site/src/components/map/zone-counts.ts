@@ -61,7 +61,7 @@ export async function zoneCounts(now = new Date()): Promise<ZoneCounts[]> {
     name: r.name,
     companies: honoreesIn(r.id, board, regions).length,
     investors: countRegionInvestors(r.id, investors, cards, regions),
-    events: week.filter((e) => placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region === r.id).length,
+    events: week.filter((e) => e.inPerson && placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region === r.id).length,
     resources: inRegion(r.id, cards, (c) => c.city, regions).length,
   }));
 }

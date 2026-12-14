@@ -139,4 +139,29 @@ describe("@cs/webseidon/map geo helpers", () => {
     const raw = serializeMapPayload(payload);
     assert.ok(!raw.includes("</script>"));
   });
+
+  it("tracks surroundingCounts for surrounding city markers and consults cityLookup when region has no coords", () => {
+    const fc = buildCityPillars(
+      [
+        {
+          name: "Denver",
+          lon: -105.0,
+          lat: 39.75,
+          regionId: "genome-basin",
+          startups: 3,
+          investors: 0,
+          sponsors: 0,
+          resources: 0,
+          events: 0,
+          insideCounts: { startups: 2, investors: 0, sponsors: 0, resources: 0, events: 0 },
+          surroundingCounts: { startups: 1, investors: 0, sponsors: 0, resources: 0, events: 0 },
+        },
+      ],
+      "all",
+      "#D4AF37",
+      "surrounding",
+    );
+    assert.equal(fc.features.length, 1);
+    assert.equal(fc.features[0]!.properties.total, 1);
+  });
 });

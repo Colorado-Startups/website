@@ -14,6 +14,7 @@ import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { openCompanies, openEvents, openInvestors, openSponsors } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { SURROUNDING_RADIUS_KM } from "../../lib/regions/match";
 
 const root = join(process.cwd(), "..");
 const geoJson = JSON.parse(readFileSync(join(root, "data/geo/regions.geojson"), "utf8")) as {
@@ -34,13 +35,19 @@ const sponsors = openSponsors(
 const resources = await activeCards();
 const events = openEvents(upcomingEvents(SNAPSHOT, new Date()));
 
-const payload = buildMapPayload("Colorado Startups", null, geoJson.features, {
-  startups: companies,
-  investors,
-  sponsors,
-  resources,
-  events,
-});
+const payload = buildMapPayload(
+  "Colorado Startups",
+  null,
+  geoJson.features,
+  {
+    startups: companies,
+    investors,
+    sponsors,
+    resources,
+    events,
+  },
+  { surroundingMaxKm: SURROUNDING_RADIUS_KM },
+);
 const poster = projectSvgPoster(payload.regions, payload.cities, payload.pins, 720, 400);
 const payloadJson = serializeMapPayload(payload);
 const inBoundaryTotal = payload.counts

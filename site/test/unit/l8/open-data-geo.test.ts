@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { openCompanies, openEvents, openInvestors, openRegions, placementForRecord } from "../../../src/lib/data/open-data";
+import { buildMapPayload } from "@cs/webseidon/map";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { regionCounts, regionPlacementBreakdown } from "../../../src/lib/regions/activity";
-import { REGIONS } from "../../../src/lib/regions/match";
+import { assignRegionPlacement, REGIONS, SURROUNDING_RADIUS_KM, type GeoFeature } from "../../../src/lib/regions/match";
 import { inRegion } from "../../../src/lib/regions/page";
 
 describe("coordinate-based region placement and breakdowns", () => {
@@ -120,5 +124,62 @@ describe("coordinate-based region placement and breakdowns", () => {
     const reg = openRegions(REGIONS, [], { board: companies, investors: [], events: [] }).find((r) => r.id === "genome-basin");
     expect(reg?.counts?.inBoundary?.startups).toBe(1);
     expect(reg?.counts?.surrounding?.startups).toBe(1);
+  });
+
+  it("assigns placement for coordinate-less cities/events, guards online events, and matches Pueblo radius", () => {
+    const preTaggedNearby = placementForRecord({ id: "longmont-co", region: "photon-mountain", city: "Longmont" }, REGIONS);
+    expect(preTaggedNearby.region).toBe("photon-mountain");
+    expect(preTaggedNearby.placement).toBe("inside");
+
+    const untaggedNearby = placementForRecord({ id: "parker-co", city: "Parker" }, REGIONS);
+    expect(untaggedNearby.region).toBe("aero-plateau");
+    expect(untaggedNearby.placement).toBe("surrounding");
+
+    const boulderEvent = {
+      id: "ev-boulder",
+      title: "Boulder Meetup",
+      start: "2026-12-16T18:00:00-07:00",
+      end: "2026-12-16T20:00:00-07:00",
+      allDay: false,
+      location: "1515 Walnut St #200, Boulder, CO 80302, USA",
+      url: "https://example.com/boulder-ev",
+      inPerson: true,
+    };
+    const onlineZoom = {
+      id: "ev-zoom",
+      title: "Online Denver Call",
+      start: "2026-12-16T12:00:00-07:00",
+      end: "2026-12-16T13:00:00-07:00",
+      allDay: false,
+      location: "Zoom, Denver, CO",
+      url: "https://example.com/zoom",
+      inPerson: false,
+    };
+    const shapedEvents = openEvents([boulderEvent, onlineZoom], REGIONS);
+    expect(shapedEvents[0]?.region).toBe("photon-mountain");
+    expect(shapedEvents[0]?.placement).toBe("inside");
+    expect(shapedEvents[1]?.region).toBe("elsewhere");
+    expect(shapedEvents[1]?.placement).toBe("statewide");
+
+    const breakdown = regionPlacementBreakdown("photon-mountain", [], [], [], [boulderEvent, onlineZoom], REGIONS);
+    expect(breakdown.inBoundary.events).toBe(1);
+    expect(breakdown.surrounding.events).toBe(0);
+    expect(regionCounts("photon-mountain", [], [], [], [boulderEvent, onlineZoom], REGIONS).events).toBe(1);
+
+    const geoPath = fileURLToPath(new URL("../../../../data/geo/regions.geojson", import.meta.url));
+    const geo = JSON.parse(readFileSync(path.resolve(geoPath), "utf8")) as { features: GeoFeature[] };
+    const puebloAssigned = assignRegionPlacement({ id: "pueblo", lat: 38.2544, lon: -104.6091 }, REGIONS, geo.features);
+    expect(puebloAssigned.region).toBe("space-peak");
+    expect(puebloAssigned.placement).toBe("surrounding");
+
+    const mapPayload = buildMapPayload(
+      "Colorado Startups",
+      null,
+      geo.features as never,
+      { startups: [{ id: "pueblo", name: "Pueblo Co", hq_city: "Pueblo", lat: 38.2544, lon: -104.6091 }] },
+      { surroundingMaxKm: SURROUNDING_RADIUS_KM },
+    );
+    expect(mapPayload.pins[0]?.regionId).toBe("space-peak");
+    expect(mapPayload.pins[0]?.placement).toBe("surrounding");
   });
 });

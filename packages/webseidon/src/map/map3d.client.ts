@@ -294,6 +294,18 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
           "circle-stroke-color": ["get", "color"],
         },
       });
+      map.addLayer({
+        id: "ws-address-elsewhere",
+        type: "circle",
+        source: "ws-address-pins",
+        filter: ["==", ["get", "placement"], "elsewhere"],
+        paint: {
+          "circle-radius": 4,
+          "circle-color": "#384C8F",
+          "circle-stroke-width": 1.5,
+          "circle-stroke-color": "#ffffff",
+        },
+      });
     });
 
     map.on("error", (ev) => {
@@ -321,7 +333,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         new maplibre.Popup().setLngLat(coords).setHTML(renderPopupHtml(props)).addTo(map);
       };
 
-      for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding"]) {
+      for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding", "ws-address-elsewhere"]) {
         map.on("click", layerId, (e) => {
           const feat = e.features?.[0];
           if (!feat || feat.geometry.type !== "Point") return;
@@ -335,7 +347,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         openPopupAt([e.lngLat.lng, e.lngLat.lat], (feat.properties ?? {}) as Record<string, unknown>);
       });
 
-      for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding", "ws-pillars-3d"]) {
+      for (const layerId of ["ws-pins-circle", "ws-address-inside", "ws-address-surrounding", "ws-address-elsewhere", "ws-pillars-3d"]) {
         map.on("mouseenter", layerId, () => {
           if (map) map.getCanvas().style.cursor = "pointer";
         });

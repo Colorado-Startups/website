@@ -33,12 +33,13 @@ const { events } = Astro.props;
 /** A way out's click mark. */
 const out = (source: string) => trackAttrs("event_out", { where: "event-calendar-list", source });
 
-/** The event's placement (region + inside/surrounding), preferring coordinates/geocoded region before city text. */
+/** The event's placement (region + inside/surrounding), requiring inPerson before coordinate/city lookup. */
 function placementOf(e: CalendarEvent): { region: string; placement?: string } {
+  if (!e.inPerson) return { region: "" };
   if (typeof e.lat === "number" && Number.isFinite(e.lat) && typeof e.lon === "number" && Number.isFinite(e.lon)) {
     return placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, REGIONS);
   }
-  if (!e.inPerson || !e.location) return { region: "" };
+  if (!e.location) return { region: "" };
   const resolved = placementForRecord({ id: e.id, region: e.region, location: e.location }, REGIONS);
   return { region: resolved.region, placement: resolved.placement ?? e.placement };
 }

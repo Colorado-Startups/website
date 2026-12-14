@@ -130,12 +130,21 @@ export function distanceToFeatureKm(lat: number, lon: number, feature: PolygonFe
   return best;
 }
 
+const DEFAULT_SURROUNDING_RADIUS_KM: Readonly<Record<string, number>> = {
+  "photon-mountain": 40,
+  "genome-basin": 40,
+  "aero-plateau": 40,
+  "fusion-canyon": 40,
+  "space-peak": 55,
+  "therma-mesa": 95,
+};
+
 function maxKmFor(regionId: string, options?: ClassifyOptions): number {
   if (typeof options?.surroundingMaxKm === "number") return options.surroundingMaxKm;
   if (options?.surroundingMaxKm && typeof options.surroundingMaxKm[regionId] === "number") {
     return options.surroundingMaxKm[regionId];
   }
-  return 50;
+  return DEFAULT_SURROUNDING_RADIUS_KM[regionId] ?? 50;
 }
 
 export function classifyAddressPlacement(
@@ -165,10 +174,12 @@ export function classifyAddressPlacement(
         }
         // Outside tagged polygon beyond its cutoff: fall through to coordinate search across all regions.
       } else {
-        return { region: explicitRaw, placement: "inside" };
+        const hit = input.city ? options?.cityLookup?.get(normalizePlaceKey(input.city)) : undefined;
+        return { region: explicitRaw, placement: hit && hit.region === explicitRaw ? hit.placement : "inside" };
       }
     } else {
-      return { region: explicitRaw, placement: "inside" };
+      const hit = input.city ? options?.cityLookup?.get(normalizePlaceKey(input.city)) : undefined;
+      return { region: explicitRaw, placement: hit && hit.region === explicitRaw ? hit.placement : "inside" };
     }
   }
 
