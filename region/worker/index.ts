@@ -198,7 +198,11 @@ async function runTool(
       loadJsonAsset(env.ASSETS, origin, "/data/regions.json"),
       ...Object.values(DATA_FILES).map((p) => loadJsonAsset(env.ASSETS, origin, p)),
     ]);
-    const regionInfo = toRows(regionsRaw).find((r) => matchesRegionMeta(r, region)) ?? null;
+    const rawInfo = toRows(regionsRaw).find((r) => matchesRegionMeta(r, region)) ?? null;
+    const regionInfo =
+      rawInfo && typeof rawInfo.url === "string" && rawInfo.url.startsWith("/")
+        ? { ...rawInfo, url: `https://coloradostartups.org${rawInfo.url}` }
+        : rawInfo;
     const keys = ["startups", "investors", "sponsors", "resources", "events"];
     const counts = Object.fromEntries(
       keys.map((k, i) => [k, toRows(datasets[i]).filter((r) => matchesDatasetRegion(r, region)).length]),
@@ -238,7 +242,10 @@ export async function handleMcpRequest(request: Request, env: Env): Promise<Resp
         headers: { Location: new URL("/ai/", url).toString(), ...MCP_HEADERS },
       });
     }
-    return jsonResponse({ name: `colorado-startups-${env.CS_REGION ?? "region"}-mcp`, version: "1.0.0", endpoint: "/mcp" });
+    return new Response(null, {
+      status: 405,
+      headers: { Allow: "POST", ...MCP_HEADERS },
+    });
   }
 
   if (request.method !== "POST") {
@@ -267,7 +274,7 @@ export async function handleMcpRequest(request: Request, env: Env): Promise<Resp
       jsonrpc: "2.0",
       id,
       result: {
-        protocolVersion: "2024-11-05",
+        protocolVersion: "2025-03-26",
         capabilities: { tools: {} },
         serverInfo: {
           name: `colorado-startups-${env.CS_REGION ?? "region"}-mcp`,

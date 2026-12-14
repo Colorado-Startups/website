@@ -12,8 +12,8 @@ const FIXTURES: Record<string, unknown> = {
   "/data/resources.json": [{ id: "lg", name: "Lab Grant", region: "genome-basin" }],
   "/data/events.json": [{ id: "fd", name: "Founder Demo", region: "genome-basin" }],
   "/data/regions.json": [
-    { id: "genome-basin", name: "Genome Basin" },
-    { id: "space-peak", name: "Space Peak" },
+    { id: "genome-basin", name: "Genome Basin", url: "/regions/genome-basin/" },
+    { id: "space-peak", name: "Space Peak", url: "/regions/space-peak/" },
   ],
 };
 
@@ -114,11 +114,12 @@ test("region worker MCP handles initialize, tools/list, and tools/call with defa
   const summaryBody = (await summaryCall.json()) as { result: { content: Array<{ text: string }> } };
   const parsedSummary = JSON.parse(summaryBody.result.content[0]!.text) as {
     region: string;
-    info: { name: string } | null;
+    info: { name: string; url?: string } | null;
     counts: Record<string, number>;
   };
   assert.equal(parsedSummary.region, "genome-basin");
   assert.equal(parsedSummary.info?.name, "Genome Basin");
+  assert.equal(parsedSummary.info?.url, "https://coloradostartups.org/regions/genome-basin/");
   assert.deepEqual(parsedSummary.counts, { startups: 1, investors: 1, sponsors: 1, resources: 1, events: 1 });
 });
 
@@ -145,7 +146,8 @@ test("region worker validates Origin, GET Accept header, JSON-RPC shape, and not
     new Request("https://genomebasin.org/mcp", { method: "GET", headers: { Accept: "application/json, text/event-stream" } }),
     env,
   );
-  assert.equal(clientGet.status, 200);
+  assert.equal(clientGet.status, 405);
+  assert.equal(clientGet.headers.get("Allow"), "POST");
 
   const malformed = await worker.fetch(mcpPost({ id: 1 }), env);
   assert.equal(malformed.status, 400);
