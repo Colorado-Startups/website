@@ -106,6 +106,18 @@ const TOOLS: ToolDef[] = [
       },
     },
   },
+  {
+    name: "list_anchors",
+    description: "List verified regional ecosystem anchors (campuses, incubators, research institutes).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        region: { type: "string", description: "Optional region slug or 'all' (defaults to site region)." },
+        city: { type: "string", description: "Optional city filter." },
+        limit: { type: "number", description: "Max items to return (default 20, max 100)." },
+      },
+    },
+  },
 ];
 
 const MCP_HEADERS = {
@@ -222,6 +234,25 @@ async function runTool(
     );
     return {
       content: [{ type: "text", text: JSON.stringify({ region: region ?? "all", info: regionInfo, counts }) }],
+    };
+  }
+
+  if (name === "list_anchors") {
+    const raw = await loadJsonAsset(env.ASSETS, origin, "/data/anchors.json");
+    const obj = (raw && typeof raw === "object" ? raw : {}) as { region?: string; anchors?: Record<string, unknown>[] };
+    const packRegion = typeof obj.region === "string" ? obj.region : env.CS_REGION ?? "";
+    if (!isAllRegions(region) && packRegion && packRegion.toLowerCase() !== region!.toLowerCase()) {
+      return {
+        content: [{ type: "text", text: JSON.stringify({ region, count: 0, anchors: [] }) }],
+      };
+    }
+    const cityFilter = typeof args.city === "string" && args.city.trim() ? args.city.trim().toLowerCase() : null;
+    const anchors = (Array.isArray(obj.anchors) ? obj.anchors : [])
+      .filter((a) => !cityFilter || String(a.city ?? "").toLowerCase() === cityFilter)
+      .slice(0, clampLimit(args.limit));
+    const outRegion = isAllRegions(region) ? (packRegion || "all") : region;
+    return {
+      content: [{ type: "text", text: JSON.stringify({ region: outRegion, count: anchors.length, anchors }) }],
     };
   }
 

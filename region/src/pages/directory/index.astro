@@ -1,0 +1,57 @@
+---
+import { join } from "node:path";
+
+import RegionLayout from "../../layouts/RegionLayout.astro";
+import { loadData, loadSite } from "../../site.ts";
+
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+const data = loadData(join(process.cwd(), ".data"));
+const own = <T extends { region: string | null }>(rows: T[]) => rows.filter((r) => r.region === site.region);
+
+const sections = [
+  { label: "Startups", href: "/startups/", count: own(data.startups).length },
+  { label: "Investors", href: "/investors/", count: own(data.investors).length },
+  { label: "Sponsors", href: "/sponsors/", count: own(data.sponsors).length },
+  { label: "Resources", href: "/resources/", count: own(data.resources).length },
+  { label: "Events", href: "/events/", count: own(data.events).length },
+] as const;
+---
+
+<RegionLayout title="Directory" description={`Browse startups, investors, sponsors, resources, and events in ${site.name}.`}>
+  <h1>{site.name} Directory</h1>
+  <p>Explore the regional ecosystem by category, or <a href="/search/">search across all pages</a>.</p>
+  <ul class="dir-grid">
+    {sections.map((s) => (
+      <li>
+        <a class="dir-card" href={s.href}>
+          <strong>{s.label}</strong>
+          <span>{s.count} in {site.name}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</RegionLayout>
+
+<style>
+  .dir-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+  }
+  .dir-card {
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 8px;
+    background: var(--c-surface);
+    text-decoration: none;
+    color: var(--c-text);
+  }
+  .dir-card span {
+    font-size: 0.9rem;
+    color: var(--c-text-dim);
+  }
+</style>

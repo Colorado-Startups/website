@@ -7,11 +7,18 @@ import { regionFirst } from "@cs/webseidon/records";
 
 import type { Data, Row } from "./tabs.ts";
 
+export interface ExtraLink {
+  id?: string;
+  label: string;
+  href: string;
+}
+
 export interface SiteFile {
   id: string;
   name: string;
   domain: string;
   region: string;
+  extraLinks?: ExtraLink[];
 }
 
 /** How many statewide rows a region tab shows before it links to the main site. */

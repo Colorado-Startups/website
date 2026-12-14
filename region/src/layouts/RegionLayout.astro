@@ -13,13 +13,19 @@ import { loadSite } from "../site.ts";
 interface Props {
   title: string;
   description: string;
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
 const root = join(process.cwd(), "..");
 const site = loadSite(root, process.env.CS_SITE_ID ?? "genome-basin");
 const contract = JSON.parse(readFileSync(join(root, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
-const nav = mainNav(contract.surfaces);
+const ownLinks = (site.extraLinks ?? []).map((e) => ({
+  id: e.id ?? (e.href.replace(/^\/+|\/+$/g, "").replaceAll("/", "-") || "extra"),
+  label: e.label,
+  href: e.href,
+}));
+const nav = mainNav(contract.surfaces, ownLinks);
 const here = Astro.url.pathname;
 const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
 ---
@@ -31,7 +37,8 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(here, Astro.site).toString()} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && <link rel="canonical" href={new URL(here, Astro.site).toString()} />}
     <meta name="color-scheme" content="only light" />
   </head>
   <body style={`--region: var(--c-region-${site.region}); --on-region: var(--c-on-region-${site.region})`}>

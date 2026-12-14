@@ -1,0 +1,40 @@
+import type { APIRoute } from "astro";
+import { join } from "node:path";
+import { loadSite } from "../site.ts";
+
+export const GET: APIRoute = () => {
+  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+  const base = `https://${site.domain}`;
+  const body = [
+    `# ${site.name}`,
+    "",
+    `> Regional startup ecosystem site for ${site.name}, part of Colorado Startups (https://coloradostartups.org).`,
+    "",
+    "## Surfaces",
+    `- [Startups](${base}/startups/): Regional startups and statewide leaderboard`,
+    `- [Investors](${base}/investors/): Active investors in ${site.name}`,
+    `- [Sponsors](${base}/sponsors/): Community sponsors`,
+    `- [Resources](${base}/resources/): Ecosystem resources, grants, and programs`,
+    `- [Events](${base}/events/): Upcoming startup events`,
+    `- [3D Map](${base}/map/): Interactive 3D regional map`,
+    `- [Community](${base}/community/): Guild Hall, Slack, and L0 to L5 ladder`,
+    `- [Search](${base}/search/): Site-wide search`,
+    `- [Connect your AI](${base}/ai/): Keyless MCP server at ${base}/mcp`,
+    `- [About](${base}/about/): Local anchors and regional overview`,
+    `- [Directory](${base}/directory/): Category summary counts`,
+    `- [Sources](${base}/sources/): Open data feeds and CC0 attribution`,
+    "",
+    "## Open Data (CC0)",
+    `- [Startups JSON](${base}/data/companies.json): Verified Colorado startups`,
+    `- [Investors JSON](${base}/data/investors.json): Active investors`,
+    `- [Sponsors JSON](${base}/data/sponsor-leaderboard.json): Community sponsors`,
+    `- [Resources JSON](${base}/data/resources.json): Startup resources`,
+    `- [Events JSON](${base}/data/events.json): Upcoming events`,
+    `- [Regions JSON](${base}/data/regions.json): Regional boundaries and metadata`,
+    `- [Anchors JSON](${base}/data/anchors.json): Verified regional ecosystem anchors`,
+    "",
+  ].join("\n");
+  return new Response(body, {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+};

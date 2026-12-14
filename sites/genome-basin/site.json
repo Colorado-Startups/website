@@ -3,6 +3,9 @@
   "name": "Genome Basin",
   "domain": "genomebasin.co",
   "region": "genome-basin",
+  "extraLinks": [
+    { "label": "About", "href": "/about/" }
+  ],
   "standIns": {
     "resources": "/directory/",
     "search": "/directory/"

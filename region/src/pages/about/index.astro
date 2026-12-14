@@ -1,0 +1,106 @@
+---
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import RegionLayout from "../../layouts/RegionLayout.astro";
+import { loadSite } from "../../site.ts";
+import { safeHref } from "../../tabs.ts";
+
+interface Anchor {
+  id: string;
+  name: string;
+  kind?: string;
+  city?: string;
+  area?: string;
+  url?: string;
+  summary?: string;
+  fact?: {
+    text?: string;
+    sourceUrl?: string;
+    sourceTitle?: string;
+  };
+}
+
+interface RegionRow {
+  id: string;
+  summary?: string;
+  cities?: string[];
+}
+
+const root = join(process.cwd(), "..");
+const site = loadSite(root, process.env.CS_SITE_ID ?? "genome-basin");
+const regions = JSON.parse(readFileSync(join(process.cwd(), ".data", "regions.json"), "utf8")) as RegionRow[];
+const region = regions.find((r) => r.id === site.region);
+
+const anchorsPath = join(root, "sites", site.id, "pack", "anchors.json");
+const anchors: Anchor[] = existsSync(anchorsPath)
+  ? ((JSON.parse(readFileSync(anchorsPath, "utf8")) as { anchors?: Anchor[] }).anchors ?? [])
+  : [];
+---
+
+<RegionLayout title={`About ${site.name}`} description={`About ${site.name}: cities, local ecosystem anchors, and open data sources.`}>
+  <section class="about-head">
+    <h1>About {site.name}</h1>
+    <p>{region?.summary ?? `${site.name} is part of Colorado Startups.`}</p>
+    <p>
+      <a href="/sources/">Open data and sources</a> ·{" "}
+      <a href={`https://coloradostartups.org/regions/${site.id}/`} rel="noopener">
+        {site.name} on Colorado Startups
+      </a>
+    </p>
+  </section>
+
+  {region?.cities?.length ? (
+    <section class="about-cities" aria-labelledby="cities-title">
+      <h2 id="cities-title">Cities in {site.name}</h2>
+      <ul class="pill-list">
+        {region.cities.map((c) => (
+          <li>{c}</li>
+        ))}
+      </ul>
+    </section>
+  ) : null}
+
+  {anchors.length > 0 ? (
+    <section class="about-anchors" aria-labelledby="anchors-title">
+      <h2 id="anchors-title">Regional Ecosystem Anchors</h2>
+      <div class="anchor-grid">
+        {anchors.map((a) => {
+          const siteUrl = safeHref(a.url);
+          const sourceUrl = safeHref(a.fact?.sourceUrl);
+          return (
+            <article class="anchor-card">
+              <h3>
+                {siteUrl ? (
+                  <a href={siteUrl} rel="noopener">{a.name}</a>
+                ) : (
+                  a.name
+                )}
+              </h3>
+              {(a.city || a.kind) ? (
+                <p class="anchor-meta">{[a.city, a.kind?.replaceAll("_", " ")].filter(Boolean).join(" · ")}</p>
+              ) : null}
+              {a.summary ? <p>{a.summary}</p> : null}
+              {sourceUrl ? (
+                <p class="anchor-source">
+                  Source: <a href={sourceUrl} rel="noopener">{a.fact?.sourceTitle ?? sourceUrl}</a>
+                </p>
+              ) : null}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  ) : null}
+</RegionLayout>
+
+<style>
+  .about-head h1 { margin: 0 0 0.5rem; font-size: clamp(1.75rem, 3.5vw, 2.5rem); }
+  .about-head p { color: var(--c-text-dim); max-width: 66ch; }
+  .pill-list { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
+  .pill-list li { padding: 0.3rem 0.7rem; border: 1px solid var(--c-rule); border-radius: 6px; background: var(--c-surface); }
+  .anchor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+  .anchor-card { padding: 1rem; border: 1px solid var(--c-rule); border-radius: 8px; background: var(--c-surface); }
+  .anchor-card h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+  .anchor-meta, .anchor-source { font-size: 0.85rem; color: var(--c-text-dim); margin: 0.25rem 0; }
+</style>
