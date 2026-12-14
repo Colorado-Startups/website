@@ -12,6 +12,8 @@
 // - The welcome desk, with Communitas disclosed as an AI agent (WelcomeDesk).
 //
 // No line here states a member count.
+import { CANONICAL_TIERS, GUILD_URL, REGIONAL_HALLS, tierUrl } from "@cs/guildalf";
+
 import { CONDUCT_GROUPS } from "../../components/info/code-of-conduct";
 import ChannelTile from "../../components/community/ChannelTile.astro";
 import { communityIcon, type RuleIcon } from "../../components/community/icons";
@@ -106,18 +108,104 @@ const BANNER_SIZES = "(max-width: 480px) 120px, (max-width: 760px) 150px, 240px"
 
   <section class="section section--band" aria-labelledby="guildalf-oss-title">
     <div class="wrap stack">
-      <h2 id="guildalf-oss-title">Guildalf open-source forum</h2>
+      <h2 id="guildalf-oss-title">Guildalf open-source forum and L0 to L5 leveling</h2>
       <p>
-        Our open-source founder forum runs on 100% Cloudflare Workers, D1, and Remote <code>/mcp</code> via <a href="https://github.com/Colorado-Startups/guildalf" rel="noopener">Colorado-Startups/guildalf</a>, connecting L0 to L5 stage peer rooms and resetting 30-day Sparks karma.
+        Our open-source founder forum runs on 100% Cloudflare Workers, D1, and Remote <code>/mcp</code> via <a href="https://github.com/Colorado-Startups/guildalf" rel="noopener">Colorado-Startups/guildalf</a>, connecting L0 to L5 stage peer rooms, six regional Guild Halls, and resetting 30-day Sparks karma. Guildalf is an AI agent run by Colorado Startups.
       </p>
+      <div class="guild-ladder" data-guild-ladder>
+        <div class="guild-ladder__tracks" role="group" aria-label="Leveling track">
+          <button type="button" class="btn btn--quiet" data-track="revenue" aria-pressed="true">Revenue-led</button>
+          <button type="button" class="btn btn--quiet" data-track="capital" aria-pressed="false">Capital-led</button>
+        </div>
+        <ol class="guild-ladder__grid">
+          {CANONICAL_TIERS.map((t, idx) => (
+            <li>
+              <button
+                type="button"
+                class="guild-tier-btn"
+                data-tier-btn
+                data-code={t.code}
+                data-name={t.name}
+                data-rev={t.revLabel}
+                data-cap={t.capLabel}
+                data-adventure={t.adventure}
+                data-quest={t.quest}
+                data-sparks={String(t.sparksReward)}
+                data-url={tierUrl(t.hallSlug)}
+                aria-pressed={idx === 0 ? "true" : "false"}
+              >
+                <strong>{t.code} · {t.name}</strong>
+                <span data-tier-band>{t.revLabel}</span>
+                <span>{t.adventure} (+{t.sparksReward} Sparks)</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p class="guild-ladder__detail" data-tier-detail aria-live="polite">
+          <strong>L0 Trailhead ($0 to $10K ARR)</strong>: First Ascent quest, Welcome a newcomer in your regional hall (+15 Sparks).{" "}
+          <a href={tierUrl("l0-trailhead")} rel="noopener">Enter stage hall on Guildalf</a>
+        </p>
+      </div>
+      <ul class="guild-halls" aria-label="Regional Guild Halls">
+        {REGIONAL_HALLS.map((h) => (
+          <li>
+            <a href={h.hallUrl} rel="noopener"><strong>{h.name}</strong></a> ({h.corridor})
+          </li>
+        ))}
+      </ul>
       <p class="btn-row">
-        <a class="btn btn--bronze" href="https://guild.coloradostartups.org" rel="noopener">Open Guildalf forum</a>
+        <a class="btn btn--bronze" href={GUILD_URL} rel="noopener">Open Guildalf forum</a>
         <a class="btn btn--quiet" href="/founders/#waitlist">Join the founders waitlist</a>
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/30" rel="noopener">Project Board #30</a>
       </p>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import { bindGuildLadder } from "@cs/guildalf/client";
+  bindGuildLadder();
+</script>
+
+<style>
+  .guild-ladder__tracks { display: flex; gap: var(--s-2); margin-bottom: var(--s-3); }
+  .guild-ladder__tracks [aria-pressed="true"] { border-color: var(--c-accent); font-weight: 700; }
+  .guild-ladder__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--s-3);
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--s-3);
+  }
+  .guild-tier-btn {
+    width: 100%;
+    text-align: left;
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    display: grid;
+    gap: 0.2rem;
+    cursor: pointer;
+  }
+  .guild-tier-btn[aria-pressed="true"] { border-color: var(--c-accent); border-width: 2px; }
+  .guild-ladder__detail {
+    padding: var(--s-3);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel);
+  }
+  .guild-halls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-2) var(--s-4);
+    list-style: none;
+    padding: 0;
+  }
+</style>
 
 <style>
   .hero {

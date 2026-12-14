@@ -1,0 +1,164 @@
+---
+// /community/: Guildalf regional hall, Slack, LinkedIn Group, interactive L0 to L5 character leveling,
+// and 30-day Sparks quests on every regional website.
+import { join } from "node:path";
+
+import {
+  CANONICAL_TIERS,
+  GUILD_URL,
+  hallForRegion,
+  LINKEDIN_GROUP_LINK,
+  SLACK_LINK,
+  tierUrl,
+} from "@cs/guildalf";
+
+import RegionLayout from "../../layouts/RegionLayout.astro";
+import { loadSite } from "../../site";
+
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+const hall = hallForRegion(site.region);
+---
+
+<RegionLayout title="Community" description={`Community channels, ${site.name} Guild Hall, and L0 to L5 founder progression.`}>
+  <section class="head">
+    <h1>{site.name} Community</h1>
+    <p>Join Colorado founders in Slack, LinkedIn, and {hall?.name ?? site.name} on Guildalf.</p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href={SLACK_LINK} rel="noopener">Join the Slack</a>
+      <a class="btn" href={LINKEDIN_GROUP_LINK} rel="noopener">LinkedIn Group</a>
+      {hall && <a class="btn" href={hall.hallUrl} rel="noopener">Open {hall.name}</a>}
+    </p>
+  </section>
+
+  {hall && (
+    <section class="hall-card" aria-labelledby="hall-title">
+      <h2 id="hall-title">{hall.name}</h2>
+      <p>Regional hall for <strong>{hall.corridor}</strong>. Resetting 30-day Sparks quests reward shipped PRs, region event check-ins, and peer solutions.</p>
+      <p class="ai-note">Guildalf is an AI agent run by Colorado Startups. People moderate our community spaces.</p>
+    </section>
+  )}
+
+  <section class="ladder" aria-labelledby="ladder-title" data-guild-ladder>
+    <div class="ladder__head">
+      <div>
+        <h2 id="ladder-title">Founder Character Leveling (L0 to L5)</h2>
+        <p>Your level reflects the larger of your revenue or capital track (Decision 131).</p>
+      </div>
+      <div class="track-switch" role="group" aria-label="Leveling track">
+        <button type="button" class="track-btn" data-track="revenue" aria-pressed="true">Revenue-led</button>
+        <button type="button" class="track-btn" data-track="capital" aria-pressed="false">Capital-led</button>
+      </div>
+    </div>
+
+    <ol class="tier-grid">
+      {CANONICAL_TIERS.map((t, idx) => (
+        <li>
+          <button
+            type="button"
+            class="tier-card"
+            data-tier-btn
+            data-code={t.code}
+            data-name={t.name}
+            data-rev={t.revLabel}
+            data-cap={t.capLabel}
+            data-adventure={t.adventure}
+            data-quest={t.quest}
+            data-sparks={String(t.sparksReward)}
+            data-url={tierUrl(t.hallSlug)}
+            aria-pressed={idx === 0 ? "true" : "false"}
+          >
+            <span class="tier-code">{t.code} · {t.name}</span>
+            <span class="tier-band" data-tier-band>{t.revLabel}</span>
+            <span class="tier-quest">{t.adventure} (+{t.sparksReward} Sparks)</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+
+    <div class="tier-detail" data-tier-detail aria-live="polite">
+      <strong>L0 Trailhead ($0 to $10K ARR)</strong>: First Ascent quest, Welcome a newcomer in your regional hall (+15 Sparks).
+      <a href={tierUrl("l0-trailhead")} rel="noopener">Enter stage hall on Guildalf</a>
+    </div>
+  </section>
+</RegionLayout>
+
+<script>
+  import { bindGuildLadder } from "@cs/guildalf/client";
+  bindGuildLadder();
+</script>
+
+<style>
+  .head h1 { margin: 0 0 0.5rem; font-size: clamp(1.75rem, 3.5vw, 2.5rem); }
+  .head p { margin: 0 0 1rem; color: var(--c-text-dim); max-width: 66ch; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .btn--gold { background: var(--c-accent); color: #001970; border-color: var(--c-accent); font-weight: 700; }
+  .hall-card {
+    margin: 1.5rem 0;
+    padding: 1.1rem 1.25rem;
+    background: var(--c-surface);
+    border: 1px solid var(--c-rule);
+    border-left: 4px solid var(--c-accent);
+    border-radius: 8px;
+  }
+  .hall-card h2 { margin: 0 0 0.4rem; }
+  .ai-note { margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--c-text-dim); }
+  .ladder { margin-top: 2rem; }
+  .ladder__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 0.75rem; margin-bottom: 1rem; }
+  .ladder__head h2 { margin: 0 0 0.25rem; }
+  .ladder__head p { margin: 0; color: var(--c-text-dim); }
+  .track-switch { display: flex; gap: 0.4rem; }
+  .track-btn {
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .track-btn[aria-pressed="true"] { background: var(--c-accent); color: #001970; border-color: var(--c-accent); font-weight: 700; }
+  .tier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+  }
+  .tier-card {
+    width: 100%;
+    text-align: left;
+    padding: 0.85rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 8px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    display: grid;
+    gap: 0.25rem;
+    cursor: pointer;
+  }
+  .tier-card[aria-pressed="true"] { border-color: var(--c-accent); border-width: 2px; }
+  .tier-code { font-weight: 700; }
+  .tier-band { color: var(--c-text-dim); font-size: 0.92rem; }
+  .tier-quest { font-size: 0.85rem; color: var(--c-accent); }
+  .tier-detail {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 8px;
+    background: var(--c-surface);
+  }
+</style>

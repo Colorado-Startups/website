@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  CANONICAL_TIERS,
+  GUILD_URL,
+  hallForRegion,
+  REGIONAL_HALLS,
+  tierForMetrics,
+  tierUrl,
+} from "../src/tiers.ts";
+
+describe("@cs/guildalf tiers and regional halls", () => {
+  it("computes L0 to L5 from the larger of revenue or capital", () => {
+    assert.equal(tierForMetrics(0, 0).code, "L0");
+    assert.equal(tierForMetrics(-500, Number.NaN).code, "L0");
+    assert.equal(tierForMetrics(15_000, 0).code, "L1");
+    assert.equal(tierForMetrics(5_000, 250_000).code, "L2");
+    assert.equal(tierForMetrics(1_200_000, 500_000).code, "L3");
+    assert.equal(tierForMetrics(0, 12_000_000).code, "L4");
+    assert.equal(tierForMetrics(100_000_000, 0).code, "L5");
+  });
+
+  it("includes all six canonical regional halls and valid guild URLs", () => {
+    assert.equal(CANONICAL_TIERS.length, 6);
+    assert.equal(REGIONAL_HALLS.length, 6);
+    assert.equal(hallForRegion("therma-mesa")?.name, "Therma Mesa Hall");
+    assert.equal(hallForRegion("unknown"), undefined);
+    assert.equal(tierUrl("l2-basecamp"), `${GUILD_URL}/l2-basecamp`);
+  });
+});
