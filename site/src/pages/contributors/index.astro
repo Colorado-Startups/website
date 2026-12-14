@@ -155,7 +155,7 @@ const description =
                     </td>
                     <td>
                       <strong>{fmt(c.commits)}</strong> {c.commits === 1 ? "commit" : "commits"}
-                      <div class="cb-sub">{c.repos_count} {c.repos_count === 1 ? "repo" : "repos"}</div>
+                      <div class="cb-sub">{fmt(c.repos_count)} {c.repos_count === 1 ? "repo" : "repos"}</div>
                     </td>
                     <td>
                       <ul class="cb-repos">
