@@ -1016,7 +1016,7 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 
 const LEADERBEARD_INSTRUCTIONS = [
   "Leaderbeard is an AI agent run by Colorado Startups.",
-  "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, and Community Sponsor directories, Proof ($) standings, and Bayesian Community Karma.",
+  "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, Community Sponsor, and Mentor directories, Proof ($ / #) standings, and Bayesian World Impact Karma.",
   "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");
 
@@ -1030,7 +1030,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "search_directory",
     {
       title: "Search Colorado Startups leaderboards",
-      description: `Search Startup, Investor, and Community Sponsor directories by words, category, and region. Up to ${MAX_RESULTS}.`,
+      description: `Search Startup, Investor, Community Sponsor, and Mentor directories by words, category, and region. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
         kind: z.enum(["all", "startups", "investors", "sponsors", "mentors"]).default("all"),
         q: z.string().max(200).optional(),
@@ -1315,7 +1315,7 @@ export function calendrielMcpHandler(data: OpenData, origin: string, now?: () =>
   });
 }
 
-/** Leaderbeard unified dual-pillar leaderboard MCP handler across startups, investors, and sponsors. */
+/** Leaderbeard unified dual-pillar leaderboard MCP handler across startups, investors, sponsors, and mentors. */
 export function leaderbeardMcpHandler(data: OpenData, origin: string, now?: () => Date, db?: D1Database): McpHttpHandler {
   return createMcpHandler(() => buildLeaderbeard(data, origin, now ?? (() => new Date()), db), {
     legacy: "stateless",

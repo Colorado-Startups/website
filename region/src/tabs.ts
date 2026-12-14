@@ -95,9 +95,9 @@ export const TABS: readonly Tab[] = [
   tab("events", "Events", "upcoming events", "The Colorado startup calendar", "/event-calendar/", "Suggest an event", "/event-calendar/submit/"),
 ];
 
-const SPELLED: Record<string, string> = { vc: "Venture capital", cvc: "Corporate venture", "series-a": "Series A", "series-b": "Series B", "pre-seed": "Pre-seed" };
+const SPELLED: Record<string, string> = { vc: "Venture capital", cvc: "Corporate venture", "series-a": "Series A", "series-b": "Series B", "pre-seed": "Pre-seed", sbdc: "SBDC", "sbdc-office": "SBDC Office" };
 /** "economic-development" reads as "Economic development". */
-const words = (slug: string): string => SPELLED[slug] ?? (slug.charAt(0).toUpperCase() + slug.slice(1)).replaceAll("-", " ");
+const words = (slug: string): string => SPELLED[slug] ?? slug.split("-").map((part, i) => (part === "sbdc" ? "SBDC" : i === 0 ? part.charAt(0).toUpperCase() + part.slice(1) : part)).join(" ");
 const facts = (...parts: (string | null | undefined)[]): string[] => parts.filter((p): p is string => Boolean(p));
 
 const DAY = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/Denver" });

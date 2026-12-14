@@ -84,3 +84,11 @@ test("a missing file, a file that is not a list, or bad JSON fails and writes no
     assert.deepEqual(readdirSync(out), []);
   }
 });
+
+test("pull falls back to [] on 404 for mentor-leaderboard until main deploy ships it", async () => {
+  const withoutMentors = Object.fromEntries(Object.entries(data).filter(([k]) => k !== "mentor-leaderboard"));
+  const out = dir();
+  const counts = await pull({ fetchImpl: serve(withoutMentors), out });
+  assert.equal(counts["mentor-leaderboard"], 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "mentor-leaderboard.json"), "utf8")), []);
+});

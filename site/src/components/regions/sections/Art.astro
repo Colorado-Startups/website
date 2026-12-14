@@ -17,15 +17,15 @@
 import { WAYS_IN, type Region } from "@cs/shared";
 import { getCollection } from "astro:content";
 
-import { activeCards } from "../../canvas/canvas-data";
+import { activeGeoCards } from "../../canvas/canvas-data";
 import { cityLabel } from "../../canvas/labels";
 import { SNAPSHOT, upcomingEvents, whenText } from "../../events/events";
+import { placementForRecord } from "../../../lib/data/open-data";
 import { buildBoard, countBy, latestEdition } from "../../../lib/leaderboard/board";
 import { REGIONS } from "../../../lib/regions/match";
 import { firstStops, honoreesIn, inRegion, organizerFor, regionFilterHref, regionSeatHref, spread } from "../../../lib/regions/page";
 import { hotspotCards, CARD_COMPANIES, CARD_RESOURCES } from "../hotspots";
 import RegionArt from "../RegionArt.astro";
-import { eventCity } from "../tallies";
 
 interface Props {
   region: Region;
@@ -46,10 +46,15 @@ const honorees = honoreesIn(
 );
 const sectors = countBy(honorees, (c) => c.sector).map((s) => s.key);
 
-const next = inRegion(region.id, upcomingEvents(SNAPSHOT, now), eventCity, regions)[0];
+const next = upcomingEvents(SNAPSHOT, now).find(
+  (e) =>
+    e.inPerson &&
+    placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region ===
+      region.id,
+);
 const when = next ? whenText(next) : undefined;
 
-const resources = inRegion(region.id, await activeCards(), (c) => c.city, regions);
+const resources = inRegion(region.id, await activeGeoCards(), (c) => c.city, regions);
 
 const positions = (await getCollection("positions")).map((e) => e.data);
 const people = (await getCollection("people")).map((e) => e.data);

@@ -9,7 +9,7 @@ const FIXTURES: Record<string, unknown> = {
   ],
   "/data/investors.json": [{ id: "frv", name: "Front Range Ventures", region: "genome-basin" }],
   "/data/sponsor-leaderboard.json": [{ id: "bb", name: "Boulder Bank", region: "genome-basin" }],
-  "/data/mentor-leaderboard.json": [{ id: "ci", name: "CO Bio Institute", region: "genome-basin" }],
+  "/data/mentor-leaderboard.json": [{ id: "ci", name: "Colorado Bio Institute", region: "genome-basin" }],
   "/data/resources.json": [{ id: "lg", name: "Lab Grant", region: "genome-basin" }],
   "/data/events.json": [{ id: "fd", name: "Founder Demo", region: "genome-basin" }],
   "/data/anchors.json": {

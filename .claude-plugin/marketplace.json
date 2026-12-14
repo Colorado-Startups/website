@@ -43,6 +43,11 @@
       "description": "Sponsorus is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado community sponsors, sponsor dollar editions, Impact Karma and category counts."
     },
     {
+      "name": "mentorus",
+      "source": "./plugins/mentorus",
+      "description": "Mentorus is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado mentor programs, time mentored editions, World Impact Karma and category counts."
+    },
+    {
       "name": "calendriel",
       "source": "./plugins/calendriel",
       "description": "Calendriel is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado startup events and topic-and-region calendar setup."

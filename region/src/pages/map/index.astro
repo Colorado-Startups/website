@@ -126,6 +126,7 @@ const surroundingTotal = payload.counts
           <th>Startups</th>
           <th>Investors</th>
           <th>Sponsors</th>
+          <th>Mentors</th>
           <th>Resources</th>
           <th>Events</th>
         </tr>
@@ -137,6 +138,7 @@ const surroundingTotal = payload.counts
             <td>{c.startups}</td>
             <td>{c.investors}</td>
             <td>{c.sponsors}</td>
+            <td>{c.mentors ?? 0}</td>
             <td>{c.resources}</td>
             <td>{c.events}</td>
           </tr>

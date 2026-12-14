@@ -1,12 +1,18 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  buildCityLookup,
   classifyCoords,
   cleanAddressString,
+  discoverAddressFromWebsite,
   extractAddressFromLocation,
   extractColoradoAddressesFromHtml,
   geocodeAddress,
   inColoradoBbox,
+  isBlockedHostname,
   isValidAddressCandidate,
   isWave1Record,
   loadRegionFeatures,
@@ -88,7 +94,8 @@ describe("Phase D real-address geocoding helpers", () => {
     let calls = 0;
     const mockFetch = async (url: string) => {
       calls += 1;
-      if (url.includes("geocoding.geo.census.gov")) {
+      const parsed = new URL(url);
+      if (parsed.hostname === "geocoding.geo.census.gov") {
         return new Response(
           JSON.stringify({
             result: {
@@ -114,10 +121,11 @@ describe("Phase D real-address geocoding helpers", () => {
     expect(stripUnitSuffix("18475 W Colfax Ave Suite 132, Golden, CO 80401")).toBe("18475 W Colfax Ave, Golden, CO 80401");
 
     const retryMock = async (url: string) => {
-      if (url.includes("Suite+132") || url.includes("Suite%20132")) {
+      const parsed = new URL(url);
+      if (parsed.searchParams.get("address")?.includes("Suite 132")) {
         return new Response(JSON.stringify({ result: { addressMatches: [] } }), { status: 200 });
       }
-      if (url.includes("geocoding.geo.census.gov")) {
+      if (parsed.hostname === "geocoding.geo.census.gov") {
         return new Response(
           JSON.stringify({
             result: {
@@ -134,10 +142,39 @@ describe("Phase D real-address geocoding helpers", () => {
     expect(retried?.lon).toBe(-105.207);
   });
 
+  it("decodes entities in a single pass and blocks SSRF redirects", async () => {
+    expect(cleanAddressString("1645 Wazee St &amp;nbsp; Denver, CO 80202")).toBe("1645 Wazee St &nbsp; Denver, Colorado 80202");
+    expect(isBlockedHostname("127.0.0.1")).toBe(true);
+    expect(isBlockedHostname("169.254.169.254")).toBe(true);
+    expect(isBlockedHostname("metadata.google.internal")).toBe(true);
+    expect(isBlockedHostname("coloradostartups.org")).toBe(false);
+
+    const ssrfFetch = async () =>
+      new Response(null, { status: 302, headers: { location: "http://169.254.169.254/latest/meta-data/" } });
+    expect(await discoverAddressFromWebsite("https://example.com", "Denver", ssrfFetch, {})).toBeNull();
+  });
+
   it("preserves existing region on coordinate-less Denver records during dry-run", async () => {
-    const report = await runPipeline({ wave: "1", dryRun: true });
-    const cbi = report.records.find((r) => r.dataset === "mentors" && r.id === "colorado-bioscience-institute");
-    expect(cbi?.region).toBe("genome-basin");
-    expect(report.summary.reassigned).toBe(0);
+    const tmpWorkspace = mkdtempSync(join(tmpdir(), "cs-geo-test-"));
+    try {
+      const mentorsDir = join(tmpWorkspace, "Leaderboard Mentors/data/mentors");
+      mkdirSync(mentorsDir, { recursive: true });
+      writeFileSync(
+        join(mentorsDir, "colorado-bioscience-institute.yaml"),
+        [
+          "id: colorado-bioscience-institute",
+          "name: Colorado BioScience Institute",
+          "hq_city: Denver",
+          "region: genome-basin",
+          "website: https://cobioscience.com",
+        ].join("\n") + "\n",
+      );
+      const report = await runPipeline({ wave: "1", dryRun: true, workspaceRoot: tmpWorkspace });
+      const cbi = report.records.find((r) => r.dataset === "mentors" && r.id === "colorado-bioscience-institute");
+      expect(cbi?.region).toBe("genome-basin");
+      expect(report.summary.reassigned).toBe(0);
+    } finally {
+      rmSync(tmpWorkspace, { recursive: true, force: true });
+    }
   });
 });

@@ -37,7 +37,7 @@ test("each dataset becomes rows with a title, a link, a line of facts and its re
   ]);
   assert.deepEqual(tabRows("investors", data)[0].facts, ["Venture capital", "Seed, Series A", "Denver"]);
   assert.deepEqual(tabRows("sponsors", data)[0].facts, ["Economic development", "Aurora"]);
-  assert.deepEqual(tabRows("mentors", data)[0].facts, ["Sbdc office", "Denver"]);
+  assert.deepEqual(tabRows("mentors", data)[0].facts, ["SBDC Office", "Denver"]);
   assert.deepEqual(tabRows("resources", data)[0].facts, ["Nonprofit", "Aurora"]);
 });
 

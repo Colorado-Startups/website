@@ -17,6 +17,10 @@ export const FIELD_ORDER = [
   "status",
   "last_checked",
   "added",
+  "address",
+  "lat",
+  "lon",
+  "geo_source",
 ];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

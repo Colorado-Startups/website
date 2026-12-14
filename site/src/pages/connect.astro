@@ -283,10 +283,10 @@ const asks = [
   }
 
   const pickerLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
-  const endpointPattern = /https:\/\/coloradostartups\.org\/mcp(?:\/(?:eventus|resourcus|perkus|ascendus|venturus|sponsorus|calendriel))?/g;
-  const keyPattern = /"(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|calendriel)":\s*\{/g;
-  const cmdKeyPattern = /\b(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|calendriel)\b(?=\s+(?:--url\s+)?https:\/\/coloradostartups\.org\/mcp)/g;
-  const pluginPattern = /(\/plugin install|claude plugin install)\s+(?:colorado-startups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|calendriel)@colorado-startups/g;
+  const endpointPattern = /https:\/\/coloradostartups\.org\/mcp(?:\/(?:eventus|resourcus|perkus|ascendus|venturus|sponsorus|mentorus|calendriel))?/g;
+  const keyPattern = /"(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|mentorus|calendriel)":\s*\{/g;
+  const cmdKeyPattern = /\b(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|mentorus|calendriel)\b(?=\s+(?:--url\s+)?https:\/\/coloradostartups\.org\/mcp)/g;
+  const pluginPattern = /(\/plugin install|claude plugin install)\s+(?:colorado-startups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|mentorus|calendriel)@colorado-startups/g;
 
   function selectKeeper(id: string, updateHash = true): void {
     const picked = pickerLinks.find((link) => link.dataset.keeper === id) ?? pickerLinks[0];

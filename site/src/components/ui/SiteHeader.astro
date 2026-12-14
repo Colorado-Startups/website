@@ -198,6 +198,18 @@ const here = Astro.url.pathname;
   }
   @media (min-width: 1360px) {
     nav {
+      gap: var(--s-2);
+    }
+    nav ul {
+      column-gap: 0.78rem;
+    }
+    nav ul a,
+    .cta {
+      font-size: 0.875rem;
+    }
+  }
+  @media (min-width: 1560px) {
+    nav {
       gap: var(--s-3);
     }
     nav ul {

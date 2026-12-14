@@ -83,7 +83,7 @@ export function openCompanies(rows: readonly BoardRow[], regions?: readonly Regi
       ...company,
       ...geoFields(company),
       groups,
-      ...placementForRecord({ id: company.id, city: company.hq_city, lat: company.lat, lon: company.lon }, regions),
+      ...placementForRecord({ id: company.id, region: company.corridor, city: company.hq_city, lat: company.lat, lon: company.lon }, regions),
     }))
     .sort(byId);
 }
@@ -108,7 +108,7 @@ export function openInvestors(
       ...investor,
       ...geoFields(investor),
       groups: groups.get(investor.id) ?? [],
-      ...placementForRecord({ id: investor.id, city: investor.hq_city, lat: investor.lat, lon: investor.lon }, regions),
+      ...placementForRecord({ id: investor.id, region: investor.region, city: investor.hq_city, lat: investor.lat, lon: investor.lon }, regions),
     }))
     .sort(byId);
 }

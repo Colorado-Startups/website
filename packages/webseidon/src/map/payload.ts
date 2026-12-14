@@ -346,7 +346,7 @@ export function projectSvgPoster(
     cities: (() => {
       const projected = cities.map((c) => {
         const [cx, cy] = project([c.lon, c.lat]);
-        const total = c.startups + c.investors + c.sponsors + c.resources + c.events;
+        const total = c.startups + c.investors + c.sponsors + (c.mentors ?? 0) + c.resources + c.events;
         const clampX = Math.max(16, Math.min(width - 16, cx));
         const clampY = Math.max(16, Math.min(height - 16, cy));
         return {

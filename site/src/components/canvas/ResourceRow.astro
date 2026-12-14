@@ -4,17 +4,19 @@
 // own data at build time; the heading's id is the anchor Pagefind, the guides
 // and Resourcus link to. A click on its link counts as resource_out, with
 // the id cut to 40 characters (shortSlug), never the URL (step M1c).
-import type { ResourceCard } from "@cs/shared";
+import type { OpenResourceCard } from "@cs/shared";
 
-import { REGIONS, regionForCity } from "../../lib/regions/match";
+import { placementForRecord } from "../../lib/data/open-data";
+import { REGIONS } from "../../lib/regions/match";
 import { shortSlug, trackAttrs } from "../../lib/track-attrs";
 import { cityLabel, TYPE_LABELS } from "./labels";
 
 interface Props {
-  card: ResourceCard;
+  card: OpenResourceCard;
 }
 
 const { card } = Astro.props;
+const placedRegion = placementForRecord({ id: card.id, city: card.city, lat: card.lat, lon: card.lon }, REGIONS).region;
 const out = trackAttrs("resource_out", { where: "ecosystem-canvas", resource: shortSlug(card.id) });
 ---
 
@@ -26,7 +28,7 @@ const out = trackAttrs("resource_out", { where: "ecosystem-canvas", resource: sh
   data-substage={card.substage}
   data-type={card.type}
   data-city={card.city}
-  data-region={regionForCity(card.city, REGIONS)}
+  data-region={placedRegion}
 >
   <h3 id={`r-${card.id}`} class="canvas-row__name"><a href={card.url} {...out}>{card.name}</a></h3>
   <p class="meta canvas-row__facts">{TYPE_LABELS[card.type]}, {cityLabel(card.city)}</p>

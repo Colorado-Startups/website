@@ -13,14 +13,14 @@ export async function activeGeoCards(): Promise<OpenResourceCard[]> {
   return entries.map((e) => toGeoCard(e.data)).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }
 
-export interface StageGroup {
+export interface StageGroup<T extends ResourceCard = ResourceCard> {
   stage: Stage;
   total: number;
-  substages: { substage: string; cards: ResourceCard[] }[];
+  substages: { substage: string; cards: T[] }[];
 }
 
 /** Stages in journey order, each with its non-empty substages in schema order. */
-export function groupByStage(cards: readonly ResourceCard[]): StageGroup[] {
+export function groupByStage<T extends ResourceCard>(cards: readonly T[]): StageGroup<T>[] {
   return STAGES.map((stage) => {
     const substages = SUBSTAGES[stage]
       .map((substage) => ({ substage, cards: cards.filter((c) => c.stage === stage && c.substage === substage) }))

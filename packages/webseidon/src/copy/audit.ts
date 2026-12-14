@@ -79,10 +79,13 @@ export const URL_TOKEN_PREFIX = "__WS_URL_";
 
 export function maskUrls(text: string): { masked: string; restore: (input: string) => string } {
   const urls: string[] = [];
-  const masked = text.replace(/https?:\/\/[^\s<>"')\u2013\u2014]+/gi, (url) => {
+  const masked = text.replace(/https?:\/\/[^\s<>"`)\u2013\u2014]+/gi, (rawUrl) => {
+    const cleaned = rawUrl.replace(/[.,;:!?']+$/, "");
+    if (!cleaned) return rawUrl;
+    const suffix = rawUrl.slice(cleaned.length);
     const token = `${URL_TOKEN_PREFIX}${urls.length}__`;
-    urls.push(url);
-    return token;
+    urls.push(cleaned);
+    return `${token}${suffix}`;
   });
   return {
     masked,
@@ -276,13 +279,43 @@ function decodeBasicEntities(value: string): string {
     .replaceAll("&amp;", "&");
 }
 
+const NON_VISIBLE_OPEN_RX = /^<(head|title|script|style|noscript|template|code|pre|svg)(?=[\s/>])/i;
+
 function stripNonVisibleHtml(html: string): string {
-  const stripped = html.replace(
-    /<!--[\s\S]*?-->|<(head|title|script|style|noscript|template|code|pre|svg)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
-    " ",
-  );
-  const bodyMatch = /<body\b[^>]*>([\s\S]*?)<\/body\s*>/i.exec(stripped);
-  return bodyMatch ? bodyMatch[1] : stripped;
+  let out = "";
+  let pos = 0;
+  while (pos < html.length) {
+    const lt = html.indexOf("<", pos);
+    if (lt === -1) {
+      out += html.slice(pos);
+      break;
+    }
+    out += html.slice(pos, lt);
+    if (html.startsWith("<!--", lt)) {
+      const end = html.indexOf("-->", lt + 4);
+      out += " ";
+      if (end === -1) break;
+      pos = end + 3;
+      continue;
+    }
+    const openMatch = NON_VISIBLE_OPEN_RX.exec(html.slice(lt, lt + 16));
+    if (openMatch) {
+      const tag = openMatch[1]!.toLowerCase();
+      const gt = html.indexOf(">", lt + 1);
+      out += " ";
+      if (gt === -1) break;
+      const closeRx = new RegExp(`</${tag}\\s*>`, "gi");
+      closeRx.lastIndex = gt + 1;
+      const closeMatch = closeRx.exec(html);
+      if (!closeMatch) break;
+      pos = closeMatch.index + closeMatch[0].length;
+      continue;
+    }
+    out += "<";
+    pos = lt + 1;
+  }
+  const bodyMatch = /<body\b[^>]*>([\s\S]*?)<\/body\s*>/i.exec(out);
+  return bodyMatch ? bodyMatch[1] : out;
 }
 
 const CTA_ATTR_RX =

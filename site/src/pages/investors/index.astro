@@ -26,7 +26,7 @@ import * as z from "zod";
 import favoritesRaw from "../../../../data/fan-favorites/2026.json";
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { activeCards } from "../../components/canvas/canvas-data";
+import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { cityLabel, STAGE_LABELS } from "../../components/canvas/labels";
 import { isColoradoPlace } from "../../lib/leaderboard/place-counties";
 import { placementForRecord } from "../../lib/data/open-data";
@@ -38,7 +38,7 @@ const investors = (await getCollection("investors")).map((e) => e.data).sort((a,
 const edition = (await getCollection("investorEditions")).map((e) => e.data)[0];
 const favorites = z.array(OpenFanFavoriteSchema).parse(favoritesRaw);
 const favoriteByInvestor = new Map(favorites.filter((f) => f.target_type === "investor").map((f) => [f.target_id, f]));
-const cards = await activeCards();
+const cards = await activeGeoCards();
 const rows = investors.map((firm) => ({
   ...firm,
   region: placementForRecord({ id: firm.id, region: firm.region, city: firm.hq_city, lat: firm.lat, lon: firm.lon }, REGIONS).region,

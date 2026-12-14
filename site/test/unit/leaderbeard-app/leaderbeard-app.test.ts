@@ -39,7 +39,7 @@ describe("/leaderbeard-app/ config", () => {
     expect(AI_APPS).not.toContain("Cursor");
     expect(DUAL_PILLARS.map((p) => p.pillar)).toEqual([
       "Verified Directory",
-      "Proof Pillar ($)",
+      "Proof Pillar ($ / #)",
       "Community Karma (1 to 5)",
       "2D Quadrant",
     ]);

@@ -48,7 +48,11 @@ test("tightenCopy removes dashes, filler openers, and wordy phrases while preser
   assert.ok(!res.tightened.includes(" \u2013 "));
   assert.ok(res.tightened.includes("14"));
   assert.ok(res.tightened.includes("$250k"));
-  assert.ok(res.tightened.includes("https://coloradostartups.org/credits/"));
+  const tightenedUrls = res.tightened.match(/https?:\/\/[^\s]+/g) ?? [];
+  assert.ok(tightenedUrls.some((u) => {
+    const parsed = new URL(u.replace(/[.,;!?]+$/, ""));
+    return parsed.origin === "https://coloradostartups.org" && parsed.pathname === "/credits/";
+  }));
   assert.deepEqual(res.preservedNumbers, ["14", "$250k"]);
 });
 
@@ -99,7 +103,11 @@ test("tightenCopy and auditCopy keep URLs verbatim and preserve opener numbers",
 
   const tightened = tightenCopy(urlDraft, "section");
   assert.ok(tightened.tightened.startsWith("https://coloradostartups.org/unlock-credits/"));
-  assert.ok(tightened.tightened.includes("https://example.com/elevate-docs/"));
+  const matchedUrls = tightened.tightened.match(/https?:\/\/[^\s]+/g) ?? [];
+  assert.ok(matchedUrls.some((u) => {
+    const parsed = new URL(u.replace(/[.,;!?]+$/, ""));
+    return parsed.origin === "https://example.com" && parsed.pathname === "/elevate-docs/";
+  }));
 
   const yearDraft = "In today's fast-paced market, 2026 cohorts track 14 startups.";
   const yearRes = tightenCopy(yearDraft, "section");

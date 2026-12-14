@@ -110,7 +110,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: "get_region_summary",
-    description: "Return region metadata and record counts across all five datasets.",
+    description: "Return region metadata and record counts across all six datasets.",
     inputSchema: {
       type: "object",
       properties: {

@@ -107,14 +107,48 @@ export function inColoradoBbox(lat, lon) {
   );
 }
 
+const HTML_ENTITY_MAP = {
+  "&amp;": "&",
+  "&nbsp;": " ",
+  "&#39;": "'",
+  "&#x27;": "'",
+  "&apos;": "'",
+  "&quot;": '"',
+};
+
+function decodeHtmlEntities(raw) {
+  return String(raw ?? "").replace(
+    /&(amp|nbsp|#39|#x27|apos|quot);/gi,
+    (match) => HTML_ENTITY_MAP[match.toLowerCase()] ?? match,
+  );
+}
+
+function collapseWs(raw) {
+  return String(raw ?? "").replace(/\s+/g, " ").trim();
+}
+
 function cleanText(raw) {
-  return String(raw ?? "")
-    .replace(/&amp;/gi, "&")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&quot;/gi, '"')
-    .replace(/\s+/g, " ")
-    .trim();
+  return collapseWs(decodeHtmlEntities(raw));
+}
+
+export function isBlockedHostname(hostname) {
+  const h = String(hostname ?? "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h) return true;
+  if (SKIP_HOSTS.has(h)) return true;
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  if (h === "::1" || h === "::" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80:") || h.startsWith("::ffff:")) {
+    return true;
+  }
+  const m4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (m4) {
+    const [a, b] = [Number(m4[1]), Number(m4[2])];
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  return false;
 }
 
 function sameApexHost(a, b) {
@@ -135,14 +169,14 @@ export function cleanAddressString(raw, { spellState = true } = {}) {
   s = s.replace(/^(?:Fort\s+Collins|Colorado\s+Springs|Boulder|Denver|Golden|Aurora|Littleton|Englewood)\s+(?=\d{1,6}\s)/i, "");
   s = s.replace(/^\d{3,5}\s+(?=\d{3,5}\s+[A-Za-z])/, "");
   s = s.replace(/^\d+\s*\|\s*/, "");
-  s = cleanText(s).replace(/\s+,/g, ",").replace(/\s+([#])/g, " $1").replace(/,\s*$/, "");
+  s = collapseWs(s).replace(/\s+,/g, ",").replace(/\s+([#])/g, " $1").replace(/,\s*$/, "");
   s = s.replace(/\bCO\s+Springs\b/gi, "Colorado Springs");
   if (spellState) {
     s = s.replace(/,?\s*\b(?:CO|Colorado)\b\s*,?\s*(8[01]\d{3}(?:-\d{4})?)\b/gi, ", Colorado $1");
   } else {
     s = s.replace(/,?\s*\b(?:CO|Colorado)\b\s*,?\s*(8[01]\d{3}(?:-\d{4})?)\b/gi, ", CO $1");
   }
-  s = cleanText(s).replace(/,\s*,+/g, ",");
+  s = collapseWs(s).replace(/,\s*,+/g, ",");
   if (!s || /\/@|https?:|@|[\u2013\u2014]|\u00a9/i.test(s) || PO_BOX_RX.test(s)) return "";
   if (spellState && /\bCO\b/.test(s)) return "";
   if (/\b(?:copyright|inc\.|llc)\b/i.test(s)) return "";
@@ -393,7 +427,7 @@ export async function discoverAddressFromWebsite(websiteUrl, expectedCity = "", 
     return null;
   }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-  if (SKIP_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+  if (isBlockedHostname(parsed.hostname)) return null;
 
   const cacheKey = `site2:${parsed.origin}${parsed.pathname}|${normalizePlaceKey(expectedCity)}`;
   if (cache && cache[cacheKey] !== undefined) return cache[cacheKey];
@@ -411,15 +445,39 @@ export async function discoverAddressFromWebsite(websiteUrl, expectedCity = "", 
     const targetUrl = queue.shift();
     tried.add(targetUrl);
     try {
-      const res = await fetchImpl(targetUrl, {
-        redirect: "follow",
-        signal: AbortSignal.timeout(5000),
-        headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" },
-      });
-      if (!res.ok) continue;
-      const finalUrl = res.url || targetUrl;
+      let currentUrl = targetUrl;
+      let res = null;
+      for (let hop = 0; hop < 5; hop += 1) {
+        const hopParsed = new URL(currentUrl);
+        if ((hopParsed.protocol !== "https:" && hopParsed.protocol !== "http:") || isBlockedHostname(hopParsed.hostname)) {
+          res = null;
+          break;
+        }
+        res = await fetchImpl(currentUrl, {
+          redirect: "manual",
+          signal: AbortSignal.timeout(5000),
+          headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" },
+        });
+        if (res.status >= 300 && res.status < 400) {
+          const location = res.headers.get("location");
+          if (!location) {
+            res = null;
+            break;
+          }
+          const nextParsed = new URL(location, currentUrl);
+          if ((nextParsed.protocol !== "https:" && nextParsed.protocol !== "http:") || isBlockedHostname(nextParsed.hostname)) {
+            res = null;
+            break;
+          }
+          currentUrl = nextParsed.href;
+          continue;
+        }
+        break;
+      }
+      if (!res || !res.ok) continue;
+      const finalUrl = res.url || currentUrl;
       const finalHost = new URL(finalUrl).hostname.toLowerCase();
-      if (SKIP_HOSTS.has(finalHost) || (!sameApexHost(finalHost, parsed.hostname) && !/\.edu$|\.gov$/.test(finalHost))) {
+      if (isBlockedHostname(finalHost) || (!sameApexHost(finalHost, parsed.hostname) && !/\.edu$|\.gov$/.test(finalHost))) {
         continue;
       }
       if (/\/events?\//i.test(new URL(finalUrl).pathname)) continue;

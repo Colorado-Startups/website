@@ -14,4 +14,4 @@ last_checked: "2026-11-02"
 address: "1001 Bannock St #626, Denver, Colorado 80204"
 lat: 39.73211
 lon: -104.990331
-geo_source: "https://www.neonrain.com/"
+geo_source: https://www.neonrain.com/
