@@ -37,6 +37,20 @@ const regions = JSON.parse(readFileSync(join(process.cwd(), ".data", "regions.js
 const region = regions.find((r) => r.id === site.region);
 
 const anchorsPath = join(root, "sites", site.id, "pack", "anchors.json");
+function anchorSources(a: Anchor): Array<{ url: string; title: string }> {
+  const seen = new Set<string>();
+  const out: Array<{ url: string; title: string }> = [];
+  const push = (rawUrl?: string, rawTitle?: string) => {
+    const clean = safeHref(rawUrl);
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    out.push({ url: clean, title: rawTitle?.trim() || clean });
+  };
+  push(a.fact?.sourceUrl, a.fact?.sourceTitle);
+  for (const s of a.sources ?? []) push(s.url, s.title);
+  return out;
+}
+
 const anchors: Anchor[] = existsSync(anchorsPath)
   ? ((JSON.parse(readFileSync(anchorsPath, "utf8")) as { anchors?: Anchor[] }).anchors ?? [])
   : [];
@@ -70,9 +84,8 @@ const anchors: Anchor[] = existsSync(anchorsPath)
       <h2 id="anchors-title">Regional Ecosystem Anchors</h2>
       <div class="anchor-grid">
         {anchors.map((a) => {
-          const siteUrl = safeHref(a.url ?? a.sources?.[0]?.url);
-          const sourceUrl = safeHref(a.fact?.sourceUrl ?? a.sources?.[0]?.url);
-          const sourceTitle = a.fact?.sourceTitle ?? a.sources?.[0]?.title ?? sourceUrl;
+          const citations = anchorSources(a);
+          const siteUrl = safeHref(a.url) ?? citations[0]?.url ?? null;
           return (
             <article class="anchor-card">
               <h3>
@@ -86,9 +99,15 @@ const anchors: Anchor[] = existsSync(anchorsPath)
                 <p class="anchor-meta">{[a.city, a.kind?.replaceAll("_", " ")].filter(Boolean).join(" · ")}</p>
               ) : null}
               {a.summary ? <p>{a.summary}</p> : null}
-              {sourceUrl ? (
+              {citations.length > 0 ? (
                 <p class="anchor-source">
-                  Source: <a href={sourceUrl} rel="noopener">{sourceTitle}</a>
+                  {citations.length > 1 ? "Sources: " : "Source: "}
+                  {citations.map((c, idx) => (
+                    <>
+                      {idx > 0 ? " · " : ""}
+                      <a href={c.url} rel="noopener">{c.title}</a>
+                    </>
+                  ))}
                 </p>
               ) : null}
             </article>

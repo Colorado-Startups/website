@@ -59,6 +59,11 @@ test("all pack/anchors.json files have valid https URLs and zero em dashes", () 
       }
     }
   }
+  const aero = JSON.parse(readFileSync(join(ROOT, "sites/aero-plateau/pack/anchors.json"), "utf8")) as {
+    anchors: Array<{ id: string; sources?: Array<{ title?: string; url?: string }> }>;
+  };
+  const buckley = aero.anchors.find((a) => a.id === "buckley-space-force-base");
+  assert.ok(buckley && (buckley.sources?.length ?? 0) >= 2);
 });
 
 test("all six region wrangler.jsonc configs resolve main, assets, and disable workers.dev", () => {

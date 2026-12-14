@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-12",
+  "recorded": "2026-12-14",
   "sites": {
     "main": {
       "site": "main",
@@ -27,48 +27,64 @@
           "landed": "/event-calendar/"
         },
         "/map/": {
-          "status": 404
+          "status": 200
         },
         "/community/": {
           "status": 200
         },
         "/search/": {
-          "status": 404
+          "status": 200
         },
         "/ai/": {
-          "status": 404
+          "status": 301,
+          "location": "/connect/",
+          "final": 200,
+          "landed": "/connect/"
         },
         "/connect/": {
           "status": 200
         },
         "/mcp": {
           "status": 405
-        },
-        "/regions/": {
-          "status": 200
         }
       },
       "home": {
         "nav": [
           {
             "label": "Startups",
-            "href": "/leaderboard/"
+            "href": "/startups/"
           },
           {
             "label": "Investors",
             "href": "/investors/"
           },
           {
+            "label": "Sponsors",
+            "href": "/sponsors/"
+          },
+          {
             "label": "Resources",
-            "href": "/ecosystem-canvas/"
+            "href": "/resources/"
           },
           {
             "label": "Events",
-            "href": "/event-calendar/"
+            "href": "/events/"
+          },
+          {
+            "label": "Map",
+            "href": "/map/"
           },
           {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/connect/"
           },
           {
             "label": "Search",
@@ -100,8 +116,8 @@
         "siteSearch": true
       },
       "pages": {
-        "/regions/": {
-          "liveMap": false,
+        "/map/": {
+          "liveMap": true,
           "filter": true
         }
       }
@@ -334,80 +350,89 @@
       "origin": "https://genomebasin.co",
       "paths": {
         "/startups/": {
-          "status": 404
+          "status": 200
         },
         "/investors/": {
-          "status": 404
+          "status": 200
         },
         "/sponsors/": {
-          "status": 404
+          "status": 200
         },
         "/resources/": {
-          "status": 404
+          "status": 200
         },
         "/events/": {
-          "status": 404
+          "status": 200
         },
         "/map/": {
           "status": 200
         },
         "/community/": {
-          "status": 404
+          "status": 200
         },
         "/search/": {
-          "status": 404
+          "status": 200
         },
         "/ai/": {
           "status": 200
         },
         "/connect/": {
-          "status": 404
+          "status": 200
         },
         "/mcp": {
           "status": 405
-        },
-        "/directory/": {
-          "status": 200
         }
       },
       "home": {
         "nav": [
           {
-            "label": "Home",
-            "href": "/"
+            "label": "Startups",
+            "href": "/startups/"
+          },
+          {
+            "label": "Investors",
+            "href": "/investors/"
+          },
+          {
+            "label": "Sponsors",
+            "href": "/sponsors/"
+          },
+          {
+            "label": "Resources",
+            "href": "/resources/"
+          },
+          {
+            "label": "Events",
+            "href": "/events/"
           },
           {
             "label": "Map",
             "href": "/map/"
           },
           {
-            "label": "Directory",
-            "href": "/directory/"
+            "label": "Community",
+            "href": "/community/"
           },
           {
-            "label": "Sources",
-            "href": "/sources/"
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/ai/"
           },
           {
             "label": "About",
             "href": "/about/"
-          },
-          {
-            "label": "Use with AI",
-            "href": "/ai/"
           }
         ],
-        "slack": false,
-        "linkedinGroup": false,
-        "siteSearch": false
+        "slack": true,
+        "linkedinGroup": true,
+        "siteSearch": true
       },
       "pages": {
         "/map/": {
-          "liveMap": false,
-          "filter": false
-        },
-        "/directory/": {
-          "liveMap": false,
+          "liveMap": true,
           "filter": true
         }
       }

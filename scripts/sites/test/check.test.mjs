@@ -46,12 +46,12 @@ test("exit 1 and a FELL line when a cell drops below its baseline", async () => 
 
 test("exit 0 and a ROSE line when a cell beats its baseline", async () => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
-  data.sites["genome-basin"].paths["/startups/"] = { status: 200 };
+  data.sites["aero-plateau"].paths["/startups/"] = { status: 200 };
   const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "rose.json");
   writeFileSync(file, JSON.stringify(data));
   const { out, io } = quiet();
   assert.equal(await run(["--from", file], io), 0);
-  assert.match(out.join("\n"), /ROSE: genome-basin startups was missing, is partial/);
+  assert.match(out.join("\n"), /ROSE: aero-plateau startups was missing, is partial/);
 });
 
 test("exit 3 when a site cannot be read or a file is missing", async () => {
@@ -103,7 +103,7 @@ test("one unreadable site: the rest are graded, and the exit is 3 when nothing f
   assert.equal(await run(["--live"], { ...io, observe }), 3);
   const text = out.join("\n");
   assert.match(text, /could not check genome-basin/);
-  assert.match(text, /\| Startups \| ● \| ○ \| ○ \| ○ \| \? \| ○ \| ○ \|/);
+  assert.match(text, /\| Startups \| ● ✓ \| ○ \| ○ \| ○ \| \? \| ○ \| ○ \|/);
 });
 
 test("one unreadable site and a fallen cell elsewhere: exit 1 wins", async () => {
@@ -180,10 +180,10 @@ test("--origin reads the one site from that origin", async () => {
 
 test("--target: exit 1 and a SHORT line for each cell not at the contract path and label", async () => {
   const { out, io } = quiet();
-  assert.equal(await run(["--from", RECORDED, "--site", "genome-basin", "--target"], io), 1);
+  assert.equal(await run(["--from", RECORDED, "--site", "aero-plateau", "--target"], io), 1);
   const text = out.join("\n");
-  assert.match(text, /SHORT: genome-basin startups is missing/);
-  assert.match(text, /SHORT: genome-basin connect is present, but not at the contract path and label/);
+  assert.match(text, /SHORT: aero-plateau startups is missing/);
+  assert.match(text, /SHORT: aero-plateau connect is present, but not at the contract path and label/);
   assert.doesNotMatch(text, /ROSE/);
 });
 
