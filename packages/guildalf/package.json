@@ -1,0 +1,15 @@
+{
+  "name": "@cs/guildalf",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Guildalf community section: regional Guild Halls, L0 to L5 character leveling, and Sparks quests. Astro reads it as TypeScript source.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tiers": "./src/tiers.ts",
+    "./client": "./src/ladder.client.ts"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  }
+}
