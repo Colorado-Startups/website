@@ -40,7 +40,7 @@ test("all six region site.json files wire extraLinks after the 10 contract surfa
 });
 
 test("all pack/anchors.json files have valid https URLs and zero em dashes", () => {
-  for (const id of ["genome-basin", "aero-plateau"]) {
+  for (const id of REGION_IDS) {
     const raw = readFileSync(join(ROOT, `sites/${id}/pack/anchors.json`), "utf8");
     assert.equal(raw.includes("\u2014"), false, `${id} contains em dash`);
     const data = JSON.parse(raw) as {
