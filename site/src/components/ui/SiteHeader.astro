@@ -172,11 +172,40 @@ const here = Astro.url.pathname;
      12 px beside the button and 16 px between links hold its net cost to
      about 32 px, so the row stays one row. */
   @media (min-width: 1200px) {
+    .bar {
+      gap: var(--s-2);
+    }
+    .brand {
+      font-size: var(--t-step-0);
+    }
+    nav {
+      gap: var(--s-2);
+      flex-wrap: nowrap;
+    }
+    nav ul {
+      column-gap: 0.65rem;
+      flex-wrap: nowrap;
+    }
+    nav ul a {
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+    .cta {
+      font-size: 0.875rem;
+      padding-inline: 0.7rem;
+      white-space: nowrap;
+    }
+  }
+  @media (min-width: 1360px) {
     nav {
       gap: var(--s-3);
     }
     nav ul {
-      column-gap: var(--s-4);
+      column-gap: var(--s-3);
+    }
+    nav ul a,
+    .cta {
+      font-size: 0.9375rem;
     }
   }
   /* While the menu is open the toggle stays pressed: the slab sits on its

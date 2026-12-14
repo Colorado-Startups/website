@@ -1,0 +1,59 @@
+---
+// /search/: site-wide Pagefind search over Colorado Startups pages.
+// Pagefind indexes dist/ after the build, so it is empty in `astro dev`.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Search"
+  description="Search startups, investors, sponsors, resources, guides, and events across Colorado Startups."
+>
+  <section class="section section--band" aria-labelledby="search-title" data-pagefind-ignore>
+    <div class="wrap stack">
+      <h1 id="search-title">Search</h1>
+      <p class="lede">
+        Search the whole site, or <a href="/ask/">ask Resourcus</a> for guided help.
+      </p>
+      <link rel="stylesheet" href="/pagefind/pagefind-component-ui.css" />
+      <script is:inline type="module" src="/pagefind/pagefind-component-ui.js"></script>
+      <div class="ask-search" data-search>
+        <pagefind-config></pagefind-config>
+        <pagefind-input placeholder="Search startups, investors, sponsors, resources and events"></pagefind-input>
+        <pagefind-filter-dropdown filter="type" label="Type"></pagefind-filter-dropdown>
+        <pagefind-summary></pagefind-summary>
+        <pagefind-results></pagefind-results>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const q = new URLSearchParams(location.search).get("q")?.trim();
+  if (q) {
+    void customElements.whenDefined("pagefind-input").then(() => {
+      const fill = (tries: number) => {
+        const host = document.querySelector("[data-search] pagefind-input");
+        const input = host?.querySelector("input") ?? host?.shadowRoot?.querySelector("input");
+        if (input) {
+          input.value = q;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        } else if (tries > 0) {
+          setTimeout(() => fill(tries - 1), 100);
+        }
+      };
+      fill(30);
+    });
+  }
+</script>
+
+<style>
+  .ask-search {
+    --pf-text: var(--c-text);
+    --pf-text-secondary: var(--c-text-dim);
+    --pf-background: var(--c-surface);
+    --pf-border: var(--c-rule);
+    --pf-font: inherit;
+    display: grid;
+    gap: var(--s-3);
+  }
+</style>

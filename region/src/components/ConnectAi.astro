@@ -1,0 +1,106 @@
+---
+import type { SiteFile } from "../site.ts";
+
+interface Props {
+  site: SiteFile;
+}
+
+const { site } = Astro.props;
+const endpoint = `https://${site.domain}/mcp`;
+const tools = [
+  "list_startups",
+  "list_investors",
+  "list_sponsors",
+  "list_resources",
+  "list_events",
+  "get_region_summary",
+] as const;
+const snippets = [
+  {
+    client: "Claude on the web and desktop",
+    config: endpoint,
+  },
+  {
+    client: "Claude Code",
+    config: `claude mcp add --transport http ${site.id} ${endpoint}`,
+  },
+  {
+    client: "OpenCode",
+    config: `opencode mcp add ${site.id} --url ${endpoint}`,
+  },
+  {
+    client: "Any other app that speaks MCP",
+    config: JSON.stringify({ mcpServers: { [site.id]: { url: endpoint } } }, null, 2),
+  },
+] as const;
+---
+
+<section class="connect-head">
+  <h1>Connect your AI to {site.name}</h1>
+  <p>
+    Use our read-only, keyless MCP endpoint at <code>{endpoint}</code>. Tools default to <code>{site.region}</code> and accept any Colorado region or <code>"all"</code>.
+  </p>
+  <p class="ai-note">Colorado Startups keepers are AI agents run by Colorado Startups. Open data is CC0.</p>
+</section>
+
+<section class="connect-grid" aria-label="AI client setup">
+  {snippets.map((s) => (
+    <article class="card">
+      <h2>{s.client}</h2>
+      <pre><code>{s.config}</code></pre>
+    </article>
+  ))}
+</section>
+
+<section class="tools" aria-labelledby="tools-heading">
+  <h2 id="tools-heading">Core MCP Tools</h2>
+  <ul>
+    {tools.map((t) => (
+      <li><code>{t}</code></li>
+    ))}
+  </ul>
+  <p>
+    Looking for statewide keepers (Resourcus, Leaderbeard, Venturus, Sponsorus, Calendriel)? See{" "}
+    <a href="https://coloradostartups.org/connect/" rel="noopener">coloradostartups.org/connect/</a>.
+  </p>
+</section>
+
+<style>
+  .connect-head h1 { margin: 0 0 0.5rem; font-size: clamp(1.75rem, 3.5vw, 2.5rem); }
+  .connect-head p { margin: 0 0 0.75rem; max-width: 66ch; color: var(--c-text-dim); }
+  .ai-note { font-size: 0.92rem; }
+  .connect-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .card {
+    padding: 1rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 8px;
+    background: var(--c-surface);
+  }
+  .card h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+  pre {
+    margin: 0;
+    padding: 0.65rem;
+    border-radius: 6px;
+    background: var(--c-ground);
+    overflow-x: auto;
+    font-size: 0.85rem;
+  }
+  .tools ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0;
+  }
+  .tools li {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    background: var(--c-surface);
+  }
+</style>

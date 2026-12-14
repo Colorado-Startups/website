@@ -17,11 +17,15 @@ export interface NavItem {
 // Startups, Investors, Resources, Events, Community. Kept concise so the
 // header stays on one row at 1200 px alongside Search, Your Region, and Slack.
 export const NAV: readonly NavItem[] = [
-  { href: "/leaderboard/", label: "Startups", also: ["/startups/"] },
+  { href: "/startups/", label: "Startups", also: ["/leaderboard/"] },
   { href: "/investors/", label: "Investors" },
-  { href: "/ecosystem-canvas/", label: "Resources", also: ["/resources/", "/perks/", GUIDES_INDEX.path] },
-  { href: "/event-calendar/", label: "Events", also: ["/events/"] },
-  { href: "/community/", label: "Community", also: ["/regions/", "/founders/", "/team/", "/get-involved/", "/newsletter/", "/ask/"] },
+  { href: "/sponsors/", label: "Sponsors", also: ["/sponsor-leaderboard/"] },
+  { href: "/resources/", label: "Resources", also: ["/ecosystem-canvas/", "/perks/", GUIDES_INDEX.path] },
+  { href: "/events/", label: "Events", also: ["/event-calendar/"] },
+  { href: "/map/", label: "Map" },
+  { href: "/community/", label: "Community", also: ["/regions/", "/founders/", "/team/", "/get-involved/", "/newsletter/"] },
+  { href: "/search/", label: "Search", also: ["/ask/"] },
+  { href: "/connect/", label: "Connect your AI", also: ["/ai/"] },
 ];
 
 /** True when the page at `pathname` sits in this item's section. */

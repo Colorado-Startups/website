@@ -45,7 +45,7 @@ const payloadJson = serializeMapPayload(payload);
     <p class="status" data-map3d-status aria-live="polite">Static boundary map below. Open the 3D map for Globe zoom, 1.5x terrain, and city pillars.</p>
 
     <div class="frame">
-      <div class="live-canvas" data-map3d-canvas hidden></div>
+      <div class="live-canvas" data-map3d-canvas data-live-map hidden></div>
       <svg class="poster" viewBox={`0 0 ${poster.width} ${poster.height}`} role="img" aria-label={`${site.name} region boundary and cities`}>
         <rect width={poster.width} height={poster.height} rx="8" fill="var(--c-surface)" />
         {poster.rings.map((r) => (
