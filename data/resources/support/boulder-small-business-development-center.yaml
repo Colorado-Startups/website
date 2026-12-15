@@ -1,6 +1,6 @@
 id: boulder-small-business-development-center
 name: Boulder Small Business Development Center
-url: https://bouldersbdc.com/
+url: https://sbdc.colorado.gov/boulder
 stage: support
 substage: organizations
 city: Boulder
@@ -9,5 +9,5 @@ description: Local economic development or business organization in Boulder. Lis
 tags:
   - economic-development
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

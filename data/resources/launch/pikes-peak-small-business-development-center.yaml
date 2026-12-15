@@ -1,6 +1,6 @@
 id: pikes-peak-small-business-development-center
 name: Pikes Peak Small Business Development Center
-url: https://pikespeaksbdc.org/
+url: https://sbdc.colorado.gov/pikespeak
 stage: launch
 substage: develop
 city: Colorado Springs
@@ -9,5 +9,5 @@ description: Program for idea validation, team formation and company formation i
 tags:
   - incubator
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

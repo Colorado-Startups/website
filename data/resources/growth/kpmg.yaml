@@ -1,6 +1,6 @@
 id: kpmg
 name: KPMG
-url: https://home.kpmg/xx/en/home.html
+url: https://kpmg.com/xx/en.html
 stage: growth
 substage: service-providers
 city: statewide
@@ -11,5 +11,5 @@ tags:
   - boulder
   - denver
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

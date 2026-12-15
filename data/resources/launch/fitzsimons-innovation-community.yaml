@@ -5,7 +5,7 @@ stage: launch
 substage: develop
 city: Aurora
 type: incubator
-description: "Life sciences and biotech innovation campus in Aurora adjacent to CU Anschutz offering wet labs, modular office suites, and clinical research community space for therapeutic and health technology companies."
+description: Life sciences and biotech innovation campus in Aurora adjacent to CU Anschutz offering wet labs, modular office suites, and clinical research community space for therapeutic and health technology companies.
 tags:
   - biotech
   - life-sciences
@@ -15,7 +15,7 @@ source: cs
 status: active
 last_checked: "2026-12-10"
 added: "2026-12-09"
-address: "2251 N Revere St, Aurora, Colorado 80045"
+address: 2251 N Revere St, Aurora, Colorado 80045
 lat: 39.762041
 lon: -104.841991
-geo_source: "https://fitzsimonsinnovation.com/"
+geo_source: https://fitzsimonsinnovation.com/

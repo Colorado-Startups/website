@@ -1,6 +1,6 @@
 id: colorado-small-business-development-center
 name: Colorado Small Business Development Center
-url: https://www.coloradosbdc.org/
+url: https://sbdc.colorado.gov/
 stage: support
 substage: organizations
 city: statewide
@@ -9,5 +9,5 @@ description: Statewide business support program or office. Listed in the Ecosyst
 tags:
   - economic-development
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

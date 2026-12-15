@@ -1,6 +1,6 @@
 id: denver-startup-week
 name: Denver Startup Week
-url: https://www.denverstartupweek.org/
+url: https://www.costartupweek.com/
 stage: idea
 substage: educate
 city: Denver
@@ -9,5 +9,5 @@ description: Startup week or weekend in Denver. Listed in the Ecosystem Canvas f
 tags:
   - events
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

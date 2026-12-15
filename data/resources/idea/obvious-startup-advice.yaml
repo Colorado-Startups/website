@@ -1,6 +1,6 @@
 id: obvious-startup-advice
 name: Obvious Startup Advice
-url: https://obviousstartupadvice.com/
+url: https://marcoullier.com/blog
 stage: idea
 substage: educate
 city: online
@@ -9,5 +9,5 @@ description: Blog about Colorado startups. Listed in the Ecosystem Canvas for fo
 tags:
   - blog
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

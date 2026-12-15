@@ -1,6 +1,6 @@
 id: denver-metro-small-business-development-center
 name: Denver Metro Small Business Development Center
-url: https://www.denversbdc.org/
+url: https://sbdc.colorado.gov/denvermetro
 stage: support
 substage: organizations
 city: Denver
@@ -9,5 +9,5 @@ description: Local economic development or business organization in Denver. List
 tags:
   - economic-development
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

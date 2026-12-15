@@ -1,6 +1,6 @@
 id: gbeta
 name: gBETA
-url: https://www.gener8tor.com/gbeta/greeley
+url: https://www.gener8tor.com/gbeta
 stage: launch
 substage: develop
 city: Greeley
@@ -9,5 +9,5 @@ description: Mentorship-driven accelerator program in Greeley. Listed in the Eco
 tags:
   - accelerator
 source: canvas-2026
-status: review
-last_checked: "2026-10-18"
+status: active
+last_checked: "2026-12-15"

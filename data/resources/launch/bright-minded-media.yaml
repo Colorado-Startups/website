@@ -1,6 +1,6 @@
 id: bright-minded-media
 name: Bright Minded Media
-url: https://www.brightmindedmedia.com/
+url: https://sparkison.dev/
 stage: launch
 substage: service-providers
 city: Fort Collins
@@ -9,5 +9,5 @@ description: Software development firm in Fort Collins. Listed in the Ecosystem 
 tags:
   - software
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

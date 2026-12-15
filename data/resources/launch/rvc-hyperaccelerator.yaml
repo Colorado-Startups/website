@@ -1,6 +1,6 @@
 id: rvc-hyperaccelerator
 name: RVC HyperAccelerator
-url: http://www.hyperaccelerator.org/
+url: https://www.rockiesventureclub.org/hyper
 stage: launch
 substage: develop
 city: Denver
@@ -9,5 +9,5 @@ description: Mentorship-driven accelerator program in Denver. Listed in the Ecos
 tags:
   - accelerator
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"
