@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -120,7 +120,3 @@ jobs:
       # A throwaway export that must leave every private path out (#552).
       - name: Export self-test
         run: python3 04_tools/export_public.py --self-test
-
-      # deploy-gate.yml runs it again before it moves production.
-      - name: Deploy gate self-test (fast-forward, outside commits soak, gates)
-        run: bash 04_tools/deploy_gate.sh --self-test
