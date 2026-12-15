@@ -20,6 +20,8 @@ import {
   SNAPSHOT_PATH,
   WINDOW_DAYS,
   dateIn,
+  enrichEventWithVenueGeo,
+  loadVenueGeo,
   writeSnapshot,
 } from "./fetch-ics.mjs";
 import { cleanText, cleanUrl, isInPerson } from "./lib/events.mjs";
@@ -149,9 +151,11 @@ export function mergeHubEvents(existing, hubEvents, { now, timeZone = TIME_ZONE,
     });
   }
 
-  const events = [...existing.events, ...accepted].sort(
-    (a, b) => startMs(a) - startMs(b) || a.title.localeCompare(b.title),
-  );
+  const venues = loadVenueGeo(repoRoot);
+  const events = [
+    ...existing.events.map((e) => enrichEventWithVenueGeo(e, venues)),
+    ...accepted.map((e) => enrichEventWithVenueGeo(e, venues)),
+  ].sort((a, b) => startMs(a) - startMs(b) || a.title.localeCompare(b.title));
   return {
     snapshot: { ...existing, fetchedAt: now.toISOString(), events },
     added: accepted.length,

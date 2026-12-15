@@ -1,17 +1,17 @@
 id: booyah-advertising
-name: "Booyah Advertising"
-url: "https://www.booyah.com/"
+name: Booyah Advertising
+url: https://www.booyah.com/
 stage: growth
 substage: service-providers
 city: Denver
 type: service-provider
-description: "Marketing agency in Denver. Listed in the Ecosystem Canvas for founders at the growth stage."
+description: Marketing agency in Denver. Listed in the Ecosystem Canvas for founders at the growth stage.
 tags:
   - marketing
 source: canvas-2026
 status: active
 last_checked: "2026-12-15"
-address: "1700 Lincoln St, 46th Floor, Denver, Colorado 80203"
+address: 1700 Lincoln St, 46th Floor, Denver, Colorado 80203
 lat: 39.743336
 lon: -104.986041
-geo_source: "https://www.booyah.com/"
+geo_source: https://www.booyah.com/

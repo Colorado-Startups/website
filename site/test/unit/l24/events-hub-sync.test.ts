@@ -150,4 +150,54 @@ describe("sync-hub", () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("usage: node scripts/events/sync-hub.mjs [--prebuild]");
   });
+
+  it.skipIf(!hasPython)("enriches both existing and newly merged hub events from data/events/venue-geo.json", async () => {
+    const out = writeOut({
+      ...baseSnapshot(),
+      events: [
+        {
+          id: "existing-taft",
+          title: "Existing Denver Event",
+          start: "2026-10-21T18:00:00-06:00",
+          end: "2026-10-21T20:00:00-06:00",
+          allDay: false,
+          location: "Taft, 675 15th Street, Suite 2300, Denver, Colorado, 80202, United States",
+          url: "https://example.org/taft",
+          inPerson: true,
+        },
+      ],
+    });
+    const fetchImpl = jsonAnswer({
+      generatedAt: NOW.toISOString(),
+      events: [
+        {
+          id: "new-broadmoor",
+          title: "Colorado Springs Forum",
+          start: "2026-10-24T09:00:00-06:00",
+          end: "2026-10-24T11:00:00-06:00",
+          allDay: false,
+          location: "The Broadmoor, 1 Lake Avenue, Colorado Springs, CO 80906, United States",
+          url: "https://example.org/broadmoor",
+          inPerson: true,
+        },
+      ],
+    });
+
+    const code = await syncHub({ fetchImpl, now: NOW, out, repoRoot: ROOT, log: quiet });
+    expect(code).toBe(0);
+    const merged = JSON.parse(readFileSync(out, "utf8"));
+    expect(merged.events).toHaveLength(2);
+    expect(merged.events[0]).toMatchObject({
+      region: "photon-mountain",
+      placement: "inside",
+      lat: 39.744105,
+      lon: -104.993114,
+    });
+    expect(merged.events[1]).toMatchObject({
+      region: "space-peak",
+      placement: "surrounding",
+      lat: 38.791728,
+      lon: -104.847028,
+    });
+  });
 });

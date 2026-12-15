@@ -247,7 +247,11 @@ test("auditHtmlCopy catches HTML dash entities, strips HTML comments, and avoids
 
   const seamlessAdverb = tightenCopy("We seamlessly connect Colorado founders at https://coloradostartups.org/.", "subhead");
   assert.ok(seamlessAdverb.tightened.includes("smoothly connect"));
-  assert.ok(seamlessAdverb.tightened.includes("https://coloradostartups.org/"));
+  const seamlessUrls = seamlessAdverb.tightened.match(/https?:\/\/[^\s]+/g) ?? [];
+  assert.ok(seamlessUrls.some((u) => {
+    const parsed = new URL(u.replace(/[.,;!?]+$/, ""));
+    return parsed.origin === "https://coloradostartups.org" && parsed.pathname === "/";
+  }));
 
   const quotedAttrComment = auditHtmlCopy('<p>Find mentors.</p><button data-example="<!--">Unlock funding</button>');
   assert.equal(quotedAttrComment.passed, false);

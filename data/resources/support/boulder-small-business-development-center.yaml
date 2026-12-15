@@ -1,17 +1,17 @@
 id: boulder-small-business-development-center
-name: "Boulder Small Business Development Center"
-url: "https://sbdc.colorado.gov/boulder"
+name: Boulder Small Business Development Center
+url: https://sbdc.colorado.gov/boulder
 stage: support
 substage: organizations
 city: Boulder
 type: government
-description: "Local economic development or business organization in Boulder. Listed in the Ecosystem Canvas as support for founders at any stage."
+description: Local economic development or business organization in Boulder. Listed in the Ecosystem Canvas as support for founders at any stage.
 tags:
   - economic-development
 source: canvas-2026
 status: active
 last_checked: "2026-12-15"
-address: "1777 Broadway, Boulder, Colorado 80302"
+address: 1777 Broadway, Boulder, Colorado 80302
 lat: 40.015558
 lon: -105.279297
-geo_source: "https://sbdc.colorado.gov/boulder"
+geo_source: https://sbdc.colorado.gov/boulder
