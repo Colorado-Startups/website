@@ -1,6 +1,6 @@
 id: innosphere-news
 name: Innosphere News
-url: https://innosphereventures.org/news/
+url: https://innosphere.org/news
 stage: idea
 substage: educate
 city: online
@@ -9,5 +9,5 @@ description: News source covering Colorado startups. Listed in the Ecosystem Can
 tags:
   - news
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

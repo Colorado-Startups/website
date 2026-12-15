@@ -1,6 +1,6 @@
 id: springtime-ventures
 name: SpringTime Ventures
-url: http://www.springtimeventures.com/
+url: https://springtimeventures.com/
 stage: launch
 substage: investors
 city: Boulder
@@ -12,4 +12,4 @@ tags:
   - technology
 source: canvas-2026
 status: active
-last_checked: "2026-10-18"
+last_checked: "2026-12-15"

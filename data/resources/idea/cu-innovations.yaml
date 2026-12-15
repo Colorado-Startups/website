@@ -5,7 +5,7 @@ stage: idea
 substage: educate
 city: Aurora
 type: university
-description: "Technology transfer, patent licensing, faculty venture creation, and clinical commercialization gateway at the University of Colorado Anschutz Medical Campus in Aurora."
+description: Technology transfer, patent licensing, faculty venture creation, and clinical commercialization gateway at the University of Colorado Anschutz Medical Campus in Aurora.
 tags:
   - university
   - life-sciences

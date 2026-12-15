@@ -1,6 +1,6 @@
 id: upstart
 name: UpStart
-url: https://upstartlab.org/hubs/colorado/
+url: https://www.upstartlab.org/colorado-workshop-designing-transformative-experiences/
 stage: idea
 substage: educate
 city: statewide
@@ -11,5 +11,5 @@ tags:
   - boulder
   - denver
 source: canvas-2026
-status: review
-last_checked: "2026-10-18"
+status: dead
+last_checked: "2026-12-15"

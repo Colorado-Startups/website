@@ -1,6 +1,6 @@
 id: matchstick-ventures
 name: Matchstick Ventures
-url: https://www.matchstickventures.com/
+url: https://www.matchstick.vc/
 stage: growth
 substage: investors
 city: Boulder
@@ -9,5 +9,5 @@ description: Venture capital firm for seed-plus rounds in Boulder. Listed in the
 tags:
   - venture-capital
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

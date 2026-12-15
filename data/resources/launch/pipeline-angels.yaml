@@ -1,6 +1,6 @@
 id: pipeline-angels
 name: Pipeline Angels
-url: https://pipelineangels.com/
+url: https://www.pipelineangels.org/
 stage: launch
 substage: develop
 city: statewide
@@ -12,5 +12,5 @@ tags:
   - boulder
   - denver
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

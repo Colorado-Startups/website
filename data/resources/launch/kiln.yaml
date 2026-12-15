@@ -1,6 +1,6 @@
 id: kiln
 name: Kiln
-url: https://kiln.co/
+url: https://kiln.com/
 stage: launch
 substage: service-providers
 city: Boulder
@@ -9,5 +9,5 @@ description: Coworking space in Boulder. Listed in the Ecosystem Canvas for foun
 tags:
   - coworking
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

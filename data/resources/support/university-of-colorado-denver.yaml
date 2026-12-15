@@ -1,6 +1,6 @@
 id: university-of-colorado-denver
 name: University of Colorado Denver
-url: https://www.ucdenver.edu/
+url: https://www.cudenver.edu/
 stage: support
 substage: organizations
 city: Denver
@@ -9,8 +9,8 @@ description: University in Denver. Listed in the Ecosystem Canvas as support for
 tags:
   - university
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"
 address: 1201 Larimer Street, Denver, Colorado 80204
 lat: 39.74594
 lon: -105.002598

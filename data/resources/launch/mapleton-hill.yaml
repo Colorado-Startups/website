@@ -1,6 +1,6 @@
 id: mapleton-hill
 name: Mapleton Hill
-url: https://www.mapletonhill.net/
+url: https://mapletonhill.com/
 stage: launch
 substage: service-providers
 city: Boulder
@@ -9,8 +9,8 @@ description: Software development firm in Boulder. Listed in the Ecosystem Canva
 tags:
   - software
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"
 address: 1942 Broadway St. Suite 501, Boulder, Colorado 80302
 lat: 40.017341
 lon: -105.279713

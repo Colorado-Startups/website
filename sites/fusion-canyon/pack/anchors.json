@@ -1,7 +1,7 @@
 {
   "region": "fusion-canyon",
   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "anchors": [
     {
       "id": "aleph-laser-csu-advanced-beam-laboratory",
@@ -333,6 +333,136 @@
       "location": {
         "lat": 40.57737,
         "lon": -105.0807,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "csu-powerhouse-energy-campus",
+      "name": "CSU Powerhouse Energy Campus",
+      "kind": "operating",
+      "city": "Fort Collins",
+      "area": "430 N College Avenue, Fort Collins, CO 80524",
+      "url": "https://www.engr.colostate.edu/laboratories/srl/contact/",
+      "summary": "Colorado State University clean-energy, engine, smart-grid, and industrial decarbonization research campus in north Fort Collins.",
+      "fact": {
+        "text": "Colorado State University clean-energy, engine, smart-grid, and industrial decarbonization research campus at 430 N College Avenue in Fort Collins.",
+        "sourceUrl": "https://www.engr.colostate.edu/laboratories/srl/contact/",
+        "sourceTitle": "CSU Powerhouse / SRL Contact",
+        "read": "2026-12-15"
+      },
+      "sources": [
+        {
+          "title": "CSU Powerhouse / SRL Contact",
+          "url": "https://www.engr.colostate.edu/laboratories/srl/contact/"
+        }
+      ],
+      "location": {
+        "lat": 40.59321,
+        "lon": -105.07658,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "czero-inc",
+      "name": "Czero, Inc.",
+      "kind": "operating",
+      "city": "Fort Collins",
+      "area": "1306 Blue Spruce Drive, Fort Collins, CO 80524",
+      "url": "https://czero-solutions.com/",
+      "summary": "Fort Collins R&D engineering firm building electro-mechanical, thermal, fluid, and clean-energy hardware prototypes.",
+      "fact": {
+        "text": "Fort Collins R&D engineering firm building electro-mechanical, thermal, fluid, and clean-energy hardware prototypes at 1306 Blue Spruce Drive.",
+        "sourceUrl": "https://czero-solutions.com/",
+        "sourceTitle": "Czero, Inc.",
+        "read": "2026-12-15"
+      },
+      "sources": [
+        {
+          "title": "Czero, Inc.",
+          "url": "https://czero-solutions.com/"
+        }
+      ],
+      "location": {
+        "lat": 40.60526,
+        "lon": -105.0717,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "hach-company",
+      "name": "Hach Company",
+      "kind": "operating",
+      "city": "Loveland",
+      "area": "5600 Lindbergh Drive, Loveland, CO 80538",
+      "url": "https://cdn.hach.com/7FYZVWYB/at/28qpq6kpfcwwmwbrrqw497c8/CertificateofRegistration9001_2008.pdf",
+      "summary": "Loveland headquarters producing analytical instrumentation, spectrophotometers, and water-quality sensors at 5600 Lindbergh Drive.",
+      "fact": {
+        "text": "Loveland headquarters producing analytical instrumentation, spectrophotometers, and water-quality sensors at 5600 Lindbergh Drive.",
+        "sourceUrl": "https://cdn.hach.com/7FYZVWYB/at/28qpq6kpfcwwmwbrrqw497c8/CertificateofRegistration9001_2008.pdf",
+        "sourceTitle": "Hach Company ISO 9001 Certificate (Loveland)",
+        "read": "2026-12-15"
+      },
+      "sources": [
+        {
+          "title": "Hach Company ISO 9001 Certificate",
+          "url": "https://cdn.hach.com/7FYZVWYB/at/28qpq6kpfcwwmwbrrqw497c8/CertificateofRegistration9001_2008.pdf"
+        }
+      ],
+      "location": {
+        "lat": 40.44533,
+        "lon": -105.00134,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "kodak-alaris-windsor-plant",
+      "name": "Kodak Alaris, Windsor plant",
+      "kind": "operating",
+      "city": "Windsor",
+      "area": "9952 Eastman Park Drive, Windsor, CO 80550",
+      "url": "https://corporate.kodakalaris.com/getmedia/3d932cd2-af82-4f7a-b2ee-5411312d9041/14001-Certificate-EMS-39693-2024.pdf",
+      "summary": "Active Windsor manufacturing complex on Eastman Park Drive producing thermal media and Kodak Moments photo-kiosk media kits.",
+      "fact": {
+        "text": "Active Windsor manufacturing complex at 9952 Eastman Park Drive producing thermal media and Kodak Moments photo-kiosk media kits.",
+        "sourceUrl": "https://corporate.kodakalaris.com/getmedia/3d932cd2-af82-4f7a-b2ee-5411312d9041/14001-Certificate-EMS-39693-2024.pdf",
+        "sourceTitle": "Kodak Alaris Windsor ISO 14001 Certificate",
+        "read": "2026-12-15"
+      },
+      "sources": [
+        {
+          "title": "Kodak Alaris Windsor ISO 14001 Certificate",
+          "url": "https://corporate.kodakalaris.com/getmedia/3d932cd2-af82-4f7a-b2ee-5411312d9041/14001-Certificate-EMS-39693-2024.pdf"
+        }
+      ],
+      "location": {
+        "lat": 40.46511,
+        "lon": -104.88827,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "university-of-northern-colorado-ross-hall",
+      "name": "University of Northern Colorado, Ross Hall",
+      "kind": "context",
+      "city": "Greeley",
+      "area": "2201 11th Avenue, Greeley, CO 80631 (Ross Hall / West Campus corner)",
+      "url": "https://www.unco.edu/map/",
+      "summary": "UNC West Campus science building at 11th Ave and 22nd St housing physics, astronomy, optics, and instrumentation labs.",
+      "fact": {
+        "text": "UNC West Campus science building at 11th Ave and 22nd St housing physics, astronomy, optics, and instrumentation labs.",
+        "sourceUrl": "https://www.unco.edu/map/",
+        "sourceTitle": "University of Northern Colorado Campus Map",
+        "read": "2026-12-15"
+      },
+      "sources": [
+        {
+          "title": "University of Northern Colorado Campus Map",
+          "url": "https://www.unco.edu/map/"
+        }
+      ],
+      "location": {
+        "lat": 40.40277,
+        "lon": -104.69703,
         "precision": "point"
       }
     }

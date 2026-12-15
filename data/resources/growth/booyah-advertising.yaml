@@ -1,6 +1,6 @@
 id: booyah-advertising
 name: Booyah Advertising
-url: https://www.booyahadvertising.com/
+url: https://www.booyah.com/
 stage: growth
 substage: service-providers
 city: Denver
@@ -9,5 +9,5 @@ description: Marketing agency in Denver. Listed in the Ecosystem Canvas for foun
 tags:
   - marketing
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

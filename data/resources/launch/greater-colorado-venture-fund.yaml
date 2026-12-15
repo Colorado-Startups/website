@@ -1,6 +1,6 @@
 id: greater-colorado-venture-fund
 name: Greater Colorado Venture Fund
-url: https://www.greatercolorado.vc/
+url: https://www.howdy.vc/
 stage: launch
 substage: investors
 city: statewide
@@ -10,5 +10,5 @@ tags:
   - seed
   - venture-capital
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"

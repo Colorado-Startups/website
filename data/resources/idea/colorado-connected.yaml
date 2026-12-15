@@ -1,6 +1,6 @@
 id: colorado-connected
 name: Colorado Connected
-url: http://coloradoconnected.com/
+url: https://docs.google.com/forms/d/e/1FAIpQLSdha3ec0KVMKb6Bly95R5yTTNLa62ZoUHpifbETGlQNzVi0sw/viewform?usp=send_form
 stage: idea
 substage: validate
 city: statewide
@@ -9,5 +9,5 @@ description: Organization that helps founders build a team. Listed in the Ecosys
 tags:
   - team
 source: canvas-2026
-status: review
-last_checked: "2026-10-08"
+status: active
+last_checked: "2026-12-15"
