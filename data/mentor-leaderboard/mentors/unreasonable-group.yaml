@@ -10,3 +10,7 @@ focus_areas:
 description: "Boulder global fellowship connecting growth stage impact entrepreneurs with seasoned mentors."
 sources:
   - "https://unreasonablegroup.com/"
+address: "2101 Pearl St, Boulder, Colorado 80302"
+lat: 40.020384
+lon: -105.26814
+geo_source: "https://privacy.unreasonablegroup.com/cdn/notice.html"

@@ -1,6 +1,6 @@
 {
   "source": "https://calendar.google.com/calendar/ical/c_9ae087f89282cf071479ae85476c1f22a42706b2cb05d9d3eb99204a41a5aaed%40group.calendar.google.com/public/basic.ics",
-  "fetchedAt": "2026-12-14T05:09:45.172Z",
+  "fetchedAt": "2026-12-15T18:31:32.387Z",
   "timeZone": "America/Denver",
   "windowDays": 60,
   "events": [
@@ -91,6 +91,26 @@
       "lat": 38.883674,
       "lon": -104.818977,
       "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "eventus-99c9ba7c06c14a50",
+      "title": "2026 State of Douglas County",
+      "start": "2026-12-17T16:30:00-07:00",
+      "end": "2026-12-17T21:00:00-07:00",
+      "allDay": false,
+      "location": "Marriott Denver South, 10345 Park Meadows Drive, Lone Tree, Colorado, 80124, United States",
+      "url": "https://coloradosbr.org/event/2026-state-of-douglas-county/",
+      "inPerson": true
+    },
+    {
+      "id": "eventus-a03ad05e813ad99b",
+      "title": "Joint Defense Industry Holiday Party: Operation Jingle Warfare",
+      "start": "2026-12-17T17:00:00-07:00",
+      "end": "2026-12-17T20:00:00-07:00",
+      "allDay": false,
+      "location": "DoubleTree by Hilton Hotel, Cheyenne Mountain, 1775 E Cheyenne Mountain Blvd, Colorado Springs, Colorado, 80906, United States",
+      "url": "https://coloradosbr.org/event/joint-defense-industry-holiday-party-operation-jingle-warfare/",
+      "inPerson": true
     },
     {
       "id": "1ahapmt8a7b1kopl6284idnaca@google.com#2026-12-17T17:30:00-07:00",
@@ -351,6 +371,16 @@
       "geo_source": "https://geocoding.geo.census.gov/"
     },
     {
+      "id": "eventus-d2cd3350b8b83012",
+      "title": "The AI Exchange: AI for Sales ROI",
+      "start": "2027-01-07T17:00:00-07:00",
+      "end": "2027-01-07T19:00:00-07:00",
+      "allDay": false,
+      "location": null,
+      "url": "https://www.meetup.com/bdnewtech/events/317832336/",
+      "inPerson": false
+    },
+    {
       "id": "144pv1p50gi9prt5eak6cioo77_R20250207T010000@google.com#2027-01-07T18:00:00-07:00",
       "title": "Thunderview CEO Dinners",
       "start": "2027-01-07T18:00:00-07:00",
@@ -358,6 +388,16 @@
       "allDay": false,
       "location": null,
       "url": "https://www.thunderviewceodinners.com/",
+      "inPerson": false
+    },
+    {
+      "id": "eventus-45b9ee5e12061d17",
+      "title": "Application Deadline: OEDIT Colorado Booth at AFA Warfare Symposium",
+      "start": "2027-01-08T00:00:00-07:00",
+      "end": "2027-01-08T23:59:00-07:00",
+      "allDay": false,
+      "location": null,
+      "url": "https://coloradosbr.org/event/application-deadline-oedit-colorado-booth-at-afa-warfare-symposium/",
       "inPerson": false
     },
     {
@@ -611,6 +651,16 @@
       "inPerson": false
     },
     {
+      "id": "eventus-4dec164dba9cfef7",
+      "title": "CSBR Community Connector - January 2027",
+      "start": "2027-01-26T08:00:00-07:00",
+      "end": "2027-01-26T09:00:00-07:00",
+      "allDay": false,
+      "location": null,
+      "url": "https://coloradosbr.org/event/csbr-community-connector-january-2027/",
+      "inPerson": false
+    },
+    {
       "id": "5sdjgs5gjh9o91ust9536qrpe2@google.com#2027-01-26T18:00:00-07:00",
       "title": "Let's Vibe AI Meetup at The Guild in South Denver by Let’s Vibe",
       "start": "2027-01-26T18:00:00-07:00",
@@ -822,6 +872,16 @@
       "lat": 39.772276,
       "lon": -104.964629,
       "geo_source": "https://geocoding.geo.census.gov/"
+    },
+    {
+      "id": "eventus-8a06063f957c0a97",
+      "title": "Rocky Mountain Cyberspace Symposium 2027",
+      "start": "2027-02-08T08:00:00-07:00",
+      "end": "2027-02-11T17:00:00-07:00",
+      "allDay": false,
+      "location": "The Broadmoor, 1 Lake Avenue, Colorado Springs, CO 80906, United States",
+      "url": "https://coloradosbr.org/event/rocky-mountain-cyberspace-symposium-2027/",
+      "inPerson": true
     },
     {
       "id": "60mj6390i3mgo6fa42g51mtkli@google.com#2027-02-09T08:00:00-07:00",

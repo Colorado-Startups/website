@@ -85,6 +85,7 @@ export interface PlacementCounts {
   totalPins: number;
   insidePins: number;
   surroundingPins: number;
+  byRegion?: Readonly<Record<string, { inside: CityDatasetCounts; surrounding: CityDatasetCounts }>>;
 }
 
 export interface MapPinRecord {
@@ -211,9 +212,16 @@ export function clampPillarHeight(total: number): number {
   return Math.min(PILLAR_MAX_HEIGHT_M, Math.max(PILLAR_MIN_HEIGHT_M, scaled));
 }
 
-const ZERO_CITY_COUNTS: CityDatasetCounts = { startups: 0, investors: 0, sponsors: 0, resources: 0, events: 0 };
+export const ZERO_CITY_COUNTS: CityDatasetCounts = {
+  startups: 0,
+  investors: 0,
+  sponsors: 0,
+  mentors: 0,
+  resources: 0,
+  events: 0,
+};
 
-function countsForPlacement(city: CityEntry, placementFilter: PlacementFilter): CityDatasetCounts {
+export function countsForPlacement(city: CityEntry, placementFilter: PlacementFilter): CityDatasetCounts {
   if (placementFilter === "inside") return city.insideCounts ?? city;
   if (placementFilter === "surrounding") return city.surroundingCounts ?? ZERO_CITY_COUNTS;
   return city;

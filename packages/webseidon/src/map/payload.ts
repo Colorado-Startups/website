@@ -75,17 +75,36 @@ function emptyCounts(): CityDatasetCounts {
   return { startups: 0, investors: 0, sponsors: 0, mentors: 0, resources: 0, events: 0 };
 }
 
+const SKIP_GEO_LABELS = new Set([
+  "co",
+  "colorado",
+  "us",
+  "usa",
+  "u.s.",
+  "u.s.a.",
+  "united states",
+  "united states of america",
+]);
+
+function stripZipCode(raw: string): string {
+  return raw.trimEnd().replace(/(?:^|\s)\d{5}(?:-\d{4})?$/, "").trim();
+}
+
+function isSkippedGeoPart(part: string): boolean {
+  const low = part.toLowerCase();
+  return !low || SKIP_GEO_LABELS.has(low) || SKIP_GEO_LABELS.has(stripZipCode(low));
+}
+
 function extractCityText(raw: string | null | undefined): string {
   const text = (raw ?? "").trim();
   if (!text) return "";
-  const parts = text.split(",").map((p) => p.trimEnd().replace(/(?:^|\s)\d{5}(?:-\d{4})?$/, "").trim());
+  const parts = text.split(",").map((p) => stripZipCode(p));
   for (let i = parts.length - 1; i >= 0; i--) {
     const part = parts[i] ?? "";
-    const low = part.toLowerCase();
-    if (!low || low === "co" || low === "colorado" || low === "usa") continue;
+    if (isSkippedGeoPart(part)) continue;
     return part;
   }
-  return text;
+  return text.includes(",") ? "" : text;
 }
 
 export function buildMapPayload(
@@ -117,19 +136,12 @@ export function buildMapPayload(
   const cityMap = new Map<string, CityEntry>();
   const knownPlacePoints = new Map<string, { lon: number; lat: number }>();
   const cityLookup = new Map<string, { region: string; placement: "inside" | "surrounding" }>();
-  const regionCenters = new Map<string, [number, number]>();
+  const pendingCityCounts = new Map<
+    string,
+    { total: CityDatasetCounts; inside: CityDatasetCounts; surrounding: CityDatasetCounts; isCore: boolean }
+  >();
   const synthesizedWithoutCoords = new Set<string>();
   const synthesizedNeedsInsideCoords = new Set<string>();
-
-  for (const z of selected) {
-    const zId = z.properties.id || z.id;
-    const zCoords =
-      z.geometry.type === "Polygon"
-        ? (z.geometry.coordinates as [number, number][][]).flat()
-        : (z.geometry.coordinates as [number, number][][][]).flat(2);
-    const [[zw, zs], [ze, zn]] = boundsFromCoords(zCoords);
-    regionCenters.set(zId, [(zw + ze) / 2, (zs + zn) / 2]);
-  }
 
   for (const z of zones) {
     const zId = z.properties.id || z.id;
@@ -187,11 +199,11 @@ export function buildMapPayload(
   const matchCity = (raw: string | null | undefined, resolvedRegion?: string) => {
     const text = (raw ?? "").trim();
     if (!text) return undefined;
-    const parts = text.split(",").map((p) => normalizePlaceKey(p.trimEnd().replace(/(?:^|\s)\d{5}(?:-\d{4})?$/, "")));
+    const parts = text.split(",").map((p) => normalizePlaceKey(stripZipCode(p)));
     const hasScopedRegion = Boolean(resolvedRegion && resolvedRegion !== "elsewhere" && resolvedRegion !== "statewide");
     for (let i = parts.length - 1; i >= 0; i--) {
       const part = parts[i]!;
-      if (!part || part === "co" || part === "colorado" || part === "usa") continue;
+      if (isSkippedGeoPart(part)) continue;
       if (hasScopedRegion) {
         const exact = cityMap.get(`${resolvedRegion}:${part}`);
         if (exact) return exact;
@@ -215,12 +227,14 @@ export function buildMapPayload(
     cityLookup: classifyOptions?.cityLookup ?? cityLookup,
   };
 
+  const byRegion: Record<string, { inside: CityDatasetCounts; surrounding: CityDatasetCounts }> = {};
   const counts: PlacementCounts = {
     inside: emptyCounts(),
     surrounding: emptyCounts(),
     totalPins: 0,
     insidePins: 0,
     surroundingPins: 0,
+    byRegion,
   };
   const pins: MapPinRecord[] = [];
 
@@ -228,7 +242,8 @@ export function buildMapPayload(
     Boolean(name) &&
     name.length <= 40 &&
     !/\d|https?:|\/|@/i.test(name) &&
-    !/^(?:online|statewide|virtual|remote|tbd|tba|unknown|elsewhere|co|colorado|usa)$/i.test(name);
+    !SKIP_GEO_LABELS.has(name.toLowerCase()) &&
+    !/^(?:online|statewide|virtual|remote|tbd|tba|unknown|elsewhere)$/i.test(name);
 
   const upgradeSynthesizedCity = (
     entry: CityEntry,
@@ -265,9 +280,10 @@ export function buildMapPayload(
       upgradeSynthesizedCity(existing, regionKey, placement, lon, lat);
       return existing;
     }
-    const refPoint = knownPlacePoints.get(normalizePlaceKey(cityLabel)) ?? regionCenters.get(regionKey);
-    const fallbackLon = refPoint ? (Array.isArray(refPoint) ? refPoint[0] : refPoint.lon) : -104.99;
-    const fallbackLat = refPoint ? (Array.isArray(refPoint) ? refPoint[1] : refPoint.lat) : 39.74;
+    const refPoint = knownPlacePoints.get(normalizePlaceKey(cityLabel));
+    if (!hasPoint && !refPoint) return undefined;
+    const fallbackLon = refPoint ? refPoint.lon : 0;
+    const fallbackLat = refPoint ? refPoint.lat : 0;
     const entry: CityEntry = {
       name: cityLabel,
       lon: hasPoint ? lon! : fallbackLon,
@@ -280,6 +296,20 @@ export function buildMapPayload(
       insideCounts: emptyCounts(),
       surroundingCounts: emptyCounts(),
     };
+    const pending = pendingCityCounts.get(key);
+    if (pending) {
+      for (const cat of ["startups", "investors", "sponsors", "mentors", "events", "resources"] as const) {
+        if (pending.total[cat]) entry[cat] += pending.total[cat];
+        if (pending.inside[cat] && entry.insideCounts) {
+          entry.insideCounts[cat] = (entry.insideCounts[cat] ?? 0) + pending.inside[cat];
+        }
+        if (pending.surrounding[cat] && entry.surroundingCounts) {
+          entry.surroundingCounts[cat] = (entry.surroundingCounts[cat] ?? 0) + pending.surrounding[cat];
+        }
+      }
+      if (pending.isCore) entry.isCore = true;
+      pendingCityCounts.delete(key);
+    }
     if (!hasPoint) {
       synthesizedWithoutCoords.add(key);
       synthesizedNeedsInsideCoords.add(key);
@@ -329,13 +359,22 @@ export function buildMapPayload(
 
       const belongsToSite = regionId ? result.region === regionId : result.region !== "elsewhere" && result.region !== "statewide";
       if (belongsToSite) {
-        if (result.placement === "inside") counts.inside[category] = (counts.inside[category] ?? 0) + 1;
-        else if (result.placement === "surrounding") counts.surrounding[category] = (counts.surrounding[category] ?? 0) + 1;
+        if (!byRegion[result.region]) {
+          byRegion[result.region] = { inside: emptyCounts(), surrounding: emptyCounts() };
+        }
+        const regionBucket = byRegion[result.region]!;
+        if (result.placement === "inside") {
+          counts.inside[category] = (counts.inside[category] ?? 0) + 1;
+          regionBucket.inside[category] = (regionBucket.inside[category] ?? 0) + 1;
+        } else if (result.placement === "surrounding") {
+          counts.surrounding[category] = (counts.surrounding[category] ?? 0) + 1;
+          regionBucket.surrounding[category] = (regionBucket.surrounding[category] ?? 0) + 1;
+        }
 
         let cityHit = matchCity(citySource, result.region);
         if (cityHit) {
           upgradeSynthesizedCity(cityHit, result.region, result.placement, r.lon, r.lat);
-        } else if (allowDynamicCity && (regionId || knownPlacePoints.has(normalizePlaceKey(cityText)))) {
+        } else if (allowDynamicCity && (hasCoords || knownPlacePoints.has(normalizePlaceKey(cityText)))) {
           cityHit = ensureDynamicCity(result.region, cityText, result.placement, r.lon, r.lat);
         }
         if (cityHit) {
@@ -344,6 +383,25 @@ export function buildMapPayload(
             cityHit.insideCounts[category] = (cityHit.insideCounts[category] ?? 0) + 1;
           } else if (result.placement === "surrounding" && cityHit.surroundingCounts) {
             cityHit.surroundingCounts[category] = (cityHit.surroundingCounts[category] ?? 0) + 1;
+          }
+        } else if (allowDynamicCity && isValidCityLabel(cityText) && regionNameById.has(result.region)) {
+          const pendingKey = `${result.region}:${normalizePlaceKey(cityText)}`;
+          let pending = pendingCityCounts.get(pendingKey);
+          if (!pending) {
+            pending = {
+              total: emptyCounts(),
+              inside: emptyCounts(),
+              surrounding: emptyCounts(),
+              isCore: false,
+            };
+            pendingCityCounts.set(pendingKey, pending);
+          }
+          pending.total[category] += 1;
+          if (result.placement === "inside") {
+            pending.inside[category] += 1;
+            pending.isCore = true;
+          } else if (result.placement === "surrounding") {
+            pending.surrounding[category] += 1;
           }
         }
       }
