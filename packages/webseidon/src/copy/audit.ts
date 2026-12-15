@@ -282,46 +282,248 @@ function decodeBasicEntities(value: string): string {
 }
 
 const NON_VISIBLE_OPEN_RX = /^<(title|script|style|noscript|template|code|pre|svg)(?=[\s/>])/i;
+const BODY_OPEN_RX = /^<body(?=[\s/>])/i;
+const BODY_CLOSE_RX = /^<\/body(?=[\t\n\f\r />])/i;
+const TEXTAREA_OPEN_RX = /^<textarea(?=[\s/>])/i;
+const HEAD_OPEN_RX = /^<head(?=[\s/>])/i;
+const HEAD_CLOSE_RX = /^<\/head(?=[\t\n\f\r />])/i;
+const HTML_CLOSE_RX = /^<\/html(?=[\t\n\f\r />])/i;
+
+function findRawTagClose(html: string, fromIndex: number, tagName: string): { start: number; end: number } | null {
+  const rx = new RegExp(`</${tagName}(?=[\\t\\n\\f\\r />])`, "gi");
+  rx.lastIndex = fromIndex;
+  const match = rx.exec(html);
+  if (!match) return null;
+  const endGt = findTagEnd(html, match.index);
+  return { start: match.index, end: endGt === -1 ? html.length : endGt + 1 };
+}
+const HEAD_ALLOWED_TAG_RX =
+  /^<(?:\/?(?:head|meta|link|base|basefont|bgsound|noframes|title|script|style|noscript|template)|!doctype)(?=[\s/>])/i;
+const HTML_TAG_START_RX = /^<(?:[a-zA-Z]|\/[a-zA-Z]|!)/;
+const NESTABLE_CONTAINER_TAGS = new Set(["template", "svg", "code", "pre", "noscript"]);
+
+function findTagEnd(html: string, start: number): number {
+  let quote: string | null = null;
+  for (let i = start + 1; i < html.length; i += 1) {
+    const ch = html[i]!;
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function isHtmlTagStart(html: string, lt: number): boolean {
+  return HTML_TAG_START_RX.test(html.slice(lt, lt + 3));
+}
+
+function findContainerCloseEnd(html: string, afterOpenGt: number, containerTag: string): number {
+  let depth = 1;
+  let pos = afterOpenGt + 1;
+  const nsStack: Array<"svg" | "html"> = containerTag === "svg" ? ["svg"] : [];
+  const openRx = new RegExp(`^<${containerTag}(?=[\\s/>])`, "i");
+  const closeRx = new RegExp(`^<\\/${containerTag}(?=[\\t\\n\\f\\r />])`, "i");
+  const svgOpenRx = /^<svg(?=[\s/>])/i;
+  const svgCloseRx = /^<\/svg(?=[\t\n\f\r />])/i;
+  const foreignOpenRx = /^<foreignobject(?=[\s/>])/i;
+  const foreignCloseRx = /^<\/foreignobject(?=[\t\n\f\r />])/i;
+  const rawOpenRx = /^<(script|style|title|textarea)(?=[\s/>])/i;
+
+  const popNamespace = (kind: "svg" | "html") => {
+    for (let i = nsStack.length - 1; i >= 0; i -= 1) {
+      if (nsStack[i] === kind) {
+        nsStack.length = i;
+        break;
+      }
+    }
+  };
+
+  while (pos < html.length && depth > 0) {
+    const lt = html.indexOf("<", pos);
+    if (lt === -1) return html.length;
+    if (html.startsWith("<!--", lt)) {
+      const commentEnd = html.indexOf("-->", lt + 4);
+      if (commentEnd === -1) return html.length;
+      pos = commentEnd + 3;
+      continue;
+    }
+    if (!isHtmlTagStart(html, lt)) {
+      pos = lt + 1;
+      continue;
+    }
+    const rawMatch = rawOpenRx.exec(html.slice(lt, lt + 14));
+    if (rawMatch) {
+      const rawTag = rawMatch[1]!.toLowerCase();
+      const rgt = findTagEnd(html, lt);
+      if (rgt === -1) return html.length;
+      const inForeignSvg = nsStack[nsStack.length - 1] === "svg";
+      if (rgt > lt && html[rgt - 1] === "/" && inForeignSvg) {
+        pos = rgt + 1;
+        continue;
+      }
+      const rClose = findRawTagClose(html, rgt + 1, rawTag);
+      if (!rClose) return html.length;
+      pos = rClose.end;
+      continue;
+    }
+    const gt = findTagEnd(html, lt);
+    if (gt === -1) return html.length;
+    const token = html.slice(lt, gt + 1);
+    const selfClosing = token[token.length - 2] === "/";
+    if (svgCloseRx.test(token)) {
+      popNamespace("svg");
+    } else if (svgOpenRx.test(token) && !selfClosing) {
+      nsStack.push("svg");
+    } else if (foreignCloseRx.test(token)) {
+      popNamespace("html");
+    } else if (foreignOpenRx.test(token) && !selfClosing) {
+      nsStack.push("html");
+    }
+    if (closeRx.test(token)) {
+      depth -= 1;
+    } else if (openRx.test(token) && !selfClosing) {
+      depth += 1;
+    }
+    pos = gt + 1;
+  }
+  return pos;
+}
 
 function stripNonVisibleHtml(html: string): string {
-  let out = "";
+  let allOut = "";
+  let bodyOut = "";
+  let hasRealBody = false;
+  let inRealBody = false;
+  let afterBody = false;
+  let inHead = false;
   let pos = 0;
+
+  const append = (chunk: string) => {
+    const hasText = /\S/.test(chunk);
+    if (inHead && hasText) inHead = false;
+    if (afterBody && hasText) {
+      inRealBody = true;
+      afterBody = false;
+    }
+    if (!inHead) allOut += chunk;
+    if (inRealBody) bodyOut += chunk;
+  };
+
   while (pos < html.length) {
     const lt = html.indexOf("<", pos);
     if (lt === -1) {
-      out += html.slice(pos);
+      append(html.slice(pos));
       break;
     }
-    out += html.slice(pos, lt);
+    append(html.slice(pos, lt));
     if (html.startsWith("<!--", lt)) {
       const end = html.indexOf("-->", lt + 4);
-      out += " ";
+      if (!inHead) append(" ");
       if (end === -1) break;
       pos = end + 3;
+      continue;
+    }
+    if (!isHtmlTagStart(html, lt)) {
+      if (afterBody) {
+        inRealBody = true;
+        afterBody = false;
+      }
+      append("<");
+      pos = lt + 1;
+      continue;
+    }
+    if (TEXTAREA_OPEN_RX.test(html.slice(lt, lt + 12))) {
+      const gt = findTagEnd(html, lt);
+      if (inHead) inHead = false;
+      if (afterBody) {
+        inRealBody = true;
+        afterBody = false;
+      }
+      if (gt === -1) break;
+      const closeMatch = findRawTagClose(html, gt + 1, "textarea");
+      if (!closeMatch) {
+        const rawText = html.slice(gt + 1).replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        append(` ${rawText} `);
+        break;
+      }
+      const rawText = html.slice(gt + 1, closeMatch.start).replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      append(` ${rawText} `);
+      pos = closeMatch.end;
       continue;
     }
     const openMatch = NON_VISIBLE_OPEN_RX.exec(html.slice(lt, lt + 16));
     if (openMatch) {
       const tag = openMatch[1]!.toLowerCase();
-      const gt = html.indexOf(">", lt + 1);
-      out += " ";
+      const gt = findTagEnd(html, lt);
+      if (inHead && (tag === "code" || tag === "pre" || tag === "svg")) {
+        inHead = false;
+      }
+      if (!inHead) append(" ");
       if (gt === -1) break;
-      if (gt > lt && html[gt - 1] === "/" && tag !== "script" && tag !== "style") {
+      if (gt > lt && html[gt - 1] === "/" && tag === "svg") {
         pos = gt + 1;
         continue;
       }
-      const closeRx = new RegExp(`</${tag}\\s*>`, "gi");
-      closeRx.lastIndex = gt + 1;
-      const closeMatch = closeRx.exec(html);
+      if (NESTABLE_CONTAINER_TAGS.has(tag)) {
+        pos = findContainerCloseEnd(html, gt, tag);
+        continue;
+      }
+      const closeMatch = findRawTagClose(html, gt + 1, tag);
       if (!closeMatch) break;
-      pos = closeMatch.index + closeMatch[0].length;
+      pos = closeMatch.end;
       continue;
     }
-    out += "<";
-    pos = lt + 1;
+    const gt = findTagEnd(html, lt);
+    if (gt === -1) {
+      append(html.slice(lt));
+      break;
+    }
+    const tagToken = html.slice(lt, gt + 1);
+    if (HEAD_OPEN_RX.test(tagToken)) {
+      inHead = tagToken[tagToken.length - 2] !== "/";
+      pos = gt + 1;
+      continue;
+    }
+    if (HEAD_CLOSE_RX.test(tagToken)) {
+      inHead = false;
+      pos = gt + 1;
+      continue;
+    }
+    if (BODY_OPEN_RX.test(tagToken)) {
+      hasRealBody = true;
+      inHead = false;
+      inRealBody = true;
+      afterBody = false;
+      pos = gt + 1;
+      continue;
+    }
+    if (BODY_CLOSE_RX.test(tagToken)) {
+      inRealBody = false;
+      afterBody = hasRealBody;
+      pos = gt + 1;
+      continue;
+    }
+    if (HTML_CLOSE_RX.test(tagToken)) {
+      pos = gt + 1;
+      continue;
+    }
+    if (inHead && HEAD_ALLOWED_TAG_RX.test(tagToken)) {
+      pos = gt + 1;
+      continue;
+    }
+    if (inHead) inHead = false;
+    if (afterBody) {
+      inRealBody = true;
+      afterBody = false;
+    }
+    append(tagToken);
+    pos = gt + 1;
   }
-  const bodyMatch = /<body\b[^>]*>([\s\S]*?)<\/body\s*>/i.exec(out);
-  return bodyMatch ? bodyMatch[1] : out;
+  return hasRealBody ? bodyOut : allOut;
 }
 
 const CTA_ATTR_RX =
@@ -337,7 +539,12 @@ function stripSimpleTags(rawInner: string): string {
       break;
     }
     out += rawInner.slice(pos, lt);
-    const gt = rawInner.indexOf(">", lt + 1);
+    if (!isHtmlTagStart(rawInner, lt)) {
+      out += "<";
+      pos = lt + 1;
+      continue;
+    }
+    const gt = findTagEnd(rawInner, lt);
     if (gt === -1) {
       out += " ";
       break;
@@ -354,20 +561,113 @@ function cleanInnerHtml(rawInner: string): string {
     .trim();
 }
 
+const LEFTOVER_BLOCK_TAG_RX =
+  /^<\/?(?:div|section|article|aside|header|footer|nav|main|label|td|th|dt|dd|option|br|hr)(?=[\s/>])/i;
+
+function scanTagElements(
+  html: string,
+  tagName: string,
+  onElement: (attrs: string, inner: string) => boolean,
+): string {
+  const openRx = new RegExp(`^<${tagName}(?=[\\s/>])`, "i");
+  const closeRx = new RegExp(`^<\\/${tagName}(?=[\\t\\n\\f\\r />])`, "i");
+  let out = "";
+  let pos = 0;
+
+  while (pos < html.length) {
+    const lt = html.indexOf("<", pos);
+    if (lt === -1) {
+      out += html.slice(pos);
+      break;
+    }
+    if (!isHtmlTagStart(html, lt)) {
+      out += html.slice(pos, lt + 1);
+      pos = lt + 1;
+      continue;
+    }
+    const tagGt = findTagEnd(html, lt);
+    if (tagGt === -1) {
+      out += html.slice(pos);
+      break;
+    }
+    if (!openRx.test(html.slice(lt, tagGt + 1))) {
+      out += html.slice(pos, tagGt + 1);
+      pos = tagGt + 1;
+      continue;
+    }
+    const openGt = tagGt;
+    let search = openGt + 1;
+    let closeLt = -1;
+    let closeGt = -1;
+    while (search < html.length) {
+      const nextLt = html.indexOf("<", search);
+      if (nextLt === -1) break;
+      if (!isHtmlTagStart(html, nextLt)) {
+        search = nextLt + 1;
+        continue;
+      }
+      const nextGt = findTagEnd(html, nextLt);
+      if (nextGt === -1) break;
+      if (closeRx.test(html.slice(nextLt, nextGt + 1))) {
+        closeLt = nextLt;
+        closeGt = nextGt;
+        break;
+      }
+      search = nextGt + 1;
+    }
+    if (closeLt === -1 || closeGt === -1) {
+      out += html.slice(pos, openGt + 1);
+      pos = openGt + 1;
+      continue;
+    }
+    out += html.slice(pos, lt);
+    const attrs = html.slice(lt + 1 + tagName.length, openGt);
+    const inner = html.slice(openGt + 1, closeLt);
+    out += onElement(attrs, inner) ? " " : html.slice(lt, closeGt + 1);
+    pos = closeGt + 1;
+  }
+  return out;
+}
+
+function splitLeftoverBlocks(html: string): string[] {
+  const chunks: string[] = [];
+  let start = 0;
+  let pos = 0;
+  while (pos < html.length) {
+    const lt = html.indexOf("<", pos);
+    if (lt === -1) break;
+    if (!isHtmlTagStart(html, lt)) {
+      pos = lt + 1;
+      continue;
+    }
+    const gt = findTagEnd(html, lt);
+    if (gt === -1) break;
+    if (!LEFTOVER_BLOCK_TAG_RX.test(html.slice(lt, gt + 1))) {
+      pos = gt + 1;
+      continue;
+    }
+    chunks.push(html.slice(start, lt));
+    start = gt + 1;
+    pos = gt + 1;
+  }
+  chunks.push(html.slice(start));
+  return chunks;
+}
+
 function consumeElements(
   html: string,
-  rx: RegExp,
+  tagName: string,
   role: CopyRole,
   blocks: Array<{ readonly role: CopyRole; readonly text: string; readonly countTotals?: boolean }>,
   filter?: (attrs: string) => boolean,
   onInnerCta?: (innerHtml: string) => void,
 ): string {
-  return html.replace(rx, (full, attrs: string, inner: string) => {
-    if (filter && !filter(attrs)) return full;
+  return scanTagElements(html, tagName, (attrs, inner) => {
+    if (filter && !filter(attrs)) return false;
     if (onInnerCta) onInnerCta(inner);
     const text = cleanInnerHtml(inner);
     if (text) blocks.push({ role, text, countTotals: true });
-    return " ";
+    return true;
   });
 }
 
@@ -377,18 +677,17 @@ export function auditHtmlCopy(html: string): CopyAuditReport {
   const blocks: Array<{ readonly role: CopyRole; readonly text: string; readonly countTotals?: boolean }> = [];
 
   const auditNestedCtas = (innerHtml: string) => {
-    let match: RegExpExecArray | null;
-    const anchorRx = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
-    while ((match = anchorRx.exec(innerHtml)) !== null) {
-      if (!CTA_ATTR_RX.test(match[1])) continue;
-      const text = cleanInnerHtml(match[2]);
+    scanTagElements(innerHtml, "a", (attrs, inner) => {
+      if (!CTA_ATTR_RX.test(attrs)) return false;
+      const text = cleanInnerHtml(inner);
       if (text) blocks.push({ role: "cta", text, countTotals: false });
-    }
-    const btnRx = /<button\b([^>]*)>([\s\S]*?)<\/button>/gi;
-    while ((match = btnRx.exec(innerHtml)) !== null) {
-      const text = cleanInnerHtml(match[2]);
+      return true;
+    });
+    scanTagElements(innerHtml, "button", (_attrs, inner) => {
+      const text = cleanInnerHtml(inner);
       if (text) blocks.push({ role: "cta", text, countTotals: false });
-    }
+      return true;
+    });
   };
 
   const containerRoles: ReadonlyArray<readonly [string, CopyRole]> = [
@@ -403,17 +702,13 @@ export function auditHtmlCopy(html: string): CopyAuditReport {
     ["p", "section"],
   ];
   for (const [tag, role] of containerRoles) {
-    const rx = new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}>`, "gi");
-    remaining = consumeElements(remaining, rx, role, blocks, undefined, auditNestedCtas);
+    remaining = consumeElements(remaining, tag, role, blocks, undefined, auditNestedCtas);
   }
 
-  remaining = consumeElements(remaining, /<a\b([^>]*)>([\s\S]*?)<\/a>/gi, "cta", blocks, (attrs) =>
-    CTA_ATTR_RX.test(attrs),
-  );
-  remaining = consumeElements(remaining, /<button\b([^>]*)>([\s\S]*?)<\/button>/gi, "cta", blocks);
+  remaining = consumeElements(remaining, "a", "cta", blocks, (attrs) => CTA_ATTR_RX.test(attrs));
+  remaining = consumeElements(remaining, "button", "cta", blocks);
 
-  const leftoverChunks = remaining
-    .split(/<\/?(?:div|section|article|aside|header|footer|nav|main|label|td|th|dt|dd|option|br|hr)\b[^>]*>/gi)
+  const leftoverChunks = splitLeftoverBlocks(remaining)
     .map((chunk) => cleanInnerHtml(chunk))
     .filter(Boolean);
   for (const text of leftoverChunks) {

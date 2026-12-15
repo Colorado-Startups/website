@@ -244,4 +244,148 @@ test("auditHtmlCopy catches HTML dash entities, strips HTML comments, and avoids
   );
   assert.equal(scriptBodyBait.passed, false);
   assert.ok(scriptBodyBait.issues.some((i) => i.rule === "ai-tell"));
+
+  const seamlessAdverb = tightenCopy("We seamlessly connect Colorado founders at https://coloradostartups.org/.", "subhead");
+  assert.ok(seamlessAdverb.tightened.includes("smoothly connect"));
+  const seamlessUrls = seamlessAdverb.tightened.match(/https?:\/\/[^\s]+/g) ?? [];
+  assert.ok(seamlessUrls.some((u) => {
+    const parsed = new URL(u.replace(/[.,;!?]+$/, ""));
+    return parsed.origin === "https://coloradostartups.org" && parsed.pathname === "/";
+  }));
+
+  const quotedAttrComment = auditHtmlCopy('<p>Find mentors.</p><button data-example="<!--">Unlock funding</button>');
+  assert.equal(quotedAttrComment.passed, false);
+  assert.ok(quotedAttrComment.issues.some((i) => i.rule === "ai-tell"));
+
+  const metaBodyBait = auditHtmlCopy(
+    '<html><head><meta name="description" content="<body>Find funding</body>"></head><body><h1>Unlock growth</h1></body></html>',
+  );
+  assert.equal(metaBodyBait.passed, false);
+  assert.ok(metaBodyBait.issues.some((i) => i.rule === "ai-tell"));
+
+  const implicitHtml5Body = auditHtmlCopy(
+    "<!doctype html><head><title>Grants</title><h1>Unlock grants today</h1>",
+  );
+  assert.equal(implicitHtml5Body.passed, false);
+  assert.ok(implicitHtml5Body.issues.some((i) => i.rule === "ai-tell"));
+
+  const metaQuotedGtOmittedBody = auditHtmlCopy(
+    '<head><meta name="description" content="Grants > Unlock grants today"></head><p>Apply by Friday.</p>',
+  );
+  assert.equal(metaQuotedGtOmittedBody.passed, true);
+
+  const bodyQuotedGtAttr = auditHtmlCopy('<p data-label="a > b">Apply by Friday.</p>');
+  assert.equal(bodyQuotedGtAttr.passed, true);
+  assert.equal(bodyQuotedGtAttr.words, 3);
+
+  const nestedTemplateInHead = auditHtmlCopy(
+    '<head><template id="card"><template id="badge"><span>New</span></template><h1>Unlock grants today</h1></template></head><p>Apply by Friday.</p>',
+  );
+  assert.equal(nestedTemplateInHead.passed, true);
+
+  const codeComparison = auditHtmlCopy(
+    "<p>Apply by Friday.</p><pre>1 < 2</pre><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(codeComparison.passed, false);
+  assert.ok(codeComparison.issues.some((i) => i.rule === "ai-tell"));
+
+  const bodyComparison = auditHtmlCopy("<p>1 < 2 is true. <span>Apply by Friday.</span></p>");
+  assert.equal(bodyComparison.passed, true);
+
+  const svgSelfClosingStyle = auditHtmlCopy(
+    "<p>Apply by Friday.</p><svg><style/></svg><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(svgSelfClosingStyle.passed, false);
+  assert.ok(svgSelfClosingStyle.issues.some((i) => i.rule === "ai-tell"));
+
+  const templateTextarea = auditHtmlCopy(
+    "<p>Apply by Friday.</p><template><textarea><template></textarea></template><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(templateTextarea.passed, false);
+  assert.ok(templateTextarea.issues.some((i) => i.rule === "ai-tell"));
+
+  const quotedBodyAttr = auditHtmlCopy(
+    '<p data-label="a > Unlock">Apply by Friday.</p><button data-label="a > b c d e f">Go</button><div data-label="x > Unlock">Read more.</div>',
+  );
+  assert.equal(quotedBodyAttr.passed, true);
+  assert.equal(quotedBodyAttr.words, 6);
+
+  const unfinishedAttrTagExample = auditHtmlCopy(
+    '<div data-example="<button type"><button>Browse all Colorado startup mentors today</button></div>',
+  );
+  assert.equal(unfinishedAttrTagExample.passed, false);
+  assert.ok(unfinishedAttrTagExample.issues.some((i) => i.rule === "role-word-budget"));
+
+  const unfinishedLeftoverBoundary = auditHtmlCopy(
+    '<span data-example="<div class"></span><div>Discover</div><div>how to apply</div>',
+  );
+  assert.equal(unfinishedLeftoverBoundary.passed, true);
+
+  const completeTagInAttr = auditHtmlCopy(
+    '<div data-label="<p>Unlock</p>">Apply by Friday.</div>',
+  );
+  assert.equal(completeTagInAttr.passed, true);
+
+  const nonVoidTextareaSlash = auditHtmlCopy(
+    "<p>Apply by Friday.</p><template><textarea/><template></textarea></template><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(nonVoidTextareaSlash.passed, false);
+  assert.ok(nonVoidTextareaSlash.issues.some((i) => i.rule === "ai-tell"));
+
+  const svgInsideForeignObject = auditHtmlCopy(
+    "<p>Apply by Friday.</p><template><svg><foreignObject><svg><style/></svg></foreignObject></template><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(svgInsideForeignObject.passed, false);
+  assert.ok(svgInsideForeignObject.issues.some((i) => i.rule === "ai-tell"));
+
+  const textareaLiteralPre = auditHtmlCopy(
+    "<p>Apply by Friday.</p><textarea><pre/></textarea><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(textareaLiteralPre.passed, false);
+  assert.ok(textareaLiteralPre.issues.some((i) => i.rule === "ai-tell"));
+
+  const textareaSlashEnd = auditHtmlCopy(
+    "<textarea>draft</textarea/><script>unlock</script><p>Apply by Friday.</p><h1>One</h1>",
+  );
+  assert.equal(textareaSlashEnd.passed, true);
+
+  const textareaAttrEnd = auditHtmlCopy(
+    "<textarea>draft</textarea data-x=\"1\"><script>unlock</script><p>Apply by Friday.</p><h1>One</h1>",
+  );
+  assert.equal(textareaAttrEnd.passed, true);
+
+  const textareaGtAttrEnd = auditHtmlCopy(
+    "<textarea>draft</textarea data-x=\">\"><script>unlock</script><p>Apply by Friday.</p><h1>One</h1>",
+  );
+  assert.equal(textareaGtAttrEnd.passed, true);
+
+  const titleSlashEnd = auditHtmlCopy(
+    "<title>Page</title/><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(titleSlashEnd.passed, false);
+  assert.ok(titleSlashEnd.issues.some((i) => i.rule === "ai-tell"));
+
+  const templateNestedTextarea = auditHtmlCopy(
+    "<template><textarea>x</textarea/><template></template></template><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(templateNestedTextarea.passed, false);
+  assert.ok(templateNestedTextarea.issues.some((i) => i.rule === "ai-tell"));
+
+  const afterBodySlash = auditHtmlCopy(
+    "<body><p>Apply by Friday.</p></body/><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(afterBodySlash.passed, false);
+  assert.ok(afterBodySlash.issues.some((i) => i.rule === "ai-tell"));
+
+  const bodySelfClose = auditHtmlCopy(
+    "<body/><p>Apply by Friday.</p><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(bodySelfClose.passed, false);
+  assert.ok(bodySelfClose.issues.some((i) => i.rule === "ai-tell"));
+
+  const afterBodyHtmlEnd = auditHtmlCopy(
+    "<body><p>Apply by Friday.</p></body><!-- trailing -->   </html><h1>Unlock grants today.</h1>",
+  );
+  assert.equal(afterBodyHtmlEnd.passed, false);
+  assert.ok(afterBodyHtmlEnd.issues.some((i) => i.rule === "ai-tell"));
 });

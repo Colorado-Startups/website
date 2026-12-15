@@ -464,4 +464,46 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.ok(wrappedPage.includes("2 of 2"));
     assert.ok(wrappedPage.includes("Aero Plateau"));
   });
+
+  it("skips 'United States' suffix and keeps unlisted city counts order-independent", () => {
+    const regions = [
+      {
+        id: "photon-mountain",
+        properties: {
+          id: "photon-mountain",
+          name: "Photon Mountain",
+          cities: ["Boulder"],
+          cityPoints: [{ name: "Boulder", lon: -105.2705, lat: 40.015 }],
+        },
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: [[[-105.35, 39.95], [-104.99, 39.95], [-104.99, 40.15], [-105.35, 40.15], [-105.35, 39.95]]],
+        },
+      },
+    ];
+    const unlocated = {
+      id: "niwot-nocoord",
+      name: "Niwot Unlocated",
+      city: "Niwot",
+      region: "photon-mountain",
+    };
+    const located = {
+      id: "niwot-pin",
+      name: "Niwot Lab",
+      city: "Niwot",
+      address: "123 Niwot Rd, Niwot, CO 80544, United States",
+      lat: 40.1,
+      lon: -105.17,
+    };
+    const a = buildMapPayload("Photon Mountain", "photon-mountain", regions, { startups: [unlocated, located] });
+    const b = buildMapPayload("Photon Mountain", "photon-mountain", regions, { startups: [located, unlocated] });
+    assert.equal(a.cities.some((c) => c.name === "United States"), false);
+    const niwotA = a.cities.find((c) => c.name === "Niwot");
+    const niwotB = b.cities.find((c) => c.name === "Niwot");
+    assert.ok(niwotA && niwotB);
+    assert.equal(niwotA.startups, 2);
+    assert.equal(niwotB.startups, 2);
+    assert.deepEqual(niwotA.insideCounts, niwotB.insideCounts);
+    assert.deepEqual(niwotA.surroundingCounts, niwotB.surroundingCounts);
+  });
 });

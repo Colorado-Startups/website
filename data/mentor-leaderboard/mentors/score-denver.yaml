@@ -10,3 +10,7 @@ focus_areas:
 description: "Denver volunteer mentor chapter offering free advising and small business workshops."
 sources:
   - "https://denver.score.org/"
+address: "721 19th St, Room 426, Denver, Colorado 80202"
+lat: 39.748181
+lon: -104.988729
+geo_source: "https://www.score.org/co/denver-wy"

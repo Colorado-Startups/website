@@ -164,3 +164,31 @@ test("buildDistrictHudModel ranks regional city shortcuts by full city counts so
   assert.equal(hud.targets[0]?.label, "Lakewood");
   assert.equal(hud.targets[0]?.total, 2);
 });
+
+test("buildDistrictHudModel uses authoritative payload.counts and byRegion so unmatched inside pins count cleanly", () => {
+  const payloadWithCounts: Map3DPayload = {
+    ...statewidePayload,
+    counts: {
+      inside: { startups: 25, investors: 6, sponsors: 4, mentors: 2, resources: 13, events: 4 },
+      surrounding: { startups: 2, investors: 1, sponsors: 0, mentors: 0, resources: 1, events: 0 },
+      byRegion: {
+        "photon-mountain": {
+          inside: { startups: 21, investors: 5, sponsors: 4, mentors: 0, resources: 11, events: 4 },
+          surrounding: { startups: 2, investors: 1, sponsors: 0, mentors: 0, resources: 1, events: 0 },
+        },
+        "space-peak": {
+          inside: { startups: 4, investors: 1, sponsors: 0, mentors: 2, resources: 2, events: 0 },
+          surrounding: { startups: 0, investors: 0, sponsors: 0, mentors: 0, resources: 0, events: 0 },
+        },
+      },
+    },
+  };
+  const hud = buildDistrictHudModel(payloadWithCounts, "all", "all");
+  assert.equal(hud.telemetry.startups, 27);
+  assert.equal(hud.telemetry.events, 5);
+  assert.equal(hud.telemetry.inside, 54);
+  assert.equal(hud.telemetry.surrounding, 4);
+  assert.equal(hud.telemetry.elsewhere, 1);
+  assert.equal(hud.telemetry.total, 59);
+  assert.equal(hud.targets[0]?.total, 49);
+});

@@ -86,6 +86,23 @@ export function loadVenueGeo(repoRoot) {
   }
   return out;
 }
+
+/** Applies verified venue coordinates and region placement fields from venue-geo.json when location matches. */
+export function enrichEventWithVenueGeo(record, venues) {
+  if (!record || typeof record !== "object" || !(venues instanceof Map)) return record;
+  const key = String(record.location ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  const geo = key ? venues.get(key) : undefined;
+  if (!geo) return record;
+  return {
+    ...record,
+    ...(typeof geo.region === "string" ? { region: geo.region } : {}),
+    ...(typeof geo.placement === "string" ? { placement: geo.placement } : {}),
+    ...(typeof geo.distance_km === "number" ? { distance_km: geo.distance_km } : {}),
+    ...(typeof geo.address === "string" ? { address: geo.address } : {}),
+    ...(typeof geo.lat === "number" && typeof geo.lon === "number" ? { lat: geo.lat, lon: geo.lon } : {}),
+    ...(typeof geo.geo_source === "string" ? { geo_source: geo.geo_source } : {}),
+  };
+}
 export const WINDOW_DAYS = 60;
 export const MAX_FEED_BYTES = 16 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 30_000;
@@ -161,24 +178,19 @@ export function buildSnapshot(text, { now, timeZone, source, repoRoot = ROOT, py
     .filter((o) => keep.has(o.sourceIndex))
     .map((o) => {
       const s = sources[o.sourceIndex];
-      const key = String(s.location ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-      const geo = key ? venues.get(key) : undefined;
-      return {
-        id: `${s.uid}#${o.start}`,
-        title: s.title,
-        start: o.start,
-        end: o.end,
-        allDay: o.allDay,
-        location: s.location,
-        url: s.url,
-        inPerson: s.inPerson,
-        ...(geo && typeof geo.region === "string" ? { region: geo.region } : {}),
-        ...(geo && typeof geo.placement === "string" ? { placement: geo.placement } : {}),
-        ...(geo && typeof geo.distance_km === "number" ? { distance_km: geo.distance_km } : {}),
-        ...(geo && typeof geo.address === "string" ? { address: geo.address } : {}),
-        ...(geo && typeof geo.lat === "number" && typeof geo.lon === "number" ? { lat: geo.lat, lon: geo.lon } : {}),
-        ...(geo && typeof geo.geo_source === "string" ? { geo_source: geo.geo_source } : {}),
-      };
+      return enrichEventWithVenueGeo(
+        {
+          id: `${s.uid}#${o.start}`,
+          title: s.title,
+          start: o.start,
+          end: o.end,
+          allDay: o.allDay,
+          location: s.location,
+          url: s.url,
+          inPerson: s.inPerson,
+        },
+        venues,
+      );
     })
     .filter((e) => e.title);
   return {
