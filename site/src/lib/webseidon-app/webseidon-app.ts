@@ -2,7 +2,7 @@
 //
 // Webseidon is the free, open-source website-building AI agent (Colorado-Startups/webseidon).
 // Webseidon App is the desktop store app for Mac and Windows, built in private
-// Colorado-Startups/webseidon-pro ($99 once, Mac App Store and Microsoft Store only).
+// Colorado-Startups/webseidon-app ($99 once, Mac App Store and Microsoft Store only).
 // No Linux build, no Flathub listing, and no Stripe checkout.
 // Tracked under Colorado-Startups/website#230 (store toggle #232, Brand lock bump #231).
 import { PROJECT_AGENTS } from "../agents/agents";
