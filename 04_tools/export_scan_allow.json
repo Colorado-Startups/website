@@ -50,6 +50,12 @@
       "match": "^google-doc docs\\.google\\.com/forms/d/$"
     },
     {
+      "check": "private-links",
+      "glob": "data/resources/idea/colorado-connected.yaml",
+      "reason": "Public Colorado Connected mailing list Google Form verified from coloradoconnected.com redirect",
+      "match": "^google-doc docs\\.google\\.com/forms/d/$"
+    },
+    {
       "check": "private-terms",
       "glob": "*/worker-configuration.d.ts",
       "reason": "Types Cloudflare generates for Workers, not the site's prose"
