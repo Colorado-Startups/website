@@ -3,11 +3,14 @@
 import * as z from "zod";
 
 import { isColoradoCounty } from "./counties";
+import { WEBSITE_PATTERN } from "./nomination";
+
+const GROUPED_NUMBER_BODY = "(?:\\d+|\\d{1,3}(?:,\\d{3})+)(?:\\.\\d{1,2})?";
 
 export const NOMINATION_PATTERNS = {
-  usd: "^\\$?[0-9,]+(?:\\.\\d{1,2})?$",
-  hours: "^[0-9,]+(?:\\.\\d{1,2})?$",
-  website: "^(?:https?://)?[a-z0-9.-]+\\.[a-z]{2,}(?:/.*)?$",
+  usd: `^\\s*\\$?\\s*${GROUPED_NUMBER_BODY}\\s*$`,
+  hours: `^\\s*${GROUPED_NUMBER_BODY}\\s*$`,
+  website: `^${WEBSITE_PATTERN}$`,
 } as const;
 
 export function cleanText(form: FormData, name: string): string {
@@ -24,10 +27,13 @@ export function parseWholeNumber(raw: string): number {
   return /^\d+$/.test(cleaned) ? Number(cleaned) : Number.NaN;
 }
 
-export function parseNonNegativeNumber(raw: string): number {
-  const cleaned = raw.replace(/[\s,$]/g, "");
-  if (!/^\d+(?:\.\d{1,2})?$/.test(cleaned)) return Number.NaN;
-  const n = Number(cleaned);
+const STRICT_NUMBER_RE = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
+
+export function parseNonNegativeNumber(raw: string, options: { allowDollar?: boolean } = {}): number {
+  let trimmed = raw.trim();
+  if (options.allowDollar && trimmed.startsWith("$")) trimmed = trimmed.slice(1).trim();
+  if (!STRICT_NUMBER_RE.test(trimmed)) return Number.NaN;
+  const n = Number(trimmed.replace(/,/g, ""));
   return Number.isFinite(n) && n >= 0 ? n : Number.NaN;
 }
 

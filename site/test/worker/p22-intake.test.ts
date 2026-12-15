@@ -939,10 +939,46 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     );
     expect(sponsorParsed.ok).toBe(true);
 
+    const upperHostSponsor = parseSponsorNominationForm(
+      formBody({
+        sponsor_name: "Example Sponsor LLC",
+        sponsor_website: "Example.com",
+        hq_city: "Boulder",
+        hq_county: "Boulder",
+        sponsor_type: "corporate-partner",
+        base_year: "2025",
+        past_year_sponsored_usd: "$75,000",
+        contact_name: "Sam Sponsor",
+        contact_email: "sponsor-contact@example.com",
+        colorado_only_attestation: "on",
+        consent_to_publish: "on",
+        attestation: "on",
+      }),
+    );
+    expect(upperHostSponsor.ok).toBe(true);
+
+    const badSponsor = parseSponsorNominationForm(
+      formBody({
+        sponsor_name: "Example Sponsor LLC",
+        sponsor_website: "Example.com",
+        hq_city: "Boulder",
+        hq_county: "Boulder",
+        sponsor_type: "corporate-partner",
+        base_year: "2025",
+        past_year_sponsored_usd: "$1,000,50",
+        contact_name: "Sam Sponsor",
+        contact_email: "sponsor-contact@example.com",
+        colorado_only_attestation: "on",
+        consent_to_publish: "on",
+        attestation: "on",
+      }),
+    );
+    expect(badSponsor.ok).toBe(false);
+
     const mentorParsed = parseMentorNominationForm(
       formBody({
         mentor_name: "Example Mentor Program",
-        mentor_website: "https://example.org",
+        mentor_website: "https://Example.org",
         hq_city: "Denver",
         hq_county: "Denver",
         mentor_type: "mentor-network",
@@ -957,6 +993,24 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       }),
     );
     expect(mentorParsed.ok).toBe(true);
+
+    const badMentor = parseMentorNominationForm(
+      formBody({
+        mentor_name: "Example Mentor Program",
+        mentor_website: "https://Example.org",
+        hq_city: "Denver",
+        hq_county: "Denver",
+        mentor_type: "mentor-network",
+        base_year: "2025",
+        past_year_mentored_hours: "240,5",
+        contact_name: "Sam Mentor",
+        contact_email: "mentor-contact@example.com",
+        colorado_only_attestation: "on",
+        consent_to_publish: "on",
+        attestation: "on",
+      }),
+    );
+    expect(badMentor.ok).toBe(false);
 
     server.use(turnstilePasses());
     const sponsorEmail = fakeEmail();

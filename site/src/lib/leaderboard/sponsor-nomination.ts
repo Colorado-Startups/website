@@ -3,8 +3,14 @@
 
 import { type SponsorNomination, SponsorNominationSchema, withHttps } from "@cs/shared";
 
-import { parseUsd } from "./nomination";
-import { cleanText, isChecked, parseWholeNumber, type StructuredParse, validateColoradoNomination } from "./org-nomination";
+import {
+  cleanText,
+  isChecked,
+  parseNonNegativeNumber,
+  parseWholeNumber,
+  type StructuredParse,
+  validateColoradoNomination,
+} from "./org-nomination";
 
 export const SPONSOR_NOMINATION_FIELDS = {
   sponsorName: "sponsor_name",
@@ -41,8 +47,8 @@ export function parseSponsorNominationForm(form: FormData): StructuredParse<Spon
     hq_county: hqCounty,
     sponsor_type: cleanText(form, F.sponsorType),
     base_year: baseYear,
-    past_year_sponsored_usd: parseUsd(cleanText(form, F.pastYearSponsoredUsd)),
-    ...(inKindRaw ? { in_kind_value_usd: parseUsd(inKindRaw) } : {}),
+    past_year_sponsored_usd: parseNonNegativeNumber(cleanText(form, F.pastYearSponsoredUsd), { allowDollar: true }),
+    ...(inKindRaw ? { in_kind_value_usd: parseNonNegativeNumber(inKindRaw, { allowDollar: true }) } : {}),
     ...(programsRaw ? { programs_backed_count: parseWholeNumber(programsRaw) } : {}),
     contact_name: cleanText(form, F.contactName),
     contact_email: cleanText(form, F.contactEmail),

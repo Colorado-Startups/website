@@ -347,4 +347,17 @@ const themeColor = (sector: string) => THEMES.find((t) => t.id === themeOf(secto
       white-space: normal;
     }
   }
+  :global([data-startup-rating-slot] .pills) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    margin: var(--s-1) 0 0;
+  }
+  :global([data-startup-rating-slot] .pills span) {
+    padding: 2px var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
 </style>
