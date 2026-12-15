@@ -8,8 +8,8 @@
   //   top level  = production. Gets the custom domain at the DNS cutover.
   //   env.staging = the private staging site on workers.dev behind Cloudflare
   //                 Access, with its own D1 database and AI Search instance.
-  // Workers Builds deploys main with `npx wrangler deploy --env staging` until
-  // Gate B, then production.
+  // Workers Builds deploys main directly to production (npx wrangler deploy)
+  // and staging (npx wrangler deploy --env staging).
   //
   // Resource IDs were filled in at Wave 0 step 8 (Cloudflare setup, 2026-10-08).
   // Secrets are never here: TURNSTILE_SECRET_KEY, KIT_API_KEY, KIT_FORM_ID,

@@ -1,6 +1,6 @@
 // The /contribute/ page, as data, so the page and its tests read one copy.
 // Open-source plan (#552): the page explains how ideas flow, how to run the
-// site, how AI review works and that merges reach staging first. Its copy says
+// site, how AI review works and that merges deploy directly to coloradostartups.org. Its copy says
 // "contributor" (decision 44).
 //
 // CONTRIBUTE_LIVE turned on on 2026-11-12, when this public repo opened to
@@ -37,7 +37,7 @@ export const FLOW: FlowStep[] = [
     title: "Checks and AI review",
     body: "Tests run, and two AI agents review the code and its security. Agents never approve a pull request.",
   },
-  { title: "Staging, then live", body: "A merge goes to staging first. A contributor's change waits 30 minutes there, then goes to coloradostartups.org." },
+  { title: "Live on merge", body: "Once checks and both AI reviews pass, a merge to main deploys straight to coloradostartups.org." },
 ];
 
 /** The three commands that run the site locally. */

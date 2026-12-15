@@ -8,8 +8,8 @@ flowchart LR
   A --> F["Fork and branch"]
   F --> PR["Pull request"]
   PR --> C["Checks and AI review"]
-  C --> M["Merge to main: staging"]
-  M --> L["Production"]
+  C --> M["Merge to main"]
+  M --> L["coloradostartups.org"]
 ```
 
 ## 1. Start with an idea
@@ -55,7 +55,7 @@ The Team page shows fake people from `data/fixtures/team/`. The real Team data l
 | Only content on the [AI-mergeable list](04_tools/merge_policy.json): events, regions, resources, positions, dispatches, credits, fixtures | The orchestrator, an AI agent, merges it at the checked head SHA. The required checks and two AI reviews pass first |
 | Anything else: code, styles, tests, dependencies, build and CI files, gates, Workers, team or legal data, art, these docs | The orchestrator rebuilds it with you as `Co-authored-by`. It links the new PR from yours |
 
-Check your PR yourself: `python3 04_tools/merge_policy.py --base origin/main`. AI agents review and merge, but never approve a PR. A merge reaches staging first. A change with an outside commit soaks on staging before production.
+Check your PR yourself: `python3 04_tools/merge_policy.py --base origin/main`. AI agents review and merge, but never approve a PR. Every merge to main deploys directly to coloradostartups.org via Cloudflare Workers Builds.
 
 ## 5. Forks and CI
 

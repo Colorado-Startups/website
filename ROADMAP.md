@@ -7,8 +7,7 @@ The live site is [coloradostartups.org](https://coloradostartups.org). Ideas sta
 flowchart LR
   I["Idea<br/>Discussions"] --> A["Accepted<br/>Project board #13"]
   A --> P["Pull request<br/>checks and AI review"]
-  P --> S["main<br/>staging"]
-  S --> L["production<br/>coloradostartups.org"]
+  P --> L["main<br/>coloradostartups.org"]
 ```
 
 | Area | Lives in | Good first places to help |
