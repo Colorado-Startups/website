@@ -67,7 +67,29 @@ test("/regions/fusion-canyon/ map: zoomed to the zone, drawing then live map", a
   await page.goto("/regions/fusion-canyon/");
   const map = page.locator("#region-map");
   await expect(map).toHaveAttribute("data-zone", "fusion-canyon");
-  for (const city of ["Fort Collins", "Loveland", "Windsor"]) await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toContainText(city);
+  for (const city of ["Fort Collins", "Loveland", "Windsor", "Greeley"]) await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toContainText(city);
+  const webgl2 = await page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")));
+  test.skip(!webgl2, "no WebGL2 in this browser: the drawing is the map");
+  await map.scrollIntoViewIfNeeded();
+  await map.getByRole("button", { name: "Explore the live map" }).click();
+  await expect(map).toHaveClass(/is-live/, { timeout: 30_000 });
+  await expect(map.locator("canvas")).toBeVisible();
+  await expect(map.locator(".colorado-map__label")).toHaveCount(0);
+  await expect(map).toHaveAttribute("data-map", "idle", { timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
+
+test("/regions/therma-mesa/ map: zoomed to the zone, drawing then live map", async ({ page }) => {
+  await page.route("https://static.cloudflareinsights.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/regions/therma-mesa/");
+  const map = page.locator("#region-map");
+  await expect(map).toHaveAttribute("data-zone", "therma-mesa");
+  for (const city of ["Durango", "Bayfield", "Ignacio"]) await expect(map.locator(".colorado-map__drawing svg[role='img']:visible")).toContainText(city);
   const webgl2 = await page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")));
   test.skip(!webgl2, "no WebGL2 in this browser: the drawing is the map");
   await map.scrollIntoViewIfNeeded();
