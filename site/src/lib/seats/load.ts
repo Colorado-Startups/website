@@ -10,7 +10,6 @@ import { COURSE_IDS, REGION_IDS, type CourseId } from "@cs/shared";
 import { parse } from "yaml";
 import { z } from "zod";
 
-import { ZONES } from "../regions/colorado-geo";
 import { cityKey, REGIONS } from "../regions/match";
 
 const files = import.meta.glob<string>("../../../../data/positions/*.yaml", {
@@ -135,19 +134,7 @@ export function loadFacts(): Readonly<Record<string, Fact>> {
 export function loadGeo(): Geo {
   const geo = parsed("geo", GeoSchema);
   const core = new Set(REGIONS.flatMap((r) => r.cities.map(cityKey)));
-  const kitRegions = new Set(geo.cities.map((c) => c.region));
-  const cities: GeoCity[] = geo.cities.map((c) => ({ ...c, core: core.has(cityKey(c.name)), hub: c.core }));
-  const seen = new Set(cities.map((c) => `${cityKey(c.name)}:${c.region}`));
-  for (const zone of ZONES.features) {
-    if (!kitRegions.has(zone.id)) continue;
-    for (const pt of zone.properties.cityPoints) {
-      const key = `${cityKey(pt.name)}:${zone.id}`;
-      if (seen.has(key) || !core.has(cityKey(pt.name))) continue;
-      cities.push({ name: pt.name, lat: pt.lat, lon: pt.lon, region: zone.id, core: true, hub: false });
-      seen.add(key);
-    }
-  }
-  return { ...geo, cities };
+  return { ...geo, cities: geo.cities.map((c) => ({ ...c, core: core.has(cityKey(c.name)), hub: c.core })) };
 }
 
 /** One fact by id. A missing id stops the build, so a page can never show a gated or unlisted figure. */
