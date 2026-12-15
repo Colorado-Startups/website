@@ -2,9 +2,10 @@
 // growth fields and email-verified fan ratings. Runs against real D1 with the
 // migrations applied, and uses fixed example.com contact data only.
 
+import { EmailMessage } from "cloudflare:email";
 import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CONTRIBUTOR_CRITERIA, MENTOR_CRITERIA, REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
 
@@ -32,6 +33,7 @@ import {
   sweepSponsorNominations,
 } from "../../worker/routes/sponsor-nominate";
 import { handle as verifyRating, purgeExpiredRatingTokens } from "../../worker/routes/verify-rating";
+import { emailInternals } from "../../worker/lib/notify";
 import { server } from "./server";
 import { turnstilePasses } from "./l2/handlers";
 
@@ -69,16 +71,28 @@ interface SentMail {
   text: string;
 }
 
+const rawByMessage = new WeakMap<object, string>();
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 function fakeEmail() {
   const sent: SentMail[] = [];
+  vi.spyOn(emailInternals, "createMessage").mockImplementation((from, to, raw) => {
+    const msg = new EmailMessage(from, to, raw);
+    rawByMessage.set(msg, raw);
+    return msg;
+  });
   return {
     sent,
     binding: {
       send: async (message: object) => {
-        const m = message as { to: string; "EmailMessage::raw": string };
-        const body = m["EmailMessage::raw"].split("\r\n\r\n")[1]?.replace(/\r\n/g, "") ?? "";
+        const m = message as { to: string; "EmailMessage::raw"?: string };
+        const raw = rawByMessage.get(message) ?? m["EmailMessage::raw"] ?? "";
+        const body = raw.split("\r\n\r\n")[1]?.replace(/\r\n/g, "") ?? "";
         const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
-        sent.push({ to: m.to, raw: m["EmailMessage::raw"], text: new TextDecoder().decode(bytes) });
+        sent.push({ to: m.to, raw, text: new TextDecoder().decode(bytes) });
       },
     },
   };

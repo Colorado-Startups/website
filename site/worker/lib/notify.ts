@@ -72,6 +72,10 @@ export function buildEmailRaw(subject: string, bodyText: string): string {
   return buildEmailRawTo(NOTIFY_TO, subject, bodyText);
 }
 
+export const emailInternals = {
+  createMessage: (from: string, to: string, raw: string) => new EmailMessage(from, to, raw),
+};
+
 // Sends one transactional message, such as a rating verification link, to its
 // recipient. Never throws: false means the message was not sent.
 export async function sendTransactionalEmail(
@@ -85,7 +89,7 @@ export async function sendTransactionalEmail(
     return false;
   }
   try {
-    await binding.send(new EmailMessage(FORM_SENDER, to, buildEmailRawTo(to, subject, bodyText)));
+    await binding.send(emailInternals.createMessage(FORM_SENDER, to, buildEmailRawTo(to, subject, bodyText)));
     return true;
   } catch (err) {
     console.error("transactional email failed:", errText(err));
@@ -102,7 +106,7 @@ export async function notify(binding: SendEmailBinding | undefined, subject: str
     return;
   }
   try {
-    await binding.send(new EmailMessage(FORM_SENDER, NOTIFY_TO, buildEmailRaw(subject, bodyText)));
+    await binding.send(emailInternals.createMessage(FORM_SENDER, NOTIFY_TO, buildEmailRaw(subject, bodyText)));
   } catch (err) {
     console.error("notify failed:", errText(err));
   }
