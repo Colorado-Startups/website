@@ -267,13 +267,15 @@ const jsonLd = {
   .pillar-card h3 {
     margin-top: 0;
   }
-  .pills {
+  .pills,
+  :global([data-mentor-rating-slot] .pills) {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-1);
     margin-bottom: var(--s-3);
   }
-  .pills span {
+  .pills span,
+  :global([data-mentor-rating-slot] .pills span) {
     padding: 2px var(--s-2);
     border-radius: var(--r-chisel);
     background: var(--c-surface);
