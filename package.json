@@ -56,6 +56,6 @@
     "msw": false,
     "fsevents": false,
     "esbuild@0.28.2": true,
-    "workerd@1.20261116.1": true
+    "workerd@1.20261127.1": true
   }
 }
