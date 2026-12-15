@@ -25,7 +25,7 @@ No gate runs a test, build or render on this Mac (Paul, 2026-11-02). Git hooks r
 
 | Self-test | Runs in (each blocks as its job does) |
 | --- | --- |
-| `cs_site_lint.py --self-test`, `contract_test.py`, `hook_selftest.sh`, `merge_policy.py --self-test`, `export_public.py --self-test` (#552), `deploy_gate.sh --self-test` | [`content-gates`](site-ci.md); `deploy-gate` reruns the last before it moves `production` |
+| `cs_site_lint.py --self-test`, `contract_test.py`, `hook_selftest.sh`, `merge_policy.py --self-test`, `export_public.py --self-test` (#552) | [`content-gates`](site-ci.md) |
 | `secret_scan.sh --self-test`, then `gitleaks_allow.py --self-test` and the allow-marker check (#774) | [`secret-scan`](site-ci.md); the first with the pinned gitleaks, before its scan |
 | `site_changed.sh --self-test`, `ci_runner.sh --self-test` | [`site-tests`](site-ci.md), its change job |
 | `tmp-leak-check.mjs --self-test` | [`site-tests`](site-ci.md), first in `npm run check:push`, when a `site-tests` input (such as `scripts/`) changed |

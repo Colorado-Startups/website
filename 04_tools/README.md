@@ -13,7 +13,6 @@
 | [`ci_gate.sh`](ci_gate.sh) | `bash 04_tools/ci_gate.sh npm run lint:built` | 3 becomes a warning | Runs one checker in CI; routes, never decides |
 | [`ci_runner.sh`](ci_runner.sh) | `CI_RUNNER` in `site-tests.yml`, `e2e.yml` | contract; 1 for arm, larger or self-hosted | The `runs-on` label |
 | [`secret_scan.sh`](secret_scan.sh) | `secret-scan.yml` | 0, 1, 2; 4 broken scanner, never 3 | Pinned gitleaks over a run's commits; never in `ci_gate.sh` |
-| [`deploy_gate.sh`](deploy_gate.sh), vendored from Git Crafter | `deploy-gate.yml` | 0 moved or waiting; 1 refused; 2; 3 red | Fast-forwards `production` after `site-tests` and `secret-scan` pass; an outside commit soaks first |
 | [`merge_policy.py`](merge_policy.py) (vendored from Git Crafter), [`.json`](merge_policy.json), [`fixtures`](merge_policy_fixtures/) | `--pr N --sha <head>` | 0 mergeable; 1 not; 2; 3 | Outside PRs, on since 2026-11-12. Every path `ai_mergeable`, none `maintainer_only` |
 | [`export_public.py`](export_public.py), [`export_manifest.json`](export_manifest.json) | `--check`, `--out DIR`, `--self-test` | 0; 1 unlisted or clash; 2; 3 | Public repo (#552): every path matches a rule with a reason |
 | [`export_scan.py`](export_scan.py) | `export-dry-run.yml`, with gitleaks | 0, 1, 3 | Emails, phones, names, keys, private links in an exported tree |

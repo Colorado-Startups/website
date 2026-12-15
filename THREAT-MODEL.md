@@ -23,7 +23,7 @@ flowchart LR
 | Slack events (Communitas) | bot token, channels | forged requests, abuse | signing-secret check (`app.ts`), ask limit, pause switch (`pause.ts`), safety filter (`safety.ts`) |
 | Secrets | Kit, Slack, Turnstile keys | leak | Wrangler secrets only; gitleaks and push protection; fork PRs get no secrets |
 | Team data | people's names and photos | leak into the public repo | private R2 read at build time; fixtures in `data/fixtures/team/`; leak scan (`04_tools/export_scan.py`) |
-| CI | the `production` branch | a hostile PR deploys | required checks; outside commits soak 30 minutes on staging (`04_tools/deploy_gate.sh`); actions pinned by SHA |
+| CI | the `main` branch (production deploy) | a hostile PR deploys | required checks (`site-tests`, `e2e`, DCO); path allowlist and dual-agent review (`04_tools/merge_policy.json`); actions pinned by SHA |
 
 | Out of scope | Why |
 | --- | --- |
