@@ -28,8 +28,13 @@
 //     MapLibre decodes images through blob: URLs (MapLibre's CSP docs). Its
 //     worker is a same-origin file, which script-src 'self' already allows,
 //     so no worker-src is needed.
+//   - First-party Colorado Startups origins (connect) and /pagefind/* CORS:
+//     cross-site Pagefind search merges the 6 regional .co indexes on /search/.
 // script-src stays free of 'unsafe-inline': astro.config.mjs keeps every script
 // external, and test/dom/no-inline-scripts.test.ts guards that.
+
+const ECOSYSTEM_SEARCH_CONNECT =
+  "https://coloradostartups.org https://photonmountain.co https://fusioncanyon.co https://spacepeak.co https://genomebasin.co https://aeroplateau.co https://thermamesa.co";
 
 export const CSP_DIRECTIVES: readonly string[] = [
   "default-src 'self'",
@@ -37,7 +42,7 @@ export const CSP_DIRECTIVES: readonly string[] = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://challenges.cloudflare.com",
   "font-src 'self'",
-  "connect-src 'self' https://cloudflareinsights.com https://challenges.cloudflare.com https://tiles.openfreemap.org https://tiles.mapterhorn.com",
+  `connect-src 'self' https://cloudflareinsights.com https://challenges.cloudflare.com https://tiles.openfreemap.org https://tiles.mapterhorn.com ${ECOSYSTEM_SEARCH_CONNECT}`,
   "frame-src https://challenges.cloudflare.com https://calendar.google.com",
   "form-action 'self'",
   "base-uri 'self'",
@@ -108,8 +113,15 @@ const DISCOVERY_CORS: ReadonlyArray<readonly [string, string]> = [
   ["Cache-Control", "public, max-age=3600"],
 ];
 
+const PAGEFIND_CORS: ReadonlyArray<readonly [string, string]> = [
+  ["Access-Control-Allow-Origin", "*"],
+  ["Access-Control-Allow-Methods", "GET"],
+  ["Cross-Origin-Resource-Policy", "cross-origin"],
+];
+
 export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
   ...DATA_PATH_HEADERS,
+  ["/pagefind/*", PAGEFIND_CORS],
   ["/.well-known/ai-catalog.json", [["Content-Type", "application/ai-catalog+json; charset=utf-8"], ...DISCOVERY_CORS]],
   // RFC 9727: the API catalog is a linkset, served with its registered type.
   ["/.well-known/api-catalog", [["Content-Type", 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"']]],

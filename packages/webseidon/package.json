@@ -9,7 +9,9 @@
     "./records": "./src/records.ts",
     "./map": "./src/map/index.ts",
     "./map/client": "./src/map/map3d.client.ts",
-    "./copy": "./src/copy/index.ts"
+    "./copy": "./src/copy/index.ts",
+    "./search": "./src/search.ts",
+    "./search/client": "./src/search.client.ts"
   },
   "scripts": {
     "test": "node --test test/"
