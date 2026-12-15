@@ -13,14 +13,24 @@ import { computeInvestorRatingAggregates, filterPublicFanFavorites } from "../..
 import { parseEventSubmissionForm } from "../../src/lib/events/submit";
 import { parseFanRatingForm } from "../../src/lib/leaderboard/fan-rating";
 import { parseInvestorNominationForm } from "../../src/lib/leaderboard/investor-nomination";
+import { parseMentorNominationForm } from "../../src/lib/leaderboard/mentor-nomination";
 import { parseNominationForm } from "../../src/lib/leaderboard/nomination";
+import { parseSponsorNominationForm } from "../../src/lib/leaderboard/sponsor-nomination";
 import { handle as eventSubmit, purgeEventSubmissions } from "../../worker/routes/event-submit";
 import { handle as fanRate } from "../../worker/routes/fan-rate";
 import {
   handle as investorNominate,
   sweepInvestorNominations,
 } from "../../worker/routes/investor-nominate";
+import {
+  handle as mentorNominate,
+  sweepMentorNominations,
+} from "../../worker/routes/mentor-nominate";
 import { sweepNominations } from "../../worker/routes/nominate";
+import {
+  handle as sponsorNominate,
+  sweepSponsorNominations,
+} from "../../worker/routes/sponsor-nominate";
 import { handle as verifyRating, purgeExpiredRatingTokens } from "../../worker/routes/verify-rating";
 import { server } from "./server";
 import { turnstilePasses } from "./l2/handlers";
@@ -138,7 +148,15 @@ function eventFields(overrides: Record<string, string> = {}): Record<string, str
 }
 
 async function clearTables() {
-  for (const table of ["nominations", "investor_nominations", "fan_rating_tokens", "fan_ratings", "event_submissions"]) {
+  for (const table of [
+    "nominations",
+    "investor_nominations",
+    "sponsor_nominations",
+    "mentor_nominations",
+    "fan_rating_tokens",
+    "fan_ratings",
+    "event_submissions",
+  ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
 }
@@ -897,6 +915,123 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       expect(fav.entries.map((e) => e.target_id)).toEqual([targetId]);
       expect(fav.entries[0]!.ratings_count).toBe(5);
       expect(fav.entries[0]!.tier.id).toBe(expectedTier);
+    }
+  });
+
+  it("handles rolling sponsor and mentor submissions, strips metrics in notice & 180d sweep, and exposes all ratings APIs", async () => {
+    const sponsorParsed = parseSponsorNominationForm(
+      formBody({
+        sponsor_name: "Example Sponsor LLC",
+        sponsor_website: "example.com",
+        hq_city: "Boulder",
+        hq_county: "Boulder",
+        sponsor_type: "corporate-partner",
+        base_year: "2025",
+        past_year_sponsored_usd: "$75,000",
+        in_kind_value_usd: "$15,000",
+        programs_backed_count: "6",
+        contact_name: "Sam Sponsor",
+        contact_email: "sponsor-contact@example.com",
+        colorado_only_attestation: "on",
+        consent_to_publish: "on",
+        attestation: "on",
+      }),
+    );
+    expect(sponsorParsed.ok).toBe(true);
+
+    const mentorParsed = parseMentorNominationForm(
+      formBody({
+        mentor_name: "Example Mentor Program",
+        mentor_website: "https://example.org",
+        hq_city: "Denver",
+        hq_county: "Denver",
+        mentor_type: "mentor-network",
+        base_year: "2025",
+        past_year_mentored_hours: "240.5",
+        founders_mentored_count: "32",
+        contact_name: "Sam Mentor",
+        contact_email: "mentor-contact@example.com",
+        colorado_only_attestation: "on",
+        consent_to_publish: "on",
+        attestation: "on",
+      }),
+    );
+    expect(mentorParsed.ok).toBe(true);
+
+    server.use(turnstilePasses());
+    const sponsorEmail = fakeEmail();
+    const sponsorRes = await callPost(
+      sponsorNominate,
+      "/api/sponsor-nominate",
+      {
+        sponsor_name: "Example Sponsor LLC",
+        sponsor_website: "https://example.com",
+        hq_city: "Boulder",
+        hq_county: "Boulder",
+        sponsor_type: "corporate-partner",
+        base_year: "2025",
+        past_year_sponsored_usd: "$75,000",
+        contact_name: "Sam Sponsor",
+        contact_email: "sponsor-contact@example.com",
+        colorado_only_attestation: "on",
+        consent_to_publish: "on",
+        attestation: "on",
+        return_to: "/sponsor-leaderboard/nominate/",
+      },
+      sponsorEmail.binding,
+    );
+    expect(sponsorRes.status).toBe(303);
+    expect(sponsorRes.headers.get("Location")).toBe(`${ORIGIN}/sponsor-leaderboard/nominate/thanks/`);
+    expect(sponsorEmail.sent[0]!.text).not.toContain("75,000");
+    expect(sponsorEmail.sent[0]!.text).not.toContain("sponsor-contact@example.com");
+
+    server.use(turnstilePasses());
+    const mentorEmail = fakeEmail();
+    const mentorRes = await callPost(
+      mentorNominate,
+      "/api/mentor-nominate",
+      {
+        mentor_name: "Example Mentor Program",
+        mentor_website: "https://example.org",
+        hq_city: "Denver",
+        hq_county: "Denver",
+        mentor_type: "mentor-network",
+        base_year: "2025",
+        past_year_mentored_hours: "240.5",
+        contact_name: "Sam Mentor",
+        contact_email: "mentor-contact@example.com",
+        colorado_only_attestation: "on",
+        consent_to_publish: "on",
+        attestation: "on",
+        return_to: "/mentors/nominate/",
+      },
+      mentorEmail.binding,
+    );
+    expect(mentorRes.status).toBe(303);
+    expect(mentorRes.headers.get("Location")).toBe(`${ORIGIN}/mentors/nominate/thanks/`);
+    expect(mentorEmail.sent[0]!.text).not.toContain("240.5");
+    expect(mentorEmail.sent[0]!.text).not.toContain("mentor-contact@example.com");
+
+    const oldIso = new Date(Date.now() - 200 * DAY).toISOString();
+    await env.DB.prepare("UPDATE sponsor_nominations SET created_at = ?").bind(oldIso).run();
+    await env.DB.prepare("UPDATE mentor_nominations SET created_at = ?").bind(oldIso).run();
+    expect(await sweepSponsorNominations(env.DB)).toBe(1);
+    expect(await sweepMentorNominations(env.DB)).toBe(1);
+
+    const sweptSponsor = await env.DB.prepare("SELECT payload, financials_deleted_at FROM sponsor_nominations").first<{ payload: string; financials_deleted_at: string }>();
+    const sweptMentor = await env.DB.prepare("SELECT payload, financials_deleted_at FROM mentor_nominations").first<{ payload: string; financials_deleted_at: string }>();
+    expect(sweptSponsor?.financials_deleted_at).toBeTruthy();
+    expect(sweptSponsor?.payload).not.toContain("past_year_sponsored_usd");
+    expect(sweptMentor?.financials_deleted_at).toBeTruthy();
+    expect(sweptMentor?.payload).not.toContain("past_year_mentored_hours");
+
+    for (const ep of ["/api/startup-ratings", "/api/sponsor-ratings", "/api/mentor-ratings", "/api/investor-ratings"]) {
+      const res = await SELF.fetch(`${ORIGIN}${ep}`);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { ratings_open: boolean; minimum_public_ratings: number; entries: unknown[] };
+      expect(body.ratings_open).toBe(true);
+      expect(body.minimum_public_ratings).toBe(5);
+      expect(Array.isArray(body.entries)).toBe(true);
     }
   });
 });

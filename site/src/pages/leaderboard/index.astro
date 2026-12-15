@@ -101,7 +101,7 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
       <p class="lede">Companies building in Colorado, each verified from public sources.</p>
       <div class="btn-row">
         <a class="btn btn--gold" href="/leaderboard/rate/">Rate a Startup (7 Criteria)</a>
-        <a class="btn btn--gold" href="/leaderboard/nominate/"><span class="visually-hidden">Nominate your company: </span><span aria-hidden="true">Submit March Growth Figures</span></a>
+        <a class="btn btn--gold" href="/leaderboard/nominate/"><span class="visually-hidden">Nominate your company: </span><span aria-hidden="true">Submit Past-Year $ Figures</span></a>
         <a class="btn btn--stone" href={`#${edition.id}`}>Find a company</a>
         <a class="btn btn--stone" href="/connect/#ascendus">Connect Ascendus MCP</a>
         <a class="btn btn--quiet" href="/contributors/">Contributors</a>
@@ -170,16 +170,14 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
         <p>{edition.method}</p>
         <h3>Verified editions</h3>
         <p>
-          From the first verified edition on, we will rank companies by past-year verified economic activity
-          (Revenue + Fundraised Amount + Costs), paired with World Impact Karma. A company needs a minimum activity threshold to qualify. Companies compete in two tiers, Startup and Growth, so a young company is judged against its peers.
+          Rolling private submissions are open now: submit past-year verified economic activity (Revenue + Fundraised Amount + Costs), paired with live World Impact Karma. Verified editions rank companies in two peers tiers, Startup and Growth, after document review.
         </p>
         <p>
-          We publish the minimum and the tier limits before nominations close. We ask each company for documents that
-          prove its numbers. The Leaderboard shows revenue as a range, never an exact figure.
+          We publish the minimum and the tier limits before an edition locks. The Leaderboard shows revenue as a range, never an exact figure.
         </p>
       </details>
       <h2 id="startup-fan-favorites">Startup Fan Favorites (7 Criteria)</h2>
-      <p>Verified raters score every criterion from 1 to 5. The weighted total is Bayesian adjusted with <strong>m = {BAYESIAN_MIN_RATINGS}</strong>, so a startup needs at least {BAYESIAN_MIN_RATINGS} verified ratings before it qualifies as a Fan Favorite.</p>
+      <p>World Impact Karma ratings are open now. Verified raters score every criterion from 1 to 5 with a 24-month half-life recency decay and Bayesian shrinkage (<strong>m = {BAYESIAN_MIN_RATINGS}</strong>); public tiers unlock at N &gt;= 5 verified ratings.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion startup Fan Favorites weights"><table class="rubric"><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{STARTUP_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
       <p class="btn-row"><a class="btn btn--gold" href="/leaderboard/rate/">Rate a startup</a></p>
     </div>
@@ -207,6 +205,8 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
 </BaseLayout>
 
 <script>
+  import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
+
   // A link to #method (llms.txt names it) opens the fold it lands on.
   const method = document.getElementById("method");
   const openMethod = () => {
@@ -214,6 +214,7 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
   };
   openMethod();
   addEventListener("hashchange", openMethod);
+  hydrateBoardRatings({ endpoint: "/api/startup-ratings", slotAttr: "startup-rating-slot", tierDatasetKey: "startupTier" });
 </script>
 
 <style>

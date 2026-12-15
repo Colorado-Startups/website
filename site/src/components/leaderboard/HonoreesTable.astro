@@ -111,6 +111,7 @@ const themeColor = (sector: string) => THEMES.find((t) => t.id === themeOf(secto
                 <span class="desc">{company.description}</span>
                 {company.founded_year && <span class="founded">Founded {company.founded_year}</span>}
                 {notes[company.id] && <span class="note">{notes[company.id]}</span>}
+                <div data-startup-rating-slot={company.id}></div>
               </th>
               <td role="cell" data-sort={company.sector}>
                 <span class="cell-label">Sector: </span>

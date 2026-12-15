@@ -87,9 +87,10 @@ const jsonLd = {
       <div class="notice panel">
         <h2>Past-Year Verified Amount Sponsored ($)</h2>
         <p>
-          Private March intake will collect verified past-year Amount Sponsored ($) figures, and the April edition will
-          rank verified totals after review. Raw contracts are purged 90 days after publication.
+          Rolling private submissions and World Impact Karma ratings are open now. Verified Amount Sponsored ($) editions
+          rank confirmed totals after review, and raw contracts purge 90 days after publication.
         </p>
+        <p class="btn-row"><a class="btn btn--gold" href="/sponsor-leaderboard/nominate/">Submit Past-Year $ Sponsored</a></p>
       </div>
       <p class="btn-row">
         <a class="btn btn--gold" href="/sponsor-leaderboard/rate/">Rate a Sponsor (7 Criteria)</a>
@@ -128,6 +129,7 @@ const jsonLd = {
               <p class="meta">
                 <a href={sponsor.sources[0]}>First-party source</a> · <a href={sponsor.website}>Website</a>
               </p>
+              <div data-sponsor-rating-slot={sponsor.id}></div>
             </article>
           ))
         }
@@ -142,8 +144,8 @@ const jsonLd = {
         <article class="panel pillar-card">
           <h3>Pillar 1: Past-Year Verified Amount Sponsored ($)</h3>
           <p>
-            March private intake gathers past-year verified Amount Sponsored ($) into Colorado startup community programs and
-            events. Verified rankings will publish in April, and raw contracts are purged 90 days after publication.
+            Rolling private intake gathers past-year verified Amount Sponsored ($) into Colorado startup community programs and
+            events. Verified rankings publish after review, and raw contracts purge 90 days after publication.
           </p>
         </article>
         <article class="panel pillar-card">
@@ -215,11 +217,17 @@ const jsonLd = {
 
       <p class="btn-row">
         <a class="btn btn--gold" href="/sponsor-leaderboard/rate/">Rate a Sponsor</a>
+        <a class="btn btn--gold" href="/sponsor-leaderboard/nominate/">Submit Past-Year $ Sponsored</a>
         <a class="btn btn--stone" href="/connect/#sponsorus">Connect Sponsorus MCP</a>
       </p>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
+  hydrateBoardRatings({ endpoint: "/api/sponsor-ratings", slotAttr: "sponsor-rating-slot", tierDatasetKey: "sponsorTier" });
+</script>
 
 <style>
   .kpis {

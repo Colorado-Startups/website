@@ -65,10 +65,10 @@ describe("P3 hubs", () => {
     expect(jsonLd(page, "OfferCatalog")).toBeTruthy();
   });
 
-  it("/investors/ renders all 42 cards, future-tense honesty and structured data", () => {
+  it("/investors/ renders all 42 cards, open submission/karma copy and structured data", () => {
     const page = doc("investors/index.html");
     expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(42);
-    expect(page.body.textContent).toContain("The April verified edition will rank past-year verified Amount Invested ($) and World Impact Karma after private figures are verified.");
+    expect(page.body.textContent).toContain("Submissions and World Impact Karma ratings are open now: submit past-year verified Amount Invested ($) or rate firms below.");
     expect(page.body.textContent).toContain("Venturus is an AI agent run by Colorado Startups");
     expect(page.querySelector('a[href="/investors/nominate/"]')).not.toBeNull();
     expect(page.querySelector('a[href="/investors/rate/"]')).not.toBeNull();
@@ -108,13 +108,13 @@ describe("P3 hubs", () => {
     }
   });
 
-  it("/leaderboard/ names the 7 criteria, weights total 100 percent and stays future-tense", () => {
+  it("/leaderboard/ names the 7 criteria, weights total 100 percent and opens Karma & submissions now", () => {
     const page = doc("leaderboard/index.html");
     expect(page.querySelector('a[href="/leaderboard/rate/"]')).not.toBeNull();
     expect(page.querySelector('a[href="/connect/#ascendus"]')).not.toBeNull();
     expect(page.body.textContent).toContain("Startup Fan Favorites (7 Criteria)");
     expect(page.body.textContent).toContain("m = 10");
-    expect(page.body.textContent).toContain("will rank");
+    expect(page.body.textContent).toContain("World Impact Karma ratings are open now");
     expect(page.body.textContent).not.toContain("fastest-growing companies in Colorado");
     expect(page.body.textContent).toContain("Ascendus is an AI agent run by Colorado Startups");
   });
@@ -159,6 +159,8 @@ describe("P3 hubs", () => {
       "perks/index.html",
       "investors/index.html",
       "investors/nominate/index.html",
+      "sponsor-leaderboard/nominate/index.html",
+      "mentors/nominate/index.html",
       "leaderboard/rate/index.html",
       "investors/rate/index.html",
       "sponsor-leaderboard/index.html",

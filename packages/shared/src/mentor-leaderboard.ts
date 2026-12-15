@@ -1,6 +1,6 @@
-// Mentor Leaderboard contracts: listed community mentor programs and editions.
-// Public records use sourced facts and unranked alphabetical directories until
-// March private mentorship hours are verified and published in April.
+// Mentor Leaderboard contracts: listed community mentor programs, editions and nominations.
+// Public records use ranges and sourced facts. Rolling mentorship hours stay
+// private in D1 except where attested and consented for verification.
 
 import * as z from "zod";
 
@@ -80,3 +80,22 @@ export const OpenMentorSchema = MentorEntrySchema.extend({
   distance_km: z.number().nonnegative().optional(),
 });
 export type OpenMentor = z.infer<typeof OpenMentorSchema>;
+
+// Rolling private mentor time-mentored intake. Hour logs stay in D1 only until
+// verified for publication.
+export const MentorNominationSchema = z.object({
+  mentor_name: z.string().min(1).max(160),
+  website: url.max(2048),
+  hq_city: z.string().min(1).max(80),
+  hq_county: z.string().min(1).max(60),
+  mentor_type: z.enum(MENTOR_TYPES),
+  base_year: z.number().int().min(2000).max(2100),
+  past_year_mentored_hours: z.number().nonnegative(),
+  founders_mentored_count: z.number().int().nonnegative().optional(),
+  contact_name: z.string().min(1).max(120),
+  contact_email: z.email(),
+  colorado_only_attestation: z.literal(true),
+  consent_to_publish: z.literal(true),
+  attestation: z.literal(true),
+});
+export type MentorNomination = z.infer<typeof MentorNominationSchema>;

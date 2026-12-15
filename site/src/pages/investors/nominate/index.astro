@@ -20,7 +20,7 @@ const thisYear = new Date().getUTCFullYear();
 <BaseLayout title="Nominate your firm" description="Nominate an investment firm for Colorado-only capital deployed verification." noindex>
   <section class="section section--lit"><div class="wrap stack narrow">
     <h1>Nominate your firm</h1>
-    <p class="lede">Private figures are used only to verify the April Colorado-only capital deployed edition. They never appear in notification email.</p>
+    <p class="lede">Rolling private submissions are open now. Dollar figures stay in D1 for Colorado-only verification and never appear in notification email.</p>
     {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
     <form method="post" action="/api/investor-nominate" class="panel form-grid">
       <input type="hidden" name="return_to" value={INVESTOR_NOMINATE_PATH} /><input type="hidden" name="ts" value="" data-load-stamp /><input type="hidden" name="loaded_at" value="" data-loaded-at />

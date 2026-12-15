@@ -15,8 +15,13 @@ import * as health from "./health"; // L4 Worker
 import * as investorNominate from "./investor-nominate"; // P2.2 investor leaderboard intake
 import * as investorRatings from "./investor-ratings"; // #167 live D1 investor ratings
 import * as join from "./join"; // L6 Comms, Slack join requests (P5a)
+import * as mentorNominate from "./mentor-nominate"; // rolling mentor hours intake
+import * as mentorRatings from "./mentor-ratings"; // live D1 mentor ratings
 import * as nominate from "./nominate"; // L2 Leaderboard
+import * as sponsorNominate from "./sponsor-nominate"; // rolling sponsor USD intake
+import * as sponsorRatings from "./sponsor-ratings"; // live D1 sponsor ratings
 import * as spotlight from "./spotlight"; // orchestrator, "Get featured" for home spotlights (P3a)
+import * as startupRatings from "./startup-ratings"; // live D1 startup ratings
 import * as stripeWebhook from "./stripe-webhook"; // website#181 delivery, Stripe's paid-checkout events
 import * as subscribe from "./subscribe"; // L6 Comms
 import * as verifyRating from "./verify-rating"; // P2.2 fan rating confirmation
@@ -37,6 +42,11 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/event-submit": { methods: ["POST"], handle: eventSubmit.handle },
   "/api/investor-nominate": { methods: ["POST"], handle: investorNominate.handle },
   "/api/investor-ratings": { methods: ["GET"], handle: investorRatings.handle },
+  "/api/sponsor-nominate": { methods: ["POST"], handle: sponsorNominate.handle },
+  "/api/sponsor-ratings": { methods: ["GET"], handle: sponsorRatings.handle },
+  "/api/mentor-nominate": { methods: ["POST"], handle: mentorNominate.handle },
+  "/api/mentor-ratings": { methods: ["GET"], handle: mentorRatings.handle },
+  "/api/startup-ratings": { methods: ["GET"], handle: startupRatings.handle },
   "/api/contributor-ratings": { methods: ["GET"], handle: contributorRatings.handle },
   "/api/fan-rate": { methods: ["POST"], handle: fanRate.handle },
   "/api/verify-rating": { methods: ["GET"], handle: verifyRating.handle },
