@@ -15,7 +15,7 @@ const assetsInlineLimit = (/** @type {string} */ filePath) =>
 // Review-only and thank-you pages stay out of the sitemap. /join/slack/ stays
 // out until step P5b links it, and /get-featured/ until step P3b links it
 // (each is noindex until then too). /linken-app/ stays out until its sale
-// opens, once lib/linken-app/linken-app.ts CHECKOUT is live (linken-pro#76).
+// opens, once lib/linken-app/linken-app.ts CHECKOUT is live (linken-app#75).
 const SITEMAP_EXCLUDE = /\/(styleguide|thanks|join\/slack|get-featured|linken-app|webseidon-app|guildalf-app|assistwen-app|perkules-app|resourzeus-app|legallas-app|calendriel-app|leaderbeard-app|download)\//;
 
 export default defineConfig({

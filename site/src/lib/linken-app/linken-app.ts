@@ -2,8 +2,8 @@
 //
 // Linken is the free, open-source LinkedIn agent (Colorado-Startups/linken).
 // Linken App is the Linken desktop app for Mac and Windows, which
-// Colorado Startups sells and builds in the private Colorado-Startups/linken-pro.
-// Paul's 2026-12-11 decisions (Colorado-Startups/linken-pro#226#issuecomment-7642858518)
+// Colorado Startups sells and builds in the private Colorado-Startups/linken-app.
+// Paul's 2026-12-11 decisions (Colorado-Startups/linken-app#226#issuecomment-7642858518)
 // lock Mac App Store + Microsoft Store at $99 flat once (Merchant of Record,
 // 15% store fee), $0 free open-source Linux downloads from GitHub v1.5.0,
 // 13+ verified AI desktop hosts over one shared /mcp + SKILL.md + server.json,

@@ -63,7 +63,7 @@ exempt:
     reason: The credits guide's calculator, held with the guide for the same question.
   - path: site/src/lib/linken-app/linken-app.ts
     reason: >-
-      Paul, 2026-12-11 (Colorado-Startups/linken-pro#226#issuecomment-7642858518),
+      Paul, 2026-12-11 (Colorado-Startups/linken-app#226#issuecomment-7642858518),
       locked 13+ verified AI desktop hosts for Linken App v1.5.0 sharing one
       /mcp endpoint, SKILL.md, and server.json (io.github.Colorado-Startups/linken),
       while excluding China-hosted platforms. The facts for /linken-app/ live in

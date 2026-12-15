@@ -1,10 +1,10 @@
 // What each purchase delivers: one row per (Stripe price, OS), naming the R2
 // object the buyer downloads. Website#181.
 //
-// The delivery Worker is shared. Linken App's rows come from the linken-pro
-// brief ("Delivery": the Worker keys each download on price ID and OS). Linken
-// App sells on Mac in the Mac App Store and on Windows in the Microsoft Store,
-// so only its Linux build comes through here (owner, 2026-12-07).
+// The shared delivery Worker's legacy Linken App row comes from linken-app#76.
+// Current distribution is paid Mac/Windows stores plus free OSS Linux.
+// Audit existing purchases and R2 uploads before retiring the legacy paid row.
+// Current product decisions live in linken-app/docs/brief.md.
 // Another product sends its rows the same way. A row is the whole contract: the
 // app's release uploads its file to `key` in the cs-downloads bucket, and the
 // download page offers it to anyone whose paid Checkout session bought `price`.
@@ -29,8 +29,8 @@ export interface Product {
   install: string;
 }
 
-// The id "linken-pro" and the R2 file names match the linken-pro repo's
-// release upload, so they keep the old name until that repo renames its build.
+// The legacy product id and R2 object names are delivery identities, not the
+// repository name. Reconcile purchase obligations before changing these keys.
 export const PRODUCTS = {
   "linken-pro": { name: "Linken App", install: "/linken-app/#install" },
 } as const satisfies Record<string, Product>;
@@ -48,7 +48,7 @@ export interface Delivery {
   filename: string;
 }
 
-/** Linken App, $99 once (live product prod_Vld0vsKEzpdo68, linken-pro#76). */
+/** Legacy Linken App delivery price (linken-app#76). */
 const LINKEN_APP_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
 
 export const DELIVERIES: readonly Delivery[] = [
