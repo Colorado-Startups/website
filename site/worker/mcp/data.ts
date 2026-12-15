@@ -21,9 +21,9 @@ import {
   OpenEventSchema,
   OpenGuideSchema,
   OpenRegionSchema,
+  OpenResourceCardSchema,
   OpenSponsorSchema,
   REGIONS_JSON_PATH,
-  ResourceCardSchema,
   RESOURCES_JSON_PATH,
   SPONSOR_LEADERBOARD_JSON_PATH,
   type ContributorLeaderboardSnapshot,
@@ -35,15 +35,15 @@ import {
   type OpenMentor,
   type OpenPerk,
   type OpenRegion,
+  type OpenResourceCard,
   type OpenSponsor,
-  type ResourceCard,
 } from "@cs/shared";
 import * as z from "zod";
 
 import { errText } from "../lib/errors";
 
 export interface OpenData {
-  resources: readonly ResourceCard[];
+  resources: readonly OpenResourceCard[];
   companies: readonly OpenCompany[];
   events: readonly OpenEvent[];
   guides: readonly OpenGuide[];
@@ -88,7 +88,7 @@ async function readOptionalObject<T>(assets: AssetsFetcher, path: string, schema
 /** Reads every file. Throws when one cannot be read, so nothing half-loaded is kept. */
 async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
   const [resources, companies, events, guides, regions, investors, sponsors, mentors, contributors, perks, fanFavorites] = await Promise.all([
-    readList(assets, RESOURCES_JSON_PATH, ResourceCardSchema),
+    readList(assets, RESOURCES_JSON_PATH, OpenResourceCardSchema),
     readList(assets, COMPANIES_JSON_PATH, OpenCompanySchema),
     readList(assets, EVENTS_JSON_PATH, OpenEventSchema),
     readList(assets, GUIDES_JSON_PATH, OpenGuideSchema),

@@ -1,6 +1,6 @@
 // L34: the license facts in lib/data/license.ts. The built /data/ page is
 // checked in test/dom/l34/.
-import { RESOURCES_JSON_PATH, ResourceCardSchema, ResourceSchema, toCard } from "@cs/shared";
+import { OpenResourceCardSchema, RESOURCES_JSON_PATH, ResourceSchema, toGeoCard } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
 import { orgId } from "../../../src/components/hall/org";
@@ -29,6 +29,10 @@ const SAMPLE = ResourceSchema.parse({
   source: "canvas-2026",
   status: "active",
   last_checked: "2026-10-18",
+  address: "1700 Lincoln St, Denver, Colorado 80203",
+  lat: 39.743336,
+  lon: -104.986041,
+  geo_source: "https://example.org/contact",
 });
 
 /** The card keys the /data/ page fails to describe, and the ones it describes that no card has. */
@@ -46,11 +50,11 @@ describe("the fields table on /data/", () => {
     expect(fieldDrift(CARD_FIELDS.slice(1).map((f) => f.key)).stale).toEqual(["id"]);
   });
 
-  it("describes exactly the fields toCard publishes, in its order", () => {
-    const keys = Object.keys(toCard(SAMPLE));
+  it("describes exactly the fields toGeoCard publishes, in its order", () => {
+    const keys = Object.keys(toGeoCard(SAMPLE));
     expect(fieldDrift(keys)).toEqual({ undocumented: [], stale: [] });
     expect(CARD_FIELDS.map((f) => f.key)).toEqual(keys);
-    expect(fieldDrift(Object.keys(ResourceCardSchema.shape))).toEqual({ undocumented: [], stale: [] });
+    expect(fieldDrift(Object.keys(OpenResourceCardSchema.shape))).toEqual({ undocumented: [], stale: [] });
   });
 });
 

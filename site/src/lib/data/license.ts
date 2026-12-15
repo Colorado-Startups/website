@@ -46,7 +46,7 @@ export const DATA_FILES = [
   { path: FAN_FAVORITES_JSON_PATH, what: "verified fan favorite aggregates, empty while ratings are collecting" },
 ] as const;
 
-/** The fields every listing in /data/resources.json carries, in toCard's order. */
+/** The fields every listing in /data/resources.json carries, in toGeoCard's order. */
 export const CARD_FIELDS = [
   { key: "id", what: "a stable id, also the anchor r-<id> on Startup Resources" },
   { key: "name", what: "the organization or program name" },
@@ -56,6 +56,10 @@ export const CARD_FIELDS = [
   { key: "city", what: "the Colorado city, or statewide or online" },
   { key: "type", what: "the resource type, such as accelerator or investor" },
   { key: "description", what: "one sentence Colorado Startups wrote about it" },
+  { key: "address", what: "optional verified Colorado street address for physical locations" },
+  { key: "lat", what: "optional WGS84 latitude for verified physical locations" },
+  { key: "lon", what: "optional WGS84 longitude for verified physical locations" },
+  { key: "geo_source", what: "optional HTTPS source URL verifying the street address" },
 ] as const;
 
 /** Title, author, source and license: optional credit text (CC0 does not require it). */

@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { ResourceCardSchema } from "@cs/shared";
+import { OpenResourceCardSchema } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -235,9 +235,10 @@ describe("/ecosystem-canvas/ Start here", () => {
 describe("/data/resources.json", () => {
   const cards = JSON.parse(readDist("data/resources.json"));
 
-  it("lists the active records as ResourceCards, sorted by id", () => {
+  it("lists the active records as OpenResourceCards, sorted by id", () => {
     expect(cards.map((c: { id: string }) => c.id)).toEqual(active.map((r) => r.id).sort((a, b) => a.localeCompare(b)));
-    for (const c of cards) expect(ResourceCardSchema.strict().safeParse(c).success).toBe(true);
+    for (const c of cards) expect(OpenResourceCardSchema.strict().safeParse(c).success).toBe(true);
+    expect(cards.filter((c: { lat?: number; lon?: number }) => typeof c.lat === "number" && typeof c.lon === "number").length).toBeGreaterThanOrEqual(100);
   });
 });
 
