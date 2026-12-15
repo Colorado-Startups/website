@@ -20,10 +20,10 @@
           "key": "Merges"
         },
         {
-          "label": "Workers Builds to staging",
+          "label": "Workers Builds to production",
           "stage": "deploy",
           "kind": "workflow",
-          "runs": "Cloudflare Workers Builds builds and deploys the staging Worker on every merge to main",
+          "runs": "Cloudflare Workers Builds builds and deploys coloradostartups-site on every merge to main",
           "file": "CONTRIBUTING.md",
           "key": "Review and merge"
         }

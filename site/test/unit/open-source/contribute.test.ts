@@ -40,8 +40,9 @@ describe("/contribute/ copy", () => {
     expect(copy).not.toMatch(/\bbots?\b/i);
   });
 
-  it("says a merge reaches staging before the live site", () => {
-    expect(FLOW.at(-1)?.body).toMatch(/staging first/);
+  it("says a merge deploys directly to coloradostartups.org", () => {
+    expect(FLOW.at(-1)?.body).toMatch(/coloradostartups\.org/);
+    expect(copy).not.toMatch(/30 minutes|soak/i);
   });
 
   it("links only to the public repo", () => {
