@@ -19,7 +19,9 @@ import { purgeEventSubmissions } from "./routes/event-submit";
 import { purgeCspReports } from "./routes/csp-report";
 import { sweepInvestorNominations } from "./routes/investor-nominate";
 import { purgeJoinRequests } from "./routes/join";
+import { sweepMentorNominations } from "./routes/mentor-nominate";
 import { sweepNominations } from "./routes/nominate";
+import { sweepSponsorNominations } from "./routes/sponsor-nominate";
 import { purgeSpotlightRequests } from "./routes/spotlight";
 import { purgeExpiredRatingTokens } from "./routes/verify-rating";
 import { purgeWaitlist } from "./routes/waitlist";
@@ -48,6 +50,8 @@ const RETENTION: ReadonlyArray<readonly [label: string, job: (db: D1Database) =>
   ["applications sweep", async (db) => `${await sweepApplications(db)} declined and cleared`],
   ["nominations sweep", async (db) => `${await sweepNominations(db)} cleared`],
   ["investor_nominations sweep", async (db) => `${await sweepInvestorNominations(db)} cleared`],
+  ["sponsor_nominations sweep", async (db) => `${await sweepSponsorNominations(db)} cleared`],
+  ["mentor_nominations sweep", async (db) => `${await sweepMentorNominations(db)} cleared`],
   ["fan_rating_tokens purge", async (db) => `${await purgeExpiredRatingTokens(db)} deleted`],
   ["event_submissions purge", async (db) => `${await purgeEventSubmissions(db)} deleted`],
   ["csp_reports purge", async (db) => `${await purgeCspReports(db)} deleted`],

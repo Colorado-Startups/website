@@ -87,9 +87,10 @@ const jsonLd = {
       <div class="notice panel">
         <h2>Past-Year Verified Time Mentored (Hours)</h2>
         <p>
-          March private intake will collect verified past-year mentoring hours, and the April edition will rank confirmed
-          totals after review. Raw logs are purged 90 days after publication.
+          Rolling private submissions and World Impact Karma ratings are open now. Verified editions rank confirmed
+          mentoring hours after review, and raw logs purge 90 days after publication.
         </p>
+        <p class="btn-row"><a class="btn btn--gold" href="/mentors/nominate/">Submit Past-Year Mentoring Hours</a></p>
       </div>
       <p class="btn-row">
         <a class="btn btn--gold" href="/mentors/rate/">Rate a mentor</a>
@@ -127,6 +128,7 @@ const jsonLd = {
               <p class="meta">
                 <a href={mentor.sources[0]}>First-party source</a> · <a href={mentor.website}>Website</a>
               </p>
+              <div data-mentor-rating-slot={mentor.id}></div>
             </article>
           ))
         }
@@ -141,8 +143,8 @@ const jsonLd = {
         <article class="panel pillar-card">
           <h3>Pillar 1: Past-Year Verified Time Mentored (Hours)</h3>
           <p>
-            March private intake gathers past-year verified mentoring hours across Colorado startup hubs and cohorts.
-            Verified standings publish in April, and raw calendar logs are purged 90 days after publication.
+            Rolling private intake gathers past-year verified mentoring hours across Colorado startup hubs and cohorts.
+            Verified standings publish after review, and raw calendar logs purge 90 days after publication.
           </p>
         </article>
         <article class="panel pillar-card">
@@ -214,12 +216,18 @@ const jsonLd = {
 
       <p class="btn-row">
         <a class="btn btn--gold" href="/mentors/rate/">Rate a mentor</a>
+        <a class="btn btn--gold" href="/mentors/nominate/">Submit Past-Year Mentoring Hours</a>
         <a class="btn btn--stone" href="/connect/#mentorus">Connect Mentorus MCP</a>
         <a class="btn btn--quiet" href="/data/mentor-leaderboard.json">Open data JSON</a>
       </p>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
+  hydrateBoardRatings({ endpoint: "/api/mentor-ratings", slotAttr: "mentor-rating-slot", tierDatasetKey: "mentorTier" });
+</script>
 
 <style>
   .kpis {
@@ -259,13 +267,15 @@ const jsonLd = {
   .pillar-card h3 {
     margin-top: 0;
   }
-  .pills {
+  .pills,
+  :global([data-mentor-rating-slot] .pills) {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-1);
     margin-bottom: var(--s-3);
   }
-  .pills span {
+  .pills span,
+  :global([data-mentor-rating-slot] .pills span) {
     padding: 2px var(--s-2);
     border-radius: var(--r-chisel);
     background: var(--c-surface);

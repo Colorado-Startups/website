@@ -1,4 +1,4 @@
-// L29g: the Worker's weekly scheduled() handler runs all eleven retention jobs,
+// L29g: the Worker's weekly scheduled() handler runs all thirteen retention jobs,
 // each logs a count only, and one failing job never stops the others.
 // Real D1 with every migration applied; a failure is simulated by a DB wrapper
 // that refuses statements for one table. Fixtures use example.org only.
@@ -94,6 +94,40 @@ const JOBS: Job[] = [
     kept: async () =>
       (await count(
         "SELECT COUNT(*) AS n FROM investor_nominations WHERE json_extract(payload,'$.firm_name') = 'Recent' AND json_extract(payload,'$.contact_email') = 'sweep@example.org' AND financials_deleted_at IS NULL",
+      )) === 1,
+  },
+  {
+    name: "sponsor_nominations sweep",
+    table: "sponsor_nominations",
+    log: /^sponsor_nominations sweep: \d+ cleared$/,
+    seed: () =>
+      env.DB.prepare("INSERT INTO sponsor_nominations (created_at, status, payload) VALUES (?, 'new', ?), (?, 'new', ?)")
+        .bind(OLD, '{"sponsor_name":"Old","past_year_sponsored_usd":5000,"contact_email":"sweep@example.org"}', RECENT, '{"sponsor_name":"Recent","past_year_sponsored_usd":5000,"contact_email":"sweep@example.org"}')
+        .run(),
+    done: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM sponsor_nominations WHERE json_extract(payload,'$.sponsor_name') = 'Old' AND json_extract(payload,'$.past_year_sponsored_usd') IS NULL AND json_extract(payload,'$.contact_email') IS NULL AND financials_deleted_at IS NOT NULL",
+      )) === 1,
+    kept: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM sponsor_nominations WHERE json_extract(payload,'$.sponsor_name') = 'Recent' AND json_extract(payload,'$.past_year_sponsored_usd') = 5000 AND json_extract(payload,'$.contact_email') = 'sweep@example.org' AND financials_deleted_at IS NULL",
+      )) === 1,
+  },
+  {
+    name: "mentor_nominations sweep",
+    table: "mentor_nominations",
+    log: /^mentor_nominations sweep: \d+ cleared$/,
+    seed: () =>
+      env.DB.prepare("INSERT INTO mentor_nominations (created_at, status, payload) VALUES (?, 'new', ?), (?, 'new', ?)")
+        .bind(OLD, '{"mentor_name":"Old","past_year_mentored_hours":40,"contact_email":"sweep@example.org"}', RECENT, '{"mentor_name":"Recent","past_year_mentored_hours":40,"contact_email":"sweep@example.org"}')
+        .run(),
+    done: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM mentor_nominations WHERE json_extract(payload,'$.mentor_name') = 'Old' AND json_extract(payload,'$.past_year_mentored_hours') IS NULL AND json_extract(payload,'$.contact_email') IS NULL AND financials_deleted_at IS NOT NULL",
+      )) === 1,
+    kept: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM mentor_nominations WHERE json_extract(payload,'$.mentor_name') = 'Recent' AND json_extract(payload,'$.past_year_mentored_hours') = 40 AND json_extract(payload,'$.contact_email') = 'sweep@example.org' AND financials_deleted_at IS NULL",
       )) === 1,
   },
   {
@@ -219,6 +253,8 @@ describe("the weekly scheduled() handler", () => {
       "applications",
       "nominations",
       "investor_nominations",
+      "sponsor_nominations",
+      "mentor_nominations",
       "fan_rating_tokens",
       "event_submissions",
       "csp_reports",
@@ -236,7 +272,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all eleven jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all thirteen jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);

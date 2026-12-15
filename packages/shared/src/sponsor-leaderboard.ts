@@ -1,6 +1,6 @@
-// Sponsor Leaderboard contracts: listed community sponsors and editions.
-// Public records use sourced facts and unranked alphabetical directories until
-// March private sponsorship totals are verified and published in April.
+// Sponsor Leaderboard contracts: listed community sponsors, editions and nominations.
+// Public records use ranges and sourced facts. Rolling private sponsorship totals
+// stay private in D1 except where attested and consented for verification.
 
 import * as z from "zod";
 
@@ -80,3 +80,23 @@ export const OpenSponsorSchema = SponsorEntrySchema.extend({
   distance_km: z.number().nonnegative().optional(),
 });
 export type OpenSponsor = z.infer<typeof OpenSponsorSchema>;
+
+// Rolling private community sponsor dollar intake. Figures stay in D1 only
+// until verified for publication.
+export const SponsorNominationSchema = z.object({
+  sponsor_name: z.string().min(1).max(160),
+  website: url.max(2048),
+  hq_city: z.string().min(1).max(80),
+  hq_county: z.string().min(1).max(60),
+  sponsor_type: z.enum(SPONSOR_TYPES),
+  base_year: z.number().int().min(2000).max(2100),
+  past_year_sponsored_usd: z.number().nonnegative(),
+  in_kind_value_usd: z.number().nonnegative().optional(),
+  programs_backed_count: z.number().int().nonnegative().optional(),
+  contact_name: z.string().min(1).max(120),
+  contact_email: z.email(),
+  colorado_only_attestation: z.literal(true),
+  consent_to_publish: z.literal(true),
+  attestation: z.literal(true),
+});
+export type SponsorNomination = z.infer<typeof SponsorNominationSchema>;

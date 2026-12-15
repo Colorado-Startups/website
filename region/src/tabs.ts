@@ -87,10 +87,10 @@ const tab = (id: TabId, label: string, noun: string, more: string, morePath: str
 });
 
 export const TABS: readonly Tab[] = [
-  tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Nominate a startup", "/leaderboard/nominate/"),
-  tab("investors", "Investors", "investors", "The Colorado investor directory", "/investors/", "Nominate an investor", "/investors/nominate/"),
-  tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Suggest a sponsor", "/contribute/"),
-  tab("mentors", "Mentors", "community mentors", "The Colorado mentor directory", "/mentors/", "Suggest a mentor", "/contribute/"),
+  tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Submit or nominate a startup", "/leaderboard/nominate/"),
+  tab("investors", "Investors", "investors", "The Colorado investor directory", "/investors/", "Submit or nominate an investor", "/investors/nominate/"),
+  tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Submit sponsor $", "/sponsor-leaderboard/nominate/"),
+  tab("mentors", "Mentors", "community mentors", "The Colorado mentor directory", "/mentors/", "Submit mentoring hours", "/mentors/nominate/"),
   tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "/ecosystem-canvas/", "Suggest a resource", "/ecosystem-canvas/suggest/"),
   tab("events", "Events", "upcoming events", "The Colorado startup calendar", "/event-calendar/", "Suggest an event", "/event-calendar/submit/"),
 ];

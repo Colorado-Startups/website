@@ -109,7 +109,7 @@ const jsonLd = {
       </dl>
       <div class="notice panel">
         <h2>Past-Year Verified Amount Invested ($)</h2>
-        <p>The April verified edition will rank past-year verified Amount Invested ($) and World Impact Karma after private figures are verified.</p>
+        <p>Submissions and World Impact Karma ratings are open now: submit past-year verified Amount Invested ($) or rate firms below.</p>
         <p class="btn-row"><a class="btn btn--gold" href="/investors/nominate/">Nominate Your Firm</a></p>
       </div>
       <p class="btn-row">
@@ -313,47 +313,8 @@ const jsonLd = {
   const initial = new URLSearchParams(window.location.search).get("region");
   if (initial && regionButtons.some((b) => b.dataset.filterRegion === initial)) selectRegion(initial, false);
 
-  void (async () => {
-    try {
-      const res = await fetch("/api/investor-ratings");
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        entries?: Array<{ target_id: string; tier?: { id: string; label: string } }>;
-        gated_target_ids?: string[];
-      };
-      const slots = new Map<string, HTMLElement>();
-      for (const slot of document.querySelectorAll<HTMLElement>("[data-investor-rating-slot]")) {
-        const id = slot.dataset.investorRatingSlot;
-        if (id) slots.set(id, slot);
-      }
-      for (const entry of data.entries ?? []) {
-        const slot = slots.get(entry.target_id);
-        if (!slot || !entry.tier) continue;
-        const p = document.createElement("p");
-        p.className = "pills";
-        const span = document.createElement("span");
-        span.dataset.investorTier = entry.tier.id;
-        span.textContent = entry.tier.label;
-        p.appendChild(span);
-        slot.replaceChildren(p);
-      }
-      for (const id of data.gated_target_ids ?? []) {
-        const slot = slots.get(id);
-        if (!slot) continue;
-        const p = document.createElement("p");
-        p.className = "meta";
-        const link = document.createElement("a");
-        link.href = "https://guild.coloradostartups.org/";
-        link.textContent = "verified founders";
-        p.appendChild(document.createTextNode("Founder feedback gated to "));
-        p.appendChild(link);
-        p.appendChild(document.createTextNode("."));
-        slot.replaceChildren(p);
-      }
-    } catch {
-      // Progressive enhancement only; static build snapshot stays intact when offline or unrouted.
-    }
-  })();
+  import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
+  hydrateBoardRatings({ endpoint: "/api/investor-ratings", slotAttr: "investor-rating-slot", tierDatasetKey: "investorTier" });
 </script>
 
 <style>
@@ -426,8 +387,10 @@ const jsonLd = {
   .ecosystem-investor-row[hidden] { display: none; }
   .ecosystem-investor-row h3 { margin-top: 0; }
   .profile-link { display: inline-flex; align-items: center; min-height: var(--size-tap); font-weight: 800; }
-  .pills { display: flex; flex-wrap: wrap; gap: var(--s-1); }
-  .pills span { padding: 2px var(--s-2); border-radius: var(--r-chisel); background: var(--c-surface); font-size: var(--t-step--1); font-weight: 700; }
+  .pills,
+  :global([data-investor-rating-slot] .pills) { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+  .pills span,
+  :global([data-investor-rating-slot] .pills span) { padding: 2px var(--s-2); border-radius: var(--r-chisel); background: var(--c-surface); font-size: var(--t-step--1); font-weight: 700; }
   .table-wrap { overflow-x: auto; }
   table { border-collapse: collapse; min-width: 30rem; }
   th, td { padding: var(--s-2) var(--s-3); border-bottom: var(--line-hair) solid var(--c-rule); text-align: left; }
