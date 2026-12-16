@@ -1,6 +1,6 @@
 // /linken-app/ over the built site (run `npm run build` first; test:content
 // does). Checks the Mac App Store + Microsoft Store ($99) model, $0 free
-// open-source Linux v1.5.0 path, 13+ verified AI desktop hosts, 3 Adventures,
+// open-source Linux source path, 13+ verified AI desktop hosts, 3 Adventures,
 // 4-Step Setup Quest Wizard, brand hygiene, disclosure, and axe a11y.
 import { describe, expect, it } from "vitest";
 
@@ -11,7 +11,7 @@ import {
   CHECKOUT,
   HOST_ARCHITECTURE,
   INSTALL_STEPS,
-  LINKEN_LINUX_RELEASE,
+  LINKEN_LINUX_SOURCE,
   LINKEN_SETUP,
   linkenAgent,
   LINUX_INSTALL_STEPS,
@@ -42,9 +42,9 @@ describe("/linken-app/", () => {
     expect(text(own?.querySelector("p"))).toBe(OWN_ACCOUNT.note);
   });
 
-  it("shows Mac/Windows ($99), $0 Linux latest, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
+  it("shows Mac/Windows ($99), verified $0 Linux source, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
     expect(text(main.querySelector(".lede"))).toContain("desktop app for Mac and Windows ($99 once)");
-    expect(text(main.querySelector(".lede"))).toContain("$0 open-source Linux");
+    expect(text(main.querySelector(".lede"))).toContain("verified $0 open-source Linux source on GitHub");
     const apps = text(main.querySelector("[data-apps]"));
     for (const app of AI_APPS) expect(apps).toContain(app);
     expect(apps).toContain(HOST_ARCHITECTURE.summary);
@@ -102,7 +102,7 @@ describe("/linken-app/", () => {
 
   it("labels and links separate Store App and Linux OSS install paths ending with linken_status", () => {
     expect(text(main.querySelector('[data-install-heading="store"]'))).toBe("Mac & Windows Store App ($99)");
-    expect(text(main.querySelector('[data-install-heading="linux"]'))).toBe("Linux Open-Source Release ($0, Apache-2.0)");
+    expect(text(main.querySelector('[data-install-heading="linux"]'))).toBe("Build Linux from Source ($0, Apache-2.0)");
     const storeSteps = [...main.querySelectorAll('[data-install-list="store"] > li')];
     expect(storeSteps).toHaveLength(INSTALL_STEPS.length);
     expect(storeSteps.map((s) => text(s.querySelector("h4")))).toEqual(INSTALL_STEPS.map((s) => s.title));
@@ -112,10 +112,25 @@ describe("/linken-app/", () => {
     const linuxSteps = [...main.querySelectorAll('[data-install-list="linux"] > li')];
     expect(linuxSteps).toHaveLength(LINUX_INSTALL_STEPS.length);
     expect(linuxSteps.map((s) => text(s.querySelector("h4")))).toEqual(LINUX_INSTALL_STEPS.map((s) => s.title));
+    expect(text(linuxSteps[0])).toContain("No packaged Linux installer is offered.");
     expect(text(linuxSteps.at(-1))).toContain("Call linken_status");
     const linuxLinks = main.querySelector("[data-linux-links]")!;
-    expect(linuxLinks.querySelector(`a[href="${LINKEN_LINUX_RELEASE}"]`)).not.toBeNull();
+    expect(linuxLinks.querySelector(`a[href="${LINKEN_LINUX_SOURCE}"]`)).not.toBeNull();
     expect(linuxLinks.querySelector(`a[href="${LINKEN_SETUP}"]`)).not.toBeNull();
+  });
+
+  it("routes Linux CTAs to source and avoids installer-ready release copy", () => {
+    const sourceLinks = [...main.querySelectorAll<HTMLAnchorElement>(`a[href="${LINKEN_LINUX_SOURCE}"]`)];
+    expect(sourceLinks.length).toBeGreaterThan(0);
+    expect(sourceLinks.map(text)).toContain("Linux source ($0)");
+    if (buy.pending) {
+      const freeJumps = [...main.querySelectorAll<HTMLAnchorElement>('a[href="#free"]')];
+      expect(freeJumps.map(text)).toContain("Linux source ($0)");
+    }
+    expect(text(main.querySelector(`section#free a[href="${LINKEN_LINUX_SOURCE}"]`))).toBe("Linux source ($0)");
+    const fullText = text(main);
+    expect(fullText).toContain("No packaged Linux installer is offered.");
+    expect(fullText).not.toMatch(/Download Linux latest|Linux latest \(\$0\)|latest Linux release|Linux downloads|Open-Source Release/);
   });
 
   it("keeps zero Stripe, Flathub, third-party trademarks, em dashes, or spaced en dashes", () => {
