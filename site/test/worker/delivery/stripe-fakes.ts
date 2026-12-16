@@ -2,12 +2,13 @@
 // and answers Checkout session reads through MSW. Session and price IDs are
 // invented; the secrets are the fake ones in vitest.config.ts.
 import { SELF } from "cloudflare:test";
-import { env } from "cloudflare:workers";
+import { env as workerEnv } from "cloudflare:workers";
 import { http, HttpResponse } from "msw";
 
 import { STRIPE_API } from "../../../worker/delivery/stripe";
 import { FIXTURE_PRICE } from "./fixture-catalog";
 
+const env: Env = workerEnv;
 export const BASE = "https://coloradostartups.org";
 
 let n = 0;

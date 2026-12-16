@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { byProduct, DELIVERIES, deliveriesFor, deliveryFor, OSES, PRODUCTS } from "../../../worker/delivery/catalog";
+import { byProduct, DELIVERIES, deliveriesFor, deliveryFor, OSES, PRODUCTS, type Product } from "../../../worker/delivery/catalog";
 import { DELIVERY_RETENTION_DAYS } from "../../../worker/delivery/store";
 import { FIXTURE_CATALOG, FIXTURE_OTHER_PRICE, FIXTURE_PRICE, FIXTURE_ROWS } from "../../worker/delivery/fixture-catalog";
 
@@ -45,7 +45,7 @@ describe("the production delivery catalog", () => {
   });
 
   it("points each product at install steps on this site", () => {
-    for (const p of Object.values(PRODUCTS)) expect(p.install).toMatch(/^\/[a-z0-9/-]*(#[a-z-]+)?$/);
+    for (const p of Object.values<Product>(PRODUCTS)) expect(p.install).toMatch(/^\/[a-z0-9/-]*(#[a-z-]+)?$/);
   });
 });
 

@@ -4,7 +4,7 @@
 // purchase reaches a file only after a signed webhook and Stripe's own record
 // both say it was paid; each link dies after LINK_TTL_S.
 import { SELF } from "cloudflare:test";
-import { env } from "cloudflare:workers";
+import { env as workerEnv } from "cloudflare:workers";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { deliveryFor } from "../../../worker/delivery/catalog";
@@ -16,6 +16,7 @@ import { server } from "../server";
 import { FIXTURE_CATALOG, FIXTURE_PRICE, FIXTURE_ROWS } from "./fixture-catalog";
 import { BASE, sessionId, stripeDown, stripeSession } from "./stripe-fakes";
 
+const env: Env = workerEnv;
 const RETIRED_LINKEN_PRICE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
 const fixturePageHandler = makePageHandler(FIXTURE_CATALOG);
 const fixtureFileHandler = makeFileHandler(FIXTURE_CATALOG);
@@ -78,26 +79,6 @@ describe("GET /download/ with the empty production catalog", () => {
     expect(shown(await doc(res))).toEqual(["pending"]);
   });
 
-  it("refuses a session Stripe calls unpaid, incomplete, or in the other mode", async () => {
-    for (const opts of [{ paymentStatus: "unpaid" }, { status: "open" }, { livemode: false }]) {
-      const res = await page(await paid("live", opts));
-      expect(res.status, JSON.stringify(opts)).toBe(403);
-      expect(shown(await doc(res))).toEqual(["refused"]);
-    }
-  });
-
-  it("refuses a paid session for a price the catalog does not deliver", async () => {
-    const res = await page(await paid("live", { prices: ["price_SomethingElse"] }));
-    expect(res.status).toBe(403);
-  });
-
-  it("refuses a session Stripe does not know", async () => {
-    const id = sessionId();
-    await recordPaid(env.DB, { session: id, livemode: true, paidAt: nowS() });
-    server.use(stripeSession("cs_live_someoneElse"));
-    expect((await page(id)).status).toBe(403);
-  });
-
   it("says unavailable when Stripe is down or a secret is missing", async () => {
     const id = sessionId();
     await recordPaid(env.DB, { session: id, livemode: true, paidAt: nowS() });
@@ -147,6 +128,26 @@ describe("GET /download/ with a fictional typed catalog", () => {
     }
   });
 
+  it("refuses a session Stripe calls unpaid, incomplete, or in the other mode", async () => {
+    for (const opts of [{ paymentStatus: "unpaid" }, { status: "open" }, { livemode: false }]) {
+      const res = await fixturePage(await paid("live", opts));
+      expect(res.status, JSON.stringify(opts)).toBe(403);
+      expect(shown(await doc(res))).toEqual(["refused"]);
+    }
+  });
+
+  it("refuses a paid session for a price the catalog does not deliver", async () => {
+    const res = await fixturePage(await paid("live", { prices: ["price_SomethingElse"] }));
+    expect(res.status).toBe(403);
+  });
+
+  it("refuses a session Stripe does not know", async () => {
+    const id = sessionId();
+    await recordPaid(env.DB, { session: id, livemode: true, paidAt: nowS() });
+    server.use(stripeSession("cs_live_someoneElse"));
+    expect((await fixturePage(id)).status).toBe(403);
+  });
+
   it("drops the analytics beacon, which would report the session ID", async () => {
     const res = await fixturePage(await paid());
     expect(await res.text()).not.toContain("cloudflareinsights");
@@ -189,14 +190,20 @@ describe("GET /api/download", () => {
   });
 
   it("refuses a link this Worker did not sign, or one changed after signing", async () => {
-    const good = new URL(await linkFor("linux")).searchParams.get("t")!;
-    const swapped = good.replace(".linux.", ".mac.");
-    for (const t of ["", "abc", swapped, good.slice(0, -2) + "AA"]) {
-      const res = await SELF.fetch(`${BASE}/api/download?t=${encodeURIComponent(t)}`, { headers: headers() });
+    const url = await linkFor("linux");
+    expect((await fixtureFile(url)).status).toBe(200);
+    const good = new URL(url).searchParams.get("t")!;
+    const other = FIXTURE_ROWS.find((r) => r.os === "mac")!;
+    const mac = await signLink({ session: sessionId(), price: other.price, os: "mac", exp: nowS() + 60 }, env.DOWNLOAD_LINK_SECRET!);
+    expect((await fixtureFile(`${BASE}/api/download?t=${encodeURIComponent(mac)}`)).status).toBe(200);
+    const swapped = mac.replace(".mac.", ".windows.");
+    const changed = good.slice(0, -1) + (good.endsWith("A") ? "Q" : "A");
+    for (const t of ["", "abc", swapped, changed]) {
+      const res = await fixtureFile(`${BASE}/api/download?t=${encodeURIComponent(t)}`);
       expect(res.status, t).toBe(403);
     }
     const foreign = await signLink({ session: sessionId(), price: FIXTURE_PRICE, os: "linux", exp: nowS() + 60 }, "another-secret");
-    expect((await SELF.fetch(`${BASE}/api/download?t=${encodeURIComponent(foreign)}`, { headers: headers() })).status).toBe(403);
+    expect((await fixtureFile(`${BASE}/api/download?t=${encodeURIComponent(foreign)}`)).status).toBe(403);
   });
 
   it("answers 404 when the release has not uploaded the file yet", async () => {
