@@ -3,7 +3,7 @@
 // placeholder until its listing exists: these tests flag each one, and a live
 // sale with a placeholder left stops the build. The facts follow Paul's
 // 2026-12-11 decisions: Mac App Store and Microsoft Store at $99 flat once,
-// $0 free open-source Linux v1.5.0 on GitHub, 13+ verified AI desktop hosts,
+// verified $0 open-source Linux source on GitHub, 13+ verified AI desktop hosts,
 // 3 Adventures, and the 4-Step Setup Quest Wizard.
 import { describe, expect, it } from "vitest";
 
@@ -18,7 +18,7 @@ import {
   HOST_ARCHITECTURE,
   INSTALL_STEPS,
   isPlaceholder,
-  LINKEN_LINUX_RELEASE,
+  LINKEN_LINUX_SOURCE,
   LINKEN_REPO,
   LINKEN_SERVER_ID,
   linkenAgent,
@@ -89,7 +89,9 @@ describe("buyState", () => {
     expect(s.options.map((o) => o.store)).toEqual([null, null]);
     expect(s.noindex).toBe(true);
     expect(s.pending).toBe("Sales open soon");
-    expect(s.note).toMatch(/Linux latest release/);
+    expect(s.note).toContain("Verified $0 open-source Linux source is available on GitHub today.");
+    expect(s.note).toContain("No packaged Linux installer is offered.");
+    expect(s.note).not.toMatch(/latest release|downloads are live/i);
   });
 
   it("shows both store links when live, and lets search in", () => {
@@ -147,14 +149,18 @@ describe("page facts", () => {
     expect(SETUP_QUESTS.at(-1)?.summary).toContain("Nothing posts until you click Publish.");
   });
 
-  it("points Linux downloads directly to latest release on GitHub at $0", () => {
-    expect(LINKEN_LINUX_RELEASE).toBe("https://github.com/Colorado-Startups/linken/releases/latest");
+  it("points Linux source directly to the public GitHub repository at $0", () => {
+    expect(LINKEN_LINUX_SOURCE).toBe(LINKEN_REPO);
+    expect(LINKEN_LINUX_SOURCE).toBe("https://github.com/Colorado-Startups/linken");
+    expect(LINKEN_LINUX_SOURCE).not.toContain("/releases");
     expect(COMPARE.find((r) => r.row === "Price")).toEqual({
       row: "Price",
       app: `${SALE.price} once`,
       free: "$0 (Free, Apache-2.0)",
     });
-    expect(COMPARE.find((r) => r.row === "Computers")?.free).toMatch(/latest Linux release/);
+    expect(COMPARE.find((r) => r.row === "Computers")?.free).toContain("Linux source");
+    expect(COMPARE.find((r) => r.row === "Install")?.free).toBe("Build Linux from source with the setup guide");
+    expect(COMPARE.map((r) => `${r.app} ${r.free}`).join(" ")).not.toMatch(/latest Linux release|Download latest Linux release/);
   });
 
   it("lists what the buyer needs and links only Claude for direct download", () => {
@@ -176,7 +182,8 @@ describe("page facts", () => {
     expect(INSTALL_STEPS[0]!.text).not.toMatch(/Linux/i);
     expect(INSTALL_STEPS.filter((s) => s.code).map((s) => s.code)).toEqual(["Call linken_status"]);
     expect(LINUX_INSTALL_STEPS).toHaveLength(3);
-    expect(LINUX_INSTALL_STEPS[0]!.title).toContain("Linux latest ($0)");
+    expect(LINUX_INSTALL_STEPS[0]!.title).toBe("Build Linux from source with the setup guide");
+    expect(LINUX_INSTALL_STEPS[0]!.text).toContain("No packaged Linux installer is offered.");
     expect(LINUX_INSTALL_STEPS[1]!.text).toContain("manual token");
     expect(LINUX_INSTALL_STEPS.at(-1)?.code).toBe("Call linken_status");
     const text = [...INSTALL_STEPS, ...LINUX_INSTALL_STEPS].map((s) => `${s.title} ${s.text}`).join(" ");

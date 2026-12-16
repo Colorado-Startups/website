@@ -5,7 +5,7 @@
 // Colorado Startups sells and builds in the private Colorado-Startups/linken-app.
 // Paul's 2026-12-11 decisions (Colorado-Startups/linken-app#226#issuecomment-7642858518)
 // lock Mac App Store + Microsoft Store at $99 flat once (Merchant of Record,
-// 15% store fee), $0 free open-source Linux downloads from GitHub v1.5.0,
+// 15% store fee), verified $0 open-source Linux source on GitHub,
 // 13+ verified AI desktop hosts over one shared /mcp + SKILL.md + server.json,
 // 3 Adventures, and the 4-Step Setup Quest Wizard.
 //
@@ -72,7 +72,7 @@ export function storeProblem(s: Store): string | null {
 }
 
 export const LINKEN_REPO = "https://github.com/Colorado-Startups/linken";
-export const LINKEN_LINUX_RELEASE = `${LINKEN_REPO}/releases/latest`;
+export const LINKEN_LINUX_SOURCE = LINKEN_REPO;
 export const LINKEN_SETUP = `${LINKEN_REPO}/blob/main/docs/setup.md`;
 export const LINKEN_SERVER_ID = "io.github.Colorado-Startups/linken";
 export const CLAUDE_DOWNLOAD = "https://claude.ai/download";
@@ -127,7 +127,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Sales open soon",
       pending: "Sales open soon",
-      note: "Mac App Store and Microsoft Store listings open soon. Free $0 open-source Linux latest release downloads are live on GitHub today.",
+      note: "Mac App Store and Microsoft Store listings open soon. Verified $0 open-source Linux source is available on GitHub today. No packaged Linux installer is offered.",
       options,
       noindex: true,
     };
@@ -221,8 +221,8 @@ export const SETUP_QUESTS: readonly SetupQuest[] = [
  * Free Linken beside Linken App.
  */
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
-  { row: "Computers", app: "Mac and Windows", free: "Free Apache-2.0 latest Linux release, plus Mac from source" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Download latest Linux release or clone on GitHub" },
+  { row: "Computers", app: "Mac and Windows", free: "Free Apache-2.0 Linux source, plus Mac from source" },
+  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Build Linux from source with the setup guide" },
   { row: "Node.js", app: "Not needed", free: "Install Node 26 yourself" },
   { row: "Where it runs", app: "Your own free Cloudflare Worker and GitHub App Vault", free: "Your own machine or self-deployed Worker" },
   { row: "AI platforms", app: `13+ verified AI hosts (${AI_APPS.length} supported) via /mcp, SKILL.md, and server.json`, free: "Same shared /mcp, SKILL.md, and server.json, configured by hand" },
@@ -269,7 +269,7 @@ export const INSTALL_STEPS: readonly InstallStep[] = [
 ];
 
 export const LINUX_INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Download Linux latest ($0)", text: "Grab the free Apache-2.0 latest Linux release directly from GitHub with zero paid unlock." },
+  { title: "Build Linux from source with the setup guide", text: "Use the verified $0 Apache-2.0 source on GitHub. No packaged Linux installer is offered." },
   { title: "Create your LinkedIn app and token", text: "Follow the Linken setup guide to install the local helper, create your LinkedIn developer app, and store your manual token." },
   { title: "Pair your AI host and verify", text: "Point one of the 13+ verified AI hosts at your MCP config, then verify. Renew your manual token every 60 days.", code: "Call linken_status" },
 ];

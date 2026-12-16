@@ -3,7 +3,7 @@
 //
 // Linken App is the Linken desktop app for Mac and Windows ($99 flat once on
 // Mac App Store and Microsoft Store, Apple & Microsoft as Merchant of Record),
-// with $0 free open-source Linux v1.5.0 releases on GitHub. It supports 13+
+// with verified $0 open-source Linux source on GitHub. It supports 13+
 // verified AI desktop hosts over one shared /mcp + SKILL.md + server.json
 // (io.github.Colorado-Startups/linken), and nothing posts until you click Publish.
 //
@@ -23,7 +23,7 @@ import {
   COMPARE,
   HOST_ARCHITECTURE,
   INSTALL_STEPS,
-  LINKEN_LINUX_RELEASE,
+  LINKEN_LINUX_SOURCE,
   LINKEN_REPO,
   LINKEN_SETUP,
   linkenAgent,
@@ -53,7 +53,7 @@ const INSTALL_TRACKS = [
   },
   {
     id: "linux",
-    heading: "Linux Open-Source Release ($0, Apache-2.0)",
+    heading: "Build Linux from Source ($0, Apache-2.0)",
     steps: LINUX_INSTALL_STEPS,
   },
 ];
@@ -61,7 +61,7 @@ const INSTALL_TRACKS = [
 
 <BaseLayout
   title="Linken App"
-  description={`Linken App is the Linken desktop app for Mac and Windows (${SALE.price} once) plus $0 Linux open source. It works with 13+ verified AI hosts (${apps}). Nothing posts until you click Publish.`}
+  description={`Linken App is the Linken desktop app for Mac and Windows (${SALE.price} once) plus verified $0 open-source Linux source on GitHub. It works with 13+ verified AI hosts (${apps}). Nothing posts until you click Publish.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
@@ -69,8 +69,8 @@ const INSTALL_TRACKS = [
       <p class="kicker">{buy.kicker}</p>
       <h1 id="lp-title">Linken App</h1>
       <p class="lede">
-        Linken, the LinkedIn agent, as a desktop app for Mac and Windows ({SALE.price} once), with $0 open-source Linux
-        releases on GitHub.
+        Linken, the LinkedIn agent, as a desktop app for Mac and Windows ({SALE.price} once), with verified $0 open-source
+        Linux source on GitHub.
       </p>
       <p data-apps>Works with 13+ verified AI desktop hosts: {apps}. {HOST_ARCHITECTURE.summary}</p>
       <p class="meta" data-sovereignty>{HOST_ARCHITECTURE.guardrail}</p>
@@ -168,7 +168,7 @@ const INSTALL_TRACKS = [
                 Get the newsletter
               </Button>
               <Button variant="quiet" href="#free">
-                Get Linux free ($0)
+                Linux source ($0)
               </Button>
             </p>
           )
@@ -269,7 +269,7 @@ const INSTALL_TRACKS = [
         ))
       }
       <p class="meta" data-linux-links>
-        Download <a href={LINKEN_LINUX_RELEASE}>Linux latest ($0)</a> and follow the{" "}
+        Use <a href={LINKEN_LINUX_SOURCE}>Linux source ($0)</a> and follow the{" "}
         <a href={LINKEN_SETUP}>Linken setup guide</a> to create and renew your LinkedIn token every 60 days.
       </p>
     </div>
@@ -278,9 +278,9 @@ const INSTALL_TRACKS = [
   <section class="section section--band" id="free" aria-labelledby="free-title">
     <div class="wrap stack">
       <h2 id="free-title">Prefer free?</h2>
-      <p>Linken is free open source under Apache-2.0. Linux users download the $0 latest release directly on GitHub with zero paid unlock.</p>
+      <p>Linken is free open source under Apache-2.0. Linux users build the verified $0 source from GitHub with zero paid unlock. No packaged Linux installer is offered.</p>
       <p class="btn-row">
-        <Button variant="secondary" href={LINKEN_LINUX_RELEASE}>Download Linux latest ($0)</Button>
+        <Button variant="secondary" href={LINKEN_LINUX_SOURCE}>Linux source ($0)</Button>
         <Button variant="quiet" href={LINKEN_REPO}>Get Linken on GitHub</Button>
         <Button variant="quiet" href={LINKEN_SETUP}>Read the setup guide</Button>
       </p>
