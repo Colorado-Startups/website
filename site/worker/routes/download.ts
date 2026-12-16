@@ -6,15 +6,21 @@
 // to the download page, which checks the purchase again. No object in the
 // cs-downloads bucket is public; this route is the only way out.
 
-import { deliveryFor } from "../delivery/catalog";
+import { CATALOG, deliveryFor, type Catalog } from "../delivery/catalog";
 import { readLink } from "../delivery/link";
 import { errText } from "../lib/errors";
 import { json } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import { DOWNLOAD_FILE, DOWNLOAD_PAGE } from "./download-page";
 
+export function makeHandler<P extends string>(catalog: Catalog<P>) {
+  return (request: Request, env: Env): Promise<Response> => handleWithCatalog(request, env, catalog);
+}
+
+export const handle = makeHandler(CATALOG);
+
 /** Streams the file a valid token names. */
-export async function handle(request: Request, env: Env): Promise<Response> {
+async function handleWithCatalog<P extends string>(request: Request, env: Env, catalog: Catalog<P>): Promise<Response> {
   if (await isRateLimited(env.DOWNLOAD_RATE_LIMIT, webKey(request, DOWNLOAD_FILE))) {
     return json({ error: "ratelimit" }, 429);
   }
@@ -30,7 +36,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return new Response(null, { status: 303, headers: { Location: page.toString(), "Cache-Control": "no-store" } });
   }
 
-  const row = deliveryFor(link.price, link.os);
+  const row = deliveryFor(link.price, link.os, catalog.rows);
   if (!row) return json({ error: "invalid" }, 403);
   let object: R2ObjectBody | null;
   try {

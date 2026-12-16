@@ -2,12 +2,13 @@
 // and answers Checkout session reads through MSW. Session and price IDs are
 // invented; the secrets are the fake ones in vitest.config.ts.
 import { SELF } from "cloudflare:test";
-import { env } from "cloudflare:workers";
+import { env as workerEnv } from "cloudflare:workers";
 import { http, HttpResponse } from "msw";
 
 import { STRIPE_API } from "../../../worker/delivery/stripe";
+import { FIXTURE_PRICE } from "./fixture-catalog";
 
-export const LIVE_PRICE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
+const env: Env = workerEnv;
 export const BASE = "https://coloradostartups.org";
 
 let n = 0;
@@ -78,7 +79,7 @@ export function stripeSession(id: string, o: SessionOptions = {}) {
       status: o.status ?? "complete",
       payment_status: o.paymentStatus ?? "paid",
       livemode,
-      line_items: { object: "list", data: (o.prices ?? [LIVE_PRICE]).map((p) => ({ price: { id: p } })) },
+      line_items: { object: "list", data: (o.prices ?? [FIXTURE_PRICE]).map((p) => ({ price: { id: p } })) },
     });
   });
 }

@@ -8,15 +8,26 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { byProduct, DELIVERIES, deliveriesFor, deliveryFor, OSES, PRODUCTS, type Delivery, type ProductId } from "../../../worker/delivery/catalog";
+import { byProduct, DELIVERIES, deliveriesFor, deliveryFor, OSES, PRODUCTS, type Product } from "../../../worker/delivery/catalog";
 import { DELIVERY_RETENTION_DAYS } from "../../../worker/delivery/store";
+import { FIXTURE_CATALOG, FIXTURE_OTHER_PRICE, FIXTURE_PRICE, FIXTURE_ROWS } from "../../worker/delivery/fixture-catalog";
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (rel: string) => readFileSync(path.join(SITE, rel), "utf8");
-const LINKEN_APP_LIVE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
+const RETIRED_LINKEN_PRICE = "price_1Uk5kfJT5I2bDYFtWqSOEL6N";
 
-describe("the delivery catalog", () => {
-  it("has one row per (price, OS) and one object per row", () => {
+describe("the production delivery catalog", () => {
+  it("is empty after the retired Linken Linux row leaves", () => {
+    expect(PRODUCTS).toEqual({});
+    expect(DELIVERIES).toEqual([]);
+  });
+
+  it("delivers nothing for the retired Linken price", () => {
+    expect(deliveriesFor([RETIRED_LINKEN_PRICE], DELIVERIES)).toEqual([]);
+    expect(deliveryFor(RETIRED_LINKEN_PRICE, "linux", DELIVERIES)).toBeUndefined();
+  });
+
+  it("has one row per (price, OS) and one object per row when rows exist", () => {
     const pairs = DELIVERIES.map((r) => `${r.price}/${r.os}`);
     expect(new Set(pairs).size).toBe(pairs.length);
     const keys = DELIVERIES.map((r) => r.key);
@@ -33,40 +44,43 @@ describe("the delivery catalog", () => {
     }
   });
 
+  it("points each product at install steps on this site", () => {
+    for (const p of Object.values<Product>(PRODUCTS)) expect(p.install).toMatch(/^\/[a-z0-9/-]*(#[a-z-]+)?$/);
+  });
+});
+
+describe("the catalog helpers with a fictional typed catalog", () => {
   it("groups a checkout's rows by product, one row per OS, so a two-product checkout loses neither", () => {
-    const linken = DELIVERIES.filter((r) => r.product === "linken-pro");
-    // A second product, made up for the test.
-    const other: Delivery[] = [
-      { price: "price_Other", product: "other-pro" as ProductId, os: "mac", key: "other-pro/1/Other.dmg", filename: "Other.dmg" },
-      { price: "price_Other", product: "other-pro" as ProductId, os: "windows", key: "other-pro/1/Other.exe", filename: "Other.exe" },
-    ];
-    const groups = byProduct([...linken, ...other, linken[0]!]);
+    const first = FIXTURE_ROWS.filter((r) => r.product === "fixture-pro");
+    const other = FIXTURE_ROWS.filter((r) => r.product === "fixture-other");
+    const groups = byProduct([...first, ...other, first[0]!]);
     expect(groups.map((g) => [g.product, g.rows.map((r) => r.os)])).toEqual([
-      ["linken-pro", ["linux"]],
-      ["other-pro", ["mac", "windows"]],
+      ["fixture-pro", ["linux"]],
+      ["fixture-other", ["mac", "windows"]],
     ]);
   });
 
-  it("points each product at install steps on this site", () => {
-    for (const p of Object.values(PRODUCTS)) expect(p.install).toMatch(/^\/[a-z0-9/-]*(#[a-z-]+)?$/);
+  it("finds fixture rows only through explicit fixture rows", () => {
+    expect(deliveriesFor([FIXTURE_PRICE], FIXTURE_ROWS).map((r) => r.os)).toEqual(["linux"]);
+    expect(deliveriesFor([FIXTURE_PRICE], DELIVERIES)).toEqual([]);
+    expect(deliveryFor(FIXTURE_OTHER_PRICE, "mac", FIXTURE_ROWS)?.filename).toBe("Fixture.dmg");
+    expect(deliveryFor(FIXTURE_OTHER_PRICE, "linux", FIXTURE_ROWS)).toBeUndefined();
   });
 
-  it("delivers Linken App's live price on linux only: Mac and Windows sell in the app stores", () => {
-    expect(deliveriesFor([LINKEN_APP_LIVE]).map((r) => r.os)).toEqual(["linux"]);
-    expect(deliveryFor(LINKEN_APP_LIVE, "linux")?.filename).toBe("Linken-Pro.AppImage");
-    expect(deliveryFor(LINKEN_APP_LIVE, "mac")).toBeUndefined();
-    expect(deliveryFor(LINKEN_APP_LIVE, "windows")).toBeUndefined();
-  });
-
-  it("finds nothing for a price it does not sell, or an OS it does not know", () => {
-    expect(deliveriesFor(["price_unknown"])).toEqual([]);
-    expect(deliveryFor(LINKEN_APP_LIVE, "android")).toBeUndefined();
+  it("uses product metadata from the same typed fixture catalog", () => {
+    expect(FIXTURE_CATALOG.products["fixture-pro"].name).toBe("Fixture App");
+    expect(FIXTURE_CATALOG.rows.every((r) => FIXTURE_CATALOG.products[r.product])).toBe(true);
   });
 });
 
 describe("the privacy policy's buying section", () => {
   const POLICY = read("../data/legal/privacy.md");
   const index = read("worker/index.ts");
+
+  it("does not describe the retired Linken Linux checkout as current", () => {
+    expect(POLICY).not.toContain("Linken App for Linux");
+    expect(POLICY).toContain("No download is currently listed for sale on this site.");
+  });
 
   it("states the code's retention limit, and the limit plus one week", () => {
     expect(DELIVERY_RETENTION_DAYS).toBe(365);
