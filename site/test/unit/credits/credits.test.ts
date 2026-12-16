@@ -239,9 +239,9 @@ describe("the snapshot in data/credits/", () => {
     }
   });
 
-  it("documents how to refresh it from Colorado-Startups/startup-credits", () => {
+  it("documents how to refresh it from Colorado-Startups/perks", () => {
     const readme = JSON.parse(raw)._README.join(" ");
-    expect(readme).toMatch(/Colorado-Startups\/startup-credits/);
+    expect(readme).toMatch(/Colorado-Startups\/perks/);
     expect(readme).toMatch(/catalog\/programs\.json/);
   });
 });

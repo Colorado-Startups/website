@@ -1,12 +1,12 @@
 {
   "_README": [
-    "Startup credit programs for /guides/startup-credits/: a dated copy of Colorado-Startups/startup-credits (catalog/programs.json). site/src/lib/guides/credits.ts parses it with zod, and a bad file fails the build.",
-    "export is the catalog/programs.json file verbatim. Never edit it by hand: fix the source in Colorado-Startups/startup-credits by pull request and copy again.",
-    "Refresh: replace export with the contents of catalog/programs.json, set from.commit to the Colorado-Startups/startup-credits commit it came from, then run the site tests. Individual non-company free tiers live in SoulCraft-Org/pylon.",
+    "Startup credit programs for /perks/: a dated copy of Colorado-Startups/perks (catalog/programs.json). site/src/lib/guides/credits.ts parses it with zod, and a bad file fails the build.",
+    "export is the catalog/programs.json file verbatim. Never edit it by hand: fix the source in Colorado-Startups/perks by pull request and copy again.",
+    "Refresh: replace export with the contents of catalog/programs.json, set from.commit to the Colorado-Startups/perks commit it came from, then run the site tests. Individual non-company free tiers live in SoulCraft-Org/pylon.",
     "omit lists rows the guide leaves out, each with its reason. The page shows every other row."
   ],
   "from": {
-    "repo": "Colorado-Startups/startup-credits",
+    "repo": "Colorado-Startups/perks",
     "path": "catalog/programs.json",
     "commit": "8616a6bb2bb8486bf6a54adda024be1b84fe6117",
     "pr": null

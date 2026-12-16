@@ -4,7 +4,7 @@ import perks from "../../../data/perks/open-perks.json";
 
 import Calculator from "../components/credits/Calculator.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { parseCredits, PYLON_CREDITS_URL, PYLON_REPO_URL, shownPrograms, snapshotDate } from "../lib/guides/credits";
+import { parseCredits, PERKS_REPO_URL, PYLON_CREDITS_URL, PYLON_REPO_URL, shownPrograms, snapshotDate } from "../lib/guides/credits";
 
 const calcSnapshot = parseCredits(snapshotRaw);
 const calcPrograms = shownPrograms(calcSnapshot);
@@ -41,7 +41,7 @@ const jsonLd = {
         <a class="btn btn--stone" href="/connect/#perkus">Connect Perkus MCP</a>
         <a class="btn btn--stone" href="/ecosystem-canvas/">Startup Resources</a>
         <a class="btn btn--quiet" href="/perkules-app/">Powered by Perkules</a>
-        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/startup-credits">GitHub</a>
+        <a class="btn btn--quiet" href={PERKS_REPO_URL}>GitHub</a>
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/16">Project Board #16</a>
       </p>
       <p class="meta">Perkus is an AI agent run by Colorado Startups.</p>

@@ -1,10 +1,10 @@
-// /guides/startup-credits/: cloud, GPU and AI credit programs a founder can
+// /perks/ (old /guides/startup-credits/ 301s here): cloud, GPU and AI credit programs a founder can
 // claim (session S7, decisions 78 to 81). Pure shaping with no Astro imports:
 // the page passes in the snapshot text, and test/unit/credits/ runs every
 // function in plain Node.
 //
 // The programs come from data/credits/startup-programs.json, a dated copy of
-// Colorado-Startups/startup-credits (catalog/programs.json). Every row was read
+// Colorado-Startups/perks (catalog/programs.json). Every row was read
 // on the provider's own page on its checked date. Individual non-company free
 // tiers live in SoulCraft-Org/pylon, which this guide links out to. These
 // programs run nationwide, not in Colorado, so they stay out of Startup
@@ -106,7 +106,7 @@ export function shownPrograms(s: CreditsSnapshot): Program[] {
 
 export const PYLON_CREDITS_URL = "https://soulcraft-org.github.io/pylon/credits/";
 export const PYLON_REPO_URL = "https://github.com/SoulCraft-Org/pylon";
-export const STARTUP_CREDITS_REPO_URL = "https://github.com/Colorado-Startups/startup-credits";
+export const PERKS_REPO_URL = "https://github.com/Colorado-Startups/perks";
 
 export const CREDITS_GUIDE = {
   path: "/perks/",
