@@ -13,7 +13,7 @@
 // Stripe; then Stripe's own record of the session: complete, paid, the same
 // mode, and a price the catalog delivers.
 
-import { byProduct, deliveriesFor, OSES, PRODUCTS, type Product } from "../delivery/catalog";
+import { byProduct, CATALOG, deliveriesFor, OSES, type Catalog, type Product } from "../delivery/catalog";
 import { LINK_TTL_S, signLink } from "../delivery/link";
 import { findPaid } from "../delivery/store";
 import { apiKey, fetchSession, sessionMode } from "../delivery/stripe";
@@ -64,8 +64,14 @@ interface Ready {
   links: Map<string, string>;
 }
 
+export function makeHandler<P extends string>(catalog: Catalog<P>) {
+  return (request: Request, env: Env): Promise<Response> => handleWithCatalog(request, env, catalog);
+}
+
+export const handle = makeHandler(CATALOG);
+
 /** Checks the purchase and answers with the page in the state it found. */
-export async function handle(request: Request, env: Env): Promise<Response> {
+async function handleWithCatalog<P extends string>(request: Request, env: Env, catalog: Catalog<P>): Promise<Response> {
   if (await isRateLimited(env.DOWNLOAD_RATE_LIMIT, webKey(request, DOWNLOAD_PAGE))) {
     return render(request, env, "busy");
   }
@@ -99,7 +105,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   // One link per OS for each product the checkout bought.
-  const groups = byProduct(deliveriesFor(checkout.prices));
+  const groups = byProduct(deliveriesFor(checkout.prices, catalog.rows));
   if (groups.length === 0) return render(request, env, "refused");
   const exp = Math.floor(Date.now() / 1000) + LINK_TTL_S;
   const ready: Ready[] = [];
@@ -109,7 +115,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       const t = await signLink({ session, price: row.price, os: row.os, exp }, linkSecret);
       links.set(row.os, `${DOWNLOAD_FILE}?t=${encodeURIComponent(t)}`);
     }
-    ready.push({ product: PRODUCTS[group.product], links });
+    ready.push({ product: catalog.products[group.product], links });
   }
   // The page has one product slot. A checkout that bought two products, which
   // no Payment Link on this account sells today, gets every link as plain text.

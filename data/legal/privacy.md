@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-07
+updated: 2026-12-15
 summary: What Colorado Startups collects on this website, why, who helps us run it, how long we keep it, and how to unsubscribe or ask us to delete your information.
 status: approved
 ---
@@ -97,7 +97,7 @@ How we use what you send:
 - Deleted requests can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 - To be removed from our website, or to have your request deleted sooner, write to info@coloradostartups.org.
 
-**Buying from us.** Stripe runs checkout for what we sell on this site, such as Linken App for Linux, as the seller of record (Stripe Managed Payments). Stripe collects your payment details, your email and your billing address under its own privacy policy, and we never see your card. When a checkout is paid, Stripe tells our server, and we store the checkout's ID, whether it was a test, and when it happened. We store these in our database on Cloudflare (D1), with no name, email or IP address.
+**Buying from us.** No download is currently listed for sale on this site. If we sell one, Stripe runs checkout as the seller of record (Stripe Managed Payments). Stripe collects your payment details, your email and your billing address under its own privacy policy, and we never see your card. When a checkout is paid, Stripe tells our server, and we store the checkout's ID, whether it was a test, and when it happened. We store these in our database on Cloudflare (D1), with no name, email or IP address.
 
 - Your download page asks Stripe which product your checkout bought, so it can show the right files. We keep nothing it learns.
 - Each download link works for 10 minutes. We keep no download record of our own.
@@ -136,7 +136,7 @@ How we use what you send:
 | Slack | Hosts our community workspace, where Guildalf runs |
 | Google | Our email (Google Workspace), the embedded event calendar, and the form you fill in to join our Slack (Google Forms) |
 | PostHog | Counts the anonymous click events our server passes on |
-| Stripe | Runs checkout for what we sell, as the seller of record |
+| Stripe | Runs checkout if we sell a download, as the seller of record |
 
 Each of these services handles information under its own privacy policy. We do not share your information with anyone else unless the law requires it.
 
@@ -149,6 +149,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 15, 2026.** We said no download is currently listed for sale and removed the obsolete Linux download example. The retention promises are unchanged.
 
 **December 7, 2026.** We added buying from us: Stripe runs checkout as the seller of record, and our server keeps only each paid checkout's ID, mode and time. A weekly job deletes each record 365 days after the purchase. We added Stripe to the services that help run the site, and the download page to the requests that reach our server code.
 
