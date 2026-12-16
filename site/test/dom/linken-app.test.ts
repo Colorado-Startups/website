@@ -123,8 +123,11 @@ describe("/linken-app/", () => {
     const sourceLinks = [...main.querySelectorAll<HTMLAnchorElement>(`a[href="${LINKEN_LINUX_SOURCE}"]`)];
     expect(sourceLinks.length).toBeGreaterThan(0);
     expect(sourceLinks.map(text)).toContain("Linux source ($0)");
-    const freeJumps = [...main.querySelectorAll<HTMLAnchorElement>('a[href="#free"]')];
-    expect(freeJumps.map(text)).toContain("Linux source ($0)");
+    if (buy.pending) {
+      const freeJumps = [...main.querySelectorAll<HTMLAnchorElement>('a[href="#free"]')];
+      expect(freeJumps.map(text)).toContain("Linux source ($0)");
+    }
+    expect(text(main.querySelector(`section#free a[href="${LINKEN_LINUX_SOURCE}"]`))).toBe("Linux source ($0)");
     const fullText = text(main);
     expect(fullText).toContain("No packaged Linux installer is offered.");
     expect(fullText).not.toMatch(/Download Linux latest|Linux latest \(\$0\)|latest Linux release|Linux downloads|Open-Source Release/);
