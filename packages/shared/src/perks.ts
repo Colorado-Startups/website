@@ -1,4 +1,4 @@
-// Startup perk contracts. The shape follows the startup-credits catalog and
+// Startup perk contracts. The shape follows the Colorado-Startups/perks catalog and
 // adds the public category used by the site's open-data export.
 
 import * as z from "zod";
