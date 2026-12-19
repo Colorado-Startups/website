@@ -1,5 +1,5 @@
 // Public facts for /colympus/, grounded in Colorado-Startups/colympus and
-// Colorado-Startups/colympus-app store listing docs.
+// public store metadata.
 
 export const COLYMPUS_DISCLOSURE =
   "The 10 Colympus teammates are AI agents, not people. They can make mistakes, and you review and approve their work.";
