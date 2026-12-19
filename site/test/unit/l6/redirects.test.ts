@@ -46,6 +46,20 @@ const BUILD_FILES = new Set(["/sitemap-index.xml"]);
 function isRealTarget(page: string): boolean {
   if (BUILD_FILES.has(page)) return true;
   if (!page.endsWith("/") && existsSync(path.join(PUBLIC_DIR, page))) return true;
+  const mapSvgMatch = /^\/maps\/([a-z0-9-]+)\.svg$/.exec(page);
+  if (mapSvgMatch) {
+    return (
+      existsSync(path.join(PAGES_DIR, "maps/[view].svg.ts")) &&
+      (mapSvgMatch[1] === "colorado" || existsSync(path.join(REGIONS_DIR, `${mapSvgMatch[1]}.yaml`)))
+    );
+  }
+  const regionMdMatch = /^\/regions\/([a-z0-9-]+)\/index\.md$/.exec(page);
+  if (regionMdMatch) {
+    return (
+      existsSync(path.join(PAGES_DIR, "regions/[id]/index.md.ts")) &&
+      existsSync(path.join(REGIONS_DIR, `${regionMdMatch[1]}.yaml`))
+    );
+  }
   if (!page.endsWith("/")) return false;
   const stem = page === "/" ? "index" : page.slice(1, -1);
   if ([`${stem}.astro`, `${stem}/index.astro`].some((file) => existsSync(path.join(PAGES_DIR, file)))) return true;

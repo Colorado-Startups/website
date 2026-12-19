@@ -457,7 +457,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     expect(items).toHaveLength(Math.min(SHOWN, tally));
     const all = section.querySelector("a[data-see-all]");
     expect(all?.getAttribute("href")).toBe(`/ecosystem-canvas/?region=${id}`);
-    expect(text(all)).toBe(`See all ${tally} in ${region.name}`);
+    expect(text(all)).toBe(tally > 0 ? `See all ${tally} in ${region.name}` : "Browse Startup Resources");
   });
 
   it("links each of its cities into the directory's city filter", () => {
@@ -483,7 +483,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     const all = section.querySelector("a[data-see-all]");
     expect(all?.getAttribute("href")).toBe(`/leaderboard/?region=${id}`);
     if (tally > 0) {
-      if (regionResources.size > 0) expect(items.length).toBeGreaterThan(0);
+      expect(items.length).toBeGreaterThan(0);
       expect(text(all)).toBe(`See all ${tally} honorees`);
     } else {
       expect(section.querySelector("[data-empty]")).not.toBeNull();

@@ -76,3 +76,7 @@
 /ai/ /connect/ 301
 /regions/therma-mesa /regions/therma-caldera/ 301
 /regions/therma-mesa/ /regions/therma-caldera/ 301
+/maps/therma-mesa.svg /maps/therma-caldera.svg 301
+/maps/therma-mesa.svg/ /maps/therma-caldera.svg 301
+/regions/therma-mesa/index.md /regions/therma-caldera/index.md 301
+/regions/therma-mesa/index.md/ /regions/therma-caldera/index.md 301

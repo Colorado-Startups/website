@@ -241,13 +241,6 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/gameia": {
     what: "Builds AI-connected 3D game repos across GitHub, Cloudflare Free Tier Workers (/mcp), Linux desktop apps, and companion apps.",
     note: "Apache-2.0 engine and free Linux app. Not affiliated with Cloudflare or Anthropic.",
-    install: [
-      {
-        app: "Claude Code",
-        commands: ["npm test"],
-        steps: "https://github.com/Colorado-Startups/gameia#factory-numbers",
-      },
-    ],
   },
 };
 

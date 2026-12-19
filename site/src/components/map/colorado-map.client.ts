@@ -216,6 +216,7 @@ async function mount(figure: HTMLElement) {
     "aero-plateau": { side: "west", anchor: "right", offset: [-18, 30] },
     "space-peak": { side: "west", anchor: "right", offset: [-6, 12] },
     "therma-caldera": { side: "east", anchor: "left", offset: [6, 0] },
+    "helios-mesa": { side: "east", anchor: "left", offset: [6, 0] },
   };
   for (const z of zone ? [] : ZONES.features) {
     const el = document.createElement("span");

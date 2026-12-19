@@ -381,7 +381,7 @@ export function thisWeek(data: OpenData, input: { region?: RegionId }, origin: s
 }
 
 /**
- * The Activity Leaderboard over the open data: every region ranked #1 to #6
+ * The Activity Leaderboard over the open data: every region ranked #1 to #7
  * by the score regions.json carries, with its four counts and links. A region
  * whose row predates the counts scores 0 rather than failing the game.
  */

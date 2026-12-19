@@ -1,7 +1,7 @@
 ---
 // Where: full-width statewide Colorado map (live={false}: no MapLibre, keeping
 // homepage JS <= 75 KB gzip) followed directly beneath by the Region Games
-// ranked standings (#1 to #6) and joint Colorado Startups x Colorado Compute links.
+// ranked standings (#1 to #7) and joint Colorado Startups x Colorado Compute links.
 import { getCollection } from "astro:content";
 
 import { brandArt } from "../../art/art-assets";
@@ -65,7 +65,7 @@ const rows = ranked.map((r) => ({
     <div class="where__list">
       <div class="table-wrap" tabindex="0" role="region" aria-label="Region Games standings">
         <table class="zones" data-zone-counts data-as-of={now.toISOString()}>
-          <caption class="visually-hidden">Region Games standings ranked #1 to #6. {ACTIVITY_FORMULA}.</caption>
+          <caption class="visually-hidden">Region Games standings ranked #1 to #7. {ACTIVITY_FORMULA}.</caption>
           <thead>
             <tr>
               <th scope="col">Rank</th>
