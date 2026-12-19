@@ -38,7 +38,7 @@ export const DATA_FILES = [
   { path: COMPANIES_JSON_PATH, what: "Leaderboard honorees, with sector, city and region" },
   { path: EVENTS_JSON_PATH, what: "upcoming calendar events, with time, place and region" },
   { path: GUIDES_JSON_PATH, what: "the guides for founders, each answer as plain text" },
-  { path: REGIONS_JSON_PATH, what: "the six regions, their cities and their listings" },
+  { path: REGIONS_JSON_PATH, what: "the seven regions, their cities and their listings" },
   { path: INVESTORS_JSON_PATH, what: "verified investor firms, with type, stage, city and region" },
   { path: MENTOR_LEADERBOARD_JSON_PATH, what: "verified mentor programs, with focus areas, city, region and methodology" },
   { path: CONTRIBUTOR_LEADERBOARD_JSON_PATH, what: "open-source contributors across public Colorado Startups repos, ranked by absolute lines changed" },

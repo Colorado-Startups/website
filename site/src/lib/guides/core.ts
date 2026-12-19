@@ -126,7 +126,7 @@ export const GUIDES: Record<GuideSlug, GuideMeta> = {
     slug: "where-founders-meet",
     title: "Where founders meet in Colorado",
     description:
-      "Meetups, pitch nights, hackathons and coworking spaces where Colorado founders meet, by region: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa.",
+      "Meetups, pitch nights, hackathons and coworking spaces where Colorado founders meet, by region: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera and Helios Mesa.",
   },
   "funding-programs": {
     slug: "funding-programs",

@@ -45,7 +45,7 @@ describe("/get-involved/apply/", () => {
     expect(formEl.getAttribute("enctype")).toBe("multipart/form-data");
   });
 
-  it("offers the 30 seats, in comparePositions() order, by title", () => {
+  it("offers the 33 seats, in comparePositions() order, by title", () => {
     expect(seats.map((s) => s.id)).toEqual([
       "linkedin-network-captain",
       "slack-community-lead",
@@ -55,7 +55,8 @@ describe("/get-involved/apply/", () => {
       "fusion-canyon-connector",
       "genome-basin-connector",
       "aero-plateau-connector",
-      "therma-mesa-connector",
+      "therma-caldera-connector",
+      "helios-mesa-connector",
       "boulder-host",
       "denver-host",
       "golden-host",
@@ -71,6 +72,8 @@ describe("/get-involved/apply/", () => {
       "lone-tree-host",
       "bayfield-host",
       "durango-host",
+      "fruita-host",
+      "grand-junction-host",
       "events-maintainer",
       "investors-maintainer",
       "perks-maintainer",

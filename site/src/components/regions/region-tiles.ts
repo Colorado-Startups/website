@@ -52,11 +52,17 @@ const INLINE_TILES: Partial<Record<RegionId, readonly StatTileData[]>> = {
     { value: "12,000+", label: "base personnel at Buckley Space Force Base", source: "US Space Force, 2024" },
     { value: "11th", label: "commercial launch site license the FAA issued in the United States, to nearby Colorado Air and Space Port in Watkins in 2018", source: "Federal Aviation Administration, August 2018" },
   ],
-  "therma-mesa": [
+  "therma-caldera": [
     { value: "1,002 ft", label: "measured depth of Pagosa Springs' Mother Spring, the deepest geothermal hot spring measured by a plumb line", source: "Guinness World Records, 2011" },
     { value: "3,544", label: "students at Fort Lewis College in Durango, fall 2024", source: "Fort Lewis College fact sheet" },
     { value: "1882", label: "the year trains first ran on what is now the Durango and Silverton Narrow Gauge Railroad", source: "Durango and Silverton Narrow Gauge Railroad" },
     { value: "55,638", label: "people in La Plata County, 2020 census", source: "US Census Bureau, 2020" },
+  ],
+  "helios-mesa": [
+    { value: "155,703", label: "people in Mesa County, 2020 census", source: "US Census Bureau, 2020" },
+    { value: "9,785", label: "students at Colorado Mesa University in Grand Junction, fall 2024", source: "IPEDS, Fall 2024" },
+    { value: "500 sq mi", label: "approximate area of Grand Mesa, the world's largest flat-topped mountain", source: "Wikipedia: Grand Mesa" },
+    { value: "1911", label: "the year Colorado National Monument was established", source: "National Park Service" },
   ],
 };
 

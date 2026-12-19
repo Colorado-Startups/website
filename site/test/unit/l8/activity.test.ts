@@ -187,7 +187,7 @@ describe("activity math", () => {
     expect(elsewhere.total).toBe(2);
   });
 
-  it("ranks all six regions deterministically by score and tiebreakers", () => {
+  it("ranks all seven regions deterministically by score and tiebreakers", () => {
     const ranked = rankRegions(REGIONS, (id) =>
       id === "space-peak"
         ? { startups: 5, investors: 2, events: 3, resources: 10 }
@@ -195,7 +195,7 @@ describe("activity math", () => {
           ? { startups: 10, investors: 5, events: 5, resources: 30 }
           : { startups: 0, investors: 0, events: 0, resources: 0 },
     );
-    expect(ranked).toHaveLength(6);
+    expect(ranked).toHaveLength(7);
     expect(ranked[0]!.id).toBe("photon-mountain");
     expect(ranked[0]!.rank).toBe(1);
     expect(ranked[0]!.score).toBe(50);

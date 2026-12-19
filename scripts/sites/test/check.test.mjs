@@ -31,7 +31,7 @@ test("exit 2 on a usage error", async () => {
 test("exit 0 and a whole grid on the recorded observations", async () => {
   const { out, io } = quiet();
   assert.equal(await run(["--from", RECORDED], io), 0);
-  assert.match(out.join("\n"), /\d+ present, \d+ partial, \d+ missing of 70/);
+  assert.match(out.join("\n"), /\d+ present, \d+ partial, \d+ missing of 80/);
 });
 
 test("exit 1 and a FELL line when a cell drops below its baseline", async () => {
@@ -141,7 +141,7 @@ test("--record writes every site when all were read", async () => {
   const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "whole.json");
   const { io } = quiet();
   assert.equal(await run(["--live", "--record", file], { ...io, observe: async (c, site) => data.sites[site.id] }), 0);
-  assert.equal(Object.keys(JSON.parse(readFileSync(file, "utf8")).sites).length, 7);
+  assert.equal(Object.keys(JSON.parse(readFileSync(file, "utf8")).sites).length, 8);
 });
 
 // Phase 1 grades one site's new build before it goes live: one site, another origin, the full target.

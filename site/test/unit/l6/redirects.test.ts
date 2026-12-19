@@ -41,13 +41,20 @@ const PLAN_OLD_PATHS = [
 // its files as they are (the brand favicon, /art/brand/favicon.ico).
 const PAGES_DIR = path.join(__dirname, "../../../src/pages");
 const PUBLIC_DIR = path.join(__dirname, "../../../public");
+const REGIONS_DIR = path.join(__dirname, "../../../../data/regions");
 const BUILD_FILES = new Set(["/sitemap-index.xml"]);
 function isRealTarget(page: string): boolean {
   if (BUILD_FILES.has(page)) return true;
   if (!page.endsWith("/") && existsSync(path.join(PUBLIC_DIR, page))) return true;
   if (!page.endsWith("/")) return false;
   const stem = page === "/" ? "index" : page.slice(1, -1);
-  return [`${stem}.astro`, `${stem}/index.astro`].some((file) => existsSync(path.join(PAGES_DIR, file)));
+  if ([`${stem}.astro`, `${stem}/index.astro`].some((file) => existsSync(path.join(PAGES_DIR, file)))) return true;
+  const regionMatch = /^regions\/([a-z0-9-]+)$/.exec(stem);
+  return Boolean(
+    regionMatch &&
+      existsSync(path.join(PAGES_DIR, "regions/[id].astro")) &&
+      existsSync(path.join(REGIONS_DIR, `${regionMatch[1]}.yaml`)),
+  );
 }
 
 describe("redirect map", () => {

@@ -45,7 +45,8 @@ const REQUIRED = [
   "fusion-canyon",
   "genome-basin",
   "aero-plateau",
-  "therma-mesa",
+  "therma-caldera",
+  "helios-mesa",
   "team",
   // /agents/ (step A6a): titled "AI agents", on the Communitas portrait.
   "agents",

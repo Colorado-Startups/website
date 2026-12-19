@@ -26,7 +26,7 @@ export const MAX_HTML_BYTES = 40 * 1024;
 
 // The regions a region card's map can fill, each with its brand fill token
 // (brand v5.0.0-rc.2): region-<id> in brand_tokens.yaml.
-export const REGION_FILLS = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa"];
+export const REGION_FILLS = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"];
 // The token roles the cards use, by their name in brand_tokens.yaml.
 export const COLOR_ROLES = [
   "ground",

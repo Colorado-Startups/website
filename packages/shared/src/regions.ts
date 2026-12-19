@@ -1,10 +1,10 @@
-// The six regions with organizers (decision 45). data/regions/<id>.yaml is
+// The seven regions with organizers (decisions 45, 125 and 140). data/regions/<id>.yaml is
 // the source; L8 renders /regions/ and /regions/<id>/ from it. City names match
 // the spelling in resource.city and company.hq_city, so pages can filter both.
 
 import * as z from "zod";
 
-export const REGION_IDS = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa"] as const;
+export const REGION_IDS = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 
 // A hotspot on the region's painting (step W3a). x and y are percentages of the
@@ -80,5 +80,6 @@ export const REGION_META: Record<RegionId, RegionMeta> = {
   "fusion-canyon": { domain: "fusioncanyon.co", siteUrl: "https://fusioncanyon.co", repo: "Colorado-Startups/fusion-canyon", boardNumber: 8 },
   "genome-basin": { domain: "genomebasin.co", siteUrl: "https://genomebasin.co", repo: "Colorado-Startups/genome-basin", boardNumber: 24 },
   "aero-plateau": { domain: "aeroplateau.co", siteUrl: "https://aeroplateau.co", repo: "Colorado-Startups/aero-plateau", boardNumber: 25 },
-  "therma-mesa": { domain: "thermamesa.co", siteUrl: "https://thermamesa.co", repo: "Colorado-Startups/therma-mesa", boardNumber: 26 },
+  "therma-caldera": { domain: "thermacaldera.co", siteUrl: "https://thermacaldera.co", repo: "Colorado-Startups/therma-caldera", boardNumber: 26 },
+  "helios-mesa": { domain: "heliosmesa.co", siteUrl: "https://heliosmesa.co", repo: "Colorado-Startups/helios-mesa", boardNumber: 50 },
 };

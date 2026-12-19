@@ -56,7 +56,10 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["fusion-canyon-512"], picture: "Fusion Canyon's crest: a ring of fire in a red sandstone canyon.", made: CREST_EDIT },
   { names: ["genome-basin-512"], picture: "Genome Basin's crest: a dawn unicorn on a Hanging Lake shield.", made: CREST_EDIT },
   { names: ["aero-plateau-512"], picture: "Aero Plateau's crest: a pegasus on a Red Rocks shield.", made: CREST_EDIT },
-  { names: ["therma-mesa-512"], picture: "Therma Mesa's crest: a sky brachiosaur on a Meadow shield.", made: CREST_EDIT },
+  { names: ["therma-caldera-512"], picture: "Therma Caldera's crest: a sky brachiosaur on a Meadow shield.", made: CREST_EDIT },
+  { names: ["therma-caldera"], picture: "Therma Caldera's region scene: sky brachiosaurs and gentle giants building a trail; placeholder painting pending Durango geothermal art refresh (public-domain photo by Victoria Stauffenberg, NPS, edited).", made: FIBO_PLACE },
+  { names: ["helios-mesa-512"], picture: "Helios Mesa's crest: a geometric flat-top mesa on a Bluebird shield.", made: "Geometric placeholder drawn with Pillow (CC0-1.0, brand decision 140)." },
+  { names: ["helios-mesa"], picture: "Helios Mesa's region scene: Colorado National Monument and the Grand Valley below Grand Mesa (public-domain photo by Victoria Stauffenberg, NPS, edited).", made: FIBO_PLACE },
   { names: ["claudius"], picture: "Claudius's card: a gnome engineer and loyal companion, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["link"], picture: "Linken's card: a gnome hero, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["legallas"], picture: "Legallas's card: an elf ranger, in the game style.", made: TEXT_TO_IMAGE },
@@ -65,4 +68,6 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["assistwen"], picture: "Assistwen's card: a starlight elf steward in a sunlit crystal observatory, in the game style.", made: GEMINI_IMAGE },
   { names: ["perkules"], picture: "Perkules's card: a mountain-forge vault champion in a sandstone hall, in the game style.", made: GEMINI_IMAGE },
   { names: ["calendriel"], picture: "Calendriel's card: a starlight calendar keeper holding a golden astrolabe and sundial beside a constellation mirror basin in golden Colorado aspens, in the game style.", made: GEMINI_IMAGE },
+  { names: ["resourzeus"], picture: "Resourzeus's card: an alpine atlas resource keeper, in the game style.", made: GEMINI_IMAGE },
+  { names: ["gameia"], picture: "Gameia's card: a primordial game-forge creator, in the game style.", made: GEMINI_IMAGE },
 ];

@@ -91,9 +91,9 @@ const live = !thumb && (Astro.props.live ?? true);
 const focus = zone ? zoneById(zone).properties : undefined;
 const {
   label = focus
-    ? `Map of ${focus.name}, one of the six Colorado Startups regions`
-    : "Map of Colorado with the six Colorado Startups regions outlined",
-  caption = focus ? `${focus.name}.` : "Colorado's six startup regions.",
+    ? `Map of ${focus.name}, one of the seven Colorado Startups regions`
+    : "Map of Colorado with the seven Colorado Startups regions outlined",
+  caption = focus ? `${focus.name}.` : "Colorado's seven startup regions.",
 } = Astro.props;
 const description = focus
   ? `${focus.name} covers ${andList(focus.cities)}. Its line follows ${andList(focus.roads)}.`

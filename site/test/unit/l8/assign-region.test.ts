@@ -80,7 +80,7 @@ describe("assignRegionPlacement", () => {
       distanceKm: 0,
     });
     expect(assignRegionPlacement({ id: "durango", lat: 37.2645, lon: -107.8741 }, REGIONS, GEO.features)).toEqual({
-      region: "therma-mesa",
+      region: "therma-caldera",
       placement: "inside",
       distanceKm: 0,
     });
@@ -119,18 +119,18 @@ describe("assignRegionPlacement", () => {
     expect(dia.region).toBe("aero-plateau");
     expect(dia.placement).toBe("surrounding");
 
-    // Pueblo -> closest is space-peak; Telluride -> closest is therma-mesa
+    // Pueblo -> closest is space-peak; Telluride -> closest is therma-caldera
     const pueblo = assignRegionPlacement({ id: "pueblo", lat: 38.2544, lon: -104.6091 }, REGIONS, GEO.features);
     expect(pueblo.region).toBe("space-peak");
     expect(pueblo.placement).toBe("surrounding");
 
     const telluride = assignRegionPlacement({ id: "telluride", lat: 37.9375, lon: -107.8123 }, REGIONS, GEO.features);
-    expect(telluride.region).toBe("therma-mesa");
+    expect(telluride.region).toBe("therma-caldera");
     expect(telluride.placement).toBe("surrounding");
   });
 
   it("4. classifies out-of-radius Colorado places as elsewhere and throws on overlapping polygons", () => {
-    const gj = assignRegionPlacement({ id: "grand-junction", lat: 39.0639, lon: -108.5506 }, REGIONS, GEO.features);
+    const gj = assignRegionPlacement({ id: "steamboat-springs", lat: 40.4850, lon: -106.8317 }, REGIONS, GEO.features);
     expect(gj.region).toBe(ELSEWHERE);
     expect(gj.placement).toBe(ELSEWHERE);
 
@@ -165,7 +165,7 @@ describe("assignRegionPlacement", () => {
 
   it("5. falls back to city lists (cities inside, nearby surrounding), statewide/online, or elsewhere", () => {
     expect(assignRegionPlacement({ city: "Ignacio, CO" }, REGIONS, GEO.features)).toEqual({
-      region: "therma-mesa",
+      region: "therma-caldera",
       placement: "inside",
     });
     expect(assignRegionPlacement({ city: "Greeley" }, REGIONS, GEO.features)).toEqual({
@@ -192,7 +192,7 @@ describe("assignRegionPlacement", () => {
       region: STATEWIDE,
       placement: STATEWIDE,
     });
-    expect(assignRegionPlacement({ city: "Grand Junction" }, REGIONS, GEO.features)).toEqual({
+    expect(assignRegionPlacement({ city: "Steamboat Springs" }, REGIONS, GEO.features)).toEqual({
       region: ELSEWHERE,
       placement: ELSEWHERE,
     });
@@ -200,7 +200,7 @@ describe("assignRegionPlacement", () => {
 
   it("6. breaks near-ties deterministically independent of feature order and honors surroundingMaxKm", () => {
     // Default REGION_GEO_FEATURES loads automatically when omitted.
-    expect(REGION_GEO_FEATURES.length).toBe(6);
+    expect(REGION_GEO_FEATURES.length).toBe(7);
     expect(assignRegionPlacement({ id: "default-boulder", lat: 40.015, lon: -105.2705 })).toEqual({
       region: "photon-mountain",
       placement: "inside",
@@ -218,7 +218,7 @@ describe("assignRegionPlacement", () => {
         surroundingMaxKm: { "aero-plateau": 5 },
       }).region,
     ).toBe("aero-plateau");
-    expect(SURROUNDING_RADIUS_KM["therma-mesa"]).toBe(95);
+    expect(SURROUNDING_RADIUS_KM["therma-caldera"]).toBe(95);
 
     // Order-independent tie-break within 1m tolerance picks canonical REGIONS order.
     const polyA: GeoFeature = {

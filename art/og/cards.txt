@@ -45,8 +45,11 @@ region: genome-basin
 id: aero-plateau
 region: aero-plateau
 
-id: therma-mesa
-region: therma-mesa
+id: therma-caldera
+region: therma-caldera
+
+id: helios-mesa
+region: helios-mesa
 
 id: team
 title: Team

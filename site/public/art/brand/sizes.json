@@ -253,12 +253,56 @@
       512
     ]
   },
-  "therma-mesa-512": {
-    "file": "therma-mesa-512.png",
+  "therma-caldera-512": {
+    "file": "therma-caldera-512.png",
     "width": 512,
     "height": 512,
     "widths": [
       512
+    ]
+  },
+  "helios-mesa-512": {
+    "file": "helios-mesa-512.png",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      512
+    ]
+  },
+  "helios-mesa": {
+    "file": "helios-mesa.jpg",
+    "width": 1440,
+    "height": 720,
+    "widths": [
+      720,
+      1440
+    ]
+  },
+  "therma-caldera": {
+    "file": "therma-caldera.jpg",
+    "width": 1440,
+    "height": 720,
+    "widths": [
+      720,
+      1440
+    ]
+  },
+  "resourzeus": {
+    "file": "resourzeus.jpg",
+    "width": 1280,
+    "height": 640,
+    "widths": [
+      720,
+      1280
+    ]
+  },
+  "gameia": {
+    "file": "gameia.jpg",
+    "width": 1280,
+    "height": 640,
+    "widths": [
+      720,
+      1280
     ]
   }
 }

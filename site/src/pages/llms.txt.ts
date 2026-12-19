@@ -108,7 +108,7 @@ export function buildLlmsTxt(
     "",
     "## Regions",
     "",
-    `- [Regions](${link("/regions/")}): The founder communities of ${andList(regions.map((r) => r.name))}. The Activity Leaderboard on the same page ranks all six #1 to #6: Score = Startups + Investors + Upcoming Events + Non-Investor Resources.`,
+    `- [Regions](${link("/regions/")}): The founder communities of ${andList(regions.map((r) => r.name))}. The Activity Leaderboard on the same page ranks all seven #1 to #7: Score = Startups + Investors + Upcoming Events + Non-Investor Resources.`,
     ...regions.map((r) => regionLine(r, link)),
     "",
     "## Stay in touch",

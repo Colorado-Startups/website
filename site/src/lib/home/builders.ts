@@ -64,12 +64,23 @@ export function pickBuilders(
   const regionOf = (c: Company) => regionForCity(c.hq_city, regions);
   const order: RegionOrElsewhere[] = [...regions.map((r) => r.id), ELSEWHERE];
   const groups = order
-    .map((id) => acrossCities(companies.filter((c) => regionOf(c) === id)))
-    .filter((g) => g.length > 0);
-  const share = Math.ceil(n / Math.max(groups.length, 1));
+    .map((id) => ({ id, items: acrossCities(companies.filter((c) => regionOf(c) === id)) }))
+    .filter((g) => g.items.length > 0);
+  // Compute each group's exact weekly slot count from one unrotated spread so
+  // groups getting 1 slot/week rotate by 1 (not ceil(n / groups) = 2).
+  const quotas = new Map<RegionOrElsewhere, number>();
+  for (const c of spread(
+    groups.flatMap((g) => g.items),
+    regionOf,
+    n,
+    order,
+  )) {
+    const id = regionOf(c);
+    quotas.set(id, (quotas.get(id) ?? 0) + 1);
+  }
   const week = weekIndex(date);
   const picked = spread(
-    groups.flatMap((g) => turn(g, week * share)),
+    groups.flatMap((g) => turn(g.items, week * (quotas.get(g.id) ?? 0))),
     regionOf,
     n,
     order,

@@ -43,12 +43,12 @@ test("loadData maps the pulled files to the six tabs and names a missing file", 
 });
 
 test("tabGroups keeps every own row, caps statewide rows and counts the rest", () => {
-  const rows = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, title: "", href: null, facts: [], text: "", region: i < 2 ? "therma-mesa" : "photon-mountain" }));
-  const g = tabGroups(rows, "therma-mesa", 10);
+  const rows = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, title: "", href: null, facts: [], text: "", region: i < 2 ? "therma-caldera" : "photon-mountain" }));
+  const g = tabGroups(rows, "therma-caldera", 10);
   assert.equal(g.own.length, 2);
   assert.equal(g.statewide.length, 10);
   assert.equal(g.more, 18);
-  assert.deepEqual(tabGroups([], "therma-mesa"), { own: [], statewide: [], more: 0 });
+  assert.deepEqual(tabGroups([], "therma-caldera"), { own: [], statewide: [], more: 0 });
 });
 
 test("regional /community/ page links to the Contributor Leaderboard and rating flow", () => {

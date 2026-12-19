@@ -53,8 +53,8 @@
   area: community
   summary: Meet founders across Colorado, support every Regional Connector, grow your network with AI tools, and carry the Statewide Community Captain title on LinkedIn.
   what_you_do:
-    - Coordinate statewide meetups and flagship community gatherings with our six Regional Connectors.
-    - Connect founders across Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, and Therma Mesa.
+    - Coordinate statewide meetups and flagship community gatherings with our seven Regional Connectors.
+    - Connect founders across Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera, and Helios Mesa.
     - Welcome founders in outlying Colorado towns so every builder has a seat at the table.
     - Help shape shared community playbooks in GitHub using AI desktop tools.
   status: open
@@ -66,7 +66,7 @@
       - github-contribute-open-source
       - github-mcp-server
 
-# ---- Regions (6 Regional Connectors) ----
+# ---- Regions (7 Regional Connectors) ----
 
 - id: photon-mountain-connector
   title: Photon Mountain Connector
@@ -158,14 +158,14 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: therma-mesa-connector
-  title: Therma Mesa Connector
+- id: therma-caldera-connector
+  title: Therma Caldera Connector
   area: region
-  region: therma-mesa
-  summary: Meet the founders of Durango, Bayfield, Ignacio, and the rest of Therma Mesa, give back locally, and carry the Therma Mesa Connector title on LinkedIn.
+  region: therma-caldera
+  summary: Meet the founders of Durango, Bayfield, Ignacio, and the rest of Therma Caldera, give back locally, and carry the Therma Caldera Connector title on LinkedIn.
   what_you_do:
     - Attend local startup gatherings across Durango, Bayfield, Ignacio, Pagosa Springs, and Southwest Colorado.
-    - Support your Therma Mesa Hosts and bridge Four Corners founders to the Front Range.
+    - Support your Therma Caldera Hosts and bridge Four Corners founders to the Front Range.
     - Share regional founder stories and events with the statewide community.
   status: open
   apply:
@@ -176,7 +176,25 @@
       - github-contribute-open-source
       - github-mcp-server
 
-# ---- Cities (15 City Hosts: 2 to 3 per region, two words + Host max) ----
+- id: helios-mesa-connector
+  title: Helios Mesa Connector
+  area: region
+  region: helios-mesa
+  summary: Meet the founders of Grand Junction, Fruita, Palisade, and the rest of Helios Mesa, give back locally, and carry the Helios Mesa Connector title on LinkedIn.
+  what_you_do:
+    - Attend local startup gatherings across Grand Junction, Fruita, Palisade, and the Western Slope.
+    - Support your Helios Mesa Hosts and bridge Grand Valley founders to the statewide community.
+    - Share regional founder stories and events across Colorado Startups.
+  status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
+
+# ---- Cities (17 City Hosts: 2 to 3 per region, two words + Host max) ----
 
 - id: boulder-host
   title: Boulder Host
@@ -415,12 +433,12 @@
 - id: bayfield-host
   title: Bayfield Host
   area: city
-  region: therma-mesa
+  region: therma-caldera
   summary: Meet Bayfield and Pagosa Springs founders, spark east-basin connections, and carry the Bayfield Host title on LinkedIn.
   what_you_do:
     - Host warm local coffees connecting founders across Bayfield, Pine River, and Pagosa Springs.
-    - Welcome rural, clean-tech, and remote builders into the Therma Mesa community.
-    - Pair with the Therma Mesa Connector and Durango Host on Southwest Colorado meetups.
+    - Welcome rural, clean-tech, and remote builders into the Therma Caldera community.
+    - Pair with the Therma Caldera Connector and Durango Host on Southwest Colorado meetups.
   status: open
   apply:
     open: true
@@ -433,12 +451,48 @@
 - id: durango-host
   title: Durango Host
   area: city
-  region: therma-mesa
+  region: therma-caldera
   summary: Meet Durango founders, strengthen Southwest Colorado's startup circle, and carry the Durango Host title on LinkedIn.
   what_you_do:
     - Host relaxed downtown and college-hill founder coffees in Durango and the Animas Valley.
     - Help founders meet local peers and connect across Four Corners communities.
-    - Team up with the Therma Mesa Connector to share Southwest Colorado wins statewide.
+    - Team up with the Therma Caldera Connector to share Southwest Colorado wins statewide.
+  status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
+
+- id: grand-junction-host
+  title: Grand Junction Host
+  area: city
+  region: helios-mesa
+  summary: Meet Grand Junction founders, strengthen the Grand Valley startup circle, and carry the Grand Junction Host title on LinkedIn.
+  what_you_do:
+    - Host relaxed downtown and Colorado Mesa University corridor founder coffees in Grand Junction.
+    - Help founders meet local peers and connect across Western Slope communities.
+    - Team up with the Helios Mesa Connector to share Grand Valley wins statewide.
+  status: open
+  apply:
+    open: true
+    courses:
+      - linkedin-microsoft-genai
+      - huggingface-mcp-unit-1
+      - github-contribute-open-source
+      - github-mcp-server
+
+- id: fruita-host
+  title: Fruita Host
+  area: city
+  region: helios-mesa
+  summary: Meet Fruita and Palisade founders, spark west-valley connections, and carry the Fruita Host title on LinkedIn.
+  what_you_do:
+    - Host warm local coffees connecting founders across Fruita, Palisade, and the western Grand Valley.
+    - Welcome clean-tech, outdoor, and remote builders into the Helios Mesa community.
+    - Pair with the Helios Mesa Connector and Grand Junction Host on Western Slope meetups.
   status: open
   apply:
     open: true

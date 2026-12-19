@@ -54,7 +54,7 @@ export interface AssignRegionOptions {
  * Default surrounding-area radius (km) from each canonical region polygon
  * boundary based on townPoints extents in data/geo/regions.geojson:
  * front-range/metro loops 40 km, Space Peak 55 km (Pueblo 50.4 km),
- * Therma Mesa 95 km (Ridgway 93.9 km, Telluride 69.4 km).
+ * Therma Caldera 95 km (Ridgway 93.9 km, Telluride 69.4 km).
  */
 export const SURROUNDING_RADIUS_KM: Readonly<Record<RegionId, number>> = {
   "photon-mountain": 40,
@@ -62,7 +62,8 @@ export const SURROUNDING_RADIUS_KM: Readonly<Record<RegionId, number>> = {
   "aero-plateau": 40,
   "fusion-canyon": 40,
   "space-peak": 55,
-  "therma-mesa": 95,
+  "therma-caldera": 95,
+  "helios-mesa": 95,
 };
 
 // resource.city also holds these two values. They are not places, so they never

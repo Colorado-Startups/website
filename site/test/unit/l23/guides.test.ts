@@ -340,12 +340,12 @@ describe("the where-founders-meet guide", () => {
     const where = Object.fromEntries(
       buildGuide("where-founders-meet", input).sections.map((s) => [s.id, guideItems({ sections: [s] }).map((r) => r.id)]),
     );
-    // Durango is a Therma Mesa core city now, so its event files there
+    // Durango is a Therma Caldera core city now, so its event files there
     // rather than elsewhere.
     expect(where).toEqual({
       "photon-mountain": ["boulder-meetup"],
       "space-peak": ["springs-cowork"],
-      "therma-mesa": ["durango-event"],
+      "therma-caldera": ["durango-event"],
       statewide: ["online-group"],
     });
   });

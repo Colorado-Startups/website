@@ -38,3 +38,4 @@ old_path,new_path,reason
 /linken-pro,/linken-app/,Legacy product route redirects to the current Linken App page
 /guides/startup-credits,/perks/,Consolidated startup credits catalog under /perks/ (Master Plan 2026-12-10)
 /ai,/connect/,Site contract /ai/ path (sites/contract.json)
+/regions/therma-mesa,/regions/therma-caldera/,Renamed Durango region from Therma Mesa to Therma Caldera (brand decision 140)

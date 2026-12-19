@@ -4,7 +4,7 @@ The [Colorado Startups](https://coloradostartups.org) website, for founders buil
 
 Brand: [Colorado Startups brand guide](https://colorado-startups.github.io/brand/)
 
-[![Map of Colorado with six Colorado Startups regions under 100 square miles: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa](https://coloradostartups.org/maps/colorado.svg?v=6-regions)](https://coloradostartups.org/regions/)
+[![Map of Colorado with six Colorado Startups regions under 100 square miles: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Caldera](https://coloradostartups.org/maps/colorado.svg?v=6-regions)](https://coloradostartups.org/regions/)
 
 Each region's line follows named roads and stays strictly under 100 sq mi (0.75x to 1.05x Silicon Valley's 95 sq mi loop): [`data/geo/`](data/geo/README.md).
 
@@ -18,7 +18,7 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 | [Leaderboard](https://coloradostartups.org/leaderboard/) | Colorado companies we recognize | `data/leaderboard/` |
 | [Investors](https://coloradostartups.org/investors/) | Colorado investors and backers | `data/investors/` |
 | [Startup Credits](https://coloradostartups.org/perks/) | Cloud credits, perks and starter tiers | `data/perks/` |
-| [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Mesa | `data/regions/` |
+| [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Caldera | `data/regions/` |
 | [Team](https://coloradostartups.org/team/) | The people, 30 volunteer seats, and three AI keepers (Guildalf, Resourcus, Publicus) | `data/team/` |
 | [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella plus 5 named keepers (`Eventus`, `Resourcus`, `Perkus`, `Ascendus`, `Venturus`) | `site/worker/mcp/` |
 

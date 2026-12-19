@@ -39,12 +39,14 @@
   --c-pine-wash: #E8F9E7;
   --c-region-photon-mountain: #FFD100;
   --c-on-region-photon-mountain: #001970;
-  --c-region-space-peak: #71BFFF;
+  --c-region-space-peak: #B296FF;
   --c-on-region-space-peak: #001970;
   --c-region-fusion-canyon: #FF9B5A;
   --c-on-region-fusion-canyon: #001970;
-  --c-region-therma-mesa: #75E07C;
-  --c-on-region-therma-mesa: #001970;
+  --c-region-therma-caldera: #75E07C;
+  --c-on-region-therma-caldera: #001970;
+  --c-region-helios-mesa: #71BFFF;
+  --c-on-region-helios-mesa: #001970;
   --c-region-aero-plateau: #FD7276;
   --c-on-region-aero-plateau: #001970;
   --c-region-genome-basin: #14DFE0;

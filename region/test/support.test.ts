@@ -14,7 +14,7 @@ const ROOT = resolve(REGION_DIR, "..");
 const EXPECTED_WORKERS: Record<string, { name: string; domain: string }> = {
   "genome-basin": { name: "genome-basin-site", domain: "genomebasin.co" },
   "aero-plateau": { name: "aero-plateau-site", domain: "aeroplateau.co" },
-  "therma-mesa": { name: "therma-mesa-site", domain: "thermamesa.co" },
+  "therma-caldera": { name: "therma-caldera-site", domain: "thermacaldera.co" },
   "fusion-canyon": { name: "fusion-canyon-site", domain: "fusioncanyon.co" },
   "space-peak": { name: "spacepeak", domain: "spacepeak.co" },
   "photon-mountain": { name: "photon-mountain-site", domain: "photonmountain.co" },

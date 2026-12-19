@@ -36,7 +36,8 @@ export const REGION_SITE_URLS: Readonly<Record<string, string>> = {
   "space-peak": "https://spacepeak.co",
   "genome-basin": "https://genomebasin.co",
   "aero-plateau": "https://aeroplateau.co",
-  "therma-mesa": "https://thermamesa.co",
+  "therma-caldera": "https://thermacaldera.co",
+  "helios-mesa": "https://heliosmesa.co",
 };
 
 export interface DistrictHudTarget {

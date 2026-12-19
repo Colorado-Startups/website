@@ -47,7 +47,7 @@ export function regionsMarkdown(
   const lines = [
     "# Colorado Startups regions",
     "",
-    `Colorado Startups gathers founders in six regions across Colorado: ${regions.map((r) => r.name).join(", ")}.`,
+    `Colorado Startups gathers founders in seven regions across Colorado: ${regions.map((r) => r.name).join(", ")}.`,
     "",
     "## The Activity Leaderboard",
     "",

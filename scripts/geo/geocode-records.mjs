@@ -31,7 +31,8 @@ export const SURROUNDING_RADIUS_KM = {
   "aero-plateau": 40,
   "fusion-canyon": 40,
   "space-peak": 55,
-  "therma-mesa": 95,
+  "therma-caldera": 95,
+  "helios-mesa": 95,
 };
 
 const METRO_DENVER_CITIES = new Set([

@@ -34,7 +34,7 @@
 // external, and test/dom/no-inline-scripts.test.ts guards that.
 
 const ECOSYSTEM_SEARCH_CONNECT =
-  "https://coloradostartups.org https://photonmountain.co https://fusioncanyon.co https://spacepeak.co https://genomebasin.co https://aeroplateau.co https://thermamesa.co";
+  "https://coloradostartups.org https://photonmountain.co https://fusioncanyon.co https://spacepeak.co https://genomebasin.co https://aeroplateau.co https://thermacaldera.co https://heliosmesa.co";
 
 export const CSP_DIRECTIVES: readonly string[] = [
   "default-src 'self'",

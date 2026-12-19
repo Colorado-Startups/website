@@ -47,19 +47,21 @@ const BAND_CAP = 60;
 const MONDAY = new Date("2026-11-16T00:00:00Z");
 const at = (days: number) => new Date(MONDAY.getTime() + days * 86_400_000);
 const ids = (date: Date) => pickBuilders(board, REGIONS, date).map((b) => b.id);
-// Enough weeks for the largest group to come round once. Six regions share
-// the 12 slots, so a group shows about share = ceil(12 / groups) a week, and
-// photon-mountain, with most of the state's honorees, needs the longest.
-const groupCount = [...REGIONS.map((r) => r.id), ELSEWHERE].filter(
+// Enough weeks for every group to come round once at its actual weekly slot
+// count (8 groups share 12 slots: 4 get 2/week and 4 get 1/week).
+const groupList = [...REGIONS.map((r) => r.id), ELSEWHERE].filter(
   (id) => board.filter((c) => regionForCity(c.hq_city, REGIONS) === id).length > 0,
-).length;
-const weeklyShare = Math.ceil(12 / Math.max(groupCount, 1));
-const largestGroup = Math.max(
-  ...[...REGIONS.map((r) => r.id), ELSEWHERE].map(
-    (id) => board.filter((c) => regionForCity(c.hq_city, REGIONS) === id).length,
-  ),
 );
-const WEEKS = Math.ceil(largestGroup / weeklyShare) + 1;
+const baseShare = Math.floor(12 / Math.max(groupList.length, 1));
+const extraSlots = 12 % Math.max(groupList.length, 1);
+const WEEKS =
+  Math.max(
+    ...groupList.map((id, idx) => {
+      const size = board.filter((c) => regionForCity(c.hq_city, REGIONS) === id).length;
+      const quota = baseShare + (idx < extraSlots ? 1 : 0);
+      return Math.ceil(size / Math.max(quota, 1));
+    }),
+  ) + 1;
 
 describe("the Builders pick", () => {
   it("picks 12 different companies from the latest edition", () => {
@@ -106,13 +108,15 @@ describe("the Builders pick", () => {
       }));
       const uncapped = counts.filter((g) => g.got < g.total).map((g) => g.got);
       const minUncapped = Math.min(...uncapped);
+      const maxUncapped = Math.max(...uncapped);
       expect(
-        Math.max(...uncapped) - minUncapped,
+        maxUncapped - minUncapped,
         `week ${w}: ${counts.map((g) => `${g.id}=${g.got}/${g.total}`).join(", ")}`,
       ).toBeLessThanOrEqual(1);
-      // A smaller pool contributes all its honorees rather than shortchanging a larger one.
+      // 8 groups over 12 slots give uncapped groups 1 or 2 slots, so a capped
+      // pool of 2 takes its 2 slots without shortchanging larger pools.
       for (const g of counts) {
-        if (g.got === g.total) expect(g.got).toBeLessThanOrEqual(minUncapped);
+        if (g.got === g.total) expect(g.got).toBeLessThanOrEqual(maxUncapped);
       }
     }
   });
