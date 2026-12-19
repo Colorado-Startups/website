@@ -122,6 +122,8 @@ export function buildLlmsTxt(
     `- [AI agents](${link("/agents/")}): The AI agents on this site and the open-source AI agent projects for your own AI tool, each with its disclosure line.`,
     `- [Code of Conduct](${link("/code-of-conduct/")}): How we post and treat each other in the Slack and the LinkedIn Group.`,
     `- [Contact](${link("/contact/")}): Email ${CONTACT_EMAIL}, or write to the mailing address in Denver.`,
+    `- [Support](${link("/support/")}): Email ${CONTACT_EMAIL}, report bugs or security issues, and get help with coloradostartups.org and Colympus.`,
+    `- [Colympus](${link("/colympus/")}): A desktop coworking app uniting 10 mythical Colorado Startups AI agents with free Sample Mode, local Ollama, and BYOK Keychain storage.`,
     `- [Sponsors](${link("/sponsors/")}): The people and companies who sponsor Colorado Startups through GitHub Sponsors.`,
     "",
     "## Data and feeds",

@@ -1,7 +1,7 @@
 ---
 title: Privacy Policy
-updated: 2026-12-15
-summary: What Colorado Startups collects on this website, why, who helps us run it, how long we keep it, and how to unsubscribe or ask us to delete your information.
+updated: 2026-12-19
+summary: What Colorado Startups collects on this website and in Colympus, who helps us run it, how long we keep it, and how to delete your information.
 status: approved
 ---
 
@@ -15,6 +15,7 @@ Colorado Startups, Ltd. runs this website for a community of entrepreneurs build
 - We do not sell or rent your information, and we do not use advertising trackers.
 - Our site analytics set no cookies.
 - You can unsubscribe from any email in one click, and you can ask us to delete what we hold about you.
+- In the Colympus desktop app, Sample Mode and local Ollama stay on your device. Optional BYOK cloud prompts go directly to your chosen provider after consent, with no telemetry.
 
 ## What we collect, and why
 
@@ -127,6 +128,18 @@ How we use what you send:
   - The request that carries an event is in Cloudflare's request logs above, like every request to `/api/`.
 - **The event calendar.** Our events page shows a Google Calendar. Google provides it and may collect information when it loads, under Google's privacy policy.
 
+## Colympus desktop app
+
+Colympus is a desktop coworking app for macOS, Windows, and Linux with 10 AI teammates. Sample Mode runs offline on your device. It needs no account, login, or payment.
+
+- **Optional BYOK cloud AI providers.** For live cloud inference, you can bring your own API key (BYOK) for **Anthropic**, **OpenAI**, **Google Gemini**, or **OpenRouter**. You do not need any cloud key to explore Sample Mode or use local Ollama.
+- **Explicit consent and what leaves your device.** No prompt leaves your device for a cloud provider until you check consent for that provider. After you opt in, Colympus sends your prompt, active conversation history, and teammate instructions directly to that provider over HTTPS. Requests use no HTTP redirects and pass through no Colorado Startups relay server. Your chosen provider handles those requests under its own privacy policy and API terms.
+- **Local Ollama loopback (`127.0.0.1`).** When you choose local Ollama, Colympus connects only to your loopback server on `127.0.0.1` (`localhost`). Prompts and replies stay on your device.
+- **Write-only OS Keychain and Credential Locker custody.** Colympus saves optional cloud API keys write-only in your native secret store. On macOS it uses Keychain, on Windows it uses Credential Locker, and on Linux it uses your system keyring. The app UI cannot read saved keys back, and Colorado Startups never sees or receives your keys.
+- **Local app state.** Non-secret preferences stay locally on your device. That includes validated HTTPS MCP URLs, per-provider consent flags, model picks, drafts, and quest progress. Colympus does not send them to Colorado Startups.
+- **OS app-store billing.** Optional teammate unlocks, the Full Team Pack, and `Restore Purchases` use the Apple App Store (StoreKit) or Microsoft Store. Those stores process payment and billing details under their own terms. Colorado Startups never collects or stores your payment card.
+- **Zero telemetry.** Colympus includes zero third-party analytics SDKs, zero advertising trackers, zero crash-reporting telemetry, and zero background tracking.
+
 ## Who helps us run the site
 
 | Service | What it does for us |
@@ -149,6 +162,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 19, 2026.** We added the Colympus desktop app section. It names the four optional cloud BYOK AI providers (Anthropic, OpenAI, Google Gemini, and OpenRouter). It covers what leaves the device after explicit consent, local Ollama loopback (`127.0.0.1`), write-only OS Keychain and Windows Credential Locker custody, OS app-store billing, and zero telemetry.
 
 **December 15, 2026.** We said no download is currently listed for sale and removed the obsolete Linux download example. The retention promises are unchanged.
 

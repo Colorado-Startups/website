@@ -1,0 +1,200 @@
+---
+// /support/: public Support URL for coloradostartups.org and the Colympus
+// desktop app (App Store Connect & Microsoft Partner Center). No form, so
+// this page collects nothing.
+import InfoHeader from "../components/info/InfoHeader.astro";
+import { CONTACT_EMAIL, mailto, POSTAL_ADDRESS } from "../components/info/links";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const CHANNELS = [
+  {
+    need: "Colympus bugs and quick fixes",
+    where: "GitHub Issues",
+    href: "https://github.com/Colorado-Startups/colympus/issues/new/choose",
+    note: "Choose Bug or Quick fix. Do not post API keys or tokens.",
+  },
+  {
+    need: "Colympus ideas and questions",
+    where: "GitHub Discussions",
+    href: "https://github.com/Colorado-Startups/colympus/discussions",
+    note: "Share feature ideas or ask setup questions.",
+  },
+  {
+    need: "Colympus setup guides and docs",
+    where: "Colympus Wiki",
+    href: "https://github.com/Colorado-Startups/colympus/wiki",
+    note: "Read architecture, BYOK, and local Ollama walkthroughs.",
+  },
+  {
+    need: "Colympus security vulnerability",
+    where: "Private advisory",
+    href: "https://github.com/Colorado-Startups/colympus/security/advisories/new",
+    note: "Report privately. Never file a public issue for security bugs.",
+  },
+  {
+    need: "Website and open data bugs",
+    where: "Website Issues",
+    href: "https://github.com/Colorado-Startups/website/issues/new/choose",
+    note: "Report broken links, data corrections, or site issues.",
+  },
+  {
+    need: "Website security vulnerability",
+    where: "Private advisory",
+    href: "https://github.com/Colorado-Startups/website/security/advisories/new",
+    note: "Report privately through GitHub Security Advisories.",
+  },
+];
+
+const RELATED = [
+  { href: "/colympus/", label: "Colympus overview", what: "See all 10 AI teammates, supported platforms, and privacy controls." },
+  { href: "/privacy/#colympus-desktop-app", label: "Colympus privacy", what: "Read BYOK AI providers, local Ollama, Keychain custody, and zero telemetry details." },
+  { href: "/code-of-conduct/", label: "Code of Conduct", what: "House rules for community spaces and how to report conduct issues." },
+  { href: "/contact/", label: "Contact", what: "General inquiries, community Slack, and newsletter doors." },
+];
+---
+
+<BaseLayout
+  title="Support"
+  description={`Get support for coloradostartups.org and the Colympus desktop app. Email ${CONTACT_EMAIL}, report bugs on GitHub, or send private security disclosures.`}
+>
+  <section class="section section--lit" aria-labelledby="page-title">
+    <div class="wrap">
+      <InfoHeader kicker="Need a hand" title="Support">
+        <p class="lede">Get help with coloradostartups.org and the Colympus desktop app, report a bug, or send a private security report.</p>
+      </InfoHeader>
+
+      <div class="ways">
+        <section class="panel panel--raised" aria-labelledby="email-title">
+          <h2 id="email-title">Email support</h2>
+          <p class="email"><a href={mailto("Support request")}>{CONTACT_EMAIL}</a></p>
+          <p class="meta">For general help, store purchase questions, and privacy or deletion requests.</p>
+        </section>
+        <section class="panel" aria-labelledby="mail-title">
+          <h2 id="mail-title">Mail</h2>
+          <address>
+            {POSTAL_ADDRESS.map((line, i) => (i === 0 ? line : [<br />, line]))}
+          </address>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="issue-reporting" aria-labelledby="issues-title">
+    <div class="wrap stack">
+      <h2 id="issues-title">Issue reporting and docs</h2>
+      <p>Use the matching tracker below so your report reaches the right place quickly. Never include API keys, passwords, or personal contact lists in public issues.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Support and issue reporting paths">
+        <table class="support-table" data-support-channels>
+          <thead>
+            <tr>
+              <th scope="col">Need</th>
+              <th scope="col">Where to go</th>
+              <th scope="col">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              CHANNELS.map((c) => (
+                <tr>
+                  <th scope="row">{c.need}</th>
+                  <td><a class="tap-target" href={c.href}>{c.where}</a></td>
+                  <td>{c.note}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="store-and-privacy" aria-labelledby="store-title">
+    <div class="wrap stack">
+      <h2 id="store-title">App Store and Microsoft Store purchases</h2>
+      <p>
+        The Apple App Store and Microsoft Store process all Colympus purchases, receipts, and refunds. To recover prior
+        unlocks on macOS or Windows, open the Store Unlocks panel in Colympus and click Restore Purchases.
+      </p>
+      <p>
+        If you need help after restoring purchases, email{" "}
+        <a href={mailto("Colympus store support")}>{CONTACT_EMAIL}</a>. Do not send API keys or payment card numbers.
+      </p>
+
+      <ul class="doors">
+        {
+          RELATED.map((r) => (
+            <li>
+              <a class="tap-target" href={r.href}>{r.label}</a>
+              <span class="meta">{r.what}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-5);
+  }
+  .ways h2 {
+    font-size: var(--t-step-2);
+    margin-bottom: var(--s-3);
+  }
+  .ways .meta {
+    margin-top: var(--s-2);
+    margin-bottom: 0;
+  }
+  .email {
+    font-size: var(--t-step-1);
+    font-weight: 700;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  address {
+    font-style: normal;
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .support-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--c-surface);
+  }
+  .support-table th,
+  .support-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .support-table a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    font-weight: 700;
+  }
+  .doors {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--s-4);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--s-4) var(--s-6);
+    max-width: none;
+  }
+  .doors li {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .doors a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    font-weight: 700;
+  }
+</style>

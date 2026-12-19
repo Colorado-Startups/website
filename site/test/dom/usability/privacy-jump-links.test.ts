@@ -28,7 +28,7 @@ describe("/privacy/ jump links (#148)", () => {
   it("lists one link per H2 section, in page order, under a visible label", () => {
     expect(nav).not.toBeNull();
     expect(text(page.getElementById(nav!.getAttribute("aria-labelledby") ?? ""))).toBe("On this page");
-    expect(headings).toHaveLength(7);
+    expect(headings).toHaveLength(8);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(headings.map((h) => `#${h.id}`));
     expect(links.map(text)).toEqual(headings.map(text));
   });
@@ -56,6 +56,7 @@ describe("/privacy/ jump links (#148)", () => {
       "the-short-version",
       "what-we-collect-and-why",
       "what-happens-automatically",
+      "colympus-desktop-app",
       "who-helps-us-run-the-site",
       "your-choices",
       "changes-to-this-policy",

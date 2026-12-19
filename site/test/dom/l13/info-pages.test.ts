@@ -203,6 +203,27 @@ describe("/privacy/", () => {
   it("keeps reviewer comments out of the page source", () => {
     expect(readDist("privacy/index.html")).not.toMatch(/<!--\s*DRAFT/);
   });
+
+  it("includes the Colympus desktop app BYOK AI, Ollama, Keychain, billing, and zero-telemetry disclosures", () => {
+    expect(d.getElementById("colympus-desktop-app")?.tagName).toBe("H2");
+    const body = text(main(d));
+    for (const term of [
+      "Anthropic",
+      "OpenAI",
+      "Google Gemini",
+      "OpenRouter",
+      "Ollama",
+      "127.0.0.1",
+      "Keychain",
+      "Credential Locker",
+      "Apple App Store",
+      "Microsoft Store",
+      "Zero telemetry",
+      "prompt, active conversation history, and teammate instructions",
+    ]) {
+      expect(body, term).toContain(term);
+    }
+  });
 });
 
 describe("404", () => {

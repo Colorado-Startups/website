@@ -1,0 +1,201 @@
+---
+// /colympus/: public product/marketing landing URL for the Colympus desktop
+// app (App Store Connect & Microsoft Partner Center). Indexable and included
+// in the sitemap.
+import Button from "../components/ui/Button.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  BYOK_PROVIDERS,
+  CAPABILITIES,
+  COLYMPUS_DISCLOSURE,
+  COLYMPUS_LINUX_RELEASE,
+  COLYMPUS_REPO,
+  COLYMPUS_WIKI,
+  PLATFORMS,
+  PRIVACY_CONTROLS,
+  TEAMMATES,
+} from "../lib/colympus/colympus";
+
+const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROVIDERS.at(-1)}`;
+---
+
+<BaseLayout
+  title="Colympus"
+  description="Colympus is a desktop coworking space uniting 10 Colorado Startups AI agents with free Sample Mode, local Ollama, BYOK OS Keychain custody, and zero telemetry."
+>
+  <section class="section section--lit colympus-hero" aria-labelledby="colympus-title">
+    <div class="wrap stack">
+      <p class="kicker">Desktop coworking space</p>
+      <h1 id="colympus-title">Colympus</h1>
+      <p class="lede">
+        One focused desktop workspace uniting all 10 mythical Colorado Startups AI teammates. Explore every desk free in
+        Sample Mode, keep keys in your OS Keychain or Credential Locker, and approve actions before they run.
+      </p>
+      <p class="btn-row">
+        <Button variant="primary" href="#teammates">Meet the 10 teammates</Button>
+        <Button variant="secondary" href="/support/">Support</Button>
+        <Button variant="quiet" href="/privacy/#colympus-desktop-app">Privacy details</Button>
+      </p>
+      <p class="ai-note" data-disclosure>{COLYMPUS_DISCLOSURE}</p>
+    </div>
+  </section>
+
+  <section class="section section--band" id="teammates" aria-labelledby="teammates-title">
+    <div class="wrap stack">
+      <h2 id="teammates-title">The 10 AI teammates</h2>
+      <p>Each teammate is an AI agent with a focused role, Sample Mode prompts, and explicit handoff paths.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="The 10 Colympus AI teammates">
+        <table class="colympus-table" data-teammates>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Title</th>
+              <th scope="col">Role</th>
+              <th scope="col">Focus</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              TEAMMATES.map((t) => (
+                <tr data-teammate={t.slug}>
+                  <th scope="row">{t.name}</th>
+                  <td>{t.title}</td>
+                  <td>{t.role}</td>
+                  <td>{t.focus}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="how-it-works" aria-labelledby="how-title">
+    <div class="wrap stack">
+      <h2 id="how-title">How Colympus works</h2>
+      <div class="cap-grid" data-capabilities>
+        {
+          CAPABILITIES.map((c) => (
+            <article class="panel">
+              <h3>{c.name}</h3>
+              <p>{c.detail}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="platforms" aria-labelledby="platforms-title">
+    <div class="wrap stack">
+      <h2 id="platforms-title">Platforms and open source</h2>
+      <p>Colympus runs on macOS, Windows, and Linux. Start free in Sample Mode on every platform.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Colympus supported platforms and pricing">
+        <table class="colympus-table" data-platforms>
+          <thead>
+            <tr>
+              <th scope="col">Platform</th>
+              <th scope="col">Package / Release</th>
+              <th scope="col">Pricing</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              PLATFORMS.map((p) => (
+                <tr>
+                  <th scope="row">{p.platform}</th>
+                  <td><code>{p.id}</code></td>
+                  <td>{p.pricing}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="btn-row">
+        <Button variant="secondary" href={COLYMPUS_LINUX_RELEASE}>Download free for Linux</Button>
+        <Button variant="secondary" href={COLYMPUS_REPO}>View source on GitHub</Button>
+        <Button variant="quiet" href={COLYMPUS_WIKI}>Read the Wiki</Button>
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="privacy-and-security" aria-labelledby="privacy-title">
+    <div class="wrap stack">
+      <h2 id="privacy-title">Privacy, BYOK, and zero telemetry</h2>
+      <p>
+        Optional cloud BYOK providers ({providerList}) are disabled until you add your own key and opt in per provider.
+        Local Ollama stays on loopback <code>127.0.0.1</code>.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Colympus privacy and security controls">
+        <table class="colympus-table" data-privacy-controls>
+          <thead>
+            <tr>
+              <th scope="col">Control</th>
+              <th scope="col">How it works</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              PRIVACY_CONTROLS.map((row) => (
+                <tr>
+                  <th scope="row">{row.control}</th>
+                  <td>{row.detail}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="btn-row">
+        <Button variant="primary" href="/privacy/#colympus-desktop-app">Read the Privacy Policy</Button>
+        <Button variant="secondary" href="/support/">Get support</Button>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .colympus-hero {
+    background:
+      radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 22%, transparent), transparent 70%),
+      var(--c-ground);
+  }
+  #teammates,
+  #how-it-works,
+  #platforms,
+  #privacy-and-security {
+    scroll-margin-top: var(--s-7);
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .colympus-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--c-surface);
+  }
+  .colympus-table th,
+  .colympus-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .colympus-table code {
+    overflow-wrap: anywhere;
+  }
+  .cap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+  }
+  .cap-grid h3 {
+    font-size: var(--t-step-0);
+    margin-bottom: var(--s-2);
+  }
+  .cap-grid p {
+    margin: 0;
+  }
+</style>
