@@ -87,7 +87,7 @@
   "width": 368,
   "height": 207
  },
- "zone-therma-mesa": {
+ "zone-therma-caldera": {
   "west": -107.98197,
   "south": 37.0532,
   "east": -107.45292,
@@ -95,11 +95,27 @@
   "width": 640,
   "height": 470
  },
- "thumb-therma-mesa": {
+ "thumb-therma-caldera": {
   "west": -108.10885,
   "south": 37.03253,
   "east": -107.32604,
   "north": 37.38323,
+  "width": 368,
+  "height": 207
+ },
+ "zone-helios-mesa": {
+  "west": -108.82799,
+  "south": 38.94291,
+  "east": -108.26768,
+  "north": 39.26223,
+  "width": 640,
+  "height": 470
+ },
+ "thumb-helios-mesa": {
+  "west": -108.86534,
+  "south": 38.96402,
+  "east": -108.23033,
+  "north": 39.24121,
   "width": 368,
   "height": 207
  }

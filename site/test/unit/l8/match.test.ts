@@ -16,9 +16,9 @@ const DATA = fileURLToPath(new URL("../../../../data/regions/", import.meta.url)
 const yamlOf = (id: string) => parse(readFileSync(path.join(DATA, `${id}.yaml`), "utf8")) as Record<string, unknown>;
 
 describe("REGIONS", () => {
-  it("loads the six regions from data/regions/ in display order", () => {
-    expect(REGIONS.map((r) => r.id)).toEqual(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa"]);
-    expect(REGIONS.map((r) => r.order)).toEqual([1, 2, 3, 4, 5, 6]);
+  it("loads the seven regions from data/regions/ in display order", () => {
+    expect(REGIONS.map((r) => r.id)).toEqual(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"]);
+    expect(REGIONS.map((r) => r.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   // Decision 45, re-cut by Paul on 2026-11-15: the cities on the corners of
@@ -31,7 +31,8 @@ describe("REGIONS", () => {
       "fusion-canyon": ["Fort Collins", "Loveland", "Windsor", "Greeley"],
       "genome-basin": ["Aurora", "Glendale", "Cherry Hills Village"],
       "aero-plateau": ["Centennial", "Lone Tree", "Greenwood Village"],
-      "therma-mesa": ["Durango", "Bayfield", "Ignacio"],
+      "therma-caldera": ["Durango", "Bayfield", "Ignacio"],
+      "helios-mesa": ["Grand Junction", "Fruita", "Palisade"],
     });
   });
 });
@@ -54,9 +55,9 @@ describe("regionForCity", () => {
     ["Centennial", "aero-plateau"],
     ["Lone Tree", "aero-plateau"],
     ["Greenwood Village", "aero-plateau"],
-    ["Durango", "therma-mesa"],
-    ["Bayfield", "therma-mesa"],
-    ["Ignacio", "therma-mesa"],
+    ["Durango", "therma-caldera"],
+    ["Bayfield", "therma-caldera"],
+    ["Ignacio", "therma-caldera"],
   ])("maps the core city %s to %s", (city, region) => {
     expect(regionForCity(city)).toBe(region);
   });
@@ -66,7 +67,7 @@ describe("regionForCity", () => {
     ["Longmont", "photon-mountain"],
     ["Castle Rock", "aero-plateau"],
     ["Parker", "aero-plateau"],
-    ["Pagosa Springs", "therma-mesa"],
+    ["Pagosa Springs", "therma-caldera"],
     ["Monument", "space-peak"],
     ["Manitou Springs", "space-peak"],
     ["Cascade", "space-peak"],
@@ -89,7 +90,7 @@ describe("regionForCity", () => {
   // The default fallback (fallbackRegion in src/lib/regions/match.ts; Paul's
   // rule is a Project 2 card). When Paul writes his own rule, these cases
   // change with it.
-  it.each(["Grand Junction", "Frederick", "Bailey", "Nowhere Junction"])(
+  it.each(["Steamboat Springs", "Frederick", "Bailey", "Nowhere Junction"])(
     "sends the unlisted city %s to elsewhere",
     (city) => {
       expect(regionForCity(city)).toBe(ELSEWHERE);
@@ -118,7 +119,7 @@ describe("parseRegions", () => {
   const docs = REGION_IDS.map(yamlOf);
 
   it("accepts the real files", () => {
-    expect(parseRegions(docs).map((r) => r.id)).toEqual(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa"]);
+    expect(parseRegions(docs).map((r) => r.id)).toEqual(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"]);
   });
 
   it("refuses a city listed by two regions", () => {

@@ -624,9 +624,108 @@
         }
       }
     },
-    "therma-mesa": {
-      "site": "therma-mesa",
-      "origin": "https://thermamesa.co",
+    "therma-caldera": {
+      "site": "therma-caldera",
+      "origin": "https://thermacaldera.co",
+      "paths": {
+        "/startups/": {
+          "status": 200
+        },
+        "/investors/": {
+          "status": 200
+        },
+        "/sponsors/": {
+          "status": 200
+        },
+        "/mentors/": {
+          "status": 200
+        },
+        "/resources/": {
+          "status": 200
+        },
+        "/events/": {
+          "status": 200
+        },
+        "/map/": {
+          "status": 200
+        },
+        "/community/": {
+          "status": 200
+        },
+        "/search/": {
+          "status": 200
+        },
+        "/ai/": {
+          "status": 200
+        },
+        "/connect/": {
+          "status": 200
+        },
+        "/mcp": {
+          "status": 405
+        }
+      },
+      "home": {
+        "nav": [
+          {
+            "label": "Startups",
+            "href": "/startups/"
+          },
+          {
+            "label": "Investors",
+            "href": "/investors/"
+          },
+          {
+            "label": "Sponsors",
+            "href": "/sponsors/"
+          },
+          {
+            "label": "Mentors",
+            "href": "/mentors/"
+          },
+          {
+            "label": "Resources",
+            "href": "/resources/"
+          },
+          {
+            "label": "Events",
+            "href": "/events/"
+          },
+          {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "Community",
+            "href": "/community/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/ai/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          }
+        ],
+        "slack": true,
+        "linkedinGroup": true,
+        "siteSearch": true
+      },
+      "pages": {
+        "/map/": {
+          "liveMap": true,
+          "filter": true
+        }
+      }
+    },
+    "helios-mesa": {
+      "site": "helios-mesa",
+      "origin": "https://heliosmesa.co",
       "paths": {
         "/startups/": {
           "status": 200

@@ -16,7 +16,8 @@ export const REGION_TOKENS: Readonly<Record<RegionId, `--c-region-${RegionId}`>>
   "fusion-canyon": "--c-region-fusion-canyon",
   "genome-basin": "--c-region-genome-basin",
   "aero-plateau": "--c-region-aero-plateau",
-  "therma-mesa": "--c-region-therma-mesa",
+  "therma-caldera": "--c-region-therma-caldera",
+  "helios-mesa": "--c-region-helios-mesa",
 };
 
 // The same colors as CSS values, for a style attribute, an SVG fill or a
@@ -27,5 +28,6 @@ export const REGION_COLORS: Readonly<Record<RegionId, string>> = {
   "fusion-canyon": `var(${REGION_TOKENS["fusion-canyon"]})`,
   "genome-basin": `var(${REGION_TOKENS["genome-basin"]})`,
   "aero-plateau": `var(${REGION_TOKENS["aero-plateau"]})`,
-  "therma-mesa": `var(${REGION_TOKENS["therma-mesa"]})`,
+  "therma-caldera": `var(${REGION_TOKENS["therma-caldera"]})`,
+  "helios-mesa": `var(${REGION_TOKENS["helios-mesa"]})`,
 };

@@ -73,13 +73,13 @@ const surroundingTotal = payload.counts
   : 0;
 ---
 
-<BaseLayout title="Colorado 3D Startup Map" description="Interactive 3D map of Colorado's six startup regions, cities, startups, investors, sponsors, mentors, resources, and events.">
+<BaseLayout title="Colorado 3D Startup Map" description="Interactive 3D map of Colorado's seven startup regions, cities, startups, investors, sponsors, mentors, resources, and events.">
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
-      <p class="kicker">Six Regions, One Map</p>
+      <p class="kicker">Seven Regions, One Map</p>
       <h1 id="page-title">Colorado 3D Startup Map</h1>
       <p class="lede">
-        Explore all six startup regions over 3D terrain. Road loops serve as descriptive area guides, much like Silicon Valley, so nearby organizations just beyond a road loop still count as part of their regional community.
+        Explore all seven startup regions over 3D terrain. Road loops serve as descriptive area guides, much like Silicon Valley, so nearby organizations just beyond a road loop still count as part of their regional community.
       </p>
 
       <div class="map-kpis" role="region" aria-label="Placement summary">
@@ -112,7 +112,7 @@ const surroundingTotal = payload.counts
 
         <div class="frame">
           <div class="live-canvas" data-map3d-canvas data-live-map hidden></div>
-          <svg class="poster" viewBox={`0 0 ${poster.width} ${poster.height}`} role="img" aria-label="Six Colorado startup regions and city activity">
+          <svg class="poster" viewBox={`0 0 ${poster.width} ${poster.height}`} role="img" aria-label="Seven Colorado startup regions and city activity">
             <rect width={poster.width} height={poster.height} rx="8" fill="var(--c-surface)" />
             {poster.rings.map((r) => (
               <path d={r.d} fill={r.color} fill-opacity="0.16" fill-rule="evenodd" stroke={r.color} stroke-width="2.5" stroke-linejoin="round" />
@@ -140,7 +140,7 @@ const surroundingTotal = payload.counts
         <script type="application/json" data-map3d-payload set:html={payloadJson} />
       </div>
 
-      <section class="regions-grid" aria-label="Six startup regions">
+      <section class="regions-grid" aria-label="Seven startup regions">
         <h2>Regional Sites</h2>
         <ul>
           {payload.regions.map((r) => {

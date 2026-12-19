@@ -1,8 +1,8 @@
 {
-  "id": "therma-mesa",
-  "name": "Therma Mesa",
-  "domain": "thermamesa.co",
-  "region": "therma-mesa",
+  "id": "helios-mesa",
+  "name": "Helios Mesa",
+  "domain": "heliosmesa.co",
+  "region": "helios-mesa",
   "extraLinks": [
     {
       "label": "About",
@@ -10,7 +10,7 @@
     }
   ],
   "baseline": {
-    "date": "2026-12-14",
+    "date": "2026-12-19",
     "grades": {
       "startups": "present",
       "investors": "present",

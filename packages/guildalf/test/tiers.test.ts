@@ -21,11 +21,11 @@ describe("@cs/guildalf tiers and regional halls", () => {
     assert.equal(tierForMetrics(100_000_000, 0).code, "L5");
   });
 
-  it("includes all six canonical regional halls and valid guild URLs", () => {
+  it("includes all seven canonical regional halls and valid guild URLs", () => {
     assert.equal(CANONICAL_TIERS.length, 6);
-    assert.equal(REGIONAL_HALLS.length, 6);
-    assert.equal(hallForRegion("therma-mesa")?.name, "Therma Mesa Hall");
-    assert.equal(hallForRegion("therma-mesa")?.hallUrl, `${GUILD_URL}/halls/therma-mesa`);
+    assert.equal(REGIONAL_HALLS.length, 7);
+    assert.equal(hallForRegion("therma-caldera")?.name, "Therma Caldera Hall");
+    assert.equal(hallForRegion("therma-caldera")?.hallUrl, `${GUILD_URL}/halls/therma-caldera`);
     assert.equal(hallForRegion("unknown"), undefined);
     assert.equal(tierUrl("l2-basecamp"), `${GUILD_URL}/halls/l2-basecamp`);
     assert.ok(CANONICAL_TIERS[0]!.revLabel.includes("revenue"));

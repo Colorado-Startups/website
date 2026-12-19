@@ -1,7 +1,7 @@
 ---
 // The Activity Leaderboard (Paul, 2026-12-09: "Regions are always ranked.
 // We're making everything a game with fun and friendly competition."): the
-// six regions #1 to #6 by activity, a friendly game over open listings. Each
+// seven regions #1 to #7 by activity, a friendly game over open listings. Each
 // count reads the canonical collection its general page shows, and links to
 // that page filtered to the region, so every number is one click from its
 // list. The formula is printed on the table, and the attribution line says
@@ -32,7 +32,7 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
 <div class="board">
   <table class="board__table">
     <caption class="visually-hidden">
-      The six regions ranked by activity. {ACTIVITY_FORMULA}.
+      The seven regions ranked by activity. {ACTIVITY_FORMULA}.
     </caption>
     <thead>
       <tr>

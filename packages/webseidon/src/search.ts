@@ -51,11 +51,18 @@ export const ECOSYSTEM_SEARCH_SITES: readonly EcosystemSearchSite[] = [
     scopeLabel: "Eastern Plains & Airport",
   },
   {
-    id: "therma-mesa",
-    name: "Therma Mesa",
-    origin: "https://thermamesa.co",
-    accent: "#B45309",
-    scopeLabel: "Western Slope & Mountains",
+    id: "therma-caldera",
+    name: "Therma Caldera",
+    origin: "https://thermacaldera.co",
+    accent: "#269836",
+    scopeLabel: "Southwest Colorado",
+  },
+  {
+    id: "helios-mesa",
+    name: "Helios Mesa",
+    origin: "https://heliosmesa.co",
+    accent: "#0689D7",
+    scopeLabel: "Grand Valley & Western Slope",
   },
 ];
 

@@ -70,7 +70,7 @@ const statewidePayload: Map3DPayload = {
     { id: "s1", title: "Alpha", category: "startups", city: "Denver North", regionId: "photon-mountain", placement: "inside", lon: -104.99, lat: 39.77 },
     { id: "i1", title: "Peak VC", category: "investors", city: "Denver North", regionId: "photon-mountain", placement: "surrounding", lon: -105.0, lat: 39.8 },
     { id: "m1", title: "COS Mentor", category: "mentors", city: "Colorado Springs", regionId: "space-peak", placement: "inside", lon: -104.82, lat: 38.83 },
-    { id: "e-vail", title: "Ski Day", category: "events", city: "Vail", regionId: "therma-mesa", placement: "elsewhere", lon: -106.37, lat: 39.64 },
+    { id: "e-vail", title: "Ski Day", category: "events", city: "Vail", regionId: "therma-caldera", placement: "elsewhere", lon: -106.37, lat: 39.64 },
   ],
 };
 
@@ -83,9 +83,9 @@ test("CAMERA_PRESETS includes Strategic, 3D Iso, and Street views", () => {
   assert.ok((CAMERA_PRESETS[1]?.pitch ?? 0) > 45);
 });
 
-test("REGION_SITE_URLS maps all six canonical regions to .co HTTPS origins", () => {
+test("REGION_SITE_URLS maps all seven canonical regions to .co HTTPS origins", () => {
   const keys = Object.keys(REGION_SITE_URLS);
-  assert.equal(keys.length, 6);
+  assert.equal(keys.length, 7);
   for (const url of Object.values(REGION_SITE_URLS)) {
     assert.match(url, /^https:\/\/[a-z]+\.co$/);
   }

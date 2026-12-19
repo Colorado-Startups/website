@@ -54,7 +54,7 @@ const valid = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("the seats and their courses", () => {
-  it("names the 30 seats Paul opened for applications", () => {
+  it("names the 33 seats Paul opened for applications", () => {
     expect([...APPLY_ROLE_IDS]).toEqual([
       "linkedin-network-captain",
       "slack-community-lead",
@@ -64,7 +64,8 @@ describe("the seats and their courses", () => {
       "fusion-canyon-connector",
       "genome-basin-connector",
       "aero-plateau-connector",
-      "therma-mesa-connector",
+      "therma-caldera-connector",
+      "helios-mesa-connector",
       "boulder-host",
       "denver-host",
       "golden-host",
@@ -80,6 +81,8 @@ describe("the seats and their courses", () => {
       "lone-tree-host",
       "bayfield-host",
       "durango-host",
+      "fruita-host",
+      "grand-junction-host",
       "events-maintainer",
       "investors-maintainer",
       "perks-maintainer",
@@ -113,7 +116,7 @@ describe("the seats and their courses", () => {
 describe("positions.yaml agrees with REQUIRED_COURSES", () => {
   const applying = positions.filter((p) => p.apply);
 
-  it("gives all 30 seats an apply block, each open and unpaid in its copy", () => {
+  it("gives all 33 seats an apply block, each open and unpaid in its copy", () => {
     expect(applying.map((p) => p.id).sort()).toEqual([...APPLY_ROLE_IDS].sort());
     expect(positions.filter((p) => p.status === "open" && !p.apply?.open)).toEqual([]);
     for (const p of applying) expect(p.apply?.open, p.id).toBe(true);
@@ -121,7 +124,7 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
 
   it("keeps every city host title to at most two words plus Host", () => {
     const hosts = positions.filter((p) => p.area === "city");
-    expect(hosts).toHaveLength(15);
+    expect(hosts).toHaveLength(17);
     for (const host of hosts) {
       expect(host.title, host.id).toMatch(/ Host$/);
       expect(host.title, host.id).not.toMatch(/[&/]/);
@@ -162,7 +165,8 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
       "fusion-canyon-connector": "Fusion Canyon Connector",
       "genome-basin-connector": "Genome Basin Connector",
       "aero-plateau-connector": "Aero Plateau Connector",
-      "therma-mesa-connector": "Therma Mesa Connector",
+      "therma-caldera-connector": "Therma Caldera Connector",
+      "helios-mesa-connector": "Helios Mesa Connector",
       "boulder-host": "Boulder Host",
       "denver-host": "Denver Host",
       "golden-host": "Golden Host",
@@ -178,6 +182,8 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
       "lone-tree-host": "Lone Tree Host",
       "bayfield-host": "Bayfield Host",
       "durango-host": "Durango Host",
+      "fruita-host": "Fruita Host",
+      "grand-junction-host": "Grand Junction Host",
       "events-maintainer": "Events Maintainer",
       "investors-maintainer": "Investors Maintainer",
       "perks-maintainer": "Perks Maintainer",
@@ -323,19 +329,20 @@ describe("LINK_HOSTS: where an applicant's links may point", () => {
   });
 });
 
-describe("0400, 0800, 0900, and 1000 applications migrations agree with the contract", () => {
+describe("0400, 0800, 0900, 1000, and 1200 applications migrations agree with the contract", () => {
   const sql400 = readFileSync(new URL("migrations/0400_applications.sql", SITE), "utf8");
   const sql800 = readFileSync(new URL("migrations/0800_applications_roles.sql", SITE), "utf8");
   const sql900 = readFileSync(new URL("migrations/0900_applications_roles.sql", SITE), "utf8");
   const sql1000 = readFileSync(new URL("migrations/1000_applications_roles.sql", SITE), "utf8");
+  const sql1200 = readFileSync(new URL("migrations/1200_applications_roles_helios_caldera.sql", SITE), "utf8");
 
-  it("checks role against exactly APPLY_ROLE_IDS in 1000_applications_roles.sql", () => {
-    const list = sql1000.match(/CHECK \(role IN \(([^)]+)\)\)/)?.[1] ?? "";
+  it("checks role against exactly APPLY_ROLE_IDS in 1200_applications_roles_helios_caldera.sql", () => {
+    const list = sql1200.match(/CHECK \(role IN \(([^)]+)\)\)/)?.[1] ?? "";
     expect(list.split(",").map((v) => v.trim().replace(/'/g, ""))).toEqual([...APPLY_ROLE_IDS]);
   });
 
   it("checks badges is JSON and that a decided row keeps no applicant field", () => {
-    for (const sql of [sql400, sql800, sql900, sql1000]) {
+    for (const sql of [sql400, sql800, sql900, sql1000, sql1200]) {
       expect(sql).toContain("CHECK (badges IS NULL OR json_valid(badges))");
       const decided = sql.slice(sql.indexOf("status IN ('new', 'reviewing')"));
       for (const col of ["name", "email", "based_in", "linkedin", "why", "badges", "anything_else"]) {

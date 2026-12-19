@@ -22,7 +22,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(headers).toContain("Cache-Control: public, max-age=3600");
   });
 
-  it("ships upgraded llms.txt with hubs, apps, all six regions and all five keeper endpoints", () => {
+  it("ships upgraded llms.txt with hubs, apps, all seven regions and all five keeper endpoints", () => {
     const llms = readDist("llms.txt");
     for (const needle of [
       "/perks/",
@@ -45,7 +45,8 @@ describe("P4 GEO and programmatic SEO", () => {
       "Fusion Canyon",
       "Genome Basin",
       "Aero Plateau",
-      "Therma Mesa",
+      "Therma Caldera",
+      "Helios Mesa",
     ]) {
       expect(llms).toContain(needle);
     }
@@ -59,7 +60,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).toContain("Leaderboard honorees");
     expect(full).toContain("Resource type counts");
     expect(full).toContain("Upcoming events");
-    for (const place of ["Photon Mountain", "Space Peak", "Fusion Canyon", "Genome Basin", "Aero Plateau", "Therma Mesa"]) {
+    for (const place of ["Photon Mountain", "Space Peak", "Fusion Canyon", "Genome Basin", "Aero Plateau", "Therma Caldera"]) {
       expect(full).toContain(place);
     }
     expect(full).toContain("/startups/");

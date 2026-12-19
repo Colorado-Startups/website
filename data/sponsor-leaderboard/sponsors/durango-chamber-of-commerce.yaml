@@ -2,7 +2,7 @@ id: durango-chamber-of-commerce
 name: "Durango Chamber of Commerce"
 website: "https://durangobusiness.org/"
 hq_city: "Durango"
-region: therma-mesa
+region: therma-caldera
 sponsor_type: economic-development
 support_types:
   - "event-backing"

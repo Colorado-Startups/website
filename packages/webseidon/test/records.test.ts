@@ -17,7 +17,7 @@ test("a region's own records come first, and the rest of Colorado follows in its
 });
 
 test("a region with no record of its own still has the statewide group, so no tab is empty", () => {
-  const { own, statewide } = regionFirst(rows, "therma-mesa");
+  const { own, statewide } = regionFirst(rows, "therma-caldera");
   assert.deepEqual(own, []);
   assert.equal(statewide.length, 4);
 });

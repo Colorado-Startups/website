@@ -1,13 +1,13 @@
 # The site contract
 
-Colorado Startups runs seven sites: coloradostartups.org and one for each of the six regions. Every site carries the same ten surfaces. This folder says what they are, and a check grades each site against them.
+Colorado Startups runs eight sites: coloradostartups.org and one for each of the seven regions. Every site carries the same ten surfaces. This folder says what they are, and a check grades each site against them.
 
 ```mermaid
 flowchart LR
   C["contract.json<br/>ten surfaces"] --> K["scripts/sites/check.mjs"]
   S["&lt;id&gt;/site.json<br/>domain, stand-ins, baseline"] --> K
-  L["Seven live sites<br/>GET only"] --> K
-  K --> G["A grid: 10 by 7"]
+  L["Eight live sites<br/>GET only"] --> K
+  K --> G["A grid: 10 by 8"]
   K --> X{"A cell below<br/>its baseline?"}
   X -->|"yes"| R["Exit 1"]
   X -->|"no"| O["Exit 0"]
@@ -42,7 +42,7 @@ A path answers when it returns 2xx, or redirects within the site to a page that 
 | search | The path answers, or the home page has a site search | The stand-in page has a filter | Neither |
 | connect | A connect page answers and `/mcp` answers an AI client | One of the two | Neither |
 
-A ✓ is stricter. Every contract path answers, the main nav carries the contract label on a contract path, and the grade is present. The goal of the shared shell is 70 of 70 cells with a ✓.
+A ✓ is stricter. Every contract path answers, the main nav carries the contract label on a contract path, and the grade is present. The goal of the shared shell is 80 of 80 cells with a ✓.
 
 | The check reads | As |
 | --- | --- |

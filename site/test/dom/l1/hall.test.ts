@@ -55,8 +55,9 @@ const EXTERNAL_HOSTS = new Set([
   "spacepeak.co",
   "fusioncanyon.co",
   "aeroplateau.co",
-  "thermamesa.co",
+  "thermacaldera.co",
   "genomebasin.co",
+  "heliosmesa.co",
 ]);
 // Short links that the built _redirects sends off the site with a 302: the
 // Slack sign-up (#128). redirects.test.ts checks where they land.
@@ -89,11 +90,11 @@ describe("home page", () => {
     expect(main.querySelector("[data-colorado-map]")).toBeNull();
   });
 
-  it("links all six regions ranked #1 to #6 in Region Games order, each linking to its page", () => {
+  it("links all seven regions ranked #1 to #7 in Region Games order, each linking to its page", () => {
     const regions = REGION_IDS.map((id) => yamlFile<{ id: string; name: string }>("data/regions/" + id + ".yaml"));
     const nameById = new Map(regions.map((r) => [r.id, r.name]));
     const chips = [...main.querySelectorAll(".region-link")];
-    expect(chips).toHaveLength(6);
+    expect(chips).toHaveLength(7);
     expect(chips.map((c) => c.getAttribute("href")).sort()).toEqual([...REGION_IDS].map((id) => `/regions/${id}/`).sort());
     for (const chip of chips) {
       const id = chip.getAttribute("href")!.split("/").filter(Boolean).pop()!;

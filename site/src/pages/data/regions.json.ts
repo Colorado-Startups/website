@@ -1,4 +1,4 @@
-// GET /data/regions.json: the six regions, their cities, the ids of the
+// GET /data/regions.json: the seven regions, their cities, the ids of the
 // Startup Resources listings in each, and the Activity Leaderboard's counts,
 // ranks and geography. The /mcp Worker reads it for the region tool, the
 // region filter on resources and the regions_ranking tool (worker/mcp/data.ts).

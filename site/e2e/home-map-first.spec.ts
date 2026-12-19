@@ -46,7 +46,7 @@ test.describe("home at 1280 px", () => {
     expect(map.width, "map spans full width").toBeGreaterThanOrEqual(1000);
     expect(map.y, "the map follows the join buttons").toBeGreaterThanOrEqual(Math.max(slack.y + slack.height, linkedin.y + linkedin.height));
     const rows = page.locator(ROWS);
-    await expect(rows).toHaveCount(6);
+    await expect(rows).toHaveCount(7);
     for (const row of await rows.all()) {
       const r = (await row.boundingBox())!;
       expect(r.y, "Region Games rows sit beneath the full-width map").toBeGreaterThanOrEqual(map.y + map.height - 2);
@@ -59,7 +59,7 @@ test.describe("home at 1280 px", () => {
     await page.goto("/");
     const hits = page.locator("#home-map a.colorado-map__hit--zone");
     const count = await hits.count();
-    expect(count).toBe(6);
+    expect(count).toBe(7);
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press("Tab");
       if (await hits.first().evaluate((a) => a === document.activeElement)) break;
@@ -87,7 +87,7 @@ test.describe("home at 1280 px", () => {
     await page.goto("/");
     const hits = page.locator("#home-map a.colorado-map__hit--zone");
     const count = await hits.count();
-    expect(count).toBe(6);
+    expect(count).toBe(7);
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press("Tab");
       if (await hits.first().evaluate((a) => a === document.activeElement)) break;
@@ -165,7 +165,7 @@ for (const viewport of [
 ]) {
   test(`clicking every #home-map region hit target at ${viewport.width} px opens its own region page`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    const regions = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa"];
+    const regions = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera"];
     for (const id of regions) {
       await page.goto("/");
       const hit = page.locator(`#home-map a.colorado-map__hit[href="/regions/${id}/"]`);

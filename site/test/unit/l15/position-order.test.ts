@@ -78,7 +78,7 @@ describe("comparePositions over data/team/positions.yaml", () => {
   const file = path.resolve(import.meta.dirname, "../../../../data/team/positions.yaml");
   const positions = (parse(readFileSync(file, "utf8")) as unknown[]).map((p) => PositionSchema.parse(p));
 
-  it("lists the 30 seats in the order /get-involved/ shows them", () => {
+  it("lists the 33 seats in the order /get-involved/ shows them", () => {
     expect(ids([...positions].sort(comparePositions(REGIONS)))).toEqual([
       "linkedin-network-captain",
       "slack-community-lead",
@@ -88,7 +88,8 @@ describe("comparePositions over data/team/positions.yaml", () => {
       "fusion-canyon-connector",
       "genome-basin-connector",
       "aero-plateau-connector",
-      "therma-mesa-connector",
+      "therma-caldera-connector",
+      "helios-mesa-connector",
       "boulder-host",
       "denver-host",
       "golden-host",
@@ -104,6 +105,8 @@ describe("comparePositions over data/team/positions.yaml", () => {
       "lone-tree-host",
       "bayfield-host",
       "durango-host",
+      "fruita-host",
+      "grand-junction-host",
       "events-maintainer",
       "investors-maintainer",
       "perks-maintainer",

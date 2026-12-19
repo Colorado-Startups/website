@@ -51,9 +51,9 @@ describe("Region Games scoreboard on home", () => {
     for (const n of nums(card, (k) => `[data-count='${k}'] dd`)) expect(n).toMatch(/^\d+$/);
   });
 
-  it("ranks all six regions #1 to #6 matching /data/regions.json with joint Colorado Compute attribution", () => {
+  it("ranks all seven regions #1 to #7 matching /data/regions.json with joint Colorado Compute attribution", () => {
     const rows = [...table.querySelectorAll("tbody tr[data-zone-row]")];
-    expect(rows.map((r) => Number(r.getAttribute("data-rank")))).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(rows.map((r) => Number(r.getAttribute("data-rank")))).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(rows.map((r) => r.getAttribute("data-zone-row")).sort()).toEqual([...REGION_IDS].sort());
 
     const api = JSON.parse(readDist("data/regions.json")) as Array<{

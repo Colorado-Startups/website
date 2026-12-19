@@ -10,7 +10,8 @@ export const REGION_LABELS: Record<RegionId, string> = {
   "fusion-canyon": "Fusion Canyon",
   "genome-basin": "Genome Basin",
   "aero-plateau": "Aero Plateau",
-  "therma-mesa": "Therma Mesa",
+  "therma-caldera": "Therma Caldera",
+  "helios-mesa": "Helios Mesa",
 };
 
 export const STAGE_LABELS: Record<Stage, string> = {

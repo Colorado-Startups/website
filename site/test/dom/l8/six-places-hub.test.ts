@@ -6,8 +6,8 @@ import { readDist } from "../pages";
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-describe("Wave 2 6-Place Hub, directories and open data", () => {
-  it("/data/regions.json exposes all six places, 4-way counts and activity ranks", () => {
+describe("Wave 2 7-Place Hub, directories and open data", () => {
+  it("/data/regions.json exposes all seven places, 4-way counts and activity ranks", () => {
     const data = JSON.parse(readDist("data/regions.json")) as Array<{
       id: string;
       counts: { startups: number; investors: number; events: number; resources: number };
@@ -15,19 +15,19 @@ describe("Wave 2 6-Place Hub, directories and open data", () => {
     }>;
     expect(data.map((r) => r.id)).toEqual([...REGION_IDS]);
     const ranks = data.map((r) => r.activity.rank).sort((a, b) => a - b);
-    expect(ranks).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(ranks).toEqual([1, 2, 3, 4, 5, 6, 7]);
     for (const r of data) {
-      expect(r.activity.totalRegions).toBe(6);
+      expect(r.activity.totalRegions).toBe(7);
       const sum = r.counts.startups + r.counts.investors + r.counts.events + r.counts.resources;
       expect(r.activity.score).toBe(sum);
     }
   });
 
-  it("/regions/ renders the Activity Leaderboard with all six places ranked #1 to #6", () => {
+  it("/regions/ renders the Activity Leaderboard with all seven places ranked #1 to #7", () => {
     const page = doc("regions/index.html");
     const rows = [...page.querySelectorAll<HTMLElement>(".board__table tbody tr[data-region]")];
-    expect(rows).toHaveLength(6);
-    expect(rows.map((r) => Number(r.dataset.rank))).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(rows).toHaveLength(7);
+    expect(rows.map((r) => Number(r.dataset.rank))).toEqual([1, 2, 3, 4, 5, 6, 7]);
     const md = readDist("regions/index.md");
     expect(md).toContain("## The Activity Leaderboard");
     for (const id of REGION_IDS) {
@@ -40,7 +40,7 @@ describe("Wave 2 6-Place Hub, directories and open data", () => {
       const page = doc(`regions/${id}/index.html`);
       const band = page.querySelector("[data-activity-band]");
       expect(band, id).not.toBeNull();
-      expect(text(band?.querySelector(".activity-band__rank"))).toMatch(/^#[1-6] of 6$/);
+      expect(text(band?.querySelector(".activity-band__rank"))).toMatch(/^#[1-7] of 7$/);
       const md = readDist(`regions/${id}/index.md`);
       expect(md).toContain("Activity rank: #");
     }

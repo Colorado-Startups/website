@@ -148,7 +148,7 @@ aero-plateau:
     ramps: true
     to: [-104.8259, 39.7722] # I-70
 
-therma-mesa:
+therma-caldera:
   # Expanded 2026-12-11 (Paul): east of Bayfield and south to Ignacio via
   # CR 526/523, CR 334, and CO-151/CO-172 (98 sq mi, 1.03x SV, 8 roads).
   - road: Florida Rd
@@ -175,3 +175,30 @@ therma-mesa:
   - road: US-550 and Camino del Rio
     names: [US Hwy 160, US Hwy 550, S Cam del Rio, Cam del Rio, W 14th St, Main Ave]
     to: [-107.87861, 37.27987] # Florida Rd, Durango
+
+helios-mesa:
+  # Added 2026-12-19 (Paul, Decision 140): Grand Junction, Fruita, Palisade loop.
+  - road: K Rd
+    names: [E Aspen Ave, 18 Rd, K Rd]
+    to: [-108.6079, 39.1643] # 24 Rd
+  - road: 24 Rd and I-70
+    names: [24 Rd, I- 70, I-70]
+    to: [-108.3591, 39.1180] # Elberta Ave (Exit 42), Palisade
+  - road: Elberta Ave
+    names: [Elberta Ave, 37 3/10 Rd]
+    to: [-108.3603, 39.1060] # G Rd / W 8th St, Palisade
+  - road: G Rd and Front St
+    names: [G Rd, W 8th St, Front St]
+    to: [-108.4409, 39.0918] # US-6, Clifton
+  - road: US-6 and F Rd
+    names: [US Hwy 6, F Rd]
+    to: [-108.4580, 39.0880] # 32 Rd / CO-141
+  - road: CO-141 and 32 Rd
+    names: [State Hwy 141, 32 Rd]
+    to: [-108.4700, 39.0413] # B 1/2 Rd
+  - road: B 1/2 Rd
+    names: [B 1/2 Rd]
+    to: [-108.5445, 39.0404] # US-50
+  - road: US-50 and CO-340
+    names: [US Hwy 50, S 5th St, State Hwy 340, Broadway, W Aspen Ave]
+    to: [-108.7360, 39.1600] # I-70 / 18 Rd, Fruita

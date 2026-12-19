@@ -91,9 +91,9 @@ const live = !thumb && (Astro.props.live ?? true);
 const focus = zone ? zoneById(zone).properties : undefined;
 const {
   label = focus
-    ? `Map of ${focus.name}, one of the six Colorado Startups regions`
-    : "Map of Colorado with the six Colorado Startups regions outlined",
-  caption = focus ? `${focus.name}.` : "Colorado's six startup regions.",
+    ? `Map of ${focus.name}, one of the seven Colorado Startups regions`
+    : "Map of Colorado with the seven Colorado Startups regions outlined",
+  caption = focus ? `${focus.name}.` : "Colorado's seven startup regions.",
 } = Astro.props;
 const description = focus
   ? `${focus.name} covers ${andList(focus.cities)}. Its line follows ${andList(focus.roads)}.`
@@ -395,13 +395,19 @@ const hits = zone
     visibility: hidden;
     opacity: 0;
   }
+  .colorado-map__card[data-zone="helios-mesa"] {
+    left: auto;
+    right: var(--s-3);
+  }
   @container (width < 40rem) {
     .colorado-map:not([data-dismissed]):has(.colorado-map__hit--zone:focus-visible) .colorado-map__box {
       margin-bottom: 13rem;
     }
-    .colorado-map__card {
+    .colorado-map__card,
+    .colorado-map__card[data-zone="helios-mesa"] {
       top: calc(100% + var(--s-2));
       left: 0;
+      right: auto;
       width: 100%;
     }
   }

@@ -163,7 +163,7 @@ export function regionPlacementBreakdown(
   return { inBoundary, surrounding };
 }
 
-/** The six regions ranked #1 to #6 by activity, deterministic at every tie. */
+/** The seven regions ranked #1 to #7 by activity, deterministic at every tie. */
 export function rankRegions(
   regions: readonly Region[],
   countsFor: (id: RegionId) => RegionCounts,

@@ -2,10 +2,10 @@
 # expanded 2026-12-11 to include Ignacio (98 sq mi, 8 roads) in
 # data/geo/boundaries.yaml. The summary leaves the organizer out: the seat's
 # state lives in data/team/positions.yaml, and the region page shows it.
-id: therma-mesa
-name: Therma Mesa
+id: therma-caldera
+name: Therma Caldera
 summary: >-
-  Therma Mesa is the Colorado Startups region for Durango, Bayfield, Ignacio and
+  Therma Caldera is the Colorado Startups region for Durango, Bayfield, Ignacio and
   Southwest Colorado. It connects geothermal energy on Florida Mesa and in
   Pagosa Springs with solar, space, AI and regional founders.
 cities: [Durango, Bayfield, Ignacio]

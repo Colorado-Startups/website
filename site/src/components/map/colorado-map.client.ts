@@ -51,7 +51,8 @@ const ZONE_DASHES: ReadonlyArray<{ id: RegionId; dash?: number[] }> = [
   { id: "photon-mountain" },
   { id: "fusion-canyon", dash: [8, 4] },
   { id: "space-peak", dash: [2, 3] },
-  { id: "therma-mesa", dash: [12, 4] },
+  { id: "therma-caldera", dash: [12, 4] },
+  { id: "helios-mesa", dash: [4, 4] },
   { id: "aero-plateau", dash: [8, 3, 2, 3] },
   { id: "genome-basin", dash: [8, 3, 2, 3, 2, 3] },
 ];
@@ -214,7 +215,8 @@ async function mount(figure: HTMLElement) {
     "genome-basin": { side: "west", anchor: "right", offset: [-12, 10] },
     "aero-plateau": { side: "west", anchor: "right", offset: [-18, 30] },
     "space-peak": { side: "west", anchor: "right", offset: [-6, 12] },
-    "therma-mesa": { side: "east", anchor: "left", offset: [6, 0] },
+    "therma-caldera": { side: "east", anchor: "left", offset: [6, 0] },
+    "helios-mesa": { side: "east", anchor: "left", offset: [6, 0] },
   };
   for (const z of zone ? [] : ZONES.features) {
     const el = document.createElement("span");

@@ -1,0 +1,27 @@
+{
+  "id": "therma-caldera",
+  "name": "Therma Caldera",
+  "domain": "thermacaldera.co",
+  "region": "therma-caldera",
+  "extraLinks": [
+    {
+      "label": "About",
+      "href": "/about/"
+    }
+  ],
+  "baseline": {
+    "date": "2026-12-14",
+    "grades": {
+      "startups": "present",
+      "investors": "present",
+      "sponsors": "present",
+      "mentors": "present",
+      "resources": "present",
+      "events": "present",
+      "map": "present",
+      "community": "present",
+      "search": "present",
+      "connect": "present"
+    }
+  }
+}

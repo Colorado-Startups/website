@@ -10,10 +10,10 @@ import {
   resolveResultUrl,
 } from "../src/search.ts";
 
-test("ECOSYSTEM_SEARCH_SITES covers main site plus 6 regional .co domains", () => {
-  assert.equal(ECOSYSTEM_SEARCH_SITES.length, 7);
+test("ECOSYSTEM_SEARCH_SITES covers main site plus 7 regional .co domains", () => {
+  assert.equal(ECOSYSTEM_SEARCH_SITES.length, 8);
   assert.equal(ECOSYSTEM_SEARCH_SITES[0]?.origin, "https://coloradostartups.org");
-  assert.equal(otherSearchSites("main").length, 6);
+  assert.equal(otherSearchSites("main").length, 7);
   assert.equal(otherSearchSites("photon-mountain").some((s) => s.id === "photon-mountain"), false);
 });
 
@@ -34,7 +34,7 @@ test("resolveResultUrl accepts first-party and staging same-origin paths while r
 });
 
 test("identifySiteForUrl matches exact origin badge or falls back cleanly", () => {
-  assert.equal(identifySiteForUrl("https://thermamesa.co/startups/", "main").id, "therma-mesa");
+  assert.equal(identifySiteForUrl("https://thermacaldera.co/startups/", "main").id, "therma-caldera");
   assert.equal(identifySiteForUrl("http://127.0.0.1:4321/events/", "photon-mountain").id, "photon-mountain");
 });
 

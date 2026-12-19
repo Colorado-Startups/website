@@ -25,9 +25,10 @@ test("picks a region from the keyboard, keeps it after a reload, and forgets it"
     /Aero Plateau/,
     /Fusion Canyon/,
     /Genome Basin/,
+    /Helios Mesa/,
     /Photon Mountain/,
     /Space Peak/,
-    /Therma Mesa/,
+    /Therma Caldera/,
   ]);
   await expect(chooser(page).getByRole("button", { name: /Aero Plateau/ })).toBeFocused();
   await page.keyboard.press("Escape");

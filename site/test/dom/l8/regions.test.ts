@@ -116,12 +116,12 @@ describe("/regions/", () => {
     expect(text(section)).not.toContain("Durango");
   });
 
-  it("describes six regions across Colorado with no stale three-region copy", () => {
+  it("describes seven regions across Colorado with no stale three-region copy", () => {
     const mainText = text(index.querySelector("main"));
-    expect(mainText).toContain("Six regions across Colorado");
-    expect(mainText).toContain("Six equals, in their fixed order");
+    expect(mainText).toContain("Seven regions across Colorado");
+    expect(mainText).toContain("Seven equals, in their fixed order");
     expect(mainText).not.toMatch(/\bthree regions\b/i);
-    expect(index.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("six Colorado regions");
+    expect(index.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("seven Colorado regions");
   });
 });
 
@@ -447,7 +447,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     const section = page.querySelector("[data-region-resources]")!;
     const items = [...section.querySelectorAll<HTMLElement>("li[data-city]")];
     const regionResources = new Set(regionsApi.find((r) => r.id === id)?.resources ?? []);
-    expect(items.length).toBeGreaterThan(0);
+    if (regionResources.size > 0) expect(items.length).toBeGreaterThan(0);
     expect(items.length).toBeLessThanOrEqual(SHOWN);
     for (const li of items) expect(regionResources.has(li.dataset.id!), li.dataset.id).toBe(true);
     // The tally is the whole region: the sum of its city counts.
@@ -457,14 +457,14 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     expect(items).toHaveLength(Math.min(SHOWN, tally));
     const all = section.querySelector("a[data-see-all]");
     expect(all?.getAttribute("href")).toBe(`/ecosystem-canvas/?region=${id}`);
-    expect(text(all)).toBe(`See all ${tally} in ${region.name}`);
+    expect(text(all)).toBe(tally > 0 ? `See all ${tally} in ${region.name}` : "Browse Startup Resources");
   });
 
   it("links each of its cities into the directory's city filter", () => {
     const links = [...page.querySelectorAll<HTMLAnchorElement>("[data-region-resources] .city-links a:not([data-statewide])")];
     const regionResources = new Set(regionsApi.find((r) => r.id === id)?.resources ?? []);
     const regionCities = new Set(resourcesApi.filter((r) => regionResources.has(r.id)).map((r) => r.city));
-    expect(links.length).toBeGreaterThan(0);
+    if (regionResources.size > 0) expect(links.length).toBeGreaterThan(0);
     for (const a of links) {
       const qs = new URLSearchParams(a.getAttribute("href")!.split("?")[1]);
       const city = qs.get("city")!;

@@ -20,7 +20,8 @@ const REGIONS = [
   { id: "fusion-canyon", name: "Fusion Canyon" },
   { id: "genome-basin", name: "Genome Basin" },
   { id: "aero-plateau", name: "Aero Plateau" },
-  { id: "therma-mesa", name: "Therma Mesa" },
+  { id: "therma-caldera", name: "Therma Caldera" },
+  { id: "helios-mesa", name: "Helios Mesa" },
 ];
 const PAGES = ["/regions/", ...REGIONS.map((r) => `/regions/${r.id}/`)];
 
@@ -90,7 +91,7 @@ for (const width of [360, 375, 480, 1280]) {
 }
 
 test.describe("/regions/", () => {
-  test("shows the map and the six regions in order", async ({ page }) => {
+  test("shows the map and the seven regions in order", async ({ page }) => {
     await page.goto("/regions/");
     await expect(page.getByRole("heading", { level: 1, name: "Regions" })).toBeVisible();
     await expect(page.locator(".region-chips [data-region] .region-chip__name")).toHaveText(REGIONS.map((r) => r.name));

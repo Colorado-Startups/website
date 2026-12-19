@@ -227,6 +227,28 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
       },
     ],
   },
+  "Colorado-Startups/resourzeus": {
+    what: "Runs an open-source exhaustive resource directory engine with Atlas Mastery, static CDN output, and stateless /mcp on $0 Cloudflare Workers.",
+    note: "Apache-2.0 engine and free Linux desktop installer. Not affiliated with Cloudflare or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        commands: ["claude mcp add --transport http resourzeus https://resourzeus.coloradostartups.org/mcp"],
+        steps: "https://github.com/Colorado-Startups/resourzeus#architecture",
+      },
+    ],
+  },
+  "Colorado-Startups/gameia": {
+    what: "Builds AI-connected 3D game repos across GitHub, Cloudflare Free Tier Workers (/mcp), Linux desktop apps, and companion apps.",
+    note: "Apache-2.0 engine and free Linux app. Not affiliated with Cloudflare or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        commands: ["claude mcp add --transport http gameia https://gameia-demo.coloradostartups.workers.dev/mcp"],
+        steps: "https://github.com/Colorado-Startups/gameia#quick-cli",
+      },
+    ],
+  },
 };
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

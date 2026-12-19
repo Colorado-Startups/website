@@ -122,7 +122,8 @@ function nearest(lines: readonly LonLat[][], to: LonLat): LonLat {
 const ZONE_DASH: Partial<Record<RegionId, string>> = {
   "fusion-canyon": "8 4",
   "space-peak": "2 3",
-  "therma-mesa": "12 4",
+  "therma-caldera": "12 4",
+  "helios-mesa": "4 4",
   "aero-plateau": "8 3 2 3",
   "genome-basin": "8 3 2 3 2 3",
 };
@@ -337,7 +338,7 @@ function edgePoint(pts: readonly Px[], side: "east" | "west" | "north" | "south"
 }
 
 /**
- * Deterministic, non-overlapping callout layout for the six regions on the
+ * Deterministic, non-overlapping callout layout for the seven regions on the
  * statewide map (wide 640x470 and narrow 310x228). Each region gets a cased
  * leader line from its polygon edge, a Prism-colored swatch square, a haloed
  * label, and an exact clickable hit box for ColoradoMap.astro.
@@ -366,7 +367,8 @@ export function stateCallouts(frame: Frame, narrow = false): StateCallout[] {
         { id: "genome-basin", anchorSide: "south", labelSide: "west", elbow: true, labelY: 89, swatchEdgeX: 162 },
         { id: "aero-plateau", anchorSide: "south", labelSide: "west", elbow: true, labelY: 112, swatchEdgeX: 162 },
         { id: "space-peak", anchorSide: "west", targetY: 130, labelSide: "west", labelY: 135, swatchEdgeX: 165 },
-        { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 210, swatchEdgeX: 78 },
+        { id: "helios-mesa", anchorSide: "south", labelSide: "east", elbow: true, labelY: 168, swatchEdgeX: 48 },
+        { id: "therma-caldera", anchorSide: "east", labelSide: "east", labelY: 210, swatchEdgeX: 78 },
       ]
     : [
         { id: "fusion-canyon", anchorSide: "east", labelSide: "east", labelY: 71, swatchEdgeX: 414 },
@@ -374,7 +376,8 @@ export function stateCallouts(frame: Frame, narrow = false): StateCallout[] {
         { id: "genome-basin", anchorSide: "north", labelSide: "east", elbow: true, labelY: 126, swatchEdgeX: 406 },
         { id: "aero-plateau", anchorSide: "east", targetY: 168, labelSide: "east", labelY: 168, swatchEdgeX: 414 },
         { id: "space-peak", anchorSide: "east", labelSide: "east", labelY: 256, swatchEdgeX: 414 },
-        { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 434, swatchEdgeX: 162 },
+        { id: "helios-mesa", anchorSide: "east", labelSide: "east", labelY: 226, swatchEdgeX: 108 },
+        { id: "therma-caldera", anchorSide: "east", labelSide: "east", labelY: 434, swatchEdgeX: 162 },
       ];
 
   for (const s of specs) {

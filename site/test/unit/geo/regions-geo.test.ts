@@ -174,14 +174,15 @@ describe("data/geo/views.json", () => {
 
   it("has highways for every view, each region's trunk road among them", () => {
     // I-25 is the Front Range's trunk; it never reaches Southwest Colorado,
-    // where Therma Mesa's trunks are US-160 and US-550.
+    // where Therma Caldera's trunks are US-160 and US-550.
     const trunk: Record<string, string> = {
       "photon-mountain": "I-25",
       "space-peak": "I-25",
       "fusion-canyon": "I-25",
       "genome-basin": "I-25",
       "aero-plateau": "I-25",
-      "therma-mesa": "US-160",
+      "therma-caldera": "US-160",
+      "helios-mesa": "I-70",
     };
     for (const view of ["state", ...REGION_IDS]) {
       expect(HIGHWAYS.filter((h) => h.view === view).length, view).toBeGreaterThan(0);
@@ -221,18 +222,18 @@ describe("coloradoMapSvg", () => {
     expect(svg).toContain("Map label");
   });
 
-  it("names all six zones, includes the Denver Metro inset, and dots every city", () => {
+  it("names all seven zones, includes the Denver Metro inset, and dots every city", () => {
     for (const z of ZONES.features) expect(text, z.id).toContain(z.properties.name);
     expect(text).toContain("Denver Metro");
     const cities = ZONES.features.flatMap((z) => z.properties.cityPoints).length;
     expect(root.querySelectorAll("circle").length).toBe(cities);
   });
 
-  it("gives all six zones disjoint callout hit boxes on both wide and narrow maps", () => {
+  it("gives all seven zones disjoint callout hit boxes on both wide and narrow maps", () => {
     for (const narrow of [false, true]) {
       const { frame } = viewOf({ narrow });
       const callouts = stateCallouts(frame, narrow);
-      expect(callouts).toHaveLength(6);
+      expect(callouts).toHaveLength(7);
       for (const c of callouts) {
         expect(c.hitBox.left, `${c.id} left`).toBeGreaterThanOrEqual(4);
         expect(c.hitBox.left + c.hitBox.width, `${c.id} right`).toBeLessThanOrEqual(frame.width - 4);
@@ -275,7 +276,7 @@ describe("coloradoMapSvg", () => {
 
   it("is drawn to its frame, with every zone inside it", () => {
     // The frame fits Colorado plus a thin margin, so a zone on the state's own
-    // border sits near the frame's edge: Therma Mesa reaches the 37th parallel,
+    // border sits near the frame's edge: Therma Caldera reaches the 37th parallel,
     // Colorado's southern line. Inside with a 2% margin is the meaningful rule;
     // the old 5% rule assumed every zone was a Front Range zone.
     const { frame } = viewOf();
@@ -338,7 +339,7 @@ describe.each(REGION_IDS)("coloradoMapSvg zoomed to %s", (id) => {
     expect(svg).not.toContain('stroke="var(--c-night)"');
     if (id === "fusion-canyon") expect(svg).toContain('stroke-dasharray="8 4"');
     if (id === "space-peak") expect(svg).toContain('stroke-dasharray="2 3"');
-    if (id === "therma-mesa") expect(svg).toContain('stroke-dasharray="12 4"');
+    if (id === "therma-caldera") expect(svg).toContain('stroke-dasharray="12 4"');
     if (id === "aero-plateau") expect(svg).toContain('stroke-dasharray="8 3 2 3"');
     if (id === "genome-basin") expect(svg).toContain('stroke-dasharray="8 3 2 3 2 3"');
     for (const other of REGION_IDS.filter((o) => o !== id)) expect(svg).not.toContain(REGION_COLOR[other]);

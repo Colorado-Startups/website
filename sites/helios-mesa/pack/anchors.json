@@ -1,0 +1,228 @@
+{
+  "region": "helios-mesa",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "updated": "2026-12-19",
+  "anchors": [
+    {
+      "id": "cmu-geo-exchange",
+      "name": "Colorado Mesa University Geo-Exchange Thermal Energy Network",
+      "kind": "geothermal",
+      "city": "Grand Junction",
+      "area": "Grand Junction",
+      "url": "https://www.coloradomesa.edu/sustainability/initiatives/geo-grid.html",
+      "summary": "Campus-scale geo-exchange loop at Colorado Mesa University in Grand Junction exchanging heating and cooling across major campus buildings via underground borehole fields.",
+      "fact": {
+        "text": "Campus-scale geo-exchange loop at Colorado Mesa University in Grand Junction exchanging heating and cooling across major campus buildings via underground borehole fields.",
+        "sourceUrl": "https://www.coloradomesa.edu/sustainability/initiatives/geo-grid.html",
+        "sourceTitle": "Colorado Mesa University Geo-Grid System",
+        "read": "2026-12-19"
+      },
+      "sources": [
+        {
+          "title": "Colorado Mesa University Geo-Grid System",
+          "url": "https://www.coloradomesa.edu/sustainability/initiatives/geo-grid.html",
+          "read": "2026-12-19"
+        },
+        {
+          "title": "Colorado Mesa University Energy Initiatives",
+          "url": "https://www.coloradomesa.edu/sustainability/initiatives/energy.html",
+          "read": "2026-12-19"
+        }
+      ],
+      "location": {
+        "lat": 39.0806,
+        "lon": -108.5553,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "colorado-mesa-university",
+      "name": "Colorado Mesa University",
+      "kind": "education",
+      "city": "Grand Junction",
+      "area": "Grand Junction",
+      "url": "https://www.coloradomesa.edu/",
+      "summary": "Regional public university in Grand Junction (~9,785 students in fall 2024 per IPEDS) serving the Western Slope across engineering, cybersecurity, business, and energy programs.",
+      "fact": {
+        "text": "Regional public university in Grand Junction (~9,785 students in fall 2024 per IPEDS) serving the Western Slope across engineering, cybersecurity, business, and energy programs.",
+        "sourceUrl": "https://www.coloradomesa.edu/",
+        "sourceTitle": "Colorado Mesa University",
+        "read": "2026-12-19"
+      },
+      "sources": [
+        {
+          "title": "Colorado Mesa University",
+          "url": "https://www.coloradomesa.edu/",
+          "read": "2026-12-19"
+        }
+      ],
+      "location": {
+        "lat": 39.0806,
+        "lon": -108.5553,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "business-incubator-center",
+      "name": "Business Incubator Center",
+      "kind": "incubator",
+      "city": "Grand Junction",
+      "area": "Grand Junction",
+      "url": "https://gjincubator.org/",
+      "summary": "Grand Junction entrepreneurship hub supporting Mesa County startups with incubation workspace, advising, workshops, and access to the Business Loan Fund of Mesa County.",
+      "fact": {
+        "text": "Grand Junction entrepreneurship hub supporting Mesa County startups with incubation workspace, advising, workshops, and access to the Business Loan Fund of Mesa County.",
+        "sourceUrl": "https://gjincubator.org/",
+        "sourceTitle": "Business Incubator Center",
+        "read": "2026-12-19"
+      },
+      "sources": [
+        {
+          "title": "Business Incubator Center",
+          "url": "https://gjincubator.org/",
+          "read": "2026-12-19"
+        }
+      ],
+      "location": {
+        "lat": 39.0928,
+        "lon": -108.5458,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "grand-junction-economic-partnership",
+      "name": "Grand Junction Economic Partnership",
+      "kind": "economic-development",
+      "city": "Grand Junction",
+      "area": "Grand Valley",
+      "url": "https://www.gjep.org/",
+      "summary": "Economic development organization for Grand Junction, Fruita, Palisade, and Mesa County supporting relocating and scaling businesses across the Grand Valley.",
+      "fact": {
+        "text": "Economic development organization for Grand Junction, Fruita, Palisade, and Mesa County supporting relocating and scaling businesses across the Grand Valley.",
+        "sourceUrl": "https://www.gjep.org/",
+        "sourceTitle": "Grand Junction Economic Partnership",
+        "read": "2026-12-19"
+      },
+      "sources": [
+        {
+          "title": "Grand Junction Economic Partnership",
+          "url": "https://www.gjep.org/",
+          "read": "2026-12-19"
+        }
+      ],
+      "location": {
+        "lat": 39.0672,
+        "lon": -108.5664,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "west-slope-angels",
+      "name": "West Slope Angels",
+      "kind": "investor",
+      "city": "Grand Junction",
+      "area": "Grand Valley",
+      "url": "https://www.westslopeangels.com/",
+      "summary": "Angel network connecting Western Colorado founders with seed-stage investors and mentors.",
+      "fact": {
+        "text": "Angel network connecting Western Colorado founders with seed-stage investors and mentors.",
+        "sourceUrl": "https://www.westslopeangels.com/",
+        "sourceTitle": "West Slope Angels",
+        "read": "2026-12-19"
+      },
+      "sources": [
+        {
+          "title": "West Slope Angels",
+          "url": "https://www.westslopeangels.com/",
+          "read": "2026-12-19"
+        }
+      ],
+      "location": {
+        "lat": 39.0639,
+        "lon": -108.5506,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "phoenix-haus",
+      "name": "Phoenix Haus",
+      "kind": "manufacturing",
+      "city": "Grand Junction",
+      "area": "Grand Junction",
+      "url": "https://www.phoenixhaus.com/",
+      "summary": "Grand Junction manufacturer building energy-efficient custom homes and accessory dwellings from prefabricated components for homeowners and builders across the West.",
+      "fact": {
+        "text": "Grand Junction manufacturer building energy-efficient custom homes and accessory dwellings from prefabricated components for homeowners and builders across the West.",
+        "sourceUrl": "https://www.phoenixhaus.com/",
+        "sourceTitle": "Phoenix Haus",
+        "read": "2026-12-19"
+      },
+      "sources": [
+        {
+          "title": "Phoenix Haus",
+          "url": "https://www.phoenixhaus.com/",
+          "read": "2026-12-19"
+        }
+      ],
+      "location": {
+        "lat": 39.0853,
+        "lon": -108.5836,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "western-colorado-sbdc",
+      "name": "Western Colorado SBDC",
+      "kind": "consulting",
+      "city": "Grand Junction",
+      "area": "Grand Valley",
+      "url": "https://www.coloradosbdc.org/centers/western-colorado-sbdc",
+      "summary": "No-cost business consulting, capital readiness coaching, and founder training across Western Colorado as part of the Colorado SBDC network.",
+      "fact": {
+        "text": "No-cost business consulting, capital readiness coaching, and founder training across Western Colorado as part of the Colorado SBDC network.",
+        "sourceUrl": "https://www.coloradosbdc.org/centers/western-colorado-sbdc",
+        "sourceTitle": "Western Colorado SBDC",
+        "read": "2026-12-19"
+      },
+      "sources": [
+        {
+          "title": "Western Colorado SBDC",
+          "url": "https://www.coloradosbdc.org/centers/western-colorado-sbdc",
+          "read": "2026-12-19"
+        }
+      ],
+      "location": {
+        "lat": 39.0928,
+        "lon": -108.5458,
+        "precision": "point"
+      }
+    },
+    {
+      "id": "colorado-national-monument",
+      "name": "Colorado National Monument",
+      "kind": "landmark",
+      "city": "Fruita",
+      "area": "Grand Valley",
+      "url": "https://www.nps.gov/colm/index.htm",
+      "summary": "National Park Service monument established in 1911 on the western edge of Grand Junction and Fruita featuring red sandstone canyons and Rim Rock Drive.",
+      "fact": {
+        "text": "National Park Service monument established in 1911 on the western edge of Grand Junction and Fruita featuring red sandstone canyons and Rim Rock Drive.",
+        "sourceUrl": "https://www.nps.gov/colm/index.htm",
+        "sourceTitle": "National Park Service: Colorado National Monument",
+        "read": "2026-12-19"
+      },
+      "sources": [
+        {
+          "title": "National Park Service: Colorado National Monument",
+          "url": "https://www.nps.gov/colm/index.htm",
+          "read": "2026-12-19"
+        }
+      ],
+      "location": {
+        "lat": 39.0575,
+        "lon": -108.6939,
+        "precision": "point"
+      }
+    }
+  ]
+}
