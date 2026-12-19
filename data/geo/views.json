@@ -104,18 +104,18 @@
   "height": 207
  },
  "zone-helios-mesa": {
-  "west": -108.82799,
-  "south": 38.94291,
-  "east": -108.26768,
-  "north": 39.26223,
+  "west": -108.99625,
+  "south": 38.86388,
+  "east": -108.19063,
+  "north": 39.32305,
   "width": 640,
   "height": 470
  },
  "thumb-helios-mesa": {
-  "west": -108.86534,
-  "south": 38.96402,
-  "east": -108.23033,
-  "north": 39.24121,
+  "west": -109.08579,
+  "south": 38.87857,
+  "east": -108.10109,
+  "north": 39.30846,
   "width": 368,
   "height": 207
  }

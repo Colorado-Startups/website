@@ -35,7 +35,7 @@ Loops also aim for a soft target of at most 8 major roads (Paul, 2026-12-09). Th
 | Aero Plateau | I-70 · E-470 · I-25 · I-225 | 98 sq mi | 15.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Fusion Canyon | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 Bus · US-85 · US-34 | 98 sq mi | 24.9 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Therma Caldera | Florida Rd · CR 234 · US-160 · CR 526/CR 523 · CR 334 · CO-151/CO-172 · CR 302 · US-550/Camino del Rio | 98 sq mi | 21.8 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Helios Mesa | K Rd · 24 Rd/I-70 · Elberta Ave · G Rd/Front St · US-6/F Rd · CO-141/32 Rd · B 1/2 Rd · US-50/CO-340 | 71 sq mi | 20.5 mi | ▇▇▇▇▇▇▇ |
+| Helios Mesa | 10 1/2 Rd · US-6/US-50 · Ottley Ave/K Rd · 24 Rd/I-70 · US-6/I-70 Bus · CO-141 · US-50/Coffman Rd · US-50 · CO-340 · I-70 | 86 sq mi | 30.2 mi | ▇▇▇▇▇▇▇▇▇ |
 
 A zone is **a proposal, not a legal line**.
 
