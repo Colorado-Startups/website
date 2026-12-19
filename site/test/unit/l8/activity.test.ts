@@ -215,6 +215,6 @@ describe("activity math", () => {
     expect(indexMd).toContain("Genome Basin");
     const singleMd = regionMarkdown(REGIONS[0]!, ranked[0]!, undefined, link);
     expect(singleMd).toContain(`# ${REGIONS[0]!.name}`);
-    expect(singleMd).toContain("Activity rank: #1 of 6");
+    expect(singleMd).toContain("Activity rank: #1 of 7");
   });
 });
