@@ -21,6 +21,7 @@ const REGIONS = [
   { id: "genome-basin", name: "Genome Basin" },
   { id: "aero-plateau", name: "Aero Plateau" },
   { id: "therma-caldera", name: "Therma Caldera" },
+  { id: "helios-mesa", name: "Helios Mesa" },
 ];
 const PAGES = ["/regions/", ...REGIONS.map((r) => `/regions/${r.id}/`)];
 

@@ -52,6 +52,7 @@ const ZONE_DASHES: ReadonlyArray<{ id: RegionId; dash?: number[] }> = [
   { id: "fusion-canyon", dash: [8, 4] },
   { id: "space-peak", dash: [2, 3] },
   { id: "therma-caldera", dash: [12, 4] },
+  { id: "helios-mesa", dash: [4, 4] },
   { id: "aero-plateau", dash: [8, 3, 2, 3] },
   { id: "genome-basin", dash: [8, 3, 2, 3, 2, 3] },
 ];

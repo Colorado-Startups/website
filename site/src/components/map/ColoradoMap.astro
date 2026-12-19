@@ -395,13 +395,19 @@ const hits = zone
     visibility: hidden;
     opacity: 0;
   }
+  .colorado-map__card[data-zone="helios-mesa"] {
+    left: auto;
+    right: var(--s-3);
+  }
   @container (width < 40rem) {
     .colorado-map:not([data-dismissed]):has(.colorado-map__hit--zone:focus-visible) .colorado-map__box {
       margin-bottom: 13rem;
     }
-    .colorado-map__card {
+    .colorado-map__card,
+    .colorado-map__card[data-zone="helios-mesa"] {
       top: calc(100% + var(--s-2));
       left: 0;
+      right: auto;
       width: 100%;
     }
   }
