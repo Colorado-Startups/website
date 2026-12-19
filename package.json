@@ -43,7 +43,7 @@
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@vitest/coverage-v8": "5.1.2",
     "knip": "6.49.0",
-    "secretlint": "13.1.0",
+    "secretlint": "14.0.1",
     "typescript": "6.0.3"
   },
   "overrides": {
