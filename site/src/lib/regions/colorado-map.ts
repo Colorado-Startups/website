@@ -338,7 +338,7 @@ function edgePoint(pts: readonly Px[], side: "east" | "west" | "north" | "south"
 }
 
 /**
- * Deterministic, non-overlapping callout layout for the six regions on the
+ * Deterministic, non-overlapping callout layout for the seven regions on the
  * statewide map (wide 640x470 and narrow 310x228). Each region gets a cased
  * leader line from its polygon edge, a Prism-colored swatch square, a haloed
  * label, and an exact clickable hit box for ColoradoMap.astro.
