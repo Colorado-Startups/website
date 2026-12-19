@@ -177,28 +177,44 @@ therma-caldera:
     to: [-107.87861, 37.27987] # Florida Rd, Durango
 
 helios-mesa:
-  # Added 2026-12-19 (Paul, Decision 140): Grand Junction, Fruita, Palisade loop.
-  - road: K Rd
-    names: [E Aspen Ave, 18 Rd, K Rd]
+  # Updated 2026-12-19 (Paul): Mack (Exit 11) to Palisade (Exit 44) and Whitewater
+  # via US-6/50, Ottley Ave/K Rd, 24 Rd, I-70, US-6/I-70 Bus, CO-141, US-50, Coffman Rd, CO-340
+  # (86 sq mi, 0.91x SV, 30.2 mi span, 11 roads).
+  - road: 10 1/2 Rd
+    names: [10 1/2 Rd]
+    ramps: true
+    to: [-108.862, 39.222] # US-6 & US-50, Mack
+  - road: US-6 and US-50
+    names: [US Hwy 6, US Hwy 50]
+    to: [-108.747, 39.165] # W Ottley Ave, Fruita
+  - road: Ottley Ave and K Rd
+    names: [W Ottley Ave, E Ottley Ave, K Rd]
     to: [-108.6079, 39.1643] # 24 Rd
   - road: 24 Rd and I-70
     names: [24 Rd, I- 70, I-70]
-    to: [-108.3591, 39.1180] # Elberta Ave (Exit 42), Palisade
-  - road: Elberta Ave
-    names: [Elberta Ave, 37 3/10 Rd]
-    to: [-108.3603, 39.1060] # G Rd / W 8th St, Palisade
-  - road: G Rd and Front St
-    names: [G Rd, W 8th St, Front St]
-    to: [-108.4409, 39.0918] # US-6, Clifton
-  - road: US-6 and F Rd
-    names: [US Hwy 6, F Rd]
-    to: [-108.4580, 39.0880] # 32 Rd / CO-141
-  - road: CO-141 and 32 Rd
+    ramps: true
+    to: [-108.321, 39.124] # Exit 44 (Palisade Rim Trail Head)
+  - road: US-6 and I-70 Business
+    names: [US Hwy 6, I- 70 Business Lp, F Rd]
+    ramps: true
+    to: [-108.458, 39.088] # CO-141 / 32 Rd, Clifton
+  - road: CO-141
     names: [State Hwy 141, 32 Rd]
-    to: [-108.4700, 39.0413] # B 1/2 Rd
-  - road: B 1/2 Rd
-    names: [B 1/2 Rd]
-    to: [-108.5445, 39.0404] # US-50
-  - road: US-50 and CO-340
-    names: [US Hwy 50, S 5th St, State Hwy 340, Broadway, W Aspen Ave]
-    to: [-108.7360, 39.1600] # I-70 / 18 Rd, Fruita
+    to: [-108.4748, 39.0143] # US-50, north of Whitewater
+  - road: US-50 (Whitewater)
+    names: [US Hwy 50]
+    to: [-108.449, 38.990] # Coffman Rd, Whitewater
+  - road: Coffman Rd
+    names: [Coffman Rd, Desert Rd]
+    to: [-108.484, 39.014] # US-50
+  - road: US-50
+    names: [US Hwy 50, S 5th St, Pitkin Ave, Ute Ave, S 1st St, N 1st St, Hwy 6 & 50, W Grand Ave]
+    to: [-108.573, 39.070] # CO-340, Grand Junction
+  - road: CO-340
+    names: [State Hwy 340, Broadway, S Broadway]
+    ramps: true
+    to: [-108.735, 39.154] # I-70 Exit 19, Fruita
+  - road: I-70
+    names: [I- 70, I-70]
+    ramps: true
+    to: [-108.866, 39.216] # Exit 11, Mack
