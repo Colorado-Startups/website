@@ -90,7 +90,7 @@ for (const width of [360, 375, 480, 1280]) {
 }
 
 test.describe("/regions/", () => {
-  test("shows the map and the six regions in order", async ({ page }) => {
+  test("shows the map and the seven regions in order", async ({ page }) => {
     await page.goto("/regions/");
     await expect(page.getByRole("heading", { level: 1, name: "Regions" })).toBeVisible();
     await expect(page.locator(".region-chips [data-region] .region-chip__name")).toHaveText(REGIONS.map((r) => r.name));

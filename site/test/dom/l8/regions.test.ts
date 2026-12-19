@@ -447,7 +447,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     const section = page.querySelector("[data-region-resources]")!;
     const items = [...section.querySelectorAll<HTMLElement>("li[data-city]")];
     const regionResources = new Set(regionsApi.find((r) => r.id === id)?.resources ?? []);
-    expect(items.length).toBeGreaterThan(0);
+    if (regionResources.size > 0) expect(items.length).toBeGreaterThan(0);
     expect(items.length).toBeLessThanOrEqual(SHOWN);
     for (const li of items) expect(regionResources.has(li.dataset.id!), li.dataset.id).toBe(true);
     // The tally is the whole region: the sum of its city counts.
@@ -464,7 +464,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     const links = [...page.querySelectorAll<HTMLAnchorElement>("[data-region-resources] .city-links a:not([data-statewide])")];
     const regionResources = new Set(regionsApi.find((r) => r.id === id)?.resources ?? []);
     const regionCities = new Set(resourcesApi.filter((r) => regionResources.has(r.id)).map((r) => r.city));
-    expect(links.length).toBeGreaterThan(0);
+    if (regionResources.size > 0) expect(links.length).toBeGreaterThan(0);
     for (const a of links) {
       const qs = new URLSearchParams(a.getAttribute("href")!.split("?")[1]);
       const city = qs.get("city")!;
@@ -483,7 +483,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     const all = section.querySelector("a[data-see-all]");
     expect(all?.getAttribute("href")).toBe(`/leaderboard/?region=${id}`);
     if (tally > 0) {
-      expect(items.length).toBeGreaterThan(0);
+      if (regionResources.size > 0) expect(items.length).toBeGreaterThan(0);
       expect(text(all)).toBe(`See all ${tally} honorees`);
     } else {
       expect(section.querySelector("[data-empty]")).not.toBeNull();

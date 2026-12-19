@@ -57,6 +57,7 @@ const EXTERNAL_HOSTS = new Set([
   "aeroplateau.co",
   "thermacaldera.co",
   "genomebasin.co",
+  "heliosmesa.co",
 ]);
 // Short links that the built _redirects sends off the site with a 302: the
 // Slack sign-up (#128). redirects.test.ts checks where they land.
