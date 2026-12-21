@@ -1,5 +1,5 @@
 ---
-// /search/: site-wide Pagefind search over Colorado Startups pages plus opt-in 7-site merge.
+// /search/: site-wide Pagefind search over Colorado Startups pages plus opt-in 8-site merge.
 // Pagefind indexes dist/ after the build, so it is empty in `astro dev`.
 import { otherSearchSites } from "@cs/webseidon/search";
 
@@ -16,14 +16,14 @@ const otherSites = otherSearchSites("main");
     <div class="wrap stack">
       <h1 id="search-title">Search</h1>
       <p class="lede">
-        Search the whole site or all 7 Colorado domains, or <a href="/ask/">ask Resourcus</a> for guided help.
+        Search the whole site or all 8 Colorado domains, or <a href="/ask/">ask Resourcus</a> for guided help.
       </p>
       <link rel="stylesheet" href="/pagefind/pagefind-component-ui.css" />
       <script is:inline type="module" src="/pagefind/pagefind-component-ui.js"></script>
       <div class="ask-search" data-search data-current-site="main">
         <div class="search-scope" role="group" aria-label="Search scope">
           <button type="button" class="scope-btn" data-search-scope="local" aria-pressed="true">Colorado Startups only</button>
-          <button type="button" class="scope-btn" data-search-scope="all" aria-pressed="false">All 7 Colorado sites</button>
+          <button type="button" class="scope-btn" data-search-scope="all" aria-pressed="false">All 8 Colorado sites</button>
         </div>
 
         <div class="local-search" data-local-search>
@@ -36,18 +36,18 @@ const otherSites = otherSearchSites("main");
 
         <div class="federated-search" data-federated-search hidden>
           <form class="fed-form" role="search">
-            <label class="visually-hidden" for="fed-q">Search all 7 Colorado Startups sites</label>
+            <label class="visually-hidden" for="fed-q">Search all 8 Colorado Startups sites</label>
             <input
               id="fed-q"
               type="search"
               class="fed-input"
               data-federated-input
-              placeholder="Search across coloradostartups.org and all 6 regional .co sites"
+              placeholder="Search across coloradostartups.org and all 7 regional .co sites"
             />
             <button type="submit" class="fed-submit">Search all</button>
           </form>
           <p class="fed-status" data-federated-status aria-live="polite">
-            Enter keywords to search across Colorado Startups and all 6 regional sites.
+            Enter keywords to search across Colorado Startups and all 7 regional sites.
           </p>
           <ul class="fed-results" data-federated-results></ul>
         </div>

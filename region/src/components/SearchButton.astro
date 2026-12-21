@@ -1,0 +1,120 @@
+---
+// Header Search utility slot for regional sites, matching site/src/components/ui/header/AskButton.astro (#359, #361).
+// Ships a plain link to /search/; search-dialog.ts swaps in the <button> and modal dialog.
+import type { SiteFile } from "../site.ts";
+import SearchDialog from "./SearchDialog.astro";
+
+interface Props {
+  site: Pick<SiteFile, "name">;
+}
+
+const { site } = Astro.props;
+---
+
+<div class="search-slot" data-search-slot>
+  <a class="search-trigger" href="/search/" aria-label="Search" title="Search" data-search-link>
+    <svg class="search-trigger__lens" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+      <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+      <path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+    </svg>
+    <span class="search-trigger__label">Search</span>
+  </a>
+  <button
+    class="search-trigger"
+    type="button"
+    aria-label="Search"
+    title="Search"
+    aria-haspopup="dialog"
+    aria-keyshortcuts="/"
+    data-search-open
+    hidden
+  >
+    <svg class="search-trigger__lens" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+      <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+      <path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+    </svg>
+    <span class="search-trigger__label">Search</span>
+    <kbd class="search-trigger__key" aria-hidden="true">/</kbd>
+  </button>
+  <SearchDialog site={site} />
+</div>
+
+<script>
+  import { initRegionSearchDialog } from "../scripts/search-dialog.ts";
+
+  const slot = document.querySelector<HTMLElement>("[data-search-slot]");
+  if (slot) initRegionSearchDialog(slot);
+</script>
+
+<style>
+  .search-slot {
+    display: contents;
+  }
+  .search-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    min-height: var(--size-tap);
+    padding: 0 var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .search-trigger[hidden] {
+    display: none;
+  }
+  .search-trigger:hover {
+    background: var(--c-surface);
+    border-color: var(--c-text);
+  }
+  .search-trigger:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .search-trigger__lens {
+    flex: none;
+  }
+  .search-trigger__key {
+    display: none;
+    min-width: 1.4em;
+    padding: 0.05rem 0.35rem;
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text-dim);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+  }
+  @media (min-width: 1200px) {
+    .search-trigger__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .search-trigger__key {
+      display: inline-block;
+    }
+  }
+  .search-slot[data-search-key="off"] .search-trigger__key {
+    display: none;
+  }
+  @media (max-width: 1199px) {
+    .search-trigger {
+      align-self: flex-start;
+    }
+  }
+</style>

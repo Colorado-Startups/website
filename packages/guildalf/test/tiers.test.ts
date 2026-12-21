@@ -6,6 +6,7 @@ import {
   GUILD_URL,
   hallForRegion,
   REGIONAL_HALLS,
+  SLACK_LINK,
   tierForMetrics,
   tierUrl,
 } from "../src/tiers.ts";
@@ -28,6 +29,7 @@ describe("@cs/guildalf tiers and regional halls", () => {
     assert.equal(hallForRegion("therma-caldera")?.hallUrl, `${GUILD_URL}/halls/therma-caldera`);
     assert.equal(hallForRegion("unknown"), undefined);
     assert.equal(tierUrl("l2-basecamp"), `${GUILD_URL}/halls/l2-basecamp`);
+    assert.equal(SLACK_LINK, "https://coloradostartups.org/join/slack/");
     assert.ok(CANONICAL_TIERS[0]!.revLabel.includes("revenue"));
   });
 });

@@ -8,6 +8,6 @@ import { loadSite } from "../../site.ts";
 const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
 ---
 
-<RegionLayout title="Connect your AI" description={`Connect Claude, OpenCode, or any MCP-compatible AI client to ${site.name} via /mcp.`}>
+<RegionLayout title="Connect your AI" description={`Connect ChatGPT, Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini, Grok Build, or any MCP-compatible AI client to ${site.name} via /mcp.`}>
   <ConnectAi site={site} />
 </RegionLayout>

@@ -13,7 +13,7 @@ export const ECOSYSTEM_SEARCH_SITES: readonly EcosystemSearchSite[] = [
     name: "Colorado Startups",
     origin: "https://coloradostartups.org",
     accent: "#001970",
-    scopeLabel: "All 6 Regions",
+    scopeLabel: "All 7 Regions",
   },
   {
     id: "photon-mountain",

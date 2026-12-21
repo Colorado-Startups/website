@@ -1,4 +1,4 @@
-// Client-side cross-site Pagefind federation across all 7 Colorado Startups domains.
+// Client-side cross-site Pagefind federation across all 8 Colorado Startups domains.
 // Keeps local <pagefind-config>/<pagefind-input>/<pagefind-results> untouched for offline & e2e runs,
 // and pre-probes remote origins before calling pagefind.mergeIndex so offline domains never wedge results.
 import {
@@ -143,13 +143,13 @@ export function initEcosystemSearch(root: HTMLElement | null = document.querySel
     syncDomainLinks(query);
     if (!federatedStatus || !federatedList) return;
     if (!query) {
-      federatedStatus.textContent = "Enter keywords to search across Colorado Startups and all 6 regional sites.";
+      federatedStatus.textContent = "Enter keywords to search across Colorado Startups and all 7 regional sites.";
       federatedList.replaceChildren();
       return;
     }
 
     const mySeq = ++seq;
-    federatedStatus.textContent = "Connecting to 7 live Pagefind indexes...";
+    federatedStatus.textContent = `Connecting to ${ECOSYSTEM_SEARCH_SITES.length} live Pagefind indexes...`;
     const { api, reachableCount } = await loadFederatedPagefind(currentSiteId);
     if (mySeq !== seq) return;
 
