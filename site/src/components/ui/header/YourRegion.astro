@@ -172,18 +172,27 @@ const regions = [...REGIONS]
     width: 100%;
     height: 100%;
   }
-  /* The one-row header: 60 px in every state. The slot sits 4 px from the
-     Search button, one pair of small controls, so the row keeps the room
-     it had for a classic scrollbar and a fallback font (#424). */
+  /* The one-row header: fixed 60 px slot with clean spacing beside Search. */
   @media (min-width: 1200px) {
     .your-region {
       inline-size: 3.75rem;
-      margin-inline-start: calc(var(--s-1) - var(--s-3));
+      margin-inline-start: 0;
     }
     .your-region__pick {
+      min-height: var(--size-tap);
       inline-size: 100%;
       gap: var(--s-1);
-      padding-inline: var(--s-1);
+      padding: 0 var(--s-2);
+      background: var(--c-ground);
+      color: var(--c-text);
+      border: var(--line-hair) solid var(--c-rule);
+      border-radius: var(--r-bevel-sm);
+      box-shadow: none;
+    }
+    .your-region__pick:hover {
+      background: var(--c-surface);
+      border-color: var(--c-border);
+      box-shadow: none;
     }
     .your-region__label,
     .your-region__name {
@@ -200,10 +209,11 @@ const regions = [...REGIONS]
     .your-region__mine {
       inline-size: 100%;
       gap: 0;
-      min-height: var(--size-control);
-      border-radius: var(--r-chisel);
+      min-height: var(--size-tap);
+      border: var(--line-hair) solid var(--c-rule);
+      border-radius: var(--r-bevel-sm);
       background: var(--c-ground);
-      box-shadow: 0 0 0 var(--line-hair) var(--c-border);
+      box-shadow: none;
     }
     .your-region__page {
       flex: 1;

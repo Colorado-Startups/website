@@ -7,7 +7,7 @@ import { isCurrent, isEntryCurrent, isNavGroup, NAV, NAV_ITEMS, type NavItem } f
 import { GUIDE_SLUGS } from "../../../src/lib/guides/guides";
 import { contentPages, readDist } from "../pages";
 
-const TOP_LABELS = ["Regions", "Leaderboards", "Resources", "Events", "Community", "Contribute", "Colympus"];
+const TOP_LABELS = ["Regions", "Leaderboards", "Resources", "Events", "Community"];
 const CONTRACT_PAIRS: [string, string][] = [
   ["Startups", "/startups/"],
   ["Investors", "/investors/"],
@@ -24,7 +24,7 @@ const ALL_NAV_LINKS = NAV_ITEMS.flatMap((entry) => (isNavGroup(entry) ? entry.it
 const RESOURCES = NAV.find((item) => item.label === "Resources")!;
 
 describe("NAV", () => {
-  it("exposes seven clean top-level navigation items", () => {
+  it("exposes five clean top-level navigation items", () => {
     expect(NAV_ITEMS.map((item) => item.label)).toEqual(TOP_LABELS);
   });
 
@@ -42,10 +42,11 @@ describe("NAV", () => {
       ["Contributors", "/contributors/"],
       ["Founders Guild", "/founders/"],
       ["Contribute", "/contribute/"],
-      ["Colympus", "/colympus/"],
+      ["AI Agents", "/agents/"],
     ]) {
       expect(pairs).toContainEqual(extra);
     }
+    expect(NAV_ITEMS.map((item) => item.label)).not.toContain("Colympus");
   });
 
   it('calls the resources hub "Resources" and keeps its URL + ecosystem-canvas/guides/perks aliases', () => {
@@ -97,11 +98,12 @@ const current = (doc: Document) =>
     .map((a) => (a.textContent ?? "").trim());
 
 describe("the built header", () => {
-  it.each(contentPages().map((p) => [p.route, p] as const))("%s renders the seven top-level slots and every contract link", (_route, page) => {
+  it.each(contentPages().map((p) => [p.route, p] as const))("%s renders the five top-level slots and every contract link", (_route, page) => {
     const doc = parse(page.html);
     expect(topLabels(doc)).toEqual(TOP_LABELS);
     const pairs = navLinks(doc).map((a) => [(a.textContent ?? "").trim(), a.getAttribute("href")]);
     for (const pair of CONTRACT_PAIRS) expect(pairs).toContainEqual(pair);
+    expect(doc.querySelector("header #site-nav .cta")?.getAttribute("href")).toBe("/colympus/");
   });
 
   const cases: [string, string[]][] = [
@@ -127,7 +129,7 @@ describe("the built header", () => {
     ["ask/index.html", ["Search"]],
     ["connect/index.html", ["Connect your AI"]],
     ["contribute/index.html", ["Contribute"]],
-    ["colympus/index.html", ["Colympus"]],
+    ["agents/index.html", ["AI Agents"]],
   ];
   it.each(cases)("%s marks %j as the current page", (file, expected) => {
     expect(current(parse(readDist(file)))).toEqual(expected);
