@@ -4,9 +4,10 @@
 //   - 10 GB-month storage (strict decimal 10,000,000,000 bytes)
 // Default caps leave headroom for staging + production sharing one account.
 
-import { closeSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 export const FREE_MONTHLY_INGESTION_TOKENS = 5_000_000;
 export const DEFAULT_MONTHLY_INGESTION_TOKEN_CAP = 4_500_000;
@@ -142,153 +143,46 @@ export function checkIngestionBudget({ docs, uploadDocs, usedTokens, tokenCap, s
   };
 }
 
-const STALE_CORRUPT_LOCK_MS = 5_000;
-
-function isEnoent(err) {
-  return Boolean(err && typeof err === "object" && "code" in err && err.code === "ENOENT");
-}
-
-function isEexist(err) {
-  return Boolean(err && typeof err === "object" && "code" in err && err.code === "EEXIST");
-}
-
-function unlinkQuietly(target) {
-  try {
-    unlinkSync(target);
-  } catch {
-    // Ignore missing lock file during cleanup.
-  }
-}
-
-function isPidAlive(pid) {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    if (err && typeof err === "object" && "code" in err && err.code === "EPERM") return true;
-    return false;
-  }
-}
-
-function createLockFile(lockPath) {
-  const fd = openSync(lockPath, "wx");
-  let closed = false;
-  try {
-    writeFileSync(fd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }) + "\n", "utf8");
-  } catch (err) {
-    try {
-      closeSync(fd);
-    } finally {
-      closed = true;
-      unlinkQuietly(lockPath);
-    }
-    throw err;
-  } finally {
-    if (!closed) closeSync(fd);
-  }
-}
-
-function tryReclaimStaleLock(lockPath) {
-  const reclaimPath = `${lockPath}.reclaim`;
-  let reclaimFd;
-  try {
-    reclaimFd = openSync(reclaimPath, "wx");
-  } catch (err) {
-    if (isEexist(err)) return false;
-    throw err;
-  }
-  closeSync(reclaimFd);
-  try {
-    let raw;
-    try {
-      raw = readFileSync(lockPath, "utf8");
-    } catch (err) {
-      return isEnoent(err);
-    }
-    let pid;
-    let parsedOk = false;
-    try {
-      const parsed = JSON.parse(raw);
-      if (isPlainObject(parsed)) {
-        pid = parsed.pid;
-        parsedOk = true;
-      }
-    } catch {
-      parsedOk = false;
-    }
-    if (parsedOk && Number.isSafeInteger(pid)) {
-      if (isPidAlive(pid)) return false;
-      unlinkQuietly(lockPath);
-      return true;
-    }
-    let mtimeMs;
-    try {
-      mtimeMs = statSync(lockPath).mtimeMs;
-    } catch (err) {
-      return isEnoent(err);
-    }
-    if (Date.now() - mtimeMs > STALE_CORRUPT_LOCK_MS) {
-      unlinkQuietly(lockPath);
-      return true;
-    }
-    return false;
-  } finally {
-    unlinkQuietly(reclaimPath);
-  }
-}
-
 /**
- * Acquires an exclusive lockfile beside the ledger using O_CREAT | O_EXCL (`wx`).
- * Cleans up on normal exit, SIGINT, and SIGTERM, removes the file if metadata
- * initialization fails, and safely reclaims locks owned by dead PIDs.
+ * Acquires an OS-managed exclusive lock on a stable companion file using
+ * SQLite `BEGIN EXCLUSIVE` (`busy_timeout = 0`). The kernel releases the lock
+ * automatically if the process exits or is killed, avoiding stale lockfiles.
  */
 export function acquireLedgerLock(filePath) {
   const dir = path.dirname(filePath);
   mkdirSync(dir, { recursive: true });
   const lockPath = `${filePath}.lock`;
+  const db = new DatabaseSync(lockPath);
   try {
-    createLockFile(lockPath);
+    db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE;");
   } catch (err) {
-    if (!isEexist(err)) throw err;
-    if (!tryReclaimStaleLock(lockPath)) {
+    try {
+      db.close();
+    } catch {
+      // Ignore close error so the lock failure surfaces.
+    }
+    if (err instanceof Error && /locked|busy/i.test(err.message)) {
       throw new Error(`ingestion ledger is locked by another sync (${lockPath})`);
     }
-    try {
-      createLockFile(lockPath);
-    } catch (retryErr) {
-      if (isEexist(retryErr)) {
-        throw new Error(`ingestion ledger is locked by another sync (${lockPath})`);
-      }
-      throw retryErr;
-    }
+    throw err;
   }
 
   let released = false;
-  const onExit = () => release();
-  const onSigint = () => {
-    release();
-    process.kill(process.pid, "SIGINT");
-  };
-  const onSigterm = () => {
-    release();
-    process.kill(process.pid, "SIGTERM");
-  };
-
-  const release = () => {
+  return () => {
     if (released) return;
     released = true;
-    process.off("exit", onExit);
-    process.off("SIGINT", onSigint);
-    process.off("SIGTERM", onSigterm);
-    unlinkQuietly(lockPath);
+    try {
+      db.exec("ROLLBACK;");
+    } catch {
+      // Ignore rollback error if transaction is already closed.
+    } finally {
+      try {
+        db.close();
+      } catch {
+        // Ignore close error on cleanup.
+      }
+    }
   };
-
-  process.once("exit", onExit);
-  process.once("SIGINT", onSigint);
-  process.once("SIGTERM", onSigterm);
-
-  return release;
 }
 
 /** Increments monthly and per-instance ingestion counters on the ledger object. */

@@ -1,7 +1,7 @@
 // The corpus sync: document building, the diff, the Items API client and a
 // dry run over the full committed data set. Every network call goes to a fake.
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -397,7 +397,7 @@ describe("sync-corpus main()", () => {
       });
     `;
 
-    const spawnAndKill = async (signal: NodeJS.Signals) => {
+    const spawnHolder = async () => {
       const child = spawn(process.execPath, ["--input-type=module", "-e", holderScript, ledgerPath], {
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -410,15 +410,32 @@ describe("sync-corpus main()", () => {
         child.once("error", reject);
         child.once("exit", (code) => reject(new Error(`lock holder exited early with code ${code}`)));
       });
+      return child;
+    };
+
+    const killAndWait = async (child: ReturnType<typeof spawn>, signal: NodeJS.Signals) => {
       const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
       child.kill(signal);
       await exited;
-      return child.pid;
     };
 
-    // 1. SIGINT (Ctrl+C): handler cleans up the lockfile so the next sync succeeds cleanly.
-    await spawnAndKill("SIGINT");
-    expect(existsSync(`${ledgerPath}.lock`)).toBe(false);
+    // 1. Live child holds the OS lock: overlapping sync fails closed (exit 3) with zero writes.
+    const sigintChild = await spawnHolder();
+    const blockedApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: blockedApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(3);
+    expect(blockedApi.calls.every((c) => c.method === "GET")).toBe(true);
+
+    // 2. SIGINT (Ctrl+C): kernel releases the lock immediately so the next sync succeeds.
+    await killAndWait(sigintChild, "SIGINT");
     const afterSigintApi = fakeApi([[]]);
     expect(
       await main(["resourcus-staging"], {
@@ -432,11 +449,9 @@ describe("sync-corpus main()", () => {
     ).toBe(0);
     expect(afterSigintApi.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
 
-    // 2. SIGKILL (hard crash): lockfile remains with dead PID; next sync safely reclaims it.
-    const deadPid = await spawnAndKill("SIGKILL");
-    expect(existsSync(`${ledgerPath}.lock`)).toBe(true);
-    const lockMeta = JSON.parse(readFileSync(`${ledgerPath}.lock`, "utf8")) as { pid: number };
-    expect(lockMeta.pid).toBe(deadPid);
+    // 3. SIGKILL (hard crash): kernel releases the lock immediately with no stale recovery needed.
+    const sigkillChild = await spawnHolder();
+    await killAndWait(sigkillChild, "SIGKILL");
     const afterSigkillApi = fakeApi([[]]);
     expect(
       await main(["resourcus-staging"], {
@@ -449,7 +464,6 @@ describe("sync-corpus main()", () => {
       }),
     ).toBe(0);
     expect(afterSigkillApi.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
-    expect(existsSync(`${ledgerPath}.lock`)).toBe(false);
   });
 
   it("refuses caps at or above the free ceilings, empty ledger path, CI writes, and missing credentials", async () => {
