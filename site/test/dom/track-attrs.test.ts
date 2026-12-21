@@ -265,7 +265,7 @@ describe("the required controls", () => {
     for (const s of summaries) expect(mark(s)?.event, describe1(s)).toBe("door_pick");
   });
 
-  it("marks the Ask dialog's search, its Resourcus link, its copy and its Claude link", () => {
+  it("marks the Search dialog's search, its Resourcus link, and its Connect your AI link", () => {
     const doc = page("/");
     const [dialog] = all(doc, "dialog.ask-dialog");
     expect(dialog).toBeTruthy();
@@ -278,11 +278,15 @@ describe("the required controls", () => {
     const search = dialog!.querySelector(".ask-dialog__search button[type='submit']")!.closest("form");
     expect(search?.querySelector<HTMLInputElement>("input[name='q']")?.required).toBe(true);
     expect(mark(dialog!.querySelector(".ask-dialog__resourcus a"))).toEqual({ event: "ask_used", where: "ask-dialog", kind: "resourcus" });
-    expect(mark(dialog!.querySelector("[data-ask-copy]"))).toEqual({ event: "ask_used", where: "ask-dialog", kind: "copy" });
-    expect(mark(dialog!.querySelector("[data-ask-claude]"))).toEqual({ event: "connect_click", where: "ask-dialog", target: "claude" });
+    expect(mark(dialog!.querySelector(".ask-dialog__connect a"))).toEqual({
+      event: "connect_click",
+      where: "ask-dialog",
+      target: "connect-page",
+    });
+    expect(dialog!.querySelector("[data-ask-ai]")).toBeNull();
   });
 
-  it("marks every copy button on /connect/, and each ask's two actions", () => {
+  it("marks every copy button on /connect/, and each ask's Copy prompt action", () => {
     const doc = page("/connect/");
     const copies = all(doc, "button[data-copy]");
     expect(copies.length).toBeGreaterThanOrEqual(6);
@@ -291,15 +295,22 @@ describe("the required controls", () => {
     expect(asks.length).toBe(5);
     for (const row of asks) {
       expect(mark(row.querySelector("[data-ask-copy]"))).toEqual({ event: "connect_copy", where: "connect-asks", target: "prompt" });
-      expect(mark(row.querySelector("[data-ask-claude]"))).toEqual({ event: "connect_click", where: "connect-asks", target: "claude" });
+      expect(row.querySelector("[data-ask-claude]")).toBeNull();
     }
   });
 
-  it("marks every Ask-your-AI row outside the dialog: Copy prompt and Open in Claude", () => {
+  it("marks every Ask-your-AI row: Copy prompt and Connect your AI on non-compact rows", () => {
     for (const { route, doc } of pages) {
       for (const row of doc.querySelectorAll("[data-ask-ai]")) {
         expect(mark(row.querySelector("[data-ask-copy]"))?.event, route).toBe("connect_copy");
-        expect(mark(row.querySelector("[data-ask-claude]"))?.event, route).toBe("connect_click");
+        expect(row.querySelector("[data-ask-claude]"), route).toBeNull();
+        if (route !== "/connect/") {
+          expect(mark(row.querySelector("[data-ask-connect]")), route).toEqual({
+            event: "connect_click",
+            where: expect.any(String),
+            target: "connect-page",
+          });
+        }
       }
     }
   });
