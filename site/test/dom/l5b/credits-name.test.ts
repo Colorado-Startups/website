@@ -10,7 +10,7 @@ describe("/perks/", () => {
 
   it("calls the directory Startup Resources and omits circular guide links", () => {
     expect(main.textContent).not.toMatch(/Map Room/);
-    expect(main.querySelector('a[href="/ecosystem-canvas/"]')?.textContent?.trim()).toBe("Startup Resources");
+    expect(main.querySelector('section a[href="/ecosystem-canvas/"]')?.textContent?.trim()).toBe("Startup Resources");
     expect(main.querySelector('a[href="/guides/startup-credits/"]')).toBeNull();
   });
 });

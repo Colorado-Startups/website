@@ -14,13 +14,14 @@ import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { joinAttrs } from "../../../lib/track-attrs";
 ---
 
-<BaseLayout title="You are on the waitlist" description="Thank you for joining the founders forum waitlist." noindex>
+<BaseLayout title="Application received" description="Thank you for applying to join the Colorado Startups Founders Guild." noindex>
   <section class="section section--lit" data-clear-draft={WAITLIST_DRAFT.key} data-submit-event="join_submit">
     <div class="wrap stack">
       <h1>Thank you</h1>
-      <p class="lede">You are on the founders forum waitlist.</p>
+      <p class="lede">We received your Founders Guild application.</p>
       <p>
-        We email you once, when the forum opens. Then we check that each person is a founder before they join.
+        Acceptance is required to join the Founders Guild. We review each application to confirm you are a founder
+        building in Colorado, then email accepted founders how to enter guild.coloradostartups.org.
       </p>
       <p>While you wait, meet Colorado founders in the Slack and at events.</p>
       <div class="btn-row">

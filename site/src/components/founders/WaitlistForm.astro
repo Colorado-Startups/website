@@ -23,9 +23,9 @@ const ERRORS = {
   verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
   ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
   delivery:
-    "We could not save your details, so you are not on the waitlist yet. Try again later, or write to info@coloradostartups.org.",
+    "We could not save your application yet. Try again later, or write to info@coloradostartups.org.",
   unavailable:
-    "The waitlist is closed for a moment on our side. Nothing was saved. Try again later, or write to info@coloradostartups.org.",
+    "Guild applications are paused for a moment on our side. Nothing was saved. Try again later, or write to info@coloradostartups.org.",
 } as const;
 // Replaces the invalid message when the Worker names the fields to fix.
 const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then send the form again.";
@@ -101,7 +101,7 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
           autocomplete="email"
           aria-describedby="wl-email-hint"
         />
-        <span class="hint" id="wl-email-hint">We email you here once, when the forum opens.</span>
+        <span class="hint" id="wl-email-hint">We email you here after reviewing your Founders Guild application.</span>
       </div>
     </fieldset>
 
@@ -148,10 +148,10 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
     </fieldset>
 
     <Turnstile />
-    <Button type="submit">Join the waitlist</Button>
+    <Button type="submit">Apply to join the Guild</Button>
     <p class="meta after" id="waitlist-after">
-      We email you once, when the forum opens. We keep your details for up to 12 months. If it has not opened by then,
-      join again.
+      Acceptance is required. We review your application to confirm you are a founder in Colorado and email accepted
+      founders how to enter guild.coloradostartups.org. We keep your details for up to 12 months.
     </p>
   </form>
 </div>

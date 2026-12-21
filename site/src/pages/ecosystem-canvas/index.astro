@@ -16,6 +16,7 @@
 // id="r-<resource id>", which Pagefind indexes as a sub-result and Resourcus
 // and the guides link to; the island shows that row even past the first
 // page. The "r-" prefix keeps a resource id from colliding with a stage anchor.
+import perks from "../../../../data/perks/open-perks.json";
 import AskAi from "../../components/ai/AskAi.astro";
 import CanvasFilters from "../../components/canvas/CanvasFilters.astro";
 import CanvasSearch from "../../components/canvas/CanvasSearch.astro";
@@ -23,7 +24,9 @@ import { activeGeoCards, groupByStage } from "../../components/canvas/canvas-dat
 import { groupCountText, moreText, PAGE_SIZE, shownText } from "../../components/canvas/filter-logic";
 import { STAGE_LABELS, STAGE_SUMMARIES } from "../../components/canvas/labels";
 import ResourceRow from "../../components/canvas/ResourceRow.astro";
+import ResourcesSwitcher from "../../components/canvas/ResourcesSwitcher.astro";
 import StartHere from "../../components/canvas/StartHere.astro";
+import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import ResourcusPanel from "../../components/resourcus/ResourcusPanel.astro";
 import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
@@ -40,6 +43,7 @@ const groups = groupByStage(cards);
 >
   {/* The /ask/ search filters by this type (Pagefind). */}
   <span data-pagefind-filter="type:Resources"></span>
+  <ResourcesSwitcher active="resources" />
   <div data-canvas-root>
     <section class="section section--band canvas-top" aria-labelledby="canvas-title">
       <div class="wrap stack">
@@ -64,6 +68,21 @@ const groups = groupByStage(cards);
           <h2 class="visually-hidden">Ask a question</h2>
           <ResourcusPanel heading="Ask Resourcus" />
         </details>
+      </div>
+    </section>
+
+    <section class="section section--lit canvas-quest-band" aria-label="Founder quest guide and startup perks" data-pagefind-ignore>
+      <div class="wrap stack">
+        <ColympusQuestBanner hub="ecosystem-canvas" />
+        <aside class="panel perks-highlight" data-perks-highlight aria-label="Startup perks highlight">
+          <div class="perks-highlight__copy">
+            <span class="perks-highlight__amount">$2.4M+</span>{" "}
+            <span>
+              <strong>Startup perks and credits:</strong> {perks.length} verified cloud, GPU, AI, and dev-tool credit programs for Colorado startups, with eligibility traps called out upfront.
+            </span>
+          </div>
+          <a class="btn btn--gold" href="/perks/">Browse $2.4M+ Perks</a>
+        </aside>
       </div>
     </section>
 
@@ -146,6 +165,40 @@ const groups = groupByStage(cards);
      is shorter than the site's other sections. */
   .canvas-top {
     padding-block: var(--s-6) var(--s-5);
+  }
+  .canvas-quest-band {
+    padding-block: var(--s-4);
+  }
+  .perks-highlight {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3) var(--s-5);
+    padding: var(--s-4);
+    border-left: var(--size-ledge) solid var(--c-fire);
+    background: var(--c-surface);
+    color: var(--c-text);
+  }
+  .perks-highlight__copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+    flex: 1 1 24rem;
+    min-inline-size: 0;
+  }
+  .perks-highlight__amount {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--s-1) var(--s-3);
+    border-radius: var(--r-chisel);
+    background: var(--c-fire);
+    color: var(--c-ground);
+    font-family: var(--font-display);
+    font-size: var(--t-step-1);
+    font-weight: 800;
+    white-space: nowrap;
   }
   .canvas-intro {
     max-width: var(--t-measure);

@@ -1,0 +1,80 @@
+---
+interface Props {
+  active: "resources" | "perks" | "guides";
+}
+
+const { active } = Astro.props;
+
+const TABS = [
+  { id: "resources", label: "Resources", href: "/ecosystem-canvas/" },
+  { id: "perks", label: "Perks", href: "/perks/" },
+  { id: "guides", label: "Guides", href: "/guides/" },
+] as const;
+---
+
+<nav class="resources-switcher" aria-label="Resources, Perks, and Guides" data-resources-switcher data-pagefind-ignore>
+  <div class="wrap">
+    <ul class="resources-switcher__list" role="list">
+      {
+        TABS.map((tab) => {
+          const current = tab.id === active;
+          return (
+            <li>
+              <a
+                class:list={["resources-switcher__tab", current && "resources-switcher__tab--active"]}
+                href={tab.href}
+                aria-current={current ? "page" : undefined}
+              >
+                {tab.label}
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</nav>
+
+<style>
+  .resources-switcher {
+    background: var(--c-surface);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    padding-block: var(--s-2);
+  }
+  .resources-switcher__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .resources-switcher__tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .resources-switcher__tab:hover {
+    border-color: var(--c-text);
+  }
+  .resources-switcher__tab--active {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    border: var(--line-edge) solid var(--c-text);
+    font-weight: 800;
+  }
+  .resources-switcher__tab:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+</style>

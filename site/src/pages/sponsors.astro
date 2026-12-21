@@ -1,11 +1,13 @@
 ---
-// /sponsors/: Colorado Community Sponsor Leaderboard (14 sponsors, Core-register
-// UI with zero keeper art) plus the GitHub Sponsors wall backing Colorado Startups.
+// /sponsors/: Colorado Community Sponsor Leaderboard (14 sponsors, with
+// verified figures published as ranges and sponsor marks kept clean) plus the
+// GitHub Sponsors wall backing Colorado Startups.
 // Lib/sponsors.ts parses data/sponsors/sponsors.yaml for the GitHub Sponsors
 // section, keeping the endorsement disclosure GitHub Sponsors terms ask for.
 import { getCollection } from "astro:content";
 
 import sponsorsRaw from "../../../data/sponsors/sponsors.yaml?raw";
+import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import Button from "../components/ui/Button.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -55,7 +57,7 @@ const labelFor = (slug: string) =>
       <div class="notice panel">
         <strong>Dual-Pillar Sponsor Leaderboard:</strong> Public <strong>Impact Karma</strong> ratings (7 criteria, 1 to 5,
         public tier opens at N &gt;= 5 verified ratings) paired with verified past-year <strong>Amount Sponsored ($)</strong>.
-        Core-register UI only, with zero sponsorship totals inferred.
+        Verified sponsorship figures publish as ranges, with zero totals inferred and sponsor marks kept clean.
       </div>
       <div class="btn-row">
         <a class="btn btn--gold" href="/sponsor-leaderboard/rate/">Rate a Sponsor (7 Criteria)</a>
@@ -63,6 +65,7 @@ const labelFor = (slug: string) =>
         <a class="btn btn--stone" href="/sponsor-leaderboard/">Full Methodology &amp; Rubric</a>
         <a class="btn btn--quiet" href="/data/sponsor-leaderboard.json">Open data JSON</a>
       </div>
+      <ColympusQuestBanner hub="sponsors" />
     </div>
   </section>
 

@@ -12,6 +12,7 @@
 // scene closes the page, lazily.
 import snapshotRaw from "../../../../data/credits/startup-programs.json?raw";
 import ArtImage from "../../components/art/ArtImage.astro";
+import ResourcesSwitcher from "../../components/canvas/ResourcesSwitcher.astro";
 import { GUIDE_ART_IMAGE, GUIDES_SCENE as art } from "../../components/guides/guide-art";
 import GuideText from "../../components/guides/GuideText.astro";
 import { guideInput } from "../../components/guides/guide-data";
@@ -43,6 +44,7 @@ const answer: Part[] = [
 >
   {/* The /ask/ search filters by this type (Pagefind). */}
   <span data-pagefind-filter="type:Guides"></span>
+  <ResourcesSwitcher active="guides" />
   <section class="section section--band" aria-labelledby="guides-title">
     <div class="wrap stack">
       <h1 id="guides-title">{GUIDES_INDEX.title}</h1>

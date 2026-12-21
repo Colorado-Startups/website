@@ -64,9 +64,9 @@ describe("the /founders/ waitlist form", () => {
   });
 
   it("names the button for what it does, and says under it what happens and how long we keep the details", () => {
-    expect(text(formEl.querySelector("button[type='submit']"))).toBe("Join the waitlist");
+    expect(text(formEl.querySelector("button[type='submit']"))).toBe("Apply to join the Guild");
     expect(text(page.getElementById(formEl.getAttribute("aria-describedby") ?? ""))).toBe(
-      "We email you once, when the forum opens. We keep your details for up to 12 months. If it has not opened by then, join again.",
+      "Acceptance is required. We review your application to confirm you are a founder in Colorado and email accepted founders how to enter guild.coloradostartups.org. We keep your details for up to 12 months.",
     );
   });
 
@@ -91,7 +91,8 @@ describe("/founders/waitlist/thanks/", () => {
 
   it("says what happens next and links the Slack and events", () => {
     expect(text(page.querySelector("h1"))).toBe("Thank you");
-    expect(text(page.querySelector("main"))).toContain("We email you once, when the forum opens.");
+    expect(text(page.querySelector("main"))).toContain("We received your Founders Guild application.");
+    expect(text(page.querySelector("main"))).toContain("guild.coloradostartups.org");
     const hrefs = [...page.querySelectorAll<HTMLAnchorElement>("main a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain(WAYS_IN.slack);
     expect(hrefs).toContain(WAYS_IN.events);

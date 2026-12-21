@@ -21,6 +21,7 @@
 import AskAi from "../components/ai/AskAi.astro";
 import ArtImage from "../components/art/ArtImage.astro";
 import { PLACE_ART_ALT } from "../components/art/keepers";
+import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
 import { eventsJsonLd, NEXT_COUNT, SNAPSHOT, upcomingEvents } from "../components/events/events";
 import EventList from "../components/events/EventList.astro";
 import CalendarEmbed from "../components/info/CalendarEmbed.astro";
@@ -69,6 +70,7 @@ const out = (where: string, href: string | null) =>
         <a href="https://github.com/Colorado-Startups/events/issues">GitHub issues</a> ·{" "}
         <a href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
       </p>
+      <ColympusQuestBanner hub="event-calendar" />
       <EventList events={events} />
       <h2 id="full-calendar">The full calendar</h2>
       {/* Google's frame and its cookies load only for a visitor who opens the

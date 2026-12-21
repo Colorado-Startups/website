@@ -2,6 +2,7 @@
 import snapshotRaw from "../../../data/credits/startup-programs.json?raw";
 import perks from "../../../data/perks/open-perks.json";
 
+import ResourcesSwitcher from "../components/canvas/ResourcesSwitcher.astro";
 import Calculator from "../components/credits/Calculator.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { parseCredits, PERKS_REPO_URL, PYLON_CREDITS_URL, PYLON_REPO_URL, shownPrograms, snapshotDate } from "../lib/guides/credits";
@@ -25,6 +26,7 @@ const jsonLd = {
 
 <BaseLayout title="Startup perks" description={`${perks.length} verified startup credit and perk programs for Colorado founders, with eligibility, traps, requirements and first-party sources.`} jsonLd={jsonLd}>
   <span data-pagefind-filter="type:Guides"></span>
+  <ResourcesSwitcher active="perks" />
   <section class="section section--band">
     <div class="wrap stack">
       <h1>Startup perks</h1>

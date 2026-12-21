@@ -9,6 +9,7 @@
 // At most 60 visible words a band and 450 a page, no member count, and 75 KB
 // of gzipped JavaScript up front (site/test/dom/home/home-budget.test.ts).
 // The Leaderboard is never tied to investing (decision 17).
+import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
 import { DESCRIPTOR, homeJsonLd } from "../components/hall/org";
 import Ask from "../components/home/sections/Ask.astro";
 import Explore from "../components/home/sections/Explore.astro";
@@ -27,6 +28,11 @@ const description = `${DESCRIPTOR} Join the Slack and the LinkedIn Group, see Co
   <Where />
   <FounderLevels />
   <Explore />
+  <section class="section section--band home-quest" aria-label="Founder quest guide">
+    <div class="wrap">
+      <ColympusQuestBanner hub="home" compact />
+    </div>
+  </section>
   <Ask />
   <Keepers />
 </BaseLayout>
