@@ -21,7 +21,7 @@ Colorado Startups, Ltd. runs this website for a community of entrepreneurs build
 
 **The Startupers newsletter.** When you sign up, we collect your email address and send it to Resend, the service that manages our subscriber list and sends our newsletter. Sign-up uses single opt-in after Cloudflare Turnstile checks that a person submitted the form. This website does not keep a standalone copy of newsletter-only addresses. We use it only to send Startupers and occasional news from Colorado Startups, and every email includes a one-click unsubscribe link.
 
-**Leaderboard nominations.** The nomination form collects the company's name, website, HQ city and county, and founding year. It also asks whether the company is private, independent and for-profit, its sector, its base-year and current-year revenue, and its full-time-equivalent headcount. From you, it collects your name and email, your consent to publish and your signed attestation. We store nominations in our database on Cloudflare (D1), and we do not store your IP address with them.
+**Leaderboard nominations.** The nomination form collects the company's name, website, HQ city and county, and founding year. It also asks whether the company is private, independent and for-profit, its sector, its reporting year, past-year revenue, optional past-year fundraised amount and operating costs, and its full-time-equivalent headcount. From you, it collects your name and email, your consent to publish and your signed attestation. We store nominations in our database on Cloudflare (D1), and we do not store your IP address with them.
 
 How we use what you send:
 
@@ -160,7 +160,7 @@ Each of these services handles information under its own privacy policy. We do n
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
 
-**December 21, 2026.** We replaced the Slack Google Form with automated onboarding on `/join/slack/`. It uses Cloudflare Turnstile and requires Code of Conduct, Terms of Use and Privacy Policy consent logged in D1 (timestamp and version, no IP). Invites go out by email via Resend. We switched the Startupers newsletter from Kit double opt-in to Resend Contacts single opt-in. We also added an optional unchecked newsletter checkbox to `/join/slack/` and `/founders/`. The service table now names Resend and removes Google Forms.
+**December 21, 2026.** We replaced the Slack Google Form with automated onboarding on `/join/slack/`. It uses Cloudflare Turnstile and requires Code of Conduct, Terms of Use and Privacy Policy consent logged in D1 (timestamp and version, no IP). Invites go out by email via Resend. We switched the Startupers newsletter from Kit double opt-in to Resend Contacts single opt-in. We also added an optional unchecked newsletter checkbox to `/join/slack/` and `/founders/`. The service table now names Resend and removes Google Forms. We also aligned Startup and Investor nominations to single past-year figures.
 
 **December 19, 2026.** We added the Colympus desktop app section. It names the four optional cloud BYOK AI providers (Anthropic, OpenAI, Google Gemini, and OpenRouter). It covers what leaves the device after explicit consent, local Ollama loopback (`127.0.0.1`), write-only OS Keychain and Windows Credential Locker custody, OS app-store billing, and zero telemetry.
 

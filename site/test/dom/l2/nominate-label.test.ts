@@ -1,6 +1,6 @@
 // L2 over the built site (run `npm run build` first): the Leaderboard's links
 // to the nomination form say "Nominate your company" (#147). The form asks for
-// two years of revenue, the headcount and "I can speak for this company",
+// past-year revenue, the headcount and "I can speak for this company",
 // which only someone inside the company can answer.
 import { describe, expect, it } from "vitest";
 

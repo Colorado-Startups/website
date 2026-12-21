@@ -128,17 +128,16 @@ describe("InvestorEditionSchema", () => {
 });
 
 describe("InvestorNominationSchema", () => {
-  it("requires exact private figures and all three attestations", () => {
+  it("requires exact private past-year figures and all three attestations", () => {
     const nomination = {
       firm_name: "Example VC",
       website: "https://example.com",
       hq_city: "Boulder",
       hq_county: "Boulder",
       investor_type: "vc",
-      base_year: 2025,
-      colorado_deployed_3yr_usd: 2500000,
-      past_year_invested_usd: 900000,
-      colorado_deals_3yr_count: 8,
+      reporting_year: 2025,
+      past_year_colorado_deployed_usd: 900000,
+      past_year_colorado_deals_count: 8,
       total_aum_usd: 75000000,
       contact_name: "A Partner",
       contact_email: "partner@example.com",
@@ -148,7 +147,8 @@ describe("InvestorNominationSchema", () => {
     };
     const parsedInvestor = InvestorNominationSchema.parse(nomination);
     expect(parsedInvestor.firm_name).toBe("Example VC");
-    expect(parsedInvestor.past_year_invested_usd).toBe(900000);
+    expect(parsedInvestor.past_year_colorado_deployed_usd).toBe(900000);
+    expect(parsedInvestor.past_year_colorado_deals_count).toBe(8);
     expect(InvestorNominationSchema.safeParse({ ...nomination, attestation: false }).success).toBe(false);
 
     const startupNomination = NominationSchema.parse({
@@ -158,9 +158,9 @@ describe("InvestorNominationSchema", () => {
       hq_county: "Boulder",
       founded_year: 2019,
       private_independent_for_profit: true,
-      base_year: 2022,
-      base_year_revenue_usd: 1200000,
-      current_year_revenue_usd: 4800000,
+      reporting_year: 2025,
+      past_year_revenue_usd: 4800000,
+      past_year_funding_usd: 1500000,
       past_year_costs_usd: 2100000,
       fte_headcount: 32,
       sector: "Software",
@@ -169,6 +169,8 @@ describe("InvestorNominationSchema", () => {
       consent_to_publish: true,
       attestation: true,
     });
+    expect(startupNomination.past_year_revenue_usd).toBe(4800000);
+    expect(startupNomination.past_year_funding_usd).toBe(1500000);
     expect(startupNomination.past_year_costs_usd).toBe(2100000);
     expect(MENTOR_CRITERIA).toHaveLength(7);
   });

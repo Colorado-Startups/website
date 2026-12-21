@@ -30,17 +30,28 @@ describe("/leaderboard/nominate/", () => {
     expect(site.hasAttribute("required")).toBe(true);
   });
 
-  it("checks both revenue fields against the formats the Worker accepts", () => {
-    for (const name of [F.baseYearRevenue, F.currentYearRevenue]) {
+  it("checks all past-year dollar fields against the formats the Worker accepts", () => {
+    for (const name of [F.pastYearRevenue, F.pastYearFunding, F.pastYearCosts]) {
       expect(field(name).getAttribute("pattern"), name).toBe(USD_PATTERN);
       expect(field(name).getAttribute("title"), name).toBe("Whole US dollars, like 1,200,000");
     }
+    for (const legacy of ["base_year", "base_year_revenue_usd", "current_year_revenue_usd", "base_year_funding_usd", "current_3yr_funding_usd"]) {
+      expect(form.querySelector(`[name='${legacy}']`), legacy).toBeNull();
+    }
   });
 
-  it("renders the draft spec from NOMINATION_DRAFT, which skips revenue and the boxes", () => {
+  it("renders the draft spec from NOMINATION_DRAFT, which skips financials and the boxes", () => {
     expect(form.dataset.draftKey).toBe(NOMINATION_DRAFT.key);
     expect(new Set(form.dataset.draftSkip?.split(" "))).toEqual(new Set(NOMINATION_DRAFT.skip));
-    for (const name of [F.baseYearRevenue, F.currentYearRevenue, F.fteHeadcount, F.consentToPublish, F.attestation]) {
+    for (const name of [
+      F.pastYearRevenue,
+      F.pastYearFunding,
+      F.pastYearCosts,
+      F.fundingVerificationUrl,
+      F.fteHeadcount,
+      F.consentToPublish,
+      F.attestation,
+    ]) {
       expect(NOMINATION_DRAFT.skip.has(name), name).toBe(true);
     }
   });
@@ -119,9 +130,9 @@ describe("/leaderboard/nominate/ asks what a nominator knows", () => {
     expect(doc.querySelector(`label[for='${year.id}']`)?.textContent).toBe("Year founded");
   });
 
-  it("fills in the base year as three years before the most recent full year", () => {
-    const base = field(F.baseYear);
-    expect(Number(base.getAttribute("value"))).toBe(new Date().getUTCFullYear() - 4);
-    expect(doc.getElementById(base.getAttribute("aria-describedby") ?? "")?.textContent).toContain("Change it");
+  it("fills in the reporting year as the most recent full year", () => {
+    const year = field(F.reportingYear);
+    expect(Number(year.getAttribute("value"))).toBe(new Date().getUTCFullYear() - 1);
+    expect(doc.getElementById(year.getAttribute("aria-describedby") ?? "")?.textContent).toContain("Change it");
   });
 });

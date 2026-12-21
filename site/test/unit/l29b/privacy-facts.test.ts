@@ -164,7 +164,7 @@ describe.skipIf(!IN_ARCHIVE)("the monthly check", () => {
     );
     const runbook = read("../ops/runbooks/promote-submissions/nominations.md");
     expect(runbook).toContain(
-      `UPDATE nominations SET status = 'declined', payload = json_remove(payload,'$.base_year_revenue_usd','$.current_year_revenue_usd','$.fte_headcount','$.contact_name','$.contact_email'), financials_deleted_at = datetime('now') WHERE id = 42`,
+      `UPDATE nominations SET status = 'declined', payload = json_remove(payload,'$.past_year_revenue_usd','$.past_year_funding_usd','$.past_year_costs_usd','$.funding_verification_url','$.fte_headcount','$.base_year_revenue_usd','$.current_year_revenue_usd','$.base_year_funding_usd','$.current_3yr_funding_usd','$.contact_name','$.contact_email'), financials_deleted_at = datetime('now') WHERE id = 42`,
     );
   });
 });

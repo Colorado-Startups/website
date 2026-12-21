@@ -15,12 +15,13 @@ const errors = {
   unavailable: "Investor nominations are closed for a moment on our side. Nothing was sent.",
 };
 const thisYear = new Date().getUTCFullYear();
+const REPORTING_YEAR = thisYear - 1;
 ---
 
-<BaseLayout title="Nominate your firm" description="Nominate an investment firm for Colorado-only capital deployed verification." noindex>
+<BaseLayout title="Nominate your firm" description="Submit past-year Colorado-only capital deployed and deal counts for verification." noindex>
   <section class="section section--lit"><div class="wrap stack narrow">
     <h1>Nominate your firm</h1>
-    <p class="lede">Rolling private submissions are open now. Dollar figures stay in D1 for Colorado-only verification and never appear in notification email.</p>
+    <p class="lede">Rolling private submissions are open now for past-year Colorado capital deployed and deals. Raw dollar figures stay in D1 for verification, never appear in notification email, and publish as ranges only.</p>
     {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
     <form method="post" action="/api/investor-nominate" class="panel form-grid">
       <input type="hidden" name="return_to" value={INVESTOR_NOMINATE_PATH} /><input type="hidden" name="ts" value="" data-load-stamp /><input type="hidden" name="loaded_at" value="" data-loaded-at />
@@ -32,12 +33,11 @@ const thisYear = new Date().getUTCFullYear();
         <div class="field"><label for="in-county">Headquarters county</label><select id="in-county" name={F.hqCounty} required><option value="">Choose a Colorado county</option>{COLORADO_COUNTIES.map((c) => <option value={c}>{c}</option>)}</select></div>
         <div class="field"><label for="in-type">Investor type</label><select id="in-type" name={F.investorType} required><option value="">Choose one</option>{INVESTOR_TYPES.map((t) => <option value={t}>{t.replaceAll("-", " ")}</option>)}</select></div>
       </fieldset>
-      <fieldset><legend>Colorado deployment</legend>
-        <div class="field"><label for="in-base-year">Base year</label><input id="in-base-year" name={F.baseYear} type="number" required min="2000" max={thisYear} step="1" /></div>
-        <div class="field"><label for="in-deployed">Colorado-only capital deployed over three years (USD)</label><input id="in-deployed" name={F.coloradoDeployed3yr} inputmode="numeric" required pattern={USD_PATTERN} /></div>
-        <div class="field"><label for="in-past-year-invested">Colorado amount invested in the past year (USD, optional)</label><input id="in-past-year-invested" name={F.pastYearInvested} inputmode="numeric" pattern={USD_PATTERN} /></div>
-        <div class="field"><label for="in-deals">Colorado deals over three years</label><input id="in-deals" name={F.coloradoDeals3yrCount} type="number" required min="0" step="1" /></div>
-        <div class="field"><label for="in-aum">Total assets under management (USD, optional)</label><input id="in-aum" name={F.totalAum} inputmode="numeric" pattern={USD_PATTERN} /></div>
+      <fieldset><legend>Colorado deployment (past year)</legend>
+        <div class="field"><label for="in-reporting-year">Reporting year</label><input id="in-reporting-year" name={F.reportingYear} type="number" required min="2000" max={thisYear} step="1" value={REPORTING_YEAR} data-reporting-year /></div>
+        <div class="field"><label for="in-deployed">Colorado-only capital deployed in the past year (USD)</label><input id="in-deployed" name={F.pastYearColoradoDeployed} inputmode="numeric" required pattern={USD_PATTERN} title="Whole US dollars, like 1,200,000" /></div>
+        <div class="field"><label for="in-deals">Colorado deals in the past year</label><input id="in-deals" name={F.pastYearColoradoDealsCount} type="number" required min="0" step="1" /></div>
+        <div class="field"><label for="in-aum">Total assets under management (USD, optional)</label><input id="in-aum" name={F.totalAum} inputmode="numeric" pattern={USD_PATTERN} title="Whole US dollars, like 1,200,000" /></div>
       </fieldset>
       <fieldset><legend>Contact and attestations</legend>
         <div class="field"><label for="in-contact-name">Your name</label><input id="in-contact-name" name={F.contactName} required maxlength="120" autocomplete="name" /></div>
@@ -53,6 +53,11 @@ const thisYear = new Date().getUTCFullYear();
 <script>
   import { showErrorMessage, stampLoadTime } from "../../../components/forms/form-status";
   stampLoadTime(document);
+  const utcYear = new Date().getUTCFullYear();
+  for (const input of document.querySelectorAll<HTMLInputElement>("[data-reporting-year]")) {
+    input.max = String(utcYear);
+    input.value = String(utcYear - 1);
+  }
   for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
   showErrorMessage(document, new URLSearchParams(location.search).get("error"));
 </script>

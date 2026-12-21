@@ -130,10 +130,9 @@ function investorFields(overrides: Record<string, string> = {}): Record<string, 
     hq_city: "Boulder",
     hq_county: "Boulder",
     investor_type: "vc",
-    base_year: "2023",
-    colorado_deployed_3yr_usd: "$12,000,000",
-    past_year_invested_usd: "$4,500,000",
-    colorado_deals_3yr_count: "18",
+    reporting_year: "2025",
+    past_year_colorado_deployed_usd: "$4,500,000",
+    past_year_colorado_deals_count: "6",
     total_aum_usd: "250000000",
     contact_name: "Sam Investor",
     contact_email: "sam@example.com",
@@ -186,7 +185,7 @@ async function verify(token: string): Promise<Response> {
 }
 
 describe("pure P2.2 parsers", () => {
-  it("parses optional March funding fields without changing the original nomination contract", () => {
+  it("parses optional past-year funding and costs fields cleanly", () => {
     const base = {
       legal_name: "Example Robotics, Inc.",
       company_website: "example.com",
@@ -194,9 +193,8 @@ describe("pure P2.2 parsers", () => {
       hq_county: "Boulder",
       founded_year: "2019",
       private_independent_for_profit: "on",
-      base_year: "2022",
-      base_year_revenue_usd: "1200000",
-      current_year_revenue_usd: "4800000",
+      reporting_year: "2025",
+      past_year_revenue_usd: "4800000",
       fte_headcount: "32",
       sector: "Software",
       contact_name: "Sam Founder",
@@ -207,21 +205,21 @@ describe("pure P2.2 parsers", () => {
     const withoutFunding = parseNominationForm(formBody(base));
     expect(withoutFunding).toMatchObject({ ok: true });
     if (withoutFunding.ok) {
-      expect(withoutFunding.data).not.toHaveProperty("base_year_funding_usd");
-      expect(withoutFunding.data).not.toHaveProperty("current_3yr_funding_usd");
+      expect(withoutFunding.data).not.toHaveProperty("past_year_funding_usd");
+      expect(withoutFunding.data).not.toHaveProperty("past_year_costs_usd");
     }
     const withFunding = parseNominationForm(
       formBody({
         ...base,
-        base_year_funding_usd: "$1,000,000",
-        current_3yr_funding_usd: "2500000",
+        past_year_funding_usd: "$2,500,000",
+        past_year_costs_usd: "$2,100,000",
         funding_verification_url: "example.com/funding",
       }),
     );
     expect(withFunding).toMatchObject({ ok: true });
     if (withFunding.ok) {
-      expect(withFunding.data.base_year_funding_usd).toBe(1_000_000);
-      expect(withFunding.data.current_3yr_funding_usd).toBe(2_500_000);
+      expect(withFunding.data.past_year_funding_usd).toBe(2_500_000);
+      expect(withFunding.data.past_year_costs_usd).toBe(2_100_000);
       expect(withFunding.data.funding_verification_url).toBe("https://example.com/funding");
     }
   });
@@ -291,24 +289,24 @@ describe("POST /api/investor-nominate", () => {
 
     const row = await env.DB.prepare("SELECT payload FROM investor_nominations").first<{ payload: string }>();
     const payload = JSON.parse(row!.payload);
-    expect(payload.colorado_deployed_3yr_usd).toBe(12_000_000);
-    expect(payload.past_year_invested_usd).toBe(4_500_000);
-    expect(payload.colorado_deals_3yr_count).toBe(18);
+    expect(payload.past_year_colorado_deployed_usd).toBe(4_500_000);
+    expect(payload.past_year_colorado_deals_count).toBe(6);
     expect(payload.total_aum_usd).toBe(250_000_000);
 
     expect(email.sent).toHaveLength(1);
     expect(email.sent[0]!.text).toContain("Example Ventures");
-    expect(email.sent[0]!.text).not.toContain("12,000,000");
     expect(email.sent[0]!.text).not.toContain("4,500,000");
-    expect(email.sent[0]!.text).not.toContain("12000000");
     expect(email.sent[0]!.text).not.toContain("4500000");
+    expect(email.sent[0]!.text).not.toContain("250000000");
     expect(email.sent[0]!.text).not.toContain("sam@example.com");
     expect(email.sent[0]!.text).not.toMatch(/\$\d/);
   });
 
-  it("sweeps private figures and contact details from unclaimed rows after 180 days", async () => {
+  it("sweeps new and legacy private figures and contact details from unclaimed rows after 180 days", async () => {
     const payload = JSON.stringify({
       firm_name: "Example Ventures",
+      past_year_colorado_deployed_usd: 9,
+      past_year_colorado_deals_count: 2,
       colorado_deployed_3yr_usd: 1,
       past_year_invested_usd: 9,
       colorado_deals_3yr_count: 2,
@@ -327,7 +325,16 @@ describe("POST /api/investor-nominate", () => {
       financials_deleted_at: string | null;
     }>();
     const oldPayload = JSON.parse(rows.results[0]!.payload);
-    for (const key of ["colorado_deployed_3yr_usd", "past_year_invested_usd", "colorado_deals_3yr_count", "total_aum_usd", "contact_name", "contact_email"]) {
+    for (const key of [
+      "past_year_colorado_deployed_usd",
+      "past_year_colorado_deals_count",
+      "colorado_deployed_3yr_usd",
+      "past_year_invested_usd",
+      "colorado_deals_3yr_count",
+      "total_aum_usd",
+      "contact_name",
+      "contact_email",
+    ]) {
       expect(oldPayload).not.toHaveProperty(key);
     }
     expect(oldPayload.firm_name).toBe("Example Ventures");
@@ -336,10 +343,10 @@ describe("POST /api/investor-nominate", () => {
   });
 });
 
-describe("March nomination funding growth", () => {
+describe("Past-year nomination funding and costs", () => {
   beforeEach(clearTables);
 
-  it("stores optional funding growth fields through POST /api/nominate", async () => {
+  it("stores optional past-year funding and costs fields through POST /api/nominate", async () => {
     server.use(turnstilePasses());
     const fields = {
       legal_name: "Example Robotics, Inc.",
@@ -348,12 +355,10 @@ describe("March nomination funding growth", () => {
       hq_county: "Boulder",
       founded_year: "2019",
       private_independent_for_profit: "on",
-      base_year: "2022",
-      base_year_revenue_usd: "1200000",
-      current_year_revenue_usd: "4800000",
+      reporting_year: "2025",
+      past_year_revenue_usd: "4800000",
+      past_year_funding_usd: "2500000",
       past_year_costs_usd: "2100000",
-      base_year_funding_usd: "1000000",
-      current_3yr_funding_usd: "2500000",
       funding_verification_url: "https://example.com/funding",
       fte_headcount: "32",
       sector: "Software",
@@ -372,18 +377,20 @@ describe("March nomination funding growth", () => {
     expect(res.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/nominate/thanks/`);
     const row = await env.DB.prepare("SELECT payload FROM nominations").first<{ payload: string }>();
     const payload = JSON.parse(row!.payload);
+    expect(payload.past_year_revenue_usd).toBe(4_800_000);
+    expect(payload.past_year_funding_usd).toBe(2_500_000);
     expect(payload.past_year_costs_usd).toBe(2_100_000);
-    expect(payload.base_year_funding_usd).toBe(1_000_000);
-    expect(payload.current_3yr_funding_usd).toBe(2_500_000);
     expect(payload.funding_verification_url).toBe("https://example.com/funding");
   });
 
-  it("the 180-day nomination sweep clears the funding and past-year costs fields too", async () => {
+  it("the 180-day nomination sweep clears new and legacy funding, revenue, and costs fields", async () => {
     const payload = JSON.stringify({
       legal_name: "Example Robotics",
+      past_year_revenue_usd: 2,
+      past_year_funding_usd: 4,
+      past_year_costs_usd: 6,
       base_year_revenue_usd: 1,
       current_year_revenue_usd: 2,
-      past_year_costs_usd: 6,
       base_year_funding_usd: 3,
       current_3yr_funding_usd: 4,
       funding_verification_url: "https://example.com/funding",
@@ -397,7 +404,16 @@ describe("March nomination funding growth", () => {
     expect(await sweepNominations(env.DB)).toBe(1);
     const row = await env.DB.prepare("SELECT payload FROM nominations").first<{ payload: string }>();
     const swept = JSON.parse(row!.payload);
-    for (const key of ["past_year_costs_usd", "base_year_funding_usd", "current_3yr_funding_usd", "funding_verification_url"]) {
+    for (const key of [
+      "past_year_revenue_usd",
+      "past_year_funding_usd",
+      "past_year_costs_usd",
+      "base_year_revenue_usd",
+      "current_year_revenue_usd",
+      "base_year_funding_usd",
+      "current_3yr_funding_usd",
+      "funding_verification_url",
+    ]) {
       expect(swept).not.toHaveProperty(key);
     }
   });

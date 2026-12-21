@@ -76,15 +76,33 @@ describe("P3 hubs", () => {
     expect(jsonLd(page, "FinancialService")).toBeTruthy();
   });
 
-  it("/investors/nominate/ posts private figures to the backend", () => {
+  it("/investors/nominate/ posts past-year private figures to the backend", () => {
     const page = doc("investors/nominate/index.html");
     const form = page.querySelector<HTMLFormElement>('form[action="/api/investor-nominate"]');
     expect(form).not.toBeNull();
-    for (const name of ["firm_name", "firm_website", "hq_county", "colorado_deployed_3yr_usd", "past_year_invested_usd", "colorado_deals_3yr_count", "colorado_only_attestation", "website"]) {
+    for (const name of [
+      "firm_name",
+      "firm_website",
+      "hq_county",
+      "reporting_year",
+      "past_year_colorado_deployed_usd",
+      "past_year_colorado_deals_count",
+      "total_aum_usd",
+      "colorado_only_attestation",
+      "website",
+    ]) {
       expect(form!.querySelector(`[name="${name}"]`), name).not.toBeNull();
     }
+    for (const legacy of ["base_year", "colorado_deployed_3yr_usd", "past_year_invested_usd", "colorado_deals_3yr_count"]) {
+      expect(form!.querySelector(`[name="${legacy}"]`), legacy).toBeNull();
+    }
     const nominatePage = doc("leaderboard/nominate/index.html");
-    expect(nominatePage.querySelector('input[name="past_year_costs_usd"]')).not.toBeNull();
+    for (const name of ["reporting_year", "past_year_revenue_usd", "past_year_funding_usd", "past_year_costs_usd"]) {
+      expect(nominatePage.querySelector(`input[name="${name}"]`), name).not.toBeNull();
+    }
+    for (const legacy of ["base_year", "base_year_revenue_usd", "current_year_revenue_usd", "base_year_funding_usd", "current_3yr_funding_usd"]) {
+      expect(nominatePage.querySelector(`input[name="${legacy}"]`), legacy).toBeNull();
+    }
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
   });
 

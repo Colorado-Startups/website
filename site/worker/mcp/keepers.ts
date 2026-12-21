@@ -632,7 +632,7 @@ function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1D
     "top_growth",
     {
       title: "Top growth companies",
-      description: "The current honest status of the verified revenue and funding growth edition.",
+      description: "The current honest status of the verified past-year economic activity edition.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
@@ -764,7 +764,7 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
     "top_deployers",
     {
       title: "Top Colorado capital deployers",
-      description: "The current honest status of the verified Colorado-only capital deployed edition.",
+      description: "The current honest status of the verified past-year Colorado-only capital deployed edition.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
