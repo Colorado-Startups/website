@@ -35,7 +35,7 @@ const cssPosterStyle = posterMode === "css" && posterUrl ? `background-image: ur
   data-ambient-clip
   data-clip-id={clip}
   style={cssPosterStyle}
-  aria-hidden={decorative ? "true" : undefined}
+  aria-hidden={decorative && !showToggle ? "true" : undefined}
 >
   {posterMode === "img" && posterUrl && (
     <img
@@ -106,5 +106,10 @@ const cssPosterStyle = posterMode === "css" && posterUrl ? `background-image: ur
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ambient-clip__toggle {
+      display: none;
+    }
   }
 </style>

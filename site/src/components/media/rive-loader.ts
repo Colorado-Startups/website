@@ -61,16 +61,21 @@ async function defaultLoadRuntime(): Promise<RiveRuntimeBundle> {
     const promise = Promise.all([
       import("@rive-app/canvas"),
       import("@rive-app/canvas/rive.wasm?url"),
-    ]).then(([mod, wasmMod]): RiveRuntimeBundle => {
-      const wasmUrl = typeof wasmMod === "string" ? wasmMod : wasmMod.default;
-      return {
-        Rive: mod.Rive,
-        Layout: mod.Layout,
-        Fit: mod.Fit,
-        RuntimeLoader: mod.RuntimeLoader,
-        wasmUrl,
-      };
-    });
+    ])
+      .then(([mod, wasmMod]): RiveRuntimeBundle => {
+        const wasmUrl = typeof wasmMod === "string" ? wasmMod : wasmMod.default;
+        return {
+          Rive: mod.Rive,
+          Layout: mod.Layout,
+          Fit: mod.Fit,
+          RuntimeLoader: mod.RuntimeLoader,
+          wasmUrl,
+        };
+      })
+      .catch((err) => {
+        sharedRuntimePromise = null;
+        throw err;
+      });
     sharedRuntimePromise = promise;
     return promise;
   }
@@ -110,13 +115,18 @@ export function initRiveCanvases(
 
   const ensureRuntime = () => {
     if (!runtimePromise) {
-      runtimePromise = loadRuntime().then((bundle) => {
-        // Pin WASM strictly to the self-hosted URL; never fall back to CDNs.
-        bundle.RuntimeLoader.setWasmUrl(bundle.wasmUrl);
-        bundle.RuntimeLoader.setWasmFallbackUrl(null);
-        bundle.RuntimeLoader.setWasmThreadsUrl(null);
-        return bundle;
-      });
+      runtimePromise = loadRuntime()
+        .then((bundle) => {
+          // Pin WASM strictly to the self-hosted URL; never fall back to CDNs.
+          bundle.RuntimeLoader.setWasmUrl(bundle.wasmUrl);
+          bundle.RuntimeLoader.setWasmFallbackUrl(null);
+          bundle.RuntimeLoader.setWasmThreadsUrl(null);
+          return bundle;
+        })
+        .catch((err) => {
+          runtimePromise = null;
+          throw err;
+        });
     }
     return runtimePromise;
   };
@@ -160,6 +170,7 @@ export function initRiveCanvases(
           } else {
             loadedSync = true;
           }
+          delete container.dataset.riveError;
           container.dataset.riveReady = "true";
           if (!state.intersecting && instance) instance.pause();
         },
@@ -176,6 +187,7 @@ export function initRiveCanvases(
         if (!state.intersecting) instance.pause();
       }
     } catch {
+      state.loading = false;
       if (!disposed) {
         delete container.dataset.riveReady;
         container.dataset.riveError = "true";

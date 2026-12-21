@@ -119,6 +119,8 @@ describe("media Astro components", () => {
     expect(clipAstro).not.toContain("is:inline");
     expect(clipAstro).not.toContain("data-region-clip");
     expect(clipAstro).toContain("data-ambient-clip");
+    expect(clipAstro).toContain('aria-hidden={decorative && !showToggle ? "true" : undefined}');
+    expect(clipAstro).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.ambient-clip__toggle\s*\{\s*display:\s*none;/);
   });
 });
 
@@ -243,6 +245,35 @@ describe("initRiveCanvases", () => {
 
     expect(container.dataset.riveReady).toBeUndefined();
     expect(container.dataset.riveError).toBe("true");
+  });
+
+  it("clears rejected runtimePromise so a later intersection can retry", async () => {
+    const { document, container } = setupDom();
+    const fake = makeFakeObserverFactory();
+    const mock = makeMockBundle();
+    let calls = 0;
+    const loadRuntime = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("network blip");
+      return mock.loadRuntime();
+    });
+
+    initRiveCanvases(document, {
+      matchMedia: () => ({ matches: false }),
+      createObserver: fake.createObserver,
+      loadRuntime,
+    });
+
+    fake.trigger(container, true);
+    await flushMicrotasks();
+    expect(container.dataset.riveReady).toBeUndefined();
+    expect(container.dataset.riveError).toBe("true");
+
+    fake.trigger(container, false);
+    fake.trigger(container, true);
+    await flushMicrotasks();
+    expect(loadRuntime).toHaveBeenCalledTimes(2);
+    expect(container.dataset.riveReady).toBe("true");
   });
 });
 
