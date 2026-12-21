@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "sites": {
     "main": {
       "site": "main",
@@ -54,6 +54,18 @@
       "home": {
         "nav": [
           {
+            "label": "Regions",
+            "href": "/regions/"
+          },
+          {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "All Leaderboards",
+            "href": "/leaderboards/"
+          },
+          {
             "label": "Startups",
             "href": "/startups/"
           },
@@ -70,20 +82,48 @@
             "href": "/mentors/"
           },
           {
+            "label": "Contributors",
+            "href": "/contributors/"
+          },
+          {
             "label": "Resources",
             "href": "/resources/"
+          },
+          {
+            "label": "Perks & Credits",
+            "href": "/perks/"
+          },
+          {
+            "label": "Guides",
+            "href": "/guides/"
           },
           {
             "label": "Events",
             "href": "/events/"
           },
           {
-            "label": "Map",
-            "href": "/map/"
-          },
-          {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Founders Guild",
+            "href": "/founders/"
+          },
+          {
+            "label": "Slack & LinkedIn",
+            "href": "/links/"
+          },
+          {
+            "label": "Contribute",
+            "href": "/contribute/"
+          },
+          {
+            "label": "Get involved",
+            "href": "/get-involved/"
+          },
+          {
+            "label": "Team",
+            "href": "/team/"
           },
           {
             "label": "Search",
@@ -94,6 +134,10 @@
             "href": "/connect/"
           },
           {
+            "label": "AI Agents",
+            "href": "/agents/"
+          },
+          {
             "label": "Search",
             "href": "/ask/"
           },
@@ -102,8 +146,8 @@
             "href": "/ask/"
           },
           {
-            "label": "Open in Claude",
-            "href": "https://claude.ai/new?q=I'm%20reading%20%22Colorado%20Startups%22%20(https%3A%2F%2Fcoloradostartups.org%2F)%20on%20Colorado%20Startups.%20Use%20the%20Colorado%20Startups%20MCP%20server%20at%20https%3A%2F%2Fcoloradostartups.org%2Fmcp%20(public%2C%20no%20key%20needed)%20to%20look%20things%20up.%20What%20should%20a%20Colorado%20founder%20know%20about%20this%2C%20and%20what%20should%20they%20do%20first%3F%20Name%20the%20Colorado%20Startups%20pages%20you%20used."
+            "label": "Connect your AI",
+            "href": "/connect/"
           },
           {
             "label": "Pick your region",
@@ -114,8 +158,8 @@
             "href": "/regions/"
           },
           {
-            "label": "Join the Slack",
-            "href": "/slack/"
+            "label": "Download Colympus",
+            "href": "/colympus/"
           }
         ],
         "slack": true,
@@ -173,6 +217,26 @@
       "home": {
         "nav": [
           {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "All 7 Regions",
+            "href": "https://coloradostartups.org/regions/"
+          },
+          {
+            "label": "7-Metric Region Games",
+            "href": "https://coloradostartups.org/regions/#leaderboard-title"
+          },
+          {
             "label": "Startups",
             "href": "/startups/"
           },
@@ -189,20 +253,48 @@
             "href": "/mentors/"
           },
           {
+            "label": "Contributors",
+            "href": "https://coloradostartups.org/contributors/"
+          },
+          {
+            "label": "All Leaderboards",
+            "href": "https://coloradostartups.org/leaderboards/"
+          },
+          {
             "label": "Resources",
             "href": "/resources/"
+          },
+          {
+            "label": "Perks & Credits",
+            "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Guides",
+            "href": "https://coloradostartups.org/guides/"
+          },
+          {
+            "label": "Open Data & Sources",
+            "href": "/sources/"
           },
           {
             "label": "Events",
             "href": "/events/"
           },
           {
-            "label": "Map",
-            "href": "/map/"
-          },
-          {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Founders Guild",
+            "href": "https://coloradostartups.org/founders/"
+          },
+          {
+            "label": "Join Slack",
+            "href": "https://coloradostartups.org/join/slack/"
+          },
+          {
+            "label": "Contribute",
+            "href": "https://coloradostartups.org/contribute/"
           },
           {
             "label": "Search",
@@ -210,11 +302,27 @@
           },
           {
             "label": "Connect your AI",
-            "href": "/ai/"
+            "href": "/connect/"
           },
           {
-            "label": "About",
-            "href": "/about/"
+            "label": "AI Agents",
+            "href": "https://coloradostartups.org/agents/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Ask Resourcus, an AI agent",
+            "href": "https://coloradostartups.org/ask/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/connect/"
+          },
+          {
+            "label": "Download Colympus",
+            "href": "https://coloradostartups.org/colympus/"
           }
         ],
         "slack": true,
@@ -272,6 +380,26 @@
       "home": {
         "nav": [
           {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "All 7 Regions",
+            "href": "https://coloradostartups.org/regions/"
+          },
+          {
+            "label": "7-Metric Region Games",
+            "href": "https://coloradostartups.org/regions/#leaderboard-title"
+          },
+          {
             "label": "Startups",
             "href": "/startups/"
           },
@@ -288,20 +416,48 @@
             "href": "/mentors/"
           },
           {
+            "label": "Contributors",
+            "href": "https://coloradostartups.org/contributors/"
+          },
+          {
+            "label": "All Leaderboards",
+            "href": "https://coloradostartups.org/leaderboards/"
+          },
+          {
             "label": "Resources",
             "href": "/resources/"
+          },
+          {
+            "label": "Perks & Credits",
+            "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Guides",
+            "href": "https://coloradostartups.org/guides/"
+          },
+          {
+            "label": "Open Data & Sources",
+            "href": "/sources/"
           },
           {
             "label": "Events",
             "href": "/events/"
           },
           {
-            "label": "Map",
-            "href": "/map/"
-          },
-          {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Founders Guild",
+            "href": "https://coloradostartups.org/founders/"
+          },
+          {
+            "label": "Join Slack",
+            "href": "https://coloradostartups.org/join/slack/"
+          },
+          {
+            "label": "Contribute",
+            "href": "https://coloradostartups.org/contribute/"
           },
           {
             "label": "Search",
@@ -309,11 +465,27 @@
           },
           {
             "label": "Connect your AI",
-            "href": "/ai/"
+            "href": "/connect/"
           },
           {
-            "label": "About",
-            "href": "/about/"
+            "label": "AI Agents",
+            "href": "https://coloradostartups.org/agents/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Ask Resourcus, an AI agent",
+            "href": "https://coloradostartups.org/ask/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/connect/"
+          },
+          {
+            "label": "Download Colympus",
+            "href": "https://coloradostartups.org/colympus/"
           }
         ],
         "slack": true,
@@ -371,6 +543,26 @@
       "home": {
         "nav": [
           {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "All 7 Regions",
+            "href": "https://coloradostartups.org/regions/"
+          },
+          {
+            "label": "7-Metric Region Games",
+            "href": "https://coloradostartups.org/regions/#leaderboard-title"
+          },
+          {
             "label": "Startups",
             "href": "/startups/"
           },
@@ -387,20 +579,48 @@
             "href": "/mentors/"
           },
           {
+            "label": "Contributors",
+            "href": "https://coloradostartups.org/contributors/"
+          },
+          {
+            "label": "All Leaderboards",
+            "href": "https://coloradostartups.org/leaderboards/"
+          },
+          {
             "label": "Resources",
             "href": "/resources/"
+          },
+          {
+            "label": "Perks & Credits",
+            "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Guides",
+            "href": "https://coloradostartups.org/guides/"
+          },
+          {
+            "label": "Open Data & Sources",
+            "href": "/sources/"
           },
           {
             "label": "Events",
             "href": "/events/"
           },
           {
-            "label": "Map",
-            "href": "/map/"
-          },
-          {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Founders Guild",
+            "href": "https://coloradostartups.org/founders/"
+          },
+          {
+            "label": "Join Slack",
+            "href": "https://coloradostartups.org/join/slack/"
+          },
+          {
+            "label": "Contribute",
+            "href": "https://coloradostartups.org/contribute/"
           },
           {
             "label": "Search",
@@ -408,11 +628,27 @@
           },
           {
             "label": "Connect your AI",
-            "href": "/ai/"
+            "href": "/connect/"
           },
           {
-            "label": "About",
-            "href": "/about/"
+            "label": "AI Agents",
+            "href": "https://coloradostartups.org/agents/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Ask Resourcus, an AI agent",
+            "href": "https://coloradostartups.org/ask/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/connect/"
+          },
+          {
+            "label": "Download Colympus",
+            "href": "https://coloradostartups.org/colympus/"
           }
         ],
         "slack": true,
@@ -470,6 +706,26 @@
       "home": {
         "nav": [
           {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "All 7 Regions",
+            "href": "https://coloradostartups.org/regions/"
+          },
+          {
+            "label": "7-Metric Region Games",
+            "href": "https://coloradostartups.org/regions/#leaderboard-title"
+          },
+          {
             "label": "Startups",
             "href": "/startups/"
           },
@@ -486,20 +742,48 @@
             "href": "/mentors/"
           },
           {
+            "label": "Contributors",
+            "href": "https://coloradostartups.org/contributors/"
+          },
+          {
+            "label": "All Leaderboards",
+            "href": "https://coloradostartups.org/leaderboards/"
+          },
+          {
             "label": "Resources",
             "href": "/resources/"
+          },
+          {
+            "label": "Perks & Credits",
+            "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Guides",
+            "href": "https://coloradostartups.org/guides/"
+          },
+          {
+            "label": "Open Data & Sources",
+            "href": "/sources/"
           },
           {
             "label": "Events",
             "href": "/events/"
           },
           {
-            "label": "Map",
-            "href": "/map/"
-          },
-          {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Founders Guild",
+            "href": "https://coloradostartups.org/founders/"
+          },
+          {
+            "label": "Join Slack",
+            "href": "https://coloradostartups.org/join/slack/"
+          },
+          {
+            "label": "Contribute",
+            "href": "https://coloradostartups.org/contribute/"
           },
           {
             "label": "Search",
@@ -507,11 +791,27 @@
           },
           {
             "label": "Connect your AI",
-            "href": "/ai/"
+            "href": "/connect/"
           },
           {
-            "label": "About",
-            "href": "/about/"
+            "label": "AI Agents",
+            "href": "https://coloradostartups.org/agents/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Ask Resourcus, an AI agent",
+            "href": "https://coloradostartups.org/ask/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/connect/"
+          },
+          {
+            "label": "Download Colympus",
+            "href": "https://coloradostartups.org/colympus/"
           }
         ],
         "slack": true,
@@ -569,6 +869,26 @@
       "home": {
         "nav": [
           {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "All 7 Regions",
+            "href": "https://coloradostartups.org/regions/"
+          },
+          {
+            "label": "7-Metric Region Games",
+            "href": "https://coloradostartups.org/regions/#leaderboard-title"
+          },
+          {
             "label": "Startups",
             "href": "/startups/"
           },
@@ -585,20 +905,48 @@
             "href": "/mentors/"
           },
           {
+            "label": "Contributors",
+            "href": "https://coloradostartups.org/contributors/"
+          },
+          {
+            "label": "All Leaderboards",
+            "href": "https://coloradostartups.org/leaderboards/"
+          },
+          {
             "label": "Resources",
             "href": "/resources/"
+          },
+          {
+            "label": "Perks & Credits",
+            "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Guides",
+            "href": "https://coloradostartups.org/guides/"
+          },
+          {
+            "label": "Open Data & Sources",
+            "href": "/sources/"
           },
           {
             "label": "Events",
             "href": "/events/"
           },
           {
-            "label": "Map",
-            "href": "/map/"
-          },
-          {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Founders Guild",
+            "href": "https://coloradostartups.org/founders/"
+          },
+          {
+            "label": "Join Slack",
+            "href": "https://coloradostartups.org/join/slack/"
+          },
+          {
+            "label": "Contribute",
+            "href": "https://coloradostartups.org/contribute/"
           },
           {
             "label": "Search",
@@ -606,11 +954,27 @@
           },
           {
             "label": "Connect your AI",
-            "href": "/ai/"
+            "href": "/connect/"
           },
           {
-            "label": "About",
-            "href": "/about/"
+            "label": "AI Agents",
+            "href": "https://coloradostartups.org/agents/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Ask Resourcus, an AI agent",
+            "href": "https://coloradostartups.org/ask/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/connect/"
+          },
+          {
+            "label": "Download Colympus",
+            "href": "https://coloradostartups.org/colympus/"
           }
         ],
         "slack": true,
@@ -668,6 +1032,26 @@
       "home": {
         "nav": [
           {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "All 7 Regions",
+            "href": "https://coloradostartups.org/regions/"
+          },
+          {
+            "label": "7-Metric Region Games",
+            "href": "https://coloradostartups.org/regions/#leaderboard-title"
+          },
+          {
             "label": "Startups",
             "href": "/startups/"
           },
@@ -684,20 +1068,48 @@
             "href": "/mentors/"
           },
           {
+            "label": "Contributors",
+            "href": "https://coloradostartups.org/contributors/"
+          },
+          {
+            "label": "All Leaderboards",
+            "href": "https://coloradostartups.org/leaderboards/"
+          },
+          {
             "label": "Resources",
             "href": "/resources/"
+          },
+          {
+            "label": "Perks & Credits",
+            "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Guides",
+            "href": "https://coloradostartups.org/guides/"
+          },
+          {
+            "label": "Open Data & Sources",
+            "href": "/sources/"
           },
           {
             "label": "Events",
             "href": "/events/"
           },
           {
-            "label": "Map",
-            "href": "/map/"
-          },
-          {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Founders Guild",
+            "href": "https://coloradostartups.org/founders/"
+          },
+          {
+            "label": "Join Slack",
+            "href": "https://coloradostartups.org/join/slack/"
+          },
+          {
+            "label": "Contribute",
+            "href": "https://coloradostartups.org/contribute/"
           },
           {
             "label": "Search",
@@ -705,11 +1117,27 @@
           },
           {
             "label": "Connect your AI",
-            "href": "/ai/"
+            "href": "/connect/"
           },
           {
-            "label": "About",
-            "href": "/about/"
+            "label": "AI Agents",
+            "href": "https://coloradostartups.org/agents/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Ask Resourcus, an AI agent",
+            "href": "https://coloradostartups.org/ask/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/connect/"
+          },
+          {
+            "label": "Download Colympus",
+            "href": "https://coloradostartups.org/colympus/"
           }
         ],
         "slack": true,
@@ -767,6 +1195,26 @@
       "home": {
         "nav": [
           {
+            "label": "Map",
+            "href": "/map/"
+          },
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Directory",
+            "href": "/directory/"
+          },
+          {
+            "label": "All 7 Regions",
+            "href": "https://coloradostartups.org/regions/"
+          },
+          {
+            "label": "7-Metric Region Games",
+            "href": "https://coloradostartups.org/regions/#leaderboard-title"
+          },
+          {
             "label": "Startups",
             "href": "/startups/"
           },
@@ -783,20 +1231,48 @@
             "href": "/mentors/"
           },
           {
+            "label": "Contributors",
+            "href": "https://coloradostartups.org/contributors/"
+          },
+          {
+            "label": "All Leaderboards",
+            "href": "https://coloradostartups.org/leaderboards/"
+          },
+          {
             "label": "Resources",
             "href": "/resources/"
+          },
+          {
+            "label": "Perks & Credits",
+            "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Guides",
+            "href": "https://coloradostartups.org/guides/"
+          },
+          {
+            "label": "Open Data & Sources",
+            "href": "/sources/"
           },
           {
             "label": "Events",
             "href": "/events/"
           },
           {
-            "label": "Map",
-            "href": "/map/"
-          },
-          {
             "label": "Community",
             "href": "/community/"
+          },
+          {
+            "label": "Founders Guild",
+            "href": "https://coloradostartups.org/founders/"
+          },
+          {
+            "label": "Join Slack",
+            "href": "https://coloradostartups.org/join/slack/"
+          },
+          {
+            "label": "Contribute",
+            "href": "https://coloradostartups.org/contribute/"
           },
           {
             "label": "Search",
@@ -804,11 +1280,27 @@
           },
           {
             "label": "Connect your AI",
-            "href": "/ai/"
+            "href": "/connect/"
           },
           {
-            "label": "About",
-            "href": "/about/"
+            "label": "AI Agents",
+            "href": "https://coloradostartups.org/agents/"
+          },
+          {
+            "label": "Search",
+            "href": "/search/"
+          },
+          {
+            "label": "Ask Resourcus, an AI agent",
+            "href": "https://coloradostartups.org/ask/"
+          },
+          {
+            "label": "Connect your AI",
+            "href": "/connect/"
+          },
+          {
+            "label": "Download Colympus",
+            "href": "https://coloradostartups.org/colympus/"
           }
         ],
         "slack": true,

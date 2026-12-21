@@ -66,7 +66,7 @@ A ✓ is stricter. Every contract path answers, the main nav carries the contrac
 | Command | Does | Needs |
 | --- | --- | --- |
 | `node --test scripts/sites/test/` | Runs the unit tests on recorded observations | Node only |
-| `node scripts/sites/check.mjs --live` | Reads the seven live sites and draws the grid | The network |
+| `node scripts/sites/check.mjs --live` | Reads the eight live sites and draws the grid | The network |
 | `node scripts/sites/check.mjs --from sites/baseline/observations.json` | Redraws the recorded grid, with no network | Node only |
 | `node scripts/sites/check.mjs --live --site genome-basin` | Grades one site. Repeat `--site` for more | The network |
 | `node scripts/sites/check.mjs --live --site genome-basin --origin http://localhost:8787` | Grades that site's build where it is served, before it goes live. The origin has no path or query | A served build |
@@ -83,4 +83,4 @@ The codes follow [`04_tools/README.md`](../04_tools/README.md#exit-contract). A 
 
 ## When a cell rises
 
-The check prints a `ROSE` line and still passes. Once the change that lifted it is live, raise that cell in `<id>/site.json`, so it cannot slip back unseen. Record the seven sites again in the same pull request: `node scripts/sites/check.mjs --live --record sites/baseline/observations.json`. The unit tests fail while the recording and the baselines disagree.
+The check prints a `ROSE` line and still passes. Once the change that lifted it is live, raise that cell in `<id>/site.json`, so it cannot slip back unseen. Record the eight sites again in the same pull request: `node scripts/sites/check.mjs --live --record sites/baseline/observations.json`. The unit tests fail while the recording and the baselines disagree.
