@@ -157,6 +157,11 @@ const jsonLd = {
         <label>Stage <select data-investor-stage><option value="all">All stages</option>{INVESTOR_STAGES.map((s) => <option value={s}>{s.replaceAll("-", " ")}</option>)}</select></label>
         <label>HQ city <select data-investor-city><option value="all">All cities</option>{cities.map((c) => <option value={c}>{cityLabel(c)}</option>)}</select></label>
       </div>
+      <div class="karma-sort" role="group" aria-label="Sort investors" data-karma-sort-controls>
+        <button type="button" class="filter-pill filter-pill--on" data-sort-mode="alpha" aria-pressed="true">A to Z</button>
+        <button type="button" class="filter-pill" data-sort-mode="karma" aria-pressed="false" disabled>World Impact Karma (N &gt;= 5)</button>
+        <span class="meta" data-karma-sort-status>Live Karma sorting opens once entries reach 5 verified ratings. Verified $ editions lock in April.</span>
+      </div>
       <p class="meta" data-investor-count>{rows.length} firms shown</p>
       <div class="investor-grid">
         {rows.map((firm) => {
@@ -315,7 +320,14 @@ const jsonLd = {
   if (initial && regionButtons.some((b) => b.dataset.filterRegion === initial)) selectRegion(initial, false);
 
   import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
-  hydrateBoardRatings({ endpoint: "/api/investor-ratings", slotAttr: "investor-rating-slot", tierDatasetKey: "investorTier" });
+  hydrateBoardRatings({
+    endpoint: "/api/investor-ratings",
+    slotAttr: "investor-rating-slot",
+    tierDatasetKey: "investorTier",
+    sortContainerSelector: ".investor-grid",
+    sortItemSelector: "article.investor-card",
+    sortControlsSelector: "[data-karma-sort-controls]",
+  });
 </script>
 
 <style>
@@ -367,6 +379,16 @@ const jsonLd = {
     background: #001970;
     color: #fff;
     border-color: #001970;
+  }
+  .filter-pill:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .karma-sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
   }
   .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--s-3); padding: var(--s-4); }
   .filters label { display: grid; gap: var(--s-1); font-weight: 700; }

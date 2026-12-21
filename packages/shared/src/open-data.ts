@@ -103,12 +103,19 @@ export type OpenGuide = z.infer<typeof OpenGuideSchema>;
 export const OpenRegionCountsSchema = z.object({
   startups: z.number(),
   investors: z.number(),
+  sponsors: z.number().optional(),
+  mentors: z.number().optional(),
+  contributors: z.number().optional(),
+  contributorLinesChanged: z.number().int().nonnegative().optional(),
   events: z.number(),
   resources: z.number(),
   inBoundary: z
     .object({
       startups: z.number(),
       investors: z.number(),
+      sponsors: z.number().optional(),
+      mentors: z.number().optional(),
+      contributors: z.number().optional(),
       events: z.number(),
       resources: z.number(),
     })
@@ -117,6 +124,9 @@ export const OpenRegionCountsSchema = z.object({
     .object({
       startups: z.number(),
       investors: z.number(),
+      sponsors: z.number().optional(),
+      mentors: z.number().optional(),
+      contributors: z.number().optional(),
       events: z.number(),
       resources: z.number(),
     })

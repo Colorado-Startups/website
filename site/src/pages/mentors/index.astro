@@ -110,6 +110,11 @@ const jsonLd = {
         {rows.length} mentor programs listed alphabetically without rank, from Colorado Startups source records as of{" "}
         <time datetime={edition?.published ?? "2026-12-13"}>{edition?.published ?? "2026-12-13"}</time>.
       </p>
+      <div class="karma-sort" role="group" aria-label="Sort mentors" data-karma-sort-controls>
+        <button type="button" class="filter-pill filter-pill--on" data-sort-mode="alpha" aria-pressed="true">A to Z</button>
+        <button type="button" class="filter-pill" data-sort-mode="karma" aria-pressed="false" disabled>World Impact Karma (N &gt;= 5)</button>
+        <span class="meta" data-karma-sort-status>Live Karma sorting opens once entries reach 5 verified ratings. Verified hours editions lock in April.</span>
+      </div>
       <div class="mentor-grid">
         {
           rows.map((mentor) => (
@@ -227,7 +232,22 @@ const jsonLd = {
 
 <script>
   import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
-  hydrateBoardRatings({ endpoint: "/api/mentor-ratings", slotAttr: "mentor-rating-slot", tierDatasetKey: "mentorTier" });
+
+  const requestedRegion = new URLSearchParams(window.location.search).get("region");
+  if (requestedRegion && requestedRegion !== "all") {
+    for (const card of document.querySelectorAll<HTMLElement>("article.mentor-card")) {
+      card.hidden = card.dataset.region !== requestedRegion;
+    }
+  }
+
+  hydrateBoardRatings({
+    endpoint: "/api/mentor-ratings",
+    slotAttr: "mentor-rating-slot",
+    tierDatasetKey: "mentorTier",
+    sortContainerSelector: ".mentor-grid",
+    sortItemSelector: "article.mentor-card",
+    sortControlsSelector: "[data-karma-sort-controls]",
+  });
 </script>
 
 <style>
@@ -263,6 +283,33 @@ const jsonLd = {
   .mentor-card {
     padding: var(--s-4);
     scroll-margin-top: var(--s-6);
+  }
+  .mentor-card[hidden] {
+    display: none;
+  }
+  .karma-sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .filter-pill {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: 999px;
+    background: var(--c-ground, #fff);
+    color: var(--c-text);
+    cursor: pointer;
+    min-height: var(--size-tap);
+  }
+  .filter-pill--on {
+    background: #001970;
+    color: #fff;
+    border-color: #001970;
+  }
+  .filter-pill:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
   .mentor-card h3,
   .pillar-card h3 {

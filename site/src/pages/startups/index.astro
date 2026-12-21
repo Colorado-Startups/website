@@ -99,6 +99,12 @@ const itemList = {
         }
       </div>
 
+      <div class="karma-sort" role="group" aria-label="Sort startups" data-karma-sort-controls>
+        <button type="button" class="filter-pill filter-pill--on" data-sort-mode="alpha" aria-pressed="true">A to Z</button>
+        <button type="button" class="filter-pill" data-sort-mode="karma" aria-pressed="false" disabled>World Impact Karma (N &gt;= 5)</button>
+        <span class="meta" data-karma-sort-status>Live Karma sorting opens once entries reach 5 verified ratings. Verified $ editions lock in April.</span>
+      </div>
+
       <div class="table-wrap" tabindex="0" role="region" aria-label="Startups on the Colorado Leaderboard">
       <table class="table" id="startup-table">
         <caption class="visually-hidden">Startups on the Colorado Leaderboard, with city, sector and World Impact Karma rating action.</caption>
@@ -164,7 +170,14 @@ const itemList = {
   const initial = new URLSearchParams(window.location.search).get("region");
   if (initial && [...regionButtons].some((b) => b.dataset.filterRegion === initial)) apply(initial);
 
-  hydrateBoardRatings({ endpoint: "/api/startup-ratings", slotAttr: "startup-rating-slot", tierDatasetKey: "startupTier" });
+  hydrateBoardRatings({
+    endpoint: "/api/startup-ratings",
+    slotAttr: "startup-rating-slot",
+    tierDatasetKey: "startupTier",
+    sortContainerSelector: "#startup-table tbody",
+    sortItemSelector: "tr",
+    sortControlsSelector: "[data-karma-sort-controls]",
+  });
 </script>
 
 <style>
@@ -216,6 +229,20 @@ const itemList = {
     background: #001970;
     color: #fff;
     border-color: #001970;
+  }
+  .filter-pill:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .karma-sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    margin-top: var(--s-4);
+  }
+  .karma-sort .meta {
+    margin-top: 0;
   }
   .table-wrap {
     overflow-x: auto;

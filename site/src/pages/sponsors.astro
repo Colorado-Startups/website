@@ -70,6 +70,11 @@ const labelFor = (slug: string) =>
     <div class="wrap stack">
       <h2 id="directory-title">Colorado Community Sponsor Leaderboard ({sponsorRows.length} listed)</h2>
       <p class="meta">Alphabetical directory pending verified totals and N &gt;= 5 Impact Karma ratings.</p>
+      <div class="karma-sort" role="group" aria-label="Sort sponsors" data-karma-sort-controls>
+        <button type="button" class="filter-pill filter-pill--on" data-sort-mode="alpha" aria-pressed="true">A to Z</button>
+        <button type="button" class="filter-pill" data-sort-mode="karma" aria-pressed="false" disabled>World Impact Karma (N &gt;= 5)</button>
+        <span class="meta" data-karma-sort-status>Live Karma sorting opens once entries reach 5 verified ratings. Verified $ editions lock in April.</span>
+      </div>
       <div class="sponsor-grid">
         {
           sponsorRows.map((sponsor) => (
@@ -142,7 +147,22 @@ const labelFor = (slug: string) =>
 
 <script>
   import { hydrateBoardRatings } from "../lib/leaderboard/hydrate-ratings";
-  hydrateBoardRatings({ endpoint: "/api/sponsor-ratings", slotAttr: "sponsor-rating-slot", tierDatasetKey: "sponsorTier" });
+
+  const requestedRegion = new URLSearchParams(window.location.search).get("region");
+  if (requestedRegion && requestedRegion !== "all") {
+    for (const card of document.querySelectorAll<HTMLElement>("article.sponsor-card")) {
+      card.hidden = card.dataset.region !== requestedRegion;
+    }
+  }
+
+  hydrateBoardRatings({
+    endpoint: "/api/sponsor-ratings",
+    slotAttr: "sponsor-rating-slot",
+    tierDatasetKey: "sponsorTier",
+    sortContainerSelector: ".sponsor-grid",
+    sortItemSelector: "article.sponsor-card",
+    sortControlsSelector: "[data-karma-sort-controls]",
+  });
 </script>
 
 <style>
@@ -160,6 +180,33 @@ const labelFor = (slug: string) =>
     display: grid;
     gap: var(--s-2);
     align-content: start;
+  }
+  .sponsor-card[hidden] {
+    display: none;
+  }
+  .karma-sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .filter-pill {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: 999px;
+    background: var(--c-ground, #fff);
+    color: var(--c-text);
+    cursor: pointer;
+    min-height: var(--size-tap);
+  }
+  .filter-pill--on {
+    background: #001970;
+    color: #fff;
+    border-color: #001970;
+  }
+  .filter-pill:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
   .sponsor-card h3,
   .sponsor-card p {

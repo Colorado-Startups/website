@@ -37,6 +37,7 @@ describe("NAV", () => {
     const pairs = ALL_NAV_LINKS.map((item) => [item.label, item.href]);
     for (const pair of CONTRACT_PAIRS) expect(pairs).toContainEqual(pair);
     for (const extra of [
+      ["All Leaderboards", "/leaderboards/"],
       ["Regions", "/regions/"],
       ["Contributors", "/contributors/"],
       ["Founders Guild", "/founders/"],
@@ -70,6 +71,7 @@ describe("isCurrent", () => {
 
   it("marks grouped entries current when a child route matches", () => {
     const leaderboards = NAV_ITEMS.find((e) => e.label === "Leaderboards")!;
+    expect(isEntryCurrent(leaderboards, "/leaderboards/")).toBe(true);
     expect(isEntryCurrent(leaderboards, "/contributors/")).toBe(true);
     expect(isEntryCurrent(leaderboards, "/sponsor-leaderboard/")).toBe(true);
     expect(isEntryCurrent(leaderboards, "/events/")).toBe(false);
@@ -104,6 +106,7 @@ describe("the built header", () => {
 
   const cases: [string, string[]][] = [
     ["index.html", []],
+    ["leaderboards/index.html", ["All Leaderboards"]],
     ["leaderboard/index.html", ["Startups"]],
     ["startups/index.html", ["Startups"]],
     ["investors/index.html", ["Investors"]],

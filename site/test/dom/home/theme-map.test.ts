@@ -58,7 +58,15 @@ describe("Region Games scoreboard on home", () => {
 
     const api = JSON.parse(readDist("data/regions.json")) as Array<{
       id: string;
-      counts: { startups: number; investors: number; events: number; resources: number };
+      counts: {
+        startups: number;
+        investors: number;
+        sponsors: number;
+        mentors: number;
+        contributors: number;
+        events: number;
+        resources: number;
+      };
       activity: { score: number; rank: number };
     }>;
     const byId = new Map(api.map((r) => [r.id, r]));
@@ -71,6 +79,9 @@ describe("Region Games scoreboard on home", () => {
       expect(Number(text(row.querySelector("td[data-count='score']"))), id).toBe(apiRow.activity.score);
       expect(Number(text(row.querySelector("td[data-count='companies']"))), id).toBe(apiRow.counts.startups);
       expect(Number(text(row.querySelector("td[data-count='investors']"))), id).toBe(apiRow.counts.investors);
+      expect(Number(text(row.querySelector("td[data-count='sponsors']"))), id).toBe(apiRow.counts.sponsors);
+      expect(Number(text(row.querySelector("td[data-count='mentors']"))), id).toBe(apiRow.counts.mentors);
+      expect(Number(text(row.querySelector("td[data-count='contributors']"))), id).toBe(apiRow.counts.contributors);
       expect(Number(text(row.querySelector("td[data-count='events']"))), id).toBe(apiRow.counts.events);
       expect(Number(text(row.querySelector("td[data-count='resources']"))), id).toBe(apiRow.counts.resources);
     }
@@ -81,6 +92,9 @@ describe("Region Games scoreboard on home", () => {
       "Score",
       "Startups",
       "Investors",
+      "Sponsors",
+      "Mentors",
+      "Contributors",
       "Events",
       "Resources",
       "Site",
@@ -93,7 +107,9 @@ describe("Region Games scoreboard on home", () => {
     expect(note.closest("section")).toBe(table.closest("section"));
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: CALENDAR_TIMEZONE }).format(asOf);
     expect(note.querySelector("time")?.getAttribute("datetime")).toBe(day);
-    expect(text(note)).toContain("Score = Startups + Investors + Upcoming Events + Non-Investor Resources.");
+    expect(text(note)).toContain(
+      "Score = Startups + Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources.",
+    );
     expect(text(note)).toContain("Built jointly by Colorado Startups and Colorado Compute.");
     expect(text(note)).toMatch(/As of \w{3} \d{1,2}, \d{4}, Denver time\.$/);
   });

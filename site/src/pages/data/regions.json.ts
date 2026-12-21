@@ -8,6 +8,7 @@ import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import { jsonFile, openRegions } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { CONTRIBUTOR_REGION_MAP, CONTRIBUTORS_SNAPSHOT } from "../../lib/leaderboard/contributors";
 import { zoneById } from "../../lib/regions/colorado-geo";
 import { REGIONS } from "../../lib/regions/match";
 
@@ -17,11 +18,17 @@ export async function GET() {
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   const board = edition ? buildBoard(edition, companies).map(({ company }) => company) : [];
   const investors = (await getCollection("investors")).map((e) => e.data);
+  const sponsors = (await getCollection("sponsorLeaderboard")).map((e) => e.data);
+  const mentors = (await getCollection("mentorLeaderboard")).map((e) => e.data);
   const events = upcomingEvents(SNAPSHOT, new Date());
   return jsonFile(
     openRegions(REGIONS, cards, {
       board,
       investors,
+      sponsors,
+      mentors,
+      contributors: CONTRIBUTORS_SNAPSHOT.contributors,
+      contributorRegions: CONTRIBUTOR_REGION_MAP,
       events,
       geography: (id) => zoneById(id).properties,
     }),

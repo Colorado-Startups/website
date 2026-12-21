@@ -1,0 +1,373 @@
+---
+// /leaderboards/: unified hub comparing all five dual-pillar Colorado Startups
+// leaderboards (Startups, Investors, Sponsors, Mentors, Contributors) while
+// keeping every existing board URL intact. Core-register UI only (zero keeper art).
+import {
+  BAYESIAN_MIN_RATINGS,
+  CONTRIBUTOR_LEADERBOARD_JSON_PATH,
+  INVESTOR_DECAY_HALF_LIFE_MONTHS,
+  INVESTOR_RATING_MIN_PUBLIC,
+  MENTOR_LEADERBOARD_JSON_PATH,
+  type PlaceRegion,
+  SPONSOR_LEADERBOARD_JSON_PATH,
+} from "@cs/shared";
+import { getCollection } from "astro:content";
+
+import { activeGeoCards } from "../../components/canvas/canvas-data";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { CONTRIBUTOR_SUMMARY } from "../../lib/leaderboard/contributors";
+import { ACTIVITY_FORMULA, countRegionInvestors } from "../../lib/regions/activity";
+import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
+
+const companies = (await getCollection("companies")).map((e) => e.data);
+const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
+if (!edition) throw new Error("no Leaderboard edition in data/leaderboard/editions/");
+const startupCount = buildBoard(edition, companies).length;
+
+const investors = (await getCollection("investors")).map((e) => e.data);
+const cards = await activeGeoCards();
+const placeIds: PlaceRegion[] = [...REGIONS.map((r) => r.id), ELSEWHERE];
+const investorTotalCount = placeIds.reduce(
+  (sum, id) => sum + countRegionInvestors(id, investors, cards, REGIONS),
+  0,
+);
+const sponsorCount = (await getCollection("sponsorLeaderboard")).length;
+const mentorCount = (await getCollection("mentorLeaderboard")).length;
+
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+interface BoardSummary {
+  id: string;
+  name: string;
+  href: string;
+  methodHref?: string;
+  methodLabel?: string;
+  rateHref: string;
+  submitHref: string;
+  submitLabel: string;
+  dataHref: string;
+  listedValue: string;
+  listedNote: string;
+  pillarOne: string;
+  pillarOneLock: string;
+  pillarTwo: string;
+  summary: string;
+}
+
+const boards: readonly BoardSummary[] = [
+  {
+    id: "startups",
+    name: "Startups",
+    href: "/startups/",
+    methodHref: "/leaderboard/",
+    methodLabel: "Charts & rubric",
+    rateHref: "/leaderboard/rate/",
+    submitHref: "/leaderboard/nominate/",
+    submitLabel: "Submit past-year $",
+    dataHref: "/data/companies.json",
+    listedValue: fmt(startupCount),
+    listedNote: "Honoree companies",
+    pillarOne: "Verified past-year Economic Activity ($): Revenue + Fundraised + Costs, shown as ranges.",
+    pillarOneLock: "Locks in April",
+    pillarTwo: `7-criterion World Impact Karma (live sort at N >= ${INVESTOR_RATING_MIN_PUBLIC}, m = ${BAYESIAN_MIN_RATINGS}).`,
+    summary: "Compare Colorado startups building products across every region.",
+  },
+  {
+    id: "investors",
+    name: "Investors",
+    href: "/investors/",
+    rateHref: "/investors/rate/",
+    submitHref: "/investors/nominate/",
+    submitLabel: "Submit past-year $",
+    dataHref: "/data/investors.json",
+    listedValue: fmt(investors.length),
+    listedNote: `Verified firms (${fmt(investorTotalCount)} active deduped)`,
+    pillarOne: "Verified past-year Capital Deployed ($) across Colorado startups, shown as ranges.",
+    pillarOneLock: "Locks in April",
+    pillarTwo: `7-criterion World Impact Karma (live sort at N >= ${INVESTOR_RATING_MIN_PUBLIC}, m = ${BAYESIAN_MIN_RATINGS}).`,
+    summary: "Explore active capital partners backing Colorado companies by stage and region.",
+  },
+  {
+    id: "sponsors",
+    name: "Sponsors",
+    href: "/sponsors/",
+    methodHref: "/sponsor-leaderboard/",
+    methodLabel: "Full methodology",
+    rateHref: "/sponsor-leaderboard/rate/",
+    submitHref: "/sponsor-leaderboard/nominate/",
+    submitLabel: "Submit past-year $",
+    dataHref: SPONSOR_LEADERBOARD_JSON_PATH,
+    listedValue: fmt(sponsorCount),
+    listedNote: "Community sponsors",
+    pillarOne: "Verified past-year Amount Sponsored ($) backing Colorado startup programs and events.",
+    pillarOneLock: "Locks in April",
+    pillarTwo: `7-criterion World Impact Karma (live sort at N >= ${INVESTOR_RATING_MIN_PUBLIC}, m = ${BAYESIAN_MIN_RATINGS}).`,
+    summary: "Track organizations that fund Colorado community programs, venues, and events.",
+  },
+  {
+    id: "mentors",
+    name: "Mentors",
+    href: "/mentors/",
+    rateHref: "/mentors/rate/",
+    submitHref: "/mentors/nominate/",
+    submitLabel: "Submit past-year hours",
+    dataHref: MENTOR_LEADERBOARD_JSON_PATH,
+    listedValue: fmt(mentorCount),
+    listedNote: "Mentor programs",
+    pillarOne: "Verified past-year Time Mentored (hours) across Colorado cohorts and office hours.",
+    pillarOneLock: "Locks in April",
+    pillarTwo: `7-criterion World Impact Karma (live sort at N >= ${INVESTOR_RATING_MIN_PUBLIC}, m = ${BAYESIAN_MIN_RATINGS}).`,
+    summary: "Discover Colorado mentor programs, SBDC offices, and advisory networks.",
+  },
+  {
+    id: "contributors",
+    name: "Contributors",
+    href: "/contributors/",
+    rateHref: "/contributors/rate/",
+    submitHref: "/contribute/",
+    submitLabel: "How to contribute",
+    dataHref: CONTRIBUTOR_LEADERBOARD_JSON_PATH,
+    listedValue: fmt(CONTRIBUTOR_SUMMARY.contributorsCount),
+    listedNote: `${fmt(CONTRIBUTOR_SUMMARY.pastYearLinesChanged)} past-year |lines|`,
+    pillarOne: "Public-repo |additions| + |deletions| (deletions count equally with additions).",
+    pillarOneLock: "Live GitHub sync",
+    pillarTwo: `7-criterion World Impact Karma (m = ${BAYESIAN_MIN_RATINGS}) plus opt-in Region Games credit.`,
+    summary: "Recognize human contributors shipping code, fixes, and open data across public repositories.",
+  },
+];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Colorado Leaderboards",
+  description:
+    "Unified hub comparing all five dual-pillar Colorado Startups leaderboards: Startups, Investors, Sponsors, Mentors, and Contributors.",
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: boards.length,
+    itemListElement: boards.map((board, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: `${board.name} Leaderboard`,
+      url: `https://coloradostartups.org${board.href}`,
+    })),
+  },
+};
+---
+
+<BaseLayout
+  title="Leaderboards"
+  description="Compare all five dual-pillar Colorado Startups leaderboards: Startups, Investors, Sponsors, Mentors, and Contributors."
+  jsonLd={jsonLd}
+>
+  <section class="section section--lit" aria-labelledby="leaderboards-title">
+    <div class="wrap stack">
+      <p class="kicker">Five dual-pillar boards</p>
+      <h1 id="leaderboards-title">Colorado Leaderboards</h1>
+      <p class="lede">
+        Compare all five Colorado Startups leaderboards side by side. Every existing board URL stays intact, pairing verified
+        activity or public output with live World Impact Karma ratings.
+      </p>
+      <div class="btn-row">
+        <a class="btn btn--gold" href="/startups/">Browse Startups</a>
+        <a class="btn btn--stone" href="/contributors/">Contributor Leaderboard</a>
+        <a class="btn btn--quiet" href="/regions/#leaderboard-title">7-Metric Region Games</a>
+      </div>
+      <div class="notice panel">
+        <strong>How live sorting works:</strong> On Startups, Investors, Sponsors, and Mentors, progressive-enhancement
+        <strong>World Impact Karma</strong> sorting (Bayesian score descending, {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month
+        recency decay, m = {BAYESIAN_MIN_RATINGS}) unlocks automatically once entries reach{" "}
+        <strong>N &gt;= {INVESTOR_RATING_MIN_PUBLIC}</strong> verified ratings. Verified past-year dollar and hour editions lock in April.
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="compare-title">
+    <div class="wrap stack">
+      <h2 id="compare-title">Compare All 5 Dual-Pillar Boards</h2>
+      <p class="meta">Each board keeps its own open-data JSON file, rating form, and submission track.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison of all five dual-pillar Colorado leaderboards">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th scope="col">Board</th>
+              <th scope="col">Listed</th>
+              <th scope="col">Pillar 1 (Verified / Public Metric)</th>
+              <th scope="col">Pillar 2 (World Impact Karma)</th>
+              <th scope="col">Schedule</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              boards.map((board) => (
+                <tr data-board={board.id}>
+                  <th scope="row">
+                    <a href={board.href}>{board.name}</a>
+                  </th>
+                  <td class="compare-table__n">
+                    <strong>{board.listedValue}</strong>
+                    <span class="meta">{board.listedNote}</span>
+                  </td>
+                  <td>{board.pillarOne}</td>
+                  <td>{board.pillarTwo}</td>
+                  <td>{board.pillarOneLock}</td>
+                  <td class="compare-table__actions">
+                    <a href={board.href}>View</a>
+                    <a href={board.rateHref}>Rate</a>
+                    <a href={board.submitHref}>{board.submitLabel}</a>
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="boards-grid-title">
+    <div class="wrap stack">
+      <h2 id="boards-grid-title">Open a Leaderboard</h2>
+      <div class="board-grid">
+        {
+          boards.map((board) => (
+            <article class="panel board-card" id={`board-${board.id}`} data-board-card={board.id}>
+              <div class="board-card__head">
+                <h3>
+                  <a href={board.href}>{board.name}</a>
+                </h3>
+                <span class="board-card__count">{board.listedValue}</span>
+              </div>
+              <p class="meta">{board.listedNote}</p>
+              <p>{board.summary}</p>
+              <dl class="board-card__pillars">
+                <div>
+                  <dt>Pillar 1</dt>
+                  <dd>{board.pillarOne}</dd>
+                </div>
+                <div>
+                  <dt>Pillar 2</dt>
+                  <dd>{board.pillarTwo}</dd>
+                </div>
+              </dl>
+              <div class="btn-row">
+                <a class="btn btn--gold" href={board.href}>Open {board.name}</a>
+                <a class="btn btn--stone" href={board.rateHref}>Rate Karma</a>
+              </div>
+              <p class="meta board-card__links">
+                <a href={board.submitHref}>{board.submitLabel}</a>
+                {board.methodHref && board.methodLabel && (
+                  <>
+                    {" · "}
+                    <a href={board.methodHref}>{board.methodLabel}</a>
+                  </>
+                )}
+                {" · "}
+                <a href={board.dataHref}>Open data JSON</a>
+              </p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="region-games-title">
+    <div class="wrap stack">
+      <h2 id="region-games-title">7-Metric Region Games</h2>
+      <p>
+        All seven Colorado regions compete in friendly open-data standings combining every public board plus upcoming events and
+        non-investor resources. Contributors opt in by adding their handle and region to{" "}
+        <code>data/contributor-leaderboard/regions.yaml</code>, scored by <code>|additions| + |deletions|</code> where deletions
+        count equally with additions.
+      </p>
+      <p class="panel formula-box">{ACTIVITY_FORMULA}</p>
+      <div class="btn-row">
+        <a class="btn btn--gold" href="/regions/#leaderboard-title">View Region Games</a>
+        <a class="btn btn--stone" href="/data/regions.json">Open regions.json</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .notice {
+    padding: var(--s-4);
+    border-left: var(--line-bold) solid var(--c-accent);
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 52rem;
+  }
+  .compare-table th,
+  .compare-table td {
+    padding: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    text-align: left;
+    vertical-align: top;
+  }
+  .compare-table__n {
+    display: grid;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .compare-table__actions {
+    display: grid;
+    gap: var(--s-1);
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .board-card {
+    padding: var(--s-4);
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+  }
+  .board-card h3,
+  .board-card p,
+  .board-card dl {
+    margin: 0;
+  }
+  .board-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .board-card__count {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--t-step-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .board-card__pillars {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .board-card__pillars dt {
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+  .board-card__pillars dd {
+    margin: 0;
+    font-size: var(--t-step--1);
+  }
+  .formula-box {
+    padding: var(--s-3) var(--s-4);
+    font-family: var(--font-display);
+    font-weight: 700;
+    margin: 0;
+  }
+</style>

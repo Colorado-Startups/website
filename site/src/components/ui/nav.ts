@@ -40,6 +40,7 @@ export const NAV_ITEMS: readonly TopNavEntry[] = [
     id: "leaderboards",
     label: "Leaderboards",
     items: [
+      { href: "/leaderboards/", label: "All Leaderboards" },
       { href: "/startups/", label: "Startups", also: ["/leaderboard/"] },
       { href: "/investors/", label: "Investors" },
       { href: "/sponsors/", label: "Sponsors", also: ["/sponsor-leaderboard/"] },
