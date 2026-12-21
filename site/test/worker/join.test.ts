@@ -172,12 +172,27 @@ describe("POST /api/join", () => {
     expect((await rowFor(unticked.last_name))?.newsletter).toBe(0);
     expect((await rowFor(empty.last_name))?.newsletter).toBe(0);
     expect(resend.contacts).toHaveLength(1);
+    expect(resend.contacts[0]?.path).toBe("/contacts");
     expect(resend.contacts[0]?.body).toMatchObject({
       email: "opted.in@example.org",
       unsubscribed: false,
+      segments: [{ id: "aud_test_1234" }],
       first_name: "Testa",
       last_name: ticked.last_name,
     });
+  });
+
+  it("logs a skip without PII when newsletter is ticked and RESEND_AUDIENCE_ID is unset", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
+    const log = vi.spyOn(console, "log");
+    const fields = valid({ newsletter: "on" });
+    const res = await call(fields, { RESEND_AUDIENCE_ID: undefined });
+    expect(res.headers.get("Location")).toBe(THANKS);
+    expect(resend.contacts).toHaveLength(0);
+    const logged = log.mock.calls.map((c) => c.map(String).join(" ")).join("\n");
+    expect(logged).toContain("join: newsletter skipped: Resend not configured");
+    expect(logged).not.toContain(fields.email);
   });
 
   it("still delivers the Slack invite and redirects to thanks if optional newsletter signup fails", async () => {
@@ -268,6 +283,8 @@ describe("POST /api/join", () => {
 
   it("returns delivery or unavailable and keeps status new when Resend fails to email the invite", async () => {
     for (const [status, want] of [
+      [400, "delivery"],
+      [422, "delivery"],
       [500, "delivery"],
       [429, "delivery"],
       [401, "unavailable"],

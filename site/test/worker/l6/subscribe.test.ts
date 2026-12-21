@@ -41,10 +41,10 @@ describe("POST /api/subscribe with Resend Contacts single opt-in", () => {
     expect(location(res)).toBe(`${ORIGIN}/newsletter/thanks/`);
     expect(resend.contacts).toHaveLength(1);
     expect(resend.contacts[0]).toMatchObject({
-      path: "/audiences/aud_test_1234/contacts",
+      path: "/contacts",
       auth: "Bearer test-resend-key",
       userAgent: RESEND_USER_AGENT,
-      body: { email: "reader@example.org", unsubscribed: false },
+      body: { email: "reader@example.org", unsubscribed: false, segments: [{ id: "aud_test_1234" }] },
     });
     expect(resend.contacts[0]?.body).not.toHaveProperty("first_name");
     expect(resend.contacts[0]?.body).not.toHaveProperty("last_name");

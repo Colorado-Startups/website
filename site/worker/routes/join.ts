@@ -114,7 +114,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     to: r.email,
     ...inviteEmail,
   });
-  if (sent !== "ok") return redirect(url, returnTo, sent);
+  if (sent !== "ok") return redirect(url, returnTo, sent === "invalid" ? "delivery" : sent);
 
   if (id !== null) {
     try {
@@ -136,6 +136,8 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
         lastName: r.last_name,
       }),
     );
+  } else if (r.newsletter) {
+    console.log("join: newsletter skipped: Resend not configured");
   }
 
   // Best effort: notify() never throws and logs a failed send.

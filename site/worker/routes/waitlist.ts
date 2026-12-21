@@ -97,6 +97,8 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
         lastName: r.last_name,
       }),
     );
+  } else if (r.newsletter) {
+    console.log("waitlist: newsletter skipped: Resend not configured");
   }
 
   return redirect(url, WAITLIST_THANKS_PATH);

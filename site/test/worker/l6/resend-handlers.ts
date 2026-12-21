@@ -30,7 +30,7 @@ export function resendHandlers(
       : HttpResponse.json(okBody, { status });
 
   const handlers = [
-    http.post("https://api.resend.com/audiences/:audienceId/contacts", async ({ request }) => {
+    http.post("https://api.resend.com/contacts", async ({ request }) => {
       contacts.push({
         path: new URL(request.url).pathname,
         auth: request.headers.get("Authorization"),

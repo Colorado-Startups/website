@@ -78,7 +78,7 @@ How we use what you send:
 - We use your entry only to email you once when the forum opens, and then to check that you are a founder. Joining the waitlist does not admit you to the forum.
 - Paul Foley reads the waitlist. We do not sell or share it, and it never leaves Colorado Startups.
 - The site stores your company's website as text and never visits it.
-- A new entry sends no email to anyone. It stays only in our database.
+- A new entry sends no notification email. It stays in our database unless you tick the newsletter box, which sends your name and email to Resend.
 - One email address holds one entry. If you join again while you are on the list, we keep your first entry.
 - A weekly job deletes each entry 365 days after you join, whether or not the forum has opened (our commitment). No entry stays in our database longer than 372 days (our commitment). If the forum has not opened by then, join again.
 - Deleted entries can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).

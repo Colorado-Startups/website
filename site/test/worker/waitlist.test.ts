@@ -107,9 +107,11 @@ describe("POST /api/waitlist", () => {
     expect((await call(ticked)).headers.get("Location")).toBe(THANKS);
     expect((await rowFor(ticked.email))?.newsletter).toBe(1);
     expect(resend.contacts).toHaveLength(1);
+    expect(resend.contacts[0]?.path).toBe("/contacts");
     expect(resend.contacts[0]?.body).toMatchObject({
       email: ticked.email,
       unsubscribed: false,
+      segments: [{ id: "aud_test_1234" }],
       first_name: ticked.first_name,
       last_name: ticked.last_name,
     });
@@ -121,9 +123,13 @@ describe("POST /api/waitlist", () => {
     expect((await rowFor(failing.email))?.newsletter).toBe(1);
     expect(resendDown.contacts).toHaveLength(1);
 
+    const log = vi.spyOn(console, "log");
     const missingEnv = valid({ newsletter: "on" });
     expect((await call(missingEnv, { RESEND_API_KEY: undefined })).headers.get("Location")).toBe(THANKS);
     expect((await rowFor(missingEnv.email))?.newsletter).toBe(1);
+    const logged = log.mock.calls.map((c) => c.map(String).join(" ")).join("\n");
+    expect(logged).toContain("waitlist: newsletter skipped: Resend not configured");
+    expect(logged).not.toContain(missingEnv.email);
   });
 
   it("is routed through the Worker's route table", async () => {

@@ -5,6 +5,7 @@ interface Env {
   TURNSTILE_SECRET_KEY?: string;
   // Resend email sending and single opt-in newsletter contacts (routes/subscribe.ts, routes/join.ts, routes/waitlist.ts).
   RESEND_API_KEY?: string;
+  // Resend Segment ID (formerly Audience ID) for Startupers newsletter contacts.
   RESEND_AUDIENCE_ID?: string;
   // Optional sender override; defaults to RESEND_DEFAULT_FROM in worker/lib/resend.ts.
   RESEND_FROM?: string;

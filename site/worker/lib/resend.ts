@@ -67,24 +67,27 @@ export interface ResendContactInput {
 }
 
 /**
- * Adds a contact to a Resend Audience with single opt-in (unsubscribed: false).
- * Omits first_name and last_name when not provided so an email-only sign-up
- * never overwrites an existing contact's name.
+ * Adds a contact to Resend Global Contacts and assigns it to the segment given
+ * by audienceId (RESEND_AUDIENCE_ID holds the Resend Segment ID, formerly
+ * Audience ID) with single opt-in (unsubscribed: false). Omits first_name and
+ * last_name when not provided so an email-only sign-up never overwrites an
+ * existing contact's name.
  */
 export async function addResendContact(
   apiKey: string,
   audienceId: string,
   contact: ResendContactInput,
 ): Promise<ResendOutcome> {
-  const body: Record<string, string | boolean> = {
+  const body: Record<string, string | boolean | { id: string }[]> = {
     email: contact.email,
     unsubscribed: false,
+    segments: [{ id: audienceId }],
   };
   if (contact.firstName) body.first_name = contact.firstName;
   if (contact.lastName) body.last_name = contact.lastName;
 
   try {
-    const res = await fetch(`${RESEND_API}/audiences/${encodeURIComponent(audienceId)}/contacts`, {
+    const res = await fetch(`${RESEND_API}/contacts`, {
       method: "POST",
       headers: resendHeaders(apiKey),
       body: JSON.stringify(body),
