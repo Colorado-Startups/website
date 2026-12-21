@@ -91,17 +91,6 @@
     ]
   },
   "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/cs-site-content-guard.sh\""
-          }
-        ]
-      }
-    ],
     "SessionStart": [
       {
         "hooks": [

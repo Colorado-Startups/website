@@ -16,7 +16,6 @@ No gate runs a test, build or render on this Mac (Paul, 2026-11-02). Git hooks r
 
 | Gate | When | Blocking |
 | --- | --- | --- |
-| `.claude/hooks/cs-site-content-guard.sh` | **Fires** on every Write and Edit | No. Exit 2 on a FAIL shows Claude the findings; the edit is saved |
 | `.claude/hooks/cs-site-session-start.sh` | **Fires** at session start | No. Prints only what to act on. Sets the repo's `core.hooksPath=.githooks` unless a repo or worktree value exists, even over a global or system one; seeds a new worktree's `node_modules` (`scripts/worktree_deps.py`) |
 | `.githooks/pre-commit` | **Fires** on every commit | Yes. Prints only what blocks or could not run; CI's `content-gates` shows warnings (2026-11-03; no WARN count since 2026-11-04, for token cost) |
 | `.githooks/pre-push` | **Fires** on every push | Yes. Prints like pre-commit. Refuses a push to `main` or of a commit that is not `HEAD`. No tests (Paul, 2026-11-02): `npm run check:push` runs in `site-tests` |

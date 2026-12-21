@@ -82,15 +82,15 @@ describe("sync-hub", () => {
           url: "",
           inPerson: false,
         },
-        // Disallowed term/domain should be dropped by cs_site_lint.py
+        // Internal local path should be dropped by cs_site_lint.py
         {
           id: "bad-term",
-          title: "Check out coloradoai.us summit",
+          title: "Notes from /Users/someone/notes summit",
           start: "2026-10-26T10:00:00-06:00",
           end: "2026-10-26T12:00:00-06:00",
           allDay: false,
           location: "Denver, CO",
-          url: "https://coloradoai.us",
+          url: "https://example.org/events/notes",
           inPerson: true,
         },
       ],
