@@ -8,6 +8,7 @@ import {
   BYOK_PROVIDERS,
   CAPABILITIES,
   COLYMPUS_DISCLOSURE,
+  COLYMPUS_LINUX_INSTALL_CMD,
   COLYMPUS_LINUX_RELEASE,
   COLYMPUS_REPO,
   COLYMPUS_WIKI,
@@ -33,6 +34,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
       </p>
       <p class="btn-row">
         <Button variant="primary" href="#teammates">Meet the 10 teammates</Button>
+        <Button variant="secondary" href="#platforms">Download free for Linux</Button>
         <Button variant="secondary" href="/support/">Support</Button>
         <Button variant="quiet" href="/privacy/#colympus-desktop-app">Privacy details</Button>
       </p>
@@ -113,8 +115,13 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
           </tbody>
         </table>
       </div>
+      <article class="panel install-panel">
+        <h3>Install free on Linux</h3>
+        <p>Auto-detects <code>x64</code> or <code>arm64</code> and verifies <code>SHA256SUMS</code> over HTTPS before installing.</p>
+        <pre class="install-cmd" tabindex="0"><code>{COLYMPUS_LINUX_INSTALL_CMD}</code></pre>
+      </article>
       <p class="btn-row">
-        <Button variant="secondary" href={COLYMPUS_LINUX_RELEASE}>Download free for Linux</Button>
+        <Button variant="secondary" href={COLYMPUS_LINUX_RELEASE}>Download v1.1.0 for Linux</Button>
         <Button variant="secondary" href={COLYMPUS_REPO}>View source on GitHub</Button>
         <Button variant="quiet" href={COLYMPUS_WIKI}>Read the Wiki</Button>
       </p>
@@ -197,5 +204,23 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
   }
   .cap-grid p {
     margin: 0;
+  }
+  .install-panel h3 {
+    font-size: var(--t-step-0);
+    margin-bottom: var(--s-2);
+  }
+  .install-panel p {
+    margin-bottom: var(--s-2);
+  }
+  .install-cmd {
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    overflow-x: auto;
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-rule);
+  }
+  .install-cmd code {
+    overflow-wrap: normal;
+    white-space: pre;
   }
 </style>
