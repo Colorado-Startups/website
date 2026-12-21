@@ -4,7 +4,7 @@
 //   - 10 GB-month storage (strict decimal 10,000,000,000 bytes)
 // Default caps leave headroom for staging + production sharing one account.
 
-import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -142,38 +142,153 @@ export function checkIngestionBudget({ docs, uploadDocs, usedTokens, tokenCap, s
   };
 }
 
+const STALE_CORRUPT_LOCK_MS = 5_000;
+
+function isEnoent(err) {
+  return Boolean(err && typeof err === "object" && "code" in err && err.code === "ENOENT");
+}
+
+function isEexist(err) {
+  return Boolean(err && typeof err === "object" && "code" in err && err.code === "EEXIST");
+}
+
+function unlinkQuietly(target) {
+  try {
+    unlinkSync(target);
+  } catch {
+    // Ignore missing lock file during cleanup.
+  }
+}
+
+function isPidAlive(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    if (err && typeof err === "object" && "code" in err && err.code === "EPERM") return true;
+    return false;
+  }
+}
+
+function createLockFile(lockPath) {
+  const fd = openSync(lockPath, "wx");
+  let closed = false;
+  try {
+    writeFileSync(fd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }) + "\n", "utf8");
+  } catch (err) {
+    try {
+      closeSync(fd);
+    } finally {
+      closed = true;
+      unlinkQuietly(lockPath);
+    }
+    throw err;
+  } finally {
+    if (!closed) closeSync(fd);
+  }
+}
+
+function tryReclaimStaleLock(lockPath) {
+  const reclaimPath = `${lockPath}.reclaim`;
+  let reclaimFd;
+  try {
+    reclaimFd = openSync(reclaimPath, "wx");
+  } catch (err) {
+    if (isEexist(err)) return false;
+    throw err;
+  }
+  closeSync(reclaimFd);
+  try {
+    let raw;
+    try {
+      raw = readFileSync(lockPath, "utf8");
+    } catch (err) {
+      return isEnoent(err);
+    }
+    let pid;
+    let parsedOk = false;
+    try {
+      const parsed = JSON.parse(raw);
+      if (isPlainObject(parsed)) {
+        pid = parsed.pid;
+        parsedOk = true;
+      }
+    } catch {
+      parsedOk = false;
+    }
+    if (parsedOk && Number.isSafeInteger(pid)) {
+      if (isPidAlive(pid)) return false;
+      unlinkQuietly(lockPath);
+      return true;
+    }
+    let mtimeMs;
+    try {
+      mtimeMs = statSync(lockPath).mtimeMs;
+    } catch (err) {
+      return isEnoent(err);
+    }
+    if (Date.now() - mtimeMs > STALE_CORRUPT_LOCK_MS) {
+      unlinkQuietly(lockPath);
+      return true;
+    }
+    return false;
+  } finally {
+    unlinkQuietly(reclaimPath);
+  }
+}
+
 /**
  * Acquires an exclusive lockfile beside the ledger using O_CREAT | O_EXCL (`wx`).
- * Throws if another sync holds the lock so concurrent runs never overwrite each other.
+ * Cleans up on normal exit, SIGINT, and SIGTERM, removes the file if metadata
+ * initialization fails, and safely reclaims locks owned by dead PIDs.
  */
 export function acquireLedgerLock(filePath) {
   const dir = path.dirname(filePath);
   mkdirSync(dir, { recursive: true });
   const lockPath = `${filePath}.lock`;
-  let fd;
   try {
-    fd = openSync(lockPath, "wx");
+    createLockFile(lockPath);
   } catch (err) {
-    if (err && typeof err === "object" && "code" in err && err.code === "EEXIST") {
+    if (!isEexist(err)) throw err;
+    if (!tryReclaimStaleLock(lockPath)) {
       throw new Error(`ingestion ledger is locked by another sync (${lockPath})`);
     }
-    throw err;
+    try {
+      createLockFile(lockPath);
+    } catch (retryErr) {
+      if (isEexist(retryErr)) {
+        throw new Error(`ingestion ledger is locked by another sync (${lockPath})`);
+      }
+      throw retryErr;
+    }
   }
-  try {
-    writeFileSync(fd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }) + "\n", "utf8");
-  } finally {
-    closeSync(fd);
-  }
+
   let released = false;
-  return () => {
+  const onExit = () => release();
+  const onSigint = () => {
+    release();
+    process.kill(process.pid, "SIGINT");
+  };
+  const onSigterm = () => {
+    release();
+    process.kill(process.pid, "SIGTERM");
+  };
+
+  const release = () => {
     if (released) return;
     released = true;
-    try {
-      unlinkSync(lockPath);
-    } catch {
-      // Ignore missing lock on cleanup.
-    }
+    process.off("exit", onExit);
+    process.off("SIGINT", onSigint);
+    process.off("SIGTERM", onSigterm);
+    unlinkQuietly(lockPath);
   };
+
+  process.once("exit", onExit);
+  process.once("SIGINT", onSigint);
+  process.once("SIGTERM", onSigterm);
+
+  return release;
 }
 
 /** Increments monthly and per-instance ingestion counters on the ledger object. */

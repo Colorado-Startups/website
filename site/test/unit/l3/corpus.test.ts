@@ -1,7 +1,9 @@
 // The corpus sync: document building, the diff, the Items API client and a
 // dry run over the full committed data set. Every network call goes to a fake.
-import { writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -378,6 +380,76 @@ describe("sync-corpus main()", () => {
     expect(entry.byInstance["resourcus-staging"]).toBeGreaterThan(0);
     expect(entry.byInstance.resourcus).toBeGreaterThan(0);
     expect(entry.tokens).toBe(entry.byInstance["resourcus-staging"]! + entry.byInstance.resourcus!);
+  });
+
+  it("recovers the ledger lock after SIGINT and SIGKILL in child processes", async () => {
+    const dir = tempDir("l3-corpus-");
+    const ledgerPath = tempLedger();
+    await writeOneResource(dir, "acme", "Accelerator in Denver.");
+    const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
+    const now = () => new Date("2026-10-15T12:00:00Z");
+    const budgetModuleUrl = pathToFileURL(path.join(ROOT, "scripts/canvas/lib/ingestion-budget.mjs")).href;
+    const holderScript = `
+      import(${JSON.stringify(budgetModuleUrl)}).then(({ acquireLedgerLock }) => {
+        acquireLedgerLock(process.argv[1]);
+        process.stdout.write("LOCKED\\n");
+        setTimeout(() => {}, 30_000);
+      });
+    `;
+
+    const spawnAndKill = async (signal: NodeJS.Signals) => {
+      const child = spawn(process.execPath, ["--input-type=module", "-e", holderScript, ledgerPath], {
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      await new Promise<void>((resolve, reject) => {
+        let out = "";
+        child.stdout.on("data", (chunk) => {
+          out += String(chunk);
+          if (out.includes("LOCKED\n")) resolve();
+        });
+        child.once("error", reject);
+        child.once("exit", (code) => reject(new Error(`lock holder exited early with code ${code}`)));
+      });
+      const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+      child.kill(signal);
+      await exited;
+      return child.pid;
+    };
+
+    // 1. SIGINT (Ctrl+C): handler cleans up the lockfile so the next sync succeeds cleanly.
+    await spawnAndKill("SIGINT");
+    expect(existsSync(`${ledgerPath}.lock`)).toBe(false);
+    const afterSigintApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: afterSigintApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(0);
+    expect(afterSigintApi.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
+
+    // 2. SIGKILL (hard crash): lockfile remains with dead PID; next sync safely reclaims it.
+    const deadPid = await spawnAndKill("SIGKILL");
+    expect(existsSync(`${ledgerPath}.lock`)).toBe(true);
+    const lockMeta = JSON.parse(readFileSync(`${ledgerPath}.lock`, "utf8")) as { pid: number };
+    expect(lockMeta.pid).toBe(deadPid);
+    const afterSigkillApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: afterSigkillApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(0);
+    expect(afterSigkillApi.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
+    expect(existsSync(`${ledgerPath}.lock`)).toBe(false);
   });
 
   it("refuses caps at or above the free ceilings, empty ledger path, CI writes, and missing credentials", async () => {
