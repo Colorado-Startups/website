@@ -299,7 +299,19 @@ describe("POST /api/nominate", () => {
     const other = rows.results.find((r) => r.id !== 42);
     const payload = JSON.parse(declined!.payload);
     expect(declined!.status).toBe("declined");
-    for (const field of ["base_year_revenue_usd", "current_year_revenue_usd", "fte_headcount", "contact_name", "contact_email"]) {
+    for (const field of [
+      "past_year_revenue_usd",
+      "past_year_funding_usd",
+      "past_year_costs_usd",
+      "funding_verification_url",
+      "base_year_revenue_usd",
+      "current_year_revenue_usd",
+      "base_year_funding_usd",
+      "current_3yr_funding_usd",
+      "fte_headcount",
+      "contact_name",
+      "contact_email",
+    ]) {
       expect(payload).not.toHaveProperty(field);
     }
     expect(payload.legal_name).toBe("Example Robotics, Inc.");
@@ -312,7 +324,7 @@ describe("POST /api/nominate", () => {
   // The SQL in ops/runbooks/promote-submissions/nominations.md, step 6, read from the
   // runbook. The privacy policy promises this deletion, so the statement is
   // proven here against D1.
-  it.skipIf(!HAVE_RUNBOOK)("the runbook's 90-day deletion removes revenue, headcount and the nominator's contact, and keeps the rest", async () => {
+  it.skipIf(!HAVE_RUNBOOK)("the runbook's 90-day deletion removes revenue, funding, costs, headcount and the nominator's contact, and keeps the rest", async () => {
     server.use(turnstilePasses());
     await post(validFields());
     await env.DB.prepare("UPDATE nominations SET status = 'verified', edition_id = '2027-verified'").run();
@@ -324,7 +336,19 @@ describe("POST /api/nominate", () => {
       financials_deleted_at: string | null;
     }>();
     const payload = JSON.parse(row!.payload);
-    for (const field of ["base_year_revenue_usd", "current_year_revenue_usd", "fte_headcount", "contact_name", "contact_email"]) {
+    for (const field of [
+      "past_year_revenue_usd",
+      "past_year_funding_usd",
+      "past_year_costs_usd",
+      "funding_verification_url",
+      "base_year_revenue_usd",
+      "current_year_revenue_usd",
+      "base_year_funding_usd",
+      "current_3yr_funding_usd",
+      "fte_headcount",
+      "contact_name",
+      "contact_email",
+    ]) {
       expect(payload).not.toHaveProperty(field);
     }
     expect(payload.legal_name).toBe("Example Robotics, Inc.");
@@ -381,6 +405,7 @@ describe("POST /api/nominate", () => {
     }>();
     const byDate = new Map(rows.results.map((r) => [r.created_at, r]));
     const swept = JSON.parse(byDate.get(old)!.payload);
+    expect(swept).not.toHaveProperty("past_year_revenue_usd");
     expect(swept).not.toHaveProperty("current_year_revenue_usd");
     expect(swept).not.toHaveProperty("contact_name");
     expect(swept).not.toHaveProperty("contact_email");

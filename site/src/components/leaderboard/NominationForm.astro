@@ -242,9 +242,13 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
         el.value = value;
       }
     }
-    // The reporting year follows the visitor's clock unless a draft brought one back.
+    // The reporting year and max bound follow the visitor's UTC clock unless a draft brought a year back.
     const reportingYear = form.querySelector<HTMLInputElement>("[data-reporting-year]");
-    if (reportingYear && !draft?.[reportingYear.name]) reportingYear.value = String(new Date().getFullYear() - 1);
+    const utcYear = new Date().getUTCFullYear();
+    if (reportingYear) {
+      reportingYear.max = String(utcYear);
+      if (!draft?.[reportingYear.name]) reportingYear.value = String(utcYear - 1);
+    }
 
     // Fill in the county from the city (#147). A city in several counties
     // names them and leaves the choice to the nominator.

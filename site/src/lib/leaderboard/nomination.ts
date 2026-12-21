@@ -159,7 +159,7 @@ export function parseNominationForm(form: FormData): NominationParse {
   if (!isColoradoCounty(candidate.hq_county)) fields.push("hq_county");
   if (!isSector(candidate.sector)) fields.push("sector");
   if (parsed.success && candidate.founded_year > thisYear) fields.push("founded_year");
-  if (parsed.success && candidate.reporting_year > thisYear) fields.push("reporting_year");
+  if (Number.isFinite(candidate.reporting_year) && candidate.reporting_year > thisYear) fields.push("reporting_year");
 
   if (!parsed.success || fields.length > 0) return { ok: false, fields: [...new Set(fields)] };
   return { ok: true, data: parsed.data };
