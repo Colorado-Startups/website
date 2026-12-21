@@ -260,7 +260,8 @@ const description =
   const filterInput = document.getElementById("cb-filter");
   const rows = [...document.querySelectorAll<HTMLTableRowElement>(".cb-row")];
   const winButtons = [...document.querySelectorAll<HTMLButtonElement>(".cb-win-btn")];
-  const initialRegion = new URLSearchParams(window.location.search).get("region") ?? "";
+  const rawRegion = new URLSearchParams(window.location.search).get("region") ?? "";
+  const initialRegion = rawRegion === "all" ? "" : rawRegion;
 
   const applyFilter = () => {
     const trimmed = filterInput instanceof HTMLInputElement ? filterInput.value.trim().toLowerCase() : "";

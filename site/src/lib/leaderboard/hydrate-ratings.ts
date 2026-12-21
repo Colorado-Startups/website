@@ -96,9 +96,11 @@ export function hydrateBoardRatings(options: HydrateBoardRatingsOptions): Promis
         if (id) slots.set(id, slot);
       }
 
+      const gatedIds = new Set(data.gated_target_ids ?? []);
       const qualifiedByTarget = new Map<string, { bayesianScore: number; ratingsCount: number }>();
 
       for (const entry of data.entries ?? []) {
+        if (gatedIds.has(entry.target_id)) continue;
         const qualified = isQualifiedKarmaEntry(entry, minSortRatings);
         if (qualified) {
           qualifiedByTarget.set(entry.target_id, {
@@ -192,7 +194,7 @@ export function hydrateBoardRatings(options: HydrateBoardRatingsOptions): Promis
         if (statusEl) {
           statusEl.textContent =
             mode === "karma"
-              ? `Sorted by World Impact Karma (${qualifiedCount} ${qualifiedCount === 1 ? "entry" : "entries"} with 5+ verified ratings). Verified editions lock in April.`
+              ? `Sorted by World Impact Karma (${qualifiedCount} ${qualifiedCount === 1 ? "entry" : "entries"} with ${minSortRatings}+ verified ratings). Verified editions lock in April.`
               : `Sorted A to Z (${qualifiedCount} ${qualifiedCount === 1 ? "entry" : "entries"} ready for World Impact Karma sorting). Verified editions lock in April.`;
         }
       };
