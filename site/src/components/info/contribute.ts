@@ -21,7 +21,69 @@ export const GOOD_FIRST_ISSUES_URL = `${REPO_URL}/labels/good%20first%20issue`;
 export const CONTRIBUTING_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md`;
 
 export const CONTRIBUTE_INTRO =
-  "The code behind coloradostartups.org is open. Anyone with a good idea can improve the site and see it go live.";
+  "Colorado Startups is built by the startup community. Pick an issue, improve code or public data across our 27 open-source repos, earn +25 Sparks karma per merged PR, and get recognized on the Contributor Leaderboard.";
+
+export interface RepoGroup {
+  group: string;
+  repos: { name: string; repoUrl: string; boardUrl?: string; role: string }[];
+}
+
+export const OPEN_SOURCE_REPOS: RepoGroup[] = [
+  {
+    group: "Website & Core",
+    repos: [
+      { name: "website", repoUrl: "https://github.com/Colorado-Startups/website", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/13", role: "Public site, 7 regional Workers, /mcp umbrella" },
+      { name: "brand", repoUrl: "https://github.com/Colorado-Startups/brand", role: "Brand v5 tokens, crests, and art pipeline" },
+    ],
+  },
+  {
+    group: "Guild & Community",
+    repos: [
+      { name: "guild", repoUrl: "https://github.com/Colorado-Startups/guild", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/34", role: "Colorado Startups Founders Guild config & deployment" },
+      { name: "guildalf", repoUrl: "https://github.com/Colorado-Startups/guildalf", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/30", role: "Open-source Guild engine (L0 to L5, Sparks, D1)" },
+    ],
+  },
+  {
+    group: "Leaderboards & Engine",
+    repos: [
+      { name: "leaderbeard", repoUrl: "https://github.com/Colorado-Startups/leaderbeard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/38", role: "Dual-pillar leaderboard engine" },
+      { name: "startup-leaderboard", repoUrl: "https://github.com/Colorado-Startups/startup-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/22", role: "115 Colorado startups and economic activity schema" },
+      { name: "investor-leaderboard", repoUrl: "https://github.com/Colorado-Startups/investor-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/23", role: "42 Colorado investor firms and rubric" },
+      { name: "sponsor-leaderboard", repoUrl: "https://github.com/Colorado-Startups/sponsor-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/40", role: "14 Colorado community sponsors and rubric" },
+      { name: "mentor-leaderboard", repoUrl: "https://github.com/Colorado-Startups/mentor-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/44", role: "14 Colorado mentor programs and hours schema" },
+    ],
+  },
+  {
+    group: "Resources, Events & Perks",
+    repos: [
+      { name: "resources", repoUrl: "https://github.com/Colorado-Startups/resources", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/21", role: "Colorado Startup Resources catalog (559 active)" },
+      { name: "events", repoUrl: "https://github.com/Colorado-Startups/events", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/20", role: "Colorado startup events aggregator & ICS feeds" },
+      { name: "perks", repoUrl: "https://github.com/Colorado-Startups/perks", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/16", role: "52 verified startup credit and perk programs" },
+    ],
+  },
+  {
+    group: "Colympus & Engines",
+    repos: [
+      { name: "colympus", repoUrl: "https://github.com/Colorado-Startups/colympus", role: "Desktop coworking app uniting 10 AI teammates" },
+      { name: "webseidon", repoUrl: "https://github.com/Colorado-Startups/webseidon", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/28", role: "3D map, site compiler, and security engine" },
+      { name: "resourzeus", repoUrl: "https://github.com/Colorado-Startups/resourzeus", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/41", role: "Open-source resource directory engine" },
+      { name: "calendriel", repoUrl: "https://github.com/Colorado-Startups/calendriel", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/36", role: "Open-source event calendar engine" },
+      { name: "perkules", repoUrl: "https://github.com/Colorado-Startups/perkules", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/32", role: "Open-source perks hub engine" },
+    ],
+  },
+  {
+    group: "7 Colorado Regions",
+    repos: [
+      { name: "photon-mountain", repoUrl: "https://github.com/Colorado-Startups/photon-mountain", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/7", role: "Boulder, Golden, Arvada, and Denver" },
+      { name: "genome-basin", repoUrl: "https://github.com/Colorado-Startups/genome-basin", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/24", role: "Aurora, Glendale, and Cherry Hills Village" },
+      { name: "space-peak", repoUrl: "https://github.com/Colorado-Startups/space-peak", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/11", role: "Colorado Springs and Fountain" },
+      { name: "fusion-canyon", repoUrl: "https://github.com/Colorado-Startups/fusion-canyon", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/8", role: "Fort Collins, Loveland, Windsor, and Greeley" },
+      { name: "aero-plateau", repoUrl: "https://github.com/Colorado-Startups/aero-plateau", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/25", role: "Centennial, Lone Tree, Greenwood Village, and Watkins" },
+      { name: "therma-caldera", repoUrl: "https://github.com/Colorado-Startups/therma-caldera", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/26", role: "Durango, Bayfield, and Ignacio" },
+      { name: "helios-mesa", repoUrl: "https://github.com/Colorado-Startups/helios-mesa", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/50", role: "Grand Junction, Fruita, and Palisade" },
+    ],
+  },
+];
 
 export interface FlowStep {
   title: string;

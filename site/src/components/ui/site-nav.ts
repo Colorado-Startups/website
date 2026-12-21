@@ -15,6 +15,33 @@ export function initSiteNav(header: HTMLElement): void {
   const nav = header.querySelector<HTMLElement>("#site-nav");
   if (!toggle || !nav) return;
 
+  const groups = [...nav.querySelectorAll<HTMLDetailsElement>("details.nav-group")];
+  const closeGroups = (except?: HTMLDetailsElement) => {
+    for (const group of groups) {
+      if (group !== except && group.open) group.open = false;
+    }
+  };
+
+  for (const group of groups) {
+    group.addEventListener("toggle", () => {
+      if (group.open) closeGroups(group);
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (target instanceof Node && !nav.contains(target)) closeGroups();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    const openGroup = groups.find((g) => g.open);
+    if (!openGroup) return;
+    openGroup.open = false;
+    openGroup.querySelector<HTMLElement>("summary")?.focus();
+    event.preventDefault();
+  });
+
   const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
   const onKeydown = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -25,6 +52,7 @@ export function initSiteNav(header: HTMLElement): void {
     toggle.setAttribute("aria-expanded", String(open));
     toggle.textContent = open ? MENU_LABELS.open : MENU_LABELS.closed;
     nav.dataset.open = String(open);
+    if (!open) closeGroups();
     if (open) document.addEventListener("keydown", onKeydown);
     else document.removeEventListener("keydown", onKeydown);
   };

@@ -75,17 +75,17 @@ describe("the founders forum after launch", () => {
     expect(files.flatMap((f) => staleForumLines(f.text).map((s) => `${f.route}: ${s}`))).toEqual([]);
   });
 
-  // /community/ shows the four ways in that are open today (2026-11-15), so
-  // the forum's "Coming later" card left it; the welcome desk still says so.
-  it("says Coming later on the /founders/ kicker", () => {
-    expect(text(doc("founders/index.html").querySelector("main .kicker"))).toBe("Coming later");
+  // /community/ shows the four ways in that are open today (2026-11-15); the
+  // Founders Guild is live on guild.coloradostartups.org with acceptance required.
+  it("says Founders Guild on the /founders/ kicker", () => {
+    expect(text(doc("founders/index.html").querySelector("main .kicker"))).toBe("Founders Guild");
     expect(doc("community/index.html").querySelector("[data-channel='founders-forum']")).toBeNull();
   });
 
-  it("says opens later on /links/, the welcome desk and llms.txt", () => {
-    expect(text(doc("links/index.html").querySelector("main"))).toMatch(/A private forum for founders\. It opens later\./);
-    expect(text(doc("community/index.html").querySelector("main"))).toMatch(/A private forum for Colorado founders opens later\./);
-    expect(readDist("llms.txt")).toMatch(/^- \[Founders forum\]\([^)]+\): .*It opens later\.$/m);
+  it("says acceptance required on /links/, the welcome desk and llms.txt", () => {
+    expect(text(doc("links/index.html").querySelector("main"))).toMatch(/A private guild for Colorado founders on guild\.coloradostartups\.org\. Acceptance required\./);
+    expect(text(doc("community/index.html").querySelector("main"))).toMatch(/A private guild for Colorado founders on guild\.coloradostartups\.org\. Acceptance required\./);
+    expect(readDist("llms.txt")).toMatch(/^- \[Founders Guild\]\([^)]+\): .*Acceptance required/m);
   });
 });
 

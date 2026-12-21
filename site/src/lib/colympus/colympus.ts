@@ -16,6 +16,9 @@ export interface Teammate {
   title: string;
   role: string;
   focus: string;
+  artKey?: string;
+  repoUrl: string;
+  appPath?: string;
 }
 
 export const TEAMMATES: readonly Teammate[] = [
@@ -25,6 +28,9 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Chief of Staff",
     role: "Executive & Inbox Operations",
     focus: "Email triage, calendar defense, travel, and follow-up queues.",
+    artKey: "assistwen",
+    repoUrl: "https://github.com/Colorado-Startups/assistwen",
+    appPath: "/assistwen-app/",
   },
   {
     slug: "calendriel",
@@ -32,6 +38,9 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Keeper of Time",
     role: "Scheduling & Event Coordination",
     focus: "Community events, RSVPs, ICS feeds, and time-zone sync.",
+    artKey: "calendriel",
+    repoUrl: "https://github.com/Colorado-Startups/calendriel",
+    appPath: "/calendriel-app/",
   },
   {
     slug: "gameia",
@@ -39,6 +48,8 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "World Builder",
     role: "Interactive Product & Playable Demos",
     focus: "WebGL stages, playtest loops, SFX, and interactive launches.",
+    artKey: "gameia",
+    repoUrl: "https://github.com/Colorado-Startups/gameia",
   },
   {
     slug: "guildalf",
@@ -46,6 +57,9 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Community Wizard",
     role: "Guilds, Chapters & Member Onboarding",
     focus: "Peer circles, mentor matching, and community health.",
+    artKey: "guildalf",
+    repoUrl: "https://github.com/Colorado-Startups/guildalf",
+    appPath: "/guildalf-app/",
   },
   {
     slug: "leaderbeard",
@@ -53,6 +67,8 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Chronicler of Reach",
     role: "Leaderboards, Metrics & Recognition",
     focus: "Ecosystem directories, verified milestones, and transparent KPIs.",
+    repoUrl: "https://github.com/Colorado-Startups/leaderbeard",
+    appPath: "/leaderbeard-app/",
   },
   {
     slug: "legallas",
@@ -60,6 +76,9 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Shield of Counsel",
     role: "Contract Hygiene & Compliance",
     focus: "NDA triage, privacy disclosures, OSS license audits, and risk tables. Not a lawyer or law firm.",
+    artKey: "legallas",
+    repoUrl: "https://github.com/Colorado-Startups/legallas",
+    appPath: "/legallas-app/",
   },
   {
     slug: "linken",
@@ -67,6 +86,9 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Herald of Signal",
     role: "Authentic Social & Founder Updates",
     focus: "Release notes, founder stories, and human-clicked publishing.",
+    artKey: "link",
+    repoUrl: "https://github.com/Colorado-Startups/linken",
+    appPath: "/linken-app/",
   },
   {
     slug: "perkules",
@@ -74,6 +96,9 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Champion of Runway",
     role: "Startup Credits, Grants & Perks",
     focus: "Cloud credits, free tiers, and zero-overage tooling.",
+    artKey: "perkules",
+    repoUrl: "https://github.com/Colorado-Startups/perkules",
+    appPath: "/perkules-app/",
   },
   {
     slug: "resourzeus",
@@ -81,6 +106,9 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Architect of Systems",
     role: "Playbooks, Capital & Team Docs",
     focus: "Operational playbooks, grant packets, and canonical docs.",
+    artKey: "resourzeus",
+    repoUrl: "https://github.com/Colorado-Startups/resourzeus",
+    appPath: "/resourzeus-app/",
   },
   {
     slug: "webseidon",
@@ -88,6 +116,9 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Sovereign of Edge",
     role: "Websites, Workers & Security Audits",
     focus: "Cloudflare Workers, CSP hardening, Boss Audits, and live checks.",
+    artKey: "webseidon",
+    repoUrl: "https://github.com/Colorado-Startups/webseidon",
+    appPath: "/webseidon-app/",
   },
 ];
 

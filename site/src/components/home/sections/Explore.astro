@@ -12,11 +12,16 @@ const counts = await homeCounts();
   <div class="wrap">
     <h2 id="explore">Explore</h2>
     <ul class="explore-grid" role="list">
-      <li><ExploreTile href={WAYS_IN.leaderboard} count={counts.companies} label="Startups" icon="trophy" /></li>
+      <li><ExploreTile href="/startups/" count={counts.companies} label="Startups" icon="trophy" /></li>
       <li><ExploreTile href="/investors/" count={counts.investors} label="Investors" icon="compass" /></li>
+      <li><ExploreTile href="/sponsors/" count={counts.sponsors} label="Sponsors" icon="star" /></li>
+      <li><ExploreTile href="/mentors/" count={counts.mentors} label="Mentors" icon="users" /></li>
+      <li><ExploreTile href="/contributors/" count={counts.contributors} label="Contributors" icon="code" /></li>
       <li><ExploreTile href={WAYS_IN.canvas} count={counts.resources} label="Resources" icon="book" /></li>
+      <li><ExploreTile href="/perks/" count={counts.perks} label="Perks" icon="gift" /></li>
       <li><ExploreTile href={WAYS_IN.events} count={counts.events} label="Events" icon="calendar" /></li>
-      <li><ExploreTile href="/community/" count={counts.regions} label="Community regions" icon="users" /></li>
+      <li><ExploreTile href="/regions/" count={counts.regions} label="Regions" icon="map" /></li>
+      <li><ExploreTile href="/colympus/" count={counts.colympus} label="Colympus" icon="spark" /></li>
     </ul>
   </div>
 </section>

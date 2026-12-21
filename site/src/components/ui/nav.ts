@@ -13,9 +13,75 @@ export interface NavItem {
   also?: readonly string[];
 }
 
-// The five primary community hubs (Master Plan 2026-12-10, brand decision 131):
-// Startups, Investors, Resources, Events, Community. Kept concise so the
-// header stays on one row at 1200 px alongside Search, Your Region, and Slack.
+export interface NavGroup {
+  id: string;
+  label: string;
+  items: readonly NavItem[];
+}
+
+export type TopNavEntry = NavItem | NavGroup;
+
+export function isNavGroup(entry: TopNavEntry): entry is NavGroup {
+  return "items" in entry;
+}
+
+// Seven clean top-level navigation slots keeping every contract link inside
+// <nav id="site-nav" aria-label="Main"> via accessible native <details> menus.
+export const NAV_ITEMS: readonly TopNavEntry[] = [
+  {
+    id: "regions",
+    label: "Regions",
+    items: [
+      { href: "/regions/", label: "Regions" },
+      { href: "/map/", label: "Map" },
+    ],
+  },
+  {
+    id: "leaderboards",
+    label: "Leaderboards",
+    items: [
+      { href: "/startups/", label: "Startups", also: ["/leaderboard/"] },
+      { href: "/investors/", label: "Investors" },
+      { href: "/sponsors/", label: "Sponsors", also: ["/sponsor-leaderboard/"] },
+      { href: "/mentors/", label: "Mentors" },
+      { href: "/contributors/", label: "Contributors" },
+    ],
+  },
+  {
+    id: "resources",
+    label: "Resources",
+    items: [
+      { href: "/resources/", label: "Resources", also: ["/ecosystem-canvas/"] },
+      { href: "/perks/", label: "Perks & Credits" },
+      { href: GUIDES_INDEX.path, label: "Guides" },
+    ],
+  },
+  { href: "/events/", label: "Events", also: ["/event-calendar/"] },
+  {
+    id: "community",
+    label: "Community",
+    items: [
+      { href: "/community/", label: "Community" },
+      { href: "/founders/", label: "Founders Guild" },
+      { href: "/links/", label: "Slack & LinkedIn" },
+      { href: "/search/", label: "Search", also: ["/ask/"] },
+      { href: "/team/", label: "Team" },
+      { href: "/get-involved/", label: "Get involved" },
+    ],
+  },
+  { href: "/contribute/", label: "Contribute" },
+  {
+    id: "colympus",
+    label: "Colympus",
+    items: [
+      { href: "/colympus/", label: "Colympus" },
+      { href: "/connect/", label: "Connect your AI", also: ["/ai/"] },
+      { href: "/agents/", label: "AI Agents" },
+    ],
+  },
+];
+
+// Flat list of the ten contract items retained for compatibility and tests.
 export const NAV: readonly NavItem[] = [
   { href: "/startups/", label: "Startups", also: ["/leaderboard/"] },
   { href: "/investors/", label: "Investors" },
@@ -24,7 +90,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/resources/", label: "Resources", also: ["/ecosystem-canvas/", "/perks/", GUIDES_INDEX.path] },
   { href: "/events/", label: "Events", also: ["/event-calendar/"] },
   { href: "/map/", label: "Map" },
-  { href: "/community/", label: "Community", also: ["/regions/", "/founders/", "/team/", "/get-involved/", "/newsletter/"] },
+  { href: "/community/", label: "Community", also: ["/regions/", "/founders/", "/team/", "/get-involved/", "/newsletter/", "/links/"] },
   { href: "/search/", label: "Search", also: ["/ask/"] },
   { href: "/connect/", label: "Connect your AI", also: ["/ai/"] },
 ];
@@ -32,4 +98,9 @@ export const NAV: readonly NavItem[] = [
 /** True when the page at `pathname` sits in this item's section. */
 export function isCurrent(item: NavItem, pathname: string): boolean {
   return [item.href, ...(item.also ?? [])].some((prefix) => pathname.startsWith(prefix));
+}
+
+/** True when any link inside a top-level entry matches `pathname`. */
+export function isEntryCurrent(entry: TopNavEntry, pathname: string): boolean {
+  return isNavGroup(entry) ? entry.items.some((item) => isCurrent(item, pathname)) : isCurrent(entry, pathname);
 }

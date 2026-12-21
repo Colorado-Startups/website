@@ -26,7 +26,8 @@ const template = (source: string) => source.split("---").slice(2).join("---");
 // words changed, and the check below on YourRegion replaces its own.
 // M1c (2026-11-16) marks Join the Slack for the click listener; the hash is
 // taken with that one mark removed, so the rest stays pinned.
-const MARKUP_BEFORE_S0 = "129944a847f68aa6ad4daee22e2dbf58b793b0a3052821997bd4225e81b81d4e";
+// Updated 2026-12-21 for the 7-item grouped top navigation (<details> menus).
+const MARKUP_BEFORE_S0 = "9fcb242e8b449c56f7e803a51b9a09ffff92a79cec512a50d3beeb5b91a71f1a";
 
 const SLOTS = [
   { name: "AskButton", step: "K1" },

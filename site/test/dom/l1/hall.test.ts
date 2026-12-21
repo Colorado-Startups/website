@@ -111,9 +111,20 @@ describe("home page", () => {
     expect(text(band)).toContain("no private $$ shown");
   });
 
-  it("counts the five Explore hub tiles, each linking to its hub", () => {
+  it("counts the ten Explore hub tiles, each linking to its hub", () => {
     const tiles = [...main.querySelectorAll(".explore")];
-    expect(tiles.map((t) => t.getAttribute("href"))).toEqual([WAYS_IN.leaderboard, "/investors/", WAYS_IN.canvas, WAYS_IN.events, "/community/"]);
+    expect(tiles.map((t) => t.getAttribute("href"))).toEqual([
+      "/startups/",
+      "/investors/",
+      "/sponsors/",
+      "/mentors/",
+      "/contributors/",
+      WAYS_IN.canvas,
+      "/perks/",
+      WAYS_IN.events,
+      "/regions/",
+      "/colympus/",
+    ]);
     for (const tile of tiles) expect(Number(text(tile.querySelector(".explore__count")))).toBeGreaterThan(0);
   });
 
@@ -274,10 +285,10 @@ describe("founders page", () => {
   const founders = doc("founders");
   const main = founders.querySelector("main")!;
 
-  it("explains the private, founders-only forum and says it opens later", () => {
-    expect(text(main)).toMatch(/private forum for founders/i);
+  it("explains the private, founders-only Founders Guild and says acceptance is required", () => {
+    expect(text(main)).toMatch(/The Founders Guild/i);
     expect(text(main)).toMatch(/for founders only/);
-    expect(text(main)).toMatch(/opens later/);
+    expect(text(main)).toMatch(/Acceptance is required/i);
   });
 
   it("names no date", () => {

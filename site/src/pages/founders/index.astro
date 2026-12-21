@@ -30,19 +30,21 @@ import { joinAttrs } from "../../lib/track-attrs";
 ---
 
 <BaseLayout
-  title="Founders forum"
-  description="A private, founders-only forum for people building companies in Colorado. It opens later."
+  title="Founders Guild"
+  description="Apply to join the Colorado Startups Founders Guild on guild.coloradostartups.org. Acceptance required. Level up from L0 Trailhead to L5 14er, earn Sparks karma, and trade founder advice."
   ogImage="founders"
 >
   <section class="section section--lit hero" aria-labelledby="founders-title">
     <div class="wrap">
-      <p class="kicker">Coming later</p>
-      <h1 id="founders-title">The founders forum</h1>
+      <p class="kicker">Founders Guild</p>
+      <h1 id="founders-title">The Founders Guild</h1>
       <p class="lede">
-        A private forum for founders building companies in Colorado. It opens later.
+        Level up your company from L0 Trailhead to L5 14er, share tips on private discussion boards, earn Sparks karma,
+        and get email notifications. Acceptance is required to join.
       </p>
       <div class="btn-row">
-        <Button href={`#${WAITLIST_ANCHOR}`}>Join the waitlist</Button>
+        <Button href={`#${WAITLIST_ANCHOR}`}>Apply to join the Guild</Button>
+        <Button variant="secondary" href="https://guild.coloradostartups.org">Enter Guild</Button>
         <Button variant="secondary" href={WAYS_IN.slack} aria-describedby="slack-form-note-top" {...joinAttrs("founders")}>Join the Slack</Button>
       </div>
       <p class="meta" id="slack-form-note-top">Join the Slack opens a Google Form.</p>
@@ -90,14 +92,15 @@ import { joinAttrs } from "../../lib/track-attrs";
 
   <section class="section section--lit" id={WAITLIST_ANCHOR} aria-labelledby="waitlist-title">
     <div class="wrap stack">
-      <h2 id="waitlist-title">Join the waitlist</h2>
+      <h2 id="waitlist-title">Apply to join the Guild</h2>
       <p>
-        Joining the waitlist is not admission. When the forum opens, we check that each person on it is a founder.
-        We use your details only to email you then and to make that check. We never sell or share them.{" "}
+        Acceptance is required to join the Founders Guild. We review each application to confirm you are a founder
+        building in Colorado, then email accepted founders how to enter <a href="https://guild.coloradostartups.org">guild.coloradostartups.org</a>.
+        We never sell or share your details.{" "}
         <a href="/privacy/">Read the privacy policy</a>.
       </p>
       <WaitlistForm />
-      <p>We will also announce the opening in the Slack and the Startupers newsletter.</p>
+      <p>We also share community updates in the Slack and the Startupers newsletter.</p>
       <div class="btn-row">
         <Button variant="secondary" href={WAYS_IN.newsletter}>Get the newsletter</Button>
       </div>

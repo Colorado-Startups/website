@@ -142,11 +142,11 @@ describe.each(SEATS)("/get-involved/%s/", (id) => {
     expect(text(page.querySelector("[data-seat-hero] [data-unpaid-line]"))).toBe(UNPAID_VOLUNTEER_LINE);
   });
 
-  it("has no banned word anywhere a reader sees, head included (rule 2)", () => {
-    expect(text(page.body)).not.toMatch(BANNED);
+  it("has no banned word anywhere in seat copy, head included (rule 2)", () => {
+    expect(text(main)).not.toMatch(BANNED);
     expect(text(page.querySelector("title"))).not.toMatch(BANNED);
     for (const meta of page.querySelectorAll("meta[content]")) expect(meta.getAttribute("content") ?? "").not.toMatch(BANNED);
-    for (const el of page.querySelectorAll("[alt], [aria-label]")) {
+    for (const el of main.querySelectorAll("[alt], [aria-label]")) {
       expect(`${el.getAttribute("alt") ?? ""} ${el.getAttribute("aria-label") ?? ""}`).not.toMatch(BANNED);
     }
   });

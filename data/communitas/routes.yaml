@@ -35,7 +35,7 @@
     - kind: slack
       note: Ask early questions in the Slack. Founders there have been where you are.
     - kind: discourse
-      note: A private forum for Colorado founders opens later.
+      note: A private guild for Colorado founders on guild.coloradostartups.org. Acceptance required.
 
 - id: building
   label: I'm building a company
@@ -48,7 +48,7 @@
     - kind: guide-accelerators
       note: The guide lists the accelerators and incubators in Startup Resources, with each program's city.
     - kind: discourse
-      note: A private forum for Colorado founders opens later.
+      note: A private guild for Colorado founders on guild.coloradostartups.org. Acceptance required.
 
 - id: hiring
   label: I'm hiring for my startup
@@ -61,7 +61,7 @@
     - kind: linkedin-group
       note: The LinkedIn Group runs the same Wednesday thread, so share the role there too.
     - kind: discourse
-      note: A private forum for Colorado founders opens later.
+      note: A private guild for Colorado founders on guild.coloradostartups.org. Acceptance required.
 
 # The startup community that backs founders
 

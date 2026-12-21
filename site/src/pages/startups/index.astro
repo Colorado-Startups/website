@@ -64,10 +64,15 @@ const itemList = {
     <div class="wrap">
       <p class="kicker">Who builds here</p>
       <h1 id="startups-title">Startups</h1>
-      <p class="lede">The companies on Colorado's Leaderboard. Pick a region to see who builds near you.</p>
+      <p class="lede">The companies on Colorado's Leaderboard. Each startup pairs public popularity and World Impact Karma ratings with verified past-year economic activity.</p>
+      <div class="notice panel">
+        <strong>Two pillars:</strong> Public <strong>World Impact Karma</strong> (7 criteria, 1 to 5, public tier opens at N &gt;= 5 verified ratings with Bayesian shrinkage m = 10) and verified past-year <strong>Economic Activity ($)</strong> (Revenue + Fundraised + Costs, shown as ranges).
+      </div>
       <p class="btn-row">
         <a class="btn btn--gold" href="/leaderboard/rate/">Rate a Startup (7 Criteria)</a>
         <a class="btn btn--gold" href="/leaderboard/nominate/">Submit Past-Year $ Figures</a>
+        <a class="btn btn--stone" href="/leaderboard/">Charts &amp; 7-Criteria Rubric</a>
+        <a class="btn btn--quiet" href="/contributors/">Contributor Leaderboard</a>
       </p>
 
       <ul class="kpis" role="list">
@@ -96,12 +101,13 @@ const itemList = {
 
       <div class="table-wrap" tabindex="0" role="region" aria-label="Startups on the Colorado Leaderboard">
       <table class="table" id="startup-table">
-        <caption class="visually-hidden">Startups on the Colorado Leaderboard, with city and sector.</caption>
+        <caption class="visually-hidden">Startups on the Colorado Leaderboard, with city, sector and World Impact Karma rating action.</caption>
         <thead>
           <tr>
             <th scope="col">Startup</th>
             <th scope="col">City</th>
             <th scope="col">Sector</th>
+            <th scope="col">World Impact Karma</th>
           </tr>
         </thead>
         <tbody>
@@ -115,6 +121,11 @@ const itemList = {
                 </th>
                 <td>{c.hq_city}</td>
                 <td>{c.sector}</td>
+                <td>
+                  <div class="karma-slot" data-startup-rating-slot={c.id}>
+                    <a class="rate-link" href={`/leaderboard/rate/?target=${encodeURIComponent(c.id)}`}>Rate Karma</a>
+                  </div>
+                </td>
               </tr>
             ))
           }
@@ -130,6 +141,8 @@ const itemList = {
 </BaseLayout>
 
 <script>
+  import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
+
   const regionButtons = document.querySelectorAll<HTMLButtonElement>("#region-filters [data-filter-region]");
   const rows = document.querySelectorAll<HTMLTableRowElement>("#startup-table tbody tr");
   function apply(id: string) {
@@ -149,6 +162,8 @@ const itemList = {
   regionButtons.forEach((b) => b.addEventListener("click", () => apply(b.dataset.filterRegion!)));
   const initial = new URLSearchParams(window.location.search).get("region");
   if (initial && [...regionButtons].some((b) => b.dataset.filterRegion === initial)) apply(initial);
+
+  hydrateBoardRatings({ endpoint: "/api/startup-ratings", slotAttr: "startup-rating-slot", tierDatasetKey: "startupTier" });
 </script>
 
 <style>
@@ -225,5 +240,27 @@ const itemList = {
     margin-top: var(--s-4);
     color: var(--c-text-dim);
     font-size: var(--t-step--1);
+  }
+  .notice {
+    padding: var(--s-3) var(--s-4);
+    border-left: var(--line-bold) solid var(--c-accent);
+    margin-block: var(--s-4);
+  }
+  .rate-link {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  :global([data-startup-rating-slot] .pills) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    margin: 0;
+  }
+  :global([data-startup-rating-slot] .pills span) {
+    padding: 2px var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    font-weight: 700;
   }
 </style>

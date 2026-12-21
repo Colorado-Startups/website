@@ -12,8 +12,11 @@ import { getCollection } from "astro:content";
 
 import { type PlaceRegion, type RegionId } from "@cs/shared";
 
+import perks from "../../../../data/perks/open-perks.json";
+import { TEAMMATES } from "../../lib/colympus/colympus";
 import { GUIDE_SLUGS } from "../../lib/guides/guides";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { CONTRIBUTOR_SUMMARY } from "../../lib/leaderboard/contributors";
 import { dedupeRegionInvestors } from "../../lib/regions/activity";
 import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 import { factById, loadFacts } from "../../lib/seats/load";
@@ -89,14 +92,21 @@ export interface HomeCounts {
   resources: number;
   companies: number;
   investors: number;
+  sponsors: number;
+  mentors: number;
+  contributors: number;
+  perks: number;
   events: number;
   regions: number;
+  colympus: number;
   guides: number;
 }
 
 export async function homeCounts(now = new Date()): Promise<HomeCounts> {
   const companies = (await getCollection("companies")).map((e) => e.data);
   const investors = (await getCollection("investors")).map((e) => e.data);
+  const sponsors = await getCollection("sponsorLeaderboard");
+  const mentors = await getCollection("mentorLeaderboard");
   const cards = await activeGeoCards();
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   const placeIds: PlaceRegion[] = [...REGIONS.map((r) => r.id), ELSEWHERE];
@@ -108,8 +118,13 @@ export async function homeCounts(now = new Date()): Promise<HomeCounts> {
     resources: cards.length,
     companies: edition ? buildBoard(edition, companies).length : 0,
     investors: investors.length + extraInvestors,
+    sponsors: sponsors.length,
+    mentors: mentors.length,
+    contributors: CONTRIBUTOR_SUMMARY.contributorsCount,
+    perks: perks.length,
     events: upcomingEvents(SNAPSHOT, now).length,
     regions: REGIONS.length,
+    colympus: TEAMMATES.length,
     // The topic and city guides, plus the startup credits guide.
     guides: GUIDE_SLUGS.length + 1,
   };
