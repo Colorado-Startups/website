@@ -15,6 +15,7 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 | --- | --- | --- |
 | [Community](https://coloradostartups.org/community/) | The Slack, the LinkedIn Group, the newsletter | `site/src/pages/community/` |
 | [Startup Resources](https://coloradostartups.org/ecosystem-canvas/) | The Ecosystem Canvas: the community's resource map | `data/resources/` |
+| [Leaderboards](https://coloradostartups.org/leaderboards/) | Unified hub comparing all 5 dual-pillar boards (`Startups`, `Investors`, `Sponsors`, `Mentors`, `Contributors`), live World Impact Karma sorting (`N >= 5`), and opt-in `data/contributor-leaderboard/regions.yaml` for 7-metric Region Games | `site/src/pages/leaderboards/` |
 | [Leaderboard](https://coloradostartups.org/leaderboard/) | Colorado companies we recognize | `data/leaderboard/` |
 | [Investors](https://coloradostartups.org/investors/) | Colorado investors and backers | `data/investors/` |
 | [Startup Credits](https://coloradostartups.org/perks/) | Cloud credits, perks and starter tiers | `data/perks/` |
@@ -29,7 +30,7 @@ flowchart LR
   V["Visitor or AI"] --> P["Astro static site<br/>Workers static assets"]
   V --> W["Worker<br/>/api/* and /mcp/*"]
   W --> D["D1"]
-  W --> K["Keepers<br/>Eventus · Resourcus · Perkus<br/>Ascendus · Venturus"]
+  W --> K["Keepers<br/>Eventus · Resourcus · Perkus<br/>Ascendus · Venturus · Sponsorus · Mentorus"]
   S["Slack"] --> C["Guildalf (id: communitas)<br/>its own Worker"]
   C --> R["ResourcusRPC<br/>Service binding"]
   R --> W
