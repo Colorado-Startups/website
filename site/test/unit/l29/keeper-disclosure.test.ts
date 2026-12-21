@@ -72,7 +72,7 @@ describe("llms.txt from src/pages/llms.txt.ts", () => {
     expect(llms).not.toContain("Pikes Peak region");
   });
 
-  it("keeps the founders forum line that test/dom/l29/postlaunch-copy.test.ts reads", () => {
-    expect(llms).toMatch(/^- \[Founders forum\]\([^)]+\): .*It opens later\.$/m);
+  it("keeps the Founders Guild line that test/dom/l29/postlaunch-copy.test.ts reads", () => {
+    expect(llms).toMatch(/^- \[Founders Guild\]\([^)]+\): .*Acceptance required/m);
   });
 });

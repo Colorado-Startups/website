@@ -46,24 +46,29 @@ const out = (where: string, href: string | null) =>
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
       <InfoHeader kicker="Gatherings across Colorado" title="Event calendar">
-        {/* The page's two main actions in the first screen (#225, #723). */}
         <div class="btn-row hero-actions">
           <a class="btn btn--gold" href={LUMA_CS} {...out("event-calendar-top", LUMA_CS)}>See our events on Luma</a>
           <a class="btn btn--stone" href={calendarSubscribeUrl()} {...out("event-calendar-top", null)}>Add to Google Calendar</a>
         </div>
       </InfoHeader>
-      <nav class="cal-actions" aria-label="Calendar subscribe and contribute">
-        <a class="btn btn--gold" href="/event-calendar/submit/">Add Your Event</a>
-        <a class="btn btn--stone" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics">Google Calendar</a>
-        <a class="btn btn--stone" href="webcal://coloradostartups.org/calendar.ics">Apple / iCal</a>
-        <a class="btn btn--stone" href="https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events">Outlook 365</a>
-        <a class="btn btn--stone" href="https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events">Outlook.com</a>
-        <a class="btn btn--stone" href="/calendar.ics">Direct .ics</a>
-        <a class="btn btn--stone" href="/connect/#eventus">Connect Eventus MCP</a>
-        <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/events/issues">GitHub issues</a>
-        <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
-      </nav>
-      <p class="meta keeper-note">Eventus is an AI agent run by Colorado Startups.</p>
+      <div class="panel cal-subscribe" role="region" aria-labelledby="subscribe-heading">
+        <p id="subscribe-heading" class="cal-subscribe__label"><strong>Subscribe &amp; contribute:</strong></p>
+        <nav class="cal-actions" aria-label="Subscribe to the Colorado Startups event calendar">
+          <a class="btn btn--gold" href="/event-calendar/submit/">Add Your Event</a>
+          <a class="btn btn--stone" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics">Google Calendar (ICS)</a>
+          <a class="btn btn--stone" href="webcal://coloradostartups.org/calendar.ics">Apple / iCal</a>
+          <a class="btn btn--stone" href="https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events">Outlook 365</a>
+          <a class="btn btn--stone" href="https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events">Outlook.com</a>
+          <a class="btn btn--stone" href="/calendar.ics">Download .ics</a>
+        </nav>
+      </div>
+      <p class="meta keeper-note">
+        Eventus is an AI agent run by Colorado Startups.{" "}
+        <a href="/connect/#eventus">Connect Eventus MCP</a> ·{" "}
+        <a href="https://github.com/Colorado-Startups/events">Open-source repo</a> ·{" "}
+        <a href="https://github.com/Colorado-Startups/events/issues">GitHub issues</a> ·{" "}
+        <a href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
+      </p>
       <EventList events={events} />
       <h2 id="full-calendar">The full calendar</h2>
       {/* Google's frame and its cookies load only for a visitor who opens the
@@ -188,11 +193,24 @@ const out = (where: string, href: string | null) =>
   .hero-actions {
     margin-top: var(--s-4);
   }
+  .cal-subscribe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    margin: var(--s-4) 0 var(--s-2);
+    border-left: var(--line-bold) solid var(--c-accent);
+  }
+  .cal-subscribe__label {
+    margin: 0;
+    white-space: nowrap;
+  }
   .cal-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-2);
-    margin: var(--s-4) 0 var(--s-1);
+    margin: 0;
   }
   .keeper-note {
     margin-top: 0;

@@ -18,9 +18,9 @@ const read = (file: string) => readFileSync(path.join(UI, file), "utf8");
 const template = (source: string) => source.split("---").slice(2).join("---");
 
 // The header's markup (template up to its <script>). Updated for Board #13
-// Card #1 when the primary gold CTA changed from "Join the Slack" to
-// "Download Colympus" (/colympus/).
-const MARKUP_BEFORE_S0 = "aaf1769a8de86e1c6f8176d929221d9d50a77b39063cd7b0bc15528070f5cd58";
+// Card #1 ("Download Colympus" primary gold CTA) merged with the 7-item
+// grouped top navigation (<details> menus) from PR #354.
+const MARKUP_BEFORE_S0 = "a7a7d8e6a6b54ae7a27c1255f44b65f6f145083d0195863e724e7c4baf315ab9";
 
 const SLOTS = [
   { name: "AskButton", step: "K1" },

@@ -40,26 +40,27 @@ describe("/founders/ first screen (#218, #212)", () => {
   const doc = parse(html);
   const hero = doc.querySelector("main section")!;
 
-  it("puts Join the waitlist first and Join the Slack second in a btn-row under the lede (F1)", () => {
+  it("puts Apply to join the Guild first, Enter Guild second, and Join the Slack third in a btn-row under the lede", () => {
     const row = hero.querySelector(".btn-row");
     const lede = hero.querySelector(".lede")!;
     const actions = [...(row?.querySelectorAll<HTMLAnchorElement>("a, button") ?? [])];
-    expect(actions).toHaveLength(2);
-    const [waitlist, slack] = actions;
-    expect(waitlist?.textContent?.trim()).toBe("Join the waitlist");
-    expect(waitlist?.getAttribute("href")).toBe("#waitlist");
-    expect(waitlist?.classList.contains("btn--gold")).toBe(true);
+    expect(actions).toHaveLength(3);
+    const [apply, enter, slack] = actions;
+    expect(apply?.textContent?.trim()).toBe("Apply to join the Guild");
+    expect(apply?.getAttribute("href")).toBe("#waitlist");
+    expect(apply?.classList.contains("btn--gold")).toBe(true);
     expect(doc.getElementById("waitlist")?.querySelector("form[action='/api/waitlist']")).not.toBeNull();
+    expect(enter?.textContent?.trim()).toBe("Enter Guild");
+    expect(enter?.getAttribute("href")).toBe("https://guild.coloradostartups.org");
     expect(slack?.textContent?.trim()).toBe("Join the Slack");
     expect(slack?.getAttribute("href")).toBe(WAYS_IN.slack);
     expect(slack?.classList.contains("btn--gold")).toBe(false);
     expect(lede.compareDocumentPosition(row!) & FOLLOWS).toBeTruthy();
   });
 
-  it("keeps a space between the waitlist intro and its privacy link", () => {
-    // Seen live on 2026-11-16: "share them.Read the privacy policy". The build drops the line break before the link.
+  it("keeps a space between the application intro and its privacy link", () => {
     const intro = doc.getElementById("waitlist")!.querySelector("p")!;
-    expect(intro.textContent?.replace(/\s+/g, " ")).toContain("share them. Read the privacy policy.");
+    expect(intro.textContent?.replace(/\s+/g, " ")).toContain("share your details. Read the privacy policy.");
   });
 
   it("turns Who it is for into a checklist, and keeps the Slack and LinkedIn Group line (F1)", () => {
@@ -108,7 +109,7 @@ describe("/founders/ first screen (#218, #212)", () => {
   });
 
   it("leaves the kicker to the global class, with no scoped override (#419)", () => {
-    expect(hero.querySelector(".kicker")?.textContent?.trim()).toBe("Coming later");
+    expect(hero.querySelector(".kicker")?.textContent?.trim()).toBe("Founders Guild");
     expect(pageCss(html)).not.toMatch(/\.kicker\[data-astro-cid-/);
   });
 });
@@ -136,7 +137,7 @@ describe("404 way back and art (#212)", () => {
     const ways = main.querySelector("nav.lost__ways")!;
     expect(form.compareDocumentPosition(ways) & FOLLOWS).toBeTruthy();
     const hrefs = [...ways.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    const header = [...doc.querySelectorAll("#site-nav ul > li > a")].map((a) => a.getAttribute("href"));
+    const header = [...doc.querySelectorAll("#site-nav > ul a")].map((a) => a.getAttribute("href"));
     expect(header.length).toBeGreaterThan(0);
     expect(hrefs).toEqual(["/", ...header]);
   });

@@ -1,35 +1,113 @@
 ---
-// /sponsors/: the rewards the GitHub Sponsors tiers promise (Paul, 2026-11-13).
-// lib/sponsors.ts parses data/sponsors/sponsors.yaml; this page renders it.
-// Logos and names sit under a plain "Sponsors" heading, the endorsement
-// disclosure GitHub's Sponsors Additional Terms 2.3.3 ask for.
+// /sponsors/: Colorado Community Sponsor Leaderboard (14 sponsors, Core-register
+// UI with zero keeper art) plus the GitHub Sponsors wall backing Colorado Startups.
+// Lib/sponsors.ts parses data/sponsors/sponsors.yaml for the GitHub Sponsors
+// section, keeping the endorsement disclosure GitHub Sponsors terms ask for.
+import { getCollection } from "astro:content";
+
 import sponsorsRaw from "../../../data/sponsors/sponsors.yaml?raw";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import Button from "../components/ui/Button.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { placementForRecord } from "../lib/data/open-data";
+import { ELSEWHERE, REGIONS } from "../lib/regions/match";
 import { parseSponsors, shownSponsors, SPONSORS_URL } from "../lib/sponsors";
 
 const sponsors = shownSponsors(parseSponsors(sponsorsRaw), new Date().toISOString().slice(0, 10));
 const logos = sponsors.filter((s) => s.logo);
+
+const communitySponsors = (await getCollection("sponsorLeaderboard"))
+  .map((e) => e.data)
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id, "en"));
+
+const regionNames = new Map<string, string>([
+  ...REGIONS.map((r) => [r.id, r.name] as const),
+  [ELSEWHERE, "Statewide & elsewhere"],
+]);
+
+const sponsorRows = communitySponsors.map((sponsor) => {
+  const placed = placementForRecord(
+    { id: sponsor.id, region: sponsor.region, city: sponsor.hq_city, lat: sponsor.lat, lon: sponsor.lon },
+    REGIONS,
+  );
+  return { ...sponsor, region: placed.region, regionName: regionNames.get(placed.region) ?? "Statewide & elsewhere" };
+});
+
+const labelFor = (slug: string) =>
+  slug
+    .split("-")
+    .map((part) => (part === "ops" ? "Ops" : part.charAt(0).toUpperCase() + part.slice(1)))
+    .join(" ");
 ---
 
 <BaseLayout
   title="Sponsors"
-  description="The people and companies who sponsor Colorado Startups through GitHub Sponsors, and how to join them."
+  description="The Colorado Community Sponsor Leaderboard (14 sponsors tracked by past-year amount sponsored and Impact Karma) plus GitHub Sponsors backing Colorado Startups."
 >
   <section class="section section--lit" aria-labelledby="page-title">
-    <div class="wrap">
-      <InfoHeader kicker="Keep the forge lit" title="Sponsor Colorado Startups">
-        <p class="lede">Sponsors back Colorado Startups through GitHub Sponsors.</p>
-        <p>Every tier puts your name on this page. Each tier's rewards are listed on GitHub.</p>
+    <div class="wrap stack">
+      <InfoHeader kicker="Colorado community sponsors" title="Sponsors">
+        <p class="lede">
+          Explore the {sponsorRows.length} community sponsors backing Colorado startup programs and events, tracked by verified
+          past-year Amount Sponsored ($) and public 7-criterion Impact Karma.
+        </p>
       </InfoHeader>
-      <Button href={SPONSORS_URL}>Sponsor us</Button>
+      <div class="notice panel">
+        <strong>Dual-Pillar Sponsor Leaderboard:</strong> Public <strong>Impact Karma</strong> ratings (7 criteria, 1 to 5,
+        public tier opens at N &gt;= 5 verified ratings) paired with verified past-year <strong>Amount Sponsored ($)</strong>.
+        Core-register UI only, with zero sponsorship totals inferred.
+      </div>
+      <div class="btn-row">
+        <a class="btn btn--gold" href="/sponsor-leaderboard/rate/">Rate a Sponsor (7 Criteria)</a>
+        <a class="btn btn--gold" href="/sponsor-leaderboard/nominate/">Submit Past-Year $ Sponsored</a>
+        <a class="btn btn--stone" href="/sponsor-leaderboard/">Full Methodology &amp; Rubric</a>
+        <a class="btn btn--quiet" href="/data/sponsor-leaderboard.json">Open data JSON</a>
+      </div>
     </div>
   </section>
 
-  <section class="section section--band" aria-labelledby="sponsors-title">
-    <div class="wrap">
-      <h2 id="sponsors-title">Sponsors</h2>
+  <section class="section section--band" aria-labelledby="directory-title">
+    <div class="wrap stack">
+      <h2 id="directory-title">Colorado Community Sponsor Leaderboard ({sponsorRows.length} listed)</h2>
+      <p class="meta">Alphabetical directory pending verified totals and N &gt;= 5 Impact Karma ratings.</p>
+      <div class="sponsor-grid">
+        {
+          sponsorRows.map((sponsor) => (
+            <article class="panel sponsor-card" id={`sponsor-${sponsor.id}`} data-region={sponsor.region}>
+              <h3>
+                <a href={sponsor.website} rel="noopener">{sponsor.name}</a>
+              </h3>
+              <p>{sponsor.description}</p>
+              <p class="meta">
+                {sponsor.hq_city} · {sponsor.regionName} · {labelFor(sponsor.sponsor_type)}
+              </p>
+              <div class="pills">
+                {sponsor.support_types.map((support) => (
+                  <span>{labelFor(support)}</span>
+                ))}
+              </div>
+              <div class="karma-slot">
+                <div data-sponsor-rating-slot={sponsor.id}></div>
+                <a class="rate-link" href={`/sponsor-leaderboard/rate/?target=${encodeURIComponent(sponsor.id)}`}>Rate Impact Karma</a>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+      <p class="meta">
+        View the full 7-criterion rubric and open-data details on the <a href="/sponsor-leaderboard/">Sponsor Leaderboard page</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="github-sponsors-title">
+    <div class="wrap stack">
+      <h2 id="github-sponsors-title">GitHub Sponsors</h2>
+      <p class="lede">Sponsor Colorado Startups directly through GitHub Sponsors to keep our open-source ecosystem running.</p>
+      <p>Every tier puts your name on this page. Each tier's rewards are listed on GitHub.</p>
+      <div>
+        <Button href={SPONSORS_URL}>Sponsor us</Button>
+      </div>
       {
         logos.length > 0 && (
           <ul class="wall">
@@ -58,14 +136,56 @@ const logos = sponsors.filter((s) => s.logo);
           <p>No sponsors yet. Yours could be the first name here.</p>
         )
       }
-      <p class="sponsor-dir">
-        Explore community sponsors across Colorado on the <a href="/sponsor-leaderboard/">Sponsor Leaderboard</a>.
-      </p>
     </div>
   </section>
 </BaseLayout>
 
+<script>
+  import { hydrateBoardRatings } from "../lib/leaderboard/hydrate-ratings";
+  hydrateBoardRatings({ endpoint: "/api/sponsor-ratings", slotAttr: "sponsor-rating-slot", tierDatasetKey: "sponsorTier" });
+</script>
+
 <style>
+  .notice {
+    padding: var(--s-3) var(--s-4);
+    border-left: var(--line-bold) solid var(--c-accent);
+  }
+  .sponsor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .sponsor-card {
+    padding: var(--s-4);
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+  }
+  .sponsor-card h3,
+  .sponsor-card p {
+    margin: 0;
+  }
+  .pills,
+  :global([data-sponsor-rating-slot] .pills) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    margin: 0;
+  }
+  .pills span,
+  :global([data-sponsor-rating-slot] .pills span) {
+    padding: 2px var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
+  .rate-link {
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+  }
   .wall,
   .names {
     list-style: none;
@@ -83,7 +203,6 @@ const logos = sponsors.filter((s) => s.logo);
     place-items: center;
     min-height: var(--size-tap);
   }
-  /* A fixed 2:1 box, so a logo of any shape reserves its space before it loads. */
   .wall img {
     width: 100%;
     height: auto;

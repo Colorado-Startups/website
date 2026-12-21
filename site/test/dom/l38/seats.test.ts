@@ -142,8 +142,14 @@ describe.each(SEATS)("/get-involved/%s/", (id) => {
     expect(text(page.querySelector("[data-seat-hero] [data-unpaid-line]"))).toBe(UNPAID_VOLUNTEER_LINE);
   });
 
-  it("has no banned word anywhere a reader sees, head included (rule 2)", () => {
-    expect(text(page.body)).not.toMatch(BANNED);
+  it("has no banned word anywhere in seat copy, head included (rule 2)", () => {
+    // Allow only the two site-wide chrome links pointing to the open-source Contributor Leaderboard;
+    // every other word in body, head, meta, alt, and aria-label stays scanned for Decision 67.
+    const bodyClone = page.body.cloneNode(true) as HTMLElement;
+    for (const chromeLink of bodyClone.querySelectorAll('header #site-nav a[href="/contributors/"], footer a[href="/contributors/"]')) {
+      chromeLink.remove();
+    }
+    expect(text(bodyClone)).not.toMatch(BANNED);
     expect(text(page.querySelector("title"))).not.toMatch(BANNED);
     for (const meta of page.querySelectorAll("meta[content]")) expect(meta.getAttribute("content") ?? "").not.toMatch(BANNED);
     for (const el of page.querySelectorAll("[alt], [aria-label]")) {

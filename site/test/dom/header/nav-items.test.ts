@@ -1,30 +1,50 @@
-// The header's nav items and its current-page test (cards #140, #141 and #150).
+// The header's nav items, grouped dropdowns, and current-page test.
 // The first block runs on nav.ts alone; the second reads the built site, so run
 // `npm run build` first (test:content does).
 import { describe, expect, it } from "vitest";
 
-import { isCurrent, NAV, type NavItem } from "../../../src/components/ui/nav";
+import { isCurrent, isEntryCurrent, isNavGroup, NAV, NAV_ITEMS, type NavItem } from "../../../src/components/ui/nav";
 import { GUIDE_SLUGS } from "../../../src/lib/guides/guides";
 import { contentPages, readDist } from "../pages";
 
-const LABELS = [
-  "Startups",
-  "Investors",
-  "Sponsors",
-  "Mentors",
-  "Resources",
-  "Events",
-  "Map",
-  "Community",
-  "Search",
-  "Connect your AI",
+const TOP_LABELS = ["Regions", "Leaderboards", "Resources", "Events", "Community", "Contribute", "Colympus"];
+const CONTRACT_PAIRS: [string, string][] = [
+  ["Startups", "/startups/"],
+  ["Investors", "/investors/"],
+  ["Sponsors", "/sponsors/"],
+  ["Mentors", "/mentors/"],
+  ["Resources", "/resources/"],
+  ["Events", "/events/"],
+  ["Map", "/map/"],
+  ["Community", "/community/"],
+  ["Search", "/search/"],
+  ["Connect your AI", "/connect/"],
 ];
+const ALL_NAV_LINKS = NAV_ITEMS.flatMap((entry) => (isNavGroup(entry) ? entry.items : [entry]));
 const RESOURCES = NAV.find((item) => item.label === "Resources")!;
 
 describe("NAV", () => {
-  it("lists the ten contract items in order, Connect your AI last", () => {
-    expect(NAV.map((item) => item.label)).toEqual(LABELS);
-    expect(NAV.at(-1)?.href).toBe("/connect/");
+  it("exposes seven clean top-level navigation items", () => {
+    expect(NAV_ITEMS.map((item) => item.label)).toEqual(TOP_LABELS);
+  });
+
+  it("keeps the flat NAV compatibility list in contract order with Connect your AI last", () => {
+    expect(NAV.map((item) => [item.label, item.href])).toEqual(CONTRACT_PAIRS);
+    expect(NAV.at(-1)?.label).toBe("Connect your AI");
+  });
+
+  it("retains every contract link and key ecosystem destination inside NAV_ITEMS", () => {
+    const pairs = ALL_NAV_LINKS.map((item) => [item.label, item.href]);
+    for (const pair of CONTRACT_PAIRS) expect(pairs).toContainEqual(pair);
+    for (const extra of [
+      ["Regions", "/regions/"],
+      ["Contributors", "/contributors/"],
+      ["Founders Guild", "/founders/"],
+      ["Contribute", "/contribute/"],
+      ["Colympus", "/colympus/"],
+    ]) {
+      expect(pairs).toContainEqual(extra);
+    }
   });
 
   it('calls the resources hub "Resources" and keeps its URL + ecosystem-canvas/guides/perks aliases', () => {
@@ -48,6 +68,13 @@ describe("isCurrent", () => {
     expect(isCurrent(RESOURCES, "/guides/funding-programs/")).toBe(true);
   });
 
+  it("marks grouped entries current when a child route matches", () => {
+    const leaderboards = NAV_ITEMS.find((e) => e.label === "Leaderboards")!;
+    expect(isEntryCurrent(leaderboards, "/contributors/")).toBe(true);
+    expect(isEntryCurrent(leaderboards, "/sponsor-leaderboard/")).toBe(true);
+    expect(isEntryCurrent(leaderboards, "/events/")).toBe(false);
+  });
+
   it("leaves an item alone on other pages (known bad)", () => {
     expect(isCurrent(team, "/")).toBe(false);
     expect(isCurrent(team, "/teams/")).toBe(false);
@@ -58,16 +85,21 @@ describe("isCurrent", () => {
 
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 const navLinks = (doc: Document) => [...doc.querySelectorAll<HTMLAnchorElement>("header #site-nav ul a")];
+const topLabels = (doc: Document) =>
+  [...doc.querySelectorAll<HTMLElement>("header #site-nav > ul > li > a, header #site-nav > ul > li > details > summary")].map((el) =>
+    (el.textContent ?? "").trim(),
+  );
 const current = (doc: Document) =>
   navLinks(doc)
     .filter((a) => a.getAttribute("aria-current") === "page")
     .map((a) => (a.textContent ?? "").trim());
 
 describe("the built header", () => {
-  it.each(contentPages().map((p) => [p.route, p] as const))("%s lists the ten items in order", (_route, page) => {
-    const links = navLinks(parse(page.html));
-    expect(links.map((a) => (a.textContent ?? "").trim())).toEqual(LABELS);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(NAV.map((item) => item.href));
+  it.each(contentPages().map((p) => [p.route, p] as const))("%s renders the seven top-level slots and every contract link", (_route, page) => {
+    const doc = parse(page.html);
+    expect(topLabels(doc)).toEqual(TOP_LABELS);
+    const pairs = navLinks(doc).map((a) => [(a.textContent ?? "").trim(), a.getAttribute("href")]);
+    for (const pair of CONTRACT_PAIRS) expect(pairs).toContainEqual(pair);
   });
 
   const cases: [string, string[]][] = [
@@ -76,20 +108,23 @@ describe("the built header", () => {
     ["startups/index.html", ["Startups"]],
     ["investors/index.html", ["Investors"]],
     ["sponsors/index.html", ["Sponsors"]],
+    ["contributors/index.html", ["Contributors"]],
     ["ecosystem-canvas/index.html", ["Resources"]],
-    ["perks/index.html", ["Resources"]],
-    ["guides/index.html", ["Resources"]],
-    ...GUIDE_SLUGS.map((slug): [string, string[]] => [`guides/${slug}/index.html`, ["Resources"]]),
+    ["perks/index.html", ["Perks & Credits"]],
+    ["guides/index.html", ["Guides"]],
+    ...GUIDE_SLUGS.map((slug): [string, string[]] => [`guides/${slug}/index.html`, ["Guides"]]),
     ["event-calendar/index.html", ["Events"]],
     ["map/index.html", ["Map"]],
-    ["get-involved/index.html", ["Community"]],
-    ["team/index.html", ["Community"]],
+    ["get-involved/index.html", ["Get involved"]],
+    ["team/index.html", ["Team"]],
     ["community/index.html", ["Community"]],
-    ["regions/index.html", ["Community"]],
-    ["founders/index.html", ["Community"]],
+    ["regions/index.html", ["Regions"]],
+    ["founders/index.html", ["Founders Guild"]],
     ["search/index.html", ["Search"]],
     ["ask/index.html", ["Search"]],
     ["connect/index.html", ["Connect your AI"]],
+    ["contribute/index.html", ["Contribute"]],
+    ["colympus/index.html", ["Colympus"]],
   ];
   it.each(cases)("%s marks %j as the current page", (file, expected) => {
     expect(current(parse(readDist(file)))).toEqual(expected);

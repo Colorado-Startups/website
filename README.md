@@ -4,7 +4,7 @@ The [Colorado Startups](https://coloradostartups.org) website, for founders buil
 
 Brand: [Colorado Startups brand guide](https://colorado-startups.github.io/brand/)
 
-[![Map of Colorado with six Colorado Startups regions under 100 square miles: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Caldera](https://coloradostartups.org/maps/colorado.svg?v=6-regions)](https://coloradostartups.org/regions/)
+[![Map of Colorado with seven Colorado Startups regions under 100 square miles: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera and Helios Mesa](https://coloradostartups.org/maps/colorado.svg?v=7-regions)](https://coloradostartups.org/regions/)
 
 Each region's line follows named roads and stays strictly under 100 sq mi (0.75x to 1.05x Silicon Valley's 95 sq mi loop): [`data/geo/`](data/geo/README.md).
 
@@ -18,9 +18,10 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 | [Leaderboard](https://coloradostartups.org/leaderboard/) | Colorado companies we recognize | `data/leaderboard/` |
 | [Investors](https://coloradostartups.org/investors/) | Colorado investors and backers | `data/investors/` |
 | [Startup Credits](https://coloradostartups.org/perks/) | Cloud credits, perks and starter tiers | `data/perks/` |
-| [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Caldera | `data/regions/` |
+| [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera and Helios Mesa | `data/regions/` |
+| [Colympus](https://coloradostartups.org/colympus/) | Free (`$0`) desktop app for the Colorado Startups Founders Guild and Founder Game, plus paid AI teammate unlocks | `site/src/pages/colympus.astro` |
 | [Team](https://coloradostartups.org/team/) | The people, 30 volunteer seats, and three AI keepers (Guildalf, Resourcus, Publicus) | `data/team/` |
-| [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella plus 5 named keepers (`Eventus`, `Resourcus`, `Perkus`, `Ascendus`, `Venturus`) | `site/worker/mcp/` |
+| [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella plus `/mcp/leaderbeard` and named keepers (`Eventus`, `Resourcus`, `Perkus`, `Ascendus`, `Venturus`, `Sponsorus`, `Mentorus`, `Leaderbeard`) | `site/worker/mcp/` |
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#EBF5FE","primaryTextColor":"#001970","primaryBorderColor":"#001970","lineColor":"#001970","textColor":"#001970"}}}%%

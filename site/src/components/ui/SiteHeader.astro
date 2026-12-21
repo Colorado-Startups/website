@@ -10,7 +10,7 @@ import { joinAttrs } from "../../lib/track-attrs";
 import { brandArt } from "../art/art-assets";
 import AskButton from "./header/AskButton.astro";
 import YourRegion from "./header/YourRegion.astro";
-import { isCurrent, NAV } from "./nav";
+import { isCurrent, isEntryCurrent, isNavGroup, NAV_ITEMS } from "./nav";
 
 // Brand v3 logo tiers (brand decision 50): the emblem at 40 to 48 px beside the
 // name set as the wordmark, Aileron under a State Red rule. The emblem is
@@ -30,15 +30,34 @@ const here = Astro.url.pathname;
       Menu
     </button>
     <nav id="site-nav" aria-label="Main" data-collapsible="true">
-      <ul>
+      <ul class="nav-list">
         {
-          NAV.map((item) => (
-            <li>
-              <a href={item.href} aria-current={isCurrent(item, here) ? "page" : undefined}>
-                {item.label}
-              </a>
-            </li>
-          ))
+          NAV_ITEMS.map((entry) =>
+            isNavGroup(entry) ? (
+              <li class="nav-item">
+                <details class="nav-group" data-nav-group={entry.id} data-current={isEntryCurrent(entry, here) ? "true" : undefined}>
+                  <summary class="nav-group__summary">
+                    <span>{entry.label}</span>
+                  </summary>
+                  <ul class="nav-dropdown" role="list">
+                    {entry.items.map((item) => (
+                      <li>
+                        <a href={item.href} aria-current={isCurrent(item, here) ? "page" : undefined}>
+                          {item.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ) : (
+              <li class="nav-item">
+                <a class="nav-direct" href={entry.href} aria-current={isCurrent(entry, here) ? "page" : undefined}>
+                  {entry.label}
+                </a>
+              </li>
+            ),
+          )
         }
       </ul>
       {/* Slots for K1 (Ask anywhere: the Search button) and W8 (your region: its crest, or Pick your region). */}
@@ -122,24 +141,52 @@ const here = Astro.url.pathname;
     gap: var(--s-5);
     flex-wrap: wrap;
   }
-  nav ul {
+  .nav-list {
     display: flex;
     gap: var(--s-1) var(--s-5);
     list-style: none;
     margin: 0;
     padding: 0;
     flex-wrap: wrap;
+    align-items: center;
   }
-  nav ul a {
+  .nav-item {
+    position: relative;
+  }
+  .nav-direct,
+  .nav-group__summary {
     position: relative;
     display: inline-flex;
     align-items: center;
+    gap: 0.3rem;
     min-height: var(--size-tap);
     color: var(--c-text);
     font-weight: 500;
     text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
   }
-  nav ul a::after {
+  .nav-group__summary::-webkit-details-marker {
+    display: none;
+  }
+  .nav-group__summary::before {
+    content: "";
+    order: 2;
+    width: 0.42em;
+    height: 0.42em;
+    margin-top: -0.15em;
+    border-right: 1.75px solid currentColor;
+    border-bottom: 1.75px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+  .nav-group[open] .nav-group__summary::before {
+    margin-top: 0.15em;
+    transform: rotate(-135deg);
+  }
+  .nav-direct::after,
+  .nav-group__summary::after {
     content: "";
     position: absolute;
     left: 0;
@@ -149,14 +196,50 @@ const here = Astro.url.pathname;
     border-radius: 2px;
     background: transparent;
   }
-  nav ul a:hover::after {
+  .nav-direct:hover::after,
+  .nav-group__summary:hover::after {
     background: var(--c-stone-edge);
   }
-  nav ul a[aria-current="page"] {
+  .nav-direct[aria-current="page"],
+  .nav-group[data-current="true"] .nav-group__summary {
     font-weight: 700;
   }
-  nav ul a[aria-current="page"]::after {
+  .nav-direct[aria-current="page"]::after,
+  .nav-group[data-current="true"] .nav-group__summary::after {
     background: linear-gradient(90deg, var(--c-accent-ledge), var(--c-molten) 50%, var(--c-accent-ledge));
+  }
+  .nav-dropdown {
+    list-style: none;
+    margin: 0;
+    padding: var(--s-2);
+    display: grid;
+    gap: 0.15rem;
+  }
+  .nav-dropdown a {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-3);
+    border-radius: var(--r-chisel);
+    color: var(--c-text);
+    text-decoration: none;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .nav-dropdown a:hover,
+  .nav-dropdown a:focus-visible {
+    background: var(--c-surface);
+    text-decoration: underline;
+  }
+  .nav-dropdown a[aria-current="page"] {
+    background: var(--c-surface-2);
+    font-weight: 700;
+    border-left: var(--line-bold) solid var(--c-accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-group__summary::before {
+      transition: none;
+    }
   }
   /* .btn sets display, so the toggle's visibility is stated here: never on
      wide screens, always on narrow ones (the <noscript> style hides it when
@@ -170,51 +253,49 @@ const here = Astro.url.pathname;
      about 32 px, so the row stays one row. */
   @media (min-width: 1200px) {
     .bar {
-      gap: var(--s-2);
+      gap: var(--s-3);
     }
     .brand {
       font-size: var(--t-step-0);
     }
     nav {
-      gap: var(--s-2);
+      gap: var(--s-3);
       flex-wrap: nowrap;
     }
-    nav ul {
-      column-gap: 0.55rem;
+    .nav-list {
+      column-gap: 0.9rem;
       flex-wrap: nowrap;
     }
-    nav ul a {
-      font-size: 0.875rem;
+    .nav-direct,
+    .nav-group__summary {
+      font-size: 0.9375rem;
       white-space: nowrap;
     }
+    .nav-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 40;
+      min-width: 13.5rem;
+      background: var(--c-ground);
+      border: var(--line-edge) solid var(--c-stone-edge);
+      border-radius: var(--r-card);
+      box-shadow: var(--sh-glow);
+    }
+    .nav-group[data-nav-group="colympus"] .nav-dropdown,
+    .nav-group[data-nav-group="community"] .nav-dropdown {
+      left: auto;
+      right: 0;
+    }
     .cta {
-      font-size: 0.875rem;
-      padding-inline: 0.7rem;
+      font-size: 0.9375rem;
+      padding-inline: 0.9rem;
       white-space: nowrap;
     }
   }
   @media (min-width: 1360px) {
-    nav {
-      gap: var(--s-2);
-    }
-    nav ul {
-      column-gap: 0.78rem;
-    }
-    nav ul a,
-    .cta {
-      font-size: 0.875rem;
-    }
-  }
-  @media (min-width: 1560px) {
-    nav {
-      gap: var(--s-3);
-    }
-    nav ul {
-      column-gap: var(--s-3);
-    }
-    nav ul a,
-    .cta {
-      font-size: 0.9375rem;
+    .nav-list {
+      column-gap: 1.25rem;
     }
   }
   /* While the menu is open the toggle stays pressed: the slab sits on its
@@ -262,20 +343,27 @@ const here = Astro.url.pathname;
     nav[data-collapsible="true"][data-open="true"] {
       display: flex;
     }
-    nav ul {
+    .nav-list {
       flex-direction: column;
+      align-items: stretch;
       gap: 0;
     }
-    nav ul li + li {
+    .nav-item + .nav-item {
       border-top: var(--line-hair) solid color-mix(in oklab, var(--c-stone-edge) 60%, transparent);
     }
-    nav ul a {
+    .nav-direct,
+    .nav-group__summary {
       width: 100%;
       min-height: var(--size-control);
+      justify-content: space-between;
     }
-    nav ul a::after {
+    .nav-direct::after,
+    .nav-group__summary::after {
       right: auto;
       width: 2.5rem;
+    }
+    .nav-dropdown {
+      padding: 0 0 var(--s-2) var(--s-3);
     }
     .cta {
       align-self: flex-start;

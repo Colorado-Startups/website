@@ -19,8 +19,8 @@ describe("Your founder level band on home", () => {
     expect(text(band)).toContain("no private $$ shown");
     const cta = band.querySelector<HTMLAnchorElement>("[data-level-cta]");
     expect(cta?.getAttribute("href")).toBe("/founders/?level=L0&track=revenue#waitlist");
-    expect(text(cta)).toBe("Join level waitlist");
-    expect(band.querySelector('a[href="/community/"]')).not.toBeNull();
+    expect(text(cta)).toBe("Apply for the Guild");
+    expect(band.querySelector('a[href="https://guild.coloradostartups.org"]')).not.toBeNull();
   });
 
   it("updates readout, active ARIA state, and waitlist CTA when tier and track are clicked", () => {
