@@ -253,22 +253,28 @@ const here = Astro.url.pathname;
      about 32 px, so the row stays one row. */
   @media (min-width: 1200px) {
     .bar {
-      gap: var(--s-3);
+      width: min(100% - 2 * var(--s-4), 1240px);
+      gap: var(--s-2);
+      flex-wrap: nowrap;
     }
     .brand {
-      font-size: var(--t-step-0);
+      font-size: 1rem;
+      gap: var(--s-2);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     nav {
-      gap: var(--s-3);
+      gap: var(--s-2);
       flex-wrap: nowrap;
     }
     .nav-list {
-      column-gap: 0.9rem;
+      column-gap: 0.65rem;
       flex-wrap: nowrap;
     }
     .nav-direct,
     .nav-group__summary {
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
+      gap: 0.25rem;
       white-space: nowrap;
     }
     .nav-dropdown {
@@ -288,14 +294,15 @@ const here = Astro.url.pathname;
       right: 0;
     }
     .cta {
-      font-size: 0.9375rem;
-      padding-inline: 0.9rem;
+      font-size: 0.875rem;
+      padding-inline: 0.7rem;
       white-space: nowrap;
+      flex-shrink: 0;
     }
   }
   @media (min-width: 1360px) {
     .nav-list {
-      column-gap: 1.25rem;
+      column-gap: 0.9rem;
     }
   }
   /* While the menu is open the toggle stays pressed: the slab sits on its
