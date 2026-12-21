@@ -21,7 +21,7 @@ export const GOOD_FIRST_ISSUES_URL = `${REPO_URL}/labels/good%20first%20issue`;
 export const CONTRIBUTING_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md`;
 
 export const CONTRIBUTE_INTRO =
-  "Colorado Startups is built by the startup community. Pick an issue, improve code or public data across our 27 open-source repos, earn +25 Sparks karma per merged PR, and get recognized on the Contributor Leaderboard.";
+  "Colorado Startups is built by the startup community. Pick an issue, improve code or public data across our 24 listed open-source repos, earn +25 Sparks karma per merged PR (via Guildalf), and get recognized on the Contributor Leaderboard.";
 
 export interface RepoGroup {
   group: string;

@@ -56,7 +56,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
                   src={`/art/brand/${t.artKey}-720.webp`}
                   sizes="(max-width: 760px) 90vw, 360px"
                   width="720"
-                  height="378"
+                  height="360"
                   alt={`${t.name}, ${t.title}: an AI agent from Colorado Startups.`}
                   loading="lazy"
                   decoding="async"
@@ -243,7 +243,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 1200 / 630;
+    aspect-ratio: 2 / 1;
     object-fit: cover;
     background: var(--c-surface-2);
   }
@@ -253,7 +253,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     align-items: center;
     justify-content: center;
     gap: var(--s-2);
-    aspect-ratio: 1200 / 630;
+    aspect-ratio: 2 / 1;
     background: linear-gradient(135deg, var(--c-sky-wash), var(--c-surface-2));
     color: var(--c-text);
     font-family: var(--font-display);

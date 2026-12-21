@@ -28,6 +28,11 @@ describe("NAV", () => {
     expect(NAV_ITEMS.map((item) => item.label)).toEqual(TOP_LABELS);
   });
 
+  it("keeps the flat NAV compatibility list in contract order with Connect your AI last", () => {
+    expect(NAV.map((item) => [item.label, item.href])).toEqual(CONTRACT_PAIRS);
+    expect(NAV.at(-1)?.label).toBe("Connect your AI");
+  });
+
   it("retains every contract link and key ecosystem destination inside NAV_ITEMS", () => {
     const pairs = ALL_NAV_LINKS.map((item) => [item.label, item.href]);
     for (const pair of CONTRACT_PAIRS) expect(pairs).toContainEqual(pair);

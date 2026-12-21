@@ -26,6 +26,10 @@ export function initSiteNav(header: HTMLElement): void {
     group.addEventListener("toggle", () => {
       if (group.open) closeGroups(group);
     });
+    group.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && !group.contains(next)) group.open = false;
+    });
   }
 
   document.addEventListener("click", (event) => {
@@ -37,8 +41,9 @@ export function initSiteNav(header: HTMLElement): void {
     if (event.key !== "Escape" || event.defaultPrevented) return;
     const openGroup = groups.find((g) => g.open);
     if (!openGroup) return;
+    const hadFocus = openGroup.contains(document.activeElement);
     openGroup.open = false;
-    openGroup.querySelector<HTMLElement>("summary")?.focus();
+    if (hadFocus) openGroup.querySelector<HTMLElement>("summary")?.focus();
     event.preventDefault();
   });
 

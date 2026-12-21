@@ -61,7 +61,7 @@ export const NAV_ITEMS: readonly TopNavEntry[] = [
     id: "community",
     label: "Community",
     items: [
-      { href: "/community/", label: "Community" },
+      { href: "/community/", label: "Community", also: ["/newsletter/"] },
       { href: "/founders/", label: "Founders Guild" },
       { href: "/links/", label: "Slack & LinkedIn" },
       { href: "/search/", label: "Search", also: ["/ask/"] },
