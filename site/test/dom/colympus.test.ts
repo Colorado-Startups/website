@@ -69,12 +69,15 @@ describe("/colympus/ DOM", () => {
       PRICING.teammateIap,
       PRICING.fullTeamPack,
       "Founders Guild",
+      "Colorado Founders",
+      "founders anywhere",
+      "Founder Game",
+      "karma",
       "Ollama",
       "127.0.0.1",
       "Keychain",
       "Credential Locker",
       "Zero telemetry",
-      "Sample Mode",
       "v1.1.0",
       "x64 & arm64",
       COLYMPUS_LINUX_INSTALL_CMD,
@@ -91,6 +94,7 @@ describe("/colympus/ DOM", () => {
       if (t.appPage) expect(hrefs, t.appPage).toContain(t.appPage);
     }
 
+    expect(fullText).not.toMatch(/sample mode/i);
     expect(fullText).not.toMatch(/\u2014|\s\u2013\s/);
     expect(main.innerHTML).not.toMatch(/<!--/);
 

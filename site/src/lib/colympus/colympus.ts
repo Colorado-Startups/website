@@ -42,7 +42,7 @@ export const STORES: readonly Store[] = [
     computer: "Mac",
     store: "Mac App Store",
     appId: "org.coloradostartups.colympus",
-    how: `${PRICING.download} download with Sample Mode. Optional Non-Consumable IAPs: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    how: `${PRICING.download} download with Founders Guild (Colorado Founders and founders anywhere) and the Founder Game. Paid unlocks inside Colympus: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -51,7 +51,7 @@ export const STORES: readonly Store[] = [
     computer: "Windows",
     store: "Microsoft Store",
     appId: "ColoradoStartups.Colympus",
-    how: `${PRICING.download} download with Sample Mode. Optional Durable Add-ons: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    how: `${PRICING.download} download with Founders Guild (Colorado Founders and founders anywhere) and the Founder Game. Paid Durable Add-on unlocks inside Colympus: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -106,7 +106,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
   const partialLive = live && soonStores.length > 0;
   const note = partialLive
     ? `${liveStores.map((s) => `${s.store} is live for ${s.computer}`).join(" and ")}. ${soonStores.map((s) => s.store).join(" and ")} ${soonStores.length === 1 ? "is" : "are"} in review; free open-source Linux v1.1.0 is available today.`
-    : "Download free ($0) from your app store, try all 10 teammates in Sample Mode, and unlock individual teammates or the Full Team Pack inside the app.";
+    : "Download Colympus free ($0) from your app store to join the Founders Guild and play the Founder Game, then unlock individual AI teammates or the Full Team Pack inside Colympus.";
 
   const options = stores.map(
     (s): BuyOption => ({
@@ -144,28 +144,28 @@ export const STORE_NOTES = [
 
 export const IAP_TIERS = [
   {
-    tier: "Free Sample Mode",
+    tier: "Free Colympus App",
     price: PRICING.download,
     platforms: "macOS, Windows, Linux",
-    detail: "Explore all 10 teammates offline with sample prompts, role handoffs, and zero account required.",
+    detail: "Join the Founders Guild (Colorado Founders or founders anywhere) and play the Founder Game to earn karma and level up with other founders.",
   },
   {
     tier: "Single Teammate Unlock",
     price: PRICING.teammateIap,
     platforms: "Mac App Store & Microsoft Store",
-    detail: "Optional one-time Non-Consumable IAP or Durable Add-on unlocking live desk sessions for one chosen character.",
+    detail: "One-time Non-Consumable IAP or Durable Add-on unlocking one AI character to run inside Colympus.",
   },
   {
     tier: "Full Team Pack",
     price: PRICING.fullTeamPack,
     platforms: "Mac App Store & Microsoft Store",
-    detail: "Optional one-time bundle unlocking live desk sessions for all 10 Colympus teammates.",
+    detail: "One-time bundle unlocking all 10 AI teammates inside Colympus.",
   },
   {
-    tier: "Linux Open Source (v1.1.0)",
+    tier: "Open-Source Repos & Linux (v1.1.0)",
     price: PRICING.download,
-    platforms: "Linux (x64 & arm64)",
-    detail: "Free Apache-2.0 release on GitHub (.AppImage and .deb) with all 10 teammates unlocked.",
+    platforms: "GitHub (Apache-2.0) & Linux x64/arm64",
+    detail: "Every character repo is open source on GitHub, plus the Apache-2.0 Linux release (.AppImage and .deb).",
   },
 ] as const;
 
@@ -312,8 +312,8 @@ export const BYOK_PROVIDERS = ["Anthropic", "OpenAI", "Google Gemini", "OpenRout
 
 export const CAPABILITIES = [
   {
-    name: "Free Sample Mode",
-    detail: "Test prompts, role handoffs, and setup flows for all 10 teammates offline with no account or payment.",
+    name: "Founders Guild & Founder Game",
+    detail: "Free ($0) with Colympus: join the Colorado Founders guild or the founders-anywhere guild, earn karma, and level up with peers.",
   },
   {
     name: "Hermes-first MCP setup wizard",
@@ -333,12 +333,12 @@ export const PLATFORMS = [
   {
     platform: "macOS (Mac App Store)",
     id: "org.coloradostartups.colympus",
-    pricing: `Free (${PRICING.download}) download with Sample Mode. Optional Non-Consumable IAP unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    pricing: `Free (${PRICING.download}) download with Founders Guild & Founder Game. Optional Non-Consumable IAP unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
   },
   {
     platform: "Windows (Microsoft Store, x64 & arm64)",
     id: "ColoradoStartups.Colympus",
-    pricing: `Free (${PRICING.download}) download with Sample Mode. Optional Durable Add-on unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    pricing: `Free (${PRICING.download}) download with Founders Guild & Founder Game. Optional Durable Add-on unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
   },
   {
     platform: "Linux (Apache-2.0 Open Source)",
@@ -349,8 +349,8 @@ export const PLATFORMS = [
 
 export const PRIVACY_CONTROLS = [
   {
-    control: "Sample Mode",
-    detail: "Runs completely offline on your device with zero account, login, or cloud API key required.",
+    control: "Founders Guild & local-first defaults",
+    detail: "Download free ($0) to join the Founders Guild and play the Founder Game. No cloud AI key is required until you unlock a teammate and opt in.",
   },
   {
     control: "Optional BYOK cloud providers",

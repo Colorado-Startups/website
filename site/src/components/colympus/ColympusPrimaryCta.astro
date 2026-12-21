@@ -1,7 +1,7 @@
 ---
 // Shared primary CTA for all 9 /*-app/ character deep-dive pages so every
-// standalone page leads with the free Colympus desktop hub alongside its
-// standalone store options.
+// page directs visitors to unlock the character inside Colympus (no character
+// is a standalone app; repos are open source on GitHub).
 import Button from "../ui/Button.astro";
 
 interface Props {
@@ -16,17 +16,18 @@ const { character, buyHref = "#buy", compact = false } = Astro.props;
 {
   compact ? (
     <p class="btn-row" data-colympus-buy>
-      <Button variant="primary" href="/colympus/">Get free inside Colympus</Button>
+      <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
     </p>
   ) : (
     <div class="colympus-cta" data-colympus-cta>
       <p class="btn-row">
-        <Button variant="primary" href="/colympus/">Get free inside Colympus</Button>
-        <Button variant="secondary" href={buyHref}>Standalone app options</Button>
+        <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
+        <Button variant="secondary" href={buyHref}>Unlock &amp; open-source details</Button>
       </p>
       <p class="meta">
-        Download Colympus free ($0) to try {character} and all 10 AI teammates in Sample Mode, or unlock standalone
-        once Store listings open.
+        Colympus is a free ($0) download with the Founders Guild (Colorado Founders and founders anywhere) and the
+        Founder Game to earn karma and level up. {character} is not a standalone app: unlock {character} inside
+        Colympus ($99.99 or $499.99 Full Team Pack), or inspect the open-source repo on GitHub.
       </p>
     </div>
   )
