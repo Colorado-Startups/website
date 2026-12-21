@@ -66,20 +66,27 @@ import AskDialog from "../../ask/AskDialog.astro";
   }
   /* The one-row header: lightweight utility button showing the lens and "/" key. */
   @media (min-width: 1200px) {
-    .ask-trigger {
+    .ask-slot .ask-trigger {
       min-height: var(--size-tap);
       padding: 0 var(--s-3);
       gap: var(--s-2);
       background: var(--c-ground);
       color: var(--c-text);
-      border: var(--line-hair) solid var(--c-rule);
+      border: var(--line-hair) solid var(--c-border);
       border-radius: var(--r-bevel-sm);
+      corner-shape: round;
       box-shadow: none;
     }
-    .ask-trigger:hover {
+    .ask-slot .ask-trigger:hover {
       background: var(--c-surface);
-      border-color: var(--c-border);
+      border-color: var(--c-text);
       box-shadow: none;
+    }
+    .ask-slot .ask-trigger:active {
+      background: var(--c-surface-2);
+      border-color: var(--c-text);
+      box-shadow: none;
+      translate: none;
     }
     .ask-trigger__label {
       position: absolute;

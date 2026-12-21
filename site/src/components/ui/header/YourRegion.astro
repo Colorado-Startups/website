@@ -178,21 +178,28 @@ const regions = [...REGIONS]
       inline-size: 3.75rem;
       margin-inline-start: 0;
     }
-    .your-region__pick {
+    .your-region .your-region__pick {
       min-height: var(--size-tap);
       inline-size: 100%;
       gap: var(--s-1);
       padding: 0 var(--s-2);
       background: var(--c-ground);
       color: var(--c-text);
-      border: var(--line-hair) solid var(--c-rule);
+      border: var(--line-hair) solid var(--c-border);
       border-radius: var(--r-bevel-sm);
+      corner-shape: round;
       box-shadow: none;
     }
-    .your-region__pick:hover {
+    .your-region .your-region__pick:hover {
       background: var(--c-surface);
-      border-color: var(--c-border);
+      border-color: var(--c-text);
       box-shadow: none;
+    }
+    .your-region .your-region__pick:active {
+      background: var(--c-surface-2);
+      border-color: var(--c-text);
+      box-shadow: none;
+      translate: none;
     }
     .your-region__label,
     .your-region__name {
@@ -210,8 +217,9 @@ const regions = [...REGIONS]
       inline-size: 100%;
       gap: 0;
       min-height: var(--size-tap);
-      border: var(--line-hair) solid var(--c-rule);
+      border: var(--line-hair) solid var(--c-border);
       border-radius: var(--r-bevel-sm);
+      corner-shape: round;
       background: var(--c-ground);
       box-shadow: none;
     }

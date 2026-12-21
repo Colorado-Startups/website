@@ -326,9 +326,8 @@ const here = Astro.url.pathname;
     }
   }
   /* Below 1200 px the nav sits behind the menu button, and the open menu is a
-     stone shelf under the lintel. Seven grouped items and the CTA need about 1,140 px for
-     one row (measured in #398); the rest is room for a 17 px classic scrollbar
-     and a fallback font, so a 1024 px tablet never gets a two-row header (#424). */
+     stone shelf under the lintel. Five grouped items and the CTA stay on one
+     row from 1200 px up, keeping room for a classic scrollbar and fallback font (#424). */
   @media (max-width: 1199px) {
     .menu-toggle {
       display: inline-flex;
