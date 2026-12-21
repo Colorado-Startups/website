@@ -2,9 +2,10 @@
 //
 // Legallas is the free, open-source legal AI agent project (Colorado-Startups/legallas).
 // Legallas App is the desktop app for Mac and Windows, built in private
-// Colorado-Startups/legallas-pro ($99 once, Mac App Store and Microsoft Store only).
+// Colorado-Startups/legallas-pro ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
 // Linux users run the free open-source Apache-2.0 release from GitHub.
 // Zero Stripe checkout and zero Flathub listing.
+import { PRICING } from "../colympus/colympus";
 import BRAND from "../../../../data/brand/brand.json";
 
 export type CheckoutMode = "closed" | "live";
@@ -16,7 +17,7 @@ export interface Checkout {
 export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const SALE = {
-  price: "$99",
+  price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
 
@@ -36,7 +37,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} in the Mac App Store`,
+    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -44,7 +45,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} in the Microsoft Store`,
+    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -150,7 +151,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Sales open soon",
       pending: "Sales open soon",
-      note: "Get the newsletter to hear when it opens. Free Apache-2.0 Legallas on GitHub is open today for Linux, Mac, and Windows.",
+      note: "Legallas is not a standalone app. Unlock Legallas inside Colympus once the Mac App Store and Microsoft Store listings open. Free Apache-2.0 Legallas on GitHub is open today for Linux, Mac, and Windows.",
       options,
       noindex: true,
     };
@@ -171,13 +172,13 @@ export const STORE_NOTES = [
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Computers", app: "Mac and Windows", free: "Free open-source Apache-2.0 for Linux, Mac, and Windows" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
+  { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
   { row: "Cloudflare edge", app: "Guided free Cloudflare Workers, D1, and R2 setup", free: "Provision D1, R2, and migrations manually" },
   { row: "3 Adventures", app: "Startup Formation, Fundraising Data Room, and Litigation Data Room", free: "Configure room modes and folders manually" },
   { row: "Document sync", app: "Guided iCloud Drive, OneDrive, or Google Drive folder sync", free: "Run sync and ingestion scripts manually" },
   { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing for desktop AI tools", free: "Configure desktop MCP clients manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
+  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -207,7 +208,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download Legallas App on Mac App Store or Microsoft Store (${SALE.price} once).` },
+  { title: "Get the app", text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Legallas inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
   { title: "Pick an Adventure", text: "Choose Startup Formation, Fundraising Data Room, or Litigation Data Room." },
   { title: "Connect Cloudflare", text: "Deploy your Worker, D1 catalog, R2 storage, and Access gate on your own free Cloudflare account." },
   { title: "Link your folder", text: "Select your iCloud Drive, OneDrive, or Google Drive folder to index files privately." },

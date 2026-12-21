@@ -1,3 +1,5 @@
+import { PRICING } from "../colympus/colympus";
+
 export type CheckoutMode = "closed" | "live";
 
 export interface Checkout {
@@ -7,7 +9,7 @@ export interface Checkout {
 export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const SALE = {
-  price: "$99",
+  price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
 
@@ -27,7 +29,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} in the Mac App Store`,
+    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -35,7 +37,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} in the Microsoft Store`,
+    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -133,7 +135,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Sales open soon",
       pending: "Sales open soon",
-      note: "Get the newsletter to hear when store listings open. Free Apache-2.0 Calendriel on GitHub is open today for Linux, Mac, and Windows.",
+      note: "Calendriel is not a standalone app. Unlock Calendriel inside Colympus once the Mac App Store and Microsoft Store listings open. Free Apache-2.0 Calendriel on GitHub is open today for Linux, Mac, and Windows.",
       options,
       noindex: true,
     };
@@ -154,13 +156,13 @@ export const STORE_NOTES = [
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Computers", app: "Mac and Windows", free: "Free open-source Apache-2.0 (.AppImage, .deb, Flatpak) for Linux, Mac, and Windows" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Clone repo or download Linux bundle on GitHub" },
+  { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Clone repo or download Linux bundle on GitHub" },
   { row: "Cloudflare edge", app: "Guided $0 Cloudflare Worker and SQLite Durable Object setup", free: "Run emit-worker and Wrangler or deploy manually" },
   { row: "Noise Shield", app: "Interactive Card Boss preview and one-click blueprint generator", free: "Edit blueprints/calendriel.yaml and sources.yaml by hand" },
   { row: "Sync secret", app: "Guided GitHub Device Flow and HMAC-SHA256 webhook setup", free: "Configure SYNC_WEBHOOK_SECRET manually" },
   { row: "Remote MCP", app: "One-click Streamable HTTP /mcp pairing for 8 desktop AI apps", free: "Configure desktop MCP clients manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
+  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -190,7 +192,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download Calendriel App on Mac App Store or Microsoft Store (${SALE.price} once).` },
+  { title: "Get the app", text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Calendriel inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
   { title: "Frame topic & regions", text: "Choose your topic keywords, time zone, sub-regions, and Noise Shield blocklist." },
   { title: "Defeat Noise Shield Boss", text: "Preview how relevance multipliers block off-topic webinar and coupon spam." },
   { title: "Connect Cloudflare", text: "Sign in with PKCE OAuth and click Approve in Mirror Seal to deploy your $0 Worker." },

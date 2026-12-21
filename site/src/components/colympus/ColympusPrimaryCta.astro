@@ -1,0 +1,44 @@
+---
+// Shared primary CTA for all 9 /*-app/ character deep-dive pages so every
+// page directs visitors to unlock the character inside Colympus (no character
+// is a standalone app; repos are open source on GitHub).
+import Button from "../ui/Button.astro";
+
+interface Props {
+  character: string;
+  buyHref?: string;
+  compact?: boolean;
+}
+
+const { character, buyHref = "#buy", compact = false } = Astro.props;
+---
+
+{
+  compact ? (
+    <p class="btn-row" data-colympus-buy>
+      <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
+    </p>
+  ) : (
+    <div class="colympus-cta" data-colympus-cta>
+      <p class="btn-row">
+        <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
+        <Button variant="secondary" href={buyHref}>Unlock &amp; open-source details</Button>
+      </p>
+      <p class="meta">
+        Colympus is a free ($0) download to join the Colorado Startups Founders Guild and play the Founder Game to
+        earn karma and level up. {character} is not a standalone app: unlock {character} inside Colympus ($99.99 or
+        $499.99 Full Team Pack), or inspect the open-source repo on GitHub.
+      </p>
+    </div>
+  )
+}
+
+<style>
+  .colympus-cta {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .colympus-cta > p {
+    margin: 0;
+  }
+</style>

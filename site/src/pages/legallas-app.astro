@@ -1,6 +1,8 @@
 ---
 import { WAYS_IN } from "@cs/shared";
 
+import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
+import { PRICING } from "../lib/colympus/colympus";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -24,7 +26,7 @@ const buy = buyState();
 const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
 
 const STEPS = [
-  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, Mac or Windows` },
+  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} inside Colympus` },
   { id: "get-ready", n: 2, title: "Get ready", line: "Cloudflare, folder & AI app" },
   { id: "install", n: 3, title: "Install", line: "Adventure, pair /mcp, approve" },
 ];
@@ -32,14 +34,15 @@ const STEPS = [
 
 <BaseLayout
   title="Legallas App"
-  description={`Legallas App is the desktop legal AI agent app for Mac and Windows. Launch Startup Formation, Fundraising, or Litigation Data Rooms on free Cloudflare Workers, D1, and R2 with ${apps}. ${SALE.price} once.`}
+  description={`Legallas unlocks inside Colympus for Mac and Windows (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack). Launch Startup Formation, Fundraising, or Litigation Data Rooms on free Cloudflare Workers, D1, and R2 with ${apps}. ${SALE.price} once.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit gp-hero" aria-labelledby="gp-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
       <h1 id="gp-title">Legallas App</h1>
-      <p class="lede">Legallas, the legal AI agent for founders, angels, and funds, as a desktop app for Mac and Windows.</p>
+      <p class="lede">Legallas, the legal AI agent for founders, angels, and funds, unlocked inside Colympus for Mac and Windows.</p>
+      <ColympusPrimaryCta character="Legallas" />
       <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers, D1, and R2.</p>
       <p class="gp-promise"><strong>Nothing runs or deploys until you click Approve.</strong></p>
       <div class="gp-own" data-own-account>
@@ -92,9 +95,10 @@ const STEPS = [
       </div>
 
       <Panel raised class="gp-buy" data-buy={buy.mode}>
+        <ColympusPrimaryCta character="Legallas" compact />
         <p class="gp-price">
           <span class="gp-price__amount">{SALE.price}</span>
-          <span>once. Every {SALE.updates} update.</span>
+          <span>unlock inside Colympus (or {PRICING.fullTeamPack} Full Team Pack). Every {SALE.updates} update.</span>
         </p>
         <ul class="gp-stores" role="list" data-stores>
           {
@@ -104,7 +108,7 @@ const STEPS = [
                 <span class="gp-store__how">{o.how}</span>
                 {o.store && (
                   <span class="btn-row gp-store__links">
-                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    <Button variant="secondary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
                   </span>
                 )}
               </li>

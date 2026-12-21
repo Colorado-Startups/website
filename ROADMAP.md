@@ -14,7 +14,7 @@ flowchart LR
 | --- | --- | --- |
 | Startup Resources (the Ecosystem Canvas) | `data/resources/`, `site/src/pages/ecosystem-canvas/` | A missing Colorado resource, a broken link |
 | Events | `data/events/`, `site/src/pages/event-calendar.astro` | Calendar display and filters |
-| Regions | `data/regions/`, `site/src/pages/regions/` | Region pages for Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau and Therma Caldera |
+| Regions | `data/regions/`, `site/src/pages/regions/` | Region pages for Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera and Helios Mesa |
 | Planning | [Project board #13](https://github.com/orgs/Colorado-Startups/projects/13) | Prioritized features and roadmap (`P0` to `P3`) |
 | Architecture | [Website Wiki](https://github.com/Colorado-Startups/website/wiki) | System map, MCP keepers, and KPIs |
 | Accessibility and speed | `site/src/`, `site/e2e/` | Anything axe or a phone finds |

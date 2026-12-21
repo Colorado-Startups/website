@@ -25,8 +25,8 @@ const LISTED: Record<Store["os"], string> = {
 const NEVER_OFFER = ["Bard", "AI Studio", "Meta AI"];
 
 describe("/perkules-app/ config", () => {
-  it("lists Mac App Store and Microsoft Store only at $99 with zero store checkout or Stripe rows", () => {
-    expect(SALE.price).toBe("$99");
+  it("lists Mac App Store and Microsoft Store only at $99.99 with zero store checkout or Stripe rows", () => {
+    expect(SALE.price).toBe("$99.99");
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(isPlaceholder(STORES[0]!)).toBe(true);
     expect(isPlaceholder(STORES[1]!)).toBe(false);

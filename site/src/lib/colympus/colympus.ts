@@ -10,15 +10,189 @@ export const COLYMPUS_LINUX_RELEASE = "https://github.com/Colorado-Startups/coly
 export const COLYMPUS_LINUX_INSTALL_CMD =
   "curl -fsSL https://raw.githubusercontent.com/Colorado-Startups/colympus/v1.1.0/scripts/install-linux.sh | bash";
 
+export type CheckoutMode = "closed" | "live";
+
+export interface Checkout {
+  mode: CheckoutMode;
+}
+
+export const CHECKOUT: Checkout = { mode: "closed" };
+
+export const PRICING = {
+  download: "$0",
+  teammateIap: "$99.99",
+  fullTeamPack: "$499.99",
+} as const;
+
+export type StoreOs = "mac" | "windows";
+
+export interface Store {
+  os: StoreOs;
+  computer: string;
+  store: string;
+  appId: string;
+  how: string;
+  action: string;
+  url: string;
+}
+
+export const STORES: readonly Store[] = [
+  {
+    os: "mac",
+    computer: "Mac",
+    store: "Mac App Store",
+    appId: "org.coloradostartups.colympus",
+    how: `${PRICING.download} download to join the Colorado Startups Founders Guild and play the Founder Game. Paid unlocks inside Colympus: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    action: "Download on the Mac App Store",
+    url: "",
+  },
+  {
+    os: "windows",
+    computer: "Windows",
+    store: "Microsoft Store",
+    appId: "ColoradoStartups.Colympus",
+    how: `${PRICING.download} download to join the Colorado Startups Founders Guild and play the Founder Game. Paid Durable Add-on unlocks inside Colympus: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    action: "Get it from the Microsoft Store",
+    url: "",
+  },
+];
+
+const STORE_LINK: Record<StoreOs, RegExp> = {
+  mac: /^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([a-z0-9-]+\/)?id\d+(\?mt=12)?$/,
+  windows: /^https:\/\/apps\.microsoft\.com\/detail\/[0-9A-Za-z]{12}$/,
+};
+
+export const isPlaceholder = (s: Store) => s.url === "";
+
+export function storeProblem(s: Store): string | null {
+  if (isPlaceholder(s)) return null;
+  return STORE_LINK[s.os].test(s.url)
+    ? null
+    : `the ${s.store} link is not a ${s.store} listing (strip any query string): ${s.url}`;
+}
+
+export interface BuyOption {
+  os: StoreOs;
+  computer: string;
+  storeName: string;
+  appId: string;
+  how: string;
+  store: { href: string; label: string } | null;
+  comingSoon: string | null;
+}
+
+export interface BuyState {
+  mode: CheckoutMode;
+  kicker: string;
+  pending: string | null;
+  note: string;
+  options: BuyOption[];
+}
+
+export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STORES): BuyState {
+  const problem =
+    stores.map(storeProblem).find((p) => p !== null) ??
+    (c.mode === "live" && stores.every(isPlaceholder)
+      ? `a live checkout needs at least one store link; still a placeholder: ${stores
+          .filter(isPlaceholder)
+          .map((s) => s.store)
+          .join(", ")}`
+      : null);
+  if (problem) throw new Error(`/colympus/: ${problem} (lib/colympus/colympus.ts)`);
+
+  const live = c.mode === "live";
+  const liveStores = stores.filter((s) => !isPlaceholder(s));
+  const soonStores = stores.filter(isPlaceholder);
+  const partialLive = live && soonStores.length > 0;
+  const note = partialLive
+    ? `${liveStores.map((s) => `${s.store} is live for ${s.computer}`).join(" and ")}. ${soonStores.map((s) => s.store).join(" and ")} ${soonStores.length === 1 ? "is" : "are"} in review; free open-source Linux v1.1.0 is available today.`
+    : "Download Colympus free ($0) from your app store to join the Colorado Startups Founders Guild and play the Founder Game, then unlock individual AI teammates or the Full Team Pack inside Colympus.";
+
+  const options = stores.map(
+    (s): BuyOption => ({
+      os: s.os,
+      computer: s.computer,
+      storeName: s.store,
+      appId: s.appId,
+      how: s.how,
+      store: live && !isPlaceholder(s) ? { href: s.url, label: s.action } : null,
+      comingSoon: live && isPlaceholder(s) ? "In store review" : null,
+    }),
+  );
+
+  if (c.mode === "closed") {
+    return {
+      mode: c.mode,
+      kicker: "Free $0 desktop coworking space",
+      pending: "In store review",
+      note: "Mac App Store and Microsoft Store listings are in review. Free open-source Linux v1.1.0 with all 10 teammates unlocked is ready to install today.",
+      options,
+    };
+  }
+  return {
+    mode: c.mode,
+    kicker: "Free $0 desktop coworking space",
+    pending: null,
+    note,
+    options,
+  };
+}
+
+export const STORE_NOTES = [
+  "Apple handles Mac App Store billing and refunds; Microsoft handles Microsoft Store billing and refunds. Restore Purchases works inside the app on both stores.",
+] as const;
+
+export const IAP_TIERS = [
+  {
+    tier: "Free Colympus App",
+    price: PRICING.download,
+    platforms: "macOS, Windows, Linux",
+    detail: "Join the Colorado Startups Founders Guild and play the Founder Game to earn karma and level up with peers. Colympus also hosts a separate guild for founders anywhere.",
+  },
+  {
+    tier: "Single Teammate Unlock",
+    price: PRICING.teammateIap,
+    platforms: "Mac App Store & Microsoft Store",
+    detail: "One-time Non-Consumable IAP or Durable Add-on unlocking one AI character to run inside Colympus.",
+  },
+  {
+    tier: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    platforms: "Mac App Store & Microsoft Store",
+    detail: "One-time bundle unlocking all 10 AI teammates inside Colympus.",
+  },
+  {
+    tier: "Open-Source Repos & Linux (v1.1.0)",
+    price: PRICING.download,
+    platforms: "GitHub (Apache-2.0) & Linux x64/arm64",
+    detail: "Every character repo is open source on GitHub, plus the Apache-2.0 Linux release (.AppImage and .deb).",
+  },
+] as const;
+
 export interface Teammate {
   slug: string;
   name: string;
   title: string;
   role: string;
   focus: string;
-  artKey?: string;
+  artKey: string;
+  appPage: string | null;
   repoUrl: string;
-  appPath?: string;
+  unlockPrice: string;
+}
+
+export interface TeammatePortrait {
+  src: string;
+  srcset: string;
+  alt: string;
+}
+
+export function teammatePortrait(t: Teammate): TeammatePortrait {
+  return {
+    src: `/art/brand/${t.artKey}-1280.webp`,
+    srcset: `/art/brand/${t.artKey}-720.webp 720w, /art/brand/${t.artKey}-1280.webp 1280w`,
+    alt: `${t.name}, an AI agent in Colympus (${t.title}).`,
+  };
 }
 
 export const TEAMMATES: readonly Teammate[] = [
@@ -29,8 +203,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Executive & Inbox Operations",
     focus: "Email triage, calendar defense, travel, and follow-up queues.",
     artKey: "assistwen",
+    appPage: "/assistwen-app/",
     repoUrl: "https://github.com/Colorado-Startups/assistwen",
-    appPath: "/assistwen-app/",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "calendriel",
@@ -39,8 +214,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Scheduling & Event Coordination",
     focus: "Community events, RSVPs, ICS feeds, and time-zone sync.",
     artKey: "calendriel",
+    appPage: "/calendriel-app/",
     repoUrl: "https://github.com/Colorado-Startups/calendriel",
-    appPath: "/calendriel-app/",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "gameia",
@@ -49,7 +225,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Interactive Product & Playable Demos",
     focus: "WebGL stages, playtest loops, SFX, and interactive launches.",
     artKey: "gameia",
+    appPage: null,
     repoUrl: "https://github.com/Colorado-Startups/gameia",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "guildalf",
@@ -58,8 +236,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Guilds, Chapters & Member Onboarding",
     focus: "Peer circles, mentor matching, and community health.",
     artKey: "guildalf",
+    appPage: "/guildalf-app/",
     repoUrl: "https://github.com/Colorado-Startups/guildalf",
-    appPath: "/guildalf-app/",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "leaderbeard",
@@ -67,8 +246,10 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Chronicler of Reach",
     role: "Leaderboards, Metrics & Recognition",
     focus: "Ecosystem directories, verified milestones, and transparent KPIs.",
+    artKey: "leaderbeard",
+    appPage: "/leaderbeard-app/",
     repoUrl: "https://github.com/Colorado-Startups/leaderbeard",
-    appPath: "/leaderbeard-app/",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "legallas",
@@ -77,8 +258,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Contract Hygiene & Compliance",
     focus: "NDA triage, privacy disclosures, OSS license audits, and risk tables. Not a lawyer or law firm.",
     artKey: "legallas",
+    appPage: "/legallas-app/",
     repoUrl: "https://github.com/Colorado-Startups/legallas",
-    appPath: "/legallas-app/",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "linken",
@@ -87,8 +269,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Authentic Social & Founder Updates",
     focus: "Release notes, founder stories, and human-clicked publishing.",
     artKey: "link",
+    appPage: "/linken-app/",
     repoUrl: "https://github.com/Colorado-Startups/linken",
-    appPath: "/linken-app/",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "perkules",
@@ -97,8 +280,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Startup Credits, Grants & Perks",
     focus: "Cloud credits, free tiers, and zero-overage tooling.",
     artKey: "perkules",
+    appPage: "/perkules-app/",
     repoUrl: "https://github.com/Colorado-Startups/perkules",
-    appPath: "/perkules-app/",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "resourzeus",
@@ -107,8 +291,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Playbooks, Capital & Team Docs",
     focus: "Operational playbooks, grant packets, and canonical docs.",
     artKey: "resourzeus",
+    appPage: "/resourzeus-app/",
     repoUrl: "https://github.com/Colorado-Startups/resourzeus",
-    appPath: "/resourzeus-app/",
+    unlockPrice: PRICING.teammateIap,
   },
   {
     slug: "webseidon",
@@ -117,8 +302,9 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Websites, Workers & Security Audits",
     focus: "Cloudflare Workers, CSP hardening, Boss Audits, and live checks.",
     artKey: "webseidon",
+    appPage: "/webseidon-app/",
     repoUrl: "https://github.com/Colorado-Startups/webseidon",
-    appPath: "/webseidon-app/",
+    unlockPrice: PRICING.teammateIap,
   },
 ];
 
@@ -126,8 +312,8 @@ export const BYOK_PROVIDERS = ["Anthropic", "OpenAI", "Google Gemini", "OpenRout
 
 export const CAPABILITIES = [
   {
-    name: "Free Sample Mode",
-    detail: "Test prompts, role handoffs, and setup flows for all 10 teammates offline with no account or payment.",
+    name: "Colorado Startups Founders Guild & Founder Game",
+    detail: "Free ($0) with Colympus: join the Colorado Startups Founders Guild to earn karma and level up with peers. Colympus also includes a guild for founders anywhere.",
   },
   {
     name: "Hermes-first MCP setup wizard",
@@ -147,24 +333,24 @@ export const PLATFORMS = [
   {
     platform: "macOS (Mac App Store)",
     id: "org.coloradostartups.colympus",
-    pricing: "Free ($0) download with Sample Mode. Optional Non-Consumable IAP unlocks: $99.99 per teammate or $499.99 Full Team Pack.",
+    pricing: `Free (${PRICING.download}) download with the Colorado Startups Founders Guild & Founder Game. Optional Non-Consumable IAP unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
   },
   {
     platform: "Windows (Microsoft Store, x64 & arm64)",
     id: "ColoradoStartups.Colympus",
-    pricing: "Free ($0) download with Sample Mode. Optional Durable Add-on unlocks: $99.99 per teammate or $499.99 Full Team Pack.",
+    pricing: `Free (${PRICING.download}) download with the Colorado Startups Founders Guild & Founder Game. Optional Durable Add-on unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
   },
   {
     platform: "Linux (Apache-2.0 Open Source)",
     id: "v1.1.0 (x64 & arm64 .AppImage and .deb)",
-    pricing: "Free ($0) open-source release on GitHub with all 10 teammates unlocked.",
+    pricing: `Free (${PRICING.download}) open-source release on GitHub with all 10 teammates unlocked.`,
   },
 ] as const;
 
 export const PRIVACY_CONTROLS = [
   {
-    control: "Sample Mode",
-    detail: "Runs completely offline on your device with zero account, login, or cloud API key required.",
+    control: "Founders Guild & local-first defaults",
+    detail: "Download free ($0) to join the Colorado Startups Founders Guild and play the Founder Game. No cloud AI key is required until you unlock a teammate and opt in.",
   },
   {
     control: "Optional BYOK cloud providers",

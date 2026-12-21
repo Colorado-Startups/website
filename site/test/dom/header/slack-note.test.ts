@@ -1,7 +1,6 @@
-// #128: every "Join the Slack" button says it opens a Google Form. The header's
-// button is described by a note on every page; the hero buttons on home,
-// Community and Founders carry a visible note under them. Reads the built
-// site, so run `npm run build` first (test:content does).
+// #128: every "Join the Slack" button in main says it opens a Google Form.
+// The header's primary gold CTA now links to /colympus/ (Board #13 Card #1)
+// with no Google Form note. Reads the built site, so run `npm run build` first.
 import { describe, expect, it } from "vitest";
 
 import { contentPages } from "../pages";
@@ -22,11 +21,13 @@ describe("Join the Slack says it opens a Google Form", () => {
     expect(noteFor(good, good.querySelector("a"))).toMatch(/Google Form/);
   });
 
-  it.each(contentPages().map((p) => [p.route, p] as const))("%s: the header button is described", (_route, page) => {
+  it.each(contentPages().map((p) => [p.route, p] as const))("%s: the header button leads to /colympus/ with no Google Form note", (_route, page) => {
     const doc = parse(page.html);
     const cta = doc.querySelector("header #site-nav .cta");
     if (!cta) return;
-    expect(noteFor(doc, cta)).toBe("Opens a Google Form.");
+    expect(cta.getAttribute("href")).toBe("/colympus/");
+    expect(cta.textContent?.trim()).toBe("Download Colympus");
+    expect(cta.getAttribute("aria-describedby")).toBeNull();
   });
 
   // Every Join the Slack button in main, not only the first: /founders/ had

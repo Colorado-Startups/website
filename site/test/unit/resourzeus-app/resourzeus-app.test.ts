@@ -49,8 +49,8 @@ describe("/resourzeus-app/ config", () => {
     expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/bad" })).toMatch(/Microsoft Store/);
   });
 
-  it("locks $99 pricing, approved 8 AI clients, and banned AI client exclusion", () => {
-    expect(SALE.price).toBe("$99");
+  it("locks $99.99 pricing, approved 8 AI clients, and banned AI client exclusion", () => {
+    expect(SALE.price).toBe("$99.99");
     expect(AI_APPS).toHaveLength(8);
     for (const banned of ALLOW_LIST.never_offer) {
       expect((AI_APPS as readonly string[]).map((a) => a.toLowerCase()).includes(banned.toLowerCase())).toBe(false);

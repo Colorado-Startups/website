@@ -2,10 +2,11 @@
 //
 // Guildalf is the free, open-source community platform (Colorado-Startups/guildalf).
 // Guildalf App is the desktop store app for Mac and Windows, built in private
-// Colorado-Startups/guildalf-pro ($99 once, Mac App Store and Microsoft Store only).
+// Colorado-Startups/guildalf-pro ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
 // Free Linux builds (.AppImage and .deb) publish from Colorado-Startups/guildalf releases.
 // No Flathub listing and no Stripe checkout.
 // Tracked under Colorado-Startups/website#243 and Colorado-Startups/guildalf-pro#3.
+import { PRICING } from "../colympus/colympus";
 import { PROJECT_AGENTS } from "../agents/agents";
 
 export type CheckoutMode = "closed" | "live";
@@ -17,7 +18,7 @@ export interface Checkout {
 export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const SALE = {
-  price: "$99",
+  price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
 
@@ -37,7 +38,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} in the Mac App Store`,
+    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -45,7 +46,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} in the Microsoft Store`,
+    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -135,7 +136,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Sales open soon",
       pending: "Sales open soon",
-      note: "Get the newsletter to hear when it opens. Free Guildalf on GitHub is open today.",
+      note: "Guildalf is not a standalone app. Unlock Guildalf inside Colympus once the Mac App Store and Microsoft Store listings open. Free Guildalf on GitHub is open today.",
       options,
       noindex: true,
     };
@@ -156,12 +157,12 @@ export const STORE_NOTES = [
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Computers", app: "Mac and Windows", free: "Linux (.AppImage / .deb, Apache-2.0), live demo, or git" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Live sandbox, Linux .AppImage / .deb, or CLI" },
+  { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Live sandbox, Linux .AppImage / .deb, or CLI" },
   { row: "Cloudflare edge", app: "Guided Workers, D1 database, optional R2, and /mcp setup", free: "Provision D1, optional R2, and migrations manually" },
   { row: "GitHub repository", app: "Guided Device Flow repo creation and webhook wiring", free: "Configure repo and webhooks manually" },
   { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing + ZIP bundle pack", free: "Configure desktop MCP clients manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
+  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -191,7 +192,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download Guildalf App on Mac App Store or Microsoft Store (${SALE.price} once).` },
+  { title: "Get the app", text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Guildalf inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
   { title: "Pick your halls and tiers", text: "Customize L0-L5 progression bands, peer halls, and resetting 30-day Sparks rules." },
   { title: "Connect Cloudflare", text: "Deploy your Worker, D1 schema migrations, and R2 bucket on your own Cloudflare account." },
   { title: "Connect GitHub", text: "Link your repository and webhook secret so merged open-source PRs award Sparks automatically." },

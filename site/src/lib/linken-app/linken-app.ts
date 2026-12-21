@@ -4,7 +4,7 @@
 // Linken App is the Linken desktop app for Mac and Windows, which
 // Colorado Startups sells and builds in the private Colorado-Startups/linken-app.
 // Paul's 2026-12-11 decisions (Colorado-Startups/linken-app#226#issuecomment-7642858518)
-// lock Mac App Store + Microsoft Store at $99 flat once (Merchant of Record,
+// lock Mac App Store + Microsoft Store at $99.99 unlock inside Colympus (or $499.99 Full Team Pack) (Merchant of Record,
 // 15% store fee), verified $0 open-source Linux source on GitHub,
 // 13+ verified AI desktop hosts over one shared /mcp + SKILL.md + server.json,
 // 3 Adventures, and the 4-Step Setup Quest Wizard.
@@ -12,6 +12,7 @@
 // STORES holds the two paid listings; each is a placeholder ("") until the owner
 // publishes it. CHECKOUT.mode stays "closed" (noindex and out of sitemap) until
 // Apple and Microsoft Store URLs are live.
+import { PRICING } from "../colympus/colympus";
 import { PROJECT_AGENTS } from "../agents/agents";
 
 export type CheckoutMode = "closed" | "live";
@@ -26,7 +27,7 @@ export interface Checkout {
 export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const SALE = {
-  price: "$99",
+  price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
 
@@ -45,8 +46,8 @@ export interface Store {
 }
 
 export const STORES: readonly Store[] = [
-  { os: "mac", computer: "Mac", store: "Mac App Store", how: `${SALE.price} flat once in the Mac App Store`, action: "Download on the Mac App Store", url: "" },
-  { os: "windows", computer: "Windows", store: "Microsoft Store", how: `${SALE.price} flat once in the Microsoft Store`, action: "Get it from the Microsoft Store", url: "" },
+  { os: "mac", computer: "Mac", store: "Mac App Store", how: `${SALE.price} unlock inside Colympus on the Mac App Store`, action: "Download on the Mac App Store", url: "" },
+  { os: "windows", computer: "Windows", store: "Microsoft Store", how: `${SALE.price} unlock inside Colympus on the Microsoft Store`, action: "Get it from the Microsoft Store", url: "" },
 ];
 
 /**
@@ -127,7 +128,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Sales open soon",
       pending: "Sales open soon",
-      note: "Mac App Store and Microsoft Store listings open soon. Verified $0 open-source Linux source is available on GitHub today. No packaged Linux installer is offered.",
+      note: "Linken is not a standalone app. Unlock Linken inside Colympus once the Mac App Store and Microsoft Store listings open. Verified $0 open-source Linux source is available on GitHub today. No packaged Linux installer is offered.",
       options,
       noindex: true,
     };
@@ -222,14 +223,14 @@ export const SETUP_QUESTS: readonly SetupQuest[] = [
  */
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Computers", app: "Mac and Windows", free: "Free Apache-2.0 Linux source, plus Mac from source" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Build Linux from source with the setup guide" },
+  { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Build Linux from source with the setup guide" },
   { row: "Node.js", app: "Not needed", free: "Install Node 26 yourself" },
   { row: "Where it runs", app: "Your own free Cloudflare Worker and GitHub App Vault", free: "Your own machine or self-deployed Worker" },
   { row: "AI platforms", app: `13+ verified AI hosts (${AI_APPS.length} supported) via /mcp, SKILL.md, and server.json`, free: "Same shared /mcp, SKILL.md, and server.json, configured by hand" },
   { row: "Setup wizard", app: "4-Step Setup Quest Wizard with 1-Click PKCE and Auto-Pair", free: "Follow the manual setup guide" },
   { row: "Adventures", app: "Personal Profile, Company Page, and Group Citadel", free: "Personal Profile, Company Page, and Group Citadel" },
-  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once`, free: "$0 (Free, Apache-2.0)" },
+  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "$0 (Free, Apache-2.0)" },
 ];
 
 export interface Need {
@@ -260,7 +261,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get Linken App", text: `Download Linken App on the Mac App Store or Microsoft Store (${SALE.price} flat once).` },
+  { title: "Get Linken App", text: `Download Colympus free ($0) on the Mac App Store or Microsoft Store and unlock Linken inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
   { title: "Quest 1: Pick your AI host", text: `Choose any of the ${AI_APPS.length} verified AI desktop hosts. All share one /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).` },
   { title: "Quest 2: Connect GitHub App Vault", text: "Connect your private GitHub App Vault so your voice guide, rater rules, and drafts stay in your repository." },
   { title: "Quest 3: Deploy Cloudflare Worker + Auto-Pair", text: "Sign in to your free Cloudflare account. Linken deploys your Worker and auto-pairs your desktop AI host." },

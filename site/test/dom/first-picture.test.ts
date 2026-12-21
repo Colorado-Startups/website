@@ -53,9 +53,9 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
       "Each AI agent's portrait is a small identifying thumbnail, 128 px at most, beside its name, its job, its link and its disclosure line.",
   },
   "/colympus/": {
-    widest: 360,
+    widest: 128,
     reason:
-      "Each Colympus AI teammate card displays its portrait beside its name, title, focus, open-source repository link, and app details.",
+      "Each Colympus AI teammate portrait is a small identifying thumbnail, 128 px at most, beside its name, role, pricing, and disclosure line.",
   },
   "/get-involved/": {
     widest: 400,

@@ -1,6 +1,8 @@
 ---
 import { WAYS_IN } from "@cs/shared";
 
+import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
+import { PRICING } from "../lib/colympus/colympus";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -25,7 +27,7 @@ const buy = buyState();
 const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
 
 const STEPS = [
-  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, Mac or Windows` },
+  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} inside Colympus` },
   { id: "get-ready", n: 2, title: "Get ready", line: "Cloudflare, GitHub and AI app" },
   { id: "install", n: 3, title: "Install", line: "Connect, pair /mcp, approve" },
 ];
@@ -33,14 +35,15 @@ const STEPS = [
 
 <BaseLayout
   title="Webseidon App"
-  description={`Webseidon App is the desktop app for Mac and Windows. Launch fast Cloudflare sites and connect ${apps}. ${SALE.price} once.`}
+  description={`Webseidon unlocks inside Colympus for Mac and Windows. Launch fast Cloudflare sites and connect ${apps}. ${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit wp-hero" aria-labelledby="wp-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
       <h1 id="wp-title">Webseidon App</h1>
-      <p class="lede">Webseidon, the website-building harbor warden, as a desktop app for Mac and Windows.</p>
+      <p class="lede">Webseidon, the website-building harbor warden, unlocked inside Colympus for Mac and Windows.</p>
+      <ColympusPrimaryCta character="Webseidon" />
       <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers.</p>
       <p class="wp-promise"><strong>Nothing deploys until you click Approve.</strong></p>
       <div class="wp-own" data-own-account>
@@ -93,9 +96,10 @@ const STEPS = [
       </div>
 
       <Panel raised class="wp-buy" data-buy={buy.mode}>
+        <ColympusPrimaryCta character="Webseidon" compact />
         <p class="wp-price">
           <span class="wp-price__amount">{SALE.price}</span>
-          <span>once. Every {SALE.updates} update.</span>
+          <span>unlock inside Colympus (or {PRICING.fullTeamPack} Full Team Pack). Every {SALE.updates} update.</span>
         </p>
         <ul class="wp-stores" role="list" data-stores>
           {
@@ -105,7 +109,7 @@ const STEPS = [
                 <span class="wp-store__how">{o.how}</span>
                 {o.store && (
                   <span class="btn-row wp-store__links">
-                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    <Button variant="secondary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
                   </span>
                 )}
               </li>

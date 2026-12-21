@@ -30,8 +30,8 @@ const LISTED: Record<Store["os"], string> = {
 const NEVER_OFFER = ["ChatGPT", "OpenAI", "GPT", "Bard", "AI Studio", "Grok", "xAI", "Meta AI"];
 
 describe("/guildalf-app/ config", () => {
-  it("lists Mac App Store and Microsoft Store only at $99 with zero Linux or Stripe rows", () => {
-    expect(SALE.price).toBe("$99");
+  it("lists Mac App Store and Microsoft Store only at $99.99 with zero Linux or Stripe rows", () => {
+    expect(SALE.price).toBe("$99.99");
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(STORES.every(isPlaceholder)).toBe(true);
     for (const bad of NEVER_OFFER) {

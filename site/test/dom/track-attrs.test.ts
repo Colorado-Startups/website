@@ -100,6 +100,12 @@ describe("every click mark on every built page", () => {
 // control, and the mark it carries. A missing control fails too.
 type Need = { route: string; selector: string; want: Record<string, string> };
 const NEEDS: Need[] = [
+  { route: "/", selector: `.hero a.btn[href="/colympus/"]`, want: { event: "join_click", where: "home-hero-colympus" } },
+  {
+    route: "/",
+    selector: `.hero a.btn[href="${WAYS_IN.discourse}"]`,
+    want: { event: "join_click", where: "home-hero-founders" },
+  },
   { route: "/", selector: `.hero a.btn[href="${WAYS_IN.slack}"]`, want: { event: "join_click", where: "home-hero" } },
   {
     route: "/",

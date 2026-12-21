@@ -1,6 +1,8 @@
 ---
 import { WAYS_IN } from "@cs/shared";
 
+import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
+import { PRICING } from "../lib/colympus/colympus";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -25,7 +27,7 @@ const buy = buyState();
 const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
 
 const STEPS = [
-  { id: "buy", n: 1, title: "Buy or Free Linux", line: `${SALE.price} once, or Apache-2.0 Linux` },
+  { id: "buy", n: 1, title: "Buy or Free Linux", line: `${SALE.price} inside Colympus, or Linux` },
   { id: "get-ready", n: 2, title: "Get ready", line: "Cloudflare, GitHub & AI app" },
   { id: "install", n: 3, title: "Install", line: "Topic pack, Atlas gaps, pair MCP" },
 ];
@@ -33,14 +35,15 @@ const STEPS = [
 
 <BaseLayout
   title="Resourzeus App"
-  description={`Resourzeus App builds exhaustive verified community resource directories on free Cloudflare Workers with ${apps}. ${SALE.price} once on Mac and Windows, or free open source on Linux.`}
+  description={`Resourzeus unlocks inside Colympus to build verified community resource directories on free Cloudflare Workers with ${apps}. ${SALE.price} once (or ${PRICING.fullTeamPack} Full Team Pack), or free open source on Linux.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit rz-hero" aria-labelledby="rz-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
       <h1 id="rz-title">Resourzeus App</h1>
-      <p class="lede">Build and sync exhaustive community resource directories (startups, investors, sponsors, or custom) for Mac, Windows, and free open-source Linux.</p>
+      <p class="lede">Unlock Resourzeus inside Colympus to build and sync exhaustive community resource directories (startups, investors, sponsors, or custom) for Mac, Windows, and free open-source Linux.</p>
+      <ColympusPrimaryCta character="Resourzeus" />
       <p data-apps>Works with {apps} over Streamable HTTP MCP on free Cloudflare Workers Static Assets.</p>
       <p class="rz-promise"><strong>Nothing runs or deploys until you click Approve.</strong></p>
       <div class="rz-own" data-own-account>
@@ -93,9 +96,10 @@ const STEPS = [
       </div>
 
       <Panel raised class="rz-buy" data-buy={buy.mode}>
+        <ColympusPrimaryCta character="Resourzeus" compact />
         <p class="rz-price">
           <span class="rz-price__amount">{SALE.price}</span>
-          <span>once. Every {SALE.updates} update.</span>
+          <span>unlock inside Colympus (or {PRICING.fullTeamPack} Full Team Pack). Every {SALE.updates} update.</span>
         </p>
         <ul class="rz-stores" role="list" data-stores>
           {
@@ -105,7 +109,7 @@ const STEPS = [
                 <span class="rz-store__how">{o.how}</span>
                 {o.store && (
                   <span class="btn-row rz-store__links">
-                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    <Button variant="secondary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
                   </span>
                 )}
               </li>

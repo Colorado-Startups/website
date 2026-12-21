@@ -61,6 +61,11 @@ describe("/webseidon-app/ DOM", () => {
       expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/webseidon(\/|$)|https:\/\/webseidon-game\.coloradostartups\.workers\.dev(\/|$))/);
     }
 
+    expect(text(main.querySelector("[data-colympus-cta] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
+    expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
+    expect(text(main.querySelector("#buy"))).toContain("$99.99");
+    expect(text(main.querySelector("#buy"))).not.toContain("$99 once");
+    expect(fullText).not.toMatch(/sample mode/i);
     expect(await axeViolations(page.documentElement.outerHTML)).toEqual([]);
   });
 });

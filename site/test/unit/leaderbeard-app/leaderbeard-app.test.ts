@@ -27,8 +27,8 @@ const LISTED: Record<Store["os"], string> = {
 const NEVER_OFFER = ["ChatGPT", "OpenAI", "GPT", "Bard", "AI Studio", "Grok", "xAI", "Meta AI"];
 
 describe("/leaderbeard-app/ config", () => {
-  it("lists Mac App Store and Microsoft Store at $99, free Apache-2.0 Linux, dual pillars, and zero Stripe", () => {
-    expect(SALE.price).toBe("$99");
+  it("lists Mac App Store and Microsoft Store at $99.99, free Apache-2.0 Linux, dual pillars, and zero Stripe", () => {
+    expect(SALE.price).toBe("$99.99");
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(STORES[0]!.url).toBe("");
     expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9P7JGK30560N");
