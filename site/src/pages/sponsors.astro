@@ -86,7 +86,8 @@ const labelFor = (slug: string) =>
                   <span>{labelFor(support)}</span>
                 ))}
               </div>
-              <div data-sponsor-rating-slot={sponsor.id}>
+              <div class="karma-slot">
+                <div data-sponsor-rating-slot={sponsor.id}></div>
                 <a class="rate-link" href={`/sponsor-leaderboard/rate/?target=${encodeURIComponent(sponsor.id)}`}>Rate Impact Karma</a>
               </div>
             </article>
@@ -99,9 +100,9 @@ const labelFor = (slug: string) =>
     </div>
   </section>
 
-  <section class="section section--lit" aria-labelledby="sponsors-title">
+  <section class="section section--lit" aria-labelledby="github-sponsors-title">
     <div class="wrap stack">
-      <h2 id="sponsors-title">Sponsors</h2>
+      <h2 id="github-sponsors-title">GitHub Sponsors</h2>
       <p class="lede">Sponsor Colorado Startups directly through GitHub Sponsors to keep our open-source ecosystem running.</p>
       <p>Every tier puts your name on this page. Each tier's rewards are listed on GitHub.</p>
       <div>

@@ -22,11 +22,23 @@ export function initSiteNav(header: HTMLElement): void {
     }
   };
 
+  let pointerInNav = false;
+  nav.addEventListener("pointerdown", () => {
+    pointerInNav = true;
+  });
+  const clearPointer = () => {
+    pointerInNav = false;
+  };
+  window.addEventListener("pointerup", clearPointer);
+  window.addEventListener("pointercancel", clearPointer);
+
   for (const group of groups) {
     group.addEventListener("toggle", () => {
       if (group.open) closeGroups(group);
     });
     group.addEventListener("focusout", (event) => {
+      // Do not collapse narrow accordion menus or mid-click targets before click fires.
+      if (isOpen() || pointerInNav) return;
       const next = event.relatedTarget;
       if (next instanceof Node && !group.contains(next)) group.open = false;
     });

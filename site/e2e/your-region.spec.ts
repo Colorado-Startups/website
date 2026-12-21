@@ -64,7 +64,7 @@ for (const width of [1200, 1440]) {
     await expect(slot(page).getByRole("link", { name: "Your region: Photon Mountain" })).toBeVisible();
     expect(await box(page)).toEqual(empty);
     const middles = await page
-      .locator(".site-header .brand, #site-nav ul a, #site-nav .cta, .site-header [data-region-page]")
+      .locator(".site-header .brand, #site-nav > ul > li > a, #site-nav > ul > li > details > summary, #site-nav .cta, .site-header [data-region-page]")
       .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2)));
     for (const middle of middles) expect(Math.abs(middle - middles[0]!)).toBeLessThanOrEqual(6);
   });

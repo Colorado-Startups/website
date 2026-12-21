@@ -122,7 +122,8 @@ const itemList = {
                 <td>{c.hq_city}</td>
                 <td>{c.sector}</td>
                 <td>
-                  <div class="karma-slot" data-startup-rating-slot={c.id}>
+                  <div class="karma-slot">
+                    <div data-startup-rating-slot={c.id}></div>
                     <a class="rate-link" href={`/leaderboard/rate/?target=${encodeURIComponent(c.id)}`}>Rate Karma</a>
                   </div>
                 </td>
