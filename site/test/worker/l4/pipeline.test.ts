@@ -41,11 +41,20 @@ function build(ai: FakeAi | undefined, search: FakeSearch | undefined, budget: B
 
 // A budget that grants each counter a fixed number of units.
 function budgetOf(units: Partial<Record<UsageCounter, number>>): BudgetGate {
-  const left = { model_calls: 0, search_queries: 0, ...units };
+  const left = { model_calls: 0, search_queries: 0, daily_neurons: 10_000, ...units };
   return {
     reserve: async (counter, n = 1) => {
       if (left[counter] < n) return false;
       left[counter] -= n;
+      return true;
+    },
+    reserveAll: async (items) => {
+      for (const item of items) {
+        if (left[item.counter] < item.amount) return false;
+      }
+      for (const item of items) {
+        left[item.counter] -= item.amount;
+      }
       return true;
     },
   };
@@ -311,14 +320,44 @@ describe("budget guard", () => {
     expect(ai.generations()).toHaveLength(0);
   });
 
-  it("counts two model calls and one search per answered question in D1", async () => {
+  it("daily Neurons exhausted before guard: keyword fallback and zero binding calls", async () => {
+    const ai = fakeAi();
+    const search = fakeSearch([ORE]);
+    const { response } = await runPipeline(
+      build(ai, search, budgetOf({ model_calls: 5, search_queries: 5, daily_neurons: 1 })),
+      input("coworking desks"),
+    );
+    expect(response).toMatchObject({ mode: "fallback", reason: "budget" });
+    expect(ai.calls).toHaveLength(0);
+    expect(search.calls).toHaveLength(0);
+  });
+
+  it("daily Neurons cover guard but not generation: retrieved cards, zero generation calls", async () => {
+    const ai = fakeAi();
+    const { response } = await runPipeline(
+      build(ai, fakeSearch([HEADFRAME]), budgetOf({ model_calls: 5, search_queries: 5, daily_neurons: 60 })),
+      input("demo day"),
+    );
+    expect(response).toMatchObject({ mode: "fallback", reason: "budget", citations: [HEADFRAME] });
+    expect(ai.generations()).toHaveLength(0);
+  });
+
+  it("counts daily_neurons, two model calls and one search per answered question in D1", async () => {
     const e = { ...env, AI: fakeAi(), RESOURCUS_SEARCH: fakeSearch([ORE]) } as unknown as Env;
     await answerQuestion(e, input("desks"), { cards: FIXTURE_CARDS });
-    const { results } = await env.DB.prepare("SELECT counter, count FROM usage_counters ORDER BY counter").all();
-    expect(results).toEqual([
-      { counter: "model_calls", count: 2 },
-      { counter: "search_queries", count: 1 },
-    ]);
+    const { results } = await env.DB.prepare("SELECT counter, period, count FROM usage_counters ORDER BY counter").all<{
+      counter: string;
+      period: string;
+      count: number;
+    }>();
+    expect(results).toHaveLength(3);
+    expect(results[0]!.counter).toBe("daily_neurons");
+    expect(results[0]!.period).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(results[0]!.count).toBeGreaterThan(0);
+    expect(results[1]).toMatchObject({ counter: "model_calls", count: 2 });
+    expect(results[1]!.period).toMatch(/^\d{4}-\d{2}$/);
+    expect(results[2]).toMatchObject({ counter: "search_queries", count: 1 });
+    expect(results[2]!.period).toMatch(/^\d{4}-\d{2}$/);
   });
 });
 

@@ -78,11 +78,15 @@
     }
   ],
   "vars": {
-    // Budget guard caps per calendar month (L4 enforces). Goals, not measurements
-    // (decision 38): search stays under the 1,000 included AI Search queries
-    // PLAN.md cites; each answer spends two model calls per search. Paul sets the final values.
-    "RESOURCUS_MONTHLY_MODEL_CAP": "1800",
-    "RESOURCUS_MONTHLY_SEARCH_CAP": "900"
+    // Budget guard caps (L4 enforces, paul-co-startups/Compute#82). Both
+    // production and staging share one Cloudflare account, so their combined
+    // caps stay strictly under the free ceilings: 8,000 + 1,000 = 9,000
+    // Neurons/day (< 10,000, UTC day) and 800 + 100 = 900 hybrid queries/month
+    // (< 1,000, UTC month). Each answered question spends two model calls per
+    // search. Paul sets the final split.
+    "RESOURCUS_DAILY_NEURON_CAP": "8000",
+    "RESOURCUS_MONTHLY_MODEL_CAP": "1600",
+    "RESOURCUS_MONTHLY_SEARCH_CAP": "800"
   },
   "env": {
     "staging": {
@@ -113,8 +117,9 @@
         { "name": "FORM_EMAIL", "allowed_sender_addresses": ["forms@email.coloradostartups.org"] }
       ],
       "vars": {
-        "RESOURCUS_MONTHLY_MODEL_CAP": "300",
-        "RESOURCUS_MONTHLY_SEARCH_CAP": "300"
+        "RESOURCUS_DAILY_NEURON_CAP": "1000",
+        "RESOURCUS_MONTHLY_MODEL_CAP": "200",
+        "RESOURCUS_MONTHLY_SEARCH_CAP": "100"
       }
     }
   }
