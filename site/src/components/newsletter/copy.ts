@@ -10,11 +10,11 @@ export const newsletterCopy = {
     "Colorado founders, startups and builders: wins, lessons and events from the Colorado Startups community.",
   why: [
     "It comes every other Tuesday, starting Nov 17, 2026. Each edition has Colorado wins, one builder lesson and what is on the calendar.",
-    "We email you a confirmation link first. Nothing else arrives until you click it, and every email has an unsubscribe link.",
+    "One step subscribes you right away, and every email has a one-click unsubscribe link.",
   ],
   hint: "We use your address only for Startupers and occasional Colorado Startups news.",
   button: "Subscribe",
-  privacyLead: "Kit sends Startupers for us. Read our",
+  privacyLead: "Resend sends Startupers for us. Read our",
   // One message per error code the Worker can return (worker/routes/subscribe.ts).
   errors: {
     invalid: "Enter an email address like name@example.com.",

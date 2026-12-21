@@ -50,10 +50,10 @@
 /links /links/ 301
 /sitemap.xml /sitemap-index.xml 301
 /sitemap.xml/ /sitemap-index.xml 301
-/slack https://docs.google.com/forms/d/e/1FAIpQLSfM6EPCuXJ8IukLjApcecvggB7UoaXVGwLpqgNF5aPacRYNvQ/viewform 302
-/slack/ https://docs.google.com/forms/d/e/1FAIpQLSfM6EPCuXJ8IukLjApcecvggB7UoaXVGwLpqgNF5aPacRYNvQ/viewform 302
-/join https://docs.google.com/forms/d/e/1FAIpQLSfM6EPCuXJ8IukLjApcecvggB7UoaXVGwLpqgNF5aPacRYNvQ/viewform 302
-/join/ https://docs.google.com/forms/d/e/1FAIpQLSfM6EPCuXJ8IukLjApcecvggB7UoaXVGwLpqgNF5aPacRYNvQ/viewform 302
+/slack /join/slack/ 301
+/slack/ /join/slack/ 301
+/join /join/slack/ 301
+/join/ /join/slack/ 301
 /nominate /leaderboard/nominate/ 301
 /nominate/ /leaderboard/nominate/ 301
 /volunteer /get-involved/ 301

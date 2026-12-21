@@ -3,9 +3,14 @@
 // because a route must degrade (503) rather than crash when one is missing.
 interface Env {
   TURNSTILE_SECRET_KEY?: string;
-  KIT_API_KEY?: string;
-  // Kit form id for double opt-in. Not secret; set beside the key with `wrangler secret put`.
-  KIT_FORM_ID?: string;
+  // Resend email sending and single opt-in newsletter contacts (routes/subscribe.ts, routes/join.ts, routes/waitlist.ts).
+  RESEND_API_KEY?: string;
+  // Resend Segment ID (formerly Audience ID) for Startupers newsletter contacts.
+  RESEND_AUDIENCE_ID?: string;
+  // Optional sender override; defaults to RESEND_DEFAULT_FROM in worker/lib/resend.ts.
+  RESEND_FROM?: string;
+  // Rotating Slack workspace invite URL, emailed only after Turnstile + D1 consent logging.
+  SLACK_INVITE_URL?: string;
   // PostHog project token for /api/e (routes/e.ts). A write-only capture token.
   POSTHOG_PROJECT_TOKEN?: string;
   // Salt for the daily anonymous id (lib/anon-id.ts). Random, at least 32 bytes.

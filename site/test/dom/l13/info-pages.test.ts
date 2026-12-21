@@ -93,11 +93,10 @@ describe("/newsletter/", () => {
 describe("/newsletter/thanks/", () => {
   const d = doc("newsletter/thanks/index.html");
 
-  it("says the contract's words", () => {
-    expect(text(d.querySelector("h1"))).toBe("Check your inbox");
-    // The lede, not the first p: the kicker above the h1 is a p too (#419).
+  it("confirms single opt-in subscription", () => {
+    expect(text(d.querySelector("h1"))).toBe("You are subscribed");
     expect(text(main(d).querySelector("p.lede"))).toBe(
-      "We sent a confirmation link to your email. Click it to start getting Startupers, the Colorado Startups newsletter, every other Tuesday from Nov 17, 2026. Already subscribed? You are all set, and no second email is coming.",
+      "You are on the list for Startupers, the Colorado Startups newsletter, every other Tuesday. Every email has a one-click unsubscribe link.",
     );
     const back = [...main(d).querySelectorAll("a")].find((a) => text(a) === "Back to the home page");
     expect(back?.getAttribute("href")).toBe("/");

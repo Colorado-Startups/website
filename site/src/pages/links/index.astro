@@ -9,6 +9,7 @@
 // itself. The Slack and LinkedIn Group links count as join_click, and the
 // Startup Community Project's event page as event_out (step M1c).
 import { WAYS_IN } from "@cs/shared";
+import { SLACK_JOIN } from "../../lib/communitas/join";
 
 import { STARTUP_COMMUNITY_PROJECT_URL } from "../../components/hall/channels";
 import { LINKEDIN_GROUP_URL, LINKEDIN_PAGE_URL } from "../../components/hall/ways";
@@ -91,9 +92,9 @@ const rowAttrs = (href: string) =>
 
         <Panel raised size="lg" class="slack" data-slack-entry>
           <h2 id="slack">Join the Slack</h2>
-          <p>Founders across Colorado ask questions, trade advice and share wins here. Joining starts with a short Google Form.</p>
+          <p>Founders across Colorado ask questions, trade advice and share wins here. Agree to the Code of Conduct on this site to get your invite by email.</p>
           <Button size="lg" href={WAYS_IN.slack} aria-describedby="slack-form-note" {...joinAttrs("links")}>Join the Slack</Button>
-          <p class="meta" id="slack-form-note">Opens a Google Form.</p>
+          <p class="meta" id="slack-form-note">{SLACK_JOIN.note}</p>
         </Panel>
       </div>
     </div>

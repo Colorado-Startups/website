@@ -43,6 +43,7 @@ describe("the /founders/ waitlist form", () => {
       [F.companyWebsite]: "Company website (optional)",
       [F.stage]: "Stage (optional)",
       [F.founder]: "I am a founder or cofounder of a company in Colorado",
+      [F.newsletter]: "Also subscribe me to the Startupers newsletter",
     };
     for (const [name, label] of Object.entries(labels)) expect(labelOf(name), name).toBe(label);
   });
@@ -51,16 +52,19 @@ describe("the /founders/ waitlist form", () => {
     for (const name of [F.firstName, F.lastName, F.email, F.company, F.founder]) {
       expect(control(name)?.hasAttribute("required"), name).toBe(true);
     }
-    for (const name of [F.companyWebsite, F.stage]) expect(control(name)?.hasAttribute("required"), name).toBe(false);
+    for (const name of [F.companyWebsite, F.stage, F.newsletter]) expect(control(name)?.hasAttribute("required"), name).toBe(false);
     const box = control(F.founder) as HTMLInputElement;
     expect(box.type).toBe("checkbox");
     expect(box.hasAttribute("checked")).toBe(false);
   });
 
-  it("offers the company stages, and no newsletter box", () => {
+  it("offers the company stages and an optional unchecked Startupers newsletter box", () => {
     const options = [...formEl.querySelectorAll<HTMLOptionElement>(`select[name='${F.stage}'] option`)].map((o) => o.value);
     expect(options).toEqual(["", ...WAITLIST_STAGES]);
-    expect(formEl.querySelector("[name='newsletter']")).toBeNull();
+    const nl = control(F.newsletter) as HTMLInputElement;
+    expect(nl.type).toBe("checkbox");
+    expect(nl.hasAttribute("checked")).toBe(false);
+    expect(nl.hasAttribute("required")).toBe(false);
   });
 
   it("names the button for what it does, and says under it what happens and how long we keep the details", () => {

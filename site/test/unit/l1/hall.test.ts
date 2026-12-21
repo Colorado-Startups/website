@@ -119,10 +119,8 @@ describe("the ways in", () => {
     }
   });
 
-  // #128: one click on "Join the Slack" opens the form. /slack/ is a short
-  // link; site/test/unit/l6/redirects.test.ts checks that it ends at the form.
-  it("send Slack through the /slack/ short link, never straight to the form", () => {
-    expect(WAYS.find((w) => w.kind === "slack")?.href).toBe("/slack/");
+  it("send Slack directly to the on-site /join/slack/ onboarding page", () => {
+    expect(WAYS.find((w) => w.kind === "slack")?.href).toBe("/join/slack/");
     for (const way of WAYS) expect(way.href).not.toMatch(/docs\.google\.com/);
   });
 });

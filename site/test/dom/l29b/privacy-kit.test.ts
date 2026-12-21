@@ -121,18 +121,14 @@ describe("/privacy/ after L29b", () => {
   const main = doc(html).querySelector("main")!;
   const body = text(main);
 
-  it("names the Google Form that starts joining the Slack", () => {
-    expect(body).toContain("Joining starts with a short Google Form.");
-    expect(body).toContain("Google hosts the form, and Google's privacy policy covers your visit to it.");
-    expect(body).toContain("The form says what it asks for and why.");
-    const slack = [...main.querySelectorAll("p")].find((el) => text(el.querySelector("strong")) === "Joining our Slack.");
-    expect(text(slack)).toBe(
-      "Joining our Slack. Joining starts with a short Google Form. Google hosts the form, and Google's privacy policy covers your visit to it. The form says what it asks for and why.",
-    );
-    // No bullet list of promises about the form's answers follows it.
-    expect(slack?.nextElementSibling?.tagName).toBe("P");
+  it("documents on-site Slack onboarding and Resend instead of Google Forms and Kit", () => {
+    expect(body).toContain("The onboarding form (/join/slack/) collects");
+    expect(body).toContain("It requires checkboxes agreeing to our Code of Conduct, Terms of Use and Privacy Policy");
+    expect(body).toContain("email the rotating Slack invite link to the email you gave using Resend");
+    const resendRow = [...main.querySelectorAll("tr")].find((tr) => text(tr.querySelector("td")) === "Resend");
+    expect(text(resendRow)).toContain("Slack invite emails");
     const googleRow = [...main.querySelectorAll("tr")].find((tr) => text(tr.querySelector("td")) === "Google");
-    expect(text(googleRow)).toContain("Google Forms");
+    expect(text(googleRow)).not.toContain("Google Forms");
   });
 
   it("says the Leaderboard shows the HQ city, not the county from the form", () => {

@@ -1,18 +1,19 @@
-// The Slack join request form: field names, choices, paths, parser and the
-// notice email. SlackJoinForm.astro renders these names and
+// Automated Slack onboarding form: field names, choices, consent wording,
+// paths, parser and notice email. SlackJoinForm.astro renders these names and
 // worker/routes/join.ts parses with them, so the two cannot drift. Pure and
 // runtime-agnostic: it unit-tests in plain Node and runs in the Worker.
 //
-// The choices match the Google Form Paul used before (read by the
-// orchestrator on 2026-11-16). Each choice has a short id, which the form
-// posts and D1 stores; 0500_slack_join_requests.sql CHECKs the same ids, and
+// Each choice has a short id, which the form posts and D1 stores;
+// 0500_slack_join_requests.sql CHECKs the same ids, and
 // test/worker/join.test.ts checks the two lists agree.
+// 1300_slack_onboarding_consent.sql adds the three mandatory consent columns,
+// consent_at, consent_version and invite_sent_at.
 //
 // The LinkedIn link is parsed and stored as text. Nothing here or in the route
 // fetches, unfurls or previews it (BRIEF hard constraint 12).
 
 import { APPLY_LIMITS, parseLinkedInLink } from "@cs/shared";
-import { z } from "zod";
+import * as z from "zod";
 
 import { cleanLine } from "../apply/fields";
 
@@ -26,6 +27,18 @@ export const JOIN_FIELDS = {
   describes: "describes",
   heard: "heard",
   newsletter: "newsletter",
+  consentCodeOfConduct: "consent_code_of_conduct",
+  consentTerms: "consent_terms",
+  consentPrivacy: "consent_privacy",
+} as const;
+
+export const JOIN_CONSENT_VERSION = "2026-12-21";
+
+export const JOIN_CONSENT = {
+  codeOfConduct: "I agree to follow the Colorado Startups Code of Conduct.",
+  terms: "I agree to the Colorado Startups Terms of Use.",
+  privacy: "I have read and agree to the Colorado Startups Privacy Policy.",
+  newsletter: "Also subscribe me to the Startupers newsletter",
 } as const;
 
 export const JOIN_ENDPOINT = "/api/join";
@@ -85,8 +98,16 @@ export { LINKEDIN_PATTERN } from "../apply/fields";
 export const JOIN_DRAFT = {
   key: "cs-join-slack-draft",
   // Never kept: the honeypot, the speed stamp, the Turnstile token, and the
-  // newsletter box, which a person ticks again on purpose.
-  skip: new Set<string>(["website", "ts", "cf-turnstile-response", JOIN_FIELDS.newsletter]),
+  // consent/newsletter boxes, which a person ticks again on purpose.
+  skip: new Set<string>([
+    "website",
+    "ts",
+    "cf-turnstile-response",
+    JOIN_FIELDS.newsletter,
+    JOIN_FIELDS.consentCodeOfConduct,
+    JOIN_FIELDS.consentTerms,
+    JOIN_FIELDS.consentPrivacy,
+  ]),
 };
 
 const linkedInLink = z
@@ -105,6 +126,9 @@ export const JoinRequestSchema = z
     describes: z.enum(ids(DESCRIBES_CHOICES)),
     heard: z.enum(ids(HEARD_CHOICES)).nullable(),
     newsletter: z.boolean(),
+    consent_code_of_conduct: z.literal(true),
+    consent_terms: z.literal(true),
+    consent_privacy: z.literal(true),
   })
   .refine((r) => r.based !== "colorado" || (r.city !== null && r.city.length > 0), {
     path: ["city"],
@@ -134,7 +158,7 @@ export function parseJoinForm(form: FormData): JoinParse {
   const candidate = {
     first_name: line(F.firstName),
     last_name: line(F.lastName),
-    email: line(F.email),
+    email: line(F.email).toLowerCase(),
     // A link typed without https:// is normalized; one that fails the rule
     // stays as typed, so the schema rejects it instead of dropping it.
     linkedin: parseLinkedInLink(linkedin) ?? linkedin,
@@ -143,6 +167,9 @@ export function parseJoinForm(form: FormData): JoinParse {
     describes: line(F.describes),
     heard: heard || null,
     newsletter: line(F.newsletter).length > 0,
+    consent_code_of_conduct: line(F.consentCodeOfConduct).length > 0,
+    consent_terms: line(F.consentTerms).length > 0,
+    consent_privacy: line(F.consentPrivacy).length > 0,
   };
   const parsed = JoinRequestSchema.safeParse(candidate);
   if (!parsed.success) {
@@ -167,28 +194,28 @@ export function joinPathWithInvalidFields(fields: readonly string[]): string {
 }
 
 /**
- * The notice to Paul. Unlike the other forms' notices, it carries the whole
- * request: he decides from it and sends the Slack invite to the email in it
- * (P5a brief, 2026-11-16). The privacy policy says so.
+ * The notice to Paul after automated Slack onboarding emails the rotating
+ * invite link. Never includes SLACK_INVITE_URL.
  */
 export function joinNoticeSubject(r: JoinRequest): string {
-  return `Slack join request: ${r.first_name} ${r.last_name}`;
+  return `Slack join invite sent: ${r.first_name} ${r.last_name}`;
 }
 
-export function joinNoticeBody(r: JoinRequest, rowId: number | null): string {
+export function joinNoticeBody(r: JoinRequest, rowId: number | null, consentAt = "unknown"): string {
   return [
-    "A new request to join the Colorado Startups Slack is waiting in D1.",
+    "A new member completed automated Slack onboarding and signed consent in D1.",
     "",
     `Name: ${r.first_name} ${r.last_name}`,
-    `Email (the invite goes here): ${r.email}`,
+    `Email (invite sent here via Resend): ${r.email}`,
     `LinkedIn: ${r.linkedin}`,
     `Based: ${labelOf(BASED_CHOICES, r.based)}`,
     `City or region: ${r.city ?? "not given"}`,
     `Describes them: ${labelOf(DESCRIBES_CHOICES, r.describes)}`,
     `Heard about us: ${labelOf(HEARD_CHOICES, r.heard)}`,
-    `Newsletter: ${r.newsletter ? "yes, sign them up for Startupers" : "no"}`,
+    `Newsletter: ${r.newsletter ? "yes, opted in to Startupers" : "no"}`,
+    `Consent: Code of Conduct, Terms and Privacy Policy (version ${JOIN_CONSENT_VERSION} at ${consentAt})`,
     `Row: slack_join_requests.id = ${rowId ?? "unknown"}`,
     "",
-    "The site never opened the LinkedIn link. Open it yourself to check, then send the invite from Slack.",
+    "The site never opened the LinkedIn link. The rotating Slack invite link was emailed via Resend.",
   ].join("\n");
 }

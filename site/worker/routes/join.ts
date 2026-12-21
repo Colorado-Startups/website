@@ -1,19 +1,25 @@
-// POST /api/join: requests to join the Colorado Startups Slack, into D1
-// `slack_join_requests`. Owner: L6 Comms (step P5a).
+// POST /api/join: automated Slack onboarding with Turnstile verification,
+// mandatory Code of Conduct / Terms / Privacy Policy consent logged in D1
+// `slack_join_requests`, and the rotating SLACK_INVITE_URL emailed via Resend.
 //
-// Pipeline (worker/lib/forms.ts): formIntake (rate limit -> parse ->
-// honeypot -> speed check) -> validate (JoinRequestSchema) -> turnstileError
-// -> D1 insert -> notify (best effort) -> 303 to the thanks page.
+// Pipeline:
+//   formIntake (rate limit -> parse -> honeypot -> speed check)
+//   -> validate (JoinRequestSchema, including all three consent checkboxes)
+//   -> turnstileError
+//   -> verify RESEND_API_KEY and SLACK_INVITE_URL secret
+//   -> insert consent row into D1 (status 'new')
+//   -> send Slack invite email via Resend (await)
+//   -> mark row 'invited' with invite_sent_at
+//   -> best-effort Resend Contacts opt-in (only if newsletter checked) + admin notify
+//   -> 303 to /join/slack/thanks/
 //
 // Three rules shape this route:
-//   - No Worker ever fetches a URL a user supplied (BRIEF constraint 12). The
-//     LinkedIn link is parsed, then stored as text. Paul opens it himself.
-//   - Logs name failing fields, never their values.
-//   - The row is the record. A failed insert is an error (?error=delivery).
-//     A failed notice email is not: notify() logs it, and the visitor still
-//     reaches the thanks page, because Paul can read the request in D1.
+//   - Never expose SLACK_INVITE_URL in HTML, redirects, responses or logs.
+//   - Never fetch a user-supplied URL (BRIEF constraint 12). LinkedIn is stored as text.
+//   - Logs name failing fields or error classes, never personal values or secrets.
 
 import {
+  JOIN_CONSENT_VERSION,
   JOIN_PATH,
   JOIN_THANKS_PATH,
   joinNoticeBody,
@@ -23,14 +29,19 @@ import {
 } from "../../src/components/join/fields";
 import { formIntake, redirect, turnstileError } from "../lib/forms";
 import { notify } from "../lib/notify";
+import {
+  addResendContact,
+  buildSlackInviteEmail,
+  isSafeSlackInviteUrl,
+  sendResendEmail,
+} from "../lib/resend";
 
 const ROUTE_PATH = "/api/join";
 
-// Retention (privacy policy, Asking to join our Slack on this site). A request
-// is deleted JOIN_REQUEST_RETENTION_DAYS after it arrives, whatever its
-// status: Paul acts from the notice email, and the row is the backup record
-// (orchestrator, PR #92 review). The weekly cron in worker/index.ts runs
-// this, so no request outlives the limit by more than a week.
+// Retention (privacy policy, Joining our Slack). A record is deleted
+// JOIN_REQUEST_RETENTION_DAYS after it arrives, whatever its status. The
+// weekly cron in worker/index.ts runs this, so no record outlives the limit
+// by more than a week.
 export const JOIN_REQUEST_RETENTION_DAYS = 90;
 
 /** Runs the retention purge. Returns how many requests it deleted. */
@@ -40,8 +51,8 @@ export async function purgeJoinRequests(db: D1Database, now = new Date()): Promi
   return result.meta.changes ?? 0;
 }
 
-// Takes one Slack join request form post. Answers 303: to the thanks page, or
-// back to the form with ?error=<reason>.
+// Takes one automated Slack onboarding post. Answers 303: to the thanks page,
+// or back to the form with ?error=<reason>.
 export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const intake = await formIntake(request, env, {
     path: ROUTE_PATH,
@@ -62,16 +73,22 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   const botCheck = await turnstileError(form, request, env);
   if (botCheck) return redirect(url, returnTo, botCheck);
 
+  if (!env.RESEND_API_KEY || !isSafeSlackInviteUrl(env.SLACK_INVITE_URL)) {
+    return redirect(url, returnTo, "unavailable");
+  }
+
   const r = parsed.data;
+  const now = new Date().toISOString();
   let id: number | null = null;
   try {
     const row = await env.DB.prepare(
       `INSERT INTO slack_join_requests
-         (created_at, status, first_name, last_name, email, linkedin, based, city, describes, heard, newsletter)
-       VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         (created_at, status, first_name, last_name, email, linkedin, based, city, describes, heard, newsletter,
+          consent_code_of_conduct, consent_terms, consent_privacy, consent_at, consent_version)
+       VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?) RETURNING id`,
     )
       .bind(
-        new Date().toISOString(),
+        now,
         r.first_name,
         r.last_name,
         r.email,
@@ -81,6 +98,8 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
         r.describes,
         r.heard,
         r.newsletter ? 1 : 0,
+        now,
+        JOIN_CONSENT_VERSION,
       )
       .first<{ id: number }>();
     id = row?.id ?? null;
@@ -89,8 +108,40 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     return redirect(url, returnTo, "delivery");
   }
 
+  const inviteEmail = buildSlackInviteEmail(r.first_name, env.SLACK_INVITE_URL.trim());
+  const sent = await sendResendEmail(env.RESEND_API_KEY, {
+    from: env.RESEND_FROM,
+    to: r.email,
+    ...inviteEmail,
+  });
+  if (sent !== "ok") return redirect(url, returnTo, sent === "invalid" ? "delivery" : sent);
+
+  if (id !== null) {
+    try {
+      await env.DB.prepare(
+        "UPDATE slack_join_requests SET status = 'invited', decided_at = ?, invite_sent_at = ? WHERE id = ?",
+      )
+        .bind(now, now, id)
+        .run();
+    } catch (err) {
+      console.error("join: status update failed:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  if (r.newsletter && env.RESEND_AUDIENCE_ID) {
+    ctx.waitUntil(
+      addResendContact(env.RESEND_API_KEY, env.RESEND_AUDIENCE_ID, {
+        email: r.email,
+        firstName: r.first_name,
+        lastName: r.last_name,
+      }),
+    );
+  } else if (r.newsletter) {
+    console.log("join: newsletter skipped: Resend not configured");
+  }
+
   // Best effort: notify() never throws and logs a failed send.
-  ctx.waitUntil(notify(env.FORM_EMAIL, joinNoticeSubject(r), joinNoticeBody(r, id)));
+  ctx.waitUntil(notify(env.FORM_EMAIL, joinNoticeSubject(r), joinNoticeBody(r, id, now)));
 
   return redirect(url, JOIN_THANKS_PATH);
 }

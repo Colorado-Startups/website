@@ -22,10 +22,9 @@ export const WAY_IN_KINDS = [
 export type WayInKind = (typeof WAY_IN_KINDS)[number];
 
 export const WAYS_IN: Record<WayInKind, string> = {
-  // The one public Slack entry point (LinkedIn project decisions 30 and 35): a
-  // short link that ops/redirects/map.csv sends to the sign-up form, so one
-  // click on "Join the Slack" opens it (#128).
-  slack: "/slack/",
+  // The one public Slack entry point: on-site onboarding with Turnstile and
+  // mandatory Code of Conduct, Terms and Privacy Policy consent.
+  slack: "/join/slack/",
   "linkedin-group": "https://www.linkedin.com/groups/6786402",
   "linkedin-page": "https://www.linkedin.com/company/costartups",
   newsletter: "/newsletter/",

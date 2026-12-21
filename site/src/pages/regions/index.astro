@@ -15,6 +15,7 @@
 // Each region's Connector seat is a person's; the keepers, AI agents, never
 // take it (decision 43). Owner: L8.
 import { WAYS_IN } from "@cs/shared";
+import { SLACK_JOIN } from "../../lib/communitas/join";
 import { getCollection } from "astro:content";
 
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
@@ -126,7 +127,7 @@ const jsonLd = {
           <a class="btn btn--gold" href={WAYS_IN.slack} aria-describedby="slack-note" {...joinAttrs("regions")}>Join the Slack</a>
           <a class="btn btn--stone" href={WAYS_IN.events}>See upcoming events</a>
         </div>
-        <p class="meta" id="slack-note">Join the Slack opens a Google Form.</p>
+        <p class="meta" id="slack-note">{SLACK_JOIN.note}</p>
       </div>
       <div class="elsewhere">
         <h2 id="elsewhere">Elsewhere in Colorado</h2>

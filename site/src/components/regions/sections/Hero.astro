@@ -10,6 +10,7 @@
 // further down the page (Art.astro). Owner: L8.
 import type { Region } from "@cs/shared";
 import { regionLede, WAYS_IN } from "@cs/shared";
+import { SLACK_JOIN } from "../../../lib/communitas/join";
 
 import StatTile from "../../home/StatTile.astro";
 import { REGION_COLORS } from "../../../lib/regions/map";
@@ -42,7 +43,7 @@ const { region } = Astro.props;
             <a class="btn btn--gold" href={WAYS_IN.slack} aria-describedby="slack-note-top" {...joinAttrs(`regions-${region.id}-hero`)}>Join the Slack</a>
             <a class="btn btn--stone" href={WAYS_IN.events}>See upcoming events</a>
           </div>
-          <p class="meta" id="slack-note-top">Join the Slack opens a Google Form.</p>
+          <p class="meta" id="slack-note-top">{SLACK_JOIN.note}</p>
         </div>
       </div>
       <div class="hero__map">

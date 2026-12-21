@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 import { STARTUP_COMMUNITY_PROJECT_URL } from "../../../src/components/hall/channels";
+import { SLACK_JOIN } from "../../../src/lib/communitas/join";
 import { builtPages, DIST_DIR, readDist, SITE_DIR } from "../pages";
 
 // L1: the Hall front as it ships. Built HTML from dist/ (run `npm run build`
@@ -255,22 +256,16 @@ describe("links page", () => {
   const links = doc("links");
   const main = links.querySelector("main")!;
 
-  it("opens the Slack sign-up through the /slack/ short link, and says it is a Google Form", () => {
+  it("opens the Slack onboarding page at /join/slack/ with the shared Slack note", () => {
     const entry = main.querySelector("[data-slack-entry] a.btn");
     expect(entry?.getAttribute("href")).toBe(WAYS_IN.slack);
     expect(text(entry)).toBe("Join the Slack");
-    expect(text(main.querySelector(`#${entry?.getAttribute("aria-describedby")}`))).toBe("Opens a Google Form.");
+    expect(text(main.querySelector(`#${entry?.getAttribute("aria-describedby")}`))).toBe(SLACK_JOIN.note);
   });
 
-  // #128: the form's URL lives only in ops/redirects/map.csv, so no page links
-  // it and the backend can change in that one row.
-  it("leaves the form's URL to the redirect map: no page links it", () => {
-    // Read as text: map.mjs resolves its path from a file: URL, which jsdom lacks.
-    const map = readFileSync(path.join(SITE_DIR, "../ops/redirects/map.csv"), "utf8");
-    const form = /^\/slack,([^,]+),/m.exec(map)?.[1] ?? "";
-    expect(form).toMatch(/^https:\/\/docs\.google\.com\/forms\//);
+  it("never links the retired Slack Google Form or LaunchPass on any built page", () => {
     for (const page of builtPages()) {
-      expect(page.html.includes(form), page.route).toBe(false);
+      expect(page.html, page.route).not.toContain("1FAIpQLSfM6EPCuXJ8IukLjApcecvggB7UoaXVGwLpqgNF5aPacRYNvQ");
       expect(page.html, page.route).not.toMatch(/launchpass\.com\/colorado-startups/);
     }
   });

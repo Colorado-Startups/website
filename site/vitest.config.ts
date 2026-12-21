@@ -37,8 +37,9 @@ export default defineConfig(async () => {
                 bindings: {
                   TEST_MIGRATIONS: migrations,
                   TURNSTILE_SECRET_KEY: "test-secret",
-                  KIT_API_KEY: "test-kit-key",
-                  KIT_FORM_ID: "1234",
+                  RESEND_API_KEY: "test-resend-key",
+                  RESEND_AUDIENCE_ID: "aud_test_1234",
+                  SLACK_INVITE_URL: "https://join.slack.com/t/example/shared_invite/zt-test-invite",
                   // Only tests may answer from the 20 fictional fixture cards;
                   // production with no resources.json answers with no cards.
                   RESOURCUS_ALLOW_FIXTURE: "1",

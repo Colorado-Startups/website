@@ -45,8 +45,8 @@ const stamp = (now) => String(now - 10_000);
 // The three HTML form routes. Field values are fixed test values on the
 // reserved example.com and example.org domains (RFC 2606), never contact data.
 // `unavailable` says what an "unavailable" answer means for that route:
-// subscribe checks for its Kit secrets before Turnstile, so there it means
-// "Kit is not set up yet"; the other two return it only when
+// subscribe checks for its Resend secrets before Turnstile, so there it means
+// "Resend is not set up yet"; the other two return it only when
 // TURNSTILE_SECRET_KEY is missing.
 export const FORM_ROUTES = [
   {
@@ -54,7 +54,7 @@ export const FORM_ROUTES = [
     thanks: "/newsletter/thanks/",
     limiter: "FORM_RATE_LIMIT",
     unavailable: "pending",
-    writes: "a Kit subscriber",
+    writes: "a Resend contact",
     fields: (now) => ({
       email: "smoke-test@example.com",
       return_to: "/newsletter/",
@@ -210,7 +210,7 @@ export function judgeFormToken(route, status, location) {
       return result("ok", check, "rejected the bad token");
     case "unavailable":
       return route.unavailable === "pending"
-        ? result("PENDING", check, "Kit secrets not set, so the route stops before Turnstile")
+        ? result("PENDING", check, "Resend secrets not set, so the route stops before Turnstile")
         : result("FAIL", check, "TURNSTILE_SECRET_KEY is not set, so the form is closed");
     case "ratelimit":
       return result("CANNOT", check, "still rate limited from an earlier run; wait 60 s and rerun");

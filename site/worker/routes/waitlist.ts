@@ -23,6 +23,7 @@ import {
   waitlistPathWithInvalidFields,
 } from "../../src/components/founders/waitlist-fields";
 import { formIntake, redirect, turnstileError } from "../lib/forms";
+import { addResendContact } from "../lib/resend";
 
 const ROUTE_PATH = "/api/waitlist";
 
@@ -44,7 +45,7 @@ export async function purgeWaitlist(db: D1Database, now = new Date()): Promise<n
 
 // Takes one waitlist form post. Answers 303: to the thanks page, or back to
 // the form with ?error=<reason>.
-export async function handle(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const intake = await formIntake(request, env, {
     path: ROUTE_PATH,
     formPath: WAITLIST_FORM_PATH,
@@ -68,15 +69,36 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
   try {
     await env.DB.prepare(
       `INSERT INTO founders_waitlist
-         (created_at, first_name, last_name, email, company, company_website, stage, founder)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+         (created_at, first_name, last_name, email, company, company_website, stage, founder, newsletter)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
        ON CONFLICT (email) DO NOTHING`,
     )
-      .bind(new Date().toISOString(), r.first_name, r.last_name, r.email, r.company, r.company_website, r.stage)
+      .bind(
+        new Date().toISOString(),
+        r.first_name,
+        r.last_name,
+        r.email,
+        r.company,
+        r.company_website,
+        r.stage,
+        r.newsletter ? 1 : 0,
+      )
       .run();
   } catch (err) {
     console.error("waitlist: insert failed:", err instanceof Error ? err.message : err);
     return redirect(url, returnTo, "delivery");
+  }
+
+  if (r.newsletter && env.RESEND_API_KEY && env.RESEND_AUDIENCE_ID) {
+    ctx.waitUntil(
+      addResendContact(env.RESEND_API_KEY, env.RESEND_AUDIENCE_ID, {
+        email: r.email,
+        firstName: r.first_name,
+        lastName: r.last_name,
+      }),
+    );
+  } else if (r.newsletter) {
+    console.log("waitlist: newsletter skipped: Resend not configured");
   }
 
   return redirect(url, WAITLIST_THANKS_PATH);

@@ -24,9 +24,6 @@ const sources: string[] = rows.flatMap((r) => sourcePaths(r));
 const isKept = (r: Row) => r.to === `${r.old}/`;
 const onSite = rows.filter((r) => !isOffSite(r.to));
 const offSite = rows.filter((r) => isOffSite(r.to));
-// The Slack sign-up's one home (#128): a Google Form, as the form's own page
-// title said on 2026-10-18 ("Join the Colorado Startups Slack Community").
-const GOOGLE_FORM = /^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform$/;
 
 // PLAN.md, Pages and URLs: aliases of kept pages and the retired list.
 const PLAN_OLD_PATHS = [
@@ -100,13 +97,12 @@ describe("redirect map", () => {
   it("never redirects a path to itself", () => {
     expect(selfRedirects(redirectsFile)).toEqual([]);
   });
-  it("sends only the Slack short links off the site, all to the one sign-up form", () => {
-    expect(offSite.map((r) => r.old)).toEqual(["/slack", "/join"]);
-    expect(new Set(offSite.map((r) => r.to)).size).toBe(1);
-    expect(offSite[0].to).toMatch(GOOGLE_FORM);
-    expect(redirectsFile.split("\n").filter((l) => l.endsWith(" 302"))).toEqual(
-      offSite.flatMap((r) => sourcePaths(r).map((p: string) => `${p} ${r.to} 302`)),
-    );
+  it("keeps all redirects on-site and points /slack and /join to /join/slack/", () => {
+    expect(offSite).toEqual([]);
+    const to = Object.fromEntries(rows.map((r) => [r.old, r.to]));
+    expect(to["/slack"]).toBe("/join/slack/");
+    expect(to["/join"]).toBe("/join/slack/");
+    expect(redirectsFile.split("\n").filter((l) => l.endsWith(" 302"))).toEqual([]);
   });
   it("never sends another path to the Leaderboard (it stays apart from investing) but /nominate", () => {
     // The kept /leaderboard row only adds the trailing slash to its own page.
