@@ -53,24 +53,40 @@ import AskDialog from "../../ask/AskDialog.astro";
   }
   .ask-trigger__key {
     display: none;
-    min-width: 1.5em;
-    padding: 0 var(--s-1);
-    border: var(--line-hair) solid var(--c-border);
+    min-width: 1.4em;
+    padding: 0.05rem 0.35rem;
+    border: var(--line-hair) solid var(--c-rule);
     border-radius: var(--r-chisel);
+    background: var(--c-surface);
     color: var(--c-text-dim);
     font: inherit;
-    font-size: var(--t-step--1);
-    font-weight: 400;
-    line-height: 1.4;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.3;
   }
-  /* The one-row header: the lens and the "/" key, about 64 px. The wrap caps
-     at 1180 px, so every wide screen has the same tight row (#424); the word
-     stays for screen readers. Wide screens have a keyboard, so the key that
-     opens Ask shows here. */
+  /* The one-row header: lightweight utility button showing the lens and "/" key. */
   @media (min-width: 1200px) {
-    .ask-trigger {
-      padding-inline: var(--s-2);
-      gap: var(--s-1);
+    .ask-slot .ask-trigger {
+      min-height: var(--size-tap);
+      padding: 0 var(--s-3);
+      gap: var(--s-2);
+      background: var(--c-ground);
+      color: var(--c-text);
+      border: var(--line-hair) solid var(--c-border);
+      border-radius: var(--r-bevel-sm);
+      corner-shape: round;
+      box-shadow: none;
+    }
+    .ask-slot .ask-trigger:hover {
+      background: var(--c-surface);
+      border-color: var(--c-text);
+      box-shadow: none;
+    }
+    .ask-slot .ask-trigger:active {
+      background: var(--c-surface-2);
+      border-color: var(--c-text);
+      box-shadow: none;
+      translate: none;
     }
     .ask-trigger__label {
       position: absolute;

@@ -15,7 +15,7 @@ import { isNavGroup, NAV_ITEMS } from "../components/ui/nav";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const topLinks = NAV_ITEMS.flatMap((entry) => (isNavGroup(entry) ? entry.items : [entry]));
-const ways = [{ href: "/", label: "Home" }, ...topLinks];
+const ways = [{ href: "/", label: "Home" }, ...topLinks, { href: "/colympus/", label: "Colympus" }];
 ---
 
 <BaseLayout title="Page not found" description="This page is not on the site." noindex>

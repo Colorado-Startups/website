@@ -25,8 +25,9 @@ export function isNavGroup(entry: TopNavEntry): entry is NavGroup {
   return "items" in entry;
 }
 
-// Seven clean top-level navigation slots keeping every contract link inside
+// Five clean top-level navigation slots keeping every contract link inside
 // <nav id="site-nav" aria-label="Main"> via accessible native <details> menus.
+// Colympus lives in the single primary gold CTA beside the utilities.
 export const NAV_ITEMS: readonly TopNavEntry[] = [
   {
     id: "regions",
@@ -65,17 +66,10 @@ export const NAV_ITEMS: readonly TopNavEntry[] = [
       { href: "/community/", label: "Community", also: ["/newsletter/"] },
       { href: "/founders/", label: "Founders Guild" },
       { href: "/links/", label: "Slack & LinkedIn" },
-      { href: "/search/", label: "Search", also: ["/ask/"] },
-      { href: "/team/", label: "Team" },
+      { href: "/contribute/", label: "Contribute" },
       { href: "/get-involved/", label: "Get involved" },
-    ],
-  },
-  { href: "/contribute/", label: "Contribute" },
-  {
-    id: "colympus",
-    label: "Colympus",
-    items: [
-      { href: "/colympus/", label: "Colympus" },
+      { href: "/team/", label: "Team" },
+      { href: "/search/", label: "Search", also: ["/ask/"] },
       { href: "/connect/", label: "Connect your AI", also: ["/ai/"] },
       { href: "/agents/", label: "AI Agents" },
     ],

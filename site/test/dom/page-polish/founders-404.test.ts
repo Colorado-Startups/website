@@ -139,7 +139,7 @@ describe("404 way back and art (#212)", () => {
     const hrefs = [...ways.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     const header = [...doc.querySelectorAll("#site-nav > ul a")].map((a) => a.getAttribute("href"));
     expect(header.length).toBeGreaterThan(0);
-    expect(hrefs).toEqual(["/", ...header]);
+    expect(hrefs).toEqual(["/", ...header, "/colympus/"]);
   });
 
   it("closes with one piece of existing Hall art, lazily, after the way home", () => {

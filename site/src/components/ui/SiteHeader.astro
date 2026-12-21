@@ -90,24 +90,17 @@ const here = Astro.url.pathname;
      gold inlay along its foot. The current page wears a short molten bar. */
   .site-header {
     position: relative;
-    background:
-      radial-gradient(60% 160% at 50% 0%, color-mix(in oklab, var(--c-accent) 12%, transparent), transparent 70%),
-      var(--c-ground);
-    border-bottom: var(--line-bold) solid var(--c-stone-edge);
-    box-shadow:
-      inset 0 -2px 0 var(--c-accent),
-      0 3px 0 color-mix(in oklab, var(--c-stone-edge) 35%, transparent);
+    background: var(--c-ground);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    box-shadow: inset 0 -2px 0 var(--c-accent);
   }
-  /* Padding, not a min-height, sizes the first row: the 48 px toggle and its
-     4 px ledge sit 12 below the top and 12 above the bottom of 76 px. With a
-     min-height, the open menu's second line took the spare space and the
-     first row jumped 14 px up. */
+  /* Padding, not a min-height, sizes the first row cleanly across desktop and phone. */
   .bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--s-4);
-    padding-block: var(--s-3) var(--s-4);
+    padding-block: var(--s-3);
     flex-wrap: wrap;
   }
   .brand {
@@ -253,28 +246,32 @@ const here = Astro.url.pathname;
      about 32 px, so the row stays one row. */
   @media (min-width: 1200px) {
     .bar {
-      width: min(100% - 2 * var(--s-4), 1240px);
-      gap: var(--s-2);
+      width: min(100% - 2 * var(--s-5), 1240px);
+      gap: var(--s-5);
       flex-wrap: nowrap;
     }
     .brand {
-      font-size: 1rem;
-      gap: var(--s-2);
+      font-size: 1.0625rem;
+      gap: var(--s-3);
       white-space: nowrap;
       flex-shrink: 0;
     }
     nav {
+      flex: 1;
       gap: var(--s-2);
       flex-wrap: nowrap;
+      align-items: center;
     }
     .nav-list {
-      column-gap: 0.65rem;
+      margin-inline: auto;
+      column-gap: 1.5rem;
       flex-wrap: nowrap;
     }
     .nav-direct,
     .nav-group__summary {
-      font-size: 0.875rem;
-      gap: 0.25rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      gap: 0.3rem;
       white-space: nowrap;
     }
     .nav-dropdown {
@@ -288,21 +285,22 @@ const here = Astro.url.pathname;
       border-radius: var(--r-card);
       box-shadow: var(--sh-glow);
     }
-    .nav-group[data-nav-group="colympus"] .nav-dropdown,
     .nav-group[data-nav-group="community"] .nav-dropdown {
       left: auto;
       right: 0;
     }
     .cta {
-      font-size: 0.875rem;
-      padding-inline: 0.7rem;
+      margin-inline-start: var(--s-2);
+      font-size: 0.9375rem;
+      min-height: var(--size-tap);
+      padding: var(--s-1) var(--s-4);
       white-space: nowrap;
       flex-shrink: 0;
     }
   }
   @media (min-width: 1360px) {
     .nav-list {
-      column-gap: 0.9rem;
+      column-gap: 1.75rem;
     }
   }
   /* While the menu is open the toggle stays pressed: the slab sits on its
@@ -328,9 +326,8 @@ const here = Astro.url.pathname;
     }
   }
   /* Below 1200 px the nav sits behind the menu button, and the open menu is a
-     stone shelf under the lintel. Seven grouped items and the CTA need about 1,140 px for
-     one row (measured in #398); the rest is room for a 17 px classic scrollbar
-     and a fallback font, so a 1024 px tablet never gets a two-row header (#424). */
+     stone shelf under the lintel. Five grouped items and the CTA stay on one
+     row from 1200 px up, keeping room for a classic scrollbar and fallback font (#424). */
   @media (max-width: 1199px) {
     .menu-toggle {
       display: inline-flex;
