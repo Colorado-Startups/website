@@ -133,4 +133,27 @@ describe("nav group focusout", () => {
     group.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: eventsLink }));
     expect(group.open).toBe(false);
   });
+
+  it("closes an open desktop dropdown when clicking Search inside #site-nav", () => {
+    document.body.innerHTML = `
+      <header class="site-header">
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <nav id="site-nav">
+          <ul>
+            <li><details class="nav-group"><summary>Resources</summary><ul><li><a href="/resources/">Resources</a></li></ul></details></li>
+          </ul>
+          <button type="button" class="search-btn">Search</button>
+        </nav>
+      </header>`;
+    initSiteNav(header());
+    const group = document.querySelector<HTMLDetailsElement>("details.nav-group")!;
+    const searchBtn = document.querySelector<HTMLButtonElement>(".search-btn")!;
+
+    group.open = true;
+    searchBtn.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    group.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: searchBtn }));
+    searchBtn.click();
+    window.dispatchEvent(new Event("pointerup"));
+    expect(group.open).toBe(false);
+  });
 });

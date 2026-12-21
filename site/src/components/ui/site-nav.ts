@@ -31,6 +31,7 @@ export function initSiteNav(header: HTMLElement): void {
   };
   window.addEventListener("pointerup", clearPointer);
   window.addEventListener("pointercancel", clearPointer);
+  window.addEventListener("blur", clearPointer);
 
   for (const group of groups) {
     group.addEventListener("toggle", () => {
@@ -46,7 +47,10 @@ export function initSiteNav(header: HTMLElement): void {
 
   document.addEventListener("click", (event) => {
     const target = event.target;
-    if (target instanceof Node && !nav.contains(target)) closeGroups();
+    if (!(target instanceof Node)) return;
+    for (const group of groups) {
+      if (group.open && !group.contains(target)) group.open = false;
+    }
   });
 
   document.addEventListener("keydown", (event) => {
