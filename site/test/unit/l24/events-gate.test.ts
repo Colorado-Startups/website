@@ -44,28 +44,28 @@ SUMMARY:Founder Coffee — Denver
 LOCATION:Enterprise Coworking RiNo\\, 3000 Lawrence St\\, Denver\\, CO 80205\\, USA
 DESCRIPTION:Coffee for founders.\\nRSVP at https://lu.ma/founder-coffee`;
 
-// A banned phrase sits in the description, which the page never shows: the
-// event still stays off, because its link would lead there. The sample uses a
-// public rule; the private avoid list never appears in tests (#552).
-const AVOID = `UID:avoid@test
+// A hygiene violation sits in the description, which the page never shows: the
+// event still stays off, because its record carries an internal path.
+const INTERNAL_DESC = `UID:avoid@test
 DTSTART:20261023T010000Z
 DTEND:20261023T030000Z
 SUMMARY:Fireside chat
 LOCATION:Online
-DESCRIPTION:Why Denver is the Silicon Valley of the Rockies.`;
+DESCRIPTION:Notes saved in /Users/someone/notes for reference.`;
 
-const ELECTION = `UID:election@test
+const PLACEHOLDER_TITLE = `UID:placeholder@test
 DTSTART:20261030T000000Z
-SUMMARY:Go vote watch party
+SUMMARY:Community meetup [TBD]
 LOCATION:ID345\\, 3960 High St\\, Denver\\, CO 80205`;
 
-const LINKED = `UID:linked@test
+const INTERNAL_URL = `UID:linked@test
 DTSTART:20261121T010000Z
 SUMMARY:AI builders night
 LOCATION:Online
-URL:https://coloradoai.us/events/builders`;
+URL:https://example.org/events/builders
+DESCRIPTION:Draft from Reference/2026 notes.`;
 
-const SEEDED = feed(CLEAN, AVOID, ELECTION, LINKED);
+const SEEDED = feed(CLEAN, INTERNAL_DESC, PLACEHOLDER_TITLE, INTERNAL_URL);
 
 const titles = (events: { title: string }[]) => [...new Set(events.map((e) => e.title))];
 
@@ -100,23 +100,20 @@ describe.skipIf(!hasPython)("the content gate on event text (real cs_site_lint.p
     });
   });
 
-  it("drops the avoid-list event and the election event, and says which rule", () => {
+  it("drops events with internal paths or placeholders, and says which rule", () => {
     const { snapshot, dropped } = run(NOW);
     expect(titles(snapshot.events)).toEqual(["Founder Coffee, Denver"]);
     const why = Object.fromEntries(dropped.map((d: { title: string; reason: string }) => [d.title, d.reason]));
-    expect(why["Fireside chat"]).toContain("silicon-valley-of (FAIL)");
-    expect(why["Go vote watch party"]).toContain("election-phrase (FAIL)");
+    expect(why["Fireside chat"]).toContain("internal-path (FAIL)");
+    expect(why["Community meetup [TBD]"]).toContain("placeholder (WARN)");
+    expect(why["AI builders night"]).toContain("internal-path (FAIL)");
   });
 
-  it("drops a coloradoai.us link through Nov 10, 2026 and keeps it from Nov 11", () => {
-    expect(run(NOW).dropped.map((d: { title: string }) => d.title)).toContain("AI builders night");
-    const later = run(new Date("2026-11-11T18:00:00Z"));
-    expect(titles(later.snapshot.events)).toContain("AI builders night");
-  });
-
-  it("finds the term rule ids in the rules file", () => {
+  it("finds the hygiene rule ids in the rules file", () => {
     const ids = termRuleIds(ROOT);
-    for (const id of ["silicon-valley-of", "election-phrase", "coloradoai-link", "placeholder"]) expect(ids.has(id)).toBe(true);
+    for (const id of ["internal-path", "placeholder", "resource-description-url", "resource-description-imperative"]) {
+      expect(ids.has(id)).toBe(true);
+    }
     expect(ids.has("em-dash")).toBe(false);
   });
 });

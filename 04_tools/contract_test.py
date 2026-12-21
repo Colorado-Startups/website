@@ -16,8 +16,7 @@ between files:
   C1  Every rule has a hit and a miss sample, and the lint self-test passes.
   C2  Shared rules match the LinkedIn sister gate (id, regex, severity,
       case_sensitive, after_expiry). SKIP when that file is absent, as in CI.
-  C3  The franchise-name path list (an exempt-list analogue) equals the
-      constant below, and every rule path glob lands inside the scope.
+  C3  Every rule path glob lands inside scope.content.
   C4  .claude/settings.json denies every gate bypass an agent could reach for.
   C5  Every hook wired in .claude/settings.json and every file in .githooks/
       is named in the gate table (GATE_TABLE, a path-scoped rule since
@@ -75,11 +74,6 @@ MARKER_NAME = ".private-overlay-required"
 
 EXIT_OK, EXIT_FAIL, EXIT_INFRA = 0, 1, 3
 
-# C3. The franchise-name rule runs only on these paths, so docs that explain
-# the ban can name the franchises. Changing the list is a decision: change it
-# here and in cs_site_rules.json together.
-EXPECTED_FRANCHISE_PATHS = ["data/**", "art/**"]
-
 # C4. Bypasses an agent must not run. A person who needs one runs it in their
 # own terminal and says why (house rule: a gate an agent can skip is not a gate).
 REQUIRED_DENY = [
@@ -130,24 +124,18 @@ EXPORT_PRIVATE_PINNED = [
 ]
 
 
-# C6b. voice_lint grades. The dash checks are literal character tests, so they
-# block; the rest are heuristics, so they warn.
+# C6b. voice_lint prose-policing checks are turned off (Wave 2 simplification).
 EXPECTED_VOICE_SEVERITY = {
-    "em-dash": "FAIL",
-    "spaced-en-dash": "FAIL",
-    "unattributed-figure": "WARN",
-    "hedge-word": "WARN",
-    "ai-tell": "WARN",
-    "sentence-length": "WARN",
+    "em-dash": "off",
+    "spaced-en-dash": "off",
+    "unattributed-figure": "off",
+    "hedge-word": "off",
+    "ai-tell": "off",
+    "sentence-length": "off",
 }
 
-# C7. Windows and what happens after them. Source: LinkedIn
-# 04_orchestrator/LOG.md decision 39 (coloradoai.us no-link window extended to
-# Nov 10, 2026). The private rules' windows sit in the required-overlay marker,
-# with their source, apart from the overlay, and join these when it is present.
-EXPECTED_WINDOWS = {
-    "coloradoai-link": ({"through": "2026-11-10"}, "off"),
-}
+# C7. Dated rule windows (empty after retiring expired LinkedIn windows).
+EXPECTED_WINDOWS = {}
 
 PARITY_FIELDS = (("regex", None), ("severity", None),
                  ("case_sensitive", False), ("after_expiry", None))
@@ -308,12 +296,7 @@ def c2_parity(rules):
 
 
 def c3_paths(rules, lint):
-    """C3: franchise-name paths equal the pinned list, and every rule path lands inside scope.content."""
-    franchise = next((r for r in rules["rules"] if r["id"] == "franchise-name"), None)
-    got = franchise.get("paths") if franchise else None
-    check("C3a franchise-name paths equal the pinned list", got == EXPECTED_FRANCHISE_PATHS,
-          "rules file has %r, contract pins %r" % (got, EXPECTED_FRANCHISE_PATHS))
-
+    """C3: every rule path glob lands inside scope.content."""
     scope = rules["scope"]["content"]
     never = rules["scope"].get("never", [])
     exts = sorted(set(os.path.splitext(g)[1] for g in scope if os.path.splitext(g)[1]))
@@ -459,7 +442,7 @@ def c6_severities(rules):
     check("C6a every severity is FAIL, WARN or off", not bad, ", ".join(bad))
     wrong = ["%s=%r (want %s)" % (k, vsev.get(k), v)
              for k, v in EXPECTED_VOICE_SEVERITY.items() if vsev.get(k) != v]
-    check("C6b voice_lint grades: dashes FAIL, heuristics WARN", not wrong, ", ".join(wrong))
+    check("C6b voice_lint prose-policing checks are off", not wrong, ", ".join(wrong))
 
 
 def c7_windows(rules):

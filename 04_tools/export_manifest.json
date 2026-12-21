@@ -27,12 +27,14 @@
     "# The private content rules overlay, which never leaves the archive repo",
     "04_tools/cs_site_rules.private.json",
     "04_tools/export_scan_allow.private.json",
-    "04_tools/.private-overlay-required"
+    "04_tools/.private-overlay-required",
+    "04_tools/.archive-repo"
   ],
   "rules": [
     {"glob": "04_tools/cs_site_rules.private.json", "public": false, "reason": "The private avoid list; outside contributors never see its terms"},
     {"glob": "04_tools/export_scan_allow.private.json", "public": false, "reason": "Allowances that name the private avoid list's rules"},
     {"glob": "04_tools/.private-overlay-required", "public": false, "reason": "Marks the archive repo, where the private overlay must load; the public repo has neither (#624)"},
+    {"glob": "04_tools/.archive-repo", "public": false, "reason": "Identifies the private archive repo for Team R2 seeding without coupling to copy rules"},
     {"glob": "data/team/people.yaml", "public": false, "reason": "Personal data; deploys read it from private R2 (ops/runbooks/people-r2.md), and the public repo builds on data/fixtures/team/"},
     {"glob": "site/src/components/team/photos/**", "public": false, "reason": "Team photos are personal data; private R2 holds them"},
     {"glob": "art/workflows/**", "public": false, "reason": "A Comfy template graph whose license is not checked, and a non-commercial model license (art/LICENSES.md); private until Paul's art license review"},

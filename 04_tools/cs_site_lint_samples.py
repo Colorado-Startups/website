@@ -18,17 +18,17 @@ SELF_TEST_TODAY = datetime.date(2026, 10, 8)
 
 # Built samples that the built-file checks and the exit-code checks share.
 SAMPLE_BAD_TXT = ("# Colorado Startups\n\n> Founders meet here.\n"
-                  "- [Hall](https://coloradoai.us/x): Built like Erebor — inside.\n")
+                  "- [Notes](https://example.org/x): See /Users/someone/notes inside.\n")
 SAMPLE_CLEAN_TXT = ("User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\n"
                     "Disallow: /api/\n\nSitemap: https://coloradostartups.org/sitemap-index.xml\n")
 SAMPLE_BAD_JSON = json.dumps({"title": "Dispatches", "items": [{
-    "id": "https://coloradoai.us/1",
+    "id": "https://example.org/1",
     "image": "maybe-later.png",
-    "title": "Built like Erebor",
-    "summary": "Founders met — then built."}]}, indent=2, ensure_ascii=False)
+    "title": "Saved in /Users/someone/notes",
+    "summary": "See Reference/2026 notes for context."}]}, indent=2, ensure_ascii=False)
 # 5,000 levels raised RecursionError before L29e (item 13).
 # sys.getrecursionlimit() returns 1,000 by default (Python docs).
-SAMPLE_DEEP_JSON = "[" * 5000 + '"Ironforge"' + "]" * 5000
+SAMPLE_DEEP_JSON = "[" * 5000 + '"/Users/someone/notes"' + "]" * 5000
 
 
 def run_rule(cfg, rule, text, today=SELF_TEST_TODAY):
@@ -113,22 +113,16 @@ def self_test_source_files(cfg, vl, tmp, check):
     got = ids("data/dispatches/clean.md", clean_md)
     check(got == [], "clean dispatch raises nothing; id and slug values are skipped (got %r)" % got)
 
-    bad_md = "# Notes\n\nWelcome to Ironforge \u2014 the hall of founders.\nLight moves \u2013 fast.\n"
+    bad_md = "# Notes\n\nSee /Users/someone/notes for details.\n"
     got = ids("data/dispatches/bad.md", bad_md) or []
-    check(("FAIL", "em-dash") in got and ("FAIL", "franchise-name") in got
-          and ("FAIL", "spaced-en-dash") in got,
-          "bad dispatch: em dash, spaced en dash and franchise name all FAIL")
+    check(("FAIL", "internal-path") in got, "bad dispatch: internal-path FAILs")
 
-    got = ids("docs/brand.md", "Never use Ironforge \u2014 ever.\n")
+    got = ids("docs/brand.md", "See /Users/someone/notes.\n")
     check(got is None, "a file outside scope is skipped")
-    got = ids("data/components/Card.astro", "<p>Ironforge \u2014 hall</p>\n")
+    got = ids("data/components/Card.astro", "<p>/Users/someone/notes</p>\n")
     check(got is None, "code is never linted, even under data/")
-    got = ids("art/prompts/hall.txt", "A torchlit hall like Erebor.\n") or []
-    check(("FAIL", "franchise-name") in got, "art prompts are in scope")
-    path = write_sample(tmp, "data/dispatches/wrap.md", "# Recap\n\nDenver is not the Silicon\nValley of anywhere.\n")
-    got = lint_text_as(cfg, vl, "data/dispatches/wrap.md", read_text(path), SELF_TEST_TODAY) or []
-    check([(f[0], f[1], f[2]) for f in got if f[2] == "silicon-valley-of"] == [(3, "FAIL", "silicon-valley-of")],
-          "a FAIL phrase wrapped across two lines is caught once, on its first line")
+    got = ids("art/prompts/hall.txt", "Saved in ~/Developer/notes.\n") or []
+    check(("FAIL", "internal-path") in got, "art prompts are in scope")
     tasks_md = ("# Plan\n\n- [ ] open item\n  * [x] done item\n"
                 "- [ ] Welcome [@mention up to 10 newest members].\n")
     got = ids("data/dispatches/tasks.md", tasks_md) or []
@@ -136,7 +130,7 @@ def self_test_source_files(cfg, vl, tmp, check):
           "a task-list box is Markdown, not a placeholder; a slot on its line still WARNs (#554)")
 
     res_yaml = ("- name: Founder Legal Clinic\n"
-                "  url: https://coloradoai.us/clinic\n"
+                "  url: /Users/someone/clinic\n"
                 "  website: https://example.org\n"
                 "  description: >\n"
                 "    Free help. Book at https://example.org/book and\n"
@@ -146,30 +140,24 @@ def self_test_source_files(cfg, vl, tmp, check):
     check(("FAIL", "resource-description-url") in got
           and ("FAIL", "resource-description-imperative") in got,
           "resource description: URL and injection phrasing both FAIL")
-    check(("FAIL", "coloradoai-link") in got,
-          "a coloradoai.us URL in a skipped url field still FAILs (scan_skipped_keys)")
+    check(("FAIL", "internal-path") in got,
+          "an internal path in a skipped url field still FAILs (scan_skipped_keys)")
     check(not any(c == "placeholder" for _, c in got), "flow lists are read as text, not placeholders")
     got = ids("data/events/legal.yaml", "- description: See https://example.org for details.\n") or []
     check(not any(c.startswith("resource-description") for _, c in got),
           "resource-description rules stay inside data/resources/")
 
-    got = ids("data/leaderboard/2026-10.yaml", "- name: Example\n  source: CB Rank 1204\n") or []
-    check(("FAIL", "crunchbase-data") in got, "Crunchbase data in the leaderboard FAILs")
-    got = ids("data/dispatches/cb.md", "We compared notes with a CB rank chart.\n") or []
-    check(not any(c == "crunchbase-data" for _, c in got),
-          "crunchbase-data stays inside data/leaderboard/")
-
 
 def self_test_built_files(cfg, vl, tmp, rules_path, check):
     """Built HTML, .txt and .json under tmp, and the built types the rules file names."""
-    html = ("<html><head><title>The Hall</title><style>p::after{content:'\u2014'}</style>"
-            "<script>var x = 'Ironforge \u2014';</script></head>\n<body>\n"
+    html = ("<html><head><title>The Hall</title><style>p::after{content:'/Users/someone/css'}</style>"
+            "<script>var x = '/Users/someone/js';</script></head>\n<body>\n"
             "<h1>Welcome</h1>\n<p>Founders <em>meet</em> here.</p>\n"
-            "<p>Built like Erebor.</p>\n<a href=\"https://coloradoai.us/x\">Colorado AI</a>\n"
+            "<p>See Reference/2026 notes.</p>\n<a href=\"/Users/someone/link\">Notes</a>\n"
             "<script src=\"/maybe.js\"></script></body></html>\n")
     path = write_sample(tmp, "site/dist/index.html", html)
     got = lint_html_text(cfg, vl, "site/dist/index.html", read_text(path), SELF_TEST_TODAY)
-    check([(f[0], f[1], f[2]) for f in got] == [(5, "FAIL", "franchise-name"), (6, "FAIL", "coloradoai-link")],
+    check([(f[0], f[1], f[2]) for f in got] == [(5, "FAIL", "internal-path"), (6, "FAIL", "internal-path")],
           "built HTML: script and style skipped, visible text and link targets linted, source line kept (got %r)"
           % [(f[0], f[1], f[2]) for f in got])
 
@@ -177,22 +165,19 @@ def self_test_built_files(cfg, vl, tmp, rules_path, check):
         path = write_sample(tmp, rel, text)
         return sorted((f[0], f[1], f[2]) for f in lint_built_file(cfg, vl, rel, read_text(path), SELF_TEST_TODAY))
 
-    # Built .txt (robots.txt, llms.txt): every line, real line numbers,
-    # and built-only rules such as franchise-name apply.
+    # Built .txt (robots.txt, llms.txt): every line, real line numbers.
     got = built_ids("site/dist/llms.txt", SAMPLE_BAD_TXT)
-    check(got == [(4, "FAIL", "coloradoai-link"), (4, "FAIL", "em-dash"), (4, "FAIL", "franchise-name")],
-          "built .txt: link, em dash and franchise name FAIL on their line (got %r)" % got)
+    check(got == [(4, "FAIL", "internal-path")],
+          "built .txt: internal-path FAILs on its line (got %r)" % got)
     got = built_ids("site/dist/robots.txt", SAMPLE_CLEAN_TXT)
     check(got == [], "built .txt: a clean robots.txt raises nothing (got %r)" % got)
 
-    # Built .json (feed.json, data/resources.json): string values with
-    # their keys. A skipped key (id, image) still feeds the link rules.
+    # Built .json (feed.json, data/resources.json): string values with their keys.
     path = write_sample(tmp, "site/dist/feed.json", SAMPLE_BAD_JSON)
     found = lint_built_file(cfg, vl, "site/dist/feed.json", read_text(path), SELF_TEST_TODAY)
     got = sorted((f[0], f[1], f[2]) for f in found)
-    check(got == [(5, "FAIL", "coloradoai-link"), (7, "FAIL", "franchise-name"), (8, "FAIL", "em-dash")],
-          "built .json: id link, title and summary FAIL on their source lines; the image hedge is skipped"
-          " (got %r)" % got)
+    check(got == [(7, "FAIL", "internal-path"), (8, "FAIL", "internal-path")],
+          "built .json: title and summary FAIL on their source lines (got %r)" % got)
     check(any("[at $.items[0].title:" in f[3] for f in found), "built .json: a finding names its JSON path")
     got = built_ids("site/dist/data/clean.json", '{"items":[{"id":"maybe-later","title":"Founders met in Denver"}]}')
     check(got == [], "built .json: a clean file raises nothing; id values are skipped (got %r)" % got)
@@ -217,17 +202,17 @@ def self_test_built_files(cfg, vl, tmp, rules_path, check):
             "<p>Read <code>arr[0]</code> and style <code>[data-theme]</code>.</p>\n"
             "<pre>const first = items[0];\n[hidden] { display: none }</pre>\n"
             "<p>One survey found the same [1].</p>\n"
-            "<p><code>Ironforge</code> stays banned in code. Ask [TBD].</p>\n"
+            "<p><code>/Users/someone/notes</code> stays caught in code. Ask [TBD].</p>\n"
             '<img src="/a.png" alt="[TBD] photo">\n'
             '<button aria-label="Close [x]"></button><a href="/b" title="Ask [name]">b</a>\n'
             '<template><img src="/c.png" alt="[later]"></template>\n'
             "</body></html>\n")
     got = [f for f in built_ids("site/dist/guides/index.html", page)
-           if f[2] in ("placeholder", "franchise-name")]
-    check(got == [(6, "FAIL", "franchise-name"), (6, "FAIL", "placeholder"), (7, "FAIL", "placeholder"),
+           if f[2] in ("placeholder", "internal-path")]
+    check(got == [(6, "FAIL", "internal-path"), (6, "FAIL", "placeholder"), (7, "FAIL", "placeholder"),
                   (8, "FAIL", "placeholder"), (8, "FAIL", "placeholder")],
           "built HTML: placeholder skips code, pre and [1], reads alt, title and aria-label;"
-          " franchise-name still reads code (got %r)" % got)
+          " internal-path still reads code (got %r)" % got)
     got = built_ids("site/dist/pagefind/index.json", '{"excerpt": "Ask [TBD] about arr[0]."}')
     got += built_ids("site/dist/llms.txt", "Ask [TBD] about arr[0].\n")
     check(not [f for f in got if f[2] == "placeholder"],

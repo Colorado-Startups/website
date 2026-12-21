@@ -11,7 +11,7 @@
 //
 //   | Source      | When                                                       | Then                          |
 //   | ----------- | ---------------------------------------------------------- | ----------------------------- |
-//   | committed   | the archive repo (04_tools/.private-overlay-required), and | nothing: people.yaml is       |
+//   | committed   | the archive repo (04_tools/.archive-repo), and             | nothing: people.yaml is       |
 //   |             | people.yaml is there with no marker                        | committed there               |
 //   | r2          | a deploy: WORKERS_CI, CF_PAGES or CS_PEOPLE_REQUIRE set to | read the R2 object; exit 1 if |
 //   |             | anything but 0, false or no                                | it cannot: never fixtures     |
@@ -61,8 +61,8 @@ const PHOTO_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webp|png|jpg)$/;
 // An R2 bucket name, then a plain key: never a path or a flag.
 const OBJECT = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const DEFAULT_OBJECT = "cs-people/people.json";
-/** The tracked file that marks this checkout as the private archive repo (#624). */
-export const ARCHIVE_MARKER = "04_tools/.private-overlay-required";
+/** The tracked file that marks this checkout as the private archive repo. */
+export const ARCHIVE_MARKER = "04_tools/.archive-repo";
 /** The archive repo, the one place ARCHIVE_MARKER may be (#552: the public repo is a fresh one). */
 export const ARCHIVE_REPO = "Colorado-Startups/website-private";
 

@@ -53,7 +53,7 @@ def self_test_exit_codes(tmp, rules_path, check):
     write_sample(tmp, "clean/dist/index.html", "<html><body><p>Founders meet in Denver.</p></body></html>\n")
     write_sample(tmp, "clean/dist/robots.txt", SAMPLE_CLEAN_TXT)
     write_sample(tmp, "clean/dist/data/resources.json", '[{"id":"maybe-later","name":"Founder Legal Clinic"}]')
-    write_sample(tmp, "clean/dist/sitemap-0.xml", "<urlset>Ironforge — hall</urlset>\n")
+    write_sample(tmp, "clean/dist/sitemap-0.xml", "<urlset>/Users/someone/notes</urlset>\n")
     check(main_rc(["--root", tmp, "--quiet", "--built", os.path.join(tmp, "clean/dist")]) == EXIT_OK,
           "--built exits 0 on a clean dist, and skips types scope.built does not name")
 
