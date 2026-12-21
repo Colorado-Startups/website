@@ -216,9 +216,9 @@ export function regionPlacementBreakdown(
   for (const c of dedupedInv.extraCards) add("investors", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
   for (const s of extra?.sponsors ?? []) add("sponsors", placementForRecord({ id: s.id, region: s.region, city: s.hq_city, lat: s.lat, lon: s.lon }, regions));
   for (const m of extra?.mentors ?? []) add("mentors", placementForRecord({ id: m.id, region: m.region, city: m.hq_city, lat: m.lat, lon: m.lon }, regions));
-  if (extra?.contributors && extra.contributorRegions) {
-    inBoundary.contributors += scoreRegionContributors(region, extra.contributors, resolveContributorRegionMap(extra.contributorRegions)).count;
-  }
+  // Contributors opt into a Region Games team without supplying physical coordinates or
+  // addresses, so keep them in top-level counts.contributors rather than asserting
+  // in-boundary or surrounding geographic placement.
   for (const c of cards) if (c.type !== "investor") add("resources", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
   for (const e of events) {
     if (!e.inPerson) continue;

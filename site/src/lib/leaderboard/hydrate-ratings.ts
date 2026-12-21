@@ -127,7 +127,7 @@ export function hydrateBoardRatings(options: HydrateBoardRatingsOptions): Promis
         slot.replaceChildren(p);
       }
 
-      for (const id of data.gated_target_ids ?? []) {
+      for (const id of gatedIds) {
         const slot = slots.get(id);
         if (!slot) continue;
         const p = document.createElement("p");

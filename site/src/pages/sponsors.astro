@@ -75,6 +75,10 @@ const labelFor = (slug: string) =>
         <button type="button" class="filter-pill" data-sort-mode="karma" aria-pressed="false" disabled>World Impact Karma (N &gt;= 5)</button>
         <span class="meta" data-karma-sort-status>Live Karma sorting opens once entries reach 5 verified ratings. Verified $ editions lock in April.</span>
       </div>
+      <div class="notice panel" data-region-filter-notice hidden>
+        <span data-region-filter-text></span>{" "}
+        <a href="/sponsors/">Show all sponsors</a>
+      </div>
       <div class="sponsor-grid">
         {
           sponsorRows.map((sponsor) => (
@@ -150,8 +154,20 @@ const labelFor = (slug: string) =>
 
   const requestedRegion = new URLSearchParams(window.location.search).get("region");
   if (requestedRegion && requestedRegion !== "all") {
+    let visible = 0;
     for (const card of document.querySelectorAll<HTMLElement>("article.sponsor-card")) {
-      card.hidden = card.dataset.region !== requestedRegion;
+      const show = card.dataset.region === requestedRegion;
+      card.hidden = !show;
+      if (show) visible += 1;
+    }
+    const noticeEl = document.querySelector<HTMLElement>("[data-region-filter-notice]");
+    const noticeText = document.querySelector<HTMLElement>("[data-region-filter-text]");
+    if (noticeEl && noticeText) {
+      noticeEl.hidden = false;
+      noticeText.textContent =
+        visible === 0
+          ? `No sponsors found for region "${requestedRegion}".`
+          : `Filtered to region "${requestedRegion}" (${visible} ${visible === 1 ? "sponsor" : "sponsors"}).`;
     }
   }
 

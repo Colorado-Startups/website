@@ -9,6 +9,7 @@ import {
   rankRegions,
   regionContributorLines,
   regionCounts,
+  regionPlacementBreakdown,
 } from "../../../src/lib/regions/activity";
 import { buildContributorRegionMap } from "../../../src/lib/leaderboard/contributors";
 import { regionMarkdown, regionsMarkdown } from "../../../src/lib/regions/markdown";
@@ -301,6 +302,12 @@ describe("activity math", () => {
     expect(regionContributorLines("space-peak", extra)).toBe(42);
     expect(regionContributorLines("photon-mountain", extra)).toBe(42);
     expect(regionContributorLines("fusion-canyon", extra)).toBe(0);
+
+    const breakdown = regionPlacementBreakdown("space-peak", [], [], [], [], REGIONS, extra);
+    expect(breakdown.inBoundary.contributors).toBe(0);
+    expect(breakdown.surrounding.contributors).toBe(0);
+    expect(breakdown.inBoundary.sponsors).toBe(1);
+    expect(breakdown.inBoundary.mentors).toBe(1);
   });
 
   it("ranks all seven regions deterministically by score and tiebreakers including contributor lines", () => {

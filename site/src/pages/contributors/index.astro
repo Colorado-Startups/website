@@ -97,6 +97,11 @@ const description =
         </div>
       </div>
 
+      <div class="notice panel" data-region-filter-notice hidden>
+        <span data-region-filter-text></span>{" "}
+        <a href="/contributors/">Show all contributors</a>
+      </div>
+
       <div class="table-wrap" tabindex="0" role="region" aria-label="Colorado Startups open-source contributor leaderboard">
         <table class="cb-table" id="cb-table">
           <thead>
@@ -262,16 +267,28 @@ const description =
   const winButtons = [...document.querySelectorAll<HTMLButtonElement>(".cb-win-btn")];
   const rawRegion = new URLSearchParams(window.location.search).get("region") ?? "";
   const initialRegion = rawRegion === "all" ? "" : rawRegion;
+  const noticeEl = document.querySelector<HTMLElement>("[data-region-filter-notice]");
+  const noticeText = document.querySelector<HTMLElement>("[data-region-filter-text]");
 
   const applyFilter = () => {
     const trimmed = filterInput instanceof HTMLInputElement ? filterInput.value.trim().toLowerCase() : "";
     const handleOnly = trimmed.startsWith("@");
     const q = handleOnly ? trimmed.slice(1) : trimmed;
+    let visible = 0;
     for (const row of rows) {
       const hay = handleOnly ? (row.dataset.handle ?? "") : (row.dataset.search ?? "");
       const matchesText = q.length === 0 || hay.includes(q);
       const matchesRegion = !initialRegion || row.dataset.region === initialRegion;
-      row.hidden = !(matchesText && matchesRegion);
+      const show = matchesText && matchesRegion;
+      row.hidden = !show;
+      if (show) visible += 1;
+    }
+    if (noticeEl && noticeText && initialRegion) {
+      noticeEl.hidden = false;
+      noticeText.textContent =
+        visible === 0
+          ? `No opted-in contributors found for region "${initialRegion}" yet.`
+          : `Filtered to region "${initialRegion}" (${visible} ${visible === 1 ? "contributor" : "contributors"}).`;
     }
   };
 

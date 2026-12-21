@@ -108,10 +108,15 @@ test("/regions/ map thumbnails keep their focus ring inside the card", async ({ 
   await page.goto("/regions/");
   const link = page.locator("a.colorado-map--thumb").first();
   // Reach it by keyboard, as a visitor tabbing through the page does: a ring shows on keyboard focus.
-  for (let i = 0; i < 80; i++) {
+  let reached = false;
+  for (let i = 0; i < 200; i++) {
     await page.keyboard.press("Tab");
-    if (await link.evaluate((a) => a === document.activeElement)) break;
+    if (await link.evaluate((a) => a === document.activeElement)) {
+      reached = true;
+      break;
+    }
   }
+  expect(reached, "reached the map thumbnail by keyboard Tab").toBe(true);
   const ring = await link.evaluate((a) => {
     const style = getComputedStyle(a);
     return { visible: a.matches(":focus-visible"), offset: parseFloat(style.outlineOffset), width: parseFloat(style.outlineWidth), drawn: style.outlineStyle };
