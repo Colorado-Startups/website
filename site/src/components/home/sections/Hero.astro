@@ -1,79 +1,227 @@
 ---
-// Home's first section: the name, one primary gold action (Download Colympus),
-// and compact links for Founders Guild, Join the Slack, and Join the LinkedIn
-// Group. Join the Slack opens a Google Form, and the note under it says so (#128).
+// Home's first section: a sunlit panoramic Colorado alpine stage with looping
+// ambient brand motion, golden wind arcs, one left-aligned primary gold action
+// (Download Colympus), and compact links for Founders Guild, Join the Slack,
+// and Join the LinkedIn Group. Join the Slack opens a Google Form, and the note
+// under it says so (#128).
 //
-// The statewide map comes right under it in the Where band (home-budget.test.ts
-// keeps each band at 60 visible words or fewer and the page at 450 or fewer).
+// The backdrop uses AmbientClip posterMode="css" with zero <img> tags so the
+// Colorado map relief remains the first <img> in <main> (map-first.test.ts).
+// home-budget.test.ts keeps each band at 60 visible words or fewer and the
+// page at 450 or fewer.
 import { WAYS_IN } from "@cs/shared";
 
 import { SLACK_JOIN } from "../../../lib/communitas/join";
 import { joinAttrs, trackAttrs } from "../../../lib/track-attrs";
+import AmbientClip from "../../media/AmbientClip.astro";
 import Button from "../../ui/Button.astro";
 ---
 
 <section class="hero" aria-labelledby="home-title">
-  <div class="wrap hero__row">
-    <div class="hero__name">
-      <h1 id="home-title">Colorado Startups</h1>
-      <p class="lede">Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.</p>
-    </div>
-    <div class="hero__join">
-      <Button size="lg" href="/colympus/" {...trackAttrs("join_click", { where: "home-hero-colympus" })}>Download Colympus</Button>
-      <div class="hero__links">
-        <Button variant="quiet" class="hero__compact" href={WAYS_IN.discourse} {...trackAttrs("join_click", { where: "home-hero-founders" })}>Founders Guild</Button>
-        <Button variant="quiet" class="hero__compact" href={SLACK_JOIN.href} aria-describedby={SLACK_JOIN.noteId} {...joinAttrs("home-hero")}>{SLACK_JOIN.label}</Button>
-        <Button variant="quiet" class="hero__compact" href={WAYS_IN["linkedin-group"]} {...joinAttrs("home-hero", "linkedin-group")}>Join the LinkedIn Group</Button>
+  <div class="wrap">
+    <div class="hero__stage">
+      <AmbientClip
+        clip="photonics"
+        poster="/art/brand/boulder-1440.webp"
+        posterMode="css"
+        decorative
+        class="hero__backdrop"
+      />
+      <div class="hero__veil" aria-hidden="true"></div>
+      <svg
+        class="hero__arcs"
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 1200 260"
+        preserveAspectRatio="none"
+      >
+        <path class="hero__arc hero__arc--primary" d="M-40 218 C 260 120, 620 250, 1240 42" />
+        <path class="hero__arc hero__arc--secondary" d="M-40 242 C 340 165, 760 220, 1240 96" />
+        <path class="hero__arc hero__arc--fine" d="M420 -10 C 660 105, 920 125, 1240 62" />
+      </svg>
+      <div class="hero__content">
+        <h1 id="home-title">Colorado Startups</h1>
+        <p class="lede">Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.</p>
+        <div class="hero__actions">
+          <Button size="lg" href="/colympus/" {...trackAttrs("join_click", { where: "home-hero-colympus" })}>Download Colympus</Button>
+          <div class="hero__links">
+            <Button variant="quiet" class="hero__compact" href={WAYS_IN.discourse} {...trackAttrs("join_click", { where: "home-hero-founders" })}>Founders Guild</Button>
+            <Button variant="quiet" class="hero__compact" href={SLACK_JOIN.href} aria-describedby={SLACK_JOIN.noteId} {...joinAttrs("home-hero")}>{SLACK_JOIN.label}</Button>
+            <Button variant="quiet" class="hero__compact" href={WAYS_IN["linkedin-group"]} {...joinAttrs("home-hero", "linkedin-group")}>Join the LinkedIn Group</Button>
+          </div>
+        </div>
+        <p class="meta" id={SLACK_JOIN.noteId}>{SLACK_JOIN.note}</p>
       </div>
-      <p class="meta" id={SLACK_JOIN.noteId}>{SLACK_JOIN.note}</p>
     </div>
   </div>
 </section>
 
 <style>
   .hero {
-    padding-block: var(--s-5) var(--s-3);
+    padding-block: var(--s-3) var(--s-2);
     background: var(--c-ground);
   }
-  .hero__row {
-    display: grid;
-    gap: var(--s-3) var(--s-6);
-    align-items: end;
+  .hero__stage {
+    position: relative;
+    overflow: hidden;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-ground));
+    border-radius: var(--r-card);
+    background: linear-gradient(
+      110deg,
+      var(--c-ground) 0%,
+      color-mix(in oklab, var(--c-ground) 86%, var(--c-molten)) 58%,
+      color-mix(in oklab, var(--c-surface) 70%, var(--c-night)) 100%
+    );
+    box-shadow:
+      inset 0 var(--line-hair) 0 color-mix(in oklab, var(--c-ground) 90%, transparent),
+      0 8px 24px color-mix(in oklab, var(--c-text) 7%, transparent);
+    isolation: isolate;
   }
-  .hero h1 {
-    margin: 0 0 var(--s-2);
+  /* Hide the raster backdrop below 47.5rem so mobile stays compact and the
+     Colorado map relief remains the LCP element. */
+  .hero__stage > :global(.hero__backdrop) {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    background-position: right center;
+    background-size: cover;
+    pointer-events: none;
   }
-  .hero .lede {
-    margin: 0;
+  .hero__veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      color-mix(in oklab, var(--c-ground) 96%, var(--c-molten)) 0%,
+      color-mix(in oklab, var(--c-ground) 89%, var(--c-molten)) 52%,
+      color-mix(in oklab, var(--c-ground) 40%, transparent) 84%,
+      color-mix(in oklab, var(--c-ground) 20%, transparent) 100%
+    );
   }
-  .hero__join {
+  .hero__arcs {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .hero__arc {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .hero__arc--primary {
+    stroke: color-mix(in oklab, var(--c-accent) 62%, transparent);
+    stroke-width: 2.5;
+  }
+  .hero__arc--secondary {
+    stroke: color-mix(in oklab, var(--c-accent-ledge) 28%, transparent);
+    stroke-width: 1.5;
+  }
+  .hero__arc--fine {
+    stroke: color-mix(in oklab, var(--c-molten) 72%, var(--c-accent));
+    stroke-width: 1.25;
+    opacity: 0.65;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__arc--primary {
+      stroke-dasharray: 280 26;
+      animation: hero-wind 3.6s ease-out 1 both;
+    }
+    .hero__arc--secondary {
+      stroke-dasharray: 180 34;
+      animation: hero-wind 4.4s ease-out 1 reverse both;
+    }
+  }
+  @keyframes hero-wind {
+    from {
+      stroke-dashoffset: 0;
+    }
+    to {
+      stroke-dashoffset: -612;
+    }
+  }
+  .hero__content {
+    position: relative;
+    z-index: 3;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--s-2);
+    max-width: 50rem;
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(1.95rem, 7vw, 2.5rem);
+  }
+  .hero .lede {
+    margin: 0;
+    max-width: 62ch;
+    font-size: var(--t-step--1);
+    line-height: 1.4;
+  }
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-3);
   }
   .hero__links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-1) var(--s-3);
+    gap: 0 var(--s-2);
   }
   .hero__links :global(.hero__compact) {
     min-height: var(--size-tap);
-    padding-inline: var(--s-2);
-    font-size: var(--t-step--1);
+    padding-inline: var(--s-1);
+    font-size: 0.875rem;
+  }
+  .hero__links :global(.hero__compact:first-child) {
+    padding-inline-start: 0;
   }
   .hero .meta {
     margin: 0;
+    font-size: 0.875rem;
   }
   @media (min-width: 47.5rem) {
-    .hero__row {
-      grid-template-columns: minmax(0, 1fr) auto;
+    .hero {
+      padding-block: var(--s-4) var(--s-2);
     }
-    .hero__join {
-      align-items: flex-end;
+    .hero__stage {
+      padding: var(--s-4) var(--s-6);
+      border-width: var(--line-edge);
+    }
+    .hero__stage > :global(.hero__backdrop) {
+      display: block;
+    }
+    .hero h1 {
+      font-size: clamp(var(--t-step-3), 4.5vw, var(--t-step-5));
+    }
+    .hero .lede {
+      font-size: var(--t-step-0);
+      line-height: 1.42;
+    }
+    .hero__actions {
+      gap: var(--s-2) var(--s-4);
     }
     .hero__links {
-      justify-content: flex-end;
+      gap: 0 var(--s-3);
+    }
+    .hero__links :global(.hero__compact) {
+      padding-inline: var(--s-2);
+      font-size: var(--t-step--1);
+    }
+    .hero__links :global(.hero__compact:first-child) {
+      padding-inline-start: 0;
+    }
+    .hero__arcs {
+      opacity: 0.9;
     }
   }
 </style>
