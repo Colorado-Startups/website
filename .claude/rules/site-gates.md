@@ -29,7 +29,7 @@ Local git hooks run only fast checks: the 4 hygiene checks in `04_tools/cs_site_
 | Check / Flow | Status | Notes |
 | --- | --- | --- |
 | `site-tests`, `e2e`, `DCO` | **Required** | Ruleset `27158066` (`main: required checks, squash only`) requires these checks, resolved review threads, and `--squash` merges. |
-| `content-gates`, `secret-scan`, `pages`, `CodeQL`, `export-dry-run` | Advisory | Run on PRs / pushes to `main` and report findings; `site-contract`, `mcp-registry`, `visual-check`, `cloud-test`, `ai-visibility`, and `dependency-age` run on relevant paths or dispatch. |
+| `content-gates`, `secret-scan`, `pages`, `CodeQL` | Advisory | Run on PRs / pushes to `main` and report findings; `export-dry-run`, `site-contract`, `mcp-registry`, `visual-check`, `cloud-test`, `ai-visibility`, and `dependency-age` run on relevant paths or dispatch. |
 | Production deploy | Direct on merge | Cloudflare Workers Builds deploys `coloradostartups-site` automatically on merge to `main`. |
 
 ## Settings Rationale (`.claude/settings.json`)
