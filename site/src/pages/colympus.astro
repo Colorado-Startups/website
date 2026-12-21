@@ -1,10 +1,15 @@
 ---
-// /colympus/: public product/marketing landing URL for the Colympus desktop
-// app (App Store Connect & Microsoft Partner Center). Indexable and included
-// in the sitemap.
+// /colympus/: public product landing page and purchase-ready Character Shop
+// for the Colympus desktop app (App Store Connect & Microsoft Partner Center).
+// Indexable and included in the sitemap.
+import { WAYS_IN } from "@cs/shared";
+
+import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
+import Panel from "../components/ui/Panel.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
+  buyState,
   BYOK_PROVIDERS,
   CAPABILITIES,
   COLYMPUS_DISCLOSURE,
@@ -12,40 +17,164 @@ import {
   COLYMPUS_LINUX_RELEASE,
   COLYMPUS_REPO,
   COLYMPUS_WIKI,
+  IAP_TIERS,
   PLATFORMS,
+  PRICING,
   PRIVACY_CONTROLS,
+  STORE_NOTES,
   TEAMMATES,
+  teammatePortrait,
 } from "../lib/colympus/colympus";
 
+const buy = buyState();
 const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROVIDERS.at(-1)}`;
 ---
 
 <BaseLayout
   title="Colympus"
-  description="Colympus is a desktop coworking space uniting 10 Colorado Startups AI agents with free Sample Mode, local Ollama, BYOK OS Keychain custody, and zero telemetry."
+  description="Colympus is a free ($0) desktop coworking space uniting 10 Colorado Startups AI agents with Sample Mode, optional $99.99 teammate or $499.99 Full Team Pack IAPs, local Ollama, BYOK OS Keychain custody, and zero telemetry."
 >
-  <section class="section section--lit colympus-hero" aria-labelledby="colympus-title">
+  <section class="section section--lit colympus-hero" aria-labelledby="colympus-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
-      <p class="kicker">Desktop coworking space</p>
+      <p class="kicker">{buy.kicker}</p>
       <h1 id="colympus-title">Colympus</h1>
       <p class="lede">
-        One focused desktop workspace uniting all 10 mythical Colorado Startups AI teammates. Explore every desk free in
-        Sample Mode, keep keys in your OS Keychain or Credential Locker, and approve actions before they run.
+        Download free ({PRICING.download}) to join the Founders Guild and try all 10 mythical Colorado Startups AI
+        teammates in offline Sample Mode. Keep keys in your OS Keychain or Credential Locker, and approve actions before
+        they run.
       </p>
       <p class="btn-row">
-        <Button variant="primary" href="#teammates">Meet the 10 teammates</Button>
-        <Button variant="secondary" href="#platforms">Download free for Linux</Button>
-        <Button variant="secondary" href="/support/">Support</Button>
+        <Button variant="primary" href="#download">Download Colympus ({PRICING.download})</Button>
+        <Button variant="secondary" href="#teammates">Shop all 10 characters</Button>
+        <Button variant="secondary" href={WAYS_IN.discourse}>Founders Guild</Button>
+        <Button variant="quiet" href="/support/">Support</Button>
         <Button variant="quiet" href="/privacy/#colympus-desktop-app">Privacy details</Button>
       </p>
       <p class="ai-note" data-disclosure>{COLYMPUS_DISCLOSURE}</p>
     </div>
   </section>
 
-  <section class="section section--band" id="teammates" aria-labelledby="teammates-title">
+  <section class="section section--band" id="download" aria-labelledby="download-title">
+    <div class="wrap stack">
+      <h2 id="download-title">Download and Character Shop Pricing</h2>
+      <Panel raised class="colympus-buy" data-buy={buy.mode}>
+        <p class="colympus-price">
+          <span class="colympus-price__amount">{PRICING.download}</span>
+          <span>
+            free download with Sample Mode. Optional one-time IAPs: {PRICING.teammateIap} per teammate or{" "}
+            {PRICING.fullTeamPack} Full Team Pack.
+          </span>
+        </p>
+        <ul class="colympus-stores" role="list" data-stores>
+          {
+            buy.options.map((o) => (
+              <li class="colympus-store" data-os={o.os}>
+                <div class="colympus-store__meta">
+                  <span class="colympus-store__computer">{o.computer}</span>
+                  <span class="colympus-store__name">
+                    {o.storeName} (<code>{o.appId}</code>)
+                  </span>
+                </div>
+                <p class="colympus-store__how">{o.how}</p>
+                <div class="colympus-store__action">
+                  {
+                    o.store ? (
+                      <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    ) : (
+                      <Badge tone="gold">{o.comingSoon ?? "In store review"}</Badge>
+                    )
+                  }
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+        {buy.pending && <p><Badge tone="gold">{buy.pending}</Badge></p>}
+        <p class="meta" data-buy-note>{buy.note}</p>
+        {
+          buy.pending && (
+            <p class="btn-row">
+              <Button variant="secondary" href="#platforms">Download free for Linux (v1.1.0)</Button>
+              <Button variant="secondary" href={WAYS_IN.discourse}>Founders Guild</Button>
+              <Button variant="quiet" href={WAYS_IN.newsletter}>Get the newsletter</Button>
+            </p>
+          )
+        }
+        {STORE_NOTES.map((n) => <p class="meta" data-store-note>{n}</p>)}
+      </Panel>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Colympus pricing tiers">
+        <table class="colympus-table" data-pricing-tiers>
+          <thead>
+            <tr>
+              <th scope="col">Tier</th>
+              <th scope="col">Price</th>
+              <th scope="col">Platforms</th>
+              <th scope="col">Included</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              IAP_TIERS.map((tier) => (
+                <tr>
+                  <th scope="row">{tier.tier}</th>
+                  <td>{tier.price}</td>
+                  <td>{tier.platforms}</td>
+                  <td>{tier.detail}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="teammates" aria-labelledby="teammates-title">
     <div class="wrap stack">
       <h2 id="teammates-title">The 10 AI teammates</h2>
-      <p>Each teammate is an AI agent with a focused role, Sample Mode prompts, and explicit handoff paths.</p>
+      <p>
+        Every teammate runs free in Sample Mode. Unlock individual characters for {PRICING.teammateIap} or all 10 with
+        the {PRICING.fullTeamPack} Full Team Pack.
+      </p>
+      <ul class="shop-grid" role="list" data-teammate-cards>
+        {
+          TEAMMATES.map((t) => {
+            const pic = teammatePortrait(t);
+            return (
+              <li class="panel shop-card" data-teammate-card={t.slug}>
+                <div class="shop-card__head">
+                  <figure class="shop-card__pic" data-teammate-pic={t.artKey}>
+                    <img
+                      src={pic.src}
+                      srcset={pic.srcset}
+                      sizes="7rem"
+                      width="112"
+                      height="112"
+                      alt={pic.alt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </figure>
+                  <div class="shop-card__title">
+                    <h3>{t.name}</h3>
+                    <p class="shop-card__role">{t.title}</p>
+                    <p class="meta">{t.role}</p>
+                  </div>
+                </div>
+                <p class="shop-card__focus">{t.focus}</p>
+                <p class="meta shop-card__price">
+                  {PRICING.download} Sample Mode · {t.unlockPrice} unlock · Included in {PRICING.fullTeamPack} Pack
+                </p>
+                <p class="btn-row shop-card__actions">
+                  {t.appPage && <Button variant="secondary" href={t.appPage}>{t.name} App</Button>}
+                  <Button variant="quiet" href={t.repoUrl}>GitHub</Button>
+                </p>
+              </li>
+            );
+          })
+        }
+      </ul>
       <div class="table-scroll" tabindex="0" role="region" aria-label="The 10 Colympus AI teammates">
         <table class="colympus-table" data-teammates>
           <thead>
@@ -73,7 +202,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     </div>
   </section>
 
-  <section class="section section--lit" id="how-it-works" aria-labelledby="how-title">
+  <section class="section section--band" id="how-it-works" aria-labelledby="how-title">
     <div class="wrap stack">
       <h2 id="how-title">How Colympus works</h2>
       <div class="cap-grid" data-capabilities>
@@ -89,7 +218,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     </div>
   </section>
 
-  <section class="section section--band" id="platforms" aria-labelledby="platforms-title">
+  <section class="section section--lit" id="platforms" aria-labelledby="platforms-title">
     <div class="wrap stack">
       <h2 id="platforms-title">Platforms and open source</h2>
       <p>Colympus runs on macOS, Windows, and Linux. Start free in Sample Mode on every platform.</p>
@@ -128,7 +257,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     </div>
   </section>
 
-  <section class="section section--lit" id="privacy-and-security" aria-labelledby="privacy-title">
+  <section class="section section--band" id="privacy-and-security" aria-labelledby="privacy-title">
     <div class="wrap stack">
       <h2 id="privacy-title">Privacy, BYOK, and zero telemetry</h2>
       <p>
@@ -169,11 +298,112 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
       radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 22%, transparent), transparent 70%),
       var(--c-ground);
   }
+  #download,
   #teammates,
   #how-it-works,
   #platforms,
   #privacy-and-security {
     scroll-margin-top: var(--s-7);
+  }
+  :global(.colympus-buy) > * {
+    margin: 0;
+  }
+  :global(.colympus-buy) > * + * {
+    margin-top: var(--s-3);
+  }
+  .colympus-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .colympus-price__amount {
+    font-size: var(--t-step-3);
+    font-weight: 700;
+  }
+  .colympus-stores {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .colympus-store {
+    display: grid;
+    gap: var(--s-2);
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .colympus-store__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .colympus-store__computer {
+    font-weight: 700;
+  }
+  .colympus-store__how {
+    margin: 0;
+  }
+  .shop-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .shop-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+  .shop-card > p {
+    margin: 0;
+  }
+  .shop-card__head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .shop-card__pic {
+    flex: none;
+    inline-size: 7rem;
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--c-surface-2);
+    box-shadow: 0 0 0 var(--line-bold) var(--c-accent);
+  }
+  .shop-card__pic img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: right center;
+  }
+  .shop-card__title {
+    display: grid;
+    gap: var(--s-1);
+    min-inline-size: 0;
+  }
+  .shop-card__title h3 {
+    margin: 0;
+    font-size: var(--t-step-1);
+  }
+  .shop-card__title p {
+    margin: 0;
+  }
+  .shop-card__role {
+    font-weight: 700;
+    font-size: var(--t-step--1);
+  }
+  .shop-card__focus {
+    flex: 1 1 auto;
+  }
+  .shop-card__actions {
+    margin-top: auto;
   }
   .table-scroll {
     overflow-x: auto;

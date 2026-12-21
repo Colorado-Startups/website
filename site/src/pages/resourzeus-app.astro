@@ -1,6 +1,7 @@
 ---
 import { WAYS_IN } from "@cs/shared";
 
+import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -41,6 +42,7 @@ const STEPS = [
       <p class="kicker">{buy.kicker}</p>
       <h1 id="rz-title">Resourzeus App</h1>
       <p class="lede">Build and sync exhaustive community resource directories (startups, investors, sponsors, or custom) for Mac, Windows, and free open-source Linux.</p>
+      <ColympusPrimaryCta character="Resourzeus" />
       <p data-apps>Works with {apps} over Streamable HTTP MCP on free Cloudflare Workers Static Assets.</p>
       <p class="rz-promise"><strong>Nothing runs or deploys until you click Approve.</strong></p>
       <div class="rz-own" data-own-account>
@@ -93,6 +95,7 @@ const STEPS = [
       </div>
 
       <Panel raised class="rz-buy" data-buy={buy.mode}>
+        <ColympusPrimaryCta character="Resourzeus" compact />
         <p class="rz-price">
           <span class="rz-price__amount">{SALE.price}</span>
           <span>once. Every {SALE.updates} update.</span>
@@ -105,7 +108,7 @@ const STEPS = [
                 <span class="rz-store__how">{o.how}</span>
                 {o.store && (
                   <span class="btn-row rz-store__links">
-                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    <Button variant="secondary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
                   </span>
                 )}
               </li>

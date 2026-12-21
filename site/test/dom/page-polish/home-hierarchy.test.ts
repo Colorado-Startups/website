@@ -3,23 +3,28 @@ import { describe, expect, it } from "vitest";
 
 import { readDist } from "../pages";
 
-// The home hero leads with one gold action, Join the Slack (#201), and the
-// redesign (2026-11-15) puts the LinkedIn Group beside it as the one bronze
-// button: Paul asked for the Slack and the LinkedIn Group first.
+// The home hero leads with one gold action, Download Colympus (/colympus/),
+// with compact quiet links for Founders Guild, Join the Slack, and Join the
+// LinkedIn Group alongside it (Board #13 Card #1).
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const hero = home.querySelector("main .hero")!;
 
 describe("home hero actions", () => {
-  it("has one gold button, Join the Slack", () => {
+  it("has one gold button, Download Colympus", () => {
     const gold = [...hero.querySelectorAll(".btn--gold")];
     expect(gold).toHaveLength(1);
-    expect(gold[0]!.getAttribute("href")).toBe(WAYS_IN.slack);
+    expect(gold[0]!.getAttribute("href")).toBe("/colympus/");
+    expect(gold[0]!.textContent?.trim()).toBe("Download Colympus");
   });
 
-  it("shows the LinkedIn Group as the one bronze button", () => {
-    const bronze = [...hero.querySelectorAll(".btn--bronze")];
-    expect(bronze.map((a) => a.getAttribute("href"))).toEqual([WAYS_IN["linkedin-group"]]);
+  it("shows Founders Guild, Join the Slack, and Join the LinkedIn Group as compact quiet links", () => {
+    const quiet = [...hero.querySelectorAll(".btn--quiet")];
+    expect(quiet.map((a) => a.getAttribute("href"))).toEqual([
+      WAYS_IN.discourse,
+      WAYS_IN.slack,
+      WAYS_IN["linkedin-group"],
+    ]);
   });
 });
 

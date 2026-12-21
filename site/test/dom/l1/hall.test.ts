@@ -78,11 +78,11 @@ describe("home page", () => {
     expect(home.querySelector('meta[name="description"]')?.getAttribute("content")?.startsWith(DESCRIPTOR)).toBe(true);
   });
 
-  // The redesign (2026-11-15): a first visit joins first, then sees where,
-  // why Colorado, what to explore and how to ask, with the keepers last.
-  it("offers the Slack and the LinkedIn Group first, each through WAYS_IN", () => {
+  // Board #13 Card #1: Download Colympus leads the hero, followed by compact
+  // links to Founders Guild, Slack, and the LinkedIn Group.
+  it("offers Download Colympus first, then Founders Guild, Slack, and the LinkedIn Group", () => {
     const hrefs = [...main.querySelectorAll(".hero a.btn")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual([WAYS_IN.slack, WAYS_IN["linkedin-group"]]);
+    expect(hrefs).toEqual(["/colympus/", WAYS_IN.discourse, WAYS_IN.slack, WAYS_IN["linkedin-group"]]);
   });
 
   it("draws the statewide map, with no live-map script on the page", () => {

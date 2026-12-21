@@ -163,6 +163,11 @@ describe("/linken-app/", () => {
     }
   });
 
+  it("leads with Get free inside Colympus in hero and buy panel", () => {
+    expect(text(main.querySelector("[data-colympus-cta] a.btn--gold[href='/colympus/']"))).toBe("Get free inside Colympus");
+    expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Get free inside Colympus");
+  });
+
   it("passes axe (structure and ARIA)", async () => {
     expect(await axeViolations(source)).toEqual([]);
   });

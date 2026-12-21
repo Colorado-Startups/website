@@ -1,6 +1,7 @@
 ---
 import { WAYS_IN } from "@cs/shared";
 
+import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -40,6 +41,7 @@ const STEPS = [
       <p class="kicker">{buy.kicker}</p>
       <h1 id="cl-title">Calendriel App</h1>
       <p class="lede">Calendriel, the topic and region community event calendar builder powered by Mirror of Events, as a desktop app for Mac and Windows.</p>
+      <ColympusPrimaryCta character="Calendriel" />
       <p data-apps>Works with {apps} over Streamable HTTP Remote MCP on free Cloudflare Workers and SQLite Durable Objects.</p>
       <p class="cl-promise"><strong>Nothing runs or deploys until you click Approve.</strong></p>
       <div class="cl-own" data-own-account>
@@ -92,6 +94,7 @@ const STEPS = [
       </div>
 
       <Panel raised class="cl-buy" data-buy={buy.mode}>
+        <ColympusPrimaryCta character="Calendriel" compact />
         <p class="cl-price">
           <span class="cl-price__amount">{SALE.price}</span>
           <span>once. Every {SALE.updates} update.</span>
@@ -104,7 +107,7 @@ const STEPS = [
                 <span class="cl-store__how">{o.how}</span>
                 {o.store && (
                   <span class="btn-row cl-store__links">
-                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    <Button variant="secondary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
                   </span>
                 )}
               </li>

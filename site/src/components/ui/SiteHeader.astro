@@ -6,8 +6,6 @@
 // open first and then shifted (CLS 0.186, L22). Without JavaScript the
 // <noscript> style shows the nav open and hides the toggle. The items and the
 // current-page test live in nav.ts.
-import { WAYS_IN } from "@cs/shared";
-
 import { joinAttrs } from "../../lib/track-attrs";
 import { brandArt } from "../art/art-assets";
 import AskButton from "./header/AskButton.astro";
@@ -46,8 +44,7 @@ const here = Astro.url.pathname;
       {/* Slots for K1 (Ask anywhere: the Search button) and W8 (your region: its crest, or Pick your region). */}
       <AskButton />
       <YourRegion />
-      <a class="btn btn--gold cta" href={WAYS_IN.slack} aria-describedby="header-slack-note" {...joinAttrs("header")}>Join the Slack</a>
-      <span class="cta-note" id="header-slack-note">Opens a Google Form.</span>
+      <a class="btn btn--gold cta" href="/colympus/" {...joinAttrs("header")}>Download Colympus</a>
     </nav>
   </div>
   <noscript>
@@ -183,7 +180,7 @@ const here = Astro.url.pathname;
       flex-wrap: nowrap;
     }
     nav ul {
-      column-gap: 0.65rem;
+      column-gap: 0.55rem;
       flex-wrap: nowrap;
     }
     nav ul a {
@@ -242,17 +239,6 @@ const here = Astro.url.pathname;
       white-space: nowrap;
     }
   }
-  /* "Join the Slack" opens a Google Form (#128). On the one-row header the note
-     is for screen readers only, so the row keeps its width; the open menu
-     shows it. */
-  .cta-note {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   /* Below 1200 px the nav sits behind the menu button, and the open menu is a
      stone shelf under the lintel. Six items and the CTA need about 1,140 px for
      one row (measured in #398); the rest is room for a 17 px classic scrollbar
@@ -293,17 +279,6 @@ const here = Astro.url.pathname;
     }
     .cta {
       align-self: flex-start;
-    }
-    /* In the open menu the note sits under the button, in plain sight. */
-    .cta-note {
-      position: static;
-      width: auto;
-      height: auto;
-      overflow: visible;
-      clip-path: none;
-      white-space: normal;
-      margin-top: calc(-1 * var(--s-2));
-      font-size: var(--t-step--1);
     }
   }
 </style>

@@ -1,6 +1,7 @@
 ---
 import { WAYS_IN } from "@cs/shared";
 
+import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -40,6 +41,7 @@ const STEPS = [
       <p class="kicker">{buy.kicker}</p>
       <h1 id="mp-title">Perkules App</h1>
       <p class="lede">Perkules, an add-on alongside Webseidon, Legallas, Linken, Guildalf, and Assistwen, launches your custom-topic Perks Hub on Mac and Windows.</p>
+      <ColympusPrimaryCta character="Perkules" />
       <p data-apps>Works with {apps} over Remote <code>/mcp</code> on $0 cardless Cloudflare Workers and D1 (zero R2 card gate).</p>
       <p class="mp-promise"><strong>Exclusive partner codes stay redacted from /mcp and unverified visitors.</strong></p>
       <div class="mp-own" data-own-account>
@@ -92,6 +94,7 @@ const STEPS = [
       </div>
 
       <Panel raised class="mp-buy" data-buy={buy.mode}>
+        <ColympusPrimaryCta character="Perkules" compact />
         <p class="mp-price">
           <span class="mp-price__amount">{SALE.price}</span>
           <span>once. Every {SALE.updates} update.</span>
@@ -104,7 +107,7 @@ const STEPS = [
                 <span class="mp-store__how">{o.how}</span>
                 {o.store && (
                   <span class="btn-row mp-store__links">
-                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    <Button variant="secondary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
                   </span>
                 )}
               </li>

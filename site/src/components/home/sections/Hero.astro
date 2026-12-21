@@ -1,22 +1,14 @@
 ---
-// Home's first section: the name, and one gold action, Join the Slack, with
-// the LinkedIn Group second. Join the Slack opens a Google Form, and the note
-// under it says so (#128). Both come from lib/communitas/join.ts, which the
-// doors in Pick your door reuse.
+// Home's first section: the name, one primary gold action (Download Colympus),
+// and compact links for Founders Guild, Join the Slack, and Join the LinkedIn
+// Group. Join the Slack opens a Google Form, and the note under it says so (#128).
 //
-// The statewide map comes right under it, in the Where band (Paul,
-// 2026-11-16: "The homepage should lead with the Colorado map too"), and its
-// relief is the page's first image. The two stay separate bands: one band
-// with all of it would hold 71 words (this band's 23 and the map band's 54 in
-// CI on 2026-11-16, less the map band's heading), and the cap is 60 a band
-// (home-budget.test.ts). So this band is short: on a laptop the name and the
-// buttons share one row, and the map fills most of the first screen below.
-// Golden's painting led here until then; it is an accent in the Keepers band
-// now, at the end of the page.
+// The statewide map comes right under it in the Where band (home-budget.test.ts
+// keeps each band at 60 visible words or fewer and the page at 450 or fewer).
 import { WAYS_IN } from "@cs/shared";
 
 import { SLACK_JOIN } from "../../../lib/communitas/join";
-import { joinAttrs } from "../../../lib/track-attrs";
+import { joinAttrs, trackAttrs } from "../../../lib/track-attrs";
 import Button from "../../ui/Button.astro";
 ---
 
@@ -24,12 +16,14 @@ import Button from "../../ui/Button.astro";
   <div class="wrap hero__row">
     <div class="hero__name">
       <h1 id="home-title">Colorado Startups</h1>
-      <p class="lede">Connect with founders building companies in Colorado.</p>
+      <p class="lede">Connect with founders building companies in Colorado. Try all 10 AI teammates free in Colympus.</p>
     </div>
     <div class="hero__join">
-      <div class="btn-row">
-        <Button size="lg" href={SLACK_JOIN.href} aria-describedby={SLACK_JOIN.noteId} {...joinAttrs("home-hero")}>{SLACK_JOIN.label}</Button>
-        <Button size="lg" variant="secondary" href={WAYS_IN["linkedin-group"]} {...joinAttrs("home-hero", "linkedin-group")}>Join the LinkedIn Group</Button>
+      <Button size="lg" href="/colympus/" {...trackAttrs("join_click", { where: "home-hero-colympus" })}>Download Colympus</Button>
+      <div class="hero__links">
+        <Button variant="quiet" class="hero__compact" href={WAYS_IN.discourse} {...trackAttrs("join_click", { where: "home-hero-founders" })}>Founders Guild</Button>
+        <Button variant="quiet" class="hero__compact" href={SLACK_JOIN.href} aria-describedby={SLACK_JOIN.noteId} {...joinAttrs("home-hero")}>{SLACK_JOIN.label}</Button>
+        <Button variant="quiet" class="hero__compact" href={WAYS_IN["linkedin-group"]} {...joinAttrs("home-hero", "linkedin-group")}>Join the LinkedIn Group</Button>
       </div>
       <p class="meta" id={SLACK_JOIN.noteId}>{SLACK_JOIN.note}</p>
     </div>
@@ -37,35 +31,49 @@ import Button from "../../ui/Button.astro";
 </section>
 
 <style>
-  /* The daylight ground, as the map band below it, so the first screen reads
-     as one: the name and the buttons on top, Colorado under them. */
   .hero {
-    padding-block: var(--s-6) var(--s-4);
+    padding-block: var(--s-5) var(--s-3);
     background: var(--c-ground);
   }
   .hero__row {
     display: grid;
-    gap: var(--s-4) var(--s-7);
+    gap: var(--s-3) var(--s-6);
     align-items: end;
   }
   .hero h1 {
-    margin: 0 0 var(--s-3);
+    margin: 0 0 var(--s-2);
   }
   .hero .lede {
     margin: 0;
   }
-  .hero .meta {
-    margin: var(--s-3) 0 0;
+  .hero__join {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-2);
   }
-  /* A laptop: the buttons stack in a column beside the name, one width, so
-     the band stays one row tall and the map starts high on the screen.
-     A media query cannot read CSS variables: 47.5rem is the 760 px breakpoint. */
+  .hero__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-3);
+  }
+  .hero__links :global(.hero__compact) {
+    min-height: var(--size-tap);
+    padding-inline: var(--s-2);
+    font-size: var(--t-step--1);
+  }
+  .hero .meta {
+    margin: 0;
+  }
   @media (min-width: 47.5rem) {
     .hero__row {
       grid-template-columns: minmax(0, 1fr) auto;
     }
-    .hero__join .btn-row {
-      flex-direction: column;
+    .hero__join {
+      align-items: flex-end;
+    }
+    .hero__links {
+      justify-content: flex-end;
     }
   }
 </style>

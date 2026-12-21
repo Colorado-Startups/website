@@ -66,6 +66,8 @@ describe("/perkules-app/ DOM", () => {
       );
     }
 
+    expect(text(main.querySelector("[data-colympus-cta] a.btn--gold[href='/colympus/']"))).toBe("Get free inside Colympus");
+    expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Get free inside Colympus");
     expect(await axeViolations(page.documentElement.outerHTML)).toEqual([]);
   });
 });

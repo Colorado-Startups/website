@@ -1,6 +1,7 @@
 ---
 import { WAYS_IN } from "@cs/shared";
 
+import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -40,6 +41,7 @@ const STEPS = [
       <p class="kicker">{buy.kicker}</p>
       <h1 id="gp-title">Legallas App</h1>
       <p class="lede">Legallas, the legal AI agent for founders, angels, and funds, as a desktop app for Mac and Windows.</p>
+      <ColympusPrimaryCta character="Legallas" />
       <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers, D1, and R2.</p>
       <p class="gp-promise"><strong>Nothing runs or deploys until you click Approve.</strong></p>
       <div class="gp-own" data-own-account>
@@ -92,6 +94,7 @@ const STEPS = [
       </div>
 
       <Panel raised class="gp-buy" data-buy={buy.mode}>
+        <ColympusPrimaryCta character="Legallas" compact />
         <p class="gp-price">
           <span class="gp-price__amount">{SALE.price}</span>
           <span>once. Every {SALE.updates} update.</span>
@@ -104,7 +107,7 @@ const STEPS = [
                 <span class="gp-store__how">{o.how}</span>
                 {o.store && (
                   <span class="btn-row gp-store__links">
-                    <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    <Button variant="secondary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
                   </span>
                 )}
               </li>

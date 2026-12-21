@@ -1,0 +1,86 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import {
+  buyState,
+  CHECKOUT,
+  IAP_TIERS,
+  PRICING,
+  storeProblem,
+  STORES,
+  TEAMMATES,
+  teammatePortrait,
+} from "../../../src/lib/colympus/colympus";
+
+const repo = path.resolve(__dirname, "../../../..");
+const mac = STORES.find((s) => s.os === "mac")!;
+const windows = STORES.find((s) => s.os === "windows")!;
+const LIVE_STORES = [
+  { ...mac, url: "https://apps.apple.com/us/app/colympus/id1234567890?mt=12" },
+  { ...windows, url: "https://apps.microsoft.com/detail/9P0COLYMPUS1" },
+];
+
+describe("/colympus/ config", () => {
+  it("keeps checkout closed until store listings are approved", () => {
+    expect(CHECKOUT.mode).toBe("closed");
+    const state = buyState(CHECKOUT, STORES);
+    expect(state.pending).toBe("In store review");
+    expect(state.options.map((o) => o.os)).toEqual(["mac", "windows"]);
+    expect(state.options.every((o) => o.store === null)).toBe(true);
+  });
+
+  it("validates Mac App Store and Microsoft Store URLs strictly", () => {
+    expect(storeProblem(mac)).toBeNull();
+    expect(storeProblem(windows)).toBeNull();
+    expect(storeProblem(LIVE_STORES[0]!)).toBeNull();
+    expect(storeProblem(LIVE_STORES[1]!)).toBeNull();
+    expect(storeProblem({ ...mac, url: "http://apps.apple.com/us/app/colympus/id1234567890" })).toMatch(/Mac App Store/);
+    expect(storeProblem({ ...mac, url: "https://evil.example/us/app/colympus/id1234567890" })).toMatch(/Mac App Store/);
+    expect(storeProblem({ ...windows, url: "https://apps.microsoft.com/detail/short" })).toMatch(/Microsoft Store/);
+    expect(storeProblem({ ...windows, url: "https://apps.microsoft.com/detail/9P0COLYMPUS1?hl=en-us" })).toMatch(/Microsoft Store/);
+  });
+
+  it("supports partial-live and full-live store states and rejects live mode with no links", () => {
+    expect(() => buyState({ mode: "live" }, STORES)).toThrow(/at least one store link/);
+
+    const partial = buyState({ mode: "live" }, [LIVE_STORES[0]!, windows]);
+    expect(partial.pending).toBeNull();
+    expect(partial.options[0]!.store?.href).toBe(LIVE_STORES[0]!.url);
+    expect(partial.options[1]!.store).toBeNull();
+    expect(partial.options[1]!.comingSoon).toBe("In store review");
+    expect(partial.note).toMatch(/Mac App Store is live/);
+
+    const full = buyState({ mode: "live" }, LIVE_STORES);
+    expect(full.pending).toBeNull();
+    expect(full.options.every((o) => o.store !== null && o.comingSoon === null)).toBe(true);
+  });
+
+  it("defines pricing tiers for $0 download, $99.99 teammate, and $499.99 Full Team Pack", () => {
+    expect(PRICING).toEqual({ download: "$0", teammateIap: "$99.99", fullTeamPack: "$499.99" });
+    expect(IAP_TIERS.map((t) => t.price)).toEqual(["$0", "$99.99", "$499.99", "$0"]);
+  });
+
+  it("lists all 10 teammates with existing portrait webps on disk and valid appPage files", () => {
+    expect(TEAMMATES).toHaveLength(10);
+    const appPages = TEAMMATES.filter((t) => t.appPage !== null);
+    expect(appPages).toHaveLength(9);
+
+    for (const t of TEAMMATES) {
+      const pic = teammatePortrait(t);
+      expect(pic.alt).toContain("AI agent");
+      expect(existsSync(path.join(repo, "site/public/art/brand", `${t.artKey}-720.webp`)), `${t.slug} 720`).toBe(true);
+      expect(existsSync(path.join(repo, "site/public/art/brand", `${t.artKey}-1280.webp`)), `${t.slug} 1280`).toBe(true);
+      if (t.appPage) {
+        const slug = t.appPage.replace(/^\/|\/$/g, "");
+        expect(existsSync(path.join(repo, "site/src/pages", `${slug}.astro`)), t.appPage).toBe(true);
+      }
+    }
+  });
+
+  it("contains zero em dashes or spaced en dashes in colympus.ts", () => {
+    const source = readFileSync(path.join(repo, "site/src/lib/colympus/colympus.ts"), "utf8");
+    expect(source).not.toMatch(/\u2014|\s\u2013\s/);
+  });
+});

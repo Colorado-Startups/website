@@ -1,6 +1,6 @@
 // S0: the header carries two slots, AskButton (K1, "Ask anywhere") and
 // YourRegion (W8, the visitor's region crest). They sit in the nav after the
-// links and before "Join the Slack". K1 filled AskButton (the Search button
+// links and before "Download Colympus". K1 filled AskButton (the Search button
 // and the Ask dialog). W8 filled YourRegion (the Pick your region link, the
 // chooser and the picked region's crest). Neither changed the rest of the
 // header's markup. The unit project runs in plain Node and cannot compile
@@ -17,16 +17,10 @@ const read = (file: string) => readFileSync(path.join(UI, file), "utf8");
 // Frontmatter, then the template: Astro emits only what follows the second fence.
 const template = (source: string) => source.split("---").slice(2).join("---");
 
-// The header's markup (template up to its <script>) on main at b2a8277, before
-// S0. K1 and W8 change the header on purpose; they update this hash with it.
-// K1 (2026-11-16) filled AskButton and left SiteHeader's own markup alone: the
-// hash still holds, and the check below on AskButton replaces its "renders
-// nothing" check. The header's styles (after the <script>) gained K1's gaps.
-// W8 (2026-11-16) filled YourRegion the same way: only the slot comment's
-// words changed, and the check below on YourRegion replaces its own.
-// M1c (2026-11-16) marks Join the Slack for the click listener; the hash is
-// taken with that one mark removed, so the rest stays pinned.
-const MARKUP_BEFORE_S0 = "129944a847f68aa6ad4daee22e2dbf58b793b0a3052821997bd4225e81b81d4e";
+// The header's markup (template up to its <script>). Updated for Board #13
+// Card #1 when the primary gold CTA changed from "Join the Slack" to
+// "Download Colympus" (/colympus/).
+const MARKUP_BEFORE_S0 = "aaf1769a8de86e1c6f8176d929221d9d50a77b39063cd7b0bc15528070f5cd58";
 
 const SLOTS = [
   { name: "AskButton", step: "K1" },
@@ -82,7 +76,7 @@ describe("header slots", () => {
     });
   }
 
-  it("sit in the nav after the links and before Join the Slack, Ask first", () => {
+  it("sit in the nav after the links and before Download Colympus, Ask first", () => {
     const at = (needle: string) => header.indexOf(needle);
     expect(at("</ul>")).toBeGreaterThan(at('<nav id="site-nav"'));
     expect(at("<AskButton />")).toBeGreaterThan(at("</ul>"));
@@ -101,7 +95,7 @@ describe("header slots", () => {
     expect(createHash("sha256").update(withoutSlots).digest("hex")).toBe(MARKUP_BEFORE_S0);
   });
 
-  it("marks Join the Slack as join_click from the header (M1c)", () => {
-    expect(header).toContain('<a class="btn btn--gold cta" href={WAYS_IN.slack} aria-describedby="header-slack-note" {...joinAttrs("header")}>');
+  it("marks Download Colympus as join_click from the header", () => {
+    expect(header).toContain('<a class="btn btn--gold cta" href="/colympus/" {...joinAttrs("header")}>Download Colympus</a>');
   });
 });
