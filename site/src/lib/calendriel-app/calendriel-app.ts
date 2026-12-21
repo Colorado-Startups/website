@@ -192,7 +192,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Calendriel inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
+  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Calendriel inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
   { title: "Frame topic & regions", text: "Choose your topic keywords, time zone, sub-regions, and Noise Shield blocklist." },
   { title: "Defeat Noise Shield Boss", text: "Preview how relevance multipliers block off-topic webinar and coupon spam." },
   { title: "Connect Cloudflare", text: "Sign in with PKCE OAuth and click Approve in Mirror Seal to deploy your $0 Worker." },

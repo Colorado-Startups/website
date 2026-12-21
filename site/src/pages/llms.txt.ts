@@ -125,7 +125,7 @@ export function buildLlmsTxt(
     `- [Code of Conduct](${link("/code-of-conduct/")}): How we post and treat each other in the Slack and the LinkedIn Group.`,
     `- [Contact](${link("/contact/")}): Email ${CONTACT_EMAIL}, or write to the mailing address in Denver.`,
     `- [Support](${link("/support/")}): Email ${CONTACT_EMAIL}, report bugs or security issues, and get help with coloradostartups.org and Colympus.`,
-    `- [Colympus](${link("/colympus/")}): A free ($0) desktop app to join the Colorado Startups Founders Guild and play the Founder Game (plus a separate guild for founders anywhere), with paid AI teammate unlocks inside Colympus, local Ollama, and BYOK Keychain storage.`,
+    `- [Colympus](${link("/colympus/")}): Download the Colympus app free ($0) and join the Colorado Startups Founders Guild to build with other founders in the state (plus a separate guild for founders anywhere), with paid AI teammate unlocks inside Colympus, local Ollama, and BYOK Keychain storage.`,
     `- [Sponsors](${link("/sponsors/")}): The people and companies who sponsor Colorado Startups through GitHub Sponsors.`,
     "",
     "## Data and feeds",

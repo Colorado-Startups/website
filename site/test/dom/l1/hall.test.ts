@@ -74,6 +74,9 @@ describe("home page", () => {
 
   it("leads with the name; the descriptor opens only the meta description (brand decision 46)", () => {
     expect(text(home.querySelector("h1"))).toBe("Colorado Startups");
+    expect(text(home.querySelector(".hero .lede"))).toBe(
+      "Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.",
+    );
     expect(text(home.querySelector(".hero .lede"))).not.toContain(DESCRIPTOR);
     expect(home.querySelector('meta[name="description"]')?.getAttribute("content")?.startsWith(DESCRIPTOR)).toBe(true);
   });

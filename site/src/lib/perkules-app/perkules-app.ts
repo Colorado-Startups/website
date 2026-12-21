@@ -188,7 +188,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Perkules inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), starting at Endowed L0 (100 / 850 XP).` },
+  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Perkules inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), starting at Endowed L0 (100 / 850 XP).` },
   { title: "Forge topic & repo", text: "Enter your custom topic, community name, and dynamic categories in Labor 1." },
   { title: "Discover offers with AI", text: "Export 13+ AI Desktop configs in Labor 2 so your AI verifies first-party https:// offers into a PR." },
   { title: "Raise $0 cardless Cloudflare Edge", text: "Provision your $0 Cloudflare Worker and D1 database via PKCE in Labor 3." },
