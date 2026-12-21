@@ -28,7 +28,7 @@ const keeperList = andList(keepers);
         <li><a class="community" href={WAYS_IN["linkedin-page"]}>LinkedIn Page</a></li>
         <li><a class="community" href={WAYS_IN.newsletter}>Newsletter</a></li>
         <li><a class="community" href={WAYS_IN.events}>Events</a></li>
-        <li><a class="community" href="/founders/">Founders forum</a></li>
+        <li><a class="community" href="/founders/">Founders Guild</a></li>
         <li><a class="community" href="/get-involved/">Get involved</a></li>
       </ul>
     </nav>
@@ -39,9 +39,21 @@ const keeperList = andList(keepers);
         <li><a href={GUIDES_INDEX.path}>Guides</a></li>
       </ul>
     </nav>
+    <nav aria-label="Explore">
+      <p class="head">Explore</p>
+      <ul>
+        <li><a href="/regions/">Regions</a></li>
+        <li><a href="/map/">3D Map</a></li>
+        <li><a href="/perks/">Perks &amp; Credits</a></li>
+        <li><a href="/colympus/">Colympus</a></li>
+      </ul>
+    </nav>
     <nav aria-label="About">
       <p class="head">About</p>
       <ul>
+        <li><a href="/contribute/">Contribute (Open Source)</a></li>
+        <li><a href="/contributors/">Contributor Leaderboard</a></li>
+        <li><a href="/data/">Open Data &amp; MCP</a></li>
         <li><a href="/team/">Team</a></li>
         <li><a href="/agents/">AI agents</a></li>
         <li><a href="/dispatches/">Dispatches</a></li>
@@ -96,7 +108,7 @@ const keeperList = andList(keepers);
   .grid {
     display: grid;
     /* max-content keeps each link on one line down to the 721 px tablet. */
-    grid-template-columns: 2fr repeat(3, minmax(max-content, 1fr));
+    grid-template-columns: 1.8fr repeat(4, minmax(max-content, 1fr));
     gap: var(--s-6);
   }
   .name {
@@ -122,6 +134,11 @@ const keeperList = andList(keepers);
     margin-top: var(--s-7);
     padding-top: var(--s-5);
     border-top: var(--line-hair) solid color-mix(in oklab, var(--c-on-night) 18%, transparent);
+  }
+  @media (max-width: 1024px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   @media (max-width: 720px) {
     .site-footer {

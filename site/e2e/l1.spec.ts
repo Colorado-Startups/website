@@ -45,13 +45,13 @@ test("the home page's Join the Slack opens /slack/, which _redirects sends to th
   expect(rules).toMatch(/^\/slack\/ https:\/\/docs\.google\.com\/forms\/\S+ 302$/m);
 });
 
-// Step F1: the one form in main is the waitlist, and the first screen's
-// "Join the waitlist" link takes the keyboard to it.
-test("the founders page's one form is the waitlist, and Join the waitlist jumps to it", async ({ page }) => {
+// Step F1: the one form in main is the Founders Guild application, and the
+// first screen's "Apply to join the Guild" link takes the keyboard to it.
+test("the founders page's one form is the waitlist, and Apply to join the Guild jumps to it", async ({ page }) => {
   await page.goto("/founders/");
   await expect(page.locator("main form")).toHaveCount(1);
   await expect(page.locator("main form")).toHaveAttribute("action", "/api/waitlist");
-  await page.locator("main").getByRole("link", { name: "Join the waitlist", exact: true }).click();
+  await page.locator("main").getByRole("link", { name: "Apply to join the Guild", exact: true }).click();
   await expect(page).toHaveURL(/#waitlist$/);
   await expect(page.locator("#waitlist form")).toBeInViewport();
 });

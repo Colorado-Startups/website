@@ -11,10 +11,11 @@
 import ArtImage from "../components/art/ArtImage.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import { CONTACT_EMAIL, mailto } from "../components/info/links";
-import { NAV } from "../components/ui/nav";
+import { isNavGroup, NAV_ITEMS } from "../components/ui/nav";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const ways = [{ href: "/", label: "Home" }, ...NAV];
+const topLinks = NAV_ITEMS.flatMap((entry) => (isNavGroup(entry) ? entry.items : [entry]));
+const ways = [{ href: "/", label: "Home" }, ...topLinks];
 ---
 
 <BaseLayout title="Page not found" description="This page is not on the site." noindex>

@@ -31,7 +31,7 @@ describe("the /founders/ waitlist form", () => {
   });
 
   it("sits under a heading that says what it is", () => {
-    expect(text(section.querySelector("h2"))).toBe("Join the waitlist");
+    expect(text(section.querySelector("h2"))).toBe("Apply to join the Guild");
   });
 
   it("ties a label to every field", () => {
@@ -70,9 +70,9 @@ describe("the /founders/ waitlist form", () => {
     );
   });
 
-  it("says joining is not admission, and that we check people are founders when it opens", () => {
-    expect(text(section)).toContain("Joining the waitlist is not admission.");
-    expect(text(section)).toContain("When the forum opens, we check that each person on it is a founder.");
+  it("says acceptance is required, and that we confirm applicants are founders in Colorado", () => {
+    expect(text(section)).toContain("Acceptance is required to join the Founders Guild.");
+    expect(text(section)).toContain("We review each application to confirm you are a founder building in Colorado");
   });
 
   it("carries one alert per error code, hidden until the Worker sends one back", () => {

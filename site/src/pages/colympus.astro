@@ -46,6 +46,52 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     <div class="wrap stack">
       <h2 id="teammates-title">The 10 AI teammates</h2>
       <p>Each teammate is an AI agent with a focused role, Sample Mode prompts, and explicit handoff paths.</p>
+      <ul class="teammate-grid" role="list" aria-label="Colympus AI teammate portraits">
+        {
+          TEAMMATES.map((t) => (
+            <li class="panel teammate-card" data-teammate-card={t.slug}>
+              {t.artKey ? (
+                <img
+                  class="teammate-card__img"
+                  src={`/art/brand/${t.artKey}-720.webp`}
+                  sizes="(max-width: 760px) 90vw, 360px"
+                  width="720"
+                  height="360"
+                  alt={`${t.name}, ${t.title}: an AI agent from Colorado Startups.`}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <div class="teammate-card__crest" role="img" aria-label={`${t.name}, ${t.title}: an AI agent from Colorado Startups.`}>
+                  <img
+                    src="/art/brand/emblem-512-144.webp"
+                    width="72"
+                    height="72"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span>{t.name}</span>
+                </div>
+              )}
+              <div class="teammate-card__body">
+                <h3>{t.name}</h3>
+                <p class="teammate-card__title">{t.title}</p>
+                <p class="teammate-card__focus">{t.focus}</p>
+                <p class="teammate-card__links">
+                  <a href={t.repoUrl} rel="noopener">GitHub</a>
+                  {t.appPath && (
+                    <>
+                      {" · "}
+                      <a href={t.appPath}>App details</a>
+                    </>
+                  )}
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
       <div class="table-scroll" tabindex="0" role="region" aria-label="The 10 Colympus AI teammates">
         <table class="colympus-table" data-teammates>
           <thead>
@@ -177,6 +223,64 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
   }
   .table-scroll {
     overflow-x: auto;
+  }
+  .teammate-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--s-4);
+  }
+  .teammate-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+  }
+  .teammate-card__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    background: var(--c-surface-2);
+  }
+  .teammate-card__crest {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    aspect-ratio: 2 / 1;
+    background: linear-gradient(135deg, var(--c-sky-wash), var(--c-surface-2));
+    color: var(--c-text);
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+  .teammate-card__body {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-3) var(--s-4) var(--s-4);
+    flex: 1;
+  }
+  .teammate-card__body h3,
+  .teammate-card__body p {
+    margin: 0;
+  }
+  .teammate-card__title {
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+  .teammate-card__focus {
+    font-size: var(--t-step--1);
+  }
+  .teammate-card__links {
+    margin-top: var(--s-2);
+    font-size: var(--t-step--1);
+    font-weight: 700;
   }
   .colympus-table {
     width: 100%;

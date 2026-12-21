@@ -12,6 +12,7 @@ import {
   DISCUSSIONS_URL,
   FLOW,
   GOOD_FIRST_ISSUES_URL,
+  OPEN_SOURCE_REPOS,
   REPO_URL,
   REVIEW_ROWS,
   RUN_COMMANDS,
@@ -25,8 +26,14 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
 <BaseLayout title="Contribute" description="Improve coloradostartups.org: share an idea, pick an issue or open a pull request.">
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
-      <InfoHeader kicker="Build the site with us" title="Contribute">
+      <InfoHeader kicker="Built by the community" title="Contribute">
         <p class="lede">{CONTRIBUTE_INTRO}</p>
+        <div class="btn-row">
+          <a class="btn btn--gold" href="/contributors/">See the Contributor Leaderboard</a>
+          <a class="btn btn--stone" href={GOOD_FIRST_ISSUES_URL}>Pick a good first issue</a>
+          <a class="btn btn--stone" href={DISCUSSIONS_URL}>Share an idea</a>
+          <a class="btn btn--quiet" href="https://github.com/Colorado-Startups">GitHub Org</a>
+        </div>
       </InfoHeader>
 
       <section class="group" aria-labelledby="flow">
@@ -51,6 +58,44 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
           <li><a class="tap-target" href="/contributors/">See the Contributor Leaderboard</a></li>
           <li><a class="tap-target" href={REPO_URL}>Read the code on GitHub</a></li>
         </ul>
+      </section>
+
+      <section class="group" aria-labelledby="repos">
+        <h2 id="repos">Open-source repositories</h2>
+        <p>Every public piece of Colorado Startups lives in its own repository on GitHub. Pick an area and open a pull request.</p>
+        {OPEN_SOURCE_REPOS.map((section) => (
+          <div class="repo-group">
+            <h3>{section.group}</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Repository</th>
+                  <th scope="col">What it powers</th>
+                  <th scope="col">Links</th>
+                </tr>
+              </thead>
+              <tbody>
+                {section.repos.map((r) => (
+                  <tr>
+                    <th scope="row">
+                      <a href={r.repoUrl}>{r.name}</a>
+                    </th>
+                    <td>{r.role}</td>
+                    <td>
+                      <a href={r.repoUrl}>GitHub</a>
+                      {r.boardUrl && (
+                        <>
+                          {" · "}
+                          <a href={r.boardUrl}>Board</a>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
       </section>
 
       <section class="group" aria-labelledby="run">
@@ -88,6 +133,13 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
 <style>
   .group {
     margin-top: var(--s-7);
+  }
+  .repo-group + .repo-group {
+    margin-top: var(--s-5);
+  }
+  .repo-group h3 {
+    font-size: var(--t-step-1);
+    margin-bottom: var(--s-2);
   }
   .flow {
     display: grid;

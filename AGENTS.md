@@ -19,6 +19,14 @@ flowchart LR
 | 8 | Sign off commits (`git commit -s`) and say in the PR that an agent helped | DCO check |
 | 9 | Typecheck changed tests explicitly. Astro excludes tests, and the test config inherits that exclusion. | Strict delivery-test command below |
 
+## Work tracking
+
+| Item | Home | Required structure |
+| --- | --- | --- |
+| Feature or improvement | [Project Board #13](https://github.com/orgs/Colorado-Startups/projects/13) draft card | Session-sized mini-plan (Outcome, Scope & non-goals, Dependencies, Relevant files, Acceptance), ordered from most to least important (`P0` to `P3`). |
+| Bug, error, or quick fix | [GitHub Issues](https://github.com/Colorado-Startups/website/issues) (off Board `#13`) | Bounded Issue filed as it comes up or is completed, with reproduction, expected vs actual, relevant files, and acceptance check. |
+| Repository defaults | Repo settings | Keep Project Board, Wiki (`Home` page initialized), and public Discussions enabled on every public repository. |
+
 ```bash
 node node_modules/typescript/bin/tsc --noEmit --strict --target ESNext --module ESNext \
   --moduleResolution Bundler --allowImportingTsExtensions --resolveJsonModule \

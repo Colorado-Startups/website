@@ -98,7 +98,7 @@ export function buildLlmsTxt(
     `- [Mentors Leaderboard](${link("/mentors/")}): Unranked directory of Colorado mentor programs, tracked by Past-Year Verified Time Mentored (Hours) and World Impact Karma.`,
     `- [Contributor Leaderboard](${link("/contributors/")}): Open-source contributors across Colorado Startups public repositories, tracked by |additions| + |deletions| and World Impact Karma.`,
     `- [How the Leaderboard works](${link("/leaderboard/#method")}): How each edition is chosen and checked. The first verified edition will rank companies by past-year verified economic activity (Revenue + Fundraised Amount + Costs) and World Impact Karma.`,
-    `- [Founders forum](${link("/founders/")}): A forum for founders only. It opens later.`,
+    `- [Founders Guild](${link("/founders/")}): A private guild for Colorado founders on guild.coloradostartups.org. Acceptance required; apply on this page.`,
     "",
     "## Guides",
     "",
