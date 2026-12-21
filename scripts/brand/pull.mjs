@@ -28,12 +28,20 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const OUT = "site/public/art/brand";
 export const DATA_OUT = "data/brand";
+export const RIVE_OUT = "site/public/art/brand/rive";
+export const RIVE_DATA_OUT = "data/brand/rive";
+export const CLIPS_DATA_OUT = "data/brand/clips";
 export const WIDTHS = [720, 1440];
 export const SIZES = "sizes.json";
 // Locked files the build reads but the site never serves.
 const DATA_ONLY = new Set(["dist/brand.json"]);
-/** The folder a locked file is written to: DATA_OUT for build-only data, OUT for the rest. */
-export const outDir = (path) => (DATA_ONLY.has(path) ? DATA_OUT : OUT);
+/** The folder a locked file is written to, keeping rive and clip basenames separate. */
+export function outDir(path) {
+  if (DATA_ONLY.has(path)) return DATA_OUT;
+  if (path.startsWith("dist/rive/")) return path.endsWith(".json") ? RIVE_DATA_OUT : RIVE_OUT;
+  if (path.startsWith("dist/clips/") && path.endsWith(".json")) return CLIPS_DATA_OUT;
+  return OUT;
+}
 
 export const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 export const stem = (path) => basename(path).replace(/\.[a-z]+$/i, "");
@@ -45,6 +53,7 @@ export const LOGO_WIDTHS = [48, 96, 144];
 // slot. Favicons, app icons, the large emblem and tokens.json keep their own
 // format for the platforms and tools that read them.
 export function sizesFor(path, width) {
+  if (path.startsWith("dist/rive/") || path.startsWith("dist/clips/")) return null;
   if (!/\.(png|jpe?g|webp)$/i.test(path)) return null;
   if (path.startsWith("dist/logo/")) return path.endsWith("/emblem-512.png") ? LOGO_WIDTHS : null;
   return widthsFor(width);
@@ -103,7 +112,9 @@ async function pull(lock) {
       console.error(`brand: ${path}: sha256 ${got} is not the lock's ${want}`);
       process.exit(1);
     }
-    writeFileSync(join(ROOT, outDir(path), basename(path)), buf);
+    const targetDir = join(ROOT, outDir(path));
+    mkdirSync(targetDir, { recursive: true });
+    writeFileSync(join(targetDir, basename(path)), buf);
     if (asIs(path)) { console.log(`brand: ${basename(path)} ok (${lock.tag})`); continue; }
     const { width, height } = await sharp(buf).metadata();
     const widths = sizesFor(path, width);
@@ -140,14 +151,56 @@ function selfTest() {
     mkdirSync(join(dir, DATA_OUT), { recursive: true });
     writeFileSync(join(dir, DATA_OUT, "brand.json"), guide);
     const routed = outDir("dist/brand.json") === DATA_OUT && outDir("dist/tokens.json") === OUT && checkFiles(guideLock, dir).length === 0;
+    // Rive scenes and clips share basenames (posters and sidecar JSON); verify separate routing and as-is handling.
+    const riveBin = Buffer.from("riv");
+    const rivePoster = Buffer.from("rive-poster");
+    const riveJson = Buffer.from('{"scene":"crest-master"}');
+    const clipWebm = Buffer.from("webm");
+    const clipPoster = Buffer.from("clip-poster");
+    const clipJson = Buffer.from('{"clip":"crest-master"}');
+    const mediaLock = {
+      ...guideLock,
+      files: {
+        ...guideLock.files,
+        "dist/rive/crest-master.riv": sha256(riveBin),
+        "dist/rive/crest-master-poster.jpg": sha256(rivePoster),
+        "dist/rive/crest-master.json": sha256(riveJson),
+        "dist/clips/crest-master.webm": sha256(clipWebm),
+        "dist/clips/crest-master-poster.jpg": sha256(clipPoster),
+        "dist/clips/crest-master.json": sha256(clipJson),
+      },
+    };
+    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT]) mkdirSync(join(dir, d), { recursive: true });
+    writeFileSync(join(dir, RIVE_OUT, "crest-master.riv"), riveBin);
+    writeFileSync(join(dir, RIVE_OUT, "crest-master-poster.jpg"), rivePoster);
+    writeFileSync(join(dir, RIVE_DATA_OUT, "crest-master.json"), riveJson);
+    writeFileSync(join(dir, OUT, "crest-master.webm"), clipWebm);
+    writeFileSync(join(dir, OUT, "crest-master-poster.jpg"), clipPoster);
+    writeFileSync(join(dir, CLIPS_DATA_OUT, "crest-master.json"), clipJson);
+    const targets = Object.keys(mediaLock.files).map((p) => join(outDir(p), basename(p)));
+    const mediaRouted =
+      outDir("dist/rive/crest-master.riv") === RIVE_OUT &&
+      outDir("dist/rive/crest-master-poster.jpg") === RIVE_OUT &&
+      outDir("dist/rive/crest-master.json") === RIVE_DATA_OUT &&
+      outDir("dist/clips/crest-master.webm") === OUT &&
+      outDir("dist/clips/crest-master-poster.jpg") === OUT &&
+      outDir("dist/clips/crest-master.json") === CLIPS_DATA_OUT &&
+      sizesFor("dist/rive/crest-master.riv", 600) === null &&
+      sizesFor("dist/rive/crest-master-poster.jpg", 600) === null &&
+      sizesFor("dist/rive/crest-master.json", 600) === null &&
+      sizesFor("dist/clips/crest-master.webm", 600) === null &&
+      sizesFor("dist/clips/crest-master-poster.jpg", 600) === null &&
+      sizesFor("dist/clips/crest-master.json", 600) === null &&
+      new Set(targets).size === targets.length &&
+      checkFiles(mediaLock, dir).length === 0;
     rmSync(join(dir, OUT, sizeName("a.jpg", 960)));
     const missing = checkFiles(lock, dir).some((p) => p.includes("a-960.webp"));
     writeFileSync(join(dir, OUT, "a.jpg"), "tampered");
     const bad = checkFiles(lock, dir).some((p) => p.includes("sha256"));
-    if (!ok || !bad || !missing || !widthsOk || !servedOnly || !routed) {
+    if (!ok || !bad || !missing || !widthsOk || !servedOnly || !routed || !mediaRouted) {
       console.error(
         `brand self-test: FAIL (clean ${ok}, bad caught ${bad}, missing size caught ${missing}, widths ${widthsOk}, ` +
-          `served-only guide caught ${servedOnly}, guide routed to ${DATA_OUT} ${routed})`,
+          `served-only guide caught ${servedOnly}, guide routed to ${DATA_OUT} ${routed}, media routed ${mediaRouted})`,
       );
       return 1;
     }

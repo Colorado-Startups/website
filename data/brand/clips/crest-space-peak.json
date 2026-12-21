@@ -1,0 +1,305 @@
+{
+ "clip": "crest-space-peak",
+ "crest": "Space Peak's crest, the griffin (decision 89)",
+ "still": "dist/crests/space-peak-1024.png",
+ "still_sha256": "ded6497155bd0535f7c31a1039cb735aab0ef930b38f0f1da7ce633037a29243",
+ "ground": "#FFFFFF",
+ "poster": "dist/clips/crest-space-peak-poster.jpg",
+ "references": "named in the prompt sent to the model and kept in art/render/ltx_clips.py CRESTS (decision 70); the prompt here leaves them out, as dist/ carries no franchise name",
+ "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
+ "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",
+ "mode": "image-to-video with the Cinemagraph LoRA",
+ "prompt": "CINEMAGRAPH_MOTION, tripod locked-off static camera, zero camera movement, no zoom, the whole picture is a frozen still image of a winged gold crest: a golden griffin rampant under one white star on a sky-blue field, centered on a plain white background. The shield, its thick gold rim and the two great gold wings stay completely still. The griffin does not move. Only the small white star above it twinkles softly, and a soft, slow gleam of light slides along the gold rim, never flashing. Everything else stays perfectly still, seamless natural loop",
+ "negative": "camera movement, pan, tilt, zoom, push in, parallax, whole image moving, background sliding, creatures moving, creatures merging, flash, strobe, flicker on entire image, text, letters, noisy texture, distorted, blurry, low quality",
+ "lora": "Lightricks/LTX-2.5-22b-LoRA-Cinemagraph at strength 1.4",
+ "prompt_enhancer": false,
+ "seed": 12,
+ "render": "768x768, 121 frames, 24 fps",
+ "guidance": "1.0 (distilled, unguided)",
+ "loop": "last 24 frames dissolved frame by frame into the first 24; 97 frames",
+ "seam": {
+  "loop_frames": 97,
+  "seam_change": 1.04,
+  "ordinary_median": 0.06,
+  "ordinary_max": 0.18
+ },
+ "frame_check": {
+  "camera_px": 0.0,
+  "camera_limit_px": 4,
+  "scales": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shifts_at_640": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "lowest_correlation": 0.984,
+  "trust": 0.9,
+  "crest_box_moved_px": 2.4,
+  "boxes_at_640": [
+   [
+    15,
+    81,
+    625,
+    540
+   ],
+   [
+    15,
+    80,
+    625,
+    540
+   ],
+   [
+    15,
+    81,
+    625,
+    539
+   ],
+   [
+    15,
+    81,
+    625,
+    539
+   ],
+   [
+    15,
+    81,
+    625,
+    539
+   ],
+   [
+    13,
+    81,
+    625,
+    540
+   ],
+   [
+    14,
+    81,
+    625,
+    540
+   ],
+   [
+    15,
+    81,
+    624,
+    540
+   ],
+   [
+    15,
+    81,
+    624,
+    540
+   ],
+   [
+    15,
+    81,
+    624,
+    540
+   ],
+   [
+    15,
+    81,
+    624,
+    540
+   ],
+   [
+    14,
+    81,
+    624,
+    540
+   ],
+   [
+    14,
+    81,
+    624,
+    540
+   ],
+   [
+    15,
+    81,
+    624,
+    540
+   ],
+   [
+    15,
+    81,
+    624,
+    540
+   ],
+   [
+    15,
+    81,
+    624,
+    540
+   ]
+  ],
+  "largest_luma_step": 0.15,
+  "flash_limit": 2.0,
+  "camera_holds": true,
+  "no_flash": true,
+  "pass": true
+ },
+ "audio": "dropped",
+ "label": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+ "raw_sha256": "4947f6ba8b598503c1eb072bab0f239bddbe253e9d11d4484a687bf52b5a4739",
+ "approved": "Paul, in the orchestrator chat on 2026-12-07 (decision 105): \"Yes, run all of it (Recommended)\", which covers 7 LTX-V 2.5 crest loops in at most 12 calls; free lanes only",
+ "spend": "huggingface.co/settings/billing, read in Chrome before the first call (14:15 MT) and after the last of 8 calls (14:32 MT): ZeroGPU 11.4 to 16.0 of 40 min, an upper bound as other sessions share the account; credit $2.00 to $2.00; period usage $0.00 to $0.00; December total $0.00; automatic recharge off",
+ "grade": {
+  "how": "the navy point (decision 82) on every frame, the headroom, settled in BT.709, then every frame tested as shipped under BT.709 and BT.601 (decisions 99 and 93); the seam is measured again on the graded MP4",
+  "tool": "tools/grade_clips.py",
+  "matrix": "bt709",
+  "tested_as": [
+   "bt709",
+   "bt601"
+  ],
+  "run": "https://github.com/Colorado-Startups/brand/actions/runs/47928911799",
+  "from_sha256": {
+   "crest-space-peak.mp4": "519ba8853e8944ac240ece6a0ae90a7acafaef9a5a695088934489ceec03098b",
+   "crest-space-peak.webm": "b7d5f347569d116e085151940139dc34aeddbf9f1ea55f93445166a4b460cff6"
+  },
+  "headroom": {
+   "crest-space-peak.mp4": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   },
+   "crest-space-peak.webm": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   }
+  },
+  "settle_rounds": {
+   "crest-space-peak.mp4": 3,
+   "crest-space-peak.webm": 3
+  },
+  "worst_frame": {
+   "crest-space-peak.mp4": {
+    "under": "0.0124%",
+    "patch_px": 6,
+    "under_bt601": "0.0207%",
+    "patch_px_bt601": 8
+   },
+   "crest-space-peak.webm": {
+    "under": "0.0314%",
+    "patch_px": 7,
+    "under_bt601": "0.0524%",
+    "patch_px_bt601": 15
+   }
+  }
+ },
+ "files": {
+  "crest-space-peak.webm": {
+   "bytes": 65216,
+   "sha256": "aa858c8ce2510c43adeae14e39852bcb5e76305cdd7b8e5acf94e4217a420c72",
+   "seconds": 4.04,
+   "size": "768x768",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  },
+  "crest-space-peak.mp4": {
+   "bytes": 81096,
+   "sha256": "5173ccc70e166ff5dd31a9dd7c36341ac115f76b6251f2b42ea60f793164d865",
+   "seconds": 4.04,
+   "size": "768x768",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  }
+ }
+}

@@ -1,0 +1,207 @@
+{
+ "clip": "fusion",
+ "still": "dist/places/fortcollins.jpg",
+ "still_sha256": "6be533876bb986e9eee4d9cba698f75936666d72cf0f4e3923e7e1d1b03d6793",
+ "place": "Fort Collins (Fusion Canyon)",
+ "source_photo": "Photo by Charles Willgren, CC BY 2.0 (commons.wikimedia.org/wiki/File:Poudre_Canyon,_Greyrock_trail.jpg), edited",
+ "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
+ "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",
+ "mode": "image-to-video with the Cinemagraph LoRA",
+ "prompt": "CINEMAGRAPH_MOTION, tripod locked-off static camera, zero camera movement, no zoom, no push in, fixed framing, the whole painting is a frozen still image, the canyon walls, the glass buildings, the bridge, the people, the trees and the sky remain completely still, only the river water gently flows and the ribbons of blue and gold light softly shimmer, everything else stays perfectly still, seamless natural loop",
+ "negative": "camera movement, pan, tilt, zoom, push in, parallax, whole image moving, background sliding, creatures moving, creatures merging, flash, strobe, flicker on entire image, text, letters, noisy texture, distorted, blurry, low quality",
+ "lora": "Lightricks/LTX-2.5-22b-LoRA-Cinemagraph at strength 1.4",
+ "pins": "the still pinned again at latent frames 8,-1 (LTX2ConditionPipeline keyframes)",
+ "prompt_enhancer": false,
+ "seed": 13,
+ "render": "1280x640, 121 frames, 24 fps",
+ "guidance": "1.0 (distilled, unguided)",
+ "loop": "last 24 frames dissolved frame by frame into the first 24; 97 frames",
+ "seam": {
+  "loop_frames": 97,
+  "seam_change": 5.63,
+  "ordinary_median": 0.31,
+  "ordinary_max": 1.16
+ },
+ "frame_check": {
+  "camera_px": 0.0,
+  "camera_limit_px": 4,
+  "scales": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shifts_at_640": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "lowest_correlation": 0.988,
+  "trust": 0.9,
+  "crest_box_moved_px": null,
+  "boxes_at_640": null,
+  "largest_luma_step": 0.4,
+  "flash_limit": 2.0,
+  "camera_holds": true,
+  "no_flash": true,
+  "pass": true
+ },
+ "audio": "dropped",
+ "label": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+ "raw_sha256": "d78b0e776c84fd12cc133f461569ee378cc596f145dd57793961d85fcfd19549",
+ "approved": "Paul, in the orchestrator chat on 2026-12-07, relayed by the orchestrator (decision 119): \"Yes, all three\" (3 LTX calls, a retry only on a failed frame check, 6 in all), then \"Yes, up to 4 more\" (10 in all); free ZeroGPU quota only, $0",
+ "spend": "huggingface.co/settings/billing, read in Chrome before call 8 (17:30 MT) and after it (17:31 MT): ZeroGPU 32.5 to 33.3 of 40 min; credit $2.00 to $2.00; recharge none; period usage $0.00; December total $0.00",
+ "grade": {
+  "how": "the navy point (decision 82) on every frame, the headroom, settled in BT.709, then every frame tested as shipped under BT.709 and BT.601 (decisions 99 and 93); the seam is measured again on the graded MP4",
+  "tool": "tools/grade_clips.py",
+  "matrix": "bt709",
+  "tested_as": [
+   "bt709",
+   "bt601"
+  ],
+  "run": "https://github.com/Colorado-Startups/brand/actions/runs/47955282497",
+  "from_sha256": {
+   "fusion.mp4": "7234f260de20ff44df006a87899e0793fdaf548737f00638df7f9050dcfab64e",
+   "fusion.webm": "af9432c879069350ad6250e9377785e048f58030b61013fac641ff41782689c6"
+  },
+  "headroom": {
+   "fusion.mp4": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   },
+   "fusion.webm": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   }
+  },
+  "settle_rounds": {
+   "fusion.mp4": 2,
+   "fusion.webm": 2
+  },
+  "worst_frame": {
+   "fusion.mp4": {
+    "under": "0.0797%",
+    "patch_px": 5,
+    "under_bt601": "0.0510%",
+    "patch_px_bt601": 4
+   },
+   "fusion.webm": {
+    "under": "0.0864%",
+    "patch_px": 4,
+    "under_bt601": "0.0573%",
+    "patch_px_bt601": 4
+   }
+  }
+ },
+ "files": {
+  "fusion.webm": {
+   "bytes": 683754,
+   "sha256": "b6f00fb7dd330b295214878324874e606ac5c634ccb1a5948ae2eaea8ea81d3f",
+   "seconds": 4.04,
+   "size": "1280x640",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  },
+  "fusion.mp4": {
+   "bytes": 747913,
+   "sha256": "7dd8a718584fe562efe9b4461159fb30d103cc20b3b09aee501f9e04f22761f0",
+   "seconds": 4.04,
+   "size": "1280x640",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  }
+ }
+}
