@@ -1,11 +1,20 @@
 ---
-import { BAYESIAN_MIN_RATINGS, CONTRIBUTOR_CRITERIA, CONTRIBUTOR_LEADERBOARD_JSON_PATH } from "@cs/shared";
+import { BAYESIAN_MIN_RATINGS, CONTRIBUTOR_CRITERIA, CONTRIBUTOR_LEADERBOARD_JSON_PATH, normalizeContributorId } from "@cs/shared";
 
 import Banner from "../../components/ui/Banner.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { CONTRIBUTOR_SUMMARY, CONTRIBUTORS_SNAPSHOT } from "../../lib/leaderboard/contributors";
+import { CONTRIBUTOR_REGION_MAP, CONTRIBUTOR_SUMMARY, CONTRIBUTORS_SNAPSHOT } from "../../lib/leaderboard/contributors";
+import { REGIONS } from "../../lib/regions/match";
 
-const contributors = CONTRIBUTORS_SNAPSHOT.contributors;
+const regionNameById = new Map<string, string>(REGIONS.map((r) => [r.id, r.name]));
+const contributors = CONTRIBUTORS_SNAPSHOT.contributors.map((c) => {
+  const regionId = CONTRIBUTOR_REGION_MAP.get(normalizeContributorId(c.id)) ?? CONTRIBUTOR_REGION_MAP.get(normalizeContributorId(c.login));
+  return {
+    ...c,
+    region: regionId ?? "",
+    regionName: regionId ? (regionNameById.get(regionId) ?? regionId) : "Not opted in",
+  };
+});
 const maxPastYear = Math.max(1, ...contributors.map((c) => c.past_year_lines_changed));
 const maxAllTime = Math.max(1, ...contributors.map((c) => c.lines_changed));
 
@@ -36,7 +45,7 @@ const description =
       </div>
       <p class="meta">
         Code cleanup matters as much as new features: deletions weight equally with additions in |additions| + |deletions|. Snapshot synced{" "}
-        <time datetime={CONTRIBUTORS_SNAPSHOT.generated_at}>{updatedDate}</time>, excluding bot and AI automation accounts.
+        <time datetime={CONTRIBUTORS_SNAPSHOT.generated_at}>{updatedDate}</time>, excluding bot and AI automation accounts. Want your public activity counted in Region Games? Open a pull request adding your handle and region to <code>data/contributor-leaderboard/regions.yaml</code>.
       </p>
     </div>
   </section>
@@ -88,12 +97,18 @@ const description =
         </div>
       </div>
 
+      <div class="notice panel" data-region-filter-notice hidden>
+        <span data-region-filter-text></span>{" "}
+        <a href="/contributors/">Show all contributors</a>
+      </div>
+
       <div class="table-wrap" tabindex="0" role="region" aria-label="Colorado Startups open-source contributor leaderboard">
         <table class="cb-table" id="cb-table">
           <thead>
             <tr>
               <th scope="col">Rank</th>
               <th scope="col">Contributor</th>
+              <th scope="col">Region</th>
               <th scope="col">|Lines Changed|</th>
               <th scope="col">Additions vs Deletions</th>
               <th scope="col">Commits &amp; Repos</th>
@@ -116,6 +131,7 @@ const description =
                   <tr
                     id={`contributor-${c.id}`}
                     class="cb-row"
+                    data-region={c.region}
                     data-handle={c.login.toLowerCase()}
                     data-search={`${c.login.toLowerCase()} ${repoSearch}`}
                     data-year-total={fmt(c.past_year_lines_changed)}
@@ -139,6 +155,13 @@ const description =
                           <a href={c.profile_url} rel="noopener noreferrer">@{c.login}</a>
                         </div>
                       </div>
+                    </td>
+                    <td>
+                      {c.region ? (
+                        <a href={`/regions/${c.region}/`}>{c.regionName}</a>
+                      ) : (
+                        <span class="cb-sub">{c.regionName}</span>
+                      )}
                     </td>
                     <td class="cb-total">
                       <strong data-total>{fmt(c.past_year_lines_changed)}</strong>
@@ -242,18 +265,37 @@ const description =
   const filterInput = document.getElementById("cb-filter");
   const rows = [...document.querySelectorAll<HTMLTableRowElement>(".cb-row")];
   const winButtons = [...document.querySelectorAll<HTMLButtonElement>(".cb-win-btn")];
+  const rawRegion = new URLSearchParams(window.location.search).get("region") ?? "";
+  const initialRegion = rawRegion === "all" ? "" : rawRegion;
+  const noticeEl = document.querySelector<HTMLElement>("[data-region-filter-notice]");
+  const noticeText = document.querySelector<HTMLElement>("[data-region-filter-text]");
+
+  const applyFilter = () => {
+    const trimmed = filterInput instanceof HTMLInputElement ? filterInput.value.trim().toLowerCase() : "";
+    const handleOnly = trimmed.startsWith("@");
+    const q = handleOnly ? trimmed.slice(1) : trimmed;
+    let visible = 0;
+    for (const row of rows) {
+      const hay = handleOnly ? (row.dataset.handle ?? "") : (row.dataset.search ?? "");
+      const matchesText = q.length === 0 || hay.includes(q);
+      const matchesRegion = !initialRegion || row.dataset.region === initialRegion;
+      const show = matchesText && matchesRegion;
+      row.hidden = !show;
+      if (show) visible += 1;
+    }
+    if (noticeEl && noticeText && initialRegion) {
+      noticeEl.hidden = false;
+      noticeText.textContent =
+        visible === 0
+          ? `No opted-in contributors found for region "${initialRegion}" yet.`
+          : `Filtered to region "${initialRegion}" (${visible} ${visible === 1 ? "contributor" : "contributors"}).`;
+    }
+  };
 
   if (filterInput instanceof HTMLInputElement) {
-    filterInput.addEventListener("input", () => {
-      const trimmed = filterInput.value.trim().toLowerCase();
-      const handleOnly = trimmed.startsWith("@");
-      const q = handleOnly ? trimmed.slice(1) : trimmed;
-      for (const row of rows) {
-        const hay = handleOnly ? (row.dataset.handle ?? "") : (row.dataset.search ?? "");
-        row.hidden = q.length > 0 && !hay.includes(q);
-      }
-    });
+    filterInput.addEventListener("input", applyFilter);
   }
+  if (initialRegion) applyFilter();
 
   for (const btn of winButtons) {
     btn.addEventListener("click", () => {

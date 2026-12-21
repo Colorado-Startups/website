@@ -3,28 +3,56 @@
 // No Astro imports: the pages load collections and pass data in, and
 // test/unit/l8/activity.test.ts runs this in plain Node.
 //
-// Four counts per region, each read from the canonical collection the matching
+// Seven counts per region, each read from the canonical collection the matching
 // general page shows, so a count never double-counts:
-//   startups   Leaderboard honorees by headquarters city
-//   investors  data/investors/firms plus investor-type resource cards, deduped
-//   events     upcoming calendar events by venue city
-//   resources  active non-investor Startup Resources cards by city
-import { REGION_META, type Company, type Investor, type OpenResourceCard, type PlaceRegion, type Region, type RegionId } from "@cs/shared";
+//   startups     Leaderboard honorees by headquarters city
+//   investors    data/investors/firms plus investor-type resource cards, deduped
+//   sponsors     data/sponsor-leaderboard/sponsors by city
+//   mentors      data/mentor-leaderboard/mentors by city
+//   contributors opted-in public-repo contributors (data/contributor-leaderboard/regions.yaml),
+//                scored by |additions| + |deletions| (deletions count equally with additions)
+//   events       upcoming calendar events by venue city
+//   resources    active non-investor Startup Resources cards by city
+import {
+  REGION_META,
+  type Company,
+  type ContributorEntry,
+  type ContributorRegionOptIn,
+  type Investor,
+  type MentorEntry,
+  type OpenResourceCard,
+  type PlaceRegion,
+  type Region,
+  type RegionId,
+  type SponsorEntry,
+} from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
 import { placementForRecord } from "../data/open-data";
+import { buildContributorRegionMap, scoreRegionContributors } from "../leaderboard/contributors";
 
 export interface RegionCounts {
   startups: number;
   investors: number;
+  sponsors: number;
+  mentors: number;
+  contributors: number;
   events: number;
   resources: number;
+}
+
+export interface RegionExtraCollections {
+  sponsors?: readonly SponsorEntry[];
+  mentors?: readonly MentorEntry[];
+  contributors?: readonly ContributorEntry[];
+  contributorRegions?: ReadonlyMap<string, RegionId> | readonly ContributorRegionOptIn[];
 }
 
 export interface RegionActivity extends RegionCounts {
   id: RegionId;
   rank: number;
   score: number;
+  contributorLinesChanged: number;
   /** score as a share of the leader's, 0 to 1 (1 for the leader; 0 when every score is 0). */
   shareOfLeader: number;
   siteUrl: string;
@@ -33,7 +61,22 @@ export interface RegionActivity extends RegionCounts {
   mcpUrl: string;
 }
 
-export const ACTIVITY_FORMULA = "Score = Startups + Investors + Upcoming Events + Non-Investor Resources";
+export const ACTIVITY_FORMULA =
+  "Score = Startups + Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources";
+
+function resolveContributorRegionMap(
+  input?: ReadonlyMap<string, RegionId> | readonly ContributorRegionOptIn[],
+): ReadonlyMap<string, RegionId> {
+  if (!input) return new Map();
+  if (input instanceof Map) return input;
+  return buildContributorRegionMap(input as readonly ContributorRegionOptIn[]);
+}
+
+/** Lines changed (|additions| + |deletions|) for opted-in contributors in a region. */
+export function regionContributorLines(region: RegionId, extra?: RegionExtraCollections): number {
+  if (!extra?.contributors || !extra.contributorRegions) return 0;
+  return scoreRegionContributors(region, extra.contributors, resolveContributorRegionMap(extra.contributorRegions)).linesChanged;
+}
 
 /** A name as a dedup key: case, spacing and punctuation collapsed. */
 export function nameKey(name: string): string {
@@ -121,14 +164,33 @@ export function regionCounts(
   cards: readonly OpenResourceCard[],
   events: readonly CalendarEvent[],
   regions?: readonly Region[],
+  extra?: RegionExtraCollections,
 ): RegionCounts {
   const startups = board.filter((c) => placementForRecord({ id: c.id, region: c.corridor, city: c.hq_city, lat: c.lat, lon: c.lon }, regions).region === region).length;
   const investorCount = countRegionInvestors(region, investors, cards, regions);
+  const sponsorCount = (extra?.sponsors ?? []).filter(
+    (s) => placementForRecord({ id: s.id, region: s.region, city: s.hq_city, lat: s.lat, lon: s.lon }, regions).region === region,
+  ).length;
+  const mentorCount = (extra?.mentors ?? []).filter(
+    (m) => placementForRecord({ id: m.id, region: m.region, city: m.hq_city, lat: m.lat, lon: m.lon }, regions).region === region,
+  ).length;
+  const contributorCount =
+    extra?.contributors && extra.contributorRegions
+      ? scoreRegionContributors(region, extra.contributors, resolveContributorRegionMap(extra.contributorRegions)).count
+      : 0;
   const eventCount = events.filter(
     (e) => e.inPerson && placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, regions).region === region,
   ).length;
   const resourceCount = cards.filter((c) => c.type !== "investor" && placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions).region === region).length;
-  return { startups, investors: investorCount, events: eventCount, resources: resourceCount };
+  return {
+    startups,
+    investors: investorCount,
+    sponsors: sponsorCount,
+    mentors: mentorCount,
+    contributors: contributorCount,
+    events: eventCount,
+    resources: resourceCount,
+  };
 }
 
 /** In-boundary vs surrounding-area count breakdown for one region. */
@@ -139,9 +201,10 @@ export function regionPlacementBreakdown(
   cards: readonly OpenResourceCard[],
   events: readonly CalendarEvent[],
   regions?: readonly Region[],
+  extra?: RegionExtraCollections,
 ): { inBoundary: RegionCounts; surrounding: RegionCounts } {
-  const inBoundary: RegionCounts = { startups: 0, investors: 0, events: 0, resources: 0 };
-  const surrounding: RegionCounts = { startups: 0, investors: 0, events: 0, resources: 0 };
+  const inBoundary: RegionCounts = { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 };
+  const surrounding: RegionCounts = { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 };
   const add = (bucket: keyof RegionCounts, res: { region: PlaceRegion; placement?: string }) => {
     if (res.region !== region) return;
     if (res.placement === "surrounding") surrounding[bucket] += 1;
@@ -151,6 +214,11 @@ export function regionPlacementBreakdown(
   const dedupedInv = dedupeRegionInvestors(region, investors, cards, regions);
   for (const f of dedupedInv.firms) add("investors", placementForRecord({ id: f.id, region: f.region, city: f.hq_city, lat: f.lat, lon: f.lon }, regions));
   for (const c of dedupedInv.extraCards) add("investors", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
+  for (const s of extra?.sponsors ?? []) add("sponsors", placementForRecord({ id: s.id, region: s.region, city: s.hq_city, lat: s.lat, lon: s.lon }, regions));
+  for (const m of extra?.mentors ?? []) add("mentors", placementForRecord({ id: m.id, region: m.region, city: m.hq_city, lat: m.lat, lon: m.lon }, regions));
+  // Contributors opt into a Region Games team without supplying physical coordinates or
+  // addresses, so keep them in top-level counts.contributors rather than asserting
+  // in-boundary or surrounding geographic placement.
   for (const c of cards) if (c.type !== "investor") add("resources", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
   for (const e of events) {
     if (!e.inPerson) continue;
@@ -167,15 +235,25 @@ export function regionPlacementBreakdown(
 export function rankRegions(
   regions: readonly Region[],
   countsFor: (id: RegionId) => RegionCounts,
+  contributorLinesFor?: (id: RegionId) => number,
 ): RegionActivity[] {
   const rows = regions.map((r) => {
     const counts = countsFor(r.id);
-    const score = counts.startups + counts.investors + counts.events + counts.resources;
+    const score =
+      counts.startups +
+      counts.investors +
+      counts.sponsors +
+      counts.mentors +
+      counts.contributors +
+      counts.events +
+      counts.resources;
+    const contributorLinesChanged = contributorLinesFor ? contributorLinesFor(r.id) : 0;
     const meta = REGION_META[r.id];
     return {
       id: r.id,
       ...counts,
       score,
+      contributorLinesChanged,
       order: r.order,
       rank: 0,
       shareOfLeader: 0,
@@ -190,6 +268,10 @@ export function rankRegions(
       b.score - a.score ||
       b.startups - a.startups ||
       b.investors - a.investors ||
+      b.sponsors - a.sponsors ||
+      b.mentors - a.mentors ||
+      b.contributors - a.contributors ||
+      b.contributorLinesChanged - a.contributorLinesChanged ||
       b.events - a.events ||
       b.resources - a.resources ||
       a.order - b.order,

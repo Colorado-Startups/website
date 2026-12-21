@@ -5,6 +5,7 @@
 
 import * as z from "zod";
 
+import { REGION_IDS } from "./regions";
 import { SlugSchema } from "./resource";
 
 export {
@@ -63,3 +64,18 @@ export const ContributorLeaderboardSnapshotSchema = z.object({
   contributors: z.array(ContributorEntrySchema),
 });
 export type ContributorLeaderboardSnapshot = z.infer<typeof ContributorLeaderboardSnapshotSchema>;
+
+export const ContributorRegionOptInSchema = z.object({
+  id: SlugSchema,
+  login: z.string().min(1).max(80).optional(),
+  region: z.enum(REGION_IDS),
+  note: z.string().min(1).max(160).optional(),
+});
+export type ContributorRegionOptIn = z.infer<typeof ContributorRegionOptInSchema>;
+
+export const ContributorRegionsFileSchema = z.object({
+  schema_version: z.literal(1).default(1),
+  description: z.string().min(1).max(300).optional(),
+  contributors: z.array(ContributorRegionOptInSchema).default([]),
+});
+export type ContributorRegionsFile = z.infer<typeof ContributorRegionsFileSchema>;

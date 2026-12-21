@@ -1,0 +1,26 @@
+# Opt-in region mapping for public-repo contributors in Region Games.
+#
+# Contributors are never scraped or inferred from private addresses. To credit
+# your public |additions| + |deletions| activity (deletions count equally with
+# additions) to a Colorado region, open a pull request adding an entry under
+# `contributors:` with your normalized id, optional GitHub login, and one of
+# the seven official region ids:
+#
+#   photon-mountain  (Boulder, Golden, Arvada, Denver)
+#   space-peak       (Colorado Springs)
+#   fusion-canyon    (Fort Collins)
+#   genome-basin     (Aurora, central Denver east)
+#   aero-plateau     (Centennial, south metro aerospace corridor)
+#   therma-caldera   (Durango, southwest Colorado)
+#   helios-mesa      (Grand Junction, western slope)
+#
+# Example entry:
+#   contributors:
+#     - id: your-github-handle
+#       login: your-github-handle
+#       region: photon-mountain
+#       note: "Optional short public note."
+
+schema_version: 1
+description: "Opt-in mapping of public-repo contributors to Colorado Startups regions for Region Games."
+contributors: []

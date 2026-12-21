@@ -7,10 +7,18 @@ const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "t
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 describe("Wave 2 7-Place Hub, directories and open data", () => {
-  it("/data/regions.json exposes all seven places, 4-way counts and activity ranks", () => {
+  it("/data/regions.json exposes all seven places, 7-way counts and activity ranks", () => {
     const data = JSON.parse(readDist("data/regions.json")) as Array<{
       id: string;
-      counts: { startups: number; investors: number; events: number; resources: number };
+      counts: {
+        startups: number;
+        investors: number;
+        sponsors: number;
+        mentors: number;
+        contributors: number;
+        events: number;
+        resources: number;
+      };
       activity: { score: number; rank: number; totalRegions: number };
     }>;
     expect(data.map((r) => r.id)).toEqual([...REGION_IDS]);
@@ -18,7 +26,14 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
     expect(ranks).toEqual([1, 2, 3, 4, 5, 6, 7]);
     for (const r of data) {
       expect(r.activity.totalRegions).toBe(7);
-      const sum = r.counts.startups + r.counts.investors + r.counts.events + r.counts.resources;
+      const sum =
+        r.counts.startups +
+        r.counts.investors +
+        r.counts.sponsors +
+        r.counts.mentors +
+        r.counts.contributors +
+        r.counts.events +
+        r.counts.resources;
       expect(r.activity.score).toBe(sum);
     }
   });
@@ -28,6 +43,20 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
     const rows = [...page.querySelectorAll<HTMLElement>(".board__table tbody tr[data-region]")];
     expect(rows).toHaveLength(7);
     expect(rows.map((r) => Number(r.dataset.rank))).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect([...page.querySelectorAll(".board__table thead th[scope='col']")].map((th) => text(th))).toEqual([
+      "Rank",
+      "Region",
+      "Score",
+      "Startups",
+      "Investors",
+      "Sponsors",
+      "Mentors",
+      "Contributors",
+      "Events",
+      "Resources",
+      "vs Silicon Valley",
+      "Site & /mcp",
+    ]);
     const md = readDist("regions/index.md");
     expect(md).toContain("## The Activity Leaderboard");
     for (const id of REGION_IDS) {

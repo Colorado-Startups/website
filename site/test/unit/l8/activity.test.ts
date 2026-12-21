@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { ACTIVITY_FORMULA, countRegionInvestors, dedupeRegionInvestors, nameKey, normalizeUrl, rankRegions, regionCounts } from "../../../src/lib/regions/activity";
+import {
+  ACTIVITY_FORMULA,
+  countRegionInvestors,
+  dedupeRegionInvestors,
+  nameKey,
+  normalizeUrl,
+  rankRegions,
+  regionContributorLines,
+  regionCounts,
+  regionPlacementBreakdown,
+} from "../../../src/lib/regions/activity";
+import { buildContributorRegionMap } from "../../../src/lib/leaderboard/contributors";
 import { regionMarkdown, regionsMarkdown } from "../../../src/lib/regions/markdown";
 import { REGIONS } from "../../../src/lib/regions/match";
 
@@ -61,7 +72,15 @@ describe("activity math", () => {
       REGIONS,
     );
     expect(nameKey("Foundry Group!")).toBe("foundry group");
-    expect(counts).toEqual({ startups: 1, investors: 1, events: 1, resources: 1 });
+    expect(counts).toEqual({
+      startups: 1,
+      investors: 1,
+      sponsors: 0,
+      mentors: 0,
+      contributors: 0,
+      events: 1,
+      resources: 1,
+    });
   });
 
   it("deduplicates investor aliases sharing a normalized website URL and guards malformed URLs", () => {
@@ -187,34 +206,164 @@ describe("activity math", () => {
     expect(elsewhere.total).toBe(2);
   });
 
-  it("ranks all seven regions deterministically by score and tiebreakers", () => {
-    const ranked = rankRegions(REGIONS, (id) =>
-      id === "space-peak"
-        ? { startups: 5, investors: 2, events: 3, resources: 10 }
-        : id === "photon-mountain"
-          ? { startups: 10, investors: 5, events: 5, resources: 30 }
-          : { startups: 0, investors: 0, events: 0, resources: 0 },
+  it("counts sponsors, mentors, and opt-in contributors scored by |additions| + |deletions|", () => {
+    const contributorRegions = buildContributorRegionMap([
+      { id: "delete-hero", login: "delete-hero", region: "space-peak" },
+      { id: "add-builder", login: "add-builder", region: "photon-mountain" },
+    ]);
+    const contributors = [
+      {
+        id: "delete-hero",
+        login: "delete-hero",
+        avatar_url: "https://avatars.example/delete-hero",
+        profile_url: "https://github.com/delete-hero",
+        additions: 0,
+        deletions: 42,
+        lines_changed: 42,
+        past_year_additions: 0,
+        past_year_deletions: 42,
+        past_year_lines_changed: 42,
+        commits: 2,
+        repos_count: 1,
+        top_repos: [],
+      },
+      {
+        id: "add-builder",
+        login: "add-builder",
+        avatar_url: "https://avatars.example/add-builder",
+        profile_url: "https://github.com/add-builder",
+        additions: 30,
+        deletions: 12,
+        lines_changed: 42,
+        past_year_additions: 30,
+        past_year_deletions: 12,
+        past_year_lines_changed: 42,
+        commits: 3,
+        repos_count: 1,
+        top_repos: [],
+      },
+      {
+        id: "not-opted-in",
+        login: "not-opted-in",
+        avatar_url: "https://avatars.example/none",
+        profile_url: "https://github.com/not-opted-in",
+        additions: 999,
+        deletions: 111,
+        lines_changed: 1110,
+        past_year_additions: 999,
+        past_year_deletions: 111,
+        past_year_lines_changed: 1110,
+        commits: 5,
+        repos_count: 1,
+        top_repos: [],
+      },
+    ];
+    const extra = {
+      sponsors: [
+        {
+          id: "sp-1",
+          name: "Peak Sponsor",
+          website: "https://sponsor.example",
+          hq_city: "Colorado Springs",
+          region: "space-peak" as const,
+          sponsor_type: "corporate-partner" as const,
+          support_types: ["event-backing" as const],
+          description: "x",
+          sources: ["https://sponsor.example"],
+        },
+      ],
+      mentors: [
+        {
+          id: "mn-1",
+          name: "Peak Mentor",
+          website: "https://mentor.example",
+          hq_city: "Colorado Springs",
+          region: "space-peak" as const,
+          mentor_type: "mentor-network" as const,
+          focus_areas: ["founder-coaching" as const],
+          description: "x",
+          sources: ["https://mentor.example"],
+        },
+      ],
+      contributors,
+      contributorRegions,
+    };
+
+    const peakCounts = regionCounts("space-peak", [], [], [], [], REGIONS, extra);
+    expect(peakCounts).toEqual({
+      startups: 0,
+      investors: 0,
+      sponsors: 1,
+      mentors: 1,
+      contributors: 1,
+      events: 0,
+      resources: 0,
+    });
+    expect(regionContributorLines("space-peak", extra)).toBe(42);
+    expect(regionContributorLines("photon-mountain", extra)).toBe(42);
+    expect(regionContributorLines("fusion-canyon", extra)).toBe(0);
+
+    const breakdown = regionPlacementBreakdown("space-peak", [], [], [], [], REGIONS, extra);
+    expect(breakdown.inBoundary.contributors).toBe(0);
+    expect(breakdown.surrounding.contributors).toBe(0);
+    expect(breakdown.inBoundary.sponsors).toBe(1);
+    expect(breakdown.inBoundary.mentors).toBe(1);
+  });
+
+  it("ranks all seven regions deterministically by score and tiebreakers including contributor lines", () => {
+    const ranked = rankRegions(
+      REGIONS,
+      (id) =>
+        id === "space-peak"
+          ? { startups: 5, investors: 2, sponsors: 2, mentors: 1, contributors: 1, events: 3, resources: 6 }
+          : id === "photon-mountain"
+            ? { startups: 10, investors: 5, sponsors: 4, mentors: 3, contributors: 2, events: 5, resources: 21 }
+            : { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 },
+      (id) => (id === "photon-mountain" ? 1000 : id === "space-peak" ? 250 : 0),
     );
     expect(ranked).toHaveLength(7);
     expect(ranked[0]!.id).toBe("photon-mountain");
     expect(ranked[0]!.rank).toBe(1);
     expect(ranked[0]!.score).toBe(50);
+    expect(ranked[0]!.contributorLinesChanged).toBe(1000);
     expect(ranked[0]!.shareOfLeader).toBe(1);
     expect(ranked[1]!.id).toBe("space-peak");
     expect(ranked[1]!.rank).toBe(2);
     expect(ranked[1]!.score).toBe(20);
+    expect(ranked[1]!.contributorLinesChanged).toBe(250);
     expect(ranked[1]!.shareOfLeader).toBeCloseTo(0.4, 5);
+
+    const tieRanked = rankRegions(
+      REGIONS,
+      (id) =>
+        id === "fusion-canyon" || id === "genome-basin"
+          ? { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 1, events: 0, resources: 0 }
+          : { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 },
+      (id) => (id === "genome-basin" ? 500 : id === "fusion-canyon" ? 100 : 0),
+    );
+    expect(tieRanked[0]!.id).toBe("genome-basin");
+    expect(tieRanked[1]!.id).toBe("fusion-canyon");
   });
 
-  it("renders /regions/index.md and /regions/<id>/index.md with formula and links", () => {
-    const ranked = rankRegions(REGIONS, () => ({ startups: 1, investors: 0, events: 0, resources: 1 }));
+  it("renders /regions/index.md and /regions/<id>/index.md with 7-metric formula and columns", () => {
+    const ranked = rankRegions(REGIONS, () => ({
+      startups: 1,
+      investors: 0,
+      sponsors: 1,
+      mentors: 1,
+      contributors: 0,
+      events: 0,
+      resources: 1,
+    }));
     const link = (p: string) => `https://coloradostartups.org${p}`;
     const indexMd = regionsMarkdown(REGIONS, ranked, () => ({ area_sq_mi: 100, span_mi: 10, vs_silicon_valley: 0.5, roads: ["I-25"] }), link);
     expect(indexMd).toContain(ACTIVITY_FORMULA);
+    expect(indexMd).toContain("| Rank | Region | Score | Startups | Investors | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |");
     expect(indexMd).toContain("Photon Mountain");
     expect(indexMd).toContain("Genome Basin");
     const singleMd = regionMarkdown(REGIONS[0]!, ranked[0]!, undefined, link);
     expect(singleMd).toContain(`# ${REGIONS[0]!.name}`);
     expect(singleMd).toContain("Activity rank: #1 of 7");
+    expect(singleMd).toContain("sponsors 1, mentors 1, contributors 0");
   });
 });

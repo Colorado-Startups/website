@@ -33,7 +33,7 @@ export const INSTRUCTIONS = [
   "This server is read-only and needs no key.",
   "It searches the site's open data: Startup Resources (programs, investors, coworking and services for founders), the Leaderboard's honoree companies, the guides for founders, and the event calendar.",
   "The community has seven regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Space Peak (Colorado Springs and Fountain), Fusion Canyon (Fort Collins, Loveland, Windsor and Greeley), Genome Basin (Aurora, Glendale and Cherry Hills Village), Aero Plateau (Centennial, Lone Tree and Greenwood Village), Therma Caldera (Durango, Bayfield and Ignacio) and Helios Mesa (Grand Junction, Fruita and Palisade).",
-  "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investors plus upcoming events plus non-investor resources.",
+  "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investors plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
   `For a founder asking where to start, path gives up to ${PATH_STEPS} Startup Resources for their stage, each with one line on why it fits.`,
   "For one Leaderboard honoree, company gives its public record by id; search finds the id.",
   "For one founder guide, guide gives its full answer by slug; search with type guide finds the slug.",
@@ -176,7 +176,7 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     {
       title: "The seven regions ranked by activity",
       description:
-        "The Activity Leaderboard: all seven Colorado Startups regions ranked #1 to #7. Score = Startups + Investors + Upcoming Events + Non-Investor Resources. Each row carries the counts, the region's standalone site and its /mcp URL.",
+        "The Activity Leaderboard: all seven Colorado Startups regions ranked #1 to #7. Score = Startups + Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources. Each row carries the counts, the region's standalone site and its /mcp URL.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },

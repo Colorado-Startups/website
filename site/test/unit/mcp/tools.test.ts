@@ -166,7 +166,7 @@ describe("regionsRanking", () => {
     expect(peak.siteUrl).toBe("https://spacepeak.co");
     expect(peak.mcpUrl).toBe("https://spacepeak.co/mcp");
     expect(peak.url).toBe(`${ORIGIN}/regions/space-peak/`);
-    expect(out.formula).toContain("Startups + Investors");
+    expect(out.formula).toBe("Score = Startups + Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
   });
 
   it("scores a region whose row predates the counts as 0 rather than failing", () => {

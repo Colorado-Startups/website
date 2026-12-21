@@ -5,6 +5,8 @@
 // Worker reads the files back (worker/mcp/data.ts).
 import type {
   Company,
+  ContributorEntry,
+  ContributorRegionOptIn,
   Investor,
   InvestorEdition,
   MentorEdition,
@@ -19,13 +21,20 @@ import type {
   OpenSponsor,
   PlaceRegion,
   Region,
+  RegionId,
   SponsorEdition,
   SponsorEntry,
 } from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
 import type { BoardRow } from "../leaderboard/board";
-import { ACTIVITY_FORMULA, rankRegions, regionCounts, regionPlacementBreakdown } from "../regions/activity";
+import {
+  ACTIVITY_FORMULA,
+  rankRegions,
+  regionContributorLines,
+  regionCounts,
+  regionPlacementBreakdown,
+} from "../regions/activity";
 import { assignRegionPlacement, ELSEWHERE, regionForCity, type AssignRegionInput, type PlacementKind } from "../regions/match";
 
 const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
@@ -237,6 +246,10 @@ export function openGuide(
 export interface RegionActivityInputs {
   board: readonly Company[];
   investors: readonly Investor[];
+  sponsors?: readonly SponsorEntry[];
+  mentors?: readonly MentorEntry[];
+  contributors?: readonly ContributorEntry[];
+  contributorRegions?: ReadonlyMap<string, RegionId> | readonly ContributorRegionOptIn[];
   events: readonly CalendarEvent[];
   /** Geography per region from data/geo/regions.geojson (area, span, roads). */
   geography?: (id: Region["id"]) => { area_sq_mi: number; span_mi: number; vs_silicon_valley: number; roads: string[] } | undefined;
@@ -251,8 +264,20 @@ export interface RegionActivityInputs {
  * one open file a reader needs for the game.
  */
 export function openRegions(regions: readonly Region[], cards: readonly OpenResourceCard[], activity?: RegionActivityInputs): OpenRegion[] {
-  const countsBy = new Map(regions.map((r) => [r.id, regionCounts(r.id, activity?.board ?? [], activity?.investors ?? [], cards, activity?.events ?? [], regions)]));
-  const ranked = rankRegions(regions, (id) => countsBy.get(id)!);
+  const extra = {
+    sponsors: activity?.sponsors,
+    mentors: activity?.mentors,
+    contributors: activity?.contributors,
+    contributorRegions: activity?.contributorRegions,
+  };
+  const countsBy = new Map(
+    regions.map((r) => [r.id, regionCounts(r.id, activity?.board ?? [], activity?.investors ?? [], cards, activity?.events ?? [], regions, extra)]),
+  );
+  const ranked = rankRegions(
+    regions,
+    (id) => countsBy.get(id)!,
+    (id) => regionContributorLines(id, extra),
+  );
   const rankBy = new Map(ranked.map((row) => [row.id, row]));
   return regions.map((r) => {
     const base: OpenRegion = {
@@ -269,7 +294,7 @@ export function openRegions(regions: readonly Region[], cards: readonly OpenReso
     };
     if (!activity) return base;
     const row = rankBy.get(r.id)!;
-    const breakdown = regionPlacementBreakdown(r.id, activity.board, activity.investors, cards, activity.events, regions);
+    const breakdown = regionPlacementBreakdown(r.id, activity.board, activity.investors, cards, activity.events, regions, extra);
     const geo = activity.geography?.(r.id);
     return {
       ...base,
@@ -280,6 +305,10 @@ export function openRegions(regions: readonly Region[], cards: readonly OpenReso
       counts: {
         startups: row.startups,
         investors: row.investors,
+        sponsors: row.sponsors,
+        mentors: row.mentors,
+        contributors: row.contributors,
+        contributorLinesChanged: row.contributorLinesChanged,
         events: row.events,
         resources: row.resources,
         inBoundary: breakdown.inBoundary,

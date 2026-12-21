@@ -13,7 +13,8 @@ import ColoradoMap from "../../map/ColoradoMap.astro";
 import { zoneCounts } from "../../map/zone-counts";
 import CrestShield from "../../regions/CrestShield.astro";
 import { buildBoard, latestEdition } from "../../../lib/leaderboard/board";
-import { ACTIVITY_FORMULA, rankRegions, regionCounts } from "../../../lib/regions/activity";
+import { CONTRIBUTOR_REGION_MAP, CONTRIBUTORS_SNAPSHOT } from "../../../lib/leaderboard/contributors";
+import { ACTIVITY_FORMULA, rankRegions, regionContributorLines, regionCounts } from "../../../lib/regions/activity";
 import { REGION_COLORS } from "../../../lib/regions/map";
 import { REGIONS } from "../../../lib/regions/match";
 import { trackAttrs } from "../../../lib/track-attrs";
@@ -26,10 +27,17 @@ const companies = (await getCollection("companies")).map((e) => e.data);
 const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
 const board = edition ? buildBoard(edition, companies).map((row) => row.company) : [];
 const investors = (await getCollection("investors")).map((e) => e.data);
+const sponsors = (await getCollection("sponsorLeaderboard")).map((e) => e.data);
+const mentors = (await getCollection("mentorLeaderboard")).map((e) => e.data);
+const extra = { sponsors, mentors, contributors: CONTRIBUTORS_SNAPSHOT.contributors, contributorRegions: CONTRIBUTOR_REGION_MAP };
 const cards = await activeGeoCards();
 const events = upcomingEvents(SNAPSHOT, now);
 
-const ranked = rankRegions(REGIONS, (id) => regionCounts(id, board, investors, cards, events, REGIONS));
+const ranked = rankRegions(
+  REGIONS,
+  (id) => regionCounts(id, board, investors, cards, events, REGIONS, extra),
+  (id) => regionContributorLines(id, extra),
+);
 const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
 
 const asOf = new Intl.DateTimeFormat("en-US", {
@@ -73,6 +81,9 @@ const rows = ranked.map((r) => ({
               <th scope="col">Score</th>
               <th scope="col">Startups</th>
               <th scope="col">Investors</th>
+              <th scope="col">Sponsors</th>
+              <th scope="col">Mentors</th>
+              <th scope="col">Contributors</th>
               <th scope="col">Events</th>
               <th scope="col">Resources</th>
               <th scope="col">Site</th>
@@ -113,6 +124,9 @@ const rows = ranked.map((r) => ({
                   <td data-count="score">{r.score}</td>
                   <td data-count="companies">{r.startups}</td>
                   <td data-count="investors">{r.investors}</td>
+                  <td data-count="sponsors">{r.sponsors}</td>
+                  <td data-count="mentors">{r.mentors}</td>
+                  <td data-count="contributors">{r.contributors}</td>
                   <td data-count="events">{r.events}</td>
                   <td data-count="resources">{r.resources}</td>
                   <td data-count="site">

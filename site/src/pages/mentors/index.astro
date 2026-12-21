@@ -110,6 +110,15 @@ const jsonLd = {
         {rows.length} mentor programs listed alphabetically without rank, from Colorado Startups source records as of{" "}
         <time datetime={edition?.published ?? "2026-12-13"}>{edition?.published ?? "2026-12-13"}</time>.
       </p>
+      <div class="karma-sort" role="group" aria-label="Sort mentors" data-karma-sort-controls>
+        <button type="button" class="filter-pill filter-pill--on" data-sort-mode="alpha" aria-pressed="true">A to Z</button>
+        <button type="button" class="filter-pill" data-sort-mode="karma" aria-pressed="false" disabled>World Impact Karma (N &gt;= 5)</button>
+        <span class="meta" data-karma-sort-status>Live Karma sorting opens once entries reach 5 verified ratings. Verified hours editions lock in April.</span>
+      </div>
+      <div class="notice panel" data-region-filter-notice hidden>
+        <span data-region-filter-text></span>{" "}
+        <a href="/mentors/">Show all mentors</a>
+      </div>
       <div class="mentor-grid">
         {
           rows.map((mentor) => (
@@ -227,7 +236,34 @@ const jsonLd = {
 
 <script>
   import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
-  hydrateBoardRatings({ endpoint: "/api/mentor-ratings", slotAttr: "mentor-rating-slot", tierDatasetKey: "mentorTier" });
+
+  const requestedRegion = new URLSearchParams(window.location.search).get("region");
+  if (requestedRegion && requestedRegion !== "all") {
+    let visible = 0;
+    for (const card of document.querySelectorAll<HTMLElement>("article.mentor-card")) {
+      const show = card.dataset.region === requestedRegion;
+      card.hidden = !show;
+      if (show) visible += 1;
+    }
+    const noticeEl = document.querySelector<HTMLElement>("[data-region-filter-notice]");
+    const noticeText = document.querySelector<HTMLElement>("[data-region-filter-text]");
+    if (noticeEl && noticeText) {
+      noticeEl.hidden = false;
+      noticeText.textContent =
+        visible === 0
+          ? `No mentors found for region "${requestedRegion}".`
+          : `Filtered to region "${requestedRegion}" (${visible} ${visible === 1 ? "mentor program" : "mentor programs"}).`;
+    }
+  }
+
+  hydrateBoardRatings({
+    endpoint: "/api/mentor-ratings",
+    slotAttr: "mentor-rating-slot",
+    tierDatasetKey: "mentorTier",
+    sortContainerSelector: ".mentor-grid",
+    sortItemSelector: "article.mentor-card",
+    sortControlsSelector: "[data-karma-sort-controls]",
+  });
 </script>
 
 <style>
@@ -263,6 +299,33 @@ const jsonLd = {
   .mentor-card {
     padding: var(--s-4);
     scroll-margin-top: var(--s-6);
+  }
+  .mentor-card[hidden] {
+    display: none;
+  }
+  .karma-sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .filter-pill {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: 999px;
+    background: var(--c-ground, #fff);
+    color: var(--c-text);
+    cursor: pointer;
+    min-height: var(--size-tap);
+  }
+  .filter-pill--on {
+    background: #001970;
+    color: #fff;
+    border-color: #001970;
+  }
+  .filter-pill:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
   .mentor-card h3,
   .pillar-card h3 {

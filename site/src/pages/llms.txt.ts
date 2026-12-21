@@ -19,6 +19,7 @@ import { parse } from "yaml";
 import { CONTACT_EMAIL } from "../components/info/links";
 import { CARD_FIELDS, DATA_FILES, DATA_PAGE_PATH, LICENSE } from "../lib/data/license";
 import { GUIDE_GROUPS, GUIDES, GUIDES_INDEX, guidePath } from "../lib/guides/core";
+import { ACTIVITY_FORMULA } from "../lib/regions/activity";
 import { REGIONS } from "../lib/regions/match";
 import { andList } from "../lib/text";
 import { MAX_RESULTS } from "../../worker/mcp/tools";
@@ -90,6 +91,7 @@ export function buildLlmsTxt(
     `- [Startup Resources](${link("/ecosystem-canvas/")}): A directory of Colorado programs, events, investors and services for founders, sorted by company stage. Resourcus, an AI agent, answers questions about it.`,
     `- [Community](${link("/community/")}): Pick a way in (the Slack, the LinkedIn Group, the LinkedIn Page or the Startupers newsletter), the house rules, and a welcome desk that points each visitor to the right place.`,
     `- [Join the Slack](${link("/slack/")}): The one public way to ask for an invite to the Colorado Startups Slack. It opens a Google Form.`,
+    `- [Leaderboards](${link("/leaderboards/")}): Unified hub comparing all five dual-pillar Colorado Startups leaderboards (Startups, Investors, Sponsors, Mentors, and Contributors).`,
     `- [Leaderboard](${link("/leaderboard/")}): Colorado companies that Colorado Startups recognizes, and the form to nominate one.`,
     `- [Startups](${link("/startups/")}): The Leaderboard's honoree startups in one directory, filterable by region.`,
     `- [Startup perks](${link("/perks/")}): Verified startup credit and perk programs, with eligibility rules and traps from first-party sources.`,
@@ -108,7 +110,7 @@ export function buildLlmsTxt(
     "",
     "## Regions",
     "",
-    `- [Regions](${link("/regions/")}): The founder communities of ${andList(regions.map((r) => r.name))}. The Activity Leaderboard on the same page ranks all seven #1 to #7: Score = Startups + Investors + Upcoming Events + Non-Investor Resources.`,
+    `- [Regions](${link("/regions/")}): The founder communities of ${andList(regions.map((r) => r.name))}. The Activity Leaderboard on the same page ranks all seven #1 to #7: ${ACTIVITY_FORMULA}.`,
     ...regions.map((r) => regionLine(r, link)),
     "",
     "## Stay in touch",

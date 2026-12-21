@@ -36,7 +36,8 @@ import ThisWeek from "../../components/regions/sections/ThisWeek.astro";
 import WhatsHere from "../../components/regions/sections/WhatsHere.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
-import { rankRegions, regionCounts } from "../../lib/regions/activity";
+import { CONTRIBUTOR_REGION_MAP, CONTRIBUTORS_SNAPSHOT } from "../../lib/leaderboard/contributors";
+import { ACTIVITY_FORMULA, rankRegions, regionContributorLines, regionCounts } from "../../lib/regions/activity";
 import { REGION_COLORS } from "../../lib/regions/map";
 import { REGIONS } from "../../lib/regions/match";
 import { andList, honoreesIn, inRegion, organizerFor, summaryAfterLede } from "../../lib/regions/page";
@@ -73,9 +74,16 @@ const honorees = honoreesIn(
 );
 
 const investors = (await getCollection("investors")).map((e) => e.data);
+const sponsors = (await getCollection("sponsorLeaderboard")).map((e) => e.data);
+const mentors = (await getCollection("mentorLeaderboard")).map((e) => e.data);
+const extra = { sponsors, mentors, contributors: CONTRIBUTORS_SNAPSHOT.contributors, contributorRegions: CONTRIBUTOR_REGION_MAP };
 const boardCompanies = buildBoard(edition, companies).map((row) => row.company);
 const eventsNow = upcomingEvents(SNAPSHOT, new Date());
-const ranked = rankRegions(regions, (id) => regionCounts(id, boardCompanies, investors, cards, eventsNow, regions));
+const ranked = rankRegions(
+  regions,
+  (id) => regionCounts(id, boardCompanies, investors, cards, eventsNow, regions, extra),
+  (id) => regionContributorLines(id, extra),
+);
 const activity = ranked.find((row) => row.id === region.id)!;
 
 const others = regions.filter((r) => r.id !== region.id);
@@ -112,8 +120,7 @@ const jsonLd = {
         <span class="activity-band__score">{activity.score} pts</span>
       </p>
       <p class="activity-band__text" id="activity-rank">
-        {region.name}'s rank on <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>. Score = Startups + Investors + Upcoming
-        Events + Non-Investor Resources. Built jointly by Colorado Startups and Colorado Compute.
+        {region.name}'s rank on <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>. {ACTIVITY_FORMULA}. Built jointly by Colorado Startups and Colorado Compute.
       </p>
       <ul class="activity-band__links" role="list">
         <li>
