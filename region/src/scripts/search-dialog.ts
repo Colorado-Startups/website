@@ -29,9 +29,9 @@ const EDITABLE = '[contenteditable=""], [contenteditable="true"], [contenteditab
 
 /** True when the element takes typed text: an input, textarea, select or editable element. */
 export function isTypingTarget(target: EventTarget | null): boolean {
-  if (!target || !(target instanceof Element)) return false;
+  if (!target || typeof Element === "undefined" || !(target instanceof Element)) return false;
   if (target.closest("input, textarea, select")) return true;
-  if (target instanceof HTMLElement && target.isContentEditable) return true;
+  if (typeof HTMLElement !== "undefined" && target instanceof HTMLElement && target.isContentEditable) return true;
   return target.closest(EDITABLE) !== null;
 }
 

@@ -161,11 +161,13 @@ const facts = [
 
   for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-copy]")) {
     const label = button.textContent ?? "";
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
     button.dataset.ready = "";
     button.addEventListener("click", async () => {
       const target = document.getElementById(button.dataset.copy ?? "");
-      const ok = await writeClipboard(target?.textContent ?? "");
-      if (!ok && target) {
+      if (!target) return;
+      const ok = await writeClipboard(target.textContent ?? "");
+      if (!ok) {
         const range = document.createRange();
         range.selectNodeContents(target);
         const selection = window.getSelection();
@@ -175,7 +177,8 @@ const facts = [
       const message = ok ? "Copied." : "Your browser blocked the copy. The text is selected; copy it from the keyboard.";
       button.textContent = ok ? "Copied" : "Copy blocked";
       if (status) status.textContent = message;
-      setTimeout(() => {
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
         button.textContent = label;
       }, 2000);
     });

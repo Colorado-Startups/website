@@ -97,11 +97,27 @@ test("regional Connect AI matches all 10 approved clients from data/ai-clients.y
     cards.map((c) => c.id),
     yamlIds,
   );
+  const expectedEndpoint = "https://photonmountain.co/mcp";
   for (const card of cards) {
     const blob = JSON.stringify(card);
     assert.equal(/claude\.ai\/new|Open in Claude/i.test(blob), false, `${card.id} contains Claude-only launch link`);
-    if (card.command) assert.ok(card.command.includes("https://photonmountain.co/mcp"), `${card.id} missing endpoint`);
-    if (card.configJson) assert.ok(card.configJson.includes("https://photonmountain.co/mcp"), `${card.id} config missing endpoint`);
+    if (card.command) {
+      assert.equal(card.command.split(/\s+/).at(-1), expectedEndpoint, `${card.id} missing endpoint`);
+    }
+    if (card.configJson) {
+      const cfg = JSON.parse(card.configJson) as Record<string, unknown>;
+      const mcp = cfg.mcp as { servers?: Record<string, { url?: string }> } | undefined;
+      const servers = (cfg.mcpServers ?? cfg.context_servers ?? mcp?.servers) as
+        | Record<string, { url?: string; httpUrl?: string; serverUrl?: string }>
+        | undefined;
+      const entry = servers?.["photon-mountain"];
+      assert.equal(entry?.url ?? entry?.httpUrl ?? entry?.serverUrl, expectedEndpoint, `${card.id} config missing endpoint`);
+    }
+    if (card.antigravity) {
+      assert.equal(card.antigravity.command.split(/\s+/).at(-1), expectedEndpoint, `${card.id} antigravity command missing endpoint`);
+      const agyCfg = JSON.parse(card.antigravity.configJson) as { mcpServers: Record<string, { serverUrl?: string }> };
+      assert.equal(agyCfg.mcpServers["photon-mountain"]?.serverUrl, expectedEndpoint, `${card.id} antigravity config missing endpoint`);
+    }
   }
 
   const prompts = buildRegionPrompts({ name: "Photon Mountain", region: "photon-mountain" });
@@ -176,6 +192,8 @@ test("regional sources enforce Colympus CTA, /join/slack/, zero Founder Game, ze
   const files = [
     ...collectFiles(join(ROOT, "region/src")),
     ...collectFiles(join(ROOT, "packages/guildalf/src")),
+    ...collectFiles(join(ROOT, "packages/webseidon/src")),
+    join(ROOT, "site/src/pages/search/index.astro"),
   ];
   for (const file of files) {
     const content = readFileSync(file, "utf8");
