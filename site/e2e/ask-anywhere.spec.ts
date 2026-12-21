@@ -3,7 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-const dialog = (page: Page) => page.getByRole("dialog", { name: "Search or ask" });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Search" });
 const field = (page: Page) => dialog(page).getByLabel("Search the site");
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -50,15 +50,14 @@ test("submitting the search goes to /ask/?q=", async ({ page }) => {
   await expect(page).toHaveURL(/\/ask\/\?q=accelerator$/);
 });
 
-test("the dialog names Resourcus as an AI agent and holds the Ask-your-AI row", async ({ page }) => {
+test("the dialog separates Search from Connect your AI and names Resourcus as an AI agent", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("/");
   await expect(dialog(page).getByRole("link", { name: "Ask Resourcus, an AI agent" })).toHaveAttribute("href", "/ask/");
-  await expect(dialog(page).getByRole("button", { name: "Copy prompt" })).toBeVisible();
-  // Claude only, per 01_doctrine/ai_recommend.yaml (Paul, 2026-11-16).
-  await expect(dialog(page).getByRole("link", { name: "Open in Claude" })).toHaveAttribute("href", /^https:\/\/claude\.ai\/new\?q=/u);
-  await expect(dialog(page).getByRole("link", { name: /ChatGPT/iu })).toHaveCount(0);
-  await expect(dialog(page).locator('a[href*="chatgpt.com"]')).toHaveCount(0);
+  await expect(dialog(page).getByRole("link", { name: "Connect your AI" })).toHaveAttribute("href", "/connect/");
+  await expect(dialog(page).locator("[data-ask-ai]")).toHaveCount(0);
+  await expect(dialog(page).getByRole("link", { name: /Open in Claude/iu })).toHaveCount(0);
+  await expect(dialog(page).locator('a[href*="claude.ai/new"]')).toHaveCount(0);
 });
 
 test("a / with Ctrl held, or typed in a page's own field, leaves the dialog shut", async ({ page }) => {

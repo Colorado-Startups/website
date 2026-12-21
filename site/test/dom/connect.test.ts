@@ -120,16 +120,15 @@ describe("/connect/", () => {
     expect(any.querySelectorAll("a")).toHaveLength(0);
   });
 
-  it("lists 5 asks, each a shared row with Copy prompt and Open in Claude only", () => {
+  it("lists 5 asks, each a shared row with Copy prompt only", () => {
     const asks = [...page.querySelectorAll("[data-asks] > li")];
     expect(asks).toHaveLength(5);
     for (const ask of asks) {
       const row = ask.querySelector("[data-ask-ai]")!;
       const actions = [...row.querySelectorAll(".btn-row > button, .btn-row > a")].map((a) => a.textContent?.trim());
-      expect(actions).toEqual(["Copy prompt", "Open in Claude"]);
-      const link = row.querySelector("a")!.getAttribute("href")!;
-      expect(link.startsWith("https://claude.ai/new?q=")).toBe(true);
-      expect(new URL(link).searchParams.get("q")).toContain(MCP_URL);
+      expect(actions).toEqual(["Copy prompt"]);
+      expect(row.querySelectorAll("a")).toHaveLength(0);
+      expect(row.querySelector("textarea")?.textContent).toContain(MCP_URL);
       expect(row.querySelector("textarea")?.textContent).toContain(row.querySelector("h3")!.textContent!);
     }
   });

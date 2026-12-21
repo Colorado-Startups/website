@@ -1,7 +1,6 @@
-// The "Ask your AI" row's behavior (AskAi.astro), in a module so the Ask
-// dialog (components/ask/) can run it on its own copy of the row. Owner: A3a.
+// The "Ask your AI" row's behavior (AskAi.astro). Owner: A3a.
 import { copyText } from "../kit/copy";
-import { askAiLinks, COPIED, COPY_FAILED } from "./prompt";
+import { COPIED, COPY_FAILED } from "./prompt";
 
 /** Shows the Copy prompt button and wires it to the row's prompt box. */
 export function initAskAi(root: HTMLElement): void {
@@ -27,12 +26,4 @@ export function initAskAi(root: HTMLElement): void {
     }
     if (status) status.textContent = ok ? COPIED : COPY_FAILED;
   });
-}
-
-/** Rewrites the row's prompt and its Claude link for another page's subject and path. */
-export function setAskAiPage(root: HTMLElement, subject: string, path: string): void {
-  const { prompt, claude } = askAiLinks({ subject, path });
-  const field = root.querySelector<HTMLTextAreaElement>("[data-ask-prompt]");
-  if (field) field.value = prompt;
-  root.querySelector<HTMLAnchorElement>("[data-ask-claude]")?.setAttribute("href", claude);
 }

@@ -98,7 +98,7 @@ const SLOT = `
   <a href="/ask/" data-ask-link>Search</a>
   <button type="button" data-ask-open hidden>Search <kbd>/</kbd></button>
   <template data-ask-template>
-    <dialog aria-label="Search or ask">
+    <dialog aria-label="Search">
       <input name="q" type="search" />
       <input type="checkbox" checked data-ask-key-toggle />
     </dialog>

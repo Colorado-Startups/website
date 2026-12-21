@@ -26,7 +26,7 @@ const mcpUrl = new URL("/mcp", Astro.site!).toString();
     </div>
     <div class="stack connect">
       <h3>Connect your AI</h3>
-      <p>Claude, OpenCode or any MCP app. Free, no key.</p>
+      <p>Works with any MCP-compatible AI app. Free, no key.</p>
       <code>{mcpUrl}</code>
       <a class="tap-target" href="/connect/" {...trackAttrs("connect_click", { where, target: "connect-page" })}>How to connect</a>
     </div>
@@ -67,6 +67,10 @@ const mcpUrl = new URL("/mcp", Astro.site!).toString();
   .ask .meta {
     color: var(--c-on-night-dim);
   }
+  .connect {
+    padding-left: var(--s-6);
+    border-left: var(--line-hair) solid color-mix(in oklab, var(--c-on-night) 20%, transparent);
+  }
   .connect code {
     display: block;
     overflow-wrap: anywhere;
@@ -79,6 +83,12 @@ const mcpUrl = new URL("/mcp", Astro.site!).toString();
   @media (max-width: 760px) {
     .ask {
       grid-template-columns: 1fr;
+    }
+    .connect {
+      padding-left: 0;
+      padding-top: var(--s-5);
+      border-left: 0;
+      border-top: var(--line-hair) solid color-mix(in oklab, var(--c-on-night) 20%, transparent);
     }
   }
 </style>

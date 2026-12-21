@@ -1,18 +1,17 @@
 ---
-// The Ask dialog (step K1): search the site, ask Resourcus, or copy a prompt
-// for your own AI, from any page. The header's Search button and the "/" key
-// open it (ask-dialog.ts). It ships inside a <template>, so its form and
-// fields join the page only when a visitor opens it; the script copies it onto
-// <body>. The search is a plain GET to /ask/?q=, the page that runs Pagefind.
-// Resourcus is named with "an AI agent" wherever it appears
-// (.claude/rules/ai-disclosure.md).
-// Each way to ask counts as ask_used, where "ask-dialog" (step M1c): a search
-// with kind "search", the Resourcus link with "resourcus", and Copy prompt
-// with "copy". The Search button's mark counts when the form submits, by the
-// button or by Enter in the box (track.ts). An empty box submits nothing, so
-// it counts nothing.
+// The Search dialog (step K1): search the site or ask Resourcus from any
+// page, with a separate link to Connect your AI (/connect/). The header's
+// Search button and the "/" key open it (ask-dialog.ts). It ships inside a
+// <template>, so its form and fields join the page only when a visitor opens
+// it; the script copies it onto <body>. The search is a plain GET to /ask/?q=,
+// the page that runs Pagefind. Resourcus is named with "an AI agent" wherever
+// it appears (.claude/rules/ai-disclosure.md).
+// Search counts as ask_used with kind "search", the Resourcus link with kind
+// "resourcus", and the Connect your AI link as connect_click with target
+// "connect-page" (step M1c). The Search button's mark counts when the form
+// submits, by the button or by Enter in the box (track.ts). An empty box
+// submits nothing, so it counts nothing.
 import { trackAttrs } from "../../lib/track-attrs";
-import AskAi from "../ai/AskAi.astro";
 
 const where = "ask-dialog";
 ---
@@ -20,7 +19,7 @@ const where = "ask-dialog";
 <template data-ask-template>
   <dialog class="ask-dialog" aria-labelledby="ask-dialog-title" closedby="any">
     <div class="ask-dialog__head">
-      <h2 id="ask-dialog-title">Search or ask</h2>
+      <h2 id="ask-dialog-title">Search</h2>
       <form method="dialog">
         <button type="submit" class="btn btn--stone ask-dialog__close">Close</button>
       </form>
@@ -40,9 +39,10 @@ const where = "ask-dialog";
     <p class="ask-dialog__resourcus">
       <a href="/ask/" {...trackAttrs("ask_used", { where, kind: "resourcus" })}>Ask Resourcus, an AI agent</a>, about Colorado's startup resources.
     </p>
-    <div class="ask-dialog__ai">
-      <AskAi subject="Colorado Startups" path="/" id="ask-dialog-ai" where={where} dialog />
-    </div>
+    <p class="ask-dialog__connect">
+      Want to use our public MCP server?{" "}
+      <a href="/connect/" {...trackAttrs("connect_click", { where, target: "connect-page" })}>Connect your AI</a>.
+    </p>
   </dialog>
 </template>
 
@@ -122,14 +122,12 @@ const where = "ask-dialog";
   .ask-dialog__resourcus {
     margin: var(--s-5) 0 0;
   }
-  .ask-dialog__ai {
-    margin-top: var(--s-5);
-    padding-top: var(--s-5);
+  .ask-dialog__connect {
+    margin: var(--s-5) 0 0;
+    padding-top: var(--s-4);
     border-top: var(--line-hair) solid var(--c-rule);
-  }
-  /* The row's heading sits one step below the dialog's title. */
-  .ask-dialog__ai h2 {
-    font-size: var(--t-step-1);
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
   }
   @media (prefers-reduced-motion: no-preference) {
     .ask-dialog[open] {

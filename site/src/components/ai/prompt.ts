@@ -1,17 +1,10 @@
-// The "Ask your AI" row (step A3a of the 2026-11-15 engagement plan): one
-// prompt built from the page's subject, and one link that opens it in Claude.
-// Copy prompt is the main action, for OpenCode and open-weight models too.
-// The site offers only the AIs 01_doctrine/ai_recommend.yaml allows (Paul,
-// 2026-11-16). Claude does not document its ?q= link, so the link is best
-// effort. Owner: A3a.
+// The "Ask your AI" row prompt builder (step A3a, updated to be AI-agnostic):
+// builds one plain prompt naming the page's subject and the public MCP server,
+// ready to copy into any MCP-compatible AI app allowed by
+// 01_doctrine/ai_recommend.yaml. Owner: A3a.
 
 export const MCP_URL = "https://coloradostartups.org/mcp";
 export const SITE = "https://coloradostartups.org";
-
-/** The encoded link stays under this many characters. */
-export const MAX_LINK = 2000;
-
-const CLAUDE_NEW = "https://claude.ai/new?q=";
 
 export const DEFAULT_QUESTION = "What should a Colorado founder know about this, and what should they do first?";
 
@@ -22,11 +15,6 @@ export interface AskContext {
   path: string;
   /** The question to ask. Defaults to DEFAULT_QUESTION. */
   question?: string;
-}
-
-export interface AskAiLinks {
-  prompt: string;
-  claude: string;
 }
 
 /** The prompt text for one subject, page and question. */
@@ -43,38 +31,10 @@ export function buildPrompt(subject: string, path: string, question: string = DE
   ].join(" ");
 }
 
-export const claudeLink = (prompt: string): string => CLAUDE_NEW + encodeURIComponent(prompt);
-
-/** Cuts text to at most `max` characters at a word break, ending in an ellipsis. */
-function shorten(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, Math.max(0, max - 1));
-  const space = cut.lastIndexOf(" ");
-  return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
+/** Trims subject and question and returns the ready-to-copy prompt text. */
+export function askAiPrompt({ subject, path, question = DEFAULT_QUESTION }: AskContext): string {
+  return buildPrompt(subject.trim(), path, question.trim());
 }
 
-/**
- * The prompt and its Claude link for one page. A long subject or question is
- * cut at a word break until the encoded link is under MAX_LINK characters; the
- * subject always keeps its first words, so the prompt still names it.
- */
-export function askAiLinks({ subject, path, question = DEFAULT_QUESTION }: AskContext): AskAiLinks {
-  let s = subject.trim();
-  let q = question.trim();
-  let prompt = buildPrompt(s, path, q);
-  // Trim the question first, then the subject, down to a floor that keeps
-  // each one readable.
-  while (claudeLink(prompt).length >= MAX_LINK && q.length > 40) {
-    q = shorten(q, q.length - 20);
-    prompt = buildPrompt(s, path, q);
-  }
-  while (claudeLink(prompt).length >= MAX_LINK && s.length > 20) {
-    s = shorten(s, s.length - 20);
-    prompt = buildPrompt(s, path, q);
-  }
-  if (claudeLink(prompt).length >= MAX_LINK) throw new Error(`Ask-AI prompt for ${path} cannot fit in ${MAX_LINK} characters`);
-  return { prompt, claude: claudeLink(prompt) };
-}
-
-export const COPIED = "Copied. Paste it into Claude, OpenCode or an open-weight model.";
+export const COPIED = "Copied. Paste it into ChatGPT, Claude, Gemini, OpenCode, or any MCP-compatible AI app.";
 export const COPY_FAILED = "Your browser blocked the copy. The prompt is selected; copy it from the box.";

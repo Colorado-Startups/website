@@ -4,10 +4,7 @@
 // dialog's form and fields are not in the page until a visitor asks for them,
 // so pages that promise no form (the founders page) still have none. On
 // <body> it also escapes the phone menu, which hides the nav it sits in.
-import { initAskAi, setAskAiPage } from "../ai/ask-ai";
 import { opensAsk, readAskKeyOn, saveAskKeyOn } from "./shortcut";
-
-const SITE_SUFFIX = / \| Colorado Startups$/;
 
 /** Reading localStorage can itself throw where site data is blocked. */
 const deviceStore = () => window.localStorage;
@@ -36,12 +33,6 @@ export function initAskDialog(root: HTMLElement, store: () => Pick<Storage, "get
     if (!(made instanceof HTMLDialogElement)) return null;
     // appendChild, not append: the Workers types give body.append another shape.
     document.body.appendChild(made);
-    const ai = made.querySelector<HTMLElement>("[data-ask-ai]");
-    if (ai) {
-      // The prompt names the page the visitor is on, as the guide pages' row does.
-      setAskAiPage(ai, document.title.replace(SITE_SUFFIX, "") || "Colorado Startups", location.pathname);
-      initAskAi(ai);
-    }
     const keyBox = made.querySelector<HTMLInputElement>("input[data-ask-key-toggle]");
     if (keyBox) {
       keyBox.checked = keyOn;

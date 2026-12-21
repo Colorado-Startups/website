@@ -1,18 +1,15 @@
 ---
-// The "Ask your AI" row (step A3a, 2026-11-15): Copy prompt and Open in
-// Claude, both made from the page's subject (prompt.ts). Copy prompt comes
-// first because it works in Claude, OpenCode and any open-weight model; the
-// link is best effort. Only the AIs in 01_doctrine/ai_recommend.yaml are
-// offered (Paul, 2026-11-16).
+// The "Ask your AI" row (step A3a, updated to be AI-agnostic): Copy prompt
+// works in any MCP-compatible AI app allowed by 01_doctrine/ai_recommend.yaml,
+// paired with a Connect your AI link (/connect/) outside compact mode.
 // The prompt sits in a box too, so a visitor without JavaScript, or whose
 // browser refuses the copy, can select it by hand. The copy button stays
 // hidden until the bundled script runs. Owner: A3a.
-// Both actions count (step M1c): Open in Claude as connect_click, target
-// "claude"; Copy prompt as connect_copy, target "prompt", or in the Ask
-// dialog as ask_used, kind "copy". `where` is the page's path as a slug
-// unless the caller names the band.
+// Both actions count (step M1c): Copy prompt as connect_copy, target "prompt";
+// Connect your AI as connect_click, target "connect-page". `where` is the
+// page's path as a slug unless the caller names the band.
 import { trackAttrs, whereOf } from "../../lib/track-attrs";
-import { askAiLinks } from "./prompt";
+import { askAiPrompt } from "./prompt";
 
 interface Props {
   /** What the page is about: a guide's title or a region's name. */
@@ -25,25 +22,22 @@ interface Props {
   id?: string;
   /**
    * A short row for a list of example asks (/connect/): the question is the
-   * h3 heading, and the intro line and long note become one short note.
+   * h3 heading, the intro line and Connect your AI button are omitted, and a
+   * short note tells visitors to paste the prompt into any connected MCP app.
    */
   compact?: boolean;
   /** The band, as the click events' `where`; the page's path as a slug when omitted. */
   where?: string;
-  /** The Ask dialog's copy of the row: Copy prompt counts as ask_used. */
-  dialog?: boolean;
 }
 
-const { subject, path, question, id = "ask-ai", compact = false, dialog = false } = Astro.props;
+const { subject, path, question, id = "ask-ai", compact = false } = Astro.props;
 const where = Astro.props.where ?? whereOf(path);
-const copyAttrs = dialog
-  ? trackAttrs("ask_used", { where, kind: "copy" })
-  : trackAttrs("connect_copy", { where, target: "prompt" });
-const claudeAttrs = trackAttrs("connect_click", { where, target: "claude" });
-const { prompt, claude } = askAiLinks({ subject, path, question });
+const copyAttrs = trackAttrs("connect_copy", { where, target: "prompt" });
+const connectAttrs = trackAttrs("connect_click", { where, target: "connect-page" });
+const prompt = askAiPrompt({ subject, path, question });
 const field = `${id}-prompt`;
-const COMPACT_NOTE = "In OpenCode or an open-weight model, paste the copied prompt.";
-const NOTE = `Open in Claude fills the prompt in a new tab. ${COMPACT_NOTE}`;
+const COMPACT_NOTE = "Paste the copied prompt into any connected MCP AI app.";
+const NOTE = "Paste the copied prompt into any MCP-compatible AI app, or follow the setup guide on Connect your AI.";
 ---
 
 <div class:list={["ask-ai", compact && "ask-ai--compact"]} data-ask-ai>
@@ -57,9 +51,13 @@ const NOTE = `Open in Claude fills the prompt in a new tab. ${COMPACT_NOTE}`;
   }
   <div class="btn-row">
     <button type="button" class="btn btn--gold" data-ask-copy hidden {...copyAttrs}>Copy prompt</button>
-    <a class="btn btn--stone" href={claude} data-ask-claude target="_blank" rel="noopener" aria-describedby={`${id}-note`} {...claudeAttrs}>
-      Open in Claude
-    </a>
+    {
+      !compact && (
+        <a class="btn btn--stone" href="/connect/" data-ask-connect aria-describedby={`${id}-note`} {...connectAttrs}>
+          Connect your AI
+        </a>
+      )
+    }
   </div>
   <p class="meta" role="status" data-ask-status></p>
   <p class="meta" id={`${id}-note`}>
@@ -73,8 +71,6 @@ const NOTE = `Open in Claude fills the prompt in a new tab. ${COMPACT_NOTE}`;
 </div>
 
 <script>
-  // The row's behavior lives in ask-ai.ts, which the Ask dialog shares. The
-  // dialog's copy sits in a <template>, so this loop never sees it.
   import { initAskAi } from "./ask-ai";
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-ask-ai]")) initAskAi(root);
