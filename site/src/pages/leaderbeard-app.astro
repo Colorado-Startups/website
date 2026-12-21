@@ -2,6 +2,7 @@
 import { WAYS_IN } from "@cs/shared";
 
 import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
+import { PRICING } from "../lib/colympus/colympus";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -25,7 +26,7 @@ const buy = buyState();
 const apps = `${AI_APPS.join(", ")}, and any Streamable HTTP MCP client`;
 
 const STEPS = [
-  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} once, Mac or Windows` },
+  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} inside Colympus` },
   { id: "get-ready", n: 2, title: "Get ready", line: "Cloudflare, GitHub and AI client" },
   { id: "install", n: 3, title: "Install", line: "Dual pillars, pair /mcp, approve" },
 ];
@@ -33,14 +34,14 @@ const STEPS = [
 
 <BaseLayout
   title="Leaderbeard App"
-  description={`Leaderbeard App is the desktop app for Mac and Windows, plus Free Open-Source Linux. Launch dual-pillar Proof ($) and Community Karma leaderboards on Cloudflare with ${apps}. ${SALE.price} once.`}
+  description={`Leaderbeard unlocks inside Colympus for Mac and Windows (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), plus Free Open-Source Linux. Launch dual-pillar Proof ($) and Community Karma leaderboards on Cloudflare with ${apps}.`}
   noindex={buy.noindex}
 >
   <section class="section section--lit gp-hero" aria-labelledby="gp-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
       <h1 id="gp-title">Leaderbeard App</h1>
-      <p class="lede">Leaderbeard, the dual-pillar Proof ($) and Community Karma leaderboard engine, as a desktop app for Mac and Windows with Free Open-Source Linux on GitHub.</p>
+      <p class="lede">Leaderbeard, the dual-pillar Proof ($) and Community Karma leaderboard engine, unlocked inside Colympus for Mac and Windows with Free Open-Source Linux on GitHub.</p>
       <ColympusPrimaryCta character="Leaderbeard" />
       <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers, D1, and R2.</p>
       <p class="gp-promise"><strong>Nothing deploys until you click Approve.</strong></p>
@@ -97,7 +98,7 @@ const STEPS = [
         <ColympusPrimaryCta character="Leaderbeard" compact />
         <p class="gp-price">
           <span class="gp-price__amount">{SALE.price}</span>
-          <span>once. Every {SALE.updates} update.</span>
+          <span>unlock inside Colympus (or {PRICING.fullTeamPack} Full Team Pack). Every {SALE.updates} update.</span>
         </p>
         <ul class="gp-stores" role="list" data-stores>
           {

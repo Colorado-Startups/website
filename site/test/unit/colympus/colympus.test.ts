@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { WEBSITE_ART_CREDITS } from "../../../src/lib/brand-credits";
 import {
   buyState,
   CHECKOUT,
@@ -77,6 +78,16 @@ describe("/colympus/ config", () => {
         expect(existsSync(path.join(repo, "site/src/pages", `${slug}.astro`)), t.appPage).toBe(true);
       }
     }
+  });
+
+  it("embeds IPTC AI-made provenance in Leaderbeard portraits and lists leaderbeard in credits", () => {
+    for (const file of ["leaderbeard.jpg", "leaderbeard-1280.webp", "leaderbeard-720.webp"]) {
+      const raw = readFileSync(path.join(repo, "site/public/art/brand", file));
+      expect(raw.includes("trainedAlgorithmicMedia"), file).toBe(true);
+      expect(raw.includes("Gemini Image Generation (Google)"), file).toBe(true);
+    }
+    const credited = WEBSITE_ART_CREDITS.flatMap((w) => w.names);
+    expect(credited).toContain("leaderbeard");
   });
 
   it("contains zero em dashes or spaced en dashes in colympus.ts", () => {

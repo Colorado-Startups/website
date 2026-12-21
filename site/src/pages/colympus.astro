@@ -81,9 +81,9 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
                   {
                     o.store ? (
                       <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
-                    ) : (
-                      <Badge tone="gold">{o.comingSoon ?? "In store review"}</Badge>
-                    )
+                    ) : o.comingSoon ? (
+                      <Badge tone="gold">{o.comingSoon}</Badge>
+                    ) : null
                   }
                 </div>
               </li>

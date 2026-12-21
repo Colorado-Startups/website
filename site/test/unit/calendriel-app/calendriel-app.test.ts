@@ -27,8 +27,8 @@ const LISTED: Record<Store["os"], string> = {
 const NEVER_OFFER = ["ChatGPT", "OpenAI", "GPT", "Bard", "AI Studio", "Grok", "xAI", "Meta AI"];
 
 describe("/calendriel-app/ config", () => {
-  it("lists Mac App Store and Microsoft Store at $99, free Apache-2.0 for Linux, 3 Loops, and zero Stripe", () => {
-    expect(SALE.price).toBe("$99");
+  it("lists Mac App Store and Microsoft Store at $99.99, free Apache-2.0 for Linux, 3 Loops, and zero Stripe", () => {
+    expect(SALE.price).toBe("$99.99");
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(STORES.every(isPlaceholder)).toBe(true);
     for (const bad of NEVER_OFFER) {

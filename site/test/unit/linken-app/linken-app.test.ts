@@ -2,7 +2,7 @@
 // closed sale shows no link and stays out of search. Each store link is a
 // placeholder until its listing exists: these tests flag each one, and a live
 // sale with a placeholder left stops the build. The facts follow Paul's
-// 2026-12-11 decisions: Mac App Store and Microsoft Store at $99 flat once,
+// 2026-12-11 decisions: Mac App Store and Microsoft Store at $99.99 unlock inside Colympus,
 // verified $0 open-source Linux source on GitHub, 13+ verified AI desktop hosts,
 // 3 Adventures, and the 4-Step Setup Quest Wizard.
 import { describe, expect, it } from "vitest";
@@ -68,14 +68,14 @@ describe("store links", () => {
     }
   });
 
-  it("lists Mac App Store and Microsoft Store at $99 with zero Stripe or Flathub", () => {
+  it("lists Mac App Store and Microsoft Store at $99.99 with zero Stripe or Flathub", () => {
     expect(STORES.map((s) => [s.os, s.store])).toEqual([
       ["mac", "Mac App Store"],
       ["windows", "Microsoft Store"],
     ]);
     expect(STORES.map((s) => s.how)).toEqual([
-      `${SALE.price} flat once in the Mac App Store`,
-      `${SALE.price} flat once in the Microsoft Store`,
+      `${SALE.price} unlock inside Colympus on the Mac App Store`,
+      `${SALE.price} unlock inside Colympus on the Microsoft Store`,
     ]);
     expect(
       JSON.stringify({ STORES, STORE_NOTES, COMPARE, NEEDS, INSTALL_STEPS, ADVENTURES, SETUP_QUESTS }),
@@ -155,7 +155,7 @@ describe("page facts", () => {
     expect(LINKEN_LINUX_SOURCE).not.toContain("/releases");
     expect(COMPARE.find((r) => r.row === "Price")).toEqual({
       row: "Price",
-      app: `${SALE.price} once`,
+      app: `${SALE.price} once inside Colympus, or $499.99 Full Team Pack`,
       free: "$0 (Free, Apache-2.0)",
     });
     expect(COMPARE.find((r) => r.row === "Computers")?.free).toContain("Linux source");

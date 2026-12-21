@@ -1,5 +1,7 @@
 // /resourzeus-app/: data model and store link guard for Resourzeus App.
 
+import { PRICING } from "../colympus/colympus";
+
 export type CheckoutMode = "closed" | "live";
 
 export interface Checkout {
@@ -9,7 +11,7 @@ export interface Checkout {
 export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const SALE = {
-  price: "$99",
+  price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
 
@@ -29,7 +31,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} in the Mac App Store`,
+    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -37,7 +39,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} in the Microsoft Store`,
+    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
     action: "Get it from the Microsoft Store",
     url: "https://apps.microsoft.com/detail/9NC58FVRGBF2",
   },
@@ -140,7 +142,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Sales open soon",
       pending: "Sales open soon",
-      note: "Store listings for Mac App Store and Microsoft Store open soon. Free open-source Linux packages and source code are live on GitHub today.",
+      note: "Resourzeus is not a standalone app. Unlock Resourzeus inside Colympus once the Mac App Store and Microsoft Store listings open. Free open-source Linux packages and source code are live on GitHub today.",
       options,
       noindex: true,
     };
@@ -161,12 +163,12 @@ export const STORE_NOTES = [
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Computers", app: "Mac and Windows", free: "Free Linux desktop release (.AppImage and .deb)" },
-  { row: "Install", app: "From the Mac App Store or Microsoft Store", free: "Download free Linux v1.0.0 release or build from source" },
+  { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Download free Linux v1.0.0 release or build from source" },
   { row: "Cloudflare edge", app: "Guided $0 Workers Static Assets and /mcp deployment", free: "Run CLI build and Wrangler manually" },
   { row: "Atlas coverage", app: "Live Fog-of-War matrix, 5 health shields, and 60s verification queue", free: "Run atlas audit CLI command" },
   { row: "Desktop AI sync", app: "One-click ZIP export for 8 desktop AI apps plus open-weight tools", free: "Configure desktop MCP clients manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once`, free: "Free (Apache-2.0)" },
+  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
+  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -196,7 +198,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Install Resourzeus App from Mac App Store or Microsoft Store (${SALE.price} once), or get Linux free.` },
+  { title: "Get the app", text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Resourzeus inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), or get Linux free.` },
   { title: "Pick a topic pack", text: "Initialize Startups, Investors, Sponsors, or a Custom schema with safety checks enabled." },
   { title: "Clear Fog-of-War gaps", text: "Fill uncharted category-by-region cells using 60-second verification checks and the 5 health shields." },
   { title: "Connect Cloudflare & GitHub", text: "Sign in with OAuth PKCE and Device Flow; approve every branch and pull request in the isolated gate." },

@@ -43,7 +43,7 @@ describe("/linken-app/", () => {
   });
 
   it("shows Mac/Windows ($99), verified $0 Linux source, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
-    expect(text(main.querySelector(".lede"))).toContain("desktop app for Mac and Windows ($99 once)");
+    expect(text(main.querySelector(".lede"))).toContain("unlocked inside Colympus for Mac and Windows ($99.99 once, or $499.99 Full Team Pack)");
     expect(text(main.querySelector(".lede"))).toContain("verified $0 open-source Linux source on GitHub");
     const apps = text(main.querySelector("[data-apps]"));
     for (const app of AI_APPS) expect(apps).toContain(app);
@@ -101,7 +101,7 @@ describe("/linken-app/", () => {
   });
 
   it("labels and links separate Store App and Linux OSS install paths ending with linken_status", () => {
-    expect(text(main.querySelector('[data-install-heading="store"]'))).toBe("Mac & Windows Store App ($99)");
+    expect(text(main.querySelector('[data-install-heading="store"]'))).toBe("Unlock inside Colympus on Mac & Windows ($99.99)");
     expect(text(main.querySelector('[data-install-heading="linux"]'))).toBe("Build Linux from Source ($0, Apache-2.0)");
     const storeSteps = [...main.querySelectorAll('[data-install-list="store"] > li')];
     expect(storeSteps).toHaveLength(INSTALL_STEPS.length);
@@ -166,6 +166,8 @@ describe("/linken-app/", () => {
   it("leads with Unlock inside Colympus in hero and buy panel", () => {
     expect(text(main.querySelector("[data-colympus-cta] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
     expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
+    expect(text(main.querySelector("#buy"))).toContain("$99.99");
+    expect(text(main.querySelector("#buy"))).not.toContain("$99 once");
     expect(text(main)).not.toMatch(/sample mode/i);
   });
 

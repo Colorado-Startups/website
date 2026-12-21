@@ -21,7 +21,7 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 | [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera and Helios Mesa | `data/regions/` |
 | [Colympus](https://coloradostartups.org/colympus/) | Free (`$0`) desktop app for the Colorado Startups Founders Guild and Founder Game, plus paid AI teammate unlocks | `site/src/pages/colympus.astro` |
 | [Team](https://coloradostartups.org/team/) | The people, 30 volunteer seats, and three AI keepers (Guildalf, Resourcus, Publicus) | `data/team/` |
-| [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella plus `/mcp/leaderbeard` and named keepers (`Eventus`, `Resourcus`, `Perkus`, `Ascendus`, `Venturus`, `Sponsorus`, `Mentorus`, `Leaderbeard`) | `site/worker/mcp/` |
+| [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella, `/mcp/calendriel`, `/mcp/leaderbeard`, and 7 named keepers (`Eventus`, `Resourcus`, `Perkus`, `Ascendus`, `Venturus`, `Sponsorus`, `Mentorus`) | `site/worker/mcp/` |
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#EBF5FE","primaryTextColor":"#001970","primaryBorderColor":"#001970","lineColor":"#001970","textColor":"#001970"}}}%%

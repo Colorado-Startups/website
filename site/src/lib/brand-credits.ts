@@ -70,4 +70,5 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["calendriel"], picture: "Calendriel's card: a starlight calendar keeper holding a golden astrolabe and sundial beside a constellation mirror basin in golden Colorado aspens, in the game style.", made: GEMINI_IMAGE },
   { names: ["resourzeus"], picture: "Resourzeus's card: an alpine atlas resource keeper, in the game style.", made: GEMINI_IMAGE },
   { names: ["gameia"], picture: "Gameia's card: a primordial game-forge creator, in the game style.", made: GEMINI_IMAGE },
+  { names: ["leaderbeard"], picture: "Leaderbeard's card: a mountain blacksmith and leaderboard keeper in a sunlit forge, in the game style.", made: GEMINI_IMAGE },
 ];
