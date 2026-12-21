@@ -181,6 +181,21 @@ describe("Neuron estimation", () => {
     expect(guardEst).toBeGreaterThanOrEqual(50);
     expect(genEst).toBeGreaterThanOrEqual(12);
   });
+
+  it("counts UTF-8 bytes so multi-byte CJK input cannot under-reserve Neurons", () => {
+    const ascii = "a".repeat(100);
+    const cjk = "漢".repeat(100); // 100 UTF-16 code units, 300 UTF-8 bytes
+    const asciiGuard = estimateGuardNeurons(ascii);
+    const cjkGuard = estimateGuardNeurons(cjk);
+    expect(cjkGuard).toBeGreaterThan(asciiGuard);
+  });
+
+  it("treats inherited Object prototype keys as unknown models", () => {
+    const protoEst = estimateNeurons("toString", ["hello"], 400);
+    const unknownEst = estimateNeurons("@cf/unknown/future-model", ["hello"], 400);
+    expect(Number.isSafeInteger(protoEst)).toBe(true);
+    expect(protoEst).toBe(unknownEst);
+  });
 });
 
 describe("session ids", () => {

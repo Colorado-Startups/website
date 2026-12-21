@@ -18,6 +18,7 @@ import {
 } from "../../../../scripts/canvas/lib/corpus.mjs";
 import { itemsClient } from "../../../../scripts/canvas/lib/items-api.mjs";
 import { main } from "../../../../scripts/canvas/sync-corpus.mjs";
+import { recordUpload } from "../../../../scripts/canvas/lib/ingestion-budget.mjs";
 
 const tempDir = tempDirs();
 
@@ -267,26 +268,45 @@ describe("sync-corpus main()", () => {
     expect(api.calls.every((c) => c.method === "GET")).toBe(true);
   });
 
-  it("fails closed when the ingestion ledger is corrupt", async () => {
+  it("fails closed when the ingestion ledger is corrupt or has bad byInstance values", async () => {
     const dir = tempDir("l3-corpus-");
-    const ledgerPath = tempLedger();
-    writeFileSync(ledgerPath, "{not-valid-json");
     await writeOneResource(dir);
     const api = fakeApi([[]]);
     const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
+
+    const corruptPath = tempLedger();
+    writeFileSync(corruptPath, "{not-valid-json");
     expect(
       await main(["resourcus-staging"], {
         env,
         fetchImpl: api.fetchImpl,
         dataDir: dir,
         log: quiet,
-        ledgerPath,
+        ledgerPath: corruptPath,
+      }),
+    ).toBe(3);
+
+    const badInstancePath = tempLedger();
+    writeFileSync(
+      badInstancePath,
+      JSON.stringify({ "2026-10": { tokens: 10, uploads: 1, byInstance: { "resourcus-staging": "oops" } } }),
+    );
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: api.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath: badInstancePath,
       }),
     ).toBe(3);
     expect(api.calls.every((c) => c.method === "GET")).toBe(true);
+    expect(() => recordUpload({}, { period: "2026-10", instance: "resourcus-staging", tokens: -5 })).toThrow();
+    expect(() => recordUpload({}, { period: "2026-10", instance: "resourcus-staging", tokens: Number.MAX_SAFE_INTEGER + 1 })).toThrow();
   });
 
-  it("refuses caps at or above the free ceilings, CI writes, and missing credentials", async () => {
+  it("refuses caps at or above the free ceilings, empty ledger path, CI writes, and missing credentials", async () => {
+    expect(await main(["resourcus-staging", "--dry-run", "--ledger", ""], { env: {}, log: quiet })).toBe(2);
     expect(await main(["resourcus-staging", "--dry-run", "--token-cap", "5000000"], { env: {}, log: quiet })).toBe(2);
     expect(await main(["resourcus-staging", "--dry-run", "--storage-cap", "10000000000"], { env: {}, log: quiet })).toBe(2);
     expect(await main(["resourcus-staging"], { env: { CI: "true", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" }, log: quiet })).toBe(2);

@@ -56,7 +56,7 @@ export class D1Budget implements BudgetGate {
 
   async reserve(counter: UsageCounter, n = 1): Promise<boolean> {
     const cap = this.caps[counter];
-    if (!this.db || cap <= 0 || !Number.isSafeInteger(n) || n <= 0) return false;
+    if (!this.db || cap <= 0 || !Number.isSafeInteger(n) || n <= 0 || n > cap) return false;
     const period = periodFor(counter, this.now());
     try {
       const [, updated] = await this.db.batch<{ count: number }>([

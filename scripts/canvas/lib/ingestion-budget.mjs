@@ -4,7 +4,7 @@
 //   - 10 GB-month storage (strict decimal 10,000,000,000 bytes)
 // Default caps leave headroom for staging + production sharing one account.
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -24,7 +24,7 @@ export function defaultLedgerPath(env = process.env) {
   return path.join(os.homedir(), ".cache", "coloradostartups", "ai-search-ingestion.json");
 }
 
-/** Conservative token estimate: 2 UTF-8 bytes per token, minimum 1. */
+/** Conservative token estimate: 2 UTF-8 bytes per token, minimum 1. Note: AI Search counts cl100k_base tokens on final chunks including overlap. */
 export function estimateDocumentTokens(doc) {
   return Math.max(1, Math.ceil(Buffer.byteLength(doc.text, "utf8") / 2));
 }
@@ -49,8 +49,15 @@ function validateMonthEntry(entry, period) {
   if (entry.uploads !== undefined && (!Number.isSafeInteger(entry.uploads) || entry.uploads < 0)) {
     throw new Error(`ledger uploads for ${period} must be a non-negative integer`);
   }
-  if (entry.byInstance !== undefined && !isPlainObject(entry.byInstance)) {
-    throw new Error(`ledger byInstance for ${period} must be an object`);
+  if (entry.byInstance !== undefined) {
+    if (!isPlainObject(entry.byInstance)) {
+      throw new Error(`ledger byInstance for ${period} must be an object`);
+    }
+    for (const [instance, value] of Object.entries(entry.byInstance)) {
+      if (!Number.isSafeInteger(value) || value < 0) {
+        throw new Error(`ledger byInstance.${instance} for ${period} must be a non-negative integer`);
+      }
+    }
   }
 }
 
@@ -77,7 +84,16 @@ export function writeLedgerAtomic(filePath, ledger) {
   mkdirSync(dir, { recursive: true });
   const tmp = path.join(dir, `.${path.basename(filePath)}.${process.pid}.${Date.now()}.tmp`);
   writeFileSync(tmp, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
-  renameSync(tmp, filePath);
+  try {
+    renameSync(tmp, filePath);
+  } catch (err) {
+    try {
+      unlinkSync(tmp);
+    } catch {
+      // Ignore cleanup errors so the original rename failure surfaces.
+    }
+    throw err;
+  }
 }
 
 /** Returns tokens already recorded for the given UTC month, or 0 if absent. */
@@ -128,7 +144,10 @@ export function checkIngestionBudget({ docs, uploadDocs, usedTokens, tokenCap, s
 
 /** Increments monthly and per-instance ingestion counters on the ledger object. */
 export function recordUpload(ledger, { period, instance, tokens }) {
-  const prev = ledger[period];
+  if (!Number.isSafeInteger(tokens) || tokens < 0) {
+    throw new Error(`recordUpload tokens must be a non-negative safe integer`);
+  }
+  const prev = Object.hasOwn(ledger, period) ? ledger[period] : undefined;
   const entry = prev
     ? {
         tokens: prev.tokens,
@@ -136,9 +155,20 @@ export function recordUpload(ledger, { period, instance, tokens }) {
         byInstance: { ...(prev.byInstance ?? {}) },
       }
     : { tokens: 0, uploads: 0, byInstance: {} };
-  entry.tokens += tokens;
-  entry.uploads += 1;
-  entry.byInstance[instance] = (entry.byInstance[instance] ?? 0) + tokens;
+  const nextTokens = entry.tokens + tokens;
+  const nextUploads = entry.uploads + 1;
+  const prevInstance = Object.hasOwn(entry.byInstance, instance) ? entry.byInstance[instance] : 0;
+  const nextInstance = prevInstance + tokens;
+  if (
+    !Number.isSafeInteger(nextTokens) ||
+    !Number.isSafeInteger(nextUploads) ||
+    !Number.isSafeInteger(nextInstance)
+  ) {
+    throw new Error(`ingestion ledger overflow for ${period}`);
+  }
+  entry.tokens = nextTokens;
+  entry.uploads = nextUploads;
+  entry.byInstance[instance] = nextInstance;
   ledger[period] = entry;
   return ledger;
 }

@@ -45,13 +45,16 @@ export const DEFAULT_NEURON_RATE: ModelNeuronRate = {
   templateTokens: 1_200,
 };
 
-// Conservative estimate: 2 characters per token (over-counts typical English prose).
+const UTF8 = new TextEncoder();
+
+// Conservative upper bound for byte-level BPE tokenizers (1 token per UTF-8 byte)
+// so multi-byte CJK, emoji, or dense punctuation cannot under-reserve Neurons.
 export function estimateTokens(text: string): number {
-  return Math.ceil(text.length / 2);
+  return UTF8.encode(text).length;
 }
 
 export function neuronRateFor(model: string): ModelNeuronRate {
-  return MODEL_NEURON_RATES[model] ?? DEFAULT_NEURON_RATE;
+  return Object.hasOwn(MODEL_NEURON_RATES, model) ? MODEL_NEURON_RATES[model]! : DEFAULT_NEURON_RATE;
 }
 
 // Conservative ceiling of Neurons a single Workers AI call can spend.

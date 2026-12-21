@@ -63,13 +63,12 @@ function usage(msg) {
 
 const errText = (err) => (err instanceof Error ? err.message : String(err));
 
-function parseCeilingArg(raw, fallback, ceiling, label) {
+function parseCeilingArg(raw, fallback, ceiling) {
   if (raw === undefined) return fallback;
   const text = String(raw).trim();
   if (!/^\d+$/.test(text)) return null;
   const value = Number(text);
   if (!Number.isSafeInteger(value) || value <= 0 || value >= ceiling) return null;
-  void label;
   return value;
 }
 
@@ -158,11 +157,13 @@ function parseCli(argv, env) {
   const instance = positionals[0];
   if (!instance || positionals.length > 1) return usage("give exactly one instance name");
   if (!INSTANCE_RE.test(instance)) return usage(`instance name ${JSON.stringify(instance)} is not valid`);
+  if (args.ledger !== undefined && !args.ledger.trim()) {
+    return usage("--ledger must be a non-empty path");
+  }
   const tokenCap = parseCeilingArg(
     args["token-cap"],
     DEFAULT_MONTHLY_INGESTION_TOKEN_CAP,
     FREE_MONTHLY_INGESTION_TOKENS,
-    "token-cap",
   );
   if (tokenCap === null) {
     return usage(`--token-cap must be a positive integer below ${FREE_MONTHLY_INGESTION_TOKENS}`);
@@ -171,7 +172,6 @@ function parseCli(argv, env) {
     args["storage-cap"],
     DEFAULT_STORAGE_BYTES_CAP,
     FREE_STORAGE_BYTES,
-    "storage-cap",
   );
   if (storageCapBytes === null) {
     return usage(`--storage-cap must be a positive integer below ${FREE_STORAGE_BYTES}`);
