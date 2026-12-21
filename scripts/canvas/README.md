@@ -28,3 +28,5 @@ See the header of [`sync-corpus.mjs`](sync-corpus.mjs). A dry run needs no crede
 ```bash
 node scripts/canvas/sync-corpus.mjs resourcus-staging --dry-run
 ```
+
+Every sync checks a local monthly ingestion ledger (`--ledger`, default `~/.cache/coloradostartups/ai-search-ingestion.json`, override via `AI_SEARCH_INGESTION_LEDGER`) against the AI Search free ceilings: 4,500,000 tokens/month (`--token-cap`, strictly below 5,000,000) and 4,000,000,000 bytes per instance (`--storage-cap`, strictly below 10,000,000,000 bytes). Each upload's conservative token estimate (2 UTF-8 bytes per token) is recorded before the upload request runs, and the script exits with code `4` before writing if either cap would be exceeded.

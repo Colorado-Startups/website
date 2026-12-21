@@ -1,7 +1,9 @@
 // The corpus sync: document building, the diff, the Items API client and a
 // dry run over the full committed data set. Every network call goes to a fake.
+import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -18,6 +20,7 @@ import {
 } from "../../../../scripts/canvas/lib/corpus.mjs";
 import { itemsClient } from "../../../../scripts/canvas/lib/items-api.mjs";
 import { main } from "../../../../scripts/canvas/sync-corpus.mjs";
+import { recordUpload } from "../../../../scripts/canvas/lib/ingestion-budget.mjs";
 
 const tempDir = tempDirs();
 
@@ -133,10 +136,26 @@ describe("itemsClient", () => {
 
 describe("sync-corpus main()", () => {
   const quiet = () => {};
+  const tempLedger = () => path.join(tempDir("l3-ledger-"), "ledger.json");
+
+  function writeOneResource(dir: string, id = "acme", description = "Accelerator in Denver.") {
+    const stage = path.join(dir, "launch");
+    return import("node:fs").then(({ mkdirSync }) => {
+      mkdirSync(stage, { recursive: true });
+      writeFileSync(
+        path.join(stage, `${id}.yaml`),
+        `id: ${id}\nname: ${id}\nurl: https://${id}.example/\nstage: launch\nsubstage: develop\ncity: Denver\ntype: accelerator\ndescription: ${description}\ntags: []\nsource: cs\nstatus: active\n`,
+      );
+    });
+  }
 
   it("passes a dry run over the full data set without credentials", async () => {
     const lines: string[] = [];
-    const code = await main(["resourcus-staging", "--dry-run"], { env: {}, log: (s) => lines.push(s) });
+    const code = await main(["resourcus-staging", "--dry-run"], {
+      env: {},
+      log: (s) => lines.push(s),
+      ledgerPath: tempLedger(),
+    });
     expect(code).toBe(0);
     const active = readRecords(DATA).filter((r: { status: string }) => r.status === "active").length;
     expect(lines.join("\n")).toContain(`dry run of ${active} active resources against an empty instance`);
@@ -148,23 +167,309 @@ describe("sync-corpus main()", () => {
   it("makes no write call in a dry run, even with credentials", async () => {
     const api = fakeApi([[{ id: "x", key: keyFor("gone", "1111111111111111"), status: "completed" }]]);
     const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
-    expect(await main(["resourcus-staging", "--dry-run"], { env, fetchImpl: api.fetchImpl, log: quiet })).toBe(0);
+    expect(
+      await main(["resourcus-staging", "--dry-run"], {
+        env,
+        fetchImpl: api.fetchImpl,
+        log: quiet,
+        ledgerPath: tempLedger(),
+      }),
+    ).toBe(0);
     expect(api.calls.every((c) => c.method === "GET")).toBe(true);
   });
 
-  it("uploads before it deletes on a real sync", async () => {
+  it("uploads before it deletes on a real sync and records monthly ingestion tokens", async () => {
     const dir = tempDir("l3-corpus-");
-    const stage = path.join(dir, "launch");
-    (await import("node:fs")).mkdirSync(stage);
-    writeFileSync(path.join(stage, "acme.yaml"), "id: acme\nname: Acme\nurl: https://acme.example/\nstage: launch\nsubstage: develop\ncity: Denver\ntype: accelerator\ndescription: Accelerator in Denver.\ntags: []\nsource: cs\nstatus: active\n");
+    const ledgerPath = tempLedger();
+    await writeOneResource(dir);
     const api = fakeApi([[{ id: "old", key: keyFor("gone", "1111111111111111"), status: "completed" }]]);
     const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
-    expect(await main(["resourcus-staging"], { env, fetchImpl: api.fetchImpl, dataDir: dir, log: quiet })).toBe(0);
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: api.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now: () => new Date("2026-10-15T12:00:00Z"),
+      }),
+    ).toBe(0);
     expect(api.calls.map((c) => c.method)).toEqual(["GET", "POST", "DELETE"]);
     expect(api.calls[2].url).toMatch(/\/items\/old$/);
+    const ledger = JSON.parse((await import("node:fs")).readFileSync(ledgerPath, "utf8")) as Record<
+      string,
+      { tokens: number; uploads: number }
+    >;
+    expect(ledger["2026-10"]?.tokens).toBeGreaterThan(0);
+    expect(ledger["2026-10"]?.uploads).toBe(1);
   });
 
-  it("refuses to write from CI and without credentials", async () => {
+  it("refuses sync before any write when monthly ingestion cap would be exceeded, then resets next UTC month", async () => {
+    const dir = tempDir("l3-corpus-");
+    const ledgerPath = tempLedger();
+    await writeOneResource(dir);
+    const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
+
+    const firstApi = fakeApi([[{ id: "old", key: keyFor("gone", "1111111111111111"), status: "completed" }]]);
+    expect(
+      await main(["resourcus-staging", "--token-cap", "120"], {
+        env,
+        fetchImpl: firstApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now: () => new Date("2026-10-15T12:00:00Z"),
+      }),
+    ).toBe(0);
+    expect(firstApi.calls.map((c) => c.method)).toEqual(["GET", "POST", "DELETE"]);
+
+    // Second upload in same month exceeds cap: exit 4, zero POST/DELETE.
+    await writeOneResource(dir, "acme", "Updated accelerator description in Denver.");
+    const blockedApi = fakeApi([[{ id: "old", key: keyFor("gone", "1111111111111111"), status: "completed" }]]);
+    expect(
+      await main(["resourcus-staging", "--token-cap", "120"], {
+        env,
+        fetchImpl: blockedApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now: () => new Date("2026-10-31T23:59:59Z"),
+      }),
+    ).toBe(4);
+    expect(blockedApi.calls.every((c) => c.method === "GET")).toBe(true);
+
+    // Next UTC month starts fresh.
+    const nextMonthApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus-staging", "--token-cap", "120"], {
+        env,
+        fetchImpl: nextMonthApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now: () => new Date("2026-11-01T00:00:00Z"),
+      }),
+    ).toBe(0);
+    expect(nextMonthApi.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
+  });
+
+  it("refuses sync before any write when corpus exceeds storage cap", async () => {
+    const dir = tempDir("l3-corpus-");
+    await writeOneResource(dir);
+    const api = fakeApi([[]]);
+    const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
+    expect(
+      await main(["resourcus-staging", "--storage-cap", "50"], {
+        env,
+        fetchImpl: api.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath: tempLedger(),
+      }),
+    ).toBe(4);
+    expect(api.calls.every((c) => c.method === "GET")).toBe(true);
+  });
+
+  it("fails closed when the ingestion ledger is corrupt or has bad byInstance values", async () => {
+    const dir = tempDir("l3-corpus-");
+    await writeOneResource(dir);
+    const api = fakeApi([[]]);
+    const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
+
+    const corruptPath = tempLedger();
+    writeFileSync(corruptPath, "{not-valid-json");
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: api.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath: corruptPath,
+      }),
+    ).toBe(3);
+
+    const badInstancePath = tempLedger();
+    writeFileSync(
+      badInstancePath,
+      JSON.stringify({ "2026-10": { tokens: 10, uploads: 1, byInstance: { "resourcus-staging": "oops" } } }),
+    );
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: api.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath: badInstancePath,
+      }),
+    ).toBe(3);
+    expect(api.calls.every((c) => c.method === "GET")).toBe(true);
+    expect(() => recordUpload({}, { period: "2026-10", instance: "resourcus-staging", tokens: -5 })).toThrow();
+    expect(() => recordUpload({}, { period: "2026-10", instance: "resourcus-staging", tokens: Number.MAX_SAFE_INTEGER + 1 })).toThrow();
+  });
+
+  it("serializes overlapping staging and production syncs so both uploads stay in the ledger", async () => {
+    const dir = tempDir("l3-corpus-");
+    const ledgerPath = tempLedger();
+    await writeOneResource(dir, "acme", "Accelerator in Denver.");
+    const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
+    const now = () => new Date("2026-10-15T12:00:00Z");
+
+    let markUploadStarted!: () => void;
+    const uploadStarted = new Promise<void>((resolve) => {
+      markUploadStarted = resolve;
+    });
+    let releaseUpload!: () => void;
+    const uploadGate = new Promise<void>((resolve) => {
+      releaseUpload = resolve;
+    });
+
+    const stagingFetch = async (_url: string, init: { method: string }) => {
+      if (init.method === "GET") {
+        return new Response(JSON.stringify({ success: true, result: [], result_info: { total_count: 0 } }));
+      }
+      markUploadStarted();
+      await uploadGate;
+      return new Response(JSON.stringify({ success: true, result: { warnings: [] } }));
+    };
+
+    const stagingPromise = main(["resourcus-staging"], {
+      env,
+      fetchImpl: stagingFetch as unknown as typeof fetch,
+      dataDir: dir,
+      log: quiet,
+      ledgerPath,
+      now,
+    });
+    await uploadStarted;
+
+    // While staging holds the lock mid-upload, an overlapping production sync fails closed (exit 3) with zero writes.
+    const overlapApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus"], {
+        env,
+        fetchImpl: overlapApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(3);
+    expect(overlapApi.calls.every((c) => c.method === "GET")).toBe(true);
+
+    releaseUpload();
+    expect(await stagingPromise).toBe(0);
+
+    // Once staging releases the lock, production sync runs and preserves both instances' counts.
+    const prodApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus"], {
+        env,
+        fetchImpl: prodApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(0);
+    const ledger = JSON.parse((await import("node:fs")).readFileSync(ledgerPath, "utf8")) as Record<
+      string,
+      { tokens: number; uploads: number; byInstance: Record<string, number> }
+    >;
+    const entry = ledger["2026-10"]!;
+    expect(entry.uploads).toBe(2);
+    expect(entry.byInstance["resourcus-staging"]).toBeGreaterThan(0);
+    expect(entry.byInstance.resourcus).toBeGreaterThan(0);
+    expect(entry.tokens).toBe(entry.byInstance["resourcus-staging"]! + entry.byInstance.resourcus!);
+  });
+
+  it("recovers the ledger lock after SIGINT and SIGKILL in child processes", async () => {
+    const dir = tempDir("l3-corpus-");
+    const ledgerPath = tempLedger();
+    await writeOneResource(dir, "acme", "Accelerator in Denver.");
+    const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
+    const now = () => new Date("2026-10-15T12:00:00Z");
+    const budgetModuleUrl = pathToFileURL(path.join(ROOT, "scripts/canvas/lib/ingestion-budget.mjs")).href;
+    const holderScript = `
+      import(${JSON.stringify(budgetModuleUrl)}).then(({ acquireLedgerLock }) => {
+        acquireLedgerLock(process.argv[1]);
+        process.stdout.write("LOCKED\\n");
+        setTimeout(() => {}, 30_000);
+      });
+    `;
+
+    const spawnHolder = async () => {
+      const child = spawn(process.execPath, ["--input-type=module", "-e", holderScript, ledgerPath], {
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      await new Promise<void>((resolve, reject) => {
+        let out = "";
+        child.stdout.on("data", (chunk) => {
+          out += String(chunk);
+          if (out.includes("LOCKED\n")) resolve();
+        });
+        child.once("error", reject);
+        child.once("exit", (code) => reject(new Error(`lock holder exited early with code ${code}`)));
+      });
+      return child;
+    };
+
+    const killAndWait = async (child: ReturnType<typeof spawn>, signal: NodeJS.Signals) => {
+      const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+      child.kill(signal);
+      await exited;
+    };
+
+    // 1. Live child holds the OS lock: overlapping sync fails closed (exit 3) with zero writes.
+    const sigintChild = await spawnHolder();
+    const blockedApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: blockedApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(3);
+    expect(blockedApi.calls.every((c) => c.method === "GET")).toBe(true);
+
+    // 2. SIGINT (Ctrl+C): kernel releases the lock immediately so the next sync succeeds.
+    await killAndWait(sigintChild, "SIGINT");
+    const afterSigintApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: afterSigintApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(0);
+    expect(afterSigintApi.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
+
+    // 3. SIGKILL (hard crash): kernel releases the lock immediately with no stale recovery needed.
+    const sigkillChild = await spawnHolder();
+    await killAndWait(sigkillChild, "SIGKILL");
+    const afterSigkillApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus-staging"], {
+        env,
+        fetchImpl: afterSigkillApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(0);
+    expect(afterSigkillApi.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
+  });
+
+  it("refuses caps at or above the free ceilings, empty ledger path, CI writes, and missing credentials", async () => {
+    expect(await main(["resourcus-staging", "--dry-run", "--ledger", ""], { env: {}, log: quiet })).toBe(2);
+    expect(await main(["resourcus-staging", "--dry-run", "--token-cap", "5000000"], { env: {}, log: quiet })).toBe(2);
+    expect(await main(["resourcus-staging", "--dry-run", "--storage-cap", "10000000000"], { env: {}, log: quiet })).toBe(2);
     expect(await main(["resourcus-staging"], { env: { CI: "true", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" }, log: quiet })).toBe(2);
     expect(await main(["resourcus-staging"], { env: {}, log: quiet })).toBe(2);
     expect(await main(["Bad Name", "--dry-run"], { env: {}, log: quiet })).toBe(2);

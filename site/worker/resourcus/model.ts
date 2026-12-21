@@ -18,7 +18,7 @@ export type CandidateModel = (typeof CANDIDATE_MODELS)[number];
 // has the numbers and the reasons.
 export const RESOURCUS_MODEL: CandidateModel = "@cf/qwen/qwen3-30b-a3b-fp8";
 
-const MAX_OUTPUT_TOKENS = 400;
+export const MAX_OUTPUT_TOKENS = 400;
 const TEMPERATURE = 0.2;
 
 // All three accept chat `messages` on Workers AI (worker-configuration.d.ts).

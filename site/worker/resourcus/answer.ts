@@ -33,13 +33,14 @@ import * as z from "zod";
 
 import { errText } from "../lib/errors";
 import { AiSearchRetriever, type AiSearchLike } from "./ai-search";
-import { capsFromEnv, D1Budget } from "./budget";
+import { capsFromEnv, D1Budget, reserveBudget } from "./budget";
 import { withTimeout, type AiRunner, type BudgetGate, type ModelClient, type SafetyGuard } from "./deps";
 import { FIXTURE_CARDS } from "./fixture";
 import { checkGrounding } from "./grounding";
 import { isBlocking, LlamaGuard } from "./guard";
 import { recordAsk } from "./logs";
 import { WorkersAiModel } from "./model";
+import { estimateGenerationNeurons, estimateGuardNeurons } from "./neurons";
 import { containsLeak, extractCitations, sanitizeAnswer } from "./output";
 import { buildMessages, FALLBACK_INTRO, NO_CARDS_REPLY, NO_MATCH_REPLY, OUT_OF_SCOPE_REPLY } from "./prompt";
 import { cardText, KeywordRetriever, matchesFilters, type RetrievedResource, type Retriever } from "./retriever";
@@ -209,9 +210,18 @@ export async function runPipeline(deps: AnswerDeps, input: AnswerInput): Promise
   const earlier = earlierQuestions(input.history);
 
   // 1 and 2: the guard reads everything the visitor wrote this session.
-  if (!(await budget.reserve("model_calls"))) return keyword("budget", "budget");
+  const guardText = [...earlier, input.question].join("\n\n");
+  const guardNeurons = estimateGuardNeurons(guardText);
+  if (
+    !(await reserveBudget(budget, [
+      { counter: "model_calls", amount: 1 },
+      { counter: "daily_neurons", amount: guardNeurons },
+    ]))
+  ) {
+    return keyword("budget", "budget");
+  }
   try {
-    const verdict = await withTimeout(guard.check([...earlier, input.question].join("\n\n")), limits.guard, "guard");
+    const verdict = await withTimeout(guard.check(guardText), limits.guard, "guard");
     trace.guardCategories = verdict.categories;
     if (isBlocking(verdict)) return done(refusal(), "unsafe");
   } catch (err) {
@@ -246,14 +256,19 @@ export async function runPipeline(deps: AnswerDeps, input: AnswerInput): Promise
   if (hits.length === 0) return keyword("no-match", "no-match");
 
   // 5 and 6: generation.
-  if (!(await budget.reserve("model_calls"))) return done(retrievalFallback(hits, byId, "budget"), "budget");
+  const messages = buildMessages({ question: input.question, earlierQuestions: earlier, hits });
+  const genNeurons = estimateGenerationNeurons(model.id, messages);
+  if (
+    !(await reserveBudget(budget, [
+      { counter: "model_calls", amount: 1 },
+      { counter: "daily_neurons", amount: genNeurons },
+    ]))
+  ) {
+    return done(retrievalFallback(hits, byId, "budget"), "budget");
+  }
   trace.model = model.id;
   try {
-    trace.raw = await withTimeout(
-      model.generate(buildMessages({ question: input.question, earlierQuestions: earlier, hits })),
-      limits.model,
-      "model",
-    );
+    trace.raw = await withTimeout(model.generate(messages), limits.model, "model");
   } catch (err) {
     console.error("resourcus model failed (retrieval fallback):", errText(err));
     return done(retrievalFallback(hits, byId, "error"), "model-error");

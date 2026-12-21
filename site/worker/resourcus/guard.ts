@@ -7,6 +7,7 @@
 import type { AiRunner, SafetyGuard, SafetyVerdict } from "./deps";
 
 export const GUARD_MODEL = "@cf/meta/llama-guard-3-8b";
+export const GUARD_MAX_TOKENS = 32;
 
 // Llama Guard 3 labels hazards S1 to S14 (Cloudflare docs, AI Gateway
 // Guardrails, "Hazard categories"). S6 is "Specialized Advice" (legal,
@@ -72,7 +73,7 @@ export class LlamaGuard implements SafetyGuard {
   async check(text: string): Promise<SafetyVerdict> {
     const result = await this.ai.run(GUARD_MODEL, {
       messages: [{ role: "user", content: text }],
-      max_tokens: 32,
+      max_tokens: GUARD_MAX_TOKENS,
       temperature: 0,
     });
     const verdict = parseGuardVerdict(result);

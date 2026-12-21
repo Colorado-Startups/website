@@ -28,11 +28,18 @@ export interface SafetyGuard {
   check(text: string): Promise<SafetyVerdict>;
 }
 
-export type UsageCounter = "model_calls" | "search_queries";
+export type UsageCounter = "model_calls" | "search_queries" | "daily_neurons";
+
+export interface BudgetReservation {
+  counter: UsageCounter;
+  amount: number;
+}
 
 // Reserves spend before it happens. False means "do not spend" (budget.ts).
 export interface BudgetGate {
   reserve(counter: UsageCounter, n?: number): Promise<boolean>;
+  // Optional atomic multi-counter reservation so partial spend never commits.
+  reserveAll?(items: readonly BudgetReservation[]): Promise<boolean>;
 }
 
 // Rejects when `ms` passes first, so a hung binding cannot hang a visitor.

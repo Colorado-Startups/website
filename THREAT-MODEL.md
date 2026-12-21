@@ -17,7 +17,7 @@ flowchart LR
 | Entry point | Asset at risk | Threat | Control (file) |
 | --- | --- | --- | --- |
 | Forms: `apply`, `nominate`, `suggest-resource`, `subscribe` | D1 rows, inboxes | spam, bots, injection | Turnstile (`lib/turnstile.ts`), rate limit (`lib/ratelimit.ts`), schema checks (`lib/validate.ts`) |
-| `ask` (Resourcus) | Workers AI spend | cost run-up, prompt injection | rate limit, monthly model and search caps (`RESOURCUS_MONTHLY_*`) |
+| `ask` (Resourcus) | Workers AI and AI Search spend | cost run-up, prompt injection | rate limit, daily Workers AI Neuron cap (`RESOURCUS_DAILY_NEURON_CAP`: 8,000 prod + 1,000 staging = 9,000 < 10,000/day), monthly AI Search query cap (`RESOURCUS_MONTHLY_SEARCH_CAP`: 800 prod + 100 staging = 900 < 1,000/month), monthly model cap (`RESOURCUS_MONTHLY_MODEL_CAP`), monthly AI Search ingestion/storage cap in `scripts/canvas/sync-corpus.mjs` (< 5M tokens/month, < 10 GB) |
 | `csp-report` | logs | log flooding | rate limit; body size check |
 | Every page | visitors | XSS, framing, sniffing | CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy` (`lib/security-headers.ts`, `lib/csp.ts`) |
 | Slack events (Communitas) | bot token, channels | forged requests, abuse | signing-secret check (`app.ts`), ask limit, pause switch (`pause.ts`), safety filter (`safety.ts`) |
