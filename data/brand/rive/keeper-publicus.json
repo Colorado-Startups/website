@@ -1,0 +1,123 @@
+{
+ "scene": "keeper-publicus",
+ "file": "keeper-publicus.riv",
+ "bytes": 196976,
+ "sha256": "f1e0725343e3350f172d55662f793fe07fd1855f205e513bf2c32a2250264800",
+ "artboard": {
+  "name": "Publicus",
+  "width": 480,
+  "height": 600
+ },
+ "state_machine": {
+  "name": "Keeper",
+  "layers": {
+   "Idle": [
+    "Idle",
+    "Idle rest"
+   ],
+   "Action": [
+    "Rest",
+    "Greet",
+    "Celebrate",
+    "Think"
+   ],
+   "Look": [
+    "Look home",
+    "Look free"
+   ]
+  }
+ },
+ "view_model": {
+  "name": "Keeper",
+  "properties": [
+   {
+    "name": "greet",
+    "type": "trigger"
+   },
+   {
+    "name": "celebrate",
+    "type": "trigger"
+   },
+   {
+    "name": "replay",
+    "type": "trigger"
+   },
+   {
+    "name": "think",
+    "type": "boolean"
+   },
+   {
+    "name": "pointer",
+    "type": "boolean"
+   }
+  ]
+ },
+ "use": "Idle plays once on load (4 s) and holds. A pointer that enters greets and the eyes follow it; fire `greet` or `celebrate`, set `think` while waiting, and `replay` plays idle again.",
+ "source": "dist/website/publicus.png",
+ "source_sha256": "4d3086311ecdfec24bc07b00957dfca11e2f96c4a765363cd6f4068047c9d927",
+ "source_system": "FIBO 2.0 (Bria), briaai/Fibo-2.0-dev",
+ "source_licence": "Bria FIBO 2 Free plan",
+ "digital_source_type": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia",
+ "label": "AI-made: FIBO 2.0 art (Bria), cut into layers and animated in Rive (Colorado Startups brand, decision 117)",
+ "textures": {
+  "figure.webp": 126978
+ },
+ "built_by": "art/rive/build.py writes the RML project art/rive/keeper-publicus/; Rive CLI 1.14.0 compiles it with `rive art/rive/keeper-publicus --publish=local --output-dir=../../../dist/rive`",
+ "frame_check": {
+  "how": "art/rive/frame_check.py: every frame of every state at 60 fps, rendered headless by the Rive CLI over white, from the project this file is compiled from (the CLI previews projects, not .riv files)",
+  "results": "art/rive/frame-check.json",
+  "pass": true,
+  "project_sha256": "148ed777c358a86edbd72dc1489c4aa39aa25d23e7e39066539144811ad36c4c",
+  "scene": "keeper-publicus",
+  "states": {
+   "celebrate": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0702,
+    "frames": 150,
+    "motion_share_max": 0.0552,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 1e-05
+   },
+   "eyes follow": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0292,
+    "frames": 108,
+    "motion_share_max": 0.0212,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 1e-05
+   },
+   "greet": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0309,
+    "frames": 120,
+    "motion_share_max": 0.0126,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 1e-05
+   },
+   "idle": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0156,
+    "frames": 360,
+    "motion_share_max": 0.0004,
+    "moves_after_5s_max_delta": 0,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 0.0
+   },
+   "think": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0264,
+    "frames": 300,
+    "motion_share_max": 0.0044,
+    "pass": true,
+    "under_floor_patch_max": 2,
+    "under_floor_share_max": 2e-05
+   }
+  }
+ },
+ "plan": "Rive Cadet, one seat at $17 a month flat (decision 64); local publishing spends no agent credits",
+ "decision": 117
+}

@@ -39,6 +39,7 @@
     "@cs/webseidon": "*",
     "@modelcontextprotocol/server": "2.4.0",
     "@observablehq/plot": "0.6.19",
+    "@rive-app/canvas": "2.57.1",
     "astro": "7.4.13",
     "maplibre-gl": "6.20.0",
     "yaml": "2.9.1",
