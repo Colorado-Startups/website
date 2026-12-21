@@ -16,8 +16,7 @@ between files:
   C1  Every rule has a hit and a miss sample, and the lint self-test passes.
   C2  Shared rules match the LinkedIn sister gate (id, regex, severity,
       case_sensitive, after_expiry). SKIP when that file is absent, as in CI.
-  C3  The franchise-name path list (an exempt-list analogue) equals the
-      constant below, and every rule path glob lands inside the scope.
+  C3  Every rule path glob lands inside scope.content.
   C4  .claude/settings.json denies every gate bypass an agent could reach for.
   C5  Every hook wired in .claude/settings.json and every file in .githooks/
       is named in the gate table (GATE_TABLE, a path-scoped rule since

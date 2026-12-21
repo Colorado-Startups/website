@@ -4,13 +4,9 @@
 One definition, many call sites. Every call site shells out to this file and
 none carries its own copy of a rule:
 
-  1. .claude/hooks/cs-site-content-guard.sh, wired in .claude/settings.json
-     under PostToolUse (matcher Write|Edit). Fires on every edit. Advisory:
-     the write already happened, so exit 2 there only shows Claude the
-     findings.
-  2. .githooks/pre-commit and .githooks/pre-push, through
+  1. .githooks/pre-commit and .githooks/pre-push, through
      .githooks/cs-site-route.sh. Fire on commit and push. Blocking.
-  3. .github/workflows/content-gates.yml (changed files) and
+  2. .github/workflows/content-gates.yml (changed files) and
      .github/workflows/site-tests.yml (npm run lint:built). Advisory. Both
      run through 04_tools/ci_gate.sh, which turns exit 3 into a warning.
 
