@@ -220,7 +220,7 @@ export interface InstallStep {
 export const INSTALL_STEPS: readonly InstallStep[] = [
   {
     title: "Get the app",
-    text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Leaderbeard inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), or run Free Open-Source Linux from GitHub.`,
+    text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Leaderbeard inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), or run Free Open-Source Linux from GitHub.`,
   },
   {
     title: "Set your dual pillars",

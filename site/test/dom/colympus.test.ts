@@ -70,7 +70,8 @@ describe("/colympus/ DOM", () => {
       PRICING.fullTeamPack,
       "Colorado Startups Founders Guild",
       "founders anywhere",
-      "Founder Game",
+      "Download the Colympus app",
+      "build with other founders in the state",
       "karma",
       "Ollama",
       "127.0.0.1",
@@ -94,6 +95,7 @@ describe("/colympus/ DOM", () => {
     }
 
     expect(fullText).not.toMatch(/sample mode/i);
+    expect(fullText).not.toMatch(/founder game/i);
     expect(fullText).not.toMatch(/\u2014|\s\u2013\s/);
     expect(main.innerHTML).not.toMatch(/<!--/);
 

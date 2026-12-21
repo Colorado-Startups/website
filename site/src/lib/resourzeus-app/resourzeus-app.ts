@@ -198,7 +198,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Resourzeus inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), or get Linux free.` },
+  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Resourzeus inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), or get Linux free.` },
   { title: "Pick a topic pack", text: "Initialize Startups, Investors, Sponsors, or a Custom schema with safety checks enabled." },
   { title: "Clear Fog-of-War gaps", text: "Fill uncharted category-by-region cells using 60-second verification checks and the 5 health shields." },
   { title: "Connect Cloudflare & GitHub", text: "Sign in with OAuth PKCE and Device Flow; approve every branch and pull request in the isolated gate." },

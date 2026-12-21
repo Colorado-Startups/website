@@ -180,7 +180,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download Colympus free ($0) on Mac App Store or Microsoft Store and unlock Assistwen inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
+  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Assistwen inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
   { title: "Connect Cloudflare", text: "Authorize your Cloudflare account with PKCE and deploy your $0 Mirror Spire SQLite DO Worker." },
   { title: "Sync workspace", text: "Pair Google Workspace, Microsoft 365, or Apple iCloud via HMAC-signed /link headers and calendars." },
   { title: "Pair your AI desktop app", text: "Export the 8-client Saved ZIP pack or connect any supported desktop client.", code: "https://<your-spire>.workers.dev/mcp" },

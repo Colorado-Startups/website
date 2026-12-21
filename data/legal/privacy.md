@@ -130,9 +130,9 @@ How we use what you send:
 
 ## Colympus desktop app
 
-Colympus is a free ($0) desktop app for macOS, Windows, and Linux to join the Colorado Startups Founders Guild and play the Founder Game. A separate guild is included for founders anywhere, and 10 open-source AI teammates unlock inside Colympus.
+Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Colorado Startups Founders Guild to build with other founders in the state. A separate guild is included for founders anywhere, and 10 open-source AI teammates unlock inside Colympus.
 
-- **Optional BYOK cloud AI providers.** For live cloud inference, you can bring your own API key (BYOK) for **Anthropic**, **OpenAI**, **Google Gemini**, or **OpenRouter**. You do not need any cloud key to join the Founders Guild, play the Founder Game, or use local Ollama.
+- **Optional BYOK cloud AI providers.** For live cloud inference, you can bring your own API key (BYOK) for **Anthropic**, **OpenAI**, **Google Gemini**, or **OpenRouter**. You do not need any cloud key to join the Colorado Startups Founders Guild or use local Ollama.
 - **Explicit consent and what leaves your device.** No prompt leaves your device for a cloud provider until you check consent for that provider. After you opt in, Colympus sends your prompt, active conversation history, and teammate instructions directly to that provider over HTTPS. Requests use no HTTP redirects and pass through no Colorado Startups relay server. Your chosen provider handles those requests under its own privacy policy and API terms.
 - **Local Ollama loopback (`127.0.0.1`).** When you choose local Ollama, Colympus connects only to your loopback server on `127.0.0.1` (`localhost`). Prompts and replies stay on your device.
 - **Write-only OS Keychain and Credential Locker custody.** Colympus saves optional cloud API keys write-only in your native secret store. On macOS it uses Keychain, on Windows it uses Credential Locker, and on Linux it uses your system keyring. The app UI cannot read saved keys back, and Colorado Startups never sees or receives your keys.

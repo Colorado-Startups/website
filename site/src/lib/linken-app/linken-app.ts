@@ -261,7 +261,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get Linken App", text: `Download Colympus free ($0) on the Mac App Store or Microsoft Store and unlock Linken inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
+  { title: "Get Linken App", text: `Download the Colympus app free ($0) on the Mac App Store or Microsoft Store and unlock Linken inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
   { title: "Quest 1: Pick your AI host", text: `Choose any of the ${AI_APPS.length} verified AI desktop hosts. All share one /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).` },
   { title: "Quest 2: Connect GitHub App Vault", text: "Connect your private GitHub App Vault so your voice guide, rater rules, and drafts stay in your repository." },
   { title: "Quest 3: Deploy Cloudflare Worker + Auto-Pair", text: "Sign in to your free Cloudflare account. Linken deploys your Worker and auto-pairs your desktop AI host." },
