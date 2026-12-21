@@ -1,8 +1,8 @@
 // Canonical Guildalf founder progression ladder (Decision 131), regional Guild Halls,
-// and 30-day Sparks quests shared by the main site and all six regional websites.
+// and 30-day Sparks quests shared by the main site and all seven regional websites.
 
 export const GUILD_URL = "https://guild.coloradostartups.org";
-export const SLACK_LINK = "https://coloradostartups.org/slack/";
+export const SLACK_LINK = "https://coloradostartups.org/join/slack/";
 export const LINKEDIN_GROUP_LINK = "https://www.linkedin.com/groups/6786402";
 
 export type TierCode = "L0" | "L1" | "L2" | "L3" | "L4" | "L5";

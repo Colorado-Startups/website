@@ -4,6 +4,7 @@
 // then a Statewide group, then the nominate link, so a tab is never empty.
 import { join } from "node:path";
 
+import ColympusQuestBanner from "../../components/ColympusQuestBanner.astro";
 import RegionLayout from "../../layouts/RegionLayout.astro";
 import { loadData, loadSite, splitOwnByPlacement, tabGroups } from "../../site.ts";
 import { TABS, tabRows, type Row, type Tab } from "../../tabs.ts";
@@ -56,9 +57,12 @@ const groups: { id: string; title: string; rows: Row[] }[] = [
       </section>
     ))
   }
+  <ColympusQuestBanner hub={tab.id} site={site} />
   <p class="more">
     {more > 0 && <span>{more} more across Colorado. </span>}
-    <a href={tab.more.href}>{tab.more.label}</a> · <a href={tab.nominate.href}>{tab.nominate.label}</a>
+    <a href={tab.more.href} rel="noopener">{tab.more.label}</a> ·{" "}
+    <a href={tab.nominate.href} rel="noopener">{tab.nominate.label}</a>
+    {tab.rate && <> · <a href={tab.rate.href} rel="noopener">{tab.rate.label}</a></>}
   </p>
 </RegionLayout>
 

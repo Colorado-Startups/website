@@ -5,14 +5,15 @@ import { join } from "node:path";
 
 import {
   CANONICAL_TIERS,
-  GUILD_URL,
   hallForRegion,
   LINKEDIN_GROUP_LINK,
   SLACK_LINK,
   tierUrl,
 } from "@cs/guildalf";
 
+import ColympusQuestBanner from "../../components/ColympusQuestBanner.astro";
 import RegionLayout from "../../layouts/RegionLayout.astro";
+import { COLYMPUS_URL, FOUNDERS_GUILD_URL, LEADERBOARDS_URL, REGION_GAMES_URL } from "../../nav.ts";
 import { loadSite } from "../../site";
 
 const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
@@ -20,15 +21,18 @@ const hall = hallForRegion(site.region);
 const initialTier = CANONICAL_TIERS[0]!;
 ---
 
-<RegionLayout title="Community" description={`Community channels, ${site.name} Guild Hall, and L0 to L5 founder progression.`}>
+<RegionLayout title="Community" description={`Community channels, ${site.name} Founders Guild Hall, Colympus app, and L0 to L5 progression.`}>
   <section class="head">
     <h1>{site.name} Community</h1>
-    <p>Join Colorado founders in Slack, LinkedIn, and {hall?.name ?? site.name} on Guildalf.</p>
+    <p>Download the free ($0) Colympus app and join the Colorado Startups Founders Guild to build with other founders in {site.name} and across Colorado.</p>
     <p class="btn-row">
-      <a class="btn btn--gold" href={SLACK_LINK} rel="noopener">Join the Slack</a>
+      <a class="btn btn--gold" href={COLYMPUS_URL} rel="noopener">Download Colympus</a>
+      <a class="btn" href={FOUNDERS_GUILD_URL} rel="noopener">Apply to Founders Guild</a>
+      <a class="btn" href={SLACK_LINK} rel="noopener">Join the Slack</a>
       <a class="btn" href={LINKEDIN_GROUP_LINK} rel="noopener">LinkedIn Group</a>
       {hall && <a class="btn" href={hall.hallUrl} rel="noopener">Open {hall.name}</a>}
     </p>
+    <p class="ai-note">Free automated Slack invite and Startupers newsletter onboarding.</p>
   </section>
 
   {hall && (
@@ -39,12 +43,16 @@ const initialTier = CANONICAL_TIERS[0]!;
   )}
   <p class="ai-note">Guildalf is an AI agent run by Colorado Startups. People moderate our community spaces.</p>
 
+  <ColympusQuestBanner hub="community" site={site} />
+
   <section class="contributors-card" aria-labelledby="contributors-title">
     <h2 id="contributors-title">Open-Source Contributor Leaderboard</h2>
     <p>Builders across public Colorado Startups repositories are ranked weekly by absolute lines changed (additions plus deletions) and rated by the community on 7 World Impact Karma criteria.</p>
     <p class="btn-row">
       <a class="btn btn--gold" href="https://coloradostartups.org/contributors/" rel="noopener">Contributor Leaderboard</a>
       <a class="btn" href="https://coloradostartups.org/contributors/rate/" rel="noopener">Rate a Contributor</a>
+      <a class="btn" href={LEADERBOARDS_URL} rel="noopener">All 5 Leaderboards</a>
+      <a class="btn" href={REGION_GAMES_URL} rel="noopener">7-Metric Region Games</a>
       <a class="btn" href={`https://github.com/Colorado-Startups/${site.id}`} rel="noopener">Contribute to {site.name} on GitHub</a>
     </p>
   </section>

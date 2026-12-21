@@ -18,11 +18,12 @@ const EXPECTED_WORKERS: Record<string, { name: string; domain: string }> = {
   "fusion-canyon": { name: "fusion-canyon-site", domain: "fusioncanyon.co" },
   "space-peak": { name: "spacepeak", domain: "spacepeak.co" },
   "photon-mountain": { name: "photon-mountain-site", domain: "photonmountain.co" },
+  "helios-mesa": { name: "helios-mesa-site", domain: "heliosmesa.co" },
 };
 
 const REGION_IDS = Object.keys(EXPECTED_WORKERS);
 
-test("all six region site.json files wire extraLinks after the 10 contract surfaces", () => {
+test("all seven region site.json files wire extraLinks after the 10 contract surfaces", () => {
   const contract = JSON.parse(readFileSync(join(ROOT, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
   for (const id of REGION_IDS) {
     const site = loadSite(ROOT, id);
@@ -77,7 +78,7 @@ test("all pack/anchors.json files have valid https URLs and zero em dashes", () 
   assert.ok(buckley && (buckley.sources?.length ?? 0) >= 2);
 });
 
-test("all six region wrangler.jsonc configs resolve main, assets, and disable workers.dev", () => {
+test("all seven region wrangler.jsonc configs resolve main, assets, and disable workers.dev", () => {
   for (const id of REGION_IDS) {
     const expected = EXPECTED_WORKERS[id]!;
     const siteDir = join(ROOT, "sites", id);

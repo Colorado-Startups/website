@@ -74,23 +74,34 @@ export interface Tab {
   noun: string;
   more: { label: string; href: string };
   nominate: { label: string; href: string };
+  rate?: { label: string; href: string };
 }
 
 // Each tab links to the main site's full page and its own submission page. /sponsors/ there is
 // GitHub Sponsors, so the sponsor directory is /sponsor-leaderboard/.
-const tab = (id: TabId, label: string, noun: string, more: string, morePath: string, nominate: string, nominatePath: string): Tab => ({
+const tab = (
+  id: TabId,
+  label: string,
+  noun: string,
+  more: string,
+  morePath: string,
+  nominate: string,
+  nominatePath: string,
+  ratePath?: string,
+): Tab => ({
   id,
   label,
   noun,
   more: { label: more, href: `${MAIN_SITE}${morePath}` },
   nominate: { label: nominate, href: `${MAIN_SITE}${nominatePath}` },
+  ...(ratePath ? { rate: { label: "Rate World Impact Karma", href: `${MAIN_SITE}${ratePath}` } } : {}),
 });
 
 export const TABS: readonly Tab[] = [
-  tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Submit or nominate a startup", "/leaderboard/nominate/"),
-  tab("investors", "Investors", "investors", "The Colorado investor directory", "/investors/", "Submit or nominate an investor", "/investors/nominate/"),
-  tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Submit sponsor $", "/sponsor-leaderboard/nominate/"),
-  tab("mentors", "Mentors", "community mentors", "The Colorado mentor directory", "/mentors/", "Submit mentoring hours", "/mentors/nominate/"),
+  tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Submit or nominate a startup", "/leaderboard/nominate/", "/leaderboard/rate/"),
+  tab("investors", "Investors", "investors", "The Colorado investor directory", "/investors/", "Submit or nominate an investor", "/investors/nominate/", "/investors/rate/"),
+  tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Submit sponsor $", "/sponsor-leaderboard/nominate/", "/sponsor-leaderboard/rate/"),
+  tab("mentors", "Mentors", "community mentors", "The Colorado mentor directory", "/mentors/", "Submit mentoring hours", "/mentors/nominate/", "/mentors/rate/"),
   tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "/ecosystem-canvas/", "Suggest a resource", "/ecosystem-canvas/suggest/"),
   tab("events", "Events", "upcoming events", "The Colorado startup calendar", "/event-calendar/", "Suggest an event", "/event-calendar/submit/"),
 ];
