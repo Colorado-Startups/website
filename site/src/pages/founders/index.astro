@@ -5,7 +5,7 @@
 // Acceptance is required to join. The on-site application form posts to
 // /api/waitlist, which keeps first and last name, email, company name, and
 // optionally the company's website and stage, in D1 (worker/routes/waitlist.ts,
-// data/legal/privacy.md). Button/helper copy alignment is tracked in Issue #352.
+// data/legal/privacy.md).
 // Accepted founders enter directly via "Enter Guild" on guild.coloradostartups.org.
 //
 // The words lead (Paul, 2026-11-16: "they're supposed to be getting info"):
@@ -15,6 +15,7 @@
 import { WAYS_IN } from "@cs/shared";
 
 import ArtImage from "../../components/art/ArtImage.astro";
+import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import WaitlistForm from "../../components/founders/WaitlistForm.astro";
 import { WAITLIST_ANCHOR } from "../../components/founders/waitlist-fields";
 import Button from "../../components/ui/Button.astro";
@@ -81,6 +82,12 @@ import { joinAttrs } from "../../lib/track-attrs";
           </p>
         </Callout>
       </div>
+    </div>
+  </section>
+
+  <section class="section section--lit founders-quest" aria-label="Founders Guild quest guide">
+    <div class="wrap">
+      <ColympusQuestBanner hub="founders" />
     </div>
   </section>
 

@@ -17,6 +17,7 @@
 import { WAYS_IN } from "@cs/shared";
 import { getCollection } from "astro:content";
 
+import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import { themes } from "../../components/home/home-data";
 import ThemePanel from "../../components/home/ThemePanel.astro";
 import ColoradoMap from "../../components/map/ColoradoMap.astro";
@@ -79,6 +80,12 @@ const jsonLd = {
           </ul>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="section section--band regions-quest" aria-label="Region quest guide">
+    <div class="wrap">
+      <ColympusQuestBanner hub="regions" />
     </div>
   </section>
 

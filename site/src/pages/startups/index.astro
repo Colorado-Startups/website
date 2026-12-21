@@ -5,6 +5,7 @@
 // Owner: L8.
 import { getCollection } from "astro:content";
 
+import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
@@ -74,6 +75,8 @@ const itemList = {
         <a class="btn btn--stone" href="/leaderboard/">Charts &amp; 7-Criteria Rubric</a>
         <a class="btn btn--quiet" href="/contributors/">Contributor Leaderboard</a>
       </p>
+
+      <ColympusQuestBanner hub="startups" />
 
       <ul class="kpis" role="list">
         {

@@ -1,0 +1,137 @@
+// DOM verification for Colympus character quest guide banners across all 10
+// main hub pages, the shared Resources / Perks / Guides top switcher, and the
+// compact $2.4M+ Perks highlight on /ecosystem-canvas/.
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { HUB_QUESTS, type HubQuestId } from "../../src/lib/colympus/quests";
+import { axeViolations } from "./l9/axe";
+import { DIST_DIR, readDist, SITE_DIR } from "./pages";
+
+const openPerks = JSON.parse(
+  readFileSync(path.resolve(SITE_DIR, "..", "data", "perks", "open-perks.json"), "utf8"),
+) as unknown[];
+
+const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
+const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+
+const HUB_FILES: readonly { hub: HubQuestId; file: string }[] = [
+  { hub: "home", file: "index.html" },
+  { hub: "regions", file: "regions/index.html" },
+  { hub: "startups", file: "startups/index.html" },
+  { hub: "investors", file: "investors/index.html" },
+  { hub: "sponsors", file: "sponsors/index.html" },
+  { hub: "mentors", file: "mentors/index.html" },
+  { hub: "ecosystem-canvas", file: "ecosystem-canvas/index.html" },
+  { hub: "event-calendar", file: "event-calendar/index.html" },
+  { hub: "contributors", file: "contributors/index.html" },
+  { hub: "founders", file: "founders/index.html" },
+];
+
+describe("Colympus quest banners across all 10 main hub pages", () => {
+  it.each(HUB_FILES)("$hub ($file) renders its disclosed Colympus quest banner in light mode", ({ hub, file }) => {
+    const html = readDist(file);
+    const page = new DOMParser().parseFromString(html, "text/html");
+    const main = page.querySelector("main")!;
+    const quest = HUB_QUESTS[hub];
+    const banners = main.querySelectorAll(`[data-colympus-quest="${hub}"]`);
+    expect(banners, hub).toHaveLength(1);
+    const banner = banners[0]!;
+    expect(banner.getAttribute("data-colympus-character")).toBe(quest.teammateSlug);
+
+    const img = banner.querySelector("img");
+    expect(img, hub).not.toBeNull();
+    expect(img!.getAttribute("loading")).toBe("lazy");
+    expect(img!.getAttribute("fetchpriority")).not.toBe("high");
+    expect(img!.getAttribute("width")).toBe("72");
+    expect(img!.getAttribute("height")).toBe("72");
+    expect(img!.getAttribute("alt")).toContain("AI agent");
+
+    const src = img!.getAttribute("src") ?? "";
+    expect(existsSync(path.join(DIST_DIR, src.replace(/^\//, ""))), src).toBe(true);
+    for (const entry of (img!.getAttribute("srcset") ?? "").split(", ")) {
+      const url = entry.trim().split(" ")[0] ?? "";
+      expect(existsSync(path.join(DIST_DIR, url.replace(/^\//, ""))), url).toBe(true);
+    }
+
+    const bannerText = text(banner);
+    expect(bannerText).toContain("is an AI agent in Colympus.");
+    expect(bannerText).toContain(quest.questTitle);
+    expect(banner.querySelector(`a[href="${quest.ctaHref}"]`)).not.toBeNull();
+    expect(banner.querySelector(".btn--stone")).toBeNull();
+    expect(banner.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
+
+    expect(page.querySelector('meta[name="color-scheme"]')?.getAttribute("content")).toBe("only light");
+    expect(html).not.toMatch(/#000(?:000)?\b|prefers-color-scheme\s*:\s*dark/i);
+    expect(bannerText).not.toMatch(/\u2014|\s\u2013\s/);
+    expect(banner.innerHTML).not.toMatch(/<!--/);
+  });
+
+  it("keeps external startup, investor, sponsor, and mentor marks clean", () => {
+    const cleanSelectors: readonly { file: string; selector: string; required: boolean }[] = [
+      { file: "startups/index.html", selector: "#startup-table", required: true },
+      { file: "investors/index.html", selector: ".investor-card", required: true },
+      { file: "sponsors/index.html", selector: ".sponsor-card", required: true },
+      { file: "sponsors/index.html", selector: ".wall", required: false },
+      { file: "mentors/index.html", selector: ".mentor-card", required: true },
+    ];
+    for (const { file, selector, required } of cleanSelectors) {
+      const page = doc(file);
+      const targets = page.querySelectorAll(selector);
+      if (required) expect(targets.length, `${file} ${selector}`).toBeGreaterThan(0);
+      for (const el of targets) {
+        expect(
+          el.querySelectorAll("[data-colympus-quest], [data-quest-pic], [data-portrait], img[src*='/art/brand/']"),
+          `${file} ${selector}`,
+        ).toHaveLength(0);
+      }
+    }
+  });
+
+  it("preserves Decision 17 isolation on /startups/ and /sponsors/", () => {
+    for (const file of ["startups/index.html", "sponsors/index.html"]) {
+      const mainText = text(doc(file).querySelector("main")).toLowerCase();
+      expect(mainText, file).not.toContain("investor");
+    }
+  });
+
+  it("passes axe-core checks on representative updated hub pages", { timeout: 60_000 }, async () => {
+    for (const file of ["startups/index.html", "sponsors/index.html", "mentors/index.html", "ecosystem-canvas/index.html", "perks/index.html"]) {
+      expect(await axeViolations(readDist(file)), file).toEqual([]);
+    }
+  });
+});
+
+describe("Resources / Perks / Guides top switcher and $2.4M+ highlight", () => {
+  it.each([
+    { file: "ecosystem-canvas/index.html", currentHref: "/ecosystem-canvas/" },
+    { file: "perks/index.html", currentHref: "/perks/" },
+    { file: "guides/index.html", currentHref: "/guides/" },
+  ])("$file renders the shared switcher with aria-current on $currentHref", ({ file, currentHref }) => {
+    const page = doc(file);
+    const nav = page.querySelector("main [data-resources-switcher]");
+    expect(nav, file).not.toBeNull();
+    const links = [...nav!.querySelectorAll<HTMLAnchorElement>("a[href]")];
+    expect(links.map((a) => [text(a), a.getAttribute("href")])).toEqual([
+      ["Resources", "/ecosystem-canvas/"],
+      ["Perks", "/perks/"],
+      ["Guides", "/guides/"],
+    ]);
+    const current = links.filter((a) => a.getAttribute("aria-current") === "page");
+    expect(current).toHaveLength(1);
+    expect(current[0]!.getAttribute("href")).toBe(currentHref);
+  });
+
+  it("/ecosystem-canvas/ displays a compact $2.4M+ Perks highlight matching open-perks.json", () => {
+    const page = doc("ecosystem-canvas/index.html");
+    const highlight = page.querySelector("main [data-perks-highlight]");
+    expect(highlight).not.toBeNull();
+    const content = text(highlight);
+    expect(content).toContain("$2.4M+");
+    expect(content).toContain(`${openPerks.length} verified`);
+    expect(highlight!.querySelector('a[href="/perks/"]')).not.toBeNull();
+    expect(content).not.toMatch(/Canvas/i);
+  });
+});

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import openPerks from "../../../../data/perks/open-perks.json";
 import {
   CONTRIBUTE_INTRO,
   CONTRIBUTE_LIVE,
@@ -12,6 +13,7 @@ import {
   DISCUSSIONS_URL,
   FLOW,
   GOOD_FIRST_ISSUES_URL,
+  OPEN_SOURCE_REPOS,
   REPO_URL,
   REVIEW_ROWS,
 } from "../../../src/components/info/contribute";
@@ -52,5 +54,13 @@ describe("/contribute/ copy", () => {
 
   it("has no em dash or spaced en dash", () => {
     expect(copy).not.toMatch(/—| – /);
+  });
+
+  it("reconciles the open perks count from data/perks/open-perks.json with the 52 upstream programs", () => {
+    const perksRow = OPEN_SOURCE_REPOS.flatMap((g) => g.repos).find((r) => r.name === "perks");
+    expect(perksRow).toBeDefined();
+    expect(perksRow?.role).toContain(`${openPerks.length} open perks on /perks/`);
+    expect(perksRow?.role).toContain("52 total programs in Colorado-Startups/perks");
+    expect(perksRow?.role).not.toMatch(/\u2014| \u2013 /);
   });
 });

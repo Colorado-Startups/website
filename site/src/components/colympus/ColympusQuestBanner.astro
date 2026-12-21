@@ -1,0 +1,196 @@
+---
+import { questEntry, type HubQuestId } from "../../lib/colympus/quests";
+
+interface Props {
+  hub: HubQuestId;
+  compact?: boolean;
+}
+
+const { hub, compact = false } = Astro.props;
+const { quest, teammate, portrait } = questEntry(hub);
+const showAllLink = !compact && quest.ctaHref !== "/colympus/";
+---
+
+<aside
+  class:list={["quest-banner", compact && "quest-banner--compact"]}
+  data-colympus-quest={hub}
+  data-colympus-character={teammate.slug}
+  aria-label={quest.questTitle}
+>
+  <figure class="quest-banner__pic" data-quest-pic={teammate.artKey}>
+    <img
+      src={`/art/brand/${teammate.artKey}-720.webp`}
+      srcset={portrait.srcset}
+      sizes="72px"
+      width="72"
+      height="72"
+      alt={portrait.alt}
+      loading="lazy"
+      decoding="async"
+    />
+  </figure>
+  <div class="quest-banner__body">
+    <p class="quest-banner__eyebrow">
+      <span class="quest-banner__badge">{quest.badge}</span>{" "}
+      <span class="quest-banner__char">{teammate.name} · {teammate.title}</span>
+    </p>
+    <p class="quest-banner__copy">
+      <strong>{quest.questTitle}:</strong>{" "}
+      {quest.questLine}
+    </p>
+    <p class="quest-banner__disclosure">{teammate.name} is an AI agent in Colympus.</p>
+  </div>
+  <div class="quest-banner__actions">
+    <a class="quest-banner__cta" href={quest.ctaHref}>{quest.ctaLabel}</a>
+    {showAllLink && <a class="quest-banner__all" href="/colympus/">Explore Colympus</a>}
+  </div>
+</aside>
+
+<style>
+  .quest-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-4);
+    margin-block: var(--s-4);
+    background: var(--c-ground);
+    color: var(--c-text);
+    border: var(--line-edge) solid var(--c-rule);
+    border-left: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-card);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .quest-banner--compact {
+    margin-block: 0;
+    padding: var(--s-3) var(--s-4);
+  }
+  .quest-banner__pic {
+    flex: none;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    margin: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--c-surface-2);
+    box-shadow: 0 0 0 var(--line-bold) var(--c-accent);
+  }
+  .quest-banner__pic img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: right center;
+  }
+  .quest-banner__body {
+    display: grid;
+    gap: var(--s-1);
+    min-inline-size: 0;
+  }
+  .quest-banner__body p {
+    margin: 0;
+  }
+  .quest-banner__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: var(--t-step--1);
+  }
+  .quest-banner__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem var(--s-2);
+    border-radius: 999px;
+    background: var(--c-fire);
+    color: var(--c-ground);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .quest-banner__char {
+    color: var(--c-text-dim);
+    font-weight: 700;
+  }
+  .quest-banner__copy {
+    color: var(--c-text);
+    line-height: 1.4;
+  }
+  .quest-banner__disclosure {
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+  }
+  .quest-banner__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-2);
+    flex: none;
+  }
+  .quest-banner__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-tap);
+    padding: var(--s-2) var(--s-4);
+    border: var(--line-edge) solid var(--c-text);
+    border-radius: var(--r-chisel);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 800;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: var(--sh-ledge-gold);
+  }
+  .quest-banner__cta:hover {
+    background: var(--c-accent-deep);
+  }
+  .quest-banner__cta:focus-visible,
+  .quest-banner__all:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .quest-banner__all {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-tap);
+    padding-inline: var(--s-2);
+    color: var(--c-link);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .quest-banner__all:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--line-edge);
+  }
+  @media (max-width: 44rem) {
+    .quest-banner {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .quest-banner__actions {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .quest-banner__cta {
+      white-space: normal;
+    }
+  }
+  @media (max-width: 28rem) {
+    .quest-banner {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+    }
+    .quest-banner__actions {
+      width: 100%;
+    }
+    .quest-banner__cta {
+      width: 100%;
+    }
+  }
+</style>
