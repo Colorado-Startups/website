@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # `CLAUDE.md`
 
 [`AGENTS.md`](AGENTS.md) is the canonical instruction file for all AI coding agents in this repository.
