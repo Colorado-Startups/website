@@ -32,16 +32,17 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
 
 <BaseLayout
   title="Colympus"
-  description="Colympus is a free ($0) desktop app with two Founders Guilds (Colorado Founders and founders anywhere) and the Founder Game to earn karma and level up. Paid unlocks inside Colympus ($99.99 per teammate or $499.99 Full Team Pack) run all 10 open-source AI agents with local Ollama, BYOK OS Keychain custody, and zero telemetry."
+  description="Colympus is a free ($0) desktop app to join the Colorado Startups Founders Guild and play the Founder Game to earn karma and level up (plus a separate guild for founders anywhere). Paid unlocks inside Colympus ($99.99 per teammate or $499.99 Full Team Pack) run all 10 open-source AI agents with local Ollama, BYOK OS Keychain custody, and zero telemetry."
 >
   <section class="section section--lit colympus-hero" aria-labelledby="colympus-title" data-buy-mode={buy.mode}>
     <div class="wrap stack">
       <p class="kicker">{buy.kicker}</p>
       <h1 id="colympus-title">Colympus</h1>
       <p class="lede">
-        Download free ({PRICING.download}) to join the Founders Guild (Colorado Founders or founders anywhere) and play
-        the Founder Game to earn karma and level up with peers. Every AI character repo is open source on GitHub, and
-        paid unlocks run inside Colympus ({PRICING.teammateIap} each or {PRICING.fullTeamPack} Full Team Pack).
+        Download free ({PRICING.download}) to join the Colorado Startups Founders Guild and play the Founder Game to
+        earn karma and level up with peers (Colympus also includes a separate guild for founders anywhere). Every AI
+        character repo is open source on GitHub, and paid unlocks run inside Colympus ({PRICING.teammateIap} each or{" "}
+        {PRICING.fullTeamPack} Full Team Pack).
       </p>
       <p class="btn-row">
         <Button variant="primary" href="#download">Download Colympus ({PRICING.download})</Button>
@@ -61,8 +62,8 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
         <p class="colympus-price">
           <span class="colympus-price__amount">{PRICING.download}</span>
           <span>
-            free download with Founders Guild and Founder Game. Paid unlocks inside Colympus: {PRICING.teammateIap}{" "}
-            per teammate or {PRICING.fullTeamPack} Full Team Pack.
+            free download to join the Colorado Startups Founders Guild and play the Founder Game. Paid unlocks inside
+            Colympus: {PRICING.teammateIap} per teammate or {PRICING.fullTeamPack} Full Team Pack.
           </span>
         </p>
         <ul class="colympus-stores" role="list" data-stores>
@@ -221,7 +222,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
   <section class="section section--lit" id="platforms" aria-labelledby="platforms-title">
     <div class="wrap stack">
       <h2 id="platforms-title">Platforms and open source</h2>
-      <p>Colympus runs on macOS, Windows, and Linux. Download free ($0) to join the Founders Guild and play the Founder Game.</p>
+      <p>Colympus runs on macOS, Windows, and Linux. Download free ($0) to join the Colorado Startups Founders Guild and play the Founder Game.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Colympus supported platforms and pricing">
         <table class="colympus-table" data-platforms>
           <thead>

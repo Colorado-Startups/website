@@ -130,7 +130,7 @@ How we use what you send:
 
 ## Colympus desktop app
 
-Colympus is a free ($0) desktop app for macOS, Windows, and Linux that includes the Founders Guild (Colorado Founders and founders anywhere) and the Founder Game, with paid unlocks inside Colympus for 10 open-source AI teammates.
+Colympus is a free ($0) desktop app for macOS, Windows, and Linux to join the Colorado Startups Founders Guild and play the Founder Game (plus a separate guild for founders anywhere), with paid unlocks inside Colympus for 10 open-source AI teammates.
 
 - **Optional BYOK cloud AI providers.** For live cloud inference, you can bring your own API key (BYOK) for **Anthropic**, **OpenAI**, **Google Gemini**, or **OpenRouter**. You do not need any cloud key to join the Founders Guild, play the Founder Game, or use local Ollama.
 - **Explicit consent and what leaves your device.** No prompt leaves your device for a cloud provider until you check consent for that provider. After you opt in, Colympus sends your prompt, active conversation history, and teammate instructions directly to that provider over HTTPS. Requests use no HTTP redirects and pass through no Colorado Startups relay server. Your chosen provider handles those requests under its own privacy policy and API terms.
