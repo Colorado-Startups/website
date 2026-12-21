@@ -49,9 +49,8 @@ function validFields(): Record<string, string> {
     hq_county: "Boulder",
     founded_year: "2019",
     private_independent_for_profit: "on",
-    base_year: "2022",
-    base_year_revenue_usd: "$1,200,000",
-    current_year_revenue_usd: "4800000",
+    reporting_year: "2025",
+    past_year_revenue_usd: "$4,800,000",
     fte_headcount: "32",
     sector: "Hardware and robotics",
     contact_name: "Sam Founder",
@@ -106,24 +105,23 @@ describe("POST /api/nominate", () => {
     expect(row?.edition_id).toBeNull();
     const payload = JSON.parse(row!.payload);
     expect(payload.website).toBe("https://example.com");
-    expect(payload.base_year_revenue_usd).toBe(1_200_000);
+    expect(payload.past_year_revenue_usd).toBe(4_800_000);
     expect(payload.private_independent_for_profit).toBe(true);
     // Only NominationSchema fields are stored: no honeypot, stamp or token.
     expect(Object.keys(payload).sort()).toEqual(
       [
         "attestation",
-        "base_year",
-        "base_year_revenue_usd",
         "consent_to_publish",
         "contact_email",
         "contact_name",
-        "current_year_revenue_usd",
         "founded_year",
         "fte_headcount",
         "hq_city",
         "hq_county",
         "legal_name",
+        "past_year_revenue_usd",
         "private_independent_for_profit",
+        "reporting_year",
         "sector",
         "website",
       ].sort(),
@@ -155,14 +153,14 @@ describe("POST /api/nominate", () => {
     ["a website that is not http(s)", { company_website: "javascript:alert(1)" }, "company_website"],
     ["a county outside Colorado", { hq_county: "Los Angeles" }, "hq_county"],
     ["a sector not on the list", { sector: "Crypto moonshots" }, "sector"],
-    ["revenue written in words", { base_year_revenue_usd: "two million" }, "base_year_revenue_usd"],
-    ["revenue as 1.2M", { base_year_revenue_usd: "1.2M" }, "base_year_revenue_usd"],
-    ["negative revenue", { current_year_revenue_usd: "-5" }, "current_year_revenue_usd"],
+    ["revenue written in words", { past_year_revenue_usd: "two million" }, "past_year_revenue_usd"],
+    ["revenue as 1.2M", { past_year_revenue_usd: "1.2M" }, "past_year_revenue_usd"],
+    ["negative revenue", { past_year_revenue_usd: "-5" }, "past_year_revenue_usd"],
     ["a fractional headcount", { fte_headcount: "3.5" }, "fte_headcount"],
     ["a missing HQ city", { hq_city: "" }, "hq_city"],
     ["a founding date where the year goes", { founded_year: "2019-04-01" }, "founded_year"],
     ["a founding year in the future", { founded_year: String(new Date().getUTCFullYear() + 1) }, "founded_year"],
-    ["a base year in the future", { base_year: String(new Date().getUTCFullYear() + 1) }, "base_year"],
+    ["a reporting year in the future", { reporting_year: String(new Date().getUTCFullYear() + 1) }, "reporting_year"],
     ["a malformed contact email", { contact_email: "sam at example" }, "contact_email"],
   ])("rejects %s and names the field", async (_label, override, field) => {
     server.use(turnstilePasses());
@@ -173,9 +171,9 @@ describe("POST /api/nominate", () => {
 
   it("names every field to fix, in form order, and nothing the visitor typed", async () => {
     server.use(turnstilePasses());
-    const res = await post({ ...validFields(), contact_email: "<script>", legal_name: "", base_year_revenue_usd: "lots" });
+    const res = await post({ ...validFields(), contact_email: "<script>", legal_name: "", past_year_revenue_usd: "lots" });
     expect(res.headers.get("Location")).toBe(
-      `${FORM_PAGE}?field=legal_name&field=base_year_revenue_usd&field=contact_email&error=invalid`,
+      `${FORM_PAGE}?field=legal_name&field=past_year_revenue_usd&field=contact_email&error=invalid`,
     );
   });
 

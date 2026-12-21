@@ -258,14 +258,16 @@ describe("the sessionStorage draft", () => {
     }
   });
 
-  it("keeps a nomination's text answers and drops its boxes, revenue and headcount", () => {
+  it("keeps a nomination's text answers and drops its boxes, financials and headcount", () => {
     const draft = draftFrom(
       form({
         legal_name: "Example Robotics",
         company_website: "example.com",
-        base_year: "2022",
-        base_year_revenue_usd: "1,200,000",
-        current_year_revenue_usd: "4,800,000",
+        reporting_year: "2025",
+        past_year_revenue_usd: "4,800,000",
+        past_year_funding_usd: "1,200,000",
+        past_year_costs_usd: "2,100,000",
+        funding_verification_url: "https://example.com/funding",
         fte_headcount: "32",
         consent_to_publish: "on",
         attestation: "on",
@@ -275,8 +277,9 @@ describe("the sessionStorage draft", () => {
       }).entries(),
       NOMINATION_DRAFT,
     );
-    expect(draft).toEqual({ legal_name: "Example Robotics", company_website: "example.com", base_year: "2022" });
+    expect(draft).toEqual({ legal_name: "Example Robotics", company_website: "example.com", reporting_year: "2025" });
     expect(parseDraft(JSON.stringify({ legal_name: "X", fte_headcount: "9" }), NOMINATION_DRAFT)).toEqual({ legal_name: "X" });
+    expect(parseDraft(JSON.stringify({ legal_name: "X", past_year_revenue_usd: "99" }), NOMINATION_DRAFT)).toEqual({ legal_name: "X" });
   });
 
   it("reads back only a flat object of strings, and never a skipped field", () => {

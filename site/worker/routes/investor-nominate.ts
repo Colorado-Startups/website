@@ -15,7 +15,7 @@ const safeReturnTo = makeSafeReturnTo(INVESTOR_NOMINATE_RETURN_PATHS, INVESTOR_N
 export const INVESTOR_NOMINATION_RETENTION_DAYS = 180;
 
 export const INVESTOR_NOMINATION_SWEEP_SQL =
-  "UPDATE investor_nominations SET payload = json_remove(payload,'$.colorado_deployed_3yr_usd','$.past_year_invested_usd','$.colorado_deals_3yr_count','$.total_aum_usd','$.contact_name','$.contact_email'), " +
+  "UPDATE investor_nominations SET payload = json_remove(payload,'$.past_year_colorado_deployed_usd','$.past_year_colorado_deals_count','$.total_aum_usd','$.colorado_deployed_3yr_usd','$.past_year_invested_usd','$.colorado_deals_3yr_count','$.contact_name','$.contact_email'), " +
   "financials_deleted_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') " +
   "WHERE edition_id IS NULL AND financials_deleted_at IS NULL " +
   `AND created_at < strftime('%Y-%m-%dT%H:%M:%SZ','now','-${INVESTOR_NOMINATION_RETENTION_DAYS} days')`;

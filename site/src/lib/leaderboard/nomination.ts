@@ -19,12 +19,10 @@ export const NOMINATION_FIELDS = {
   hqCounty: "hq_county",
   foundedYear: "founded_year",
   privateIndependentForProfit: "private_independent_for_profit",
-  baseYear: "base_year",
-  baseYearRevenue: "base_year_revenue_usd",
-  currentYearRevenue: "current_year_revenue_usd",
+  reportingYear: "reporting_year",
+  pastYearRevenue: "past_year_revenue_usd",
+  pastYearFunding: "past_year_funding_usd",
   pastYearCosts: "past_year_costs_usd",
-  baseYearFunding: "base_year_funding_usd",
-  current3yrFunding: "current_3yr_funding_usd",
   fundingVerificationUrl: "funding_verification_url",
   fteHeadcount: "fte_headcount",
   sector: "sector",
@@ -57,7 +55,8 @@ export const USD_PATTERN = "\\s*\\$?\\s*\\d[\\d,]*(\\.\\d{1,2})?\\s*";
 // What a rejected nomination keeps in this tab's sessionStorage (the apply
 // form's draft helpers in components/apply/client.ts). Never kept: the
 // honeypot, the stamp and the token; the three boxes, which the nominator
-// ticks again on purpose; and revenue and headcount, which stay only in D1.
+// ticks again on purpose; and revenue, funding, costs, verification URL and
+// headcount, which stay only in D1.
 export const NOMINATION_DRAFT = {
   key: "cs-nominate-draft",
   skip: new Set<string>([
@@ -68,11 +67,9 @@ export const NOMINATION_DRAFT = {
     F.privateIndependentForProfit,
     F.consentToPublish,
     F.attestation,
-    F.baseYearRevenue,
-    F.currentYearRevenue,
+    F.pastYearRevenue,
+    F.pastYearFunding,
     F.pastYearCosts,
-    F.baseYearFunding,
-    F.current3yrFunding,
     F.fundingVerificationUrl,
     F.fteHeadcount,
   ]),
@@ -136,12 +133,10 @@ export function parseNominationForm(form: FormData): NominationParse {
     hq_county: text(form, F.hqCounty),
     founded_year: parseWholeNumber(text(form, F.foundedYear)),
     private_independent_for_profit: checked(form, F.privateIndependentForProfit),
-    base_year: parseWholeNumber(text(form, F.baseYear)),
-    base_year_revenue_usd: parseUsd(text(form, F.baseYearRevenue)),
-    current_year_revenue_usd: parseUsd(text(form, F.currentYearRevenue)),
+    reporting_year: parseWholeNumber(text(form, F.reportingYear)),
+    past_year_revenue_usd: parseUsd(text(form, F.pastYearRevenue)),
+    ...(text(form, F.pastYearFunding) ? { past_year_funding_usd: parseUsd(text(form, F.pastYearFunding)) } : {}),
     ...(text(form, F.pastYearCosts) ? { past_year_costs_usd: parseUsd(text(form, F.pastYearCosts)) } : {}),
-    ...(text(form, F.baseYearFunding) ? { base_year_funding_usd: parseUsd(text(form, F.baseYearFunding)) } : {}),
-    ...(text(form, F.current3yrFunding) ? { current_3yr_funding_usd: parseUsd(text(form, F.current3yrFunding)) } : {}),
     ...(text(form, F.fundingVerificationUrl)
       ? { funding_verification_url: withHttps(text(form, F.fundingVerificationUrl)) }
       : {}),
@@ -164,7 +159,7 @@ export function parseNominationForm(form: FormData): NominationParse {
   if (!isColoradoCounty(candidate.hq_county)) fields.push("hq_county");
   if (!isSector(candidate.sector)) fields.push("sector");
   if (parsed.success && candidate.founded_year > thisYear) fields.push("founded_year");
-  if (parsed.success && candidate.base_year > thisYear) fields.push("base_year");
+  if (parsed.success && candidate.reporting_year > thisYear) fields.push("reporting_year");
 
   if (!parsed.success || fields.length > 0) return { ok: false, fields: [...new Set(fields)] };
   return { ok: true, data: parsed.data };

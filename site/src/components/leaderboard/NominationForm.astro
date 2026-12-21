@@ -31,10 +31,10 @@ const ERRORS = {
 // Replaces the invalid message when the Worker names the fields to fix.
 const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then send the form again.";
 const USD_TITLE = "Whole US dollars, like 1,200,000";
-// Three years before the most recent full year (#147). Built into the page,
-// and the script below sets it again from the visitor's clock, so a page
-// built before New Year still suggests the right year.
-const BASE_YEAR = thisYear - 4;
+// Most recent full reporting year. Built into the page, and the script below
+// sets it again from the visitor's clock, so a page built before New Year still
+// suggests the right year.
+const REPORTING_YEAR = thisYear - 1;
 const HQ_CITIES = Object.keys(PLACE_COUNTIES);
 ---
 
@@ -127,44 +127,33 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
     </fieldset>
 
     <fieldset>
-      <legend>Revenue and employment</legend>
+      <legend>Past-year economic activity and employment</legend>
       <p class="hint">
-        Give baseline and most recent full-year revenue in whole US dollars; commas are fine. Verified April editions score past-year economic activity (Revenue + Fundraised Amount + Costs) after document verification.
+        Give past-year figures in whole US dollars; commas are fine. Verified April editions score past-year economic activity (Revenue + Fundraised Amount + Costs) after document verification, and publish ranges only.
       </p>
       <div class="field">
-        <label for="nm-base-year">Base year</label>
+        <label for="nm-reporting-year">Reporting year</label>
         <input
-          id="nm-base-year"
-          name={F.baseYear}
+          id="nm-reporting-year"
+          name={F.reportingYear}
           type="number"
           required
           min="2000"
           max={thisYear}
           step="1"
-          value={BASE_YEAR}
-          aria-describedby="nm-base-year-hint"
-          data-base-year
+          value={REPORTING_YEAR}
+          aria-describedby="nm-reporting-year-hint"
+          data-reporting-year
         />
-        <span class="hint" id="nm-base-year-hint">
-          Default is three years before the last full year. Change it if your books closed earlier.
+        <span class="hint" id="nm-reporting-year-hint">
+          Default is the most recent full year. Change it if your books closed earlier.
         </span>
       </div>
       <div class="field">
-        <label for="nm-base-rev">Revenue in the base year (USD)</label>
+        <label for="nm-past-year-rev">Revenue in the past year (USD)</label>
         <input
-          id="nm-base-rev"
-          name={F.baseYearRevenue}
-          inputmode="numeric"
-          required
-          pattern={USD_PATTERN}
-          title={USD_TITLE}
-        />
-      </div>
-      <div class="field">
-        <label for="nm-current-rev">Revenue in the most recent full year (USD)</label>
-        <input
-          id="nm-current-rev"
-          name={F.currentYearRevenue}
+          id="nm-past-year-rev"
+          name={F.pastYearRevenue}
           inputmode="numeric"
           required
           pattern={USD_PATTERN}
@@ -188,15 +177,11 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
     </fieldset>
 
     <fieldset>
-      <legend>Funding history (optional)</legend>
-      <p class="hint">Optional. These figures stay private in D1 with revenue and are never saved in this browser's draft.</p>
+      <legend>Past-year funding (optional)</legend>
+      <p class="hint">Optional. These figures stay private in D1 with revenue and costs and are never saved in this browser's draft.</p>
       <div class="field">
-        <label for="nm-base-funding">Funding raised through the base year (USD)</label>
-        <input id="nm-base-funding" name={F.baseYearFunding} inputmode="numeric" pattern={USD_PATTERN} title={USD_TITLE} />
-      </div>
-      <div class="field">
-        <label for="nm-current-funding">Funding raised through the last full year (USD)</label>
-        <input id="nm-current-funding" name={F.current3yrFunding} inputmode="numeric" pattern={USD_PATTERN} title={USD_TITLE} />
+        <label for="nm-past-year-funding">Fundraised amount in the past year (USD, optional)</label>
+        <input id="nm-past-year-funding" name={F.pastYearFunding} inputmode="numeric" pattern={USD_PATTERN} title={USD_TITLE} />
       </div>
       <div class="field">
         <label for="nm-funding-url">Funding verification link</label>
@@ -257,9 +242,9 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
         el.value = value;
       }
     }
-    // The base year follows the visitor's clock unless a draft brought one back.
-    const baseYear = form.querySelector<HTMLInputElement>("[data-base-year]");
-    if (baseYear && !draft?.[baseYear.name]) baseYear.value = String(new Date().getFullYear() - 4);
+    // The reporting year follows the visitor's clock unless a draft brought one back.
+    const reportingYear = form.querySelector<HTMLInputElement>("[data-reporting-year]");
+    if (reportingYear && !draft?.[reportingYear.name]) reportingYear.value = String(new Date().getFullYear() - 1);
 
     // Fill in the county from the city (#147). A city in several counties
     // names them and leaves the choice to the nominator.
