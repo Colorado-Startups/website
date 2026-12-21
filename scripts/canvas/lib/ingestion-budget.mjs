@@ -4,7 +4,7 @@
 //   - 10 GB-month storage (strict decimal 10,000,000,000 bytes)
 // Default caps leave headroom for staging + production sharing one account.
 
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -139,6 +139,40 @@ export function checkIngestionBudget({ docs, uploadDocs, usedTokens, tokenCap, s
     tokenCap,
     corpusBytes,
     storageCapBytes,
+  };
+}
+
+/**
+ * Acquires an exclusive lockfile beside the ledger using O_CREAT | O_EXCL (`wx`).
+ * Throws if another sync holds the lock so concurrent runs never overwrite each other.
+ */
+export function acquireLedgerLock(filePath) {
+  const dir = path.dirname(filePath);
+  mkdirSync(dir, { recursive: true });
+  const lockPath = `${filePath}.lock`;
+  let fd;
+  try {
+    fd = openSync(lockPath, "wx");
+  } catch (err) {
+    if (err && typeof err === "object" && "code" in err && err.code === "EEXIST") {
+      throw new Error(`ingestion ledger is locked by another sync (${lockPath})`);
+    }
+    throw err;
+  }
+  try {
+    writeFileSync(fd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }) + "\n", "utf8");
+  } finally {
+    closeSync(fd);
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    try {
+      unlinkSync(lockPath);
+    } catch {
+      // Ignore missing lock on cleanup.
+    }
   };
 }
 

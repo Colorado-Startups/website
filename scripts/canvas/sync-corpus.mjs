@@ -35,6 +35,7 @@ import { parseArgs } from "node:util";
 
 import { buildDocuments, planSync, readRecords } from "./lib/corpus.mjs";
 import {
+  acquireLedgerLock,
   checkIngestionBudget,
   DEFAULT_MONTHLY_INGESTION_TOKEN_CAP,
   DEFAULT_STORAGE_BYTES_CAP,
@@ -100,36 +101,51 @@ export async function main(argv, deps = {}) {
 
   const ledgerPath = cli.args.ledger ?? deps.ledgerPath ?? defaultLedgerPath(env);
   const period = monthPeriodOf(now());
-  let ledger;
-  let usedTokens;
+  const needsLock = !cli.dryRun && Boolean(client);
+  let releaseLock = () => {};
+  if (needsLock) {
+    try {
+      releaseLock = acquireLedgerLock(ledgerPath);
+    } catch (err) {
+      console.error(`could not lock ingestion ledger ${ledgerPath}: ${errText(err)}`);
+      return 3;
+    }
+  }
+
   try {
-    ledger = readLedger(ledgerPath);
-    usedTokens = usedTokensForMonth(ledger, period);
-  } catch (err) {
-    console.error(`could not read ingestion ledger ${ledgerPath}: ${errText(err)}`);
-    return 3;
-  }
+    let ledger;
+    let usedTokens;
+    try {
+      ledger = readLedger(ledgerPath);
+      usedTokens = usedTokensForMonth(ledger, period);
+    } catch (err) {
+      console.error(`could not read ingestion ledger ${ledgerPath}: ${errText(err)}`);
+      return 3;
+    }
 
-  const budget = checkIngestionBudget({
-    docs,
-    uploadDocs: plan.upload,
-    usedTokens,
-    tokenCap: cli.tokenCap,
-    storageCapBytes: cli.storageCapBytes,
-  });
-  log(budgetLine(period, budget));
-  if (!budget.ok) {
-    console.error(
-      budget.reason === "storage"
-        ? `refusing sync: corpus ${budget.corpusBytes} bytes exceeds storage cap ${budget.storageCapBytes} bytes`
-        : `refusing sync: ${budget.usedTokens} used + ${budget.uploadTokens} planned tokens exceeds ${period} cap ${budget.tokenCap}`,
-    );
-    return 4;
-  }
+    const budget = checkIngestionBudget({
+      docs,
+      uploadDocs: plan.upload,
+      usedTokens,
+      tokenCap: cli.tokenCap,
+      storageCapBytes: cli.storageCapBytes,
+    });
+    log(budgetLine(period, budget));
+    if (!budget.ok) {
+      console.error(
+        budget.reason === "storage"
+          ? `refusing sync: corpus ${budget.corpusBytes} bytes exceeds storage cap ${budget.storageCapBytes} bytes`
+          : `refusing sync: ${budget.usedTokens} used + ${budget.uploadTokens} planned tokens exceeds ${period} cap ${budget.tokenCap}`,
+      );
+      return 4;
+    }
 
-  return cli.dryRun || !client
-    ? 0
-    : applyPlan(client, plan, log, { ledger, ledgerPath, period, instance: cli.instance });
+    return cli.dryRun || !client
+      ? 0
+      : await applyPlan(client, plan, log, { ledger, ledgerPath, period, instance: cli.instance });
+  } finally {
+    releaseLock();
+  }
 }
 
 /** The parsed options, instance and mode; or the exit code for a usage error or a write from CI. */

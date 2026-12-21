@@ -305,6 +305,81 @@ describe("sync-corpus main()", () => {
     expect(() => recordUpload({}, { period: "2026-10", instance: "resourcus-staging", tokens: Number.MAX_SAFE_INTEGER + 1 })).toThrow();
   });
 
+  it("serializes overlapping staging and production syncs so both uploads stay in the ledger", async () => {
+    const dir = tempDir("l3-corpus-");
+    const ledgerPath = tempLedger();
+    await writeOneResource(dir, "acme", "Accelerator in Denver.");
+    const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "t" };
+    const now = () => new Date("2026-10-15T12:00:00Z");
+
+    let markUploadStarted!: () => void;
+    const uploadStarted = new Promise<void>((resolve) => {
+      markUploadStarted = resolve;
+    });
+    let releaseUpload!: () => void;
+    const uploadGate = new Promise<void>((resolve) => {
+      releaseUpload = resolve;
+    });
+
+    const stagingFetch = async (_url: string, init: { method: string }) => {
+      if (init.method === "GET") {
+        return new Response(JSON.stringify({ success: true, result: [], result_info: { total_count: 0 } }));
+      }
+      markUploadStarted();
+      await uploadGate;
+      return new Response(JSON.stringify({ success: true, result: { warnings: [] } }));
+    };
+
+    const stagingPromise = main(["resourcus-staging"], {
+      env,
+      fetchImpl: stagingFetch as unknown as typeof fetch,
+      dataDir: dir,
+      log: quiet,
+      ledgerPath,
+      now,
+    });
+    await uploadStarted;
+
+    // While staging holds the lock mid-upload, an overlapping production sync fails closed (exit 3) with zero writes.
+    const overlapApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus"], {
+        env,
+        fetchImpl: overlapApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(3);
+    expect(overlapApi.calls.every((c) => c.method === "GET")).toBe(true);
+
+    releaseUpload();
+    expect(await stagingPromise).toBe(0);
+
+    // Once staging releases the lock, production sync runs and preserves both instances' counts.
+    const prodApi = fakeApi([[]]);
+    expect(
+      await main(["resourcus"], {
+        env,
+        fetchImpl: prodApi.fetchImpl,
+        dataDir: dir,
+        log: quiet,
+        ledgerPath,
+        now,
+      }),
+    ).toBe(0);
+    const ledger = JSON.parse((await import("node:fs")).readFileSync(ledgerPath, "utf8")) as Record<
+      string,
+      { tokens: number; uploads: number; byInstance: Record<string, number> }
+    >;
+    const entry = ledger["2026-10"]!;
+    expect(entry.uploads).toBe(2);
+    expect(entry.byInstance["resourcus-staging"]).toBeGreaterThan(0);
+    expect(entry.byInstance.resourcus).toBeGreaterThan(0);
+    expect(entry.tokens).toBe(entry.byInstance["resourcus-staging"]! + entry.byInstance.resourcus!);
+  });
+
   it("refuses caps at or above the free ceilings, empty ledger path, CI writes, and missing credentials", async () => {
     expect(await main(["resourcus-staging", "--dry-run", "--ledger", ""], { env: {}, log: quiet })).toBe(2);
     expect(await main(["resourcus-staging", "--dry-run", "--token-cap", "5000000"], { env: {}, log: quiet })).toBe(2);
