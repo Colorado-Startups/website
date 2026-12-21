@@ -1,9 +1,10 @@
 ---
 // One channel tile on /community/: an icon, the channel's name, one line and
 // its way in. The Slack tile's button is the page's one gold action, and the
-// note under it says it opens a Google Form (#128). The Slack and LinkedIn
+// note under it comes from SLACK_JOIN.note. The Slack and LinkedIn
 // Group buttons count as join_click (step M1c).
 import type { Channel } from "../hall/channels";
+import { SLACK_JOIN } from "../../lib/communitas/join";
 import Button from "../ui/Button.astro";
 import { joinAttrs } from "../../lib/track-attrs";
 import Card from "../ui/Card.astro";
@@ -35,7 +36,7 @@ const join = slack ? joinAttrs("community") : channel.id === "linkedin-group" ? 
       )
     }
   </Fragment>
-  {slack && <span slot="meta" id={noteId}>Join the Slack opens a Google Form.</span>}
+  {slack && <span slot="meta" id={noteId}>{SLACK_JOIN.note}</span>}
 </Card>
 
 <style>

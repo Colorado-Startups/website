@@ -116,7 +116,7 @@ describe("smoke-lib judging rules", () => {
     }
   });
 
-  it("reads 'unavailable' as pending Kit setup only on subscribe", () => {
+  it("reads 'unavailable' as pending Resend setup only on subscribe", () => {
     const at = (path: string) => FORM_ROUTES.find((r) => r.path === path)!;
     expect(level(judgeFormToken(at("/api/subscribe"), 303, "https://h/newsletter/?error=unavailable"))).toBe("PENDING");
     expect(level(judgeFormToken(at("/api/nominate"), 303, "https://h/x/?error=unavailable"))).toBe("FAIL");

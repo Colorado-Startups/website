@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-19
+updated: 2026-12-21
 summary: What Colorado Startups collects on this website and in Colympus, who helps us run it, how long we keep it, and how to delete your information.
 status: approved
 ---
@@ -19,7 +19,7 @@ Colorado Startups, Ltd. runs this website for a community of entrepreneurs build
 
 ## What we collect, and why
 
-**The Startupers newsletter.** When you sign up, we collect your email address and send it to Kit, the service that sends our newsletter. Kit emails you a confirmation link first, and nothing else arrives until you click it. This website does not keep a copy of your address. We use it only to send Startupers and occasional news from Colorado Startups.
+**The Startupers newsletter.** When you sign up, we collect your email address and send it to Resend, the service that manages our subscriber list and sends our newsletter. Sign-up uses single opt-in after Cloudflare Turnstile checks that a person submitted the form. This website does not keep a standalone copy of newsletter-only addresses. We use it only to send Startupers and occasional news from Colorado Startups, and every email includes a one-click unsubscribe link.
 
 **Leaderboard nominations.** The nomination form collects the company's name, website, HQ city and county, and founding year. It also asks whether the company is private, independent and for-profit, its sector, its base-year and current-year revenue, and its full-time-equivalent headcount. From you, it collects your name and email, your consent to publish and your signed attestation. We store nominations in our database on Cloudflare (D1), and we do not store your IP address with them.
 
@@ -63,20 +63,17 @@ How we use what you send:
 
 **Questions to Resourcus.** Resourcus is an AI agent that answers questions about Colorado startup resources. We keep each question, its answer and a random session identifier for 90 days, so we can check answers and improve the directory, and then we delete them. We do not store your IP address with them. Please do not put personal details in a question.
 
-**Joining our Slack.** Joining starts with a short Google Form. Google hosts the form, and Google's privacy policy covers your visit to it. The form says what it asks for and why.
+**Joining our Slack.** The onboarding form (`/join/slack/`) collects your first and last name, your email, your LinkedIn profile, where you are based and what best describes you. It needs your city or region if you are based in Colorado. Optional fields cover how you heard about us and subscribing to the Startupers newsletter. It requires checkboxes agreeing to our Code of Conduct, Terms of Use and Privacy Policy, plus Cloudflare Turnstile verification. We store your record and signed consent (timestamp and wording version) in Cloudflare D1, with no IP address.
 
-**Asking to join our Slack on this site.** The join request form (`/join/slack/`) collects your first and last name, your email, your LinkedIn profile, where you are based and what best describes you. It needs your city or region if you are based in Colorado. If you choose, it takes how you heard about us and whether you want our newsletter. We store requests in our database on Cloudflare (D1), and we do not store your IP address with them.
-
-- We use your request only to decide whether to invite you to our Slack. We send the invite to the email you give.
-- Paul Foley reads every request. We do not sell or share it, and it never leaves Colorado Startups.
-- The site stores your LinkedIn link as text and never visits it. Paul opens it himself to check it.
-- Each request sends Paul one email with your answers, so he can decide and send the invite. That email stays in his inbox. You can ask us to delete it, as under "Delete or correct" below.
-- We sign you up for the Startupers newsletter only if you tick its box.
-- A weekly job deletes each request 90 days after you send it, whether or not we have answered it. No request stays in our database longer than 97 days (our commitment).
+- After you pass Turnstile and check all three required agreements, we email the rotating Slack invite link to the email you gave using Resend. The invite link is kept as a server secret and never placed in public web pages.
+- We do not sell or share your answers. The site stores your LinkedIn link as text and never visits it.
+- Each onboarding sends Paul a notice email with your answers and consent timestamp (never the invite URL). That email stays in his inbox. You can ask us to delete it, as under "Delete or correct" below.
+- We add you to the Startupers newsletter in Resend only if you tick the optional checkbox.
+- A weekly job deletes each request 90 days after you send it, whether or not an invite was sent. No request stays in our database longer than 97 days (our commitment).
 - Deleted requests can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
-- To have your request deleted sooner, write to info@coloradostartups.org.
+- To have your record deleted sooner, write to info@coloradostartups.org.
 
-**Joining the founders forum waitlist.** The waitlist form on the founders forum page (`/founders/`) collects your first and last name, your email and your company's name. It also collects your confirmation that you are a founder or cofounder of a company in Colorado. If you choose, it takes your company's website and its stage. We store entries in our database on Cloudflare (D1), and we do not store your IP address with them.
+**Joining the founders forum waitlist.** The waitlist form on the founders forum page (`/founders/`) collects your first and last name, your email and your company's name. It also collects your confirmation that you are a founder or cofounder of a company in Colorado. If you choose, it takes your company's website, its stage, and an optional unchecked box to also subscribe to the Startupers newsletter via Resend. We store entries in our database on Cloudflare (D1), and we do not store your IP address with them.
 
 - We use your entry only to email you once when the forum opens, and then to check that you are a founder. Joining the waitlist does not admit you to the forum.
 - Paul Foley reads the waitlist. We do not sell or share it, and it never leaves Colorado Startups.
@@ -145,9 +142,9 @@ Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Col
 | Service | What it does for us |
 |---|---|
 | Cloudflare | Hosts the website, runs our forms and our database, protects forms from bots, counts visits, and runs the AI models behind Resourcus (Workers AI) |
-| Kit | Sends the Startupers newsletter and holds the subscriber list |
+| Resend | Sends automated Slack invite emails, holds the Startupers newsletter subscriber list and sends the newsletter |
 | Slack | Hosts our community workspace, where Guildalf runs |
-| Google | Our email (Google Workspace), the embedded event calendar, and the form you fill in to join our Slack (Google Forms) |
+| Google | Our email (Google Workspace) and the embedded event calendar |
 | PostHog | Counts the anonymous click events our server passes on |
 | Stripe | Runs checkout if we sell a download, as the seller of record |
 
@@ -162,6 +159,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 21, 2026.** We replaced the Slack Google Form with automated onboarding on `/join/slack/`. It uses Cloudflare Turnstile and requires Code of Conduct, Terms of Use and Privacy Policy consent logged in D1 (timestamp and version, no IP). Invites go out by email via Resend. We switched the Startupers newsletter from Kit double opt-in to Resend Contacts single opt-in. We also added an optional unchecked newsletter checkbox to `/join/slack/` and `/founders/`. The service table now names Resend and removes Google Forms.
 
 **December 19, 2026.** We added the Colympus desktop app section. It names the four optional cloud BYOK AI providers (Anthropic, OpenAI, Google Gemini, and OpenRouter). It covers what leaves the device after explicit consent, local Ollama loopback (`127.0.0.1`), write-only OS Keychain and Windows Credential Locker custody, OS app-store billing, and zero telemetry.
 

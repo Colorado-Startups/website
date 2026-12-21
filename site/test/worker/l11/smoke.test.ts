@@ -10,7 +10,7 @@ import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 import { ASK_ROUTE, BAD_TOKEN, FORM_ROUTES, judgeAskToken, judgeFormToken } from "../../live/smoke-lib.mjs";
-import { kitHandlers } from "../l6/kit-handlers";
+import { resendHandlers } from "../l6/resend-handlers";
 import { turnstileAccepting } from "../l3/turnstile-handlers";
 import { server } from "../server";
 
@@ -42,7 +42,7 @@ describe("smoke payloads against the real routes", () => {
   it.each(FORM_ROUTES.map((r) => [r.path, r] as const))(
     "%s with a passing token lands where the smoke expects its thanks page",
     async (_path, route) => {
-      server.use(turnstileAccepting(GOOD_TOKEN), ...kitHandlers().handlers);
+      server.use(turnstileAccepting(GOOD_TOKEN), ...resendHandlers().handlers);
       const res = await postForm(route.path, { ...route.fields(Date.now()), "cf-turnstile-response": GOOD_TOKEN });
       expect(new URL(res.headers.get("location") ?? "", BASE).pathname).toBe(route.thanks);
       expect(judgeFormToken(route, res.status, res.headers.get("location"))).toMatchObject({ level: "FAIL" });

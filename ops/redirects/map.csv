@@ -26,8 +26,8 @@ old_path,new_path,reason
 /newsletter,/newsletter/,Kept path; one 301 to the slash form instead of html_handling's 307 (GO-LIVE B1)
 /links,/links/,Kept path; one 301 to the slash form instead of html_handling's 307 (GO-LIVE B1)
 /sitemap.xml,/sitemap-index.xml,Squarespace's sitemap URL; @astrojs/sitemap writes only sitemap-index.xml (GO-LIVE B3)
-/slack,https://docs.google.com/forms/d/e/1FAIpQLSfM6EPCuXJ8IukLjApcecvggB7UoaXVGwLpqgNF5aPacRYNvQ/viewform,Short link: the one Slack sign-up (LinkedIn project decisions 30 and 35); every Join the Slack button opens it in one click (#128). The form's page title read Join the Colorado Startups Slack Community (checked 2026-10-18)
-/join,https://docs.google.com/forms/d/e/1FAIpQLSfM6EPCuXJ8IukLjApcecvggB7UoaXVGwLpqgNF5aPacRYNvQ/viewform,Short link to the Slack sign-up, the same form as /slack (#142)
+/slack,/join/slack/,Short link: the one on-site Slack onboarding page with Turnstile and consent logging
+/join,/join/slack/,Short link to the on-site Slack onboarding page, the same page as /slack
 /nominate,/leaderboard/nominate/,Short link to nominate a company for the Leaderboard (#142)
 /volunteer,/get-involved/,Short link to the open volunteer seats (#142)
 /apply,/get-involved/apply/,Short link to the seat application (#142)

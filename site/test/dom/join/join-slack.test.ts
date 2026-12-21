@@ -1,7 +1,7 @@
-// Step P5a over the built site (run `npm run build` first; test:content
-// does): /join/slack/ renders the fields the Worker parses, each with its
-// label, stays noindex and out of the sitemap until P5b, and the thanks page
-// links the LinkedIn Group and the events page from WAYS_IN.
+// Automated Slack onboarding over the built site (run `npm run build` first;
+// test:content does): /join/slack/ renders the fields and consent boxes the
+// Worker parses, stays indexable and in the sitemap, leaks no invite URL, and
+// /join/slack/thanks/ remains noindex and out of the sitemap.
 import { WAYS_IN } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
@@ -26,7 +26,7 @@ describe("/join/slack/", () => {
     expect(formEl.querySelector(".hp[aria-hidden='true'] input[name='website']")?.getAttribute("tabindex")).toBe("-1");
   });
 
-  it("ties a label to every field", () => {
+  it("ties a label to every field including all three consent checkboxes", () => {
     const labels = {
       [F.firstName]: "First name",
       [F.lastName]: "Last name",
@@ -36,26 +36,47 @@ describe("/join/slack/", () => {
       [F.city]: "City or region",
       [F.describes]: "What best describes you?",
       [F.heard]: "How did you hear about Colorado Startups? (optional)",
-      [F.newsletter]: "Send me the Colorado Startups newsletter. Unsubscribe anytime.",
+      [F.newsletter]: "Also subscribe me to the Startupers newsletter",
+      [F.consentCodeOfConduct]: "I agree to follow the Colorado Startups Code of Conduct.",
+      [F.consentTerms]: "I agree to the Colorado Startups Terms of Use.",
+      [F.consentPrivacy]: "I have read and agree to the Colorado Startups Privacy Policy.",
     };
     for (const [name, label] of Object.entries(labels)) expect(labelOf(name), name).toBe(label);
   });
 
-  it("requires what the Google Form required, and leaves the rest optional", () => {
-    for (const name of [F.firstName, F.lastName, F.email, F.linkedin, F.based, F.describes]) {
+  it("links Code of Conduct, Terms of Use and Privacy Policy inside their required consent labels", () => {
+    const links = [...formEl.querySelectorAll<HTMLAnchorElement>("fieldset:last-of-type a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(links).toEqual(["/code-of-conduct/", "/terms/", "/privacy/"]);
+  });
+
+  it("requires core fields and all three agreement boxes, and leaves city, heard and newsletter optional", () => {
+    for (const name of [
+      F.firstName,
+      F.lastName,
+      F.email,
+      F.linkedin,
+      F.based,
+      F.describes,
+      F.consentCodeOfConduct,
+      F.consentTerms,
+      F.consentPrivacy,
+    ]) {
       expect(control(name)?.hasAttribute("required"), name).toBe(true);
     }
-    // The page script requires the city once "Colorado" is chosen.
     for (const name of [F.city, F.heard, F.newsletter]) expect(control(name)?.hasAttribute("required"), name).toBe(false);
   });
 
-  it("leaves the newsletter box unticked", () => {
-    const box = control(F.newsletter) as HTMLInputElement;
-    expect(box.type).toBe("checkbox");
-    expect(box.hasAttribute("checked")).toBe(false);
+  it("leaves the newsletter and consent checkboxes unticked", () => {
+    for (const name of [F.newsletter, F.consentCodeOfConduct, F.consentTerms, F.consentPrivacy]) {
+      const box = control(name) as HTMLInputElement;
+      expect(box.type, name).toBe("checkbox");
+      expect(box.hasAttribute("checked"), name).toBe(false);
+    }
   });
 
-  it("offers each choice list in the Google Form's order", () => {
+  it("offers each choice list in order", () => {
     const options = (name: string) => [...formEl.querySelectorAll<HTMLOptionElement>(`select[name='${name}'] option`)].map((o) => o.value);
     expect(options(F.based)).toEqual(["", ...BASED_CHOICES.map(([id]) => id)]);
     expect(options(F.describes)).toEqual(["", ...DESCRIBES_CHOICES.map(([id]) => id)]);
@@ -68,9 +89,9 @@ describe("/join/slack/", () => {
     expect(hint(F.linkedin)).toContain("It helps us check you are a real person in the ecosystem.");
   });
 
-  it("says a person reviews every request, and names the button for what it does", () => {
-    expect(text(page.querySelector("main"))).toContain("A person reviews every request before an invite is sent.");
-    expect(text(formEl.querySelector("button[type='submit']"))).toBe("Request an invite");
+  it("names the submit button for automated email delivery and never exposes a Slack invite URL", () => {
+    expect(text(formEl.querySelector("button[type='submit']"))).toBe("Send my Slack invite");
+    expect(source).not.toMatch(/join\.slack\.com|shared_invite|SLACK_INVITE_URL/i);
   });
 
   it("carries one alert per error code, hidden until the Worker sends one back", () => {
@@ -82,10 +103,12 @@ describe("/join/slack/", () => {
     }
   });
 
-  it("stays out of search and out of the sitemap until P5b", () => {
-    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
-    expect(page.querySelector("link[rel='canonical']")).toBeNull();
-    expect(sitemapPaths()).not.toContain("/join/slack/");
+  it("is indexable and included in the sitemap", () => {
+    expect(page.querySelector("meta[name='robots']")).toBeNull();
+    expect(page.querySelector("link[rel='canonical']")?.getAttribute("href")).toBe(
+      "https://coloradostartups.org/join/slack/",
+    );
+    expect(sitemapPaths()).toContain("/join/slack/");
   });
 
   it("passes axe (structure and ARIA)", async () => {
@@ -97,8 +120,10 @@ describe("/join/slack/thanks/", () => {
   const source = readDist("join/slack/thanks/index.html");
   const page = doc(source);
 
-  it("says what happens next and links the LinkedIn Group and events", () => {
-    expect(text(page.querySelector("h1"))).toBe("Thank you");
+  it("says the invite was emailed and links the LinkedIn Group and events", () => {
+    expect(text(page.querySelector("h1"))).toBe("Check your inbox");
+    expect(text(page.querySelector("main"))).toContain("We emailed your Colorado Startups Slack invite link.");
+    expect(source).not.toMatch(/join\.slack\.com|shared_invite|SLACK_INVITE_URL/i);
     const hrefs = [...page.querySelectorAll<HTMLAnchorElement>("main a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain(WAYS_IN["linkedin-group"]);
     expect(hrefs).toContain(WAYS_IN.events);

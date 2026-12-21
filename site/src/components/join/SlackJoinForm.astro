@@ -14,6 +14,7 @@ import {
   BASED_CHOICES,
   DESCRIBES_CHOICES,
   HEARD_CHOICES,
+  JOIN_CONSENT,
   JOIN_DRAFT,
   JOIN_ENDPOINT,
   JOIN_FIELDS as F,
@@ -23,13 +24,13 @@ import {
 
 const ERRORS = {
   invalid:
-    "Some answers need a fix. Check the required fields. The LinkedIn link must be a profile on linkedin.com. Then send the form again.",
+    "Some answers need a fix. Check the required fields, your LinkedIn link on linkedin.com, and all three agreement boxes. Then send the form again.",
   verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
   ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
   delivery:
-    "We could not save your request, so nothing was sent. Try again later, or write to info@coloradostartups.org.",
+    "We could not email your Slack invite right now. Try again in a few minutes, or write to info@coloradostartups.org.",
   unavailable:
-    "Requests are closed for a moment on our side. Nothing was sent. Try again later, or write to info@coloradostartups.org.",
+    "Automated Slack invites are paused for a moment on our side. Nothing was sent. Try again later, or write to info@coloradostartups.org.",
 } as const;
 // Replaces the invalid message when the Worker names the fields to fix.
 const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then send the form again.";
@@ -164,12 +165,34 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
       </div>
       <div class="check">
         <input id="js-newsletter" name={F.newsletter} type="checkbox" />
-        <label for="js-newsletter">Send me the Colorado Startups newsletter. Unsubscribe anytime.</label>
+        <label for="js-newsletter">{JOIN_CONSENT.newsletter}</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>House rules and agreements</legend>
+      <div class="check">
+        <input id="js-consent-coc" name={F.consentCodeOfConduct} type="checkbox" required />
+        <label for="js-consent-coc">
+          I agree to follow the Colorado Startups <a href="/code-of-conduct/" target="_blank" rel="noopener">Code of Conduct</a>.
+        </label>
+      </div>
+      <div class="check">
+        <input id="js-consent-terms" name={F.consentTerms} type="checkbox" required />
+        <label for="js-consent-terms">
+          I agree to the Colorado Startups <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a>.
+        </label>
+      </div>
+      <div class="check">
+        <input id="js-consent-privacy" name={F.consentPrivacy} type="checkbox" required />
+        <label for="js-consent-privacy">
+          I have read and agree to the Colorado Startups <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.
+        </label>
       </div>
     </fieldset>
 
     <Turnstile />
-    <Button type="submit">Request an invite</Button>
+    <Button type="submit">Send my Slack invite</Button>
   </form>
 </div>
 

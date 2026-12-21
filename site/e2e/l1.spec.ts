@@ -34,15 +34,14 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// #128: one click on "Join the Slack" opens the Google Form, through the
-// /slack/ short link. scripts/serve-dist.mjs does not apply _redirects, so the
-// test reads the rule the build shipped instead of following it.
-test("the home page's Join the Slack opens /slack/, which _redirects sends to the Google Form", async ({ page }) => {
+// One click on "Join the Slack" opens the on-site /join/slack/ page, and the
+// legacy /slack/ and /join/ short links 301 there.
+test("the home page's Join the Slack opens /join/slack/, and _redirects 301s /slack/ there", async ({ page }) => {
   await page.goto("/");
   const join = page.locator("main").getByRole("link", { name: "Join the Slack" }).first();
-  await expect(join).toHaveAttribute("href", "/slack/");
+  await expect(join).toHaveAttribute("href", "/join/slack/");
   const rules = readFileSync(new URL("../dist/_redirects", import.meta.url), "utf8");
-  expect(rules).toMatch(/^\/slack\/ https:\/\/docs\.google\.com\/forms\/\S+ 302$/m);
+  expect(rules).toMatch(/^\/slack\/ \/join\/slack\/ 301$/m);
 });
 
 // Step F1: the one form in main is the Founders Guild application, and the

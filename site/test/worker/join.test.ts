@@ -1,17 +1,24 @@
-// POST /api/join end to end inside workerd (step P5a): real D1 with every
-// migration applied, Turnstile through MSW (L3's handlers), the notice email
-// through a fake FORM_EMAIL binding, and the never-fetch rule (BRIEF hard
-// constraint 12). Fixtures use example.org and invented names only.
+// POST /api/join end to end inside workerd: real D1 with every migration
+// applied, Turnstile and Resend through MSW, the admin notice email through a
+// fake FORM_EMAIL binding, and the never-fetch / never-leak-invite-URL rules.
+// Fixtures use example.org and invented names only.
 import { createExecutionContext, createScheduledController, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BASED_CHOICES, DESCRIBES_CHOICES, HEARD_CHOICES } from "../../src/components/join/fields";
+import {
+  BASED_CHOICES,
+  DESCRIBES_CHOICES,
+  HEARD_CHOICES,
+  JOIN_CONSENT_VERSION,
+} from "../../src/components/join/fields";
 import worker from "../../worker/index";
+import { RESEND_USER_AGENT } from "../../worker/lib/resend";
 import { handle, JOIN_REQUEST_RETENTION_DAYS, purgeJoinRequests } from "../../worker/routes/join";
 import { expectLimitedBeforeRead, sendBrokenUploads } from "./broken-upload";
 import { turnstileAccepting, turnstileDown } from "./l3/turnstile-handlers";
+import { resendHandlers } from "./l6/resend-handlers";
 import { burstOver, FORM_LIMIT } from "./rate-limit";
 import { server } from "./server";
 
@@ -20,6 +27,7 @@ const ENDPOINT = `${BASE}/api/join`;
 const FORM_PAGE = `${BASE}/join/slack/`;
 const THANKS = `${BASE}/join/slack/thanks/`;
 const GOOD = "good-token";
+const INVITE_URL = "https://join.slack.com/t/example/shared_invite/zt-test-invite";
 let n = 0;
 
 function form(fields: Record<string, string>): FormData {
@@ -37,6 +45,9 @@ const valid = (over: Record<string, string> = {}) => ({
   city: "Summit County",
   describes: "founder",
   heard: "event",
+  consent_code_of_conduct: "on",
+  consent_terms: "on",
+  consent_privacy: "on",
   ts: String(Date.now() - 10_000),
   "cf-turnstile-response": GOOD,
   ...over,
@@ -46,7 +57,6 @@ type Row = Record<string, string | number | null>;
 const rowFor = (lastName: string) =>
   env.DB.prepare("SELECT * FROM slack_join_requests WHERE last_name = ?").bind(lastName).first<Row>();
 
-// A FORM_EMAIL binding that records each send, or fails each one.
 function fakeEmail(fail = false) {
   const sent: unknown[] = [];
   const binding = {
@@ -58,8 +68,6 @@ function fakeEmail(fail = false) {
   return { sent, binding };
 }
 
-// Calls the route directly, so a test can swap bindings and wait for the
-// notice that runs in waitUntil.
 async function call(fields: Record<string, string>, over: Partial<Env> = {}, ip = `203.0.113.${(n % 250) + 1}`) {
   const ctx = createExecutionContext();
   const request = new Request(ENDPOINT, { method: "POST", body: form(fields), headers: { "CF-Connecting-IP": ip } });
@@ -73,17 +81,21 @@ afterEach(() => {
 });
 
 describe("POST /api/join", () => {
-  it("stores a valid request, emails Paul once and redirects to the thanks page", async () => {
+  it("logs signed consent in D1, emails the Slack invite via Resend, notifies Paul and redirects to thanks", async () => {
     const seen: FormData[] = [];
-    server.use(turnstileAccepting(GOOD, seen));
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD, seen), ...resend.handlers);
     const email = fakeEmail();
-    const fields = valid();
+    const fields = valid({ first_name: "Testa <script>" });
     const res = await call(fields, { FORM_EMAIL: email.binding as unknown as SendEmail }, "198.51.100.50");
     expect(res.status).toBe(303);
     expect(res.headers.get("Location")).toBe(THANKS);
-    expect(await rowFor(fields.last_name)).toMatchObject({
-      status: "new",
-      first_name: "Testa",
+    expect(res.headers.get("Location")).not.toContain(INVITE_URL);
+
+    const row = await rowFor(fields.last_name);
+    expect(row).toMatchObject({
+      status: "invited",
+      first_name: "Testa <script>",
       email: "requester@example.org",
       linkedin: "https://www.linkedin.com/in/test-requester",
       based: "colorado",
@@ -91,15 +103,41 @@ describe("POST /api/join", () => {
       describes: "founder",
       heard: "event",
       newsletter: 0,
-      decided_at: null,
+      consent_code_of_conduct: 1,
+      consent_terms: 1,
+      consent_privacy: 1,
+      consent_version: JOIN_CONSENT_VERSION,
     });
+    expect(typeof row?.consent_at).toBe("string");
+    expect(typeof row?.invite_sent_at).toBe("string");
+    expect(row?.decided_at).toBe(row?.invite_sent_at);
+    // Invite URL is never persisted in D1.
+    expect(JSON.stringify(row)).not.toContain(INVITE_URL);
+
+    expect(resend.emails).toHaveLength(1);
+    expect(resend.emails[0]).toMatchObject({
+      path: "/emails",
+      auth: "Bearer test-resend-key",
+      userAgent: RESEND_USER_AGENT,
+      body: { to: ["requester@example.org"] },
+    });
+    expect(String(resend.emails[0]?.body.text)).toContain(INVITE_URL);
+    expect(String(resend.emails[0]?.body.html)).toContain(INVITE_URL);
+    // User-supplied first name is HTML-escaped in the email body.
+    expect(String(resend.emails[0]?.body.html)).toContain("Testa &lt;script&gt;");
+    expect(String(resend.emails[0]?.body.html)).not.toContain("<script>");
+    // Unticked newsletter box makes zero Resend Contacts calls.
+    expect(resend.contacts).toHaveLength(0);
+
     expect(email.sent).toHaveLength(1);
+    expect(JSON.stringify(email.sent)).not.toContain(INVITE_URL);
     expect(seen[0]?.get("secret")).toBe("test-secret");
     expect(seen[0]?.get("remoteip")).toBe("198.51.100.50");
   });
 
   it("is routed through the Worker's route table", async () => {
-    server.use(turnstileAccepting(GOOD));
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const fields = valid();
     const res = await SELF.fetch(ENDPOINT, {
       method: "POST",
@@ -108,7 +146,7 @@ describe("POST /api/join", () => {
       redirect: "manual",
     });
     expect(res.headers.get("Location")).toBe(THANKS);
-    expect(await rowFor(fields.last_name)).not.toBeNull();
+    expect(await rowFor(fields.last_name)).toMatchObject({ status: "invited" });
   });
 
   it("answers GET with 405", async () => {
@@ -116,28 +154,50 @@ describe("POST /api/join", () => {
   });
 
   it("adds https:// to a LinkedIn link typed without it", async () => {
-    server.use(turnstileAccepting(GOOD));
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const fields = valid({ linkedin: "linkedin.com/in/test-requester" });
     expect((await call(fields)).headers.get("Location")).toBe(THANKS);
     expect((await rowFor(fields.last_name))?.linkedin).toBe("https://linkedin.com/in/test-requester");
   });
 
-  it("stores the newsletter flag only when the box is ticked", async () => {
-    server.use(turnstileAccepting(GOOD));
-    const ticked = valid({ newsletter: "on" });
+  it("stores the newsletter flag and adds a Resend contact only when ticked", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
+    const ticked = valid({ newsletter: "on", email: "Opted.In@Example.org" });
     const unticked = valid();
     const empty = valid({ newsletter: "" });
     for (const f of [ticked, unticked, empty]) expect((await call(f)).headers.get("Location")).toBe(THANKS);
     expect((await rowFor(ticked.last_name))?.newsletter).toBe(1);
     expect((await rowFor(unticked.last_name))?.newsletter).toBe(0);
     expect((await rowFor(empty.last_name))?.newsletter).toBe(0);
+    expect(resend.contacts).toHaveLength(1);
+    expect(resend.contacts[0]?.body).toMatchObject({
+      email: "opted.in@example.org",
+      unsubscribed: false,
+      first_name: "Testa",
+      last_name: ticked.last_name,
+    });
+  });
+
+  it("still delivers the Slack invite and redirects to thanks if optional newsletter signup fails", async () => {
+    const resend = resendHandlers({ contactStatus: 500, emailStatus: 200 });
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
+    const fields = valid({ newsletter: "on" });
+    const res = await call(fields);
+    expect(res.headers.get("Location")).toBe(THANKS);
+    expect(resend.emails).toHaveLength(1);
+    expect(resend.contacts).toHaveLength(1);
+    expect((await rowFor(fields.last_name))?.status).toBe("invited");
   });
 
   it("needs a city only from someone based in Colorado", async () => {
-    server.use(turnstileAccepting(GOOD));
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const missing = valid({ city: "" });
     expect((await call(missing)).headers.get("Location")).toBe(`${FORM_PAGE}?field=city&error=invalid`);
     expect(await rowFor(missing.last_name)).toBeNull();
+    expect(resend.emails).toHaveLength(0);
 
     for (const based of ["connected", "other"]) {
       const outside = valid({ based, city: "" });
@@ -147,7 +207,8 @@ describe("POST /api/join", () => {
   });
 
   it("stores an unanswered how-you-heard as NULL", async () => {
-    server.use(turnstileAccepting(GOOD));
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const fields = valid({ heard: "" });
     expect((await call(fields)).headers.get("Location")).toBe(THANKS);
     expect((await rowFor(fields.last_name))?.heard).toBeNull();
@@ -170,38 +231,93 @@ describe("POST /api/join", () => {
     ["an unknown describes", { describes: "astronaut" }, "describes"],
     ["an unknown heard", { heard: "billboard" }, "heard"],
     ["a city over the cap", { city: "x".repeat(81) }, "city"],
+    ["an unticked Code of Conduct box", { consent_code_of_conduct: "" }, "consent_code_of_conduct"],
+    ["an unticked Terms box", { consent_terms: "" }, "consent_terms"],
+    ["an unticked Privacy Policy box", { consent_privacy: "" }, "consent_privacy"],
   ])("sends %s back with error=invalid naming the field", async (_label, over, field) => {
-    server.use(turnstileAccepting(GOOD));
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const fields = valid(over);
     const log = vi.spyOn(console, "log");
     const res = await call(fields);
     expect(res.headers.get("Location")).toBe(`${FORM_PAGE}?field=${field}&error=invalid`);
-    // The log names the field, never what was typed.
     const logged = log.mock.calls.map((c) => c.join(" ")).join("\n");
     expect(logged).toContain(`join: invalid fields ${field}`);
     for (const value of Object.values(over)) if (value.length > 3) expect(logged).not.toContain(value);
     expect(await rowFor(fields.last_name)).toBeNull();
+    expect(resend.emails).toHaveLength(0);
+    expect(resend.contacts).toHaveLength(0);
   });
 
-  it("answers a filled honeypot with the thanks page and stores nothing", async () => {
-    server.use(turnstileAccepting(GOOD));
+  it("returns unavailable without writing to D1 when RESEND_API_KEY or SLACK_INVITE_URL is missing or unsafe", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
+    for (const over of [
+      { RESEND_API_KEY: undefined },
+      { SLACK_INVITE_URL: undefined },
+      { SLACK_INVITE_URL: "http://join.slack.com/t/example/shared_invite/abc" },
+      { SLACK_INVITE_URL: "https://evil.example/t/example/shared_invite/abc" },
+    ]) {
+      const fields = valid();
+      const res = await call(fields, over);
+      expect(res.headers.get("Location")).toBe(`${FORM_PAGE}?error=unavailable`);
+      expect(await rowFor(fields.last_name)).toBeNull();
+    }
+    expect(resend.emails).toHaveLength(0);
+  });
+
+  it("returns delivery or unavailable and keeps status new when Resend fails to email the invite", async () => {
+    for (const [status, want] of [
+      [500, "delivery"],
+      [429, "delivery"],
+      [401, "unavailable"],
+      [403, "unavailable"],
+    ] as const) {
+      const resend = resendHandlers({ emailStatus: status });
+      server.use(turnstileAccepting(GOOD), ...resend.handlers);
+      const errors = vi.spyOn(console, "error");
+      const fields = valid();
+      const res = await call(fields);
+      expect(res.headers.get("Location")).toBe(`${FORM_PAGE}?error=${want}`);
+      expect(await rowFor(fields.last_name)).toMatchObject({ status: "new", invite_sent_at: null });
+      const logged = errors.mock.calls.map((c) => c.join(" ")).join("\n");
+      expect(logged).not.toContain(INVITE_URL);
+      expect(logged).not.toContain(fields.email);
+      errors.mockRestore();
+    }
+
+    const resendNet = resendHandlers({ network: true });
+    server.use(turnstileAccepting(GOOD), ...resendNet.handlers);
+    const fields = valid();
+    const res = await call(fields);
+    expect(res.headers.get("Location")).toBe(`${FORM_PAGE}?error=delivery`);
+    expect(await rowFor(fields.last_name)).toMatchObject({ status: "new", invite_sent_at: null });
+  });
+
+  it("answers a filled honeypot with the thanks page and stores or sends nothing", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const email = fakeEmail();
     const fields = valid({ website: "https://spam.example" });
     const res = await call(fields, { FORM_EMAIL: email.binding as unknown as SendEmail });
     expect(res.headers.get("Location")).toBe(THANKS);
     expect(await rowFor(fields.last_name)).toBeNull();
     expect(email.sent).toHaveLength(0);
+    expect(resend.emails).toHaveLength(0);
   });
 
   it("sends a post that came too fast back with error=verification", async () => {
-    server.use(turnstileAccepting(GOOD));
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const fields = valid({ ts: String(Date.now()) });
     expect((await call(fields)).headers.get("Location")).toBe(`${FORM_PAGE}?error=verification`);
     expect(await rowFor(fields.last_name)).toBeNull();
+    expect(resend.emails).toHaveLength(0);
   });
 
   it("refuses a bad Turnstile token and fails closed when Turnstile is down", async () => {
-    server.use(turnstileAccepting(GOOD));
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const bad = valid({ "cf-turnstile-response": "forged" });
     expect((await call(bad)).headers.get("Location")).toBe(`${FORM_PAGE}?error=verification`);
     expect(await rowFor(bad.last_name)).toBeNull();
@@ -210,6 +326,7 @@ describe("POST /api/join", () => {
     const down = valid();
     expect((await call(down)).headers.get("Location")).toBe(`${FORM_PAGE}?error=verification`);
     expect(await rowFor(down.last_name)).toBeNull();
+    expect(resend.emails).toHaveLength(0);
   });
 
   it("closes the form with error=unavailable when the Turnstile secret is missing", async () => {
@@ -221,8 +338,10 @@ describe("POST /api/join", () => {
 
   it("never fetches the LinkedIn link", async () => {
     let visits = 0;
+    const resend = resendHandlers();
     server.use(
       turnstileAccepting(GOOD),
+      ...resend.handlers,
       http.all("https://www.linkedin.com/*", () => {
         visits += 1;
         return HttpResponse.text("profile");
@@ -235,20 +354,22 @@ describe("POST /api/join", () => {
     expect(visits).toBe(0);
   });
 
-  it("still saves the request and thanks the visitor when the notice email fails, and logs the failure", async () => {
-    server.use(turnstileAccepting(GOOD));
+  it("still succeeds when the admin notice email fails, and logs the failure", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const email = fakeEmail(true);
     const errors = vi.spyOn(console, "error");
     const fields = valid();
     const res = await call(fields, { FORM_EMAIL: email.binding as unknown as SendEmail });
     expect(res.headers.get("Location")).toBe(THANKS);
-    expect(await rowFor(fields.last_name)).toMatchObject({ status: "new" });
+    expect(await rowFor(fields.last_name)).toMatchObject({ status: "invited" });
     expect(email.sent).toHaveLength(1);
     expect(errors.mock.calls.some((c) => String(c[0]).startsWith("notify failed:"))).toBe(true);
   });
 
-  it("tells the visitor when the row cannot be stored, sends no email, and logs the failure without the person's details", async () => {
-    server.use(turnstileAccepting(GOOD));
+  it("tells the visitor when the row cannot be stored, sends no email, and logs the failure without personal details", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const email = fakeEmail();
     const errors = vi.spyOn(console, "error");
     const brokenDb = {
@@ -260,21 +381,22 @@ describe("POST /api/join", () => {
     const res = await call(fields, { DB: brokenDb, FORM_EMAIL: email.binding as unknown as SendEmail });
     expect(res.headers.get("Location")).toBe(`${FORM_PAGE}?error=delivery`);
     expect(email.sent).toHaveLength(0);
+    expect(resend.emails).toHaveLength(0);
     const logged = errors.mock.calls.map((c) => c.map(String).join(" "));
-    const line = logged.find((l) => l.startsWith("join: insert failed:"));
-    expect(line).toBe("join: insert failed: D1 unavailable");
-    for (const value of [fields.first_name, fields.last_name, fields.email, fields.linkedin]) {
+    expect(logged.find((l) => l.startsWith("join: insert failed:"))).toBe("join: insert failed: D1 unavailable");
+    for (const value of [fields.first_name, fields.last_name, fields.email, fields.linkedin, INVITE_URL]) {
       expect(logged.join("\n")).not.toContain(value);
     }
   });
 
-  it("still saves the request and thanks the visitor when the email binding is not set, and logs the skip", async () => {
-    server.use(turnstileAccepting(GOOD));
+  it("still succeeds when the admin email binding is not set, and logs the skip", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const log = vi.spyOn(console, "log");
     const fields = valid();
     const res = await call(fields, { FORM_EMAIL: undefined });
     expect(res.headers.get("Location")).toBe(THANKS);
-    expect(await rowFor(fields.last_name)).toMatchObject({ status: "new" });
+    expect(await rowFor(fields.last_name)).toMatchObject({ status: "invited" });
     expect(log.mock.calls.some((c) => String(c[0]) === "notify skipped: FORM_EMAIL binding not configured")).toBe(true);
   });
 
@@ -286,9 +408,6 @@ describe("POST /api/join", () => {
   });
 
   it("turns away a visitor over the per-IP limit before reading the body", async () => {
-    // Every body breaks off mid-read (broken-upload.ts). Posts under the limit
-    // are read and answered invalid; posts over it must be answered ratelimit
-    // with the body never read (#351).
     const answers = await sendBrokenUploads(burstOver(FORM_LIMIT), ENDPOINT, "192.0.2.205", (req) =>
       handle(req, env, createExecutionContext()),
     );
@@ -296,9 +415,6 @@ describe("POST /api/join", () => {
   });
 });
 
-// The CHECKs in 0500_slack_join_requests.sql hold the same choice ids as the
-// form, so the two lists cannot drift and a hand-typed statement cannot
-// break them.
 describe("the slack_join_requests table's CHECKs", () => {
   const insert = (over: Record<string, string | number | null> = {}) => {
     const row = {
@@ -308,12 +424,25 @@ describe("the slack_join_requests table's CHECKs", () => {
       heard: null,
       newsletter: 0,
       status: "new",
+      consent_code_of_conduct: 1,
+      consent_terms: 1,
+      consent_privacy: 1,
       ...over,
     };
     return env.DB.prepare(
-      "INSERT INTO slack_join_requests (created_at, status, first_name, last_name, email, linkedin, based, city, describes, heard, newsletter) VALUES ('2026-11-16T00:00:00Z', ?, 'Check', 'Requester', 'check@example.org', 'https://www.linkedin.com/in/check', ?, ?, ?, ?, ?)",
+      "INSERT INTO slack_join_requests (created_at, status, first_name, last_name, email, linkedin, based, city, describes, heard, newsletter, consent_code_of_conduct, consent_terms, consent_privacy) VALUES ('2026-11-16T00:00:00Z', ?, 'Check', 'Requester', 'check@example.org', 'https://www.linkedin.com/in/check', ?, ?, ?, ?, ?, ?, ?, ?)",
     )
-      .bind(row.status, row.based, row.city, row.describes, row.heard, row.newsletter)
+      .bind(
+        row.status,
+        row.based,
+        row.city,
+        row.describes,
+        row.heard,
+        row.newsletter,
+        row.consent_code_of_conduct,
+        row.consent_terms,
+        row.consent_privacy,
+      )
       .run();
   };
 
@@ -328,6 +457,9 @@ describe("the slack_join_requests table's CHECKs", () => {
     ["an unknown describes", { describes: "astronaut" }],
     ["an unknown heard", { heard: "billboard" }],
     ["a newsletter flag other than 0 or 1", { newsletter: 2 }],
+    ["a consent_code_of_conduct flag other than 0 or 1", { consent_code_of_conduct: 2 }],
+    ["a consent_terms flag other than 0 or 1", { consent_terms: 2 }],
+    ["a consent_privacy flag other than 0 or 1", { consent_privacy: 2 }],
     ["an unknown status", { status: "invted" }],
     ["a Colorado request with no city", { city: null }],
     ["a Colorado request with an empty city", { city: "" }],
@@ -341,9 +473,6 @@ describe("the slack_join_requests table's CHECKs", () => {
   });
 });
 
-// Retention (privacy policy, Asking to join our Slack on this site): the
-// weekly job deletes each request 90 days after it arrives, whatever its
-// status.
 describe("the weekly slack_join_requests purge", () => {
   const DAY = 86_400_000;
   const NOW = new Date("2026-11-16T12:00:00Z");

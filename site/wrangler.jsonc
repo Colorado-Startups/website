@@ -12,8 +12,8 @@
   // and staging (npx wrangler deploy --env staging).
   //
   // Resource IDs were filled in at Wave 0 step 8 (Cloudflare setup, 2026-10-08).
-  // Secrets are never here: TURNSTILE_SECRET_KEY, KIT_API_KEY, KIT_FORM_ID,
-  // POSTHOG_PROJECT_TOKEN, ANON_ID_SALT, the STRIPE_ delivery keys and
+  // Secrets are never here: TURNSTILE_SECRET_KEY, RESEND_API_KEY, RESEND_AUDIENCE_ID,
+  // SLACK_INVITE_URL, POSTHOG_PROJECT_TOKEN, ANON_ID_SALT, the STRIPE_ delivery keys and
   // DOWNLOAD_LINK_SECRET are set with `wrangler secret put` (worker/env.d.ts). Build var: PUBLIC_TURNSTILE_SITE_KEY,
   // the public site key of the "Colorado Startups site" Turnstile widget.
   "$schema": "../node_modules/wrangler/config-schema.json",

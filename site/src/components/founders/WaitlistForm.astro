@@ -5,8 +5,8 @@
 // time into `ts` (the Worker's speed check), shows the message for ?error=,
 // names the fields the Worker rejected (?field=), and keeps a draft of the
 // answers in this tab so a rejection does not clear them (the apply form's
-// helpers, apply/client.ts). No newsletter box: the page keeps its own
-// "Get the newsletter" link.
+// helpers, apply/client.ts). Includes an optional unchecked checkbox to also
+// subscribe to the Startupers newsletter via Resend Contacts.
 import Turnstile from "../forms/Turnstile.astro";
 import Button from "../ui/Button.astro";
 import {
@@ -144,6 +144,10 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
       <div class="check">
         <input id="wl-founder" name={F.founder} type="checkbox" required />
         <label for="wl-founder">I am a founder or cofounder of a company in Colorado</label>
+      </div>
+      <div class="check">
+        <input id="wl-newsletter" name={F.newsletter} type="checkbox" />
+        <label for="wl-newsletter">Also subscribe me to the Startupers newsletter</label>
       </div>
     </fieldset>
 

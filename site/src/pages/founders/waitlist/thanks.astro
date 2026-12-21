@@ -7,6 +7,7 @@
 // (form-status.ts, step M1c). The links come from WAYS_IN, the community's
 // one list of ways in. No keeper is on it.
 import { WAYS_IN } from "@cs/shared";
+import { SLACK_JOIN } from "../../../lib/communitas/join";
 
 import { WAITLIST_DRAFT } from "../../../components/founders/waitlist-fields";
 import Button from "../../../components/ui/Button.astro";
@@ -28,7 +29,7 @@ import { joinAttrs } from "../../../lib/track-attrs";
         <Button href={WAYS_IN.slack} aria-describedby="thanks-slack-note" {...joinAttrs("founders-waitlist-thanks")}>Join the Slack</Button>
         <Button variant="secondary" href={WAYS_IN.events}>See upcoming events</Button>
       </div>
-      <p class="meta" id="thanks-slack-note">Join the Slack opens a Google Form.</p>
+      <p class="meta" id="thanks-slack-note">{SLACK_JOIN.note}</p>
     </div>
   </section>
 </BaseLayout>

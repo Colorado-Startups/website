@@ -15,6 +15,7 @@
 // list (decision 45). The title is the region name alone, no hub word (#67).
 // Owner: L8.
 import { comparePositions, regionLede, WAYS_IN } from "@cs/shared";
+import { SLACK_JOIN } from "../../lib/communitas/join";
 import type { GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 
@@ -187,7 +188,7 @@ const jsonLd = {
         <a class="btn btn--gold" href={WAYS_IN.slack} aria-describedby="slack-note" {...joinAttrs(`regions-${region.id}-meet`)}>Join the Slack</a>
         <a class="btn btn--stone" href={WAYS_IN.events}>See upcoming events</a>
       </div>
-      <p class="meta" id="slack-note">Join the Slack opens a Google Form.</p>
+      <p class="meta" id="slack-note">{SLACK_JOIN.note}</p>
     </div>
   </section>
 

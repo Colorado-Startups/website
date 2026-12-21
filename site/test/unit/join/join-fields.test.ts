@@ -13,6 +13,7 @@ import {
   BASED_CHOICES,
   DESCRIBES_CHOICES,
   HEARD_CHOICES,
+  JOIN_CONSENT_VERSION,
   JOIN_FIELDS as F,
   JOIN_PATH,
   joinNoticeBody,
@@ -40,6 +41,9 @@ const valid = (over: Record<string, string> = {}) => ({
   describes: "investor-interested",
   heard: "referral",
   newsletter: "on",
+  consent_code_of_conduct: "on",
+  consent_terms: "on",
+  consent_privacy: "on",
   ...over,
 });
 
@@ -90,20 +94,21 @@ describe("joinPathWithInvalidFields", () => {
 });
 
 describe("the notice to Paul", () => {
-  it("carries everything he needs to decide and to send the invite", () => {
+  it("carries consent metadata and member details without exposing the invite URL", () => {
     const parsed = parseJoinForm(form(valid()));
     if (!parsed.ok) throw new Error("fixture should parse");
-    const body = joinNoticeBody(parsed.data, 7);
-    expect(joinNoticeSubject(parsed.data)).toBe("Slack join request: Testa Requester");
+    const body = joinNoticeBody(parsed.data, 7, "2026-12-21T12:00:00Z");
+    expect(joinNoticeSubject(parsed.data)).toBe("Slack join invite sent: Testa Requester");
     for (const want of [
       "Name: Testa Requester",
-      "Email (the invite goes here): requester@example.org",
+      "Email (invite sent here via Resend): requester@example.org",
       "LinkedIn: https://www.linkedin.com/in/test-requester",
       "Based: Colorado",
       "City or region: Fort Collins",
       "Describes them: Investor interested in Colorado companies",
       "Heard about us: Word of mouth or referral",
       "Newsletter: yes",
+      `Consent: Code of Conduct, Terms and Privacy Policy (version ${JOIN_CONSENT_VERSION} at 2026-12-21T12:00:00Z)`,
       "Row: slack_join_requests.id = 7",
     ]) {
       expect(body).toContain(want);
@@ -117,16 +122,17 @@ describe("the /join/slack/ pages in source", () => {
   const formSrc = read("src/components/join/SlackJoinForm.astro");
   const copy = [page, thanks, formSrc].join("\n");
 
-  it("are noindex until P5b", () => {
-    for (const src of [page, thanks]) expect(src).toMatch(/<BaseLayout[^>]*\bnoindex\b/s);
+  it("indexes /join/slack/ and keeps /join/slack/thanks/ noindex", () => {
+    expect(page).not.toMatch(/<BaseLayout[^>]*\bnoindex\b/s);
+    expect(thanks).toMatch(/<BaseLayout[^>]*\bnoindex\b/s);
   });
 
-  it("stay out of the sitemap", () => {
+  it("includes /join/slack/ in the sitemap and excludes /join/slack/thanks/", () => {
     // The regex literal from our own config, rebuilt from its source text.
     const body = read("astro.config.mjs").match(/const SITEMAP_EXCLUDE = \/(.+)\/;/)?.[1];
     expect(body).toBeTruthy();
     const exclude = new RegExp(body!);
-    expect(exclude.test("https://coloradostartups.org/join/slack/")).toBe(true);
+    expect(exclude.test("https://coloradostartups.org/join/slack/")).toBe(false);
     expect(exclude.test("https://coloradostartups.org/join/slack/thanks/")).toBe(true);
     expect(exclude.test("https://coloradostartups.org/get-involved/apply/")).toBe(false);
   });
@@ -148,9 +154,10 @@ describe("the /join/slack/ pages in source", () => {
     for (const src of [page, thanks]) expect((src.match(/!(?![=-])/g) ?? []).length).toBeLessThanOrEqual(1);
   });
 
-  it("say a person reviews every request, and keep the 24 hours a goal", () => {
-    expect(page).toContain("A person reviews every request before an invite is sent.");
-    expect(page).toContain("Our goal is to answer within 24 hours.");
+  it("explain automated Turnstile consent logging and Resend email delivery", () => {
+    expect(page).toContain("Code of Conduct, Terms of Use and Privacy Policy");
+    expect(page).toContain("Resend");
+    expect(page).not.toContain("SLACK_INVITE_URL`");
   });
 
   it("show no keeper", () => {

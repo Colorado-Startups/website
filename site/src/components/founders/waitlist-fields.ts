@@ -12,7 +12,7 @@
 // route fetches, unfurls or previews it (BRIEF hard constraint 12).
 
 import { APPLY_LIMITS, parseHttpsLink, STAGES } from "@cs/shared";
-import { z } from "zod";
+import * as z from "zod";
 
 import { cleanLine } from "../apply/fields";
 import { STAGE_LABELS } from "../canvas/labels";
@@ -27,6 +27,7 @@ export const WAITLIST_FIELDS = {
   companyWebsite: "company_website",
   stage: "stage",
   founder: "founder",
+  newsletter: "newsletter",
 } as const;
 
 export const WAITLIST_ENDPOINT = "/api/waitlist";
@@ -61,8 +62,8 @@ export const WAITLIST_WEBSITE_PATTERN = "(https://)?[^\\s\\/.:]+(\\.[^\\s\\/.:]+
 export const WAITLIST_DRAFT = {
   key: "cs-founders-waitlist-draft",
   // Never kept: the honeypot, the speed stamp, the Turnstile token, and the
-  // founder box, which a person ticks again on purpose.
-  skip: new Set<string>(["website", "ts", "cf-turnstile-response", WAITLIST_FIELDS.founder]),
+  // founder/newsletter boxes, which a person ticks again on purpose.
+  skip: new Set<string>(["website", "ts", "cf-turnstile-response", WAITLIST_FIELDS.founder, WAITLIST_FIELDS.newsletter]),
 };
 
 const httpsLink = z
@@ -83,6 +84,8 @@ export const WaitlistEntrySchema = z.object({
   stage: z.enum(WAITLIST_STAGES).nullable(),
   // The one required box: "I am a founder or cofounder of a company in Colorado".
   founder: z.literal(true),
+  // Optional unchecked opt-in to Startupers via Resend Contacts.
+  newsletter: z.boolean(),
 });
 
 export type WaitlistEntry = z.infer<typeof WaitlistEntrySchema>;
@@ -114,6 +117,7 @@ export function parseWaitlistForm(form: FormData): WaitlistParse {
     company_website: website ? (parseHttpsLink(website) ?? website) : null,
     stage: stage || null,
     founder: line(F.founder).length > 0,
+    newsletter: line(F.newsletter).length > 0,
   };
   const parsed = WaitlistEntrySchema.safeParse(candidate);
   if (!parsed.success) {

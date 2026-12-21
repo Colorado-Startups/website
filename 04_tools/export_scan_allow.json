@@ -39,18 +39,6 @@
     },
     {
       "check": "private-links",
-      "glob": "site/public/_redirects",
-      "reason": "The /slack and /join short links go to the public Google Form; the live /slack/ returns a 302 to it",
-      "match": "^google-doc docs\\.google\\.com/forms/d/$"
-    },
-    {
-      "check": "private-links",
-      "glob": "ops/redirects/map.csv",
-      "reason": "The same public Google Form as site/public/_redirects",
-      "match": "^google-doc docs\\.google\\.com/forms/d/$"
-    },
-    {
-      "check": "private-links",
       "glob": "data/resources/idea/colorado-connected.yaml",
       "reason": "Public Colorado Connected mailing list Google Form verified from coloradoconnected.com redirect",
       "match": "^google-doc docs\\.google\\.com/forms/d/$"

@@ -74,22 +74,15 @@ describe("Leaderboard nominations", () => {
 });
 
 describe("Joining the Slack", () => {
-  it("the Slack backend is a Google Form, and the policy says so", () => {
-    // The form's URL lives in the /slack row of the redirect map (#128).
-    const url = new URL(readMap().find((r: { old: string }) => r.old === "/slack").to);
-    expect(url.hostname).toBe("docs.google.com");
-    expect(url.pathname.startsWith("/forms/")).toBe(true);
+  it("uses on-site /join/slack/ onboarding with Resend and no Google Form", () => {
+    expect(readMap().find((r: { old: string }) => r.old === "/slack").to).toBe("/join/slack/");
     const slack = section("Joining our Slack");
-    expect(slack).toContain("Google Form");
-    expect(slack).toContain("Google hosts the form");
-    expect(POLICY).toMatch(/\| Google \|[^\n]*Google Forms/);
-  });
-
-  // Nothing in the repo records who owns the form or where its answers go, so
-  // the policy promises nothing about them until Paul confirms (PR #82 review).
-  it("makes no promise about the form's answers", () => {
-    const slack = section("Joining our Slack").trim();
-    expect(slack).toBe("Joining starts with a short Google Form. Google hosts the form, and Google's privacy policy covers your visit to it. The form says what it asks for and why.");
+    expect(slack).toContain("/join/slack/");
+    expect(slack).toContain("Code of Conduct");
+    expect(slack).toContain("Resend");
+    expect(slack).not.toContain("Google Form");
+    expect(POLICY).toMatch(/\| Resend \|[^\n]*Slack invite emails/);
+    expect(POLICY).not.toMatch(/\| Google \|[^\n]*Google Forms/);
   });
 });
 

@@ -13,6 +13,7 @@ import { handle, purgeWaitlist, WAITLIST_RETENTION_DAYS } from "../../worker/rou
 import { expectLimitedBeforeRead, sendBrokenUploads } from "./broken-upload";
 import { turnstileAccepting, turnstileDown } from "./l3/turnstile-handlers";
 import { burstOver, FORM_LIMIT } from "./rate-limit";
+import { resendHandlers } from "./l6/resend-handlers";
 import { server } from "./server";
 
 const BASE = "https://coloradostartups.org";
@@ -87,10 +88,42 @@ describe("POST /api/waitlist", () => {
       company_website: "https://example.org/",
       stage: "launch",
       founder: 1,
+      newsletter: 0,
     });
     expect(email.sent).toHaveLength(0);
     expect(seen[0]?.get("secret")).toBe("test-secret");
     expect(seen[0]?.get("remoteip")).toBe("198.51.100.60");
+  });
+
+  it("adds a Resend contact only when the optional newsletter box is ticked, and still succeeds if Resend fails", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
+    const unticked = valid();
+    expect((await call(unticked)).headers.get("Location")).toBe(THANKS);
+    expect((await rowFor(unticked.email))?.newsletter).toBe(0);
+    expect(resend.contacts).toHaveLength(0);
+
+    const ticked = valid({ newsletter: "on" });
+    expect((await call(ticked)).headers.get("Location")).toBe(THANKS);
+    expect((await rowFor(ticked.email))?.newsletter).toBe(1);
+    expect(resend.contacts).toHaveLength(1);
+    expect(resend.contacts[0]?.body).toMatchObject({
+      email: ticked.email,
+      unsubscribed: false,
+      first_name: ticked.first_name,
+      last_name: ticked.last_name,
+    });
+
+    const resendDown = resendHandlers({ contactStatus: 500 });
+    server.use(turnstileAccepting(GOOD), ...resendDown.handlers);
+    const failing = valid({ newsletter: "on" });
+    expect((await call(failing)).headers.get("Location")).toBe(THANKS);
+    expect((await rowFor(failing.email))?.newsletter).toBe(1);
+    expect(resendDown.contacts).toHaveLength(1);
+
+    const missingEnv = valid({ newsletter: "on" });
+    expect((await call(missingEnv, { RESEND_API_KEY: undefined })).headers.get("Location")).toBe(THANKS);
+    expect((await rowFor(missingEnv.email))?.newsletter).toBe(1);
   });
 
   it("is routed through the Worker's route table", async () => {
