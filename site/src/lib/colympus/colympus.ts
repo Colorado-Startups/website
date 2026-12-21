@@ -6,7 +6,9 @@ export const COLYMPUS_DISCLOSURE =
 
 export const COLYMPUS_REPO = "https://github.com/Colorado-Startups/colympus";
 export const COLYMPUS_WIKI = "https://github.com/Colorado-Startups/colympus/wiki";
-export const COLYMPUS_LINUX_RELEASE = "https://github.com/Colorado-Startups/colympus/releases/tag/v1.0.0";
+export const COLYMPUS_LINUX_RELEASE = "https://github.com/Colorado-Startups/colympus/releases/tag/v1.1.0";
+export const COLYMPUS_LINUX_INSTALL_CMD =
+  "curl -fsSL https://raw.githubusercontent.com/Colorado-Startups/colympus/v1.1.0/scripts/install-linux.sh | bash";
 
 export interface Teammate {
   slug: string;
@@ -123,7 +125,7 @@ export const PLATFORMS = [
   },
   {
     platform: "Linux (Apache-2.0 Open Source)",
-    id: "v1.0.0 (.AppImage and .deb)",
+    id: "v1.1.0 (x64 & arm64 .AppImage and .deb)",
     pricing: "Free ($0) open-source release on GitHub with all 10 teammates unlocked.",
   },
 ] as const;

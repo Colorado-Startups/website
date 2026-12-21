@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   BYOK_PROVIDERS,
   COLYMPUS_DISCLOSURE,
+  COLYMPUS_LINUX_INSTALL_CMD,
+  COLYMPUS_LINUX_RELEASE,
   TEAMMATES,
 } from "../../src/lib/colympus/colympus";
 import { axeViolations } from "./l9/axe";
@@ -31,13 +33,14 @@ describe("/colympus/ DOM", () => {
     for (const provider of BYOK_PROVIDERS) {
       expect(fullText).toContain(provider);
     }
-    for (const term of ["Ollama", "127.0.0.1", "Keychain", "Credential Locker", "Zero telemetry", "Sample Mode"]) {
+    for (const term of ["Ollama", "127.0.0.1", "Keychain", "Credential Locker", "Zero telemetry", "Sample Mode", "v1.1.0", "x64 & arm64", COLYMPUS_LINUX_INSTALL_CMD]) {
       expect(fullText, term).toContain(term);
     }
 
     const hrefs = [...main.querySelectorAll("a[href]")].map((a) => a.getAttribute("href") ?? "");
     expect(hrefs).toContain("/support/");
     expect(hrefs).toContain("/privacy/#colympus-desktop-app");
+    expect(hrefs).toContain(COLYMPUS_LINUX_RELEASE);
 
     expect(fullText).not.toMatch(/\u2014|\s\u2013\s/);
     expect(main.innerHTML).not.toMatch(/<!--/);
