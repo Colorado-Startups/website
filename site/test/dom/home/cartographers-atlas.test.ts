@@ -68,7 +68,7 @@ describe("Animated Region Games stage in Where.astro", () => {
     for (const row of clipRows) {
       const video = row.querySelector<HTMLVideoElement>("video[data-crest-clip]")!;
       expect(video.hasAttribute("muted")).toBe(true);
-      expect(video.hasAttribute("loop")).toBe(true);
+      expect(video.hasAttribute("loop")).toBe(false);
       expect(video.hasAttribute("playsinline")).toBe(true);
       expect(video.getAttribute("preload")).toBe("none");
       expect(video.getAttribute("aria-hidden")).toBe("true");

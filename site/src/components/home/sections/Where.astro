@@ -123,7 +123,7 @@ const rows = ranked.map((r) => {
                           <CrestShield region={r.id} alt={REGION_CREST_ALT[r.id]} class="zones__crest" size={36} />
                         )}
                         {r.clip && (
-                          <video class="zones__crest-clip" muted loop playsinline preload="none" aria-hidden="true" data-crest-clip>
+                          <video class="zones__crest-clip" muted playsinline preload="none" aria-hidden="true" data-crest-clip>
                             <source src={r.clip.webm} type="video/webm" />
                             <source src={r.clip.mp4} type="video/mp4" />
                           </video>
@@ -185,12 +185,23 @@ const rows = ranked.map((r) => {
     }
   }
 
+  const stopAllCallbacks: Array<() => void> = [];
+
   for (const row of rows) {
     const zone = row.dataset.zoneRow;
     if (!zone) continue;
     rowByZone.set(zone, row);
     const hit = hitByZone.get(zone);
     const video = row.querySelector<HTMLVideoElement>("video[data-crest-clip]");
+    let hovered = false;
+    let focused = false;
+
+    const stopVideo = () => {
+      if (video) {
+        video.pause();
+        delete row.dataset.crestPlaying;
+      }
+    };
 
     const activate = () => {
       if (hit) hit.setAttribute("data-beacon-active", "true");
@@ -199,7 +210,7 @@ const rows = ranked.map((r) => {
         if (res && typeof res.then === "function") {
           res
             .then(() => {
-              if (row.matches(":hover, :focus-within")) row.dataset.crestPlaying = "true";
+              if (hovered || focused) row.dataset.crestPlaying = "true";
               else video.pause();
             })
             .catch(() => undefined);
@@ -209,36 +220,79 @@ const rows = ranked.map((r) => {
       }
     };
 
-    const deactivate = (leavingFocus = false) => {
-      if (row.matches(":hover") || (!leavingFocus && row.matches(":focus-within"))) return;
+    const deactivate = () => {
+      if (hovered || focused) return;
       if (hit) hit.removeAttribute("data-beacon-active");
-      if (video) {
-        video.pause();
-        delete row.dataset.crestPlaying;
-      }
+      stopVideo();
     };
 
-    row.addEventListener("pointerenter", activate);
-    row.addEventListener("pointerleave", () => deactivate(false));
-    row.addEventListener("focusin", activate);
+    if (video) {
+      video.addEventListener("ended", () => {
+        delete row.dataset.crestPlaying;
+      });
+    }
+
+    stopAllCallbacks.push(() => {
+      stopVideo();
+      if (hit) hit.removeAttribute("data-beacon-active");
+    });
+
+    row.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "touch") return;
+      hovered = true;
+      activate();
+    });
+    row.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "touch") return;
+      hovered = false;
+      deactivate();
+    });
+    row.addEventListener("focusin", () => {
+      focused = true;
+      activate();
+    });
     row.addEventListener("focusout", (e) => {
-      if (!row.contains(e.relatedTarget as Node | null)) deactivate(true);
+      if (!row.contains(e.relatedTarget as Node | null)) {
+        focused = false;
+        deactivate();
+      }
     });
   }
 
   for (const [zone, hit] of hitByZone) {
     const row = rowByZone.get(zone);
     if (!row) continue;
+    let hovered = false;
+    let focused = false;
     const mark = () => row.setAttribute("data-row-active", "true");
-    const clear = (leavingFocus = false) => {
-      if (hit.matches(":hover") || (!leavingFocus && hit.matches(":focus-within"))) return;
+    const clear = () => {
+      if (hovered || focused) return;
       row.removeAttribute("data-row-active");
     };
-    hit.addEventListener("pointerenter", mark);
-    hit.addEventListener("pointerleave", () => clear(false));
-    hit.addEventListener("focusin", mark);
-    hit.addEventListener("focusout", () => clear(true));
+    hit.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "touch") return;
+      hovered = true;
+      mark();
+    });
+    hit.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "touch") return;
+      hovered = false;
+      clear();
+    });
+    hit.addEventListener("focusin", () => {
+      focused = true;
+      mark();
+    });
+    hit.addEventListener("focusout", () => {
+      focused = false;
+      clear();
+    });
+    stopAllCallbacks.push(() => row.removeAttribute("data-row-active"));
   }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") for (const stop of stopAllCallbacks) stop();
+  });
 </script>
 
 <style>
