@@ -64,7 +64,7 @@ const rows = ranked.map((r) => {
 
 <section class="section section--lit where-band" aria-labelledby="where">
   <div class="wrap where">
-    <h2 class="where__title" id="where">Region Games</h2>
+    <h2 class="where__title" id="where">Regions</h2>
     <div class="where__map">
       <ColoradoMap
         id="home-map"
@@ -79,6 +79,7 @@ const rows = ranked.map((r) => {
       <LiveMaps />
     </div>
     <div class="where__list">
+      <h2 class="where__title where__games-title" id="region-games">Region Games</h2>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Region Games standings">
         <table class="zones" data-zone-counts data-as-of={now.toISOString()}>
           <caption class="visually-hidden">Region Games standings ranked #1 to #7. {ACTIVITY_FORMULA}.</caption>
@@ -328,6 +329,9 @@ const rows = ranked.map((r) => {
   }
   .where__list {
     margin-top: var(--s-2);
+  }
+  .where__games-title {
+    margin-bottom: var(--s-4);
   }
   .table-wrap {
     overflow-x: auto;

@@ -55,6 +55,23 @@ const SATELLITE = {
 };
 
 const TERRAIN_EXAGGERATION = 1.55;
+
+export function initialFitBounds(zone: RegionId | undefined) {
+  return zone ? zoneBounds(zone) : COLORADO_BOUNDS;
+}
+
+export function tiltedFitBoundsOptions(
+  zone: RegionId | undefined,
+  still: boolean,
+  duration?: number,
+): { padding: number; pitch: number; bearing: number; duration?: number } {
+  return {
+    padding: zone ? 32 : 20,
+    pitch: zone ? 46 : 40,
+    bearing: zone ? -14 : -10,
+    ...(still ? { duration: 0 } : duration !== undefined ? { duration } : {}),
+  };
+}
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /** The first symbol layer of the base style, so overlays draw below place names. */
@@ -377,12 +394,7 @@ function makeDockControl(
     t3dBtn.setAttribute("aria-pressed", "true");
     map.setProjection({ type: "globe" });
     enableTerrain3D(map);
-    map.fitBounds(zone ? zoneBounds(zone) : COLORADO_BOUNDS, {
-      padding: zone ? 32 : 20,
-      pitch: zone ? 46 : 40,
-      bearing: zone ? -14 : -10,
-      ...(still ? { duration: 0 } : {}),
-    });
+    map.fitBounds(initialFitBounds(zone), tiltedFitBoundsOptions(zone, still));
   });
 
   map.on("dragstart", () => {
@@ -453,7 +465,7 @@ async function mount(figure: HTMLElement) {
   const map = new maplibregl.Map({
     container: host,
     style: BASEMAP_STYLES[state.basemap].styleUrl,
-    bounds: zone ? zoneBounds(zone) : COLORADO_BOUNDS,
+    bounds: initialFitBounds(zone),
     fitBoundsOptions: {
       padding: zone ? 32 : 20,
       pitch: 0,
@@ -559,11 +571,7 @@ async function mount(figure: HTMLElement) {
         if (removed || !state.terrainOn) return;
         map.setProjection({ type: "globe" });
         enableTerrain3D(map);
-        map.easeTo({
-          pitch: zone ? 46 : 40,
-          bearing: zone ? -14 : -10,
-          duration: still ? 0 : 750,
-        });
+        map.fitBounds(initialFitBounds(zone), tiltedFitBoundsOptions(zone, still, 750));
       });
     }
   });
