@@ -182,6 +182,31 @@ const hits = zone
           <span class="colorado-map__wide" set:html={svg} />
           <span class="colorado-map__narrow" set:html={narrowSvg} />
         </div>
+        <div class="colorado-map__corners" aria-hidden="true">
+          <span class="colorado-map__corner colorado-map__corner--tl"></span>
+          <span class="colorado-map__corner colorado-map__corner--tr"></span>
+          <span class="colorado-map__corner colorado-map__corner--bl"></span>
+          <span class="colorado-map__corner colorado-map__corner--br"></span>
+        </div>
+        {!zone && (
+          <svg
+            class="colorado-map__compass"
+            viewBox="0 0 48 48"
+            width="42"
+            height="42"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle class="colorado-map__compass-ring" cx="24" cy="24" r="21" />
+            <circle class="colorado-map__compass-inner" cx="24" cy="24" r="16.5" />
+            <path class="colorado-map__compass-diag" d="M13 13 L21.5 21.5 M35 13 L26.5 21.5 M13 35 L21.5 26.5 M35 35 L26.5 26.5" />
+            <polygon class="colorado-map__compass-north" points="24,6 27.6,22.2 24,20.2 20.4,22.2" />
+            <polygon class="colorado-map__compass-south" points="24,42 27.6,25.8 24,27.8 20.4,25.8" />
+            <polygon class="colorado-map__compass-side" points="42,24 25.8,27.6 27.8,24 25.8,20.4" />
+            <polygon class="colorado-map__compass-side" points="6,24 22.2,27.6 20.2,24 22.2,20.4" />
+            <circle class="colorado-map__compass-hub" cx="24" cy="24" r="2.6" />
+          </svg>
+        )}
         {hits.map((h) =>
           h.counts ? (
             <>
@@ -241,20 +266,161 @@ const hits = zone
     container-type: inline-size;
     aspect-ratio: var(--map-ratio);
     border-radius: var(--r-card);
-    /* Mountains west, plains east: a cool-to-warm wash that the relief shades. */
+    /* Mountains west, plains east: a sunlit cool-to-warm alpine wash that the relief shades. */
     background: linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--c-community) 46%, var(--c-surface)) 0%,
-      color-mix(in oklab, var(--c-community) 14%, var(--c-surface)) 46%,
-      color-mix(in oklab, var(--c-accent) 34%, var(--c-surface)) 100%
+      95deg,
+      color-mix(in oklab, var(--c-community) 42%, var(--c-surface)) 0%,
+      color-mix(in oklab, var(--c-community) 12%, var(--c-ground)) 42%,
+      color-mix(in oklab, var(--c-molten) 52%, var(--c-ground)) 68%,
+      color-mix(in oklab, var(--c-accent) 32%, var(--c-surface)) 100%
     );
-    box-shadow: 0 0 0 var(--line-hair) var(--c-border);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 52%, var(--c-stone-edge));
+    box-shadow:
+      inset 0 0 0 var(--line-hair) color-mix(in oklab, var(--c-molten) 72%, transparent),
+      0 var(--size-ledge) 0 color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-accent-ledge)),
+      0 12px 28px rgb(0 25 112 / 0.12);
     isolation: isolate;
   }
   .colorado-map--thumb .colorado-map__box {
+    border: 0;
     border-radius: 0;
     overflow: hidden;
     box-shadow: none;
+  }
+  .colorado-map__corners {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .colorado-map__corner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-color: color-mix(in oklab, var(--c-accent-ledge) 78%, var(--c-accent));
+    border-style: solid;
+    border-width: 0;
+    filter: drop-shadow(0 1px 0 color-mix(in oklab, var(--c-molten) 80%, transparent));
+  }
+  .colorado-map__corner::after {
+    content: "";
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--c-accent);
+    border: 1px solid var(--c-accent-ledge);
+  }
+  .colorado-map__corner--tl {
+    top: 8px;
+    left: 8px;
+    border-top-width: 2px;
+    border-left-width: 2px;
+    border-top-left-radius: 4px;
+  }
+  .colorado-map__corner--tl::after {
+    top: 3px;
+    left: 3px;
+  }
+  .colorado-map__corner--tr {
+    top: 8px;
+    right: 8px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-top-right-radius: 4px;
+  }
+  .colorado-map__corner--tr::after {
+    top: 3px;
+    right: 3px;
+  }
+  .colorado-map__corner--bl {
+    bottom: 8px;
+    left: 8px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-bottom-left-radius: 4px;
+  }
+  .colorado-map__corner--bl::after {
+    bottom: 3px;
+    left: 3px;
+  }
+  .colorado-map__corner--br {
+    bottom: 8px;
+    right: 8px;
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+    border-bottom-right-radius: 4px;
+  }
+  .colorado-map__corner--br::after {
+    bottom: 3px;
+    right: 3px;
+  }
+  .colorado-map__compass {
+    position: absolute;
+    bottom: var(--s-3);
+    left: var(--s-3);
+    z-index: 1;
+    width: 42px;
+    height: 42px;
+    pointer-events: none;
+    opacity: 0.82;
+    filter: drop-shadow(0 1px 2px rgb(0 25 112 / 0.16));
+  }
+  .colorado-map__compass-ring {
+    fill: color-mix(in oklab, var(--c-ground) 76%, var(--c-molten));
+    stroke: var(--c-accent-ledge);
+    stroke-width: 1.5;
+  }
+  .colorado-map__compass-inner {
+    fill: none;
+    stroke: color-mix(in oklab, var(--c-text) 32%, transparent);
+    stroke-width: 0.9;
+    stroke-dasharray: 2 2;
+  }
+  .colorado-map__compass-diag {
+    fill: none;
+    stroke: color-mix(in oklab, var(--c-text) 42%, transparent);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+  }
+  .colorado-map__compass-north {
+    fill: var(--c-accent);
+    stroke: var(--c-text);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+  }
+  .colorado-map__compass-south {
+    fill: var(--c-text);
+    stroke: var(--c-text);
+    stroke-width: 0.8;
+    stroke-linejoin: round;
+  }
+  .colorado-map__compass-side {
+    fill: color-mix(in oklab, var(--c-ground) 88%, var(--c-surface));
+    stroke: var(--c-text);
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+  }
+  .colorado-map__compass-hub {
+    fill: var(--c-accent-ledge);
+    stroke: var(--c-ground);
+    stroke-width: 1;
+  }
+  @container (width < 40rem) {
+    .colorado-map__corner {
+      width: 15px;
+      height: 15px;
+    }
+    .colorado-map__compass {
+      top: var(--s-2);
+      right: var(--s-2);
+      bottom: auto;
+      left: auto;
+      width: 30px;
+      height: 30px;
+      opacity: 0.78;
+    }
   }
   /* A thumbnail fills the top of a card that clips its overflow, so the focus
      ring draws inside the link's own box, where nothing cuts it. */
@@ -359,19 +525,32 @@ const hits = zone
     box-shadow: 0 0 0 2px var(--c-text);
   }
 
-  /* A zone as the entrance to its region: a clean pill over its callout, and
-     interest lifts it and makes it glow. Tap counts too (:active). */
+  /* A zone as the entrance to its region: a clean gilded pill over its callout, and
+     interest lifts it with a luminous beacon halo. Tap counts too (:active), and
+     hover/focus on the Region Games standings row mirrors [data-beacon-active]. */
   .colorado-map__hit--zone {
     z-index: 1;
-    box-shadow: inset 0 0 0 var(--line-hair) color-mix(in oklab, var(--region-color) 45%, transparent);
+    box-shadow:
+      inset 0 0 0 var(--line-hair) color-mix(in oklab, var(--region-color) 52%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--c-ground) 45%, transparent);
   }
-  .colorado-map__hit--zone:is(:hover, :focus-visible, :active) {
+  .colorado-map__hit--zone:is(:hover, :focus-visible, :active, [data-beacon-active="true"]) {
     z-index: 2;
     scale: 1.04;
-    background: color-mix(in oklab, var(--region-color) 18%, transparent);
+    background: color-mix(in oklab, var(--region-color) 20%, transparent);
     box-shadow:
       0 0 0 var(--line-edge) var(--region-color),
-      0 0 18px 4px color-mix(in oklab, var(--region-color) 45%, transparent);
+      0 0 0 4px color-mix(in oklab, var(--c-accent) 32%, transparent),
+      0 0 22px 6px color-mix(in oklab, var(--region-color) 48%, transparent);
+  }
+  .colorado-map__hit--zone::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    border: 1.5px solid var(--region-color);
+    opacity: 0;
+    pointer-events: none;
   }
   .colorado-map__card {
     position: absolute;
@@ -384,11 +563,13 @@ const hits = zone
     gap: var(--s-2) var(--s-3);
     width: min(21rem, calc(100% - 2 * var(--s-3)));
     padding: var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-accent-ledge) 52%, var(--c-border));
     border-left: var(--line-bold) solid var(--region-color);
     border-radius: var(--r-card);
-    background: var(--c-ground);
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-molten) 24%, var(--c-surface)) 100%);
     box-shadow:
-      0 0 0 var(--line-hair) var(--c-border),
+      inset 0 1px 0 color-mix(in oklab, var(--c-ground) 90%, transparent),
+      0 0 0 var(--line-hair) color-mix(in oklab, var(--c-accent) 26%, transparent),
       var(--sh-glow);
     color: var(--c-text);
     pointer-events: auto;
@@ -456,12 +637,25 @@ const hits = zone
     font-size: var(--t-step-2);
     line-height: 1.1;
   }
+  @keyframes atlas-beacon-pulse {
+    0% {
+      opacity: 0.72;
+      scale: 0.99;
+    }
+    100% {
+      opacity: 0;
+      scale: 1.08;
+    }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .colorado-map__hit--zone {
       transition:
         scale 180ms ease-out,
         box-shadow 180ms ease-out,
         background-color 180ms ease-out;
+    }
+    .colorado-map__hit--zone:is(:hover, :focus-visible, [data-beacon-active="true"])::after {
+      animation: atlas-beacon-pulse 1.5s ease-out infinite;
     }
     .colorado-map__card {
       translate: 0 -6px;
@@ -484,6 +678,8 @@ const hits = zone
   }
   .colorado-map.is-live .colorado-map__drawing,
   .colorado-map.is-live .colorado-map__relief,
+  .colorado-map.is-live .colorado-map__corners,
+  .colorado-map.is-live .colorado-map__compass,
   .colorado-map.is-live .colorado-map__hit,
   .colorado-map.is-live .colorado-map__card {
     visibility: hidden;
