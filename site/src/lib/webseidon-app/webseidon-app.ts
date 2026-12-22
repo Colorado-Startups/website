@@ -144,7 +144,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Install from your store and publish on your own Cloudflare account.",
+    note: "Download Colympus from your store, unlock Webseidon inside Colympus, and publish on your own Cloudflare account.",
     options,
     noindex: false,
   };

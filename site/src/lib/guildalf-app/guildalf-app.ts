@@ -145,7 +145,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Install from your store and launch your own community on Cloudflare.",
+    note: "Download Colympus from your store, unlock Guildalf inside Colympus, and launch your own community on Cloudflare.",
     options,
     noindex: false,
   };

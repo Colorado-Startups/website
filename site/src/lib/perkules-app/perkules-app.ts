@@ -140,7 +140,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Install from your store and launch a community or customer Perks Hub on Cloudflare.",
+    note: "Download Colympus from your store, unlock Perkules inside Colympus, and launch a community or customer Perks Hub on Cloudflare.",
     options,
     noindex: false,
   };

@@ -40,6 +40,7 @@ describe("/resourzeus-app/ config", () => {
     expect(live.noindex).toBe(false);
     expect(live.options[0]?.store?.href).toBe(GOOD_LINKS.mac);
     expect(live.options[1]?.store?.href).toBe(GOOD_LINKS.windows);
+    expect(live.note).toContain("inside Colympus");
   });
 
   it("validates Mac App Store and Microsoft Store link formats strictly", () => {

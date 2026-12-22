@@ -151,7 +151,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Install from your store and launch an exhaustive resource directory on your own Cloudflare and GitHub accounts.",
+    note: "Download Colympus from your store, unlock Resourzeus inside Colympus, and launch an exhaustive resource directory on your own Cloudflare and GitHub accounts.",
     options,
     noindex: false,
   };

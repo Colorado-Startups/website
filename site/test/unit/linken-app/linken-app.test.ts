@@ -99,6 +99,7 @@ describe("buyState", () => {
     expect(s.options.map((o) => o.store?.href)).toEqual([LISTED.mac, LISTED.windows]);
     expect(s.pending).toBeNull();
     expect(s.noindex).toBe(false);
+    expect(s.note).toContain("inside Colympus");
   });
 
   it("stops the build on a wrong store link or a live sale with a placeholder", () => {

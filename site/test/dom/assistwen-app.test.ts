@@ -30,7 +30,11 @@ describe("/assistwen-app/ DOM", () => {
     expect(text(main.querySelector("[data-disclosure]"))).toBe(ASSISTWEN_DISCLOSURE);
     expect(main.querySelector("a[href='/privacy/']")).not.toBeNull();
 
+    expect(AI_APPS.length).toBeGreaterThanOrEqual(13);
     for (const app of AI_APPS) expect(text(main.querySelector("[data-apps]"))).toContain(app);
+    expect([...main.querySelectorAll("[data-hosts] > li")].map(text)).toEqual([...AI_APPS]);
+    const description = page.querySelector("meta[name='description']")?.getAttribute("content") ?? "";
+    expect(description.match(/\$99\.99 once/g)).toHaveLength(1);
     expect([...main.querySelectorAll<HTMLElement>("[data-stores] > li")].map((r) => r.dataset.os)).toEqual(
       STORES.map((s) => s.os),
     );
@@ -53,7 +57,7 @@ describe("/assistwen-app/ DOM", () => {
 
     const fullText = text(main);
     expect(fullText).not.toMatch(/`\/mcp`/);
-    expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Cursor|ChatGPT|OpenAI|GPT|Bard|Grok|xAI|Meta AI)\b/i);
+    expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Cursor|Bard|AI Studio|Meta AI)\b/i);
     expect(fullText).not.toMatch(/\bLinux\b/);
 
     for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {

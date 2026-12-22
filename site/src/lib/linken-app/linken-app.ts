@@ -137,7 +137,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Install from the Mac App Store or Microsoft Store, then deploy your own Linken Worker on Cloudflare.",
+    note: "Download Colympus from the Mac App Store or Microsoft Store, unlock Linken inside Colympus, then deploy your own Linken Worker on Cloudflare.",
     options,
     noindex: false,
   };

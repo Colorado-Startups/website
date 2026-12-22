@@ -33,7 +33,7 @@ const STEPS = [
 
 <BaseLayout
   title="Assistwen App"
-  description={`Assistwen unlocks inside Colympus for Mac and Windows (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack). Play Mirror Spire Inbox Zero, schedule Chrono Calendar slots, organize contacts, attach Drive Scrolls, and connect ${apps}. ${SALE.price} once.`}
+  description={`Assistwen unlocks inside Colympus for Mac and Windows (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack). Play Mirror Spire Inbox Zero, schedule Chrono Calendar slots, organize contacts, attach Drive Scrolls, and connect 13+ AI desktop apps (${apps}).`}
   noindex={buy.noindex}
 >
   <section class="section section--lit mp-hero" aria-labelledby="mp-title" data-buy-mode={buy.mode}>
@@ -42,7 +42,10 @@ const STEPS = [
       <h1 id="mp-title">Assistwen App</h1>
       <p class="lede">Assistwen, your sunlit executive assistant for Inbox Zero, Chrono Calendar, contacts, and Drive Scrolls, unlocked inside Colympus for Mac and Windows.</p>
       <ColympusPrimaryCta character="Assistwen" />
-      <p data-apps>Works with {apps} over Remote <code>/mcp</code> on free Cloudflare Workers and SQLite Durable Objects.</p>
+      <p data-apps>Works with 13+ AI desktop apps ({apps}) over Remote <code>/mcp</code> on free Cloudflare Workers and SQLite Durable Objects.</p>
+      <ul class="mp-hosts" role="list" data-hosts>
+        {AI_APPS.map((app) => <li>{app}</li>)}
+      </ul>
       <p class="mp-promise"><strong>Nothing sends or changes until you click Seal &amp; Release.</strong></p>
       <div class="mp-own" data-own-account>
         <h2 class="mp-own__title">{OWN_ACCOUNT.title}</h2>
@@ -203,6 +206,21 @@ const STEPS = [
       var(--c-ground);
   }
   .mp-promise { margin: 0; }
+  .mp-hosts {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .mp-hosts > li {
+    padding: var(--s-1) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+  }
   .mp-own {
     max-width: 44rem;
     padding: var(--s-3) var(--s-4);

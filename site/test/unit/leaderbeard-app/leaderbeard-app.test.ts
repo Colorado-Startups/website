@@ -69,16 +69,19 @@ describe("/leaderbeard-app/ config", () => {
     expect(windowsFirst.options.find((o) => o.os === "mac")?.store).toBeNull();
     expect(windowsFirst.options.find((o) => o.os === "mac")?.comingSoon).toBe("Coming soon");
     expect(windowsFirst.note).toContain("Microsoft Store is live for Windows");
+    expect(windowsFirst.note).toContain("inside Colympus");
     const macFirst = buyState({ mode: "live" }, [
       { ...STORES[0]!, url: LISTED.mac },
       { ...STORES[1]!, url: "" },
     ]);
     expect(macFirst.note).toContain("Mac App Store is live for Mac");
     expect(macFirst.note).toContain("Microsoft Store is coming soon");
+    expect(macFirst.note).toContain("inside Colympus");
     const live = buyState({ mode: "live" }, STORES.map((s) => ({ ...s, url: LISTED[s.os] })));
     expect(live.noindex).toBe(false);
     expect(live.options.map((o) => o.store?.href)).toEqual([LISTED.mac, LISTED.windows]);
     expect(live.options.every((o) => o.comingSoon === null)).toBe(true);
+    expect(live.note).toContain("inside Colympus");
   });
 
   it("validates Mac App Store and Microsoft Store listing regexes strictly", () => {

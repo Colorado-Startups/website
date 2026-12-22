@@ -71,6 +71,8 @@ describe("/calendriel-app/ DOM", () => {
     expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
     expect(text(main.querySelector("#buy"))).toContain("$99.99");
     expect(text(main.querySelector("#buy"))).not.toContain("$99 once");
+    const description = page.querySelector("meta[name='description']")?.getAttribute("content") ?? "";
+    expect(description.match(/\$99\.99 once/g)).toHaveLength(1);
     expect(fullText).not.toMatch(/sample mode/i);
     expect(await axeViolations(page.documentElement.outerHTML)).toEqual([]);
   });

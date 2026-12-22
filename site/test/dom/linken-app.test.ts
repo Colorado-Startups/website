@@ -1,5 +1,5 @@
 // /linken-app/ over the built site (run `npm run build` first; test:content
-// does). Checks the Mac App Store + Microsoft Store ($99) model, $0 free
+// does). Checks the Mac App Store + Microsoft Store ($99.99 inside Colympus) model, $0 free
 // open-source Linux source path, 13+ verified AI desktop hosts, 3 Adventures,
 // 4-Step Setup Quest Wizard, brand hygiene, disclosure, and axe a11y.
 import { describe, expect, it } from "vitest";
@@ -42,7 +42,7 @@ describe("/linken-app/", () => {
     expect(text(own?.querySelector("p"))).toBe(OWN_ACCOUNT.note);
   });
 
-  it("shows Mac/Windows ($99), verified $0 Linux source, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
+  it("shows Mac/Windows ($99.99 inside Colympus), verified $0 Linux source, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
     expect(text(main.querySelector(".lede"))).toContain("unlocked inside Colympus for Mac and Windows ($99.99 once, or $499.99 Full Team Pack)");
     expect(text(main.querySelector(".lede"))).toContain("verified $0 open-source Linux source on GitHub");
     const apps = text(main.querySelector("[data-apps]"));
