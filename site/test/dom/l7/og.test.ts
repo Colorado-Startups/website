@@ -32,6 +32,14 @@ const EXPECTED: Record<string, string> = {
   "/ecosystem-canvas/": "ecosystem-canvas",
   "/connect/": "connect",
   "/linken-app/": "linken-app",
+  "/webseidon-app/": "webseidon-app",
+  "/guildalf-app/": "guildalf-app",
+  "/assistwen-app/": "assistwen-app",
+  "/perkules-app/": "perkules-app",
+  "/resourzeus-app/": "resourzeus-app",
+  "/legallas-app/": "legallas-app",
+  "/calendriel-app/": "calendriel-app",
+  "/leaderbeard-app/": "leaderbeard-app",
   ...Object.fromEntries(regionIds.map((id) => [`/regions/${id}/`, id])),
 };
 
@@ -61,9 +69,25 @@ describe("og:image on every built page", () => {
     });
   }
 
-  it("embeds AI provenance XMP inside /og/linken-app.jpg", () => {
-    const raw = readFileSync(path.join(DIST_DIR, "og/linken-app.jpg")).toString("latin1");
-    expect(raw).toContain("trainedAlgorithmicMedia");
-    expect(raw).toContain("Gemini Image Generation");
+  it("embeds AI provenance XMP inside all 9 character unlock OG cards", () => {
+    const cards = [
+      "linken-app",
+      "webseidon-app",
+      "guildalf-app",
+      "assistwen-app",
+      "perkules-app",
+      "resourzeus-app",
+      "legallas-app",
+      "calendriel-app",
+      "leaderbeard-app",
+    ];
+    for (const id of cards) {
+      const raw = readFileSync(path.join(DIST_DIR, `og/${id}.jpg`)).toString("latin1");
+      expect(raw, id).toContain("trainedAlgorithmicMedia");
+      expect(raw, id).toContain("Iptc4xmpExt:AISystemUsed");
+      if (id !== "legallas-app") {
+        expect(raw, id).toContain("Gemini Image Generation");
+      }
+    }
   });
 });

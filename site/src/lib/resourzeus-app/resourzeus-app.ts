@@ -1,5 +1,6 @@
 // /resourzeus-app/: data model and store link guard for Resourzeus App.
 
+import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
 import { PRICING } from "../colympus/colympus";
 
 export type CheckoutMode = "closed" | "live";
@@ -14,6 +15,9 @@ export const SALE = {
   price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
+
+export const META_DESCRIPTION =
+  "Resourzeus builds verified community resource directories on $0 Cloudflare Workers with /mcp. Nothing deploys without Approve. Unlock in Colympus.";
 
 export type Os = "mac" | "windows";
 
@@ -76,27 +80,115 @@ export const AI_APPS = [
   "Goose",
 ] as const;
 
-export interface Capability {
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["Claude", "Gemini", "Antigravity"],
+  },
+  {
+    id: "ide-enterprise",
+    label: "IDE, CLI & Enterprise",
+    tone: "sky",
+    hosts: ["Copilot", "OpenCode", "Devin", "Zed", "Goose"],
+  },
+];
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Streamable HTTP MCP on free Cloudflare Workers Static Assets.`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your directory records, tokens, and pull requests stay in approved jurisdictions.",
+};
+
+export interface Capability extends HighlightCard {
   name: string;
   focus: string;
 }
 
 export const CAPABILITIES: readonly Capability[] = [
   {
+    id: "topic-packs",
+    badge: "Schemas",
+    tone: "gold",
     name: "Topic Packs & Schema Validator",
     focus: "Startups, Investors, Sponsors, or Custom directories with 16 automated safety, email, URL hygiene, and prompt-injection checks.",
   },
   {
+    id: "cloudflare-mcp",
+    badge: "$0 Edge",
+    tone: "copper",
     name: "Cloudflare $0 Edge & Streamable HTTP /mcp",
     focus: "Static Assets CDN paired with a stateless Worker supporting MCP 2026-07-28 down to 2024-11-05.",
   },
   {
+    id: "atlas-mastery",
+    badge: "Coverage",
+    tone: "sky",
     name: "Atlas Mastery Coverage & 5 Shields",
     focus: "20% endowed launch baseline, Fog-of-War matrix, 60-second verification bounties, and five plain-labeled health checks.",
   },
   {
+    id: "isolated-pr",
+    badge: "Safety Gate",
+    tone: "gold",
     name: "AI Desktop Bundle & Isolated PR Gate",
     focus: "Generate stored ZIP bundles for 8 supported AI desktop apps with local Builder MCP approval required before staging a pull request.",
+  },
+];
+
+export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "single",
+    badge: "Single Teammate",
+    tone: "gold",
+    featured: true,
+    name: "Resourzeus in Colympus",
+    price: SALE.price,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Mac App Store & Microsoft Store",
+      "Guided $0 Workers Static Assets & /mcp",
+      "Live Fog-of-War matrix & 5 health shields",
+      `One-click ZIP export for ${AI_APPS.length} AI desktop apps`,
+    ],
+    ctaLabel: "Unlock inside Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "primary",
+  },
+  {
+    id: "team",
+    badge: "All 10 Teammates",
+    tone: "copper",
+    name: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Includes Resourzeus + 9 other AI teammates",
+      "Cross-character handoffs & Wax Seal approvals",
+      "Local Ollama + optional BYOK OS Keychain",
+      "One-time purchase inside Colympus",
+    ],
+    ctaLabel: "Explore Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "secondary",
+  },
+  {
+    id: "linux",
+    badge: "Apache-2.0 OSS",
+    tone: "pine",
+    name: "Linux Open Source",
+    price: "$0",
+    cadence: "free release on GitHub",
+    highlights: [
+      "Free Linux v1.0.0 .AppImage and .deb",
+      "16 automated schema & safety checks",
+      "Stateless Worker & Streamable HTTP /mcp",
+      "Run CLI build & Wrangler manually",
+    ],
+    ctaLabel: "Download free for Linux",
+    ctaHref: RESOURZEUS_RELEASE_LINUX,
+    ctaVariant: "stone",
   },
 ];
 

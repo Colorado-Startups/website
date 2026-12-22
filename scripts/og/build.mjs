@@ -124,7 +124,17 @@ function findArtFile(key) {
   return undefined;
 }
 
-const AVATAR_PROVENANCE = { "avatars/linken": "brand/link" };
+const AVATAR_PROVENANCE = {
+  "avatars/linken": "brand/link",
+  "avatars/webseidon": "brand/webseidon",
+  "avatars/guildalf": "brand/guildalf",
+  "avatars/assistwen": "brand/assistwen",
+  "avatars/perkules": "brand/perkules",
+  "avatars/resourzeus": "brand/resourzeus",
+  "avatars/legallas": "brand/legallas",
+  "avatars/calendriel": "brand/calendriel",
+  "avatars/leaderbeard": "brand/leaderbeard",
+};
 
 async function background(card) {
   const own = card.art ? findArtFile(card.art) : null;

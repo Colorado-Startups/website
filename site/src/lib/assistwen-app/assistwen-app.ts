@@ -5,6 +5,7 @@
 // Assistwen App is the desktop app for Mac and Windows, built in private
 // Colorado-Startups/assistwen-pro ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
 
+import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
 import { PRICING } from "../colympus/colympus";
 
 export type CheckoutMode = "closed" | "live";
@@ -19,6 +20,9 @@ export const SALE = {
   price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
+
+export const META_DESCRIPTION =
+  "Assistwen runs Inbox Zero, Chrono Calendar, and Drive triage behind SHA-256 Wax Seal approval. Unlock inside Colympus ($99.99 once) or open source.";
 
 export type Os = "mac" | "windows";
 
@@ -85,6 +89,112 @@ export const AI_APPS = [
   "LM Studio",
   "AnythingLLM",
 ] as const;
+
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["Antigravity", "Gemini", "Claude", "ChatGPT & Codex", "Grok Build"],
+  },
+  {
+    id: "ide-enterprise",
+    label: "IDE, CLI & Enterprise",
+    tone: "sky",
+    hosts: ["OpenCode", "Devin", "Goose", "Zed", "Microsoft 365 Copilot", "GitHub Copilot"],
+  },
+  {
+    id: "local-open-weight",
+    label: "Local Open-Weight",
+    tone: "pine",
+    hosts: ["LM Studio", "AnythingLLM"],
+  },
+];
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on free Cloudflare Workers and SQLite Durable Objects.`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your email headers, calendar slots, and OAuth tokens stay in approved jurisdictions.",
+};
+
+export const HIGHLIGHTS: readonly HighlightCard[] = [
+  {
+    id: "mirror-spire",
+    badge: "Inbox Zero",
+    tone: "gold",
+    name: "Mirror Spire 5-Card Hands",
+    focus: "Triage high-signal threads in calm five-card hands with HTML email blobs kept off the Cloudflare edge.",
+  },
+  {
+    id: "chrono-calendar",
+    badge: "Scheduling",
+    tone: "copper",
+    name: "Chrono Calendar 3-Chip Slots",
+    focus: "Propose crisp three-chip meeting windows across Google Workspace, Microsoft 365, and Apple iCloud.",
+  },
+  {
+    id: "wax-seal",
+    badge: "Safety Gate",
+    tone: "sky",
+    name: "SHA-256 Wax Seal & 10s Recall",
+    focus: "Stage plain-text drafts, contact updates, and Drive Scroll links with zero autonomous send or delete.",
+  },
+];
+
+export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "single",
+    badge: "Single Teammate",
+    tone: "gold",
+    featured: true,
+    name: "Assistwen in Colympus",
+    price: SALE.price,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Mac App Store & Microsoft Store",
+      "Guided Mirror Spire SQLite DO setup",
+      "Native SHA-256 Wax Seal with 10s Recall Undo",
+      `${AI_APPS.length} AI desktop host Saved ZIP pack`,
+    ],
+    ctaLabel: "Unlock inside Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "primary",
+  },
+  {
+    id: "team",
+    badge: "All 10 Teammates",
+    tone: "copper",
+    name: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Includes Assistwen + 9 other AI teammates",
+      "Cross-character handoffs & Wax Seal approvals",
+      "Local Ollama + optional BYOK OS Keychain",
+      "One-time purchase inside Colympus",
+    ],
+    ctaLabel: "Explore Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "secondary",
+  },
+  {
+    id: "oss",
+    badge: "Apache-2.0 OSS",
+    tone: "pine",
+    name: "Open Source",
+    price: "$0",
+    cadence: "free source on GitHub",
+    highlights: [
+      "Clone engine, Worker, HUD & /mcp server",
+      "Run local IMAP/CalDAV sync via CLI",
+      "Terminal and Web HUD approval queue",
+      "Pull updates directly from GitHub",
+    ],
+    ctaLabel: "Get Assistwen on GitHub",
+    ctaHref: ASSISTWEN_REPO,
+    ctaVariant: "stone",
+  },
+];
 
 export interface BuyOption {
   os: Os;

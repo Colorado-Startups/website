@@ -78,3 +78,35 @@ art: brand/golden
 id: linken-app
 title: Linken App
 art: avatars/linken
+
+id: webseidon-app
+title: Webseidon App
+art: avatars/webseidon
+
+id: guildalf-app
+title: Guildalf App
+art: avatars/guildalf
+
+id: assistwen-app
+title: Assistwen App
+art: avatars/assistwen
+
+id: perkules-app
+title: Perkules App
+art: avatars/perkules
+
+id: resourzeus-app
+title: Resourzeus App
+art: avatars/resourzeus
+
+id: legallas-app
+title: Legallas App
+art: avatars/legallas
+
+id: calendriel-app
+title: Calendriel App
+art: avatars/calendriel
+
+id: leaderbeard-app
+title: Leaderbeard App
+art: avatars/leaderbeard

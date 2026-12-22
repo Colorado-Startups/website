@@ -5,6 +5,7 @@
 // Colorado-Startups/legallas-pro ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
 // Linux users run the free open-source Apache-2.0 release from GitHub.
 // Zero Stripe checkout and zero Flathub listing.
+import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
 import { PRICING } from "../colympus/colympus";
 import BRAND from "../../../../data/brand/brand.json";
 
@@ -20,6 +21,9 @@ export const SALE = {
   price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
+
+export const META_DESCRIPTION =
+  "Legallas runs private startup formation, fundraising, and litigation data rooms on $0 Cloudflare Workers. Unlock in Colympus ($99.99 once) or free.";
 
 export type Os = "mac" | "windows";
 
@@ -89,23 +93,114 @@ export const AI_APPS = [
   "open-weight models",
 ] as const;
 
-export interface Adventure {
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["Claude", "Gemini"],
+  },
+  {
+    id: "ide-enterprise",
+    label: "IDE, CLI & Enterprise",
+    tone: "sky",
+    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
+  },
+  {
+    id: "local-open-weight",
+    label: "Local Open-Weight",
+    tone: "pine",
+    hosts: ["open-weight models"],
+  },
+];
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on free Cloudflare Workers, D1, and R2.`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your legal documents, D1 catalog, and Access policies stay in approved jurisdictions.",
+};
+
+export interface Adventure extends HighlightCard {
   name: string;
   focus: string;
 }
 
 export const ADVENTURES: readonly Adventure[] = [
   {
+    id: "formation",
+    badge: "Formation",
+    tone: "gold",
     name: "Startup Formation",
     focus: "Initial company agreements, founder equity checklists, and starter folders synced from iCloud Drive, OneDrive, or Google Drive.",
   },
   {
+    id: "fundraising",
+    badge: "Diligence",
+    tone: "copper",
     name: "Fundraising Data Room",
     focus: "Investor-ready diligence folders with control-numbered document indexing and invite-only access for angels and VCs.",
   },
   {
+    id: "litigation",
+    badge: "Disputes",
+    tone: "sky",
     name: "Litigation Data Room",
     focus: "Case timeline views, discovery document indexing, and dual guest-scoped counsel access when a dispute arises.",
+  },
+];
+
+export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "single",
+    badge: "Single Teammate",
+    tone: "gold",
+    featured: true,
+    name: "Legallas in Colympus",
+    price: SALE.price,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Mac App Store & Microsoft Store",
+      "All 3 data room Adventures with Drive sync",
+      "Guided free Workers, D1, R2 & Access setup",
+      `One-click /mcp pairing for ${AI_APPS.length} AI hosts`,
+    ],
+    ctaLabel: "Unlock inside Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "primary",
+  },
+  {
+    id: "team",
+    badge: "All 10 Teammates",
+    tone: "copper",
+    name: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Includes Legallas + 9 other AI teammates",
+      "Cross-character handoffs & Wax Seal approvals",
+      "Local Ollama + optional BYOK OS Keychain",
+      "One-time purchase inside Colympus",
+    ],
+    ctaLabel: "Explore Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "secondary",
+  },
+  {
+    id: "linux",
+    badge: "Apache-2.0 OSS",
+    tone: "pine",
+    name: "Open Source",
+    price: "$0",
+    cadence: "free for Linux, Mac & Windows",
+    highlights: [
+      "Clone data room Worker, D1 schema & templates",
+      "Run sync & ingestion scripts locally",
+      "Same Remote /mcp server & 3 room modes",
+      "Manual wrangler & Access configuration",
+    ],
+    ctaLabel: "Get Legallas on GitHub",
+    ctaHref: LEGALLAS_REPO,
+    ctaVariant: "stone",
   },
 ];
 

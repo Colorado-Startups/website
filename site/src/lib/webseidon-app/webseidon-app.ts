@@ -5,6 +5,7 @@
 // Colorado-Startups/webseidon-app ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
 // No Linux build, no Flathub listing, and no Stripe checkout.
 // Tracked under Colorado-Startups/website#230 (store toggle #232, Brand lock bump #231).
+import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
 import { PRICING } from "../colympus/colympus";
 import { PROJECT_AGENTS } from "../agents/agents";
 
@@ -20,6 +21,9 @@ export const SALE = {
   price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
+
+export const META_DESCRIPTION =
+  "Webseidon builds and ships Astro sites on $0 Cloudflare Workers with Remote /mcp. Nothing deploys until you click Approve. Unlock in Colympus.";
 
 export type Os = "mac" | "windows";
 
@@ -92,6 +96,112 @@ export const AI_APPS = [
   "AnythingLLM",
   "open-weight models",
 ] as const;
+
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["Claude", "Antigravity", "Gemini"],
+  },
+  {
+    id: "ide-enterprise",
+    label: "IDE, CLI & Enterprise",
+    tone: "sky",
+    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
+  },
+  {
+    id: "local-open-weight",
+    label: "Local Open-Weight",
+    tone: "pine",
+    hosts: ["LM Studio", "AnythingLLM", "open-weight models"],
+  },
+];
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on free Cloudflare Workers and Static Assets.`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your site repository, Cloudflare tokens, and Harbor snapshots stay in approved jurisdictions.",
+};
+
+export const HIGHLIGHTS: readonly HighlightCard[] = [
+  {
+    id: "harbor-classes",
+    badge: "Site Classes",
+    tone: "gold",
+    name: "Four Astro Site Classes",
+    focus: "Start from Harbor Folio, Launch Beacon, Atlas Wiki, or Signal Gate with accessible tokens and fast edge builds.",
+  },
+  {
+    id: "cloudflare-edge",
+    badge: "$0 Edge",
+    tone: "copper",
+    name: "No-Card Cloudflare Workers",
+    focus: "Guided PKCE deployment to Cloudflare Workers + Static Assets paired with a live Remote /mcp endpoint.",
+  },
+  {
+    id: "harbor-audits",
+    badge: "Quality Gate",
+    tone: "sky",
+    name: "3D Harbor Audits & Previews",
+    focus: "Inspect Lighthouse, CSP hardening, and mobile layouts before you click Approve to ship.",
+  },
+];
+
+export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "single",
+    badge: "Single Teammate",
+    tone: "gold",
+    featured: true,
+    name: "Webseidon in Colympus",
+    price: SALE.price,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Mac App Store & Microsoft Store",
+      "Guided $0 Cloudflare PKCE & GitHub Device Flow",
+      `Every ${SALE.updates} update inside Colympus`,
+      `One-click /mcp pairing for ${AI_APPS.length} AI hosts`,
+    ],
+    ctaLabel: "Unlock inside Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "primary",
+  },
+  {
+    id: "team",
+    badge: "All 10 Teammates",
+    tone: "copper",
+    name: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Includes Webseidon + 9 other AI teammates",
+      "Cross-character handoffs & Wax Seal approvals",
+      "Local Ollama + optional BYOK OS Keychain",
+      "One-time purchase inside Colympus",
+    ],
+    ctaLabel: "Explore Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "secondary",
+  },
+  {
+    id: "linux",
+    badge: "Apache-2.0 OSS",
+    tone: "pine",
+    name: "Linux Open Source",
+    price: "$0",
+    cadence: "free release on GitHub",
+    highlights: [
+      "Free Linux .AppImage and .deb releases",
+      "Live 3D Web Studio in your browser",
+      "Full Astro starter & Remote /mcp Worker",
+      "Manual wrangler & MCP config setup",
+    ],
+    ctaLabel: "Download free for Linux",
+    ctaHref: WEBSEIDON_RELEASES,
+    ctaVariant: "stone",
+  },
+];
 
 export interface BuyOption {
   os: Os;

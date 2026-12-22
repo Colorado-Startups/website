@@ -139,7 +139,8 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/legallas": {
     // README & web/connect/claude-code.md: private legal data room (Startup Formation, Fundraising, Litigation) on free Cloudflare Workers, D1, and R2 with Remote /mcp.
     what: "Runs private startup formation, fundraising, and litigation data rooms on free Cloudflare Workers, D1, and R2 with Remote /mcp.",
-    note: "Not a lawyer or law firm; not affiliated with Cloudflare or Anthropic.",
+    note: "Mac and Windows app at /legallas-app/. Not a lawyer or law firm; not affiliated with Cloudflare or Anthropic.",
+    appPage: { href: "/legallas-app/", label: "Legallas App" },
     install: [
       {
         app: "Claude Code",
@@ -167,6 +168,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     // README Architecture & Quickstart: Cloudflare Workers + D1 + R2 + Remote /mcp community platform.
     what: "Runs open-source founder forums, L0-L5 peer halls, and 30-day Sparks karma on $0 Cloudflare Workers with Remote /mcp.",
     note: "Mac and Windows app at /guildalf-app/. Not affiliated with Cloudflare or Anthropic.",
+    appPage: { href: "/guildalf-app/", label: "Guildalf App" },
     install: [
       {
         app: "Claude Code",
@@ -180,6 +182,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     // README & AI-Desktop-Setup: Worker deploy ($0 Free Edge + SQLite DO) + connect-ai CLI for Claude Code.
     what: "Runs Mirror Spire Inbox Zero, Chrono Calendar scheduling, and Scroll Vault Drive triage on $0 Cloudflare Workers with Remote /mcp.",
     note: "Mac and Windows app at /assistwen-app/. Not affiliated with Google, Microsoft, Apple, or Anthropic.",
+    appPage: { href: "/assistwen-app/", label: "Assistwen App" },
     install: [
       {
         app: "Claude Code",
@@ -196,6 +199,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     // README Capabilities & Quickstart: topic-first Workers + D1 + dual-spec Remote /mcp perks hub + free Linux app.
     what: "Launches a branded, topic-first, trap-checked Perks Hub and free Linux app on $0 cardless Cloudflare Workers and D1 with Remote /mcp.",
     note: "Free Linux app on GitHub; Mac and Windows app at /perkules-app/. Not affiliated with Cloudflare or Anthropic.",
+    appPage: { href: "/perkules-app/", label: "Perkules App" },
     install: [
       {
         app: "Claude Code",
@@ -209,6 +213,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     // README Architecture & Dual AI Desktop Pack: topic-and-region event calendar on $0 Cloudflare Workers + Remote /mcp.
     what: "Runs a topic-and-region event calendar, .ics and RSS feeds, and read-only Remote /mcp on $0 Cloudflare Workers.",
     note: "Free Linux desktop app; Mac and Windows app at /calendriel-app/. Not affiliated with Cloudflare or Anthropic.",
+    appPage: { href: "/calendriel-app/", label: "Calendriel App" },
     install: [
       {
         app: "Claude Code",
@@ -220,7 +225,8 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   },
   "Colorado-Startups/resourzeus": {
     what: "Runs an open-source exhaustive resource directory engine with Atlas Mastery, static CDN output, and stateless /mcp on $0 Cloudflare Workers.",
-    note: "Apache-2.0 engine and free Linux desktop installer. Not affiliated with Cloudflare or Anthropic.",
+    note: "Apache-2.0 engine and free Linux desktop installer; Mac and Windows app at /resourzeus-app/. Not affiliated with Cloudflare or Anthropic.",
+    appPage: { href: "/resourzeus-app/", label: "Resourzeus App" },
     install: [
       {
         app: "Claude Code",
@@ -243,6 +249,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/leaderbeard": {
     what: "Runs an open-source dual-pillar Proof and Community Karma leaderboard engine with a verified A-to-Z Directory and Remote /mcp on $0 Cloudflare Workers.",
     note: "Apache-2.0 engine and free Linux desktop app; Mac and Windows app at /leaderbeard-app/. Not affiliated with Cloudflare or Anthropic.",
+    appPage: { href: "/leaderbeard-app/", label: "Leaderbeard App" },
     install: [
       {
         app: "Claude Code",

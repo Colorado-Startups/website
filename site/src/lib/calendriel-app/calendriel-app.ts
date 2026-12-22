@@ -1,3 +1,4 @@
+import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
 import { PRICING } from "../colympus/colympus";
 
 export type CheckoutMode = "closed" | "live";
@@ -12,6 +13,9 @@ export const SALE = {
   price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
+
+export const META_DESCRIPTION =
+  "Calendriel runs a topic-and-region event calendar with ICS, RSS, and /mcp on $0 Cloudflare Workers. Unlock inside Colympus ($99.99 once) or Linux.";
 
 export type Os = "mac" | "windows";
 
@@ -73,23 +77,108 @@ export const AI_APPS = [
   "Antigravity",
 ] as const;
 
-export interface Adventure {
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["Claude", "Gemini", "Antigravity"],
+  },
+  {
+    id: "ide-enterprise",
+    label: "IDE, CLI & Enterprise",
+    tone: "sky",
+    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
+  },
+];
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Streamable HTTP Remote MCP on free Cloudflare Workers and SQLite Durable Objects.`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your feed configs, Durable Object snapshots, and sync secrets stay in approved jurisdictions.",
+};
+
+export interface Adventure extends HighlightCard {
   name: string;
   focus: string;
 }
 
 export const ADVENTURES: readonly Adventure[] = [
   {
+    id: "local-calendar",
+    badge: "Harvest",
+    tone: "gold",
     name: "Local Topic & Region Calendar",
     focus: "Curated public ICS, RSS, and JSON-LD feeds filtered by your topic, city list, and Noise Shield blocklist.",
   },
   {
+    id: "edge-mirror",
+    badge: "$0 Edge",
+    tone: "copper",
     name: "Edge Mirror & /mcp (2026-07-28)",
     focus: "Zero-cost Cloudflare Worker and SQLite Durable Object serving web calendar, RFC 5545 ICS, RSS, and Streamable HTTP /mcp.",
   },
   {
+    id: "dual-loop",
+    badge: "Engagement",
+    tone: "sky",
     name: "Dual-Loop Mirror of Events",
     focus: "5-Quest setup HUD with 20% endowed progress locally plus Constellation Fog Map and Moonlit Itinerary for visitors.",
+  },
+];
+
+export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "single",
+    badge: "Single Teammate",
+    tone: "gold",
+    featured: true,
+    name: "Calendriel in Colympus",
+    price: SALE.price,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Mac App Store & Microsoft Store",
+      "Guided $0 Workers & SQLite Durable Object",
+      "Interactive Noise Shield Boss & blueprint builder",
+      `One-click /mcp pairing for ${AI_APPS.length} AI desktop apps`,
+    ],
+    ctaLabel: "Unlock inside Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "primary",
+  },
+  {
+    id: "team",
+    badge: "All 10 Teammates",
+    tone: "copper",
+    name: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Includes Calendriel + 9 other AI teammates",
+      "Cross-character handoffs & Wax Seal approvals",
+      "Local Ollama + optional BYOK OS Keychain",
+      "One-time purchase inside Colympus",
+    ],
+    ctaLabel: "Explore Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "secondary",
+  },
+  {
+    id: "linux",
+    badge: "Apache-2.0 OSS",
+    tone: "pine",
+    name: "Open Source",
+    price: "$0",
+    cadence: "free for Linux, Mac & Windows",
+    highlights: [
+      "Free .AppImage, .deb & Flatpak bundles",
+      "6-hour feed harvest via GitHub Actions",
+      "RFC 5545 ICS, RSS & Streamable HTTP /mcp",
+      "Manual emit-worker & YAML configuration",
+    ],
+    ctaLabel: "Get Calendriel on GitHub",
+    ctaHref: CALENDRIEL_REPO,
+    ctaVariant: "stone",
   },
 ];
 
