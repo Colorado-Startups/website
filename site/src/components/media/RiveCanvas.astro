@@ -14,6 +14,7 @@ interface Props {
   height?: number;
   fit?: "contain" | "cover";
   posterLoading?: "lazy" | "eager";
+  overlay?: boolean;
   class?: string;
 }
 
@@ -27,6 +28,7 @@ const {
   height,
   fit = "contain",
   posterLoading = "lazy",
+  overlay = false,
   class: extra,
 } = Astro.props;
 
@@ -36,7 +38,7 @@ const imgHeight = height ?? meta.height;
 ---
 
 <div
-  class:list={["rive-canvas", extra]}
+  class:list={["rive-canvas", overlay && "rive-canvas--overlay", extra]}
   data-rive-canvas
   data-rive-scene={scene}
   data-rive-src={meta.src}
@@ -45,15 +47,17 @@ const imgHeight = height ?? meta.height;
   data-rive-fit={fit}
   aria-hidden={decorative ? "true" : undefined}
 >
-  <img
-    class="rive-canvas__poster"
-    src={meta.poster}
-    alt={decorative ? "" : alt}
-    width={imgWidth}
-    height={imgHeight}
-    loading={posterLoading}
-    decoding="async"
-  />
+  {!overlay && (
+    <img
+      class="rive-canvas__poster"
+      src={meta.poster}
+      alt={decorative ? "" : alt}
+      width={imgWidth}
+      height={imgHeight}
+      loading={posterLoading}
+      decoding="async"
+    />
+  )}
   <canvas class="rive-canvas__stage" aria-hidden="true"></canvas>
 </div>
 
@@ -67,6 +71,14 @@ const imgHeight = height ?? meta.height;
     position: relative;
     display: inline-block;
     overflow: hidden;
+  }
+  .rive-canvas--overlay {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
   .rive-canvas__poster {
     display: block;

@@ -1,7 +1,8 @@
 ---
-// Where: full-width statewide Colorado map (live={false}: no MapLibre, keeping
-// homepage JS <= 75 KB gzip) followed directly beneath by the Region Games
-// ranked standings (#1 to #7) and joint Colorado Startups x Colorado Compute links.
+// Where: full-width statewide Colorado map (lazy live={true} with <LiveMaps />:
+// MapLibre loads dynamically on click, keeping homepage up-front JS <= 75 KB gzip)
+// followed directly beneath by the Region Games ranked standings (#1 to #7) and
+// joint Colorado Startups x Colorado Compute links.
 import { getCollection } from "astro:content";
 
 import { brandArt } from "../../art/art-assets";

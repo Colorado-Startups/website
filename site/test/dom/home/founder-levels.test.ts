@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
-import { applyLevelQueryToWaitlist, wireFounderLevels } from "../../../src/components/home/founder-levels";
-import { readDist } from "../pages";
+import { TIER_ASCENT, applyLevelQueryToWaitlist, wireFounderLevels } from "../../../src/components/home/founder-levels";
+import { SITE_DIR, readDist } from "../pages";
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const foundersDoc = () => new DOMParser().parseFromString(readDist("founders/index.html"), "text/html");
@@ -23,7 +26,29 @@ describe("Your founder level band on home", () => {
     expect(band.querySelector('a[href="https://guild.coloradostartups.org"]')).not.toBeNull();
   });
 
-  it("updates readout, active ARIA state, and waitlist CTA when tier and track are clicked", () => {
+  it("renders the lazy sunlit 14er mountain ascent stage and crest medallion", () => {
+    const stage = band.querySelector<HTMLElement>("[data-ascent-stage]");
+    expect(stage).not.toBeNull();
+    expect(stage?.dataset.activeTier).toBe("L0");
+    expect(stage?.dataset.activeTrack).toBe("revenue");
+    expect(stage?.getAttribute("aria-hidden")).toBe("true");
+
+    const bgRive = band.querySelector<HTMLElement>('[data-ascent-rive] [data-rive-canvas][data-rive-scene="hero-golden"]');
+    const crestRive = band.querySelector<HTMLElement>('[data-ascent-crest] [data-rive-canvas][data-rive-scene="crest-master"]');
+    expect(bgRive).not.toBeNull();
+    expect(crestRive).not.toBeNull();
+
+    for (const img of band.querySelectorAll("img")) {
+      expect(img.getAttribute("loading")).toBe("lazy");
+      expect(img.getAttribute("fetchpriority")).not.toBe("high");
+    }
+    const waypoints = [...band.querySelectorAll("[data-waypoint]")];
+    expect(waypoints.map((wp) => wp.getAttribute("data-waypoint"))).toEqual(["L0", "L1", "L2", "L3", "L4", "L5"]);
+    expect(waypoints[0]?.getAttribute("data-state")).toBe("active");
+    expect(waypoints[1]?.getAttribute("data-state")).toBe("ahead");
+  });
+
+  it("updates readout, ascent stage, beacon, active ARIA state, and waitlist CTA when tier and track are clicked", () => {
     const clone = new DOMParser().parseFromString(readDist("index.html"), "text/html").querySelector<HTMLElement>(
       'section[aria-labelledby="founder-levels"]',
     )!;
@@ -37,6 +62,19 @@ describe("Your founder level band on home", () => {
     expect(clone.querySelector<HTMLAnchorElement>("[data-level-cta]")?.getAttribute("href")).toBe(
       "/founders/?level=L3&track=capital#waitlist",
     );
+
+    const stage = clone.querySelector<HTMLElement>("[data-ascent-stage]")!;
+    expect(stage.dataset.activeTier).toBe("L3");
+    expect(stage.dataset.activeTrack).toBe("capital");
+    expect(stage.style.getPropertyValue("--ascent-progress")).toBe(String(TIER_ASCENT.L3.progress));
+    expect(clone.querySelector("[data-ascent-beacon]")?.getAttribute("transform")).toBe(
+      `translate(${TIER_ASCENT.L3.x} ${TIER_ASCENT.L3.y})`,
+    );
+    expect(text(clone.querySelector("[data-ascent-elevation]"))).toBe(TIER_ASCENT.L3.elevation);
+    expect(clone.querySelector('[data-waypoint="L0"]')?.getAttribute("data-state")).toBe("reached");
+    expect(clone.querySelector('[data-waypoint="L2"]')?.getAttribute("data-state")).toBe("reached");
+    expect(clone.querySelector('[data-waypoint="L3"]')?.getAttribute("data-state")).toBe("active");
+    expect(clone.querySelector('[data-waypoint="L4"]')?.getAttribute("data-state")).toBe("ahead");
   });
 
   it("applies ?level= and ?track= on /founders/ to preview banner and waitlist stage without overriding existing draft", () => {
@@ -50,9 +88,15 @@ describe("Your founder level band on home", () => {
     expect(text(banner)).toContain("L3 Timberline (Capital-Led Crest)");
   });
 
-  it("uses no inline script or handler and passes axe structure/ARIA checks", async () => {
+  it("uses no inline script or handler, stays light-only, and passes axe structure/ARIA checks", async () => {
     for (const s of band.querySelectorAll("script")) expect(s.getAttribute("src"), "an inline script").toBeTruthy();
     expect(band.outerHTML).not.toMatch(/\son[a-z]+=/i);
+    const src = readFileSync(path.join(SITE_DIR, "src/components/home/sections/FounderLevels.astro"), "utf8");
+    expect(src).not.toContain("prefers-color-scheme: dark");
+    expect(src).not.toContain('[data-theme="dark"]');
+    expect(src.toUpperCase()).not.toContain("#000A33");
+    expect(src).not.toMatch(/ascent-pulse[^;]*infinite/);
+    expect(src).not.toContain("min-height: 168px");
     const results = await axe.run(band, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
