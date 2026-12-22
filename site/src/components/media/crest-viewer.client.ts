@@ -105,10 +105,34 @@ export function initCrestViewers(
     const startPaused = reduceMotion;
     pausedMap.set(container, startPaused);
 
+    const showFallback = () => {
+      const stage = container.querySelector<HTMLElement>("[data-crest-stage]");
+      if (stage) observer?.unobserve(stage);
+      const ctrl = controllers.get(container);
+      if (ctrl) {
+        controllers.delete(container);
+        ctrl.dispose();
+      }
+      if (!disposed) {
+        delete container.dataset.crest3dReady;
+        container.dataset.crest3dError = "true";
+        if (activateBtn) {
+          activateBtn.disabled = false;
+          activateBtn.hidden = false;
+        }
+        if (pauseBtn) pauseBtn.hidden = true;
+        if (resetBtn) resetBtn.hidden = true;
+        setStatus(container, "3D view unavailable. Showing crest image.");
+      }
+    };
+
     try {
       const mod = await loadStage3D();
       if (disposed) return;
-      const ctrl = await mod.mountCrestStage3D(container, canvas, modelUrl, { startPaused });
+      const ctrl = await mod.mountCrestStage3D(container, canvas, modelUrl, {
+        startPaused,
+        onContextLost: showFallback,
+      });
       if (disposed) {
         ctrl.dispose();
         return;
@@ -123,19 +147,7 @@ export function initCrestViewers(
       if (resetBtn) resetBtn.hidden = false;
       setStatus(container, "3D crest ready. Drag or use arrow keys to rotate.");
     } catch {
-      const stage = container.querySelector<HTMLElement>("[data-crest-stage]");
-      if (stage) observer?.unobserve(stage);
-      if (!disposed) {
-        delete container.dataset.crest3dReady;
-        container.dataset.crest3dError = "true";
-        if (activateBtn) {
-          activateBtn.disabled = false;
-          activateBtn.hidden = false;
-        }
-        if (pauseBtn) pauseBtn.hidden = true;
-        if (resetBtn) resetBtn.hidden = true;
-        setStatus(container, "3D view unavailable. Showing crest image.");
-      }
+      showFallback();
     } finally {
       loading.delete(container);
     }
@@ -188,6 +200,7 @@ export function initCrestViewers(
     };
 
     const onKeydown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const ctrl = controllers.get(container);
       if (!ctrl) return;
       if (event.key === "ArrowLeft") {

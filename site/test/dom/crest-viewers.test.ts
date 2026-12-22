@@ -44,7 +44,7 @@ describe("lazy 3D crest viewers over the built site", () => {
     const home = doc("index.html");
     expect(home.querySelectorAll("[data-crest-viewer]")).toHaveLength(0);
     const { upFront } = jsOf(home);
-    expect([...upFront].some((f) => /crest-stage-3d|quest-stage-3d/i.test(path.basename(f)))).toBe(false);
+    expect([...upFront].some((f) => /crest-stage-3d|quest-stage-3d|three/i.test(path.basename(f)))).toBe(false);
     const upFrontBytes = gz(upFront);
     expect(upFrontBytes).toBeLessThanOrEqual(75 * 1024);
   });

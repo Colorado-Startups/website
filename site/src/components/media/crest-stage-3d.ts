@@ -26,6 +26,7 @@ export interface CrestStage3DController {
 
 export interface CrestStage3DOptions {
   startPaused?: boolean;
+  onContextLost?: () => void;
 }
 
 const MAX_PIXEL_RATIO = 2;
@@ -112,6 +113,7 @@ export async function mountCrestStage3D(
   scene.add(pivot);
 
   let disposed = false;
+  let contextLost = false;
   let visible = true;
   let paused = Boolean(options.startPaused);
   let dragging = false;
@@ -188,6 +190,7 @@ export async function mountCrestStage3D(
   camera.lookAt(0, 0, 0);
 
   const renderOnce = () => {
+    if (disposed || contextLost) return;
     pivot.rotation.y = yaw;
     pivot.rotation.x = pitch;
     renderer.render(scene, camera);
@@ -202,7 +205,7 @@ export async function mountCrestStage3D(
     if (!rafId) renderOnce();
   };
 
-  const needsLoop = () => !disposed && visible && (!paused || dragging || resetting);
+  const needsLoop = () => !disposed && !contextLost && visible && (!paused || dragging || resetting);
 
   const stopLoop = () => {
     if (!rafId) return;
@@ -211,7 +214,7 @@ export async function mountCrestStage3D(
   };
 
   const tick = (nowMs: number) => {
-    if (disposed || !visible) {
+    if (disposed || contextLost || !visible) {
       rafId = 0;
       return;
     }
@@ -289,15 +292,23 @@ export async function mountCrestStage3D(
     }
     activePointerId = null;
     delete container.dataset.crestDragging;
+    yaw = targetYaw;
+    pitch = targetPitch;
+    renderOnce();
     if (!paused && visible) startLoop();
-    else renderOnce();
   };
 
   const onContextLost = (event: Event) => {
     event.preventDefault();
+    contextLost = true;
+    dragging = false;
+    resetting = false;
+    activePointerId = null;
     stopLoop();
+    delete container.dataset.crestDragging;
     delete container.dataset.crest3dReady;
     container.dataset.crest3dError = "true";
+    options.onContextLost?.();
   };
 
   canvas.addEventListener("pointerdown", onPointerDown);
@@ -332,6 +343,7 @@ export async function mountCrestStage3D(
       startLoop();
     },
     nudge(dyaw: number, dpitch: number) {
+      if (disposed || contextLost) return;
       resetting = false;
       yaw += dyaw;
       targetYaw = yaw;
@@ -348,6 +360,15 @@ export async function mountCrestStage3D(
       disposed = true;
       stopLoop();
       resizeObserver?.disconnect();
+      if (activePointerId !== null) {
+        try {
+          canvas.releasePointerCapture?.(activePointerId);
+        } catch {
+          // Ignore if capture was already released by the browser.
+        }
+        activePointerId = null;
+      }
+      dragging = false;
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", endDrag);

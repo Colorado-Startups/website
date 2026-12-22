@@ -164,7 +164,7 @@ describe("initCrestViewers", () => {
       figure,
       expect.any(HTMLCanvasElement),
       "/art/brand/3d/photon-mountain.glb",
-      { startPaused: false },
+      expect.objectContaining({ startPaused: false, onContextLost: expect.any(Function) }),
     );
     expect(activateBtn.hidden).toBe(true);
     expect(pauseBtn.hidden).toBe(false);
@@ -181,14 +181,37 @@ describe("initCrestViewers", () => {
     expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
     expect(pauseBtn.textContent).toBe("Pause spin");
 
+    const modReload = new KeyboardEvent("keydown", { key: "r", metaKey: true, bubbles: true, cancelable: true });
+    stage.dispatchEvent(modReload);
+    expect(modReload.defaultPrevented).toBe(false);
+    expect(mock.ctrl.resetView).not.toHaveBeenCalled();
+
+    const ctrlReload = new KeyboardEvent("keydown", { key: "R", ctrlKey: true, bubbles: true, cancelable: true });
+    stage.dispatchEvent(ctrlReload);
+    expect(ctrlReload.defaultPrevented).toBe(false);
+    expect(mock.ctrl.resetView).not.toHaveBeenCalled();
+
+    const altBack = new KeyboardEvent("keydown", { key: "ArrowLeft", altKey: true, bubbles: true, cancelable: true });
+    stage.dispatchEvent(altBack);
+    expect(altBack.defaultPrevented).toBe(false);
+
+    stage.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    expect(mock.ctrl.nudge).toHaveBeenCalledWith(-0.22, 0);
+
     stage.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     expect(mock.ctrl.nudge).toHaveBeenCalledWith(0.22, 0);
 
     stage.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
     expect(mock.ctrl.nudge).toHaveBeenCalledWith(0, -0.22);
 
-    resetBtn.click();
+    stage.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(mock.ctrl.nudge).toHaveBeenCalledWith(0, 0.22);
+
+    stage.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
     expect(mock.ctrl.resetView).toHaveBeenCalledTimes(1);
+
+    resetBtn.click();
+    expect(mock.ctrl.resetView).toHaveBeenCalledTimes(2);
 
     fake.trigger(stage, false);
     expect(mock.ctrl.setVisible).toHaveBeenCalledWith(false);
@@ -222,7 +245,7 @@ describe("initCrestViewers", () => {
       figure,
       expect.any(HTMLCanvasElement),
       "/art/brand/3d/photon-mountain.glb",
-      { startPaused: true },
+      expect.objectContaining({ startPaused: true, onContextLost: expect.any(Function) }),
     );
     expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
     expect(pauseBtn.textContent).toBe("Spin");
@@ -250,6 +273,67 @@ describe("initCrestViewers", () => {
     expect(activateBtn.disabled).toBe(false);
     expect(pauseBtn.hidden).toBe(true);
     expect(resetBtn.hidden).toBe(true);
+    expect(status.textContent).toContain("3D view unavailable");
+    dispose();
+  });
+
+  it("resets controls and announces fallback when WebGL context is lost", async () => {
+    const { document, figure, activateBtn, pauseBtn, resetBtn, status } = setupDom(false);
+    let capturedOnContextLost: (() => void) | undefined;
+    const ctrl: CrestStage3DController = {
+      setPaused: vi.fn(),
+      resetView: vi.fn(),
+      nudge: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const loadStage3D = vi.fn(async () => ({
+      mountCrestStage3D: vi.fn(
+        async (_container: HTMLElement, _canvas: HTMLCanvasElement, _url: string, opts?: CrestStage3DOptions) => {
+          capturedOnContextLost = opts?.onContextLost;
+          return ctrl;
+        },
+      ),
+    }));
+
+    const dispose = initCrestViewers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      loadStage3D,
+    });
+
+    activateBtn.click();
+    await flushMicrotasks();
+    expect(activateBtn.hidden).toBe(true);
+    expect(pauseBtn.hidden).toBe(false);
+    expect(resetBtn.hidden).toBe(false);
+
+    capturedOnContextLost?.();
+    expect(ctrl.dispose).toHaveBeenCalledTimes(1);
+    expect(figure.dataset.crest3dError).toBe("true");
+    expect(figure.dataset.crest3dReady).toBeUndefined();
+    expect(activateBtn.hidden).toBe(false);
+    expect(activateBtn.disabled).toBe(false);
+    expect(pauseBtn.hidden).toBe(true);
+    expect(resetBtn.hidden).toBe(true);
+    expect(status.textContent).toContain("3D view unavailable");
+    dispose();
+  });
+
+  it("falls back cleanly when WebGL is unavailable", async () => {
+    const { document, figure, activateBtn, status } = setupDom(false);
+    const loadStage3D = vi.fn();
+
+    const dispose = initCrestViewers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => false,
+      loadStage3D,
+    });
+
+    activateBtn.click();
+    await flushMicrotasks();
+    expect(loadStage3D).not.toHaveBeenCalled();
+    expect(figure.dataset.crest3dError).toBe("true");
     expect(status.textContent).toContain("3D view unavailable");
     dispose();
   });
