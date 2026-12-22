@@ -66,16 +66,41 @@ const crest = brandArt(regionCrestKey(region.id));
     min-height: var(--size-tap);
     padding: var(--s-3) var(--s-4);
     border-radius: var(--r-card);
-    border-left: var(--line-bold) solid var(--region-color);
-    background: var(--c-surface);
-    box-shadow: 0 0 0 var(--line-hair) var(--c-border);
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-left: var(--size-ledge) solid var(--region-color);
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    box-shadow: var(--sh-edge), 0 2px 0 color-mix(in oklab, var(--c-stone-edge) 72%, transparent);
     color: var(--c-text);
     text-decoration: none;
+    transition:
+      translate 140ms ease-out,
+      border-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  .region-chip a:hover,
+  .region-chip a:focus-visible {
+    border-color: var(--region-color);
+    box-shadow: var(--sh-edge), 0 3px 0 var(--region-color), var(--sh-glow);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .region-chip a:hover {
+      translate: 0 -2px;
+    }
   }
   .region-chip__crest {
     grid-row: 1 / span 3;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 3px;
+    border-radius: var(--r-bevel-sm);
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-molten) 100%);
+    border: var(--line-hair) solid color-mix(in oklab, var(--region-color) 65%, var(--c-stone-edge));
+    object-fit: contain;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .region-chip a {
+      transition: none;
+    }
   }
   .region-chip__swatch {
     display: inline-block;

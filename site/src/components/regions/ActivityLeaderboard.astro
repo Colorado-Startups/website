@@ -130,10 +130,19 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
   }
   .table-wrap {
     overflow-x: auto;
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .table-wrap:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
   }
   .board__table {
     width: 100%;
     border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
   }
   .board__table th,
   .board__table td {
@@ -142,12 +151,16 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
     vertical-align: middle;
   }
   .board__table thead th {
-    border-bottom: var(--line-edge) solid var(--c-rule);
+    background: linear-gradient(180deg, var(--c-surface) 0%, var(--c-surface-2) 100%);
+    border-bottom: var(--line-edge) solid var(--c-stone-edge);
     font-size: var(--t-step--1);
-    color: var(--c-text-dim);
+    color: var(--c-text);
   }
   .board__table tbody tr + tr > * {
     border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .board__table tbody tr:hover {
+    background: color-mix(in oklab, var(--c-molten) 36%, var(--c-ground));
   }
   .board__badge {
     display: inline-block;

@@ -115,6 +115,20 @@
     "dist/clips/crest-space-peak-poster.jpg": "5946bf4b237a7e6e6b069c0a1d4f77169c328624f1a1fa77c1ed37b9e93a7c51",
     "dist/clips/crest-therma-caldera.webm": "03864fd8d1bec602983605ef1b7a533b5c5860cb9a3aa5f83d209e77d7b3eece",
     "dist/clips/crest-therma-caldera.mp4": "2f713645597e8a7a8ab8cc0f1b339f57b68e86c8a2e23df864b97daf63edb737",
-    "dist/clips/crest-therma-caldera-poster.jpg": "df8daf68a0047fcc12766604ffe3c6a829c6bf841bbf69e843310820f4cfd34a"
+    "dist/clips/crest-therma-caldera-poster.jpg": "df8daf68a0047fcc12766604ffe3c6a829c6bf841bbf69e843310820f4cfd34a",
+    "dist/3d/colorado-startups.glb": "d184958c96821e9904d147bc5e9304f17f717471009e26caebcd66f850c0f197",
+    "dist/3d/colorado-startups-poster.jpg": "5eb73a20058c85976ca38023dcc20687ec04a5c3cdbce77460bec0fdd3462a0e",
+    "dist/3d/photon-mountain.glb": "bdf9258907543060e4ce037d3b15bb87983da15a19ce7e948131f0df9dd505c6",
+    "dist/3d/photon-mountain-poster.jpg": "7965bd74ca755ef67e98e96ce639a8c4684f0dc268bfbcfabc1d82ef0c4f85a9",
+    "dist/3d/space-peak.glb": "438f196196cbf5bf0a5bbeb9ea5c480cc25cf6c53d8ebc377f443becd8811643",
+    "dist/3d/space-peak-poster.jpg": "c7d14ce323a734b0f507a82de98845a5d9402f007a536abee66f5d623ce1641a",
+    "dist/3d/fusion-canyon.glb": "aa4c68d3960cee9071171ff1f5a9831753fc431a677fa34e4c98b55dceb6ef7d",
+    "dist/3d/fusion-canyon-poster.jpg": "1ed6c203cde572186024bcc41774ff16e9269bdfc6d15f83392f838e90ca456f",
+    "dist/3d/genome-basin.glb": "e8d8051d08db35e684b3d777d3e363c4ca3b0c65e156670e28bed819df0c8930",
+    "dist/3d/genome-basin-poster.jpg": "06510db118f3d326c725935730952d060d30b0b78ccb72e415b4b0dc9360a9b6",
+    "dist/3d/aero-plateau.glb": "30d237e3a0af3c6252ce3cb5ef4b27bdd117ea2beb0370947b4281f9e3e1d1ae",
+    "dist/3d/aero-plateau-poster.jpg": "3983938fb9faf91db27bbfe1efa3b4a2d112b8380b7741ef922db5391eb043ed",
+    "dist/3d/therma-caldera.glb": "2cb716c5d3d3b1f65289180e089e5c7d1c4854f6b0f8f59ca0f18837d12b17c4",
+    "dist/3d/therma-caldera-poster.jpg": "e6d6c11fa540dd2ea25ade80e76fd24471ba626d6fc328a2d10abb073283e764"
   }
 }

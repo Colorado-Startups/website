@@ -1,0 +1,205 @@
+---
+import { CREST_3D_MODELS, type Crest3DId } from "./crest-models";
+
+interface Props {
+  id: Crest3DId;
+  title: string;
+  caption?: string;
+  accentColor?: string;
+  autoLoad?: boolean;
+}
+
+const { id, title, caption, accentColor, autoLoad = true } = Astro.props;
+const model = CREST_3D_MODELS[id];
+const has3d = Boolean(model.glb);
+const styleAttr = accentColor ? `--crest-accent: ${accentColor}` : undefined;
+---
+
+<figure
+  class:list={["panel", "crest-viewer", !has3d && "crest-viewer--fallback"]}
+  data-crest-viewer={model.id}
+  data-crest-model={model.glb}
+  data-crest-auto={has3d ? (autoLoad ? "true" : "false") : undefined}
+  style={styleAttr}
+>
+  <div
+    class="crest-viewer__stage"
+    data-crest-stage
+    tabindex={has3d ? "0" : undefined}
+    role={has3d ? "group" : undefined}
+    aria-label={has3d ? `${title} interactive 3D crest viewer. Drag or use arrow keys to rotate, R to reset.` : undefined}
+  >
+    <span class="crest-viewer__halo" aria-hidden="true"></span>
+    <img
+      class="crest-viewer__poster"
+      src={model.poster}
+      width={model.posterWidth}
+      height={model.posterHeight}
+      alt={model.alt}
+      loading="lazy"
+      decoding="async"
+    />
+    {has3d && <canvas class="crest-viewer__canvas" aria-hidden="true"></canvas>}
+  </div>
+
+  <figcaption class="crest-viewer__body">
+    <p class="crest-viewer__eyebrow">
+      <span class="hall-badge hall-badge--gold">{model.badge}</span>
+    </p>
+    <p class="crest-viewer__title">{title}</p>
+    {caption && <p class="crest-viewer__caption">{caption}</p>}
+    {
+      has3d ? (
+        <>
+          <div class="crest-viewer__controls">
+            <button type="button" class="btn btn--gold" data-crest-activate>Inspect in 3D</button>
+            <button type="button" class="btn btn--stone" data-crest-pause aria-pressed="false" hidden>Pause spin</button>
+            <button type="button" class="btn btn--quiet" data-crest-reset hidden>Reset view</button>
+          </div>
+          <p class="meta crest-viewer__status" data-crest-status aria-live="polite">
+            Loads on demand when scrolled into view or clicked.
+          </p>
+        </>
+      ) : (
+        <p class="meta crest-viewer__status">
+          Showing the 2D crest emblem while the sculpted 3D statue is prepared.
+        </p>
+      )
+    }
+  </figcaption>
+</figure>
+
+{
+  has3d && (
+    <script>
+      import { autoInitCrestViewers } from "./crest-viewer.client";
+      autoInitCrestViewers();
+    </script>
+  )
+}
+
+<style>
+  .crest-viewer {
+    --crest-accent: var(--c-accent);
+    display: grid;
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    gap: var(--s-6);
+    align-items: center;
+    margin: 0;
+    padding: var(--s-5);
+    background:
+      radial-gradient(80% 70% at 18% 50%, color-mix(in oklab, var(--crest-accent) 18%, transparent), transparent 68%),
+      linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    border-top: var(--size-ledge) solid var(--crest-accent);
+  }
+  .crest-viewer__stage {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    max-width: 22rem;
+    margin-inline: auto;
+    border-radius: var(--r-card);
+    border: var(--line-edge) solid color-mix(in oklab, var(--crest-accent) 55%, var(--c-stone-edge));
+    background:
+      radial-gradient(72% 72% at 50% 42%, var(--c-ground) 0%, var(--c-night) 58%, var(--c-molten) 100%);
+    box-shadow:
+      inset 0 0 0 var(--line-hair) color-mix(in oklab, var(--c-ground) 80%, transparent),
+      var(--sh-ledge);
+    overflow: hidden;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .crest-viewer--fallback .crest-viewer__stage {
+    cursor: default;
+  }
+  .crest-viewer[data-crest-dragging="true"] .crest-viewer__stage {
+    cursor: grabbing;
+  }
+  .crest-viewer__stage:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .crest-viewer__halo {
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in oklab, var(--crest-accent) 26%, transparent) 0%, transparent 72%);
+    pointer-events: none;
+  }
+  .crest-viewer__poster,
+  .crest-viewer__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    transition: opacity 280ms ease-out;
+  }
+  .crest-viewer__poster {
+    padding: var(--s-4);
+  }
+  .crest-viewer__canvas {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .crest-viewer[data-crest3d-ready="true"] .crest-viewer__poster {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .crest-viewer[data-crest3d-ready="true"] .crest-viewer__canvas {
+    opacity: 1;
+    pointer-events: auto;
+    touch-action: pan-y;
+  }
+  .crest-viewer__eyebrow {
+    margin: 0;
+  }
+  .crest-viewer__body {
+    display: grid;
+    gap: var(--s-3);
+    align-content: center;
+  }
+  .crest-viewer__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--t-step-2);
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--c-text);
+  }
+  .crest-viewer__caption {
+    margin: 0;
+    color: var(--c-text);
+    max-width: 56ch;
+  }
+  .crest-viewer__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .crest-viewer__controls [hidden] {
+    display: none;
+  }
+  .crest-viewer__status {
+    margin: 0;
+    min-height: 1.5em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .crest-viewer__poster,
+    .crest-viewer__canvas {
+      transition: none;
+    }
+  }
+  @media (max-width: 47.5rem) {
+    .crest-viewer {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-4);
+      padding: var(--s-4);
+    }
+    .crest-viewer__stage {
+      max-width: 18rem;
+    }
+  }
+</style>

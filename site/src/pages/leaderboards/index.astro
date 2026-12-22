@@ -161,7 +161,7 @@ const jsonLd = {
   description="Compare all five dual-pillar Colorado Startups leaderboards: Startups, Investors, Sponsors, Mentors, and Contributors."
   jsonLd={jsonLd}
 >
-  <section class="section section--lit" aria-labelledby="leaderboards-title">
+  <section class="section section--lit leaderboards-hero" aria-labelledby="leaderboards-title">
     <div class="wrap stack">
       <p class="kicker">Five dual-pillar boards</p>
       <h1 id="leaderboards-title">Colorado Leaderboards</h1>
@@ -175,7 +175,7 @@ const jsonLd = {
         <a class="btn btn--quiet" href="/regions/#leaderboard-title">7-Metric Region Games</a>
       </div>
       <div class="notice panel">
-        <strong>How live sorting works:</strong> On Startups, Investors, Sponsors, and Mentors, progressive-enhancement
+        <strong>How live sorting works:</strong> On Startups, Investors, Sponsors, and Mentors, progressive-enhancement{" "}
         <strong>World Impact Karma</strong> sorting (Bayesian score descending, {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month
         recency decay, m = {BAYESIAN_MIN_RATINGS}) unlocks automatically once entries reach{" "}
         <strong>N &gt;= {INVESTOR_RATING_MIN_PUBLIC}</strong> verified ratings. Verified past-year dollar and hour editions lock in April.
@@ -187,7 +187,7 @@ const jsonLd = {
     <div class="wrap stack">
       <h2 id="compare-title">Compare All 5 Dual-Pillar Boards</h2>
       <p class="meta">Each board keeps its own open-data JSON file, rating form, and submission track.</p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison of all five dual-pillar Colorado leaderboards">
+      <div class="table-wrap panel" tabindex="0" role="region" aria-label="Comparison of all five dual-pillar Colorado leaderboards">
         <table class="compare-table">
           <thead>
             <tr>
@@ -293,21 +293,42 @@ const jsonLd = {
 </BaseLayout>
 
 <style>
+  .leaderboards-hero {
+    background:
+      radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 20%, transparent), transparent 70%),
+      var(--c-ground);
+  }
   .notice {
-    padding: var(--s-4);
-    border-left: var(--line-bold) solid var(--c-accent);
+    padding: var(--s-4) var(--s-5);
+    border-top: var(--size-ledge) solid var(--c-accent);
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-molten) 55%, var(--c-ground)) 100%);
   }
   .table-wrap {
     overflow-x: auto;
+    padding: 0;
+    background: var(--c-ground);
   }
   .compare-table {
     width: 100%;
     border-collapse: collapse;
     min-width: 52rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .compare-table thead th {
+    background: linear-gradient(180deg, var(--c-surface) 0%, var(--c-surface-2) 100%);
+    border-bottom: var(--line-edge) solid var(--c-stone-edge);
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+  }
+  .compare-table tbody tr:hover {
+    background: color-mix(in oklab, var(--c-molten) 36%, var(--c-ground));
+  }
+  .compare-table tbody tr:last-child > * {
+    border-bottom: 0;
   }
   .compare-table th,
   .compare-table td {
-    padding: var(--s-3);
+    padding: var(--s-3) var(--s-4);
     border-bottom: var(--line-hair) solid var(--c-rule);
     text-align: left;
     vertical-align: top;
@@ -326,13 +347,29 @@ const jsonLd = {
   .board-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: var(--s-4);
+    gap: var(--s-5);
   }
   .board-card {
-    padding: var(--s-4);
+    padding: var(--s-5);
     display: grid;
-    gap: var(--s-2);
+    gap: var(--s-3);
     align-content: start;
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    border-top: var(--size-ledge) solid var(--c-accent);
+    transition:
+      translate 140ms ease-out,
+      border-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  .board-card:hover,
+  .board-card:focus-within {
+    border-color: var(--c-accent);
+    box-shadow: var(--sh-edge), var(--sh-ledge-gold), var(--sh-glow);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .board-card:hover {
+      translate: 0 -2px;
+    }
   }
   .board-card h3,
   .board-card p,
@@ -341,19 +378,28 @@ const jsonLd = {
   }
   .board-card__head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: var(--s-2);
   }
   .board-card__count {
+    padding: var(--s-1) var(--s-3);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-molten);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-accent-ledge) 40%, var(--c-stone-edge));
+    color: var(--c-text);
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: var(--t-step-2);
+    font-size: var(--t-step-1);
     font-variant-numeric: tabular-nums;
   }
   .board-card__pillars {
     display: grid;
     gap: var(--s-2);
+    padding: var(--s-3);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 72%, var(--c-surface));
+    border: var(--line-hair) solid var(--c-rule);
   }
   .board-card__pillars dt {
     font-size: var(--t-step--1);
@@ -365,9 +411,16 @@ const jsonLd = {
     font-size: var(--t-step--1);
   }
   .formula-box {
-    padding: var(--s-3) var(--s-4);
+    padding: var(--s-4) var(--s-5);
+    border-top: var(--size-ledge) solid var(--c-accent);
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-molten) 55%, var(--c-ground)) 100%);
     font-family: var(--font-display);
     font-weight: 700;
     margin: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .board-card {
+      transition: none;
+    }
   }
 </style>

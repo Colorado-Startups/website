@@ -1,0 +1,262 @@
+// Lightweight click-or-intersect entry controller for lazy 3D crest viewers.
+// Keeps `three` strictly behind dynamic import() so up-front JS stays small
+// and / never loads any 3D code or GLB asset.
+import type { CrestStage3DController, CrestStage3DOptions } from "./crest-stage-3d";
+
+export interface CrestViewerDeps {
+  matchMedia: (query: string) => { matches: boolean };
+  hasWebGL: () => boolean;
+  createObserver: (
+    callback: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void,
+    options: IntersectionObserverInit,
+  ) => {
+    observe(target: Element): void;
+    unobserve(target: Element): void;
+    disconnect(): void;
+  };
+  loadStage3D: () => Promise<{
+    mountCrestStage3D: (
+      container: HTMLElement,
+      canvas: HTMLCanvasElement,
+      modelUrl: string,
+      options?: CrestStage3DOptions,
+    ) => Promise<CrestStage3DController>;
+  }>;
+}
+
+const OBSERVER_OPTIONS: IntersectionObserverInit = {
+  rootMargin: "0px",
+  threshold: 0.25,
+};
+
+const KEY_STEP = 0.22;
+
+function defaultHasWebGL(): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const probe = document.createElement("canvas");
+    return Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+function defaultLoadStage3D() {
+  return import("./crest-stage-3d");
+}
+
+function setStatus(container: HTMLElement, message: string): void {
+  const el = container.querySelector<HTMLElement>("[data-crest-status]");
+  if (el) el.textContent = message;
+}
+
+function syncPauseButton(button: HTMLButtonElement | null, paused: boolean): void {
+  if (!button) return;
+  button.setAttribute("aria-pressed", paused ? "true" : "false");
+  button.textContent = paused ? "Spin" : "Pause spin";
+}
+
+export function initCrestViewers(
+  root: ParentNode = document,
+  deps: Partial<CrestViewerDeps> = {},
+): () => void {
+  const viewers = [...root.querySelectorAll<HTMLElement>("[data-crest-viewer]")].filter(
+    (el) => el.dataset.crestInit !== "true" && Boolean(el.dataset.crestModel),
+  );
+  if (viewers.length === 0) return () => undefined;
+
+  const mm = deps.matchMedia ?? ((q: string) => window.matchMedia(q));
+  const reduceMotion = mm("(prefers-reduced-motion: reduce)").matches;
+  const hasWebGL = deps.hasWebGL ?? defaultHasWebGL;
+  const loadStage3D = deps.loadStage3D ?? defaultLoadStage3D;
+  const createObserver =
+    deps.createObserver ??
+    (typeof IntersectionObserver === "function"
+      ? (cb: IntersectionObserverCallback, opts: IntersectionObserverInit) => new IntersectionObserver(cb, opts)
+      : undefined);
+
+  const cleanups: Array<() => void> = [];
+  const controllers = new Map<HTMLElement, CrestStage3DController>();
+  const loading = new Set<HTMLElement>();
+  const failed = new Set<HTMLElement>();
+  const visibleMap = new Map<HTMLElement, boolean>();
+  const pausedMap = new Map<HTMLElement, boolean>();
+  const stageToContainer = new Map<Element, HTMLElement>();
+  let disposed = false;
+
+  const boot = async (container: HTMLElement, fromClick = false) => {
+    if (disposed || loading.has(container) || controllers.has(container)) return;
+    const modelUrl = container.dataset.crestModel;
+    const canvas = container.querySelector<HTMLCanvasElement>("canvas");
+    const activateBtn = container.querySelector<HTMLButtonElement>("[data-crest-activate]");
+    const pauseBtn = container.querySelector<HTMLButtonElement>("[data-crest-pause]");
+    const resetBtn = container.querySelector<HTMLButtonElement>("[data-crest-reset]");
+    if (!modelUrl || !canvas) return;
+
+    if (!hasWebGL()) {
+      container.dataset.crest3dError = "true";
+      setStatus(container, "3D view unavailable. Showing crest image.");
+      return;
+    }
+
+    if (fromClick) failed.delete(container);
+    loading.add(container);
+    if (activateBtn) activateBtn.disabled = true;
+    setStatus(container, "Loading 3D crest...");
+
+    const startPaused = reduceMotion;
+    pausedMap.set(container, startPaused);
+
+    const showFallback = () => {
+      failed.add(container);
+      const ctrl = controllers.get(container);
+      if (ctrl) {
+        controllers.delete(container);
+        ctrl.dispose();
+      }
+      if (!disposed) {
+        delete container.dataset.crest3dReady;
+        container.dataset.crest3dError = "true";
+        if (activateBtn) {
+          activateBtn.disabled = false;
+          activateBtn.hidden = false;
+        }
+        if (pauseBtn) pauseBtn.hidden = true;
+        if (resetBtn) resetBtn.hidden = true;
+        setStatus(container, "3D view unavailable. Showing crest image.");
+      }
+    };
+
+    try {
+      const mod = await loadStage3D();
+      if (disposed) return;
+      const ctrl = await mod.mountCrestStage3D(container, canvas, modelUrl, {
+        startPaused,
+        onContextLost: showFallback,
+      });
+      if (disposed) {
+        ctrl.dispose();
+        return;
+      }
+      ctrl.setVisible(fromClick || (visibleMap.get(container) ?? true));
+      controllers.set(container, ctrl);
+      if (activateBtn) activateBtn.hidden = true;
+      if (pauseBtn) {
+        pauseBtn.hidden = false;
+        syncPauseButton(pauseBtn, startPaused);
+      }
+      if (resetBtn) resetBtn.hidden = false;
+      setStatus(container, "3D crest ready. Drag or use arrow keys to rotate.");
+    } catch {
+      showFallback();
+    } finally {
+      loading.delete(container);
+    }
+  };
+
+  const observer =
+    !reduceMotion && createObserver && hasWebGL()
+      ? createObserver((entries) => {
+          for (const entry of entries) {
+            const container = stageToContainer.get(entry.target);
+            if (!container) continue;
+            visibleMap.set(container, entry.isIntersecting);
+            const ctrl = controllers.get(container);
+            if (entry.isIntersecting) {
+              if (ctrl) ctrl.setVisible(true);
+              else if (container.dataset.crestAuto !== "false" && !failed.has(container)) void boot(container, false);
+            } else {
+              ctrl?.setVisible(false);
+            }
+          }
+        }, OBSERVER_OPTIONS)
+      : null;
+
+  for (const container of viewers) {
+    container.dataset.crestInit = "true";
+    const stage = container.querySelector<HTMLElement>("[data-crest-stage]");
+    const activateBtn = container.querySelector<HTMLButtonElement>("[data-crest-activate]");
+    const pauseBtn = container.querySelector<HTMLButtonElement>("[data-crest-pause]");
+    const resetBtn = container.querySelector<HTMLButtonElement>("[data-crest-reset]");
+
+    const onActivate = () => {
+      void boot(container, true);
+    };
+
+    const onTogglePause = () => {
+      const ctrl = controllers.get(container);
+      if (!ctrl) return;
+      const next = !(pausedMap.get(container) ?? false);
+      pausedMap.set(container, next);
+      ctrl.setPaused(next);
+      syncPauseButton(pauseBtn, next);
+      setStatus(container, next ? "Crest spin paused." : "Crest spin resumed.");
+    };
+
+    const onReset = () => {
+      const ctrl = controllers.get(container);
+      if (!ctrl) return;
+      ctrl.resetView();
+      setStatus(container, "View reset.");
+    };
+
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const ctrl = controllers.get(container);
+      if (!ctrl) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        ctrl.nudge(-KEY_STEP, 0);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        ctrl.nudge(KEY_STEP, 0);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        ctrl.nudge(0, -KEY_STEP);
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        ctrl.nudge(0, KEY_STEP);
+      } else if (event.key === "r" || event.key === "R") {
+        event.preventDefault();
+        ctrl.resetView();
+        setStatus(container, "View reset.");
+      }
+    };
+
+    activateBtn?.addEventListener("click", onActivate);
+    pauseBtn?.addEventListener("click", onTogglePause);
+    resetBtn?.addEventListener("click", onReset);
+    stage?.addEventListener("keydown", onKeydown);
+
+    if (observer && stage && container.dataset.crestAuto !== "false") {
+      stageToContainer.set(stage, container);
+      observer.observe(stage);
+    }
+
+    cleanups.push(() => {
+      activateBtn?.removeEventListener("click", onActivate);
+      pauseBtn?.removeEventListener("click", onTogglePause);
+      resetBtn?.removeEventListener("click", onReset);
+      stage?.removeEventListener("keydown", onKeydown);
+      delete container.dataset.crestInit;
+    });
+  }
+
+  return () => {
+    disposed = true;
+    observer?.disconnect();
+    for (const ctrl of controllers.values()) ctrl.dispose();
+    controllers.clear();
+    loading.clear();
+    failed.clear();
+    visibleMap.clear();
+    pausedMap.clear();
+    stageToContainer.clear();
+    for (const fn of cleanups) fn();
+  };
+}
+
+export function autoInitCrestViewers(): void {
+  if (typeof document === "undefined") return;
+  initCrestViewers(document);
+}
