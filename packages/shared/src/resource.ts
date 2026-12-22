@@ -51,7 +51,11 @@ export const ResourceSchema = z
     // because this text reaches the model as retrieved context.
     description: z.string().min(1).max(220),
     tags: z.array(z.string().max(40)).max(8).default([]),
-    source: z.enum(["canvas-2026", "suggestion", "cs"]),
+    // Provenance slug from Colorado-Startups/resources (e.g. "canvas-2026", "cs", "oedit", "colorado-sbdc-network").
+    source: z
+      .string()
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "use lowercase kebab-case")
+      .max(40),
     status: z.enum(["active", "review", "dead"]).default("active"),
     last_checked: z.iso.date().optional(),
     // The day CS added the record, quoted like last_checked. The feed dates a

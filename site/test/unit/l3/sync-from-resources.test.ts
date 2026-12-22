@@ -159,6 +159,10 @@ describe("sync-from-resources", () => {
       "https://colorado-startups.github.io/resources/resources.json",
     );
 
+    expect(validateCanonicalRecords([sampleRecord({ source: "oedit" })])).toEqual([]);
+    expect(validateCanonicalRecords([sampleRecord({ source: "colorado-sbdc-network" })])).toEqual([]);
+    expect(validateCanonicalRecords([sampleRecord({ source: "Bad Source!" })]).join("\n")).toMatch(/invalid source/);
+    expect(validateCanonicalRecords([sampleRecord({ source: "" })]).join("\n")).toMatch(/invalid source/);
     expect(validateCanonicalRecords([]).join("\n")).toMatch(/zero resource records/);
     expect(validateCanonicalRecords([sampleRecord({ last_checked: "2026-13-45" })]).join("\n")).toMatch(
       /invalid last_checked/,
