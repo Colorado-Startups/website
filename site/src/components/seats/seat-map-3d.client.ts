@@ -205,13 +205,21 @@ async function mountSeatMap(figure: HTMLElement, trigger: HTMLButtonElement): Pr
   map.addControl(new maplibre.NavigationControl({ showCompass: true, visualizePitch: true }), "top-right");
   map.addControl(dock, "top-left");
 
+  let loaded = false;
   map.on("error", (ev) => {
     const sid = (ev as { sourceId?: string }).sourceId;
     if (sid === "sm-sat" || sid === "sm-terrain") return;
     console.error("seat terrain map error:", ev.error);
+    if (!loaded) {
+      map.remove();
+      host.hidden = true;
+      trigger.disabled = false;
+      trigger.textContent = "Try terrain map again";
+    }
   });
 
   map.once("load", () => {
+    loaded = true;
     figure.classList.add("is-seat-live");
     trigger.hidden = true;
   });
@@ -221,12 +229,14 @@ export function initSeatMaps3D(): void {
   if (!document.createElement("canvas").getContext("webgl2")) return;
   for (const figure of document.querySelectorAll<HTMLElement>("figure[data-map]")) {
     const trigger = figure.querySelector<HTMLButtonElement>("[data-seat-map-open]");
-    if (!trigger || trigger.dataset.bound === "true") continue;
+    const host = figure.querySelector<HTMLElement>("[data-seat-map-canvas]");
+    if (!trigger || !host || trigger.dataset.bound === "true") continue;
     trigger.dataset.bound = "true";
     trigger.hidden = false;
     trigger.addEventListener("click", () => {
       void mountSeatMap(figure, trigger).catch((err) => {
         console.error("Seat terrain map could not load:", err);
+        host.hidden = true;
         trigger.disabled = false;
         trigger.textContent = "Try terrain map again";
       });

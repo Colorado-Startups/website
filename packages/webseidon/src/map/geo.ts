@@ -601,13 +601,13 @@ function placementBadge(placement?: PlacementKind, distanceKm?: number, regionNa
   if (!placement || placement === "statewide") return "";
   const area = escapeHtml(regionName || "region");
   if (placement === "inside") {
-    return `<div style="font-size:11px;color:#067272;font-weight:600;margin-top:2px;">Core ${area} corridor</div>`;
+    return `<div style="font-size:11px;color:#5EEAD4;font-weight:600;margin-top:2px;">Core ${area} corridor</div>`;
   }
   if (placement === "surrounding") {
     const miles = typeof distanceKm === "number" && Number.isFinite(distanceKm) ? ` (${(distanceKm * 0.621371).toFixed(1)} mi from core loop)` : "";
-    return `<div style="font-size:11px;color:#9A4901;font-weight:600;margin-top:2px;">Nearby ${area}${miles}</div>`;
+    return `<div style="font-size:11px;color:#FDBA74;font-weight:600;margin-top:2px;">Nearby ${area}${miles}</div>`;
   }
-  return `<div style="font-size:11px;color:#384C8F;font-weight:600;margin-top:2px;">Elsewhere in Colorado</div>`;
+  return `<div style="font-size:11px;color:#93C5FD;font-weight:600;margin-top:2px;">Elsewhere in Colorado</div>`;
 }
 
 export type PopupProps = Partial<Omit<PillarProperties, "kind"> & Omit<PinProperties, "kind">> & {
@@ -651,16 +651,12 @@ export function renderPopupHtml(props: PopupProps): string {
     ? `<div style="margin-top:4px;font-size:12px;color:#CBD5E1;">${escapeHtml(String(props.address))}</div>`
     : "";
   const badge = placementBadge(props.placement, props.distanceKm, props.regionName || props.regionId);
-  const darkBadge = badge
-    .replaceAll("#067272", "#5EEAD4")
-    .replaceAll("#9A4901", "#FDBA74")
-    .replaceAll("#384C8F", "#93C5FD");
   return `
     <div style="color:#F8FAFC;font-size:13px;max-width:270px;line-height:1.45;">
       <div style="font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:#93C5FD;font-weight:700;">${cat} · ${escapeHtml(String(props.city ?? ""))}</div>
       <strong style="font-size:15px;color:#FFFFFF;">${title}</strong>
       ${addrLine}
-      ${darkBadge}
+      ${badge}
       ${link}
     </div>
   `.trim();

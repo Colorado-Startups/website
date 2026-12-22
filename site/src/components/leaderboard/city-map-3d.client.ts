@@ -332,13 +332,21 @@ async function mountLeaderboard3D(host: HTMLElement, root: HTMLElement, trigger:
     map.getCanvas().style.cursor = "";
   });
 
+  let loaded = false;
   map.on("error", (ev) => {
     const sid = (ev as { sourceId?: string }).sourceId;
     if (sid === "lb-sat" || sid === "lb-terrain") return;
     console.error("leaderboard 3D map error:", ev.error);
+    if (!loaded) {
+      map.remove();
+      host.hidden = true;
+      trigger.disabled = false;
+      trigger.textContent = "Try 3D city map again";
+    }
   });
 
   map.once("load", () => {
+    loaded = true;
     host.dataset.state = "open";
     trigger.hidden = true;
   });

@@ -366,6 +366,10 @@ function makeDockControl(
   const resetBtn = mk("Reset 3D camera", "Reset", () => {
     stopOrbit();
     orbitBtn.setAttribute("aria-pressed", "false");
+    state.terrainOn = true;
+    t3dBtn.setAttribute("aria-pressed", "true");
+    if (!map.getSource("cs-terrain-3d")) map.addSource("cs-terrain-3d", TERRAIN);
+    map.setTerrain({ source: "cs-terrain-3d", exaggeration: TERRAIN_EXAGGERATION });
     map.fitBounds(zone ? zoneBounds(zone) : COLORADO_BOUNDS, {
       padding: zone ? 32 : 20,
       pitch: zone ? 54 : 46,
