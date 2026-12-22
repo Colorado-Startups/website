@@ -112,7 +112,9 @@ function addOverlay(map: MlMap, zone: RegionId | undefined, state: LiveState) {
   const satBelow = firstRoadOrSymbolId(map) ?? below;
   const meta = BASEMAP_STYLES[state.basemap];
 
-  map.setProjection({ type: "globe" });
+  if (state.initialIdle) {
+    map.setProjection({ type: "globe" });
+  }
   applyLight(map, state.light);
 
   if (meta.satellite) {
@@ -347,6 +349,7 @@ function makeDockControl(
     state.terrainOn = !state.terrainOn;
     t3dBtn.setAttribute("aria-pressed", String(state.terrainOn));
     if (state.terrainOn) {
+      map.setProjection({ type: "globe" });
       enableTerrain3D(map);
       map.easeTo({ pitch: zone ? 46 : 40, bearing: zone ? -14 : -10, ...(still ? { duration: 0 } : {}) });
     } else {
@@ -372,6 +375,7 @@ function makeDockControl(
     orbitBtn.setAttribute("aria-pressed", "false");
     state.terrainOn = true;
     t3dBtn.setAttribute("aria-pressed", "true");
+    map.setProjection({ type: "globe" });
     enableTerrain3D(map);
     map.fitBounds(zone ? zoneBounds(zone) : COLORADO_BOUNDS, {
       padding: zone ? 32 : 20,
@@ -452,8 +456,8 @@ async function mount(figure: HTMLElement) {
     bounds: zone ? zoneBounds(zone) : COLORADO_BOUNDS,
     fitBoundsOptions: {
       padding: zone ? 32 : 20,
-      pitch: zone ? 46 : 40,
-      bearing: zone ? -14 : -10,
+      pitch: 0,
+      bearing: 0,
     },
     maxPitch: 75,
     cooperativeGestures: true,
@@ -552,7 +556,14 @@ async function mount(figure: HTMLElement) {
     state.initialIdle = true;
     if (state.terrainOn && !removed) {
       requestAnimationFrame(() => {
-        if (!removed && state.terrainOn) enableTerrain3D(map);
+        if (removed || !state.terrainOn) return;
+        map.setProjection({ type: "globe" });
+        enableTerrain3D(map);
+        map.easeTo({
+          pitch: zone ? 46 : 40,
+          bearing: zone ? -14 : -10,
+          duration: still ? 0 : 750,
+        });
       });
     }
   });
