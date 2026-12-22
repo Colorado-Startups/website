@@ -2,15 +2,22 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  BASEMAP_ORDER,
+  BASEMAP_STYLES,
   boundsFromCoords,
   buildBuildings3DLayerSpec,
   buildCityPillars,
+  buildEcosystemArcs,
   buildOverviewPins,
   BUILDING_LAYER_ID,
   BUILDING_MIN_ZOOM,
   clampPillarHeight,
+  COLORADO_CORRIDORS,
+  COLORADO_PEAKS,
   dedupePopupFeatures,
   firstSymbolLayerId,
+  LIGHT_PRESET_ORDER,
+  LIGHT_PRESETS,
   pickPrimaryCityCenter,
   PILLAR_MAX_HEIGHT_M,
   PILLAR_MIN_HEIGHT_M,
@@ -505,5 +512,51 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(niwotB.startups, 2);
     assert.deepEqual(niwotA.insideCounts, niwotB.insideCounts);
     assert.deepEqual(niwotA.surroundingCounts, niwotB.surroundingCounts);
+  });
+
+  it("exposes Alpine/Satellite/Night basemaps, Day/Golden/Dusk lights, peaks, corridors, and curved ecosystem arcs", () => {
+    assert.deepEqual(BASEMAP_ORDER, ["alpine", "satellite", "night"]);
+    assert.equal(BASEMAP_STYLES.satellite.satellite, true);
+    assert.match(BASEMAP_STYLES.alpine.styleUrl, /openfreemap\.org\/styles\/liberty/);
+
+    assert.deepEqual(LIGHT_PRESET_ORDER, ["day", "golden", "dusk"]);
+    assert.ok(LIGHT_PRESETS.golden.light.intensity > LIGHT_PRESETS.dusk.light.intensity);
+
+    assert.equal(COLORADO_PEAKS.features.length, 5);
+    assert.equal(COLORADO_CORRIDORS.features.length, 3);
+
+    const emptyArcs = buildEcosystemArcs([], []);
+    assert.equal(emptyArcs.features.length, 0);
+
+    const arcs = buildEcosystemArcs(
+      [
+        {
+          id: "photon-mountain",
+          name: "Photon Mountain",
+          color: "#0568A4",
+          coordinates: [[[-105.3, 39.7], [-105.0, 39.7], [-105.0, 40.0], [-105.3, 40.0], [-105.3, 39.7]]],
+        },
+        {
+          id: "space-peak",
+          name: "Space Peak",
+          color: "#7A3B8E",
+          coordinates: [[[-104.9, 38.7], [-104.7, 38.7], [-104.7, 38.9], [-104.9, 38.9], [-104.9, 38.7]]],
+        },
+        {
+          id: "helios-mesa",
+          name: "Helios Mesa",
+          color: "#067272",
+          coordinates: [[[-108.6, 39.0], [-108.4, 39.0], [-108.4, 39.2], [-108.6, 39.2], [-108.6, 39.0]]],
+        },
+      ],
+      [
+        { name: "Boulder", lon: -105.27, lat: 40.01, regionId: "photon-mountain", startups: 20, investors: 3, sponsors: 1, resources: 5, events: 2 },
+        { name: "Colorado Springs", lon: -104.82, lat: 38.83, regionId: "space-peak", startups: 10, investors: 1, sponsors: 1, resources: 3, events: 1 },
+        { name: "Grand Junction", lon: -108.55, lat: 39.06, regionId: "helios-mesa", startups: 4, investors: 0, sponsors: 0, resources: 2, events: 0 },
+      ],
+    );
+    assert.equal(arcs.features.length, 2);
+    assert.ok(arcs.features[0]!.geometry.coordinates.length >= 15);
+    assert.equal(arcs.features[0]!.properties.from, "photon-mountain");
   });
 });

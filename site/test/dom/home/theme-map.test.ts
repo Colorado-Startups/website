@@ -16,7 +16,8 @@ describe("home maps", () => {
     expect(relief.getAttribute("loading"), "the first screen's image").toBe("eager");
     expect(relief.getAttribute("fetchpriority")).toBe("high");
     expect(map.querySelector(".colorado-map__drawing svg[role='img']")).not.toBeNull();
-    expect(map.hasAttribute("data-colorado-map"), "no live map on the home page").toBe(false);
+    expect(map.hasAttribute("data-colorado-map"), "lazy 3D live map armed on the home page").toBe(true);
+    expect(map.querySelector("[data-map-open]"), "click-to-open 3D trigger").not.toBeNull();
     const hits = [...map.querySelectorAll<HTMLAnchorElement>("a.colorado-map__hit")];
     expect(hits.map((a) => a.getAttribute("href")).sort()).toEqual(REGION_IDS.map((id) => `/regions/${id}/`).sort());
     for (const a of hits) {
@@ -33,8 +34,9 @@ const table = home.querySelector<HTMLTableElement>("table[data-zone-counts]")!;
 const cardOf = (id: string) => home.querySelector(`#home-map .colorado-map__card[data-zone='${id}']`)!;
 
 describe("Region Games scoreboard on home", () => {
-  it("loads no MapLibre and no live map on home", () => {
-    expect(home.querySelector("[data-colorado-map], [data-map-canvas]")).toBeNull();
+  it("keeps MapLibre out of static home scripts (loaded lazily on demand)", () => {
+    expect(home.querySelector("[data-colorado-map]")).not.toBeNull();
+    expect(home.querySelector("[data-map-canvas]")).not.toBeNull();
     const scripts = [...home.querySelectorAll("script[src]")].map((s) => s.getAttribute("src")!);
     expect(scripts.some((s) => /maplibre/i.test(s))).toBe(false);
     for (const s of home.querySelectorAll("script:not([src])")) expect(s.textContent ?? "").not.toMatch(/maplibre/i);

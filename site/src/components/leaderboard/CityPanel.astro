@@ -24,6 +24,10 @@ const prompt = "Choose a city on the map to list its companies.";
 {/* The phone row of city buttons. Drawn here, not by the script, so it takes
     its room at load (no layout shift); it shows only with scripting on and
     below 40rem, and city-map.ts wires it. */}
+<div class="lb-map3d" data-lb-map3d-wrap>
+  <button type="button" class="lb-map3d__open" data-lb-map3d-open hidden>Explore 3D city map</button>
+  <div class="lb-map3d__canvas" data-lb-map3d-canvas hidden aria-label="Interactive 3D Colorado city towers map"></div>
+</div>
 <div class="city-map__chips" role="toolbar" aria-label="Cities on the map" data-city-chips>
   {
     cities.map(({ city, companies }) => (
@@ -53,11 +57,56 @@ const prompt = "Choose a city on the map to list its companies.";
 
 <script>
   import { initCityMaps } from "./city-map";
+  import { initLeaderboardCityMap3D } from "./city-map-3d.client";
 
   initCityMaps();
+  initLeaderboardCityMap3D();
 </script>
 
 <style>
+  .lb-map3d {
+    margin-block: var(--s-3);
+  }
+  .lb-map3d__open {
+    min-height: var(--size-tap);
+    padding-inline: var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lb-map3d__canvas {
+    width: 100%;
+    height: clamp(340px, 50vh, 520px);
+    margin-top: var(--s-2);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+  :global(.lb-map3d__dock) {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(12, 23, 52, 0.88);
+    backdrop-filter: blur(8px);
+  }
+  :global(.lb-map3d__dock button) {
+    min-height: 1.85rem;
+    padding: 0 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
   .city-panel {
     display: none;
     max-width: 720px;
@@ -70,7 +119,50 @@ const prompt = "Choose a city on the map to list its companies.";
     background: var(--c-ground);
   }
   @media (scripting: enabled) {
-    .city-panel {
+    .lb-map3d {
+    margin-block: var(--s-3);
+  }
+  .lb-map3d__open {
+    min-height: var(--size-tap);
+    padding-inline: var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lb-map3d__canvas {
+    width: 100%;
+    height: clamp(340px, 50vh, 520px);
+    margin-top: var(--s-2);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+  :global(.lb-map3d__dock) {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(12, 23, 52, 0.88);
+    backdrop-filter: blur(8px);
+  }
+  :global(.lb-map3d__dock button) {
+    min-height: 1.85rem;
+    padding: 0 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .city-panel {
       display: block;
     }
   }

@@ -88,7 +88,7 @@ const surroundingTotal = payload.counts
         <span class="kpi"><strong>{payload.counts?.totalPins ?? payload.pins.length}</strong> Mapped Addresses</span>
       </div>
 
-      <div class="map-shell" data-map3d-root>
+      <div class="map-shell" data-map3d-root data-map3d-auto>
         <div class="toolbar">
           <button type="button" class="open-btn" data-map3d-open hidden>Open 3D Interactive Map</button>
           <div class="filters" data-map3d-filters hidden role="group" aria-label="Filter map layers">
@@ -249,42 +249,68 @@ const surroundingTotal = payload.counts
   }
   .live-canvas {
     width: 100%;
-    height: clamp(360px, 60vh, 560px);
+    height: clamp(440px, 68vh, 660px);
   }
   .live-canvas[data-state="open"] + .poster {
     display: none;
   }
-  :global(.ws-map3d-controls) {
+  :global(.ws-map3d-dock) {
     position: relative;
     z-index: 4;
     pointer-events: auto;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(2.5rem, auto));
+    display: flex;
+    flex-direction: column;
     gap: 0.25rem;
     padding: 0.35rem;
-    background: var(--c-surface);
-    border: var(--line-hair) solid var(--c-rule);
-    border-radius: var(--r-bevel);
+    background: rgba(12, 23, 52, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 26px rgba(0, 12, 48, 0.35);
   }
   :global(.live-canvas .maplibregl-ctrl-top-right) {
     z-index: 4;
   }
-  :global(.ws-map3d-controls button) {
+  :global(.ws-map3d-dock button) {
+    min-width: 3.1rem;
     min-height: 2rem;
-    padding: 0 0.35rem;
-    border: var(--line-hair) solid var(--c-rule);
-    border-radius: 4px;
-    background: var(--c-ground);
-    color: var(--c-text);
-    font-size: 0.8rem;
+    padding: 0 0.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 0.74rem;
+    font-weight: 600;
     cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
   }
-  :global(.live-canvas .ws-map3d-controls button[aria-pressed="true"]),
-  :global(.live-canvas .ws-map3d-controls button[aria-pressed="true"]:hover),
-  :global(.live-canvas .ws-map3d-controls button[aria-pressed="true"]:active) {
-    background: var(--c-accent);
+  :global(.ws-map3d-dock button:hover) {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  :global(.live-canvas .ws-map3d-dock button[aria-pressed="true"]),
+  :global(.live-canvas .ws-map3d-dock button[aria-pressed="true"]:hover),
+  :global(.live-canvas .ws-map3d-dock button[aria-pressed="true"]:active) {
+    background: var(--c-accent, #d4af37);
+    border-color: var(--c-accent, #d4af37);
     color: #001970;
-    font-weight: 700;
+    font-weight: 800;
+  }
+  :global(.ws-glass-popup .maplibregl-popup-content) {
+    background: rgba(12, 23, 52, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    color: #f8fafc;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 14px 34px rgba(0, 10, 40, 0.45);
+    padding: 0.75rem 0.9rem;
+  }
+  :global(.ws-glass-popup .maplibregl-popup-tip) {
+    border-top-color: rgba(12, 23, 52, 0.92);
+  }
+  :global(.ws-glass-popup .maplibregl-popup-close-button) {
+    color: #cbd5e1;
+    font-size: 1rem;
+    padding: 0.25rem 0.45rem;
   }
   :global(.ws-hud) {
     position: absolute;
