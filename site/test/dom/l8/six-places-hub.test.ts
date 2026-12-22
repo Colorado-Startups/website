@@ -81,10 +81,11 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
     expect(cards).toHaveLength(42);
     const extraRows = [...page.querySelectorAll<HTMLElement>("#ecosystem-investors .ecosystem-investor-row")];
     expect(extraRows.length).toBeGreaterThan(0);
-    const yellowDuck = extraRows.find((r) => text(r.querySelector("h3")) === "Yellow Duck Capital");
-    expect(yellowDuck?.dataset.region).toBe("fusion-canyon");
-    expect(yellowDuck?.dataset.city).toBe("Loveland");
-    expect(page.querySelector('[data-investor-city] option[value="Loveland"]')).not.toBeNull();
+    const pioneerFund = extraRows.find((r) => text(r.querySelector("h3")) === "Pioneer Fund");
+    expect(pioneerFund?.dataset.region).toBe("space-peak");
+    expect(pioneerFund?.dataset.city).toBe("Colorado Springs");
+    expect(page.querySelector('[data-investor-city] option[value="Colorado Springs"]')).not.toBeNull();
+    expect(extraRows.some((r) => text(r.querySelector("h3")) === "Yellow Duck Capital")).toBe(false);
     expect(extraRows.some((r) => text(r.querySelector("h3")) === "Boulder Food Group Partners")).toBe(false);
     expect(extraRows.some((r) => text(r.querySelector("h3")) === "FirstMile Ventures")).toBe(false);
     expect(extraRows.some((r) => text(r.querySelector("h3")) === "Grotech")).toBe(false);
@@ -98,8 +99,8 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
         extraRows.filter((r) => r.dataset.region === regionId).length;
       expect(Number(text(kpi.querySelector(".region-kpis__n"))), regionId).toBe(expectedCount);
     }
-    expect(Number(text(page.querySelector('[data-region-kpi="fusion-canyon"] .region-kpis__n')))).toBe(1);
-    expect(Number(text(page.querySelector('[data-region-kpi="photon-mountain"] .region-kpis__n')))).toBe(47);
+    expect(Number(text(page.querySelector('[data-region-kpi="fusion-canyon"] .region-kpis__n')))).toBe(0);
+    expect(Number(text(page.querySelector('[data-region-kpi="photon-mountain"] .region-kpis__n')))).toBe(46);
     const md = readDist("investors/index.md");
     expect(md).toContain("# Colorado startup investors");
     expect(md).toContain("Ecosystem investor listings");
