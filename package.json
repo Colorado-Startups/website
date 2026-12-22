@@ -52,7 +52,9 @@
     "zod": "^4.6.7",
     "@maplibre/geojson-vt": "6.3.0",
     "@maplibre/maplibre-gl-style-spec": "26.4.4",
-    "css-what": "8.1.0"
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
   },
   "allowScripts": {
     "msw": false,
