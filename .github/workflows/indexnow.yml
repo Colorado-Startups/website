@@ -98,18 +98,18 @@ jobs:
           const outFile = process.env.OUT_FILE;
           if (!outFile) throw new Error("OUT_FILE is unset");
 
-          const fetchOpts = {
+          const fetchOpts = () => ({
             headers: { "Cache-Control": "no-cache" },
             redirect: "error",
             signal: AbortSignal.timeout(15_000),
-          };
+          });
 
           const keyUrl = `https://coloradostartups.org/${key}.txt`;
           let verified = false;
           let lastStatus = "none";
           for (let attempt = 1; attempt <= 6; attempt += 1) {
             try {
-              const res = await fetch(keyUrl, fetchOpts);
+              const res = await fetch(keyUrl, fetchOpts());
               lastStatus = String(res.status);
               if (res.status === 200) {
                 const body = (await res.text()).trim();
@@ -129,7 +129,7 @@ jobs:
             throw new Error(`Live IndexNow key file check failed (last status: ${lastStatus})`);
           }
 
-          const indexRes = await fetch("https://coloradostartups.org/sitemap-index.xml", fetchOpts);
+          const indexRes = await fetch("https://coloradostartups.org/sitemap-index.xml", fetchOpts());
           if (!indexRes.ok) throw new Error(`Failed to fetch sitemap-index.xml: HTTP ${indexRes.status}`);
           const indexXml = await indexRes.text();
           const childUrls = [...indexXml.matchAll(/<loc>(https:\/\/coloradostartups\.org\/[^<]+)<\/loc>/g)]
@@ -138,7 +138,7 @@ jobs:
 
           const chunks = [];
           for (const url of childUrls) {
-            const res = await fetch(url, fetchOpts);
+            const res = await fetch(url, fetchOpts());
             if (!res.ok) throw new Error(`Failed to fetch child sitemap ${url}: HTTP ${res.status}`);
             chunks.push(await res.text());
           }
