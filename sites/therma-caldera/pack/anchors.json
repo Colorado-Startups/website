@@ -1,7 +1,7 @@
 {
   "region": "therma-caldera",
   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "updated": "2026-12-19",
+  "updated": "2026-12-22",
   "anchors": [
     {
       "id": "florida-mesa-geothermal",
@@ -197,13 +197,13 @@
         "text": "Durango accelerator and mentoring program helping high-growth Southwest Colorado companies scale and raise regional capital.",
         "sourceUrl": "https://www.goscape.org/",
         "sourceTitle": "SCAPE",
-        "read": "2026-12-10"
+        "read": "2026-12-22"
       },
       "sources": [
         {
           "title": "SCAPE",
           "url": "https://www.goscape.org/",
-          "read": "2026-12-10"
+          "read": "2026-12-22"
         },
         {
           "title": "Colorado Startups Resources data",
@@ -212,8 +212,8 @@
         }
       ],
       "location": {
-        "lat": 37.276,
-        "lon": -107.876,
+        "lat": 37.272723,
+        "lon": -107.881003,
         "precision": "point"
       }
     },
@@ -229,13 +229,13 @@
         "text": "The seed-stage investment arm of SCAPE in Durango, funding companies that complete its Southwest Colorado accelerator cohorts.",
         "sourceUrl": "https://www.goscape.org/invest",
         "sourceTitle": "SCAPE Invest",
-        "read": "2026-12-10"
+        "read": "2026-12-22"
       },
       "sources": [
         {
           "title": "SCAPE Invest",
           "url": "https://www.goscape.org/invest",
-          "read": "2026-12-10"
+          "read": "2026-12-22"
         },
         {
           "title": "Colorado Startups Investors data",
@@ -244,8 +244,8 @@
         }
       ],
       "location": {
-        "lat": 37.276,
-        "lon": -107.876,
+        "lat": 37.272723,
+        "lon": -107.881003,
         "precision": "point"
       }
     },
