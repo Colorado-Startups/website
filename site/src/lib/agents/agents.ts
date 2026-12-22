@@ -76,7 +76,7 @@ export interface ProjectAgent {
   note: string;
   repo: string;
   repoUrl: string;
-  /** Art key for the brand's social card, e.g. "brand/claudius". */
+  /** Art key for the brand's social card, e.g. "brand/link". */
   card: string;
   cardAlt: string;
   install: readonly InstallPath[];
@@ -120,19 +120,6 @@ export const KEEPER_HOMES: Readonly<Record<KeeperId, { href: string; label: stri
  * Colorado-Startups/linken); the tests tie the key and each `steps` URL to it.
  */
 export const PROJECT_README: Readonly<Record<string, { what: string; note: string; install: readonly InstallPath[] }>> = {
-  "Colorado-Startups/claudius": {
-    // README line 3, after "The Claude pack for Git Crafter:". Note: the repo's own description.
-    what: "Claude Code templates, Quality tabs and Process maps for a GitHub repo that agents drive from the Claude desktop app.",
-    note: "Not an Anthropic product.",
-    install: [
-      {
-        app: "Claude Code",
-        // README "What it is", the Plugin row.
-        commands: ["claude plugin marketplace add Colorado-Startups/claudius", "claude plugin install claudius@claudius"],
-        steps: "https://github.com/Colorado-Startups/claudius#what-it-is",
-      },
-    ],
-  },
   "Colorado-Startups/linken": {
     // README's "Clean up" row, then its second tagline sentence. Note: the repo's "macOS" and the README's last line.
     what: "Keeps the contacts who matter, removes clear spam, paced. Nothing posts until you click.",

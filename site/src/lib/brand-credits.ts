@@ -60,7 +60,6 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["therma-caldera"], picture: "Therma Caldera's region scene: sky brachiosaurs and gentle giants building a trail; placeholder painting pending Durango geothermal art refresh (public-domain photo by Victoria Stauffenberg, NPS, edited).", made: FIBO_PLACE },
   { names: ["helios-mesa-512"], picture: "Helios Mesa's crest: a geometric flat-top mesa on a Bluebird shield.", made: "Geometric placeholder drawn with Pillow (CC0-1.0, brand decision 140)." },
   { names: ["helios-mesa"], picture: "Helios Mesa's region scene: Colorado National Monument and the Grand Valley below Grand Mesa (public-domain photo by Victoria Stauffenberg, NPS, edited).", made: FIBO_PLACE },
-  { names: ["claudius"], picture: "Claudius's card: a gnome engineer and loyal companion, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["link"], picture: "Linken's card: a cobalt-tunic elf scout hero on a sunlit Colorado foothills trail, in the game style.", made: GEMINI_IMAGE },
   { names: ["legallas"], picture: "Legallas's card: an elf ranger, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["webseidon"], picture: "Webseidon's card: a harbor warden, in the game style.", made: TEXT_TO_IMAGE },
