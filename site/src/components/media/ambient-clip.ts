@@ -95,7 +95,12 @@ export function initAmbientClips(
   deps: Partial<AmbientClipDeps> = {},
 ): () => void {
   const mm = deps.matchMedia ?? ((q: string) => window.matchMedia(q));
-  if (!shouldPlayAmbientClip(mm)) return () => undefined;
+  if (!shouldPlayAmbientClip(mm)) {
+    for (const toggle of root.querySelectorAll<HTMLElement>("[data-ambient-clip-toggle]")) {
+      toggle.hidden = true;
+    }
+    return () => undefined;
+  }
 
   const containers = [...root.querySelectorAll<HTMLElement>("[data-ambient-clip]")].filter(
     (el) => el.dataset.clipInit !== "true",
@@ -136,6 +141,8 @@ export function initAmbientClips(
         .then(() => {
           if (!state.held && state.onScreen && !isHidden(state.container)) {
             state.container.dataset.clipPlaying = "true";
+          } else {
+            state.video.pause();
           }
         })
         .catch(() => undefined);

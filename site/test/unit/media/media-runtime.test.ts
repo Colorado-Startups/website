@@ -439,4 +439,27 @@ describe("initAmbientClips", () => {
     expect(pause).toHaveBeenCalled();
     expect(container.dataset.clipPlaying).toBeUndefined();
   });
+
+  it("skips observation and hides toggle under navigator.connection.saveData", () => {
+    const { document, toggle, play } = setupDom();
+    const fake = makeFakeObserverFactory();
+    const original = Object.getOwnPropertyDescriptor(navigator, "connection");
+    Object.defineProperty(navigator, "connection", {
+      configurable: true,
+      value: { saveData: true },
+    });
+    try {
+      initAmbientClips(document, {
+        matchMedia: () => ({ matches: false }),
+        createObserver: fake.createObserver,
+      });
+    } finally {
+      if (original) Object.defineProperty(navigator, "connection", original);
+      else delete (navigator as Navigator & { connection?: unknown }).connection;
+    }
+
+    expect(fake.observed).toHaveLength(0);
+    expect(play).not.toHaveBeenCalled();
+    expect(toggle.hidden).toBe(true);
+  });
 });

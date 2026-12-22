@@ -36,6 +36,7 @@ export function loadSite(root: string, id: string): SiteFile {
 /** Path to a region site's pinned Brand favicon.ico under `root`. */
 export function regionFaviconPath(root: string, id: string): string {
   const site = loadSite(root, id);
+  if (!/^[a-z0-9-]+$/.test(site.id)) throw new Error(`invalid site id for favicon: ${site.id}`);
   return join(root, "site/public/art/brand/favicons", site.id, "favicon.ico");
 }
 

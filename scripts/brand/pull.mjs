@@ -44,8 +44,11 @@ export function outDir(path) {
   if (path.startsWith("dist/clips/") && path.endsWith(".json")) return CLIPS_DATA_OUT;
   if (path.startsWith("dist/3d/")) return THREED_OUT;
   if (path.startsWith("dist/favicons/")) {
-    const sub = path.slice("dist/favicons/".length).split("/")[0];
-    return sub ? join(FAVICONS_OUT, sub) : FAVICONS_OUT;
+    const parts = path.slice("dist/favicons/".length).split("/");
+    if (parts.length !== 2 || !/^[a-z0-9-]+$/.test(parts[0]) || !parts[1] || parts[1] === "." || parts[1] === "..") {
+      throw new Error(`invalid favicon path: ${path}`);
+    }
+    return join(FAVICONS_OUT, parts[0]);
   }
   return OUT;
 }
@@ -211,6 +214,14 @@ function selfTest() {
     writeFileSync(join(dir, photonFavDir, "favicon.ico"), photonFavicon);
     writeFileSync(join(dir, spaceFavDir, "favicon.ico"), spaceFavicon);
     const targets = Object.keys(mediaLock.files).map((p) => join(outDir(p), basename(p)));
+    const badFaviconRejected = ["dist/favicons/../evil/favicon.ico", "dist/favicons/a/b/favicon.ico", "dist/favicons/favicon.ico"].every((badPath) => {
+      try {
+        outDir(badPath);
+        return false;
+      } catch {
+        return true;
+      }
+    });
     const mediaRouted =
       outDir("dist/rive/crest-master.riv") === RIVE_OUT &&
       outDir("dist/rive/crest-master-poster.jpg") === RIVE_OUT &&
@@ -222,6 +233,7 @@ function selfTest() {
       outDir("dist/3d/colorado-startups-poster.jpg") === THREED_OUT &&
       outDir("dist/favicons/photon-mountain/favicon.ico") === photonFavDir &&
       outDir("dist/favicons/space-peak/favicon.ico") === spaceFavDir &&
+      badFaviconRejected &&
       sizesFor("dist/rive/crest-master.riv", 600) === null &&
       sizesFor("dist/rive/crest-master-poster.jpg", 600) === null &&
       sizesFor("dist/rive/crest-master.json", 600) === null &&
