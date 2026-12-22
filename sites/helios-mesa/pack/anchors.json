@@ -1,7 +1,7 @@
 {
   "region": "helios-mesa",
   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "updated": "2026-12-19",
+  "updated": "2026-12-22",
   "anchors": [
     {
       "id": "cmu-geo-exchange",
@@ -74,18 +74,18 @@
         "text": "Grand Junction entrepreneurship hub supporting Mesa County startups with incubation workspace, advising, workshops, and access to the Business Loan Fund of Mesa County.",
         "sourceUrl": "https://gjincubator.org/",
         "sourceTitle": "Business Incubator Center",
-        "read": "2026-12-19"
+        "read": "2026-12-22"
       },
       "sources": [
         {
           "title": "Business Incubator Center",
           "url": "https://gjincubator.org/",
-          "read": "2026-12-19"
+          "read": "2026-12-22"
         }
       ],
       "location": {
-        "lat": 39.0928,
-        "lon": -108.5458,
+        "lat": 39.041833,
+        "lon": -108.571909,
         "precision": "point"
       }
     },
@@ -101,18 +101,18 @@
         "text": "Economic development organization for Grand Junction, Fruita, Palisade, and Mesa County supporting relocating and scaling businesses across the Grand Valley.",
         "sourceUrl": "https://www.gjep.org/",
         "sourceTitle": "Grand Junction Economic Partnership",
-        "read": "2026-12-19"
+        "read": "2026-12-22"
       },
       "sources": [
         {
           "title": "Grand Junction Economic Partnership",
           "url": "https://www.gjep.org/",
-          "read": "2026-12-19"
+          "read": "2026-12-22"
         }
       ],
       "location": {
-        "lat": 39.0672,
-        "lon": -108.5664,
+        "lat": 39.067892,
+        "lon": -108.562518,
         "precision": "point"
       }
     },
@@ -182,18 +182,18 @@
         "text": "No-cost business consulting, capital readiness coaching, and founder training across Western Colorado as part of the Colorado SBDC network.",
         "sourceUrl": "https://www.coloradosbdc.org/centers/western-colorado-sbdc",
         "sourceTitle": "Western Colorado SBDC",
-        "read": "2026-12-19"
+        "read": "2026-12-22"
       },
       "sources": [
         {
           "title": "Western Colorado SBDC",
           "url": "https://www.coloradosbdc.org/centers/western-colorado-sbdc",
-          "read": "2026-12-19"
+          "read": "2026-12-22"
         }
       ],
       "location": {
-        "lat": 39.0928,
-        "lon": -108.5458,
+        "lat": 39.041833,
+        "lon": -108.571909,
         "precision": "point"
       }
     },
