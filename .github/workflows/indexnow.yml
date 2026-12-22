@@ -14,8 +14,6 @@ on:
       - "packages/**"
       - "art/**"
       - "01_doctrine/brand_tokens.yaml"
-      - "scripts/seo/indexnow.mjs"
-      - ".github/workflows/indexnow.yml"
   pull_request:
     paths:
       - "scripts/seo/indexnow.mjs"
@@ -81,10 +79,17 @@ jobs:
         env:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           OUT_FILE: ${{ runner.temp }}/sitemap.xml
+          VERIFY_SCRIPT: ${{ runner.temp }}/indexnow-verify.mjs
         run: |
-          node --input-type=module - <<'NODE'
+          set -euo pipefail
+          cat <<'NODE' > "$VERIFY_SCRIPT"
           import { writeFileSync } from "node:fs";
-          import { validateKey, verifyPublicKeyFile } from "./scripts/seo/indexnow.mjs";
+          import path from "node:path";
+          import { pathToFileURL } from "node:url";
+
+          const { validateKey, verifyPublicKeyFile } = await import(
+            pathToFileURL(path.resolve("scripts/seo/indexnow.mjs")).href
+          );
 
           const key = (process.env.INDEXNOW_KEY ?? "").trim();
           validateKey(key);
@@ -93,12 +98,18 @@ jobs:
           const outFile = process.env.OUT_FILE;
           if (!outFile) throw new Error("OUT_FILE is unset");
 
+          const fetchOpts = () => ({
+            headers: { "Cache-Control": "no-cache" },
+            redirect: "error",
+            signal: AbortSignal.timeout(15_000),
+          });
+
           const keyUrl = `https://coloradostartups.org/${key}.txt`;
           let verified = false;
           let lastStatus = "none";
           for (let attempt = 1; attempt <= 6; attempt += 1) {
             try {
-              const res = await fetch(keyUrl, { headers: { "Cache-Control": "no-cache" } });
+              const res = await fetch(keyUrl, fetchOpts());
               lastStatus = String(res.status);
               if (res.status === 200) {
                 const body = (await res.text()).trim();
@@ -118,9 +129,7 @@ jobs:
             throw new Error(`Live IndexNow key file check failed (last status: ${lastStatus})`);
           }
 
-          const indexRes = await fetch("https://coloradostartups.org/sitemap-index.xml", {
-            headers: { "Cache-Control": "no-cache" },
-          });
+          const indexRes = await fetch("https://coloradostartups.org/sitemap-index.xml", fetchOpts());
           if (!indexRes.ok) throw new Error(`Failed to fetch sitemap-index.xml: HTTP ${indexRes.status}`);
           const indexXml = await indexRes.text();
           const childUrls = [...indexXml.matchAll(/<loc>(https:\/\/coloradostartups\.org\/[^<]+)<\/loc>/g)]
@@ -129,13 +138,14 @@ jobs:
 
           const chunks = [];
           for (const url of childUrls) {
-            const res = await fetch(url, { headers: { "Cache-Control": "no-cache" } });
+            const res = await fetch(url, fetchOpts());
             if (!res.ok) throw new Error(`Failed to fetch child sitemap ${url}: HTTP ${res.status}`);
             chunks.push(await res.text());
           }
           writeFileSync(outFile, chunks.join("\n"), "utf8");
           console.log(`Fetched ${childUrls.length} live sitemap file(s).`);
           NODE
+          node "$VERIFY_SCRIPT"
 
       - name: Submit live sitemap URLs to IndexNow
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
