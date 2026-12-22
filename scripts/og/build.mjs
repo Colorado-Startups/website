@@ -124,13 +124,22 @@ function findArtFile(key) {
   return undefined;
 }
 
+const AVATAR_PROVENANCE = { "avatars/linken": "brand/link" };
+
 async function background(card) {
   const own = card.art ? findArtFile(card.art) : null;
   const artKey = own ? card.art : FALLBACK_ART;
   const file = own ?? findArtFile(FALLBACK_ART);
   if (!file) return fail(3, `no art for card "${card.id}" and no ${FALLBACK_ART} art to fall back on`);
   const meta = await sharp(file).metadata();
-  const xmp = meta.xmp ? meta.xmp.toString("utf8") : null;
+  let xmp = meta.xmp ? meta.xmp.toString("utf8") : null;
+  if (!xmp && AVATAR_PROVENANCE[artKey]) {
+    const provFile = findArtFile(AVATAR_PROVENANCE[artKey]);
+    if (provFile) {
+      const provMeta = await sharp(provFile).metadata();
+      xmp = provMeta.xmp ? provMeta.xmp.toString("utf8") : null;
+    }
+  }
   if (meta.height >= meta.width) {
     // A keeper portrait or square avatar stands at the right on the brand's blue ground.
     const place = portraitPlacement(meta.width, meta.height, CARD.width, CARD.height);

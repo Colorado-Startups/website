@@ -1,7 +1,7 @@
 // L7 over the built site (run `npm run build` first; test:content does): every
 // page's og:image points at a card that exists, whatever expression or default
 // produced the name. Cards come from scripts/og/build.mjs into site/public/og/.
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -60,4 +60,10 @@ describe("og:image on every built page", () => {
       expect(new URL(ogImage(page!.html) as string).pathname).toBe(`/og/${card}.jpg`);
     });
   }
+
+  it("embeds AI provenance XMP inside /og/linken-app.jpg", () => {
+    const raw = readFileSync(path.join(DIST_DIR, "og/linken-app.jpg")).toString("latin1");
+    expect(raw).toContain("trainedAlgorithmicMedia");
+    expect(raw).toContain("Gemini Image Generation");
+  });
 });
