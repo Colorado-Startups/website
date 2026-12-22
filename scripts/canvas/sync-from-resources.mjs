@@ -54,7 +54,6 @@ export const RESOURCE_TYPES = [
   "tool",
   "other",
 ];
-const SOURCES = new Set(["canvas-2026", "suggestion", "cs"]);
 const STATUSES = new Set(["active", "review", "dead"]);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -180,7 +179,7 @@ export function validateCanonicalRecords(records) {
         errors.push(`${label}: invalid tags`);
       }
     }
-    if (!SOURCES.has(r.source)) {
+    if (typeof r.source !== "string" || r.source.length === 0 || r.source.length > 80 || !SLUG_RE.test(r.source)) {
       errors.push(`${label}: invalid source ${JSON.stringify(r.source)}`);
     }
     const status = r.status ?? "active";
