@@ -1,0 +1,145 @@
+name: indexnow
+
+# ADVISORY. Submits live coloradostartups.org sitemap URLs to api.indexnow.org
+# (max 10,000 URLs per batch) after Cloudflare Workers Builds finishes deploying
+# main. On pull requests, runs only the offline CLI self-test without accessing
+# INDEXNOW_KEY.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "data/**"
+      - "packages/**"
+      - "art/**"
+      - "01_doctrine/brand_tokens.yaml"
+      - "scripts/seo/indexnow.mjs"
+      - ".github/workflows/indexnow.yml"
+  pull_request:
+    paths:
+      - "scripts/seo/indexnow.mjs"
+      - "site/public/*.txt"
+      - ".github/workflows/indexnow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  indexnow:
+    name: indexnow
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Self-test IndexNow CLI (offline)
+        run: node scripts/seo/indexnow.mjs --self-test
+
+      - name: Wait for Cloudflare Workers Builds deploy on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 24); do
+            state="$(gh api "repos/${REPO}/commits/${SHA}/check-runs?per_page=100" \
+              --jq '([.check_runs[] | select(.name == "Workers Builds: coloradostartups-site")][0] // {}) | "\(.status // "pending") \(.conclusion // "none")"')"
+            status="${state%% *}"
+            conclusion="${state#* }"
+            echo "Attempt ${attempt}/24: Workers Builds: coloradostartups-site status=${status} conclusion=${conclusion}"
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then
+                exit 0
+              fi
+              echo "::warning title=IndexNow skipped::Cloudflare deploy ended with conclusion=${conclusion}; not submitting stale URLs."
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "::warning title=IndexNow skipped::Timed out waiting for Workers Builds: coloradostartups-site on ${SHA}."
+          exit 1
+
+      - name: Verify live key file and fetch live sitemap
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          OUT_FILE: ${{ runner.temp }}/sitemap.xml
+        run: |
+          node --input-type=module - <<'NODE'
+          import { writeFileSync } from "node:fs";
+          import { validateKey, verifyPublicKeyFile } from "./scripts/seo/indexnow.mjs";
+
+          const key = (process.env.INDEXNOW_KEY ?? "").trim();
+          validateKey(key);
+          verifyPublicKeyFile(key);
+
+          const outFile = process.env.OUT_FILE;
+          if (!outFile) throw new Error("OUT_FILE is unset");
+
+          const keyUrl = `https://coloradostartups.org/${key}.txt`;
+          let verified = false;
+          let lastStatus = "none";
+          for (let attempt = 1; attempt <= 6; attempt += 1) {
+            try {
+              const res = await fetch(keyUrl, { headers: { "Cache-Control": "no-cache" } });
+              lastStatus = String(res.status);
+              if (res.status === 200) {
+                const body = (await res.text()).trim();
+                if (body === key) {
+                  verified = true;
+                  console.log(`Live key verification file served HTTP 200 and matched (attempt ${attempt}/6).`);
+                  break;
+                }
+                lastStatus = "200-body-mismatch";
+              }
+            } catch (err) {
+              lastStatus = err instanceof Error ? err.name : "fetch-error";
+            }
+            if (attempt < 6) await new Promise((r) => setTimeout(r, 5000));
+          }
+          if (!verified) {
+            throw new Error(`Live IndexNow key file check failed (last status: ${lastStatus})`);
+          }
+
+          const indexRes = await fetch("https://coloradostartups.org/sitemap-index.xml", {
+            headers: { "Cache-Control": "no-cache" },
+          });
+          if (!indexRes.ok) throw new Error(`Failed to fetch sitemap-index.xml: HTTP ${indexRes.status}`);
+          const indexXml = await indexRes.text();
+          const childUrls = [...indexXml.matchAll(/<loc>(https:\/\/coloradostartups\.org\/[^<]+)<\/loc>/g)]
+            .map((m) => m[1].replaceAll("&amp;", "&"));
+          if (childUrls.length === 0) throw new Error("No child sitemap URLs found in sitemap-index.xml");
+
+          const chunks = [];
+          for (const url of childUrls) {
+            const res = await fetch(url, { headers: { "Cache-Control": "no-cache" } });
+            if (!res.ok) throw new Error(`Failed to fetch child sitemap ${url}: HTTP ${res.status}`);
+            chunks.push(await res.text());
+          }
+          writeFileSync(outFile, chunks.join("\n"), "utf8");
+          console.log(`Fetched ${childUrls.length} live sitemap file(s).`);
+          NODE
+
+      - name: Submit live sitemap URLs to IndexNow
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          SITEMAP_FILE: ${{ runner.temp }}/sitemap.xml
+        run: node scripts/seo/indexnow.mjs --submit --sitemap "$SITEMAP_FILE"

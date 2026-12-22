@@ -1,6 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // @ts-expect-error stdlib .mjs CLI helper
@@ -70,5 +71,15 @@ describe("scripts/seo/indexnow.mjs", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("commits exactly one valid public IndexNow verification file matching its filename", () => {
+    const publicDir = fileURLToPath(new URL("../../public", import.meta.url));
+    const keyFiles = readdirSync(publicDir).filter(
+      (name) => name.endsWith(".txt") && name !== "robots.txt" && /^[A-Za-z0-9-]{8,128}$/.test(name.slice(0, -4)),
+    );
+    expect(keyFiles).toHaveLength(1);
+    const stem = keyFiles[0].slice(0, -4);
+    expect(verifyPublicKeyFile(stem, publicDir)).toBe(path.join(publicDir, keyFiles[0]));
   });
 });
