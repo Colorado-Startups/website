@@ -5,8 +5,12 @@ import YAML from "yaml";
 
 import {
   AI_APPS,
+  AI_HOST_GROUPS,
   buyState,
+  HOST_ARCHITECTURE,
   isPlaceholder,
+  META_DESCRIPTION,
+  PRICING_TIERS,
   SALE,
   storeProblem,
   STORES,
@@ -56,5 +60,13 @@ describe("/resourzeus-app/ config", () => {
     for (const banned of ALLOW_LIST.never_offer) {
       expect((AI_APPS as readonly string[]).map((a) => a.toLowerCase()).includes(banned.toLowerCase())).toBe(false);
     }
+  });
+
+  it("keeps META_DESCRIPTION LinkedIn-ready (140 to 155 chars), AI_HOST_GROUPS synced, and 3 pricing tiers", () => {
+    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(140);
+    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(155);
+    expect([...AI_HOST_GROUPS.flatMap((g) => g.hosts)].sort()).toEqual([...AI_APPS].sort());
+    expect(HOST_ARCHITECTURE.summary).toContain(String(AI_APPS.length));
+    expect(PRICING_TIERS.map((t) => t.price)).toEqual(["$99.99", "$499.99", "$0"]);
   });
 });

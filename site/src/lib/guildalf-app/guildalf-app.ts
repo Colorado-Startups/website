@@ -6,6 +6,7 @@
 // Free Linux builds (.AppImage and .deb) publish from Colorado-Startups/guildalf releases.
 // No Flathub listing and no Stripe checkout.
 // Tracked under Colorado-Startups/website#243 and Colorado-Startups/guildalf-pro#3.
+import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
 import { PRICING } from "../colympus/colympus";
 import { PROJECT_AGENTS } from "../agents/agents";
 
@@ -21,6 +22,9 @@ export const SALE = {
   price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
+
+export const META_DESCRIPTION =
+  "Guildalf runs open-source founder forums and Sparks karma on $0 Cloudflare Workers with Remote /mcp. Nothing deploys without Approve. In Colympus.";
 
 export type Os = "mac" | "windows";
 
@@ -93,6 +97,112 @@ export const AI_APPS = [
   "AnythingLLM",
   "open-weight models",
 ] as const;
+
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["Claude", "Antigravity", "Gemini"],
+  },
+  {
+    id: "ide-enterprise",
+    label: "IDE, CLI & Enterprise",
+    tone: "sky",
+    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
+  },
+  {
+    id: "local-open-weight",
+    label: "Local Open-Weight",
+    tone: "pine",
+    hosts: ["LM Studio", "AnythingLLM", "open-weight models"],
+  },
+];
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on free Cloudflare Workers, D1, and R2.`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your community forum, member records, and webhooks stay in approved jurisdictions.",
+};
+
+export const HIGHLIGHTS: readonly HighlightCard[] = [
+  {
+    id: "peer-halls",
+    badge: "Community",
+    tone: "gold",
+    name: "L0-L5 Peer Halls & Tiers",
+    focus: "Structured founder halls, transparent trust levels, and FTS5 search running on your own Cloudflare D1 database.",
+  },
+  {
+    id: "sparks-karma",
+    badge: "Engagement",
+    tone: "copper",
+    name: "30-Day Sparks Karma",
+    focus: "Signed GitHub merged-PR webhooks and community contributions award resetting 30-day Sparks automatically.",
+  },
+  {
+    id: "remote-mcp",
+    badge: "AI Native",
+    tone: "sky",
+    name: "Remote /mcp & Bridges",
+    focus: "Connect desktop AI tools over Streamable HTTP /mcp with optional Discourse bridge and 8 built-in trophies.",
+  },
+];
+
+export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "single",
+    badge: "Single Teammate",
+    tone: "gold",
+    featured: true,
+    name: "Guildalf in Colympus",
+    price: SALE.price,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Mac App Store & Microsoft Store",
+      "Guided Workers, D1, R2 & webhook setup",
+      `Every ${SALE.updates} update inside Colympus`,
+      `One-click /mcp pairing for ${AI_APPS.length} AI hosts`,
+    ],
+    ctaLabel: "Unlock inside Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "primary",
+  },
+  {
+    id: "team",
+    badge: "All 10 Teammates",
+    tone: "copper",
+    name: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Includes Guildalf + 9 other AI teammates",
+      "Cross-character handoffs & Wax Seal approvals",
+      "Local Ollama + optional BYOK OS Keychain",
+      "One-time purchase inside Colympus",
+    ],
+    ctaLabel: "Explore Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "secondary",
+  },
+  {
+    id: "linux",
+    badge: "Apache-2.0 OSS",
+    tone: "pine",
+    name: "Linux Open Source",
+    price: "$0",
+    cadence: "free release on GitHub",
+    highlights: [
+      "Free Linux .AppImage and .deb releases",
+      "Live public sandbox with FTS5 search",
+      "Full forum engine & Remote /mcp Worker",
+      "Manual D1, R2 & webhook setup",
+    ],
+    ctaLabel: "Download free for Linux",
+    ctaHref: GUILDALF_RELEASES,
+    ctaVariant: "stone",
+  },
+];
 
 export interface BuyOption {
   os: Os;

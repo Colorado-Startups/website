@@ -187,10 +187,20 @@ describe("/agents/", () => {
       expect(installs.length, card.dataset.agent).toBeGreaterThan(0);
       for (const i of installs) expect(APPS.has(i.dataset.install!), `${card.dataset.agent}: ${i.dataset.install}`).toBe(true);
     }
-    const linkenApp = main.querySelector("[data-agent='linken'] a[data-app-page]");
-    expect(linkenApp?.getAttribute("href")).toBe("/linken-app/");
-    const webseidonApp = main.querySelector("[data-agent='webseidon'] a[data-app-page]");
-    expect(webseidonApp?.getAttribute("href")).toBe("/webseidon-app/");
+    for (const id of [
+      "linken",
+      "webseidon",
+      "guildalf",
+      "assistwen",
+      "perkules",
+      "resourzeus",
+      "legallas",
+      "calendriel",
+      "leaderbeard",
+    ]) {
+      const appLink = main.querySelector(`[data-agent='${id}'] a[data-app-page]`);
+      expect(appLink?.getAttribute("href"), id).toBe(`/${id}-app/`);
+    }
   });
 
   it("is in the sitemap", () => {

@@ -6,6 +6,7 @@
 // Perkules App is the desktop add-on for Mac and Windows, built in private
 // Colorado-Startups/perkules-app ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
 
+import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
 import { PRICING } from "../colympus/colympus";
 
 export type CheckoutMode = "closed" | "live";
@@ -20,6 +21,9 @@ export const SALE = {
   price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
+
+export const META_DESCRIPTION =
+  "Perkules launches a topic-first, trap-checked Perks Hub on $0 Cloudflare Workers and D1 with /mcp. Exclusive partner codes stay private. In Colympus.";
 
 export type Os = "mac" | "windows";
 
@@ -88,6 +92,112 @@ export const AI_APPS = [
   "Goose",
   "Zed",
 ] as const;
+
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["ChatGPT", "Claude", "Gemini", "Antigravity", "Grok Build"],
+  },
+  {
+    id: "ide-enterprise",
+    label: "IDE, CLI & Enterprise",
+    tone: "sky",
+    hosts: ["Microsoft 365 Copilot", "GitHub Copilot", "Devin", "OpenCode", "Goose", "Zed"],
+  },
+  {
+    id: "local-open-weight",
+    label: "Local Open-Weight",
+    tone: "pine",
+    hosts: ["LM Studio", "AnythingLLM"],
+  },
+];
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on $0 cardless Cloudflare Workers and D1 (zero R2 card gate).`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your D1 catalog, member gate secrets, and partner codes stay in approved jurisdictions.",
+};
+
+export const HIGHLIGHTS: readonly HighlightCard[] = [
+  {
+    id: "topic-first",
+    badge: "Discovery",
+    tone: "gold",
+    name: "Topic-First Perks Blueprint",
+    focus: "Define your community name and categories so your AI opens pull requests with verified first-party https:// offers.",
+  },
+  {
+    id: "hydra-audit",
+    badge: "Trap Checks",
+    tone: "copper",
+    name: "3-Head Hydra Boss Audit",
+    focus: "Run Card Trap, HTTPS Freshness, and Zero-Leak /mcp checks automatically before unlocking the Aegis Seal.",
+  },
+  {
+    id: "private-codes",
+    badge: "Zero Leak",
+    tone: "sky",
+    name: "Redacted Partner Codes",
+    focus: "Email-domain and HMAC passcode gating keeps exclusive redemption codes out of /mcp and unverified visitors.",
+  },
+];
+
+export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "single",
+    badge: "Single Teammate",
+    tone: "gold",
+    featured: true,
+    name: "Perkules in Colympus",
+    price: SALE.price,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Mac App Store & Microsoft Store",
+      "Guided $0 cardless Workers + D1 in 5 Labors",
+      "Email-domain & HMAC passcode wizard",
+      `One-click /mcp bundle for ${AI_APPS.length} AI hosts`,
+    ],
+    ctaLabel: "Unlock inside Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "primary",
+  },
+  {
+    id: "team",
+    badge: "All 10 Teammates",
+    tone: "copper",
+    name: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Includes Perkules + 9 other AI teammates",
+      "Cross-character handoffs & Wax Seal approvals",
+      "Local Ollama + optional BYOK OS Keychain",
+      "One-time purchase inside Colympus",
+    ],
+    ctaLabel: "Explore Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "secondary",
+  },
+  {
+    id: "linux",
+    badge: "Apache-2.0 OSS",
+    tone: "pine",
+    name: "Linux Open Source",
+    price: "$0",
+    cadence: "free release on GitHub",
+    highlights: [
+      "Free Linux v1.0.0 .AppImage and .deb",
+      "Live reference edge with topic-first discovery",
+      "Full Worker, D1 catalog & dual-spec /mcp",
+      "Manual wrangler & YAML setup",
+    ],
+    ctaLabel: "Download free for Linux",
+    ctaHref: PERKULES_RELEASE_LINUX,
+    ctaVariant: "stone",
+  },
+];
 
 export interface BuyOption {
   os: Os;

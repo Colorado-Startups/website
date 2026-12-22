@@ -2,16 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import {
   AI_APPS,
+  AI_HOST_GROUPS,
   buyState,
   CHECKOUT,
   COMPARE,
   DUAL_PILLARS,
+  HOST_ARCHITECTURE,
   INSTALL_STEPS,
   isPlaceholder,
   LEADERBEARD_DISCLOSURE,
   LEADERBEARD_REPO_SLUG,
+  META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
+  PRICING_TIERS,
   SALE,
   type Store,
   storeProblem,
@@ -89,5 +93,13 @@ describe("/leaderbeard-app/ config", () => {
     expect(storeProblem({ ...STORES[0]!, url: "https://evil.example/us/app/leaderbeard-app/id123" })).toMatch(/Mac App Store/);
     expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/bad" })).toMatch(/Microsoft Store/);
     expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/9ABCDEFGHJKL?hl=en-us" })).toMatch(/Microsoft Store/);
+  });
+
+  it("keeps META_DESCRIPTION LinkedIn-ready (140 to 155 chars), AI_HOST_GROUPS synced, and 3 pricing tiers", () => {
+    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(140);
+    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(155);
+    expect([...AI_HOST_GROUPS.flatMap((g) => g.hosts)].sort()).toEqual([...AI_APPS].sort());
+    expect(HOST_ARCHITECTURE.summary).toContain("and any Streamable HTTP MCP client");
+    expect(PRICING_TIERS.map((t) => t.price)).toEqual(["$99.99", "$499.99", "$0"]);
   });
 });

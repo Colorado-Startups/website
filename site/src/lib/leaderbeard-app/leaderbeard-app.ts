@@ -6,6 +6,7 @@
 // Leaderbeard App is the desktop store app for Mac and Windows ($99.99 unlock inside Colympus on Mac
 // App Store and Microsoft Store, or $499.99 Full Team Pack). Zero Stripe checkout and zero Flathub.
 
+import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
 import { PRICING } from "../colympus/colympus";
 
 export type CheckoutMode = "closed" | "live";
@@ -20,6 +21,9 @@ export const SALE = {
   price: PRICING.teammateIap,
   updates: "1.x",
 } as const;
+
+export const META_DESCRIPTION =
+  "Leaderbeard runs dual-pillar Proof and Community Karma leaderboards on $0 Cloudflare Workers with /mcp. Nothing deploys without Approve. In Colympus.";
 
 export type Os = "mac" | "windows";
 
@@ -82,7 +86,34 @@ export const AI_APPS = [
   "open-weight models",
 ] as const;
 
-export interface PillarSummary {
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["Claude", "Gemini"],
+  },
+  {
+    id: "ide-enterprise",
+    label: "IDE, CLI & Enterprise",
+    tone: "sky",
+    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
+  },
+  {
+    id: "local-open-weight",
+    label: "Local Open-Weight",
+    tone: "pine",
+    hosts: ["open-weight models"],
+  },
+];
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: `Works with ${AI_APPS.join(", ")}, and any Streamable HTTP MCP client over Remote /mcp on free Cloudflare Workers, D1, and R2.`,
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your leaderboard records, D1 tables, and Turnstile keys stay in approved jurisdictions.",
+};
+
+export interface PillarSummary extends HighlightCard {
   pillar: string;
   cadence: string;
   rule: string;
@@ -90,24 +121,99 @@ export interface PillarSummary {
 
 export const DUAL_PILLARS: readonly PillarSummary[] = [
   {
+    id: "verified-directory",
+    badge: "Directory",
+    tone: "gold",
+    name: "Verified Directory",
     pillar: "Verified Directory",
     cadence: "Always on",
+    focus: "Alphabetical A-to-Z records backed by first-party HTTPS sources with zero private financials in git.",
     rule: "Alphabetical A-to-Z records backed by first-party HTTPS sources with zero private financials in git.",
   },
   {
+    id: "proof-pillar",
+    badge: "Proof",
+    tone: "copper",
+    name: "Proof Pillar ($ / #)",
     pillar: "Proof Pillar ($ / #)",
     cadence: "Annual (March intake, April reveal)",
+    focus: "Past-year verified dollar (Startups, Investors, Sponsors) or mentoring-hour (Mentors) ranking; raw verification files purge 90 days after publication.",
     rule: "Past-year verified dollar (Startups, Investors, Sponsors) or mentoring-hour (Mentors) ranking; raw verification files purge 90 days after publication.",
   },
   {
+    id: "community-karma",
+    badge: "Karma",
+    tone: "sky",
+    name: "Community Karma (1 to 5)",
     pillar: "Community Karma (1 to 5)",
     cadence: "Always on",
+    focus: "Five to seven weighted criteria (sum 1.00), Bayesian m = 10 (C = 3.0), 24-month half-life decay, and top-public display at N >= 5.",
     rule: "Five to seven weighted criteria (sum 1.00), Bayesian m = 10 (C = 3.0), 24-month half-life decay, and top-public display at N >= 5.",
   },
   {
+    id: "quadrant",
+    badge: "Quadrant",
+    tone: "gold",
+    name: "2D Quadrant",
     pillar: "2D Quadrant",
     cadence: "Always on",
+    focus: "Plots verified Proof ($) against Community Karma across Community Champions, Beloved Emerging, High Proof, and Directory Only.",
     rule: "Plots verified Proof ($) against Community Karma across Community Champions, Beloved Emerging, High Proof, and Directory Only.",
+  },
+];
+
+export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "single",
+    badge: "Single Teammate",
+    tone: "gold",
+    featured: true,
+    name: "Leaderbeard in Colympus",
+    price: SALE.price,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Mac App Store & Microsoft Store",
+      "Guided Proof ($) & Bayesian Karma setup",
+      "Workers, D1, R2 & Turnstile provisioning",
+      "One-click Streamable HTTP /mcp pairing",
+    ],
+    ctaLabel: "Unlock inside Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "primary",
+  },
+  {
+    id: "team",
+    badge: "All 10 Teammates",
+    tone: "copper",
+    name: "Full Team Pack",
+    price: PRICING.fullTeamPack,
+    cadence: "once · Mac or Windows",
+    highlights: [
+      "Includes Leaderbeard + 9 other AI teammates",
+      "Cross-character handoffs & Wax Seal approvals",
+      "Local Ollama + optional BYOK OS Keychain",
+      "One-time purchase inside Colympus",
+    ],
+    ctaLabel: "Explore Colympus",
+    ctaHref: "/colympus/",
+    ctaVariant: "secondary",
+  },
+  {
+    id: "linux",
+    badge: "Apache-2.0 OSS",
+    tone: "pine",
+    name: "Linux Open Source",
+    price: "$0",
+    cadence: "free for Linux, Mac & Windows",
+    highlights: [
+      "Free Linux desktop bundle on GitHub",
+      "A-to-Z directory & deterministic dist/ builds",
+      "Dual-spec Streamable HTTP /mcp Worker",
+      "Manual YAML rubric & D1/R2 setup",
+    ],
+    ctaLabel: "Get Leaderbeard on GitHub",
+    ctaHref: LEADERBEARD_REPO,
+    ctaVariant: "stone",
   },
 ];
 

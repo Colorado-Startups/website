@@ -57,6 +57,14 @@ const REQUIRED = [
   "dispatches",
   "connect",
   "linken-app",
+  "webseidon-app",
+  "guildalf-app",
+  "assistwen-app",
+  "perkules-app",
+  "resourzeus-app",
+  "legallas-app",
+  "calendriel-app",
+  "leaderbeard-app",
   "default",
 ];
 
@@ -142,13 +150,27 @@ describe("portraitPlacement (L17)", () => {
 
 describe("avatar art disclosure", () => {
   it("recognizes avatars/<id> and requires an AI agent caption", () => {
-    expect(isAvatarArt("avatars/linken")).toBe(true);
+    const avatars = [
+      ["linken", "Linken App"],
+      ["webseidon", "Webseidon App"],
+      ["guildalf", "Guildalf App"],
+      ["assistwen", "Assistwen App"],
+      ["perkules", "Perkules App"],
+      ["resourzeus", "Resourzeus App"],
+      ["legallas", "Legallas App"],
+      ["calendriel", "Calendriel App"],
+      ["leaderbeard", "Leaderbeard App"],
+    ] as const;
+    for (const [slug, title] of avatars) {
+      const art = `avatars/${slug}`;
+      expect(isAvatarArt(art), art).toBe(true);
+      const card = { id: `${slug}-app`, title, art };
+      expect(disclosureCaption(card), card.id).toBe(AVATAR_DISCLOSURE_CAPTION);
+      expect(disclosureProblem(card, [title]), card.id).toMatch(/does not say "AI agent"/);
+      expect(disclosureProblem(card, [title, AVATAR_DISCLOSURE_CAPTION]), card.id).toBeNull();
+    }
     expect(isAvatarArt("brand/link")).toBe(false);
-    const card = { id: "linken-app", title: "Linken App", art: "avatars/linken" };
-    expect(disclosureCaption(card)).toBe(AVATAR_DISCLOSURE_CAPTION);
     expect(AVATAR_DISCLOSURE_CAPTION).toContain(DISCLOSURE);
-    expect(disclosureProblem(card, ["Linken App"])).toMatch(/does not say "AI agent"/);
-    expect(disclosureProblem(card, ["Linken App", AVATAR_DISCLOSURE_CAPTION])).toBeNull();
   });
 });
 
