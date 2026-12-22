@@ -179,9 +179,14 @@ describe("sync-from-resources", () => {
     expect(
       validateCanonicalRecords([sampleRecord({ id: "dup-id", url: "https://one.example/" }), sampleRecord({ id: "dup-id", url: "https://two.example/" })]).join("\n"),
     ).toMatch(/duplicate id/);
-    expect(
-      validateCanonicalRecords([sampleRecord({ description: "See https://example.org for details." })]).join("\n"),
-    ).toMatch(/contains URL/);
+    expect(validateCanonicalRecords([sampleRecord({ source: "oedit" })])).toEqual([]);
+    expect(validateCanonicalRecords([sampleRecord({ source: "colorado-sbdc-network" })])).toEqual([]);
+    expect(validateCanonicalRecords([sampleRecord({ source: "Bad Source" })]).join("\n")).toMatch(/invalid source/);
+    expect(validateCanonicalRecords([sampleRecord({ source: "https://evil.example" })]).join("\n")).toMatch(
+      /invalid source/,
+    );
+    expect(validateCanonicalRecords([sampleRecord({ source: "" })]).join("\n")).toMatch(/invalid source/);
+    expect(validateCanonicalRecords([sampleRecord({ description: "See https://example.org for details." })]).join("\n")).toMatch(/contains URL/);
     expect(
       validateCanonicalRecords([sampleRecord({ description: "A test\u2014description." })]).join("\n"),
     ).toMatch(/em dash/);
