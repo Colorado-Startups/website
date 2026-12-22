@@ -5,8 +5,12 @@
 // RiveCanvas runtime (hero-golden backdrop + crest-master medallion), degrades
 // cleanly to the sunlit SVG elevation profile under reduced motion and no-JS,
 // holds under 60 visible words on load, and uses a bundled external <script>.
+import { brandArt } from "../../art/art-assets";
 import RiveCanvas from "../../media/RiveCanvas.astro";
 import { TIER_ASCENT, TIER_ORDER, TIER_SPECS } from "../founder-levels";
+
+const goldenBg = brandArt("brand/golden");
+const masterCrest = brandArt("brand/emblem-512");
 
 const waypoints = TIER_ORDER.map((id) => ({
   id,
@@ -44,6 +48,9 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
           decorative
           fit="cover"
           posterLoading="lazy"
+          posterSrc={goldenBg?.src}
+          posterSrcset={goldenBg?.srcset}
+          posterSizes="(max-width: 760px) calc(100vw - 3rem), 1180px"
           class="ascent__rive-bg"
         />
       </div>
@@ -138,6 +145,9 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
           width={52}
           height={52}
           posterLoading="lazy"
+          posterSrc={masterCrest?.src}
+          posterSrcset={masterCrest?.srcset}
+          posterSizes="52px"
           class="ascent__crest-rive"
         />
       </div>

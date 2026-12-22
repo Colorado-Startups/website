@@ -32,6 +32,7 @@ export const RIVE_OUT = "site/public/art/brand/rive";
 export const RIVE_DATA_OUT = "data/brand/rive";
 export const CLIPS_DATA_OUT = "data/brand/clips";
 export const THREED_OUT = "site/public/art/brand/3d";
+export const FAVICONS_OUT = "site/public/art/brand/favicons";
 export const WIDTHS = [720, 1440];
 export const SIZES = "sizes.json";
 // Locked files the build reads but the site never serves.
@@ -42,6 +43,13 @@ export function outDir(path) {
   if (path.startsWith("dist/rive/")) return path.endsWith(".json") ? RIVE_DATA_OUT : RIVE_OUT;
   if (path.startsWith("dist/clips/") && path.endsWith(".json")) return CLIPS_DATA_OUT;
   if (path.startsWith("dist/3d/")) return THREED_OUT;
+  if (path.startsWith("dist/favicons/")) {
+    const parts = path.slice("dist/favicons/".length).split("/");
+    if (parts.length !== 2 || !/^[a-z0-9-]+$/.test(parts[0]) || !parts[1] || parts[1] === "." || parts[1] === "..") {
+      throw new Error(`invalid favicon path: ${path}`);
+    }
+    return join(FAVICONS_OUT, parts[0]);
+  }
   return OUT;
 }
 
@@ -49,15 +57,25 @@ export const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 export const stem = (path) => basename(path).replace(/\.[a-z]+$/i, "");
 export const sizeName = (path, w) => `${stem(path)}-${w}.webp`;
 export const LOGO_WIDTHS = [48, 96, 144];
+export const CREST_WIDTHS = [72, 144, 512];
 
 // The webp widths a pulled file gets, or null to copy it as it is. Place and
 // website pictures get widthsFor(); the header crest gets 1x to 3x of its 48 px
-// slot. Favicons, app icons, the large emblem and tokens.json keep their own
-// format for the platforms and tools that read them.
+// slot; regional crests add 72w and 144w ahead of 512w so small slots skip 512w
+// while keeping src pointing at -512.webp. Favicons, app icons, the large emblem
+// and tokens.json keep their own format for the platforms and tools that read them.
 export function sizesFor(path, width) {
-  if (path.startsWith("dist/rive/") || path.startsWith("dist/clips/") || path.startsWith("dist/3d/")) return null;
+  if (
+    path.startsWith("dist/rive/") ||
+    path.startsWith("dist/clips/") ||
+    path.startsWith("dist/3d/") ||
+    path.startsWith("dist/favicons/")
+  ) {
+    return null;
+  }
   if (!/\.(png|jpe?g|webp)$/i.test(path)) return null;
   if (path.startsWith("dist/logo/")) return path.endsWith("/emblem-512.png") ? LOGO_WIDTHS : null;
+  if (path.startsWith("dist/crests/")) return path.endsWith("-512.png") ? CREST_WIDTHS : null;
   return widthsFor(width);
 }
 const asIs = (path) => sizesFor(path, Infinity) === null;
@@ -143,6 +161,8 @@ function selfTest() {
     const widthsOk =
       JSON.stringify([widthsFor(1440), widthsFor(960), widthsFor(320)]) === "[[720,1440],[720,960],[320]]" &&
       sizesFor("dist/logo/emblem-512.png", 512) === LOGO_WIDTHS &&
+      sizesFor("dist/crests/photon-mountain-512.png", 512) === CREST_WIDTHS &&
+      sizesFor("dist/favicons/photon-mountain/favicon.ico", 48) === null &&
       sizesFor("dist/logo/favicon.ico", 48) === null &&
       sizesFor("dist/logo/icon-192.png", 192) === null;
     // Guide data is checked in data/brand/, never in the served folder.
@@ -162,6 +182,8 @@ function selfTest() {
     const clipJson = Buffer.from('{"clip":"crest-master"}');
     const crestGlb = Buffer.from("glb");
     const crestPoster = Buffer.from("crest-poster");
+    const photonFavicon = Buffer.from("ico-photon");
+    const spaceFavicon = Buffer.from("ico-space");
     const mediaLock = {
       ...guideLock,
       files: {
@@ -174,9 +196,13 @@ function selfTest() {
         "dist/clips/crest-master.json": sha256(clipJson),
         "dist/3d/colorado-startups.glb": sha256(crestGlb),
         "dist/3d/colorado-startups-poster.jpg": sha256(crestPoster),
+        "dist/favicons/photon-mountain/favicon.ico": sha256(photonFavicon),
+        "dist/favicons/space-peak/favicon.ico": sha256(spaceFavicon),
       },
     };
-    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT, THREED_OUT]) mkdirSync(join(dir, d), { recursive: true });
+    const photonFavDir = join(FAVICONS_OUT, "photon-mountain");
+    const spaceFavDir = join(FAVICONS_OUT, "space-peak");
+    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT, THREED_OUT, photonFavDir, spaceFavDir]) mkdirSync(join(dir, d), { recursive: true });
     writeFileSync(join(dir, RIVE_OUT, "crest-master.riv"), riveBin);
     writeFileSync(join(dir, RIVE_OUT, "crest-master-poster.jpg"), rivePoster);
     writeFileSync(join(dir, RIVE_DATA_OUT, "crest-master.json"), riveJson);
@@ -185,7 +211,17 @@ function selfTest() {
     writeFileSync(join(dir, CLIPS_DATA_OUT, "crest-master.json"), clipJson);
     writeFileSync(join(dir, THREED_OUT, "colorado-startups.glb"), crestGlb);
     writeFileSync(join(dir, THREED_OUT, "colorado-startups-poster.jpg"), crestPoster);
+    writeFileSync(join(dir, photonFavDir, "favicon.ico"), photonFavicon);
+    writeFileSync(join(dir, spaceFavDir, "favicon.ico"), spaceFavicon);
     const targets = Object.keys(mediaLock.files).map((p) => join(outDir(p), basename(p)));
+    const badFaviconRejected = ["dist/favicons/../evil/favicon.ico", "dist/favicons/a/b/favicon.ico", "dist/favicons/favicon.ico"].every((badPath) => {
+      try {
+        outDir(badPath);
+        return false;
+      } catch {
+        return true;
+      }
+    });
     const mediaRouted =
       outDir("dist/rive/crest-master.riv") === RIVE_OUT &&
       outDir("dist/rive/crest-master-poster.jpg") === RIVE_OUT &&
@@ -195,6 +231,9 @@ function selfTest() {
       outDir("dist/clips/crest-master.json") === CLIPS_DATA_OUT &&
       outDir("dist/3d/colorado-startups.glb") === THREED_OUT &&
       outDir("dist/3d/colorado-startups-poster.jpg") === THREED_OUT &&
+      outDir("dist/favicons/photon-mountain/favicon.ico") === photonFavDir &&
+      outDir("dist/favicons/space-peak/favicon.ico") === spaceFavDir &&
+      badFaviconRejected &&
       sizesFor("dist/rive/crest-master.riv", 600) === null &&
       sizesFor("dist/rive/crest-master-poster.jpg", 600) === null &&
       sizesFor("dist/rive/crest-master.json", 600) === null &&
@@ -203,6 +242,8 @@ function selfTest() {
       sizesFor("dist/clips/crest-master.json", 600) === null &&
       sizesFor("dist/3d/colorado-startups.glb", 600) === null &&
       sizesFor("dist/3d/colorado-startups-poster.jpg", 600) === null &&
+      sizesFor("dist/favicons/photon-mountain/favicon.ico", 48) === null &&
+      sizesFor("dist/favicons/space-peak/favicon.ico", 48) === null &&
       new Set(targets).size === targets.length &&
       checkFiles(mediaLock, dir).length === 0;
     rmSync(join(dir, OUT, sizeName("a.jpg", 960)));

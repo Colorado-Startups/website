@@ -14,6 +14,8 @@ export interface AmbientClipDeps {
     callback: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void,
     options: IntersectionObserverInit,
   ) => ClipObserverLike;
+  scheduleIdle: (cb: () => void) => () => void;
+  isHidden: (el: Element) => boolean;
 }
 
 const OBSERVER_OPTIONS: IntersectionObserverInit = {
@@ -21,11 +23,70 @@ const OBSERVER_OPTIONS: IntersectionObserverInit = {
   threshold: 0.1,
 };
 
+function defaultIsHidden(el: Element): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.getComputedStyle === "function" &&
+    window.getComputedStyle(el).display === "none"
+  );
+}
+
+function defaultScheduleIdle(cb: () => void): () => void {
+  let cancelled = false;
+  let idleId: number | undefined;
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+  let onLoad: (() => void) | undefined;
+
+  const schedule = () => {
+    if (cancelled) return;
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(
+        () => {
+          if (!cancelled) cb();
+        },
+        { timeout: 2000 },
+      );
+    } else {
+      timerId = setTimeout(() => {
+        if (!cancelled) cb();
+      }, 1500);
+    }
+  };
+
+  if (typeof document !== "undefined" && document.readyState !== "complete" && typeof window !== "undefined") {
+    onLoad = () => {
+      onLoad = undefined;
+      schedule();
+    };
+    window.addEventListener("load", onLoad, { once: true });
+  } else {
+    schedule();
+  }
+
+  return () => {
+    cancelled = true;
+    if (onLoad && typeof window !== "undefined") {
+      window.removeEventListener("load", onLoad);
+    }
+    if (idleId !== undefined && typeof window !== "undefined" && typeof window.cancelIdleCallback === "function") {
+      window.cancelIdleCallback(idleId);
+    }
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+    }
+  };
+}
+
 /** Returns true when ambient clips may auto-play on intersection. */
 export function shouldPlayAmbientClip(
   matchMediaFn: (query: string) => { matches: boolean } = (q) => window.matchMedia(q),
 ): boolean {
-  return !matchMediaFn("(prefers-reduced-motion: reduce)").matches;
+  if (matchMediaFn("(prefers-reduced-motion: reduce)").matches) return false;
+  if (typeof navigator !== "undefined") {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData === true) return false;
+  }
+  return true;
 }
 
 /** Observes [data-ambient-clip] containers inside root and manages lazy playback. */
@@ -34,7 +95,12 @@ export function initAmbientClips(
   deps: Partial<AmbientClipDeps> = {},
 ): () => void {
   const mm = deps.matchMedia ?? ((q: string) => window.matchMedia(q));
-  if (!shouldPlayAmbientClip(mm)) return () => undefined;
+  if (!shouldPlayAmbientClip(mm)) {
+    for (const toggle of root.querySelectorAll<HTMLElement>("[data-ambient-clip-toggle]")) {
+      toggle.hidden = true;
+    }
+    return () => undefined;
+  }
 
   const containers = [...root.querySelectorAll<HTMLElement>("[data-ambient-clip]")].filter(
     (el) => el.dataset.clipInit !== "true",
@@ -48,6 +114,9 @@ export function initAmbientClips(
       : undefined);
   if (!createObserver) return () => undefined;
 
+  const scheduleIdle = deps.scheduleIdle ?? defaultScheduleIdle;
+  const isHidden = deps.isHidden ?? defaultIsHidden;
+
   interface ClipState {
     container: HTMLElement;
     video: HTMLVideoElement;
@@ -58,9 +127,10 @@ export function initAmbientClips(
   }
 
   const states = new Map<Element, ClipState>();
+  const cancelSchedules: Array<() => void> = [];
 
   const sync = (state: ClipState) => {
-    if (state.held || !state.onScreen) {
+    if (state.held || !state.onScreen || isHidden(state.container)) {
       state.video.pause();
       delete state.container.dataset.clipPlaying;
       return;
@@ -69,8 +139,10 @@ export function initAmbientClips(
     if (result && typeof result.then === "function") {
       result
         .then(() => {
-          if (!state.held && state.onScreen) {
+          if (!state.held && state.onScreen && !isHidden(state.container)) {
             state.container.dataset.clipPlaying = "true";
+          } else {
+            state.video.pause();
           }
         })
         .catch(() => undefined);
@@ -105,10 +177,20 @@ export function initAmbientClips(
       toggle.addEventListener("click", onToggleClick);
     }
     states.set(container, state);
-    observer.observe(container);
+    if (container.dataset.clipDefer === "true") {
+      cancelSchedules.push(
+        scheduleIdle(() => {
+          if (states.has(container)) observer.observe(container);
+        }),
+      );
+    } else {
+      observer.observe(container);
+    }
   }
 
   return () => {
+    for (const cancel of cancelSchedules) cancel();
+    cancelSchedules.length = 0;
     observer.disconnect();
     for (const state of states.values()) {
       if (state.toggle && state.onToggleClick) {

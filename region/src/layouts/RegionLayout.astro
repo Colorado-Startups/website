@@ -54,6 +54,7 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
     {noindex && <meta name="robots" content="noindex" />}
     {!noindex && <link rel="canonical" href={new URL(here, Astro.site).toString()} />}
     <meta name="color-scheme" content="only light" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
   </head>
   <body style={`--region: var(--c-region-${site.region}); --on-region: var(--c-on-region-${site.region})`}>
     <a class="skip" href="#main">Skip to content</a>

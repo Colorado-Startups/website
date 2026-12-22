@@ -14,6 +14,9 @@ interface Props {
   height?: number;
   fit?: "contain" | "cover";
   posterLoading?: "lazy" | "eager";
+  posterSrc?: string;
+  posterSrcset?: string;
+  posterSizes?: string;
   overlay?: boolean;
   class?: string;
 }
@@ -28,6 +31,9 @@ const {
   height,
   fit = "contain",
   posterLoading = "lazy",
+  posterSrc,
+  posterSrcset,
+  posterSizes,
   overlay = false,
   class: extra,
 } = Astro.props;
@@ -50,11 +56,14 @@ const imgHeight = height ?? meta.height;
   {!overlay && (
     <img
       class="rive-canvas__poster"
-      src={meta.poster}
+      src={posterSrc ?? meta.poster}
+      srcset={posterSrcset}
+      sizes={posterSizes}
       alt={decorative ? "" : alt}
       width={imgWidth}
       height={imgHeight}
       loading={posterLoading}
+      fetchpriority={posterLoading === "lazy" ? "low" : undefined}
       decoding="async"
     />
   )}

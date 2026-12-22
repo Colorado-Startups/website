@@ -122,6 +122,7 @@ const rows = ranked.map((r) => {
                             alt=""
                             loading="lazy"
                             decoding="async"
+                            fetchpriority="low"
                           />
                         ) : (
                           <CrestShield region={r.id} alt={REGION_CREST_ALT[r.id]} class="zones__crest" size={36} />
