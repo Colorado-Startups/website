@@ -23,7 +23,8 @@ test("typing / in the search field types it and keeps one dialog", async ({ page
   await page.keyboard.press("/");
   await field(page).pressSequentially("a/b");
   await expect(field(page)).toHaveValue("a/b");
-  await expect(page.locator("dialog")).toHaveCount(1);
+  await expect(page.locator("dialog[open]")).toHaveCount(1);
+  await expect(dialog(page)).toHaveCount(1);
 });
 
 test("Escape closes the dialog and puts focus back where it was", async ({ page }) => {
