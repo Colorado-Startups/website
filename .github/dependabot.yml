@@ -43,7 +43,7 @@ updates:
         patterns:
           - "*"
 
-  # The SHA-pinned actions in .github/workflows/. Code-OS's own (the pages
+  # The SHA-pinned actions in .github/workflows/. Bastion's own (the pages
   # action) is the org's code, so it skips the cooldown and comes as a PR of
   # its own; cooldown exclude takes dependency names with * (Dependabot
   # options reference, read 2026-11-03).

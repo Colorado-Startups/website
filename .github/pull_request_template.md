@@ -1,4 +1,4 @@
-<!-- Tables over prose: about 150 words of prose at most (Paul, 2026-11-03; REVIEW.md, "PR body is tables, not text"). Delete these comments. -->
+<!-- Tables over prose: keep the PR body short and focused (see REVIEW.md). Delete these comments. -->
 
 ## What changed
 

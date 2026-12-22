@@ -286,10 +286,10 @@ describe("brand guide fills from art/DIRECTION.md", () => {
 
   it("reads the vocabulary table the brand guide asks for from the real file", () => {
     const real = readFileSync(path.join(ROOT, "art/DIRECTION.md"), "utf8");
-    const section = mdSection(real, "The vocabulary of the Hall");
+    const section = mdSection(real, "The vocabulary of the world");
     expect(section).not.toBeNull();
     // The table now points at brand's data/world.yaml, which owns the world.
-    expect(mdTableHtml(section ?? "")).toContain("<code>rooms</code>");
+    expect(mdTableHtml(section ?? "")).toContain("<code>regions</code>");
   });
 });
 

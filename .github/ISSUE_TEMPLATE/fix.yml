@@ -1,4 +1,4 @@
-# Quick-fix form. From Git Crafter templates/open/.github/ISSUE_TEMPLATE/fix.yml at v7.0.0. Features are not issues:
+# Quick-fix form. Adapted from Bastion templates/open/.github/ISSUE_TEMPLATE/fix.yml. Features are not issues:
 # they start in Discussions (Paul, 2026-11-04).
 name: Quick fix
 description: "A small change one pull request closes within a day. Anything larger goes on the project board."

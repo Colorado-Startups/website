@@ -1,6 +1,6 @@
 ---
 name: colorado-startups
-description: Use for questions about starting or growing a company in Colorado: startup resources, events, Leaderboard companies, founder guides and the six regions, from the read-only Colorado Startups server.
+description: Use for questions about starting or growing a company in Colorado: startup resources, events, Leaderboard companies, founder guides and the seven regions, from the read-only Colorado Startups server.
 ---
 
 # Colorado Startups
@@ -49,6 +49,7 @@ For a whole plan, use a prompt. Each one sets out the tools to call, in order.
 | `region` | `genome-basin`: Glendale, Cherry Hills Village and the Fitzsimons campus |
 | `region` | `aero-plateau`: Centennial, Lone Tree and Greenwood Village |
 | `region` | `therma-caldera`: Durango, Bayfield and Ignacio |
+| `region` | `helios-mesa`: Grand Junction, Fruita and Palisade |
 
 ## Limits
 
