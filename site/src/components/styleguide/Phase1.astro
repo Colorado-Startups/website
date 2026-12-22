@@ -1,0 +1,126 @@
+---
+// Phase 1 gate entries for /styleguide/: RegionChip, StatTile, ExploreTile,
+// lazy RiveCanvas keepers, and AskAi. Reuses the real collection helpers from
+// /regions/ and portraitAlt() from components/art/keepers.ts so no fake data
+// or drifted AI disclosure enters the style guide.
+import { getCollection } from "astro:content";
+
+import { REGIONS } from "../../lib/regions/match";
+import { organizerFor } from "../../lib/regions/page";
+import AskAi from "../ai/AskAi.astro";
+import { portraitAlt, type KeeperId } from "../art/keepers";
+import ExploreTile from "../home/ExploreTile.astro";
+import StatTile from "../home/StatTile.astro";
+import RiveCanvas from "../media/RiveCanvas.astro";
+import type { RiveSceneId } from "../media/rive-scenes";
+import RegionChip from "../regions/RegionChip.astro";
+import Panel from "../ui/Panel.astro";
+
+const positions = (await getCollection("positions")).map((e) => e.data);
+const people = (await getCollection("people")).map((e) => e.data);
+
+const SAMPLE_REGION_IDS = ["photon-mountain", "space-peak", "helios-mesa"] as const;
+const sampleRegions = SAMPLE_REGION_IDS.flatMap((id) => {
+  const region = REGIONS.find((r) => r.id === id);
+  return region ? [region] : [];
+});
+
+const RIVE_KEEPERS: { id: KeeperId; scene: RiveSceneId; name: string; title: string }[] = [
+  { id: "communitas", scene: "keeper-communitas", name: "Guildalf", title: "Keeper of the Doors" },
+  { id: "resourcus", scene: "keeper-resourcus", name: "Resourcus", title: "Keeper of Startup Resources" },
+  { id: "publicus", scene: "keeper-publicus", name: "Publicus", title: "Herald of Colorado Startups" },
+];
+---
+
+<section class="section section--band" aria-labelledby="phase-1">
+  <div class="wrap stack">
+    <h2 id="phase-1">Phase 1 components</h2>
+    <p>
+      Region chips, sourced motion tiles, lazy Rive keepers, and the Ask your AI row. Every interactive control stays
+      usable without JavaScript and fits a 375 px phone screen.
+    </p>
+
+    <h3 id="sg-region-chips">Region chips</h3>
+    <ul class="region-chips sg-chips" role="list">
+      {sampleRegions.map((r) => <RegionChip region={r} organizer={organizerFor(r.id, positions, people)} />)}
+    </ul>
+
+    <h3 id="sg-motion-tiles">Stats and Explore tiles</h3>
+    <div class="sg-row sg-tiles">
+      <StatTile value="7" label="Colorado startup regions" source="Colorado Startups regions data" />
+      <ExploreTile href="/styleguide/" count={7} label="Regions" icon="compass" />
+      <ExploreTile href="/styleguide/" count={3} label="AI keepers" icon="calendar" />
+    </div>
+
+    <h3 id="sg-rive-keepers">Rive keepers</h3>
+    <ul class="sg-keepers" role="list">
+      {
+        RIVE_KEEPERS.map((k) => (
+          <li class="sg-keeper-card">
+            <RiveCanvas
+              scene={k.scene}
+              alt={portraitAlt(k.id, k.name, k.title)}
+              width={160}
+              height={200}
+              class="sg-keeper-card__media"
+            />
+            <p class="sg-keeper-card__name">
+              <strong>{k.name}</strong>
+              <span class="meta">AI agent</span>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="ai-note">Guildalf, Resourcus, and Publicus are AI agents run by Colorado Startups. People run the community.</p>
+
+    <Panel>
+      <AskAi id="sg-ask-ai" subject="the Colorado Startups style guide" path="/styleguide/" where="styleguide" />
+    </Panel>
+  </div>
+</section>
+
+<style>
+  .sg-chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+    max-width: none;
+  }
+  .sg-tiles {
+    align-items: stretch;
+  }
+  .sg-keepers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: var(--s-4);
+    max-width: 48rem;
+  }
+  .sg-keeper-card {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-2);
+    padding: var(--s-4);
+    border-radius: var(--r-card);
+    border: var(--line-hair) solid var(--c-stone-edge);
+    background: var(--c-ground);
+  }
+  .sg-keeper-card :global(.sg-keeper-card__media) {
+    width: 100%;
+    max-width: 10rem;
+    border-radius: var(--r-bevel-sm);
+  }
+  .sg-keeper-card__name {
+    margin: 0;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    text-align: center;
+  }
+</style>

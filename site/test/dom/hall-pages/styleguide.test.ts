@@ -48,3 +48,43 @@ describe("/styleguide/ type samples (#253)", () => {
     expect(doc.body.textContent?.replace(/\s+/g, " ")).toContain("Links look like this");
   });
 });
+
+describe("/styleguide/ Phase 1 gate entries (Z1)", () => {
+  const fullTokens = parse(readFileSync(path.join(SITE_DIR, "..", "01_doctrine/brand_tokens.yaml"), "utf8")) as {
+    color: Record<string, string>;
+  };
+  const regionTokenNames = Object.keys(fullTokens.color).filter((name) => name.startsWith("region-"));
+
+  it("lists all 7 region fills under Regions and none under Other", () => {
+    const headings = [...doc.querySelectorAll("h3")];
+    const regionsHeading = headings.find((h) => h.textContent?.trim() === "Regions, each a fill with its ink");
+    expect(regionsHeading).toBeTruthy();
+    const regionText = regionsHeading?.nextElementSibling?.textContent ?? "";
+    expect(regionTokenNames).toHaveLength(7);
+    for (const name of regionTokenNames) {
+      expect(regionText).toContain(name);
+    }
+    const otherHeading = headings.find((h) => h.textContent?.trim() === "Other");
+    const otherText = otherHeading?.nextElementSibling?.textContent ?? "";
+    for (const name of regionTokenNames) {
+      expect(otherText).not.toContain(name);
+    }
+  });
+
+  it("renders RegionChip, StatTile, ExploreTile, AskAi, and all 3 Rive keepers with AI disclosures", () => {
+    const phase1 = doc.getElementById("phase-1")?.closest("section");
+    expect(phase1).toBeTruthy();
+    expect(phase1!.querySelectorAll(".region-chip").length).toBeGreaterThanOrEqual(3);
+    expect(phase1!.querySelectorAll(".stat[data-reveal]").length).toBeGreaterThanOrEqual(1);
+    expect(phase1!.querySelectorAll(".explore[data-reveal]").length).toBeGreaterThanOrEqual(2);
+
+    const ask = phase1!.querySelector("[data-ask-ai]");
+    expect(ask).toBeTruthy();
+    expect(ask!.querySelector("[data-ask-copy]")?.textContent?.trim()).toBe("Copy prompt");
+    expect(ask!.querySelector('a[href="/connect/"]')).toBeTruthy();
+
+    const scenes = [...phase1!.querySelectorAll("[data-rive-canvas]")].map((el) => el.getAttribute("data-rive-scene"));
+    expect(scenes).toEqual(["keeper-communitas", "keeper-resourcus", "keeper-publicus"]);
+    expect(phase1!.textContent).toContain("Guildalf, Resourcus, and Publicus are AI agents");
+  });
+});
