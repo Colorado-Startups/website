@@ -63,9 +63,15 @@ const DESC_URL_RE = /https?:|www\./i;
 const DESC_DASH_RE = /\u2014|\s\u2013\s/;
 const AGENT = "cs-website-resources-sync (+https://github.com/Colorado-Startups/website)";
 
-const FIELD_SET = new Set(FIELD_ORDER);
 const STAGE_SET = new Set(STAGES);
 const TYPE_SET = new Set(RESOURCE_TYPES);
+
+function isIsoDate(raw) {
+  if (typeof raw !== "string" || !DATE_RE.test(raw)) return false;
+  const [y, m, d] = raw.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
 
 function errText(err) {
   return err instanceof Error ? err.message : String(err);
@@ -111,7 +117,6 @@ export function pickCanonicalFields(raw) {
   const out = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const key of FIELD_ORDER) {
-    if (!FIELD_SET.has(key)) continue;
     const val = raw[key];
     if (val === undefined || val === null) continue;
     out[key] = val;
@@ -122,6 +127,9 @@ export function pickCanonicalFields(raw) {
 /** Validates sanitized resource records against ResourceSchema and records.test.ts invariants. */
 export function validateCanonicalRecords(records) {
   const errors = [];
+  if (!Array.isArray(records) || records.length === 0) {
+    return ["source contains zero resource records; refusing to wipe target"];
+  }
   const seenIds = new Set();
   const seenUrls = new Set();
 
@@ -179,13 +187,13 @@ export function validateCanonicalRecords(records) {
     if (!STATUSES.has(status)) {
       errors.push(`${label}: invalid status ${JSON.stringify(r.status)}`);
     }
-    if (r.last_checked !== undefined && (typeof r.last_checked !== "string" || !DATE_RE.test(r.last_checked))) {
+    if (r.last_checked !== undefined && !isIsoDate(r.last_checked)) {
       errors.push(`${label}: invalid last_checked ${JSON.stringify(r.last_checked)}`);
     }
     if (r.source === "canvas-2026" && !r.last_checked) {
       errors.push(`${label}: canvas-2026 record missing last_checked`);
     }
-    if (r.added !== undefined && (typeof r.added !== "string" || !DATE_RE.test(r.added))) {
+    if (r.added !== undefined && !isIsoDate(r.added)) {
       errors.push(`${label}: invalid added ${JSON.stringify(r.added)}`);
     }
     if (r.address !== undefined && (typeof r.address !== "string" || r.address.length < 1 || r.address.length > 200)) {
@@ -228,11 +236,14 @@ export async function readRecordsFromFeed(feedUrl = DEFAULT_FEED_URL, fetchImpl 
   const res = await fetchImpl(safeUrl, {
     method: "GET",
     headers: { "user-agent": AGENT, accept: "application/json" },
+    redirect: "error",
+    signal: AbortSignal.timeout(30_000),
   });
   if (res.status !== 200) throw new Error(`feed returned HTTP ${res.status} for ${safeUrl}`);
   const payload = await res.json();
   const list = Array.isArray(payload) ? payload : payload?.resources;
   if (!Array.isArray(list)) throw new Error(`feed payload missing resources array: ${safeUrl}`);
+  if (list.length === 0) throw new Error(`feed returned zero resources: ${safeUrl}`);
   return list.map((item) => pickCanonicalFields(item)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
 
@@ -341,7 +352,6 @@ export async function main(argv, deps = {}) {
       records = readRecordsFromDir(args["from-dir"]);
     } else {
       const feedUrl = args["from-feed"] ?? DEFAULT_FEED_URL;
-      assertAllowedFeedUrl(feedUrl);
       records = await readRecordsFromFeed(feedUrl, deps.fetchImpl ?? fetch);
     }
   } catch (err) {

@@ -134,8 +134,11 @@ describe("sync-from-resources", () => {
     expect("category" in stripped).toBe(false);
     expect("corridors" in stripped).toBe(false);
 
-    const mockFetch = async () =>
-      new Response(JSON.stringify({ schema: "1.0", count: 1, resources: [rec] }), { status: 200 });
+    const mockFetch = async (_url: string | URL | Request, init?: RequestInit) => {
+      expect(init?.redirect).toBe("error");
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      return new Response(JSON.stringify({ schema: "1.0", count: 1, resources: [rec] }), { status: 200 });
+    };
 
     const logs: string[] = [];
     const code = await main(["--target", targetDir], {
@@ -149,13 +152,20 @@ describe("sync-from-resources", () => {
     expect(Object.keys(parse(written))).toEqual(FIELD_ORDER.filter((k) => k in stripped));
   });
 
-  it("rejects invalid records and disallowed feed URLs", async () => {
+  it("rejects invalid records, empty feeds, invalid dates, and disallowed feed URLs", async () => {
     expect(() => assertAllowedFeedUrl("http://colorado-startups.github.io/resources/resources.json")).toThrow(/https/);
     expect(() => assertAllowedFeedUrl("https://evil.example/resources.json")).toThrow(/not allowed/);
     expect(assertAllowedFeedUrl("https://colorado-startups.github.io/resources/resources.json")).toBe(
       "https://colorado-startups.github.io/resources/resources.json",
     );
 
+    expect(validateCanonicalRecords([]).join("\n")).toMatch(/zero resource records/);
+    expect(validateCanonicalRecords([sampleRecord({ last_checked: "2026-13-45" })]).join("\n")).toMatch(
+      /invalid last_checked/,
+    );
+    expect(validateCanonicalRecords([sampleRecord({ added: "2026-02-30" })]).join("\n")).toMatch(
+      /invalid added/,
+    );
     expect(validateCanonicalRecords([sampleRecord({ id: "../escape" })]).join("\n")).toMatch(/invalid id/);
     expect(validateCanonicalRecords([sampleRecord({ stage: "idea", substage: "investors" })]).join("\n")).toMatch(
       /does not belong to stage/,
@@ -177,6 +187,18 @@ describe("sync-from-resources", () => {
     ).toMatch(/em dash/);
 
     const targetDir = makeTempDir("cs-res-bad-");
+    const sentinel = path.join(targetDir, "support/keep.yaml");
+    mkdirSync(path.dirname(sentinel), { recursive: true });
+    writeFileSync(sentinel, recordYaml(sampleRecord()), "utf8");
+
+    const emptyFeedCode = await main(["--target", targetDir], {
+      fetchImpl: async () => new Response(JSON.stringify({ resources: [] }), { status: 200 }),
+      log: () => {},
+      error: () => {},
+    });
+    expect(emptyFeedCode).toBe(3);
+    expect(existsSync(sentinel)).toBe(true);
+
     const badHostCode = await main(["--from-feed", "https://evil.example/resources.json", "--target", targetDir], {
       log: () => {},
       error: () => {},
