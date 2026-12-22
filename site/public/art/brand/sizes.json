@@ -304,5 +304,14 @@
       720,
       1280
     ]
+  },
+  "leaderbeard": {
+    "file": "leaderbeard.jpg",
+    "width": 1280,
+    "height": 640,
+    "widths": [
+      720,
+      1280
+    ]
   }
 }
