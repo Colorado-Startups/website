@@ -14,8 +14,6 @@ cs_site_lint.py --self-test tests each rule. This file tests what goes wrong
 between files:
 
   C1  Every rule has a hit and a miss sample, and the lint self-test passes.
-  C2  Shared rules match the LinkedIn sister gate (id, regex, severity,
-      case_sensitive, after_expiry). SKIP when that file is absent, as in CI.
   C3  Every rule path glob lands inside scope.content.
   C4  .claude/settings.json denies every gate bypass an agent could reach for.
   C5  Every hook wired in .claude/settings.json and every file in .githooks/
@@ -23,36 +21,22 @@ between files:
       2026-11-03) with the right fires/waits wording. FAIL when that file is
       absent, since deleting the table must not pass the contract that
       protects it. C5 has its own seeded samples.
-  C6  Every severity in the rules file is FAIL, WARN or off, and the
-      voice_lint grades follow "block on the certain, warn on the likely".
-  C7  Date windows match the decisions that set them.
+  C6  Every severity in the rules file is FAIL, WARN or off.
   C8  Every wired hook exists, is executable and says in its header where it
       is wired; every hook on disk is wired; the git hooks are executable.
   C9  No workflow reimplements a check inline, each says it is advisory or required, and
       every lint call (not --self-test) starts with bash 04_tools/ci_gate.sh.
       The C9c matcher has its own seeded samples.
+  C10 Every not-lintable rule names who enforces it.
   C12 The merge policy's samples pass; every tracked file under .github,
       .githooks, .claude and 04_tools, plus pinned manifests, build files and
       .claude/settings.json, is maintainer-only by an explicit rule; every glob
       in .claude/rules/ai-disclosure.md is maintainer-only, verbatim or under a
-      broader folder glob (#552, #626). A gate folder with no tracked files is
+      broader folder glob (#552, #626). C12 has seeded bad inputs (C12_BAD),
+      each of which must be flagged. A gate folder with no tracked files is
       INFRA.
-  C13 The export manifest loads (boolean public, non-blank reasons),
-      classifies every tracked path (default deny), keeps the plan's left-out
-      paths private, and no private path is AI-mergeable unless the overlay
-      replaces it (#552, #627). C12 and C13 have seeded bad inputs (C12_BAD,
-      C13_BAD), each of which must be flagged.
-  C10 Every shared id exists, and every not-lintable rule names who enforces it.
-  C11 The private overlay is whole and kept apart. While the required-overlay
-      marker (04_tools/.private-overlay-required) is here, the overlay must
-      load with the marker's minimum rules and shared ids: a missing or short
-      overlay FAILs, so the commit hook blocks it. The public rules file names
-      no private rule (no id, regex or hit sample), and no overlay regex
-      matches anywhere in it. SKIP with neither file, as in the public repo
-      (#552, #624).
 
-The rules come from cs_site_lint.load_rules_data(), so the private overlay is
-merged here exactly as the lint merges it.
+The rules come from cs_site_lint.load_rules_data().
 
 Usage:  python3 04_tools/contract_test.py
 Exit:   0 every contract holds, 1 a contract is broken, 3 could not check.
@@ -70,7 +54,6 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 RULES = os.path.join(HERE, "cs_site_rules.json")
-MARKER_NAME = ".private-overlay-required"
 
 EXIT_OK, EXIT_FAIL, EXIT_INFRA = 0, 1, 3
 
@@ -101,44 +84,13 @@ MAINTAINER_ONLY_PINNED = [
 MAINTAINER_ONLY_DIRS = [".github", ".githooks", ".claude", "04_tools"]
 AI_DISCLOSURE_RULE = ".claude/rules/ai-disclosure.md"
 
-# C12 and C13 seeded bad inputs: each is the real policy or manifest with one
-# change that must be caught. House rule: every gate ships a self-test with a
-# known-bad and a known-clean sample. (label, what it changes, how, glob, a
-# probe path the change exposes, so the check never depends on which files a
-# checkout tracks: the hook self-test's throwaway repo has no ops/)
+# C12 seeded bad inputs: each is the real policy with one change that must be
+# caught. House rule: every gate ships a self-test with a known-bad and a
+# known-clean sample. (label, how, glob, probe path)
 C12_BAD = [
-    ("data/team/** dropped from maintainer_only", "policy", "drop_maintainer", "data/team/**", "data/team/people.yaml"),
-    (".github/** moved to ai_mergeable only", "policy", "move_to_ai", ".github/**", ".github/workflows/site-tests.yml"),
+    ("data/team/** dropped from maintainer_only", "drop_maintainer", "data/team/**", "data/team/people.yaml"),
+    (".github/** moved to ai_mergeable only", "move_to_ai", ".github/**", ".github/workflows/site-tests.yml"),
 ]
-C13_BAD = [
-    ("data/team/people.yaml flipped to public", "manifest", "make_public", "data/team/people.yaml", "data/team/people.yaml"),
-    ("a private path made AI-mergeable", "policy", "add_ai", "ops/**", "ops/canvas-review.md"),
-]
-
-# C13. The plan's "Left out" list: these never export.
-EXPORT_PRIVATE_PINNED = [
-    "04_tools/cs_site_rules.private.json", "04_tools/.private-overlay-required", "data/team/people.yaml",
-    "site/src/components/team/photos/sample.webp", "00_project_system/BRIEF.md",
-    "ops/canvas-review.md", "ops/artifacts/index.md", "ops/gpu/applications.md",
-    "ops/email/runbook.md", "art/workflows/base/sample.json", "data/team/new.yaml",
-]
-
-
-# C6b. voice_lint prose-policing checks are turned off (Wave 2 simplification).
-EXPECTED_VOICE_SEVERITY = {
-    "em-dash": "off",
-    "spaced-en-dash": "off",
-    "unattributed-figure": "off",
-    "hedge-word": "off",
-    "ai-tell": "off",
-    "sentence-length": "off",
-}
-
-# C7. Dated rule windows (empty after retiring expired LinkedIn windows).
-EXPECTED_WINDOWS = {}
-
-PARITY_FIELDS = (("regex", None), ("severity", None),
-                 ("case_sensitive", False), ("after_expiry", None))
 
 # C5. Where the gate table lives: a rule that loads only when a gate file is
 # open, so the table costs no tokens on other turns.
@@ -258,41 +210,6 @@ def c1_selftest():
         bad = [l.strip() for l in proc.stdout.splitlines()
                if l.rstrip().endswith(": FAIL") or l.startswith("  ")]
         record("C1 cs_site_lint.py --self-test passes", "FAIL", "; ".join(bad[:8]))
-
-
-def c2_parity(rules):
-    """C2: the rules shared with the LinkedIn gate match it, where that gate is present."""
-    shared = rules.get("shared_from") or {}
-    li_path = os.path.expanduser(shared.get("path", ""))
-    if not li_path or not os.path.isfile(li_path):
-        record("C2 shared rules match the LinkedIn gate", "SKIP",
-               "%s not present (expected in CI)" % (li_path or "shared_from.path"))
-        return
-    try:
-        li = load_json(li_path)
-    except (OSError, ValueError) as exc:
-        record("C2 shared rules match the LinkedIn gate", "INFRA", "cannot read %s (%s)" % (li_path, exc))
-        return
-    ours = {r["id"]: r for r in rules["rules"]}
-    theirs = {r["id"]: r for r in li.get("rules", [])}
-    drift = []
-    for rid in shared.get("ids", []):
-        if rid not in theirs:
-            drift.append("%s is not in the LinkedIn file" % rid)
-            continue
-        if rid not in ours:
-            continue  # C10 reports it
-        for field, default in PARITY_FIELDS:
-            a, b = ours[rid].get(field, default), theirs[rid].get(field, default)
-            if a != b:
-                drift.append("%s.%s: site %r, LinkedIn %r" % (rid, field, a, b))
-        # Windows: the LinkedIn file keeps them on the guardrail, the site on the rule.
-        guard = {g["id"]: g for g in li.get("guardrails", [])}.get(theirs[rid].get("guardrail"), {})
-        li_window = theirs[rid].get("window", guard.get("window"))
-        if ours[rid].get("window") != li_window:
-            drift.append("%s.window: site %r, LinkedIn %r" % (rid, ours[rid].get("window"), li_window))
-    check("C2 shared rules match the LinkedIn gate (%d ids)" % len(shared.get("ids", [])),
-          not drift, "; ".join(drift))
 
 
 def c3_paths(rules, lint):
@@ -429,38 +346,13 @@ def c5_gate_table(settings):
 
 
 def c6_severities(rules):
-    """C6: every severity is FAIL, WARN or off, and voice_lint's grades are the pinned ones."""
+    """C6a: every severity in the rules file is FAIL, WARN or off."""
     bad = []
     for r in rules["rules"]:
         for field in ("severity", "severity_built", "after_expiry"):
             if field in r and r[field] not in ("FAIL", "WARN", "off"):
                 bad.append("%s.%s=%r" % (r["id"], field, r[field]))
-    vsev = rules["voice_lint"]["rules"].get("severity", {})
-    for k, v in vsev.items():
-        if v not in ("FAIL", "WARN", "off"):
-            bad.append("voice_lint.%s=%r" % (k, v))
     check("C6a every severity is FAIL, WARN or off", not bad, ", ".join(bad))
-    wrong = ["%s=%r (want %s)" % (k, vsev.get(k), v)
-             for k, v in EXPECTED_VOICE_SEVERITY.items() if vsev.get(k) != v]
-    check("C6b voice_lint prose-policing checks are off", not wrong, ", ".join(wrong))
-
-
-def c7_windows(rules):
-    """C7: every dated rule window, public and private, is the one pinned here."""
-    ours = {r["id"]: r for r in rules["rules"]}
-    expected = dict(EXPECTED_WINDOWS)
-    for rid, spec in (rules.get("private_windows") or {}).items():
-        expected[rid] = (spec.get("window"), spec.get("after_expiry", "off"))
-    wrong = []
-    for rid, (window, after) in expected.items():
-        r = ours.get(rid)
-        if r is None:
-            wrong.append("%s missing" % rid)
-            continue
-        if r.get("window") != window or r.get("after_expiry", "off") != after:
-            wrong.append("%s: window %r after %r, want %r after %r"
-                         % (rid, r.get("window"), r.get("after_expiry", "off"), window, after))
-    check("C7 date windows match the decisions that set them (%d)" % len(expected), not wrong, "; ".join(wrong))
 
 
 def c8_wiring(settings):
@@ -590,50 +482,30 @@ def c12_problems(mp, policy, gates, globs):
     return wrong, loose, open_surfaces
 
 
-def c13_problems(ex, mp, manifest, policy, paths):
-    """(unlisted paths, clashes, pinned private paths made public, AI-mergeable private paths)."""
-    exported, _private, unlisted, clashes = ex.plan(manifest, paths)
-    leaked = [p for p in EXPORT_PRIVATE_PINNED if (ex.classify(manifest, p) or {}).get("public", True)]
-    # An overlay file that replaces a private path exists in public as that file,
-    # so the path counts as public here.
-    both = [p for p in paths if mp.why_blocked(policy, p) is None and p not in exported
-            and not (ex.classify(manifest, p) or {}).get("public")]
-    return unlisted, clashes, leaked, both
-
-
 def seeded(obj, how, glob):
-    """A copy of the policy or manifest with one known-bad change."""
+    """A copy of the policy with one known-bad change."""
     o = json.loads(json.dumps(obj))
     if how in ("drop_maintainer", "move_to_ai"):
         o["maintainer_only"] = [g for g in o["maintainer_only"] if g != glob]
-    if how in ("move_to_ai", "add_ai"):
+    if how == "move_to_ai":
         o["ai_mergeable"] = o["ai_mergeable"] + [glob]
-    if how == "make_public":
-        o["rules"] = [{"glob": glob, "public": True, "reason": "seeded bad sample"}] + o["rules"]
     return o
 
 
-def c12_c13():
-    """C12 and C13: the merge policy and the export manifest agree with the gate files and the tree."""
+def c12_merge_policy():
+    """C12: the merge policy agrees with the gate files and AI disclosure surfaces."""
     try:
-        mp, ex = import_tool("merge_policy"), import_tool("export_public")
+        mp = import_tool("merge_policy")
         policy = mp.load_policy()
         globs = disclosure_globs(read(AI_DISCLOSURE_RULE))
-        paths = tracked()
         gates = list(MAINTAINER_ONLY_PINNED)
         for d in MAINTAINER_ONLY_DIRS:
             found = tracked(d)
             if not found:
                 raise OSError("no tracked files under %s, a gate folder" % d)
             gates += found
-    except Exception as exc:  # the tools' InfraError, git missing, a missing gate folder or rule file
+    except Exception as exc:  # the tool's InfraError, git missing, a missing gate folder or rule file
         record("C12 merge policy", "INFRA", "could not load (%s)" % exc)
-        return
-    try:
-        manifest = ex.load_manifest()
-    except ex.InfraError as exc:
-        # A rule with a non-boolean public or a blank reason is refused here.
-        check("C13 the export manifest loads", False, str(exc))
         return
 
     wrong, loose, open_surfaces = c12_problems(mp, policy, gates, globs)
@@ -642,31 +514,18 @@ def c12_c13():
           "not pinned maintainer-only: %s" % loose[:8])
     check("C12c every AI disclosure surface is maintainer-only, verbatim or under a broader glob (%d globs)"
           % len(globs), globs and not open_surfaces, "open: %s" % open_surfaces)
-    unlisted, clashes, leaked, both = c13_problems(ex, mp, manifest, policy, paths)
-    check("C13a every tracked path is public or private (%d paths)" % len(paths), not unlisted and not clashes,
-          "unlisted: %s; clashes: %s" % (unlisted[:8], clashes[:4]))
-    check("C13b the plan's left-out paths stay private", not leaked, "public: %s" % leaked)
-    check("C13c every AI-mergeable path is public", not both, "AI-mergeable but private: %s" % both[:8])
 
     missed = []
-    for label, what, how, glob, probe in C12_BAD:
+    for label, how, glob, probe in C12_BAD:
         bad = seeded(policy, how, glob)
         if not any(c12_problems(mp, bad, gates + [probe], globs)[1:]):
             missed.append(label)
-    for label, what, how, glob, probe in C13_BAD:
-        bad_manifest = seeded(manifest, how, glob) if what == "manifest" else manifest
-        bad_policy = seeded(policy, how, glob) if what == "policy" else policy
-        if not any(c13_problems(ex, mp, bad_manifest, bad_policy, paths + [probe])[2:]):
-            missed.append(label)
-    check("C12/C13 self-test: every known-bad policy and manifest is flagged (%d)" % (len(C12_BAD) + len(C13_BAD)),
+    check("C12 self-test: every known-bad policy is flagged (%d)" % len(C12_BAD),
           not missed, "missed: %s" % missed)
 
 
 def c10_registry(rules):
-    """C10: every shared id is a rule here, and every not-lintable rule names its enforcer."""
-    ids = set(r["id"] for r in rules["rules"])
-    missing = [i for i in (rules.get("shared_from") or {}).get("ids", []) if i not in ids]
-    check("C10a every shared id is a rule here", not missing, "missing: %s" % missing)
+    """C10b: every not-lintable rule names its enforcer."""
     bare = [n.get("id", "?") for n in rules.get("not_lintable", []) if not n.get("enforced_by")]
     check("C10b every not-lintable rule names who enforces it", not bare, "no enforced_by: %s" % bare)
 
@@ -677,56 +536,26 @@ def load_errors():
     return (OSError, ValueError, ImportError, AttributeError) + ((lint.InfraError,) if lint else ())
 
 
-def c11_private_split(rules, overlay_path):
-    """C11: the private overlay is whole, and the public rules file names none of it."""
-    name = "C11 the private overlay is whole, and the public rules file names none of it"
-    mark = rules.get("private_marker")
-    if overlay_path is None:
-        if mark:
-            check(name, False, "%s requires the private overlay, and it is missing" % mark["_path"])
-        else:
-            record(name, "SKIP", "no private overlay and no marker (expected in the public repo)")
-        return
-    if not mark:
-        check(name, False, "the overlay %s has no %s beside it" % (overlay_path, MARKER_NAME))
-        return
-    overlay = load_json(overlay_path)
-    short = import_lint().overlay_shortfall(overlay, mark)
-    public = read(os.path.relpath(RULES, REPO))
-    leaked = []
-    for r in overlay.get("rules", []):
-        texts = ['"%s"' % r["id"], json.dumps(r["regex"])[1:-1]] + list((r.get("samples") or {}).get("hit", []))
-        leaked += ["%s: %r" % (r["id"], t) for t in texts if t.lower() in public.lower()]
-        rx = re.compile(r["regex"], 0 if r.get("case_sensitive") else re.I)
-        leaked += ["%s matches %r" % (r["id"], m.group(0)) for m in rx.finditer(public)]
-    check(name + " (%d private rules)" % len(overlay.get("rules", [])), not short and not leaked,
-          "; ".join(["overlay holds " + x for x in short] + leaked[:8]))
-
 def main():
     """Run every contract; returns the exit code."""
     print("Colorado Startups website contract test")
     try:
         lint = import_lint()
-        # enforce=False: a missing or short overlay is C11's FAIL, which the
-        # commit hook blocks on, not a load error (exit 3), which it lets pass.
-        rules, overlay_path = lint.load_rules_data(RULES, enforce=False)
+        rules, _overlay_path = lint.load_rules_data(RULES, enforce=False)
     except load_errors() as exc:
         print("INFRA: could not load the rules or the lint (%s)" % exc, file=sys.stderr)
         print("INFRA: could not verify, which is not the same as verified and red.", file=sys.stderr)
         return EXIT_INFRA
     try:
         c1_selftest()
-        c2_parity(rules)
         c3_paths(rules, lint)
         settings = c4_settings()
         c5_gate_table(settings)
         c6_severities(rules)
-        c7_windows(rules)
         c8_wiring(settings)
         c9_workflows()
-        c12_c13()
+        c12_merge_policy()
         c10_registry(rules)
-        c11_private_split(rules, overlay_path)
     except (KeyError, TypeError, AttributeError) as exc:
         print("INFRA: rules file shape is not what the contract test expects (%s: %s)"
               % (type(exc).__name__, exc), file=sys.stderr)

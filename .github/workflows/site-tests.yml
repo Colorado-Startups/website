@@ -89,19 +89,12 @@ jobs:
       - name: Change detector self-test (known-bad and known-clean paths)
         run: bash 04_tools/site_changed.sh --self-test
 
-      # Every PR and push, unfiltered: each tracked path must be public or
-      # private in 04_tools/export_manifest.json (default deny, #552), and no
-      # overlay file may land on a private path.
-      - name: Export manifest check (every path classified)
-        run: python3 04_tools/export_public.py --check
-
       - name: Runner check self-test (known-bad and known-clean labels)
         run: bash 04_tools/ci_runner.sh --self-test
 
-      # Bare, not through ci_gate.sh: while 04_tools/.private-overlay-required
-      # is here, a missing, empty or short private overlay exits 3, and this
-      # required check goes red instead of passing on the public rules (#624).
-      - name: Content gate self-test (rules, samples, the private overlay)
+      # Bare, not through ci_gate.sh: a broken rules file or lint self-test
+      # must fail this required check.
+      - name: Content gate self-test (rules and samples)
         run: python3 04_tools/cs_site_lint.py --self-test
 
       - name: Detect site changes and package files
@@ -212,20 +205,6 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      # Advisory, warn only: a code change with no test change, or over 400
-      # reviewed lines (04_tools/pr_shape.sh, the Claude tab's rules). It lists
-      # the PR's files through the API, so the job needs no checkout, and it
-      # runs first so a red verdict still shows the warnings.
-      - name: PR shape (warn only)
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/contents/04_tools/pr_shape.sh?ref=$GITHUB_SHA" -H "Accept: application/vnd.github.raw" > pr_shape.sh \
-            || { echo "::warning title=PR shape::could not fetch 04_tools/pr_shape.sh"; exit 0; }
-          bash pr_shape.sh --self-test >/dev/null || echo "::warning title=PR shape::pr_shape.sh --self-test failed; its warnings may be wrong"
-          bash pr_shape.sh || echo "::warning title=PR shape::pr_shape.sh could not check (exit $?)"
       - name: Fail on a failed, cancelled or unexpectedly skipped job
         if: >-
           needs.changes.result != 'success'

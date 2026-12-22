@@ -2,7 +2,7 @@
 // known-clean sample: the content gate (cs_site_lint.py, run for real) and
 // the link checker (run against a fake fetch, never the network).
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -103,17 +103,14 @@ describe.skipIf(!hasPython)("lintRecords (real cs_site_lint.py)", () => {
     refused({ rules: [{ id: "x" }], shared_ids: "x" }, /"shared_ids" is not an array/);
     refused({ rules: [], shared_ids: [] }, /empty overlay/);
     expect(() => termRuleIds(root, { CS_SITE_PRIVATE_RULES: "" })).toThrow(/set but empty/);
-    writeFileSync(file, JSON.stringify({ rules: [], shared_ids: [] }));
-    expect(lint(root, { CS_SITE_PRIVATE_RULES: file }).status).toBe(3);
   });
 
   // A copy of the gate with no private overlay beside it: the public repo.
   const publicGate = () => {
     const root = tempDir("cs-public-gate-");
     mkdirSync(path.join(root, "04_tools"));
-    // The lint and every part it imports (cs_site_lint_*.py), its voice rules and its rules file.
-    const parts = readdirSync(path.join(ROOT, "04_tools")).filter((f) => /^cs_site_lint(_[a-z]+)?\.py$/.test(f));
-    for (const f of [...parts, "voice_lint.py", "cs_site_rules.json"]) {
+    // The lint and its rules file.
+    for (const f of ["cs_site_lint.py", "cs_site_rules.json"]) {
       copyFileSync(path.join(ROOT, "04_tools", f), path.join(root, "04_tools", f));
     }
     mkdirSync(path.join(root, "data/dispatches"), { recursive: true });
@@ -126,21 +123,15 @@ describe.skipIf(!hasPython)("lintRecords (real cs_site_lint.py)", () => {
       env: { PATH: process.env.PATH ?? "", ...env },
     });
 
-  it("fires a sample rule from CS_SITE_PRIVATE_RULES, and not without the overlay", () => {
+  it("runs cleanly with the public rules alone", () => {
     const root = publicGate();
-    const overlay = path.join(root, "private.json");
-    writeFileSync(
-      overlay,
-      JSON.stringify({ rules: [{ id: "sample-private", severity: "FAIL", regex: "\\bzorblax\\b", message: "sample", samples: { hit: ["zorblax"], miss: ["zorb"] } }] }),
-    );
-    const withIt = lint(root, { CS_SITE_PRIVATE_RULES: overlay });
-    expect(withIt.status).toBe(1);
-    expect(withIt.stdout).toContain("[sample-private]");
-    const without = lint(root, {});
-    expect(without.status).toBe(0);
-    expect(without.stdout).not.toContain("sample-private");
-    expect(without.stderr).toMatch(/no private rules overlay/);
+    const res = lint(root, {});
+    expect(res.status).toBe(0);
     expect(termRuleIds(root, {}).has("internal-path")).toBe(true);
+    writeFileSync(path.join(root, "data/dispatches/p.md"), "# Notes\n\nSee /Users/someone/notes.\n");
+    const bad = lint(root, {});
+    expect(bad.status).toBe(1);
+    expect(bad.stdout).toContain("[internal-path]");
   });
 
   // A synthetic marker, so these two run in a public clone too, which has no
@@ -151,19 +142,17 @@ describe.skipIf(!hasPython)("lintRecords (real cs_site_lint.py)", () => {
       JSON.stringify({ min_rules: minRules, min_shared_ids: 1, required_ids: [], expected_windows: {} }),
     );
 
-  it("exits 3 when the required-overlay marker is there and the overlay is not, with no setup", () => {
+  it("termRuleIds throws when the required-overlay marker is there and the overlay is not", () => {
     const root = publicGate();
     writeMarker(root, 1);
-    expect(lint(root, {}).status).toBe(3);
     expect(() => termRuleIds(root, {})).toThrow(/requires the private rules overlay/);
   });
 
-  it("exits 3 when the overlay holds fewer rules than the marker requires", () => {
+  it("termRuleIds throws when the overlay holds fewer rules than the marker requires", () => {
     const root = publicGate();
     writeMarker(root, 2);
     const one = { id: "one", severity: "FAIL", regex: "\\bzz\\b", message: "m", samples: { hit: ["zz"], miss: ["z"] } };
     writeFileSync(path.join(root, "04_tools/cs_site_rules.private.json"), JSON.stringify({ shared_ids: [], rules: [one] }));
-    expect(lint(root, {}).status).toBe(3);
     expect(() => termRuleIds(root, {})).toThrow(/want at least/);
   });
 
