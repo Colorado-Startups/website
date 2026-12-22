@@ -6,14 +6,14 @@ Colorado Startups owns the project. The maintainers ([`MAINTAINERS.md`](MAINTAIN
 flowchart LR
   I["Idea in Discussions"] -->|"a maintainer"| IS["Issue"] --> PR["Pull request"]
   PR --> Q{"AI-mergeable?"}
-  Q -->|"yes, checks and both AI reviews pass"| A["An AI agent merges"]
+  Q -->|"yes, checks and an independent AI review pass"| A["An AI agent merges"]
   Q -->|"no"| O["The orchestrator rebuilds it,<br/>contributor as co-author"]
 ```
 
 | Decision | Who decides |
 | --- | --- |
 | An idea becomes an issue | A maintainer, in Discussions |
-| An AI-mergeable PR merges | An AI agent, after the required checks and both AI reviews pass ([`CONTRIBUTING.md`](CONTRIBUTING.md)) |
+| An AI-mergeable PR merges | An AI agent, after the required checks and an independent AI review pass ([`CONTRIBUTING.md`](CONTRIBUTING.md)) |
 | Any other PR | The orchestrator rebuilds it with the contributor as co-author, until a maintainer holds the seat ([`CONTRIBUTING.md`](CONTRIBUTING.md)) |
 | The merge policy, the gates, these rules | Paul |
 | The license: CC0 1.0, and code also 0BSD ([`README.md`](README.md#license)) | Paul. A change applies only to work after it; CC0 cannot be taken back |

@@ -1,0 +1,123 @@
+{
+ "scene": "keeper-communitas",
+ "file": "keeper-communitas.riv",
+ "bytes": 235546,
+ "sha256": "aa8d2a387bd4a3a702ac6216ad131ab4e968cc58fc73dec63e423bd2ecc5da57",
+ "artboard": {
+  "name": "Communitas",
+  "width": 480,
+  "height": 600
+ },
+ "state_machine": {
+  "name": "Keeper",
+  "layers": {
+   "Idle": [
+    "Idle",
+    "Idle rest"
+   ],
+   "Action": [
+    "Rest",
+    "Greet",
+    "Celebrate",
+    "Think"
+   ],
+   "Look": [
+    "Look home",
+    "Look free"
+   ]
+  }
+ },
+ "view_model": {
+  "name": "Keeper",
+  "properties": [
+   {
+    "name": "greet",
+    "type": "trigger"
+   },
+   {
+    "name": "celebrate",
+    "type": "trigger"
+   },
+   {
+    "name": "replay",
+    "type": "trigger"
+   },
+   {
+    "name": "think",
+    "type": "boolean"
+   },
+   {
+    "name": "pointer",
+    "type": "boolean"
+   }
+  ]
+ },
+ "use": "Idle plays once on load (4 s) and holds. A pointer that enters greets and the eyes follow it; fire `greet` or `celebrate`, set `think` while waiting, and `replay` plays idle again.",
+ "source": "dist/website/communitas.png",
+ "source_sha256": "8518ddc7d543fba7bed103544d39bc656d17a9941fe36f6ca1a238bf6a8e6ffc",
+ "source_system": "FIBO 2.0 (Bria), briaai/Fibo-2.0-dev",
+ "source_licence": "Bria FIBO 2 Free plan",
+ "digital_source_type": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia",
+ "label": "AI-made: FIBO 2.0 art (Bria), cut into layers and animated in Rive (Colorado Startups brand, decision 117)",
+ "textures": {
+  "figure.webp": 153998
+ },
+ "built_by": "art/rive/build.py writes the RML project art/rive/keeper-communitas/; Rive CLI 1.14.0 compiles it with `rive art/rive/keeper-communitas --publish=local --output-dir=../../../dist/rive`",
+ "frame_check": {
+  "how": "art/rive/frame_check.py: every frame of every state at 60 fps, rendered headless by the Rive CLI over white, from the project this file is compiled from (the CLI previews projects, not .riv files)",
+  "results": "art/rive/frame-check.json",
+  "pass": true,
+  "project_sha256": "23ed886cde54ffc15c1849827976f4f63fbe6c6ac224ec38b74f9a4a276a444c",
+  "scene": "keeper-communitas",
+  "states": {
+   "celebrate": {
+    "edge_drift_max": 0.0125,
+    "flash_swing_max": 0.0869,
+    "frames": 150,
+    "motion_share_max": 0.0271,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 1e-05
+   },
+   "eyes follow": {
+    "edge_drift_max": 0.0021,
+    "flash_swing_max": 0.045,
+    "frames": 108,
+    "motion_share_max": 0.0277,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 0.0
+   },
+   "greet": {
+    "edge_drift_max": 0.0021,
+    "flash_swing_max": 0.0483,
+    "frames": 120,
+    "motion_share_max": 0.0086,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 0.0
+   },
+   "idle": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0157,
+    "frames": 360,
+    "motion_share_max": 0.0001,
+    "moves_after_5s_max_delta": 0,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 0.0
+   },
+   "think": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0329,
+    "frames": 300,
+    "motion_share_max": 0.0035,
+    "pass": true,
+    "under_floor_patch_max": 1,
+    "under_floor_share_max": 0.0
+   }
+  }
+ },
+ "plan": "Rive Cadet, one seat at $17 a month flat (decision 64); local publishing spends no agent credits",
+ "decision": 117
+}

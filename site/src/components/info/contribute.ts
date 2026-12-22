@@ -98,9 +98,9 @@ export const FLOW: FlowStep[] = [
   { title: "Open a pull request", body: "Fork the repo, make one change with a test, and open a pull request." },
   {
     title: "Checks and AI review",
-    body: "Tests run, and two AI agents review the code and its security. Agents never approve a pull request.",
+    body: "Tests run, and an independent AI agent reviews the code and its security. Agents never approve a pull request.",
   },
-  { title: "Live on merge", body: "Once checks and both AI reviews pass, a merge to main deploys straight to coloradostartups.org." },
+  { title: "Live on merge", body: "Once checks and an independent AI review pass, a merge to main deploys straight to coloradostartups.org." },
 ];
 
 /** The three commands that run the site locally. */
@@ -115,7 +115,7 @@ export interface ReviewRow {
 export const REVIEW_ROWS: ReviewRow[] = [
   {
     change: "Site content: events, regions, resources, positions, dispatches and credits",
-    merges: "An AI agent merges it, once the checks and both AI reviews pass",
+    merges: "An AI agent merges it, once the checks and an independent AI review pass",
   },
   {
     change: "Code, styles, tests, dependencies, build settings, CI, gates, team data, art and the repo's own rules",

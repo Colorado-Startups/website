@@ -66,8 +66,9 @@ export const EditionSchema = z
   });
 export type Edition = z.infer<typeof EditionSchema>;
 
-// What the nomination form posts. Revenue and funding figures are private:
-// they are stored for verification and ranking only and never used for investment sourcing.
+// What the nomination form posts. Past-year revenue, funding, and cost figures
+// are private: they stay in D1 for verification and ranking only, never go to
+// investment sourcing, and appear publicly as ranges only.
 export const NominationSchema = z.object({
   legal_name: z.string().min(1).max(160),
   website: z.url({ protocol: /^https?$/ }).max(2048),
@@ -79,12 +80,10 @@ export const NominationSchema = z.object({
   // CompanySchema's bounds, so a nomination's year fits a listed company's.
   founded_year: z.number().int().min(1950).max(2100),
   private_independent_for_profit: z.literal(true),
-  base_year: z.number().int().min(2000).max(2100),
-  base_year_revenue_usd: z.number().nonnegative(),
-  current_year_revenue_usd: z.number().nonnegative(),
+  reporting_year: z.number().int().min(2000).max(2100),
+  past_year_revenue_usd: z.number().nonnegative(),
+  past_year_funding_usd: z.number().nonnegative().optional(),
   past_year_costs_usd: z.number().nonnegative().optional(),
-  base_year_funding_usd: z.number().nonnegative().optional(),
-  current_3yr_funding_usd: z.number().nonnegative().optional(),
   funding_verification_url: z.url({ protocol: /^https?$/ }).max(2048).optional(),
   fte_headcount: z.number().int().nonnegative(),
   sector: z.string().min(1).max(60),

@@ -1,19 +1,46 @@
 ---
-// The region home: its name and the five data tabs with live counts. The
-// region's own story moves here from its repo's pack/ at cutover (Phase 1.5).
+// The region home: summary, primary actions (Colympus, Founders Guild, Slack, 3D Map),
+// live counts for the six data tabs, 7-metric Region Games context, and Gameia quest banner.
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { SLACK_LINK } from "@cs/guildalf";
+
+import ColympusQuestBanner from "../components/ColympusQuestBanner.astro";
 import RegionLayout from "../layouts/RegionLayout.astro";
+import { COLYMPUS_URL, FOUNDERS_GUILD_URL, LEADERBOARDS_URL, REGION_GAMES_URL } from "../nav.ts";
 import { loadData, loadSite, tabGroups } from "../site.ts";
 import { TABS, tabRows } from "../tabs.ts";
 
+interface RegionMetaRow {
+  id: string;
+  summary?: string;
+}
+
 const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
 const data = loadData(join(process.cwd(), ".data"));
+const regionsPath = join(process.cwd(), ".data", "regions.json");
+const regions = existsSync(regionsPath)
+  ? (JSON.parse(readFileSync(regionsPath, "utf8")) as RegionMetaRow[])
+  : [];
+const regionSummary = regions.find((r) => r.id === site.region)?.summary ?? `${site.name} is part of Colorado Startups.`;
 const cards = TABS.map((tab) => ({ tab, own: tabGroups(tabRows(tab.id, data), site.region).own.length }));
 ---
 
-<RegionLayout title={site.name} description={`${site.name}: startups, investors, sponsors, mentors, resources and events.`}>
-  <h1>{site.name}</h1>
+<RegionLayout title={site.name} description={`${site.name}: startups, investors, sponsors, mentors, resources, events, and Founders Guild community.`}>
+  <section class="hero">
+    <p class="kicker">Colorado Startups Region</p>
+    <h1>{site.name}</h1>
+    <p class="lede">{regionSummary}</p>
+    <div class="hero-actions">
+      <a class="btn btn--gold" href={COLYMPUS_URL} rel="noopener">Download Colympus</a>
+      <a class="btn" href={FOUNDERS_GUILD_URL} rel="noopener">Join Founders Guild</a>
+      <a class="btn" href={SLACK_LINK} rel="noopener">Join Slack</a>
+      <a class="btn" href="/map/">3D Map</a>
+    </div>
+    <p class="hero-note">Download the free ($0) Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.</p>
+  </section>
+
   <ul class="tiles">
     {
       cards.map(({ tab, own }) => (
@@ -26,28 +53,123 @@ const cards = TABS.map((tab) => ({ tab, own: tabGroups(tabRows(tab.id, data), si
       ))
     }
   </ul>
+
+  <section class="region-games" aria-labelledby="region-games-title">
+    <h2 id="region-games-title">7-Metric Region Games</h2>
+    <p>
+      {site.name} competes across all seven Colorado regions in open-data standings combining Startups, Investors, Sponsors, Mentors, non-investor resources, upcoming events, and opted-in open-source contributors (<code>|additions| + |deletions|</code>).
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn--gold" href={REGION_GAMES_URL} rel="noopener">View Region Games</a>
+      <a class="btn" href={LEADERBOARDS_URL} rel="noopener">All 5 Leaderboards</a>
+    </div>
+  </section>
+
+  <ColympusQuestBanner hub="home" site={site} />
 </RegionLayout>
 
 <style>
+  .hero {
+    display: grid;
+    gap: var(--s-3);
+    margin-bottom: var(--s-5);
+  }
+  .kicker {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.1;
+  }
+  .lede {
+    margin: 0;
+    max-width: 66ch;
+    color: var(--c-text-dim);
+    font-size: var(--t-step-0);
+  }
+  .hero-note {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-tap);
+    padding: 0 var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn:hover {
+    background: var(--c-surface-2);
+    border-color: var(--c-text);
+  }
+  .btn--gold {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    border: var(--line-edge) solid var(--c-text);
+    font-weight: 800;
+    box-shadow: var(--sh-ledge-gold);
+  }
+  .btn--gold:hover {
+    background: var(--c-accent-deep);
+  }
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: var(--s-3);
     padding: 0;
+    margin: 0 0 var(--s-5);
     list-style: none;
   }
   .tiles a {
     display: grid;
     gap: var(--s-1);
     padding: var(--s-4);
+    border: var(--line-hair) solid var(--c-rule);
     border-radius: var(--r-card);
     background: var(--c-surface);
     border-top: var(--line-bold) solid var(--region);
     color: var(--c-text);
     text-decoration: none;
   }
+  .tiles a:hover {
+    background: var(--c-surface-2);
+  }
   .n {
     font-size: var(--t-step-3);
     font-weight: 800;
+  }
+  .region-games {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    margin-block: var(--s-5);
+    border: var(--line-hair) solid var(--c-rule);
+    border-left: var(--size-ledge) solid var(--region);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+  }
+  .region-games h2,
+  .region-games p {
+    margin: 0;
+  }
+  .region-games p {
+    max-width: 68ch;
+    color: var(--c-text-dim);
   }
 </style>

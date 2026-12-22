@@ -27,7 +27,7 @@ paths:
 
 Canonical copy, moved out of `CLAUDE.md` on 2026-11-03 so it loads only when Claude opens a surface.
 
-Every keeper (the dwarves and the gnome) is disclosed as an AI agent wherever it appears, in words or in a picture. A person checks it in PR review. The disclosure surfaces:
+Every keeper (the dwarves and the gnome) is disclosed as an AI agent wherever it appears, in words or in a picture. Checked in PR review and automated DOM tests (`site/test/dom/l38/seats.test.ts`). The disclosure surfaces:
 
 | Surface | Where |
 | --- | --- |

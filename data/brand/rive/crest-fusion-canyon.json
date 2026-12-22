@@ -1,0 +1,78 @@
+{
+ "scene": "crest-fusion-canyon",
+ "file": "crest-fusion-canyon.riv",
+ "bytes": 231385,
+ "sha256": "5daec20e318bcb83c79def6da655eb91653011d1a5f717fa2811d97ebc782934",
+ "artboard": {
+  "name": "Crest Fusion Canyon",
+  "width": 512,
+  "height": 512
+ },
+ "state_machine": {
+  "name": "Crest",
+  "layers": {
+   "Idle": [
+    "Idle",
+    "Rest"
+   ],
+   "Hover": [
+    "Hover off",
+    "Hover on"
+   ]
+  }
+ },
+ "view_model": {
+  "name": "Crest",
+  "properties": [
+   {
+    "name": "hover",
+    "type": "boolean"
+   },
+   {
+    "name": "replay",
+    "type": "trigger"
+   }
+  ]
+ },
+ "use": "Idle plays once on load (4 s) and holds. Hover follows the pointer, or set `hover`; `replay` plays idle again.",
+ "source": "dist/crests/fusion-canyon-1024.png",
+ "source_sha256": "686c87ab3f93839d3a5bf7a3b32a924f894de5ad74ece0a0c1170484a13d483a",
+ "source_system": "FIBO 2.0 (Bria), briaai/Fibo-2.0-dev",
+ "source_licence": "Bria FIBO 2 Free plan",
+ "digital_source_type": "http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia",
+ "label": "AI-made: FIBO 2.0 art (Bria), cut into layers and animated in Rive (Colorado Startups brand, decision 117)",
+ "textures": {
+  "crest.webp": 204222
+ },
+ "built_by": "art/rive/build.py writes the RML project art/rive/crest-fusion-canyon/; Rive CLI 1.14.0 compiles it with `rive art/rive/crest-fusion-canyon --publish=local --output-dir=../../../dist/rive`",
+ "frame_check": {
+  "how": "art/rive/frame_check.py: every frame of every state at 60 fps, rendered headless by the Rive CLI over white, from the project this file is compiled from (the CLI previews projects, not .riv files)",
+  "results": "art/rive/frame-check.json",
+  "pass": true,
+  "project_sha256": "76562e3595d2d80bdd03f90c66bf3fdaecff1c40ca17474c4676c8ade9e1a180",
+  "scene": "crest-fusion-canyon",
+  "states": {
+   "hover": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.052,
+    "frames": 120,
+    "motion_share_max": 0.0463,
+    "pass": true,
+    "under_floor_patch_max": 2,
+    "under_floor_share_max": 6e-05
+   },
+   "idle": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0223,
+    "frames": 360,
+    "motion_share_max": 0.0011,
+    "moves_after_5s_max_delta": 0,
+    "pass": true,
+    "under_floor_patch_max": 2,
+    "under_floor_share_max": 5e-05
+   }
+  }
+ },
+ "plan": "Rive Cadet, one seat at $17 a month flat (decision 64); local publishing spends no agent credits",
+ "decision": 117
+}

@@ -27,13 +27,15 @@ const HAVE_RUNBOOK = runbook.trim() !== "";
 const DAY = 86_400_000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
 const CLEARED = [
-  "base_year_revenue_usd",
-  "current_year_revenue_usd",
+  "past_year_revenue_usd",
+  "past_year_funding_usd",
   "past_year_costs_usd",
   "fte_headcount",
+  "funding_verification_url",
+  "base_year_revenue_usd",
+  "current_year_revenue_usd",
   "base_year_funding_usd",
   "current_3yr_funding_usd",
-  "funding_verification_url",
   "contact_name",
   "contact_email",
 ];
@@ -52,9 +54,10 @@ describe("sweepNominations", () => {
       legal_name: legalName,
       website: "https://example.org",
       hq_county: "Boulder",
-      base_year_revenue_usd: 1_000_000,
-      current_year_revenue_usd: 2_000_000,
+      past_year_revenue_usd: 2_000_000,
+      past_year_funding_usd: 1_200_000,
       past_year_costs_usd: 800_000,
+      funding_verification_url: "https://example.org/funding",
       fte_headcount: 12,
       contact_name: "Sweep Tester",
       contact_email: "sweep@example.org",
@@ -97,11 +100,35 @@ describe("sweepNominations", () => {
 
     for (const kept of ["Edge Unclaimed", "Recent Unclaimed", "Old Claimed"]) {
       const r = await row(kept);
-      expect(JSON.parse(r!.payload), kept).toMatchObject({ current_year_revenue_usd: 2_000_000, contact_email: "sweep@example.org" });
+      expect(JSON.parse(r!.payload), kept).toMatchObject({ past_year_revenue_usd: 2_000_000, contact_email: "sweep@example.org" });
       expect(r!.financials_deleted_at, kept).toBeNull();
     }
     // A row cleared before keeps its first deletion time.
     expect((await row("Old Already Cleared"))!.financials_deleted_at).toBe("2026-01-01 00:00:00");
+  });
+
+  it("also clears legacy 3-year fields from older unclaimed rows", async () => {
+    const legacyPayload = JSON.stringify({
+      legal_name: "Legacy Co",
+      website: "https://example.org",
+      hq_county: "Boulder",
+      base_year_revenue_usd: 1_000_000,
+      current_year_revenue_usd: 2_000_000,
+      base_year_funding_usd: 500_000,
+      current_3yr_funding_usd: 1_500_000,
+      contact_name: "Legacy Tester",
+      contact_email: "legacy@example.org",
+    });
+    await env.DB.prepare(
+      "INSERT INTO nominations (created_at, status, payload, edition_id, financials_deleted_at) VALUES (?, 'new', ?, NULL, NULL)",
+    )
+      .bind(daysAgo(181), legacyPayload)
+      .run();
+
+    expect(await sweepNominations(env.DB)).toBe(1);
+    const swept = JSON.parse((await row("Legacy Co"))!.payload);
+    for (const field of CLEARED) expect(swept, field).not.toHaveProperty(field);
+    expect(swept).toMatchObject({ legal_name: "Legacy Co" });
   });
 
   it("returns 0 and changes nothing when no row is due", async () => {

@@ -106,16 +106,16 @@
         {
           "doc": "CLAUDE.md",
           "area": [
-            ".claude/",
-            ".githooks/",
-            ".github/workflows/",
-            "04_tools/"
+            ".claude/"
           ]
         },
         {
           "doc": "AGENTS.md",
           "area": [
-            "CLAUDE.md"
+            "CLAUDE.md",
+            ".githooks/",
+            ".github/workflows/",
+            "04_tools/"
           ]
         },
         {
@@ -124,18 +124,6 @@
             ".githooks/",
             ".claude/hooks/",
             ".claude/settings.json",
-            ".github/"
-          ]
-        },
-        {
-          "doc": ".claude/rules/site-settings.md",
-          "area": [
-            ".claude/settings.json"
-          ]
-        },
-        {
-          "doc": ".claude/rules/site-ci.md",
-          "area": [
             ".github/"
           ]
         },

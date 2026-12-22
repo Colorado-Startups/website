@@ -6,9 +6,9 @@
 
 | File | Holds |
 | --- | --- |
-| [`cs_site_rules.json`](cs_site_rules.json) | Scope, grades, term rules with samples, date windows, rules shared with LinkedIn |
-| `cs_site_rules.private.json` (archive only) | The private avoid list (20 term rules), never exported (#552); `CS_SITE_PRIVATE_RULES` names another path. Without it, 10 public rules run and C11 skips |
-| `.private-overlay-required` (archive only) | Marks the archive (#624, #667): the overlay must load with its minimums and `required_ids`. Missing: lint 3, C11 FAIL |
+| [`cs_site_rules.json`](cs_site_rules.json) | Scope, grades, and 4 hygiene rules with samples (`internal-path`, `placeholder`, `resource-description-url`, `resource-description-imperative`). `voice_lint` checks are `off` |
+| `cs_site_rules.private.json` (retired) | Previously held private copy rules in the archive repo; retired in Wave 2 |
+| `.private-overlay-required` (retired) | Previously marked the archive repo overlay floor; retired in Wave 2 |
 
 ## Changing a rule
 

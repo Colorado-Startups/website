@@ -1,0 +1,97 @@
+{
+ "scene": "hero-golden",
+ "file": "hero-golden.riv",
+ "bytes": 256804,
+ "sha256": "2cfa41a8dccc7a0421298dea2c88def147417cc93a9aaf764b8403d35daa597f",
+ "artboard": {
+  "name": "Golden",
+  "width": 1440,
+  "height": 720
+ },
+ "state_machine": {
+  "name": "Hero",
+  "layers": {
+   "Drift": [
+    "Drift",
+    "Still"
+   ],
+   "Parallax": [
+    "Pointer home",
+    "Pointer free"
+   ]
+  }
+ },
+ "view_model": {
+  "name": "Hero",
+  "properties": [
+   {
+    "name": "paused",
+    "type": "boolean"
+   },
+   {
+    "name": "replay",
+    "type": "trigger"
+   },
+   {
+    "name": "pointer",
+    "type": "boolean"
+   }
+  ]
+ },
+ "use": "The layers drift once on load (4 s) and hold. The pointer moves the four depth layers; set `paused` for reduced motion, and `replay` drifts again.",
+ "source": "dist/places/golden.jpg",
+ "source_sha256": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
+ "source_system": "Gemini Image Generation (Google)",
+ "source_licence": "Google Terms of Service",
+ "digital_source_type": "http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia",
+ "label": "AI-made: Gemini Image Generation (Google) art, cut into depth layers and animated in Rive (Colorado Startups brand, decision 117)",
+ "textures": {
+  "far.webp": 70804,
+  "near.webp": 38856,
+  "sky.webp": 27844,
+  "town.webp": 117364
+ },
+ "built_by": "art/rive/build.py writes the RML project art/rive/hero-golden/; Rive CLI 1.14.0 compiles it with `rive art/rive/hero-golden --publish=local --output-dir=../../../dist/rive`",
+ "frame_check": {
+  "how": "art/rive/frame_check.py: every frame of every state at 60 fps, rendered headless by the Rive CLI over white, from the project this file is compiled from (the CLI previews projects, not .riv files)",
+  "results": "art/rive/frame-check.json",
+  "pass": true,
+  "project_sha256": "44750a388749d95ba9269e0941f6c9546d8daee7c962861525c3b5e648fb8dd5",
+  "scene": "hero-golden",
+  "states": {
+   "idle": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0064,
+    "frames": 360,
+    "motion_share_max": 0.0,
+    "moves_after_5s_max_delta": 0,
+    "pass": true,
+    "uncovered_px_max": 10,
+    "under_floor_patch_max": 3,
+    "under_floor_share_max": 0.00031
+   },
+   "paused": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.001,
+    "frames": 90,
+    "motion_share_max": 0.0,
+    "pass": true,
+    "uncovered_px_max": 10,
+    "under_floor_patch_max": 3,
+    "under_floor_share_max": 0.00031
+   },
+   "pointer": {
+    "edge_drift_max": 0.0,
+    "flash_swing_max": 0.0309,
+    "frames": 108,
+    "motion_share_max": 0.192,
+    "pass": true,
+    "uncovered_px_max": 10,
+    "under_floor_patch_max": 3,
+    "under_floor_share_max": 0.00031
+   }
+  }
+ },
+ "plan": "Rive Cadet, one seat at $17 a month flat (decision 64); local publishing spends no agent credits",
+ "decision": 117
+}

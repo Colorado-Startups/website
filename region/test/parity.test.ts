@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { SLACK_LINK } from "@cs/guildalf";
+import type { Surface } from "@cs/webseidon/nav";
+
+import { buildRegionConnectCards, buildRegionPrompts, CONNECT_CLIENT_IDS } from "../src/connect-clients.ts";
+import {
+  buildRegionNav,
+  COLYMPUS_URL,
+  FOUNDERS_GUILD_URL,
+  isEntryCurrent,
+  isRegionNavGroup,
+  type RegionNavItem,
+} from "../src/nav.ts";
+import { REGION_QUEST_HUBS, regionQuestEntry } from "../src/quests.ts";
+import { ASK_KEY_STORE, opensSearchDialog, readSearchKeyOn, saveSearchKeyOn } from "../src/scripts/search-dialog.ts";
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const contract = JSON.parse(readFileSync(join(ROOT, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
+
+function flattenNav(entries: ReturnType<typeof buildRegionNav>): RegionNavItem[] {
+  return entries.flatMap((entry) => (isRegionNavGroup(entry) ? [...entry.items] : [entry]));
+}
+
+function collectFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    const st = statSync(full);
+    if (st.isDirectory()) out.push(...collectFiles(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+test("buildRegionNav produces 5 centered top-level slots with all 10 contract surfaces intact", () => {
+  const entries = buildRegionNav(contract.surfaces, [{ id: "about", label: "About", href: "/about/" }]);
+  assert.deepEqual(
+    entries.map((e) => e.label),
+    ["Regions", "Leaderboards", "Resources", "Events", "Community"],
+  );
+  assert.equal(entries.some((e) => e.label.toLowerCase().includes("colympus")), false);
+
+  const links = flattenNav(entries);
+  for (const surface of contract.surfaces) {
+    const match = links.find((l) => l.label.toLowerCase() === surface.label.toLowerCase());
+    assert.ok(match, `missing contract nav label "${surface.label}"`);
+    assert.ok(surface.paths.includes(match.href), `nav href "${match.href}" not in contract paths for "${surface.label}"`);
+  }
+
+  assert.ok(links.some((l) => l.href === "/about/" && l.label === "About"));
+  assert.ok(links.some((l) => l.href === SLACK_LINK && l.label === "Join Slack"));
+  assert.ok(links.some((l) => l.href === FOUNDERS_GUILD_URL && l.label === "Founders Guild"));
+
+  // Active state checks including /ai/ alias for Connect your AI.
+  const communityEntry = entries.find((e) => e.label === "Community")!;
+  assert.equal(isEntryCurrent(communityEntry, "/ai/"), true);
+  assert.equal(isEntryCurrent(communityEntry, "/connect/"), true);
+
+  // Clashing extraLinks still throw via @cs/webseidon/nav mainNav().
+  assert.throws(
+    () => buildRegionNav(contract.surfaces, [{ id: "bad", label: "Events", href: "/bad/" }]),
+    /Events/,
+  );
+  assert.throws(
+    () => buildRegionNav(contract.surfaces, [{ id: "bad", label: "Bad", href: "/map/" }]),
+    /\/map\//,
+  );
+});
+
+test("regionQuestEntry covers all 9 regional hub surfaces with portraits and AI agent disclosures", () => {
+  assert.equal(REGION_QUEST_HUBS.length, 9);
+  for (const hub of REGION_QUEST_HUBS) {
+    const entry = regionQuestEntry(hub, "Photon Mountain");
+    assert.match(entry.portraitSrc, /^https:\/\/coloradostartups\.org\/art\/brand\/[a-z0-9-]+-720\.webp$/);
+    assert.match(entry.portraitSrcset, /720w.*1280w/);
+    assert.match(entry.portraitAlt, /AI agent in Colympus/);
+    assert.match(entry.disclosure, /is an AI agent in Colympus\.$/);
+    assert.match(entry.ctaHref, /^https:\/\/coloradostartups\.org\/[a-z0-9-]+\/$/);
+    assert.equal(entry.questLine.includes("Founder Game"), false);
+    assert.equal(entry.questTitle.includes("\u2014"), false);
+    assert.equal(entry.questLine.includes("\u2014"), false);
+  }
+});
+
+test("regional Connect AI matches all 10 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
+  const yamlRaw = readFileSync(join(ROOT, "data/ai-clients.yaml"), "utf8");
+  const yamlIds = [...yamlRaw.matchAll(/^- id:\s*([a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
+  assert.deepEqual([...CONNECT_CLIENT_IDS], yamlIds);
+
+  const cards = buildRegionConnectCards({ id: "photon-mountain", domain: "photonmountain.co" });
+  assert.deepEqual(
+    cards.map((c) => c.id),
+    yamlIds,
+  );
+  const expectedEndpoint = "https://photonmountain.co/mcp";
+  for (const card of cards) {
+    const blob = JSON.stringify(card);
+    assert.equal(/claude\.ai\/new|Open in Claude/i.test(blob), false, `${card.id} contains Claude-only launch link`);
+    if (card.command) {
+      assert.equal(card.command.split(/\s+/).at(-1), expectedEndpoint, `${card.id} missing endpoint`);
+    }
+    if (card.configJson) {
+      const cfg = JSON.parse(card.configJson) as Record<string, unknown>;
+      const mcp = cfg.mcp as { servers?: Record<string, { url?: string }> } | undefined;
+      const servers = (cfg.mcpServers ?? cfg.context_servers ?? mcp?.servers) as
+        | Record<string, { url?: string; httpUrl?: string; serverUrl?: string }>
+        | undefined;
+      const entry = servers?.["photon-mountain"];
+      assert.equal(entry?.url ?? entry?.httpUrl ?? entry?.serverUrl, expectedEndpoint, `${card.id} config missing endpoint`);
+    }
+    if (card.antigravity) {
+      assert.equal(card.antigravity.command.split(/\s+/).at(-1), expectedEndpoint, `${card.id} antigravity command missing endpoint`);
+      const agyCfg = JSON.parse(card.antigravity.configJson) as { mcpServers: Record<string, { serverUrl?: string }> };
+      assert.equal(agyCfg.mcpServers["photon-mountain"]?.serverUrl, expectedEndpoint, `${card.id} antigravity config missing endpoint`);
+    }
+  }
+
+  const prompts = buildRegionPrompts({ name: "Photon Mountain", region: "photon-mountain" });
+  assert.equal(prompts.length, 5);
+  for (const prompt of prompts) {
+    assert.ok(prompt.includes("Photon Mountain"));
+    assert.equal(prompt.includes("Founder Game"), false);
+  }
+});
+
+test("search dialog shortcut helpers honor modifiers, typing targets, and WCAG 2.1.4 opt-out", () => {
+  const memory = new Map<string, string>();
+  const store = () => ({
+    getItem: (k: string) => memory.get(k) ?? null,
+    setItem: (k: string, v: string) => void memory.set(k, v),
+  });
+
+  assert.equal(readSearchKeyOn(store), true);
+  saveSearchKeyOn(store, false);
+  assert.equal(memory.get(ASK_KEY_STORE), "off");
+  assert.equal(readSearchKeyOn(store), false);
+  saveSearchKeyOn(store, true);
+  assert.equal(readSearchKeyOn(store), true);
+
+  assert.equal(
+    opensSearchDialog({
+      key: "/",
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      isComposing: false,
+      defaultPrevented: false,
+      target: null,
+    }),
+    true,
+  );
+  assert.equal(
+    opensSearchDialog({
+      key: "/",
+      ctrlKey: true,
+      metaKey: false,
+      altKey: false,
+      isComposing: false,
+      defaultPrevented: false,
+      target: null,
+    }),
+    false,
+  );
+  assert.equal(
+    opensSearchDialog({
+      key: "k",
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      isComposing: false,
+      defaultPrevented: false,
+      target: null,
+    }),
+    false,
+  );
+});
+
+test("regional sources enforce Colympus CTA, /join/slack/, zero Founder Game, zero Open in Claude, zero em dashes, and CSP img-src", () => {
+  const headers = readFileSync(join(ROOT, "region/public/_headers"), "utf8");
+  assert.match(headers, /img-src 'self' data: blob: https:\/\/coloradostartups\.org;/);
+
+  const layout = readFileSync(join(ROOT, "region/src/layouts/RegionLayout.astro"), "utf8");
+  assert.match(layout, /Download Colympus/);
+  assert.equal(COLYMPUS_URL, "https://coloradostartups.org/colympus/");
+  assert.equal(SLACK_LINK, "https://coloradostartups.org/join/slack/");
+
+  const files = [
+    ...collectFiles(join(ROOT, "region/src")),
+    ...collectFiles(join(ROOT, "packages/guildalf/src")),
+    ...collectFiles(join(ROOT, "packages/webseidon/src")),
+    join(ROOT, "site/src/pages/search/index.astro"),
+  ];
+  for (const file of files) {
+    const content = readFileSync(file, "utf8");
+    assert.equal(content.includes("Founder Game"), false, `${file} contains "Founder Game"`);
+    assert.equal(/Open in Claude|claude\.ai\/new/i.test(content), false, `${file} contains Claude-only launch link`);
+    assert.equal(content.includes("coloradostartups.org/slack/"), false, `${file} contains legacy /slack/ URL`);
+    assert.equal(content.includes("\u2014"), false, `${file} contains em dash`);
+    assert.equal(content.includes(" \u2013 "), false, `${file} contains spaced en dash`);
+  }
+});

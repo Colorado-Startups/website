@@ -95,16 +95,16 @@ fi
 head_clean="$(g rev-parse --verify --quiet HEAD || true)"
 
 # --- 2. bad commit must be refused, for the right reasons -------------------
-printf '# Bad dispatch\n\nWelcome to Ironforge \xe2\x80\x94 the hall of founders.\n' \
+printf '# Bad dispatch\n\nSee /Users/someone/notes for internal details.\n' \
   > "$REPO/data/dispatches/bad.md"
 g add data/dispatches/bad.md
 if out="$(g commit -q -m "bad" 2>&1)"; then
-  fail "a commit with an em dash and Ironforge is refused (it was accepted)"
+  fail "a commit with an internal path is refused (it was accepted)"
 else
-  if grep -q 'em-dash' <<<"$out" && grep -q 'franchise-name' <<<"$out"; then
-    pass "a commit with an em dash and Ironforge is refused, naming both"
+  if grep -q 'internal-path' <<<"$out"; then
+    pass "a commit with an internal path is refused, naming internal-path"
   else
-    fail "a commit with an em dash and Ironforge is refused, naming both"
+    fail "a commit with an internal path is refused, naming internal-path"
     printf '%s\n' "$out" | tail -20
   fi
 fi

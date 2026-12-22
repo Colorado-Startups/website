@@ -25,9 +25,8 @@ const valid = (over: Record<string, string> = {}): FormData => {
     [F.hqCounty]: "Boulder",
     [F.foundedYear]: "2019",
     [F.privateIndependentForProfit]: "on",
-    [F.baseYear]: "2022",
-    [F.baseYearRevenue]: "1,200,000",
-    [F.currentYearRevenue]: "4800000",
+    [F.reportingYear]: "2025",
+    [F.pastYearRevenue]: "4,800,000",
     [F.fteHeadcount]: "32",
     [F.sector]: "Hardware and robotics",
     [F.contactName]: "Sam Founder",
@@ -153,8 +152,8 @@ describe("the live smoke run's nomination", () => {
 
 describe("pathWithInvalidFields (#132)", () => {
   it("names each field to fix by its form name, in form order", () => {
-    expect(pathWithInvalidFields(NOMINATE_PATH, ["contact_email", "website", "base_year_revenue_usd"])).toBe(
-      `${NOMINATE_PATH}?field=company_website&field=base_year_revenue_usd&field=contact_email`,
+    expect(pathWithInvalidFields(NOMINATE_PATH, ["contact_email", "website", "past_year_revenue_usd"])).toBe(
+      `${NOMINATE_PATH}?field=company_website&field=past_year_revenue_usd&field=contact_email`,
     );
   });
 
@@ -168,9 +167,8 @@ describe("pathWithInvalidFields (#132)", () => {
   it("covers every field the parser can report", () => {
     const blank = new FormData();
     // Optional numeric/URL fields are reported only when posted, so make each one invalid.
+    blank.set(F.pastYearFunding, "not-a-number");
     blank.set(F.pastYearCosts, "not-a-number");
-    blank.set(F.baseYearFunding, "not-a-number");
-    blank.set(F.current3yrFunding, "not-a-number");
     blank.set(F.fundingVerificationUrl, "javascript:alert(1)");
     const got = parseNominationForm(blank);
     expect(got.ok).toBe(false);

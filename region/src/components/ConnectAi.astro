@@ -1,4 +1,8 @@
 ---
+// AI-agnostic Connect your AI component for regional sites, matching
+// coloradostartups.org/connect/ (#361). AI-agnostic copy buttons only.
+import { buildRegionConnectCards, buildRegionPrompts, CONNECT_GROUPS } from "../connect-clients.ts";
+import { MAIN_SITE_URL } from "../nav.ts";
 import type { SiteFile } from "../site.ts";
 
 interface Props {
@@ -7,6 +11,8 @@ interface Props {
 
 const { site } = Astro.props;
 const endpoint = `https://${site.domain}/mcp`;
+const cards = buildRegionConnectCards(site);
+const prompts = buildRegionPrompts(site);
 const tools = [
   "list_startups",
   "list_investors",
@@ -17,41 +23,111 @@ const tools = [
   "get_region_summary",
   "list_anchors",
 ] as const;
-const snippets = [
-  {
-    client: "Claude on the web and desktop",
-    config: endpoint,
-  },
-  {
-    client: "Claude Code",
-    config: `claude mcp add --transport http ${site.id} ${endpoint}`,
-  },
-  {
-    client: "OpenCode",
-    config: `opencode mcp add ${site.id} --url ${endpoint}`,
-  },
-  {
-    client: "Any other app that speaks MCP",
-    config: JSON.stringify({ mcpServers: { [site.id]: { url: endpoint } } }, null, 2),
-  },
+const facts = [
+  ["Cost", "Free"],
+  ["Key or sign in", "None"],
+  ["Access", "Read-only"],
+  ["Tools", String(tools.length)],
+  ["Default region", site.region],
 ] as const;
 ---
 
 <section class="connect-head">
   <h1>Connect your AI to {site.name}</h1>
-  <p>
+  <p class="lede">
     Use our read-only, keyless MCP endpoint at <code>{endpoint}</code>. Tools default to <code>{site.region}</code> and accept any Colorado region or <code>"all"</code>.
   </p>
-  <p class="ai-note">Colorado Startups keepers are AI agents run by Colorado Startups. Open data is CC0.</p>
+  <p class="ai-note">Colorado Startups keepers are AI agents run by Colorado Startups. Open data is CC0 1.0.</p>
+
+  <dl class="connect-facts" data-facts>
+    {facts.map(([k, v]) => (
+      <div class="fact-card">
+        <dt>{k}</dt>
+        <dd>{v}</dd>
+      </div>
+    ))}
+  </dl>
+
+  <div class="connect-url">
+    <pre class="connect-code"><code id="mcp-url" data-mcp-url>{endpoint}</code></pre>
+    <button type="button" class="copy-btn" data-copy="mcp-url">Copy URL</button>
+  </div>
 </section>
 
-<section class="connect-grid" aria-label="AI client setup">
-  {snippets.map((s) => (
-    <article class="card">
-      <h2>{s.client}</h2>
-      <pre><code>{s.config}</code></pre>
-    </article>
-  ))}
+{CONNECT_GROUPS.map((g) => (
+  <section class="connect-group" aria-labelledby={`group-${g.id}`} data-group={g.id}>
+    <h2 id={`group-${g.id}`}>{g.title}</h2>
+    <ul class="connect-grid" role="list">
+      {cards
+        .filter((c) => c.group === g.id)
+        .map((c) => (
+          <li class="card" data-client={c.id} data-effort={c.effort}>
+            <h3>{c.name}</h3>
+            <p class="meta">{c.effortLabel}</p>
+            {c.command && (
+              <div class="code-stack">
+                <pre class="connect-code"><code id={`cmd-${c.id}`}>{c.command}</code></pre>
+                <button type="button" class="copy-btn" data-copy={`cmd-${c.id}`}>Copy command</button>
+              </div>
+            )}
+            {c.steps && (
+              <ol class="steps">
+                {c.steps.map((s) => (
+                  <li>{s}</li>
+                ))}
+              </ol>
+            )}
+            {c.configJson && (
+              <details>
+                <summary>Or edit the config file</summary>
+                <div class="code-stack">
+                  <pre class="connect-code"><code id={`cfg-${c.id}`}>{c.configJson}</code></pre>
+                  <button type="button" class="copy-btn" data-copy={`cfg-${c.id}`}>Copy config</button>
+                </div>
+              </details>
+            )}
+            {c.antigravity && (
+              <details>
+                <summary>Or connect Antigravity</summary>
+                <div class="code-stack">
+                  <pre class="connect-code"><code id="cmd-antigravity">{c.antigravity.command}</code></pre>
+                  <button type="button" class="copy-btn" data-copy="cmd-antigravity">Copy command</button>
+                  <pre class="connect-code"><code id="cfg-antigravity">{c.antigravity.configJson}</code></pre>
+                  <button type="button" class="copy-btn" data-copy="cfg-antigravity">Copy config</button>
+                  <p class="meta">Antigravity reads <code>~/.gemini/config/mcp_config.json</code>.</p>
+                </div>
+              </details>
+            )}
+            {c.note && <p class="meta">{c.note}</p>}
+          </li>
+        ))}
+    </ul>
+  </section>
+))}
+
+<section class="connect-group" aria-labelledby="any-title" data-any-mcp>
+  <h2 id="any-title">Any other app that speaks MCP</h2>
+  <ul class="any-list" role="list">
+    <li>Add a remote server with this URL.</li>
+    <li>It needs no key and no sign in.</li>
+    <li>It is a streamable HTTP server.</li>
+  </ul>
+  <div class="connect-url">
+    <pre class="connect-code"><code id="mcp-url-any">{endpoint}</code></pre>
+    <button type="button" class="copy-btn" data-copy="mcp-url-any">Copy URL</button>
+  </div>
+</section>
+
+<section class="connect-group" aria-labelledby="asks-title">
+  <h2 id="asks-title">5 things to ask</h2>
+  <ol class="ask-list" data-asks>
+    {prompts.map((question, i) => (
+      <li class="ask-card">
+        <p id={`ask-prompt-${i + 1}`}>{question}</p>
+        <button type="button" class="copy-btn" data-copy={`ask-prompt-${i + 1}`}>Copy prompt</button>
+      </li>
+    ))}
+  </ol>
 </section>
 
 <section class="tools" aria-labelledby="tools-heading">
@@ -63,46 +139,213 @@ const snippets = [
   </ul>
   <p>
     Looking for statewide keepers (Resourcus, Leaderbeard, Venturus, Sponsorus, Mentorus, Calendriel)? See{" "}
-    <a href="https://coloradostartups.org/connect/" rel="noopener">coloradostartups.org/connect/</a>.
+    <a href={`${MAIN_SITE_URL}/connect/`} rel="noopener">coloradostartups.org/connect/</a>.{" "}
+    Looking for site search? See <a href="/search/">Search {site.name}</a>.
   </p>
 </section>
 
-<style>
-  .connect-head h1 { margin: 0 0 0.5rem; font-size: clamp(1.75rem, 3.5vw, 2.5rem); }
-  .connect-head p { margin: 0 0 0.75rem; max-width: 66ch; color: var(--c-text-dim); }
-  .ai-note { font-size: 0.92rem; }
-  .connect-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 1rem;
-    margin: 1.5rem 0;
+<p class="sr" role="status" data-copy-status></p>
+
+<script>
+  const status = document.querySelector<HTMLElement>("[data-copy-status]");
+
+  async function writeClipboard(text: string): Promise<boolean> {
+    if (!navigator.clipboard?.writeText) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
   }
-  .card {
-    padding: 1rem;
-    border: 1px solid var(--c-rule);
-    border-radius: 8px;
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-copy]")) {
+    const label = button.textContent ?? "";
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
+    button.dataset.ready = "";
+    button.addEventListener("click", async () => {
+      const target = document.getElementById(button.dataset.copy ?? "");
+      if (!target) return;
+      const ok = await writeClipboard(target.textContent ?? "");
+      if (!ok) {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      const message = ok ? "Copied." : "Your browser blocked the copy. The text is selected; copy it from the keyboard.";
+      button.textContent = ok ? "Copied" : "Copy blocked";
+      if (status) status.textContent = message;
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        button.textContent = label;
+      }, 2000);
+    });
+  }
+</script>
+
+<style>
+  /* Hide copy buttons until JS attaches click handlers. */
+  button[data-copy]:not([data-ready]) {
+    display: none;
+  }
+  .connect-head h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  }
+  .lede {
+    margin: 0 0 0.5rem;
+    max-width: 66ch;
+    color: var(--c-text-dim);
+  }
+  .ai-note {
+    margin: 0 0 1rem;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .connect-facts {
+    display: grid;
+    gap: var(--s-3);
+    margin: 1rem 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+  .fact-card {
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-card);
     background: var(--c-surface);
   }
-  .card h2 { margin: 0 0 0.5rem; font-size: 1rem; }
-  pre {
+  .fact-card dt {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .fact-card dd {
     margin: 0;
-    padding: 0.65rem;
-    border-radius: 6px;
+    font-weight: 700;
+  }
+  .connect-url {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    align-items: center;
+    margin-block: var(--s-3);
+  }
+  .connect-group {
+    margin-top: var(--s-6);
+  }
+  .connect-group h2 {
+    margin: 0 0 var(--s-3);
+  }
+  .connect-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--s-4);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .card {
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+    padding: var(--s-4);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+  }
+  .card h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .meta {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .code-stack {
+    display: grid;
+    gap: var(--s-2);
+    justify-items: start;
+  }
+  .connect-code {
+    width: 100%;
+    margin: 0;
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
     background: var(--c-ground);
     overflow-x: auto;
     font-size: 0.85rem;
   }
+  .copy-btn {
+    min-height: var(--size-tap);
+    padding: 0 var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .copy-btn:hover {
+    background: var(--c-surface-2);
+    border-color: var(--c-text);
+  }
+  .copy-btn:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .steps,
+  .any-list {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+  details summary {
+    cursor: pointer;
+    min-height: var(--size-tap);
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+  }
+  .ask-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--s-3);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .ask-card {
+    display: grid;
+    gap: var(--s-2);
+    align-content: space-between;
+    justify-items: start;
+    padding: var(--s-4);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+  }
+  .ask-card p {
+    margin: 0;
+  }
+  .tools {
+    margin-top: var(--s-6);
+  }
   .tools ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--s-2);
     list-style: none;
     padding: 0;
   }
   .tools li {
     padding: 0.3rem 0.6rem;
-    border: 1px solid var(--c-rule);
-    border-radius: 6px;
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-chisel);
     background: var(--c-surface);
   }
 </style>

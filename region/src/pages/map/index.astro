@@ -7,6 +7,7 @@ import { join } from "node:path";
 
 import { buildMapPayload, projectSvgPoster, serializeMapPayload, type GeoZoneFeature } from "@cs/webseidon/map";
 
+import ColympusQuestBanner from "../../components/ColympusQuestBanner.astro";
 import RegionLayout from "../../layouts/RegionLayout.astro";
 import { loadData, loadSite } from "../../site";
 
@@ -49,6 +50,8 @@ const surroundingTotal = payload.counts
       <span class="kpi"><strong>{payload.counts?.totalPins ?? payload.pins.length}</strong> Mapped Addresses</span>
     </div>
   </section>
+
+  <ColympusQuestBanner hub="map" site={site} compact />
 
   <section class="map-shell" data-map3d-root data-map3d-auto>
     <div class="toolbar">

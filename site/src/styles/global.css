@@ -186,11 +186,14 @@ main:focus-visible {
   padding-block: var(--s-8);
 }
 .section--lit {
-  background: var(--c-ground);
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in oklab, var(--c-molten) 28%, transparent), transparent 72%),
+    var(--c-ground);
 }
 .section--band {
   background:
-    radial-gradient(80% 120% at 50% 0%, color-mix(in oklab, var(--c-accent) 18%, transparent), transparent 70%),
+    radial-gradient(85% 95% at 50% 0%, color-mix(in oklab, var(--c-molten) 52%, transparent), transparent 68%),
+    radial-gradient(70% 110% at 50% 0%, color-mix(in oklab, var(--c-accent) 14%, transparent), transparent 72%),
     var(--c-surface);
 }
 .section--stone {
@@ -207,9 +210,9 @@ main:focus-visible {
 }
 .section--hearth {
   background:
-    radial-gradient(60% 80% at 50% 115%, color-mix(in oklab, var(--c-molten) 70%, transparent), transparent 70%),
-    radial-gradient(90% 60% at 50% 100%, color-mix(in oklab, var(--c-accent) 28%, transparent), transparent 75%),
-    var(--c-surface);
+    radial-gradient(65% 80% at 50% 112%, color-mix(in oklab, var(--c-molten) 72%, transparent), transparent 70%),
+    radial-gradient(90% 65% at 50% 100%, color-mix(in oklab, var(--c-accent) 26%, transparent), transparent 74%),
+    linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
 }
 .section--night {
   --ink-link: var(--c-gold-on-night);

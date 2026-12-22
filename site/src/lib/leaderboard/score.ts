@@ -2,107 +2,104 @@
 // never call this file.
 //
 // Split on purpose:
-//   - growthScore() holds every judgment call: the growth measure, the minimum
-//     base, the tier boundary and the tie-break. Paul writes its body.
+//   - activityScore() holds every judgment call for single reporting-year
+//     (past-year) economic activity editions: minimum floor, peer tier
+//     boundary, and tie-break. Paul writes its body before an April edition locks.
 //   - rankNominees() is mechanics: drop the ineligible, split by tier, sort,
 //     number. It is written and tested now against an injected scorer, so it
-//     does not wait on growthScore().
+//     does not wait on activityScore().
 
 import type { Nomination } from "@cs/shared";
 
 type Tier = "startup" | "growth";
 
 /** The slice of a nomination that scoring may read. Nothing else is in scope. */
-export type GrowthInput = Pick<
+export type ActivityInput = Pick<
   Nomination,
-  "legal_name" | "base_year" | "base_year_revenue_usd" | "current_year_revenue_usd" | "fte_headcount"
+  | "legal_name"
+  | "reporting_year"
+  | "past_year_revenue_usd"
+  | "past_year_funding_usd"
+  | "past_year_costs_usd"
+  | "fte_headcount"
 >;
 
-export interface GrowthScore {
+export interface ActivityScore {
   /** Which list the company competes on. */
   tier: Tier;
-  /** The growth measure. Higher ranks first. Shown publicly as growth_pct. */
-  growthPct: number;
-  /** Breaks a tie in growthPct. Higher ranks first. Never shown publicly. */
+  /** Past-year economic activity score in USD. Higher ranks first. Published as a range only. */
+  activityUsd: number;
+  /** Breaks a tie in activityUsd. Higher ranks first. Never shown publicly. */
   tieBreak: number;
 }
 
-export class GrowthScoreNotWrittenError extends Error {
+/** Past-year economic activity: Revenue + optional Fundraised Amount + optional Operating Costs. */
+export function pastYearEconomicActivityUsd(n: ActivityInput): number {
+  return n.past_year_revenue_usd + (n.past_year_funding_usd ?? 0) + (n.past_year_costs_usd ?? 0);
+}
+
+export class ActivityScoreNotWrittenError extends Error {
   constructor() {
-    super("growthScore() is waiting for Paul's choices (Project 2 card \"growthScore: Paul's four choices the test file lists\")");
-    this.name = "GrowthScoreNotWrittenError";
+    super("activityScore() is waiting for Paul's verified April edition thresholds");
+    this.name = "ActivityScoreNotWrittenError";
   }
 }
 
 /**
- * Score one verified nomination, or return null when it is not eligible.
+ * Score one verified past-year nomination, or return null when it is not eligible.
  *
  * The decisions this body makes, and their trade-offs:
  *
- * 1. Growth measure. Total growth over the window,
- *    (current - base) / base * 100, is what the Inc. 5000 publishes and is
- *    easy to explain. Annualized growth (CAGR) treats a 3-year and a 2-year
- *    window fairly but reads less plainly. The method copy on /leaderboard/
- *    promises "3-year growth", so a fixed window keeps the two in step.
+ * 1. Activity measure. pastYearEconomicActivityUsd() sums past-year revenue,
+ *    optional fundraised amount, and optional operating costs for the single
+ *    reporting year. Confirm whether all three terms carry equal weight.
  *
- * 2. Minimum base. Percent growth from a tiny base is noise: $10k to $1M is
- *    9,900%. A floor on base_year_revenue_usd keeps the list about companies
- *    with real revenue. Higher floors exclude more young companies. Return null
- *    below the floor; a zero base must also return null (division by zero).
+ * 2. Minimum floor. A floor on past_year_revenue_usd or total activityUsd keeps
+ *    the verified edition focused on operating companies. Return null below the
+ *    floor or when revenue is zero if revenue is required.
  *
  * 3. Tiers. "startup" and "growth" let a young company compete with its peers
- *    instead of with a company ten times its size. The boundary can be a
- *    revenue line (on current or base revenue) or a headcount line. Revenue is
- *    harder to inflate; headcount is easier to verify from public sources.
+ *    instead of a company ten times its size. The boundary can be an activity
+ *    line (USD) or an fte_headcount line.
  *
- * 4. Tie-break. Two equal growthPct values need a second key. Options: current
- *    revenue (rewards scale), absolute dollar growth (rewards scale and
- *    momentum), or headcount growth if it is ever collected. rankNominees()
- *    falls back to legal_name A to Z only after this.
- *
- * Also decide: does the window require exactly 3 years
- * (current year = base_year + 3)? The form collects base_year only, so the
- * edition's own year sets "current".
+ * 4. Tie-break. Two equal activityUsd values need a second key, such as
+ *    past_year_revenue_usd or fte_headcount. rankNominees() falls back to
+ *    legal_name A to Z only after this.
  */
-export function growthScore(_n: GrowthInput): GrowthScore | null {
-  // Paul's four choices, on the Project 2 card "growthScore: Paul's four
-  // choices the test file lists": 5 to 10 lines. Return null when ineligible
-  // (below your minimum base, or a zero base); otherwise return { tier,
-  // growthPct, tieBreak }. The tests in site/test/unit/l2/score.test.ts switch
-  // on once this stops throwing; the cases marked for Paul there record them.
-  throw new GrowthScoreNotWrittenError();
+export function activityScore(_n: ActivityInput): ActivityScore | null {
+  throw new ActivityScoreNotWrittenError();
 }
 
-interface RankedNominee<T extends GrowthInput> {
+interface RankedNominee<T extends ActivityInput> {
   nominee: T;
-  score: GrowthScore;
+  score: ActivityScore;
   /** 1-based position within the tier. */
   rank: number;
 }
 
-export type Ranking<T extends GrowthInput> = Record<Tier, RankedNominee<T>[]>;
+export type Ranking<T extends ActivityInput> = Record<Tier, RankedNominee<T>[]>;
 
 /**
- * Rank nominees within each tier: growthPct high to low, then tieBreak high to
- * low, then legal_name A to Z so the order is total and repeatable. Companies
+ * Rank nominees within each tier: activityUsd high to low, then tieBreak high
+ * to low, then legal_name A to Z so the order is total and repeatable. Companies
  * the scorer marks ineligible (null) are left out. Equal scores still get
  * distinct ranks; the name order is an ordering, not a shared place.
  */
-export function rankNominees<T extends GrowthInput>(
+export function rankNominees<T extends ActivityInput>(
   nominees: readonly T[],
-  scorer: (n: GrowthInput) => GrowthScore | null = growthScore,
+  scorer: (n: ActivityInput) => ActivityScore | null = activityScore,
 ): Ranking<T> {
   const ranking: Ranking<T> = { startup: [], growth: [] };
   for (const nominee of nominees) {
     const score = scorer(nominee);
-    if (score && Number.isFinite(score.growthPct) && Number.isFinite(score.tieBreak)) {
+    if (score && Number.isFinite(score.activityUsd) && Number.isFinite(score.tieBreak)) {
       ranking[score.tier].push({ nominee, score, rank: 0 });
     }
   }
   for (const tier of Object.keys(ranking) as Tier[]) {
     ranking[tier].sort(
       (a, b) =>
-        b.score.growthPct - a.score.growthPct ||
+        b.score.activityUsd - a.score.activityUsd ||
         b.score.tieBreak - a.score.tieBreak ||
         a.nominee.legal_name.localeCompare(b.nominee.legal_name, "en"),
     );

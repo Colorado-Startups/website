@@ -1,13 +1,27 @@
 ---
-// Every region page uses this layout: the nine contract surfaces as the main
-// nav (built from sites/contract.json, never typed by hand), the region's color
-// and a site search box that sends ?q= to /search/.
+// Every region page uses this layout: the streamlined 5-slot centered dropdown
+// navigation matching coloradostartups.org (#359), Search utility button +
+// separated modal dialog (#361), single gold Download Colympus CTA (#360),
+// and footer with /join/slack/ onboarding (#362) and AI agent disclosure.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { isCurrent, mainNav, type Surface } from "@cs/webseidon/nav";
+import { LINKEDIN_GROUP_LINK, SLACK_LINK } from "@cs/guildalf";
+import type { Surface } from "@cs/webseidon/nav";
 
 import "../../../site/src/styles/tokens.css";
+import SearchButton from "../components/SearchButton.astro";
+import {
+  buildRegionNav,
+  COLYMPUS_URL,
+  FOUNDERS_GUILD_URL,
+  isEntryCurrent,
+  isNavCurrent,
+  isRegionNavGroup,
+  LEADERBOARDS_URL,
+  MAIN_SITE_URL,
+  REGION_GAMES_URL,
+} from "../nav.ts";
 import { loadSite } from "../site.ts";
 
 interface Props {
@@ -25,7 +39,7 @@ const ownLinks = (site.extraLinks ?? []).map((e) => ({
   label: e.label,
   href: e.href,
 }));
-const nav = mainNav(contract.surfaces, ownLinks);
+const navEntries = buildRegionNav(contract.surfaces, ownLinks);
 const here = Astro.url.pathname;
 const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
 ---
@@ -43,45 +57,117 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
   </head>
   <body style={`--region: var(--c-region-${site.region}); --on-region: var(--c-on-region-${site.region})`}>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="bar">
-      <a class="brand" href="/">{site.name}</a>
-      <form class="find" role="search" action="/search/" method="get">
-        <label class="sr" for="q">Search {site.name}</label>
-        <input id="q" name="q" type="search" placeholder="Search" />
-      </form>
-      <nav aria-label="Main">
-        <ul>
-          {
-            nav.map((link) => (
-              <li>
-                <a href={link.href} aria-current={isCurrent(link, here) ? "page" : undefined}>
-                  {link.label}
-                </a>
-              </li>
-            ))
+    <header class="site-header">
+      <div class="bar">
+        <a class="brand" href="/">
+          <span>{site.name}</span>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          Menu
+        </button>
+        <nav id="site-nav" aria-label="Main" data-collapsible="true">
+          <ul class="nav-list">
+            {
+              navEntries.map((entry) =>
+                isRegionNavGroup(entry) ? (
+                  <li class="nav-item">
+                    <details
+                      class="nav-group"
+                      data-nav-group={entry.id}
+                      data-current={isEntryCurrent(entry, here) ? "true" : undefined}
+                    >
+                      <summary class="nav-group__summary">
+                        <span>{entry.label}</span>
+                      </summary>
+                      <ul class="nav-dropdown" role="list">
+                        {entry.items.map((item) => (
+                          <li>
+                            <a
+                              href={item.href}
+                              aria-current={isNavCurrent(item, here) ? "page" : undefined}
+                              rel={item.external ? "noopener" : undefined}
+                            >
+                              {item.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </li>
+                ) : (
+                  <li class="nav-item">
+                    <a
+                      class="nav-direct"
+                      href={entry.href}
+                      aria-current={isNavCurrent(entry, here) ? "page" : undefined}
+                      rel={entry.external ? "noopener" : undefined}
+                    >
+                      {entry.label}
+                    </a>
+                  </li>
+                ),
+              )
+            }
+          </ul>
+          <div class="nav-utilities">
+            <SearchButton site={site} />
+            <a class="cta" href={COLYMPUS_URL} rel="noopener">Download Colympus</a>
+          </div>
+        </nav>
+      </div>
+      <noscript>
+        <style is:inline>
+          .site-header .menu-toggle {
+            display: none !important;
           }
-        </ul>
-      </nav>
+          .site-header #site-nav {
+            display: flex !important;
+          }
+        </style>
+      </noscript>
     </header>
     <main id="main" tabindex="-1"><slot /></main>
     <footer class="foot">
-      <p>
-        Part of <a href="https://coloradostartups.org/">Colorado Startups</a> ·{" "}
-        <a href="https://coloradostartups.org/slack/" rel="noopener">Join Slack</a> ·{" "}
-        <a href="https://www.linkedin.com/groups/6786402" rel="noopener">LinkedIn Group</a> ·{" "}
-        Open data, CC0.
-      </p>
+      <div class="foot__wrap">
+        <p class="foot__links">
+          Part of <a href={`${MAIN_SITE_URL}/`} rel="noopener">Colorado Startups</a> ·{" "}
+          <a href={COLYMPUS_URL} rel="noopener">Download Colympus</a> ·{" "}
+          <a href={FOUNDERS_GUILD_URL} rel="noopener">Founders Guild</a> ·{" "}
+          <a href={SLACK_LINK} rel="noopener">Join Slack</a> ·{" "}
+          <a href={LINKEDIN_GROUP_LINK} rel="noopener">LinkedIn Group</a> ·{" "}
+          <a href={LEADERBOARDS_URL} rel="noopener">All Leaderboards</a> ·{" "}
+          <a href={REGION_GAMES_URL} rel="noopener">7-Metric Region Games</a> ·{" "}
+          <a href="/sources/">Open data (CC0)</a>
+        </p>
+        <p class="ai-note">
+          Colympus teammates and Colorado Startups keepers are AI agents run by Colorado Startups. They can make mistakes, and people review their work.
+        </p>
+      </div>
     </footer>
+    <script>
+      import { initRegionNav } from "../scripts/site-nav.ts";
+
+      const header = document.querySelector<HTMLElement>(".site-header");
+      if (header) initRegionNav(header);
+    </script>
   </body>
 </html>
 
 <style is:global>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
   body {
     margin: 0;
-    font-family: system-ui, sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     color: var(--c-text);
     background: var(--c-ground);
     line-height: 1.5;
+  }
+  a {
+    color: var(--c-link);
   }
   .sr {
     position: absolute;
@@ -89,51 +175,291 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
   }
   .skip {
     position: absolute;
     left: -9999px;
+    z-index: 100;
+    padding: var(--s-2) var(--s-4);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 700;
+    border-radius: var(--r-chisel);
   }
   .skip:focus {
     left: var(--s-3);
     top: var(--s-3);
   }
+  .site-header {
+    position: relative;
+    background: var(--c-ground);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    box-shadow: inset 0 -3px 0 var(--region);
+  }
   .bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--s-3) var(--s-5);
-    padding: var(--s-3) var(--s-5);
-    border-bottom: var(--line-bold) solid var(--region);
+    justify-content: space-between;
+    gap: var(--s-4);
+    width: min(100% - 2 * var(--s-4), 1240px);
+    margin: 0 auto;
+    padding-block: var(--s-3);
+    flex-wrap: wrap;
   }
   .brand {
-    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
     color: var(--c-text);
     text-decoration: none;
+    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
-  .find input {
-    min-height: var(--size-tap);
-    padding: 0 var(--s-3);
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: var(--r-chisel);
+  .brand span::before {
+    content: "";
+    display: block;
+    width: 1.75em;
+    height: var(--line-bold);
+    margin-bottom: 0.2em;
+    background: var(--region);
   }
-  nav ul {
+  .site-header nav {
     display: flex;
+    align-items: center;
+    gap: var(--s-3);
     flex-wrap: wrap;
-    gap: var(--s-1) var(--s-4);
+  }
+  .nav-list {
+    display: flex;
+    gap: var(--s-1) var(--s-5);
+    list-style: none;
     margin: 0;
     padding: 0;
-    list-style: none;
-  }
-  nav a {
-    display: inline-flex;
-    min-height: var(--size-tap);
+    flex-wrap: wrap;
     align-items: center;
-    color: var(--c-text);
   }
-  nav a[aria-current="page"] {
+  .nav-item {
+    position: relative;
+  }
+  .nav-direct,
+  .nav-group__summary {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: var(--size-tap);
+    color: var(--c-text);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+  }
+  .nav-group__summary::-webkit-details-marker {
+    display: none;
+  }
+  .nav-group__summary::before {
+    content: "";
+    order: 2;
+    width: 0.42em;
+    height: 0.42em;
+    margin-top: -0.15em;
+    border-right: 1.75px solid currentColor;
+    border-bottom: 1.75px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+  .nav-group[open] .nav-group__summary::before {
+    margin-top: 0.15em;
+    transform: rotate(-135deg);
+  }
+  .nav-direct::after,
+  .nav-group__summary::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 5px;
+    height: 3px;
+    border-radius: 2px;
+    background: transparent;
+  }
+  .nav-direct:hover::after,
+  .nav-group__summary:hover::after {
+    background: var(--c-stone-edge);
+  }
+  .nav-direct[aria-current="page"],
+  .nav-group[data-current="true"] .nav-group__summary {
     font-weight: 700;
-    box-shadow: inset 0 -3px 0 var(--region);
+  }
+  .nav-direct[aria-current="page"]::after,
+  .nav-group[data-current="true"] .nav-group__summary::after {
+    background: var(--region);
+  }
+  .nav-dropdown {
+    list-style: none;
+    margin: 0;
+    padding: var(--s-2);
+    display: grid;
+    gap: 0.15rem;
+  }
+  .nav-dropdown a {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-3);
+    border-radius: var(--r-chisel);
+    color: var(--c-text);
+    text-decoration: none;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .nav-dropdown a:hover,
+  .nav-dropdown a:focus-visible {
+    background: var(--c-surface);
+    text-decoration: underline;
+  }
+  .nav-dropdown a[aria-current="page"] {
+    background: var(--c-surface-2);
+    font-weight: 700;
+    border-left: var(--line-bold) solid var(--region);
+  }
+  .nav-utilities {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    flex-shrink: 0;
+  }
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    border: var(--line-edge) solid var(--c-text);
+    border-radius: var(--r-chisel);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: var(--sh-ledge-gold);
+  }
+  .cta:hover {
+    background: var(--c-accent-deep);
+  }
+  .site-header :focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-tap);
+    padding: 0 var(--s-4);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-chisel);
+    background: var(--c-stone);
+    color: var(--c-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--sh-ledge);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-group__summary::before {
+      transition: none;
+    }
+  }
+  @media (min-width: 1200px) {
+    .bar {
+      gap: var(--s-5);
+      flex-wrap: nowrap;
+    }
+    .site-header nav {
+      flex: 1;
+      gap: var(--s-3);
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    .nav-list {
+      margin-inline: auto;
+      column-gap: 1.5rem;
+      flex-wrap: nowrap;
+    }
+    .nav-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 40;
+      min-width: 14rem;
+      background: var(--c-ground);
+      border: var(--line-edge) solid var(--c-stone-edge);
+      border-radius: var(--r-card);
+      box-shadow: var(--sh-glow);
+    }
+    .nav-group[data-nav-group="community"] .nav-dropdown {
+      left: auto;
+      right: 0;
+    }
+  }
+  @media (min-width: 1360px) {
+    .nav-list {
+      column-gap: 1.75rem;
+    }
+  }
+  @media (max-width: 1199px) {
+    .menu-toggle {
+      display: inline-flex;
+    }
+    .site-header nav[data-collapsible="true"] {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--s-4);
+      padding: var(--s-2) var(--s-4) var(--s-4);
+      background: var(--c-surface);
+      border: var(--line-edge) solid var(--c-stone-edge);
+      border-radius: var(--r-chisel);
+      box-shadow: var(--sh-ledge);
+    }
+    .site-header nav[data-collapsible="true"][data-open="true"] {
+      display: flex;
+    }
+    .nav-list {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+    .nav-item + .nav-item {
+      border-top: var(--line-hair) solid var(--c-rule);
+    }
+    .nav-direct,
+    .nav-group__summary {
+      width: 100%;
+      min-height: var(--size-control);
+      justify-content: space-between;
+    }
+    .nav-direct::after,
+    .nav-group__summary::after {
+      right: auto;
+      width: 2.5rem;
+    }
+    .nav-dropdown {
+      padding: 0 0 var(--s-2) var(--s-3);
+    }
+    .nav-utilities {
+      flex-wrap: wrap;
+    }
   }
   main {
     max-width: var(--size-wrap);
@@ -141,8 +467,21 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
     padding: var(--s-6) var(--s-5);
   }
   .foot {
+    margin-top: var(--s-6);
     padding: var(--s-5);
     color: var(--c-text-dim);
+    background: var(--c-surface);
     border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .foot__wrap {
+    max-width: var(--size-wrap);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--s-2);
+  }
+  .foot__links,
+  .foot .ai-note {
+    margin: 0;
+    font-size: var(--t-step--1);
   }
 </style>
