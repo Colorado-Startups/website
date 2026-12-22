@@ -12,6 +12,7 @@ import { CALENDAR_TIMEZONE } from "../../info/links";
 import ColoradoMap from "../../map/ColoradoMap.astro";
 import LiveMaps from "../../map/LiveMaps.astro";
 import { zoneCounts } from "../../map/zone-counts";
+import { AMBIENT_CLIPS, type AmbientClipId } from "../../media/rive-scenes";
 import CrestShield from "../../regions/CrestShield.astro";
 import { buildBoard, latestEdition } from "../../../lib/leaderboard/board";
 import { CONTRIBUTOR_REGION_MAP, CONTRIBUTORS_SNAPSHOT } from "../../../lib/leaderboard/contributors";
@@ -49,11 +50,16 @@ const asOf = new Intl.DateTimeFormat("en-US", {
 }).format(now);
 const asOfDay = new Intl.DateTimeFormat("en-CA", { timeZone: CALENDAR_TIMEZONE }).format(now);
 
-const rows = ranked.map((r) => ({
-  ...r,
-  name: nameOf.get(r.id) ?? r.id,
-  crest: brandArt(regionCrestKey(r.id)),
-}));
+const rows = ranked.map((r) => {
+  const clipKey = `crest-${r.id}`;
+  const clip = Object.hasOwn(AMBIENT_CLIPS, clipKey) ? AMBIENT_CLIPS[clipKey as AmbientClipId] : undefined;
+  return {
+    ...r,
+    name: nameOf.get(r.id) ?? r.id,
+    crest: brandArt(regionCrestKey(r.id)),
+    clip,
+  };
+});
 ---
 
 <section class="section section--lit where-band" aria-labelledby="where">
@@ -102,21 +108,29 @@ const rows = ranked.map((r) => ({
                       href={`/regions/${r.id}/`}
                       {...trackAttrs("map_region_open", { where: "home-map-list", region: r.id })}
                     >
-                      {r.crest ? (
-                        <img
-                          class="zones__crest"
-                          src={r.crest.src}
-                          srcset={r.crest.srcset}
-                          sizes="32px"
-                          width="32"
-                          height="32"
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      ) : (
-                        <CrestShield region={r.id} alt={REGION_CREST_ALT[r.id]} class="zones__crest" />
-                      )}
+                      <span class="zones__crest-stage" data-crest-stage>
+                        {r.crest ? (
+                          <img
+                            class="zones__crest"
+                            src={r.crest.src}
+                            srcset={r.crest.srcset}
+                            sizes="36px"
+                            width="36"
+                            height="36"
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <CrestShield region={r.id} alt={REGION_CREST_ALT[r.id]} class="zones__crest" size={36} />
+                        )}
+                        {r.clip && (
+                          <video class="zones__crest-clip" muted playsinline preload="none" aria-hidden="true" data-crest-clip>
+                            <source src={r.clip.webm} type="video/webm" />
+                            <source src={r.clip.mp4} type="video/mp4" />
+                          </video>
+                        )}
+                      </span>
                       <span class="region-link__name">{r.name}</span>
                     </a>
                     <span class="zones__track" aria-hidden="true">
@@ -160,6 +174,136 @@ const rows = ranked.map((r) => ({
     map.addEventListener("pointerover", reopen);
     map.addEventListener("focusin", reopen);
   }
+
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>("table[data-zone-counts] tbody tr[data-zone-row]")];
+  const hitByZone = new Map<string, HTMLAnchorElement>();
+  const rowByZone = new Map<string, HTMLTableRowElement>();
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (map) {
+    for (const hit of map.querySelectorAll<HTMLAnchorElement>("a.colorado-map__hit--zone[data-zone]")) {
+      const zone = hit.dataset.zone;
+      if (zone) hitByZone.set(zone, hit);
+    }
+  }
+
+  const stopAllCallbacks: Array<() => void> = [];
+
+  for (const row of rows) {
+    const zone = row.dataset.zoneRow;
+    if (!zone) continue;
+    rowByZone.set(zone, row);
+    const hit = hitByZone.get(zone);
+    const video = row.querySelector<HTMLVideoElement>("video[data-crest-clip]");
+    let hovered = false;
+    let focused = false;
+    let playToken = 0;
+
+    const stopVideo = () => {
+      playToken += 1;
+      if (video) {
+        video.pause();
+        delete row.dataset.crestPlaying;
+      }
+    };
+
+    const activate = () => {
+      if (hit) hit.setAttribute("data-beacon-active", "true");
+      if (video && !reducedMotion()) {
+        const token = ++playToken;
+        const res = video.play();
+        if (res && typeof res.then === "function") {
+          res
+            .then(() => {
+              if (token === playToken && (hovered || focused)) row.dataset.crestPlaying = "true";
+              else if (!(hovered || focused)) video.pause();
+            })
+            .catch(() => undefined);
+        } else if (token === playToken) {
+          row.dataset.crestPlaying = "true";
+        }
+      }
+    };
+
+    const deactivate = () => {
+      if (hovered || focused) return;
+      if (hit) hit.removeAttribute("data-beacon-active");
+      stopVideo();
+    };
+
+    if (video) {
+      video.addEventListener("ended", () => {
+        delete row.dataset.crestPlaying;
+      });
+    }
+
+    stopAllCallbacks.push(() => {
+      hovered = false;
+      focused = false;
+      stopVideo();
+      if (hit) hit.removeAttribute("data-beacon-active");
+    });
+
+    row.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "touch") return;
+      hovered = true;
+      activate();
+    });
+    row.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "touch") return;
+      hovered = false;
+      deactivate();
+    });
+    row.addEventListener("focusin", () => {
+      focused = true;
+      activate();
+    });
+    row.addEventListener("focusout", (e) => {
+      if (!row.contains(e.relatedTarget as Node | null)) {
+        focused = false;
+        deactivate();
+      }
+    });
+  }
+
+  for (const [zone, hit] of hitByZone) {
+    const row = rowByZone.get(zone);
+    if (!row) continue;
+    let hovered = false;
+    let focused = false;
+    const mark = () => row.setAttribute("data-row-active", "true");
+    const clear = () => {
+      if (hovered || focused) return;
+      row.removeAttribute("data-row-active");
+    };
+    hit.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "touch") return;
+      hovered = true;
+      mark();
+    });
+    hit.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "touch") return;
+      hovered = false;
+      clear();
+    });
+    hit.addEventListener("focusin", () => {
+      focused = true;
+      mark();
+    });
+    hit.addEventListener("focusout", () => {
+      focused = false;
+      clear();
+    });
+    stopAllCallbacks.push(() => {
+      hovered = false;
+      focused = false;
+      row.removeAttribute("data-row-active");
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") for (const stop of stopAllCallbacks) stop();
+  });
 </script>
 
 <style>
@@ -188,22 +332,26 @@ const rows = ranked.map((r) => ({
   .table-wrap {
     overflow-x: auto;
     max-width: 100%;
+    padding: 4px 2px 10px;
     -webkit-overflow-scrolling: touch;
   }
   .zones {
     width: 100%;
     margin: 0;
     border-collapse: separate;
-    border-spacing: 0 3px;
+    border-spacing: 0 8px;
     font-variant-numeric: tabular-nums;
   }
   .zones thead th {
     padding: 0 var(--s-2) var(--s-1);
     color: var(--c-text-dim);
-    font-size: var(--t-step--1);
-    font-weight: 500;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     text-align: end;
     vertical-align: bottom;
+    white-space: nowrap;
   }
   .zones thead th:nth-child(1) {
     text-align: center;
@@ -212,28 +360,63 @@ const rows = ranked.map((r) => ({
     text-align: start;
   }
   .zones tbody > tr > * {
-    padding: var(--s-2);
-    background: var(--c-surface);
+    padding: var(--s-2) var(--s-2);
+    border-top: var(--line-hair) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-rule));
+    border-bottom: var(--line-hair) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-rule));
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-surface) 74%, var(--c-molten)) 100%);
+    box-shadow: 0 2px 0 color-mix(in oklab, var(--c-stone-edge) 50%, transparent);
+    transition:
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      box-shadow 180ms ease-out;
+  }
+  .zones tbody > tr[data-rank="1"] > * {
+    border-top-color: color-mix(in oklab, var(--c-accent-ledge) 58%, var(--c-stone-edge));
+    border-bottom-color: color-mix(in oklab, var(--c-accent-ledge) 46%, var(--c-stone-edge));
+    box-shadow: 0 3px 0 color-mix(in oklab, var(--c-accent-ledge) 36%, var(--c-stone-edge));
+  }
+  .zones tbody > tr[data-rank="1"] > td:first-child {
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--c-accent) 42%, var(--c-molten)) 0%,
+      color-mix(in oklab, var(--c-accent) 26%, var(--c-surface)) 100%
+    );
+  }
+  .zones tbody > tr:is(:hover, :focus-within, [data-row-active="true"]) > * {
+    border-top-color: color-mix(in oklab, var(--region-color) 62%, var(--c-accent-ledge));
+    border-bottom-color: color-mix(in oklab, var(--region-color) 62%, var(--c-accent-ledge));
+    background: linear-gradient(
+      180deg,
+      var(--c-ground) 0%,
+      color-mix(in oklab, var(--region-color) 11%, var(--c-ground)) 100%
+    );
+    box-shadow:
+      0 3px 0 color-mix(in oklab, var(--region-color) 42%, var(--c-stone-edge)),
+      0 8px 18px rgb(0 25 112 / 0.08);
   }
   .zones tbody th {
     border-radius: 0;
     text-align: start;
     font-weight: 400;
+    min-width: 13.5rem;
   }
   .zones tbody td:first-child {
-    border-left: var(--line-bold) solid var(--region-color);
+    border-left: 4px solid var(--region-color);
     border-radius: var(--r-card) 0 0 var(--r-card);
     text-align: center;
     font-family: var(--font-display);
     font-weight: 800;
+    white-space: nowrap;
   }
   .zones tbody td {
     font-family: var(--font-display);
     font-weight: 800;
     font-size: var(--t-step-0);
     text-align: end;
+    vertical-align: middle;
   }
   .zones tbody td:last-child {
+    border-right: var(--line-hair) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-rule));
     border-radius: 0 var(--r-card) var(--r-card) 0;
     font-family: var(--font-body);
     font-weight: 600;
@@ -246,13 +429,51 @@ const rows = ranked.map((r) => ({
     color: var(--c-text);
     text-decoration: none;
   }
-  .zones__crest {
+  .zones__crest-stage {
+    position: relative;
     flex: none;
-    width: 28px;
-    height: 28px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--c-ground);
+    box-shadow:
+      0 0 0 1.5px color-mix(in oklab, var(--region-color) 70%, var(--c-text)),
+      0 2px 6px rgb(0 25 112 / 0.14);
+    transition:
+      scale 180ms ease-out,
+      box-shadow 180ms ease-out;
+  }
+  .zones tbody > tr:is(:hover, :focus-within, [data-row-active="true"]) .zones__crest-stage {
+    scale: 1.1;
+    box-shadow:
+      0 0 0 2px var(--region-color),
+      0 0 14px color-mix(in oklab, var(--region-color) 52%, transparent);
+  }
+  .zones__crest {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .zones__crest-clip {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease-out;
+  }
+  .zones tbody > tr[data-crest-playing="true"] .zones__crest-clip {
+    opacity: 1;
   }
   .region-link__name {
     font-weight: 700;
+    white-space: nowrap;
   }
   .region-link:hover .region-link__name,
   .region-link:focus-visible .region-link__name,
@@ -264,10 +485,11 @@ const rows = ranked.map((r) => ({
   .zones__track {
     display: block;
     width: 100%;
-    height: 4px;
-    margin-top: 4px;
+    height: 7px;
+    margin-top: 6px;
     border-radius: 999px;
-    background: var(--c-ground);
+    background: color-mix(in oklab, var(--c-surface-2) 80%, var(--c-stone));
+    box-shadow: inset 0 1px 2px rgb(0 25 112 / 0.12);
     overflow: hidden;
   }
   .zones__bar {
@@ -275,7 +497,15 @@ const rows = ranked.map((r) => ({
     width: calc(var(--share, 0) * 100%);
     height: 100%;
     border-radius: 999px;
-    background: var(--region-color);
+    background: linear-gradient(90deg, color-mix(in oklab, var(--region-color) 78%, var(--c-ground)), var(--region-color));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--c-text) 24%, transparent),
+      0 0 10px color-mix(in oklab, var(--region-color) 42%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .zones tbody > tr:is(:hover, :focus-within, [data-row-active="true"]) .zones__bar {
+      filter: brightness(1.06) saturate(1.12);
+    }
   }
   .zones__site {
     color: var(--c-link);
