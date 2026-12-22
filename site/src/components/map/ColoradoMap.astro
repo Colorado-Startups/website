@@ -274,15 +274,14 @@ const hits = zone
       color-mix(in oklab, var(--c-molten) 52%, var(--c-ground)) 68%,
       color-mix(in oklab, var(--c-accent) 32%, var(--c-surface)) 100%
     );
-    border: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 52%, var(--c-stone-edge));
     box-shadow:
       inset 0 0 0 var(--line-hair) color-mix(in oklab, var(--c-molten) 72%, transparent),
+      0 0 0 var(--line-edge) color-mix(in oklab, var(--c-accent-ledge) 52%, var(--c-stone-edge)),
       0 var(--size-ledge) 0 color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-accent-ledge)),
       0 12px 28px rgb(0 25 112 / 0.12);
     isolation: isolate;
   }
   .colorado-map--thumb .colorado-map__box {
-    border: 0;
     border-radius: 0;
     overflow: hidden;
     box-shadow: none;
@@ -358,8 +357,8 @@ const hits = zone
   }
   .colorado-map__compass {
     position: absolute;
-    bottom: var(--s-3);
-    left: var(--s-3);
+    bottom: 34px;
+    left: 34px;
     z-index: 1;
     width: 42px;
     height: 42px;
@@ -413,8 +412,8 @@ const hits = zone
       height: 15px;
     }
     .colorado-map__compass {
-      top: var(--s-2);
-      right: var(--s-2);
+      top: 26px;
+      right: 12px;
       bottom: auto;
       left: auto;
       width: 30px;

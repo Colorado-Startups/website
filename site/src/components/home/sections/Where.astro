@@ -173,10 +173,10 @@ const rows = ranked.map((r) => {
     map.addEventListener("focusin", reopen);
   }
 
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const rows = [...document.querySelectorAll<HTMLTableRowElement>("table[data-zone-counts] tbody tr[data-zone-row]")];
   const hitByZone = new Map<string, HTMLAnchorElement>();
   const rowByZone = new Map<string, HTMLTableRowElement>();
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   if (map) {
     for (const hit of map.querySelectorAll<HTMLAnchorElement>("a.colorado-map__hit--zone[data-zone]")) {
@@ -194,12 +194,13 @@ const rows = ranked.map((r) => {
 
     const activate = () => {
       if (hit) hit.setAttribute("data-beacon-active", "true");
-      if (video && !reduced) {
+      if (video && !reducedMotion()) {
         const res = video.play();
         if (res && typeof res.then === "function") {
           res
             .then(() => {
               if (row.matches(":hover, :focus-within")) row.dataset.crestPlaying = "true";
+              else video.pause();
             })
             .catch(() => undefined);
         } else {
@@ -208,7 +209,8 @@ const rows = ranked.map((r) => {
       }
     };
 
-    const deactivate = () => {
+    const deactivate = (leavingFocus = false) => {
+      if (row.matches(":hover") || (!leavingFocus && row.matches(":focus-within"))) return;
       if (hit) hit.removeAttribute("data-beacon-active");
       if (video) {
         video.pause();
@@ -217,10 +219,10 @@ const rows = ranked.map((r) => {
     };
 
     row.addEventListener("pointerenter", activate);
-    row.addEventListener("pointerleave", deactivate);
+    row.addEventListener("pointerleave", () => deactivate(false));
     row.addEventListener("focusin", activate);
     row.addEventListener("focusout", (e) => {
-      if (!row.contains(e.relatedTarget as Node | null)) deactivate();
+      if (!row.contains(e.relatedTarget as Node | null)) deactivate(true);
     });
   }
 
@@ -228,11 +230,14 @@ const rows = ranked.map((r) => {
     const row = rowByZone.get(zone);
     if (!row) continue;
     const mark = () => row.setAttribute("data-row-active", "true");
-    const clear = () => row.removeAttribute("data-row-active");
+    const clear = (leavingFocus = false) => {
+      if (hit.matches(":hover") || (!leavingFocus && hit.matches(":focus-within"))) return;
+      row.removeAttribute("data-row-active");
+    };
     hit.addEventListener("pointerenter", mark);
-    hit.addEventListener("pointerleave", clear);
+    hit.addEventListener("pointerleave", () => clear(false));
     hit.addEventListener("focusin", mark);
-    hit.addEventListener("focusout", clear);
+    hit.addEventListener("focusout", () => clear(true));
   }
 </script>
 
