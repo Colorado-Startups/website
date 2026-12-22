@@ -20,7 +20,7 @@
     {
       "name": "resourcus",
       "source": "./plugins/resourcus",
-      "description": "Resourcus is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado Startup Resources, founder paths and the six regions."
+      "description": "Resourcus is an AI agent run by Colorado Startups, with read-only MCP tools for Colorado Startup Resources, founder paths and the seven regions."
     },
     {
       "name": "perkus",

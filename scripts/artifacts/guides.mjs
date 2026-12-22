@@ -76,7 +76,7 @@ function contrastHtml({ color, contrast }) {
     .join("");
 }
 
-// art/DIRECTION.md is the one source for the Hall's vocabulary, so the brand
+// art/DIRECTION.md is the one source for the world's vocabulary, so the brand
 // guide renders it from that file each run.
 const DIRECTION = path.join(ROOT, "art/DIRECTION.md");
 
@@ -199,7 +199,7 @@ async function buildDoc(entry, tokens, manifest) {
     "art-status": () => artStatusHtml(countArt()),
     "textures-css": () => safeInline(textures(), "style"),
     "texture-note": () => textureNoteHtml(textures()),
-    vocabulary: fromDirection("The vocabulary of the Hall", mdTableHtml),
+    vocabulary: fromDirection("The vocabulary of the world", mdTableHtml),
     // The site's own generated tokens and L12's primitives, so the guide's
     // specimens are the real classes rather than look-alikes.
     "tokens-css": () => safeInline(readFileSync(path.join(ROOT, "site/src/styles/tokens.css"), "utf8"), "style"),

@@ -10,8 +10,7 @@
 
 *            @paul-co-startups
 
-# Enforcement files: the orchestrator reviews and merges every change here
-# (CLAUDE.md, Git).
+# Enforcement files: review and merge follow AGENTS.md ("Core Rules").
 /.github/    @paul-co-startups
 /.githooks/  @paul-co-startups
 /04_tools/   @paul-co-startups

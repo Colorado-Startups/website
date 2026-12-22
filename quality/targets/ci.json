@@ -15,9 +15,9 @@
           "label": "Pinned review and merge",
           "stage": "review",
           "kind": "manual",
-          "runs": "The orchestrator reviews the diff at the head SHA, then merges with gh pr merge --match-head-commit and that literal SHA",
-          "file": "CLAUDE.md",
-          "key": "Merges"
+          "runs": "1 fresh independent AI review at the pinned head SHA and green required CI (site-tests, e2e, DCO), then squash merge with gh pr merge --squash --match-head-commit and that literal SHA",
+          "file": "AGENTS.md",
+          "key": "Review & merge"
         },
         {
           "label": "Workers Builds to production",
