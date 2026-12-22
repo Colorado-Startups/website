@@ -13,3 +13,7 @@ tags:
 source: canvas-2026
 status: active
 last_checked: "2026-12-22"
+address: 1312 17th St, Ste 618, Denver, Colorado 80202
+lat: 39.750505
+lon: -104.996771
+geo_source: https://www.sec.gov/Archives/edgar/data/1985172/000198517323000001/xslFormDX08/primary_doc.xml
