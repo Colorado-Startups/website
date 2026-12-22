@@ -195,8 +195,10 @@ const rows = ranked.map((r) => {
     const video = row.querySelector<HTMLVideoElement>("video[data-crest-clip]");
     let hovered = false;
     let focused = false;
+    let playToken = 0;
 
     const stopVideo = () => {
+      playToken += 1;
       if (video) {
         video.pause();
         delete row.dataset.crestPlaying;
@@ -206,15 +208,16 @@ const rows = ranked.map((r) => {
     const activate = () => {
       if (hit) hit.setAttribute("data-beacon-active", "true");
       if (video && !reducedMotion()) {
+        const token = ++playToken;
         const res = video.play();
         if (res && typeof res.then === "function") {
           res
             .then(() => {
-              if (hovered || focused) row.dataset.crestPlaying = "true";
-              else video.pause();
+              if (token === playToken && (hovered || focused)) row.dataset.crestPlaying = "true";
+              else if (!(hovered || focused)) video.pause();
             })
             .catch(() => undefined);
-        } else {
+        } else if (token === playToken) {
           row.dataset.crestPlaying = "true";
         }
       }
@@ -233,6 +236,8 @@ const rows = ranked.map((r) => {
     }
 
     stopAllCallbacks.push(() => {
+      hovered = false;
+      focused = false;
       stopVideo();
       if (hit) hit.removeAttribute("data-beacon-active");
     });
@@ -287,7 +292,11 @@ const rows = ranked.map((r) => {
       focused = false;
       clear();
     });
-    stopAllCallbacks.push(() => row.removeAttribute("data-row-active"));
+    stopAllCallbacks.push(() => {
+      hovered = false;
+      focused = false;
+      row.removeAttribute("data-row-active");
+    });
   }
 
   document.addEventListener("keydown", (e) => {
