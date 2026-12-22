@@ -101,6 +101,13 @@ import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
                 <Button variant="secondary" href={agent.repoUrl} data-repo>
                   See {agent.name} on GitHub
                 </Button>
+                {
+                  agent.appPage && (
+                    <Button variant="quiet" href={agent.appPage.href} data-app-page>
+                      {agent.appPage.label}
+                    </Button>
+                  )
+                }
               </p>
               <p class="ai-note" data-disclosure>{agent.disclosure}</p>
             </AgentCard>

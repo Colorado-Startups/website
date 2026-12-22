@@ -1,19 +1,19 @@
 ---
-// /linken-app/: buy Linken App, review the 3 Adventures and 4 Setup Quests, and install it.
+// /linken-app/: flagship visual product page for Linken App.
 //
-// Linken unlocks inside Colympus on Mac and Windows ($99.99 once or $499.99 Full Team Pack on
-// Mac App Store and Microsoft Store, Apple & Microsoft as Merchant of Record),
-// with verified $0 open-source Linux source on GitHub. It supports 13+
-// verified AI desktop hosts over one shared /mcp + SKILL.md + server.json
-// (io.github.Colorado-Startups/linken), and nothing posts until you click Publish.
+// Linken unlocks inside Colympus on Mac and Windows ($99.99 once or $499.99
+// Full Team Pack on Mac App Store and Microsoft Store, Apple & Microsoft as
+// Merchant of Record), with verified $0 open-source Linux source on GitHub.
+// Supports 14 verified AI desktop hosts over one shared /mcp + SKILL.md +
+// server.json (io.github.Colorado-Startups/linken). Nothing posts until you
+// click Publish.
 //
-// All verified AI host names live in lib/linken-app/linken-app.ts, which
-// 01_doctrine/ai_recommend.yaml exempts. This template never literals-in any
-// never_offer term directly and links only to Claude, GitHub, and internal routes.
+// All verified AI host names live in lib/linken-app/linken-app.ts (exempt in
+// 01_doctrine/ai_recommend.yaml). This template renders data from that module
+// with zero hardcoded host names, zero em dashes, and zero spaced en dashes.
 import { WAYS_IN } from "@cs/shared";
 
 import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -21,125 +21,362 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   ADVENTURES,
   AI_APPS,
+  AI_HOST_GROUPS,
   buyState,
-  COMPARE,
   HOST_ARCHITECTURE,
-  INSTALL_STEPS,
   LINKEN_LINUX_SOURCE,
   LINKEN_REPO,
   LINKEN_SETUP,
   linkenAgent,
   LINUX_INSTALL_STEPS,
+  META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
+  PRICING_TIERS,
   SALE,
   SETUP_QUESTS,
   STORE_NOTES,
 } from "../lib/linken-app/linken-app";
+import { PRICING } from "../lib/colympus/colympus";
 
 const buy = buyState();
 const linken = linkenAgent();
-const apps = `${AI_APPS.slice(0, -1).join(", ")} and ${AI_APPS.at(-1)}`;
-
-const STEPS = [
-  { id: "buy", n: 1, title: "Buy", line: `${SALE.price} inside Colympus` },
-  { id: "get-ready", n: 2, title: "Get ready", line: "LinkedIn, Cloudflare, GitHub, AI host" },
-  { id: "install", n: 3, title: "Install", line: "4 Setup Quests, 1-Click PKCE" },
-];
-const INSTALL_TRACKS = [
-  {
-    id: "store",
-    heading: `Unlock inside Colympus on Mac & Windows (${SALE.price})`,
-    steps: INSTALL_STEPS,
-    note: "Store app tokens last 60 days. Renew anytime inside the wizard with 1-Click PKCE.",
-  },
-  {
-    id: "linux",
-    heading: "Build Linux from Source ($0, Apache-2.0)",
-    steps: LINUX_INSTALL_STEPS,
-  },
-];
 ---
 
 <BaseLayout
   title="Linken App"
-  description={`Linken unlocks inside Colympus for Mac and Windows (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) plus verified $0 open-source Linux source on GitHub. It works with 13+ verified AI hosts (${apps}). Nothing posts until you click Publish.`}
+  description={META_DESCRIPTION}
+  ogImage="linken-app"
   noindex={buy.noindex}
 >
+  <!-- 1. Split Hero: Punchy Value Prop + Publish Approval UI Mockup -->
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
-    <div class="wrap stack">
-      <p class="kicker">{buy.kicker}</p>
-      <h1 id="lp-title">Linken App</h1>
-      <p class="lede">
-        Linken, the LinkedIn agent, unlocked inside Colympus for Mac and Windows ({SALE.price} once, or {PRICING.fullTeamPack} Full Team Pack), with verified $0 open-source
-        Linux source on GitHub.
-      </p>
-      <ColympusPrimaryCta character="Linken" />
-      <p data-apps>Works with 13+ verified AI desktop hosts: {apps}. {HOST_ARCHITECTURE.summary}</p>
-      <p class="meta" data-sovereignty>{HOST_ARCHITECTURE.guardrail}</p>
-      <p class="lp-promise"><strong>Nothing posts until you click Publish.</strong></p>
-      <div class="lp-own" data-own-account>
-        <h2 class="lp-own__title">{OWN_ACCOUNT.title}</h2>
-        <p>{OWN_ACCOUNT.note}</p>
+    <div class="wrap lp-hero__grid">
+      <div class="lp-hero__copy">
+        <p class="kicker">{buy.kicker}</p>
+        <h1 id="lp-title">Linken App</h1>
+        <p class="lp-hero__badge">
+          <Badge tone="pine">Nothing posts without your click</Badge>
+        </p>
+        <p class="lede">
+          Your human-in-the-loop LinkedIn AI teammate across <strong>{AI_APPS.length} verified desktop AI hosts</strong>.
+          Unlock inside Colympus ({SALE.price} once, or {PRICING.fullTeamPack} Full Team Pack) on Mac &amp; Windows, or build the $0 Linux source.
+        </p>
+        <ColympusPrimaryCta character="Linken" buyHref="#buy" hideMeta />
+        <p class="ai-note lp-disclosure" data-disclosure>{linken.disclosure}</p>
       </div>
-      <nav aria-label="Three steps">
-        <ol class="lp-steps" role="list" data-steps>
+
+      <figure class="panel panel--raised lp-approval" aria-labelledby="lp-approval-title">
+        <div class="lp-approval__bar">
+          <div class="lp-approval__lead">
+            <svg
+              class="lp-approval__glyph"
+              role="img"
+              aria-label="Human-in-the-loop Publish approval dialog"
+              width="36"
+              height="36"
+              viewBox="0 0 36 36"
+              fill="none"
+            >
+              <rect width="36" height="36" rx="8" fill="#E8F9E7" stroke="#03791F" stroke-width="2" />
+              <path d="M18 7L9 11V17.5C9 23.1 12.8 28.2 18 29.5C23.2 28.2 27 23.1 27 17.5V11L18 7Z" fill="#03791F" />
+              <path d="M13.5 18.2L16.6 21.3L22.8 14.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div>
+              <p class="lp-approval__title" id="lp-approval-title">Linken: Publish</p>
+              <p class="meta lp-approval__sub">Drafted via your private /mcp endpoint</p>
+            </div>
+          </div>
+          <Badge tone="gold">AI agent draft</Badge>
+        </div>
+
+        <div class="lp-approval__body">
+          <img
+            class="lp-approval__avatar"
+            src="/art/avatars/linken.png"
+            srcset="/art/avatars/linken-128.webp 128w, /art/avatars/linken-256.webp 256w, /art/avatars/linken.png 512w"
+            sizes="7rem"
+            width="112"
+            height="112"
+            alt="Linken, an open-source LinkedIn AI agent in a cobalt tunic and gold crest frame."
+            decoding="async"
+          />
+          <div class="lp-approval__draft">
+            <p class="lp-approval__target">Post to Personal Profile</p>
+            <p class="lp-approval__quote">
+              &ldquo;Shipped our latest open-source update today. Every change runs on public GitHub PRs and zero-telemetry Cloudflare Workers.&rdquo;
+            </p>
+          </div>
+        </div>
+
+        <div class="lp-approval__foot">
+          <span class="lp-approval__guard">400ms arming guard · Esc cancels</span>
+          <div class="lp-approval__btns" aria-hidden="true">
+            <span class="lp-mock-btn lp-mock-btn--cancel">Cancel</span>
+            <span class="lp-mock-btn lp-mock-btn--publish">Publish</span>
+          </div>
+        </div>
+        <figcaption class="visually-hidden">
+          Preview of the Linken Publish approval window showing a draft post waiting for your explicit click.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 2. Trust & Local-First Custody Callout -->
+  <section class="section section--band" id="trust" aria-labelledby="trust-title">
+    <div class="wrap">
+      <Panel class="lp-trust" data-own-account>
+        <div class="lp-trust__head">
+          <div>
+            <h2 id="trust-title">Nothing posts until you click Publish.</h2>
+            <p class="lp-trust__sub"><strong>{OWN_ACCOUNT.title}.</strong> {OWN_ACCOUNT.note}</p>
+          </div>
+          <Badge tone="sky">Local-First Custody</Badge>
+        </div>
+
+        <ol class="lp-flow" role="list" aria-label="How Linken protects your LinkedIn account">
+          <li class="lp-flow__step">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="14" rx="2" stroke="#0568A4" stroke-width="2" />
+                <path d="M8 20H16M12 18V20M7 9H17M7 13H13" stroke="#0568A4" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">1. Your AI host drafts</span>
+            <span class="meta">Drafts arrive over your private /mcp endpoint. No AI host can click Publish.</span>
+          </li>
+          <li class="lp-flow__step">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M7 18H17.5C19.4 18 21 16.4 21 14.5C21 12.7 19.6 11.2 17.8 11C17.2 7.6 14.3 5 10.8 5C7.1 5 4 8.1 4 11.8C4 15.2 5.4 18 7 18Z" stroke="#067272" stroke-width="2" stroke-linejoin="round" />
+                <rect x="10" y="12" width="5" height="4" rx="1" stroke="#067272" stroke-width="1.8" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">2. Your accounts hold state</span>
+            <span class="meta">Drafts stay in your GitHub App Vault; encrypted token lives in your free Cloudflare Worker.</span>
+          </li>
+          <li class="lp-flow__step lp-flow__step--gate">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3L5 6V11.5C5 16.1 8 20.3 12 21.5C16 20.3 19 16.1 19 11.5V6L12 3Z" stroke="#03791F" stroke-width="2" stroke-linejoin="round" />
+                <path d="M8.5 12L11 14.5L15.8 9.5" stroke="#03791F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">3. You inspect &amp; publish</span>
+            <span class="meta">Cancel starts focused after a 400ms arming delay. Only your click posts to LinkedIn.</span>
+          </li>
+        </ol>
+      </Panel>
+    </div>
+  </section>
+
+  <!-- 3. Three Adventures -->
+  <section class="section section--lit" id="adventures" aria-labelledby="adventures-title">
+    <div class="wrap stack">
+      <div class="lp-head">
+        <p class="kicker">Three modes</p>
+        <h2 id="adventures-title">Three Adventures</h2>
+        <p class="lede">Pick your LinkedIn adventure. Drafts and identities stay separated across every mode.</p>
+      </div>
+
+      <ul class="lp-adventures" role="list" data-adventures>
+        {
+          ADVENTURES.map((a) => (
+            <li class:list={["panel", "lp-adventure", `lp-adventure--${a.tone}`]} data-adventure={a.id}>
+              <div class="lp-adventure__top">
+                <span class="lp-adventure__icon" aria-hidden="true">
+                  {a.id === "personal" && (
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                      <circle cx="14" cy="10" r="4.5" stroke="#9E8107" stroke-width="2.2" />
+                      <path d="M6 23C6.5 18.6 9.9 16 14 16C18.1 16 21.5 18.6 22 23" stroke="#9E8107" stroke-width="2.2" stroke-linecap="round" />
+                    </svg>
+                  )}
+                  {a.id === "company" && (
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                      <rect x="5" y="7" width="11" height="16" rx="1.5" stroke="#0568A4" stroke-width="2.2" />
+                      <rect x="16" y="12" width="7" height="11" rx="1.5" stroke="#0568A4" stroke-width="2.2" />
+                      <path d="M8.5 11H12.5M8.5 15H12.5M8.5 19H12.5" stroke="#0568A4" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                  )}
+                  {a.id === "group" && (
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                      <circle cx="14" cy="10" r="3.5" stroke="#067272" stroke-width="2.2" />
+                      <circle cx="7.5" cy="13" r="2.5" stroke="#067272" stroke-width="2" />
+                      <circle cx="20.5" cy="13" r="2.5" stroke="#067272" stroke-width="2" />
+                      <path d="M8 22C8.5 18.8 10.9 17 14 17C17.1 17 19.5 18.8 20 22" stroke="#067272" stroke-width="2.2" stroke-linecap="round" />
+                    </svg>
+                  )}
+                </span>
+                <Badge tone={a.tone}>{a.badge}</Badge>
+              </div>
+              <h3 class="lp-adventure__title">{a.name}</h3>
+              <p class="lp-adventure__focus">{a.focus}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- 4. 4-Step Setup Quests + Verify + Prerequisites + Linux OSS -->
+  <section class="section section--band" id="install" aria-labelledby="install-title">
+    <div class="wrap stack">
+      <div class="lp-head">
+        <p class="kicker">Guided setup</p>
+        <h2 id="install-title">4-Step Setup Quests</h2>
+        <p class="lede">Go from zero to verified connection inside Colympus on Mac &amp; Windows with zero Node.js required.</p>
+      </div>
+
+      <ol class="lp-quests" role="list" data-quests>
+        {
+          SETUP_QUESTS.map((q) => (
+            <li class="panel lp-quest">
+              <Badge tone="gold">{q.step}</Badge>
+              <h3 class="lp-quest__title">{q.title}</h3>
+              <p class="lp-quest__text">{q.summary}</p>
+            </li>
+          ))
+        }
+        <li class="panel lp-quest lp-quest--verify">
+          <Badge tone="pine">Verify</Badge>
+          <h3 class="lp-quest__title">Check status</h3>
+          <p class="lp-quest__text">Confirm your connection before drafting anything.</p>
+          <pre class="lp-code"><code>Call linken_status</code></pre>
+        </li>
+      </ol>
+      <p class="meta" data-store-renewal>
+        Store app tokens last 60 days. Renew anytime inside the wizard with 1-Click PKCE.
+      </p>
+
+      <div class="lp-needs-wrap" id="get-ready">
+        <h3 class="lp-subhead">What you need</h3>
+        <ul class="lp-needs" role="list" data-needs>
           {
-            STEPS.map((s) => (
-              <li>
-                <a class="lp-step" href={`#${s.id}`}>
-                  <span class="lp-step__n" aria-hidden="true">
-                    {s.n}
-                  </span>
-                  <span class="lp-step__title">{s.title}</span>
-                  <span class="lp-step__line">{s.line}</span>
-                </a>
+            NEEDS.map((n) => (
+              <li class="lp-need">
+                <p class="lp-need__what">
+                  <strong>{n.what}</strong>
+                </p>
+                <p class="meta lp-need__why">{n.why}</p>
+                {n.href && (
+                  <p class="lp-need__link">
+                    <a href={n.href}>{n.link}</a>
+                  </p>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <Panel as="section" tone="stone" class="lp-linux" id="free" aria-labelledby="linux-title">
+        <div class="lp-linux__head">
+          <div>
+            <Badge tone="pine">Free Open Source</Badge>
+            <h3 id="linux-title" data-install-heading="linux">Build Linux from Source ($0, Apache-2.0)</h3>
+          </div>
+          <p class="btn-row lp-linux__ctas">
+            <Button variant="secondary" href={LINKEN_LINUX_SOURCE}>Linux source ($0)</Button>
+            <Button variant="quiet" href={LINKEN_REPO}>GitHub</Button>
+            <Button variant="quiet" href={LINKEN_SETUP}>Setup guide</Button>
+          </p>
+        </div>
+        <ol class="lp-linux__steps" role="list" data-install-list="linux">
+          {
+            LINUX_INSTALL_STEPS.map((s, i) => (
+              <li class="lp-linux__step">
+                <span class="lp-linux__n" aria-hidden="true">{i + 1}</span>
+                <div>
+                  <p class="lp-linux__title"><strong>{s.title}</strong></p>
+                  <p class="meta">{s.text}</p>
+                  {s.code && <pre class="lp-code"><code>{s.code}</code></pre>}
+                </div>
               </li>
             ))
           }
         </ol>
-      </nav>
-      <p class="ai-note" data-disclosure>{linken.disclosure}</p>
+        <p class="meta lp-linux__note" data-linux-links>
+          No packaged Linux installer is offered. Use <a href={LINKEN_LINUX_SOURCE}>Linux source ($0)</a> and the{" "}
+          <a href={LINKEN_SETUP}>Linken setup guide</a> to create and renew your manual LinkedIn token every 60 days.
+        </p>
+      </Panel>
     </div>
   </section>
 
-  <section class="section section--band" id="buy" aria-labelledby="buy-title">
+  <!-- 5. 14 Verified AI Desktop Hosts -->
+  <section class="section section--lit" id="hosts" aria-labelledby="hosts-title">
     <div class="wrap stack">
-      <h2 id="buy-title">1. Buy</h2>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Linken App beside free Linken">
-        <table class="lp-compare" data-compare>
-          <thead>
-            <tr>
-              <th scope="col"><span class="visually-hidden">What</span></th>
-              <th scope="col">Linken App</th>
-              <th scope="col">Free Linken</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              COMPARE.map((r) => (
-                <tr>
-                  <th scope="row">{r.row}</th>
-                  <td>
-                    <span class="lp-yes" aria-hidden="true">
-                      ✓
-                    </span>{" "}
-                    {r.app}
-                  </td>
-                  <td>{r.free}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
+      <div class="lp-head">
+        <p class="kicker">One shared endpoint</p>
+        <h2 id="hosts-title">{AI_APPS.length} Verified AI Desktop Hosts</h2>
+        <p class="lede" data-apps>{HOST_ARCHITECTURE.summary}</p>
       </div>
 
-      <Panel raised class="lp-buy" data-buy={buy.mode}>
-        <ColympusPrimaryCta character="Linken" compact />
-        <p class="lp-price">
-          <span class="lp-price__amount">{SALE.price}</span>
-          <span>unlock inside Colympus (or {PRICING.fullTeamPack} Full Team Pack) on Mac App Store or Microsoft Store. Every {SALE.updates} update.</span>
-        </p>
+      <div class="lp-host-groups">
+        {
+          AI_HOST_GROUPS.map((group) => (
+            <div class="lp-host-group">
+              <h3 class="lp-host-group__title">
+                <span class:list={["lp-dot", `lp-dot--${group.tone}`]} aria-hidden="true" />
+                {group.label}
+              </h3>
+              <ul class="lp-host-grid" role="list" data-host-group={group.id}>
+                {group.hosts.map((host) => (
+                  <li class="lp-host-card">{host}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+
+      <p class="meta lp-sovereignty" data-sovereignty>{HOST_ARCHITECTURE.guardrail}</p>
+    </div>
+  </section>
+
+  <!-- 6. Buy / Compare Side-by-Side Pricing Cards -->
+  <section class="section section--band" id="buy" aria-labelledby="buy-title">
+    <div class="wrap stack" data-buy={buy.mode}>
+      <div class="lp-head lp-head--row">
+        <div>
+          <p class="kicker">Pricing &amp; platforms</p>
+          <h2 id="buy-title">Choose your path</h2>
+        </div>
+        {buy.pending && <Badge tone="gold">{buy.pending}</Badge>}
+      </div>
+
+      <div class="lp-pricing">
+        {
+          PRICING_TIERS.map((tier) => (
+            <article class:list={["panel", "lp-tier", tier.featured && "lp-tier--featured"]} data-tier={tier.id}>
+              <div class="lp-tier__head">
+                <Badge tone={tier.tone}>{tier.badge}</Badge>
+                <h3 class="lp-tier__name">{tier.name}</h3>
+                <p class="lp-tier__price">
+                  <span class="lp-tier__amount">{tier.price}</span>
+                  <span class="meta">{tier.cadence}</span>
+                </p>
+              </div>
+              <ul class="lp-tier__list" role="list">
+                {tier.highlights.map((item) => (
+                  <li>
+                    <span class="lp-yes" aria-hidden="true">&#10003;</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div class="lp-tier__cta" data-colympus-buy={tier.id === "single" ? "" : undefined}>
+                <Button variant={tier.ctaVariant} href={tier.ctaHref}>
+                  {tier.ctaLabel}
+                </Button>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+
+      <Panel class="lp-stores-panel">
         <ul class="lp-stores" role="list" data-stores>
           {
             buy.options.map((o) => (
@@ -147,347 +384,613 @@ const INSTALL_TRACKS = [
                 <span class="lp-store__computer">{o.computer}</span>
                 <span class="lp-store__how">{o.how}</span>
                 {o.store && (
-                  <span class="btn-row lp-store__links">
-                    <Button variant="secondary" href={o.store.href} data-store={o.os}>
-                      {o.store.label}
-                    </Button>
-                  </span>
+                  <Button variant="secondary" href={o.store.href} data-store={o.os}>
+                    {o.store.label}
+                  </Button>
                 )}
               </li>
             ))
           }
         </ul>
-        {
-          buy.pending && (
-            <p>
-              <Badge tone="gold">{buy.pending}</Badge>
-            </p>
-          )
-        }
         <p class="meta" data-buy-note>{buy.note}</p>
         {
           buy.pending && (
             <p class="btn-row">
-              <Button variant="secondary" href={WAYS_IN.newsletter}>
-                Get the newsletter
-              </Button>
-              <Button variant="quiet" href="#free">
-                Linux source ($0)
-              </Button>
+              <Button variant="secondary" href={WAYS_IN.newsletter}>Get the newsletter</Button>
+              <Button variant="quiet" href="#free">Linux source ($0)</Button>
             </p>
           )
         }
-        {
-          STORE_NOTES.map((n) => (
-            <p class="meta" data-store-note>
-              {n}
-            </p>
-          ))
-        }
+        <div class="lp-store-notes">
+          {STORE_NOTES.map((n) => <p class="meta" data-store-note>{n}</p>)}
+          <p class="meta">Not affiliated with LinkedIn or Anthropic.</p>
+        </div>
       </Panel>
-      <p class="meta">{linken.note}</p>
-    </div>
-  </section>
-
-  <section class="section section--lit" id="adventures" aria-labelledby="adventures-title">
-    <div class="wrap stack">
-      <h2 id="adventures-title">Three Adventures &amp; 4-Step Setup Quests</h2>
-      <p>Choose your LinkedIn mode, then complete the four setup quests. Nothing posts until you click Publish.</p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Three Adventures">
-        <table class="lp-compare" data-adventures>
-          <thead><tr><th scope="col">Adventure</th><th scope="col">What it covers</th></tr></thead>
-          <tbody>{ADVENTURES.map((a) => (<tr><th scope="row">{a.name}</th><td>{a.focus}</td></tr>))}</tbody>
-        </table>
-      </div>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="4-Step Setup Quest Wizard">
-        <table class="lp-compare" data-quests>
-          <thead><tr><th scope="col">Step</th><th scope="col">Quest</th><th scope="col">What happens</th></tr></thead>
-          <tbody>{SETUP_QUESTS.map((q) => (<tr><th scope="row">{q.step}</th><td>{q.title}</td><td>{q.summary}</td></tr>))}</tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--band" id="get-ready" aria-labelledby="get-ready-title">
-    <div class="wrap stack">
-      <h2 id="get-ready-title">2. Get ready</h2>
-      <p>
-        A LinkedIn account, a free Cloudflare account, a GitHub App Vault, and one of {AI_APPS.length} verified AI
-        desktop hosts.
-      </p>
-      <ul class="lp-hosts" role="list" data-hosts>
-        {AI_APPS.map((host) => <li class="lp-host">{host}</li>)}
-      </ul>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="What you need">
-        <table class="lp-compare" data-needs>
-          <thead>
-            <tr>
-              <th scope="col">You need</th>
-              <th scope="col">Why</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              NEEDS.map((n) => (
-                <tr>
-                  <th scope="row">
-                    {n.what}
-                    {n.href && (
-                      <>
-                        {" "}
-                        <a href={n.href}>{n.link}</a>
-                      </>
-                    )}
-                  </th>
-                  <td>{n.why}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--lit" id="install" aria-labelledby="install-title">
-    <div class="wrap stack">
-      <h2 id="install-title">3. Install</h2>
-      {
-        INSTALL_TRACKS.map((track) => (
-          <>
-            <h3 data-install-heading={track.id}>{track.heading}</h3>
-            <ol class="lp-install" role="list" data-install-list={track.id}>
-              {track.steps.map((s, i) => (
-                <li class="lp-install__step">
-                  <span class="lp-install__n" aria-hidden="true">{i + 1}</span>
-                  <div class="lp-install__body">
-                    <h4 class="lp-install__title">{s.title}</h4>
-                    <p>{s.text}</p>
-                    {s.code && <pre class="lp-code"><code>{s.code}</code></pre>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-            {track.note && <p class="meta" data-store-renewal>{track.note}</p>}
-          </>
-        ))
-      }
-      <p class="meta" data-linux-links>
-        Use <a href={LINKEN_LINUX_SOURCE}>Linux source ($0)</a> and follow the{" "}
-        <a href={LINKEN_SETUP}>Linken setup guide</a> to create and renew your LinkedIn token every 60 days.
-      </p>
-    </div>
-  </section>
-
-  <section class="section section--band" id="free" aria-labelledby="free-title">
-    <div class="wrap stack">
-      <h2 id="free-title">Prefer free?</h2>
-      <p>Linken is free open source under Apache-2.0. Linux users build the verified $0 source from GitHub with zero paid unlock. No packaged Linux installer is offered.</p>
-      <p class="btn-row">
-        <Button variant="secondary" href={LINKEN_LINUX_SOURCE}>Linux source ($0)</Button>
-        <Button variant="quiet" href={LINKEN_REPO}>Get Linken on GitHub</Button>
-        <Button variant="quiet" href={LINKEN_SETUP}>Read the setup guide</Button>
-      </p>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .lp-hero {
-    background:
-      radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 26%, transparent), transparent 70%),
-      var(--c-ground);
-  }
-  .lp-promise {
-    margin: 0;
-  }
-  /* Your data is yours: the owner's rule, said plainly near the top. */
-  .lp-own {
-    max-width: 44rem;
-    padding: var(--s-3) var(--s-4);
-    border: var(--line-hair) solid var(--c-border);
-    border-left: 0.25rem solid var(--c-pine);
-    border-radius: var(--r-card);
-    background: var(--c-surface);
-  }
-  .lp-own > * {
-    margin: 0;
-  }
-  .lp-own > * + * {
-    margin-top: var(--s-2);
-  }
-  .lp-own__title {
-    font-size: var(--t-step-0);
-  }
-  #buy,
+  #trust,
   #adventures,
-  #get-ready,
   #install,
-  #free {
+  #get-ready,
+  #free,
+  #hosts,
+  #buy {
     scroll-margin-top: var(--s-7);
   }
 
-  /* The three steps, as numbered tiles that jump to their sections. */
-  .lp-steps {
-    list-style: none;
-    padding: 0;
+  /* ---- Shared section heads ---- */
+  .lp-head {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-    gap: var(--s-3);
-  }
-  .lp-step {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: var(--s-3);
-    align-items: baseline;
-    min-height: var(--size-tap);
-    padding: var(--s-3) var(--s-4);
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: var(--r-card);
-    background: var(--c-surface);
-    color: inherit;
-    text-decoration: none;
-  }
-  .lp-step:hover .lp-step__title,
-  .lp-step:focus-visible .lp-step__title {
-    text-decoration: underline;
-  }
-  .lp-step__n,
-  .lp-install__n {
-    display: inline-grid;
-    place-items: center;
-    width: 2em;
-    height: 2em;
-    border-radius: 50%;
-    background: var(--c-accent);
-    color: var(--c-on-accent);
-    font-weight: 700;
-  }
-  .lp-step__n {
-    grid-row: span 2;
-  }
-  .lp-step__title {
-    font-weight: 700;
-  }
-  .lp-step__line {
-    grid-column: 2;
-    font-size: var(--t-step--1);
-  }
-
-  /* Verified AI host chips. */
-  .lp-hosts {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
     gap: var(--s-2);
   }
-  .lp-host {
-    padding: var(--s-1) var(--s-3);
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: var(--r-chisel);
-    background: var(--c-surface);
-    font-size: var(--t-step--1);
-  }
-
-  /* Linken App beside free Linken, adventures, quests, and what you need. */
-  .table-scroll {
-    overflow-x: auto;
-  }
-  .lp-compare {
-    border-collapse: collapse;
-    width: 100%;
-  }
-  .lp-compare th,
-  .lp-compare td {
-    text-align: left;
-    vertical-align: top;
-    padding: var(--s-2) var(--s-3);
-    border-bottom: var(--line-hair) solid var(--c-rule);
-  }
-  .lp-compare thead th:nth-child(2) {
-    color: var(--c-pine);
-  }
-  .lp-yes {
-    color: var(--c-pine);
-    font-weight: 700;
-  }
-
-  /* The checkout panel. */
-  :global(.lp-buy) > * {
+  .lp-head > * {
     margin: 0;
   }
-  :global(.lp-buy) > * + * {
-    margin-top: var(--s-3);
-  }
-  .lp-price {
+  .lp-head--row {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--s-2);
-  }
-  .lp-price__amount {
-    font-size: var(--t-step-3);
-    font-weight: 700;
-  }
-  /* One row per computer: its name, how the app comes, and its links once live. */
-  .lp-stores {
-    list-style: none;
-    padding: 0;
-    display: grid;
+    align-items: flex-end;
+    justify-content: space-between;
     gap: var(--s-3);
   }
-  .lp-store {
-    display: grid;
-    grid-template-columns: minmax(5rem, auto) 1fr;
-    column-gap: var(--s-3);
-    row-gap: var(--s-2);
-    align-items: baseline;
-    padding-bottom: var(--s-3);
-    border-bottom: var(--line-hair) solid var(--c-rule);
-  }
-  .lp-store__computer {
-    font-weight: 700;
-  }
-  .lp-store__links {
-    grid-column: 1 / -1;
+  .lp-head--row h2 {
     margin: 0;
   }
 
-  /* Install: a numbered line of steps. */
-  .lp-install {
-    list-style: none;
-    padding: 0;
+  /* ---- 1. Split Hero ---- */
+  .lp-hero {
+    padding-block: var(--s-7) var(--s-8);
+    background:
+      radial-gradient(85% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 22%, transparent), transparent 70%),
+      var(--c-ground);
+  }
+  .lp-hero__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s-6);
+    align-items: center;
+  }
+  @media (min-width: 58rem) {
+    .lp-hero__grid {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: var(--s-7);
+    }
+  }
+  .lp-hero__copy {
+    display: grid;
+    gap: var(--s-4);
+    align-content: start;
+  }
+  .lp-hero__copy > * {
+    margin: 0;
+  }
+  .lp-hero__copy > .kicker {
+    margin: 0;
+  }
+  .lp-hero__badge {
+    margin: 0;
+  }
+  .lp-disclosure {
+    max-width: 54ch;
+  }
+
+  /* ---- Hero Publish Approval Mockup ---- */
+  .lp-approval {
     margin: 0;
     display: grid;
     gap: var(--s-4);
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
   }
-  .lp-install__step {
-    display: grid;
-    grid-template-columns: auto 1fr;
+  .lp-approval__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--s-3);
-    align-items: start;
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
   }
-  .lp-install__body > * {
+  .lp-approval__lead {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .lp-approval__glyph {
+    flex: none;
+  }
+  .lp-approval__title {
     margin: 0;
-  }
-  .lp-install__body > * + * {
-    margin-top: var(--s-2);
-  }
-  .lp-install__title {
+    font-weight: 700;
     font-size: var(--t-step-0);
   }
-  /* Commands wrap instead of scrolling, so a 375 px screen never overflows. */
+  .lp-approval__sub {
+    margin: 0;
+  }
+  .lp-approval__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    align-items: flex-start;
+  }
+  @media (min-width: 30rem) {
+    .lp-approval__body {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+  .lp-approval__avatar {
+    flex: none;
+    inline-size: 7rem;
+    block-size: 7rem;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--c-text);
+    box-shadow: 0 0 0 var(--line-bold) var(--c-accent);
+  }
+  .lp-approval__draft {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding: var(--s-3) var(--s-4);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-border);
+  }
+  .lp-approval__target {
+    margin: 0 0 var(--s-1);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+  .lp-approval__quote {
+    margin: 0;
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
+  .lp-approval__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .lp-approval__guard {
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-pine);
+  }
+  .lp-approval__btns {
+    display: flex;
+    gap: var(--s-2);
+  }
+  .lp-mock-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--s-2) var(--s-4);
+    border-radius: var(--r-chisel);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .lp-mock-btn--cancel {
+    background: var(--c-surface);
+    color: var(--c-text);
+    border: var(--line-edge) solid var(--c-border);
+  }
+  .lp-mock-btn--publish {
+    background: var(--c-pine);
+    color: var(--c-ground);
+    border: var(--line-edge) solid var(--c-pine);
+  }
+
+  /* ---- 2. Trust Callout ---- */
+  .lp-trust {
+    display: grid;
+    gap: var(--s-5);
+    background: var(--c-ground);
+    border-left: 0.35rem solid var(--c-pine);
+  }
+  .lp-trust__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .lp-trust__head h2 {
+    margin: 0 0 var(--s-2);
+  }
+  .lp-trust__sub {
+    margin: 0;
+    max-width: 62ch;
+  }
+  .lp-flow {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+  }
+  .lp-flow__step {
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+    padding: var(--s-4);
+    border-radius: var(--r-card);
+    border: var(--line-hair) solid var(--c-rule);
+    background: var(--c-surface);
+  }
+  .lp-flow__step--gate {
+    background: var(--c-pine-wash);
+    border-color: color-mix(in oklab, var(--c-pine) 45%, transparent);
+  }
+  .lp-flow__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-rule);
+  }
+  .lp-flow__label {
+    font-weight: 700;
+  }
+
+  /* ---- 3. Three Adventures ---- */
+  .lp-adventures {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--s-5);
+  }
+  .lp-adventure {
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+  }
+  .lp-adventure--gold {
+    border-top: var(--size-ledge) solid var(--c-accent);
+  }
+  .lp-adventure--copper {
+    border-top: var(--size-ledge) solid var(--c-link);
+  }
+  .lp-adventure--sky {
+    border-top: var(--size-ledge) solid var(--c-community);
+  }
+  .lp-adventure__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .lp-adventure__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+  }
+  .lp-adventure__title {
+    margin: 0;
+    font-size: var(--t-step-1);
+  }
+  .lp-adventure__focus {
+    margin: 0;
+    color: var(--c-text-dim);
+  }
+
+  /* ---- 4. Setup Quests Track ---- */
+  .lp-quests {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+    gap: var(--s-4);
+  }
+  .lp-quest {
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+    justify-items: start;
+    background: var(--c-ground);
+  }
+  .lp-quest--verify {
+    background: var(--c-pine-wash);
+    border-color: var(--c-pine);
+  }
+  .lp-quest__title {
+    margin: 0;
+    font-size: var(--t-step-0);
+  }
+  .lp-quest__text {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .lp-quest--verify .lp-quest__text {
+    color: var(--c-text);
+  }
   .lp-code {
+    margin: 0;
     width: fit-content;
     max-width: 100%;
-    padding: var(--s-2) var(--s-3);
+    padding: var(--s-1) var(--s-3);
     border: var(--line-hair) solid var(--c-border);
     background: var(--c-ground);
     border-radius: var(--r-chisel);
     font-size: var(--t-step--1);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .lp-needs-wrap {
+    display: grid;
+    gap: var(--s-3);
+    padding-top: var(--s-3);
+  }
+  .lp-subhead {
+    margin: 0;
+    font-size: var(--t-step-1);
+  }
+  .lp-needs {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--s-3);
+  }
+  .lp-need {
+    padding: var(--s-3) var(--s-4);
+    border-radius: var(--r-card);
+    border: var(--line-hair) solid var(--c-rule);
+    background: var(--c-ground);
+  }
+  .lp-need p {
+    margin: 0;
+  }
+  .lp-need p + p {
+    margin-top: var(--s-1);
+  }
+
+  .lp-linux {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .lp-linux__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .lp-linux__head h3 {
+    margin: var(--s-2) 0 0;
+    font-size: var(--t-step-1);
+  }
+  .lp-linux__ctas {
+    margin: 0;
+  }
+  .lp-linux__steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--s-4);
+  }
+  .lp-linux__step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--s-3);
+    align-items: start;
+  }
+  .lp-linux__n {
+    display: inline-grid;
+    place-items: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 50%;
+    background: var(--c-ground);
+    color: var(--c-text);
+    border: var(--line-edge) solid var(--c-border);
+    font-weight: 700;
+    font-size: var(--t-step--1);
+  }
+  .lp-linux__title,
+  .lp-linux__step .meta,
+  .lp-linux__note {
+    margin: 0;
+  }
+  .lp-linux__step .lp-code {
+    margin-top: var(--s-2);
+  }
+
+  /* ---- 5. 14 Verified AI Desktop Hosts ---- */
+  .lp-host-groups {
+    display: grid;
+    gap: var(--s-5);
+  }
+  .lp-host-group {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .lp-host-group__title {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: var(--t-step-0);
+  }
+  .lp-dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+  }
+  .lp-dot--copper {
+    background: var(--c-link);
+  }
+  .lp-dot--sky {
+    background: var(--c-community);
+  }
+  .lp-dot--pine {
+    background: var(--c-pine);
+  }
+  .lp-host-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--s-3);
+  }
+  @media (min-width: 58rem) {
+    .lp-host-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .lp-host-card {
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text);
+  }
+  .lp-sovereignty {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border-left: var(--line-bold) solid var(--c-border);
+    background: var(--c-surface);
+    border-radius: var(--r-chisel);
+    max-width: none;
+  }
+
+  /* ---- 6. Side-by-Side Pricing Cards ---- */
+  .lp-pricing {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--s-5);
+  }
+  .lp-tier {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    background: var(--c-ground);
+  }
+  .lp-tier--featured {
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-molten) 100%);
+    border-color: var(--c-accent-ledge);
+    box-shadow: var(--sh-edge), var(--sh-ledge-gold), var(--sh-glow);
+  }
+  .lp-tier__head {
+    display: grid;
+    gap: var(--s-2);
+    justify-items: start;
+  }
+  .lp-tier__name {
+    margin: 0;
+    font-size: var(--t-step-1);
+  }
+  .lp-tier__price {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .lp-tier__amount {
+    font-family: var(--font-display);
+    font-size: var(--t-step-3);
+    font-weight: 800;
+    line-height: 1;
+  }
+  .lp-tier__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    display: grid;
+    gap: var(--s-2);
+    font-size: var(--t-step--1);
+  }
+  .lp-tier__list li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--s-2);
+    align-items: start;
+  }
+  .lp-yes {
+    color: var(--c-pine);
+    font-weight: 700;
+  }
+  .lp-tier__cta {
+    margin-top: auto;
+    padding-top: var(--s-2);
+  }
+  .lp-tier__cta :global(.btn) {
+    width: 100%;
+  }
+
+  .lp-stores-panel {
+    display: grid;
+    gap: var(--s-3);
+    background: var(--c-ground);
+  }
+  .lp-stores-panel > p {
+    margin: 0;
+  }
+  .lp-stores {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    display: grid;
+    gap: var(--s-2);
+  }
+  .lp-store {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+    padding-bottom: var(--s-2);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .lp-store__computer {
+    font-weight: 700;
+    min-inline-size: 5rem;
+  }
+  .lp-store__how {
+    flex: 1 1 14rem;
+    font-size: var(--t-step--1);
+  }
+  .lp-store-notes {
+    display: grid;
+    gap: var(--s-1);
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .lp-store-notes p {
+    margin: 0;
+    max-width: none;
   }
 </style>

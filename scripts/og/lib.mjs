@@ -78,11 +78,15 @@ export function coverCrop(sw, sh, tw, th, focus = { x: 0.5, y: 0.5 }) {
   return { resize: { width: rw, height: rh }, extract: { left, top, width: tw, height: th } };
 }
 
-// Where a portrait (art taller than wide, such as a keeper) sits on the card:
-// the whole picture at full card height, flush right, clear of the text scrim.
-// Cover-cropping a portrait would cut a band through its middle and leave the
-// face under the scrim.
+// Where a portrait (art taller than wide, such as a keeper) or square avatar
+// sits on the card: the whole picture on the right, clear of the text scrim.
+// Cover-cropping a portrait or avatar would cut a band through its middle and
+// leave the face under the scrim.
 export function portraitPlacement(sw, sh, tw, th) {
+  if (sw === sh) {
+    const size = Math.min(550, th);
+    return { resize: { width: size, height: size }, left: tw - size - 40, top: Math.round((th - size) / 2) };
+  }
   const width = Math.round((sw * th) / sh);
   return { resize: { width, height: th }, left: tw - width, top: 0 };
 }
@@ -119,24 +123,36 @@ export function isKeeperArt(art) {
   return BRAND_KEEPER.test(String(art ?? ""));
 }
 
+// Square character avatars under site/public/art/avatars/ (e.g. avatars/linken).
+const AVATAR_ART = /^avatars\/[a-z0-9-]+$/;
+
+// True for art that shows an AI character avatar from /art/avatars/.
+export function isAvatarArt(art) {
+  return AVATAR_ART.test(String(art ?? ""));
+}
+
 // The line build.mjs adds under a card whose picture shows keepers when the
 // card's own words do not say so.
 export const DISCLOSURE_CAPTION = "The keepers in the picture are AI agents.";
 
+// Short caption for square character avatar cards (fits cleanly beside a 550px avatar).
+export const AVATAR_DISCLOSURE_CAPTION = "The character shown is an AI agent.";
+
 // The caption a card needs for the art it is drawn on (after any fallback), or
-// null when the art shows no keeper or the name already discloses.
+// null when the art shows no keeper/avatar or the name already discloses.
 export function disclosureCaption(card, art = card.art) {
-  if (!isKeeperArt(art)) return null;
-  return String(card.title).includes(DISCLOSURE) ? null : DISCLOSURE_CAPTION;
+  if (isKeeperArt(art)) return String(card.title).includes(DISCLOSURE) ? null : DISCLOSURE_CAPTION;
+  if (isAvatarArt(art)) return String(card.title).includes(DISCLOSURE) ? null : AVATAR_DISCLOSURE_CAPTION;
+  return null;
 }
 
 // `lines` is what the card renders (its name and any caption, after
 // wrapping); `art` is the picture it is drawn on, after any fallback. Returns
-// a problem when a keeper card's lines lack the disclosure, or when wrapping
-// cut the text short (wrapText ends a cut line with an ellipsis), since a
-// trimmed disclosure is no disclosure. Null otherwise.
+// a problem when a keeper or avatar card's lines lack the disclosure, or when
+// wrapping cut the text short (wrapText ends a cut line with an ellipsis),
+// since a trimmed disclosure is no disclosure. Null otherwise.
 export function disclosureProblem(card, lines, art = card.art) {
-  if (!isKeeperArt(art)) return null;
+  if (!isKeeperArt(art) && !isAvatarArt(art)) return null;
   const text = lines.join(" ");
   if (!text.includes(DISCLOSURE)) return `card "${card.id}" shows keepers (${art}) but its rendered text does not say "${DISCLOSURE}"`;
   if (text.includes("…")) return `card "${card.id}" shows keepers (${art}) and its text is cut short; shorten the name`;

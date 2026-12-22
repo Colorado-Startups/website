@@ -9,9 +9,10 @@ interface Props {
   character: string;
   buyHref?: string;
   compact?: boolean;
+  hideMeta?: boolean;
 }
 
-const { character, buyHref = "#buy", compact = false } = Astro.props;
+const { character, buyHref = "#buy", compact = false, hideMeta = false } = Astro.props;
 ---
 
 {
@@ -25,11 +26,15 @@ const { character, buyHref = "#buy", compact = false } = Astro.props;
         <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
         <Button variant="secondary" href={buyHref}>Unlock &amp; open-source details</Button>
       </p>
-      <p class="meta">
-        Download the Colympus app free ({PRICING.download}) and join the Colorado Startups Founders Guild to build with other founders
-        in the state. {character} is not a standalone app: unlock {character} inside Colympus ({PRICING.teammateIap} or {PRICING.fullTeamPack} Full
-        Team Pack), or inspect the open-source repo on GitHub.
-      </p>
+      {
+        !hideMeta && (
+          <p class="meta">
+            Download the Colympus app free ({PRICING.download}) and join the Colorado Startups Founders Guild to build with other founders
+            in the state. {character} is not a standalone app: unlock {character} inside Colympus ({PRICING.teammateIap} or {PRICING.fullTeamPack} Full
+            Team Pack), or inspect the open-source repo on GitHub.
+          </p>
+        )
+      }
     </div>
   )
 }

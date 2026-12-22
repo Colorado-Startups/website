@@ -112,6 +112,11 @@ function findArtFile(key) {
     const base = path.join(ROOT, "site/public/art/brand", key.slice("brand/".length));
     return ["jpg", "png"].map((ext) => `${base}.${ext}`).find((file) => fs.existsSync(file));
   }
+  // Square character avatars (avatars/<name>) in site/public/art/avatars/.
+  if (key.startsWith("avatars/")) {
+    const base = path.join(ROOT, "site/public/art/avatars", key.slice("avatars/".length));
+    return ["png", "jpg", "webp"].map((ext) => `${base}.${ext}`).find((file) => fs.existsSync(file));
+  }
   for (const ext of ["webp", "png", "jpg"]) {
     const file = path.join(ART_DIR, `${key}.${ext}`);
     if (fs.existsSync(file)) return file;
@@ -119,15 +124,24 @@ function findArtFile(key) {
   return undefined;
 }
 
+const AVATAR_PROVENANCE = { "avatars/linken": "brand/link" };
+
 async function background(card) {
   const own = card.art ? findArtFile(card.art) : null;
   const artKey = own ? card.art : FALLBACK_ART;
   const file = own ?? findArtFile(FALLBACK_ART);
   if (!file) return fail(3, `no art for card "${card.id}" and no ${FALLBACK_ART} art to fall back on`);
   const meta = await sharp(file).metadata();
-  const xmp = meta.xmp ? meta.xmp.toString("utf8") : null;
-  if (meta.height > meta.width) {
-    // A keeper portrait stands at the right on the brand's blue ground.
+  let xmp = meta.xmp ? meta.xmp.toString("utf8") : null;
+  if (!xmp && AVATAR_PROVENANCE[artKey]) {
+    const provFile = findArtFile(AVATAR_PROVENANCE[artKey]);
+    if (provFile) {
+      const provMeta = await sharp(provFile).metadata();
+      xmp = provMeta.xmp ? provMeta.xmp.toString("utf8") : null;
+    }
+  }
+  if (meta.height >= meta.width) {
+    // A keeper portrait or square avatar stands at the right on the brand's blue ground.
     const place = portraitPlacement(meta.width, meta.height, CARD.width, CARD.height);
     const art = await sharp(file).resize(place.resize).toBuffer();
     const ground = { width: CARD.width, height: CARD.height, channels: 3, background: BRAND.blue };

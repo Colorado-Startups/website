@@ -14,9 +14,9 @@ const assetsInlineLimit = (/** @type {string} */ filePath) =>
 
 // Review-only and thank-you pages stay out of the sitemap. /get-featured/
 // stays out until step P3b links it (noindex until then too). /linken-app/
-// stays out until its sale opens, once lib/linken-app/linken-app.ts CHECKOUT
-// is live (linken-app#75).
-const SITEMAP_EXCLUDE = /\/(styleguide|thanks|get-featured|linken-app|webseidon-app|guildalf-app|assistwen-app|perkules-app|resourzeus-app|legallas-app|calendriel-app|leaderbeard-app|download)\//;
+// is indexable and included in the sitemap (matching /colympus/); the other
+// character unlock pages stay out until their sales open.
+const SITEMAP_EXCLUDE = /\/(styleguide|thanks|get-featured|webseidon-app|guildalf-app|assistwen-app|perkules-app|resourzeus-app|legallas-app|calendriel-app|leaderbeard-app|download)\//;
 
 export default defineConfig({
   site: "https://coloradostartups.org",

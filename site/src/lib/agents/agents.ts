@@ -80,6 +80,8 @@ export interface ProjectAgent {
   card: string;
   cardAlt: string;
   install: readonly InstallPath[];
+  /** Optional internal app deep-dive page link (e.g. /linken-app/). */
+  appPage?: { href: string; label: string };
   disclosure: string;
 }
 
@@ -119,11 +121,12 @@ export const KEEPER_HOMES: Readonly<Record<KeeperId, { href: string; label: stri
  * `repo` for that character (brand v4.5.0 moved Linken's to
  * Colorado-Startups/linken); the tests tie the key and each `steps` URL to it.
  */
-export const PROJECT_README: Readonly<Record<string, { what: string; note: string; install: readonly InstallPath[] }>> = {
+export const PROJECT_README: Readonly<Record<string, { what: string; note: string; appPage?: { href: string; label: string }; install: readonly InstallPath[] }>> = {
   "Colorado-Startups/linken": {
-    // README's "Clean up" row, then its second tagline sentence. Note: the repo's "macOS" and the README's last line.
+    // README's "Clean up" row, then its second tagline sentence.
     what: "Keeps the contacts who matter, removes clear spam, paced. Nothing posts until you click.",
-    note: "macOS only. Not affiliated with LinkedIn or Anthropic.",
+    note: "Mac and Windows app at /linken-app/ inside Colympus; free Linux source on GitHub. Not affiliated with LinkedIn or Anthropic.",
+    appPage: { href: "/linken-app/", label: "Linken App" },
     install: [
       {
         app: "Claude Code",
@@ -150,6 +153,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     // README role and architecture table: Astro 7 starter, Remote /mcp Worker, and 3D Harbor audits on $0 Cloudflare Workers.
     what: "Builds and ships Astro sites on $0 Cloudflare Workers paired with desktop AI tools over Remote /mcp.",
     note: "Mac and Windows app at /webseidon-app/. Not affiliated with Cloudflare or Anthropic.",
+    appPage: { href: "/webseidon-app/", label: "Webseidon App" },
     install: [
       {
         app: "Claude Code",
@@ -297,6 +301,7 @@ export function projectAgents(
         card,
         cardAlt: cardAlt(c),
         install: extra.install,
+        ...(extra.appPage ? { appPage: extra.appPage } : {}),
         disclosure: c.disclosure,
       };
     });

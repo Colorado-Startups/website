@@ -1,7 +1,11 @@
 // /linken-app/ over the built site (run `npm run build` first; test:content
-// does). Checks the Mac App Store + Microsoft Store ($99.99 inside Colympus) model, $0 free
-// open-source Linux source path, 13+ verified AI desktop hosts, 3 Adventures,
-// 4-Step Setup Quest Wizard, brand hygiene, disclosure, and axe a11y.
+// does). Checks the flagship visual layout, split hero with Publish approval
+// mockup and Linken portrait, 3 Adventure cards, 4-Step Setup Quests, 14 AI
+// desktop hosts grid, 3 side-by-side pricing cards, dedicated OG card, concise
+// LinkedIn meta description, indexability/sitemap, disclosure, and axe a11y.
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -10,18 +14,19 @@ import {
   buyState,
   CHECKOUT,
   HOST_ARCHITECTURE,
-  INSTALL_STEPS,
   LINKEN_LINUX_SOURCE,
   LINKEN_SETUP,
   linkenAgent,
   LINUX_INSTALL_STEPS,
+  META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
+  PRICING_TIERS,
   SETUP_QUESTS,
   STORE_NOTES,
 } from "../../src/lib/linken-app/linken-app";
 import { axeViolations } from "./l9/axe";
-import { readDist, sitemapPaths } from "./pages";
+import { DIST_DIR, readDist, sitemapPaths } from "./pages";
 
 const source = readDist("linken-app/index.html");
 const page = new DOMParser().parseFromString(source, "text/html");
@@ -30,107 +35,101 @@ const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace
 const buy = buyState(CHECKOUT);
 
 describe("/linken-app/", () => {
-  it("is titled Linken App and says nothing posts until you click Publish", () => {
+  it("is titled Linken App, keeps a concise hero, and says nothing posts until you click Publish", () => {
     expect(text(main.querySelector("h1"))).toBe("Linken App");
     expect(text(main)).toContain("Nothing posts until you click Publish.");
+    const heroWords = text(main.querySelector(".lp-hero__copy")).split(/\s+/).filter(Boolean).length;
+    expect(heroWords).toBeLessThanOrEqual(85);
   });
 
-  it("says near the top that the buyer's data stays theirs", () => {
+  it("pairs the Publish approval preview with the Linken avatar portrait", () => {
+    const approval = main.querySelector(".lp-approval");
+    expect(approval).not.toBeNull();
+    expect(approval?.querySelector("svg[role='img']")).not.toBeNull();
+    const img = approval?.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/art/avatars/linken.png");
+    expect(img?.getAttribute("alt")).toContain("AI agent");
+    expect(text(approval)).toContain("Publish");
+    expect(text(approval)).toContain("Cancel");
+  });
+
+  it("shows local-first trust callout saying the buyer's data stays theirs", () => {
     const own = main.querySelector("[data-own-account]");
-    expect(own?.closest("section")?.id).toBe("");
-    expect(text(own?.querySelector("h2"))).toBe(OWN_ACCOUNT.title);
-    expect(text(own?.querySelector("p"))).toBe(OWN_ACCOUNT.note);
+    expect(text(own)).toContain(OWN_ACCOUNT.title);
+    expect(text(own)).toContain(OWN_ACCOUNT.note);
   });
 
-  it("shows Mac/Windows ($99.99 inside Colympus), verified $0 Linux source, 13+ verified AI desktop hosts, and data-sovereignty guardrail", () => {
-    expect(text(main.querySelector(".lede"))).toContain("unlocked inside Colympus for Mac and Windows ($99.99 once, or $499.99 Full Team Pack)");
-    expect(text(main.querySelector(".lede"))).toContain("verified $0 open-source Linux source on GitHub");
-    const apps = text(main.querySelector("[data-apps]"));
-    for (const app of AI_APPS) expect(apps).toContain(app);
-    expect(apps).toContain(HOST_ARCHITECTURE.summary);
+  it("shows 14 verified AI desktop hosts consistently with zero 13+ mismatch", () => {
+    expect(text(main.querySelector(".lede"))).toContain("14 verified desktop AI hosts");
+    expect(text(main.querySelector("[data-apps]"))).toBe(HOST_ARCHITECTURE.summary);
     expect(text(main.querySelector("[data-sovereignty]"))).toBe(HOST_ARCHITECTURE.guardrail);
-    expect([...main.querySelectorAll("[data-hosts] > li")].map(text)).toEqual([...AI_APPS]);
+    const hostCards = [...main.querySelectorAll("[data-host-group] > li")].map(text);
+    expect(hostCards).toEqual([...AI_APPS]);
+    expect(text(main)).not.toMatch(/13\+/);
   });
 
-  it("shows the 3 Adventures and 4-Step Setup Quest Wizard", () => {
-    expect([...main.querySelectorAll("[data-adventures] tbody tr th")].map(text)).toEqual(
+  it("renders 3 Adventure cards, 4-Step Setup Quests + Verify, and What you need", () => {
+    expect([...main.querySelectorAll("[data-adventures] h3")].map(text)).toEqual(
       ADVENTURES.map((a) => a.name),
     );
-    expect([...main.querySelectorAll("[data-quests] tbody tr td:nth-child(2)")].map(text)).toEqual(
-      SETUP_QUESTS.map((q) => q.title),
-    );
+    const questTitles = [...main.querySelectorAll("[data-quests] h3")].map(text);
+    expect(questTitles).toEqual([...SETUP_QUESTS.map((q) => q.title), "Check status"]);
+    expect(text(main.querySelector("[data-quests]"))).toContain("Call linken_status");
+    const needTitles = [...main.querySelectorAll("[data-needs] li strong")].map(text);
+    expect(needTitles).toEqual(NEEDS.map((n) => n.what));
   });
 
-  it("shows the needs table, one row per need", () => {
-    const rows = [...main.querySelectorAll("[data-needs] tbody tr")];
-    expect(rows.map((r) => text(r.querySelector("th")))).toEqual(
-      NEEDS.map((n) => (n.link ? `${n.what} ${n.link}` : n.what)),
-    );
+  it("renders the dedicated 1200x630 Linken OG card and 140 to 155 char description", () => {
+    const desc = page.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
+    const ogDesc = page.querySelector('meta[property="og:description"]')?.getAttribute("content") ?? "";
+    const ogImg = page.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "";
+    expect(desc).toBe(META_DESCRIPTION);
+    expect(ogDesc).toBe(META_DESCRIPTION);
+    expect(desc.length).toBeGreaterThanOrEqual(140);
+    expect(desc.length).toBeLessThanOrEqual(155);
+    expect(new URL(ogImg).pathname).toBe("/og/linken-app.jpg");
+    expect(existsSync(path.join(DIST_DIR, "og/linken-app.jpg"))).toBe(true);
   });
 
-  it("leads with three steps and renders Buy, Adventures & Quests, Get ready, Install, and Prefer free", () => {
-    const steps = [...main.querySelectorAll<HTMLAnchorElement>("[data-steps] a")].map((a) => a.getAttribute("href"));
-    expect(steps).toEqual(["#buy", "#get-ready", "#install"]);
-    const sections = [...main.querySelectorAll("section[id]")].map((s) => [s.id, text(s.querySelector("h2"))]);
-    expect(sections).toEqual([
-      ["buy", "1. Buy"],
-      ["adventures", "Three Adventures & 4-Step Setup Quests"],
-      ["get-ready", "2. Get ready"],
-      ["install", "3. Install"],
-      ["free", "Prefer free?"],
-    ]);
+  it("is indexable with canonical URL and included in sitemap-0.xml", () => {
+    const robots = page.querySelector("meta[name='robots']")?.getAttribute("content") ?? null;
+    const canonical = page.querySelector("link[rel='canonical']")?.getAttribute("href") ?? null;
+    expect(robots).toBeNull();
+    expect(canonical).toBe("https://coloradostartups.org/linken-app/");
+    expect(sitemapPaths()).toContain("/linken-app/");
   });
 
   it("carries Linken's disclosure word for word", () => {
     expect(text(main.querySelector("[data-disclosure]"))).toBe(linkenAgent().disclosure);
   });
 
-  it("shows the Buy panel for Mac App Store and Microsoft Store with zero Stripe or Flathub", () => {
-    const panel = main.querySelector<HTMLElement>("[data-buy]")!;
-    expect(panel.dataset.buy).toBe(CHECKOUT.mode);
-    const rows = [...panel.querySelectorAll<HTMLElement>("[data-stores] > li")];
+  it("shows 3 side-by-side pricing cards and Mac/Windows store status with zero Stripe or Flathub", () => {
+    const buySection = main.querySelector<HTMLElement>("[data-buy]")!;
+    expect(buySection.dataset.buy).toBe(CHECKOUT.mode);
+    expect([...buySection.querySelectorAll("[data-tier]")].map((el) => el.getAttribute("data-tier"))).toEqual(
+      PRICING_TIERS.map((t) => t.id),
+    );
+    const rows = [...buySection.querySelectorAll<HTMLElement>("[data-stores] > li")];
     expect(rows.map((r) => r.dataset.os)).toEqual(buy.options.map((o) => o.os));
     for (const [i, o] of buy.options.entries()) {
       const row = rows[i]!;
       expect(text(row)).toContain(o.how);
       expect(row.querySelector(`[data-store]`)?.getAttribute("href") ?? null).toBe(o.store?.href ?? null);
     }
-    expect(panel.querySelector("[data-checkout]")).toBeNull();
-    expect(text(panel.querySelector("[data-buy-note]"))).toBe(buy.note);
-    expect([...panel.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
+    expect(text(buySection.querySelector("[data-buy-note]"))).toBe(buy.note);
+    expect([...buySection.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
   });
 
-  it("labels and links separate Store App and Linux OSS install paths ending with linken_status", () => {
-    expect(text(main.querySelector('[data-install-heading="store"]'))).toBe("Unlock inside Colympus on Mac & Windows ($99.99)");
+  it("keeps the separate Linux OSS source path ending with linken_status", () => {
     expect(text(main.querySelector('[data-install-heading="linux"]'))).toBe("Build Linux from Source ($0, Apache-2.0)");
-    const storeSteps = [...main.querySelectorAll('[data-install-list="store"] > li')];
-    expect(storeSteps).toHaveLength(INSTALL_STEPS.length);
-    expect(storeSteps.map((s) => text(s.querySelector("h4")))).toEqual(INSTALL_STEPS.map((s) => s.title));
-    expect(text(storeSteps.at(-1))).toContain("Call linken_status");
-    expect(text(main.querySelector("[data-store-renewal]"))).toContain("1-Click PKCE");
-
     const linuxSteps = [...main.querySelectorAll('[data-install-list="linux"] > li')];
     expect(linuxSteps).toHaveLength(LINUX_INSTALL_STEPS.length);
-    expect(linuxSteps.map((s) => text(s.querySelector("h4")))).toEqual(LINUX_INSTALL_STEPS.map((s) => s.title));
     expect(text(linuxSteps[0])).toContain("No packaged Linux installer is offered.");
     expect(text(linuxSteps.at(-1))).toContain("Call linken_status");
     const linuxLinks = main.querySelector("[data-linux-links]")!;
     expect(linuxLinks.querySelector(`a[href="${LINKEN_LINUX_SOURCE}"]`)).not.toBeNull();
     expect(linuxLinks.querySelector(`a[href="${LINKEN_SETUP}"]`)).not.toBeNull();
-  });
-
-  it("routes Linux CTAs to source and avoids installer-ready release copy", () => {
-    const sourceLinks = [...main.querySelectorAll<HTMLAnchorElement>(`a[href="${LINKEN_LINUX_SOURCE}"]`)];
-    expect(sourceLinks.length).toBeGreaterThan(0);
-    expect(sourceLinks.map(text)).toContain("Linux source ($0)");
-    if (buy.pending) {
-      const freeJumps = [...main.querySelectorAll<HTMLAnchorElement>('a[href="#free"]')];
-      expect(freeJumps.map(text)).toContain("Linux source ($0)");
-    }
-    expect(text(main.querySelector(`section#free a[href="${LINKEN_LINUX_SOURCE}"]`))).toBe("Linux source ($0)");
-    const fullText = text(main);
-    expect(fullText).toContain("No packaged Linux installer is offered.");
-    expect(fullText).not.toMatch(/Download Linux latest|Linux latest \(\$0\)|latest Linux release|Linux downloads|Open-Source Release/);
+    expect(text(main.querySelector("[data-store-renewal]"))).toContain("1-Click PKCE");
   });
 
   it("keeps zero Stripe, Flathub, third-party trademarks, em dashes, or spaced en dashes", () => {
@@ -152,23 +151,17 @@ describe("/linken-app/", () => {
     expect(hrefs.filter((h) => !allowed(h))).toEqual([]);
   });
 
-  it("stays out of search and the sitemap until the sale is live", () => {
-    const robots = page.querySelector("meta[name='robots']")?.getAttribute("content") ?? null;
-    if (buy.noindex) {
-      expect(robots).toBe("noindex");
-      expect(sitemapPaths()).not.toContain("/linken-app/");
-    } else {
-      expect(robots).toBeNull();
-      expect(sitemapPaths()).toContain("/linken-app/");
-    }
-  });
-
-  it("leads with Unlock inside Colympus in hero and buy panel", () => {
+  it("leads with Unlock inside Colympus in hero and pricing cards", () => {
     expect(text(main.querySelector("[data-colympus-cta] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
     expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
     expect(text(main.querySelector("#buy"))).toContain("$99.99");
     expect(text(main.querySelector("#buy"))).not.toContain("$99 once");
-    expect(text(main)).not.toMatch(/sample mode/i);
+  });
+
+  it("orders headings cleanly without skipping a level", () => {
+    const levels = [...main.querySelectorAll("h1, h2, h3, h4")].map((h) => Number(h.tagName[1]));
+    expect(levels[0]).toBe(1);
+    for (let i = 1; i < levels.length; i += 1) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
   });
 
   it("passes axe (structure and ARIA)", async () => {

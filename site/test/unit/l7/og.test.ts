@@ -6,11 +6,13 @@ import { describe, expect, it } from "vitest";
 import YAML from "yaml";
 
 import {
+  AVATAR_DISCLOSURE_CAPTION,
   DISCLOSURE,
   DISCLOSURE_CAPTION,
   coverCrop,
   disclosureCaption,
   disclosureProblem,
+  isAvatarArt,
   isKeeperArt,
   parseCards,
   parseFocus,
@@ -54,6 +56,7 @@ const REQUIRED = [
   "founders",
   "dispatches",
   "connect",
+  "linken-app",
   "default",
 ];
 
@@ -127,6 +130,25 @@ describe("portraitPlacement (L17)", () => {
     expect(resize).toEqual({ width: 504, height: 630 });
     expect(left + resize.width).toBe(1200);
     expect(top).toBe(0);
+  });
+
+  it("places a 1:1 square avatar at the right with balanced vertical and right margins", () => {
+    const { resize, left, top } = portraitPlacement(512, 512, 1200, 630);
+    expect(resize).toEqual({ width: 550, height: 550 });
+    expect(left).toBe(610);
+    expect(top).toBe(40);
+  });
+});
+
+describe("avatar art disclosure", () => {
+  it("recognizes avatars/<id> and requires an AI agent caption", () => {
+    expect(isAvatarArt("avatars/linken")).toBe(true);
+    expect(isAvatarArt("brand/link")).toBe(false);
+    const card = { id: "linken-app", title: "Linken App", art: "avatars/linken" };
+    expect(disclosureCaption(card)).toBe(AVATAR_DISCLOSURE_CAPTION);
+    expect(AVATAR_DISCLOSURE_CAPTION).toContain(DISCLOSURE);
+    expect(disclosureProblem(card, ["Linken App"])).toMatch(/does not say "AI agent"/);
+    expect(disclosureProblem(card, ["Linken App", AVATAR_DISCLOSURE_CAPTION])).toBeNull();
   });
 });
 
