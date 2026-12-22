@@ -89,7 +89,7 @@ export const RIVE_SCENES = {
     scene: "keeper-communitas",
     src: "/art/brand/rive/keeper-communitas.riv",
     poster: "/art/brand/rive/keeper-communitas-poster.jpg",
-    artboard: "Communitas",
+    artboard: "Guildalf",
     stateMachine: "Keeper",
     width: 480,
     height: 600,
