@@ -3,11 +3,17 @@
 // honors prefers-reduced-motion without loading runtime bytes, and pins the WASM
 // loader to the self-hosted asset so strict CSP connect-src 'self' holds.
 
+export interface RiveViewModelInstanceLike {
+  trigger?(path: string): { trigger(): void } | null;
+  boolean?(path: string): { value: boolean } | null;
+}
+
 export interface RiveInstanceLike {
   resizeDrawingSurfaceToCanvas(): void;
   play(): void;
   pause(): void;
   cleanup?(): void;
+  viewModelInstance?: RiveViewModelInstanceLike | null;
 }
 
 export interface RiveRuntimeBundle<TLayout = any> {
@@ -17,6 +23,7 @@ export interface RiveRuntimeBundle<TLayout = any> {
     artboard?: string;
     stateMachines?: string;
     autoplay?: boolean;
+    autoBind?: boolean;
     layout?: TLayout;
     onLoad?: () => void;
     onLoadError?: () => void;
@@ -55,6 +62,37 @@ const OBSERVER_OPTIONS: IntersectionObserverInit = {
 };
 
 let sharedRuntimePromise: Promise<RiveRuntimeBundle> | null = null;
+const instancesByContainer = new WeakMap<Element, RiveInstanceLike>();
+
+/** Fires a bound ViewModel trigger on an initialized Rive canvas container. */
+export function fireRiveTrigger(container: Element | null | undefined, name: string): boolean {
+  if (!container) return false;
+  const instance = instancesByContainer.get(container);
+  if (!instance?.viewModelInstance?.trigger) return false;
+  try {
+    const prop = instance.viewModelInstance.trigger(name);
+    if (!prop || typeof prop.trigger !== "function") return false;
+    prop.trigger();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Sets a bound ViewModel boolean on an initialized Rive canvas container. */
+export function setRiveBoolean(container: Element | null | undefined, name: string, value: boolean): boolean {
+  if (!container) return false;
+  const instance = instancesByContainer.get(container);
+  if (!instance?.viewModelInstance?.boolean) return false;
+  try {
+    const prop = instance.viewModelInstance.boolean(name);
+    if (!prop) return false;
+    prop.value = value;
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function defaultLoadRuntime(): Promise<RiveRuntimeBundle> {
   if (!sharedRuntimePromise) {
@@ -162,11 +200,13 @@ export function initRiveCanvases(
         artboard: container.dataset.riveArtboard || undefined,
         stateMachines: container.dataset.riveStateMachine || undefined,
         autoplay: true,
+        autoBind: true,
         layout: new bundle.Layout({ fit }),
         onLoad: () => {
           if (disposed) return;
           if (instance) {
             instance.resizeDrawingSurfaceToCanvas();
+            instancesByContainer.set(container, instance);
           } else {
             loadedSync = true;
           }
@@ -176,6 +216,7 @@ export function initRiveCanvases(
         },
         onLoadError: () => {
           if (disposed) return;
+          instancesByContainer.delete(container);
           delete container.dataset.riveReady;
           container.dataset.riveError = "true";
         },
@@ -183,11 +224,15 @@ export function initRiveCanvases(
 
       state.instance = instance;
       if (loadedSync) {
+        instancesByContainer.set(container, instance);
         instance.resizeDrawingSurfaceToCanvas();
         if (!state.intersecting) instance.pause();
+      } else if (container.dataset.riveReady === "true") {
+        instancesByContainer.set(container, instance);
       }
     } catch {
       state.loading = false;
+      instancesByContainer.delete(container);
       if (!disposed) {
         delete container.dataset.riveReady;
         container.dataset.riveError = "true";
@@ -225,7 +270,8 @@ export function initRiveCanvases(
   return () => {
     disposed = true;
     observer.disconnect();
-    for (const state of states.values()) {
+    for (const [container, state] of states.entries()) {
+      instancesByContainer.delete(container);
       state.instance?.cleanup?.();
     }
     states.clear();

@@ -1,18 +1,34 @@
 ---
 // Keepers: the AI agents, disclosed, last on the page (KeeperStrip, an
-// ai-disclosure surface). Detached gallery captions were removed in Wave 2;
-// brand/golden remains on disk for OG generation.
+// ai-disclosure surface). Framed in a sunlit marble showcase card with no h2
+// so home-budget.test.ts keeps its exact heading outline.
 import KeeperStrip from "../KeeperStrip.astro";
 ---
 
 <section class="section section--band keepers" aria-label="The keepers">
   <div class="wrap">
-    <KeeperStrip />
+    <div class="keepers__frame">
+      <KeeperStrip />
+    </div>
   </div>
 </section>
 
 <style>
   .keepers {
     padding-block: var(--s-6);
+    background: var(--c-surface);
+  }
+  .keepers__frame {
+    padding: var(--s-5);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-rule));
+    border-top: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-card);
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-surface) 45%, var(--c-molten)) 100%);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  @media (max-width: 520px) {
+    .keepers__frame {
+      padding: var(--s-4);
+    }
   }
 </style>

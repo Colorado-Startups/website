@@ -1,7 +1,20 @@
 ---
-// FounderLevels: interactive L0-L5 ascent picker + resetting 30-day Community Karma
-// ("Sparks") note (Colorado-Startups/website#163, brand decision 131). Holds under
-// 60 visible words on load and uses a bundled external <script> (no inline script).
+// FounderLevels: interactive sunlit Colorado 14er mountain ascent visual +
+// L0-L5 picker + resetting 30-day Community Karma ("Sparks") note
+// (Colorado-Startups/website#163, brand decision 131). Reuses the lazy
+// RiveCanvas runtime (hero-golden backdrop + crest-master medallion), degrades
+// cleanly to the sunlit SVG elevation profile under reduced motion and no-JS,
+// holds under 60 visible words on load, and uses a bundled external <script>.
+import RiveCanvas from "../../media/RiveCanvas.astro";
+import { TIER_ASCENT, TIER_ORDER, TIER_SPECS } from "../founder-levels";
+
+const waypoints = TIER_ORDER.map((id) => ({
+  id,
+  ...TIER_ASCENT[id],
+  name: TIER_SPECS[id].name,
+  state: id === "L0" ? "active" : "ahead",
+}));
+const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 130 C 458 120, 500 112, 558 102 C 618 92, 662 84, 720 74 C 782 63, 824 52, 876 42";
 ---
 
 <section class="section section--band levels-band" aria-labelledby="founder-levels">
@@ -17,6 +30,96 @@
       </div>
     </div>
 
+    <div
+      class="ascent"
+      data-ascent-stage
+      data-active-tier="L0"
+      data-active-track="revenue"
+      style="--ascent-progress: 0"
+      aria-hidden="true"
+    >
+      <div class="ascent__bg" data-ascent-rive>
+        <RiveCanvas
+          scene="hero-golden"
+          decorative
+          fit="cover"
+          posterLoading="lazy"
+          class="ascent__rive-bg"
+        />
+      </div>
+      <div class="ascent__veil"></div>
+      <div class="ascent__hud">
+        <span class="ascent__hud-label">Elevation</span>
+        <span class="ascent__hud-value" data-ascent-elevation>5,280 ft</span>
+      </div>
+      <svg
+        class="ascent__svg"
+        viewBox="0 0 960 220"
+        preserveAspectRatio="xMidYMid meet"
+        focusable="false"
+      >
+        <defs>
+          <linearGradient id="ascent-range-far" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0568A4" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#EBF5FE" stop-opacity="0.06" />
+          </linearGradient>
+          <linearGradient id="ascent-range-near" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88" />
+            <stop offset="48%" stop-color="#E3E9ED" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#AEC1CB" stop-opacity="0.82" />
+          </linearGradient>
+        </defs>
+
+        <g class="ascent__contours">
+          <line x1="24" y1="42" x2="936" y2="42" />
+          <line x1="24" y1="88" x2="936" y2="88" />
+          <line x1="24" y1="134" x2="936" y2="134" />
+          <line x1="24" y1="180" x2="936" y2="180" />
+        </g>
+
+        <path
+          class="ascent__range-far"
+          d="M0 220 L0 156 L92 126 L186 144 L298 108 L412 132 L526 84 L646 112 L758 64 L876 32 L960 76 L960 220 Z"
+          fill="url(#ascent-range-far)"
+        />
+        <path
+          class="ascent__range-near"
+          d="M0 220 L0 192 L84 178 L236 154 L396 130 L558 102 L720 74 L876 42 L960 92 L960 220 Z"
+          fill="url(#ascent-range-near)"
+        />
+        <path
+          class="ascent__snowcap"
+          d="M876 42 L836 62 L852 60 L864 70 L876 62 L890 72 L904 64 L918 68 Z"
+        />
+
+        <path class="ascent__trail-base" d={ridgePath} pathLength="100" />
+        <path class="ascent__trail-lit" d={ridgePath} pathLength="100" />
+
+        {
+          waypoints.map((wp) => (
+            <g class="ascent__wp" data-waypoint={wp.id} data-state={wp.state} transform={`translate(${wp.x} ${wp.y})`}>
+              <circle class="ascent__wp-halo" r="11" />
+              <circle class="ascent__wp-dot" r="5.5" />
+              <text class="ascent__wp-code" y="24" text-anchor="middle">{wp.id}</text>
+              <text class="ascent__wp-name" y="38" text-anchor="middle">{wp.name}</text>
+            </g>
+          ))
+        }
+
+        <g class="ascent__beacon" data-ascent-beacon transform="translate(84 178)">
+          <g class="ascent__sunburst">
+            <line x1="0" y1="-24" x2="0" y2="-14" />
+            <line x1="17" y1="-17" x2="10" y2="-10" />
+            <line x1="-17" y1="-17" x2="-10" y2="-10" />
+            <line x1="23" y1="-2" x2="14" y2="-2" />
+            <line x1="-23" y1="-2" x2="-14" y2="-2" />
+          </g>
+          <circle class="ascent__beacon-ring" r="13" />
+          <circle class="ascent__beacon-core" r="7" />
+        </g>
+      </svg>
+    </div>
+
     <div class="levels__tiers" role="group" aria-label="Founder ascent tiers">
       <button type="button" class="tier-btn tier-btn--on" data-tier="L0" aria-pressed="true">L0 Trailhead</button>
       <button type="button" class="tier-btn" data-tier="L1" aria-pressed="false">L1 Foothills</button>
@@ -27,6 +130,17 @@
     </div>
 
     <div class="panel levels__readout" data-level-readout>
+      <div class="levels__crest-wrap" data-ascent-crest aria-hidden="true">
+        <RiveCanvas
+          scene="crest-master"
+          decorative
+          fit="contain"
+          width={52}
+          height={52}
+          posterLoading="lazy"
+          class="ascent__crest-rive"
+        />
+      </div>
       <div class="levels__meta">
         <strong data-level-title>L0 Trailhead (Revenue-Led Crest)</strong>
         <span data-level-band>$0 to $10K · Self-reported · Crest only (no private $$ shown)</span>
@@ -47,6 +161,9 @@
 </script>
 
 <style>
+  .levels-band {
+    background: linear-gradient(180deg, var(--c-surface) 0%, color-mix(in oklab, var(--c-ground) 72%, var(--c-night)) 100%);
+  }
   .levels__head {
     display: flex;
     flex-wrap: wrap;
@@ -63,23 +180,229 @@
     flex-wrap: wrap;
     gap: var(--s-2);
   }
+  .ascent {
+    --track-fill: var(--c-accent);
+    --track-edge: var(--c-accent-ledge);
+    --track-glow: color-mix(in oklab, var(--c-accent) 45%, transparent);
+    position: relative;
+    overflow: hidden;
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 44%, var(--c-stone-edge));
+    border-radius: var(--r-card);
+    background: linear-gradient(180deg, var(--c-night) 0%, var(--c-ground) 64%, var(--c-molten) 100%);
+    box-shadow:
+      inset 0 var(--line-hair) 0 color-mix(in oklab, var(--c-ground) 90%, transparent),
+      var(--sh-ledge);
+    aspect-ratio: 960 / 220;
+    min-height: 168px;
+  }
+  .ascent[data-active-track="capital"] {
+    --track-fill: var(--c-community);
+    --track-edge: var(--c-link);
+    --track-glow: color-mix(in oklab, var(--c-community) 40%, transparent);
+  }
+  .ascent__bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .ascent__bg > :global(.ascent__rive-bg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ascent__bg :global(img),
+  .ascent__bg :global(canvas) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ascent__veil {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--c-night) 80%, transparent) 0%,
+      color-mix(in oklab, var(--c-ground) 84%, transparent) 55%,
+      color-mix(in oklab, var(--c-ground) 92%, transparent) 100%
+    );
+  }
+  .ascent__hud {
+    position: absolute;
+    top: var(--s-3);
+    left: var(--s-4);
+    z-index: 2;
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--s-2);
+    padding: 4px var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--track-edge) 55%, var(--c-stone-edge));
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--c-ground) 92%, transparent);
+    color: var(--c-text);
+    box-shadow: 0 2px 8px rgb(0 25 112 / 0.08);
+    font-variant-numeric: tabular-nums;
+  }
+  .ascent__hud-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .ascent__hud-value {
+    font-family: var(--font-display);
+    font-size: var(--t-step-0);
+    font-weight: 800;
+    color: var(--c-text);
+  }
+  .ascent__svg {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ascent__contours line {
+    stroke: color-mix(in oklab, var(--c-text) 10%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 4 6;
+  }
+  .ascent__snowcap {
+    fill: var(--c-ground);
+    opacity: 0.92;
+  }
+  .ascent__trail-base {
+    fill: none;
+    stroke: color-mix(in oklab, var(--c-text) 24%, transparent);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 4 6;
+  }
+  .ascent__trail-lit {
+    fill: none;
+    stroke: var(--track-fill);
+    stroke-width: 5.5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 - (var(--ascent-progress, 0) * 100));
+    filter: drop-shadow(0 0 6px var(--track-glow));
+    transition:
+      stroke-dashoffset 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      stroke 220ms ease-out;
+  }
+  .ascent__wp-halo {
+    fill: var(--track-fill);
+    opacity: 0;
+    transition: opacity 220ms ease-out;
+  }
+  .ascent__wp-dot {
+    fill: var(--c-ground);
+    stroke: var(--c-border);
+    stroke-width: 2.5;
+    transition:
+      fill 220ms ease-out,
+      stroke 220ms ease-out;
+  }
+  .ascent__wp[data-state="reached"] .ascent__wp-dot {
+    fill: var(--track-fill);
+    stroke: var(--c-text);
+  }
+  .ascent__wp[data-state="active"] .ascent__wp-dot {
+    fill: var(--track-fill);
+    stroke: var(--c-text);
+  }
+  .ascent__wp[data-state="active"] .ascent__wp-halo {
+    opacity: 0.34;
+  }
+  .ascent__wp-code {
+    fill: var(--c-text);
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .ascent__wp-name {
+    fill: var(--c-text-dim);
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .ascent__beacon {
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ascent__beacon-ring {
+    fill: var(--c-ground);
+    stroke: var(--c-text);
+    stroke-width: 2.5;
+    filter: drop-shadow(0 3px 8px rgb(0 25 112 / 0.2));
+  }
+  .ascent__beacon-core {
+    fill: var(--track-fill);
+    stroke: var(--track-edge);
+    stroke-width: 1.5;
+  }
+  .ascent__sunburst {
+    opacity: 0;
+    stroke: var(--track-fill);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    transition: opacity 260ms ease-out;
+  }
+  .ascent[data-active-tier="L5"] .ascent__sunburst {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ascent__wp[data-state="active"] .ascent__wp-halo {
+      animation: ascent-pulse 2.2s ease-in-out infinite;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ascent__trail-lit,
+    .ascent__beacon,
+    .ascent__wp-dot,
+    .ascent__wp-halo,
+    .ascent__sunburst {
+      transition: none;
+      animation: none;
+    }
+  }
+  @keyframes ascent-pulse {
+    0%,
+    100% {
+      opacity: 0.24;
+    }
+    50% {
+      opacity: 0.52;
+    }
+  }
   .pill,
   .tier-btn {
     min-height: var(--size-tap);
     padding: var(--s-2) var(--s-3);
     border: var(--line-edge) solid var(--c-border);
     border-radius: var(--r-chisel);
-    background: var(--c-surface);
+    background: var(--c-ground);
     color: var(--c-text);
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+    box-shadow: 0 2px 0 color-mix(in oklab, var(--c-stone-edge) 70%, transparent);
+    transition:
+      background-color 160ms ease-out,
+      border-color 160ms ease-out;
   }
   .pill--on,
   .tier-btn--on {
     background: var(--c-accent);
     color: var(--c-on-accent);
     border-color: var(--c-text);
+    box-shadow: 0 2px 0 var(--c-accent-ledge);
+  }
+  .pill[data-level-track="capital"].pill--on {
+    background: var(--c-community);
+    color: var(--c-ground);
+    border-color: var(--c-text);
+    box-shadow: 0 2px 0 var(--c-link);
   }
   .levels__tiers {
     display: grid;
@@ -93,8 +416,31 @@
     align-items: center;
     gap: var(--s-4);
     padding: var(--s-4);
+    background: var(--c-ground);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 40%, var(--c-stone-edge));
+    border-radius: var(--r-card);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .levels__crest-wrap {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--c-molten);
+    box-shadow:
+      0 0 0 var(--line-bold) var(--c-accent),
+      0 4px 12px rgb(0 25 112 / 0.12);
+  }
+  .levels__crest-wrap > :global(.ascent__crest-rive) {
+    display: block;
+    width: 52px;
+    height: 52px;
   }
   .levels__meta {
+    flex: 1 1 16rem;
     display: grid;
     gap: var(--s-1);
   }
@@ -105,6 +451,16 @@
   @media (max-width: 960px) {
     .levels__tiers {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .ascent__wp-name {
+      display: none;
+    }
+    .ascent__hud {
+      top: var(--s-2);
+      left: var(--s-2);
+      padding: 2px var(--s-2);
     }
   }
   @media (max-width: 520px) {
