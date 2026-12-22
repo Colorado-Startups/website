@@ -48,3 +48,22 @@ describe("/styleguide/ type samples (#253)", () => {
     expect(doc.body.textContent?.replace(/\s+/g, " ")).toContain("Links look like this");
   });
 });
+
+describe("/styleguide/ Phase 1 engagement and Rive entries (Z1)", () => {
+  it("renders the engagement section, TOC link, 7 region chips, AskAi, and Rive scenes", () => {
+    expect(doc.querySelector('.sg-toc a[href="#engagement"]')).not.toBeNull();
+    const section = doc.getElementById("engagement")?.closest("section");
+    expect(section).not.toBeNull();
+    expect(section?.classList.contains("section--band")).toBe(true);
+    expect(section?.querySelectorAll(".region-chip")).toHaveLength(7);
+    expect(section?.querySelectorAll(".stat")).toHaveLength(3);
+    expect(doc.getElementById("sg-ask-ai")).not.toBeNull();
+
+    const scenes = [...(section?.querySelectorAll("[data-rive-scene]") ?? [])].map((el) =>
+      el.getAttribute("data-rive-scene"),
+    );
+    expect(scenes).toEqual(["keeper-communitas", "keeper-publicus", "hero-golden"]);
+    expect(section?.textContent).toContain("Guildalf is an AI agent run by Colorado Startups.");
+    expect(section?.textContent).toContain("Resourcus is an AI agent run by Colorado Startups.");
+  });
+});

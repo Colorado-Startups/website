@@ -1,0 +1,124 @@
+---
+// Phase 1 engagement and Rive entries for /styleguide/ (Board #2 card Z1):
+// RegionChip across all 7 canonical corridors, StatTile sourced figures,
+// AskAi prompt row, and RiveCanvas scenes for Guildalf, Resourcus, and the
+// golden Front Range scene. Rendered by pages/styleguide.astro.
+import { getCollection } from "astro:content";
+
+import AskAi from "../ai/AskAi.astro";
+import StatTile from "../home/StatTile.astro";
+import RiveCanvas from "../media/RiveCanvas.astro";
+import RegionChip from "../regions/RegionChip.astro";
+import { REGIONS } from "../../lib/regions/match";
+import { organizerFor } from "../../lib/regions/page";
+
+const positions = (await getCollection("positions")).map((e) => e.data);
+const people = (await getCollection("people")).map((e) => e.data);
+
+const sampleStats = [
+  { value: "7", label: "Regional corridors", source: "Sample figure: data/regions/" },
+  { value: "93", label: "Verified investor firms", source: "Sample figure: data/investors/firms/" },
+  { value: "761", label: "Active startup resources", source: "Sample figure: data/resources/" },
+];
+---
+
+<section class="section section--band" aria-labelledby="engagement">
+  <div class="wrap stack">
+    <h2 id="engagement">Engagement and Rive</h2>
+    <p>
+      Phase 1 engagement components and lazy Rive scenes. Every animated scene renders its static poster first and
+      respects reduced motion.
+    </p>
+
+    <h3>Region chips</h3>
+    <ul class="region-chips sg-region-chips" role="list">
+      {REGIONS.map((r) => <RegionChip region={r} organizer={organizerFor(r.id, positions, people)} />)}
+    </ul>
+
+    <h3>Stat tiles</h3>
+    <div class="sg-stats">
+      {sampleStats.map((stat) => <StatTile {...stat} />)}
+    </div>
+
+    <h3>Ask your AI</h3>
+    <AskAi subject="Colorado Startups" path="/styleguide/" id="sg-ask-ai" />
+
+    <h3>Rive keepers and golden scene</h3>
+    <div class="sg-rive-grid">
+      <figure class="sg-rive-card">
+        <RiveCanvas scene="keeper-communitas" alt="Guildalf animated keeper scene" fit="contain" />
+        <figcaption>
+          <strong>Guildalf</strong> (<code>keeper-communitas</code>). Guildalf is an AI agent run by Colorado
+          Startups.
+        </figcaption>
+      </figure>
+      <figure class="sg-rive-card">
+        <RiveCanvas scene="keeper-publicus" alt="Resourcus animated keeper scene" fit="contain" />
+        <figcaption>
+          <strong>Resourcus</strong> (<code>keeper-publicus</code>). Resourcus is an AI agent run by Colorado
+          Startups.
+        </figcaption>
+      </figure>
+      <figure class="sg-rive-card sg-rive-card--wide">
+        <RiveCanvas scene="hero-golden" alt="Golden Front Range animated scene" fit="cover" />
+        <figcaption>
+          <strong>Golden Front Range</strong> (<code>hero-golden</code>). The art is AI-generated.
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sg-region-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-3);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .sg-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+    max-width: none;
+  }
+  .sg-rive-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--s-4);
+    align-items: start;
+    max-width: none;
+  }
+  .sg-rive-card {
+    margin: 0;
+    padding: var(--s-3);
+    display: grid;
+    gap: var(--s-2);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-card);
+    min-width: 0;
+  }
+  .sg-rive-card :global(.rive-canvas) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    border-radius: var(--r-chisel);
+  }
+  .sg-rive-card figcaption {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .sg-rive-card--wide {
+    grid-column: span 2;
+  }
+  @media (max-width: 48rem) {
+    .sg-rive-card--wide {
+      grid-column: span 1;
+    }
+  }
+</style>
