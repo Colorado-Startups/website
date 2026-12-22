@@ -53,11 +53,11 @@ const linken = linkenAgent();
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
     <div class="wrap lp-hero__grid">
       <div class="lp-hero__copy">
-        <div class="lp-hero__meta">
-          <p class="kicker">{buy.kicker}</p>
-          <Badge tone="pine">Nothing posts without your click</Badge>
-        </div>
+        <p class="kicker">{buy.kicker}</p>
         <h1 id="lp-title">Linken App</h1>
+        <p class="lp-hero__badge">
+          <Badge tone="pine">Nothing posts without your click</Badge>
+        </p>
         <p class="lede">
           Your human-in-the-loop LinkedIn AI teammate across <strong>{AI_APPS.length} verified desktop AI hosts</strong>.
           Unlock inside Colympus ({SALE.price} once, or {PRICING.fullTeamPack} Full Team Pack) on Mac &amp; Windows, or build the $0 Linux source.
@@ -270,7 +270,7 @@ const linken = linkenAgent();
         </ul>
       </div>
 
-      <Panel tone="stone" class="lp-linux" id="free" aria-labelledby="linux-title">
+      <Panel as="section" tone="stone" class="lp-linux" id="free" aria-labelledby="linux-title">
         <div class="lp-linux__head">
           <div>
             <Badge tone="pine">Free Open Source</Badge>
@@ -466,13 +466,10 @@ const linken = linkenAgent();
   .lp-hero__copy > * {
     margin: 0;
   }
-  .lp-hero__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-3);
+  .lp-hero__copy > .kicker {
+    margin: 0;
   }
-  .lp-hero__meta .kicker {
+  .lp-hero__badge {
     margin: 0;
   }
   .lp-disclosure {
