@@ -14,6 +14,7 @@ import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { openCompanies, openEvents, openInvestors, openMentors, openSponsors } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
+import { nameKey, normalizeUrl } from "../../lib/regions/activity";
 import { SURROUNDING_RADIUS_KM } from "../../lib/regions/match";
 
 const root = join(process.cwd(), "..");
@@ -39,16 +40,38 @@ const mentors = openMentors(
 const resources = await activeGeoCards();
 const events = openEvents(upcomingEvents(SNAPSHOT, new Date()));
 
+const firmNames = new Set(investors.map((inv) => nameKey(inv.name)));
+const firmUrls = new Set(investors.map((inv) => normalizeUrl(inv.website)).filter((u): u is string => Boolean(u)));
+const matchedResByKey = new Map<string, (typeof resources)[number]>();
+const dedupedResources = resources.filter((r) => {
+  if (r.type !== "investor") return true;
+  const nk = nameKey(r.name);
+  const uk = normalizeUrl(r.url);
+  const isDup = firmNames.has(nk) || (uk !== null && firmUrls.has(uk));
+  if (isDup && typeof r.lat === "number" && typeof r.lon === "number") {
+    matchedResByKey.set(nk, r);
+    if (uk) matchedResByKey.set(uk, r);
+  }
+  return !isDup;
+});
+const mapInvestors = investors.map((inv) => {
+  if (typeof inv.lat === "number" && typeof inv.lon === "number") return inv;
+  const uk = normalizeUrl(inv.website);
+  const fallback = matchedResByKey.get(nameKey(inv.name)) ?? (uk ? matchedResByKey.get(uk) : undefined);
+  if (!fallback) return inv;
+  return { ...inv, address: fallback.address, lat: fallback.lat, lon: fallback.lon, geo_source: fallback.geo_source };
+});
+
 const payload = buildMapPayload(
   "Colorado Startups",
   null,
   geoJson.features,
   {
     startups: companies,
-    investors,
+    investors: mapInvestors,
     sponsors,
     mentors,
-    resources,
+    resources: dedupedResources,
     events,
   },
   { surroundingMaxKm: SURROUNDING_RADIUS_KM },

@@ -65,9 +65,9 @@ describe("P3 hubs", () => {
     expect(jsonLd(page, "OfferCatalog")).toBeTruthy();
   });
 
-  it("/investors/ renders all 42 cards, open submission/karma copy and structured data", () => {
+  it("/investors/ renders all 93 cards, open submission/karma copy and structured data", () => {
     const page = doc("investors/index.html");
-    expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(42);
+    expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(93);
     expect(page.body.textContent).toContain("Submissions and World Impact Karma ratings are open now: submit past-year verified Amount Invested ($) or rate firms below.");
     expect(page.body.textContent).toContain("Venturus is an AI agent run by Colorado Startups");
     expect(page.querySelector('a[href="/investors/nominate/"]')).not.toBeNull();
