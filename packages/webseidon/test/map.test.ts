@@ -558,5 +558,23 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(arcs.features.length, 2);
     assert.ok(arcs.features[0]!.geometry.coordinates.length >= 15);
     assert.equal(arcs.features[0]!.properties.from, "photon-mountain");
+
+    const singleRegionArcs = buildEcosystemArcs(
+      [
+        {
+          id: "photon-mountain",
+          name: "Photon Mountain",
+          color: "#0568A4",
+          coordinates: [[[-105.35, 39.95], [-104.99, 39.95], [-104.99, 40.2], [-105.35, 40.2], [-105.35, 39.95]]],
+        },
+      ],
+      [
+        { name: "Boulder", lon: -105.27, lat: 40.01, regionId: "photon-mountain", startups: 20, investors: 0, sponsors: 0, resources: 0, events: 0 },
+        { name: "Longmont", lon: -105.1, lat: 40.17, regionId: "photon-mountain", startups: 8, investors: 0, sponsors: 0, resources: 0, events: 0 },
+        { name: "Lafayette", lon: -105.09, lat: 39.99, regionId: "photon-mountain", startups: 4, investors: 0, sponsors: 0, resources: 0, events: 0 },
+      ],
+    );
+    assert.equal(singleRegionArcs.features.length, 2);
+    assert.equal(singleRegionArcs.features[0]!.properties.from, "Boulder");
   });
 });

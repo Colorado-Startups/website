@@ -90,6 +90,12 @@ interface LiveState {
   light: LightPresetId;
   terrainOn: boolean;
   orbiting: boolean;
+  initialIdle: boolean;
+}
+
+function enableTerrain3D(map: MlMap): void {
+  if (!map.getSource("cs-terrain-3d")) map.addSource("cs-terrain-3d", TERRAIN);
+  if (!map.getTerrain()) map.setTerrain({ source: "cs-terrain-3d", exaggeration: TERRAIN_EXAGGERATION });
 }
 
 function applyLight(map: MlMap, lightId: LightPresetId): void {
@@ -140,7 +146,6 @@ function addOverlay(map: MlMap, zone: RegionId | undefined, state: LiveState) {
   };
 
   map.addSource("cs-terrain", TERRAIN);
-  map.addSource("cs-terrain-3d", TERRAIN);
   map.addSource("cs-state", { type: "geojson", data: COLORADO as unknown as GeoJSONSourceSpecification["data"] });
   map.addSource("cs-zones", { type: "geojson", data: zones as unknown as GeoJSONSourceSpecification["data"] });
   map.addSource("cs-cities", { type: "geojson", data: cities });
@@ -162,8 +167,8 @@ function addOverlay(map: MlMap, zone: RegionId | undefined, state: LiveState) {
     below,
   );
 
-  if (state.terrainOn) {
-    map.setTerrain({ source: "cs-terrain-3d", exaggeration: TERRAIN_EXAGGERATION });
+  if (state.terrainOn && state.initialIdle) {
+    enableTerrain3D(map);
   }
 
   map.addLayer(
@@ -342,9 +347,8 @@ function makeDockControl(
     state.terrainOn = !state.terrainOn;
     t3dBtn.setAttribute("aria-pressed", String(state.terrainOn));
     if (state.terrainOn) {
-      if (!map.getSource("cs-terrain-3d")) map.addSource("cs-terrain-3d", TERRAIN);
-      map.setTerrain({ source: "cs-terrain-3d", exaggeration: TERRAIN_EXAGGERATION });
-      map.easeTo({ pitch: zone ? 54 : 46, bearing: zone ? -16 : -12, ...(still ? { duration: 0 } : {}) });
+      enableTerrain3D(map);
+      map.easeTo({ pitch: zone ? 46 : 40, bearing: zone ? -14 : -10, ...(still ? { duration: 0 } : {}) });
     } else {
       map.setTerrain(null);
       map.easeTo({ pitch: 0, bearing: 0, ...(still ? { duration: 0 } : {}) });
@@ -368,12 +372,11 @@ function makeDockControl(
     orbitBtn.setAttribute("aria-pressed", "false");
     state.terrainOn = true;
     t3dBtn.setAttribute("aria-pressed", "true");
-    if (!map.getSource("cs-terrain-3d")) map.addSource("cs-terrain-3d", TERRAIN);
-    map.setTerrain({ source: "cs-terrain-3d", exaggeration: TERRAIN_EXAGGERATION });
+    enableTerrain3D(map);
     map.fitBounds(zone ? zoneBounds(zone) : COLORADO_BOUNDS, {
       padding: zone ? 32 : 20,
-      pitch: zone ? 54 : 46,
-      bearing: zone ? -16 : -12,
+      pitch: zone ? 46 : 40,
+      bearing: zone ? -14 : -10,
       ...(still ? { duration: 0 } : {}),
     });
   });
@@ -440,6 +443,7 @@ async function mount(figure: HTMLElement) {
     light: "day",
     terrainOn: true,
     orbiting: false,
+    initialIdle: false,
   };
 
   const map = new maplibregl.Map({
@@ -448,8 +452,8 @@ async function mount(figure: HTMLElement) {
     bounds: zone ? zoneBounds(zone) : COLORADO_BOUNDS,
     fitBoundsOptions: {
       padding: zone ? 32 : 20,
-      pitch: zone ? 54 : 46,
-      bearing: zone ? -16 : -12,
+      pitch: zone ? 46 : 40,
+      bearing: zone ? -14 : -10,
     },
     maxPitch: 75,
     cooperativeGestures: true,
@@ -461,12 +465,16 @@ async function mount(figure: HTMLElement) {
   });
 
   let orbitRaf = 0;
+  let removed = false;
   const stopOrbit = () => {
     state.orbiting = false;
     if (orbitRaf) {
       cancelAnimationFrame(orbitRaf);
       orbitRaf = 0;
     }
+    host
+      .querySelector<HTMLButtonElement>('.colorado-map__dock button[aria-label="Toggle smooth camera orbit"]')
+      ?.setAttribute("aria-pressed", "false");
   };
   const startOrbit = () => {
     if (still) return;
@@ -482,6 +490,17 @@ async function mount(figure: HTMLElement) {
 
   map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), "top-right");
   map.addControl(makeDockControl(map, zone, state, still, startOrbit, stopOrbit), "top-left");
+  map.on("zoomstart", () => {
+    if (state.orbiting) stopOrbit();
+  });
+  host.addEventListener("click", (ev) => {
+    if (
+      state.orbiting &&
+      (ev.target as HTMLElement | null)?.closest(".maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out, .maplibregl-ctrl-compass")
+    ) {
+      stopOrbit();
+    }
+  });
   map.getCanvas().setAttribute("aria-label", host.dataset.label ?? "Map of Colorado");
   map.on("style.load", () => addOverlay(map, zone, state));
 
@@ -528,7 +547,15 @@ async function mount(figure: HTMLElement) {
     new maplibregl.Marker({ element: el, anchor: p.anchor, offset: p.offset }).setLngLat(zoneLabelPoint(z, p.side)).addTo(map);
   }
 
-  map.once("idle", () => (figure.dataset.map = "idle"));
+  map.once("idle", () => {
+    figure.dataset.map = "idle";
+    state.initialIdle = true;
+    if (state.terrainOn && !removed) {
+      requestAnimationFrame(() => {
+        if (!removed && state.terrainOn) enableTerrain3D(map);
+      });
+    }
+  });
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -540,6 +567,7 @@ async function mount(figure: HTMLElement) {
       });
     });
   } catch (err) {
+    removed = true;
     stopOrbit();
     map.remove();
     throw err;

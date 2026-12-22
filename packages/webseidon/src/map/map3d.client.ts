@@ -540,9 +540,19 @@ function addDockControls(
     }
   });
 
+  map.on("zoomstart", () => {
+    if (state.orbiting) stopOrbit();
+  });
+
   box.append(
-    makeBtn("Zoom in", "+", () => map.zoomIn(still ? { duration: 0 } : undefined)),
-    makeBtn("Zoom out", "−", () => map.zoomOut(still ? { duration: 0 } : undefined)),
+    makeBtn("Zoom in", "+", () => {
+      stopOrbit();
+      map.zoomIn(still ? { duration: 0 } : undefined);
+    }),
+    makeBtn("Zoom out", "−", () => {
+      stopOrbit();
+      map.zoomOut(still ? { duration: 0 } : undefined);
+    }),
     makeBtn("Reset compass north", "N↑", () => {
       stopOrbit();
       orbitBtn.setAttribute("aria-pressed", "false");
@@ -796,6 +806,9 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
       cancelAnimationFrame(orbitRaf);
       orbitRaf = 0;
     }
+    frame
+      .querySelector<HTMLButtonElement>('.ws-map3d-dock button[aria-label="Toggle smooth 3D camera orbit"]')
+      ?.setAttribute("aria-pressed", "false");
   };
 
   const startOrbit = () => {

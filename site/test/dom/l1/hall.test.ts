@@ -89,9 +89,12 @@ describe("home page", () => {
     expect(hrefs).toEqual(["/colympus/", WAYS_IN.discourse, WAYS_IN.slack, WAYS_IN["linkedin-group"]]);
   });
 
-  it("draws the statewide map, with no live-map script on the page", () => {
+  it("draws the statewide map, with lazy 3D trigger and no static MapLibre script", () => {
     expect(main.querySelector("#home-map svg[role='img']")).not.toBeNull();
-    expect(main.querySelector("[data-colorado-map]")).toBeNull();
+    expect(main.querySelector("[data-colorado-map]")).not.toBeNull();
+    expect(main.querySelector("[data-map-open]")).not.toBeNull();
+    const scripts = [...home.querySelectorAll("script[src]")].map((s) => s.getAttribute("src")!);
+    expect(scripts.some((s) => /maplibre/i.test(s))).toBe(false);
   });
 
   it("links all seven regions ranked #1 to #7 in Region Games order, each linking to its page", () => {

@@ -240,6 +240,7 @@ export function buildEcosystemArcs(
 
   if (anchors.length < 2) {
     anchors.length = 0;
+    seen.clear();
     for (const item of sortedCities.slice(0, maxHubs)) {
       const key = `${item.c.lon.toFixed(2)},${item.c.lat.toFixed(2)}`;
       if (seen.has(key)) continue;
