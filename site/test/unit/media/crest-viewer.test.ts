@@ -277,21 +277,31 @@ describe("initCrestViewers", () => {
     dispose();
   });
 
-  it("resets controls and announces fallback when WebGL context is lost", async () => {
-    const { document, figure, activateBtn, pauseBtn, resetBtn, status } = setupDom(false);
+  it("resets controls, announces fallback on WebGL context loss, and restores visibility tracking on retry", async () => {
+    const { document, figure, stage, activateBtn, pauseBtn, resetBtn, status } = setupDom(true);
+    const fake = makeFakeObserverFactory();
     let capturedOnContextLost: (() => void) | undefined;
-    const ctrl: CrestStage3DController = {
+    const ctrlA: CrestStage3DController = {
       setPaused: vi.fn(),
       resetView: vi.fn(),
       nudge: vi.fn(),
       setVisible: vi.fn(),
       dispose: vi.fn(),
     };
+    const ctrlB: CrestStage3DController = {
+      setPaused: vi.fn(),
+      resetView: vi.fn(),
+      nudge: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    };
+    let mounts = 0;
     const loadStage3D = vi.fn(async () => ({
       mountCrestStage3D: vi.fn(
         async (_container: HTMLElement, _canvas: HTMLCanvasElement, _url: string, opts?: CrestStage3DOptions) => {
+          mounts += 1;
           capturedOnContextLost = opts?.onContextLost;
-          return ctrl;
+          return mounts === 1 ? ctrlA : ctrlB;
         },
       ),
     }));
@@ -299,17 +309,18 @@ describe("initCrestViewers", () => {
     const dispose = initCrestViewers(document, {
       matchMedia: () => ({ matches: false }),
       hasWebGL: () => true,
+      createObserver: fake.createObserver,
       loadStage3D,
     });
 
-    activateBtn.click();
+    fake.trigger(stage, true);
     await flushMicrotasks();
     expect(activateBtn.hidden).toBe(true);
     expect(pauseBtn.hidden).toBe(false);
     expect(resetBtn.hidden).toBe(false);
 
     capturedOnContextLost?.();
-    expect(ctrl.dispose).toHaveBeenCalledTimes(1);
+    expect(ctrlA.dispose).toHaveBeenCalledTimes(1);
     expect(figure.dataset.crest3dError).toBe("true");
     expect(figure.dataset.crest3dReady).toBeUndefined();
     expect(activateBtn.hidden).toBe(false);
@@ -317,6 +328,19 @@ describe("initCrestViewers", () => {
     expect(pauseBtn.hidden).toBe(true);
     expect(resetBtn.hidden).toBe(true);
     expect(status.textContent).toContain("3D view unavailable");
+
+    // Re-intersecting alone must not auto-loop retry after failure.
+    fake.trigger(stage, false);
+    fake.trigger(stage, true);
+    await flushMicrotasks();
+    expect(loadStage3D).toHaveBeenCalledTimes(1);
+
+    // Clicking Inspect in 3D retries and restores offscreen visibility tracking.
+    activateBtn.click();
+    await flushMicrotasks();
+    expect(loadStage3D).toHaveBeenCalledTimes(2);
+    fake.trigger(stage, false);
+    expect(ctrlB.setVisible).toHaveBeenCalledWith(false);
     dispose();
   });
 

@@ -25,8 +25,8 @@ export interface CrestViewerDeps {
 }
 
 const OBSERVER_OPTIONS: IntersectionObserverInit = {
-  rootMargin: "160px 0px",
-  threshold: 0.15,
+  rootMargin: "0px",
+  threshold: 0.25,
 };
 
 const KEY_STEP = 0.22;
@@ -78,6 +78,7 @@ export function initCrestViewers(
   const cleanups: Array<() => void> = [];
   const controllers = new Map<HTMLElement, CrestStage3DController>();
   const loading = new Set<HTMLElement>();
+  const failed = new Set<HTMLElement>();
   const visibleMap = new Map<HTMLElement, boolean>();
   const pausedMap = new Map<HTMLElement, boolean>();
   const stageToContainer = new Map<Element, HTMLElement>();
@@ -98,6 +99,7 @@ export function initCrestViewers(
       return;
     }
 
+    if (fromClick) failed.delete(container);
     loading.add(container);
     if (activateBtn) activateBtn.disabled = true;
     setStatus(container, "Loading 3D crest...");
@@ -106,8 +108,7 @@ export function initCrestViewers(
     pausedMap.set(container, startPaused);
 
     const showFallback = () => {
-      const stage = container.querySelector<HTMLElement>("[data-crest-stage]");
-      if (stage) observer?.unobserve(stage);
+      failed.add(container);
       const ctrl = controllers.get(container);
       if (ctrl) {
         controllers.delete(container);
@@ -163,7 +164,7 @@ export function initCrestViewers(
             const ctrl = controllers.get(container);
             if (entry.isIntersecting) {
               if (ctrl) ctrl.setVisible(true);
-              else if (container.dataset.crestAuto !== "false") void boot(container, false);
+              else if (container.dataset.crestAuto !== "false" && !failed.has(container)) void boot(container, false);
             } else {
               ctrl?.setVisible(false);
             }
@@ -247,6 +248,7 @@ export function initCrestViewers(
     for (const ctrl of controllers.values()) ctrl.dispose();
     controllers.clear();
     loading.clear();
+    failed.clear();
     visibleMap.clear();
     pausedMap.clear();
     stageToContainer.clear();

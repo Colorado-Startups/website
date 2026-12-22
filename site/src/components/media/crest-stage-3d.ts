@@ -298,14 +298,25 @@ export async function mountCrestStage3D(
     if (!paused && visible) startLoop();
   };
 
+  const releaseActivePointer = () => {
+    if (activePointerId !== null) {
+      try {
+        canvas.releasePointerCapture?.(activePointerId);
+      } catch {
+        // Ignore if capture was already released by the browser.
+      }
+      activePointerId = null;
+    }
+    dragging = false;
+    delete container.dataset.crestDragging;
+  };
+
   const onContextLost = (event: Event) => {
     event.preventDefault();
     contextLost = true;
-    dragging = false;
     resetting = false;
-    activePointerId = null;
+    releaseActivePointer();
     stopLoop();
-    delete container.dataset.crestDragging;
     delete container.dataset.crest3dReady;
     container.dataset.crest3dError = "true";
     options.onContextLost?.();
@@ -360,15 +371,7 @@ export async function mountCrestStage3D(
       disposed = true;
       stopLoop();
       resizeObserver?.disconnect();
-      if (activePointerId !== null) {
-        try {
-          canvas.releasePointerCapture?.(activePointerId);
-        } catch {
-          // Ignore if capture was already released by the browser.
-        }
-        activePointerId = null;
-      }
-      dragging = false;
+      releaseActivePointer();
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", endDrag);
