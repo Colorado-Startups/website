@@ -154,4 +154,62 @@ describe("initQuestGivers", () => {
     dispose();
     expect(dispose3d).toHaveBeenCalledTimes(1);
   });
+
+  it("pauses a stage if scrolled off-screen mid-load and stops retrying after error", async () => {
+    const { document, stage } = makeDom();
+    const setVisible = vi.fn();
+    let resolveMount!: (ctrl: {
+      setPointer: () => void;
+      greet: () => void;
+      setVisible: typeof setVisible;
+      dispose: () => void;
+    }) => void;
+    const mountQuestStage3D = vi.fn(
+      () => new Promise<{ setPointer: () => void; greet: () => void; setVisible: typeof setVisible; dispose: () => void }>((res) => {
+        resolveMount = res;
+      }),
+    );
+    const loadStage3D = vi.fn(async () => ({ mountQuestStage3D }));
+    const unobserve = vi.fn();
+    let cb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initQuestGivers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (observerCb) => {
+        cb = observerCb;
+        return { observe: vi.fn(), unobserve, disconnect: vi.fn() };
+      },
+      loadStage3D,
+    });
+
+    cb!([{ target: stage, isIntersecting: true }]);
+    cb!([{ target: stage, isIntersecting: false }]);
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    resolveMount({ setPointer: vi.fn(), greet: vi.fn(), setVisible, dispose: vi.fn() });
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+
+    expect(setVisible).toHaveBeenCalledWith(false);
+    dispose();
+
+    const failDom = makeDom();
+    const failUnobserve = vi.fn();
+    let failCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+    const failDispose = initQuestGivers(failDom.document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (observerCb) => {
+        failCb = observerCb;
+        return { observe: vi.fn(), unobserve: failUnobserve, disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => {
+        throw new Error("boom");
+      }),
+    });
+    failCb!([{ target: failDom.stage, isIntersecting: true }]);
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    expect(failUnobserve).toHaveBeenCalledWith(failDom.stage);
+    expect(failDom.stage.dataset.quest3dError).toBe("true");
+    failDispose();
+  });
 });

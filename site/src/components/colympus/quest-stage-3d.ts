@@ -11,6 +11,7 @@ import {
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
+  TextureLoader,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -28,6 +29,16 @@ const TARGET_HEIGHT = 1.9;
 const MAX_YAW = 0.38;
 const MAX_PITCH = 0.1;
 
+function disposeMaterial(material: { dispose(): void }): void {
+  for (const value of Object.values(material)) {
+    const tex = value as { isTexture?: boolean; dispose?: () => void } | null | undefined;
+    if (tex?.isTexture && typeof tex.dispose === "function") {
+      tex.dispose();
+    }
+  }
+  material.dispose();
+}
+
 function disposeObject(root: Group): void {
   root.traverse((obj) => {
     const mesh = obj as {
@@ -36,9 +47,9 @@ function disposeObject(root: Group): void {
     };
     mesh.geometry?.dispose();
     if (Array.isArray(mesh.material)) {
-      for (const m of mesh.material) m.dispose();
-    } else {
-      mesh.material?.dispose();
+      for (const m of mesh.material) disposeMaterial(m);
+    } else if (mesh.material) {
+      disposeMaterial(mesh.material);
     }
   });
 }
@@ -100,7 +111,28 @@ export async function mountQuestStage3D(
   let modelRoot: Group | null = null;
 
   const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync(modelUrl);
+  // Use HTMLImageElement-backed TextureLoader instead of ImageBitmapLoader so
+  // embedded GLB textures decode via img-src blob: without fetch(blob:) against
+  // connect-src 'self'.
+  loader.register((parser) => {
+    const textureLoader = new TextureLoader(parser.options.manager);
+    return {
+      name: "cs-csp-texture",
+      loadTexture(textureIndex: number) {
+        const textureDef = parser.json.textures?.[textureIndex];
+        if (!textureDef || textureDef.source === undefined) return null;
+        return parser.loadTextureImage(textureIndex, textureDef.source, textureLoader);
+      },
+    };
+  });
+
+  let gltf;
+  try {
+    gltf = await loader.loadAsync(modelUrl);
+  } catch (err) {
+    renderer.dispose();
+    throw err;
+  }
 
   if (disposed) {
     disposeObject(gltf.scene);

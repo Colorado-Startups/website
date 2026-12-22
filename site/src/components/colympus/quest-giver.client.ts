@@ -86,6 +86,7 @@ export function initQuestGivers(
   const cleanups: Array<() => void> = [];
   const controllers = new Map<HTMLElement, QuestStage3DController>();
   const loadingStages = new Set<HTMLElement>();
+  const visibleStages = new Set<HTMLElement>();
   const stageToContainer = new Map<Element, HTMLElement>();
   let disposed = false;
 
@@ -104,8 +105,10 @@ export function initQuestGivers(
         ctrl.dispose();
         return;
       }
+      ctrl.setVisible(visibleStages.has(stage));
       controllers.set(stage, ctrl);
     } catch {
+      observer?.unobserve(stage);
       if (!disposed) {
         delete stage.dataset.quest3dReady;
         stage.dataset.quest3dError = "true";
@@ -123,9 +126,11 @@ export function initQuestGivers(
             if (!stage) continue;
             const ctrl = controllers.get(stage);
             if (entry.isIntersecting) {
+              visibleStages.add(stage);
               if (ctrl) ctrl.setVisible(true);
               else void bootStage(stage);
             } else {
+              visibleStages.delete(stage);
               ctrl?.setVisible(false);
             }
           }
@@ -232,6 +237,7 @@ export function initQuestGivers(
     observer?.disconnect();
     for (const ctrl of controllers.values()) ctrl.dispose();
     controllers.clear();
+    visibleStages.clear();
     stageToContainer.clear();
     for (const fn of cleanups) fn();
   };
