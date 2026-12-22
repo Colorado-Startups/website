@@ -95,6 +95,8 @@ describe("Your founder level band on home", () => {
     expect(src).not.toContain("prefers-color-scheme: dark");
     expect(src).not.toContain('[data-theme="dark"]');
     expect(src.toUpperCase()).not.toContain("#000A33");
+    expect(src).not.toMatch(/ascent-pulse[^;]*infinite/);
+    expect(src).not.toContain("min-height: 168px");
     const results = await axe.run(band, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });

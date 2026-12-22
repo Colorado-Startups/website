@@ -186,6 +186,9 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
     --track-glow: color-mix(in oklab, var(--c-accent) 45%, transparent);
     position: relative;
     overflow: hidden;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     border: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 44%, var(--c-stone-edge));
     border-radius: var(--r-card);
     background: linear-gradient(180deg, var(--c-night) 0%, var(--c-ground) 64%, var(--c-molten) 100%);
@@ -193,7 +196,6 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
       inset 0 var(--line-hair) 0 color-mix(in oklab, var(--c-ground) 90%, transparent),
       var(--sh-ledge);
     aspect-ratio: 960 / 220;
-    min-height: 168px;
   }
   .ascent[data-active-track="capital"] {
     --track-fill: var(--c-community);
@@ -353,7 +355,7 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
   }
   @media (prefers-reduced-motion: no-preference) {
     .ascent__wp[data-state="active"] .ascent__wp-halo {
-      animation: ascent-pulse 2.2s ease-in-out infinite;
+      animation: ascent-pulse 2.2s ease-in-out 2;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -454,6 +456,10 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
     }
   }
   @media (max-width: 640px) {
+    .ascent {
+      aspect-ratio: auto;
+      height: 152px;
+    }
     .ascent__wp-name {
       display: none;
     }

@@ -227,8 +227,6 @@ export function initRiveCanvases(
         instancesByContainer.set(container, instance);
         instance.resizeDrawingSurfaceToCanvas();
         if (!state.intersecting) instance.pause();
-      } else if (container.dataset.riveReady === "true") {
-        instancesByContainer.set(container, instance);
       }
     } catch {
       state.loading = false;

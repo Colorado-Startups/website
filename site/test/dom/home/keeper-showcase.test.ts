@@ -39,6 +39,9 @@ describe("Animated Rive keeper showcase on home", () => {
       expect(img?.getAttribute("alt"), id).toContain("AI agent");
       expect(img?.getAttribute("loading"), id).toBe("lazy");
       expect(text(card.querySelector(".keeper-card__badge")), id).toBe("AI agent");
+      const greetBtn = card.querySelector<HTMLButtonElement>(`[data-keeper-greet="${id}"]`);
+      expect(greetBtn, id).not.toBeNull();
+      expect(greetBtn?.hidden, `${id} greet hidden until JS runs`).toBe(true);
     }
 
     expect(text(keepersBand.querySelector(".keeper-strip__disclosure"))).toContain("are AI agents.");
