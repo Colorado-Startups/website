@@ -10,8 +10,12 @@ interface PagefindResult {
   data(): Promise<{ url: string; meta?: { title?: string }; sub_results?: { url: string }[] }>;
 }
 
+export interface PagefindSearchOptions {
+  filters?: Record<string, string | string[]>;
+}
+
 export interface Pagefind {
-  search(q: string): Promise<{ results: PagefindResult[] } | null>;
+  search(q: string, options?: PagefindSearchOptions): Promise<{ results: PagefindResult[] } | null>;
 }
 
 const importPagefind = (): Promise<unknown> => import(/* @vite-ignore */ PAGEFIND_URL);

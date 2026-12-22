@@ -48,8 +48,10 @@ import { REGION_LABELS, SUBSTAGE_LABELS, TYPE_LABELS } from "./labels";
 
 const CARD_ID_PREFIX = "r-";
 
-async function idsForTerm(pf: Pagefind, term: string, pagePath: string): Promise<Set<string> | null> {
-  const res = await pf.search(term);
+const PAGEFIND_RESOURCES_FILTER = { filters: { type: "Resources" } };
+
+export async function idsForTerm(pf: Pagefind, term: string, pagePath: string): Promise<Set<string> | null> {
+  const res = await pf.search(term, PAGEFIND_RESOURCES_FILTER);
   if (!res) return null;
   const data = await Promise.all(res.results.slice(0, 40).map((r) => r.data()));
   const urls = data.flatMap((d) => [d.url, ...(d.sub_results ?? []).map((s) => s.url)]);

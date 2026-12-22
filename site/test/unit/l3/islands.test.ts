@@ -3,7 +3,7 @@
 // Pagefind is replaced by a fake, so these run without a build.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { initCanvasFilters } from "../../../src/components/canvas/canvas-filters";
+import { idsForTerm, initCanvasFilters } from "../../../src/components/canvas/canvas-filters";
 import {
   countText,
   groupCountText,
@@ -183,6 +183,27 @@ describe("filter logic", () => {
   it("keeps only sub-results on this page", () => {
     const ids = idsFromSubResults(["/ecosystem-canvas/#r-a", "/team/#r-b", "/ecosystem-canvas/", "https://x.example/ecosystem-canvas/#r-c"], "/ecosystem-canvas/");
     expect([...ids]).toEqual(["r-a", "r-c"]);
+  });
+
+  it("scopes Pagefind directory lookups to type:Resources and strips the r- prefix", async () => {
+    const search = vi.fn(async () => ({
+      results: [
+        {
+          data: async () => ({
+            url: "/ecosystem-canvas/",
+            sub_results: [
+              { url: "/ecosystem-canvas/#r-alpha" },
+              { url: "/ecosystem-canvas/#launch" },
+              { url: "/team/#r-ignored" },
+              { url: "https://x.example/ecosystem-canvas/#r-beta" },
+            ],
+          }),
+        },
+      ],
+    }));
+    const ids = await idsForTerm({ search }, "coworking", "/ecosystem-canvas/");
+    expect(search).toHaveBeenCalledWith("coworking", { filters: { type: "Resources" } });
+    expect([...(ids ?? [])]).toEqual(["alpha", "beta"]);
   });
 
   it("says how many match, how many show and how many more a click adds", () => {
