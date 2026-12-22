@@ -1,24 +1,7 @@
 #!/usr/bin/env bash
-# Colorado Startups website shared hook router. Sourced by pre-commit and pre-push.
-#
-# THIS FILE ROUTES. IT DOES NOT DECIDE.
-#
-# House rule (~/.claude/rules/writing-and-gates.md): "The hook routes, it does
-# not decide." Every term, severity, scope glob and date window lives in
-# 04_tools/cs_site_rules.json and is applied by 04_tools/cs_site_lint.py.
-# Nothing below knows what an em dash is or which files are in scope: every
-# staged file goes to the lint, and the lint skips what is out of scope.
-#
-# Exit contract of every checker (04_tools/README.md):
-#   0 clean   1 blocking finding   2 usage error   3 could NOT check
-# 2 and 3 are INFRA here: warn and pass. Could not verify is not the same as
-# verified and red, so a missing python3, a missing node_modules or a broken
-# rules file never looks like a content violation.
-#
-# What is checked is the snapshot being committed or pushed, not the working
-# tree: snapshot_files copies each file out of the index (pre-commit) or out
-# of the pushed commit (pre-push) into a temp directory first. A file staged
-# with an em dash and then fixed only in the working tree is still caught.
+# cs-site-route.sh: shared hook router sourced by pre-commit.
+# Snapshots staged files and runs cs_site_lint.py, secretlint, and contract_test.py.
+# Exit contract: 0 clean, 1 blocking finding, 2 usage error, 3 could not verify (INFRA passes).
 
 set -uo pipefail
 
@@ -156,11 +139,9 @@ route_verdict() {
     echo >&2
     if [ "$phase" = "pre-commit" ]; then
       echo "Nothing was committed. Fix the blocking findings above." >&2
-      echo "pre-push runs the same checks, so --no-verify only defers them." >&2
+      echo "Ruleset 27158066 requires site-tests, e2e, and DCO on main." >&2
     else
       echo "Nothing was pushed. Fix the blocking findings and commit the fix." >&2
-      echo "The ruleset on main requires no status check, so this hook is the" >&2
-      echo "blocking gate." >&2
     fi
     return 1
   fi

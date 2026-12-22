@@ -1,34 +1,10 @@
 name: content-gates
 
-# ADVISORY. No ruleset requires this check: the org ruleset "Protect default
-# branches" requires a pull request on main and no status check (gh api,
-# 2026-11-02; the org plan is enterprise). So a red run here reports and never
-# blocks a merge. The blocking gates are .githooks/pre-commit and
-# .githooks/pre-push on each contributor's machine.
-#
-# One definition, many call sites: every step shells out to 04_tools/. No
-# check is reimplemented in this file, so the gate cannot drift between a
-# laptop, a web edit and a cloud agent. contract_test.py C9 checks that.
-#
-# The changed-file list goes to cs_site_lint.py whole; the lint itself skips
-# anything outside the scope in cs_site_rules.json. No untrusted event input
-# is used inside a run: step (SHAs arrive through env), so the workflow is
-# not exposed to command injection.
-#
-# Each lint call runs through 04_tools/ci_gate.sh, the one definition of how
-# CI reads an exit code: 3 (could not check) warns and passes, and every
-# other code is kept. contract_test.py C9c checks that. The self-test and
-# contract steps stay bare. Their exit 3 in CI means the commit's own rules
-# file or tools, or the runner, are broken, so the run goes red.
-#
-# Path filter (#577): the run starts only when the change touches what
-# it checks. The lint reads only cs_site_rules.json's content globs (data/,
-# art/); the self-tests and the contract test read 04_tools/, .githooks/,
-# .claude/ and .github/workflows/; the hooks they exercise read scripts/,
-# 01_doctrine/, .secretlintrc.json and the package files. A change elsewhere
-# (site/, quality/, docs) has nothing here to check, so no run starts and no
-# check reports. 04_tools/site_changed.sh's self-test fails if a content glob's
-# folder is missing from this list.
+# ADVISORY. Ruleset 27158066 requires site-tests, e2e, and DCO on main; this
+# workflow reports findings without blocking merge. Runs on PRs and pushes to
+# main touching the path filter below (checked by site_changed.sh --self-test).
+# Calls 04_tools/ directly; lint calls use bash 04_tools/ci_gate.sh (exit 3
+# warns and passes), while self-tests and contract_test.py stay bare.
 on:
   pull_request:
     paths:

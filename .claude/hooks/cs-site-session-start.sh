@@ -1,47 +1,9 @@
 #!/usr/bin/env bash
-# Colorado Startups website: session start. Turns the git hooks on, then seeds a
-# new worktree's node_modules or checks an existing one.
-#
-# Wired in .claude/settings.json under SessionStart. FIRES at session start.
-# (The settings file is the authority on that wiring, not this comment;
-# 04_tools/contract_test.py C8 checks they agree.)
-#
-# Without core.hooksPath=.githooks, .githooks/pre-commit and pre-push never
-# run, and no check blocks a change. The org ruleset on main requires a pull
-# request and no status check, so the git hooks are the blocking gate (gh api
-# rulesets, 2026-11-02). So this sets the repo-local value to .githooks when
-# no repo config sets it. A value from global or system config does not
-# count, because it is one person's setting for every repo, not this repo's
-# choice. Idempotent. Never overrides a local or worktree value; it says so
-# instead.
-#
-# It reads the effective value (git config --get), the one git uses when it
-# runs a hook. A worktree setting (git config --worktree) overrides the
-# shared one. Reading with --local would miss it. An absolute path that ends
-# in /.githooks counts as firing when its pre-commit and pre-push match this
-# checkout's .githooks byte for byte and are executable. Otherwise it warns
-# and names each file. cs-site-route.sh is not compared: both hooks source it
-# from this checkout ($REPO_ROOT), so this checkout's copy always runs.
-#
-# Then it routes to scripts/worktree_deps.py, which decides whether this
-# worktree gets an APFS clone of the shared node_modules seed (decision 74).
-# That script never touches an existing node_modules or the main checkout.
-# It checks an existing one against package-lock.json instead, and names
-# npm install when they differ.
-# Prints only what a session should act on: a warning, an error, a fix to
-# run, or a change it made. A step that finds nothing to do prints nothing,
-# because every later model call in the session reads these lines again
-# (blockers.hook_tokens_per_session; the two all-clear lines cost about 47K
-# tokens a session, Quality page run 41775739632). Always exits 0.
-#
-# Both steps run in the checkout the session works in. settings.json starts
-# this file from CLAUDE_PROJECT_DIR, which stays at the project root where
-# the session started; in an app-created worktree that was the main checkout
-# (issue #382). The cwd field of the hook's JSON input on stdin names the
-# session's worktree (hooks docs, read 2026-11-02). This file's own
-# scripts/worktree_deps.py --session-dir reads that input and prints the
-# folder to use. Without it, or when it prints nothing, the fallbacks are
-# CLAUDE_PROJECT_DIR, then the current directory.
+# cs-site-session-start.sh: SessionStart hook (.claude/settings.json).
+# Sets repo-local core.hooksPath=.githooks unless a repo/worktree config sets it,
+# verifies hooks are executable, and delegates worktree node_modules seeding to
+# scripts/worktree_deps.py. Ruleset 27158066 enforces required CI on main.
+# Prints only actionable lines; always exits 0.
 
 set -uo pipefail
 

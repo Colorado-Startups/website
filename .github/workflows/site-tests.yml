@@ -1,49 +1,11 @@
 name: site-tests
 
-# REQUIRED. The repository ruleset "main: required checks" requires the
-# site-tests, e2e and DCO checks on main (gh api repos/{repo}/rulesets/27158066,
-# created 2026-11-03), so a red or missing site-tests check blocks a merge.
-# That is why this workflow has no trigger path filter: its verdict job always
-# reports, and the change job skips the work instead. The
-# test job is the only place `npm run check:push` runs: the git hooks run no
-# tests on this Mac (Paul, 2026-11-02).
-#
-# Runs on every pull request and every push to main. Its first job decides
-# whether the site layers apply: a path-filtered trigger never reports on PRs
-# that miss the path. The test job's steps run only when 04_tools/site_changed.sh
-# finds a site-tests input in the change. That script holds the path list, the
-# one definition this workflow and e2e.yml share (#336); its self-test runs
-# first. If package.json, package-lock.json or .nvmrc is missing (early
-# scaffold), the change job says so with a notice and the test job is skipped.
-#
-# Layers, all defined in package.json scripts, not here, in one job. Two
-# parallel jobs measured 212 s against one job's 205 s median for 29% more
-# billed time (#524), so the layers share one job's setup:
-#   npm run check:push   the tmp-leak-check self-test, astro check, the site
-#                        unit and Worker tests, Communitas and AI visibility
-#   npm run build        the static build
-#   npm run lint:built   cs_site_lint.py --built site/dist (HTML, .txt, .json),
-#                        through 04_tools/ci_gate.sh (exit 3 warns and passes)
-#   npm run test:dom     the dom project over that build (test:content would
-#                        build the site a second time)
-#
-# On a push to main, the change job also asks whether the pull request this
-# push merged already passed site-tests on the same inputs: the same blob for
-# every site-tests input path (04_tools/site_changed.sh hash). Each pull
-# request's test job uploads that hash as the artifact site-tests-inputs-HASH,
-# and `site_changed.sh passed` accepts it only from a successful pull_request
-# run of this workflow on the merged head. Then the test job is skipped and the
-# verdict job says which run passed. 7 of 22 push runs with tests on
-# 2026-11-03 had nothing new for site-tests after their pull request's last
-# run (#569). Anything it cannot prove runs the tests.
-#
-# The change job also picks the test job's runner through 04_tools/ci_runner.sh,
-# which takes only an empty CI_RUNNER or a GitHub-hosted standard Linux label.
-# The change and verdict jobs run only bash and git, so they stay on
-# ubuntu-slim. The last job, named site-tests, keeps the one check this
-# workflow always reported. It fails when a job failed or was cancelled, when
-# the change job gave no clear answer, or when the test job was skipped
-# although the change touched a site-tests input.
+# REQUIRED by Ruleset 27158066 (with e2e and DCO) on main.
+# Runs on every PR and push to main with no trigger path filter so the verdict
+# job always reports. The test job's steps run only when 04_tools/site_changed.sh
+# finds a site-tests input; pushes to main also skip when the merged PR passed
+# the same inputs hash. Runs check:push, build, lint:built (via ci_gate.sh), and
+# test:dom on the runner chosen by 04_tools/ci_runner.sh.
 on:
   pull_request:
   push:
