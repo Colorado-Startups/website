@@ -26,9 +26,12 @@ describe("Cartographer's Colorado Atlas on #home-map", () => {
     expect(compass?.closest(".colorado-map__drawing")).toBeNull();
   });
 
-  it("keeps live={false} and zero MapLibre artifacts on the homepage", () => {
-    expect(map.hasAttribute("data-colorado-map")).toBe(false);
-    expect(map.querySelector("[data-map-canvas], [data-map-open]")).toBeNull();
+  it("arms the lazy 3D live map on #home-map with zero static MapLibre scripts", () => {
+    expect(map.hasAttribute("data-colorado-map")).toBe(true);
+    expect(map.querySelector("[data-map-open]")).not.toBeNull();
+    expect(map.querySelector("[data-map-canvas]")).not.toBeNull();
+    const scripts = [...home.querySelectorAll("script[src]")].map((s) => s.getAttribute("src")!);
+    expect(scripts.some((s) => /maplibre/i.test(s))).toBe(false);
   });
 });
 
