@@ -10,16 +10,9 @@
 # tokens the prebuild reads runs both.
 # The plugin, server.json and the AI allow list run site-tests, whose unit
 # allow-list gate reads them (Paul, 2026-11-16).
-# The content lint, its rules and voice_lint run site-tests, whose lint:built
+# The content lint and its rules run site-tests, whose lint:built
 # step reads the real build, so a rule change meets the site on its own pull
 # request (#808 review).
-#
-# A third suite, process-page, is the Process page step of quality-pages.yml
-# on a pull request: the site's own process files, the metric definitions it
-# reads, and the workflow, which pins Code-OS's pages action (its code lives
-# in Code-OS, so a pin bump is the change). A pull request that changes only
-# other quality/ files (its evals collector, data and config) skips it; the
-# push to main always builds both pages, since that run passes no base.
 #
 # Two more questions, for site-tests on a push to main (#569):
 #   hash SUITE         a hash of every tracked SUITE input (mode, blob, path)
@@ -32,7 +25,7 @@
 #                      Anything it cannot read or prove is passed=false, so
 #                      the suite runs.
 #
-# Usage:  bash 04_tools/site_changed.sh SUITE BASE   SUITE: site-tests, e2e or process-page
+# Usage:  bash 04_tools/site_changed.sh SUITE BASE   SUITE: site-tests or e2e
 #         bash 04_tools/site_changed.sh hash SUITE
 #         bash 04_tools/site_changed.sh passed SUITE HASH   (needs gh, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA)
 #                                                    BASE: the commit HEAD is compared with
@@ -49,9 +42,8 @@ COMMON='site/|region/|packages/|data/|art/|scripts/|01_doctrine/brand_tokens\.ya
 # The anchored pattern for SUITE, or nothing for an unknown suite.
 pattern() {
   case "$1" in
-    site-tests) printf '^(%s|workers/|evals/|ops/|plugins/|server\\.json$|01_doctrine/ai_recommend\\.yaml$|04_tools/(cs_site_lint(_[a-z]+)?\\.py|cs_site_rules\\.json|voice_lint\\.py)$|\\.github/workflows/site-tests\\.yml$)' "$COMMON" ;;
+    site-tests) printf '^(%s|workers/|evals/|ops/|plugins/|server\\.json$|01_doctrine/ai_recommend\\.yaml$|04_tools/(cs_site_lint\\.py|cs_site_rules\\.json)$|\\.github/workflows/site-tests\\.yml$)' "$COMMON" ;;
     e2e) printf '^(%s|\\.github/workflows/e2e\\.yml$)' "$COMMON" ;;
-    process-page) printf '^(quality/process/|quality/targets/|04_tools/site_changed\\.sh$|\\.github/workflows/quality-pages\\.yml$)' ;;
     *) return 1 ;;
   esac
 }
@@ -68,7 +60,7 @@ touches() {
 decide() {
   local suite="$1" base="${2:-}" run reason changed rc
   if ! pattern "$suite" >/dev/null; then
-    echo "usage: bash 04_tools/site_changed.sh site-tests|e2e|process-page BASE | --self-test" >&2
+    echo "usage: bash 04_tools/site_changed.sh site-tests|e2e BASE | --self-test" >&2
     return 2
   fi
   if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
@@ -98,7 +90,7 @@ decide() {
 # Prints hash=<sha1> of SUITE's tracked inputs; hash= (empty) when git fails.
 inputs_hash() {
   local suite="$1" re list h
-  re="$(pattern "$suite")" || { echo "usage: bash 04_tools/site_changed.sh hash site-tests|e2e|process-page" >&2; return 2; }
+  re="$(pattern "$suite")" || { echo "usage: bash 04_tools/site_changed.sh hash site-tests|e2e" >&2; return 2; }
   if list="$(git ls-files -s)" && h="$(printf '%s\n' "$list" | RE="$re" awk -F'\t' '$2 ~ ENVIRON["RE"]' | git hash-object --stdin)"; then
     echo "hash=$h"
   else
@@ -111,7 +103,7 @@ inputs_hash() {
 passed_check() {
   local suite="$1" want="${2:-}" repo="${GITHUB_REPOSITORY:-}" sha="${GITHUB_SHA:-}" passed=false reason head ids id info
   if ! pattern "$suite" >/dev/null; then
-    echo "usage: bash 04_tools/site_changed.sh passed site-tests|e2e|process-page HASH" >&2
+    echo "usage: bash 04_tools/site_changed.sh passed site-tests|e2e HASH" >&2
     return 2
   fi
   if [ -z "$want" ] || [ -z "$repo" ] || [ -z "$sha" ]; then
@@ -152,9 +144,7 @@ site-tests package-lock.json run
 site-tests .github/workflows/site-tests.yml run
 site-tests 04_tools/site_changed.sh run
 site-tests 04_tools/cs_site_lint.py run
-site-tests 04_tools/cs_site_lint_extract.py run
 site-tests 04_tools/cs_site_rules.json run
-site-tests 04_tools/voice_lint.py run
 site-tests 04_tools/contract_test.py skip
 e2e 04_tools/cs_site_rules.json skip
 site-tests .github/workflows/e2e.yml skip
@@ -183,17 +173,6 @@ e2e ops/redirects/map.mjs skip
 site-tests .npmrc run
 e2e .npmrc run
 site-tests docs/.npmrc skip
-process-page quality/process/config.json run
-process-page quality/process/maps.json run
-process-page quality/targets/ci.json run
-process-page package.json skip
-process-page .claude-os-managed.json skip
-process-page 04_tools/site_changed.sh run
-process-page .github/workflows/quality-pages.yml run
-process-page quality/collectors/evals.mjs skip
-process-page quality/config.json skip
-process-page site/src/pages/index.astro skip
-process-page docs/code-os/notes.md skip
 SAMPLES
 
   # The git half, in a throwaway repo: a site change runs, a docs-only change
@@ -322,11 +301,6 @@ STUB
     for d in $dirs; do grep -q "^      - \"$d/\*\*\"$" "$root/.github/workflows/content-gates.yml" 2>/dev/null || missing="$missing $d/"; done
     if [ -z "$missing" ]; then echo "  OK   content-gates.yml's path filter names every content folder"; else echo "  FAIL content-gates.yml's path filter is missing:$missing"; wrong=$((wrong + 1)); fi
   fi
-  # quality-pages.yml is private (04_tools/export_manifest.json): the public repo has no Process page step to check.
-  # Keyed on the archive marker, so a quality-pages.yml deleted by mistake in the archive still fails here.
-  if [ ! -f "$root/04_tools/.archive-repo" ]; then echo "  SKIP quality-pages.yml stays in the archive repo; this is the public one"
-  elif grep -q "bash 04_tools/site_changed.sh process-page " "$root/.github/workflows/quality-pages.yml"; then echo "  OK   quality-pages.yml calls the detector for process-page"; else echo "  FAIL quality-pages.yml does not call bash 04_tools/site_changed.sh process-page"; wrong=$((wrong + 1)); fi
-
   if [ "$wrong" -eq 0 ]; then echo "site_changed.sh self-test: PASS"; return 0; fi
   echo "site_changed.sh self-test: FAIL ($wrong)"
   return 1

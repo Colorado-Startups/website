@@ -116,7 +116,3 @@ jobs:
       # The AI merge policy's samples and its bad-policy fixtures (#552, #626).
       - name: Merge policy self-test
         run: python3 04_tools/merge_policy.py --self-test
-
-      # A throwaway export that must leave every private path out (#552).
-      - name: Export self-test
-        run: python3 04_tools/export_public.py --self-test

@@ -5,35 +5,14 @@
     "Read by 04_tools/cs_site_lint.py (called by .githooks/pre-commit, pre-push,",
     "CI, and the canvas/events scripts) and checked by 04_tools/contract_test.py.",
     "",
-    "Only technical and security hygiene rules are enforced automatically:",
+    "Four technical and security hygiene rules are enforced automatically:",
     "local machine paths, unresolved placeholders on built HTML, and raw URLs or",
     "prompt-injection phrasing in community-submitted resource YAML.",
     "",
-    "Prose style checks in voice_lint.py are turned off. Style guidance lives",
-    "in 01_doctrine/voice.md as a reference, not a blocking gate.",
-    "",
+    "Style guidance lives in 01_doctrine/voice.md as a reference, not a gate.",
     "Every rule carries at least one 'hit' and one 'miss' sample.",
     "cs_site_lint.py --self-test runs every sample."
   ],
-  "voice_lint": {
-    "_README": [
-      "voice_lint.py prose-policing checks are turned off (Wave 2 simplification).",
-      "Kept in schema shape so existing callers load cleanly without blocking prose."
-    ],
-    "rules": {
-      "max_words": 30,
-      "attribution_cues": [],
-      "figure_nouns": [],
-      "severity": {
-        "em-dash": "off",
-        "spaced-en-dash": "off",
-        "unattributed-figure": "off",
-        "hedge-word": "off",
-        "ai-tell": "off",
-        "sentence-length": "off"
-      }
-    }
-  },
   "scope": {
     "_README": [
       "Paths are relative to the repository root. 'content' is what the source lint",
@@ -76,9 +55,6 @@
       "style",
       "template"
     ]
-  },
-  "shared_from": {
-    "ids": []
   },
   "rules": [
     {

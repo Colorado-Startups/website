@@ -43,26 +43,6 @@ updates:
         patterns:
           - "*"
 
-  # The Modal render image's hash-locked requirements.lock.txt. Every change needs a
-  # rebuilt image and a fresh freeze (decision 65; ops/gpu/modal/README.md, Updating
-  # the lock), so version updates stay off: a limit of 0 turns them off and leaves
-  # security updates on (Dependabot options reference). Security fixes arrive as one
-  # grouped PR, so one rebuild covers them all. The cooldown matches the other
-  # feeds (decision 12): security updates skip it, so it matters only if version
-  # updates are ever turned on.
-  - package-ecosystem: "pip"
-    directory: "/ops/gpu/modal"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
-    cooldown:
-      default-days: 14
-    groups:
-      modal-image-security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-
   # The SHA-pinned actions in .github/workflows/. Code-OS's own (the pages
   # action) is the org's code, so it skips the cooldown and comes as a PR of
   # its own; cooldown exclude takes dependency names with * (Dependabot
