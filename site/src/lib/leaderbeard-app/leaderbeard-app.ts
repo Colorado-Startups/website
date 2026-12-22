@@ -144,8 +144,8 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
   const soonStores = stores.filter(isPlaceholder);
   const partialLive = live && soonStores.length > 0;
   const partialLiveNote = partialLive
-    ? `${liveStores.map((s) => `${s.store} is live for ${s.computer}`).join(" and ")}. ${soonStores.map((s) => s.store).join(" and ")} ${soonStores.length === 1 ? "is" : "are"} coming soon; free Open-Source Linux on GitHub is open today.`
-    : "Install from your store and launch your dual-pillar leaderboard on your own Cloudflare account.";
+    ? `${liveStores.map((s) => `${s.store} is live for ${s.computer}`).join(" and ")} to unlock Leaderbeard inside Colympus. ${soonStores.map((s) => s.store).join(" and ")} ${soonStores.length === 1 ? "is" : "are"} coming soon; free Open-Source Linux on GitHub is open today.`
+    : "Download Colympus from your store, unlock Leaderbeard inside Colympus, and launch your dual-pillar leaderboard on your own Cloudflare account.";
   const options = stores.map(
     (s): BuyOption => ({
       os: s.os,

@@ -160,7 +160,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Install from your store and launch your private data room on your own Cloudflare account.",
+    note: "Download Colympus from your store, unlock Legallas inside Colympus, and launch your private data room on your own Cloudflare account.",
     options,
     noindex: false,
   };

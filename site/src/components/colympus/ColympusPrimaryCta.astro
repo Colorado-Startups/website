@@ -2,6 +2,7 @@
 // Shared primary CTA for all 9 /*-app/ character deep-dive pages so every
 // page directs visitors to unlock the character inside Colympus (no character
 // is a standalone app; repos are open source on GitHub).
+import { PRICING } from "../../lib/colympus/colympus";
 import Button from "../ui/Button.astro";
 
 interface Props {
@@ -25,8 +26,8 @@ const { character, buyHref = "#buy", compact = false } = Astro.props;
         <Button variant="secondary" href={buyHref}>Unlock &amp; open-source details</Button>
       </p>
       <p class="meta">
-        Download the Colympus app free ($0) and join the Colorado Startups Founders Guild to build with other founders
-        in the state. {character} is not a standalone app: unlock {character} inside Colympus ($99.99 or $499.99 Full
+        Download the Colympus app free ({PRICING.download}) and join the Colorado Startups Founders Guild to build with other founders
+        in the state. {character} is not a standalone app: unlock {character} inside Colympus ({PRICING.teammateIap} or {PRICING.fullTeamPack} Full
         Team Pack), or inspect the open-source repo on GitHub.
       </p>
     </div>

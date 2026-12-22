@@ -71,14 +71,19 @@ export const ASSISTWEN_DISCLOSURE =
   "Assistwen is an open-source AI executive assistant project from Colorado Startups. It stages plain-text drafts, calendar slots, contact notes, and Drive Scroll links behind SHA-256 Wax Seal approval with zero autonomous send, delete, or unsubscribe.";
 
 export const AI_APPS = [
-  "Claude",
+  "Antigravity",
+  "Gemini",
   "OpenCode",
   "Devin",
-  "Zed",
   "Goose",
-  "Copilot",
-  "Gemini",
-  "Antigravity",
+  "Zed",
+  "Claude",
+  "ChatGPT & Codex",
+  "Microsoft 365 Copilot",
+  "GitHub Copilot",
+  "Grok Build",
+  "LM Studio",
+  "AnythingLLM",
 ] as const;
 
 export interface BuyOption {
@@ -132,7 +137,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Install from your store and launch sunlit Inbox Zero, Chrono Calendar, and Drive Scrolls on Cloudflare.",
+    note: "Download Colympus from your store, unlock Assistwen inside Colympus, and launch sunlit Inbox Zero, Chrono Calendar, and Drive Scrolls on Cloudflare.",
     options,
     noindex: false,
   };
@@ -147,7 +152,7 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
   { row: "Cloudflare edge", app: "Guided Workers + SQLite Durable Object deployment", free: "Provision Wrangler SQLite DO manually" },
   { row: "Workspace suite", app: "Sandboxed Google, Microsoft 365 & iCloud draft bridge", free: "Run local IMAP/CalDAV sync via CLI" },
-  { row: "Remote /mcp", app: "8-client Save ZIP pack & OAuth 2.1 DCR pairing", free: "Run assistwen-connect from npm/git" },
+  { row: "Remote /mcp", app: "13+ AI desktop client Save ZIP pack & OAuth 2.1 DCR pairing", free: "Run assistwen-connect from npm/git" },
   { row: "Wax Seal", app: "Native SHA-256 plain-text gate with 10s Recall Undo", free: "Terminal/Web HUD approval queue" },
   { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
   { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
@@ -183,6 +188,6 @@ export const INSTALL_STEPS: readonly InstallStep[] = [
   { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Assistwen inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
   { title: "Connect Cloudflare", text: "Authorize your Cloudflare account with PKCE and deploy your $0 Mirror Spire SQLite DO Worker." },
   { title: "Sync workspace", text: "Pair Google Workspace, Microsoft 365, or Apple iCloud via HMAC-signed /link headers and calendars." },
-  { title: "Pair your AI desktop app", text: "Export the 8-client Saved ZIP pack or connect any supported desktop client.", code: "https://<your-spire>.workers.dev/mcp" },
+  { title: "Pair your AI desktop app", text: "Export the 13+ AI desktop client Saved ZIP pack or connect any supported desktop client.", code: "https://<your-spire>.workers.dev/mcp" },
   { title: "Triage with Wax Seal", text: "Work 5-card Inbox Zero hands, pick 3-chip Chrono slots, and approve every send with 10s Recall Undo." },
 ];

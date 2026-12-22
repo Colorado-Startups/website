@@ -64,6 +64,7 @@ describe("/legallas-app/ config", () => {
     const live = buyState({ mode: "live" }, STORES.map((s) => ({ ...s, url: LISTED[s.os] })));
     expect(live.noindex).toBe(false);
     expect(live.options.map((o) => o.store?.href)).toEqual([LISTED.mac, LISTED.windows]);
+    expect(live.note).toContain("inside Colympus");
   });
 
   it("validates Mac App Store and Microsoft Store listing regexes strictly", () => {
