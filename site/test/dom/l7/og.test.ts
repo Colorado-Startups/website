@@ -31,6 +31,7 @@ const EXPECTED: Record<string, string> = {
   "/leaderboard/": "leaderboard",
   "/ecosystem-canvas/": "ecosystem-canvas",
   "/connect/": "connect",
+  "/linken-app/": "linken-app",
   ...Object.fromEntries(regionIds.map((id) => [`/regions/${id}/`, id])),
 };
 

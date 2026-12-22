@@ -74,3 +74,7 @@ art: brand/publicus
 id: connect
 title: Connect your AI
 art: brand/golden
+
+id: linken-app
+title: Linken App
+art: avatars/linken

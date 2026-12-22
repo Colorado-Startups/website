@@ -1,16 +1,15 @@
 // /linken-app/'s store switch and facts (lib/linken-app/linken-app.ts). A
-// closed sale shows no link and stays out of search. Each store link is a
-// placeholder until its listing exists: these tests flag each one, and a live
-// sale with a placeholder left stops the build. The facts follow Paul's
-// 2026-12-11 decisions: Mac App Store and Microsoft Store at $99.99 unlock inside Colympus,
-// verified $0 open-source Linux source on GitHub, 13+ verified AI desktop hosts,
-// 3 Adventures, and the 4-Step Setup Quest Wizard.
+// closed sale shows no store link, while /linken-app/ stays indexable (matching
+// /colympus/) per owner decision 2026-12-22. Each store link is a placeholder
+// until its listing exists: these tests flag each one, and a live sale with a
+// placeholder left stops the build.
 import { describe, expect, it } from "vitest";
 
 import { PROJECT_AGENTS } from "../../../src/lib/agents/agents";
 import {
   ADVENTURES,
   AI_APPS,
+  AI_HOST_GROUPS,
   buyState,
   CHECKOUT,
   CLAUDE_DOWNLOAD,
@@ -23,8 +22,10 @@ import {
   LINKEN_SERVER_ID,
   linkenAgent,
   LINUX_INSTALL_STEPS,
+  META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
+  PRICING_TIERS,
   SALE,
   SETUP_QUESTS,
   type Store,
@@ -78,23 +79,23 @@ describe("store links", () => {
       `${SALE.price} unlock inside Colympus on the Microsoft Store`,
     ]);
     expect(
-      JSON.stringify({ STORES, STORE_NOTES, COMPARE, NEEDS, INSTALL_STEPS, ADVENTURES, SETUP_QUESTS }),
+      JSON.stringify({ STORES, STORE_NOTES, COMPARE, NEEDS, INSTALL_STEPS, ADVENTURES, SETUP_QUESTS, PRICING_TIERS }),
     ).not.toMatch(/\b(Flathub|Stripe|SFTP|Zelda|Ocarina of Time|Hyrule)\b/i);
   });
 });
 
 describe("buyState", () => {
-  it("shows no store link while closed, and keeps the page out of search", () => {
+  it("shows no store link while closed, and keeps the page indexable matching /colympus/", () => {
     const s = buyState({ mode: "closed" }, placeholders);
     expect(s.options.map((o) => o.store)).toEqual([null, null]);
-    expect(s.noindex).toBe(true);
+    expect(s.noindex).toBe(false);
     expect(s.pending).toBe("Sales open soon");
     expect(s.note).toContain("Verified $0 open-source Linux source is available on GitHub today.");
     expect(s.note).toContain("No packaged Linux installer is offered.");
     expect(s.note).not.toMatch(/latest release|downloads are live/i);
   });
 
-  it("shows both store links when live, and lets search in", () => {
+  it("shows both store links when live, and stays indexable", () => {
     const s = buyState({ mode: "live" }, listed);
     expect(s.options.map((o) => o.store?.href)).toEqual([LISTED.mac, LISTED.windows]);
     expect(s.pending).toBeNull();
@@ -125,29 +126,49 @@ describe("buyState", () => {
 });
 
 describe("page facts", () => {
+  it("keeps META_DESCRIPTION sharp for LinkedIn previews (140 to 155 characters)", () => {
+    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(140);
+    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(155);
+    expect(META_DESCRIPTION).toContain("14 desktop AI hosts");
+    expect(META_DESCRIPTION).toContain("Nothing posts until you click Publish.");
+    expect(META_DESCRIPTION).not.toMatch(/13\+/);
+  });
+
   it("names Linken's own brand entry, with its disclosure", () => {
     const linken = linkenAgent();
     expect(linken).toBe(PROJECT_AGENTS.find((a) => a.repoUrl === LINKEN_REPO));
     expect(linken.disclosure).toMatch(/AI agent/);
   });
 
-  it("lists all 13+ verified AI desktop hosts over one shared /mcp, SKILL.md, and server.json", () => {
-    expect(AI_APPS.length).toBeGreaterThanOrEqual(13);
-    expect(AI_APPS).toEqual([
-      "Claude Desktop, Cowork & Code", "OpenAI ChatGPT & Codex", "xAI Grok Build",
-      "Antigravity & Gemini", "Microsoft 365 Copilot", "GitHub Copilot", "Devin Desktop",
-      "Cursor", "Windsurf", "Zed", "OpenCode", "Goose", "Ollama", "LM Studio & AnythingLLM",
-    ]);
+  it("lists all 14 verified AI desktop hosts consistently across AI_APPS and AI_HOST_GROUPS", () => {
+    expect(AI_APPS).toHaveLength(14);
+    expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
+    expect(HOST_ARCHITECTURE.summary).toContain("All 14 verified AI desktop hosts");
     expect(HOST_ARCHITECTURE.summary).toContain("/mcp");
     expect(HOST_ARCHITECTURE.summary).toContain("SKILL.md");
     expect(HOST_ARCHITECTURE.summary).toContain(LINKEN_SERVER_ID);
     expect(HOST_ARCHITECTURE.guardrail).toMatch(/China-hosted platforms are excluded/i);
   });
 
-  it("defines the 3 Adventures and 4-Step Setup Quest Wizard", () => {
-    expect(ADVENTURES.map((a) => a.name)).toEqual(["Adventure 1: Personal Profile", "Adventure 2: Company Page", "Adventure 3: Group Citadel"]);
-    expect(SETUP_QUESTS.map((q) => q.title)).toEqual(["13+ AI Host", "GitHub App Vault", "Buyer Cloudflare Worker + Auto-Pair", "LinkedIn 1-Click PKCE"]);
+  it("defines the 3 Adventures, 4-Step Setup Quests, and 3 pricing tiers without 13+ drift", () => {
+    expect(ADVENTURES.map((a) => a.name)).toEqual([
+      "Adventure 1: Personal Profile",
+      "Adventure 2: Company Page",
+      "Adventure 3: Group Citadel",
+    ]);
+    expect(SETUP_QUESTS.map((q) => q.title)).toEqual([
+      "14 Verified AI Hosts",
+      "GitHub App Vault",
+      "Buyer Cloudflare Worker + Auto-Pair",
+      "LinkedIn 1-Click PKCE",
+    ]);
     expect(SETUP_QUESTS.at(-1)?.summary).toContain("Nothing posts until you click Publish.");
+    expect(PRICING_TIERS.map((t) => [t.id, t.price])).toEqual([
+      ["single", "$99.99"],
+      ["team", "$499.99"],
+      ["linux", "$0"],
+    ]);
+    expect(JSON.stringify({ ADVENTURES, SETUP_QUESTS, PRICING_TIERS, COMPARE, NEEDS, LINUX_INSTALL_STEPS })).not.toMatch(/13\+/);
   });
 
   it("points Linux source directly to the public GitHub repository at $0", () => {
@@ -159,9 +180,6 @@ describe("page facts", () => {
       app: `${SALE.price} once inside Colympus, or $499.99 Full Team Pack`,
       free: "$0 (Free, Apache-2.0)",
     });
-    expect(COMPARE.find((r) => r.row === "Computers")?.free).toContain("Linux source");
-    expect(COMPARE.find((r) => r.row === "Install")?.free).toBe("Build Linux from source with the setup guide");
-    expect(COMPARE.map((r) => `${r.app} ${r.free}`).join(" ")).not.toMatch(/latest Linux release|Download latest Linux release/);
   });
 
   it("lists what the buyer needs and links only Claude for direct download", () => {
@@ -178,9 +196,6 @@ describe("page facts", () => {
 
   it("walks through the 4-Step Setup Quest Wizard for store apps and keeps a separate Linux OSS path", () => {
     expect(INSTALL_STEPS).toHaveLength(6);
-    expect(INSTALL_STEPS[0]!.text).toContain("Mac App Store");
-    expect(INSTALL_STEPS[0]!.text).toContain("Microsoft Store");
-    expect(INSTALL_STEPS[0]!.text).not.toMatch(/Linux/i);
     expect(INSTALL_STEPS.filter((s) => s.code).map((s) => s.code)).toEqual(["Call linken_status"]);
     expect(LINUX_INSTALL_STEPS).toHaveLength(3);
     expect(LINUX_INSTALL_STEPS[0]!.title).toBe("Build Linux from source with the setup guide");

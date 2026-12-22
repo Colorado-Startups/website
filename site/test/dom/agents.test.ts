@@ -172,20 +172,25 @@ describe("/agents/", () => {
     }
   });
 
-  it("gives each project only its repo, Claude or OpenCode links, and names only Claude or OpenCode apps", () => {
+  it("gives each project only its repo, internal app page, Claude or OpenCode links, and names only Claude or OpenCode apps", () => {
     for (const card of inGroup("project")) {
       const character = SHOWN_CHARACTERS.find((c) => c.name.toLowerCase() === card.dataset.agent)!;
       const repo = `https://github.com/${character.repo}`;
       expect(card.querySelector("a[data-repo]")?.getAttribute("href"), card.dataset.agent).toBe(repo);
       for (const a of card.querySelectorAll("a[href]")) {
         const href = a.getAttribute("href")!;
-        const ok = href === repo || href.startsWith(`${repo}#`) || href.startsWith(`${repo}/`) || AI_HOSTS.has(new URL(href).hostname);
+        const isAppPage = a.hasAttribute("data-app-page") && /^\/[a-z-]+-app\/$/.test(href) && existsSync(path.join(DIST_DIR, href, "index.html"));
+        const ok = isAppPage || href === repo || href.startsWith(`${repo}#`) || href.startsWith(`${repo}/`) || AI_HOSTS.has(new URL(href).hostname);
         expect(ok, `${card.dataset.agent}: ${href}`).toBe(true);
       }
       const installs = [...card.querySelectorAll<HTMLElement>("[data-install]")];
       expect(installs.length, card.dataset.agent).toBeGreaterThan(0);
       for (const i of installs) expect(APPS.has(i.dataset.install!), `${card.dataset.agent}: ${i.dataset.install}`).toBe(true);
     }
+    const linkenApp = main.querySelector("[data-agent='linken'] a[data-app-page]");
+    expect(linkenApp?.getAttribute("href")).toBe("/linken-app/");
+    const webseidonApp = main.querySelector("[data-agent='webseidon'] a[data-app-page]");
+    expect(webseidonApp?.getAttribute("href")).toBe("/webseidon-app/");
   });
 
   it("is in the sitemap", () => {
