@@ -323,12 +323,13 @@ const has3d = Boolean(quest.model3d);
   /* High-tech sunlit quest parchment dialog */
   .quest-parchment {
     max-inline-size: min(36rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - 2rem);
     inline-size: 100%;
-    padding: 0;
+    padding: 0 0 0.375rem;
     border: 0;
     background: transparent;
     color: var(--c-text);
-    overflow: visible;
+    overflow: auto;
   }
   .quest-parchment[hidden] {
     display: none;
