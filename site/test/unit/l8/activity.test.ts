@@ -418,7 +418,7 @@ describe("activity math", () => {
     }> = [];
     for (const stage of readdirSync(resBase)) {
       const stageDir = path.join(resBase, stage);
-      if (!stageDir || !/^(idea|launch|growth|support)$/.test(stage)) continue;
+      if (!/^(idea|launch|growth|support)$/.test(stage)) continue;
       for (const f of readdirSync(stageDir).filter((x) => x.endsWith(".yaml")).sort()) {
         const parsed = parse(readFileSync(path.join(stageDir, f), "utf8")) as Record<string, unknown>;
         if (parsed.type === "investor" && (parsed.status ?? "active") === "active") {
