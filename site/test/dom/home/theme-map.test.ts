@@ -34,6 +34,19 @@ const table = home.querySelector<HTMLTableElement>("table[data-zone-counts]")!;
 const cardOf = (id: string) => home.querySelector(`#home-map .colorado-map__card[data-zone='${id}']`)!;
 
 describe("Region Games scoreboard on home", () => {
+  it("labels the map as Regions and the standings table as Region Games", () => {
+    const regionsHeading = home.querySelector("h2#where")!;
+    const map = home.querySelector("figure#home-map")!;
+    const gamesHeading = home.querySelector(".where__list h2#region-games")!;
+
+    expect(text(regionsHeading)).toBe("Regions");
+    expect(regionsHeading.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    expect(text(gamesHeading)).toBe("Region Games");
+    expect(map.compareDocumentPosition(gamesHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(gamesHeading.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("keeps MapLibre out of static home scripts (loaded lazily on demand)", () => {
     expect(home.querySelector("[data-colorado-map]")).not.toBeNull();
     expect(home.querySelector("[data-map-canvas]")).not.toBeNull();
