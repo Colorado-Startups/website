@@ -118,6 +118,7 @@ const LEAF = "img, video, canvas, svg[role='img'], [role='img']";
 const PICTURE = `${LEAF}, figure`;
 const ART = "[data-art], [data-portrait]";
 const BRAND_DIR = "/art/brand/";
+const AVATAR_DIR = "/art/avatars/";
 // Brand marks served from /art/brand/: not paintings, so not art here.
 const MARKS = ["banner", "emblem", "icon", "favicon", "apple-touch-icon", "stone", ...REGION_IDS.map((id) => `${id}-512`)];
 const MARK = new RegExp(`^(?:${MARKS.join("|")})[-.]`);
@@ -157,8 +158,9 @@ function firstPicture(main: Element): Element | null {
   return null;
 }
 
-/** True for a file from /art/brand/ that is not a brand mark. */
+/** True for a file from /art/avatars/ or a file from /art/brand/ that is not a brand mark. */
 function brandPainting(url: string): boolean {
+  if (url.includes(AVATAR_DIR)) return true;
   const at = url.indexOf(BRAND_DIR);
   if (at < 0) return false;
   const file = url.slice(at + BRAND_DIR.length).split(/[?#\s]/)[0] ?? "";

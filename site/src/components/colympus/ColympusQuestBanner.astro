@@ -33,7 +33,7 @@ const has3d = Boolean(quest.model3d);
     <span class="quest-stage__pedestal">
       <img
         class="quest-stage__poster"
-        src={`/art/brand/${teammate.artKey}-720.webp`}
+        src={portrait.src}
         srcset={portrait.srcset}
         sizes="112px"
         width="112"
@@ -84,7 +84,9 @@ const has3d = Boolean(quest.model3d);
         <div class="quest-parchment__seal" aria-hidden="true">!</div>
         <div class="quest-parchment__avatar">
           <img
-            src={`/art/brand/${teammate.artKey}-720.webp`}
+            src={portrait.src}
+            srcset={portrait.srcset}
+            sizes="64px"
             width="64"
             height="64"
             alt={portrait.alt}
