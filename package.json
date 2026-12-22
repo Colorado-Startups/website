@@ -41,10 +41,10 @@
     "resources:check": "node scripts/canvas/sync-from-resources.mjs --check"
   },
   "devDependencies": {
-    "@fontsource/aileron": "5.3.0",
+    "@fontsource/aileron": "5.3.1",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@vitest/coverage-v8": "5.1.2",
-    "knip": "6.49.0",
+    "knip": "6.53.0",
     "secretlint": "14.1.0",
     "typescript": "6.0.3"
   },
@@ -58,6 +58,6 @@
     "msw": false,
     "fsevents": false,
     "esbuild@0.28.2": true,
-    "workerd@1.20261127.1": true
+    "workerd@1.20261203.1": true
   }
 }
