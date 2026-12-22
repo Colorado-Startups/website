@@ -214,7 +214,7 @@ const hits = zone
       {live && (
         <p class="colorado-map__actions">
           <button type="button" class="colorado-map__open" data-map-open hidden>
-            Explore the live map
+            Explore the live map (3D)
           </button>
         </p>
       )}
@@ -481,6 +481,48 @@ const hits = zone
   .colorado-map--thumb:hover .colorado-map__drawing,
   .colorado-map--thumb:focus-visible .colorado-map__drawing {
     filter: brightness(1.06) saturate(1.2);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .colorado-map--thumb .colorado-map__box {
+      transition: transform 220ms ease-out;
+      transform-style: preserve-3d;
+    }
+    .colorado-map--thumb:hover .colorado-map__box,
+    .colorado-map--thumb:focus-visible .colorado-map__box {
+      transform: perspective(680px) rotateX(6deg) translateY(-2px);
+    }
+  }
+  :global(.colorado-map__dock) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(12, 23, 52, 0.88);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 22px rgba(0, 12, 48, 0.32);
+  }
+  :global(.colorado-map__dock button) {
+    min-height: 1.85rem;
+    padding: 0 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  :global(.colorado-map__dock button:hover) {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  :global(.colorado-map__dock button[aria-pressed="true"]) {
+    background: var(--c-accent, #d4af37);
+    border-color: var(--c-accent, #d4af37);
+    color: #001970;
+    font-weight: 800;
   }
   .colorado-map.is-live .colorado-map__drawing,
   .colorado-map.is-live .colorado-map__relief,

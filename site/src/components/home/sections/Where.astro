@@ -10,6 +10,7 @@ import { activeGeoCards } from "../../canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../events/events";
 import { CALENDAR_TIMEZONE } from "../../info/links";
 import ColoradoMap from "../../map/ColoradoMap.astro";
+import LiveMaps from "../../map/LiveMaps.astro";
 import { zoneCounts } from "../../map/zone-counts";
 import CrestShield from "../../regions/CrestShield.astro";
 import { buildBoard, latestEdition } from "../../../lib/leaderboard/board";
@@ -61,7 +62,7 @@ const rows = ranked.map((r) => ({
     <div class="where__map">
       <ColoradoMap
         id="home-map"
-        live={false}
+        live={true}
         caption=""
         captionNote="Proposal lines; Census roads, USGS relief."
         zones={zones}
@@ -69,6 +70,7 @@ const rows = ranked.map((r) => ({
         priority
         where="home-map"
       />
+      <LiveMaps />
     </div>
     <div class="where__list">
       <div class="table-wrap" tabindex="0" role="region" aria-label="Region Games standings">
