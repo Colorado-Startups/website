@@ -1,0 +1,215 @@
+// @vitest-environment jsdom
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it, vi } from "vitest";
+
+import { initQuestGivers } from "../../../src/components/colympus/quest-giver.client";
+import { HUB_QUESTS, type HubQuestId } from "../../../src/lib/colympus/quests";
+
+const REPO = path.resolve(__dirname, "../../../..");
+
+describe("HUB_QUESTS data integrity", () => {
+  const entries = Object.entries(HUB_QUESTS) as Array<[HubQuestId, (typeof HUB_QUESTS)[HubQuestId]]>;
+
+  it("provides promptLine, whyDoIt, and reward with zero em dashes on all 10 hubs", () => {
+    expect(entries).toHaveLength(10);
+    for (const [hub, q] of entries) {
+      expect(q.promptLine.length, `${hub} promptLine`).toBeGreaterThan(8);
+      expect(q.whyDoIt.length, `${hub} whyDoIt`).toBeGreaterThan(15);
+      expect(q.reward.length, `${hub} reward`).toBeGreaterThan(4);
+      const joined = [q.badge, q.questTitle, q.promptLine, q.questLine, q.whyDoIt, q.reward, q.ctaLabel].join(" ");
+      expect(joined, `${hub} dashes`).not.toMatch(/\u2014|\s\u2013\s/);
+      if (hub === "startups" || hub === "sponsors") {
+        expect(joined.toLowerCase(), `${hub} Decision 17`).not.toContain("investor");
+      }
+      if (q.model3d) {
+        expect(existsSync(path.join(REPO, "site/public", q.model3d)), q.model3d).toBe(true);
+      }
+    }
+  });
+
+  it("wires all 10 hubs to the 8 unique Meshy 3D GLB models on disk", () => {
+    const models = entries.map(([hub, q]) => {
+      expect(q.model3d, `${hub} model3d`).toMatch(/^\/art\/quests\/[a-z]+\.glb$/);
+      expect(existsSync(path.join(REPO, "site/public", q.model3d!)), q.model3d).toBe(true);
+      return q.model3d!;
+    });
+    expect(new Set(models).size).toBe(8);
+    expect(HUB_QUESTS.home.model3d).toBe("/art/quests/gameia.glb");
+    expect(HUB_QUESTS["ecosystem-canvas"].model3d).toBe("/art/quests/resourzeus.glb");
+    expect(HUB_QUESTS.regions.model3d).toBe("/art/quests/webseidon.glb");
+    expect(HUB_QUESTS.startups.model3d).toBe("/art/quests/leaderbeard.glb");
+    expect(HUB_QUESTS.investors.model3d).toBe("/art/quests/leaderbeard.glb");
+    expect(HUB_QUESTS.contributors.model3d).toBe("/art/quests/leaderbeard.glb");
+    expect(HUB_QUESTS.sponsors.model3d).toBe("/art/quests/linken.glb");
+    expect(HUB_QUESTS.mentors.model3d).toBe("/art/quests/assistwen.glb");
+    expect(HUB_QUESTS["event-calendar"].model3d).toBe("/art/quests/calendriel.glb");
+    expect(HUB_QUESTS.founders.model3d).toBe("/art/quests/guildalf.glb");
+  });
+});
+
+describe("initQuestGivers", () => {
+  function makeDom() {
+    const doc = new DOMParser().parseFromString(
+      `<aside data-colympus-quest="home" data-colympus-character="gameia">
+        <button type="button" class="quest-stage" data-quest-open data-quest-model="/art/quests/gameia.glb">
+          <canvas aria-hidden="true"></canvas>
+        </button>
+        <button type="button" data-quest-open>View Quest</button>
+        <dialog data-quest-dialog hidden>
+          <button type="button" data-quest-close>Decline</button>
+        </dialog>
+      </aside>`,
+      "text/html",
+    );
+    const aside = doc.querySelector<HTMLElement>("[data-colympus-quest]")!;
+    const stage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
+    const openBtn = doc.querySelectorAll<HTMLButtonElement>("[data-quest-open]")[1]!;
+    const closeBtn = doc.querySelector<HTMLButtonElement>("[data-quest-close]")!;
+    const dialog = doc.querySelector<HTMLDialogElement>("[data-quest-dialog]")!;
+    return { document: doc, aside, stage, openBtn, closeBtn, dialog };
+  }
+
+  it("toggles dialog hidden/open state cleanly and initializes idempotently", () => {
+    const { document, openBtn, closeBtn, dialog } = makeDom();
+    const loadStage3D = vi.fn();
+
+    const disposeA = initQuestGivers(document, {
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+      loadStage3D,
+    });
+    // Second call skips already-initialized containers.
+    const disposeB = initQuestGivers(document, {
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+      loadStage3D,
+    });
+
+    expect(dialog.hidden).toBe(true);
+    openBtn.click();
+    expect(dialog.hidden).toBe(false);
+    expect(dialog.hasAttribute("open")).toBe(true);
+
+    closeBtn.click();
+    expect(dialog.hidden).toBe(true);
+    expect(dialog.hasAttribute("open")).toBe(false);
+    expect(loadStage3D).not.toHaveBeenCalled();
+
+    disposeB();
+    disposeA();
+  });
+
+  it("skips 3D runtime import under prefers-reduced-motion: reduce", () => {
+    const { document } = makeDom();
+    const loadStage3D = vi.fn();
+    const observe = vi.fn();
+
+    const dispose = initQuestGivers(document, {
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => true,
+      createObserver: () => ({ observe, unobserve: vi.fn(), disconnect: vi.fn() }),
+      loadStage3D,
+    });
+
+    expect(observe).not.toHaveBeenCalled();
+    expect(loadStage3D).not.toHaveBeenCalled();
+    dispose();
+  });
+
+  it("lazily imports and mounts the 3D stage when intersecting", async () => {
+    const { document, stage } = makeDom();
+    const setVisible = vi.fn();
+    const dispose3d = vi.fn();
+    const mountQuestStage3D = vi.fn(async () => ({
+      setPointer: vi.fn(),
+      greet: vi.fn(),
+      setVisible,
+      dispose: dispose3d,
+    }));
+    const loadStage3D = vi.fn(async () => ({ mountQuestStage3D }));
+    let cb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initQuestGivers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (observerCb) => {
+        cb = observerCb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D,
+    });
+
+    expect(loadStage3D).not.toHaveBeenCalled();
+    cb!([{ target: stage, isIntersecting: true }]);
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+
+    expect(loadStage3D).toHaveBeenCalledTimes(1);
+    expect(mountQuestStage3D).toHaveBeenCalledTimes(1);
+
+    cb!([{ target: stage, isIntersecting: false }]);
+    expect(setVisible).toHaveBeenCalledWith(false);
+
+    dispose();
+    expect(dispose3d).toHaveBeenCalledTimes(1);
+  });
+
+  it("pauses a stage if scrolled off-screen mid-load and stops retrying after error", async () => {
+    const { document, stage } = makeDom();
+    const setVisible = vi.fn();
+    let resolveMount!: (ctrl: {
+      setPointer: () => void;
+      greet: () => void;
+      setVisible: typeof setVisible;
+      dispose: () => void;
+    }) => void;
+    const mountQuestStage3D = vi.fn(
+      () => new Promise<{ setPointer: () => void; greet: () => void; setVisible: typeof setVisible; dispose: () => void }>((res) => {
+        resolveMount = res;
+      }),
+    );
+    const loadStage3D = vi.fn(async () => ({ mountQuestStage3D }));
+    const unobserve = vi.fn();
+    let cb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initQuestGivers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (observerCb) => {
+        cb = observerCb;
+        return { observe: vi.fn(), unobserve, disconnect: vi.fn() };
+      },
+      loadStage3D,
+    });
+
+    cb!([{ target: stage, isIntersecting: true }]);
+    cb!([{ target: stage, isIntersecting: false }]);
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    resolveMount({ setPointer: vi.fn(), greet: vi.fn(), setVisible, dispose: vi.fn() });
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+
+    expect(setVisible).toHaveBeenCalledWith(false);
+    dispose();
+
+    const failDom = makeDom();
+    const failUnobserve = vi.fn();
+    let failCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+    const failDispose = initQuestGivers(failDom.document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (observerCb) => {
+        failCb = observerCb;
+        return { observe: vi.fn(), unobserve: failUnobserve, disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => {
+        throw new Error("boom");
+      }),
+    });
+    failCb!([{ target: failDom.stage, isIntersecting: true }]);
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    expect(failUnobserve).toHaveBeenCalledWith(failDom.stage);
+    expect(failDom.stage.dataset.quest3dError).toBe("true");
+    failDispose();
+  });
+});

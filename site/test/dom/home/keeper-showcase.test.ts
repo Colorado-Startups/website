@@ -49,17 +49,16 @@ describe("Animated Rive keeper showcase on home", () => {
     expect(links).toEqual(["/team/", "/agents/", "/colympus/", "/contribute/"]);
   });
 
-  it("overlays lazy keeper-communitas Rive on Guildalf's ColympusQuestBanner on /founders/", () => {
+  it("renders Guildalf's interactive 3D quest giver with lazy poster fallback on /founders/", () => {
     const banner = founders.querySelector<HTMLElement>('[data-colympus-quest="founders"]')!;
     expect(banner).not.toBeNull();
-    const rive = banner.querySelector<HTMLElement>('[data-rive-canvas][data-rive-scene="keeper-communitas"]');
-    expect(rive).not.toBeNull();
-    expect(rive?.classList.contains("rive-canvas--overlay")).toBe(true);
-    expect(rive?.querySelector("img")).toBeNull();
+    const stage = banner.querySelector<HTMLElement>('[data-quest-open][data-quest-model="/art/quests/guildalf.glb"]');
+    expect(stage).not.toBeNull();
+    expect(stage?.querySelector("canvas.quest-stage__canvas")?.getAttribute("aria-hidden")).toBe("true");
 
-    const img = banner.querySelector("figure.quest-banner__pic img");
-    expect(img?.getAttribute("width")).toBe("72");
-    expect(img?.getAttribute("height")).toBe("72");
+    const img = banner.querySelector("img.quest-stage__poster");
+    expect(img?.getAttribute("width")).toBe("112");
+    expect(img?.getAttribute("height")).toBe("112");
     expect(img?.getAttribute("loading")).toBe("lazy");
     expect(img?.getAttribute("alt")).toContain("AI agent");
   });

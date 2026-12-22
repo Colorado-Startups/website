@@ -57,6 +57,11 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
     reason:
       "Each Colympus AI teammate portrait is a small identifying thumbnail, 128 px at most, beside its name, role, pricing, and disclosure line.",
   },
+  "/startups/": {
+    widest: 128,
+    reason:
+      "Owner-approved RPG quest framing (2026-12-21, upgraded 2026-12-22): Leaderbeard's 112 px interactive quest giver introduces the hub above the startup directory, keeping company marks clean and disclosing it as an AI agent.",
+  },
   "/investors/": {
     widest: 128,
     reason:

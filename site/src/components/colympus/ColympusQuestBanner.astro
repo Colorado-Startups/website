@@ -1,218 +1,569 @@
 ---
 import { questEntry, type HubQuestId } from "../../lib/colympus/quests";
-import RiveCanvas from "../media/RiveCanvas.astro";
-import type { RiveSceneId } from "../media/rive-scenes";
 
 interface Props {
   hub: HubQuestId;
   compact?: boolean;
 }
 
-const QUEST_RIVE_SCENES: Partial<Record<string, RiveSceneId>> = {
-  guildalf: "keeper-communitas",
-};
-
 const { hub, compact = false } = Astro.props;
 const { quest, teammate, portrait } = questEntry(hub);
-const riveScene = QUEST_RIVE_SCENES[teammate.slug];
 const showAllLink = !compact && quest.ctaHref !== "/colympus/";
+const titleId = `quest-title-${hub}`;
+const has3d = Boolean(quest.model3d);
 ---
 
 <aside
-  class:list={["quest-banner", compact && "quest-banner--compact"]}
+  class:list={["quest-encounter", compact && "quest-encounter--compact"]}
   data-colympus-quest={hub}
   data-colympus-character={teammate.slug}
   aria-label={quest.questTitle}
 >
-  <figure class="quest-banner__pic" data-quest-pic={teammate.artKey}>
-    <img
-      src={`/art/brand/${teammate.artKey}-720.webp`}
-      srcset={portrait.srcset}
-      sizes="72px"
-      width="72"
-      height="72"
-      alt={portrait.alt}
-      loading="lazy"
-      decoding="async"
-    />
-    {riveScene && (
-      <RiveCanvas
-        scene={riveScene}
-        overlay
-        decorative
-        fit="cover"
-        width={72}
-        height={72}
-        class="quest-banner__rive"
+  <button
+    type="button"
+    class="quest-stage"
+    data-quest-open
+    data-quest-pic={teammate.artKey}
+    data-quest-model={quest.model3d}
+    data-quest-look-y={quest.cameraLookY}
+    data-quest-zoom={quest.cameraZoom}
+    aria-label={`Open ${quest.questTitle} from ${teammate.name}`}
+  >
+    <span class="quest-stage__beacon" aria-hidden="true">!</span>
+    <span class="quest-stage__pedestal">
+      <img
+        class="quest-stage__poster"
+        src={`/art/brand/${teammate.artKey}-720.webp`}
+        srcset={portrait.srcset}
+        sizes="112px"
+        width="112"
+        height="112"
+        alt={portrait.alt}
+        loading="lazy"
+        decoding="async"
       />
-    )}
-  </figure>
-  <div class="quest-banner__body">
-    <p class="quest-banner__eyebrow">
-      <span class="quest-banner__badge">{quest.badge}</span>{" "}
-      <span class="quest-banner__char">{teammate.name} · {teammate.title}</span>
+      {has3d && <canvas class="quest-stage__canvas" aria-hidden="true"></canvas>}
+    </span>
+  </button>
+
+  <div class="quest-encounter__body">
+    <p class="quest-encounter__eyebrow">
+      <span class="quest-encounter__char">{teammate.name} · {teammate.title}</span>
+      {has3d && <span class="quest-encounter__3d" aria-hidden="true">3D</span>}
     </p>
-    <p class="quest-banner__copy">
-      <strong>{quest.questTitle}:</strong>{" "}
-      {quest.questLine}
+    <p class="quest-encounter__title">
+      <strong>{quest.questTitle}</strong>
     </p>
-    <p class="quest-banner__disclosure">{teammate.name} is an AI agent in Colympus.</p>
+    <p class="quest-encounter__hook">{quest.promptLine}</p>
+    <p class="quest-encounter__disclosure">{teammate.name} is an AI agent in Colympus.</p>
   </div>
-  <div class="quest-banner__actions">
-    <a class="quest-banner__cta" href={quest.ctaHref}>{quest.ctaLabel}</a>
-    {showAllLink && <a class="quest-banner__all" href="/colympus/">Explore Colympus</a>}
+
+  <div class="quest-encounter__actions">
+    <button type="button" class="btn btn--gold quest-encounter__open" data-quest-open>
+      View Quest
+    </button>
+    <noscript>
+      <a class="quest-encounter__noscript" href={quest.ctaHref}>{quest.ctaLabel}</a>
+    </noscript>
   </div>
+
+  <dialog class="quest-parchment" data-quest-dialog hidden aria-labelledby={titleId}>
+    <div class="quest-parchment__sheet">
+      <svg class="quest-parchment__circuit quest-parchment__circuit--tl" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
+        <path d="M4 76V18L18 4h58M14 54V26l12-12h28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        <circle cx="14" cy="54" r="3.5" fill="currentColor" />
+        <circle cx="54" cy="14" r="3.5" fill="currentColor" />
+      </svg>
+      <svg class="quest-parchment__circuit quest-parchment__circuit--br" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
+        <path d="M76 4v58L62 76H4M66 26v28L54 66H26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        <circle cx="66" cy="26" r="3.5" fill="currentColor" />
+        <circle cx="26" cy="66" r="3.5" fill="currentColor" />
+      </svg>
+
+      <div class="quest-parchment__head">
+        <div class="quest-parchment__seal" aria-hidden="true">!</div>
+        <div class="quest-parchment__avatar">
+          <img
+            src={`/art/brand/${teammate.artKey}-720.webp`}
+            width="64"
+            height="64"
+            alt={portrait.alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="quest-parchment__meta">
+          <p class="quest-parchment__badge">{quest.badge}</p>
+          <p class="quest-parchment__title" id={titleId}>{quest.questTitle}</p>
+          <p class="quest-parchment__giver">Quest Giver: {teammate.name}, {teammate.title}</p>
+        </div>
+      </div>
+
+      <div class="quest-parchment__content">
+        <div class="quest-parchment__block">
+          <p class="quest-parchment__label">The Task</p>
+          <p class="quest-parchment__text">{quest.questLine}</p>
+        </div>
+        <div class="quest-parchment__block">
+          <p class="quest-parchment__label">Why Do It</p>
+          <p class="quest-parchment__text">{quest.whyDoIt}</p>
+          <p class="quest-parchment__reward">
+            <span class="quest-parchment__reward-key">Reward</span>{" "}
+            <span class="quest-parchment__reward-val">{quest.reward}</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="quest-parchment__foot">
+        <div class="quest-parchment__buttons">
+          <a class="btn btn--gold quest-parchment__accept" href={quest.ctaHref}>Accept Quest</a>
+          <button type="button" class="btn btn--quiet quest-parchment__decline" data-quest-close>Decline</button>
+          {showAllLink && <a class="quest-parchment__all" href="/colympus/">Explore Colympus</a>}
+        </div>
+        <p class="quest-parchment__disclosure">{teammate.name} is an AI agent in Colympus.</p>
+      </div>
+    </div>
+  </dialog>
 </aside>
 
+<script>
+  import { autoInitQuestGivers } from "./quest-giver.client";
+  autoInitQuestGivers();
+</script>
+
 <style>
-  .quest-banner {
+  .quest-encounter {
+    --quest-tilt-x: 0;
+    --quest-tilt-y: 0;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--s-4);
-    padding: var(--s-4);
+    padding: var(--s-4) var(--s-5);
     margin-block: var(--s-4);
-    background: var(--c-ground);
+    background:
+      linear-gradient(
+        135deg,
+        var(--c-ground) 0%,
+        color-mix(in oklab, var(--c-molten) 38%, var(--c-ground)) 100%
+      );
     color: var(--c-text);
-    border: var(--line-edge) solid var(--c-rule);
+    border: var(--line-edge) solid var(--c-stone-edge);
     border-left: var(--size-ledge) solid var(--c-accent);
     border-radius: var(--r-card);
     box-shadow: var(--sh-edge), var(--sh-ledge);
   }
-  .quest-banner--compact {
+  .quest-encounter--compact {
     margin-block: 0;
     padding: var(--s-3) var(--s-4);
   }
-  .quest-banner__pic {
+  .quest-stage {
     position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 7rem;
+    block-size: 7rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
     flex: none;
-    inline-size: 4.5rem;
-    block-size: 4.5rem;
-    margin: 0;
+    perspective: 420px;
+  }
+  .quest-stage:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .quest-stage__pedestal {
+    position: relative;
+    display: block;
+    inline-size: 7rem;
+    block-size: 7rem;
     border-radius: 50%;
     overflow: hidden;
-    background: var(--c-surface-2);
-    box-shadow: 0 0 0 var(--line-bold) var(--c-accent);
+    background:
+      radial-gradient(circle at 50% 24%, var(--c-ground) 0%, var(--c-night) 58%, var(--c-surface-2) 100%);
+    box-shadow:
+      0 0 0 var(--line-bold) var(--c-accent),
+      0 var(--size-ledge) 0 var(--c-accent-ledge),
+      var(--sh-glow);
+    transform:
+      rotateY(calc(var(--quest-tilt-x) * 10deg))
+      rotateX(calc(var(--quest-tilt-y) * -8deg))
+      translateZ(0);
+    transition: transform 180ms ease-out, box-shadow 180ms ease-out;
   }
-  .quest-banner__pic > :global(.quest-banner__rive) {
-    z-index: 2;
+  .quest-stage:hover .quest-stage__pedestal {
+    box-shadow:
+      0 0 0 var(--line-bold) var(--c-accent),
+      0 var(--size-ledge) 0 var(--c-accent-ledge),
+      0 14px 32px rgb(0 25 112 / 0.24);
   }
-  .quest-banner__pic img {
+  .quest-stage[data-quest-greet="true"] .quest-stage__pedestal {
+    transform: translateY(-4px) scale(1.04);
+  }
+  .quest-stage__poster {
     display: block;
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
-    object-position: right center;
+    object-position: right top;
+    transform: scale(1.06) translate(calc(var(--quest-tilt-x) * -3px), calc(var(--quest-tilt-y) * -2px));
+    transition: opacity 260ms ease, transform 180ms ease-out;
   }
-  .quest-banner__body {
+  .quest-stage__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 280ms ease;
+  }
+  .quest-stage[data-quest3d-ready="true"] .quest-stage__canvas {
+    opacity: 1;
+  }
+  .quest-stage[data-quest3d-ready="true"] .quest-stage__poster {
+    opacity: 0;
+  }
+  .quest-stage__beacon {
+    position: absolute;
+    top: -0.625rem;
+    right: 0.125rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: var(--line-edge) solid var(--c-text);
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-accent) 45%, var(--c-accent-deep) 100%);
+    color: var(--c-on-accent);
+    font-family: var(--font-display);
+    font-size: var(--t-step-1);
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 3px 0 var(--c-accent-ledge), var(--sh-glow);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .quest-stage__beacon {
+      animation: quest-beacon-bob 2.2s ease-in-out infinite;
+    }
+  }
+  @keyframes quest-beacon-bob {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+  .quest-encounter__body {
     display: grid;
     gap: var(--s-1);
     min-inline-size: 0;
   }
-  .quest-banner__body p {
+  .quest-encounter__body p {
     margin: 0;
   }
-  .quest-banner__eyebrow {
+  .quest-encounter__eyebrow {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-2);
     font-size: var(--t-step--1);
   }
-  .quest-banner__badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.125rem var(--s-2);
-    border-radius: 999px;
-    background: var(--c-fire);
-    color: var(--c-ground);
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-  }
-  .quest-banner__char {
+  .quest-encounter__char {
     color: var(--c-text-dim);
     font-weight: 700;
   }
-  .quest-banner__copy {
-    color: var(--c-text);
-    line-height: 1.4;
+  .quest-encounter__3d {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem var(--s-2);
+    border: var(--line-hair) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: var(--c-copper-wash);
+    color: var(--c-link);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
   }
-  .quest-banner__disclosure {
+  .quest-encounter__title {
+    font-size: var(--t-step-0);
+    line-height: 1.25;
+  }
+  .quest-encounter__hook {
+    color: var(--c-text);
+    line-height: 1.35;
+  }
+  .quest-encounter__disclosure {
     color: var(--c-text-dim);
     font-size: var(--t-step--1);
   }
-  .quest-banner__actions {
+  .quest-encounter__actions {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: var(--s-2);
     flex: none;
   }
-  .quest-banner__cta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--size-tap);
-    padding: var(--s-2) var(--s-4);
-    border: var(--line-edge) solid var(--c-text);
-    border-radius: var(--r-chisel);
-    background: var(--c-accent);
-    color: var(--c-on-accent);
-    font-weight: 800;
-    text-align: center;
-    text-decoration: none;
+  .quest-encounter__open {
     white-space: nowrap;
-    box-shadow: var(--sh-ledge-gold);
   }
-  .quest-banner__cta:hover {
-    background: var(--c-accent-deep);
+  .quest-encounter__noscript {
+    color: var(--c-link);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    text-align: center;
   }
-  .quest-banner__cta:focus-visible,
-  .quest-banner__all:focus-visible {
-    outline: var(--line-bold) solid var(--c-focus);
-    outline-offset: var(--size-ring-offset);
+
+  /* High-tech sunlit quest parchment dialog */
+  .quest-parchment {
+    max-inline-size: min(36rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+    inline-size: 100%;
+    padding: 0 0 0.375rem;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    overflow: auto;
   }
-  .quest-banner__all {
+  .quest-parchment[hidden] {
+    display: none;
+  }
+  .quest-parchment::backdrop {
+    background: color-mix(in oklab, var(--c-text) 56%, transparent);
+    backdrop-filter: blur(4px);
+  }
+  .quest-parchment__sheet {
+    position: relative;
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-6) var(--s-5);
+    background:
+      linear-gradient(
+        180deg,
+        var(--c-ground) 0%,
+        color-mix(in oklab, var(--c-molten) 52%, var(--c-ground)) 55%,
+        var(--c-surface) 100%
+      );
+    border: var(--line-bold) solid var(--c-accent);
+    border-radius: var(--r-card);
+    box-shadow:
+      inset 0 0 0 var(--line-hair) var(--c-accent-ledge),
+      0 6px 0 var(--c-accent-ledge),
+      0 22px 54px rgb(0 25 112 / 0.28);
+    overflow: hidden;
+  }
+  @supports (corner-shape: bevel) {
+    .quest-parchment__sheet {
+      border-radius: var(--r-bevel);
+      corner-shape: bevel;
+    }
+  }
+  .quest-parchment__circuit {
+    position: absolute;
+    color: color-mix(in oklab, var(--c-link) 28%, transparent);
+    pointer-events: none;
+  }
+  .quest-parchment__circuit--tl {
+    top: 0.375rem;
+    left: 0.375rem;
+  }
+  .quest-parchment__circuit--br {
+    bottom: 0.375rem;
+    right: 0.375rem;
+  }
+  .quest-parchment__head {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-3);
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 40%, transparent);
+  }
+  .quest-parchment__seal {
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border: var(--line-edge) solid var(--c-text);
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-accent) 45%, var(--c-accent-deep) 100%);
+    color: var(--c-on-accent);
+    font-family: var(--font-display);
+    font-size: var(--t-step-2);
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 3px 0 var(--c-accent-ledge);
+  }
+  .quest-parchment__avatar {
+    inline-size: 4rem;
+    block-size: 4rem;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--c-surface-2);
+    box-shadow: 0 0 0 var(--line-edge) var(--c-accent);
+  }
+  .quest-parchment__avatar img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: right top;
+  }
+  .quest-parchment__meta {
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  .quest-parchment__meta p {
+    margin: 0;
+  }
+  .quest-parchment__badge {
+    justify-self: start;
+    padding: 0.125rem var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-fire);
+    color: var(--c-ground);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .quest-parchment__title {
+    font-family: var(--font-display);
+    font-size: var(--t-step-2);
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--c-text);
+  }
+  .quest-parchment__giver {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+    font-weight: 700;
+  }
+  .quest-parchment__content {
+    position: relative;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .quest-parchment__block {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 55%, transparent);
+    border-left: var(--size-ledge) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 86%, transparent);
+  }
+  .quest-parchment__block p {
+    margin: 0;
+  }
+  .quest-parchment__label {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-link);
+  }
+  .quest-parchment__text {
+    color: var(--c-text);
+    line-height: 1.45;
+  }
+  .quest-parchment__reward {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    margin-top: var(--s-2);
+    padding: var(--s-1) var(--s-3);
+    justify-self: start;
+    border: var(--line-hair) solid var(--c-accent-ledge);
+    border-radius: var(--r-chisel);
+    background: var(--c-molten);
+    font-size: var(--t-step--1);
+  }
+  .quest-parchment__reward-key {
+    font-weight: 800;
+    color: var(--c-on-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.75rem;
+  }
+  .quest-parchment__reward-val {
+    font-weight: 700;
+    color: var(--c-text);
+  }
+  .quest-parchment__foot {
+    position: relative;
+    display: grid;
+    gap: var(--s-2);
+    padding-top: var(--s-2);
+  }
+  .quest-parchment__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .quest-parchment__all {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     min-height: var(--size-tap);
     padding-inline: var(--s-2);
     color: var(--c-link);
     font-size: var(--t-step--1);
     font-weight: 700;
     text-decoration: none;
-    white-space: nowrap;
+    margin-inline-start: auto;
   }
-  .quest-banner__all:hover {
+  .quest-parchment__all:hover {
     text-decoration: underline;
     text-decoration-thickness: var(--line-edge);
   }
+  .quest-parchment__all:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .quest-parchment__disclosure {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+
   @media (max-width: 44rem) {
-    .quest-banner {
+    .quest-encounter {
       grid-template-columns: auto minmax(0, 1fr);
     }
-    .quest-banner__actions {
+    .quest-encounter__actions {
       grid-column: 1 / -1;
       flex-direction: row;
       flex-wrap: wrap;
-      align-items: center;
     }
-    .quest-banner__cta {
-      white-space: normal;
+    .quest-parchment__head {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .quest-parchment__seal {
+      display: none;
     }
   }
   @media (max-width: 28rem) {
-    .quest-banner {
+    .quest-encounter {
       grid-template-columns: minmax(0, 1fr);
       justify-items: start;
     }
-    .quest-banner__actions {
-      width: 100%;
+    .quest-encounter__actions,
+    .quest-encounter__open,
+    .quest-parchment__accept {
+      inline-size: 100%;
     }
-    .quest-banner__cta {
-      width: 100%;
+    .quest-parchment__all {
+      margin-inline-start: 0;
     }
   }
 </style>
