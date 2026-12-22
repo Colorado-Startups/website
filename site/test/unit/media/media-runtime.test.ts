@@ -5,7 +5,12 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { initAmbientClips } from "../../../src/components/media/ambient-clip";
-import { initRiveCanvases, type RiveRuntimeBundle } from "../../../src/components/media/rive-loader";
+import {
+  fireRiveTrigger,
+  initRiveCanvases,
+  setRiveBoolean,
+  type RiveRuntimeBundle,
+} from "../../../src/components/media/rive-loader";
 import { AMBIENT_CLIPS, RIVE_SCENES } from "../../../src/components/media/rive-scenes";
 
 const REPO = path.resolve(__dirname, "../../../..");
@@ -113,6 +118,8 @@ describe("media Astro components", () => {
   it("keeps RiveCanvas.astro free of is:inline and static @rive-app/canvas imports", () => {
     expect(riveAstro).not.toContain("is:inline");
     expect(riveAstro).not.toMatch(/import\s+[^;]*@rive-app\/canvas/);
+    expect(riveAstro).toContain("overlay");
+    expect(riveAstro).toContain("rive-canvas--overlay");
   });
 
   it("keeps AmbientClip.astro free of is:inline and data-region-clip", () => {
@@ -145,6 +152,9 @@ describe("initRiveCanvases", () => {
     const pause = vi.fn();
     const resizeDrawingSurfaceToCanvas = vi.fn();
     const cleanup = vi.fn();
+    const triggerFn = vi.fn();
+    const boolState = { value: false };
+    const autoBindValues: Array<boolean | undefined> = [];
 
     class MockLayout {
       fit: string;
@@ -154,7 +164,12 @@ describe("initRiveCanvases", () => {
     }
 
     class MockRive {
-      constructor(params: { onLoad?: () => void; onLoadError?: () => void }) {
+      viewModelInstance = {
+        trigger: (name: string) => (name === "greet" || name === "replay" ? { trigger: triggerFn } : null),
+        boolean: (name: string) => (name === "pointer" || name === "hover" ? boolState : null),
+      };
+      constructor(params: { autoBind?: boolean; onLoad?: () => void; onLoadError?: () => void }) {
+        autoBindValues.push(params.autoBind);
         if (options.triggerError) {
           params.onLoadError?.();
         } else {
@@ -176,7 +191,19 @@ describe("initRiveCanvases", () => {
     };
 
     const loadRuntime = vi.fn(async () => bundle);
-    return { loadRuntime, setWasmUrl, setWasmFallbackUrl, setWasmThreadsUrl, play, pause, resizeDrawingSurfaceToCanvas, cleanup };
+    return {
+      loadRuntime,
+      setWasmUrl,
+      setWasmFallbackUrl,
+      setWasmThreadsUrl,
+      play,
+      pause,
+      resizeDrawingSurfaceToCanvas,
+      cleanup,
+      triggerFn,
+      boolState,
+      autoBindValues,
+    };
   }
 
   it("skips dynamic import completely under prefers-reduced-motion: reduce", () => {
@@ -217,6 +244,14 @@ describe("initRiveCanvases", () => {
     expect(mock.setWasmThreadsUrl).toHaveBeenCalledWith(null);
     expect(mock.resizeDrawingSurfaceToCanvas).toHaveBeenCalledTimes(1);
     expect(container.dataset.riveReady).toBe("true");
+    expect(mock.autoBindValues).toEqual([true]);
+
+    expect(fireRiveTrigger(container, "greet")).toBe(true);
+    expect(mock.triggerFn).toHaveBeenCalledTimes(1);
+    expect(fireRiveTrigger(container, "missing")).toBe(false);
+    expect(setRiveBoolean(container, "pointer", true)).toBe(true);
+    expect(mock.boolState.value).toBe(true);
+    expect(setRiveBoolean(container, "missing", true)).toBe(false);
 
     fake.trigger(container, false);
     expect(mock.pause).toHaveBeenCalledTimes(1);
@@ -227,6 +262,16 @@ describe("initRiveCanvases", () => {
     dispose();
     expect(fake.disconnect).toHaveBeenCalledTimes(1);
     expect(mock.cleanup).toHaveBeenCalledTimes(1);
+    expect(fireRiveTrigger(container, "greet")).toBe(false);
+    expect(setRiveBoolean(container, "pointer", false)).toBe(false);
+  });
+
+  it("safely returns false from ViewModel helpers for null or uninitialized containers", () => {
+    const { container } = setupDom();
+    expect(fireRiveTrigger(null, "greet")).toBe(false);
+    expect(fireRiveTrigger(container, "greet")).toBe(false);
+    expect(setRiveBoolean(undefined, "pointer", true)).toBe(false);
+    expect(setRiveBoolean(container, "pointer", true)).toBe(false);
   });
 
   it("keeps the static poster visible when onLoadError fires", async () => {
