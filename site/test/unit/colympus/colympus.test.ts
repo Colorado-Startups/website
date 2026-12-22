@@ -72,8 +72,10 @@ describe("/colympus/ config", () => {
       const pic = teammatePortrait(t);
       expect(pic.alt).toContain("AI agent");
       expect(pic.src).toBe(`/art/avatars/${t.slug}.png`);
-      expect(pic.srcset).toBe(`/art/avatars/${t.slug}.png 512w`);
+      expect(pic.srcset).toBe(`/art/avatars/${t.slug}-128.webp 128w, /art/avatars/${t.slug}-256.webp 256w, /art/avatars/${t.slug}.png 512w`);
       expect(existsSync(path.join(repo, "site/public/art/avatars", `${t.slug}.png`)), `${t.slug}.png`).toBe(true);
+      expect(existsSync(path.join(repo, "site/public/art/avatars", `${t.slug}-128.webp`)), `${t.slug}-128.webp`).toBe(true);
+      expect(existsSync(path.join(repo, "site/public/art/avatars", `${t.slug}-256.webp`)), `${t.slug}-256.webp`).toBe(true);
       if (t.appPage) {
         const slug = t.appPage.replace(/^\/|\/$/g, "");
         expect(existsSync(path.join(repo, "site/src/pages", `${slug}.astro`)), t.appPage).toBe(true);

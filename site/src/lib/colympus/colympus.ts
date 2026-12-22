@@ -190,7 +190,7 @@ export interface TeammatePortrait {
 export function teammatePortrait(t: Teammate): TeammatePortrait {
   return {
     src: `/art/avatars/${t.slug}.png`,
-    srcset: `/art/avatars/${t.slug}.png 512w`,
+    srcset: `/art/avatars/${t.slug}-128.webp 128w, /art/avatars/${t.slug}-256.webp 256w, /art/avatars/${t.slug}.png 512w`,
     alt: `${t.name}, an AI agent in Colympus (${t.title}).`,
   };
 }
