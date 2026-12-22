@@ -12,4 +12,8 @@ tags:
   - sustainability
 source: canvas-2026
 status: active
-last_checked: "2026-10-18"
+last_checked: "2026-12-22"
+address: 2120 13th Street, Boulder, Colorado 80302
+lat: 40.019431
+lon: -105.279017
+geo_source: https://www.sec.gov/Archives/edgar/data/1994017/000199401723000001/xslFormDX01/primary_doc.xml
