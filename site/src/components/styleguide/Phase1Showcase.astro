@@ -1,0 +1,108 @@
+---
+// Phase 1 and live media components: sourced figure, explore tile, region
+// chip, Ask your AI row, and lazy Rive keeper with its AI-agent disclosure.
+// Rendered by pages/styleguide.astro; its shared look is styleguide.css.
+import { getCollection } from "astro:content";
+import { parse } from "yaml";
+
+import dwarvesYaml from "../../../../data/team/dwarves.yaml?raw";
+import { REGIONS } from "../../lib/regions/match";
+import { organizerFor } from "../../lib/regions/page";
+import AskAi from "../ai/AskAi.astro";
+import ExploreTile from "../home/ExploreTile.astro";
+import StatTile from "../home/StatTile.astro";
+import RiveCanvas from "../media/RiveCanvas.astro";
+import RegionChip from "../regions/RegionChip.astro";
+
+const positions = (await getCollection("positions")).map((e) => e.data);
+const people = (await getCollection("people")).map((e) => e.data);
+const photonMountain = REGIONS.find((r) => r.id === "photon-mountain") ?? REGIONS[0]!;
+const photonOrganizer = organizerFor(photonMountain.id, positions, people);
+
+const keepers = parse(dwarvesYaml) as { id: string; name: string; title: string; disclosure: string }[];
+const guildalf = keepers.find((k) => k.id === "communitas") ?? keepers[0]!;
+---
+
+<section class="section section--band" aria-labelledby="phase-1">
+  <div class="wrap stack">
+    <h2 id="phase-1">Phase 1 and media</h2>
+    <p>
+      Components added across Phase 1 and the Rive keeper rollout: sourced figures, explore tiles, region chips,
+      the AI-agnostic prompt row, and lazy Rive portraits.
+    </p>
+
+    <h3>Sourced figure and explore tile</h3>
+    <div class="sg-row sg-phase1-tiles">
+      <StatTile value={String(REGIONS.length)} label="Colorado startup regions" source="Colorado Startups region catalog" />
+      <ExploreTile href="/styleguide/" count={REGIONS.length} label="Colorado regions" icon="compass" />
+    </div>
+
+    <h3>Region chip</h3>
+    <ul class="region-chips sg-chips" role="list">
+      <RegionChip region={photonMountain} organizer={photonOrganizer} />
+    </ul>
+
+    <h3>Ask your AI</h3>
+    <AskAi
+      subject="Style guide"
+      path="/styleguide/"
+      question="What Colorado startup resources fit a pre-seed founder?"
+      id="sg-ask-ai"
+      compact
+    />
+
+    <h3>Lazy Rive keeper</h3>
+    <div class="sg-keeper">
+      <RiveCanvas
+        scene="keeper-communitas"
+        alt="Guildalf, an AI agent run by Colorado Startups, in the mountain hall"
+        width={240}
+        height={300}
+        class="sg-keeper__rive"
+      />
+      <div class="sg-keeper__meta">
+        <p><strong>{guildalf.name}</strong> ({guildalf.title})</p>
+        <p class="meta">{guildalf.disclosure}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sg-phase1-tiles {
+    align-items: center;
+  }
+  .sg-chips {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--s-4);
+    max-width: 28rem;
+  }
+  .sg-keeper {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s-4);
+    align-items: center;
+    max-width: 42rem;
+  }
+  .sg-keeper__rive {
+    width: min(100%, 15rem);
+    border-radius: var(--r-card);
+    border: var(--line-hair) solid var(--c-stone-edge);
+    background: var(--c-surface);
+  }
+  .sg-keeper__meta p {
+    margin: 0;
+  }
+  .sg-keeper__meta p + p {
+    margin-top: var(--s-2);
+  }
+  @media (max-width: 40rem) {
+    .sg-keeper {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
