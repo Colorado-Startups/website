@@ -30,8 +30,8 @@ const HUB_FILES: readonly { hub: HubQuestId; file: string }[] = [
   { hub: "founders", file: "founders/index.html" },
 ];
 
-describe("Colympus quest banners across all 10 main hub pages", () => {
-  it.each(HUB_FILES)("$hub ($file) renders its disclosed Colympus quest banner in light mode", ({ hub, file }) => {
+describe("Colympus quest givers and high-tech parchment across all 10 main hub pages", () => {
+  it.each(HUB_FILES)("$hub ($file) renders its interactive Quest Giver and high-tech parchment in light mode", ({ hub, file }) => {
     const html = readDist(file);
     const page = new DOMParser().parseFromString(html, "text/html");
     const main = page.querySelector("main")!;
@@ -41,12 +41,16 @@ describe("Colympus quest banners across all 10 main hub pages", () => {
     const banner = banners[0]!;
     expect(banner.getAttribute("data-colympus-character")).toBe(quest.teammateSlug);
 
+    const beacon = banner.querySelector(".quest-stage__beacon");
+    expect(beacon?.textContent?.trim()).toBe("!");
+    expect(banner.querySelectorAll("[data-quest-open]").length).toBeGreaterThanOrEqual(2);
+
     const img = banner.querySelector("img");
     expect(img, hub).not.toBeNull();
     expect(img!.getAttribute("loading")).toBe("lazy");
     expect(img!.getAttribute("fetchpriority")).not.toBe("high");
-    expect(img!.getAttribute("width")).toBe("72");
-    expect(img!.getAttribute("height")).toBe("72");
+    expect(img!.getAttribute("width")).toBe("112");
+    expect(img!.getAttribute("height")).toBe("112");
     expect(img!.getAttribute("alt")).toContain("AI agent");
 
     const src = img!.getAttribute("src") ?? "";
@@ -56,10 +60,27 @@ describe("Colympus quest banners across all 10 main hub pages", () => {
       expect(existsSync(path.join(DIST_DIR, url.replace(/^\//, ""))), url).toBe(true);
     }
 
+    const dialog = banner.querySelector<HTMLDialogElement>("dialog[data-quest-dialog]");
+    expect(dialog, hub).not.toBeNull();
+    expect(dialog!.hasAttribute("hidden")).toBe(true);
+    const dialogText = text(dialog);
+    expect(dialogText).toContain("The Task");
+    expect(dialogText).toContain("Why Do It");
+    expect(dialogText).toContain("Reward");
+    expect(dialogText).toContain(quest.reward);
+    expect(dialogText).toContain(quest.whyDoIt);
+    expect(dialogText).toContain("is an AI agent in Colympus.");
+    expect(dialog!.querySelector(`a[href="${quest.ctaHref}"]`)).not.toBeNull();
+    expect(dialog!.querySelector("[data-quest-close]")).not.toBeNull();
+
+    expect(quest.model3d, `${hub} defines model3d`).toBeTruthy();
+    const stage = banner.querySelector(`[data-quest-model="${quest.model3d}"]`);
+    expect(stage, `${hub} 3D stage`).not.toBeNull();
+    expect(existsSync(path.join(DIST_DIR, quest.model3d!.replace(/^\//, ""))), quest.model3d).toBe(true);
+
     const bannerText = text(banner);
     expect(bannerText).toContain("is an AI agent in Colympus.");
     expect(bannerText).toContain(quest.questTitle);
-    expect(banner.querySelector(`a[href="${quest.ctaHref}"]`)).not.toBeNull();
     expect(banner.querySelector(".btn--stone")).toBeNull();
     expect(banner.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
 
