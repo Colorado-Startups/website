@@ -12,14 +12,14 @@ const keepersBand = home.querySelector<HTMLElement>("section.keepers")!;
 const readSource = (rel: string) => readFileSync(path.join(SITE_DIR, rel), "utf8");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-const EXPECTED_SCENES: Record<string, string> = {
-  communitas: "keeper-communitas",
+const EXPECTED_SCENES: Partial<Record<string, string>> = {
+  // keeper-communitas.riv awaits rive login (Colorado-Startups/brand#300).
   resourcus: "keeper-resourcus",
   publicus: "keeper-publicus",
 };
 
 describe("Animated Rive keeper showcase on home", () => {
-  it("renders all 3 keeper cards with lazy Rive overlays, small Portrait fallbacks, and AI agent disclosures", () => {
+  it("renders all 3 keeper cards with static Guildalf fallback pending brand#300, lazy Rive overlays on Resourcus/Publicus, and AI agent disclosures", () => {
     expect(keepersBand).not.toBeNull();
     const cards = [...keepersBand.querySelectorAll<HTMLElement>("[data-keeper-card]")];
     expect(cards.map((c) => c.dataset.keeperCard)).toEqual(["communitas", "resourcus", "publicus"]);
@@ -27,11 +27,16 @@ describe("Animated Rive keeper showcase on home", () => {
     for (const card of cards) {
       const id = card.dataset.keeperCard!;
       const rive = card.querySelector<HTMLElement>("[data-rive-canvas]");
-      expect(rive, id).not.toBeNull();
-      expect(rive?.dataset.riveScene, id).toBe(EXPECTED_SCENES[id]);
-      expect(rive?.classList.contains("rive-canvas--overlay"), id).toBe(true);
-      expect(rive?.getAttribute("aria-hidden"), id).toBe("true");
-      expect(rive?.querySelector("img"), `${id} overlay omits duplicate poster`).toBeNull();
+      const expectedScene = EXPECTED_SCENES[id];
+      if (expectedScene) {
+        expect(rive, id).not.toBeNull();
+        expect(rive?.dataset.riveScene, id).toBe(expectedScene);
+        expect(rive?.classList.contains("rive-canvas--overlay"), id).toBe(true);
+        expect(rive?.getAttribute("aria-hidden"), id).toBe("true");
+        expect(rive?.querySelector("img"), `${id} overlay omits duplicate poster`).toBeNull();
+      } else {
+        expect(rive, `${id} skips stale Rive overlay pending brand#300`).toBeNull();
+      }
 
       const portrait = card.querySelector<HTMLElement>(`[data-portrait="${id}"].portrait--small`);
       expect(portrait, id).not.toBeNull();

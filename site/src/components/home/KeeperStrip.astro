@@ -14,8 +14,8 @@ import RiveCanvas from "../media/RiveCanvas.astro";
 import type { RiveSceneId } from "../media/rive-scenes";
 import { inFileOrder } from "../team/order";
 
-const KEEPER_RIVE_SCENE: Record<KeeperId, RiveSceneId> = {
-  communitas: "keeper-communitas",
+const KEEPER_RIVE_SCENE: Partial<Record<KeeperId, RiveSceneId>> = {
+  // keeper-communitas.riv awaits rive login (Colorado-Startups/brand#300); render static Guildalf wizard portrait cleanly meanwhile.
   resourcus: "keeper-resourcus",
   publicus: "keeper-publicus",
 };
@@ -32,15 +32,17 @@ const list = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
         <li class="keeper-card" data-face={k.id} data-keeper-card={k.id}>
           <div class="keeper-card__media">
             <Portrait id={k.id} size="small" alt={portraitAlt(k.id, k.name, k.title)} sizes="72px" />
-            <RiveCanvas
-              scene={KEEPER_RIVE_SCENE[k.id]}
-              overlay
-              decorative
-              fit="cover"
-              width={72}
-              height={72}
-              class="keeper-card__rive"
-            />
+            {KEEPER_RIVE_SCENE[k.id] && (
+              <RiveCanvas
+                scene={KEEPER_RIVE_SCENE[k.id]!}
+                overlay
+                decorative
+                fit="cover"
+                width={72}
+                height={72}
+                class="keeper-card__rive"
+              />
+            )}
           </div>
           <div class="keeper-card__info">
             <div class="keeper-card__name-row">

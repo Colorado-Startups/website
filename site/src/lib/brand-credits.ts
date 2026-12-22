@@ -42,7 +42,7 @@ const SHIELD_EDIT = "AI-made with FIBO 2.0, an edit of the 2014 Colorado Startup
 const CREST_EDIT = "AI-made with FIBO 2.0, an edit of the master crest, itself an edit of the 2014 shield.";
 
 export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
-  { names: ["communitas", "communitas-small"], picture: "Guildalf, an AI agent, painted as a dwarf with a lantern on a pole." , made: TEXT_TO_IMAGE },
+  { names: ["communitas", "communitas-small"], picture: "Guildalf, an AI agent, painted as a mountain wizard with a glowing brass lantern staff.", made: GEMINI_IMAGE },
   { names: ["resourcus", "resourcus-small"], picture: "Resourcus, an AI agent, painted as a gnome mapkeeper.", made: TEXT_TO_IMAGE },
   { names: ["publicus", "publicus-small"], picture: "Publicus, an AI agent, painted as a dwarf herald.", made: TEXT_TO_IMAGE },
   { names: ["passage"], picture: "The 404 scene: a cog railway in a pink-granite passage ends at a blank wall.", made: TEXT_TO_IMAGE },
@@ -61,14 +61,14 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["helios-mesa-512"], picture: "Helios Mesa's crest: a geometric flat-top mesa on a Bluebird shield.", made: "Geometric placeholder drawn with Pillow (CC0-1.0, brand decision 140)." },
   { names: ["helios-mesa"], picture: "Helios Mesa's region scene: Colorado National Monument and the Grand Valley below Grand Mesa (public-domain photo by Victoria Stauffenberg, NPS, edited).", made: FIBO_PLACE },
   { names: ["claudius"], picture: "Claudius's card: a gnome engineer and loyal companion, in the game style.", made: TEXT_TO_IMAGE },
-  { names: ["link"], picture: "Linken's card: a gnome hero, in the game style.", made: TEXT_TO_IMAGE },
+  { names: ["link"], picture: "Linken's card: a cobalt-tunic elf scout hero on a sunlit Colorado foothills trail, in the game style.", made: GEMINI_IMAGE },
   { names: ["legallas"], picture: "Legallas's card: an elf ranger, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["webseidon"], picture: "Webseidon's card: a harbor warden, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["guildalf"], picture: "Guildalf's card: a mountain wizard, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["assistwen"], picture: "Assistwen's card: a starlight elf steward in a sunlit crystal observatory, in the game style.", made: GEMINI_IMAGE },
   { names: ["perkules"], picture: "Perkules's card: a mountain-forge vault champion in a sandstone hall, in the game style.", made: GEMINI_IMAGE },
   { names: ["calendriel"], picture: "Calendriel's card: a starlight calendar keeper holding a golden astrolabe and sundial beside a constellation mirror basin in golden Colorado aspens, in the game style.", made: GEMINI_IMAGE },
-  { names: ["resourzeus"], picture: "Resourzeus's card: an alpine atlas resource keeper, in the game style.", made: GEMINI_IMAGE },
+  { names: ["resourzeus"], picture: "Resourzeus's card: an armored alpine atlas resource keeper with a lightning staff, in the game style.", made: GEMINI_IMAGE },
   { names: ["gameia"], picture: "Gameia's card: a primordial game-forge creator, in the game style.", made: GEMINI_IMAGE },
   { names: ["leaderbeard"], picture: "Leaderbeard's card: a mountain blacksmith and leaderboard keeper in a sunlit forge, in the game style.", made: GEMINI_IMAGE },
 ];

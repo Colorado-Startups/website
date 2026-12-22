@@ -249,6 +249,17 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
       },
     ],
   },
+  "Colorado-Startups/leaderbeard": {
+    what: "Runs an open-source dual-pillar Proof and Community Karma leaderboard engine with a verified A-to-Z Directory and Remote /mcp on $0 Cloudflare Workers.",
+    note: "Apache-2.0 engine and free Linux desktop app; Mac and Windows app at /leaderbeard-app/. Not affiliated with Cloudflare or Anthropic.",
+    install: [
+      {
+        app: "Claude Code",
+        commands: ["claude mcp add --transport http leaderbeard https://coloradostartups.org/mcp/leaderbeard"],
+        steps: "https://github.com/Colorado-Startups/leaderbeard#quickstart",
+      },
+    ],
+  },
 };
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
