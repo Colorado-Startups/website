@@ -1,8 +1,11 @@
 // The /contribute/ page's words and its switch. These tests read the data and
 // the route file; the dom tests read the built page.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 import openPerks from "../../../../data/perks/open-perks.json";
 import {
@@ -62,5 +65,23 @@ describe("/contribute/ copy", () => {
     expect(perksRow?.role).toContain(`${openPerks.length} open perks on /perks/`);
     expect(perksRow?.role).toContain("52 total programs in Colorado-Startups/perks");
     expect(perksRow?.role).not.toMatch(/\u2014| \u2013 /);
+  });
+
+  it("matches live active resource and investor firm counts from data/", () => {
+    const dataDir = fileURLToPath(new URL("../../../../data", import.meta.url));
+    const resourcesDir = join(dataDir, "resources");
+    let activeResources = 0;
+    for (const entry of readdirSync(resourcesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      for (const file of readdirSync(join(resourcesDir, entry.name))) {
+        if (!file.endsWith(".yaml")) continue;
+        const doc = parse(readFileSync(join(resourcesDir, entry.name, file), "utf8")) as { status?: string };
+        if ((doc.status ?? "active") === "active") activeResources += 1;
+      }
+    }
+    const investorFirms = readdirSync(join(dataDir, "investors", "firms")).filter((f) => f.endsWith(".yaml")).length;
+    const repos = OPEN_SOURCE_REPOS.flatMap((g) => g.repos);
+    expect(repos.find((r) => r.name === "resources")?.role).toContain(`${activeResources} active`);
+    expect(repos.find((r) => r.name === "investor-leaderboard")?.role).toContain(`${investorFirms} Colorado investor firms`);
   });
 });
