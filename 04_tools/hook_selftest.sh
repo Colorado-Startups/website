@@ -1,46 +1,17 @@
 #!/usr/bin/env bash
-# hook_selftest.sh: prove the git hooks block what they should, in a throwaway repo.
+# hook_selftest.sh: test git hooks, ci_gate.sh, and SessionStart in a throwaway repo.
 #
-# House rule: every gate ships a self-test that seeds a known-bad and a
-# known-clean sample and fails if either behaves wrong. cs_site_lint.py
-# --self-test covers the rules; this covers the wiring around them, which a
-# rule test cannot see (a non-executable hook, a wrong hooksPath, a router
-# that swallows exit 1).
-#
-# Setup, in a fresh repo under mktemp -d (the real checkout is never touched):
-# copy 04_tools, .githooks, .claude/settings.json, .claude/hooks,
-# .secretlintrc.json, CLAUDE.md, .claude/rules and .github; set core.hooksPath.
-# .claude/rules/site-gates.md is required: the contract test's C5 fails
-# without it, so step 1 would too.
-#
-# Steps, numbered as the section markers below:
-#   1. Commit those plus a known-clean data/dispatches/clean.md. Must succeed.
-#   2. Stage a known-bad data/dispatches/bad.md (an em dash and the word
-#      Ironforge). The commit must be refused, for those two reasons.
-#   3. Pipe a ref line for refs/heads/main into pre-push. Must be refused.
-#   4. Pipe a ref line for a feature branch at HEAD into pre-push. Must pass.
-#   5. pre-push runs no tests (Paul, 2026-11-02: no testing on the Mac). Give
-#      the repo node_modules, a package.json naming check:push, and a stub
-#      npm on PATH that logs its calls. A ref line whose commit is not HEAD
-#      must be refused, naming the fix. A ref line at HEAD, and a commit
-#      touching site/, must pass. None of the three may call npm.
-#   6. Run 04_tools/ci_gate.sh on children that exit 0, 1, 2 and 3. Exit 3
-#      must become 0 with one ::warning:: line naming the command. Every
-#      other code must pass through. A newline in an argument must not start
-#      a second workflow command.
-#   7. Run .claude/hooks/cs-site-session-start.sh in fresh repos, one per
-#      core.hooksPath value: unset, a global-only value, .githooks, a
-#      matching absolute .githooks path, the same with pre-commit not
-#      executable, a mismatched one, an unrelated value, and a worktree value
-#      over a shared one, and .githooks with pre-commit not executable.
-#      Each must print the right line (nothing when the hooks already fire),
-#      exit 0 and leave the expected effective value (a repo value is never
-#      changed). Then a stub worktree_deps.py: the filter drops only the two
-#      lines that found node_modules matching, and passes every other line.
+# Steps:
+#   1. Clean commit succeeds.
+#   2. Bad commit with internal-path is refused and HEAD does not move.
+#   3. pre-push refuses refs/heads/main.
+#   4. pre-push accepts a feature branch at HEAD.
+#   5. pre-push is a fast branch guard (no npm/tests): refuses non-HEAD, accepts HEAD and site/ commits.
+#   6. ci_gate.sh maps exit 3 to 0 with one ::warning::, preserves 0/1/2, and escapes newlines.
+#   7. cs-site-session-start.sh handles all core.hooksPath cases and the worktree_deps.py filter.
 #
 # Usage:  bash 04_tools/hook_selftest.sh
-# Exit:   0 all steps behaved, 1 a step misbehaved, 3 could not run (no git
-#         or python3).
+# Exit:   0 pass, 1 fail, 3 INFRA (missing git or python3).
 
 set -uo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX
