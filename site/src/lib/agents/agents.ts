@@ -255,7 +255,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     install: [
       {
         app: "Claude Code",
-        commands: ["npx wrangler deploy --cwd worker"],
+        commands: ["claude mcp add --transport http leaderbeard https://coloradostartups.org/mcp/leaderbeard"],
         steps: "https://github.com/Colorado-Startups/leaderbeard#quickstart",
       },
     ],
