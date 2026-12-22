@@ -1,6 +1,7 @@
 // Founder ascent tiers (Brand Decision 131, Colorado-Startups/website#163)
 // and waitlist stage mapping. Kept runtime-agnostic so DOM tests and
 // WaitlistForm share the exact same tier definitions without raw dollars.
+import { fireRiveTrigger, setRiveBoolean } from "../media/rive-loader";
 
 export type TierId = "L0" | "L1" | "L2" | "L3" | "L4" | "L5";
 export type ProgressionTrack = "revenue" | "capital";
@@ -13,6 +14,16 @@ export interface TierSpec {
   waitlistStage: WaitlistStageId;
 }
 
+export interface TierAscentPoint {
+  index: number;
+  progress: number;
+  x: number;
+  y: number;
+  elevation: string;
+}
+
+export const TIER_ORDER: readonly TierId[] = ["L0", "L1", "L2", "L3", "L4", "L5"];
+
 export const TIER_SPECS: Record<TierId, TierSpec> = {
   L0: { name: "Trailhead", band: "$0 to $10K", verify: "Self-reported", waitlistStage: "idea" },
   L1: { name: "Foothills", band: "$10K to $200K", verify: "Self-reported", waitlistStage: "launch" },
@@ -20,6 +31,15 @@ export const TIER_SPECS: Record<TierId, TierSpec> = {
   L3: { name: "Timberline", band: "$1M to $10M", verify: "Optional verify", waitlistStage: "growth" },
   L4: { name: "Alpine", band: "$10M to $100M", verify: "Verified badge", waitlistStage: "growth" },
   L5: { name: "14er", band: "$100M+ / Exit", verify: "Verified badge", waitlistStage: "growth" },
+};
+
+export const TIER_ASCENT: Record<TierId, TierAscentPoint> = {
+  L0: { index: 0, progress: 0, x: 84, y: 178, elevation: "5,280 ft" },
+  L1: { index: 1, progress: 0.2, x: 236, y: 154, elevation: "7,500 ft" },
+  L2: { index: 2, progress: 0.4, x: 396, y: 130, elevation: "9,800 ft" },
+  L3: { index: 3, progress: 0.6, x: 558, y: 102, elevation: "11,500 ft" },
+  L4: { index: 4, progress: 0.8, x: 720, y: 74, elevation: "12,800 ft" },
+  L5: { index: 5, progress: 1, x: 876, y: 42, elevation: "14,440 ft" },
 };
 
 export function isTierId(value: string | null | undefined): value is TierId {
@@ -46,9 +66,16 @@ export function wireFounderLevels(root: Element | Document = document): { select
   const ctaEl = root.querySelector<HTMLAnchorElement>("[data-level-cta]");
   const tierBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-tier]")];
   const trackBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-level-track]")];
+  const stageEl = root.querySelector<HTMLElement>("[data-ascent-stage]");
+  const beaconEl = root.querySelector<Element>("[data-ascent-beacon]");
+  const elevationEl = root.querySelector<Element>("[data-ascent-elevation]");
+  const waypoints = [...root.querySelectorAll<Element>("[data-waypoint]")];
+  const bgRive = root.querySelector<HTMLElement>('[data-ascent-rive] [data-rive-canvas], [data-rive-scene="hero-golden"]');
+  const crestRive = root.querySelector<HTMLElement>('[data-ascent-crest] [data-rive-canvas], [data-rive-scene="crest-master"]');
 
-  const sync = () => {
+  const sync = (animate = false) => {
     const info = TIER_SPECS[selectedTier];
+    const ascent = TIER_ASCENT[selectedTier];
     if (titleEl) titleEl.textContent = `${selectedTier} ${info.name} (${trackLabel(selectedTrack)})`;
     if (bandEl) bandEl.textContent = `${info.band} · ${info.verify} · Crest only (no private $$ shown)`;
     if (ctaEl) ctaEl.setAttribute("href", waitlistHref(selectedTier, selectedTrack));
@@ -62,27 +89,48 @@ export function wireFounderLevels(root: Element | Document = document): { select
       b.classList.toggle("pill--on", on);
       b.setAttribute("aria-pressed", String(on));
     }
+    if (stageEl) {
+      stageEl.dataset.activeTier = selectedTier;
+      stageEl.dataset.activeTrack = selectedTrack;
+      stageEl.style.setProperty("--ascent-progress", String(ascent.progress));
+      if (beaconEl) beaconEl.setAttribute("transform", `translate(${ascent.x} ${ascent.y})`);
+      if (elevationEl) elevationEl.textContent = ascent.elevation;
+      for (const wp of waypoints) {
+        const wpTier = wp.getAttribute("data-waypoint");
+        if (!isTierId(wpTier)) continue;
+        const wpIndex = TIER_ASCENT[wpTier].index;
+        const state = wpIndex === ascent.index ? "active" : wpIndex < ascent.index ? "reached" : "ahead";
+        wp.setAttribute("data-state", state);
+      }
+    }
+    if (animate) {
+      fireRiveTrigger(bgRive, "replay");
+      fireRiveTrigger(crestRive, "replay");
+      setRiveBoolean(crestRive, "hover", selectedTier === "L5" || selectedTrack === "capital");
+    }
   };
+
+  sync(false);
 
   for (const b of tierBtns) {
     b.addEventListener("click", () => {
       if (isTierId(b.dataset.tier)) {
         selectedTier = b.dataset.tier;
-        sync();
+        sync(true);
       }
     });
   }
   for (const b of trackBtns) {
     b.addEventListener("click", () => {
       selectedTrack = normalizeTrack(b.dataset.levelTrack);
-      sync();
+      sync(true);
     });
   }
   return {
     select: (tier, track) => {
       selectedTier = tier;
       selectedTrack = track;
-      sync();
+      sync(true);
     },
   };
 }

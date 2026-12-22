@@ -1,13 +1,20 @@
 ---
 import { questEntry, type HubQuestId } from "../../lib/colympus/quests";
+import RiveCanvas from "../media/RiveCanvas.astro";
+import type { RiveSceneId } from "../media/rive-scenes";
 
 interface Props {
   hub: HubQuestId;
   compact?: boolean;
 }
 
+const QUEST_RIVE_SCENES: Partial<Record<string, RiveSceneId>> = {
+  guildalf: "keeper-communitas",
+};
+
 const { hub, compact = false } = Astro.props;
 const { quest, teammate, portrait } = questEntry(hub);
+const riveScene = QUEST_RIVE_SCENES[teammate.slug];
 const showAllLink = !compact && quest.ctaHref !== "/colympus/";
 ---
 
@@ -28,6 +35,17 @@ const showAllLink = !compact && quest.ctaHref !== "/colympus/";
       loading="lazy"
       decoding="async"
     />
+    {riveScene && (
+      <RiveCanvas
+        scene={riveScene}
+        overlay
+        decorative
+        fit="cover"
+        width={72}
+        height={72}
+        class="quest-banner__rive"
+      />
+    )}
   </figure>
   <div class="quest-banner__body">
     <p class="quest-banner__eyebrow">
@@ -66,6 +84,7 @@ const showAllLink = !compact && quest.ctaHref !== "/colympus/";
     padding: var(--s-3) var(--s-4);
   }
   .quest-banner__pic {
+    position: relative;
     flex: none;
     inline-size: 4.5rem;
     block-size: 4.5rem;
@@ -74,6 +93,9 @@ const showAllLink = !compact && quest.ctaHref !== "/colympus/";
     overflow: hidden;
     background: var(--c-surface-2);
     box-shadow: 0 0 0 var(--line-bold) var(--c-accent);
+  }
+  .quest-banner__pic > :global(.quest-banner__rive) {
+    z-index: 2;
   }
   .quest-banner__pic img {
     display: block;
