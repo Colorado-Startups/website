@@ -1,4 +1,9 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { InvestorSchema } from "@cs/shared";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 import {
   ACTIVITY_FORMULA,
@@ -13,7 +18,7 @@ import {
 } from "../../../src/lib/regions/activity";
 import { buildContributorRegionMap } from "../../../src/lib/leaderboard/contributors";
 import { regionMarkdown, regionsMarkdown } from "../../../src/lib/regions/markdown";
-import { REGIONS } from "../../../src/lib/regions/match";
+import { assignRegionPlacement, REGIONS } from "../../../src/lib/regions/match";
 
 describe("activity math", () => {
   it("deduplicates investor firms and investor-type resource cards by normalized name", () => {
@@ -365,5 +370,28 @@ describe("activity math", () => {
     expect(singleMd).toContain(`# ${REGIONS[0]!.name}`);
     expect(singleMd).toContain("Activity rank: #1 of 7");
     expect(singleMd).toContain("sponsors 1, mentors 1, contributors 0");
+  });
+
+  it("places west-slope-angels in helios-mesa so Region Games credits Helios Mesa", () => {
+    const firmsDir = path.resolve(import.meta.dirname, "../../../../data/investors/firms");
+    const firms = readdirSync(firmsDir)
+      .filter((f) => f.endsWith(".yaml"))
+      .sort()
+      .map((f) => InvestorSchema.parse(parse(readFileSync(path.join(firmsDir, f), "utf8"))));
+
+    const wsa = firms.find((f) => f.id === "west-slope-angels");
+    expect(wsa).toBeDefined();
+    expect(
+      assignRegionPlacement({ id: wsa!.id, region: wsa!.region, city: wsa!.hq_city, lat: wsa!.lat, lon: wsa!.lon }, REGIONS),
+    ).toEqual({
+      region: "helios-mesa",
+      placement: "inside",
+    });
+
+    const helios = dedupeRegionInvestors("helios-mesa", firms, [], REGIONS);
+    expect(helios.firms.map((f) => f.id)).toContain("west-slope-angels");
+    expect(countRegionInvestors("helios-mesa", firms, [], REGIONS)).toBeGreaterThanOrEqual(1);
+    const genome = dedupeRegionInvestors("genome-basin", firms, [], REGIONS);
+    expect(genome.firms.map((f) => f.id)).not.toContain("west-slope-angels");
   });
 });

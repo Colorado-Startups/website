@@ -36,7 +36,9 @@
     "lint:selftest": "python3 04_tools/cs_site_lint.py --self-test && python3 04_tools/contract_test.py && bash 04_tools/hook_selftest.sh && node scripts/tmp-leak-check.mjs --self-test",
     "secrets": "secretlint \"**/*\"",
     "brand:pull": "node scripts/brand/pull.mjs",
-    "brand:check": "node scripts/brand/pull.mjs --self-test && node scripts/brand/pull.mjs --check"
+    "brand:check": "node scripts/brand/pull.mjs --self-test && node scripts/brand/pull.mjs --check",
+    "resources:sync": "node scripts/canvas/sync-from-resources.mjs",
+    "resources:check": "node scripts/canvas/sync-from-resources.mjs --check"
   },
   "devDependencies": {
     "@fontsource/aileron": "5.3.0",
