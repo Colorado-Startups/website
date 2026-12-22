@@ -72,6 +72,7 @@ const TYPES = {
   ".pdf": "application/pdf",
   ".zip": "application/zip",
   ".ics": "text/calendar; charset=utf-8",
+  ".wasm": "application/wasm",
   ".webmanifest": "application/manifest+json",
 };
 const contentType = (path) => {
