@@ -394,4 +394,71 @@ describe("activity math", () => {
     const genome = dedupeRegionInvestors("genome-basin", firms, [], REGIONS);
     expect(genome.firms.map((f) => f.id)).not.toContain("west-slope-angels");
   });
+
+  it("counts every verified investor firm exactly once across all 7 regions plus elsewhere without duplicating resource cards", () => {
+    const firmsDir = path.resolve(import.meta.dirname, "../../../../data/investors/firms");
+    const firms = readdirSync(firmsDir)
+      .filter((f) => f.endsWith(".yaml"))
+      .sort()
+      .map((f) => InvestorSchema.parse(parse(readFileSync(path.join(firmsDir, f), "utf8"))));
+
+    const resBase = path.resolve(import.meta.dirname, "../../../../data/resources");
+    const cards: Array<{
+      id: string;
+      name: string;
+      url: string;
+      stage: string;
+      substage: string;
+      city: string;
+      type: string;
+      description: string;
+      status: string;
+      lat?: number;
+      lon?: number;
+    }> = [];
+    for (const stage of readdirSync(resBase)) {
+      const stageDir = path.join(resBase, stage);
+      if (!stageDir || !/^(idea|launch|growth|support)$/.test(stage)) continue;
+      for (const f of readdirSync(stageDir).filter((x) => x.endsWith(".yaml")).sort()) {
+        const parsed = parse(readFileSync(path.join(stageDir, f), "utf8")) as Record<string, unknown>;
+        if (parsed.type === "investor" && (parsed.status ?? "active") === "active") {
+          cards.push(parsed as never);
+        }
+      }
+    }
+
+    const buckets = [...REGIONS.map((r) => r.id), "elsewhere"] as const;
+    const seenFirmIds = new Set<string>();
+    const firmNames = new Set(firms.map((f) => nameKey(f.name)));
+    const firmUrls = new Set(firms.map((f) => normalizeUrl(f.website)).filter((u): u is string => Boolean(u)));
+    const extraCardIds = new Set<string>();
+    const regionFirmCounts: Record<string, number> = {};
+
+    for (const bucket of buckets) {
+      const res = dedupeRegionInvestors(bucket, firms, cards as never, REGIONS);
+      regionFirmCounts[bucket] = res.firms.length;
+      for (const firm of res.firms) {
+        expect(seenFirmIds.has(firm.id), `firm ${firm.id} counted more than once`).toBe(false);
+        seenFirmIds.add(firm.id);
+      }
+      for (const card of res.extraCards) {
+        expect(firmNames.has(nameKey(card.name)), `extra card ${card.id} duplicates firm name`).toBe(false);
+        const cu = normalizeUrl(card.url);
+        if (cu) {
+          expect(firmUrls.has(cu), `extra card ${card.id} duplicates firm URL ${cu}`).toBe(false);
+        }
+        expect(extraCardIds.has(card.id), `extra card ${card.id} counted more than once`).toBe(false);
+        extraCardIds.add(card.id);
+      }
+    }
+
+    expect(seenFirmIds.size).toBe(firms.length);
+    expect(regionFirmCounts["helios-mesa"]).toBeGreaterThanOrEqual(1);
+    expect(regionFirmCounts["fusion-canyon"]).toBeGreaterThanOrEqual(1);
+    expect(regionFirmCounts["space-peak"]).toBeGreaterThanOrEqual(2);
+    expect(regionFirmCounts["aero-plateau"]).toBeGreaterThanOrEqual(2);
+    expect(regionFirmCounts["genome-basin"]).toBeGreaterThanOrEqual(10);
+    expect(regionFirmCounts["photon-mountain"]).toBeGreaterThanOrEqual(45);
+    expect(regionFirmCounts["therma-caldera"]).toBeGreaterThanOrEqual(2);
+  });
 });
