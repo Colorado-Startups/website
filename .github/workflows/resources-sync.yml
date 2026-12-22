@@ -1,0 +1,91 @@
+name: resources-sync
+
+# ADVISORY. No ruleset requires this check. Runs on repository_dispatch from
+# Colorado-Startups/resources, weekly on Monday UTC, or on manual dispatch to
+# keep data/resources/ synchronized and check the AI Search corpus budget with
+# --dry-run only (never writes to AI Search in CI).
+
+on:
+  repository_dispatch:
+    types: [resources-sync]
+  schedule:
+    - cron: "47 7 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: resources-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-resources:
+    name: sync-resources
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
+
+      - name: Sync canonical resource records from Resources feed
+        run: node scripts/canvas/sync-from-resources.mjs
+
+      - name: Dry-run AI Search corpus budget check
+        run: node scripts/canvas/sync-corpus.mjs resourcus --dry-run
+
+      - name: Check for resource changes
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain -- data/resources)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          if git ls-remote --exit-code --heads origin chore/resources-sync >/dev/null 2>&1; then
+            echo "has_remote=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_remote=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update resource sync PR
+        if: steps.changes.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_REMOTE: ${{ steps.changes.outputs.has_remote }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$HAS_REMOTE" = "true" ]; then
+            tmp_dir="$RUNNER_TEMP/resources-sync-copy"
+            rm -rf "$tmp_dir"
+            cp -R data/resources "$tmp_dir"
+            git fetch origin chore/resources-sync
+            git checkout -- data/resources
+            git clean -fd -- data/resources
+            git checkout -B chore/resources-sync FETCH_HEAD
+            rm -rf data/resources
+            cp -R "$tmp_dir" data/resources
+          else
+            git checkout -B chore/resources-sync
+          fi
+          git add -A -- data/resources
+          if git diff --cached --quiet -- data/resources; then
+            echo "chore/resources-sync already matches synced data/resources."
+            exit 0
+          fi
+          git commit -s -m "chore(resources): sync canonical resource records"
+          git push origin chore/resources-sync
+          if [ "$(gh pr list --repo "$GITHUB_REPOSITORY" --head chore/resources-sync --state open --json number --jq length)" = "0" ]; then
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head chore/resources-sync \
+              --title "chore(resources): sync canonical resource records" \
+              --body "Automated sync of \`data/resources/\` from \`Colorado-Startups/resources\` via \`scripts/canvas/sync-from-resources.mjs\`. AI Search corpus check ran in \`--dry-run\` mode only."
+          fi

@@ -5,6 +5,7 @@ Tools that check resource links and keep the Resourcus corpus in step with [`dat
 | Script | What it does | Network |
 | --- | --- | --- |
 | [`check-links.mjs`](check-links.mjs) | Checks suggested links, or every record's link with `--records`, and lists what needs a look; changes no file | Status checks only |
+| [`sync-from-resources.mjs`](sync-from-resources.mjs) | Syncs canonical records from `Colorado-Startups/resources` (live Pages feed or `--from-dir`) into `data/resources/` in canonical YAML order; `--check` fails on drift | GET to `colorado-startups.github.io` unless `--from-dir` |
 | [`sync-corpus.mjs`](sync-corpus.mjs) | Uploads one markdown document per active resource to the AI Search instance's built-in storage, upserts by content hash and deletes orphans | Only without `--dry-run`, with Paul's token |
 | [`lib/`](lib/) | The pieces the scripts use; unit-tested in [`site/test/unit/l3/`](../../site/test/unit/l3/) | |
 

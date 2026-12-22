@@ -5,7 +5,7 @@ stage: idea
 substage: educate
 city: Aurora
 type: university
-description: "Technology transfer, patent licensing, faculty venture creation, and clinical commercialization gateway at the University of Colorado Anschutz Medical Campus in Aurora."
+description: Technology transfer, patent licensing, faculty venture creation, and clinical commercialization gateway at the University of Colorado Anschutz Medical Campus in Aurora.
 tags:
   - university
   - life-sciences
@@ -16,7 +16,7 @@ source: cs
 status: active
 last_checked: "2026-12-10"
 added: "2026-12-09"
-address: "1890 N Revere Ct, Aurora, Colorado 80045"
+address: 1890 N Revere Ct, Aurora, Colorado 80045
 lat: 39.74464
 lon: -104.841952
-geo_source: "https://www.cuanschutz.edu/innovations"
+geo_source: https://www.cuanschutz.edu/innovations
