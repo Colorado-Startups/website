@@ -33,6 +33,12 @@ export function loadSite(root: string, id: string): SiteFile {
   return site;
 }
 
+/** Path to a region site's pinned Brand favicon.ico under `root`. */
+export function regionFaviconPath(root: string, id: string): string {
+  const site = loadSite(root, id);
+  return join(root, "site/public/art/brand/favicons", site.id, "favicon.ico");
+}
+
 /** The files scripts/sources/pull.mjs wrote to `dir`, as the tabs read them. */
 export function loadData(dir: string): Data {
   const file = (name: string) => {

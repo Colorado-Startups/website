@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +8,7 @@ import { test } from "node:test";
 
 import { mainNav } from "@cs/webseidon/nav";
 
-import { loadData, loadSite, tabGroups } from "../src/site.ts";
+import { loadData, loadSite, regionFaviconPath, tabGroups } from "../src/site.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const contract = JSON.parse((await import("node:fs")).readFileSync(join(root, "sites/contract.json"), "utf8"));
@@ -56,4 +57,22 @@ test("regional /community/ page links to the Contributor Leaderboard and rating 
   assert.match(communityAstro, /https:\/\/coloradostartups\.org\/contributors\//);
   assert.match(communityAstro, /https:\/\/coloradostartups\.org\/contributors\/rate\//);
   assert.match(communityAstro, /https:\/\/github\.com\/Colorado-Startups\/\$\{site\.id\}/);
+});
+
+test("every regional site has a locked Brand favicon.ico served at /favicon.ico", () => {
+  const lock = JSON.parse(readFileSync(join(root, "brand.lock.json"), "utf8")) as {
+    files: Record<string, string>;
+  };
+  for (const id of contract.sites.filter((s: string) => s !== "main")) {
+    const icoPath = regionFaviconPath(root, id);
+    assert.equal(existsSync(icoPath), true, `missing favicon for ${id}: ${icoPath}`);
+    const buf = readFileSync(icoPath);
+    assert.deepEqual([...buf.subarray(0, 4)], [0, 0, 1, 0], `${id} favicon is not a valid ICO`);
+    const digest = createHash("sha256").update(buf).digest("hex");
+    assert.equal(digest, lock.files[`dist/favicons/${id}/favicon.ico`], `${id} favicon sha256 mismatch`);
+  }
+  assert.equal(existsSync(join(root, "region/src/pages/favicon.ico.ts")), true);
+  const layout = readFileSync(join(root, "region/src/layouts/RegionLayout.astro"), "utf8");
+  assert.match(layout, /<link rel="icon" href="\/favicon\.ico"/);
+  assert.throws(() => regionFaviconPath(root, "main"), /no region/);
 });

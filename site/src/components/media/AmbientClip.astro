@@ -12,6 +12,7 @@ interface Props {
   decorative?: boolean;
   alt?: string;
   showToggle?: boolean;
+  deferUntilIdle?: boolean;
   class?: string;
 }
 
@@ -22,18 +23,20 @@ const {
   decorative = true,
   alt = "",
   showToggle = false,
+  deferUntilIdle = false,
   class: extra,
 } = Astro.props;
 
 const meta = AMBIENT_CLIPS[clip];
 const posterUrl = poster ?? meta.poster;
-const cssPosterStyle = posterMode === "css" && posterUrl ? `background-image: url("${posterUrl}")` : undefined;
+const cssPosterStyle = posterMode === "css" && posterUrl ? `--ambient-poster: url("${posterUrl}")` : undefined;
 ---
 
 <div
   class:list={["ambient-clip", posterMode === "css" && "ambient-clip--css-poster", extra]}
   data-ambient-clip
   data-clip-id={clip}
+  data-clip-defer={deferUntilIdle ? "true" : undefined}
   style={cssPosterStyle}
   aria-hidden={decorative && !showToggle ? "true" : undefined}
 >
@@ -70,6 +73,7 @@ const cssPosterStyle = posterMode === "css" && posterUrl ? `background-image: ur
     overflow: hidden;
   }
   .ambient-clip--css-poster {
+    background-image: var(--ambient-poster);
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;

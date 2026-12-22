@@ -395,4 +395,48 @@ describe("initAmbientClips", () => {
     dispose();
     expect(fake.disconnect).toHaveBeenCalledTimes(1);
   });
+
+  it("defers observation until idle when data-clip-defer is set and cancels on dispose", () => {
+    const { document, container } = setupDom();
+    container.dataset.clipDefer = "true";
+    const fake = makeFakeObserverFactory();
+    const cancel = vi.fn();
+    let runIdle: (() => void) | undefined;
+
+    const dispose = initAmbientClips(document, {
+      matchMedia: () => ({ matches: false }),
+      createObserver: fake.createObserver,
+      isHidden: () => false,
+      scheduleIdle: (cb) => {
+        runIdle = cb;
+        return cancel;
+      },
+    });
+
+    expect(fake.observed).toHaveLength(0);
+    expect(runIdle).toBeDefined();
+    runIdle?.();
+    expect(fake.observed).toEqual([container]);
+
+    dispose();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(fake.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("never calls play on a hidden ambient clip container", async () => {
+    const { document, container, play, pause } = setupDom();
+    const fake = makeFakeObserverFactory();
+
+    initAmbientClips(document, {
+      matchMedia: () => ({ matches: false }),
+      createObserver: fake.createObserver,
+      isHidden: () => true,
+    });
+
+    fake.trigger(container, true);
+    await flushMicrotasks();
+    expect(play).not.toHaveBeenCalled();
+    expect(pause).toHaveBeenCalled();
+    expect(container.dataset.clipPlaying).toBeUndefined();
+  });
 });

@@ -130,6 +130,13 @@
     "dist/3d/aero-plateau-poster.jpg": "3983938fb9faf91db27bbfe1efa3b4a2d112b8380b7741ef922db5391eb043ed",
     "dist/3d/therma-caldera.glb": "2cb716c5d3d3b1f65289180e089e5c7d1c4854f6b0f8f59ca0f18837d12b17c4",
     "dist/3d/therma-caldera-poster.jpg": "e6d6c11fa540dd2ea25ade80e76fd24471ba626d6fc328a2d10abb073283e764",
-    "dist/social/leaderbeard.jpg": "b0e6bca7bdc1cd637f1962c81d47cff4d342fe431d7962134e7f6bfda88bcae7"
+    "dist/social/leaderbeard.jpg": "b0e6bca7bdc1cd637f1962c81d47cff4d342fe431d7962134e7f6bfda88bcae7",
+    "dist/favicons/aero-plateau/favicon.ico": "a086379fcea8ddb632e55c42d9e1632965c92732ff8b1f5e6df78396c8fe1b22",
+    "dist/favicons/fusion-canyon/favicon.ico": "edeeb29c8497bd29cee47acdee0805dd7cf057803d9499de80fb4880cefcb2fa",
+    "dist/favicons/genome-basin/favicon.ico": "afe93b761ed695f71306496bee3c2c89afd714132887e7c4957fc6eb157c4a48",
+    "dist/favicons/helios-mesa/favicon.ico": "7333bd73e095ab84983eac6a9e05460e77291def56665354e8ed3e5b964204a4",
+    "dist/favicons/photon-mountain/favicon.ico": "b1ba9de8f257288ab6a03ef04b57f2e3b395115ee7831fc651d5b2686fabe3bb",
+    "dist/favicons/space-peak/favicon.ico": "c61f5624e373b671e845823c4fdd15060125b1096743d9f873249dc504fb361d",
+    "dist/favicons/therma-caldera/favicon.ico": "f5edd23256eb1f7de8cf63ca42a628ae078db3de018c88195fc8bea105374db7"
   }
 }

@@ -173,9 +173,10 @@ const hits = zone
           widths={[640, 960, 1280]}
           sizes={sizes ?? "(max-width: 760px) calc(100vw - 48px), 640px"}
           format="webp"
-          quality={55}
+          quality={42}
           alt=""
           loading={priority ? "eager" : "lazy"}
+          decoding={priority ? "sync" : "async"}
           fetchpriority={priority ? "high" : undefined}
         />
         <div class="colorado-map__drawing colorado-map__drawing--full">
@@ -213,7 +214,7 @@ const hits = zone
               <a class="colorado-map__hit colorado-map__hit--zone" href={`/regions/${h.id}/`} style={h.style} data-zone={h.id} aria-label={`${h.name} on the map`} {...opens(h.id)} />
               <div class="colorado-map__card" data-zone={h.id} style={`--region-color: ${REGION_COLORS[h.id]}`} aria-hidden="true">
                 {h.crest ? (
-                  <img class="colorado-map__crest" src={h.crest.src} srcset={h.crest.srcset} sizes="56px" width="56" height="56" alt="" loading="lazy" decoding="async" />
+                  <img class="colorado-map__crest" src={h.crest.src} srcset={h.crest.srcset} sizes="56px" width="56" height="56" alt="" loading="lazy" decoding="async" fetchpriority="low" />
                 ) : (
                   <CrestShield region={h.id} alt={REGION_CREST_ALT[h.id as RegionId]} class="colorado-map__crest" size={56} />
                 )}

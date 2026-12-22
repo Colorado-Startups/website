@@ -26,6 +26,7 @@ import Button from "../../ui/Button.astro";
         posterMode="css"
         decorative
         showToggle
+        deferUntilIdle
         class="hero__backdrop"
       />
       <div class="hero__veil" aria-hidden="true"></div>
@@ -84,6 +85,7 @@ import Button from "../../ui/Button.astro";
      Pause/Play button can stack above the veil and wind arcs. */
   .hero__stage > :global(.hero__backdrop) {
     display: none;
+    background-image: none;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -209,6 +211,12 @@ import Button from "../../ui/Button.astro";
     }
     .hero__stage > :global(.hero__backdrop) {
       display: block;
+      background-image: url("/art/brand/boulder-720.webp");
+    }
+    @media (min-width: 64rem) {
+      .hero__stage > :global(.hero__backdrop) {
+        background-image: var(--ambient-poster);
+      }
     }
     .hero h1 {
       font-size: clamp(var(--t-step-3), 4.5vw, var(--t-step-5));
