@@ -7,6 +7,7 @@ import { WAYS_IN } from "@cs/shared";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
+import CrestViewer3D from "../components/media/CrestViewer3D.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   buyState,
@@ -203,7 +204,22 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     </div>
   </section>
 
-  <section class="section section--band" id="how-it-works" aria-labelledby="how-title">
+  <section class="section section--band" id="crest" aria-labelledby="crest-title">
+    <div class="wrap stack">
+      <h2 id="crest-title">Colorado Startups 3D Crest</h2>
+      <p>
+        Rotate the sculpted emblem of Colorado Startups and the Founders Guild. It loads lazily when scrolled into view
+        or when you press Inspect in 3D.
+      </p>
+      <CrestViewer3D
+        id="colorado-startups"
+        title="Colorado Startups master crest"
+        caption="The master crest of Colorado Startups and the Founders Guild. Click Inspect in 3D or scroll into view to rotate the sculpted emblem."
+      />
+    </div>
+  </section>
+
+  <section class="section section--lit" id="how-it-works" aria-labelledby="how-title">
     <div class="wrap stack">
       <h2 id="how-title">How Colympus works</h2>
       <div class="cap-grid" data-capabilities>
@@ -219,7 +235,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     </div>
   </section>
 
-  <section class="section section--lit" id="platforms" aria-labelledby="platforms-title">
+  <section class="section section--band" id="platforms" aria-labelledby="platforms-title">
     <div class="wrap stack">
       <h2 id="platforms-title">Platforms and open source</h2>
       <p>Colympus runs on macOS, Windows, and Linux. Download the Colympus app free ($0) and join the Colorado Startups Founders Guild to build with other founders in the state.</p>
@@ -258,7 +274,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     </div>
   </section>
 
-  <section class="section section--band" id="privacy-and-security" aria-labelledby="privacy-title">
+  <section class="section section--lit" id="privacy-and-security" aria-labelledby="privacy-title">
     <div class="wrap stack">
       <h2 id="privacy-title">Privacy, BYOK, and zero telemetry</h2>
       <p>
@@ -301,6 +317,7 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
   }
   #download,
   #teammates,
+  #crest,
   #how-it-works,
   #platforms,
   #privacy-and-security {
@@ -358,6 +375,29 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
     display: flex;
     flex-direction: column;
     gap: var(--s-3);
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    border-top: var(--size-ledge) solid var(--c-accent);
+    transition:
+      translate 140ms ease-out,
+      border-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  .shop-card:hover,
+  .shop-card:focus-within {
+    border-color: var(--c-accent);
+    box-shadow: var(--sh-edge), var(--sh-ledge-gold), var(--sh-glow);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shop-card:hover {
+      translate: 0 -2px;
+    }
+  }
+  .shop-card__price {
+    padding: var(--s-2) var(--s-3);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-molten) 70%, var(--c-ground));
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-accent-ledge) 32%, var(--c-rule));
+    color: var(--c-text);
   }
   .shop-card > p {
     margin: 0;
@@ -408,18 +448,34 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
   }
   .table-scroll {
     overflow-x: auto;
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
   }
   .colympus-table {
     width: 100%;
     border-collapse: collapse;
-    background: var(--c-surface);
+    background: var(--c-ground);
+  }
+  .colympus-table thead th {
+    background: linear-gradient(180deg, var(--c-surface) 0%, var(--c-surface-2) 100%);
+    font-size: var(--t-step--1);
+    color: var(--c-text);
+    border-bottom: var(--line-edge) solid var(--c-stone-edge);
+  }
+  .colympus-table tbody tr:hover {
+    background: color-mix(in oklab, var(--c-molten) 40%, var(--c-ground));
   }
   .colympus-table th,
   .colympus-table td {
     text-align: left;
     vertical-align: top;
-    padding: var(--s-2) var(--s-3);
+    padding: var(--s-3) var(--s-4);
     border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .colympus-table tbody tr:last-child > * {
+    border-bottom: 0;
   }
   .colympus-table code {
     overflow-wrap: anywhere;

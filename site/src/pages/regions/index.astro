@@ -98,7 +98,7 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="section section--lit" aria-labelledby="side-by-side">
+  <section class="section section--stone" aria-labelledby="side-by-side">
     <div class="wrap">
       <h2 id="side-by-side">The regions side by side</h2>
       <p class="lede">Seven equals, in their fixed order. Each bar compares one tally across the seven.</p>
@@ -117,7 +117,7 @@ const jsonLd = {
 
   <section class="section section--lit" aria-labelledby="how-title">
     <div class="wrap how">
-      <div>
+      <div class="panel how__card">
         <h2 id="how-title">How the regions work</h2>
         <ul class="how__list" role="list">
           <li><strong>1 Connector</strong> per region. A person, never an AI keeper.</li>
@@ -129,7 +129,7 @@ const jsonLd = {
         </div>
         <p class="meta" id="slack-note">{SLACK_JOIN.note}</p>
       </div>
-      <div class="elsewhere">
+      <div class="panel elsewhere">
         <h2 id="elsewhere">Elsewhere in Colorado</h2>
         <p>
           Building in Pueblo, Steamboat Springs, Alamosa or anywhere else in Colorado? You are part of this community too.
@@ -178,8 +178,13 @@ const jsonLd = {
   .how {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-7);
-    align-items: start;
+    gap: var(--s-5);
+    align-items: stretch;
+  }
+  .how__card,
+  .elsewhere {
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    border-top: var(--size-ledge) solid var(--c-accent);
   }
   .how__list {
     display: grid;

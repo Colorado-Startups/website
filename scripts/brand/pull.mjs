@@ -31,6 +31,7 @@ export const DATA_OUT = "data/brand";
 export const RIVE_OUT = "site/public/art/brand/rive";
 export const RIVE_DATA_OUT = "data/brand/rive";
 export const CLIPS_DATA_OUT = "data/brand/clips";
+export const THREED_OUT = "site/public/art/brand/3d";
 export const WIDTHS = [720, 1440];
 export const SIZES = "sizes.json";
 // Locked files the build reads but the site never serves.
@@ -40,6 +41,7 @@ export function outDir(path) {
   if (DATA_ONLY.has(path)) return DATA_OUT;
   if (path.startsWith("dist/rive/")) return path.endsWith(".json") ? RIVE_DATA_OUT : RIVE_OUT;
   if (path.startsWith("dist/clips/") && path.endsWith(".json")) return CLIPS_DATA_OUT;
+  if (path.startsWith("dist/3d/")) return THREED_OUT;
   return OUT;
 }
 
@@ -53,7 +55,7 @@ export const LOGO_WIDTHS = [48, 96, 144];
 // slot. Favicons, app icons, the large emblem and tokens.json keep their own
 // format for the platforms and tools that read them.
 export function sizesFor(path, width) {
-  if (path.startsWith("dist/rive/") || path.startsWith("dist/clips/")) return null;
+  if (path.startsWith("dist/rive/") || path.startsWith("dist/clips/") || path.startsWith("dist/3d/")) return null;
   if (!/\.(png|jpe?g|webp)$/i.test(path)) return null;
   if (path.startsWith("dist/logo/")) return path.endsWith("/emblem-512.png") ? LOGO_WIDTHS : null;
   return widthsFor(width);
@@ -158,6 +160,8 @@ function selfTest() {
     const clipWebm = Buffer.from("webm");
     const clipPoster = Buffer.from("clip-poster");
     const clipJson = Buffer.from('{"clip":"crest-master"}');
+    const crestGlb = Buffer.from("glb");
+    const crestPoster = Buffer.from("crest-poster");
     const mediaLock = {
       ...guideLock,
       files: {
@@ -168,15 +172,19 @@ function selfTest() {
         "dist/clips/crest-master.webm": sha256(clipWebm),
         "dist/clips/crest-master-poster.jpg": sha256(clipPoster),
         "dist/clips/crest-master.json": sha256(clipJson),
+        "dist/3d/colorado-startups.glb": sha256(crestGlb),
+        "dist/3d/colorado-startups-poster.jpg": sha256(crestPoster),
       },
     };
-    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT]) mkdirSync(join(dir, d), { recursive: true });
+    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT, THREED_OUT]) mkdirSync(join(dir, d), { recursive: true });
     writeFileSync(join(dir, RIVE_OUT, "crest-master.riv"), riveBin);
     writeFileSync(join(dir, RIVE_OUT, "crest-master-poster.jpg"), rivePoster);
     writeFileSync(join(dir, RIVE_DATA_OUT, "crest-master.json"), riveJson);
     writeFileSync(join(dir, OUT, "crest-master.webm"), clipWebm);
     writeFileSync(join(dir, OUT, "crest-master-poster.jpg"), clipPoster);
     writeFileSync(join(dir, CLIPS_DATA_OUT, "crest-master.json"), clipJson);
+    writeFileSync(join(dir, THREED_OUT, "colorado-startups.glb"), crestGlb);
+    writeFileSync(join(dir, THREED_OUT, "colorado-startups-poster.jpg"), crestPoster);
     const targets = Object.keys(mediaLock.files).map((p) => join(outDir(p), basename(p)));
     const mediaRouted =
       outDir("dist/rive/crest-master.riv") === RIVE_OUT &&
@@ -185,12 +193,16 @@ function selfTest() {
       outDir("dist/clips/crest-master.webm") === OUT &&
       outDir("dist/clips/crest-master-poster.jpg") === OUT &&
       outDir("dist/clips/crest-master.json") === CLIPS_DATA_OUT &&
+      outDir("dist/3d/colorado-startups.glb") === THREED_OUT &&
+      outDir("dist/3d/colorado-startups-poster.jpg") === THREED_OUT &&
       sizesFor("dist/rive/crest-master.riv", 600) === null &&
       sizesFor("dist/rive/crest-master-poster.jpg", 600) === null &&
       sizesFor("dist/rive/crest-master.json", 600) === null &&
       sizesFor("dist/clips/crest-master.webm", 600) === null &&
       sizesFor("dist/clips/crest-master-poster.jpg", 600) === null &&
       sizesFor("dist/clips/crest-master.json", 600) === null &&
+      sizesFor("dist/3d/colorado-startups.glb", 600) === null &&
+      sizesFor("dist/3d/colorado-startups-poster.jpg", 600) === null &&
       new Set(targets).size === targets.length &&
       checkFiles(mediaLock, dir).length === 0;
     rmSync(join(dir, OUT, sizeName("a.jpg", 960)));

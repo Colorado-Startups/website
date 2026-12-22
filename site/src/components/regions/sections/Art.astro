@@ -26,6 +26,10 @@ import { REGIONS } from "../../../lib/regions/match";
 import { firstStops, honoreesIn, inRegion, organizerFor, regionFilterHref, regionSeatHref, spread } from "../../../lib/regions/page";
 import { hotspotCards, CARD_COMPANIES, CARD_RESOURCES } from "../hotspots";
 import RegionArt from "../RegionArt.astro";
+import CrestViewer3D from "../../media/CrestViewer3D.astro";
+import { CREST_3D_MODELS } from "../../media/crest-models";
+import { REGION_CREST_ALT } from "../../art/keepers";
+import { REGION_COLORS } from "../../../lib/regions/map";
 
 interface Props {
   region: Region;
@@ -85,6 +89,15 @@ const cards = hotspotCards({
     <h2 id="painting">{region.name} as a painting</h2>
     <p class="painting__note">Our art shows these real places as a sunlit Colorado tech frontier with strategy-game landmarks. Each marker opens what's here.</p>
     <RegionArt region={region} size="hero" loading="lazy" hotspots={cards} />
+    <div class="region-crest">
+      <h3 id="region-crest">{CREST_3D_MODELS[region.id].glb ? `${region.name} 3D crest` : `${region.name} crest`}</h3>
+      <CrestViewer3D
+        id={region.id}
+        title={`${region.name} crest`}
+        caption={REGION_CREST_ALT[region.id]}
+        accentColor={REGION_COLORS[region.id]}
+      />
+    </div>
   </div>
 </section>
 
@@ -92,5 +105,13 @@ const cards = hotspotCards({
   .painting__note {
     margin: 0 0 var(--s-4);
     color: var(--c-text-dim);
+  }
+  .region-crest {
+    margin-top: var(--s-7);
+    display: grid;
+    gap: var(--s-4);
+  }
+  .region-crest h3 {
+    margin: 0;
   }
 </style>
