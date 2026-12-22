@@ -63,7 +63,7 @@ describe("/colympus/ config", () => {
     expect(IAP_TIERS.map((t) => t.price)).toEqual(["$0", "$99.99", "$499.99", "$0"]);
   });
 
-  it("lists all 10 teammates with existing portrait webps on disk and valid appPage files", () => {
+  it("lists all 10 teammates with canonical /art/avatars/*.png portraits on disk and valid appPage files", () => {
     expect(TEAMMATES).toHaveLength(10);
     const appPages = TEAMMATES.filter((t) => t.appPage !== null);
     expect(appPages).toHaveLength(9);
@@ -71,8 +71,9 @@ describe("/colympus/ config", () => {
     for (const t of TEAMMATES) {
       const pic = teammatePortrait(t);
       expect(pic.alt).toContain("AI agent");
-      expect(existsSync(path.join(repo, "site/public/art/brand", `${t.artKey}-720.webp`)), `${t.slug} 720`).toBe(true);
-      expect(existsSync(path.join(repo, "site/public/art/brand", `${t.artKey}-1280.webp`)), `${t.slug} 1280`).toBe(true);
+      expect(pic.src).toBe(`/art/avatars/${t.slug}.png`);
+      expect(pic.srcset).toBe(`/art/avatars/${t.slug}.png 512w`);
+      expect(existsSync(path.join(repo, "site/public/art/avatars", `${t.slug}.png`)), `${t.slug}.png`).toBe(true);
       if (t.appPage) {
         const slug = t.appPage.replace(/^\/|\/$/g, "");
         expect(existsSync(path.join(repo, "site/src/pages", `${slug}.astro`)), t.appPage).toBe(true);

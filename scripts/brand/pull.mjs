@@ -32,17 +32,25 @@ export const RIVE_OUT = "site/public/art/brand/rive";
 export const RIVE_DATA_OUT = "data/brand/rive";
 export const CLIPS_DATA_OUT = "data/brand/clips";
 export const THREED_OUT = "site/public/art/brand/3d";
+export const FAVICONS_OUT = "site/public/art/brand/favicons";
 export const WIDTHS = [720, 1440];
 export const SIZES = "sizes.json";
 // Locked files the build reads but the site never serves.
 const DATA_ONLY = new Set(["dist/brand.json"]);
-/** The folder a locked file is written to, keeping rive and clip basenames separate. */
+const REGION_FAVICON_RE = /^dist\/favicons\/([a-z0-9-]+)\/favicon\.ico$/;
+/** The folder a locked file is written to, keeping rive, clip and favicon basenames separate. */
 export function outDir(path) {
   if (DATA_ONLY.has(path)) return DATA_OUT;
   if (path.startsWith("dist/rive/")) return path.endsWith(".json") ? RIVE_DATA_OUT : RIVE_OUT;
   if (path.startsWith("dist/clips/") && path.endsWith(".json")) return CLIPS_DATA_OUT;
   if (path.startsWith("dist/3d/")) return THREED_OUT;
+  if (REGION_FAVICON_RE.test(path)) return FAVICONS_OUT;
   return OUT;
+}
+/** Destination filename for a locked file, mapping regional favicons to <region-id>.ico. */
+export function destName(path) {
+  const m = path.match(REGION_FAVICON_RE);
+  return m ? `${m[1]}.ico` : basename(path);
 }
 
 export const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -55,7 +63,7 @@ export const LOGO_WIDTHS = [48, 96, 144];
 // slot. Favicons, app icons, the large emblem and tokens.json keep their own
 // format for the platforms and tools that read them.
 export function sizesFor(path, width) {
-  if (path.startsWith("dist/rive/") || path.startsWith("dist/clips/") || path.startsWith("dist/3d/")) return null;
+  if (path.startsWith("dist/rive/") || path.startsWith("dist/clips/") || path.startsWith("dist/3d/") || path.startsWith("dist/favicons/")) return null;
   if (!/\.(png|jpe?g|webp)$/i.test(path)) return null;
   if (path.startsWith("dist/logo/")) return path.endsWith("/emblem-512.png") ? LOGO_WIDTHS : null;
   return widthsFor(width);
@@ -85,13 +93,14 @@ export function checkFiles(lock, root = ROOT) {
   const sizesFile = join(root, OUT, SIZES);
   const sizes = existsSync(sizesFile) ? JSON.parse(readFileSync(sizesFile, "utf8")) : {};
   for (const [path, want] of Object.entries(lock.files)) {
-    const file = join(root, outDir(path), basename(path));
-    if (!existsSync(file)) { problems.push(`${basename(path)}: missing; run npm run brand:pull`); continue; }
+    const name = destName(path);
+    const file = join(root, outDir(path), name);
+    if (!existsSync(file)) { problems.push(`${name}: missing; run npm run brand:pull`); continue; }
     const got = sha256(readFileSync(file));
-    if (got !== want) problems.push(`${basename(path)}: sha256 ${got.slice(0, 12)} is not the lock's ${want.slice(0, 12)}`);
+    if (got !== want) problems.push(`${name}: sha256 ${got.slice(0, 12)} is not the lock's ${want.slice(0, 12)}`);
     if (asIs(path)) continue;
     const entry = sizes[stem(path)];
-    if (!entry || entry.file !== basename(path)) { problems.push(`${SIZES}: no entry for ${basename(path)}; run npm run brand:pull`); continue; }
+    if (!entry || entry.file !== name) { problems.push(`${SIZES}: no entry for ${name}; run npm run brand:pull`); continue; }
     for (const w of entry.widths) {
       if (!existsSync(join(root, OUT, sizeName(path, w)))) problems.push(`${sizeName(path, w)}: missing; run npm run brand:pull`);
     }
@@ -114,17 +123,18 @@ async function pull(lock) {
       console.error(`brand: ${path}: sha256 ${got} is not the lock's ${want}`);
       process.exit(1);
     }
+    const name = destName(path);
     const targetDir = join(ROOT, outDir(path));
     mkdirSync(targetDir, { recursive: true });
-    writeFileSync(join(targetDir, basename(path)), buf);
-    if (asIs(path)) { console.log(`brand: ${basename(path)} ok (${lock.tag})`); continue; }
+    writeFileSync(join(targetDir, name), buf);
+    if (asIs(path)) { console.log(`brand: ${name} ok (${lock.tag})`); continue; }
     const { width, height } = await sharp(buf).metadata();
     const widths = sizesFor(path, width);
     for (const w of widths) {
       await sharp(buf).resize({ width: w }).keepMetadata().webp({ quality: 80 }).toFile(join(ROOT, OUT, sizeName(path, w)));
     }
-    sizes[stem(path)] = { file: basename(path), width, height, widths };
-    console.log(`brand: ${basename(path)} ok (${lock.tag})`);
+    sizes[stem(path)] = { file: name, width, height, widths };
+    console.log(`brand: ${name} ok (${lock.tag})`);
   }
   writeFileSync(join(ROOT, OUT, SIZES), `${JSON.stringify(sizes, null, 2)}\n`);
 }
@@ -162,6 +172,8 @@ function selfTest() {
     const clipJson = Buffer.from('{"clip":"crest-master"}');
     const crestGlb = Buffer.from("glb");
     const crestPoster = Buffer.from("crest-poster");
+    const favA = Buffer.from("ico-a");
+    const favB = Buffer.from("ico-b");
     const mediaLock = {
       ...guideLock,
       files: {
@@ -174,9 +186,11 @@ function selfTest() {
         "dist/clips/crest-master.json": sha256(clipJson),
         "dist/3d/colorado-startups.glb": sha256(crestGlb),
         "dist/3d/colorado-startups-poster.jpg": sha256(crestPoster),
+        "dist/favicons/photon-mountain/favicon.ico": sha256(favA),
+        "dist/favicons/space-peak/favicon.ico": sha256(favB),
       },
     };
-    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT, THREED_OUT]) mkdirSync(join(dir, d), { recursive: true });
+    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT, THREED_OUT, FAVICONS_OUT]) mkdirSync(join(dir, d), { recursive: true });
     writeFileSync(join(dir, RIVE_OUT, "crest-master.riv"), riveBin);
     writeFileSync(join(dir, RIVE_OUT, "crest-master-poster.jpg"), rivePoster);
     writeFileSync(join(dir, RIVE_DATA_OUT, "crest-master.json"), riveJson);
@@ -185,7 +199,9 @@ function selfTest() {
     writeFileSync(join(dir, CLIPS_DATA_OUT, "crest-master.json"), clipJson);
     writeFileSync(join(dir, THREED_OUT, "colorado-startups.glb"), crestGlb);
     writeFileSync(join(dir, THREED_OUT, "colorado-startups-poster.jpg"), crestPoster);
-    const targets = Object.keys(mediaLock.files).map((p) => join(outDir(p), basename(p)));
+    writeFileSync(join(dir, FAVICONS_OUT, "photon-mountain.ico"), favA);
+    writeFileSync(join(dir, FAVICONS_OUT, "space-peak.ico"), favB);
+    const targets = Object.keys(mediaLock.files).map((p) => join(outDir(p), destName(p)));
     const mediaRouted =
       outDir("dist/rive/crest-master.riv") === RIVE_OUT &&
       outDir("dist/rive/crest-master-poster.jpg") === RIVE_OUT &&
@@ -195,6 +211,9 @@ function selfTest() {
       outDir("dist/clips/crest-master.json") === CLIPS_DATA_OUT &&
       outDir("dist/3d/colorado-startups.glb") === THREED_OUT &&
       outDir("dist/3d/colorado-startups-poster.jpg") === THREED_OUT &&
+      outDir("dist/favicons/photon-mountain/favicon.ico") === FAVICONS_OUT &&
+      destName("dist/favicons/photon-mountain/favicon.ico") === "photon-mountain.ico" &&
+      destName("dist/favicons/space-peak/favicon.ico") === "space-peak.ico" &&
       sizesFor("dist/rive/crest-master.riv", 600) === null &&
       sizesFor("dist/rive/crest-master-poster.jpg", 600) === null &&
       sizesFor("dist/rive/crest-master.json", 600) === null &&
@@ -203,6 +222,7 @@ function selfTest() {
       sizesFor("dist/clips/crest-master.json", 600) === null &&
       sizesFor("dist/3d/colorado-startups.glb", 600) === null &&
       sizesFor("dist/3d/colorado-startups-poster.jpg", 600) === null &&
+      sizesFor("dist/favicons/photon-mountain/favicon.ico", 48) === null &&
       new Set(targets).size === targets.length &&
       checkFiles(mediaLock, dir).length === 0;
     rmSync(join(dir, OUT, sizeName("a.jpg", 960)));

@@ -57,3 +57,32 @@ test("regional /community/ page links to the Contributor Leaderboard and rating 
   assert.match(communityAstro, /https:\/\/coloradostartups\.org\/contributors\/rate\//);
   assert.match(communityAstro, /https:\/\/github\.com\/Colorado-Startups\/\$\{site\.id\}/);
 });
+
+test("every region site has a pinned ICO favicon and RegionLayout links /favicon.ico", async () => {
+  const layout = readFileSync(join(root, "region/src/layouts/RegionLayout.astro"), "utf8");
+  assert.match(layout, /<link rel="icon" href="\/favicon\.ico" sizes="48x48" \/>/);
+  const endpoint = await import("../src/pages/favicon.ico.ts");
+  for (const id of contract.sites.filter((s: string) => s !== "main")) {
+    const ico = readFileSync(join(root, "site/public/art/brand/favicons", `${id}.ico`));
+    assert.ok(ico.length > 0, `${id}.ico is non-empty`);
+    assert.equal(ico[0], 0x00, `${id}.ico header byte 0`);
+    assert.equal(ico[1], 0x00, `${id}.ico header byte 1`);
+    assert.equal(ico[2], 0x01, `${id}.ico header byte 2`);
+    assert.equal(ico[3], 0x00, `${id}.ico header byte 3`);
+  }
+  const origCwd = process.cwd();
+  const origSite = process.env.CS_SITE_ID;
+  try {
+    process.chdir(join(root, "region"));
+    process.env.CS_SITE_ID = "photon-mountain";
+    const res = await endpoint.GET({} as never);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-type"), "image/x-icon");
+    const body = Buffer.from(await res.arrayBuffer());
+    assert.deepEqual(body, readFileSync(join(root, "site/public/art/brand/favicons/photon-mountain.ico")));
+  } finally {
+    process.chdir(origCwd);
+    if (origSite === undefined) delete process.env.CS_SITE_ID;
+    else process.env.CS_SITE_ID = origSite;
+  }
+});

@@ -104,7 +104,7 @@ describe("Colympus quest givers and high-tech parchment across all 10 main hub p
       if (required) expect(targets.length, `${file} ${selector}`).toBeGreaterThan(0);
       for (const el of targets) {
         expect(
-          el.querySelectorAll("[data-colympus-quest], [data-quest-pic], [data-portrait], img[src*='/art/brand/']"),
+          el.querySelectorAll("[data-colympus-quest], [data-quest-pic], [data-portrait], img[src*='/art/brand/'], img[src*='/art/avatars/']"),
           `${file} ${selector}`,
         ).toHaveLength(0);
       }

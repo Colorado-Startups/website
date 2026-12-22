@@ -1,7 +1,7 @@
 {
   "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from Colorado-Startups/brand commit f4079ede1f660dde5a47c1b2a215e48b941aeb28. Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "f4079ede1f660dde5a47c1b2a215e48b941aeb28",
+  "tag": "34f8ecf9e184b2d1d8471bcd1c497f84d25bf2f7",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -35,7 +35,6 @@
     "dist/clips/fusion.mp4": "7dd8a718584fe562efe9b4461159fb30d103cc20b3b09aee501f9e04f22761f0",
     "dist/clips/space.webm": "117f954aa27944588238eea7364256f5013c50f594b9a171eef91803e58c23dd",
     "dist/clips/space.mp4": "81ed00f81c8078adf041d09329cb2b27cf402cd0222f6bbbc245e400b69b665e",
-    "dist/social/claudius.jpg": "7caca3f153a8bdc36976a5aef1e9387632c0bd6c03a854966086c62b456ef112",
     "dist/social/link.jpg": "899c1263a0bdf30586d3df067e63c13329eb9dd7a66b3dba1f43fd76d9ce5347",
     "dist/social/legallas.jpg": "45cc2360634c3ea555a6986e300ae54656067350f36901cbce96054773619bac",
     "dist/social/webseidon.jpg": "603c142f7d4fa19953b4727e8a841f66776e4f3084527ee51b8dbc412d2a8c90",
@@ -43,7 +42,7 @@
     "dist/social/assistwen.jpg": "cd592967791ea26923667fcbafc412ea103ff235dda31243635528986ab62781",
     "dist/social/perkules.jpg": "17b847dad21701ee4d672ee088e93dde20512f7c7eb5cd7f5e74d2a3331a6c3a",
     "dist/social/calendriel.jpg": "170dec13bb3b17be0711150990f547dd20f477c650bd61b97dde7aa9623e3c5a",
-    "dist/brand.json": "09acd7532f4e7cb76f2bbe4b5e533b6046bd78b2e03f0110cb599d58c5989bd5",
+    "dist/brand.json": "ee6ea62ff4b7ce86659ab20faf8d240de9a44e3ac7a846c9d67a0d1024a6d746",
     "dist/crests/genome-basin-512.png": "bc4fe36ddf52746c4799b864ffc8539c45cb50fd70e5f94b6e303e81ad3ebd44",
     "dist/crests/aero-plateau-512.png": "ec18292ab765d0f503cf4988d9a539330c1ad6375ad20b18fb5a9ce4fac75ba2",
     "dist/crests/therma-caldera-512.png": "5a3426cbe7e666dad3283a795178bf29bab4807addfeffb19ee23108ffbfde6e",
@@ -130,6 +129,13 @@
     "dist/3d/aero-plateau-poster.jpg": "3983938fb9faf91db27bbfe1efa3b4a2d112b8380b7741ef922db5391eb043ed",
     "dist/3d/therma-caldera.glb": "2cb716c5d3d3b1f65289180e089e5c7d1c4854f6b0f8f59ca0f18837d12b17c4",
     "dist/3d/therma-caldera-poster.jpg": "e6d6c11fa540dd2ea25ade80e76fd24471ba626d6fc328a2d10abb073283e764",
-    "dist/social/leaderbeard.jpg": "b0e6bca7bdc1cd637f1962c81d47cff4d342fe431d7962134e7f6bfda88bcae7"
+    "dist/social/leaderbeard.jpg": "b0e6bca7bdc1cd637f1962c81d47cff4d342fe431d7962134e7f6bfda88bcae7",
+    "dist/favicons/aero-plateau/favicon.ico": "a086379fcea8ddb632e55c42d9e1632965c92732ff8b1f5e6df78396c8fe1b22",
+    "dist/favicons/fusion-canyon/favicon.ico": "edeeb29c8497bd29cee47acdee0805dd7cf057803d9499de80fb4880cefcb2fa",
+    "dist/favicons/genome-basin/favicon.ico": "afe93b761ed695f71306496bee3c2c89afd714132887e7c4957fc6eb157c4a48",
+    "dist/favicons/helios-mesa/favicon.ico": "7333bd73e095ab84983eac6a9e05460e77291def56665354e8ed3e5b964204a4",
+    "dist/favicons/photon-mountain/favicon.ico": "b1ba9de8f257288ab6a03ef04b57f2e3b395115ee7831fc651d5b2686fabe3bb",
+    "dist/favicons/space-peak/favicon.ico": "c61f5624e373b671e845823c4fdd15060125b1096743d9f873249dc504fb361d",
+    "dist/favicons/therma-caldera/favicon.ico": "f5edd23256eb1f7de8cf63ca42a628ae078db3de018c88195fc8bea105374db7"
   }
 }

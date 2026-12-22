@@ -395,4 +395,50 @@ describe("initAmbientClips", () => {
     dispose();
     expect(fake.disconnect).toHaveBeenCalledTimes(1);
   });
+
+  it("skips hidden containers and waits for idle callback when shouldDefer is true", async () => {
+    const { document, container, play } = setupDom();
+    const fake = makeFakeObserverFactory();
+    let fireIdle: (() => void) | undefined;
+
+    initAmbientClips(document, {
+      matchMedia: () => ({ matches: false }),
+      createObserver: fake.createObserver,
+      isHidden: () => true,
+      shouldDefer: true,
+      scheduleIdle: (cb) => {
+        fireIdle = cb;
+        return () => undefined;
+      },
+    });
+
+    fake.trigger(container, true);
+    await flushMicrotasks();
+    expect(play).not.toHaveBeenCalled();
+
+    fireIdle?.();
+    await flushMicrotasks();
+    expect(play).not.toHaveBeenCalled();
+
+    const vis = setupDom();
+    const fake2 = makeFakeObserverFactory();
+    let fireIdle2: (() => void) | undefined;
+    initAmbientClips(vis.document, {
+      matchMedia: () => ({ matches: false }),
+      createObserver: fake2.createObserver,
+      isHidden: () => false,
+      shouldDefer: true,
+      scheduleIdle: (cb) => {
+        fireIdle2 = cb;
+        return () => undefined;
+      },
+    });
+    fake2.trigger(vis.container, true);
+    await flushMicrotasks();
+    expect(vis.play).not.toHaveBeenCalled();
+    fireIdle2?.();
+    await flushMicrotasks();
+    expect(vis.play).toHaveBeenCalledTimes(1);
+    expect(vis.container.dataset.clipPlaying).toBe("true");
+  });
 });

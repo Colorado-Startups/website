@@ -27,7 +27,7 @@ const {
 
 const meta = AMBIENT_CLIPS[clip];
 const posterUrl = poster ?? meta.poster;
-const cssPosterStyle = posterMode === "css" && posterUrl ? `background-image: url("${posterUrl}")` : undefined;
+const cssPosterStyle = posterMode === "css" && posterUrl ? `--clip-poster: url("${posterUrl}")` : undefined;
 ---
 
 <div
@@ -70,6 +70,7 @@ const cssPosterStyle = posterMode === "css" && posterUrl ? `background-image: ur
     overflow: hidden;
   }
   .ambient-clip--css-poster {
+    background-image: var(--clip-poster);
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;

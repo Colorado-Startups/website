@@ -9,6 +9,8 @@
 // At most 60 visible words a band and 450 a page, no member count, and 75 KB
 // of gzipped JavaScript up front (site/test/dom/home/home-budget.test.ts).
 // The Leaderboard is never tied to investing (decision 17).
+import { getImage } from "astro:assets";
+import reliefState from "../assets/maps/relief-state.jpg";
 import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
 import { DESCRIPTOR, homeJsonLd } from "../components/hall/org";
 import Ask from "../components/home/sections/Ask.astro";
@@ -21,9 +23,24 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 const site = Astro.site!;
 const description = `${DESCRIPTOR} Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.`;
+const reliefPreload = await getImage({
+  src: reliefState,
+  widths: [640, 960, 1280],
+  format: "webp",
+  quality: 55,
+});
 ---
 
 <BaseLayout title="Colorado Startups" description={description} ogImage="home" jsonLd={homeJsonLd(site)}>
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    type="image/webp"
+    imagesrcset={reliefPreload.srcSet.attribute}
+    imagesizes="(max-width: 76.75rem) calc(100vw - 3rem), 1180px"
+    fetchpriority="high"
+  />
   <Hero />
   <Where />
   <FounderLevels />

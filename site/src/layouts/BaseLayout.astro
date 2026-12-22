@@ -64,6 +64,7 @@ const fullTitle = title === "Colorado Startups" ? title : `${title} | Colorado S
     <Font cssVariable="--font-display" preload={[{ weight: 700, style: "normal" }]} />
     <Font cssVariable="--font-body" preload={[{ weight: 400, style: "normal" }, { weight: 700, style: "normal" }]} />
     <HallTextures />
+    <slot name="head" />
     {jsonLd && <script type="application/ld+json" set:html={jsonLdText(jsonLd)} />}
     {/* Cloudflare Web Analytics sets no cookies, as privacy.md promises. The edge's automatic injection did not
         reach the Worker's static assets on launch night, so the beacon is in the page. The token is public by

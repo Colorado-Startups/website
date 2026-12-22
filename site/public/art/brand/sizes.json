@@ -165,15 +165,6 @@
       512
     ]
   },
-  "claudius": {
-    "file": "claudius.jpg",
-    "width": 1280,
-    "height": 640,
-    "widths": [
-      720,
-      1280
-    ]
-  },
   "link": {
     "file": "link.jpg",
     "width": 1280,
