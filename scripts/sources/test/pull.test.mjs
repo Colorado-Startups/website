@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
-import { FILES, pull, tagResources } from "../pull.mjs";
+import { FILES, loadGeoFeatures, pull, tagResources } from "../pull.mjs";
 
 const regions = [
   { id: "genome-basin", resources: ["r1"] },
@@ -91,4 +91,43 @@ test("pull falls back to [] on 404 for mentor-leaderboard until main deploy ship
   const counts = await pull({ fetchImpl: serve(withoutMentors), out });
   assert.equal(counts["mentor-leaderboard"], 0);
   assert.deepEqual(JSON.parse(readFileSync(join(out, "mentor-leaderboard.json"), "utf8")), []);
+});
+
+test("tagResources classifies geocoded resources by regions.geojson polygons and falls back for non-geocoded rows", () => {
+  const geoFeatures = loadGeoFeatures();
+  const geoRegions = [
+    { id: "photon-mountain", cities: ["Boulder", "Denver"], nearby: ["Longmont"], resources: ["accenture", "csu-spur", "ungeocoded"] },
+    { id: "genome-basin", cities: ["Aurora"], nearby: [], resources: ["adams-county-economic-development"] },
+  ];
+  const tagged = tagResources(
+    [
+      { id: "accenture", city: "Denver", lat: 39.749063, lon: -104.992293 },
+      { id: "csu-spur", city: "Denver", lat: 39.7843, lon: -104.97284 },
+      { id: "adams-county-economic-development", city: "statewide", lat: 39.923988, lon: -104.816653 },
+      { id: "ungeocoded", city: "Longmont" },
+    ],
+    geoRegions,
+    geoFeatures,
+  );
+  assert.deepEqual(tagged[0], {
+    id: "accenture",
+    city: "Denver",
+    lat: 39.749063,
+    lon: -104.992293,
+    region: "photon-mountain",
+    placement: "inside",
+  });
+  assert.equal(tagged[1].region, "photon-mountain");
+  assert.equal(tagged[1].placement, "surrounding");
+  assert.equal(typeof tagged[1].distance_km, "number");
+  assert.ok(tagged[1].distance_km > 0);
+  assert.equal(tagged[2].region, "genome-basin");
+  assert.equal(tagged[2].placement, "surrounding");
+  assert.equal(tagged[2].distance_km, 16.9);
+  assert.deepEqual(tagged[3], {
+    id: "ungeocoded",
+    city: "Longmont",
+    region: "photon-mountain",
+    placement: "surrounding",
+  });
 });
