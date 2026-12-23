@@ -29,6 +29,7 @@ describe("/support/ DOM", () => {
       "https://github.com/Colorado-Startups/colympus/security/advisories/new",
       "https://github.com/Colorado-Startups/website/issues/new/choose",
       "/colympus/",
+      "/colympus/app/",
       "/privacy/#colympus-desktop-app",
     ]) {
       expect(hrefs, target).toContain(target);

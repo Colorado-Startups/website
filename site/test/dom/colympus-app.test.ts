@@ -28,7 +28,7 @@ describe("/colympus/app/ DOM (Technical Guide)", () => {
     expect(switcher!.querySelector("a[href='/colympus/']")).not.toBeNull();
 
     // Architecture SVG + AI disclosure.
-    expect(main.querySelector("[data-colympus-arch] svg[role='img']")).not.toBeNull();
+    expect(main.querySelector("[data-colympus-arch][role='img']")).not.toBeNull();
     expect(text(main.querySelector("[data-disclosure]"))).toBe(COLYMPUS_DISCLOSURE);
 
     // Purchase-ready store slots stay closed until approved.

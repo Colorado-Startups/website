@@ -41,6 +41,8 @@ const EXPECTED: Record<string, string> = {
   "/calendriel-app/": "calendriel-app",
   "/leaderbeard-app/": "leaderbeard-app",
   "/gameia-app/": "gameia-app",
+  "/colympus/": "colympus",
+  "/colympus/app/": "colympus-app",
   ...Object.fromEntries(regionIds.map((id) => [`/regions/${id}/`, id])),
 };
 

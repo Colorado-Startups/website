@@ -41,3 +41,5 @@ old_path,new_path,reason
 /regions/therma-mesa,/regions/therma-caldera/,Renamed Durango region from Therma Mesa to Therma Caldera (brand decision 140)
 /maps/therma-mesa.svg,/maps/therma-caldera.svg,Standalone SVG map renamed from Therma Mesa to Therma Caldera (brand decision 140)
 /regions/therma-mesa/index.md,/regions/therma-caldera/index.md,Region Markdown page renamed from Therma Mesa to Therma Caldera (brand decision 140)
+/colympus,/colympus/,Kept path; one 301 to the slash form instead of html_handling's 307
+/colympus/app,/colympus/app/,Kept path; one 301 to the slash form instead of html_handling's 307
