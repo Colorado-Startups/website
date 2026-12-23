@@ -6,7 +6,7 @@
 //   2. a drawing made at build time (lib/regions/colorado-map.ts): the roads,
 //      zones, cities and names, with no JavaScript;
 //   3. the live map (colorado-map.client.ts): MapLibre over OpenFreeMap,
-//      loaded when a visitor presses "Explore the live map", the button under
+//      loaded when a visitor presses "Explore 3D Map", the button under
 //      the box. It hides the first two once it has drawn.
 // Zones come from data/geo/regions.geojson: each is the loop its named roads
 // close, traced along US Census road lines. The region chips or links beside
@@ -239,8 +239,8 @@ const hits = zone
           The loader shows it, and only where the browser can draw the live map. The row keeps its height either way, so nothing below moves. */}
       {live && (
         <p class="colorado-map__actions">
-          <button type="button" class="colorado-map__open" data-map-open hidden>
-            Explore the live map (3D)
+          <button type="button" class="btn btn--gold btn--lg colorado-map__open" data-map-open hidden>
+            Explore 3D Map
           </button>
         </p>
       )}
@@ -487,23 +487,18 @@ const hits = zone
   }
   .colorado-map__actions {
     display: flex;
-    justify-content: flex-end;
-    min-height: var(--size-tap);
-    margin: var(--s-2) 0 0;
+    justify-content: center;
+    align-items: center;
+    min-height: calc(var(--size-control-lg) + var(--size-ledge));
+    margin: var(--s-4) 0 0;
+  }
+  /* .btn sets display: inline-flex, which would otherwise override [hidden]. */
+  .colorado-map__open[hidden] {
+    display: none;
   }
   .colorado-map__open {
-    min-height: var(--size-tap);
-    padding-inline: var(--s-3);
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: var(--r-chisel);
-    background: var(--c-ground);
-    color: var(--c-text);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .colorado-map__open:hover {
-    background: var(--c-surface);
+    min-width: min(100%, 16rem);
+    padding-inline: var(--s-7);
   }
   .colorado-map__hit {
     position: absolute;

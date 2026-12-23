@@ -3,7 +3,7 @@
 // Day/Golden/Dusk sun lighting, glowing Colorado innovation corridors, 14er peaks,
 // 3D buildings, and smooth Orbit rotation.
 //
-// - Loads only when a visitor presses "Explore the live map (3D)": zero up-front
+// - Loads only when a visitor presses "Explore 3D Map": zero up-front
 //   MapLibre weight on the homepage or region pages (<= 75 KB gzip JS budget).
 // - Strict 'self' CSP: same-origin module worker URL + CORS-open tile hosts.
 // - cooperativeGestures: page scrolls smoothly past the map; pinch/ctrl zooms.
@@ -595,7 +595,7 @@ async function mount(figure: HTMLElement) {
 }
 
 /**
- * Arms every ColoradoMap's "Explore the live map (3D)" button. The drawing is the
+ * Arms every ColoradoMap's "Explore 3D Map" button. The drawing is the
  * map until a visitor presses it; then MapLibre 3D loads and takes over. Hovering
  * the button warms up the connection to the tile hosts.
  */

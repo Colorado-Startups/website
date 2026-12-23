@@ -1,6 +1,6 @@
 // The statewide map (components/map/ColoradoMap.astro) in a real browser, on
 // /styleguide/: the build-time drawing is there with or without JavaScript,
-// and where the browser has WebGL2 its "Explore the live map" button loads the
+// and where the browser has WebGL2 its "Explore 3D Map" button loads the
 // live MapLibre map over it, with its three zone names and no console error.
 // CI's headless Chromium may lack WebGL2; then the button never shows, the
 // live part is skipped and the drawing is what ships.
@@ -30,7 +30,7 @@ for (const width of [1280, 375]) {
     // The drawing is the map until a visitor asks for the live one.
     await map.scrollIntoViewIfNeeded();
     await expect(map).not.toHaveClass(/is-live/);
-    await map.getByRole("button", { name: "Explore the live map" }).click();
+    await map.getByRole("button", { name: "Explore 3D Map" }).click();
     await expect(map).toHaveClass(/is-live/, { timeout: 30_000 });
     await expect(map.locator("canvas")).toBeVisible();
     await expect(map.locator(".colorado-map__label")).toHaveCount(7);
@@ -71,7 +71,7 @@ test("/regions/fusion-canyon/ map: zoomed to the zone, drawing then live map", a
   const webgl2 = await page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")));
   test.skip(!webgl2, "no WebGL2 in this browser: the drawing is the map");
   await map.scrollIntoViewIfNeeded();
-  await map.getByRole("button", { name: "Explore the live map" }).click();
+  await map.getByRole("button", { name: "Explore 3D Map" }).click();
   await expect(map).toHaveClass(/is-live/, { timeout: 30_000 });
   await expect(map.locator("canvas")).toBeVisible();
   await expect(map.locator(".colorado-map__label")).toHaveCount(0);
@@ -93,7 +93,7 @@ test("/regions/therma-caldera/ map: zoomed to the zone, drawing then live map", 
   const webgl2 = await page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")));
   test.skip(!webgl2, "no WebGL2 in this browser: the drawing is the map");
   await map.scrollIntoViewIfNeeded();
-  await map.getByRole("button", { name: "Explore the live map" }).click();
+  await map.getByRole("button", { name: "Explore 3D Map" }).click();
   await expect(map).toHaveClass(/is-live/, { timeout: 30_000 });
   await expect(map.locator("canvas")).toBeVisible();
   await expect(map.locator(".colorado-map__label")).toHaveCount(0);

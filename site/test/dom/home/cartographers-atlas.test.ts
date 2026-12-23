@@ -28,10 +28,23 @@ describe("Cartographer's Colorado Atlas on #home-map", () => {
 
   it("arms the lazy 3D live map on #home-map with zero static MapLibre scripts", () => {
     expect(map.hasAttribute("data-colorado-map")).toBe(true);
-    expect(map.querySelector("[data-map-open]")).not.toBeNull();
+    const open = map.querySelector<HTMLButtonElement>("[data-map-open]");
+    expect(open).not.toBeNull();
+    expect(open?.textContent?.trim()).toBe("Explore 3D Map");
+    for (const cls of ["btn", "btn--gold", "btn--lg", "colorado-map__open"]) {
+      expect(open?.classList.contains(cls), cls).toBe(true);
+    }
+    expect(open?.hasAttribute("hidden")).toBe(true);
     expect(map.querySelector("[data-map-canvas]")).not.toBeNull();
     const scripts = [...home.querySelectorAll("script[src]")].map((s) => s.getAttribute("src")!);
     expect(scripts.some((s) => /maplibre/i.test(s))).toBe(false);
+  });
+
+  it("centers the Explore 3D Map CTA, reserves its height, and keeps [hidden] working over .btn", () => {
+    const src = readSource("src/components/map/ColoradoMap.astro");
+    expect(src).toMatch(/\.colorado-map__actions\s*\{[^}]*justify-content:\s*center/);
+    expect(src).toMatch(/\.colorado-map__actions\s*\{[^}]*min-height:\s*[^;]*--size-control-lg/);
+    expect(src).toMatch(/\.colorado-map__open\[hidden\]\s*\{[^}]*display:\s*none/);
   });
 });
 
