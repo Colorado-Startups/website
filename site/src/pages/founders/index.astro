@@ -16,9 +16,10 @@ import { WAYS_IN } from "@cs/shared";
 import { SLACK_JOIN } from "../../lib/communitas/join";
 
 import ArtImage from "../../components/art/ArtImage.astro";
-import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
+import CharacterNpcStage from "../../components/colympus/CharacterNpcStage.astro";
 import WaitlistForm from "../../components/founders/WaitlistForm.astro";
 import { WAITLIST_ANCHOR } from "../../components/founders/waitlist-fields";
+import FounderLevels from "../../components/home/sections/FounderLevels.astro";
 import Button from "../../components/ui/Button.astro";
 import Callout from "../../components/ui/Callout.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -88,9 +89,31 @@ import { joinAttrs } from "../../lib/track-attrs";
 
   <section class="section section--lit founders-quest" aria-label="Founders Guild quest guide">
     <div class="wrap">
-      <ColympusQuestBanner hub="founders" />
+      <CharacterNpcStage
+        slug="guildalf"
+        instanceId="founders-guildalf"
+        name="Guildalf"
+        title="Community Wizard"
+        prop="staff"
+        modelUrl="/art/quests/guildalf.glb"
+        posterSrc="/art/avatars/guildalf-256.webp"
+        posterStyle="medallion"
+        dialogAvatarSrc="/art/avatars/guildalf.png"
+        dialogAvatarAlt="Guildalf, an AI community-building wizard in a sunlit crest frame."
+        questTitle="Join the Founders Guild"
+        questBadge="Founders Guild Quest"
+        questTask="Apply to join the private Colorado Startups Founders Guild on guild.coloradostartups.org."
+        questWhy="Level up from L0 Trailhead to L5 14er, trade advice in stage peer rooms, and earn resetting 30-day Sparks karma."
+        questReward="L0-L5 Peer Rooms + Sparks"
+        ctaHref={`#${WAITLIST_ANCHOR}`}
+        ctaLabel="Apply to join the Guild"
+        plateHint="Quest: Join the Founders Guild"
+        disclosure="Guildalf is an AI agent. People review every application and moderate the Founders Guild."
+      />
     </div>
   </section>
+
+  <FounderLevels />
 
   <section class="section section--lit" id={WAITLIST_ANCHOR} aria-labelledby="waitlist-title">
     <div class="wrap stack">

@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
 import { TIER_ASCENT, TIER_ORDER, applyLevelQueryToWaitlist, wireFounderLevels } from "../../../src/components/home/founder-levels";
-import { SITE_DIR, readDist } from "../pages";
+import { DIST_DIR, SITE_DIR, readDist } from "../pages";
 
 const REPO_DIR = path.resolve(SITE_DIR, "..");
 const lock = JSON.parse(readFileSync(path.join(REPO_DIR, "brand.lock.json"), "utf8")) as { files: Record<string, string> };
@@ -13,11 +14,43 @@ const sizes = JSON.parse(readFileSync(path.join(SITE_DIR, "public/art/brand/size
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const foundersDoc = () => new DOMParser().parseFromString(readDist("founders/index.html"), "text/html");
-const band = home.querySelector<HTMLElement>('section[aria-labelledby="founder-levels"]')!;
+const founders = foundersDoc();
+const band = founders.querySelector<HTMLElement>('section[aria-labelledby="founder-levels"]')!;
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-describe("Your founder level band on home", () => {
-  it("renders L0-L5 tiers, dual progression tracks, and tier-only privacy note", () => {
+const local = (from: string, spec: string) =>
+  spec.startsWith("/") ? path.join(DIST_DIR, spec.replace(/^\//, "")) : path.resolve(path.dirname(from), spec);
+const STATIC_IMPORT = /\b(?:import|export)\s*(?:[^"'()]*?\bfrom\s*)?["']((?:\.{1,2}\/|\/)[^"']+\.m?js)["']/g;
+const DYNAMIC_IMPORT = /\bimport\(\s*[`"']((?:\.{1,2}\/|\/)[^`"']+\.m?js)[`"']\s*\)/g;
+
+function jsOf(page: Document): { upFront: Set<string>; lazy: Set<string> } {
+  const upFront = new Set<string>();
+  const lazy = new Set<string>();
+  const queue: string[] = [];
+  for (const s of page.querySelectorAll("script")) {
+    const src = s.getAttribute("src");
+    if (src?.startsWith("/")) queue.push(path.join(DIST_DIR, src.replace(/^\//, "")));
+    else if (!src) for (const m of (s.textContent ?? "").matchAll(STATIC_IMPORT)) queue.push(local(path.join(DIST_DIR, "x.js"), m[1]!));
+  }
+  while (queue.length) {
+    const file = queue.pop()!;
+    if (upFront.has(file) || !existsSync(file)) continue;
+    upFront.add(file);
+    const source = readFileSync(file, "utf8");
+    for (const m of source.matchAll(STATIC_IMPORT)) queue.push(local(file, m[1]!));
+    for (const m of source.matchAll(DYNAMIC_IMPORT)) lazy.add(local(file, m[1]!));
+  }
+  for (const f of upFront) lazy.delete(f);
+  return { upFront, lazy };
+}
+const gz = (files: Iterable<string>) => [...files].filter(existsSync).reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0);
+
+describe("Your founder level band moved off home to /founders/", () => {
+  it("is not mounted on /", () => {
+    expect(home.querySelector('section[aria-labelledby="founder-levels"]')).toBeNull();
+  });
+
+  it("renders L0-L5 tiers, dual progression tracks, and tier-only privacy note on /founders/", () => {
     expect(band).not.toBeNull();
     const tiers = [...band.querySelectorAll<HTMLButtonElement>("[data-tier]")];
     expect(tiers.map((b) => b.dataset.tier)).toEqual(["L0", "L1", "L2", "L3", "L4", "L5"]);
@@ -65,9 +98,7 @@ describe("Your founder level band on home", () => {
   });
 
   it("updates readout, ascent stage, beacon, active ARIA state, and waitlist CTA when tier and track are clicked", () => {
-    const clone = new DOMParser().parseFromString(readDist("index.html"), "text/html").querySelector<HTMLElement>(
-      'section[aria-labelledby="founder-levels"]',
-    )!;
+    const clone = foundersDoc().querySelector<HTMLElement>('section[aria-labelledby="founder-levels"]')!;
     wireFounderLevels(clone);
     clone.querySelector<HTMLButtonElement>('[data-tier="L3"]')!.click();
     clone.querySelector<HTMLButtonElement>('[data-level-track="capital"]')!.click();
@@ -120,6 +151,32 @@ describe("Your founder level band on home", () => {
     expect(src).not.toMatch(/ascent-pulse[^;]*infinite/);
     expect(src).not.toContain("min-height: 168px");
     const results = await axe.run(band, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+
+  it("mounts full-size 3D Guildalf signup quest with AI disclosure, <= 75 KB up-front JS, and no static three import", async () => {
+    const npc = founders.querySelector<HTMLElement>('[data-character-npc="guildalf"]');
+    expect(npc).not.toBeNull();
+    expect(npc?.dataset.npcInstance).toBe("founders-guildalf");
+    expect(founders.getElementById("npc-quest-dialog-founders-guildalf")).not.toBeNull();
+    const actor = npc?.querySelector<HTMLAnchorElement>("[data-npc-open]");
+    expect(actor?.dataset.npcModel).toBe("/art/quests/guildalf.glb");
+    expect(actor?.dataset.npcProp).toBe("staff");
+    expect(text(npc)).toContain("Guildalf is an AI agent");
+
+    const { upFront, lazy } = jsOf(founders);
+    const upFrontBytes = gz(upFront);
+    const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
+    console.info(`founders/index.html: up front ${kb(upFrontBytes)} gzipped, on demand ${kb(gz(lazy))} gzipped`);
+    expect(upFrontBytes).toBeLessThanOrEqual(75 * 1024);
+    for (const file of upFront) {
+      expect(path.basename(file), `static three chunk in up-front JS: ${file}`).not.toMatch(/three/i);
+      const source = readFileSync(file, "utf8");
+      expect(source, `static import of three in ${file}`).not.toMatch(/\bfrom\s*["']three(?:\/|["'])/);
+    }
+
+    const questSection = npc!.closest("section")!;
+    const results = await axe.run(questSection, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 });

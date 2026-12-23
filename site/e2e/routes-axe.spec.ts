@@ -12,6 +12,7 @@ const PAGES = [
   "/data/",
   "/dispatches/2026-10-06-a-new-chapter/",
   "/ecosystem-canvas/suggest/thanks/",
+  "/founders/",
   "/guides/",
   "/guides/start-a-company-in-colorado/",
   "/perks/",

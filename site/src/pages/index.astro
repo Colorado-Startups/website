@@ -1,10 +1,13 @@
 ---
-// Home. Five clear bands (Master Plan 2026-12-10):
+// Home. Four clear bands (Master Plan 2026-12-10; FounderLevels moved to
+// /founders/ until Founders Guild readiness gates pass):
 // 1. Hero (Connect founders CTA)
 // 2. Where (Full-width statewide map + Region Games scoreboard beneath)
-// 3. FounderLevels (Interactive L0-L5 progression + Karma preview)
-// 4. Explore (5 domain hub cards matching top nav)
-// 5. Ask + Keepers footer strip
+// 3. Explore (domain hub cards matching top nav)
+// 4. Ask + Keepers footer strip
+//
+// FounderLevels is hosted on /founders/ until Founders Guild readiness gates
+// pass (one-line mount to restore here).
 //
 // At most 60 visible words a band and 450 a page, no member count, and 75 KB
 // of gzipped JavaScript up front (site/test/dom/home/home-budget.test.ts).
@@ -13,7 +16,6 @@ import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astr
 import { DESCRIPTOR, homeJsonLd } from "../components/hall/org";
 import Ask from "../components/home/sections/Ask.astro";
 import Explore from "../components/home/sections/Explore.astro";
-import FounderLevels from "../components/home/sections/FounderLevels.astro";
 import Hero from "../components/home/sections/Hero.astro";
 import Keepers from "../components/home/sections/Keepers.astro";
 import Where from "../components/home/sections/Where.astro";
@@ -26,7 +28,7 @@ const description = `${DESCRIPTOR} Download the Colympus app and join the Colora
 <BaseLayout title="Colorado Startups" description={description} ogImage="home" jsonLd={homeJsonLd(site)}>
   <Hero />
   <Where />
-  <FounderLevels />
+  {/* FounderLevels is hosted on /founders/ until Founders Guild readiness gates pass (one-line mount to restore). */}
   <Explore />
   <section class="section section--band home-quest" aria-label="Founder quest guide">
     <div class="wrap">
