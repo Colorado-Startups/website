@@ -11,11 +11,13 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Badge from "../ui/Badge.astro";
 import Button from "../ui/Button.astro";
 import Panel from "../ui/Panel.astro";
+import CharacterNpcStage from "./CharacterNpcStage.astro";
 import ColympusPrimaryCta from "./ColympusPrimaryCta.astro";
 import type {
   AiHostGroup,
   ApprovalPreview,
   CharacterBuyState,
+  CharacterNpcConfig,
   HighlightsSection,
   HostArchitecture,
   OpenSourceSection,
@@ -33,6 +35,7 @@ interface Props {
   heroLede: string;
   disclosure: string;
   buy: CharacterBuyState;
+  npc?: CharacterNpcConfig;
   approval: ApprovalPreview;
   trust: TrustSection;
   highlights: HighlightsSection;
@@ -57,6 +60,7 @@ const {
   heroLede,
   disclosure,
   buy,
+  npc,
   approval,
   trust,
   highlights,
@@ -78,19 +82,110 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
   ogImage={ogImage}
   noindex={buy.noindex}
 >
-  <!-- 1. Split Hero: Punchy Value Prop + Approval UI Mockup -->
+  <!-- 1. Header + Optional Live 3D NPC Stage Beside Value Prop -->
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
-    <div class="wrap lp-hero__grid">
-      <div class="lp-hero__copy">
+    <div class="wrap lp-hero__wrap">
+      <div class="lp-hero__header">
         <p class="kicker">{buy.kicker}</p>
         <h1 id="lp-title">{title}</h1>
-        <p class="lp-hero__badge">
-          <Badge tone="pine">{heroBadge}</Badge>
-        </p>
-        <p class="lede">{heroLede}</p>
-        <ColympusPrimaryCta character={character} hideMeta />
-        <p class="ai-note lp-disclosure" data-disclosure>{disclosure}</p>
       </div>
+
+      <div class:list={["lp-hero__grid", npc && "lp-hero__grid--npc"]}>
+        {
+          npc && (
+            <div class="lp-hero__npc">
+              <CharacterNpcStage
+                slug={slug}
+                name={character}
+                title={npc.title}
+                modelUrl={npc.modelUrl}
+                posterSrc={npc.posterSrc}
+                posterStyle={npc.posterStyle}
+                dialogAvatarSrc={npc.dialogAvatarSrc}
+                dialogAvatarAlt={npc.dialogAvatarAlt}
+                questTitle={npc.questTitle}
+                questBadge={npc.questBadge}
+                questTask={npc.questTask}
+                questWhy={npc.questWhy}
+                questReward={npc.questReward}
+                ctaHref={npc.ctaHref}
+                ctaLabel={npc.ctaLabel}
+                plateHint={npc.plateHint}
+                disclosure={npc.disclosure ?? `${character} is an AI agent in Colympus.`}
+                prop={npc.prop}
+                baseYaw={npc.baseYaw}
+                cameraY={npc.cameraY}
+                cameraZ={npc.cameraZ}
+              />
+            </div>
+          )
+        }
+
+        <div class="lp-hero__copy">
+          <p class="lp-hero__badge">
+            <Badge tone="pine">{heroBadge}</Badge>
+          </p>
+          <p class="lede">{heroLede}</p>
+          <ColympusPrimaryCta character={character} hideMeta />
+          <p class="ai-note lp-disclosure" data-disclosure>{disclosure}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Trust & Local-First Custody Callout + Approval UI Mockup -->
+  <section class="section section--band" id="trust" aria-labelledby="trust-title">
+    <div class="wrap stack">
+      <Panel class="lp-trust" data-own-account>
+        <div class="lp-trust__head">
+          <div>
+            <h2 id="trust-title">{trust.headline}</h2>
+            <p class="lp-trust__sub"><strong>{trust.ownAccount.title}</strong> {trust.ownAccount.note}</p>
+          </div>
+          <Badge tone="sky">{trust.badgeLabel}</Badge>
+        </div>
+
+        <ol class="lp-flow" role="list" aria-label={trust.flowLabel}>
+          <li class="lp-flow__step">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="14" rx="2" stroke="#0568A4" stroke-width="2" />
+                <path d="M8 20H16M12 18V20M7 9H17M7 13H13" stroke="#0568A4" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">{trust.steps[0].label}</span>
+            <span class="meta">{trust.steps[0].text}</span>
+          </li>
+          <li class="lp-flow__step">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M7 18H17.5C19.4 18 21 16.4 21 14.5C21 12.7 19.6 11.2 17.8 11C17.2 7.6 14.3 5 10.8 5C7.1 5 4 8.1 4 11.8C4 15.2 5.4 18 7 18Z" stroke="#067272" stroke-width="2" stroke-linejoin="round" />
+                <rect x="10" y="12" width="5" height="4" rx="1" stroke="#067272" stroke-width="1.8" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">{trust.steps[1].label}</span>
+            <span class="meta">{trust.steps[1].text}</span>
+          </li>
+          <li class="lp-flow__step lp-flow__step--gate">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3L5 6V11.5C5 16.1 8 20.3 12 21.5C16 20.3 19 16.1 19 11.5V6L12 3Z" stroke="#03791F" stroke-width="2" stroke-linejoin="round" />
+                <path d="M8.5 12L11 14.5L15.8 9.5" stroke="#03791F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">{trust.steps[2].label}</span>
+            <span class="meta">{trust.steps[2].text}</span>
+          </li>
+        </ol>
+
+        {
+          trust.privacyNote && (
+            <p class="meta lp-privacy-note">
+              {trust.privacyNote} <a href="/privacy/">Read our Privacy Policy</a>.
+            </p>
+          )
+        }
+      </Panel>
 
       <figure class="panel panel--raised lp-approval" aria-labelledby="lp-approval-title">
         <div class="lp-approval__bar">
@@ -142,62 +237,6 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
         </div>
         <figcaption class="visually-hidden">{approval.caption}</figcaption>
       </figure>
-    </div>
-  </section>
-
-  <!-- 2. Trust & Local-First Custody Callout -->
-  <section class="section section--band" id="trust" aria-labelledby="trust-title">
-    <div class="wrap">
-      <Panel class="lp-trust" data-own-account>
-        <div class="lp-trust__head">
-          <div>
-            <h2 id="trust-title">{trust.headline}</h2>
-            <p class="lp-trust__sub"><strong>{trust.ownAccount.title}</strong> {trust.ownAccount.note}</p>
-          </div>
-          <Badge tone="sky">{trust.badgeLabel}</Badge>
-        </div>
-
-        <ol class="lp-flow" role="list" aria-label={trust.flowLabel}>
-          <li class="lp-flow__step">
-            <span class="lp-flow__icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="4" width="18" height="14" rx="2" stroke="#0568A4" stroke-width="2" />
-                <path d="M8 20H16M12 18V20M7 9H17M7 13H13" stroke="#0568A4" stroke-width="2" stroke-linecap="round" />
-              </svg>
-            </span>
-            <span class="lp-flow__label">{trust.steps[0].label}</span>
-            <span class="meta">{trust.steps[0].text}</span>
-          </li>
-          <li class="lp-flow__step">
-            <span class="lp-flow__icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M7 18H17.5C19.4 18 21 16.4 21 14.5C21 12.7 19.6 11.2 17.8 11C17.2 7.6 14.3 5 10.8 5C7.1 5 4 8.1 4 11.8C4 15.2 5.4 18 7 18Z" stroke="#067272" stroke-width="2" stroke-linejoin="round" />
-                <rect x="10" y="12" width="5" height="4" rx="1" stroke="#067272" stroke-width="1.8" />
-              </svg>
-            </span>
-            <span class="lp-flow__label">{trust.steps[1].label}</span>
-            <span class="meta">{trust.steps[1].text}</span>
-          </li>
-          <li class="lp-flow__step lp-flow__step--gate">
-            <span class="lp-flow__icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M12 3L5 6V11.5C5 16.1 8 20.3 12 21.5C16 20.3 19 16.1 19 11.5V6L12 3Z" stroke="#03791F" stroke-width="2" stroke-linejoin="round" />
-                <path d="M8.5 12L11 14.5L15.8 9.5" stroke="#03791F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </span>
-            <span class="lp-flow__label">{trust.steps[2].label}</span>
-            <span class="meta">{trust.steps[2].text}</span>
-          </li>
-        </ol>
-
-        {
-          trust.privacyNote && (
-            <p class="meta lp-privacy-note">
-              {trust.privacyNote} <a href="/privacy/">Read our Privacy Policy</a>.
-            </p>
-          )
-        }
-      </Panel>
     </div>
   </section>
 
@@ -469,24 +508,40 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
     margin: 0;
   }
 
-  /* ---- 1. Split Hero ---- */
+  /* ---- 1. Header + Under-Header NPC Hero ---- */
   .lp-hero {
-    padding-block: var(--s-7) var(--s-8);
+    padding-block: var(--s-6) var(--s-7);
     background:
       radial-gradient(85% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 22%, transparent), transparent 70%),
       var(--c-ground);
   }
+  .lp-hero__wrap {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .lp-hero__header {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .lp-hero__header > * {
+    margin: 0;
+  }
   .lp-hero__grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--s-6);
+    gap: var(--s-5);
     align-items: center;
   }
-  @media (min-width: 58rem) {
-    .lp-hero__grid {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: var(--s-7);
+  @media (min-width: 52rem) {
+    .lp-hero__grid--npc {
+      grid-template-columns: minmax(17rem, 0.85fr) minmax(0, 1.15fr);
+      gap: var(--s-6);
     }
+  }
+  .lp-hero__npc {
+    display: grid;
+    place-items: start center;
+    min-inline-size: 0;
   }
   .lp-hero__copy {
     display: grid;

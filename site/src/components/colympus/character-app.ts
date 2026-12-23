@@ -1,4 +1,28 @@
+import type { NpcPropId } from "./npc-props";
+
 export type CharacterTone = "gold" | "copper" | "sky" | "pine";
+
+export interface CharacterNpcConfig {
+  title: string;
+  modelUrl: string;
+  posterSrc: string;
+  posterStyle?: "cutout" | "medallion";
+  dialogAvatarSrc?: string;
+  dialogAvatarAlt: string;
+  questTitle: string;
+  questBadge?: string;
+  questTask: string;
+  questWhy: string;
+  questReward: string;
+  ctaHref?: string;
+  ctaLabel?: string;
+  plateHint?: string;
+  disclosure?: string;
+  prop?: NpcPropId;
+  baseYaw?: number;
+  cameraY?: number;
+  cameraZ?: number;
+}
 
 export interface AiHostGroup {
   id: string;
