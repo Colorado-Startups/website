@@ -1,0 +1,74 @@
+---
+// Accessible inline SVG explaining the Colympus concept:
+// Colorado Mountains + Mount Olympus = Colympus.
+// Brand v5.6.1 light-only palette, #001970 navy ink floor (zero pure black).
+---
+
+<figure class="colympus-diagram" data-colympus-equation>
+  <svg
+    class="colympus-diagram__svg"
+    role="img"
+    aria-labelledby="colympus-eq-title colympus-eq-desc"
+    viewBox="0 0 880 220"
+    width="880"
+    height="220"
+  >
+    <title id="colympus-eq-title">Colorado Mountains plus Mount Olympus equals Colympus</title>
+    <desc id="colympus-eq-desc">
+      Diagram showing three connected sunlit cards: Colorado Mountains with 7 regions and the Founders Guild, plus Mount
+      Olympus Pantheon with 10 open-source AI teammates, equals Colympus sunlit desktop coworking.
+    </desc>
+
+    <rect x="0" y="0" width="880" height="220" rx="14" fill="#FFFFFF" stroke="#AEC1CB" stroke-width="2" />
+
+    <!-- Card 1: Colorado Mountains -->
+    <rect x="24" y="28" width="240" height="164" rx="12" fill="#EBF5FE" stroke="#001970" stroke-width="2" />
+    <path d="M56 116 L96 64 L132 104 L168 58 L232 116 Z" fill="#0568A4" opacity="0.22" stroke="#0568A4" stroke-width="2" />
+    <circle cx="204" cy="64" r="14" fill="#FFD100" stroke="#001970" stroke-width="1.5" />
+    <text x="144" y="144" text-anchor="middle" fill="#001970" font-size="18" font-weight="800">Colorado Mountains</text>
+    <text x="144" y="168" text-anchor="middle" fill="#384C8F" font-size="14" font-weight="600">7 Regions + Founders Guild</text>
+
+    <!-- Plus -->
+    <circle cx="296" cy="110" r="20" fill="#FAF3DD" stroke="#001970" stroke-width="2" />
+    <path d="M287 110 H305 M296 101 V119" stroke="#001970" stroke-width="3" stroke-linecap="round" />
+
+    <!-- Card 2: Mount Olympus Pantheon -->
+    <rect x="328" y="28" width="240" height="164" rx="12" fill="#EBF5FE" stroke="#001970" stroke-width="2" />
+    <path d="M376 74 L448 52 L520 74 Z" fill="#067272" opacity="0.2" stroke="#067272" stroke-width="2" />
+    <rect x="386" y="78" width="12" height="36" rx="2" fill="#FFFFFF" stroke="#067272" stroke-width="2" />
+    <rect x="424" y="78" width="12" height="36" rx="2" fill="#FFFFFF" stroke="#067272" stroke-width="2" />
+    <rect x="462" y="78" width="12" height="36" rx="2" fill="#FFFFFF" stroke="#067272" stroke-width="2" />
+    <rect x="500" y="78" width="12" height="36" rx="2" fill="#FFFFFF" stroke="#067272" stroke-width="2" />
+    <rect x="374" y="114" width="148" height="8" rx="2" fill="#067272" />
+    <text x="448" y="144" text-anchor="middle" fill="#001970" font-size="18" font-weight="800">Mount Olympus</text>
+    <text x="448" y="168" text-anchor="middle" fill="#384C8F" font-size="14" font-weight="600">10 Open-Source AI Teammates</text>
+
+    <!-- Equals -->
+    <circle cx="600" cy="110" r="20" fill="#FAF3DD" stroke="#001970" stroke-width="2" />
+    <path d="M590 105 H610 M590 115 H610" stroke="#001970" stroke-width="3" stroke-linecap="round" />
+
+    <!-- Card 3: Colympus -->
+    <rect x="632" y="28" width="224" height="164" rx="12" fill="#FAF3DD" stroke="#001970" stroke-width="2.5" />
+    <rect x="632" y="28" width="224" height="10" rx="4" fill="#FFD100" />
+    <rect x="708" y="54" width="72" height="48" rx="6" fill="#FFFFFF" stroke="#001970" stroke-width="2" />
+    <path d="M720 88 L736 68 L748 80 L760 66 L768 88 Z" fill="#FFD100" stroke="#001970" stroke-width="1.5" />
+    <rect x="696" y="106" width="96" height="8" rx="3" fill="#001970" />
+    <rect x="720" y="114" width="48" height="4" rx="2" fill="#C3002F" />
+    <text x="744" y="144" text-anchor="middle" fill="#001970" font-size="20" font-weight="800">Colympus</text>
+    <text x="744" y="168" text-anchor="middle" fill="#384C8F" font-size="14" font-weight="600">Sunlit Desktop Coworking</text>
+  </svg>
+</figure>
+
+<style>
+  .colympus-diagram {
+    margin: 0;
+    inline-size: 100%;
+  }
+  .colympus-diagram__svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--r-card);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+</style>

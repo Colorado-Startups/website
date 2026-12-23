@@ -169,12 +169,44 @@ export const IAP_TIERS = [
   },
 ] as const;
 
+export type TeammateTrack = "community" | "growth" | "build";
+
+export interface TeammateTrackOption {
+  id: "all" | TeammateTrack;
+  label: string;
+  summary: string;
+}
+
+export const TEAMMATE_TRACKS: readonly TeammateTrackOption[] = [
+  {
+    id: "all",
+    label: "All",
+    summary: "All 10 open-source AI teammates inside Colympus.",
+  },
+  {
+    id: "community",
+    label: "Community",
+    summary: "Guilds, calendars, events, and transparent ecosystem reach.",
+  },
+  {
+    id: "growth",
+    label: "Growth",
+    summary: "Founder stories, credits, grants, and canonical playbooks.",
+  },
+  {
+    id: "build",
+    label: "Build",
+    summary: "Operations, playable demos, compliance hygiene, and edge engineering.",
+  },
+] as const;
+
 export interface Teammate {
   slug: string;
   name: string;
   title: string;
   role: string;
   focus: string;
+  track: TeammateTrack;
   artKey: string;
   appPage: string | null;
   repoUrl: string;
@@ -202,6 +234,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Chief of Staff",
     role: "Executive & Inbox Operations",
     focus: "Email triage, calendar defense, travel, and follow-up queues.",
+    track: "build",
     artKey: "assistwen",
     appPage: "/assistwen-app/",
     repoUrl: "https://github.com/Colorado-Startups/assistwen",
@@ -213,6 +246,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Keeper of Time",
     role: "Scheduling & Event Coordination",
     focus: "Community events, RSVPs, ICS feeds, and time-zone sync.",
+    track: "community",
     artKey: "calendriel",
     appPage: "/calendriel-app/",
     repoUrl: "https://github.com/Colorado-Startups/calendriel",
@@ -224,6 +258,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "World Builder",
     role: "Interactive Product & Playable Demos",
     focus: "WebGL stages, playtest loops, SFX, and interactive launches.",
+    track: "build",
     artKey: "gameia",
     appPage: "/gameia-app/",
     repoUrl: "https://github.com/Colorado-Startups/gameia",
@@ -235,6 +270,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Community Wizard",
     role: "Guilds, Chapters & Member Onboarding",
     focus: "Peer circles, mentor matching, and community health.",
+    track: "community",
     artKey: "guildalf",
     appPage: "/guildalf-app/",
     repoUrl: "https://github.com/Colorado-Startups/guildalf",
@@ -246,6 +282,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Chronicler of Reach",
     role: "Leaderboards, Metrics & Recognition",
     focus: "Ecosystem directories, verified milestones, and transparent KPIs.",
+    track: "community",
     artKey: "leaderbeard",
     appPage: "/leaderbeard-app/",
     repoUrl: "https://github.com/Colorado-Startups/leaderbeard",
@@ -257,6 +294,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Shield of Counsel",
     role: "Contract Hygiene & Compliance",
     focus: "NDA triage, privacy disclosures, OSS license audits, and risk tables. Not a lawyer or law firm.",
+    track: "build",
     artKey: "legallas",
     appPage: "/legallas-app/",
     repoUrl: "https://github.com/Colorado-Startups/legallas",
@@ -268,6 +306,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Herald of Signal",
     role: "Authentic Social & Founder Updates",
     focus: "Release notes, founder stories, and human-clicked publishing.",
+    track: "growth",
     artKey: "link",
     appPage: "/linken-app/",
     repoUrl: "https://github.com/Colorado-Startups/linken",
@@ -279,6 +318,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Champion of Runway",
     role: "Startup Credits, Grants & Perks",
     focus: "Cloud credits, free tiers, and zero-overage tooling.",
+    track: "growth",
     artKey: "perkules",
     appPage: "/perkules-app/",
     repoUrl: "https://github.com/Colorado-Startups/perkules",
@@ -290,6 +330,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Architect of Systems",
     role: "Playbooks, Capital & Team Docs",
     focus: "Operational playbooks, grant packets, and canonical docs.",
+    track: "growth",
     artKey: "resourzeus",
     appPage: "/resourzeus-app/",
     repoUrl: "https://github.com/Colorado-Startups/resourzeus",
@@ -301,6 +342,7 @@ export const TEAMMATES: readonly Teammate[] = [
     title: "Sovereign of Edge",
     role: "Websites, Workers & Security Audits",
     focus: "Cloudflare Workers, CSP hardening, Boss Audits, and live checks.",
+    track: "build",
     artKey: "webseidon",
     appPage: "/webseidon-app/",
     repoUrl: "https://github.com/Colorado-Startups/webseidon",
@@ -371,5 +413,214 @@ export const PRIVACY_CONTROLS = [
   {
     control: "Zero telemetry",
     detail: "No third-party analytics SDKs, no advertising trackers, and no crash-reporting telemetry.",
+  },
+] as const;
+
+export const COLYMPUS_PILLARS = [
+  {
+    title: "Sunlit Colorado meets Mount Olympus",
+    detail: "A bright, focused desktop coworking space shaped by the Front Range, Western Slope, and classical teamwork.",
+  },
+  {
+    title: "Colorado Startups Founders Guild",
+    detail: "Free ($0) download to join Colorado founders, earn karma, and level up across all 7 regions, plus a separate guild for founders anywhere.",
+  },
+  {
+    title: "10 open-source AI teammates",
+    detail: "Every character repo is open source on GitHub, runs inside Colympus with zero lock-in, and waits for your approval before acting.",
+  },
+] as const;
+
+export interface RegionLore {
+  id: string;
+  name: string;
+  href: string;
+  crest: string;
+  accentVar: string;
+  corridor: string;
+}
+
+export const COLYMPUS_REGION_LORE: readonly RegionLore[] = [
+  {
+    id: "photon-mountain",
+    name: "Photon Mountain",
+    href: "/regions/photon-mountain/",
+    crest: "/art/brand/photon-mountain-512-512.webp",
+    accentVar: "--c-region-photon-mountain",
+    corridor: "Boulder, Golden, Arvada, and Denver",
+  },
+  {
+    id: "space-peak",
+    name: "Space Peak",
+    href: "/regions/space-peak/",
+    crest: "/art/brand/space-peak-512-512.webp",
+    accentVar: "--c-region-space-peak",
+    corridor: "Colorado Springs and Fountain",
+  },
+  {
+    id: "fusion-canyon",
+    name: "Fusion Canyon",
+    href: "/regions/fusion-canyon/",
+    crest: "/art/brand/fusion-canyon-512-512.webp",
+    accentVar: "--c-region-fusion-canyon",
+    corridor: "Fort Collins, Loveland, Windsor, and Greeley",
+  },
+  {
+    id: "genome-basin",
+    name: "Genome Basin",
+    href: "/regions/genome-basin/",
+    crest: "/art/brand/genome-basin-512-512.webp",
+    accentVar: "--c-region-genome-basin",
+    corridor: "Aurora, Glendale, and Cherry Hills Village",
+  },
+  {
+    id: "aero-plateau",
+    name: "Aero Plateau",
+    href: "/regions/aero-plateau/",
+    crest: "/art/brand/aero-plateau-512-512.webp",
+    accentVar: "--c-region-aero-plateau",
+    corridor: "Centennial, Lone Tree, and Greenwood Village",
+  },
+  {
+    id: "therma-caldera",
+    name: "Therma Caldera",
+    href: "/regions/therma-caldera/",
+    crest: "/art/brand/therma-caldera-512-512.webp",
+    accentVar: "--c-region-therma-caldera",
+    corridor: "Durango, Bayfield, and Ignacio",
+  },
+  {
+    id: "helios-mesa",
+    name: "Helios Mesa",
+    href: "/regions/helios-mesa/",
+    crest: "/art/brand/helios-mesa-512-512.webp",
+    accentVar: "--c-region-helios-mesa",
+    corridor: "Grand Junction, Fruita, and Palisade",
+  },
+] as const;
+
+export interface HandoffWorkflow {
+  id: string;
+  title: string;
+  slugs: readonly string[];
+  summary: string;
+  approvalNote: string;
+}
+
+export const COLYMPUS_HANDOFFS: readonly HandoffWorkflow[] = [
+  {
+    id: "launch-week",
+    title: "Launch Week",
+    slugs: ["gameia", "linken", "calendriel"],
+    summary: "Shape a playable demo, draft the founder announcement, and line up release-day events on one calendar.",
+    approvalNote: "You review and approve every post and calendar invite before it goes out.",
+  },
+  {
+    id: "runway-and-playbooks",
+    title: "Runway & Playbooks",
+    slugs: ["perkules", "resourzeus", "legallas"],
+    summary: "Track cloud credits and free tiers, organize grant playbooks, and flag contract or license hygiene issues.",
+    approvalNote: "You approve every submission and consult a licensed lawyer for legal advice.",
+  },
+  {
+    id: "ship-and-community",
+    title: "Ship & Community",
+    slugs: ["webseidon", "leaderbeard", "guildalf"],
+    summary: "Verify live Worker hardening, publish milestone metrics, and welcome founders into peer circles.",
+    approvalNote: "You approve every production deploy and community message before release.",
+  },
+] as const;
+
+export const STORE_CHANNELS = [
+  {
+    platform: "macOS",
+    store: "Mac App Store",
+    appId: "org.coloradostartups.colympus",
+    billing: "StoreKit 2",
+    unlocks: `${PRICING.download} app; ${PRICING.teammateIap} single teammate; ${PRICING.fullTeamPack} Full Team Pack; Restore Purchases`,
+  },
+  {
+    platform: "Windows (x64 & arm64)",
+    store: "Microsoft Store",
+    appId: "ColoradoStartups.Colympus",
+    billing: "WinRT StoreContext",
+    unlocks: `${PRICING.download} app; ${PRICING.teammateIap} single teammate; ${PRICING.fullTeamPack} Full Team Pack; Restore Purchases`,
+  },
+  {
+    platform: "Linux (x64 & arm64)",
+    store: "GitHub Releases (Apache-2.0)",
+    appId: "v1.1.0 (.AppImage and .deb)",
+    billing: "AlwaysUnlocked",
+    unlocks: `${PRICING.download} open-source build with all 10 teammates unlocked`,
+  },
+] as const;
+
+export const AI_RUNTIME_LANES = [
+  {
+    id: "cloudflare-workers-ai",
+    name: "Cloudflare Workers AI (Open-Weight)",
+    endpoint: "Open-weight model + built-in character docs",
+    custody: "Colorado, the Open State default",
+    detail: "Start with your own open-weight model on Cloudflare paired with each teammate's built-in docs. Only you see your data.",
+  },
+  {
+    id: "ollama-local",
+    name: "Local Ollama",
+    endpoint: "http://127.0.0.1:11434 (loopback only)",
+    custody: "Stays on your device",
+    detail: "Connect directly to your local Ollama server on 127.0.0.1 so prompts and replies never leave your machine.",
+  },
+  {
+    id: "byok-cloud",
+    name: "BYOK Cloud Providers",
+    endpoint: "Anthropic, OpenAI, Google Gemini, OpenRouter",
+    custody: "Write-only OS Keychain / Windows Credential Locker / Linux keyring",
+    detail: "Optional direct HTTPS calls after explicit per-provider opt-in consent. No HTTP redirects and no Colorado Startups relay.",
+  },
+] as const;
+
+export const SECURITY_CONTROLS = [
+  {
+    name: "Wax Seal (approve-* SHA-256)",
+    detail: "Outbound and mutating teammate actions wait behind a Wax Seal approve-* gate bound to a SHA-256 digest of the reviewed draft.",
+  },
+  {
+    name: "Write-only secret custody",
+    detail: "API keys save write-only to macOS Keychain, Windows Credential Locker, or Linux keyring. The app UI never reads saved keys back.",
+  },
+  {
+    name: "Direct HTTPS, zero relay",
+    detail: "Opt-in BYOK requests go straight to your chosen provider over HTTPS with no HTTP redirects and no Colorado Startups relay server.",
+  },
+  {
+    name: "Zero telemetry",
+    detail: "No third-party analytics SDKs, no advertising trackers, and no crash-reporting telemetry ship in Colympus.",
+  },
+  {
+    name: "Hermes Desktop (MIT) + MCP",
+    detail: "Built on Hermes Desktop (MIT) with standard MCP support so you can pair Colympus with the AI apps you already use.",
+  },
+] as const;
+
+export const MCP_SETUP_STEPS = [
+  {
+    step: "1",
+    title: "Install Colympus",
+    detail: "Download the $0 desktop app on macOS (Mac App Store), Windows (Microsoft Store), or Linux v1.1.0 (.AppImage or .deb with SHA256SUMS).",
+  },
+  {
+    step: "2",
+    title: "Choose your AI lane",
+    detail: "Start with your own open-weight model on Cloudflare Workers AI, point to local Ollama on 127.0.0.1, or add an optional BYOK key in OS Keychain.",
+  },
+  {
+    step: "3",
+    title: "Unlock teammates or run Linux",
+    detail: "Unlock a single teammate ($99.99) or the Full Team Pack ($499.99) via StoreKit 2 or WinRT StoreContext, or run Linux v1.1.0 with AlwaysUnlocked.",
+  },
+  {
+    step: "4",
+    title: "Connect MCP tools and seal drafts",
+    detail: "Wire standard MCP servers into Hermes Desktop (MIT) or the AI apps you already use (like Hermes, OpenCode, and Devin), then approve actions through Wax Seal approve-* SHA-256 gates.",
   },
 ] as const;
