@@ -1,0 +1,87 @@
+---
+// Phase 3 gate entries for /styleguide/: depth-layered hero-golden Rive scene
+// (B3/W7), interactive startup credits Calculator (L4, loaded from the same
+// snapshot as /perks/), and links to live Phase 3 deliverables. Master Plan
+// (2026-12-10) superseded B4, W5, and P3b.
+import snapshotRaw from "../../../../data/credits/startup-programs.json?raw";
+
+import { parseCredits, shownPrograms, snapshotDate } from "../../lib/guides/credits";
+import { PLACE_ART_ALT } from "../art/keepers";
+import Calculator from "../credits/Calculator.astro";
+import RiveCanvas from "../media/RiveCanvas.astro";
+import Button from "../ui/Button.astro";
+
+const calcSnapshot = parseCredits(snapshotRaw);
+const calcPrograms = shownPrograms(calcSnapshot);
+const calcDate = snapshotDate(calcSnapshot);
+
+const PHASE3_ROUTES = [
+  { href: "/perks/", label: "Startup perks & credits" },
+  { href: "/leaderboards/", label: "Dual-pillar leaderboards" },
+  { href: "/event-calendar/", label: "Events calendar & .ics" },
+  { href: "/connect/", label: "MCP Apps & plugins" },
+  { href: "/agents/", label: "AI agents directory" },
+  { href: "/credits/", label: "Image credits" },
+] as const;
+---
+
+<section class="section section--band" aria-labelledby="phase-3">
+  <div class="wrap stack">
+    <h2 id="phase-3">Phase 3 components</h2>
+    <p>
+      The depth-layered Golden hero Rive scene, the startup credits calculator, and links to Phase 3 deliverables.
+      Rows B4, W5, and P3b from the earlier engagement tracker were superseded by the 2026-12-10 Master Plan.
+    </p>
+
+    <h3 id="sg-hero-depth">Depth-layered hero (Rive)</h3>
+    <div class="sg-hero-depth">
+      <RiveCanvas
+        scene="hero-golden"
+        alt={PLACE_ART_ALT.golden}
+        width={1440}
+        height={720}
+        class="sg-hero-depth__media"
+      />
+    </div>
+    <p class="meta">Shows the static painting first and respects reduced-motion preferences.</p>
+
+    <h3 id="sg-credits-calc">Credits calculator</h3>
+    <Calculator programs={calcPrograms} checked={calcDate.label} />
+
+    <h3 id="sg-phase3-routes">Phase 3 deliverables</h3>
+    <ul class="sg-routes" role="list">
+      {
+        PHASE3_ROUTES.map((route) => (
+          <li>
+            <Button variant="secondary" href={route.href}>{route.label}</Button>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="ai-note">Perkus, Eventus, Ascendus, and Venturus are AI agents run by Colorado Startups. People run the community.</p>
+  </div>
+</section>
+
+<style>
+  .sg-hero-depth {
+    max-width: 56rem;
+    border-radius: var(--r-card);
+    overflow: hidden;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    background: var(--c-ground);
+  }
+  .sg-hero-depth :global(.sg-hero-depth__media) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .sg-routes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    max-width: none;
+  }
+</style>
