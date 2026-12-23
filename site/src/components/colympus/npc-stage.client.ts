@@ -182,8 +182,18 @@ export function initCharacterNpcs(
       }, 600);
     };
 
-    const handleOpen = (event: Event) => {
-      if (!dialog) return;
+    const handleOpen = (event: MouseEvent) => {
+      if (
+        !dialog ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
       event.preventDefault();
       lastTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
       triggerCelebrate();
