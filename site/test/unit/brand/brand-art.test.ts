@@ -19,13 +19,16 @@ describe("brand art", () => {
     expect(Object.keys(lock.files).some((p) => p.replace(/^.*\//, "").replace(/\.[a-z]+$/, "") === name), name).toBe(true);
     const art = brandArt(`brand/${name}`)!;
     for (const entry of art.srcset.split(", ")) {
-      expect(existsSync(path.join(repo, "site/public", entry.split(" ")[0])), entry).toBe(true);
+      const url = entry.split(" ")[0]!;
+      expect(url, entry).toMatch(/\?v=[0-9a-f]{8}$/);
+      expect(existsSync(path.join(repo, "site/public", url.split("?")[0]!)), entry).toBe(true);
     }
   });
 
   it.each(PLACES)("place %s is pulled at 720 and 1440, captioned and credited", (name) => {
+    const hash = lock.files[`dist/places/${name}.jpg`]!.slice(0, 8);
     expect(Object.keys(lock.files)).toContain(`dist/places/${name}.jpg`);
-    expect(brandArt(`brand/${name}`)?.srcset).toBe(`/art/brand/${name}-720.webp 720w, /art/brand/${name}-1440.webp 1440w`);
+    expect(brandArt(`brand/${name}`)?.srcset).toBe(`/art/brand/${name}-720.webp?v=${hash} 720w, /art/brand/${name}-1440.webp?v=${hash} 1440w`);
     expect(PLACE_ART_ALT[name].length).toBeGreaterThan(20);
     expect(PLACE_CREDITS[name].credit).toMatch(/photo/i);
   });

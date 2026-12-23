@@ -46,6 +46,7 @@ interface BrandSize {
   width: number;
   height: number;
   widths: number[];
+  v?: string;
 }
 
 const BRAND_SIZES: Readonly<Record<string, BrandSize>> = SIZES;
@@ -62,7 +63,8 @@ export function brandArt(key: string): BrandArt | undefined {
   const name = key.startsWith("brand/") ? key.slice("brand/".length) : "";
   const size = Object.hasOwn(BRAND_SIZES, name) ? BRAND_SIZES[name] : undefined;
   if (!size) return undefined;
-  const url = (w: number) => `/art/brand/${name}-${w}.webp`;
+  const suffix = size.v ? `?v=${size.v}` : "";
+  const url = (w: number) => `/art/brand/${name}-${w}.webp${suffix}`;
   return {
     src: url(size.widths.at(-1)!),
     srcset: size.widths.map((w) => `${url(w)} ${w}w`).join(", "),

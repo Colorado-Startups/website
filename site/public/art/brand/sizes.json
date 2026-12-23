@@ -6,7 +6,8 @@
     "widths": [
       720,
       1440
-    ]
+    ],
+    "v": "8acfdcfc"
   },
   "golden": {
     "file": "golden.jpg",
@@ -15,7 +16,8 @@
     "widths": [
       720,
       1440
-    ]
+    ],
+    "v": "813f343f"
   },
   "denver": {
     "file": "denver.jpg",
@@ -24,7 +26,8 @@
     "widths": [
       720,
       1440
-    ]
+    ],
+    "v": "08ce6613"
   },
   "springs": {
     "file": "springs.jpg",
@@ -33,7 +36,8 @@
     "widths": [
       720,
       1440
-    ]
+    ],
+    "v": "35333e34"
   },
   "fortcollins": {
     "file": "fortcollins.jpg",
@@ -42,7 +46,8 @@
     "widths": [
       720,
       1440
-    ]
+    ],
+    "v": "6be53387"
   },
   "communitas": {
     "file": "communitas.png",
@@ -51,7 +56,8 @@
     "widths": [
       720,
       960
-    ]
+    ],
+    "v": "e0ab8a92"
   },
   "communitas-small": {
     "file": "communitas-small.png",
@@ -59,7 +65,8 @@
     "height": 320,
     "widths": [
       320
-    ]
+    ],
+    "v": "f22e45c6"
   },
   "resourcus": {
     "file": "resourcus.png",
@@ -68,7 +75,8 @@
     "widths": [
       720,
       960
-    ]
+    ],
+    "v": "f5aca2c4"
   },
   "resourcus-small": {
     "file": "resourcus-small.png",
@@ -76,7 +84,8 @@
     "height": 320,
     "widths": [
       320
-    ]
+    ],
+    "v": "28000960"
   },
   "publicus": {
     "file": "publicus.png",
@@ -85,7 +94,8 @@
     "widths": [
       720,
       960
-    ]
+    ],
+    "v": "4d308631"
   },
   "publicus-small": {
     "file": "publicus-small.png",
@@ -93,7 +103,8 @@
     "height": 320,
     "widths": [
       320
-    ]
+    ],
+    "v": "dde18f1f"
   },
   "passage": {
     "file": "passage.jpg",
@@ -102,7 +113,8 @@
     "widths": [
       720,
       1344
-    ]
+    ],
+    "v": "af8ad673"
   },
   "founders": {
     "file": "founders.jpg",
@@ -111,7 +123,8 @@
     "widths": [
       720,
       1344
-    ]
+    ],
+    "v": "512ed7f9"
   },
   "guides": {
     "file": "guides.jpg",
@@ -120,7 +133,8 @@
     "widths": [
       720,
       1344
-    ]
+    ],
+    "v": "e85d1741"
   },
   "stone": {
     "file": "stone.png",
@@ -129,7 +143,8 @@
     "widths": [
       720,
       1024
-    ]
+    ],
+    "v": "7cd3171a"
   },
   "emblem-512": {
     "file": "emblem-512.png",
@@ -139,7 +154,8 @@
       48,
       96,
       144
-    ]
+    ],
+    "v": "e0946bce"
   },
   "photon-mountain-512": {
     "file": "photon-mountain-512.png",
@@ -149,7 +165,8 @@
       72,
       144,
       512
-    ]
+    ],
+    "v": "eee68746"
   },
   "space-peak-512": {
     "file": "space-peak-512.png",
@@ -159,7 +176,8 @@
       72,
       144,
       512
-    ]
+    ],
+    "v": "6d177f9e"
   },
   "fusion-canyon-512": {
     "file": "fusion-canyon-512.png",
@@ -169,7 +187,8 @@
       72,
       144,
       512
-    ]
+    ],
+    "v": "e00d7ee3"
   },
   "link": {
     "file": "link.jpg",
@@ -178,7 +197,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "899c1263"
   },
   "legallas": {
     "file": "legallas.jpg",
@@ -187,7 +207,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "45cc2360"
   },
   "webseidon": {
     "file": "webseidon.jpg",
@@ -196,7 +217,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "603c142f"
   },
   "guildalf": {
     "file": "guildalf.jpg",
@@ -205,7 +227,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "a8e4c19b"
   },
   "assistwen": {
     "file": "assistwen.jpg",
@@ -214,7 +237,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "cd592967"
   },
   "perkules": {
     "file": "perkules.jpg",
@@ -223,7 +247,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "17b847da"
   },
   "calendriel": {
     "file": "calendriel.jpg",
@@ -232,7 +257,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "170dec13"
   },
   "genome-basin-512": {
     "file": "genome-basin-512.png",
@@ -242,7 +268,8 @@
       72,
       144,
       512
-    ]
+    ],
+    "v": "bc4fe36d"
   },
   "aero-plateau-512": {
     "file": "aero-plateau-512.png",
@@ -252,7 +279,8 @@
       72,
       144,
       512
-    ]
+    ],
+    "v": "ec18292a"
   },
   "therma-caldera-512": {
     "file": "therma-caldera-512.png",
@@ -262,7 +290,8 @@
       72,
       144,
       512
-    ]
+    ],
+    "v": "5a3426cb"
   },
   "helios-mesa-512": {
     "file": "helios-mesa-512.png",
@@ -272,7 +301,8 @@
       72,
       144,
       512
-    ]
+    ],
+    "v": "4c6dbf13"
   },
   "helios-mesa": {
     "file": "helios-mesa.jpg",
@@ -281,7 +311,8 @@
     "widths": [
       720,
       1440
-    ]
+    ],
+    "v": "d0e9d5fd"
   },
   "therma-caldera": {
     "file": "therma-caldera.jpg",
@@ -290,7 +321,8 @@
     "widths": [
       720,
       1440
-    ]
+    ],
+    "v": "1c7d54c7"
   },
   "aero-plateau": {
     "file": "aero-plateau.jpg",
@@ -299,7 +331,8 @@
     "widths": [
       720,
       1440
-    ]
+    ],
+    "v": "98358050"
   },
   "resourzeus": {
     "file": "resourzeus.jpg",
@@ -308,7 +341,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "0e535f61"
   },
   "gameia": {
     "file": "gameia.jpg",
@@ -317,7 +351,8 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "26f6e927"
   },
   "leaderbeard": {
     "file": "leaderbeard.jpg",
@@ -326,6 +361,7 @@
     "widths": [
       720,
       1280
-    ]
+    ],
+    "v": "b0e6bca7"
   }
 }
