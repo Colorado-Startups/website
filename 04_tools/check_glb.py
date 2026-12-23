@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""check_glb.py: validate GLB integrity, embedded assets, rig bones, and size budgets.
+
+Usage:
+  python3 04_tools/check_glb.py [FILE...]     check given GLBs, or all site/public/art/**/*.glb
+  python3 04_tools/check_glb.py --self-test   run synthetic GLB test cases
+
+Exit codes:
+  0 clean (or self-test pass)
+  1 validation finding
+  2 usage error
+"""
+
+import json
+import os
+import re
+import struct
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+ART_DIR = os.path.join(REPO, "site", "public", "art")
+
+CHARACTER_MAX_BYTES = 1_572_864  # 1.5 MiB
+CREST_MAX_BYTES = 4_718_592  # 4.5 MiB
+DEFAULT_MAX_BYTES = 4_718_592
+IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp")
+
+REQUIRED_BONES = (
+    "Hips",
+    "Spine2",
+    "Head",
+    "LeftArm",
+    "LeftForeArm",
+    "LeftHand",
+    "RightArm",
+    "RightForeArm",
+    "RightHand",
+)
+
+
+class BadGlb(Exception):
+    pass
+
+
+def split_glb(blob):
+    if len(blob) < 20 or blob[:4] != b"glTF":
+        raise BadGlb("not a glTF binary (missing glTF magic)")
+    version, length = struct.unpack_from("<II", blob, 4)
+    if version != 2:
+        raise BadGlb(f"glTF version {version}, expected 2")
+    if length != len(blob):
+        raise BadGlb(f"header length {length} != file length {len(blob)}")
+    offset, doc, binary = 12, None, b""
+    while offset < length:
+        if offset + 8 > length:
+            raise BadGlb("chunk header runs past EOF")
+        clen, ctype = struct.unpack_from("<II", blob, offset)
+        if clen % 4:
+            raise BadGlb(f"chunk length {clen} is not 4-byte aligned")
+        body = blob[offset + 8: offset + 8 + clen]
+        if len(body) != clen:
+            raise BadGlb("chunk body runs past EOF")
+        if ctype == 0x4E4F534A:
+            try:
+                doc = json.loads(body.decode("utf-8"))
+            except (UnicodeDecodeError, ValueError) as exc:
+                raise BadGlb(f"invalid JSON chunk: {exc}")
+        elif ctype == 0x004E4942:
+            binary = body
+        offset += 8 + clen
+    if doc is None:
+        raise BadGlb("missing JSON chunk")
+    if str(doc.get("asset", {}).get("version")) != "2.0":
+        raise BadGlb("asset.version is not 2.0")
+    return doc, binary
+
+
+def _check_buffer_view(views, buffers, bin_len, idx, label):
+    if not isinstance(idx, int) or not 0 <= idx < len(views):
+        raise BadGlb(f"{label}: bufferView {idx} out of range")
+    v = views[idx]
+    meshopt = (v.get("extensions") or {}).get("EXT_meshopt_compression")
+    if meshopt is not None:
+        if not isinstance(meshopt, dict):
+            raise BadGlb(f"{label}: invalid EXT_meshopt_compression object on view {idx}")
+        fallback_idx = v.get("buffer", 0)
+        if not isinstance(fallback_idx, int) or not 0 <= fallback_idx < len(buffers):
+            raise BadGlb(f"{label}: bufferView {idx} references out-of-range buffer {fallback_idx}")
+        if fallback_idx != 0:
+            fb_ext = (buffers[fallback_idx].get("extensions") or {}).get("EXT_meshopt_compression")
+            if not (isinstance(fb_ext, dict) and fb_ext.get("fallback") is True):
+                raise BadGlb(f"{label}: bufferView {idx} references non-zero buffer {fallback_idx} without meshopt fallback")
+        if meshopt.get("buffer", 0) != 0:
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} references non-zero buffer")
+        moff = meshopt.get("byteOffset", 0)
+        mlen = meshopt.get("byteLength", 0)
+        if moff < 0 or mlen < 0 or moff + mlen > bin_len:
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} lies outside BIN chunk")
+        return
+    if v.get("buffer", 0) != 0:
+        raise BadGlb(f"{label}: bufferView {idx} references non-zero buffer")
+    off = v.get("byteOffset", 0)
+    blen = v.get("byteLength", 0)
+    if off < 0 or blen < 0 or off + blen > bin_len:
+        raise BadGlb(f"{label}: bufferView {idx} lies outside BIN chunk")
+
+
+def _max_bytes_for(rel):
+    norm = rel.replace("\\", "/")
+    if "/art/quests/" in norm or "/art/characters/" in norm or norm.startswith("art/quests/") or norm.startswith("art/characters/"):
+        return CHARACTER_MAX_BYTES
+    if "/art/brand/3d/" in norm or norm.startswith("art/brand/3d/"):
+        return CREST_MAX_BYTES
+    return DEFAULT_MAX_BYTES
+
+
+def _is_rigged_character(rel):
+    norm = rel.replace("\\", "/")
+    return "/art/quests/" in norm or "/art/characters/" in norm or norm.startswith("art/quests/") or norm.startswith("art/characters/")
+
+
+def check_file(path, rel=None):
+    rel = rel or os.path.relpath(path, REPO)
+    with open(path, "rb") as f:
+        blob = f.read()
+    try:
+        doc, binary = split_glb(blob)
+    except (BadGlb, KeyError, TypeError, struct.error) as exc:
+        return [f"{rel}: {exc}"]
+
+    findings = []
+    max_bytes = _max_bytes_for(rel)
+    if len(blob) > max_bytes:
+        findings.append(f"{rel}: {len(blob):,} bytes exceeds {max_bytes:,} byte budget")
+
+    for i, buf in enumerate(doc.get("buffers", [])):
+        if "uri" in buf:
+            findings.append(f"{rel}: buffer {i} uses external URI {buf['uri']!r}")
+
+    buffers = doc.get("buffers", [])
+    views = doc.get("bufferViews", [])
+    bin_len = len(binary)
+    for i in range(len(views)):
+        try:
+            _check_buffer_view(views, buffers, bin_len, i, f"view[{i}]")
+        except BadGlb as exc:
+            findings.append(f"{rel}: {exc}")
+
+    for i, img in enumerate(doc.get("images", [])):
+        if "uri" in img:
+            findings.append(f"{rel}: image {i} uses external URI {img['uri']!r}")
+        if "bufferView" not in img:
+            findings.append(f"{rel}: image {i} is not embedded (missing bufferView)")
+        else:
+            try:
+                _check_buffer_view(views, buffers, bin_len, img["bufferView"], f"image[{i}]")
+            except BadGlb as exc:
+                findings.append(f"{rel}: {exc}")
+        if img.get("mimeType") not in IMAGE_TYPES:
+            findings.append(f"{rel}: image {i} has unsupported mimeType {img.get('mimeType')!r}")
+
+    accessors = doc.get("accessors", [])
+    prim_count = 0
+    for mi, mesh in enumerate(doc.get("meshes", [])):
+        for pi, prim in enumerate(mesh.get("primitives", [])):
+            if prim.get("mode", 4) != 4:
+                continue
+            prim_count += 1
+            attrs = prim.get("attributes", {})
+            pos_idx = attrs.get("POSITION")
+            if pos_idx is None:
+                findings.append(f"{rel}: mesh {mi} primitive {pi} missing POSITION attribute")
+                continue
+            if not isinstance(pos_idx, int) or not 0 <= pos_idx < len(accessors):
+                findings.append(f"{rel}: mesh {mi} primitive {pi} POSITION accessor {pos_idx} out of range")
+                continue
+            pos_acc = accessors[pos_idx]
+            if "min" not in pos_acc or "max" not in pos_acc:
+                findings.append(f"{rel}: mesh {mi} primitive {pi} POSITION accessor missing min/max")
+    if prim_count == 0:
+        findings.append(f"{rel}: no triangle mesh primitives")
+
+    if _is_rigged_character(rel):
+        skins = doc.get("skins", [])
+        if not skins:
+            findings.append(f"{rel}: rigged character GLB has no skins")
+        nodes = doc.get("nodes", [])
+        node_names = [str(n.get("name", "")) for n in nodes]
+        missing = []
+        for bone in REQUIRED_BONES:
+            pat = re.compile(rf"(?:^|:|mixamorig:?){re.escape(bone)}$", re.I)
+            if not any(pat.search(name) for name in node_names):
+                missing.append(bone)
+        if missing:
+            findings.append(f"{rel}: missing required Mixamo bones: {', '.join(missing)}")
+
+    return findings
+
+
+def _build_glb(doc, binary=b""):
+    js = json.dumps(doc).encode("utf-8")
+    js += b" " * (-len(js) % 4)
+    padded_bin = binary + b"\0" * (-len(binary) % 4)
+    total = 12 + 8 + len(js) + (8 + len(padded_bin) if padded_bin else 0)
+    out = struct.pack("<III", 0x46546C67, 2, total)
+    out += struct.pack("<II", len(js), 0x4E4F534A) + js
+    if padded_bin:
+        out += struct.pack("<II", len(padded_bin), 0x004E4942) + padded_bin
+    return out
+
+
+def _base_doc(meshopt=False, rigged=False, extra=None):
+    pos = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    bin_bytes = pos
+    view = {"buffer": 0, "byteOffset": 0, "byteLength": len(pos)}
+    if meshopt:
+        view = {
+            "buffer": 1,
+            "byteOffset": 0,
+            "byteLength": len(pos),
+            "extensions": {
+                "EXT_meshopt_compression": {
+                    "buffer": 0,
+                    "byteOffset": 0,
+                    "byteLength": len(pos),
+                    "byteStride": 12,
+                    "count": 3,
+                    "mode": "ATTRIBUTES",
+                }
+            },
+        }
+    nodes = [{"mesh": 0}]
+    buffers = [{"byteLength": len(pos)}]
+    if meshopt:
+        buffers.append({"byteLength": len(pos), "extensions": {"EXT_meshopt_compression": {"fallback": True}}})
+    doc = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": nodes,
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        "bufferViews": [view],
+        "buffers": buffers,
+        "accessors": [{
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [0, 0, 0],
+            "max": [1, 1, 0],
+        }],
+    }
+    if rigged:
+        for i, b in enumerate(REQUIRED_BONES):
+            nodes.append({"name": f"mixamorig:{b}"})
+        doc["skins"] = [{"joints": list(range(1, 1 + len(REQUIRED_BONES)))}]
+    if extra:
+        extra(doc)
+    return _build_glb(doc, bin_bytes)
+
+
+def self_test():
+    def ext_image(d):
+        d["images"] = [{"uri": "https://example.invalid/tex.png", "mimeType": "image/png"}]
+
+    def drop_minmax(d):
+        del d["accessors"][0]["min"]
+
+    def missing_bone(d):
+        d["nodes"] = [n for n in d["nodes"] if n.get("name") != "mixamorig:RightHand"]
+
+    def bad_meshopt_offset(d):
+        d["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["byteOffset"] = 9999
+
+    cases = [
+        ("clean uncompressed crest", "site/public/art/brand/3d/test.glb", _base_doc(), False),
+        ("clean EXT_meshopt_compression character", "site/public/art/quests/test.glb", _base_doc(meshopt=True, rigged=True), False),
+        ("bad magic", "site/public/art/quests/bad.glb", b"<html>not glb</html>", True),
+        ("external image URI", "site/public/art/quests/ext.glb", _base_doc(rigged=True, extra=ext_image), True),
+        ("missing POSITION min/max", "site/public/art/brand/3d/nomm.glb", _base_doc(extra=drop_minmax), True),
+        ("missing Mixamo bone", "site/public/art/quests/nobone.glb", _base_doc(rigged=True, extra=missing_bone), True),
+        ("meshopt bufferView outside BIN", "site/public/art/quests/oob.glb", _base_doc(meshopt=True, rigged=True, extra=bad_meshopt_offset), True),
+        ("oversized character GLB", "site/public/art/quests/big.glb", _base_doc(rigged=True, extra=lambda d: d.update({"pad": "x" * (CHARACTER_MAX_BYTES + 10)})), True),
+    ]
+    errors = []
+    with tempfile.TemporaryDirectory() as td:
+        for name, rel, blob, want_fail in cases:
+            p = os.path.join(td, os.path.basename(rel))
+            with open(p, "wb") as f:
+                f.write(blob)
+            got_fail = bool(check_file(p, rel=rel))
+            if got_fail != want_fail:
+                errors.append(f"{name}: expected {'finding' if want_fail else 'clean'}, got {'finding' if got_fail else 'clean'}")
+    for err in errors:
+        print(f"check_glb self-test FAIL: {err}")
+    if errors:
+        return 1
+    print(f"check_glb self-test: pass ({len(cases)} cases)")
+    return 0
+
+
+def discover_glbs():
+    if not os.path.isdir(ART_DIR):
+        return []
+    found = []
+    for root, _, files in os.walk(ART_DIR):
+        for fn in sorted(files):
+            if fn.endswith(".glb"):
+                found.append(os.path.join(root, fn))
+    return sorted(found)
+
+
+def main(argv):
+    if argv == ["--self-test"]:
+        return self_test()
+    if any(a.startswith("-") for a in argv):
+        print(__doc__)
+        return 2
+    paths = argv or discover_glbs()
+    missing = [p for p in paths if not os.path.isfile(p)]
+    if missing:
+        print(f"check_glb: missing file(s): {', '.join(missing)}", file=sys.stderr)
+        return 2
+    if not paths:
+        print("check_glb: no GLB files found")
+        return 0
+    findings = []
+    total_bytes = 0
+    for p in paths:
+        total_bytes += os.path.getsize(p)
+        findings.extend(check_file(p))
+    if findings:
+        for f in findings:
+            print(f)
+        return 1
+    print(f"check_glb: {len(paths)} GLB file(s) clean ({total_bytes:,} bytes total)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

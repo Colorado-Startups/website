@@ -59,6 +59,11 @@ jobs:
       - name: Content gate self-test (rules and samples)
         run: python3 04_tools/cs_site_lint.py --self-test
 
+      - name: GLB integrity and budget gate
+        run: |
+          python3 04_tools/check_glb.py --self-test
+          python3 04_tools/check_glb.py
+
       - name: Detect site changes and package files
         id: changes
         env:

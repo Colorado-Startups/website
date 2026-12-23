@@ -14,6 +14,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export interface CrestStage3DController {
@@ -130,6 +131,7 @@ export async function mountCrestStage3D(
   let modelRoot: Group | null = null;
 
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   // Use HTMLImageElement-backed TextureLoader instead of ImageBitmapLoader so
   // embedded GLB textures decode via img-src blob: without fetch(blob:) against
   // connect-src 'self' (same strict-CSP pattern as quest-stage-3d.ts).
