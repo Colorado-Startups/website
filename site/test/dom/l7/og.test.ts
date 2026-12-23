@@ -40,6 +40,7 @@ const EXPECTED: Record<string, string> = {
   "/legallas-app/": "legallas-app",
   "/calendriel-app/": "calendriel-app",
   "/leaderbeard-app/": "leaderbeard-app",
+  "/gameia-app/": "gameia-app",
   ...Object.fromEntries(regionIds.map((id) => [`/regions/${id}/`, id])),
 };
 
@@ -69,7 +70,7 @@ describe("og:image on every built page", () => {
     });
   }
 
-  it("embeds AI provenance XMP inside all 9 character unlock OG cards", () => {
+  it("embeds AI provenance XMP inside all 10 character unlock OG cards", () => {
     const cards = [
       "linken-app",
       "webseidon-app",
@@ -80,6 +81,7 @@ describe("og:image on every built page", () => {
       "legallas-app",
       "calendriel-app",
       "leaderbeard-app",
+      "gameia-app",
     ];
     for (const id of cards) {
       const raw = readFileSync(path.join(DIST_DIR, `og/${id}.jpg`)).toString("latin1");

@@ -197,6 +197,7 @@ describe("/agents/", () => {
       "legallas",
       "calendriel",
       "leaderbeard",
+      "gameia",
     ]) {
       const appLink = main.querySelector(`[data-agent='${id}'] a[data-app-page]`);
       expect(appLink?.getAttribute("href"), id).toBe(`/${id}-app/`);

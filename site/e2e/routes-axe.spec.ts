@@ -19,6 +19,7 @@ const PAGES = [
   "/linken-app/",
   "/assistwen-app/",
   "/calendriel-app/",
+  "/gameia-app/",
   "/leaderbeard-app/",
   "/resourzeus-app/",
   "/sponsors/",

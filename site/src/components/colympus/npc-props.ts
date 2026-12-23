@@ -32,6 +32,7 @@ export const NPC_PROP_IDS = [
   "spyglass",
   "scroll",
   "trident",
+  "prism",
 ] as const;
 
 export type NpcPropId = (typeof NPC_PROP_IDS)[number];
@@ -1605,6 +1606,178 @@ function createTridentRig(): NpcPropRig {
   };
 }
 
+// ---------------------------------------------------------------------------
+// 8. Prism (Gameia): floating faceted crystal prism + orbiting shards.
+// ---------------------------------------------------------------------------
+function createPrismRig(): NpcPropRig {
+  const group = new Group();
+  group.name = "prism-prop";
+  const coreGroup = new Group();
+  const orbitGroup = new Group();
+  const leftGrip = new Object3D();
+  const rightGrip = new Object3D();
+  const centerAim = new Object3D();
+  const bag = createDisposableBag();
+
+  return {
+    id: "prism",
+    attach(bones, scale, scene) {
+      if (!bones.spine2 || !bones.leftArm || !bones.leftForeArm || !bones.leftHand || !bones.rightArm || !bones.rightForeArm || !bones.rightHand) {
+        return false;
+      }
+
+      const prismMat = bag.trackMat(
+        new MeshStandardMaterial({
+          color: COLOR_TEAL,
+          emissive: 0x0ea5a5,
+          emissiveIntensity: 0.9,
+          roughness: 0.14,
+          metalness: 0.45,
+        }),
+      );
+      const goldMat = bag.trackMat(new MeshStandardMaterial({ color: COLOR_GOLD, roughness: 0.2, metalness: 0.85 }));
+      const cobaltMat = bag.trackMat(
+        new MeshStandardMaterial({
+          color: COLOR_COBALT,
+          emissive: 0x1648c4,
+          emissiveIntensity: 0.35,
+          roughness: 0.2,
+          metalness: 0.55,
+        }),
+      );
+      const linkBlueMat = bag.trackMat(
+        new MeshStandardMaterial({
+          color: COLOR_LINK_BLUE,
+          emissive: 0x0568a4,
+          emissiveIntensity: 0.4,
+          roughness: 0.18,
+          metalness: 0.5,
+        }),
+      );
+      const goldShardMat = bag.trackMat(
+        new MeshStandardMaterial({
+          color: COLOR_GOLD,
+          emissive: 0xffb703,
+          emissiveIntensity: 0.45,
+          roughness: 0.18,
+          metalness: 0.75,
+        }),
+      );
+
+      // Central faceted floating crystal prism with golden equatorial ring.
+      const core = new Mesh(bag.trackGeo(new OctahedronGeometry(0.068, 0)), prismMat);
+      core.scale.set(0.82, 1.38, 0.82);
+      coreGroup.add(core);
+
+      const equator = new Mesh(bag.trackGeo(new TorusGeometry(0.075, 0.0055, 10, 28)), goldMat);
+      equator.rotation.x = Math.PI / 2;
+      coreGroup.add(equator);
+      group.add(coreGroup);
+
+      // Inclined slender orbital track with 3 smaller faceted shards spaced 120 deg apart.
+      const orbitTrack = new Mesh(bag.trackGeo(new TorusGeometry(0.135, 0.004, 10, 36)), goldMat);
+      orbitTrack.rotation.x = Math.PI / 2;
+      orbitGroup.add(orbitTrack);
+
+      const shardGeo = bag.trackGeo(new OctahedronGeometry(0.022, 0));
+      const shardMats = [goldShardMat, cobaltMat, linkBlueMat];
+      const orbitRadius = 0.135;
+      for (let i = 0; i < 3; i += 1) {
+        const angle = (i * Math.PI * 2) / 3;
+        const shard = new Mesh(shardGeo, shardMats[i]!);
+        shard.position.set(Math.cos(angle) * orbitRadius, 0, Math.sin(angle) * orbitRadius);
+        shard.scale.set(0.85, 1.28, 0.85);
+        orbitGroup.add(shard);
+      }
+      orbitGroup.rotation.z = 0.34;
+      orbitGroup.rotation.x = 0.18;
+      group.add(orbitGroup);
+
+      leftGrip.name = "prism-left-grip";
+      leftGrip.position.set(0.165, -0.055, -0.01);
+      group.add(leftGrip);
+
+      rightGrip.name = "prism-right-grip";
+      rightGrip.position.set(-0.165, -0.055, -0.01);
+      group.add(rightGrip);
+
+      centerAim.name = "prism-center-aim";
+      centerAim.position.set(0, 0.01, 0.01);
+      group.add(centerAim);
+
+      group.scale.setScalar(1 / scale);
+      group.position.set(0, -0.13 / scale, 0.31 / scale);
+      bones.spine2.add(group);
+
+      bag.addParticles(
+        [
+          { glyph: "◆", fill: "#67E8F9", stroke: "#067272", glow: "rgba(6, 114, 114, 0.65)" },
+          { glyph: "✦", fill: "#FFD100", stroke: "#001970", glow: "rgba(255, 209, 0, 0.72)" },
+        ],
+        [
+          { phase: 0.0, speed: 0.34, driftX: 0.16, driftZ: 0.06, swayFreq: 2.4, swayAmp: 0.032, baseScale: 0.095 },
+          { phase: 0.28, speed: 0.31, driftX: -0.15, driftZ: 0.07, swayFreq: 2.1, swayAmp: 0.035, baseScale: 0.095 },
+          { phase: 0.56, speed: 0.37, driftX: 0.09, driftZ: -0.04, swayFreq: 2.7, swayAmp: 0.028, baseScale: 0.085 },
+          { phase: 0.82, speed: 0.33, driftX: -0.09, driftZ: 0.08, swayFreq: 2.3, swayAmp: 0.03, baseScale: 0.09 },
+        ],
+        scene,
+      );
+      return true;
+    },
+    update(ctx) {
+      const { t, celebrateEnergy, scale, bones, bindHipsPos, modelRoot } = ctx;
+      resetAndReadPivot(ctx);
+
+      const w = 1.5;
+      const sway = Math.sin(t * w);
+      const phrase = Math.sin(t * w * 0.5);
+      const beatDip = Math.pow(Math.sin(t * w), 2) * 0.45;
+      const breath = Math.sin(t * w * 0.5 + 0.5) * 0.02;
+
+      applyGroundedStance(bones, scale, bindHipsPos, sway, phrase, beatDip);
+
+      addPivotRotation(bones.spine, _pivotQuat, _pivotQuatInv, breath, phrase * 0.045, -sway * 0.028);
+      addPivotRotation(bones.spine1, _pivotQuat, _pivotQuatInv, breath * 0.8, phrase * 0.045, -sway * 0.024);
+      addPivotRotation(bones.spine2, _pivotQuat, _pivotQuatInv, 0.02 + breath, phrase * 0.05, -sway * 0.022);
+
+      addPivotRotation(bones.leftShoulder, _pivotQuat, _pivotQuatInv, 0, 0.06, 0.06);
+      addPivotRotation(bones.rightShoulder, _pivotQuat, _pivotQuatInv, 0, -0.06, -0.06);
+
+      addPivotRotation(bones.neck, _pivotQuat, _pivotQuatInv, 0.04, phrase * 0.05, sway * 0.035);
+      addPivotRotation(bones.head, _pivotQuat, _pivotQuatInv, 0.05 - celebrateEnergy * 0.09, phrase * 0.08, sway * 0.055);
+
+      const spinBoost = 1 + celebrateEnergy * 2.4;
+      coreGroup.rotation.y = t * 1.15 * spinBoost;
+      coreGroup.rotation.x = Math.sin(t * 0.9) * 0.14;
+      coreGroup.position.y = Math.sin(t * 2.2) * 0.016 + celebrateEnergy * 0.025;
+
+      orbitGroup.rotation.y = -t * 1.35 * spinBoost;
+      orbitGroup.rotation.z = 0.34 + Math.sin(t * 0.8) * 0.12;
+
+      modelRoot.updateMatrixWorld(true);
+      leftGrip.getWorldPosition(_leftTarget);
+      rightGrip.getWorldPosition(_rightTarget);
+      centerAim.getWorldPosition(_centerAim);
+      setElbowPoles(bones, _centerAim, 0.42, -0.25, 0.16);
+
+      if (bones.leftArm && bones.leftForeArm && bones.leftHand) {
+        solveTwoBoneIK(bones.leftArm, bones.leftForeArm, bones.leftHand, _leftTarget, _leftPole, bones.leftHandTip, _centerAim, 0.42);
+      }
+      if (bones.rightArm && bones.rightForeArm && bones.rightHand) {
+        solveTwoBoneIK(bones.rightArm, bones.rightForeArm, bones.rightHand, _rightTarget, _rightPole, bones.rightHandTip, _centerAim, 0.42);
+      }
+
+      group.getWorldPosition(_propWorld);
+      updateFloatingParticles(bag.particles, _propWorld, t, celebrateEnergy, 0.06, 0.56, 0.1);
+    },
+    dispose() {
+      coreGroup.clear();
+      orbitGroup.clear();
+      bag.disposeAll(group);
+    },
+  };
+}
+
 export const NPC_PROP_REGISTRY: Readonly<Record<NpcPropId, () => NpcPropRig>> = {
   ocarina: createOcarinaRig,
   ledger: createLedgerRig,
@@ -1613,6 +1786,7 @@ export const NPC_PROP_REGISTRY: Readonly<Record<NpcPropId, () => NpcPropRig>> = 
   spyglass: createSpyglassRig,
   scroll: createScrollRig,
   trident: createTridentRig,
+  prism: createPrismRig,
 };
 
 export function createNpcPropRig(id: NpcPropId): NpcPropRig {

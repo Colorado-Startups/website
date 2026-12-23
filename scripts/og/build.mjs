@@ -134,6 +134,7 @@ const AVATAR_PROVENANCE = {
   "avatars/legallas": "brand/legallas",
   "avatars/calendriel": "brand/calendriel",
   "avatars/leaderbeard": "brand/leaderbeard",
+  "avatars/gameia": "brand/gameia",
 };
 
 async function background(card) {
