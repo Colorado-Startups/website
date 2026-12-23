@@ -78,6 +78,61 @@ describe("initCharacterNpcs", () => {
     disposeA();
   });
 
+  it("closes quest dialog on plain left-click of same-page hash link without refocusing trigger, and cleans up on dispose", () => {
+    const doc = new DOMParser().parseFromString(
+      `<section class="lp-hero">
+        <div data-character-npc="guildalf" data-npc-instance="founders-guildalf">
+          <a href="#waitlist" aria-haspopup="dialog" aria-controls="npc-quest-dialog-founders-guildalf" data-npc-open>Open</a>
+          <dialog id="npc-quest-dialog-founders-guildalf" data-npc-dialog hidden>
+            <a href="#waitlist" data-hash-cta>Apply to join the Guild</a>
+            <a href="#" data-empty-hash>Empty hash</a>
+            <button type="button" data-npc-close>Decline</button>
+          </dialog>
+        </div>
+      </section>`,
+      "text/html",
+    );
+    const openBtn = doc.querySelector<HTMLAnchorElement>("[data-npc-open]")!;
+    const dialog = doc.querySelector<HTMLDialogElement>("[data-npc-dialog]")!;
+    const hashCta = doc.querySelector<HTMLAnchorElement>("[data-hash-cta]")!;
+    const emptyHash = doc.querySelector<HTMLAnchorElement>("[data-empty-hash]")!;
+    const focusSpy = vi.spyOn(openBtn, "focus");
+
+    const dispose = initCharacterNpcs(doc, {
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+      loadStage3D: vi.fn(),
+    });
+
+    // Modifier clicks, non-left clicks, and bare "#" stay open.
+    openBtn.click();
+    for (const init of [
+      { bubbles: true, cancelable: true, button: 0, ctrlKey: true },
+      { bubbles: true, cancelable: true, button: 0, metaKey: true },
+      { bubbles: true, cancelable: true, button: 0, shiftKey: true },
+      { bubbles: true, cancelable: true, button: 0, altKey: true },
+      { bubbles: true, cancelable: true, button: 1 },
+    ]) {
+      hashCta.dispatchEvent(new MouseEvent("click", init));
+      expect(dialog.hidden).toBe(false);
+    }
+    emptyHash.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    expect(dialog.hidden).toBe(false);
+
+    // Plain left-click on "#waitlist" closes dialog WITHOUT refocusing openBtn.
+    hashCta.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    expect(dialog.hidden).toBe(true);
+    expect(dialog.hasAttribute("open")).toBe(false);
+    expect(focusSpy).not.toHaveBeenCalled();
+
+    // After dispose, the click listener is removed.
+    dispose();
+    dialog.hidden = false;
+    dialog.setAttribute("open", "");
+    hashCta.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    expect(dialog.hidden).toBe(false);
+  });
+
   it("skips 3D runtime import under prefers-reduced-motion: reduce", () => {
     const { document } = makeDom();
     const loadStage3D = vi.fn();

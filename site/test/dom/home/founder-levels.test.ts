@@ -163,6 +163,9 @@ describe("Your founder level band moved off home to /founders/", () => {
     expect(actor?.dataset.npcModel).toBe("/art/quests/guildalf.glb");
     expect(actor?.dataset.npcProp).toBe("staff");
     expect(text(npc)).toContain("Guildalf is an AI agent");
+    const questSection = npc!.closest("section")!;
+    const visibleDisclosure = [...questSection.querySelectorAll("[data-disclosure]")].find((el) => !el.closest("dialog, [hidden]"));
+    expect(text(visibleDisclosure)).toContain("Guildalf is an AI agent.");
 
     const { upFront, lazy } = jsOf(founders);
     const upFrontBytes = gz(upFront);
@@ -175,7 +178,6 @@ describe("Your founder level band moved off home to /founders/", () => {
       expect(source, `static import of three in ${file}`).not.toMatch(/\bfrom\s*["']three(?:\/|["'])/);
     }
 
-    const questSection = npc!.closest("section")!;
     const results = await axe.run(questSection, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });

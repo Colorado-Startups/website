@@ -110,6 +110,9 @@ import { joinAttrs } from "../../lib/track-attrs";
         plateHint="Quest: Join the Founders Guild"
         disclosure="Guildalf is an AI agent. People review every application and moderate the Founders Guild."
       />
+      <p class="ai-note founders-quest__disclosure" data-disclosure>
+        Guildalf is an AI agent. People review every application and moderate the Founders Guild.
+      </p>
     </div>
   </section>
 
@@ -185,6 +188,11 @@ import { joinAttrs } from "../../lib/track-attrs";
   }
   .checklist__mark {
     color: var(--c-pine);
+  }
+  /* Center the visible AI disclosure directly under the 3D Guildalf stage. */
+  .founders-quest__disclosure {
+    margin: var(--s-2) auto 0;
+    text-align: center;
   }
   /* Room above the form when the first screen's button jumps to it. */
   #waitlist {
