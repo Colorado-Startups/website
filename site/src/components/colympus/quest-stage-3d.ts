@@ -277,6 +277,7 @@ export async function mountQuestStage3D(
   };
 
   if (typeof document !== "undefined") {
+    docVisible = !document.hidden;
     document.addEventListener("visibilitychange", onVisibilityChange);
   }
   canvas.addEventListener("webglcontextlost", onContextLost);

@@ -187,19 +187,23 @@ describe("mountQuestStage3D lifecycle guards", () => {
   });
 
   it("removes visibilitychange and webglcontextlost listeners on dispose", async () => {
+    const docAddSpy = vi.spyOn(document, "addEventListener");
+    const docRemoveSpy = vi.spyOn(document, "removeEventListener");
     const { container, canvas } = makeElements();
+    const canvasAddSpy = vi.spyOn(canvas, "addEventListener");
+    const canvasRemoveSpy = vi.spyOn(canvas, "removeEventListener");
+
     const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
+    const visHandler = docAddSpy.mock.calls.find(([type]) => type === "visibilitychange")?.[1];
+    const lostHandler = canvasAddSpy.mock.calls.find(([type]) => type === "webglcontextlost")?.[1];
+
+    expect(visHandler).toBeDefined();
+    expect(lostHandler).toBeDefined();
 
     ctrl.dispose();
     expect(rafCallbacks.size).toBe(0);
     expect(disposeMock).toHaveBeenCalledTimes(1);
-
-    hiddenValue = false;
-    document.dispatchEvent(new Event("visibilitychange"));
-    expect(rafCallbacks.size).toBe(0);
-
-    delete container.dataset.quest3dError;
-    canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
-    expect(container.dataset.quest3dError).toBeUndefined();
+    expect(docRemoveSpy).toHaveBeenCalledWith("visibilitychange", visHandler);
+    expect(canvasRemoveSpy).toHaveBeenCalledWith("webglcontextlost", lostHandler);
   });
 });
