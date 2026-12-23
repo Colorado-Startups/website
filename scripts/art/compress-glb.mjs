@@ -6,9 +6,11 @@
 // Usage:
 //   node scripts/art/compress-glb.mjs [--dry-run] [--level low|medium|high] [file...]
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+const GLTF_TRANSFORM_VERSION = "4.5.1";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
 const args = process.argv.slice(2);
@@ -93,7 +95,7 @@ try {
 
     const res = spawnSync(
       "npx",
-      ["--yes", "@gltf-transform/cli", "meshopt", file, outPath, "--level", level],
+      ["--yes", `@gltf-transform/cli@${GLTF_TRANSFORM_VERSION}`, "meshopt", file, outPath, "--level", level],
       { stdio: "inherit" },
     );
     if (res.status !== 0) {
@@ -125,7 +127,7 @@ try {
     totalAfter += afterBytes;
     console.log(`${rel}: ${beforeBytes.toLocaleString()} -> ${afterBytes.toLocaleString()} B (${pct}%)`);
     if (!dryRun) {
-      renameSync(outPath, file);
+      copyFileSync(outPath, file);
     }
   }
   const totalPct = (((totalAfter - totalBefore) / totalBefore) * 100).toFixed(1);

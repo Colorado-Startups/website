@@ -79,33 +79,59 @@ def split_glb(blob):
     return doc, binary
 
 
-def _check_buffer_view(views, buffers, bin_len, idx, label):
-    if not isinstance(idx, int) or not 0 <= idx < len(views):
-        raise BadGlb(f"{label}: bufferView {idx} out of range")
+def _is_int(value):
+    return type(value) is int
+
+
+def _check_buffer_view(views, buffers, bin_len, idx, label, required_exts=None, for_image=False):
+    if not _is_int(idx) or not 0 <= idx < len(views):
+        raise BadGlb(f"{label}: bufferView {idx!r} out of range")
     v = views[idx]
+    if not isinstance(v, dict):
+        raise BadGlb(f"{label}: bufferView {idx} is not an object")
     meshopt = (v.get("extensions") or {}).get("EXT_meshopt_compression")
     if meshopt is not None:
+        if for_image:
+            raise BadGlb(f"{label}: image bufferView {idx} must not use EXT_meshopt_compression")
+        if required_exts is not None and "EXT_meshopt_compression" not in required_exts:
+            raise BadGlb(f"{label}: uses EXT_meshopt_compression without listing it in extensionsRequired")
         if not isinstance(meshopt, dict):
             raise BadGlb(f"{label}: invalid EXT_meshopt_compression object on view {idx}")
         fallback_idx = v.get("buffer", 0)
-        if not isinstance(fallback_idx, int) or not 0 <= fallback_idx < len(buffers):
-            raise BadGlb(f"{label}: bufferView {idx} references out-of-range buffer {fallback_idx}")
-        if fallback_idx != 0:
-            fb_ext = (buffers[fallback_idx].get("extensions") or {}).get("EXT_meshopt_compression")
-            if not (isinstance(fb_ext, dict) and fb_ext.get("fallback") is True):
-                raise BadGlb(f"{label}: bufferView {idx} references non-zero buffer {fallback_idx} without meshopt fallback")
-        if meshopt.get("buffer", 0) != 0:
-            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} references non-zero buffer")
+        if not _is_int(fallback_idx) or not 0 <= fallback_idx < len(buffers):
+            raise BadGlb(f"{label}: bufferView {idx} references out-of-range buffer {fallback_idx!r}")
+        if fallback_idx == 0:
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} must reference a fallback buffer, not buffer 0")
+        fb_buf = buffers[fallback_idx]
+        fb_ext = (fb_buf.get("extensions") or {}).get("EXT_meshopt_compression")
+        if not (isinstance(fb_ext, dict) and fb_ext.get("fallback") is True):
+            raise BadGlb(f"{label}: bufferView {idx} references non-zero buffer {fallback_idx} without meshopt fallback")
+        fb_len = fb_buf.get("byteLength", 0)
+        off = v.get("byteOffset", 0)
+        blen = v.get("byteLength", 0)
+        if not (_is_int(fb_len) and _is_int(off) and _is_int(blen)) or off < 0 or blen < 0 or off + blen > fb_len:
+            raise BadGlb(f"{label}: bufferView {idx} lies outside fallback buffer {fallback_idx}")
+        mbuf = meshopt.get("buffer", 0)
+        if not _is_int(mbuf) or mbuf != 0:
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} references non-zero buffer {mbuf!r}")
         moff = meshopt.get("byteOffset", 0)
         mlen = meshopt.get("byteLength", 0)
-        if moff < 0 or mlen < 0 or moff + mlen > bin_len:
+        mstride = meshopt.get("byteStride")
+        mcount = meshopt.get("count")
+        mmode = meshopt.get("mode")
+        if not (_is_int(moff) and _is_int(mlen)) or moff < 0 or mlen < 0 or moff + mlen > bin_len:
             raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} lies outside BIN chunk")
+        if mmode not in ("ATTRIBUTES", "TRIANGLES", "INDICES"):
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} has invalid mode {mmode!r}")
+        if not (_is_int(mstride) and mstride > 0 and _is_int(mcount) and mcount > 0):
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} has invalid byteStride/count")
         return
-    if v.get("buffer", 0) != 0:
-        raise BadGlb(f"{label}: bufferView {idx} references non-zero buffer")
+    buf_idx = v.get("buffer", 0)
+    if not _is_int(buf_idx) or buf_idx != 0:
+        raise BadGlb(f"{label}: bufferView {idx} references non-zero buffer {buf_idx!r}")
     off = v.get("byteOffset", 0)
     blen = v.get("byteLength", 0)
-    if off < 0 or blen < 0 or off + blen > bin_len:
+    if not (_is_int(off) and _is_int(blen)) or off < 0 or blen < 0 or off + blen > bin_len:
         raise BadGlb(f"{label}: bufferView {idx} lies outside BIN chunk")
 
 
@@ -143,10 +169,11 @@ def check_file(path, rel=None):
 
     buffers = doc.get("buffers", [])
     views = doc.get("bufferViews", [])
+    required_exts = set(doc.get("extensionsRequired", []))
     bin_len = len(binary)
     for i in range(len(views)):
         try:
-            _check_buffer_view(views, buffers, bin_len, i, f"view[{i}]")
+            _check_buffer_view(views, buffers, bin_len, i, f"view[{i}]", required_exts=required_exts)
         except BadGlb as exc:
             findings.append(f"{rel}: {exc}")
 
@@ -157,7 +184,7 @@ def check_file(path, rel=None):
             findings.append(f"{rel}: image {i} is not embedded (missing bufferView)")
         else:
             try:
-                _check_buffer_view(views, buffers, bin_len, img["bufferView"], f"image[{i}]")
+                _check_buffer_view(views, buffers, bin_len, img["bufferView"], f"image[{i}]", required_exts=required_exts, for_image=True)
             except BadGlb as exc:
                 findings.append(f"{rel}: {exc}")
         if img.get("mimeType") not in IMAGE_TYPES:
@@ -239,6 +266,7 @@ def _base_doc(meshopt=False, rigged=False, extra=None):
         buffers.append({"byteLength": len(pos), "extensions": {"EXT_meshopt_compression": {"fallback": True}}})
     doc = {
         "asset": {"version": "2.0"},
+        **({"extensionsRequired": ["EXT_meshopt_compression"]} if meshopt else {}),
         "scene": 0,
         "scenes": [{"nodes": [0]}],
         "nodes": nodes,
