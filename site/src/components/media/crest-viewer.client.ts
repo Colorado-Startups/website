@@ -87,22 +87,16 @@ export function initCrestViewers(
 
   const boot = async (container: HTMLElement, fromClick = false) => {
     if (disposed || loading.has(container)) return;
-    if (controllers.has(container)) {
-      if (fromClick && contextLostContainers.has(container)) {
-        const stale = controllers.get(container);
-        controllers.delete(container);
-        contextLostContainers.delete(container);
-        stale?.dispose();
-      } else {
-        return;
-      }
-    }
+    const isRetryAfterLoss = fromClick && contextLostContainers.has(container);
+    if (controllers.has(container) && !isRetryAfterLoss) return;
+
     const modelUrl = container.dataset.crestModel;
-    const canvas = container.querySelector<HTMLCanvasElement>("canvas");
+    const existingCanvas = container.querySelector<HTMLCanvasElement>("canvas");
+    const existingCtrl = isRetryAfterLoss ? controllers.get(container) ?? null : null;
     const activateBtn = container.querySelector<HTMLButtonElement>("[data-crest-activate]");
     const pauseBtn = container.querySelector<HTMLButtonElement>("[data-crest-pause]");
     const resetBtn = container.querySelector<HTMLButtonElement>("[data-crest-reset]");
-    if (!modelUrl || !canvas) return;
+    if (!modelUrl || !existingCanvas) return;
 
     if (!hasWebGL()) {
       container.dataset.crest3dError = "true";
@@ -110,14 +104,22 @@ export function initCrestViewers(
       return;
     }
 
-    if (fromClick) failed.delete(container);
+    // Mount manual retries after context loss on a fresh canvas so the original
+    // canvas and controller stay attached for automatic webglcontextrestored
+    // recovery unless the replacement succeeds.
+    const targetCanvas = isRetryAfterLoss
+      ? (existingCanvas.cloneNode(false) as HTMLCanvasElement)
+      : existingCanvas;
+
+    if (fromClick && !isRetryAfterLoss) failed.delete(container);
     loading.add(container);
     if (activateBtn) activateBtn.disabled = true;
     setStatus(container, "Loading 3D crest...");
 
     const startPaused = reduceMotion;
-    pausedMap.set(container, startPaused);
+    if (!isRetryAfterLoss) pausedMap.set(container, startPaused);
     let mountedCtrl: CrestStage3DController | null = null;
+    let retryLost = false;
 
     const applyFallbackUi = () => {
       delete container.dataset.crest3dReady;
@@ -142,21 +144,32 @@ export function initCrestViewers(
     };
 
     const handleContextLost = () => {
-      if (disposed || (mountedCtrl && controllers.get(container) !== mountedCtrl)) return;
+      if (disposed) return;
+      if (isRetryAfterLoss && !mountedCtrl) {
+        retryLost = true;
+        return;
+      }
+      if (mountedCtrl && controllers.get(container) !== mountedCtrl) return;
       failed.add(container);
       contextLostContainers.add(container);
       applyFallbackUi();
     };
 
     const handleContextRestored = () => {
-      if (disposed || (mountedCtrl && controllers.get(container) !== mountedCtrl)) return;
+      if (disposed) return;
+      if (!mountedCtrl || controllers.get(container) !== mountedCtrl) return;
       failed.delete(container);
       contextLostContainers.delete(container);
       applyReadyUi();
-      mountedCtrl?.setVisible(visibleMap.get(container) ?? true);
+      mountedCtrl.setVisible(visibleMap.get(container) ?? true);
     };
 
     const showFallback = () => {
+      if (isRetryAfterLoss) {
+        // Keep existingCtrl alive on its original canvas for browser restoration.
+        if (!disposed && contextLostContainers.has(container)) applyFallbackUi();
+        return;
+      }
       failed.add(container);
       contextLostContainers.delete(container);
       const ctrl = controllers.get(container);
@@ -170,7 +183,9 @@ export function initCrestViewers(
     try {
       const mod = await loadStage3D();
       if (disposed) return;
-      const ctrl = await mod.mountCrestStage3D(container, canvas, modelUrl, {
+      if (isRetryAfterLoss && !contextLostContainers.has(container)) return;
+
+      const ctrl = await mod.mountCrestStage3D(container, targetCanvas, modelUrl, {
         startPaused,
         onContextLost: handleContextLost,
         onContextRestored: handleContextRestored,
@@ -179,6 +194,29 @@ export function initCrestViewers(
         ctrl.dispose();
         return;
       }
+      if (isRetryAfterLoss) {
+        // If the original controller recovered while retrying, discard the duplicate.
+        if (!contextLostContainers.has(container)) {
+          ctrl.dispose();
+          return;
+        }
+        // If the retry itself came back lost, keep the original controller eligible for restore.
+        if (retryLost) {
+          ctrl.dispose();
+          applyFallbackUi();
+          return;
+        }
+        existingCanvas.replaceWith(targetCanvas);
+        existingCtrl?.dispose();
+        mountedCtrl = ctrl;
+        controllers.set(container, ctrl);
+        failed.delete(container);
+        contextLostContainers.delete(container);
+        ctrl.setVisible(fromClick || (visibleMap.get(container) ?? true));
+        applyReadyUi();
+        return;
+      }
+
       mountedCtrl = ctrl;
       controllers.set(container, ctrl);
       ctrl.setVisible(fromClick || (visibleMap.get(container) ?? true));
@@ -224,6 +262,7 @@ export function initCrestViewers(
     };
 
     const onTogglePause = () => {
+      if (contextLostContainers.has(container)) return;
       const ctrl = controllers.get(container);
       if (!ctrl) return;
       const next = !(pausedMap.get(container) ?? false);
@@ -234,6 +273,7 @@ export function initCrestViewers(
     };
 
     const onReset = () => {
+      if (contextLostContainers.has(container)) return;
       const ctrl = controllers.get(container);
       if (!ctrl) return;
       ctrl.resetView();
@@ -242,6 +282,7 @@ export function initCrestViewers(
 
     const onKeydown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (contextLostContainers.has(container)) return;
       const ctrl = controllers.get(container);
       if (!ctrl) return;
       if (event.key === "ArrowLeft") {
