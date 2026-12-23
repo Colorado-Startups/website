@@ -3,10 +3,9 @@
 // Assistwen is the free, open-source sunlit executive assistant for Inbox Zero,
 // Chrono Calendar, contacts, and Drive Scrolls (Colorado-Startups/assistwen).
 // Assistwen App is the desktop app for Mac and Windows, built in private
-// Colorado-Startups/assistwen-pro ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
+// Colorado-Startups/assistwen-pro (unlock inside Colympus on Mac App Store and Microsoft Store).
 
-import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
-import { PRICING } from "../colympus/colympus";
+import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 
 export type CheckoutMode = "closed" | "live";
 
@@ -16,13 +15,8 @@ export interface Checkout {
 
 export const CHECKOUT: Checkout = { mode: "closed" };
 
-export const SALE = {
-  price: PRICING.teammateIap,
-  updates: "1.x",
-} as const;
-
 export const META_DESCRIPTION =
-  "Assistwen runs Inbox Zero, Chrono Calendar, and Drive triage behind SHA-256 Wax Seal approval. Unlock inside Colympus ($99.99 once) or open source.";
+  "Assistwen runs Inbox Zero, Chrono Calendar, and Drive triage behind SHA-256 Wax Seal approval. Unlock inside Colympus or explore open source.";
 
 export type Os = "mac" | "windows";
 
@@ -40,7 +34,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
+    how: "Unlock inside Colympus on the Mac App Store",
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -48,7 +42,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
+    how: "Unlock inside Colympus on the Microsoft Store",
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -74,23 +68,13 @@ export const ASSISTWEN_WIKI = `${ASSISTWEN_REPO}/wiki`;
 export const ASSISTWEN_DISCLOSURE =
   "Assistwen is an open-source AI executive assistant project from Colorado Startups. It stages plain-text drafts, calendar slots, contact notes, and Drive Scroll links behind SHA-256 Wax Seal approval with zero autonomous send, delete, or unsubscribe.";
 
-export const AI_APPS = [
-  "Antigravity",
-  "Gemini",
-  "OpenCode",
-  "Devin",
-  "Goose",
-  "Zed",
-  "Claude",
-  "ChatGPT & Codex",
-  "Microsoft 365 Copilot",
-  "GitHub Copilot",
-  "Grok Build",
-  "LM Studio",
-  "AnythingLLM",
-] as const;
-
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "open-recommended",
+    label: "Open & Recommended",
+    tone: "pine",
+    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
+  },
   {
     id: "desktop-frontier",
     label: "Desktop & Frontier AI",
@@ -98,21 +82,17 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
     hosts: ["Antigravity", "Gemini", "Claude", "ChatGPT & Codex", "Grok Build"],
   },
   {
-    id: "ide-enterprise",
-    label: "IDE, CLI & Enterprise",
+    id: "ide-enterprise-local",
+    label: "IDEs, Enterprise & Local",
     tone: "sky",
-    hosts: ["OpenCode", "Devin", "Goose", "Zed", "Microsoft 365 Copilot", "GitHub Copilot"],
-  },
-  {
-    id: "local-open-weight",
-    label: "Local Open-Weight",
-    tone: "pine",
-    hosts: ["LM Studio", "AnythingLLM"],
+    hosts: ["Microsoft 365 Copilot", "GitHub Copilot", "LM Studio", "AnythingLLM"],
   },
 ];
 
+export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
+
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on free Cloudflare Workers and SQLite Durable Objects.`,
+  summary: "Works with Hermes, OpenCode, Devin, and your other AI apps over Remote /mcp on free Cloudflare Workers and SQLite Durable Objects.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your email headers, calendar slots, and OAuth tokens stay in approved jurisdictions.",
 };
@@ -138,61 +118,6 @@ export const HIGHLIGHTS: readonly HighlightCard[] = [
     tone: "sky",
     name: "SHA-256 Wax Seal & 10s Recall",
     focus: "Stage plain-text drafts, contact updates, and Drive Scroll links with zero autonomous send or delete.",
-  },
-];
-
-export const PRICING_TIERS: readonly PricingTier[] = [
-  {
-    id: "single",
-    badge: "Single Teammate",
-    tone: "gold",
-    featured: true,
-    name: "Assistwen in Colympus",
-    price: SALE.price,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Mac App Store & Microsoft Store",
-      "Guided Mirror Spire SQLite DO setup",
-      "Native SHA-256 Wax Seal with 10s Recall Undo",
-      `${AI_APPS.length} AI desktop host Saved ZIP pack`,
-    ],
-    ctaLabel: "Unlock inside Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "primary",
-  },
-  {
-    id: "team",
-    badge: "All 10 Teammates",
-    tone: "copper",
-    name: "Full Team Pack",
-    price: PRICING.fullTeamPack,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Includes Assistwen + 9 other AI teammates",
-      "Cross-character handoffs & Wax Seal approvals",
-      "Local Ollama + optional BYOK OS Keychain",
-      "One-time purchase inside Colympus",
-    ],
-    ctaLabel: "Explore Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "secondary",
-  },
-  {
-    id: "oss",
-    badge: "Apache-2.0 OSS",
-    tone: "pine",
-    name: "Open Source",
-    price: "$0",
-    cadence: "free source on GitHub",
-    highlights: [
-      "Clone engine, Worker, HUD & /mcp server",
-      "Run local IMAP/CalDAV sync via CLI",
-      "Terminal and Web HUD approval queue",
-      "Pull updates directly from GitHub",
-    ],
-    ctaLabel: "Get Assistwen on GitHub",
-    ctaHref: ASSISTWEN_REPO,
-    ctaVariant: "stone",
   },
 ];
 
@@ -254,7 +179,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
 }
 
 export const STORE_NOTES = [
-  "One purchase per store. Apple handles Mac App Store refunds; Microsoft handles Microsoft Store refunds.",
+  "One unlock per store. Apple handles Mac App Store refunds and shows store pricing; Microsoft handles Microsoft Store refunds and pricing.",
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
@@ -262,10 +187,10 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
   { row: "Cloudflare edge", app: "Guided Workers + SQLite Durable Object deployment", free: "Provision Wrangler SQLite DO manually" },
   { row: "Workspace suite", app: "Sandboxed Google, Microsoft 365 & iCloud draft bridge", free: "Run local IMAP/CalDAV sync via CLI" },
-  { row: "Remote /mcp", app: "13+ AI desktop client Save ZIP pack & OAuth 2.1 DCR pairing", free: "Run assistwen-connect from npm/git" },
+  { row: "Remote /mcp", app: "Saved ZIP pack & OAuth 2.1 DCR pairing for Hermes, OpenCode, Devin, and more", free: "Run assistwen-connect from npm/git" },
   { row: "Wax Seal", app: "Native SHA-256 plain-text gate with 10s Recall Undo", free: "Terminal/Web HUD approval queue" },
-  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
+  { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull from GitHub" },
+  { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -295,9 +220,9 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Assistwen inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
+  { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Assistwen inside Colympus." },
   { title: "Connect Cloudflare", text: "Authorize your Cloudflare account with PKCE and deploy your $0 Mirror Spire SQLite DO Worker." },
   { title: "Sync workspace", text: "Pair Google Workspace, Microsoft 365, or Apple iCloud via HMAC-signed /link headers and calendars." },
-  { title: "Pair your AI desktop app", text: "Export the 13+ AI desktop client Saved ZIP pack or connect any supported desktop client.", code: "https://<your-spire>.workers.dev/mcp" },
+  { title: "Pair your AI desktop app", text: "Export the Saved ZIP pack for Hermes, OpenCode, Devin, or any supported desktop app.", code: "https://<your-spire>.workers.dev/mcp" },
   { title: "Triage with Wax Seal", text: "Work 5-card Inbox Zero hands, pick 3-chip Chrono slots, and approve every send with 10s Recall Undo." },
 ];

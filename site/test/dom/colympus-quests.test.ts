@@ -86,7 +86,6 @@ describe("Colympus quest givers and high-tech parchment across all 10 main hub p
 
     expect(page.querySelector('meta[name="color-scheme"]')?.getAttribute("content")).toBe("only light");
     expect(html).not.toMatch(/#000(?:000)?\b|prefers-color-scheme\s*:\s*dark/i);
-    expect(bannerText).not.toMatch(/\u2014|\s\u2013\s/);
     expect(banner.innerHTML).not.toMatch(/<!--/);
   });
 

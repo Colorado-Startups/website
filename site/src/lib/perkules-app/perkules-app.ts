@@ -4,10 +4,9 @@
 // Workers + D1 + /mcp (Colorado-Startups/perkules), with free Linux source
 // builds (.AppImage and .deb; Flatpak planned) in Colorado-Startups/perkules.
 // Perkules App is the desktop add-on for Mac and Windows, built in private
-// Colorado-Startups/perkules-app ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
+// Colorado-Startups/perkules-app (unlock inside Colympus on Mac App Store and Microsoft Store).
 
-import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
-import { PRICING } from "../colympus/colympus";
+import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 
 export type CheckoutMode = "closed" | "live";
 
@@ -16,11 +15,6 @@ export interface Checkout {
 }
 
 export const CHECKOUT: Checkout = { mode: "closed" };
-
-export const SALE = {
-  price: PRICING.teammateIap,
-  updates: "1.x",
-} as const;
 
 export const META_DESCRIPTION =
   "Perkules launches a topic-first, trap-checked Perks Hub on $0 Cloudflare Workers and D1 with /mcp. Exclusive partner codes stay private. In Colympus.";
@@ -41,7 +35,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
+    how: "Unlock inside Colympus on the Mac App Store",
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -49,7 +43,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
+    how: "Unlock inside Colympus on the Microsoft Store",
     action: "Get it from the Microsoft Store",
     url: "https://apps.microsoft.com/detail/9N40BR42MJND",
   },
@@ -77,23 +71,13 @@ export const PERKULES_WIKI = `${PERKULES_REPO}/wiki`;
 export const PERKULES_DISCLOSURE =
   "Perkules is an open-source topic-first AI perks hub project from Colorado Startups. It checks credit eligibility and trap warnings while keeping exclusive community partner codes redacted from /mcp and unverified visitors.";
 
-export const AI_APPS = [
-  "ChatGPT",
-  "Claude",
-  "Microsoft 365 Copilot",
-  "GitHub Copilot",
-  "Gemini",
-  "Antigravity",
-  "Grok Build",
-  "Devin",
-  "OpenCode",
-  "LM Studio",
-  "AnythingLLM",
-  "Goose",
-  "Zed",
-] as const;
-
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "open-recommended",
+    label: "Open & Recommended",
+    tone: "pine",
+    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
+  },
   {
     id: "desktop-frontier",
     label: "Desktop & Frontier AI",
@@ -101,21 +85,17 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
     hosts: ["ChatGPT", "Claude", "Gemini", "Antigravity", "Grok Build"],
   },
   {
-    id: "ide-enterprise",
-    label: "IDE, CLI & Enterprise",
+    id: "ide-enterprise-local",
+    label: "IDEs, Enterprise & Local",
     tone: "sky",
-    hosts: ["Microsoft 365 Copilot", "GitHub Copilot", "Devin", "OpenCode", "Goose", "Zed"],
-  },
-  {
-    id: "local-open-weight",
-    label: "Local Open-Weight",
-    tone: "pine",
-    hosts: ["LM Studio", "AnythingLLM"],
+    hosts: ["Microsoft 365 Copilot", "GitHub Copilot", "LM Studio", "AnythingLLM"],
   },
 ];
 
+export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
+
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on $0 cardless Cloudflare Workers and D1 (zero R2 card gate).`,
+  summary: "Works with Hermes, OpenCode, Devin, and your other AI apps over Remote /mcp on $0 cardless Cloudflare Workers and D1 (zero R2 card gate).",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your D1 catalog, member gate secrets, and partner codes stay in approved jurisdictions.",
 };
@@ -141,61 +121,6 @@ export const HIGHLIGHTS: readonly HighlightCard[] = [
     tone: "sky",
     name: "Redacted Partner Codes",
     focus: "Email-domain and HMAC passcode gating keeps exclusive redemption codes out of /mcp and unverified visitors.",
-  },
-];
-
-export const PRICING_TIERS: readonly PricingTier[] = [
-  {
-    id: "single",
-    badge: "Single Teammate",
-    tone: "gold",
-    featured: true,
-    name: "Perkules in Colympus",
-    price: SALE.price,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Mac App Store & Microsoft Store",
-      "Guided $0 cardless Workers + D1 in 5 Labors",
-      "Email-domain & HMAC passcode wizard",
-      `One-click /mcp bundle for ${AI_APPS.length} AI hosts`,
-    ],
-    ctaLabel: "Unlock inside Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "primary",
-  },
-  {
-    id: "team",
-    badge: "All 10 Teammates",
-    tone: "copper",
-    name: "Full Team Pack",
-    price: PRICING.fullTeamPack,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Includes Perkules + 9 other AI teammates",
-      "Cross-character handoffs & Wax Seal approvals",
-      "Local Ollama + optional BYOK OS Keychain",
-      "One-time purchase inside Colympus",
-    ],
-    ctaLabel: "Explore Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "secondary",
-  },
-  {
-    id: "linux",
-    badge: "Apache-2.0 OSS",
-    tone: "pine",
-    name: "Linux Open Source",
-    price: "$0",
-    cadence: "free release on GitHub",
-    highlights: [
-      "Free Linux v1.0.0 .AppImage and .deb",
-      "Live reference edge with topic-first discovery",
-      "Full Worker, D1 catalog & dual-spec /mcp",
-      "Manual wrangler & YAML setup",
-    ],
-    ctaLabel: "Download free for Linux",
-    ctaHref: PERKULES_RELEASE_LINUX,
-    ctaVariant: "stone",
   },
 ];
 
@@ -257,7 +182,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
 }
 
 export const STORE_NOTES = [
-  "One purchase per store. Apple handles Mac App Store refunds; Microsoft handles Microsoft Store refunds.",
+  "One unlock per store. Apple handles Mac App Store refunds and shows store pricing; Microsoft handles Microsoft Store refunds and pricing.",
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
@@ -266,9 +191,9 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Cloudflare edge", app: "Guided $0 cardless Workers + D1 setup in 5 Labors", free: "Provision Wrangler D1 manually" },
   { row: "Discovery model", app: "Pure topic-first AI discovery + 3-Head Hydra Boss audit", free: "Edit blueprints, YAML & SQL seeds by hand" },
   { row: "Member gating", app: "Email-domain & HMAC passcode setup wizard", free: "Configure Worker vars by hand" },
-  { row: "Remote /mcp", app: "One-click 13+ AI desktop bundle & atomic 0600 pairing", free: "Configure /mcp client JSON manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull updates from GitHub main" },
-  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
+  { row: "Remote /mcp", app: "One-click AI desktop bundle & atomic 0600 pairing", free: "Configure /mcp client JSON manually" },
+  { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull updates from GitHub main" },
+  { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -298,9 +223,9 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Perkules inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), starting at Endowed L0 (100 / 850 XP).` },
+  { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Perkules inside Colympus, starting at Endowed L0 (100 / 850 XP)." },
   { title: "Forge topic & repo", text: "Enter your custom topic, community name, and dynamic categories in Labor 1." },
-  { title: "Discover offers with AI", text: "Export 13+ AI Desktop configs in Labor 2 so your AI verifies first-party https:// offers into a PR." },
+  { title: "Discover offers with AI", text: "Export Hermes, OpenCode, Devin, and other AI app configs in Labor 2 so your AI verifies first-party https:// offers into a PR." },
   { title: "Raise $0 cardless Cloudflare Edge", text: "Provision your $0 Cloudflare Worker and D1 database via PKCE in Labor 3." },
   { title: "Sever the 3-Head Hydra Boss", text: "Run Card Trap, HTTPS Freshness, and Zero-Leak /mcp checks in Labor 4 to unlock the Aegis Seal.", code: "https://<your-perks-hub>.workers.dev/mcp" },
   { title: "Crown Treasury Titan", text: "Verify live HTTP 200 & /mcp responses in Labor 5 to open your Savings Vault HUD." },

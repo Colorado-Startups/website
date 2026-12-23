@@ -12,7 +12,6 @@ import {
   AI_HOST_GROUPS,
   buyState,
   CHECKOUT,
-  CLAUDE_DOWNLOAD,
   COMPARE,
   HOST_ARCHITECTURE,
   INSTALL_STEPS,
@@ -25,8 +24,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   SETUP_QUESTS,
   type Store,
   STORE_NOTES,
@@ -69,18 +66,21 @@ describe("store links", () => {
     }
   });
 
-  it("lists Mac App Store and Microsoft Store at $99.99 with zero Stripe or Flathub", () => {
+  it("lists Mac App Store and Microsoft Store without pricing, Stripe, or Flathub", () => {
     expect(STORES.map((s) => [s.os, s.store])).toEqual([
       ["mac", "Mac App Store"],
       ["windows", "Microsoft Store"],
     ]);
     expect(STORES.map((s) => s.how)).toEqual([
-      `${SALE.price} unlock inside Colympus on the Mac App Store`,
-      `${SALE.price} unlock inside Colympus on the Microsoft Store`,
+      "Unlock inside Colympus on the Mac App Store",
+      "Unlock inside Colympus on the Microsoft Store",
     ]);
     expect(
-      JSON.stringify({ STORES, STORE_NOTES, COMPARE, NEEDS, INSTALL_STEPS, ADVENTURES, SETUP_QUESTS, PRICING_TIERS }),
+      JSON.stringify({ STORES, STORE_NOTES, COMPARE, NEEDS, INSTALL_STEPS, ADVENTURES, SETUP_QUESTS }),
     ).not.toMatch(/\b(Flathub|Stripe|SFTP|Zelda|Ocarina of Time|Hyrule)\b/i);
+    expect(
+      JSON.stringify({ STORES, STORE_NOTES, COMPARE, NEEDS, INSTALL_STEPS, ADVENTURES, SETUP_QUESTS, META_DESCRIPTION }),
+    ).not.toMatch(/\$99\.99|\$499\.99/);
   });
 });
 
@@ -90,7 +90,7 @@ describe("buyState", () => {
     expect(s.options.map((o) => o.store)).toEqual([null, null]);
     expect(s.noindex).toBe(false);
     expect(s.pending).toBe("Sales open soon");
-    expect(s.note).toContain("Verified $0 open-source Linux source is available on GitHub today.");
+    expect(s.note).toContain("Open-source Linux source is available on GitHub today.");
     expect(s.note).toContain("No packaged Linux installer is offered.");
     expect(s.note).not.toMatch(/latest release|downloads are live/i);
   });
@@ -117,21 +117,23 @@ describe("buyState", () => {
     expect(CHECKOUT.mode).toBe("closed");
   });
 
-  it("names Merchant of Record refund handling and $0 Linux open source", () => {
-    expect(STORE_NOTES[0]).toMatch(/One purchase per store/);
+  it("names Merchant of Record refund handling and Apache-2.0 Linux open source", () => {
+    expect(STORE_NOTES[0]).toMatch(/One unlock per store/);
     expect(STORE_NOTES[1]).toMatch(/Merchant of Record/);
-    expect(STORE_NOTES[1]).toMatch(/15% store fee/);
-    expect(STORE_NOTES[1]).toMatch(/Linux is \$0 open source/);
+    expect(STORE_NOTES[1]).toMatch(/store pricing/);
+    expect(STORE_NOTES[1]).toMatch(/open source on GitHub under Apache-2\.0/);
   });
 });
 
 describe("page facts", () => {
-  it("keeps META_DESCRIPTION sharp for LinkedIn previews (140 to 155 characters)", () => {
-    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(140);
-    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(155);
-    expect(META_DESCRIPTION).toContain("14 desktop AI hosts");
-    expect(META_DESCRIPTION).toContain("Nothing posts until you click Publish.");
-    expect(META_DESCRIPTION).not.toMatch(/13\+/);
+  it("keeps META_DESCRIPTION clear for previews (50 to 160 characters) with LinkedIn Hero and Cloudflare model", () => {
+    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
+    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
+    expect(META_DESCRIPTION).toContain("Become a LinkedIn Hero");
+    expect(META_DESCRIPTION).toContain("fight comment trolls");
+    expect(META_DESCRIPTION).toContain("Top Voice");
+    expect(META_DESCRIPTION).toContain("open-weight model on Cloudflare");
+    expect(META_DESCRIPTION).not.toMatch(/13\+|14 AI apps/i);
   });
 
   it("names Linken's own brand entry, with its disclosure", () => {
@@ -140,51 +142,49 @@ describe("page facts", () => {
     expect(linken.disclosure).toMatch(/AI agent/);
   });
 
-  it("lists all 14 verified AI desktop hosts consistently across AI_APPS and AI_HOST_GROUPS", () => {
-    expect(AI_APPS).toHaveLength(14);
+  it("leads AI_APPS and AI_HOST_GROUPS with Cloudflare Workers AI (Open-Weight), Hermes, OpenCode, and Devin", () => {
+    expect(AI_APPS.slice(0, 4)).toEqual(["Cloudflare Workers AI (Open-Weight)", "Hermes", "OpenCode", "Devin"]);
     expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
-    expect(HOST_ARCHITECTURE.summary).toContain("All 14 verified AI desktop hosts");
+    expect(HOST_ARCHITECTURE.summary).toContain("open-weight model on Cloudflare Workers AI");
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
     expect(HOST_ARCHITECTURE.summary).toContain("/mcp");
     expect(HOST_ARCHITECTURE.summary).toContain("SKILL.md");
     expect(HOST_ARCHITECTURE.summary).toContain(LINKEN_SERVER_ID);
     expect(HOST_ARCHITECTURE.guardrail).toMatch(/China-hosted platforms are excluded/i);
   });
 
-  it("defines the 3 Adventures, 4-Step Setup Quests, and 3 pricing tiers without 13+ drift", () => {
+  it("defines the 3 Adventures and 4-Step Setup Quests without hardcoded counts or pricing", () => {
     expect(ADVENTURES.map((a) => a.name)).toEqual([
       "Adventure 1: Personal Profile",
       "Adventure 2: Company Page",
       "Adventure 3: Group Citadel",
     ]);
     expect(SETUP_QUESTS.map((q) => q.title)).toEqual([
-      "14 Verified AI Hosts",
+      "Cloudflare Model or AI App",
       "GitHub App Vault",
-      "Buyer Cloudflare Worker + Auto-Pair",
+      "Cloudflare Worker + Open-Weight AI",
       "LinkedIn 1-Click PKCE",
     ]);
-    expect(SETUP_QUESTS.at(-1)?.summary).toContain("Nothing posts until you click Publish.");
-    expect(PRICING_TIERS.map((t) => [t.id, t.price])).toEqual([
-      ["single", "$99.99"],
-      ["team", "$499.99"],
-      ["linux", "$0"],
-    ]);
-    expect(JSON.stringify({ ADVENTURES, SETUP_QUESTS, PRICING_TIERS, COMPARE, NEEDS, LINUX_INSTALL_STEPS })).not.toMatch(/13\+/);
+    expect(SETUP_QUESTS.at(-1)?.summary).toContain("1-Click PKCE");
+    expect(SETUP_QUESTS.at(-1)?.summary).toContain("Cloudflare secret store");
+    expect(JSON.stringify({ ADVENTURES, SETUP_QUESTS, COMPARE, NEEDS, LINUX_INSTALL_STEPS })).not.toMatch(/13\+|14 AI apps|\$99\.99|\$499\.99/i);
   });
 
-  it("points Linux source directly to the public GitHub repository at $0", () => {
+  it("points Linux source directly to the public GitHub repository", () => {
     expect(LINKEN_LINUX_SOURCE).toBe(LINKEN_REPO);
     expect(LINKEN_LINUX_SOURCE).toBe("https://github.com/Colorado-Startups/linken");
     expect(LINKEN_LINUX_SOURCE).not.toContain("/releases");
-    expect(COMPARE.find((r) => r.row === "Price")).toEqual({
-      row: "Price",
-      app: `${SALE.price} once inside Colympus, or $499.99 Full Team Pack`,
-      free: "$0 (Free, Apache-2.0)",
+    expect(COMPARE.find((r) => r.row === "Availability")).toEqual({
+      row: "Availability",
+      app: "Unlock inside Colympus (pricing shown in your app store)",
+      free: "Free open-source code on GitHub (Apache-2.0)",
     });
   });
 
-  it("lists what the buyer needs and links only Claude for direct download", () => {
+  it("lists what the buyer needs without singling out one closed AI download", () => {
     expect(NEEDS).toHaveLength(4);
-    expect(NEEDS.filter((n) => n.href).map((n) => [n.href, n.link])).toEqual([[CLAUDE_DOWNLOAD, "Get Claude"]]);
+    expect(NEEDS.filter((n) => n.href)).toEqual([]);
+    expect(NEEDS[3]?.why).toContain("Hermes, OpenCode, Devin");
     for (const n of NEEDS) expect(n.why.length, n.what).toBeGreaterThan(10);
   });
 

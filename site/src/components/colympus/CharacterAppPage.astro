@@ -19,7 +19,6 @@ import type {
   HighlightsSection,
   HostArchitecture,
   OpenSourceSection,
-  PricingTier,
   SetupSection,
   TrustSection,
 } from "./character-app";
@@ -44,7 +43,6 @@ interface Props {
     groups: readonly AiHostGroup[];
     architecture: HostArchitecture;
   };
-  pricingTiers: readonly PricingTier[];
   storeNotes: readonly string[];
   affiliationNote: string;
 }
@@ -65,7 +63,6 @@ const {
   setup,
   openSource,
   hosts,
-  pricingTiers,
   storeNotes,
   affiliationNote,
 } = Astro.props;
@@ -91,7 +88,7 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
           <Badge tone="pine">{heroBadge}</Badge>
         </p>
         <p class="lede">{heroLede}</p>
-        <ColympusPrimaryCta character={character} buyHref="#buy" hideMeta />
+        <ColympusPrimaryCta character={character} hideMeta />
         <p class="ai-note lp-disclosure" data-disclosure>{disclosure}</p>
       </div>
 
@@ -347,7 +344,7 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
     </div>
   </section>
 
-  <!-- 5. Verified AI Desktop Hosts -->
+  <!-- 5. AI Apps -->
   <section class="section section--lit" id="hosts" aria-labelledby="hosts-title">
     <div class="wrap stack">
       <div class="lp-head">
@@ -378,46 +375,28 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
     </div>
   </section>
 
-  <!-- 6. Buy / Compare Side-by-Side Pricing Cards -->
+  <!-- 6. Unlock inside Colympus + Store availability -->
   <section class="section section--band" id="buy" aria-labelledby="buy-title">
     <div class="wrap stack" data-buy={buy.mode}>
       <div class="lp-head lp-head--row">
         <div>
-          <p class="kicker">Pricing &amp; platforms</p>
-          <h2 id="buy-title">Choose your path</h2>
+          <p class="kicker">Get {character}</p>
+          <h2 id="buy-title">Unlock inside Colympus</h2>
         </div>
         {buy.pending && <Badge tone="gold">{buy.pending}</Badge>}
       </div>
 
-      <div class="lp-pricing">
-        {
-          pricingTiers.map((tier) => (
-            <article class:list={["panel", "lp-tier", tier.featured && "lp-tier--featured"]} data-tier={tier.id}>
-              <div class="lp-tier__head">
-                <Badge tone={tier.tone}>{tier.badge}</Badge>
-                <h3 class="lp-tier__name">{tier.name}</h3>
-                <p class="lp-tier__price">
-                  <span class="lp-tier__amount">{tier.price}</span>
-                  <span class="meta">{tier.cadence}</span>
-                </p>
-              </div>
-              <ul class="lp-tier__list" role="list">
-                {tier.highlights.map((item) => (
-                  <li>
-                    <span class="lp-yes" aria-hidden="true">&#10003;</span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <div class="lp-tier__cta" data-colympus-buy={tier.id === "single" ? "" : undefined}>
-                <Button variant={tier.ctaVariant} href={tier.ctaHref}>
-                  {tier.ctaLabel}
-                </Button>
-              </div>
-            </article>
-          ))
-        }
-      </div>
+      <Panel class="lp-unlock" data-colympus-buy>
+        <div class="lp-unlock__copy">
+          <Badge tone="gold">Available in Colympus</Badge>
+          <p class="lede">
+            Unlock {character} inside Colympus on Mac and Windows. Current pricing is shown directly inside the Mac App Store and Microsoft Store.
+          </p>
+        </div>
+        <div class="lp-unlock__cta">
+          <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
+        </div>
+      </Panel>
 
       <Panel class="lp-stores-panel">
         <ul class="lp-stores" role="list" data-stores>
@@ -892,7 +871,7 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
     margin-top: var(--s-2);
   }
 
-  /* ---- 5. Verified AI Desktop Hosts ---- */
+  /* ---- 5. AI Apps ---- */
   .lp-host-groups {
     display: grid;
     gap: var(--s-5);
@@ -954,70 +933,28 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
     max-width: none;
   }
 
-  /* ---- 6. Side-by-Side Pricing Cards ---- */
-  .lp-pricing {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: var(--s-5);
-  }
-  .lp-tier {
+  /* ---- 6. Unlock inside Colympus Panel ---- */
+  .lp-unlock {
     display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-    background: var(--c-ground);
-  }
-  .lp-tier--featured {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-5);
     background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-molten) 100%);
     border-color: var(--c-accent-ledge);
     box-shadow: var(--sh-edge), var(--sh-ledge-gold), var(--sh-glow);
   }
-  .lp-tier__head {
+  .lp-unlock__copy {
     display: grid;
-    gap: var(--s-2);
+    gap: var(--s-3);
     justify-items: start;
+    max-width: 58ch;
   }
-  .lp-tier__name {
+  .lp-unlock__copy > p {
     margin: 0;
-    font-size: var(--t-step-1);
   }
-  .lp-tier__price {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--s-2);
-  }
-  .lp-tier__amount {
-    font-family: var(--font-display);
-    font-size: var(--t-step-3);
-    font-weight: 800;
-    line-height: 1;
-  }
-  .lp-tier__list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    max-width: none;
-    display: grid;
-    gap: var(--s-2);
-    font-size: var(--t-step--1);
-  }
-  .lp-tier__list li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--s-2);
-    align-items: start;
-  }
-  .lp-yes {
-    color: var(--c-pine);
-    font-weight: 700;
-  }
-  .lp-tier__cta {
-    margin-top: auto;
-    padding-top: var(--s-2);
-  }
-  .lp-tier__cta :global(.btn) {
-    width: 100%;
+  .lp-unlock__cta {
+    flex: none;
   }
 
   .lp-stores-panel {

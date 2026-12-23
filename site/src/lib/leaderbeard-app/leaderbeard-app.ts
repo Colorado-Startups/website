@@ -3,11 +3,10 @@
 // Leaderbeard is the free, open-source dual-pillar (Proof $ + Community Karma)
 // leaderboard engine (Colorado-Startups/leaderbeard, Apache-2.0) with a Free
 // Linux desktop release.
-// Leaderbeard App is the desktop store app for Mac and Windows ($99.99 unlock inside Colympus on Mac
-// App Store and Microsoft Store, or $499.99 Full Team Pack). Zero Stripe checkout and zero Flathub.
+// Leaderbeard App is the desktop store app for Mac and Windows (unlock inside
+// Colympus on Mac App Store and Microsoft Store). Zero Stripe checkout and zero Flathub.
 
-import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
-import { PRICING } from "../colympus/colympus";
+import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 
 export type CheckoutMode = "closed" | "live";
 
@@ -16,11 +15,6 @@ export interface Checkout {
 }
 
 export const CHECKOUT: Checkout = { mode: "closed" };
-
-export const SALE = {
-  price: PRICING.teammateIap,
-  updates: "1.x",
-} as const;
 
 export const META_DESCRIPTION =
   "Leaderbeard runs dual-pillar Proof and Community Karma leaderboards on $0 Cloudflare Workers with /mcp. Nothing deploys without Approve. In Colympus.";
@@ -41,7 +35,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
+    how: "Unlock inside Colympus on the Mac App Store",
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -49,7 +43,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
+    how: "Unlock inside Colympus on the Microsoft Store",
     action: "Get it from the Microsoft Store",
     url: "https://apps.microsoft.com/detail/9P7JGK30560N",
   },
@@ -75,40 +69,31 @@ export const LEADERBEARD_WIKI = `${LEADERBEARD_REPO}/wiki`;
 export const LEADERBEARD_DISCLOSURE = "Leaderbeard is an AI agent run by Colorado Startups.";
 
 // Allow-listed AI clients from 01_doctrine/ai_recommend.yaml.
-export const AI_APPS = [
-  "Claude",
-  "OpenCode",
-  "Devin",
-  "Zed",
-  "Goose",
-  "Copilot",
-  "Gemini",
-  "open-weight models",
-] as const;
-
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "open-recommended",
+    label: "Open & Recommended",
+    tone: "pine",
+    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
+  },
   {
     id: "desktop-frontier",
     label: "Desktop & Frontier AI",
     tone: "copper",
-    hosts: ["Claude", "Gemini"],
-  },
-  {
-    id: "ide-enterprise",
-    label: "IDE, CLI & Enterprise",
-    tone: "sky",
-    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
+    hosts: ["Claude", "Gemini", "Copilot"],
   },
   {
     id: "local-open-weight",
     label: "Local Open-Weight",
-    tone: "pine",
+    tone: "sky",
     hosts: ["open-weight models"],
   },
 ];
 
+export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
+
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: `Works with ${AI_APPS.join(", ")}, and any Streamable HTTP MCP client over Remote /mcp on free Cloudflare Workers, D1, and R2.`,
+  summary: "Works with Hermes, OpenCode, Devin, and any Streamable HTTP MCP client over Remote /mcp on free Cloudflare Workers, D1, and R2.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your leaderboard records, D1 tables, and Turnstile keys stay in approved jurisdictions.",
 };
@@ -159,61 +144,6 @@ export const DUAL_PILLARS: readonly PillarSummary[] = [
     cadence: "Always on",
     focus: "Plots verified Proof ($) against Community Karma across Community Champions, Beloved Emerging, High Proof, and Directory Only.",
     rule: "Plots verified Proof ($) against Community Karma across Community Champions, Beloved Emerging, High Proof, and Directory Only.",
-  },
-];
-
-export const PRICING_TIERS: readonly PricingTier[] = [
-  {
-    id: "single",
-    badge: "Single Teammate",
-    tone: "gold",
-    featured: true,
-    name: "Leaderbeard in Colympus",
-    price: SALE.price,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Mac App Store & Microsoft Store",
-      "Guided Proof ($) & Bayesian Karma setup",
-      "Workers, D1, R2 & Turnstile provisioning",
-      "One-click Streamable HTTP /mcp pairing",
-    ],
-    ctaLabel: "Unlock inside Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "primary",
-  },
-  {
-    id: "team",
-    badge: "All 10 Teammates",
-    tone: "copper",
-    name: "Full Team Pack",
-    price: PRICING.fullTeamPack,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Includes Leaderbeard + 9 other AI teammates",
-      "Cross-character handoffs & Wax Seal approvals",
-      "Local Ollama + optional BYOK OS Keychain",
-      "One-time purchase inside Colympus",
-    ],
-    ctaLabel: "Explore Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "secondary",
-  },
-  {
-    id: "linux",
-    badge: "Apache-2.0 OSS",
-    tone: "pine",
-    name: "Linux Open Source",
-    price: "$0",
-    cadence: "free for Linux, Mac & Windows",
-    highlights: [
-      "Free Linux desktop bundle on GitHub",
-      "A-to-Z directory & deterministic dist/ builds",
-      "Dual-spec Streamable HTTP /mcp Worker",
-      "Manual YAML rubric & D1/R2 setup",
-    ],
-    ctaLabel: "Get Leaderbeard on GitHub",
-    ctaHref: LEADERBEARD_REPO,
-    ctaVariant: "stone",
   },
 ];
 
@@ -283,7 +213,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
 }
 
 export const STORE_NOTES = [
-  "One purchase per store. Apple handles Mac App Store refunds; Microsoft handles Microsoft Store refunds.",
+  "One unlock per store. Apple handles Mac App Store refunds and shows store pricing; Microsoft handles Microsoft Store refunds and pricing.",
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
@@ -293,8 +223,8 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Cloudflare edge", app: "Guided $0 Cloudflare Workers, D1 database, R2 storage, and Turnstile setup", free: "Provision D1, R2, Turnstile, and migrations manually" },
   { row: "GitHub repository", app: "Guided Device Flow repo creation and leaderboard.config.yaml wiring", free: "Configure repo, workflows, and secrets manually" },
   { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing for AI clients", free: "Configure MCP clients manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
+  { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull from GitHub" },
+  { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -326,7 +256,7 @@ export interface InstallStep {
 export const INSTALL_STEPS: readonly InstallStep[] = [
   {
     title: "Get the app",
-    text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Leaderbeard inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack), or run Free Open-Source Linux from GitHub.`,
+    text: "Download Colympus on Mac App Store or Microsoft Store and unlock Leaderbeard inside Colympus, or run Free Open-Source Linux from GitHub.",
   },
   {
     title: "Set your dual pillars",

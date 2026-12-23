@@ -3,17 +3,16 @@
 // Linken is the free, open-source LinkedIn agent (Colorado-Startups/linken).
 // Linken App is the Linken desktop app for Mac and Windows, which
 // Colorado Startups sells and builds in the private Colorado-Startups/linken-app.
-// Paul's 2026-12-11 decisions (Colorado-Startups/linken-app#226#issuecomment-7642858518)
-// lock Mac App Store + Microsoft Store at $99.99 unlock inside Colympus (or $499.99 Full Team Pack) (Merchant of Record,
-// 15% store fee), verified $0 open-source Linux source on GitHub,
-// 14 verified AI desktop hosts over one shared /mcp + SKILL.md + server.json,
-// 3 Adventures, and the 4-Step Setup Quest Wizard.
+// Linken unlocks inside Colympus on Mac and Windows via the Mac App Store and
+// Microsoft Store (Apple & Microsoft as Merchant of Record, pricing shown in
+// each store), with open-source Linux source on GitHub.
+// Supports Hermes, OpenCode, Devin, and other MCP AI apps over one shared
+// /mcp + SKILL.md + server.json (io.github.Colorado-Startups/linken).
 //
 // STORES holds the two paid listings; each is a placeholder ("") until the owner
 // publishes it. CHECKOUT.mode stays "closed" until Apple and Microsoft Store URLs
 // are live. Per owner decision (2026-12-22), /linken-app/ is indexable and in the
 // sitemap now (matching /colympus/).
-import { PRICING } from "../colympus/colympus";
 import { PROJECT_AGENTS } from "../agents/agents";
 
 export type CheckoutMode = "closed" | "live";
@@ -27,13 +26,8 @@ export interface Checkout {
  */
 export const CHECKOUT: Checkout = { mode: "closed" };
 
-export const SALE = {
-  price: PRICING.teammateIap,
-  updates: "1.x",
-} as const;
-
 export const META_DESCRIPTION =
-  "Linken is a human-in-the-loop LinkedIn AI agent for 14 desktop AI hosts. Nothing posts until you click Publish. Unlock inside Colympus or free Linux OSS.";
+  "Become a LinkedIn Hero, fight comment trolls, and be a Top Voice with your own open-weight model on Cloudflare or the AI apps you already use.";
 
 export type Os = "mac" | "windows";
 
@@ -50,8 +44,8 @@ export interface Store {
 }
 
 export const STORES: readonly Store[] = [
-  { os: "mac", computer: "Mac", store: "Mac App Store", how: `${SALE.price} unlock inside Colympus on the Mac App Store`, action: "Download on the Mac App Store", url: "" },
-  { os: "windows", computer: "Windows", store: "Microsoft Store", how: `${SALE.price} unlock inside Colympus on the Microsoft Store`, action: "Get it from the Microsoft Store", url: "" },
+  { os: "mac", computer: "Mac", store: "Mac App Store", how: "Unlock inside Colympus on the Mac App Store", action: "Download on the Mac App Store", url: "" },
+  { os: "windows", computer: "Windows", store: "Microsoft Store", how: "Unlock inside Colympus on the Microsoft Store", action: "Get it from the Microsoft Store", url: "" },
 ];
 
 /**
@@ -80,7 +74,6 @@ export const LINKEN_REPO = "https://github.com/Colorado-Startups/linken";
 export const LINKEN_LINUX_SOURCE = LINKEN_REPO;
 export const LINKEN_SETUP = `${LINKEN_REPO}/blob/main/docs/setup.md`;
 export const LINKEN_SERVER_ID = "io.github.Colorado-Startups/linken";
-export const CLAUDE_DOWNLOAD = "https://claude.ai/download";
 
 export interface BuyOption {
   os: Os;
@@ -132,7 +125,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Sales open soon",
       pending: "Sales open soon",
-      note: "Linken is not a standalone app. Unlock Linken inside Colympus once the Mac App Store and Microsoft Store listings open. Verified $0 open-source Linux source is available on GitHub today. No packaged Linux installer is offered.",
+      note: "Linken is not a standalone app. Unlock Linken inside Colympus once the Mac App Store and Microsoft Store listings open. Current pricing is shown in each app store. Open-source Linux source is available on GitHub today. No packaged Linux installer is offered.",
       options,
       noindex: false,
     };
@@ -147,10 +140,10 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
   };
 }
 
-/** One purchase per store, Merchant of Record refund handling, and free Linux OSS. */
+/** One unlock per store, Merchant of Record refund handling, and open-source Linux. */
 export const STORE_NOTES = [
-  "One purchase per store. A Mac and a Windows PC each need their own.",
-  "Apple and Microsoft serve as Merchant of Record (15% store fee, source: Apple and Microsoft store terms) and handle refunds for their stores. Linux is $0 open source on GitHub with no paid unlock.",
+  "One unlock per store. A Mac and a Windows PC each use their own app store.",
+  "Apple and Microsoft serve as Merchant of Record, show current store pricing, and handle refunds. Linux source is open source on GitHub under Apache-2.0.",
 ] as const;
 
 /** Linken's line from the brand, word for word, and its note (lib/agents/agents.ts). */
@@ -160,13 +153,6 @@ export function linkenAgent() {
   return linken;
 }
 
-/** All 14 verified AI desktop hosts supported over one shared /mcp, SKILL.md, and server.json. */
-export const AI_APPS = [
-  "Claude Desktop, Cowork & Code", "OpenAI ChatGPT & Codex", "xAI Grok Build",
-  "Antigravity & Gemini", "Microsoft 365 Copilot", "GitHub Copilot", "Devin Desktop",
-  "Cursor", "Windsurf", "Zed", "OpenCode", "Goose", "Ollama", "LM Studio & AnythingLLM",
-] as const;
-
 export interface AiHostGroup {
   id: string;
   label: string;
@@ -175,6 +161,19 @@ export interface AiHostGroup {
 }
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "open-recommended",
+    label: "Cloudflare Open-Weight & Open Apps",
+    tone: "pine",
+    hosts: [
+      "Cloudflare Workers AI (Open-Weight)",
+      "Hermes",
+      "OpenCode",
+      "Devin",
+      "Zed",
+      "Goose",
+    ],
+  },
   {
     id: "desktop-frontier",
     label: "Desktop & Frontier AI",
@@ -187,33 +186,25 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
     ],
   },
   {
-    id: "ide-enterprise",
-    label: "IDE, CLI & Enterprise",
+    id: "ide-enterprise-local",
+    label: "IDEs, Enterprise & Local",
     tone: "sky",
     hosts: [
       "Microsoft 365 Copilot",
       "GitHub Copilot",
-      "Devin Desktop",
       "Cursor",
       "Windsurf",
-      "Zed",
-      "OpenCode",
-      "Goose",
-    ],
-  },
-  {
-    id: "local-open-weight",
-    label: "Local Open-Weight",
-    tone: "pine",
-    hosts: [
       "Ollama",
       "LM Studio & AnythingLLM",
     ],
   },
 ];
 
+/** All AI apps supported over one shared /mcp, SKILL.md, and server.json. */
+export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
+
 export const HOST_ARCHITECTURE = {
-  summary: `All ${AI_APPS.length} verified AI desktop hosts share one /mcp endpoint, one SKILL.md, and one server.json (${LINKEN_SERVER_ID}).`,
+  summary: `Spin up your own open-weight model on Cloudflare Workers AI guided by Linken's documentation, or connect Hermes, OpenCode, Devin, and other AI apps over one shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).`,
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your LinkedIn tokens, exports, and drafts never leave approved jurisdictions.",
 } as const;
@@ -234,7 +225,7 @@ export const ADVENTURES: readonly Adventure[] = [
     badge: "Personal",
     tone: "gold",
     name: "Adventure 1: Personal Profile",
-    focus: "Draft posts, reply to comments, clear your inbox, and reconnect with allies at paced limits behind your Publish click.",
+    focus: "Become a LinkedIn Hero, fight comment trolls in the Troll Arena, clear your inbox, and grow into a Top Voice.",
   },
   {
     id: "company",
@@ -263,8 +254,8 @@ export interface SetupQuest {
 export const SETUP_QUESTS: readonly SetupQuest[] = [
   {
     step: "Quest 1",
-    title: "14 Verified AI Hosts",
-    summary: `Pick any of the ${AI_APPS.length} verified AI desktop hosts over one shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).`,
+    title: "Cloudflare Model or AI App",
+    summary: `Spin up your own open-weight model on Cloudflare guided by Linken's documentation, or connect Hermes, OpenCode, Devin, and other AI apps over /mcp (${LINKEN_SERVER_ID}).`,
   },
   {
     step: "Quest 2",
@@ -273,82 +264,13 @@ export const SETUP_QUESTS: readonly SetupQuest[] = [
   },
   {
     step: "Quest 3",
-    title: "Buyer Cloudflare Worker + Auto-Pair",
-    summary: "Deploy your own free Cloudflare Worker and auto-pair your desktop AI host with your Streamable HTTP /mcp address.",
+    title: "Cloudflare Worker + Open-Weight AI",
+    summary: "Deploy your own Cloudflare Worker with Workers AI, Linken's documentation, and your Streamable HTTP /mcp address.",
   },
   {
     step: "Quest 4",
     title: "LinkedIn 1-Click PKCE",
-    summary: "Authorize LinkedIn with 1-Click PKCE into your Cloudflare secret store. Nothing posts until you click Publish.",
-  },
-];
-
-export interface PricingTier {
-  id: string;
-  badge: string;
-  tone: "gold" | "copper" | "pine";
-  featured?: boolean;
-  name: string;
-  price: string;
-  cadence: string;
-  highlights: readonly string[];
-  ctaLabel: string;
-  ctaHref: string;
-  ctaVariant: "primary" | "secondary" | "stone";
-}
-
-export const PRICING_TIERS: readonly PricingTier[] = [
-  {
-    id: "single",
-    badge: "Single Teammate",
-    tone: "gold",
-    featured: true,
-    name: "Linken in Colympus",
-    price: SALE.price,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Mac App Store & Microsoft Store",
-      "4-Step Setup Quest Wizard & 1-Click PKCE",
-      "No Node.js needed; every 1.x update",
-      "All 3 Adventures & 14 verified AI hosts",
-    ],
-    ctaLabel: "Unlock inside Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "primary",
-  },
-  {
-    id: "team",
-    badge: "All 10 Teammates",
-    tone: "copper",
-    name: "Full Team Pack",
-    price: PRICING.fullTeamPack,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Includes Linken + 9 other AI teammates",
-      "Cross-character handoffs & Wax Seal approvals",
-      "Local Ollama + optional BYOK OS Keychain",
-      "One-time purchase inside Colympus",
-    ],
-    ctaLabel: "Explore Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "secondary",
-  },
-  {
-    id: "linux",
-    badge: "Apache-2.0 OSS",
-    tone: "pine",
-    name: "Linux Open Source",
-    price: "$0",
-    cadence: "free source on GitHub",
-    highlights: [
-      "Build from source (Node 26, manual setup)",
-      "Same /mcp, SKILL.md & 3 Adventures",
-      "Renew manual token every 60 days",
-      "No packaged Linux installer is offered.",
-    ],
-    ctaLabel: "Linux source ($0)",
-    ctaHref: LINKEN_LINUX_SOURCE,
-    ctaVariant: "stone",
+    summary: "Authorize LinkedIn with 1-Click PKCE into your Cloudflare secret store and set your preferred review and publishing rules.",
   },
 ];
 
@@ -360,26 +282,25 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Build Linux from source with the setup guide" },
   { row: "Node.js", app: "Not needed", free: "Install Node 26 yourself" },
   { row: "Where it runs", app: "Your own free Cloudflare Worker and GitHub App Vault", free: "Your own machine or self-deployed Worker" },
-  { row: "AI platforms", app: "14 verified AI desktop hosts via /mcp, SKILL.md, and server.json", free: "Same shared /mcp, SKILL.md, and server.json, configured by hand" },
+  { row: "AI apps", app: "Hermes, OpenCode, Devin, and other MCP apps via /mcp, SKILL.md, and server.json", free: "Same shared /mcp, SKILL.md, and server.json, configured by hand" },
   { row: "Setup wizard", app: "4-Step Setup Quest Wizard with 1-Click PKCE and Auto-Pair", free: "Follow the manual setup guide" },
   { row: "Adventures", app: "Personal Profile, Company Page, and Group Citadel", free: "Personal Profile, Company Page, and Group Citadel" },
-  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "$0 (Free, Apache-2.0)" },
+  { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull from GitHub" },
+  { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free open-source code on GitHub (Apache-2.0)" },
 ];
 
 export interface Need {
   what: string;
   why: string;
-  /** A link to get it, when the site may offer one (01_doctrine/ai_recommend.yaml). */
   href?: string;
   link?: string;
 }
 
 export const NEEDS: readonly Need[] = [
-  { what: "A LinkedIn account", why: "Authorizes with 1-Click PKCE and holds every action behind your Publish click" },
-  { what: "A free Cloudflare account", why: "Your own Linken Worker and Streamable HTTP /mcp endpoint run there at $0" },
+  { what: "A LinkedIn account", why: "Authorizes with 1-Click PKCE so Linken can help you fight comment trolls and grow as a Top Voice on your terms" },
+  { what: "A free Cloudflare account", why: "Runs your own open-weight model on Cloudflare Workers AI, your Linken Worker, and your Streamable HTTP /mcp endpoint" },
   { what: "A GitHub account for your App Vault", why: "Stores your voice guide, rater rules, and drafts inside your own private repository" },
-  { what: "One of the 14 verified AI hosts", why: `Connects over the shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID})`, href: CLAUDE_DOWNLOAD, link: "Get Claude" },
+  { what: "Optional: an AI app you already use", why: `Also connect Hermes, OpenCode, Devin, or any MCP-ready AI app over the shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID})` },
 ];
 
 export const OWN_ACCOUNT = {
@@ -395,16 +316,16 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get Linken App", text: `Download the Colympus app free ($0) on the Mac App Store or Microsoft Store and unlock Linken inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
-  { title: "Quest 1: Pick your AI host", text: `Choose any of the ${AI_APPS.length} verified AI desktop hosts. All share one /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).` },
+  { title: "Get Linken App", text: "Download Colympus on the Mac App Store or Microsoft Store and unlock Linken inside Colympus." },
+  { title: "Quest 1: Pick your model or AI app", text: `Run your own open-weight model on Cloudflare guided by Linken's documentation, or connect Hermes, OpenCode, Devin, and other AI apps over /mcp (${LINKEN_SERVER_ID}).` },
   { title: "Quest 2: Connect GitHub App Vault", text: "Connect your private GitHub App Vault so your voice guide, rater rules, and drafts stay in your repository." },
-  { title: "Quest 3: Deploy Cloudflare Worker + Auto-Pair", text: "Sign in to your free Cloudflare account. Linken deploys your Worker and auto-pairs your desktop AI host." },
+  { title: "Quest 3: Deploy Cloudflare Worker + Model", text: "Sign in to your Cloudflare account. Linken deploys your Worker, pairs your open-weight model with Linken's documentation, and sets up /mcp." },
   { title: "Quest 4: LinkedIn 1-Click PKCE", text: "Complete LinkedIn 1-Click PKCE OAuth. Your token is saved as an encrypted secret on your Cloudflare account, never with us." },
-  { title: "Verify with linken_status", text: "Ask your AI host to check the connection. Nothing posts until you click Publish.", code: "Call linken_status" },
+  { title: "Verify with linken_status", text: "Confirm your connection and start becoming a LinkedIn Hero.", code: "Call linken_status" },
 ];
 
 export const LINUX_INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Build Linux from source with the setup guide", text: "Use the verified $0 Apache-2.0 source on GitHub. No packaged Linux installer is offered." },
+  { title: "Build Linux from source with the setup guide", text: "Use the open-source Apache-2.0 repo on GitHub. No packaged Linux installer is offered." },
   { title: "Create your LinkedIn app and token", text: "Follow the Linken setup guide to install the local helper, create your LinkedIn developer app, and store your manual token." },
-  { title: "Pair your AI host and verify", text: "Point one of the 14 verified AI hosts at your MCP config, then verify. Renew your manual token every 60 days.", code: "Call linken_status" },
+  { title: "Pair your AI app and verify", text: "Point Hermes, OpenCode, Devin, or any MCP-ready AI app at your MCP config, then verify. Renew your manual token every 60 days.", code: "Call linken_status" },
 ];

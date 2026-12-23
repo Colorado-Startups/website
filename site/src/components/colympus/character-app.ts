@@ -21,20 +21,6 @@ export interface HighlightCard {
   cadence?: string;
 }
 
-export interface PricingTier {
-  id: string;
-  badge: string;
-  tone: "gold" | "copper" | "pine";
-  featured?: boolean;
-  name: string;
-  price: string;
-  cadence: string;
-  highlights: readonly string[];
-  ctaLabel: string;
-  ctaHref: string;
-  ctaVariant: "primary" | "secondary" | "stone";
-}
-
 export interface ApprovalPreview {
   glyphLabel: string;
   title: string;

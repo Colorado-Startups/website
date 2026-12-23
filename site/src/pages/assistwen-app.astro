@@ -1,8 +1,6 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import {
-  AI_APPS,
   AI_HOST_GROUPS,
   ASSISTWEN_DISCLOSURE,
   ASSISTWEN_REPO,
@@ -14,8 +12,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   STORE_NOTES,
 } from "../lib/assistwen-app/assistwen-app";
 
@@ -28,8 +24,8 @@ const buy = buyState();
   title="Assistwen App"
   metaDescription={META_DESCRIPTION}
   ogImage="assistwen-app"
-  heroBadge="SHA-256 Wax Seal approval"
-  heroLede={`Your sunlit executive assistant across ${AI_APPS.length} verified desktop AI hosts. Unlock inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) on Mac & Windows.`}
+  heroBadge="Inbox Zero · Calm Calendar · Drive"
+  heroLede="Your sunlit executive assistant across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows."
   disclosure={ASSISTWEN_DISCLOSURE}
   buy={buy}
   approval={{
@@ -51,7 +47,7 @@ const buy = buyState();
     badgeLabel: "Local-First Custody",
     flowLabel: "How Assistwen protects your mailbox, calendar, and contacts",
     steps: [
-      { label: "1. Your AI host drafts", text: "Plain-text replies, 3-chip slots, and Drive Scroll links arrive over /mcp. No AI host can send mail." },
+      { label: "1. Your AI app drafts", text: "Plain-text replies, 3-chip slots, and Drive Scroll links arrive over /mcp. No AI app can send mail." },
       { label: "2. Your keyring holds tokens", text: "Secrets stay in your Mac Keychain or Windows Credential Manager; HTML blobs stay off the edge." },
       { label: "3. You seal & release", text: "Inspect every SHA-256 sealed payload with 10s Recall Undo before anything leaves your account." },
     ],
@@ -85,11 +81,10 @@ const buy = buyState();
     ],
   }}
   hosts={{
-    title: `${AI_APPS.length} Verified AI Desktop Hosts`,
+    title: "Works with Your AI Apps",
     groups: AI_HOST_GROUPS,
     architecture: HOST_ARCHITECTURE,
   }}
-  pricingTiers={PRICING_TIERS}
   storeNotes={STORE_NOTES}
   affiliationNote="Not affiliated with Google, Microsoft, Apple, or Anthropic."
 />

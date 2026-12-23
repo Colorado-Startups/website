@@ -1,9 +1,7 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import {
   ADVENTURES,
-  AI_APPS,
   AI_HOST_GROUPS,
   buyState,
   CALENDRIEL_DISCLOSURE,
@@ -14,8 +12,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   STORE_NOTES,
 } from "../lib/calendriel-app/calendriel-app";
 
@@ -28,8 +24,8 @@ const buy = buyState();
   title="Calendriel App"
   metaDescription={META_DESCRIPTION}
   ogImage="calendriel-app"
-  heroBadge="Nothing deploys without your click"
-  heroLede={`Topic-and-region community event calendars powered by Mirror of Events across ${AI_APPS.length} desktop AI hosts. Unlock inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) on Mac & Windows.`}
+  heroBadge="Community Event Calendars"
+  heroLede="Topic-and-region community event calendars powered by Mirror of Events across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows."
   disclosure={CALENDRIEL_DISCLOSURE}
   buy={buy}
   approval={{
@@ -85,11 +81,10 @@ const buy = buyState();
     ],
   }}
   hosts={{
-    title: `${AI_APPS.length} Verified AI Desktop Hosts`,
+    title: "Works with Your AI Apps",
     groups: AI_HOST_GROUPS,
     architecture: HOST_ARCHITECTURE,
   }}
-  pricingTiers={PRICING_TIERS}
   storeNotes={STORE_NOTES}
   affiliationNote="Not affiliated with Cloudflare or Anthropic."
 />

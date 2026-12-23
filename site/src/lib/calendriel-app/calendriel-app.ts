@@ -1,5 +1,4 @@
-import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
-import { PRICING } from "../colympus/colympus";
+import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 
 export type CheckoutMode = "closed" | "live";
 
@@ -9,13 +8,8 @@ export interface Checkout {
 
 export const CHECKOUT: Checkout = { mode: "closed" };
 
-export const SALE = {
-  price: PRICING.teammateIap,
-  updates: "1.x",
-} as const;
-
 export const META_DESCRIPTION =
-  "Calendriel runs a topic-and-region event calendar with ICS, RSS, and /mcp on $0 Cloudflare Workers. Unlock inside Colympus ($99.99 once) or Linux.";
+  "Calendriel runs a topic-and-region event calendar with ICS, RSS, and /mcp on $0 Cloudflare Workers. Unlock inside Colympus or Linux.";
 
 export type Os = "mac" | "windows";
 
@@ -33,7 +27,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
+    how: "Unlock inside Colympus on the Mac App Store",
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -41,7 +35,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
+    how: "Unlock inside Colympus on the Microsoft Store",
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -66,34 +60,25 @@ export const CALENDRIEL_REPO = `https://github.com/${CALENDRIEL_REPO_SLUG}`;
 export const CALENDRIEL_WIKI = `${CALENDRIEL_REPO}/wiki`;
 export const CALENDRIEL_DISCLOSURE = "Calendriel is an open-source AI agent project from Colorado Startups.";
 
-export const AI_APPS = [
-  "Claude",
-  "OpenCode",
-  "Devin",
-  "Zed",
-  "Goose",
-  "Copilot",
-  "Gemini",
-  "Antigravity",
-] as const;
-
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "open-recommended",
+    label: "Open & Recommended",
+    tone: "pine",
+    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
+  },
   {
     id: "desktop-frontier",
     label: "Desktop & Frontier AI",
     tone: "copper",
-    hosts: ["Claude", "Gemini", "Antigravity"],
-  },
-  {
-    id: "ide-enterprise",
-    label: "IDE, CLI & Enterprise",
-    tone: "sky",
-    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
+    hosts: ["Claude", "Gemini", "Antigravity", "Copilot"],
   },
 ];
 
+export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
+
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Streamable HTTP Remote MCP on free Cloudflare Workers and SQLite Durable Objects.`,
+  summary: "Works with Hermes, OpenCode, Devin, and your other AI apps over Streamable HTTP Remote MCP on free Cloudflare Workers and SQLite Durable Objects.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your feed configs, Durable Object snapshots, and sync secrets stay in approved jurisdictions.",
 };
@@ -124,61 +109,6 @@ export const ADVENTURES: readonly Adventure[] = [
     tone: "sky",
     name: "Dual-Loop Mirror of Events",
     focus: "5-Quest setup HUD with 20% endowed progress locally plus Constellation Fog Map and Moonlit Itinerary for visitors.",
-  },
-];
-
-export const PRICING_TIERS: readonly PricingTier[] = [
-  {
-    id: "single",
-    badge: "Single Teammate",
-    tone: "gold",
-    featured: true,
-    name: "Calendriel in Colympus",
-    price: SALE.price,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Mac App Store & Microsoft Store",
-      "Guided $0 Workers & SQLite Durable Object",
-      "Interactive Noise Shield Boss & blueprint builder",
-      `One-click /mcp pairing for ${AI_APPS.length} AI desktop apps`,
-    ],
-    ctaLabel: "Unlock inside Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "primary",
-  },
-  {
-    id: "team",
-    badge: "All 10 Teammates",
-    tone: "copper",
-    name: "Full Team Pack",
-    price: PRICING.fullTeamPack,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Includes Calendriel + 9 other AI teammates",
-      "Cross-character handoffs & Wax Seal approvals",
-      "Local Ollama + optional BYOK OS Keychain",
-      "One-time purchase inside Colympus",
-    ],
-    ctaLabel: "Explore Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "secondary",
-  },
-  {
-    id: "linux",
-    badge: "Apache-2.0 OSS",
-    tone: "pine",
-    name: "Open Source",
-    price: "$0",
-    cadence: "free for Linux, Mac & Windows",
-    highlights: [
-      "Free .AppImage, .deb & Flatpak bundles",
-      "6-hour feed harvest via GitHub Actions",
-      "RFC 5545 ICS, RSS & Streamable HTTP /mcp",
-      "Manual emit-worker & YAML configuration",
-    ],
-    ctaLabel: "Get Calendriel on GitHub",
-    ctaHref: CALENDRIEL_REPO,
-    ctaVariant: "stone",
   },
 ];
 
@@ -240,7 +170,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
 }
 
 export const STORE_NOTES = [
-  "One purchase per store. Apple handles Mac App Store refunds; Microsoft handles Microsoft Store refunds.",
+  "One unlock per store. Apple handles Mac App Store refunds and shows store pricing; Microsoft handles Microsoft Store refunds and pricing.",
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
@@ -249,9 +179,9 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Cloudflare edge", app: "Guided $0 Cloudflare Worker and SQLite Durable Object setup", free: "Run emit-worker and Wrangler or deploy manually" },
   { row: "Noise Shield", app: "Interactive Card Boss preview and one-click blueprint generator", free: "Edit blueprints/calendriel.yaml and sources.yaml by hand" },
   { row: "Sync secret", app: "Guided GitHub Device Flow and HMAC-SHA256 webhook setup", free: "Configure SYNC_WEBHOOK_SECRET manually" },
-  { row: "Remote MCP", app: "One-click Streamable HTTP /mcp pairing for 8 desktop AI apps", free: "Configure desktop MCP clients manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
+  { row: "Remote MCP", app: "One-click Streamable HTTP /mcp pairing for Hermes, OpenCode, Devin, and more", free: "Configure desktop MCP clients manually" },
+  { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull from GitHub" },
+  { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -281,10 +211,10 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Calendriel inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
+  { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Calendriel inside Colympus." },
   { title: "Frame topic & regions", text: "Choose your topic keywords, time zone, sub-regions, and Noise Shield blocklist." },
   { title: "Defeat Noise Shield Boss", text: "Preview how relevance multipliers block off-topic webinar and coupon spam." },
   { title: "Connect Cloudflare", text: "Sign in with PKCE OAuth and click Approve in Mirror Seal to deploy your $0 Worker." },
-  { title: "Pair your AI desktop app", text: "Export ready-to-paste MCP configs for 8 AI desktop clients.", code: "https://<your-calendar>.workers.dev/mcp" },
+  { title: "Pair your AI desktop app", text: "Export ready-to-paste MCP configs for Hermes, OpenCode, Devin, and other AI apps.", code: "https://<your-calendar>.workers.dev/mcp" },
   { title: "Launch & Share", text: "Share your live web calendar, RFC 5545 ICS links, and remote MCP endpoint." },
 ];

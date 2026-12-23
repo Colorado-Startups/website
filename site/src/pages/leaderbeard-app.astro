@@ -1,8 +1,6 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import {
-  AI_APPS,
   AI_HOST_GROUPS,
   buyState,
   DUAL_PILLARS,
@@ -14,8 +12,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   STORE_NOTES,
 } from "../lib/leaderbeard-app/leaderbeard-app";
 
@@ -28,8 +24,8 @@ const buy = buyState();
   title="Leaderbeard App"
   metaDescription={META_DESCRIPTION}
   ogImage="leaderbeard-app"
-  heroBadge="Nothing deploys without your click"
-  heroLede={`Dual-pillar Proof ($) and Community Karma leaderboards across ${AI_APPS.length} desktop AI hosts. Unlock inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) on Mac & Windows, or run Linux free.`}
+  heroBadge="Proof & Karma Leaderboards"
+  heroLede="Dual-pillar Proof ($) and Community Karma leaderboards across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or run Linux free."
   disclosure={LEADERBEARD_DISCLOSURE}
   buy={buy}
   approval={{
@@ -84,11 +80,10 @@ const buy = buyState();
     ],
   }}
   hosts={{
-    title: `${AI_APPS.length} Verified AI Desktop Hosts`,
+    title: "Works with Your AI Apps",
     groups: AI_HOST_GROUPS,
     architecture: HOST_ARCHITECTURE,
   }}
-  pricingTiers={PRICING_TIERS}
   storeNotes={STORE_NOTES}
   affiliationNote="Not affiliated with Cloudflare or Anthropic."
 />
