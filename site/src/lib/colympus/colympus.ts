@@ -1,3 +1,5 @@
+import type { RegionId } from "@cs/shared";
+
 // Public facts for /colympus/, grounded in Colorado-Startups/colympus and
 // public store metadata.
 
@@ -432,7 +434,7 @@ export const COLYMPUS_PILLARS = [
 ] as const;
 
 export interface RegionLore {
-  id: string;
+  id: RegionId;
   name: string;
   href: string;
   crest: string;
@@ -606,7 +608,7 @@ export const MCP_SETUP_STEPS = [
   {
     step: "1",
     title: "Install Colympus",
-    detail: "Download the $0 desktop app on macOS (Mac App Store), Windows (Microsoft Store), or Linux v1.1.0 (.AppImage or .deb with SHA256SUMS).",
+    detail: `Download the ${PRICING.download} desktop app on macOS (Mac App Store), Windows (Microsoft Store), or Linux v1.1.0 (.AppImage or .deb with SHA256SUMS).`,
   },
   {
     step: "2",
@@ -616,7 +618,7 @@ export const MCP_SETUP_STEPS = [
   {
     step: "3",
     title: "Unlock teammates or run Linux",
-    detail: "Unlock a single teammate ($99.99) or the Full Team Pack ($499.99) via StoreKit 2 or WinRT StoreContext, or run Linux v1.1.0 with AlwaysUnlocked.",
+    detail: `Unlock a single teammate (${PRICING.teammateIap}) or the Full Team Pack (${PRICING.fullTeamPack}) via StoreKit 2 or WinRT StoreContext, or run Linux v1.1.0 with AlwaysUnlocked.`,
   },
   {
     step: "4",

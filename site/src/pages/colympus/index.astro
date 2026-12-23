@@ -1,0 +1,633 @@
+---
+// /colympus/: Lore & Cast showcase for the Colympus desktop coworking space.
+// Paired with /colympus/app/ (Technical Guide) via ColympusSwitcher.astro.
+// Indexable and included in the sitemap.
+import { WAYS_IN } from "@cs/shared";
+
+import ColympusEquationSvg from "../../components/colympus/ColympusEquationSvg.astro";
+import ColympusSwitcher from "../../components/colympus/ColympusSwitcher.astro";
+import AmbientClip from "../../components/media/AmbientClip.astro";
+import CrestViewer3D from "../../components/media/CrestViewer3D.astro";
+import Badge from "../../components/ui/Badge.astro";
+import Button from "../../components/ui/Button.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+  COLYMPUS_DISCLOSURE,
+  COLYMPUS_HANDOFFS,
+  COLYMPUS_PILLARS,
+  COLYMPUS_REGION_LORE,
+  PRICING,
+  TEAMMATE_TRACKS,
+  TEAMMATES,
+  teammatePortrait,
+} from "../../lib/colympus/colympus";
+
+const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
+---
+
+<BaseLayout
+  title="Colympus"
+  description="Meet Colympus, where Colorado's 7 startup regions meet 10 open-source AI teammates in a sunlit desktop coworking space. Free ($0) app with the Founders Guild."
+>
+  <ColympusSwitcher active="lore" />
+
+  <section class="section section--lit colympus-hero" aria-labelledby="colympus-title">
+    <div class="wrap">
+      <div class="colympus-hero__stage">
+        <AmbientClip
+          clip="photonics"
+          poster="/art/brand/boulder-1440.webp"
+          posterMode="css"
+          decorative
+          showToggle
+          deferUntilIdle
+          class="colympus-hero__backdrop"
+        />
+        <div class="colympus-hero__veil" aria-hidden="true"></div>
+        <svg
+          class="colympus-hero__arcs"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 1200 260"
+          preserveAspectRatio="none"
+        >
+          <path class="colympus-hero__arc colympus-hero__arc--primary" d="M-40 218 C 260 120, 620 250, 1240 42" />
+          <path class="colympus-hero__arc colympus-hero__arc--secondary" d="M-40 242 C 340 165, 760 220, 1240 96" />
+        </svg>
+        <div class="colympus-hero__content stack">
+          <p class="kicker">Colorado Mountains meet Mount Olympus</p>
+          <h1 id="colympus-title">Colympus</h1>
+          <p class="lede">
+            A sunlit desktop coworking space connecting Colorado founders across 7 regions with 10 open-source AI
+            teammates. Download the app free ({PRICING.download}) to join the Colorado Startups Founders Guild, plus a
+            separate guild for founders anywhere.
+          </p>
+          <p class="btn-row">
+            <Button variant="primary" href="/colympus/app/">App Guide &amp; Download ({PRICING.download})</Button>
+            <Button variant="secondary" href="#pantheon">Meet the 10 teammates</Button>
+            <Button variant="secondary" href={WAYS_IN.discourse}>Founders Guild</Button>
+            <Button variant="quiet" href="/support/">Support</Button>
+          </p>
+          <p class="ai-note" data-disclosure>{COLYMPUS_DISCLOSURE}</p>
+        </div>
+      </div>
+
+      <div class="colympus-hero__diagram">
+        <ColympusEquationSvg />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="world" aria-labelledby="world-title">
+    <div class="wrap stack">
+      <h2 id="world-title">One sunlit world, 7 Colorado regions</h2>
+      <div class="pillar-grid" data-pillars>
+        {
+          COLYMPUS_PILLARS.map((pillar) => (
+            <article class="panel pillar-card">
+              <h3>{pillar.title}</h3>
+              <p>{pillar.detail}</p>
+            </article>
+          ))
+        }
+      </div>
+
+      <ul class="region-crest-grid" role="list" data-region-crests>
+        {
+          COLYMPUS_REGION_LORE.map((region) => (
+            <li class="region-crest-card" style={`--region-accent: var(${region.accentVar})`}>
+              <a class="region-crest-card__link" href={region.href}>
+                <img
+                  class="region-crest-card__img"
+                  src={region.crest}
+                  width="88"
+                  height="88"
+                  alt={`${region.name} region crest`}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div class="region-crest-card__body">
+                  <h3>{region.name}</h3>
+                  <p class="meta">{region.corridor}</p>
+                </div>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="pantheon" aria-labelledby="pantheon-title" data-pantheon>
+    <div class="wrap stack">
+      <h2 id="pantheon-title">The 10 AI teammates</h2>
+      <p>
+        Filter the Pantheon by focus area. Every teammate repo is open source on GitHub, and none is a standalone app.
+        See the{" "}
+        <a href="/colympus/app/">App Guide</a> for download options, store unlocks, and local AI setup.
+      </p>
+
+      <div class="cast-controls">
+        <div class="cast-filter" role="group" aria-label="Filter teammates by track" data-cast-filter>
+          {
+            TEAMMATE_TRACKS.map((track) => (
+              <button
+                type="button"
+                class="cast-filter__btn"
+                data-track={track.id}
+                aria-pressed={track.id === "all" ? "true" : "false"}
+              >
+                {track.label}
+              </button>
+            ))
+          }
+        </div>
+        <p class="meta cast-count" data-cast-count aria-live="polite">Showing all 10 AI teammates</p>
+      </div>
+
+      <ul class="shop-grid" role="list" data-teammate-cards>
+        {
+          TEAMMATES.map((t) => {
+            const pic = teammatePortrait(t);
+            const trackMeta = TEAMMATE_TRACKS.find((tr) => tr.id === t.track);
+            return (
+              <li class="panel shop-card" data-teammate-card={t.slug} data-track={t.track}>
+                <div class="shop-card__head">
+                  <figure class="shop-card__pic" data-teammate-pic={t.artKey}>
+                    <img
+                      src={pic.src}
+                      srcset={pic.srcset}
+                      sizes="7rem"
+                      width="112"
+                      height="112"
+                      alt={pic.alt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </figure>
+                  <div class="shop-card__title">
+                    <div class="shop-card__heading">
+                      <h3>{t.name}</h3>
+                      {trackMeta && <Badge tone="stone">{trackMeta.label}</Badge>}
+                    </div>
+                    <p class="shop-card__role">{t.title}</p>
+                    <p class="meta">{t.role}</p>
+                  </div>
+                </div>
+                <p class="shop-card__focus">{t.focus}</p>
+                <p class="btn-row shop-card__actions">
+                  {t.appPage && <Button variant="secondary" href={t.appPage}>{t.name} details</Button>}
+                  <Button variant="quiet" href={t.repoUrl}>GitHub</Button>
+                </p>
+              </li>
+            );
+          })
+        }
+      </ul>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="The 10 Colympus AI teammates">
+        <table class="colympus-table" data-teammates>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Track</th>
+              <th scope="col">Title</th>
+              <th scope="col">Role</th>
+              <th scope="col">Focus</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              TEAMMATES.map((t) => {
+                const trackMeta = TEAMMATE_TRACKS.find((tr) => tr.id === t.track);
+                return (
+                  <tr data-teammate={t.slug}>
+                    <th scope="row">{t.name}</th>
+                    <td>{trackMeta?.label ?? t.track}</td>
+                    <td>{t.title}</td>
+                    <td>{t.role}</td>
+                    <td>{t.focus}</td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="handoffs" aria-labelledby="handoffs-title">
+    <div class="wrap stack">
+      <h2 id="handoffs-title">Three ways the team works together</h2>
+      <p>Pass drafts smoothly between teammates, with your review before anything ships.</p>
+      <div class="handoff-grid" data-handoffs>
+        {
+          COLYMPUS_HANDOFFS.map((flow) => (
+            <article class="panel handoff-card" data-handoff={flow.id}>
+              <h3>{flow.title}</h3>
+              <ol class="handoff-chain" role="list">
+                {flow.slugs.map((slug, index) => {
+                  const member = teammateBySlug.get(slug);
+                  return (
+                    <li class="handoff-chain__step">
+                      {index > 0 && <span class="handoff-chain__arrow" aria-hidden="true">-&gt;</span>}
+                      <span class="handoff-chain__name">{member?.name ?? slug}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p>{flow.summary}</p>
+              <p class="meta">{flow.approvalNote}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="crest" aria-labelledby="crest-title">
+    <div class="wrap stack">
+      <h2 id="crest-title">Colorado Startups 3D Crest</h2>
+      <p>
+        Rotate the sculpted emblem of Colorado Startups and the Founders Guild. It loads lazily when scrolled into view
+        or when you press Inspect in 3D.
+      </p>
+      <CrestViewer3D
+        id="colorado-startups"
+        title="Colorado Startups master crest"
+        caption="The master crest of Colorado Startups and the Founders Guild. Click Inspect in 3D or scroll into view to rotate the sculpted emblem."
+      />
+    </div>
+  </section>
+
+  <section class="section section--band" id="guide-bridge" aria-labelledby="bridge-title">
+    <div class="wrap">
+      <div class="panel panel--raised bridge-panel">
+        <div class="stack">
+          <h2 id="bridge-title">Ready to install or check technical specs?</h2>
+          <p>
+            The App Guide covers {PRICING.download} downloads, optional unlocks ({PRICING.teammateIap} single teammate
+            or {PRICING.fullTeamPack} Full Team Pack), StoreKit 2, WinRT <code>StoreContext</code>, Linux{" "}
+            <code>v1.1.0</code>, Cloudflare Workers AI, local Ollama on <code>127.0.0.1</code>, write-only OS Keychain
+            BYOK, Wax Seal <code>approve-*</code> checks, and MCP setup.
+          </p>
+          <p class="btn-row">
+            <Button variant="primary" href="/colympus/app/">Open the App Guide</Button>
+            <Button variant="secondary" href="/privacy/#colympus-desktop-app">Privacy details</Button>
+            <Button variant="quiet" href="/support/">Get support</Button>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { initColympusCast } from "../../components/colympus/colympus-cast.client";
+
+    initColympusCast();
+  </script>
+</BaseLayout>
+
+<style>
+  .colympus-hero {
+    background: var(--c-ground);
+  }
+  .colympus-hero__stage {
+    position: relative;
+    overflow: hidden;
+    padding: var(--s-5) var(--s-4);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-stone-edge) 75%, var(--c-ground));
+    border-radius: var(--r-card);
+    background: linear-gradient(
+      115deg,
+      var(--c-ground) 0%,
+      color-mix(in oklab, var(--c-molten) 55%, var(--c-ground)) 55%,
+      var(--c-night) 100%
+    );
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+    isolation: isolate;
+  }
+  .colympus-hero__stage > :global(.colympus-hero__backdrop) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-position: right center;
+    background-size: cover;
+    pointer-events: none;
+  }
+  .colympus-hero__stage :global(.ambient-clip__toggle) {
+    z-index: 4;
+    right: var(--s-3);
+    bottom: var(--s-3);
+    pointer-events: auto;
+    border: var(--line-hair) solid var(--c-border);
+    background: color-mix(in oklab, var(--c-ground) 92%, transparent);
+    color: var(--c-text);
+  }
+  .colympus-hero__veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      color-mix(in oklab, var(--c-ground) 96%, transparent) 0%,
+      color-mix(in oklab, var(--c-ground) 90%, transparent) 60%,
+      color-mix(in oklab, var(--c-ground) 68%, transparent) 100%
+    );
+  }
+  .colympus-hero__arcs {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .colympus-hero__arc {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .colympus-hero__arc--primary {
+    stroke: color-mix(in oklab, var(--c-accent) 62%, transparent);
+    stroke-width: 2.5;
+  }
+  .colympus-hero__arc--secondary {
+    stroke: color-mix(in oklab, var(--c-accent-ledge) 28%, transparent);
+    stroke-width: 1.5;
+  }
+  .colympus-hero__content {
+    position: relative;
+    z-index: 3;
+    max-width: 48rem;
+  }
+  .colympus-hero__diagram {
+    margin-top: var(--s-5);
+  }
+  #world,
+  #pantheon,
+  #handoffs,
+  #crest,
+  #guide-bridge {
+    scroll-margin-top: var(--s-7);
+  }
+  .pillar-grid,
+  .handoff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--s-4);
+  }
+  .pillar-card h3,
+  .handoff-card h3 {
+    margin: 0 0 var(--s-2);
+    font-size: var(--t-step-0);
+  }
+  .pillar-card p,
+  .handoff-card p {
+    margin: 0;
+  }
+  .region-crest-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-3);
+  }
+  .region-crest-card {
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-top: var(--size-ledge) solid var(--region-accent);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .region-crest-card__link {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: var(--size-tap);
+    padding: var(--s-3);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .region-crest-card__link:hover {
+    text-decoration: underline;
+  }
+  .region-crest-card__img {
+    flex: none;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    object-fit: contain;
+  }
+  .region-crest-card__body {
+    display: grid;
+    gap: var(--s-1);
+    min-inline-size: 0;
+  }
+  .region-crest-card__body h3,
+  .region-crest-card__body p {
+    margin: 0;
+  }
+  .region-crest-card__body h3 {
+    font-size: var(--t-step-0);
+  }
+  .cast-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .cast-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .cast-filter__btn {
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cast-filter__btn:hover {
+    border-color: var(--c-text);
+  }
+  .cast-filter__btn[aria-pressed="true"] {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    border: var(--line-edge) solid var(--c-text);
+    font-weight: 800;
+  }
+  .cast-filter__btn:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .cast-count {
+    margin: 0;
+  }
+  .shop-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .shop-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    border-top: var(--size-ledge) solid var(--c-accent);
+    transition:
+      translate 140ms ease-out,
+      border-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  .shop-card[hidden] {
+    display: none;
+  }
+  .shop-card:hover,
+  .shop-card:focus-within {
+    border-color: var(--c-accent);
+    box-shadow: var(--sh-edge), var(--sh-ledge-gold), var(--sh-glow);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shop-card:hover {
+      translate: 0 -2px;
+    }
+  }
+  .shop-card > p {
+    margin: 0;
+  }
+  .shop-card__head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .shop-card__pic {
+    flex: none;
+    inline-size: 7rem;
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--c-surface-2);
+    box-shadow: 0 0 0 var(--line-bold) var(--c-accent);
+  }
+  .shop-card__pic img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: right center;
+  }
+  .shop-card__title {
+    display: grid;
+    gap: var(--s-1);
+    min-inline-size: 0;
+  }
+  .shop-card__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .shop-card__title h3,
+  .shop-card__title p {
+    margin: 0;
+  }
+  .shop-card__title h3 {
+    font-size: var(--t-step-1);
+  }
+  .shop-card__role {
+    font-weight: 700;
+    font-size: var(--t-step--1);
+  }
+  .shop-card__focus {
+    flex: 1 1 auto;
+  }
+  .shop-card__actions {
+    margin-top: auto;
+  }
+  .handoff-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    border-top: var(--size-ledge) solid var(--c-link);
+  }
+  .handoff-chain {
+    list-style: none;
+    padding: var(--s-2) var(--s-3);
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+  }
+  .handoff-chain__step {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .handoff-chain__arrow {
+    color: var(--c-text-dim);
+    font-weight: 700;
+  }
+  .handoff-chain__name {
+    font-weight: 800;
+  }
+  .table-scroll {
+    overflow-x: auto;
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .colympus-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--c-ground);
+  }
+  .colympus-table thead th {
+    background: linear-gradient(180deg, var(--c-surface) 0%, var(--c-surface-2) 100%);
+    font-size: var(--t-step--1);
+    color: var(--c-text);
+    border-bottom: var(--line-edge) solid var(--c-stone-edge);
+  }
+  .colympus-table tbody tr:hover {
+    background: color-mix(in oklab, var(--c-molten) 40%, var(--c-ground));
+  }
+  .colympus-table th,
+  .colympus-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-3) var(--s-4);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .colympus-table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  .bridge-panel {
+    border-top: var(--size-ledge) solid var(--c-accent);
+  }
+  .bridge-panel h2,
+  .bridge-panel p {
+    margin: 0;
+  }
+  @media (min-width: 47.5rem) {
+    .colympus-hero__stage {
+      padding: var(--s-6);
+    }
+  }
+</style>
