@@ -1,0 +1,314 @@
+---
+// Quick-connect MCP popup opened from the header's Connect MCP button.
+// Ships inside a <template> and is copied onto <body> on first open
+// (connect-mcp-dialog.ts), matching AskDialog.astro and YourRegion.astro.
+// Uses data-mcp-copy / data-mcp-copy-status so it never collides with /connect/'s
+// data-copy / data-copy-status selectors.
+import { trackAttrs } from "../../lib/track-attrs";
+
+const mcpUrl = new URL("/mcp", Astro.site!).toString();
+const where = "connect-dialog";
+
+type ClientItem =
+  | {
+      id: string;
+      name: string;
+      kind: "snippet";
+      code: string;
+      target: string;
+      copyLabel: string;
+    }
+  | {
+      id: string;
+      name: string;
+      kind: "steps";
+      steps: readonly string[];
+    };
+
+const clients: readonly ClientItem[] = [
+  {
+    id: "opencode",
+    name: "OpenCode",
+    kind: "snippet",
+    code: `opencode mcp add coloradostartups --url ${mcpUrl}`,
+    target: "opencode",
+    copyLabel: "Copy command",
+  },
+  {
+    id: "devin",
+    name: "Devin",
+    kind: "snippet",
+    code: `devin mcp add -s user coloradostartups ${mcpUrl}`,
+    target: "devin",
+    copyLabel: "Copy command",
+  },
+  {
+    id: "claude-code",
+    name: "Claude Code",
+    kind: "snippet",
+    code: `claude mcp add --transport http coloradostartups ${mcpUrl}`,
+    target: "claude-code",
+    copyLabel: "Copy command",
+  },
+  {
+    id: "claude",
+    name: "Claude",
+    kind: "steps",
+    steps: [
+      "Customize › Connectors › + Add › Add custom connector",
+      "Name it, paste the URL above, then Continue",
+      "Authentication: No sign in, then Add",
+    ],
+  },
+  {
+    id: "gemini",
+    name: "Gemini CLI",
+    kind: "snippet",
+    code: `gemini mcp add -t http coloradostartups ${mcpUrl}`,
+    target: "gemini",
+    copyLabel: "Copy command",
+  },
+  {
+    id: "antigravity",
+    name: "Antigravity",
+    kind: "snippet",
+    code: `agy mcp add --type http coloradostartups ${mcpUrl}`,
+    target: "antigravity",
+    copyLabel: "Copy command",
+  },
+  {
+    id: "json",
+    name: "JSON",
+    kind: "snippet",
+    code: JSON.stringify({ mcpServers: { coloradostartups: { url: mcpUrl } } }, null, 2),
+    target: "json-config",
+    copyLabel: "Copy config",
+  },
+];
+---
+
+<template data-connect-mcp-template>
+  <dialog class="connect-mcp-dialog" aria-labelledby="connect-mcp-dialog-title" closedby="any">
+    <div class="connect-mcp-dialog__head">
+      <h2 id="connect-mcp-dialog-title">Connect MCP</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn--stone connect-mcp-dialog__close">Close</button>
+      </form>
+    </div>
+    <p class="connect-mcp-dialog__lede">Free, read-only, no key or sign in. Connect any MCP-compatible AI app.</p>
+
+    <div class="connect-mcp-dialog__section">
+      <p class="connect-mcp-dialog__label" id="connect-mcp-url-label">Remote MCP URL</p>
+      <div class="connect-mcp-dialog__copy-row">
+        <pre class="connect-mcp-dialog__code" aria-labelledby="connect-mcp-url-label"><code id="connect-mcp-url">{mcpUrl}</code></pre>
+        <button
+          type="button"
+          class="btn btn--gold connect-mcp-dialog__copy"
+          {...({ command: "--copy", commandfor: "connect-mcp-url" } as Record<string, string>)}
+          data-mcp-copy="connect-mcp-url"
+          {...trackAttrs("connect_copy", { where, target: "mcp-url" })}
+        >
+          Copy URL
+        </button>
+      </div>
+    </div>
+
+    <div class="connect-mcp-dialog__section">
+      <p class="connect-mcp-dialog__label">Quick setup</p>
+      <div class="connect-mcp-dialog__pills" role="group" aria-label="Quick setup by AI app">
+        {
+          clients.map((item, i) => (
+            <button
+              type="button"
+              class="connect-mcp-dialog__pill"
+              data-mcp-client={item.id}
+              aria-pressed={i === 0 ? "true" : "false"}
+            >
+              {item.name}
+            </button>
+          ))
+        }
+      </div>
+      {
+        clients.map((item, i) => (
+          <div class="connect-mcp-dialog__panel" data-mcp-panel={item.id} hidden={i !== 0}>
+            {item.kind === "snippet" ? (
+              <div class="connect-mcp-dialog__snippet">
+                <pre class="connect-mcp-dialog__code"><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
+                <button
+                  type="button"
+                  class="btn btn--stone connect-mcp-dialog__copy"
+                  {...({ command: "--copy", commandfor: `connect-mcp-code-${item.id}` } as Record<string, string>)}
+                  data-mcp-copy={`connect-mcp-code-${item.id}`}
+                  {...trackAttrs("connect_copy", { where, target: item.target })}
+                >
+                  {item.copyLabel}
+                </button>
+              </div>
+            ) : (
+              <ol class="connect-mcp-dialog__steps">
+                {item.steps.map((step) => (
+                  <li>{step}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+        ))
+      }
+    </div>
+
+    <p class="visually-hidden" role="status" data-mcp-copy-status></p>
+    <p class="connect-mcp-dialog__foot">
+      Need ChatGPT, Zed, Goose, Copilot, or individual agent servers?{" "}
+      <a href="/connect/" {...trackAttrs("connect_click", { where, target: "connect-page" })}>Full setup guide</a>.
+    </p>
+  </dialog>
+</template>
+
+<style is:global>
+  /* Global, not scoped: the dialog is copied out of a <template> onto <body>.
+     Same stone-tablet surface as .ask-dialog. */
+  .connect-mcp-dialog {
+    width: min(100% - 2 * var(--s-4), 40rem);
+    max-height: min(100% - 2 * var(--s-5), 48rem);
+    margin: max(var(--s-5), 8vh) auto auto;
+    padding: var(--s-5);
+    color: var(--c-text);
+    background:
+      radial-gradient(60% 40% at 50% 0%, color-mix(in oklab, var(--c-accent) 10%, transparent), transparent 70%),
+      var(--c-ground);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-chisel);
+    box-shadow:
+      inset 0 3px 0 var(--c-accent),
+      var(--sh-ledge);
+  }
+  .connect-mcp-dialog:modal {
+    overscroll-behavior: contain;
+  }
+  .connect-mcp-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: color-mix(in oklab, var(--c-text) 55%, transparent);
+  }
+  .connect-mcp-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+  .connect-mcp-dialog h2 {
+    margin: 0;
+  }
+  .connect-mcp-dialog__lede {
+    margin: var(--s-3) 0 0;
+    color: var(--c-text-dim);
+  }
+  .connect-mcp-dialog__section {
+    display: grid;
+    gap: var(--s-2);
+    min-width: 0;
+    margin-top: var(--s-5);
+  }
+  .connect-mcp-dialog__label {
+    margin: 0;
+    font-weight: 700;
+  }
+  .connect-mcp-dialog__copy-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+  }
+  .connect-mcp-dialog__copy-row .connect-mcp-dialog__code {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+  .connect-mcp-dialog__snippet {
+    display: grid;
+    gap: var(--s-3);
+    justify-items: start;
+    min-width: 0;
+  }
+  .connect-mcp-dialog__code {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: var(--s-3);
+    overflow-x: auto;
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+  }
+  .connect-mcp-dialog__copy {
+    flex: none;
+    white-space: nowrap;
+  }
+  .connect-mcp-dialog__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .connect-mcp-dialog__pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .connect-mcp-dialog__pill:hover {
+    background: var(--c-surface);
+    border-color: var(--c-text);
+  }
+  .connect-mcp-dialog__pill[aria-pressed="true"] {
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-ground);
+  }
+  .connect-mcp-dialog__panel {
+    min-width: 0;
+    margin-top: var(--s-2);
+  }
+  .connect-mcp-dialog__panel[hidden] {
+    display: none;
+  }
+  .connect-mcp-dialog__steps {
+    margin: 0;
+    padding: var(--s-3) var(--s-4) var(--s-3) var(--s-6);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+  }
+  .connect-mcp-dialog__steps li + li {
+    margin-top: var(--s-2);
+  }
+  .connect-mcp-dialog__foot {
+    margin: var(--s-5) 0 0;
+    padding-top: var(--s-4);
+    border-top: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .connect-mcp-dialog[open] {
+      animation: connect-mcp-dialog-in 160ms ease-out;
+    }
+    @keyframes connect-mcp-dialog-in {
+      from {
+        opacity: 0;
+        translate: 0 -8px;
+      }
+    }
+  }
+</style>

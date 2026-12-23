@@ -1,0 +1,87 @@
+---
+// Header slot for quick MCP connection: a Connect MCP button that opens the
+// ConnectMcpDialog popup. The page ships a plain link to /connect/;
+// connect-mcp-dialog.ts swaps in the <button>, so without JavaScript the link
+// still goes to the full setup guide. From 1200 px it renders as a clean
+// square plug icon button matching Search and Pick your region.
+import ConnectMcpDialog from "../../connect/ConnectMcpDialog.astro";
+---
+
+<div class="connect-mcp-slot" data-connect-mcp-slot>
+  <a class="btn btn--stone connect-mcp-trigger" href="/connect/" aria-label="Connect MCP" title="Connect MCP" data-connect-mcp-link>
+    <svg class="connect-mcp-trigger__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+      <path d="M11 7 14 4M13 9l3-3M9 5l6 6-1.5 1.5a4.24 4.24 0 0 1-6-6L9 5ZM7.5 12.5 4 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+    <span class="connect-mcp-trigger__label">Connect MCP</span>
+  </a>
+  <button class="btn btn--stone connect-mcp-trigger" type="button" aria-label="Connect MCP" title="Connect MCP" aria-haspopup="dialog" data-connect-mcp-open hidden>
+    <svg class="connect-mcp-trigger__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+      <path d="M11 7 14 4M13 9l3-3M9 5l6 6-1.5 1.5a4.24 4.24 0 0 1-6-6L9 5ZM7.5 12.5 4 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+    <span class="connect-mcp-trigger__label">Connect MCP</span>
+  </button>
+  <ConnectMcpDialog />
+</div>
+
+<script>
+  // Bundled by Astro, never inline.
+  import { initConnectMcpDialog } from "../../connect/connect-mcp-dialog";
+
+  const slot = document.querySelector<HTMLElement>("[data-connect-mcp-slot]");
+  if (slot) initConnectMcpDialog(slot);
+</script>
+
+<style>
+  .connect-mcp-slot {
+    display: contents;
+  }
+  .connect-mcp-trigger {
+    padding-inline: var(--s-4);
+  }
+  /* .btn sets display, which beats the browser's own [hidden] rule. */
+  .connect-mcp-trigger[hidden] {
+    display: none;
+  }
+  .connect-mcp-trigger__icon {
+    flex: none;
+  }
+  /* The one-row header: square utility icon matching Search and Pick your region. */
+  @media (min-width: 1200px) {
+    .connect-mcp-slot .connect-mcp-trigger {
+      min-width: var(--size-tap);
+      min-height: var(--size-tap);
+      padding: 0;
+      background: var(--c-ground);
+      color: var(--c-text);
+      border: var(--line-hair) solid var(--c-border);
+      border-radius: var(--r-bevel-sm);
+      corner-shape: round;
+      box-shadow: none;
+    }
+    .connect-mcp-slot .connect-mcp-trigger:hover {
+      background: var(--c-surface);
+      border-color: var(--c-text);
+      box-shadow: none;
+    }
+    .connect-mcp-slot .connect-mcp-trigger:active {
+      background: var(--c-surface-2);
+      border-color: var(--c-text);
+      box-shadow: none;
+      translate: none;
+    }
+    .connect-mcp-trigger__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* In the phone menu the button lines up with Search and Download Colympus. */
+  @media (max-width: 1199px) {
+    .connect-mcp-trigger {
+      align-self: flex-start;
+    }
+  }
+</style>

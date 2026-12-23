@@ -1,0 +1,171 @@
+// The header's Connect MCP button and quick-connect popup.
+// The page ships a plain link to /connect/; this swaps in the <button>, and
+// on first click copies the dialog out of its <template> onto <body> so it
+// escapes the phone menu and keeps the initial DOM light.
+import { copyText } from "../kit/copy";
+
+const defaultClipboard = () => navigator.clipboard;
+
+interface CommandLikeEvent extends Event {
+  command?: string;
+  source?: Element | null;
+}
+
+export function initConnectMcpDialog(
+  root: HTMLElement,
+  getClipboard: () => Pick<Clipboard, "writeText"> | undefined = defaultClipboard,
+): () => void {
+  const link = root.querySelector<HTMLAnchorElement>("[data-connect-mcp-link]");
+  const button = root.querySelector<HTMLButtonElement>("[data-connect-mcp-open]");
+  const template = root.querySelector<HTMLTemplateElement>("template[data-connect-mcp-template]");
+  if (!link || !button || !template) return () => {};
+
+  let dialog: HTMLDialogElement | null = null;
+  let returnTo: HTMLElement | null = null;
+  let lastMessage = "";
+  const timers = new WeakMap<HTMLButtonElement, ReturnType<typeof setTimeout>>();
+
+  const report = (copyBtn: HTMLButtonElement, status: HTMLElement | null, ok: boolean) => {
+    const original = copyBtn.dataset.originalLabel ?? copyBtn.textContent?.trim() ?? "";
+    copyBtn.dataset.originalLabel = original;
+    const prev = timers.get(copyBtn);
+    if (prev) clearTimeout(prev);
+
+    copyBtn.textContent = ok ? "Copied" : "Copy blocked";
+    copyBtn.removeAttribute("data-copied");
+    copyBtn.removeAttribute("data-failed");
+    copyBtn.setAttribute(ok ? "data-copied" : "data-failed", "");
+
+    let message = ok ? "Copied." : "Copy blocked. Text selected.";
+    if (message === lastMessage) message += "\u00A0";
+    lastMessage = message;
+    if (status) status.textContent = message;
+
+    timers.set(
+      copyBtn,
+      setTimeout(() => {
+        copyBtn.textContent = original;
+        copyBtn.removeAttribute("data-copied");
+        copyBtn.removeAttribute("data-failed");
+        if (status) status.textContent = "";
+      }, 2000),
+    );
+  };
+
+  const runCopy = async (copyBtn: HTMLButtonElement, targetEl: HTMLElement, status: HTMLElement | null) => {
+    const text = (targetEl.textContent ?? "").trim();
+    if (!text) return;
+    const ok = await copyText(text, getClipboard());
+    if (!ok) {
+      const range = document.createRange();
+      range.selectNodeContents(targetEl);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+    report(copyBtn, status, ok);
+  };
+
+  const build = (): HTMLDialogElement | null => {
+    const made = template.content.firstElementChild?.cloneNode(true);
+    if (!(made instanceof HTMLDialogElement)) return null;
+    // appendChild, not append: the Workers types give body.append another shape.
+    document.body.appendChild(made);
+
+    const status = made.querySelector<HTMLElement>("[data-mcp-copy-status]");
+    const pills = [...made.querySelectorAll<HTMLButtonElement>("button[data-mcp-client]")];
+    const panels = [...made.querySelectorAll<HTMLElement>("[data-mcp-panel]")];
+
+    const selectClient = (id: string) => {
+      for (const pill of pills) {
+        pill.setAttribute("aria-pressed", String(pill.dataset.mcpClient === id));
+      }
+      for (const panel of panels) {
+        panel.hidden = panel.dataset.mcpPanel !== id;
+      }
+    };
+
+    for (const pill of pills) {
+      pill.addEventListener("click", () => {
+        const id = pill.dataset.mcpClient;
+        if (id) selectClient(id);
+      });
+    }
+
+    // Escape belongs to the dialog. Stopping propagation keeps the phone menu
+    // (site-nav.ts) open behind it.
+    made.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") event.stopPropagation();
+    });
+
+    // Browsers return focus on close; this covers any that leave it on <body>.
+    made.addEventListener("close", () => {
+      if (returnTo?.isConnected && (document.activeElement === document.body || !document.activeElement)) {
+        returnTo.focus();
+      }
+      returnTo = null;
+    });
+
+    // closedby="any" closes on click outside; Safari lacks it, so test the
+    // pointer box on press and release.
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (event: PointerEvent) => {
+        const box = made.getBoundingClientRect();
+        return (
+          event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom
+        );
+      };
+      let pressedOutside = false;
+      made.addEventListener("pointerdown", (event) => {
+        pressedOutside = outside(event);
+      });
+      made.addEventListener("pointerup", (event) => {
+        if (pressedOutside && outside(event)) made.close();
+      });
+    }
+
+    // Register one copy path only so a click never copies twice.
+    if ("CommandEvent" in window) {
+      made.addEventListener(
+        "command",
+        (event) => {
+          const cmdEvent = event as CommandLikeEvent;
+          if (cmdEvent.command !== "--copy") return;
+          const copyBtn = cmdEvent.source instanceof HTMLButtonElement ? cmdEvent.source : null;
+          const targetEl = cmdEvent.target instanceof HTMLElement ? cmdEvent.target : null;
+          if (copyBtn && targetEl && made.contains(copyBtn) && made.contains(targetEl)) {
+            void runCopy(copyBtn, targetEl, status);
+          }
+        },
+        true,
+      );
+    } else {
+      made.addEventListener("click", (event) => {
+        if (event.defaultPrevented) return;
+        const copyBtn =
+          event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[data-mcp-copy]") : null;
+        if (!copyBtn) return;
+        const targetId = copyBtn.dataset.mcpCopy;
+        if (!targetId) return;
+        const targetEl = made.querySelector<HTMLElement>(`#${CSS.escape(targetId)}`);
+        if (targetEl) void runCopy(copyBtn, targetEl, status);
+      });
+    }
+
+    return made;
+  };
+
+  const open = () => {
+    dialog ??= build();
+    if (!dialog || dialog.open) return;
+    returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+    dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-url']")?.focus();
+  };
+
+  link.hidden = true;
+  button.hidden = false;
+  button.addEventListener("click", open);
+
+  return () => button.removeEventListener("click", open);
+}

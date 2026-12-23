@@ -1,10 +1,11 @@
-// S0: the header carries two slots, AskButton (K1, "Ask anywhere") and
-// YourRegion (W8, the visitor's region crest). They sit in the nav after the
-// links and before "Download Colympus". K1 filled AskButton (the Search button
-// and the Ask dialog). W8 filled YourRegion (the Pick your region link, the
-// chooser and the picked region's crest). Neither changed the rest of the
-// header's markup. The unit project runs in plain Node and cannot compile
-// .astro, so these checks read the source.
+// S0: the header carries three slots, AskButton (K1, "Ask anywhere"),
+// ConnectMcpButton (quick MCP connect popup), and YourRegion (W8, the
+// visitor's region crest). They sit in the nav after the links and before
+// "Download Colympus". K1 filled AskButton (the Search button and the Ask
+// dialog). W8 filled YourRegion (the Pick your region link, the chooser and
+// the picked region's crest). None changed the rest of the header's markup.
+// The unit project runs in plain Node and cannot compile .astro, so these
+// checks read the source.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -24,6 +25,7 @@ const MARKUP_BEFORE_S0 = "a7a7d8e6a6b54ae7a27c1255f44b65f6f145083d0195863e724e7c
 
 const SLOTS = [
   { name: "AskButton", step: "K1" },
+  { name: "ConnectMcpButton", step: "MCP" },
   { name: "YourRegion", step: "W8" },
 ];
 
@@ -68,6 +70,16 @@ describe("header slots", () => {
     expect(ask).not.toMatch(/<script[^>]*is:inline/);
   });
 
+  it("ConnectMcpButton (MCP) renders a link to /connect/, a hidden Connect MCP button and the Connect MCP dialog", () => {
+    const mcp = template(read("header/ConnectMcpButton.astro"));
+    expect(mcp).toMatch(/<a class="btn btn--stone connect-mcp-trigger" href="\/connect\/" aria-label="Connect MCP" title="Connect MCP" data-connect-mcp-link>/);
+    expect(mcp).toMatch(/<button class="btn btn--stone connect-mcp-trigger" type="button" aria-label="Connect MCP" title="Connect MCP" aria-haspopup="dialog" data-connect-mcp-open hidden>/);
+    expect(mcp).toContain('<span class="connect-mcp-trigger__label">Connect MCP</span>');
+    expect(mcp).toContain("<ConnectMcpDialog />");
+    // Bundled, never inline: no is:inline script in the slot.
+    expect(mcp).not.toMatch(/<script[^>]*is:inline/);
+  });
+
   for (const { name, step } of SLOTS) {
     it(`${name} (${step}) is imported once and used once`, () => {
       const imports = header.match(new RegExp(`^import ${name} from "\\./header/${name}\\.astro";$`, "gm")) ?? [];
@@ -76,11 +88,12 @@ describe("header slots", () => {
     });
   }
 
-  it("sit in the nav after the links and before Download Colympus, Ask first", () => {
+  it("sit in the nav after the links and before Download Colympus, Ask then Connect MCP then YourRegion", () => {
     const at = (needle: string) => header.indexOf(needle);
     expect(at("</ul>")).toBeGreaterThan(at('<nav id="site-nav"'));
     expect(at("<AskButton />")).toBeGreaterThan(at("</ul>"));
-    expect(at("<YourRegion />")).toBeGreaterThan(at("<AskButton />"));
+    expect(at("<ConnectMcpButton />")).toBeGreaterThan(at("<AskButton />"));
+    expect(at("<YourRegion />")).toBeGreaterThan(at("<ConnectMcpButton />"));
     expect(at('class="btn btn--gold cta"')).toBeGreaterThan(at("<YourRegion />"));
   });
 
@@ -90,6 +103,7 @@ describe("header slots", () => {
       .slice(0, markup.indexOf("<script>"))
       .replace(/^ *\{\/\* Slots for K1 .*\*\/\}\n/m, "")
       .replace(/^ *<AskButton \/>\n/m, "")
+      .replace(/^ *<ConnectMcpButton \/>\n/m, "")
       .replace(/^ *<YourRegion \/>\n/m, "")
       .replace(' {...joinAttrs("header")}', "");
     expect(createHash("sha256").update(withoutSlots).digest("hex")).toBe(MARKUP_BEFORE_S0);
