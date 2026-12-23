@@ -225,7 +225,7 @@ export const TEAMMATES: readonly Teammate[] = [
     role: "Interactive Product & Playable Demos",
     focus: "WebGL stages, playtest loops, SFX, and interactive launches.",
     artKey: "gameia",
-    appPage: null,
+    appPage: "/gameia-app/",
     repoUrl: "https://github.com/Colorado-Startups/gameia",
     unlockPrice: PRICING.teammateIap,
   },
