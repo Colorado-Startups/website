@@ -117,6 +117,7 @@ export function initCrestViewers(
     setStatus(container, "Loading 3D crest...");
 
     const startPaused = reduceMotion;
+    const effectiveStartPaused = pausedMap.get(container) ?? startPaused;
     if (!isRetryAfterLoss) pausedMap.set(container, startPaused);
     let mountedCtrl: CrestStage3DController | null = null;
     let retryLost = false;
@@ -186,7 +187,7 @@ export function initCrestViewers(
       if (isRetryAfterLoss && !contextLostContainers.has(container)) return;
 
       const ctrl = await mod.mountCrestStage3D(container, targetCanvas, modelUrl, {
-        startPaused,
+        startPaused: effectiveStartPaused,
         onContextLost: handleContextLost,
         onContextRestored: handleContextRestored,
       });
@@ -195,8 +196,11 @@ export function initCrestViewers(
         return;
       }
       if (isRetryAfterLoss) {
-        // If the original controller recovered while retrying, discard the duplicate.
+        // If the original controller recovered while retrying, discard the duplicate
+        // and restore ready dataset attributes in case the lost retry touched them.
         if (!contextLostContainers.has(container)) {
+          delete container.dataset.crest3dError;
+          container.dataset.crest3dReady = "true";
           ctrl.dispose();
           return;
         }
