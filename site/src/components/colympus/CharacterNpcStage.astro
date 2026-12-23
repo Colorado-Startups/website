@@ -53,8 +53,8 @@ const markGradId = `npc-mark-grad-${slug}`;
 ---
 
 <div class="npc-stage" data-character-npc={slug}>
-  <button
-    type="button"
+  <a
+    href={ctaHref}
     class="npc-stage__actor"
     data-npc-open
     data-npc-model={modelUrl}
@@ -62,7 +62,6 @@ const markGradId = `npc-mark-grad-${slug}`;
     data-npc-yaw={baseYaw}
     data-npc-camera-y={cameraY}
     data-npc-camera-z={cameraZ}
-    aria-label={`${name}, 3D animated AI character. Click for quest: ${questTitle}`}
   >
     <span class="npc-stage__quest-mark" aria-hidden="true">
       <svg width="44" height="64" viewBox="0 0 44 64" fill="none" focusable="false">
@@ -109,7 +108,7 @@ const markGradId = `npc-mark-grad-${slug}`;
       <span class="npc-stage__name">{name}</span>
       <span class="npc-stage__hint">{plateHint}</span>
     </span>
-  </button>
+  </a>
 
   <dialog class="npc-parchment" data-npc-dialog hidden aria-labelledby={titleId}>
     <div class="npc-parchment__sheet">
@@ -196,6 +195,7 @@ const markGradId = `npc-mark-grad-${slug}`;
     cursor: pointer;
     font: inherit;
     text-align: center;
+    text-decoration: none;
     transition: transform 200ms ease-out;
   }
 

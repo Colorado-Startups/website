@@ -20,9 +20,10 @@ describe("initCharacterNpcs", () => {
     const doc = new DOMParser().parseFromString(
       `<section class="lp-hero">
         <div data-character-npc="linken">
-          <button type="button" class="npc-stage__actor" data-npc-open data-npc-model="/art/characters/linken-ocarina.glb" data-npc-prop="ocarina">
+          <a href="/colympus/" class="npc-stage__actor" data-npc-open data-npc-model="/art/characters/linken-ocarina.glb" data-npc-prop="ocarina">
             <canvas aria-hidden="true"></canvas>
-          </button>
+            <span>Linken Quest: Download Colympus</span>
+          </a>
           <dialog data-npc-dialog hidden>
             <button type="button" data-npc-close>Decline</button>
           </dialog>
@@ -32,7 +33,7 @@ describe("initCharacterNpcs", () => {
     );
     const npc = doc.querySelector<HTMLElement>("[data-character-npc]")!;
     const stage = doc.querySelector<HTMLElement>("[data-npc-model]")!;
-    const openBtn = doc.querySelector<HTMLButtonElement>("[data-npc-open]")!;
+    const openBtn = doc.querySelector<HTMLAnchorElement>("[data-npc-open]")!;
     const closeBtn = doc.querySelector<HTMLButtonElement>("[data-npc-close]")!;
     const dialog = doc.querySelector<HTMLDialogElement>("[data-npc-dialog]")!;
     return { document: doc, npc, stage, openBtn, closeBtn, dialog };
@@ -150,6 +151,45 @@ describe("initCharacterNpcs", () => {
 
     expect(unobserve).toHaveBeenCalledWith(stage);
     expect(stage.dataset.npc3dError).toBe("true");
+    expect(stage.dataset.npc3dReady).toBeUndefined();
+    dispose();
+  });
+
+  it("disposes mounted 3D stage and disconnects observer when prefers-reduced-motion switches to reduce", async () => {
+    const { document, stage } = makeDom();
+    const dispose3d = vi.fn();
+    const disconnect = vi.fn();
+    let motionListener: ((e: { matches: boolean }) => void) | null = null;
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: (_type, listener) => {
+          motionListener = listener;
+        },
+        removeEventListener: vi.fn(),
+      }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect };
+      },
+      loadStage3D: vi.fn(async () => ({
+        mountNpcStage3D: async (el) => {
+          el.dataset.npc3dReady = "true";
+          return { setPointer: vi.fn(), celebrate: vi.fn(), setVisible: vi.fn(), dispose: dispose3d };
+        },
+      })),
+    });
+
+    observerCb!([{ target: stage, isIntersecting: true }]);
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    expect(stage.dataset.npc3dReady).toBe("true");
+
+    motionListener!({ matches: true });
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    expect(dispose3d).toHaveBeenCalledTimes(1);
     expect(stage.dataset.npc3dReady).toBeUndefined();
     dispose();
   });

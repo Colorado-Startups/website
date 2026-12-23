@@ -4,7 +4,11 @@
 import type { NpcStage3DController } from "./npc-stage-3d";
 
 export interface NpcStageDeps {
-  matchMedia: (query: string) => { matches: boolean };
+  matchMedia: (query: string) => {
+    matches: boolean;
+    addEventListener?: (type: "change", listener: (e: { matches: boolean }) => void) => void;
+    removeEventListener?: (type: "change", listener: (e: { matches: boolean }) => void) => void;
+  };
   hasWebGL: () => boolean;
   createObserver: (
     callback: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void,
@@ -74,7 +78,8 @@ export function initCharacterNpcs(
   if (npcs.length === 0) return () => undefined;
 
   const mm = deps.matchMedia ?? ((q: string) => window.matchMedia(q));
-  const reduceMotion = mm("(prefers-reduced-motion: reduce)").matches;
+  const motionQuery = mm("(prefers-reduced-motion: reduce)");
+  let reduceMotion = motionQuery.matches;
   const hasWebGL = deps.hasWebGL ?? defaultHasWebGL;
   const loadStage3D = deps.loadStage3D ?? defaultLoadStage3D;
   const createObserver =
@@ -90,8 +95,17 @@ export function initCharacterNpcs(
   const stageToContainer = new Map<Element, HTMLElement>();
   let disposed = false;
 
+  const stopAll3D = () => {
+    for (const [stage, ctrl] of controllers.entries()) {
+      ctrl.dispose();
+      delete stage.dataset.npc3dReady;
+    }
+    controllers.clear();
+    visibleStages.clear();
+  };
+
   const bootStage = async (stage: HTMLElement) => {
-    if (disposed || loadingStages.has(stage) || controllers.has(stage)) return;
+    if (disposed || reduceMotion || loadingStages.has(stage) || controllers.has(stage)) return;
     const modelUrl = stage.dataset.npcModel;
     const canvas = stage.querySelector<HTMLCanvasElement>("canvas");
     if (!modelUrl || !canvas) return;
@@ -99,10 +113,11 @@ export function initCharacterNpcs(
     loadingStages.add(stage);
     try {
       const mod = await loadStage3D();
-      if (disposed) return;
+      if (disposed || reduceMotion) return;
       const ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
-      if (disposed) {
+      if (disposed || reduceMotion) {
         ctrl.dispose();
+        delete stage.dataset.npc3dReady;
         return;
       }
       ctrl.setVisible(visibleStages.has(stage));
@@ -121,6 +136,7 @@ export function initCharacterNpcs(
   const observer =
     !reduceMotion && createObserver && hasWebGL()
       ? createObserver((entries) => {
+          if (reduceMotion) return;
           for (const entry of entries) {
             const stage = stageToContainer.get(entry.target);
             if (!stage) continue;
@@ -137,11 +153,20 @@ export function initCharacterNpcs(
         }, OBSERVER_OPTIONS)
       : null;
 
+  const handleMotionChange = (event: { matches: boolean }) => {
+    reduceMotion = event.matches;
+    if (reduceMotion) {
+      observer?.disconnect();
+      stopAll3D();
+    }
+  };
+  motionQuery.addEventListener?.("change", handleMotionChange);
+
   for (const npc of npcs) {
     npc.dataset.npcInit = "true";
     const stage = npc.querySelector<HTMLElement>("[data-npc-model]");
     const dialog = npc.querySelector<HTMLDialogElement>("[data-npc-dialog]");
-    const openButtons = [...npc.querySelectorAll<HTMLButtonElement>("[data-npc-open]")];
+    const openButtons = [...npc.querySelectorAll<HTMLElement>("[data-npc-open]")];
     const closeButtons = [...npc.querySelectorAll<HTMLButtonElement>("[data-npc-close]")];
     const trackTarget = npc.closest<HTMLElement>(".lp-hero") ?? npc;
     let lastTrigger: HTMLElement | null = null;
@@ -159,6 +184,7 @@ export function initCharacterNpcs(
 
     const handleOpen = (event: Event) => {
       if (!dialog) return;
+      event.preventDefault();
       lastTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
       triggerCelebrate();
       openDialog(dialog);
@@ -232,10 +258,9 @@ export function initCharacterNpcs(
 
   return () => {
     disposed = true;
+    motionQuery.removeEventListener?.("change", handleMotionChange);
     observer?.disconnect();
-    for (const ctrl of controllers.values()) ctrl.dispose();
-    controllers.clear();
-    visibleStages.clear();
+    stopAll3D();
     stageToContainer.clear();
     for (const fn of cleanups) fn();
   };

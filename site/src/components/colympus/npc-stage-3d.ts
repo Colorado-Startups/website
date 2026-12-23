@@ -93,7 +93,9 @@ function disposeObject(root: Object3D): void {
     const mesh = obj as {
       geometry?: { dispose(): void };
       material?: { dispose(): void } | Array<{ dispose(): void }>;
+      skeleton?: { dispose(): void };
     };
+    mesh.skeleton?.dispose?.();
     mesh.geometry?.dispose();
     if (Array.isArray(mesh.material)) {
       for (const m of mesh.material) disposeMaterial(m);
@@ -773,8 +775,7 @@ export async function mountNpcStage3D(
     if (bones.spine2) {
       bones.spine2.getWorldPosition(tmpSpine2World);
     } else {
-      tmpCenterAim.clone().addScaledVector(tmpPivotUp, -0.35);
-      tmpSpine2World.copy(tmpCenterAim);
+      tmpSpine2World.copy(tmpCenterAim).addScaledVector(tmpPivotUp, -0.35);
     }
     tmpLeftPole
       .copy(tmpSpine2World)
