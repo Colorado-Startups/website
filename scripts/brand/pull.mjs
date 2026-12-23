@@ -113,7 +113,7 @@ export function checkFiles(lock, root = ROOT) {
     if (asIs(path)) continue;
     const entry = sizes[stem(path)];
     if (!entry || entry.file !== basename(path)) { problems.push(`${SIZES}: no entry for ${basename(path)}; run npm run brand:pull`); continue; }
-    if (entry.v !== undefined && entry.v !== want.slice(0, 8)) { problems.push(`${SIZES}: ${basename(path)} hash ${entry.v} is not ${want.slice(0, 8)}; run npm run brand:pull`); continue; }
+    if (entry.v !== want.slice(0, 8)) { problems.push(`${SIZES}: ${basename(path)} hash ${entry.v ?? "missing"} is not ${want.slice(0, 8)}; run npm run brand:pull`); continue; }
     for (const w of entry.widths) {
       if (!existsSync(join(root, OUT, sizeName(path, w)))) problems.push(`${sizeName(path, w)}: missing; run npm run brand:pull`);
     }
@@ -259,10 +259,18 @@ function selfTest() {
     const missing = checkFiles(lock, dir).some((p) => p.includes("a-960.webp"));
     writeFileSync(join(dir, OUT, "a.jpg"), "tampered");
     const bad = checkFiles(lock, dir).some((p) => p.includes("sha256"));
-    if (!ok || !bad || !missing || !widthsOk || !servedOnly || !routed || !mediaRouted) {
+    // Wrong or missing v in sizes.json must fail checkFiles().
+    writeFileSync(join(dir, OUT, "a.jpg"), clean);
+    writeFileSync(join(dir, OUT, sizeName("a.jpg", 960)), "x");
+    writeFileSync(join(dir, OUT, SIZES), JSON.stringify({ a: { file: "a.jpg", width: 960, height: 1200, widths: widthsFor(960), v: "00000000" } }));
+    const badV = checkFiles(lock, dir).some((p) => p.includes("hash 00000000"));
+    writeFileSync(join(dir, OUT, SIZES), JSON.stringify({ a: { file: "a.jpg", width: 960, height: 1200, widths: widthsFor(960) } }));
+    const missingV = checkFiles(lock, dir).some((p) => p.includes("hash missing"));
+    if (!ok || !bad || !missing || !widthsOk || !servedOnly || !routed || !mediaRouted || !badV || !missingV) {
       console.error(
         `brand self-test: FAIL (clean ${ok}, bad caught ${bad}, missing size caught ${missing}, widths ${widthsOk}, ` +
-          `served-only guide caught ${servedOnly}, guide routed to ${DATA_OUT} ${routed}, media routed ${mediaRouted})`,
+          `served-only guide caught ${servedOnly}, guide routed to ${DATA_OUT} ${routed}, media routed ${mediaRouted}, ` +
+          `bad v caught ${badV}, missing v caught ${missingV})`,
       );
       return 1;
     }

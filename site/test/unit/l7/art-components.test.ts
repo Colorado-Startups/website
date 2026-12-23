@@ -55,7 +55,11 @@ describe("keepers", () => {
       expect(big!.width * 5, large).toBe(big!.height * 4);
       expect(crop!.width, small).toBe(crop!.height);
       for (const art of [big!, crop!]) {
-        for (const entry of art.srcset.split(", ")) expect(existsSync(path.join(pub, entry.split(" ")[0])), entry).toBe(true);
+        for (const entry of art.srcset.split(", ")) {
+          const url = entry.split(" ")[0]!;
+          expect(url, entry).toMatch(/\?v=[0-9a-f]{8}$/);
+          expect(existsSync(path.join(pub, url.split("?")[0]!)), entry).toBe(true);
+        }
       }
     }
   });

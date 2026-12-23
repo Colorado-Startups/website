@@ -75,9 +75,8 @@ export const REGION_CLIP: Partial<Record<RegionArtId, string>> = {
 };
 
 /**
- * Alt text for each region's crest (brand dist/crests/<id>-512.png, brand v4.3.0,
- * decision 60), from the brand's own field and charge table in dist/README.md.
- * The brand says to show a crest at 32 px and up; RegionChip does.
+ * Alt text for each region's crest (brand dist/crests/<id>-512.png, v5.7.0 Prism
+ * crests). The brand says to show a crest at 32 px and up; RegionChip does.
  */
 export const REGION_CREST_ALT: Record<RegionArtId, string> = {
   "photon-mountain": "Photon Mountain's crest: a white-and-gold light dragon on an Aspen Gold shield.",
