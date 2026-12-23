@@ -19,14 +19,17 @@ CREATE TABLE IF NOT EXISTS community_members (
   consent_privacy_at TEXT,
   consent_version TEXT,
   resend_contact_id TEXT,
+  resend_synced INTEGER NOT NULL DEFAULT 0 CHECK (resend_synced IN (0, 1)),
   resend_sync_status TEXT NOT NULL DEFAULT 'pending'
-    CHECK (resend_sync_status IN ('pending', 'synced', 'cap_deferred', 'suppressed', 'skipped', 'error')),
+    CHECK (resend_sync_status IN ('pending', 'reserving', 'synced', 'cap_deferred', 'suppressed', 'skipped', 'error', 'failed')),
   resend_synced_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   last_login_at TEXT
 );
 
+CREATE INDEX IF NOT EXISTS idx_community_members_resend_synced
+  ON community_members(resend_synced);
 CREATE INDEX IF NOT EXISTS idx_community_members_resend_status
   ON community_members(resend_sync_status);
 CREATE INDEX IF NOT EXISTS idx_community_members_created_at

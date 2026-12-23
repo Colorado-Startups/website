@@ -13,7 +13,7 @@ import {
   VALID_QUEST_IDS,
   verifyPassword,
 } from "../../../worker/lib/auth";
-import { RESEND_FREE_CONTACT_CAP } from "../../../worker/lib/resend";
+import { RESEND_FREE_CONTACT_CAP, syncResendContactGuarded } from "../../../worker/lib/resend";
 import { handle as handleDelete } from "../../../worker/routes/account/delete";
 import { handle as handleExport } from "../../../worker/routes/account/export";
 import { handle as handlePreferences } from "../../../worker/routes/account/preferences";
@@ -482,14 +482,14 @@ describe("unified community member backend", () => {
     // Seed up to RESEND_FREE_CONTACT_CAP (950) synced members.
     const nowIso = new Date().toISOString();
     const existingSynced = await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM community_members WHERE resend_sync_status = 'synced'",
+      "SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1",
     ).first<{ n: number }>();
     const needed = RESEND_FREE_CONTACT_CAP - (existingSynced?.n ?? 0);
     const batchStmts: D1PreparedStatement[] = [];
     for (let i = 0; i < needed; i++) {
       batchStmts.push(
         env.DB.prepare(
-          "INSERT INTO community_members (id, email, resend_sync_status, created_at, updated_at) VALUES (?, ?, 'synced', ?, ?)",
+          "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, 1, 'synced', ?, ?)",
         ).bind(`cap-${i}`, `cap-${i}@example.org`, nowIso, nowIso),
       );
       if (batchStmts.length === 100) {
@@ -682,5 +682,200 @@ describe("unified community member backend", () => {
       .bind(emailHash)
       .first<{ n: number }>();
     expect(postDelSup?.n).toBe(1);
+  });
+
+  it("forces suppressed signups to newsletter_opt_in=0 and resend_sync_status='suppressed' without calling Resend contacts", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const email = "sup-signup@example.org";
+    const hash = await sha256Hex(normalizeEmail(email));
+    await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', ?)")
+      .bind(hash, new Date().toISOString())
+      .run();
+
+    const { res } = await signupMember(email, "StrongPassword123!", { newsletter_opt_in: true });
+    expect(res.status).toBe(201);
+    expect(resend.contacts).toHaveLength(0);
+
+    const row = await env.DB.prepare(
+      "SELECT m.resend_synced, m.resend_sync_status, p.newsletter_opt_in FROM community_members m JOIN member_preferences p ON p.member_id = m.id WHERE m.email = ?",
+    )
+      .bind(email)
+      .first<{ resend_synced: number; resend_sync_status: string; newsletter_opt_in: number }>();
+    expect(row).toEqual({ resend_synced: 0, resend_sync_status: "suppressed", newsletter_opt_in: 0 });
+  });
+
+  it("rejects non-empty malformed JSON and invalid schema on account delete without deleting the account", async () => {
+    server.use(...resendHandlers().handlers);
+    const { cookie } = await signupMember("keepme@example.org", "StrongPassword123!");
+    expect(cookie).toBeTruthy();
+
+    const badJson = await handleDelete(
+      new Request(`${ORIGIN}/api/account/delete`, {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          "CF-Connecting-IP": nextIp(),
+          Cookie: cookie!,
+          "Content-Type": "application/json",
+        },
+        body: "{not-valid-json",
+      }),
+      env,
+    );
+    expect(badJson.status).toBe(400);
+    expect(await badJson.json()).toEqual({ error: "invalid" });
+
+    const badSchema = await handleDelete(
+      makeReq("/api/account/delete", "POST", { cookie: cookie!, body: { suppress_email: "yes" } }),
+      env,
+    );
+    expect(badSchema.status).toBe(400);
+    expect(await badSchema.json()).toEqual({ error: "invalid" });
+
+    // Account still exists and session still works.
+    expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: cookie! }), env)).status).toBe(200);
+
+    // Empty body is allowed and deletes cleanly.
+    const emptyOk = await handleDelete(
+      new Request(`${ORIGIN}/api/account/delete`, {
+        method: "POST",
+        headers: { Origin: ORIGIN, "CF-Connecting-IP": nextIp(), Cookie: cookie! },
+      }),
+      env,
+    );
+    expect(emptyOk.status).toBe(200);
+    expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: cookie! }), env)).status).toBe(401);
+  });
+
+  it("invalidates pending magic_login and reset tokens upon password reset", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const email = "tokens-reset@example.org";
+    await signupMember(email, "InitialPassword123!");
+    const member = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(email)
+      .first<{ id: string }>();
+
+    const magicTok = await createAuthToken(env.DB, member!.id, "magic_login");
+    const resetTok = await createAuthToken(env.DB, member!.id, "password_reset");
+
+    const confirmRes = await runWithCtx((ctx) =>
+      handleReset(
+        makeReq("/api/auth/reset", "POST", { body: { token: resetTok.token, password: "NewPassword456!" } }),
+        env,
+        ctx,
+      ),
+    );
+    expect(confirmRes.status).toBe(200);
+
+    // Pending magic_login token must have been deleted.
+    const replayMagic = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: { token: magicTok.token, purpose: "magic_login" } }),
+      env,
+    );
+    expect(replayMagic.status).toBe(400);
+
+    const remaining = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM member_auth_tokens WHERE member_id = ? AND consumed_at IS NULL",
+    )
+      .bind(member!.id)
+      .first<{ n: number }>();
+    expect(remaining?.n).toBe(0);
+  });
+
+  it("atomically reserves the 950th slot under concurrency, rolls back newly reserved failures, and preserves already-synced slots on error", async () => {
+    const nowIso = new Date().toISOString();
+    const batchStmts: D1PreparedStatement[] = [];
+    for (let i = 0; i < RESEND_FREE_CONTACT_CAP - 1; i++) {
+      batchStmts.push(
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, 1, 'synced', ?, ?)",
+        ).bind(`slot-${i}`, `slot-${i}@example.org`, nowIso, nowIso),
+      );
+      if (batchStmts.length === 100) await env.DB.batch(batchStmts.splice(0));
+    }
+    if (batchStmts.length > 0) await env.DB.batch(batchStmts);
+
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('race-a', 'race-a@example.org', 0, 'pending', ?, ?)",
+      ).bind(nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('race-b', 'race-b@example.org', 0, 'pending', ?, ?)",
+      ).bind(nowIso, nowIso),
+    ]);
+
+    const resendEnv = { RESEND_API_KEY: "test-resend-key", RESEND_AUDIENCE_ID: "aud_test_1234" };
+    const okResend = resendHandlers({ contactStatus: 201 });
+    server.use(...okResend.handlers);
+    const [r1, r2] = await Promise.all([
+      syncResendContactGuarded(env.DB, resendEnv, { memberId: "race-a", email: "race-a@example.org", optedIn: true }),
+      syncResendContactGuarded(env.DB, resendEnv, { memberId: "race-b", email: "race-b@example.org", optedIn: true }),
+    ]);
+    expect([r1, r2].sort()).toEqual(["cap_deferred", "synced"]);
+    expect(okResend.contacts).toHaveLength(1);
+
+    const winnerId = r1 === "synced" ? "race-a" : "race-b";
+    const loserId = r1 === "synced" ? "race-b" : "race-a";
+
+    // On error for an already-synced member, resend_synced=1 and status='synced' MUST be preserved.
+    const errResend = resendHandlers({ contactStatus: 500 });
+    server.use(...errResend.handlers);
+    const refreshErr = await syncResendContactGuarded(env.DB, resendEnv, {
+      memberId: winnerId,
+      email: `${winnerId}@example.org`,
+      optedIn: true,
+    });
+    expect(refreshErr).toBe("error");
+    const winnerRow = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(winnerId)
+      .first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(winnerRow).toEqual({ resend_synced: 1, resend_sync_status: "synced" });
+
+    // Free one slot and force a Resend 500 on a newly reserved member -> rolls back to resend_synced=0, status='failed'.
+    await env.DB.prepare("UPDATE community_members SET resend_synced = 0, resend_sync_status = 'pending' WHERE id = 'slot-0'").run();
+    const failStatus = await syncResendContactGuarded(env.DB, resendEnv, {
+      memberId: loserId,
+      email: `${loserId}@example.org`,
+      optedIn: true,
+    });
+    expect(failStatus).toBe("failed");
+    const loserRow = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(loserId)
+      .first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(loserRow).toEqual({ resend_synced: 0, resend_sync_status: "failed" });
+  });
+
+  it("returns 400 invalid when mode:'password' omits password instead of sending a magic link", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    await signupMember("pwmode@example.org", "StrongPassword123!");
+    const before = resend.emails.length;
+
+    const res = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", { body: { email: "pwmode@example.org", mode: "password" } }),
+        env,
+        ctx,
+      ),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid" });
+    expect(resend.emails.length).toBe(before);
+
+    // Missing user in password mode still returns 401 (after dummy PBKDF2 timing check).
+    const missing = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", { body: { email: "nobody@example.org", mode: "password", password: "WrongPassword123!" } }),
+        env,
+        ctx,
+      ),
+    );
+    expect(missing.status).toBe(401);
   });
 });

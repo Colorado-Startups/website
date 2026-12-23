@@ -73,15 +73,18 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     }
 
     const passwordHash = await hashPassword(parsed.data.password, env.PASSWORD_PEPPER);
-    await env.DB.prepare(
-      `UPDATE community_members
-       SET password_hash = ?,
-           email_verified_at = COALESCE(email_verified_at, ?),
-           updated_at = ?
-       WHERE id = ?`,
-    )
-      .bind(passwordHash, nowIso, nowIso, consumed.memberId)
-      .run();
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE community_members
+         SET password_hash = ?,
+             email_verified_at = COALESCE(email_verified_at, ?),
+             updated_at = ?
+         WHERE id = ?`,
+      ).bind(passwordHash, nowIso, nowIso, consumed.memberId),
+      env.DB.prepare("DELETE FROM member_auth_tokens WHERE member_id = ? AND consumed_at IS NULL").bind(
+        consumed.memberId,
+      ),
+    ]);
 
     const revoked = await revokeAllMemberSessions(env.DB, consumed.memberId);
     return jsonWithCookies(

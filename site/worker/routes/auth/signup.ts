@@ -13,6 +13,7 @@ import {
   createAuthToken,
   createMemberSession,
   hashPassword,
+  isEmailSuppressed,
   isValidEmail,
   jsonWithCookies,
   MAX_PASSWORD_LENGTH,
@@ -61,7 +62,6 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   if (!isValidEmail(email)) return json({ error: "invalid" }, 400);
 
   const displayName = parsed.data.display_name ? singleLine(parsed.data.display_name) || null : null;
-  const newsletterOptIn = parsed.data.newsletter_opt_in === true;
 
   // Never overwrite an existing account or claim a passwordless imported row
   // without proving email ownership via magic link.
@@ -71,6 +71,10 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   if (existing) {
     return json({ error: "conflict" }, 409);
   }
+
+  const suppressed = await isEmailSuppressed(env.DB, email);
+  const marketingOptIn = parsed.data.newsletter_opt_in === true && !suppressed;
+  const initialSyncStatus = suppressed ? "suppressed" : "pending";
 
   const passwordHash = await hashPassword(parsed.data.password, env.PASSWORD_PEPPER);
   const id = crypto.randomUUID();
@@ -85,13 +89,13 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
       env.DB.prepare(
         `INSERT INTO community_members
            (id, email, password_hash, display_name, consent_terms_at, consent_privacy_at, consent_version, resend_sync_status, created_at, updated_at, last_login_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
-      ).bind(id, email, passwordHash, displayName, consentTermsAt, consentPrivacyAt, consentVersion, nowIso, nowIso, nowIso),
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(id, email, passwordHash, displayName, consentTermsAt, consentPrivacyAt, consentVersion, initialSyncStatus, nowIso, nowIso, nowIso),
       env.DB.prepare(
         `INSERT INTO member_preferences
            (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at)
          VALUES (?, ?, 0, 0, 'private', ?)`,
-      ).bind(id, newsletterOptIn ? 1 : 0, nowIso),
+      ).bind(id, marketingOptIn ? 1 : 0, nowIso),
       env.DB.prepare(
         `INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at)
          VALUES (?, 'web_signup', NULL, ?)`,
@@ -123,7 +127,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     }
   }
 
-  if (newsletterOptIn) {
+  if (marketingOptIn) {
     ctx.waitUntil(
       syncResendContactGuarded(
         env.DB,

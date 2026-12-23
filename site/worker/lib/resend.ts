@@ -187,7 +187,7 @@ export interface GuardedResendContactInput {
   optedIn: boolean;
 }
 
-export type GuardedResendSyncStatus = "synced" | "cap_deferred" | "suppressed" | "skipped" | "error";
+export type GuardedResendSyncStatus = "synced" | "cap_deferred" | "suppressed" | "skipped" | "error" | "failed";
 
 async function emailSha256Hex(email: string): Promise<string> {
   const normalized = email.replace(/[\r\n]+/g, " ").trim().toLowerCase();
@@ -198,9 +198,10 @@ async function emailSha256Hex(email: string): Promise<string> {
 /**
  * Syncs a live opted-in community member to Resend Contacts behind the
  * $0 free-tier guard (RESEND_FREE_CONTACT_CAP = 950). Respects the
- * append-only email_suppressions table, skips external POST when the count of
- * already-synced members reaches the cap for a not-yet-synced member, and logs
- * counts or HTTP statuses only (never PII or response bodies).
+ * append-only email_suppressions table, atomically reserves a cap slot in D1
+ * before calling Resend, rolls back only newly reserved slots on failure,
+ * preserves already-synced slots on error, and logs counts or HTTP statuses
+ * only (never PII or response bodies).
  */
 export async function syncResendContactGuarded(
   db: D1Database,
@@ -226,30 +227,49 @@ export async function syncResendContactGuarded(
     return "suppressed";
   }
 
-  const current = await db
-    .prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
-    .bind(input.memberId)
-    .first<{ resend_sync_status: string }>();
-  const alreadySynced = current?.resend_sync_status === "synced";
-
   if (!env.RESEND_API_KEY || !env.RESEND_AUDIENCE_ID) {
     return "skipped";
   }
 
+  const current = await db
+    .prepare("SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?")
+    .bind(input.memberId)
+    .first<{ resend_synced: number; resend_sync_status: string }>();
+  const alreadySynced = current?.resend_synced === 1;
+  let reservedByUs = false;
+
   if (!alreadySynced) {
-    const row = await db
-      .prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_sync_status = 'synced'")
-      .first<{ n: number }>();
-    const syncedCount = row?.n ?? 0;
-    if (syncedCount >= RESEND_FREE_CONTACT_CAP) {
+    const reserve = await db
+      .prepare(
+        `UPDATE community_members
+         SET resend_synced = 1, resend_sync_status = 'reserving', updated_at = ?
+         WHERE id = ? AND resend_synced = 0
+           AND (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) < ?`,
+      )
+      .bind(nowIso, input.memberId, RESEND_FREE_CONTACT_CAP)
+      .run();
+
+    if ((reserve.meta.changes ?? 0) === 0) {
+      const recheck = await db
+        .prepare("SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?")
+        .bind(input.memberId)
+        .first<{ resend_synced: number; resend_sync_status: string }>();
+      if (recheck?.resend_synced === 1) {
+        return recheck.resend_sync_status === "synced" ? "synced" : "cap_deferred";
+      }
       await db
         .prepare("UPDATE community_members SET resend_sync_status = 'cap_deferred', updated_at = ? WHERE id = ?")
         .bind(nowIso, input.memberId)
         .run();
+      const countRow = await db
+        .prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1")
+        .first<{ n: number }>();
+      const syncedCount = countRow?.n ?? RESEND_FREE_CONTACT_CAP;
       // Count-only notice: never log email or member identifier.
       console.warn(`resend contact sync deferred at free cap: synced=${syncedCount} cap=${RESEND_FREE_CONTACT_CAP}`);
       return "cap_deferred";
     }
+    reservedByUs = true;
   }
 
   const body: Record<string, string | boolean | { id: string }[]> = {
@@ -259,6 +279,22 @@ export async function syncResendContactGuarded(
   };
   if (input.firstName) body.first_name = input.firstName;
   if (input.lastName) body.last_name = input.lastName;
+
+  const handleFailure = async (): Promise<GuardedResendSyncStatus> => {
+    if (reservedByUs) {
+      await db
+        .prepare("UPDATE community_members SET resend_synced = 0, resend_sync_status = 'failed', updated_at = ? WHERE id = ?")
+        .bind(nowIso, input.memberId)
+        .run();
+      return "failed";
+    }
+    // Preserve already-synced slot and status on transient refresh error.
+    await db
+      .prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced', updated_at = ? WHERE id = ?")
+      .bind(nowIso, input.memberId)
+      .run();
+    return "error";
+  };
 
   try {
     const res = await fetch(`${RESEND_API}/contacts`, {
@@ -271,11 +307,7 @@ export async function syncResendContactGuarded(
     if (outcome !== "ok") {
       // Status only: Resend error bodies can echo the email address.
       console.error(`resend contacts failed: HTTP ${res.status}`);
-      await db
-        .prepare("UPDATE community_members SET resend_sync_status = 'error', updated_at = ? WHERE id = ?")
-        .bind(nowIso, input.memberId)
-        .run();
-      return "error";
+      return await handleFailure();
     }
     let contactId: string | null = null;
     try {
@@ -288,18 +320,14 @@ export async function syncResendContactGuarded(
     }
     await db
       .prepare(
-        "UPDATE community_members SET resend_sync_status = 'synced', resend_synced_at = ?, resend_contact_id = COALESCE(?, resend_contact_id), updated_at = ? WHERE id = ?",
+        "UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced', resend_synced_at = ?, resend_contact_id = COALESCE(?, resend_contact_id), updated_at = ? WHERE id = ?",
       )
       .bind(nowIso, contactId, nowIso, input.memberId)
       .run();
     return "synced";
   } catch (err) {
     console.error("resend contacts unreachable:", err instanceof Error ? err.name : "error");
-    await db
-      .prepare("UPDATE community_members SET resend_sync_status = 'error', updated_at = ? WHERE id = ?")
-      .bind(nowIso, input.memberId)
-      .run();
-    return "error";
+    return await handleFailure();
   }
 }
 

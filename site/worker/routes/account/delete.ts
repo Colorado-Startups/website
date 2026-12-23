@@ -9,20 +9,18 @@ import {
   buildClearSessionCookieHeaders,
   checkSameOriginCsrf,
   jsonWithCookies,
-  readJsonCapped,
+  MAX_AUTH_JSON_BYTES,
   readSessionMember,
   recordEmailSuppression,
 } from "../../lib/auth";
-import { json } from "../../lib/forms";
+import { json, readBodyCapped } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 
 const ROUTE_PATH = "/api/account/delete";
 
-const DeleteSchema = z
-  .object({
-    suppress_email: z.boolean().optional(),
-  })
-  .optional();
+const DeleteSchema = z.object({
+  suppress_email: z.boolean().optional(),
+});
 
 export async function handle(request: Request, env: Env): Promise<Response> {
   if (!checkSameOriginCsrf(request)) {
@@ -37,9 +35,22 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return json({ error: "unauthorized" }, 401);
   }
 
-  const body = await readJsonCapped(request);
-  const parsed = body.ok ? DeleteSchema.safeParse(body.data) : null;
-  const suppressRequested = parsed?.success === true && parsed.data?.suppress_email === true;
+  const bytes = await readBodyCapped(request, MAX_AUTH_JSON_BYTES);
+  if (!bytes) return json({ error: "invalid" }, 400);
+
+  let suppressRequested = false;
+  const rawText = new TextDecoder().decode(bytes).trim();
+  if (rawText.length > 0) {
+    let rawJson: unknown;
+    try {
+      rawJson = JSON.parse(rawText);
+    } catch {
+      return json({ error: "invalid" }, 400);
+    }
+    const parsed = DeleteSchema.safeParse(rawJson);
+    if (!parsed.success) return json({ error: "invalid" }, 400);
+    suppressRequested = parsed.data.suppress_email === true;
+  }
 
   const prefs = await env.DB.prepare(
     "SELECT newsletter_opt_in FROM member_preferences WHERE member_id = ?",

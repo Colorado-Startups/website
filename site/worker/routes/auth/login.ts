@@ -26,6 +26,10 @@ import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { buildMagicLoginEmail, sendResendEmail } from "../../lib/resend";
 
 const ROUTE_PATH = "/api/auth/login";
+// Fixed valid-format 100k PBKDF2-SHA256 hash used solely to equalize timing
+// when the account does not exist or has no password set.
+const DUMMY_PASSWORD_HASH =
+  "v1$pbkdf2-sha256$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 const LoginSchema = z.object({
   email: z.string().min(1).max(FIELD_LIMITS.email),
@@ -50,7 +54,11 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   const email = normalizeEmail(parsed.data.email);
   if (!isValidEmail(email)) return json({ error: "invalid" }, 400);
 
-  const useMagic = parsed.data.mode === "magic" || parsed.data.password === undefined;
+  if (parsed.data.mode === "password" && !parsed.data.password) {
+    return json({ error: "invalid" }, 400);
+  }
+
+  const useMagic = parsed.data.mode === "magic" || (parsed.data.mode === undefined && parsed.data.password === undefined);
   if (useMagic) {
     const member = await env.DB.prepare(
       "SELECT id, display_name FROM community_members WHERE email = ?",
@@ -92,6 +100,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     .bind(email)
     .first<MemberRow>();
   if (!member || !member.password_hash) {
+    await verifyPassword(password, DUMMY_PASSWORD_HASH, env.PASSWORD_PEPPER);
     return json({ error: "invalid_credentials" }, 401);
   }
 
