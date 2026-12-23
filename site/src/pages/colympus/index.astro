@@ -309,6 +309,8 @@ const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
     isolation: isolate;
   }
   .colympus-hero__stage > :global(.colympus-hero__backdrop) {
+    display: none;
+    background-image: none;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -628,6 +630,15 @@ const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
   @media (min-width: 47.5rem) {
     .colympus-hero__stage {
       padding: var(--s-6);
+    }
+    .colympus-hero__stage > :global(.colympus-hero__backdrop) {
+      display: block;
+      background-image: url("/art/brand/boulder-720.webp");
+    }
+    @media (min-width: 64rem) {
+      .colympus-hero__stage > :global(.colympus-hero__backdrop) {
+        background-image: var(--ambient-poster);
+      }
     }
   }
 </style>

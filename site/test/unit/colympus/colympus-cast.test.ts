@@ -89,4 +89,11 @@ describe("initColympusCast", () => {
     buttons.find((b) => b.dataset.track === "community")!.click();
     expect(visible()).toHaveLength(3);
   });
+
+  it("leaves data-cast-ready unset when filter bar or cards are absent", () => {
+    document.body.innerHTML = `<section data-pantheon></section>`;
+    initColympusCast(document);
+    const section = document.querySelector<HTMLElement>("[data-pantheon]")!;
+    expect(section.dataset.castReady).toBeUndefined();
+  });
 });
