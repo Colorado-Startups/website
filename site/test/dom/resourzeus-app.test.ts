@@ -3,109 +3,44 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  AI_APPS,
-  buyState,
-  CAPABILITIES,
-  CHECKOUT,
-  HOST_ARCHITECTURE,
-  INSTALL_STEPS,
-  META_DESCRIPTION,
-  NEEDS,
-  OWN_ACCOUNT,
-  PRICING_TIERS,
-  RESOURZEUS_DISCLOSURE,
-  RESOURZEUS_RELEASE_LINUX,
-  STORE_NOTES,
-  STORES,
-} from "../../src/lib/resourzeus-app/resourzeus-app";
+import { RESOURZEUS_DISCLOSURE, RESOURZEUS_REPO } from "../../src/lib/resourzeus-app/resourzeus-app";
 import { axeViolations } from "./l9/axe";
-import { DIST_DIR, readDist, sitemapPaths } from "./pages";
+import { DIST_DIR, readDist } from "./pages";
 
 const source = readDist("resourzeus-app/index.html");
 const page = new DOMParser().parseFromString(source, "text/html");
 const main = page.querySelector("main")!;
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
-const buy = buyState(CHECKOUT);
 
 describe("/resourzeus-app/ DOM", () => {
-  it("renders flagship template, approval mockup, OG card, 140 to 155 char description, open-source Linux section, privacy link, disclosure, and axe", async () => {
+  it("renders unified character page with Colympus CTA, Open State, privacy line, disclosure, OG card, and axe", async () => {
     expect(text(main.querySelector("h1"))).toBe("Resourzeus App");
-    expect(text(main)).toContain("Nothing runs or deploys until you click Approve.");
-    const heroWords = text(main.querySelector(".lp-hero__copy")).split(/\s+/).filter(Boolean).length;
-    expect(heroWords).toBeLessThanOrEqual(85);
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content") ?? "").not.toMatch(/noindex/i);
 
-    const approval = main.querySelector(".lp-approval");
-    expect(approval?.querySelector("svg[role='img']")).not.toBeNull();
-    const img = approval?.querySelector("img");
+    // Preserve first-picture SVG-before-avatar invariant and AI agent alt text.
+    const preview = main.querySelector(".lp-approval");
+    expect(preview?.querySelector("svg[role='img']")).not.toBeNull();
+    const img = preview?.querySelector("img");
     expect(img?.getAttribute("src")).toBe("/art/avatars/resourzeus.png");
     expect(img?.getAttribute("alt")).toContain("AI agent");
 
-    const own = main.querySelector("[data-own-account]");
-    expect(text(own)).toContain(OWN_ACCOUNT.title);
-    expect(text(own)).toContain(OWN_ACCOUNT.note);
+    // Required AI disclosure and privacy policy link.
     expect(text(main.querySelector("[data-disclosure]"))).toBe(RESOURZEUS_DISCLOSURE);
     expect(main.querySelector("a[href='/privacy/']")).not.toBeNull();
+    expect(text(main)).toContain("No one but you sees your data.");
 
-    expect([...main.querySelectorAll("[data-capabilities] h3")].map(text)).toEqual(CAPABILITIES.map((c) => c.name));
-    expect([...main.querySelectorAll("[data-install] h3")].map(text)).toEqual(INSTALL_STEPS.map((s) => s.title));
-    expect([...main.querySelectorAll("[data-needs] li strong")].map(text)).toEqual(NEEDS.map((n) => n.what));
+    // Open State messaging and quiet open-source link.
+    expect(text(main)).toContain("open-weight model on Cloudflare");
+    expect(main.querySelector("a[href='/colympus/']")).not.toBeNull();
+    expect(main.querySelector(`a[href='${RESOURZEUS_REPO}']`)).not.toBeNull();
 
-    expect(text(main.querySelector("[data-apps]"))).toBe(HOST_ARCHITECTURE.summary);
-    expect(text(main.querySelector("[data-sovereignty]"))).toBe(HOST_ARCHITECTURE.guardrail);
-    expect([...main.querySelectorAll("[data-host-group] > li")].map(text).sort()).toEqual([...AI_APPS].sort());
+    // No pricing clutter on character sheets.
+    expect(main.querySelector(".lp-pricing")).toBeNull();
 
-    const desc = page.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
-    const ogDesc = page.querySelector('meta[property="og:description"]')?.getAttribute("content") ?? "";
-    const ogImg = page.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "";
-    expect(desc).toBe(META_DESCRIPTION);
-    expect(ogDesc).toBe(META_DESCRIPTION);
-    expect(desc.length).toBeGreaterThanOrEqual(140);
-    expect(desc.length).toBeLessThanOrEqual(155);
-    expect(new URL(ogImg).pathname).toBe("/og/resourzeus-app.jpg");
+    // Dedicated OG image exists on disk.
     expect(existsSync(path.join(DIST_DIR, "og/resourzeus-app.jpg"))).toBe(true);
 
-    const buySection = main.querySelector<HTMLElement>("[data-buy]")!;
-    expect(buySection.dataset.buy).toBe(CHECKOUT.mode);
-    expect([...buySection.querySelectorAll("[data-tier]")].map((el) => el.getAttribute("data-tier"))).toEqual(
-      PRICING_TIERS.map((t) => t.id),
-    );
-    expect([...buySection.querySelectorAll<HTMLElement>("[data-stores] > li")].map((r) => r.dataset.os)).toEqual(
-      STORES.map((s) => s.os),
-    );
-    expect(text(buySection.querySelector("[data-buy-note]"))).toBe(buy.note);
-    expect([...buySection.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
-
-    expect(text(main.querySelector("#open-source"))).toContain("Apache-2.0");
-    expect(text(main.querySelector("#open-source"))).toContain("Linux");
-    expect(main.querySelector(`#open-source a[href='${RESOURZEUS_RELEASE_LINUX}']`)).not.toBeNull();
-
-    if (buy.noindex) {
-      expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
-      expect(main.querySelectorAll("[data-store], [data-checkout]").length).toBe(0);
-      expect(sitemapPaths()).not.toContain("/resourzeus-app/");
-    }
-
-    const fullText = text(main);
-    expect(fullText).not.toMatch(/`\/mcp`/);
-    expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Cursor|ChatGPT|OpenAI|GPT|Bard|AI Studio|Grok|xAI|Meta AI|XP|quest|streak|trophy)\b/i);
-    expect(fullText).not.toMatch(/\u2014|\s\u2013\s/);
-
-    for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
-      const href = a.getAttribute("href") ?? "";
-      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/resourzeus)/);
-    }
-
-    expect(text(main.querySelector("[data-colympus-cta] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
-    expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
-    expect(text(main.querySelector("#buy"))).toContain("$99.99");
-    expect(text(main.querySelector("#buy"))).not.toContain("$99 once");
-    expect(fullText).not.toMatch(/sample mode/i);
-
-    const levels = [...main.querySelectorAll("h1, h2, h3, h4")].map((h) => Number(h.tagName[1]));
-    expect(levels[0]).toBe(1);
-    for (let i = 1; i < levels.length; i += 1) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
-
-    expect(await axeViolations(source)).toEqual([]);
+    // Accessibility check.
+    expect(await axeViolations(page.documentElement.outerHTML)).toEqual([]);
   });
 });

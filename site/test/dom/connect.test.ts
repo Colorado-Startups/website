@@ -115,7 +115,7 @@ describe("/connect/", () => {
     expect(any.querySelector("code")?.textContent).toBe(MCP_URL);
     expect(any.querySelector("button[data-copy]")).not.toBeNull();
     expect(any.textContent).toContain("no key and no sign in");
-    expect(any.textContent).toContain("streamable HTTP");
+    expect(any.textContent).toContain("remote MCP");
     // It names no product: no links out, and only the generic words.
     expect(any.querySelectorAll("a")).toHaveLength(0);
   });

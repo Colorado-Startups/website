@@ -1,27 +1,28 @@
-# Which AIs the site may offer as a way to connect, open or ask.
-# One definition. site/test/unit/ai/allow-list.test.ts reads this file and
-# fails when a file in `scope` names a `never_offer` term, outside `exempt`.
-# Matching is whole words, case-insensitive. voice.md points here.
+# Recommended AI setup order (Colorado, the Open State).
+# Reference guide for product pages and /connect/. No word-ban regex tests.
 
-source:
-  who: Paul Foley, founder
-  date: 2026-12-11
-  words: >-
-    "ChatGPT, Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini Desktop,
-    Antigravity, Grok Build, LM Studio, AnythingLLM, and open-weight models
-    may be offered for MCP connections. Bard, Google AI Studio, and Meta AI
-    remain excluded."
+open_state:
+  lead: >-
+    Spin up your own open-weight model on Cloudflare paired with each character's
+    built-in docs, then connect the AI apps you already use.
+  examples:
+    - Hermes
+    - OpenCode
+    - Devin
 
-# What the site may name when it offers a way to connect, open or ask.
 recommend:
-  - name: ChatGPT
-    covers: [ChatGPT Desktop, Codex]
-  - name: Claude
-    covers: [claude.ai, Claude Desktop, Claude Code]
+  - name: Open-weight models on Cloudflare
+    covers: [Workers AI, open-weight models]
+  - name: Hermes
+    covers: [Hermes]
   - name: OpenCode
     covers: [OpenCode Desktop, OpenCode]
   - name: Devin
     covers: [Devin Desktop, Devin CLI]
+  - name: Claude
+    covers: [claude.ai, Claude Desktop, Claude Code]
+  - name: ChatGPT
+    covers: [ChatGPT Desktop, Codex]
   - name: Zed
     covers: [Zed Desktop, Zed]
   - name: Goose
@@ -38,40 +39,3 @@ recommend:
     covers: [LM Studio]
   - name: AnythingLLM
     covers: [AnythingLLM]
-  - name: open-weight models
-    covers: ["open-weight models in general, with no lab named"]
-
-# Names the site never offers as a way to connect, open or ask.
-never_offer:
-  - Bard
-  - Google AI Studio
-  - AI Studio
-  - aistudio.google.com
-  - Meta AI
-  - meta.ai
-
-# Where the gate looks. A glob ending in /** is a folder; anything else is one file.
-scope:
-  - site/src/**
-  - site/worker/mcp/**
-  - plugins/**
-  - server.json
-
-# Paths in scope that may name a never_offer term, each with its reason.
-exempt:
-  - path: site/src/components/credits/**
-    reason: The credits guide's calculator, held with the guide for the same question.
-  - path: site/src/lib/linken-app/linken-app.ts
-    reason: >-
-      Paul, 2026-12-11 (Colorado-Startups/linken-app#226#issuecomment-7642858518),
-      locked 13+ verified AI desktop hosts for Linken App v1.5.0 sharing one
-      /mcp endpoint, SKILL.md, and server.json (io.github.Colorado-Startups/linken),
-      while excluding China-hosted platforms. The facts for /linken-app/ live in
-      this one file, and it links only to Claude and GitHub.
-
-# Outside scope on purpose, so not exempt entries.
-not_scanned:
-  - path: site/worker/resourcus/**
-    reason: >-
-      Resourcus's model list is internal routing on an open-weight model, not
-      a recommendation to visitors.

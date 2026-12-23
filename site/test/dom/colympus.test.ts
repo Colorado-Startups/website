@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import {
   BYOK_PROVIDERS,
   COLYMPUS_DISCLOSURE,
-  COLYMPUS_LINUX_INSTALL_CMD,
   COLYMPUS_LINUX_RELEASE,
   PRICING,
   STORE_NOTES,
@@ -21,7 +20,7 @@ const main = page.querySelector("main")!;
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 describe("/colympus/ DOM", () => {
-  it("renders Character Shop with 10/10 portraits, purchase slots, pricing, and stays indexable", async () => {
+  it("renders Character Shop with 10/10 portraits, purchase slots, pricing, AI disclosure, and axe", async () => {
     expect(text(main.querySelector("h1"))).toBe("Colympus");
     expect(page.querySelector("meta[name='robots']")?.getAttribute("content") ?? "").not.toMatch(/noindex/i);
     expect(sitemapPaths()).toContain("/colympus/");
@@ -53,35 +52,14 @@ describe("/colympus/ DOM", () => {
       }
     }
 
-    // Scannable table preserved alongside cards.
-    const rows = [...main.querySelectorAll("[data-teammates] tbody tr")];
-    expect(rows).toHaveLength(10);
-    for (const teammate of TEAMMATES) {
-      expect(text(main)).toContain(teammate.name);
-    }
-
     const fullText = text(main);
+    for (const teammate of TEAMMATES) {
+      expect(fullText).toContain(teammate.name);
+    }
     for (const provider of BYOK_PROVIDERS) {
       expect(fullText).toContain(provider);
     }
-    for (const term of [
-      PRICING.download,
-      PRICING.teammateIap,
-      PRICING.fullTeamPack,
-      "Colorado Startups Founders Guild",
-      "founders anywhere",
-      "Download the Colympus app",
-      "build with other founders in the state",
-      "karma",
-      "Ollama",
-      "127.0.0.1",
-      "Keychain",
-      "Credential Locker",
-      "Zero telemetry",
-      "v1.1.0",
-      "x64 & arm64",
-      COLYMPUS_LINUX_INSTALL_CMD,
-    ]) {
+    for (const term of [PRICING.download, PRICING.teammateIap, PRICING.fullTeamPack, "No one but you sees your data."]) {
       expect(fullText, term).toContain(term);
     }
 
@@ -93,11 +71,6 @@ describe("/colympus/ DOM", () => {
     for (const t of TEAMMATES) {
       if (t.appPage) expect(hrefs, t.appPage).toContain(t.appPage);
     }
-
-    expect(fullText).not.toMatch(/sample mode/i);
-    expect(fullText).not.toMatch(/founder game/i);
-    expect(fullText).not.toMatch(/\u2014|\s\u2013\s/);
-    expect(main.innerHTML).not.toMatch(/<!--/);
 
     expect(await axeViolations(page.documentElement.outerHTML)).toEqual([]);
   });

@@ -1,19 +1,22 @@
 # Voice: how the site writes
 
-Plain-English style guidance for `coloradostartups.org`. This file is reference guidance, not a blocking lint gate.
+Plain-English, non-blocking guidance for `coloradostartups.org`. Write like a sharp, helpful founder talking to other founders.
 
-## Guiding Principles
+## Principles
 
-1. **Kind, clear, and direct.** Put the answer or main point in the first line.
-2. **Short, readable prose.** Use plain verbs, contractions, and concrete Colorado details (founders, companies, cities).
-3. **Founders first.** Write primarily for founders building companies in Colorado. Welcome talent, capital, and service providers without turning pages into vendor directories.
-4. **Real places first.** Colorado Startups spans seven regions: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera, and Helios Mesa. Keep forms, buttons, errors, and policies literal.
-5. **AI transparency.** Keepers (AI agents) are disclosed as AI agents where they appear. Which AI clients the site offers to connect or open is defined solely in [`ai_recommend.yaml`](ai_recommend.yaml).
+1. **Benefits first, plain English.** Open with what this helps a founder build or save. Cut internal policy notes and engineering jargon from marketing copy.
+2. **Founders first.** Write primarily for founders building companies in Colorado. Welcome talent, capital, and service providers without turning pages into vendor directories.
+3. **Colorado as the Open State.** Lead AI tool copy with spinning up your own open-weight model on Cloudflare paired with the character's built-in docs, then connecting the AI apps you already use (like Hermes, OpenCode, and Devin).
+4. **Simple privacy.** Say it plainly: "No one but you sees your data." Detailed privacy and compliance notes live in `/privacy/` and engineering docs, not on product pages.
+5. **One clear action.** Character pages point to one primary CTA ("Unlock inside Colympus" -> `/colympus/`) and a quiet GitHub link. Pricing lives on `/colympus/` and the app stores.
+6. **AI transparency.** Disclose AI agents wherever they appear.
+7. **Real places first.** Seven regions: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera, and Helios Mesa.
 
-## Automated Checks vs. Guidance
+## Automated checks vs. guidance
 
-| Layer | Enforced By | What It Covers |
+| Layer | Enforced by | What it covers |
 | --- | --- | --- |
-| **Technical & security hygiene** | [`04_tools/cs_site_rules.json`](../04_tools/cs_site_rules.json) | Local machine paths (`internal-path`), unresolved `[TBD]` placeholders on built HTML (`placeholder`), and raw URLs or prompt-injection phrasing in community resource YAML (`resource-description-url`, `resource-description-imperative`). |
-| **DOM & contract tests** | `site/test/dom/l38/seats.test.ts`, `site/test/unit/ai/allow-list.test.ts` | AI keeper disclosure on seat pages, unpaid volunteer wording, and MCP client allow-list consistency. |
-| **Prose style** | This guide (not CI-blocked) | Clarity, sentence flow, tone, and punctuation. `voice_lint.py` prose-policing checks are turned off. |
+| Technical & security hygiene | [`04_tools/cs_site_rules.json`](../04_tools/cs_site_rules.json) | Local machine paths (`internal-path`), unresolved `[TBD]` placeholders, raw URLs or prompt injection in resource YAML |
+| Accessibility & quality | Vitest + `axe-core` | Accessibility, heading order, broken links, OG cards, sitemap, Store URL formats, `75 KB` home JS budget |
+| AI disclosure & legal clarity | `site/test/dom/l38/seats.test.ts`, `site/test/unit/l29/keeper-disclosure.test.ts`, `site/test/dom/credits/credits.test.ts` | AI agent disclosure, unpaid volunteer role wording, perks no-advice notice |
+| Prose style | This guide (not CI-blocked) | Tone, clarity, punctuation, word choice |

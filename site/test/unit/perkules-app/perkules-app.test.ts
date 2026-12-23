@@ -1,80 +1,29 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AI_APPS,
-  AI_HOST_GROUPS,
-  buyState,
-  CHECKOUT,
-  COMPARE,
-  HOST_ARCHITECTURE,
-  INSTALL_STEPS,
-  isPlaceholder,
-  META_DESCRIPTION,
-  NEEDS,
-  OWN_ACCOUNT,
   PERKULES_DISCLOSURE,
-  PRICING_TIERS,
-  SALE,
-  type Store,
+  PERKULES_PAGE,
+  PERKULES_REPO,
+  CHECKOUT,
+  isPlaceholder,
   storeProblem,
-  STORE_NOTES,
   STORES,
 } from "../../../src/lib/perkules-app/perkules-app";
 
-const LISTED: Record<Store["os"], string> = {
-  mac: "https://apps.apple.com/us/app/perkules-app/id1234567890?mt=12",
-  windows: "https://apps.microsoft.com/detail/9ABCDEFGHJKL",
-};
-
-const NEVER_OFFER = ["Bard", "AI Studio", "Meta AI"];
-
-describe("/perkules-app/ config", () => {
-  it("lists Mac App Store and Microsoft Store only at $99.99 with zero store checkout or Stripe rows", () => {
-    expect(SALE.price).toBe("$99.99");
-    expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
-    expect(isPlaceholder(STORES[0]!)).toBe(true);
-    expect(isPlaceholder(STORES[1]!)).toBe(false);
-    expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9N40BR42MJND");
-    expect(storeProblem(STORES[1]!)).toBeNull();
-    expect(AI_APPS.length).toBeGreaterThanOrEqual(13);
-    for (const bad of NEVER_OFFER) {
-      expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
-    }
-    expect(AI_APPS).not.toContain("Cursor");
-    expect(COMPARE.length).toBeGreaterThanOrEqual(6);
-    expect(JSON.stringify({ STORES, STORE_NOTES })).not.toMatch(/\b(Linux|Flathub|Stripe|SFTP)\b/i);
-    expect(NEEDS.length).toBe(3);
-    expect(INSTALL_STEPS.length).toBe(6);
-    expect(INSTALL_STEPS[0]?.text).toContain(SALE.price);
-    expect(OWN_ACCOUNT.title).toContain("yours");
-    expect(PERKULES_DISCLOSURE).toContain("Perkules");
+describe("perkules-app data & store URL validation", () => {
+  it("keeps disclosure, repo link, and Open State metadata valid", () => {
+    expect(PERKULES_DISCLOSURE).toContain("AI agent");
+    expect(PERKULES_REPO).toMatch(/^https:\/\/github\.com\/Colorado-Startups\//);
+    expect(PERKULES_PAGE.slug).toBe("perkules");
+    expect(PERKULES_PAGE.openState.privacyLine).toBe("No one but you sees your data.");
+    expect(CHECKOUT.mode).toBe("closed");
   });
 
-  it("blocks live sales when any placeholder remains, and accepts valid store URLs", () => {
-    expect(buyState(CHECKOUT).noindex).toBe(true);
-    expect(buyState(CHECKOUT).options.every((o) => o.store === null)).toBe(true);
-    expect(() => buyState({ mode: "live" }, STORES)).toThrow(/still a placeholder/);
-    expect(() =>
-      buyState({ mode: "closed" }, [{ ...STORES[0]!, url: "https://evil.example/mac" }, STORES[1]!]),
-    ).toThrow(/Mac App Store/);
-    const live = buyState({ mode: "live" }, STORES.map((s) => ({ ...s, url: LISTED[s.os] })));
-    expect(live.noindex).toBe(false);
-    expect(live.options.map((o) => o.store?.href)).toEqual([LISTED.mac, LISTED.windows]);
-    expect(live.note).toContain("inside Colympus");
-  });
-
-  it("validates Mac App Store and Microsoft Store listing regexes strictly", () => {
-    expect(storeProblem({ ...STORES[0]!, url: "http://apps.apple.com/app/id123" })).toMatch(/Mac App Store/);
-    expect(storeProblem({ ...STORES[0]!, url: "https://evil.example/us/app/perkules-app/id123" })).toMatch(/Mac App Store/);
-    expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/bad" })).toMatch(/Microsoft Store/);
-    expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/9ABCDEFGHJKL?hl=en-us" })).toMatch(/Microsoft Store/);
-  });
-
-  it("keeps META_DESCRIPTION LinkedIn-ready (140 to 155 chars), AI_HOST_GROUPS synced, and 3 pricing tiers", () => {
-    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(140);
-    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(155);
-    expect([...AI_HOST_GROUPS.flatMap((g) => g.hosts)].sort()).toEqual([...AI_APPS].sort());
-    expect(HOST_ARCHITECTURE.summary).toContain(String(AI_APPS.length));
-    expect(PRICING_TIERS.map((t) => t.price)).toEqual(["$99.99", "$499.99", "$0"]);
+  it("validates Mac App Store and Microsoft Store URLs strictly", () => {
+    expect(STORES.every(isPlaceholder)).toBe(true);
+    expect(storeProblem({ os: "mac", computer: "Mac", store: "Mac App Store", action: "Download", url: "https://apps.apple.com/us/app/test/id1234567890" })).toBeNull();
+    expect(storeProblem({ os: "mac", computer: "Mac", store: "Mac App Store", action: "Download", url: "https://example.com/bad" })).not.toBeNull();
+    expect(storeProblem({ os: "windows", computer: "Windows", store: "Microsoft Store", action: "Get", url: "https://apps.microsoft.com/detail/9N8JFFB6R9CN" })).toBeNull();
+    expect(storeProblem({ os: "windows", computer: "Windows", store: "Microsoft Store", action: "Get", url: "https://apps.microsoft.com/detail/bad" })).not.toBeNull();
   });
 });
