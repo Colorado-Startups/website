@@ -57,12 +57,23 @@ export interface ExpectNpcStageOptions {
 export function expectCharacterNpcStage(page: Document, main: Element, opts: ExpectNpcStageOptions): void {
   const npc = main.querySelector<HTMLElement>(`[data-character-npc="${opts.slug}"]`);
   expect(npc, `missing [data-character-npc="${opts.slug}"]`).not.toBeNull();
+  expect(npc!.getAttribute("role")).toBe("group");
+  expect(npc!.getAttribute("aria-label")).toMatch(/^Interactive 3D scene of .+,\s+.+$/);
 
   const stage = npc!.querySelector<HTMLElement>(`[data-npc-model="${opts.modelUrl}"]`);
   expect(stage, `missing [data-npc-model="${opts.modelUrl}"]`).not.toBeNull();
   expect(stage!.getAttribute("data-npc-prop")).toBe(opts.prop);
+  expect(stage!.getAttribute("aria-haspopup")).toBe("dialog");
+  expect(stage!.getAttribute("aria-controls")).toBe(`npc-quest-dialog-${opts.slug}`);
   expect(stage!.querySelector(".npc-stage__quest-mark")).not.toBeNull();
   expect(stage!.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");
+
+  const pauseBtn = npc!.querySelector<HTMLButtonElement>("button[data-npc-pause]");
+  expect(pauseBtn, "missing sibling button[data-npc-pause]").not.toBeNull();
+  expect(pauseBtn!.parentElement).toBe(npc);
+  expect(pauseBtn!.closest("a")).toBeNull();
+  expect(pauseBtn!.getAttribute("aria-pressed")).toBe("false");
+  expect(pauseBtn!.textContent?.trim()).toBe("Pause motion");
 
   const fallback = stage!.querySelector<HTMLImageElement>("img.npc-stage__fallback");
   expect(fallback).not.toBeNull();
@@ -71,6 +82,7 @@ export function expectCharacterNpcStage(page: Document, main: Element, opts: Exp
 
   const dialog = npc!.querySelector<HTMLDialogElement>("dialog[data-npc-dialog]");
   expect(dialog).not.toBeNull();
+  expect(dialog!.id).toBe(`npc-quest-dialog-${opts.slug}`);
   expect(dialog!.hasAttribute("hidden")).toBe(true);
   expect(dialog!.querySelector('a[href="/colympus/"]')).not.toBeNull();
   expect(dialog!.querySelector("[data-npc-close]")).not.toBeNull();

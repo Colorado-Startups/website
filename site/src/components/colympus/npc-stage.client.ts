@@ -92,6 +92,8 @@ export function initCharacterNpcs(
   const controllers = new Map<HTMLElement, NpcStage3DController>();
   const loadingStages = new Set<HTMLElement>();
   const visibleStages = new Set<HTMLElement>();
+  const pausedStages = new Set<HTMLElement>();
+  const pauseButtons: HTMLButtonElement[] = [];
   const stageToContainer = new Map<Element, HTMLElement>();
   let disposed = false;
 
@@ -120,7 +122,7 @@ export function initCharacterNpcs(
         delete stage.dataset.npc3dReady;
         return;
       }
-      ctrl.setVisible(visibleStages.has(stage));
+      ctrl.setVisible(visibleStages.has(stage) && !pausedStages.has(stage));
       controllers.set(stage, ctrl);
     } catch {
       observer?.unobserve(stage);
@@ -143,8 +145,13 @@ export function initCharacterNpcs(
             const ctrl = controllers.get(stage);
             if (entry.isIntersecting) {
               visibleStages.add(stage);
-              if (ctrl) ctrl.setVisible(true);
-              else void bootStage(stage);
+              if (pausedStages.has(stage)) {
+                ctrl?.setVisible(false);
+              } else if (ctrl) {
+                ctrl.setVisible(true);
+              } else {
+                void bootStage(stage);
+              }
             } else {
               visibleStages.delete(stage);
               ctrl?.setVisible(false);
@@ -155,6 +162,7 @@ export function initCharacterNpcs(
 
   const handleMotionChange = (event: { matches: boolean }) => {
     reduceMotion = event.matches;
+    for (const btn of pauseButtons) btn.hidden = reduceMotion;
     if (reduceMotion) {
       observer?.disconnect();
       stopAll3D();
@@ -168,12 +176,45 @@ export function initCharacterNpcs(
     const dialog = npc.querySelector<HTMLDialogElement>("[data-npc-dialog]");
     const openButtons = [...npc.querySelectorAll<HTMLElement>("[data-npc-open]")];
     const closeButtons = [...npc.querySelectorAll<HTMLButtonElement>("[data-npc-close]")];
+    const pauseBtn = npc.querySelector<HTMLButtonElement>("[data-npc-pause]");
     const trackTarget = npc.closest<HTMLElement>(".lp-hero") ?? npc;
     let lastTrigger: HTMLElement | null = null;
     let celebrateTimeout = 0;
+    let userPaused = false;
+
+    if (pauseBtn) {
+      pauseButtons.push(pauseBtn);
+      pauseBtn.hidden = reduceMotion;
+    }
+
+    const handleTogglePause = () => {
+      if (reduceMotion) return;
+      userPaused = !userPaused;
+      if (userPaused) {
+        npc.dataset.npcPaused = "true";
+        pauseBtn?.setAttribute("aria-pressed", "true");
+        if (pauseBtn) pauseBtn.textContent = "Resume motion";
+        if (stage) {
+          pausedStages.add(stage);
+          controllers.get(stage)?.setVisible(false);
+        }
+      } else {
+        delete npc.dataset.npcPaused;
+        pauseBtn?.setAttribute("aria-pressed", "false");
+        if (pauseBtn) pauseBtn.textContent = "Pause motion";
+        if (stage) {
+          pausedStages.delete(stage);
+          if (visibleStages.has(stage)) {
+            const ctrl = controllers.get(stage);
+            if (ctrl) ctrl.setVisible(true);
+            else if (observer && stage.dataset.npcModel) void bootStage(stage);
+          }
+        }
+      }
+    };
 
     const triggerCelebrate = () => {
-      if (!stage || reduceMotion) return;
+      if (!stage || reduceMotion || userPaused) return;
       stage.dataset.npcCelebrate = "true";
       controllers.get(stage)?.celebrate();
       if (celebrateTimeout) window.clearTimeout(celebrateTimeout);
@@ -223,7 +264,7 @@ export function initCharacterNpcs(
     };
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (reduceMotion || !stage) return;
+      if (reduceMotion || userPaused || !stage) return;
       const rect = trackTarget.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const nx = clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
@@ -238,6 +279,7 @@ export function initCharacterNpcs(
 
     for (const btn of openButtons) btn.addEventListener("click", handleOpen);
     for (const btn of closeButtons) btn.addEventListener("click", handleClose);
+    pauseBtn?.addEventListener("click", handleTogglePause);
     if (dialog) {
       dialog.addEventListener("click", handleDialogClick);
       dialog.addEventListener("cancel", handleDialogCancel);
@@ -255,6 +297,7 @@ export function initCharacterNpcs(
       if (celebrateTimeout) window.clearTimeout(celebrateTimeout);
       for (const btn of openButtons) btn.removeEventListener("click", handleOpen);
       for (const btn of closeButtons) btn.removeEventListener("click", handleClose);
+      pauseBtn?.removeEventListener("click", handleTogglePause);
       if (dialog) {
         dialog.removeEventListener("click", handleDialogClick);
         dialog.removeEventListener("cancel", handleDialogCancel);
@@ -262,6 +305,8 @@ export function initCharacterNpcs(
       }
       trackTarget.removeEventListener("pointermove", handlePointerMove);
       trackTarget.removeEventListener("pointerleave", handlePointerLeave);
+      if (stage) pausedStages.delete(stage);
+      delete npc.dataset.npcPaused;
       delete npc.dataset.npcInit;
     });
   }
