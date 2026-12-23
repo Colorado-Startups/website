@@ -24,7 +24,6 @@ import {
   isSafeSlackInviteUrl,
   sendResendEmail,
   syncResendContactGuarded,
-  type GuardedResendSyncStatus,
 } from "../lib/resend";
 import { verifyTurnstile } from "../lib/turnstile";
 import { singleLine } from "../lib/validate";
@@ -40,12 +39,15 @@ const CommunityJoinSchema = z.object({
   source_detail: z.string().max(120).optional(),
   newsletter_opt_in: z.boolean().optional(),
   join_slack: z.boolean().optional(),
+  consent_code_of_conduct: z.literal(true),
   consent_terms: z.literal(true),
   consent_privacy: z.literal(true),
   turnstileToken: z.string().min(1).max(4096).optional(),
   turnstile_token: z.string().min(1).max(4096).optional(),
   "cf-turnstile-response": z.string().min(1).max(4096).optional(),
 });
+
+const NEUTRAL_RESPONSE = { ok: true, status: "accepted" } as const;
 
 export async function handle(request: Request, env: Env): Promise<Response> {
   if (!checkSameOriginCsrf(request)) {
@@ -93,74 +95,42 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const nowIso = now.toISOString();
   const suppressed = await isEmailSuppressed(env.DB, email);
   const wantNewsletter = data.newsletter_opt_in === true && !suppressed;
-  const initialSyncStatus: GuardedResendSyncStatus = suppressed ? "suppressed" : "skipped";
 
   let memberId: string;
   try {
-    const existing = await env.DB.prepare(
-      "SELECT id, display_name, region, resend_sync_status FROM community_members WHERE email = ?",
-    )
+    const existing = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
       .bind(email)
-      .first<{ id: string; display_name: string | null; region: string | null; resend_sync_status: string }>();
+      .first<{ id: string }>();
 
+    // Never overwrite an existing member's profile, consent, or preferences
+    // from an unauthenticated join submission. Return the same neutral answer.
     if (existing) {
-      memberId = existing.id;
-      await env.DB.prepare(
-        `UPDATE community_members
-         SET display_name = COALESCE(display_name, ?),
-             region = COALESCE(region, ?),
-             consent_terms_at = ?,
-             consent_privacy_at = ?,
-             consent_version = ?,
-             resend_sync_status = CASE WHEN ? = 1 THEN 'suppressed' ELSE resend_sync_status END,
-             updated_at = ?
-         WHERE id = ?`,
-      )
-        .bind(displayName, region, nowIso, nowIso, COMMUNITY_CONSENT_VERSION, suppressed ? 1 : 0, nowIso, memberId)
-        .run();
-
-      await env.DB.prepare(
-        `INSERT INTO member_preferences
-           (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at)
-         VALUES (?, ?, 0, 0, 'private', ?)
-         ON CONFLICT(member_id) DO UPDATE SET
-           newsletter_opt_in = CASE
-             WHEN ? = 1 THEN 0
-             WHEN ? = 1 THEN 1
-             ELSE newsletter_opt_in
-           END,
-           updated_at = ?`,
-      )
-        .bind(memberId, wantNewsletter ? 1 : 0, nowIso, suppressed ? 1 : 0, wantNewsletter ? 1 : 0, nowIso)
-        .run();
-    } else {
-      memberId = crypto.randomUUID();
-      await env.DB.batch([
-        env.DB.prepare(
-          `INSERT INTO community_members
-             (id, email, password_hash, display_name, region, consent_terms_at, consent_privacy_at, consent_version, resend_sync_status, created_at, updated_at)
-           VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        ).bind(
-          memberId,
-          email,
-          displayName,
-          region,
-          nowIso,
-          nowIso,
-          COMMUNITY_CONSENT_VERSION,
-          suppressed ? "suppressed" : "pending",
-          nowIso,
-          nowIso,
-        ),
-        env.DB.prepare(
-          `INSERT INTO member_preferences
-             (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at)
-           VALUES (?, ?, 0, 0, 'private', ?)`,
-        ).bind(memberId, wantNewsletter ? 1 : 0, nowIso),
-      ]);
+      return json(NEUTRAL_RESPONSE, 200);
     }
 
+    memberId = crypto.randomUUID();
     await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO community_members
+           (id, email, password_hash, display_name, region, consent_terms_at, consent_privacy_at, consent_version, resend_sync_status, created_at, updated_at)
+         VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(
+        memberId,
+        email,
+        displayName,
+        region,
+        nowIso,
+        nowIso,
+        COMMUNITY_CONSENT_VERSION,
+        suppressed ? "suppressed" : "pending",
+        nowIso,
+        nowIso,
+      ),
+      env.DB.prepare(
+        `INSERT INTO member_preferences
+           (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at)
+         VALUES (?, ?, 0, 0, 'private', ?)`,
+      ).bind(memberId, wantNewsletter ? 1 : 0, nowIso),
       env.DB.prepare(
         `INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at)
          VALUES (?, ?, ?, ?)`,
@@ -171,13 +141,15 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       ).bind(memberId, nowIso),
     ]);
   } catch (err) {
+    if (/UNIQUE constraint/i.test(errText(err))) {
+      return json(NEUTRAL_RESPONSE, 200);
+    }
     console.error("community join db failed:", errText(err));
     return json({ error: "unavailable" }, 503);
   }
 
-  let syncStatus: GuardedResendSyncStatus = initialSyncStatus;
   if (wantNewsletter) {
-    syncStatus = await syncResendContactGuarded(
+    await syncResendContactGuarded(
       env.DB,
       env,
       {
@@ -191,26 +163,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     );
   }
 
-  let slackInviteSent = false;
   if (data.join_slack === true && !suppressed && env.RESEND_API_KEY && isSafeSlackInviteUrl(env.SLACK_INVITE_URL)) {
     const inviteEmail = buildSlackInviteEmail(firstName, env.SLACK_INVITE_URL.trim());
-    const outcome = await sendResendEmail(env.RESEND_API_KEY, {
+    await sendResendEmail(env.RESEND_API_KEY, {
       from: env.RESEND_FROM,
       to: email,
       ...inviteEmail,
     });
-    slackInviteSent = outcome === "ok";
   }
 
-  return json(
-    {
-      ok: true,
-      member_id: memberId,
-      suppressed,
-      resend_sync_status: syncStatus,
-      slack_invite_sent: slackInviteSent,
-      quest_completed: "join_community",
-    },
-    200,
-  );
+  return json(NEUTRAL_RESPONSE, 200);
 }

@@ -424,6 +424,7 @@ describe("unified community member backend", () => {
           source_channel: "hero_cta",
           newsletter_opt_in: true,
           join_slack: true,
+          consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
           turnstileToken: "ok-token",
@@ -432,20 +433,78 @@ describe("unified community member backend", () => {
       env,
     );
     expect(first.status).toBe(200);
-    const firstBody = (await first.json()) as Record<string, unknown>;
-    expect(firstBody).toMatchObject({
-      ok: true,
-      suppressed: false,
-      resend_sync_status: "synced",
-      slack_invite_sent: true,
-      quest_completed: "join_community",
-    });
+    expect(await first.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1);
     expect(resend.emails).toHaveLength(1);
+
+    const joinerRow = await env.DB.prepare(
+      "SELECT id, display_name, region, resend_synced, resend_sync_status, consent_terms_at FROM community_members WHERE email = 'joiner@example.org'",
+    ).first<{
+      id: string;
+      display_name: string;
+      region: string;
+      resend_synced: number;
+      resend_sync_status: string;
+      consent_terms_at: string;
+    }>();
+    expect(joinerRow).toMatchObject({
+      display_name: "Grace Hopper",
+      region: "photon-mountain",
+      resend_synced: 1,
+      resend_sync_status: "synced",
+    });
+    const joinerQuest = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'join_community'",
+    )
+      .bind(joinerRow!.id)
+      .first<{ quest_id: string }>();
+    expect(joinerQuest?.quest_id).toBe("join_community");
 
     // Strictly separate from founders_waitlist.
     const waitlistCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM founders_waitlist").first<{ n: number }>();
     expect(waitlistCount?.n).toBe(0);
+
+    // Unauthenticated re-submit for existing member MUST NOT overwrite fields,
+    // consent, preferences, or resend status, and MUST return neutral response.
+    const overwriteAttempt = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        body: {
+          email: "joiner@example.org",
+          first_name: "Mallory",
+          last_name: "Attacker",
+          region: "other-region",
+          newsletter_opt_in: false,
+          join_slack: true,
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(overwriteAttempt.status).toBe(200);
+    expect(await overwriteAttempt.json()).toEqual({ ok: true, status: "accepted" });
+    expect(resend.contacts).toHaveLength(1);
+    expect(resend.emails).toHaveLength(1);
+    const afterOverwrite = await env.DB.prepare(
+      "SELECT display_name, region, resend_synced, resend_sync_status, consent_terms_at FROM community_members WHERE id = ?",
+    )
+      .bind(joinerRow!.id)
+      .first<{
+        display_name: string;
+        region: string;
+        resend_synced: number;
+        resend_sync_status: string;
+        consent_terms_at: string;
+      }>();
+    expect(afterOverwrite).toEqual({
+      display_name: "Grace Hopper",
+      region: "photon-mountain",
+      resend_synced: 1,
+      resend_sync_status: "synced",
+      consent_terms_at: joinerRow!.consent_terms_at,
+    });
 
     // Suppressed email is never synced to Resend and never receives marketing/invite.
     const suppressedEmail = "suppressed@example.org";
@@ -461,6 +520,7 @@ describe("unified community member backend", () => {
           first_name: "OptedOut",
           newsletter_opt_in: true,
           join_slack: true,
+          consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
           turnstileToken: "ok-token",
@@ -469,15 +529,15 @@ describe("unified community member backend", () => {
       env,
     );
     expect(supRes.status).toBe(200);
-    expect(await supRes.json()).toMatchObject({
-      ok: true,
-      suppressed: true,
-      resend_sync_status: "suppressed",
-      slack_invite_sent: false,
-      quest_completed: "join_community",
-    });
+    expect(await supRes.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1); // unchanged
     expect(resend.emails).toHaveLength(1); // unchanged
+    const supRow = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE email = ?",
+    )
+      .bind(suppressedEmail)
+      .first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(supRow).toEqual({ resend_synced: 0, resend_sync_status: "suppressed" });
 
     // Seed up to RESEND_FREE_CONTACT_CAP (950) synced members.
     const nowIso = new Date().toISOString();
@@ -505,6 +565,7 @@ describe("unified community member backend", () => {
           email: "member951@example.org",
           first_name: "NineFiveOne",
           newsletter_opt_in: true,
+          consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
           turnstileToken: "ok-token",
@@ -513,13 +574,12 @@ describe("unified community member backend", () => {
       env,
     );
     expect(deferredRes.status).toBe(200);
-    expect(await deferredRes.json()).toMatchObject({
-      ok: true,
-      suppressed: false,
-      resend_sync_status: "cap_deferred",
-      quest_completed: "join_community",
-    });
+    expect(await deferredRes.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1); // zero new external /contacts POST!
+    const capRow = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE email = 'member951@example.org'",
+    ).first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(capRow).toEqual({ resend_synced: 0, resend_sync_status: "cap_deferred" });
 
     // Count-only warning with zero PII.
     const warns = warnSpy.mock.calls.map((c) => c.join(" ")).join("\n");
@@ -532,6 +592,107 @@ describe("unified community member backend", () => {
     expect(logs).not.toContain("joiner@example.org");
     expect(logs).not.toContain("suppressed@example.org");
     expect(logs).not.toContain("member951@example.org");
+  });
+
+  it("rejects /api/community/join without consent_code_of_conduct before writing or emailing", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+    const res = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        body: {
+          email: "nococ@example.org",
+          first_name: "NoCoc",
+          join_slack: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid" });
+    expect(resend.emails).toHaveLength(0);
+    const row = await env.DB.prepare("SELECT id FROM community_members WHERE email = 'nococ@example.org'").first();
+    expect(row).toBeNull();
+  });
+
+  it("defers overlapping 'reserving' status instead of treating it as already synced", async () => {
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('reserving-1', 'reserving-1@example.org', 1, 'reserving', ?, ?)",
+    )
+      .bind(nowIso, nowIso)
+      .run();
+
+    const resend = resendHandlers({ contactStatus: 201 });
+    server.use(...resend.handlers);
+    const status = await syncResendContactGuarded(
+      env.DB,
+      { RESEND_API_KEY: "test-resend-key", RESEND_AUDIENCE_ID: "aud_test_1234" },
+      { memberId: "reserving-1", email: "reserving-1@example.org", optedIn: true },
+    );
+    expect(status).toBe("cap_deferred");
+    expect(resend.contacts).toHaveLength(0);
+  });
+
+  it("blocks session creation when password_hash changes concurrently during login", async () => {
+    server.use(...resendHandlers().handlers);
+    await signupMember("race-login@example.org", "OriginalPassword123!");
+    const member = await env.DB.prepare("SELECT id, password_hash FROM community_members WHERE email = 'race-login@example.org'")
+      .first<{ id: string; password_hash: string }>();
+
+    // Simulate a password reset updating password_hash right after the initial
+    // read and before the guarded session insert executes.
+    const realPrepare = env.DB.prepare.bind(env.DB);
+    let flipped = false;
+    const racingDb = {
+      prepare(sql: string) {
+        const stmt = realPrepare(sql);
+        if (sql.includes("INSERT INTO member_sessions") && !flipped) {
+          flipped = true;
+          const origBind = stmt.bind.bind(stmt);
+          return {
+            bind(...args: unknown[]) {
+              const bound = origBind(...args);
+              return {
+                async run() {
+                  await realPrepare("UPDATE community_members SET password_hash = ? WHERE id = ?")
+                    .bind("v1$pbkdf2-sha256$100000$BBBBBBBBBBBBBBBBBBBBBB$BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", member!.id)
+                    .run();
+                  return bound.run();
+                },
+              };
+            },
+          } as unknown as D1PreparedStatement;
+        }
+        return stmt;
+      },
+      batch: env.DB.batch.bind(env.DB),
+      exec: env.DB.exec.bind(env.DB),
+    } as unknown as D1Database;
+
+    const beforeSessions = await realPrepare("SELECT COUNT(*) AS n FROM member_sessions WHERE member_id = ?")
+      .bind(member!.id)
+      .first<{ n: number }>();
+
+    const loginRes = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", {
+          body: { email: "race-login@example.org", password: "OriginalPassword123!", mode: "password" },
+        }),
+        { ...env, DB: racingDb } as Env,
+        ctx,
+      ),
+    );
+    expect(loginRes.status).toBe(401);
+    expect(await loginRes.json()).toEqual({ error: "invalid_credentials" });
+    expect(extractCookiePair(loginRes, SESSION_COOKIE_NAME)).toBeNull();
+
+    const afterSessions = await realPrepare("SELECT COUNT(*) AS n FROM member_sessions WHERE member_id = ?")
+      .bind(member!.id)
+      .first<{ n: number }>();
+    expect(afterSessions?.n).toBe(beforeSessions?.n);
   });
 
   it("supports profile, settings, preferences (append-only suppression + verified re-opt-in), quests, export, and cascading delete", async () => {

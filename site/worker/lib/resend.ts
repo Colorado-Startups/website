@@ -235,7 +235,12 @@ export async function syncResendContactGuarded(
     .prepare("SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?")
     .bind(input.memberId)
     .first<{ resend_synced: number; resend_sync_status: string }>();
-  const alreadySynced = current?.resend_synced === 1;
+  if (current?.resend_sync_status === "reserving") {
+    // Another concurrent call already holds a reservation for this member.
+    // Do not treat it as synced or issue a duplicate Resend request.
+    return "cap_deferred";
+  }
+  const alreadySynced = current?.resend_sync_status === "synced";
   let reservedByUs = false;
 
   if (!alreadySynced) {

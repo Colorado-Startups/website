@@ -9,12 +9,14 @@ import {
   buildSessionCookieHeaders,
   checkSameOriginCsrf,
   createAuthToken,
-  createMemberSession,
+  generateToken,
   isValidEmail,
   jsonWithCookies,
   MAX_PASSWORD_LENGTH,
   normalizeEmail,
   readJsonCapped,
+  SESSION_TTL_SECONDS,
+  sha256Hex,
   toSafeMember,
   verifyPassword,
   type MemberRow,
@@ -111,14 +113,29 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
 
   const now = new Date();
   const nowIso = now.toISOString();
+  const token = generateToken(32);
+  const tokenHash = await sha256Hex(token);
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+
+  // Guard session issuance on the exact password_hash verified above so a
+  // concurrent password reset invalidating the old hash cannot mint a session.
+  const sessionInsert = await env.DB.prepare(
+    `INSERT INTO member_sessions (token_hash, member_id, created_at, expires_at, last_seen_at)
+     SELECT ?, id, ?, ?, ? FROM community_members WHERE id = ? AND password_hash = ?`,
+  )
+    .bind(tokenHash, nowIso, expiresAt, nowIso, member.id, member.password_hash)
+    .run();
+  if ((sessionInsert.meta.changes ?? 0) === 0) {
+    return json({ error: "invalid_credentials" }, 401);
+  }
+
   await env.DB.prepare("UPDATE community_members SET last_login_at = ?, updated_at = ? WHERE id = ?")
     .bind(nowIso, nowIso, member.id)
     .run();
 
-  const session = await createMemberSession(env.DB, member.id, now);
   return jsonWithCookies(
     { ok: true, mode: "password", member: toSafeMember({ ...member, last_login_at: nowIso }) },
     200,
-    buildSessionCookieHeaders(session.token),
+    buildSessionCookieHeaders(token),
   );
 }
