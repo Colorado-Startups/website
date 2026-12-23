@@ -291,6 +291,8 @@ export async function mountQuestStage3D(
         mixer.stopAllAction();
         mixer = null;
       }
+      hipsBone = null;
+      hipsRestCaptured = false;
       if (modelRoot) {
         disposeObject(modelRoot);
         modelRoot = null;
