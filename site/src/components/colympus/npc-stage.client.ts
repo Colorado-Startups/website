@@ -3,6 +3,8 @@
 // static import of `three` so up-front JS stays minimal.
 import type { NpcStage3DController } from "./npc-stage-3d";
 
+export const MAX_ACTIVE_WEBGL_CONTEXTS = 2;
+
 export interface NpcStageDeps {
   matchMedia: (query: string) => {
     matches: boolean;
@@ -10,6 +12,7 @@ export interface NpcStageDeps {
     removeEventListener?: (type: "change", listener: (e: { matches: boolean }) => void) => void;
   };
   hasWebGL: () => boolean;
+  maxActiveContexts?: number;
   createObserver: (
     callback: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void,
     options: IntersectionObserverInit,
@@ -81,6 +84,10 @@ export function initCharacterNpcs(
   const motionQuery = mm("(prefers-reduced-motion: reduce)");
   let reduceMotion = motionQuery.matches;
   const hasWebGL = deps.hasWebGL ?? defaultHasWebGL;
+  const maxActiveContexts = Math.max(
+    1,
+    Math.floor(deps.maxActiveContexts ?? MAX_ACTIVE_WEBGL_CONTEXTS),
+  );
   const loadStage3D = deps.loadStage3D ?? defaultLoadStage3D;
   const createObserver =
     deps.createObserver ??
@@ -97,10 +104,59 @@ export function initCharacterNpcs(
   const stageToContainer = new Map<Element, HTMLElement>();
   let disposed = false;
 
+  const touchStage = (stage: HTMLElement) => {
+    const ctrl = controllers.get(stage);
+    if (!ctrl) return;
+    controllers.delete(stage);
+    controllers.set(stage, ctrl);
+  };
+
+  const replaceCanvas = (stage: HTMLElement) => {
+    const canvas =
+      stage.querySelector<HTMLCanvasElement>("canvas.npc-stage__canvas") ??
+      stage.querySelector<HTMLCanvasElement>("canvas");
+    if (!canvas) return;
+    const fresh = canvas.ownerDocument.createElement("canvas");
+    for (const attr of canvas.attributes) {
+      fresh.setAttribute(attr.name, attr.value);
+    }
+    canvas.replaceWith(fresh);
+  };
+
+  const evictStage = (stage: HTMLElement) => {
+    const ctrl = controllers.get(stage);
+    if (!ctrl) return;
+    ctrl.dispose();
+    controllers.delete(stage);
+    delete stage.dataset.npc3dReady;
+    replaceCanvas(stage);
+  };
+
+  const enforcePoolCap = (incomingStage: HTMLElement) => {
+    while (controllers.size >= maxActiveContexts) {
+      let victim: HTMLElement | null = null;
+      for (const active of controllers.keys()) {
+        if (active !== incomingStage && !visibleStages.has(active)) {
+          victim = active;
+          break;
+        }
+      }
+      if (!victim) {
+        for (const active of controllers.keys()) {
+          if (active !== incomingStage) {
+            victim = active;
+            break;
+          }
+        }
+      }
+      if (!victim) break;
+      evictStage(victim);
+    }
+  };
+
   const stopAll3D = () => {
-    for (const [stage, ctrl] of controllers.entries()) {
-      ctrl.dispose();
-      delete stage.dataset.npc3dReady;
+    for (const stage of [...controllers.keys()]) {
+      evictStage(stage);
     }
     controllers.clear();
     visibleStages.clear();
@@ -109,19 +165,27 @@ export function initCharacterNpcs(
   const bootStage = async (stage: HTMLElement) => {
     if (disposed || reduceMotion || loadingStages.has(stage) || controllers.has(stage)) return;
     const modelUrl = stage.dataset.npcModel;
-    const canvas = stage.querySelector<HTMLCanvasElement>("canvas");
+    const canvas =
+      stage.querySelector<HTMLCanvasElement>("canvas.npc-stage__canvas") ??
+      stage.querySelector<HTMLCanvasElement>("canvas");
     if (!modelUrl || !canvas) return;
 
+    enforcePoolCap(stage);
     loadingStages.add(stage);
     try {
       const mod = await loadStage3D();
       if (disposed || reduceMotion) return;
       const ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
-      if (disposed || reduceMotion) {
+      const superseded =
+        (!visibleStages.has(stage) || pausedStages.has(stage)) &&
+        controllers.size >= maxActiveContexts;
+      if (disposed || reduceMotion || superseded) {
         ctrl.dispose();
         delete stage.dataset.npc3dReady;
+        replaceCanvas(stage);
         return;
       }
+      enforcePoolCap(stage);
       ctrl.setVisible(visibleStages.has(stage) && !pausedStages.has(stage));
       controllers.set(stage, ctrl);
     } catch {
@@ -142,19 +206,17 @@ export function initCharacterNpcs(
           for (const entry of entries) {
             const stage = stageToContainer.get(entry.target);
             if (!stage) continue;
-            const ctrl = controllers.get(stage);
             if (entry.isIntersecting) {
               visibleStages.add(stage);
-              if (pausedStages.has(stage)) {
-                ctrl?.setVisible(false);
-              } else if (ctrl) {
-                ctrl.setVisible(true);
-              } else {
+              if (controllers.has(stage)) {
+                touchStage(stage);
+                controllers.get(stage)?.setVisible(!pausedStages.has(stage));
+              } else if (!pausedStages.has(stage)) {
                 void bootStage(stage);
               }
             } else {
               visibleStages.delete(stage);
-              ctrl?.setVisible(false);
+              controllers.get(stage)?.setVisible(false);
             }
           }
         }, OBSERVER_OPTIONS)
@@ -206,8 +268,12 @@ export function initCharacterNpcs(
           pausedStages.delete(stage);
           if (visibleStages.has(stage)) {
             const ctrl = controllers.get(stage);
-            if (ctrl) ctrl.setVisible(true);
-            else if (observer && stage.dataset.npcModel) void bootStage(stage);
+            if (ctrl) {
+              touchStage(stage);
+              ctrl.setVisible(true);
+            } else if (observer && stage.dataset.npcModel) {
+              void bootStage(stage);
+            }
           }
         }
       }
