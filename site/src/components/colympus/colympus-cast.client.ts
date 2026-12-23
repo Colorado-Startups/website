@@ -18,7 +18,7 @@ export function initColympusCast(root: ParentNode = document): void {
   if (!section || section.dataset.castReady === "true") return;
 
   const filterBar = section.querySelector<HTMLElement>("[data-cast-filter]");
-  const buttons = filterBar ? [...filterBar.querySelectorAll<HTMLButtonElement>("button[data-track]")] : [];
+  const buttons = filterBar ? [...filterBar.querySelectorAll<HTMLButtonElement>("button[data-cast-track]")] : [];
   const cards = [...section.querySelectorAll<HTMLElement>("[data-teammate-card]")];
   const counter = section.querySelector<HTMLElement>("[data-cast-count]");
   if (!filterBar || buttons.length === 0 || cards.length === 0) return;
@@ -28,11 +28,11 @@ export function initColympusCast(root: ParentNode = document): void {
   const applyTrack = (requested: string | null | undefined) => {
     const track = normalizeTrack(requested);
     for (const btn of buttons) {
-      btn.setAttribute("aria-pressed", btn.dataset.track === track ? "true" : "false");
+      btn.setAttribute("aria-pressed", btn.dataset.castTrack === track ? "true" : "false");
     }
     let visible = 0;
     for (const card of cards) {
-      const show = track === "all" || card.dataset.track === track;
+      const show = track === "all" || card.dataset.castTrack === track;
       card.hidden = !show;
       if (show) visible += 1;
     }
@@ -43,7 +43,7 @@ export function initColympusCast(root: ParentNode = document): void {
 
   for (const btn of buttons) {
     btn.addEventListener("click", () => {
-      applyTrack(btn.dataset.track);
+      applyTrack(btn.dataset.castTrack);
     });
   }
 

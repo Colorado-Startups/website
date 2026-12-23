@@ -5,7 +5,7 @@ import { initColympusCast } from "../../../src/components/colympus/colympus-cast
 
 function fixtureHtml(): string {
   const buttons = ["all", "community", "growth", "build"]
-    .map((track) => `<button type="button" data-track="${track}" aria-pressed="${track === "all"}">${track}</button>`)
+    .map((track) => `<button type="button" data-cast-track="${track}" aria-pressed="${track === "all"}">${track}</button>`)
     .join("");
   const cards = [
     ["assistwen", "build"],
@@ -19,7 +19,7 @@ function fixtureHtml(): string {
     ["resourzeus", "growth"],
     ["webseidon", "build"],
   ]
-    .map(([slug, track]) => `<li data-teammate-card="${slug}" data-track="${track}">${slug}</li>`)
+    .map(([slug, track]) => `<li data-teammate-card="${slug}" data-cast-track="${track}">${slug}</li>`)
     .join("");
 
   return `<section data-pantheon>
@@ -35,10 +35,10 @@ function mount(search = "") {
   initColympusCast(document);
   const section = document.querySelector<HTMLElement>("[data-pantheon]")!;
   const cards = [...section.querySelectorAll<HTMLElement>("[data-teammate-card]")];
-  const buttons = [...section.querySelectorAll<HTMLButtonElement>("button[data-track]")];
+  const buttons = [...section.querySelectorAll<HTMLButtonElement>("button[data-cast-track]")];
   const counter = section.querySelector<HTMLElement>("[data-cast-count]")!;
   const visible = () => cards.filter((c) => !c.hidden).map((c) => c.dataset.teammateCard);
-  const pressed = () => buttons.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.track);
+  const pressed = () => buttons.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.castTrack);
   return { section, cards, buttons, counter, visible, pressed };
 }
 
@@ -49,22 +49,22 @@ describe("initColympusCast", () => {
     expect(pressed()).toEqual(["all"]);
     expect(counter.textContent).toBe("Showing all 10 AI teammates");
 
-    buttons.find((b) => b.dataset.track === "community")!.click();
+    buttons.find((b) => b.dataset.castTrack === "community")!.click();
     expect(visible()).toEqual(["calendriel", "guildalf", "leaderbeard"]);
     expect(pressed()).toEqual(["community"]);
     expect(counter.textContent).toBe("Showing 3 of 10 AI teammates");
 
-    buttons.find((b) => b.dataset.track === "growth")!.click();
+    buttons.find((b) => b.dataset.castTrack === "growth")!.click();
     expect(visible()).toEqual(["linken", "perkules", "resourzeus"]);
     expect(pressed()).toEqual(["growth"]);
     expect(counter.textContent).toBe("Showing 3 of 10 AI teammates");
 
-    buttons.find((b) => b.dataset.track === "build")!.click();
+    buttons.find((b) => b.dataset.castTrack === "build")!.click();
     expect(visible()).toEqual(["assistwen", "gameia", "legallas", "webseidon"]);
     expect(pressed()).toEqual(["build"]);
     expect(counter.textContent).toBe("Showing 4 of 10 AI teammates");
 
-    buttons.find((b) => b.dataset.track === "all")!.click();
+    buttons.find((b) => b.dataset.castTrack === "all")!.click();
     expect(visible()).toHaveLength(10);
     expect(pressed()).toEqual(["all"]);
     expect(counter.textContent).toBe("Showing all 10 AI teammates");
@@ -86,7 +86,7 @@ describe("initColympusCast", () => {
     const { section, buttons, visible } = mount();
     initColympusCast(document);
     expect(section.dataset.castReady).toBe("true");
-    buttons.find((b) => b.dataset.track === "community")!.click();
+    buttons.find((b) => b.dataset.castTrack === "community")!.click();
     expect(visible()).toHaveLength(3);
   });
 

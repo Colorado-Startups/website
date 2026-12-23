@@ -49,8 +49,8 @@ describe("/colympus/ DOM (Lore & Cast)", () => {
     }
 
     // Pantheon filter buttons + live count.
-    const filterTracks = [...main.querySelectorAll<HTMLButtonElement>("[data-cast-filter] button[data-track]")].map(
-      (b) => b.dataset.track,
+    const filterTracks = [...main.querySelectorAll<HTMLButtonElement>("[data-cast-filter] button[data-cast-track]")].map(
+      (b) => b.dataset.castTrack,
     );
     expect(filterTracks).toEqual(["all", "community", "growth", "build"]);
     expect(text(main.querySelector("[data-cast-count]"))).toBe("Showing all 10 AI teammates");
@@ -59,7 +59,7 @@ describe("/colympus/ DOM (Lore & Cast)", () => {
     const cards = [...main.querySelectorAll<HTMLElement>("[data-teammate-card]")];
     expect(cards).toHaveLength(10);
     for (const card of cards) {
-      expect(["community", "growth", "build"]).toContain(card.dataset.track);
+      expect(["community", "growth", "build"]).toContain(card.dataset.castTrack);
       const img = card.querySelector("img");
       expect(img, card.dataset.teammateCard).not.toBeNull();
       expect(img!.getAttribute("alt"), card.dataset.teammateCard).toContain("AI agent");

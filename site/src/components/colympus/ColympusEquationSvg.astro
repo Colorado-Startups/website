@@ -1,12 +1,14 @@
 ---
 // Accessible inline SVG explaining the Colympus concept:
 // Colorado Mountains + Mount Olympus = Colympus.
+// Wide view renders at >= 40rem; stacked view renders below 40rem so labels
+// stay crisp and readable (~14px+) on 320px and 375px viewports.
 // Brand v5.6.1 light-only palette, #001970 navy ink floor (zero pure black).
 ---
 
 <figure class="colympus-diagram" data-colympus-equation>
   <svg
-    class="colympus-diagram__svg"
+    class="colympus-diagram__svg colympus-diagram__svg--wide"
     role="img"
     aria-labelledby="colympus-eq-title colympus-eq-desc"
     viewBox="0 0 880 220"
@@ -57,6 +59,53 @@
     <text x="744" y="144" text-anchor="middle" fill="#001970" font-size="20" font-weight="800">Colympus</text>
     <text x="744" y="168" text-anchor="middle" fill="#384C8F" font-size="14" font-weight="600">Sunlit Desktop Coworking</text>
   </svg>
+
+  <svg
+    class="colympus-diagram__svg colympus-diagram__svg--stacked"
+    aria-hidden="true"
+    focusable="false"
+    viewBox="0 0 320 444"
+    width="320"
+    height="444"
+  >
+    <rect x="0" y="0" width="320" height="444" rx="14" fill="#FFFFFF" stroke="#AEC1CB" stroke-width="2" />
+
+    <!-- Card 1: Colorado Mountains -->
+    <rect x="16" y="16" width="288" height="108" rx="12" fill="#EBF5FE" stroke="#001970" stroke-width="2" />
+    <path d="M108 66 L132 34 L154 58 L178 30 L212 66 Z" fill="#0568A4" opacity="0.22" stroke="#0568A4" stroke-width="2" />
+    <circle cx="204" cy="34" r="9" fill="#FFD100" stroke="#001970" stroke-width="1.5" />
+    <text x="160" y="90" text-anchor="middle" fill="#001970" font-size="18" font-weight="800">Colorado Mountains</text>
+    <text x="160" y="110" text-anchor="middle" fill="#384C8F" font-size="14" font-weight="600">7 Regions + Founders Guild</text>
+
+    <!-- Plus -->
+    <circle cx="160" cy="146" r="16" fill="#FAF3DD" stroke="#001970" stroke-width="2" />
+    <path d="M152 146 H168 M160 138 V154" stroke="#001970" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Card 2: Mount Olympus -->
+    <rect x="16" y="168" width="288" height="108" rx="12" fill="#EBF5FE" stroke="#001970" stroke-width="2" />
+    <path d="M108 198 L160 182 L212 198 Z" fill="#067272" opacity="0.2" stroke="#067272" stroke-width="2" />
+    <rect x="116" y="201" width="10" height="20" rx="2" fill="#FFFFFF" stroke="#067272" stroke-width="1.5" />
+    <rect x="142" y="201" width="10" height="20" rx="2" fill="#FFFFFF" stroke="#067272" stroke-width="1.5" />
+    <rect x="168" y="201" width="10" height="20" rx="2" fill="#FFFFFF" stroke="#067272" stroke-width="1.5" />
+    <rect x="194" y="201" width="10" height="20" rx="2" fill="#FFFFFF" stroke="#067272" stroke-width="1.5" />
+    <rect x="108" y="221" width="104" height="5" rx="2" fill="#067272" />
+    <text x="160" y="246" text-anchor="middle" fill="#001970" font-size="18" font-weight="800">Mount Olympus</text>
+    <text x="160" y="265" text-anchor="middle" fill="#384C8F" font-size="14" font-weight="600">10 Open-Source AI Teammates</text>
+
+    <!-- Equals -->
+    <circle cx="160" cy="298" r="16" fill="#FAF3DD" stroke="#001970" stroke-width="2" />
+    <path d="M152 294 H168 M152 302 H168" stroke="#001970" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Card 3: Colympus -->
+    <rect x="16" y="320" width="288" height="108" rx="12" fill="#FAF3DD" stroke="#001970" stroke-width="2.5" />
+    <rect x="16" y="320" width="288" height="9" rx="4" fill="#FFD100" />
+    <rect x="130" y="338" width="60" height="32" rx="5" fill="#FFFFFF" stroke="#001970" stroke-width="2" />
+    <path d="M140 362 L152 347 L161 356 L171 345 L180 362 Z" fill="#FFD100" stroke="#001970" stroke-width="1.5" />
+    <rect x="120" y="372" width="80" height="6" rx="3" fill="#001970" />
+    <rect x="140" y="378" width="40" height="3" rx="2" fill="#C3002F" />
+    <text x="160" y="401" text-anchor="middle" fill="#001970" font-size="19" font-weight="800">Colympus</text>
+    <text x="160" y="419" text-anchor="middle" fill="#384C8F" font-size="14" font-weight="600">Sunlit Desktop Coworking</text>
+  </svg>
 </figure>
 
 <style>
@@ -70,5 +119,16 @@
     block-size: auto;
     border-radius: var(--r-card);
     box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .colympus-diagram__svg--wide {
+    display: none;
+  }
+  @media (min-width: 40rem) {
+    .colympus-diagram__svg--wide {
+      display: block;
+    }
+    .colympus-diagram__svg--stacked {
+      display: none;
+    }
   }
 </style>

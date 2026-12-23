@@ -134,7 +134,7 @@ const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
               <button
                 type="button"
                 class="cast-filter__btn"
-                data-track={track.id}
+                data-cast-track={track.id}
                 aria-pressed={track.id === "all" ? "true" : "false"}
               >
                 {track.label}
@@ -151,7 +151,7 @@ const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
             const pic = teammatePortrait(t);
             const trackMeta = TEAMMATE_TRACKS.find((tr) => tr.id === t.track);
             return (
-              <li class="panel shop-card" data-teammate-card={t.slug} data-track={t.track}>
+              <li class="panel shop-card" data-teammate-card={t.slug} data-cast-track={t.track}>
                 <div class="shop-card__head">
                   <figure class="shop-card__pic" data-teammate-pic={t.artKey}>
                     <img
