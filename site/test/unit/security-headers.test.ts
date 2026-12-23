@@ -111,3 +111,14 @@ describe("the Startup Resources license header", () => {
     expect(link).toBe(`<${LICENSE.url}>; rel="license"`);
   });
 });
+
+describe("/art/* cache headers", () => {
+  const rule = PATH_HEADERS.find(([path]) => path === "/art/*");
+
+  it("caches unhashed /art/* assets without immutable", () => {
+    expect(rule).toBeDefined();
+    const cc = rule?.[1].find(([name]) => name === "Cache-Control")?.[1];
+    expect(cc).toBe("public, max-age=86400, stale-while-revalidate=604800");
+    expect(cc).not.toContain("immutable");
+  });
+});

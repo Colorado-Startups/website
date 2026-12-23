@@ -119,8 +119,15 @@ const PAGEFIND_CORS: ReadonlyArray<readonly [string, string]> = [
   ["Cross-Origin-Resource-Policy", "cross-origin"],
 ];
 
+// Unhashed /art/* assets (portraits, GLBs, Rive, clips): cache for 1 day and
+// revalidate in the background for 7 days without `immutable`.
+const ART_CACHE_HEADERS: ReadonlyArray<readonly [string, string]> = [
+  ["Cache-Control", "public, max-age=86400, stale-while-revalidate=604800"],
+];
+
 export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
   ...DATA_PATH_HEADERS,
+  ["/art/*", ART_CACHE_HEADERS],
   ["/pagefind/*", PAGEFIND_CORS],
   ["/.well-known/ai-catalog.json", [["Content-Type", "application/ai-catalog+json; charset=utf-8"], ...DISCOVERY_CORS]],
   // RFC 9727: the API catalog is a linkset, served with its registered type.
