@@ -51,11 +51,14 @@ test("submitting the search goes to /ask/?q=", async ({ page }) => {
   await expect(page).toHaveURL(/\/ask\/\?q=accelerator$/);
 });
 
-test("the dialog separates Search from Connect your AI and names Resourcus as an AI agent", async ({ page }) => {
+test("the search dialog is search-only without Resourcus or Connect your AI links", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("/");
-  await expect(dialog(page).getByRole("link", { name: "Ask Resourcus, an AI agent" })).toHaveAttribute("href", "/ask/");
-  await expect(dialog(page).getByRole("link", { name: "Connect your AI" })).toHaveAttribute("href", "/connect/");
+  await expect(field(page)).toBeVisible();
+  await expect(dialog(page).getByRole("button", { name: "Search" })).toBeVisible();
+  await expect(dialog(page).getByLabel("Open search with the / key")).toBeVisible();
+  await expect(dialog(page).getByRole("link", { name: /Ask Resourcus/i })).toHaveCount(0);
+  await expect(dialog(page).getByRole("link", { name: /Connect your AI/i })).toHaveCount(0);
   await expect(dialog(page).locator("[data-ask-ai]")).toHaveCount(0);
   await expect(dialog(page).getByRole("link", { name: /Open in Claude/iu })).toHaveCount(0);
   await expect(dialog(page).locator('a[href*="claude.ai/new"]')).toHaveCount(0);

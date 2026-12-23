@@ -265,7 +265,7 @@ describe("the required controls", () => {
     for (const s of summaries) expect(mark(s)?.event, describe1(s)).toBe("door_pick");
   });
 
-  it("marks the Search dialog's search, its Resourcus link, and its Connect your AI link", () => {
+  it("marks the Search dialog's search and omits Resourcus and Connect your AI links", () => {
     const doc = page("/");
     const [dialog] = all(doc, "dialog.ask-dialog");
     expect(dialog).toBeTruthy();
@@ -277,13 +277,26 @@ describe("the required controls", () => {
     // That mark counts when its form submits (track.ts), and an empty box never submits.
     const search = dialog!.querySelector(".ask-dialog__search button[type='submit']")!.closest("form");
     expect(search?.querySelector<HTMLInputElement>("input[name='q']")?.required).toBe(true);
-    expect(mark(dialog!.querySelector(".ask-dialog__resourcus a"))).toEqual({ event: "ask_used", where: "ask-dialog", kind: "resourcus" });
-    expect(mark(dialog!.querySelector(".ask-dialog__connect a"))).toEqual({
+    expect(dialog!.querySelector(".ask-dialog__resourcus")).toBeNull();
+    expect(dialog!.querySelector(".ask-dialog__connect")).toBeNull();
+    expect(dialog!.querySelector("[data-ask-ai]")).toBeNull();
+  });
+
+  it("marks the Connect MCP dialog's copy buttons and full setup guide link", () => {
+    const doc = page("/");
+    const [dialog] = all(doc, "dialog.connect-mcp-dialog");
+    expect(dialog).toBeTruthy();
+    const copies = [...dialog!.querySelectorAll("button[data-mcp-copy]")];
+    expect(copies.length).toBeGreaterThanOrEqual(6);
+    for (const btn of copies) {
+      expect(mark(btn)?.event, describe1(btn)).toBe("connect_copy");
+      expect(mark(btn)?.where, describe1(btn)).toBe("connect-dialog");
+    }
+    expect(mark(dialog!.querySelector('a[href="/connect/"]'))).toEqual({
       event: "connect_click",
-      where: "ask-dialog",
+      where: "connect-dialog",
       target: "connect-page",
     });
-    expect(dialog!.querySelector("[data-ask-ai]")).toBeNull();
   });
 
   it("marks every copy button on /connect/, and each ask's Copy prompt action", () => {

@@ -9,6 +9,7 @@
 import { joinAttrs } from "../../lib/track-attrs";
 import { brandArt } from "../art/art-assets";
 import AskButton from "./header/AskButton.astro";
+import ConnectMcpButton from "./header/ConnectMcpButton.astro";
 import YourRegion from "./header/YourRegion.astro";
 import { isCurrent, isEntryCurrent, isNavGroup, NAV_ITEMS } from "./nav";
 
@@ -60,8 +61,9 @@ const here = Astro.url.pathname;
           )
         }
       </ul>
-      {/* Slots for K1 (Ask anywhere: the Search button) and W8 (your region: its crest, or Pick your region). */}
+      {/* Slots for K1 (Ask anywhere: the Search button), Connect MCP, and W8 (your region: its crest, or Pick your region). */}
       <AskButton />
+      <ConnectMcpButton />
       <YourRegion />
       <a class="btn btn--gold cta" href="/colympus/" {...joinAttrs("header")}>Download Colympus</a>
     </nav>
@@ -273,7 +275,7 @@ const here = Astro.url.pathname;
   @media (min-width: 1200px) {
     .bar {
       width: min(100% - 2 * var(--s-5), 1240px);
-      gap: var(--s-5);
+      gap: var(--s-4);
       flex-wrap: nowrap;
     }
     .brand {
@@ -290,7 +292,7 @@ const here = Astro.url.pathname;
     }
     .nav-list {
       margin-inline: auto;
-      column-gap: 1.5rem;
+      column-gap: 1.15rem;
       flex-wrap: nowrap;
     }
     .nav-direct,
@@ -331,7 +333,15 @@ const here = Astro.url.pathname;
       flex-shrink: 0;
     }
   }
+  @media (min-width: 1280px) {
+    .nav-list {
+      column-gap: 1.45rem;
+    }
+  }
   @media (min-width: 1360px) {
+    .bar {
+      gap: var(--s-5);
+    }
     .nav-list {
       column-gap: 1.75rem;
     }
