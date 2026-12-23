@@ -98,5 +98,5 @@ export function expectCharacterNpcStage(page: Document, main: Element, opts: Exp
     `/${opts.slug}-app/: up front ${(upFrontGz / 1024).toFixed(1)} KB gzipped, on demand ${(lazyGz / 1024).toFixed(1)} KB gzipped`,
   );
   expect(upFrontGz).toBeLessThanOrEqual(UP_FRONT_JS_BUDGET);
-  expect([...upFront].some((f) => /npc-stage-3d|npc-props|three/i.test(path.basename(f)))).toBe(false);
+  expect([...upFront].some((f) => /npc-stage-3d|npc-props|stage-shared|three/i.test(path.basename(f)))).toBe(false);
 }

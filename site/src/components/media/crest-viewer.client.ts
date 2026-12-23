@@ -77,6 +77,7 @@ export function initCrestViewers(
 
   const cleanups: Array<() => void> = [];
   const controllers = new Map<HTMLElement, CrestStage3DController>();
+  const contextLostContainers = new Set<HTMLElement>();
   const loading = new Set<HTMLElement>();
   const failed = new Set<HTMLElement>();
   const visibleMap = new Map<HTMLElement, boolean>();
@@ -85,7 +86,17 @@ export function initCrestViewers(
   let disposed = false;
 
   const boot = async (container: HTMLElement, fromClick = false) => {
-    if (disposed || loading.has(container) || controllers.has(container)) return;
+    if (disposed || loading.has(container)) return;
+    if (controllers.has(container)) {
+      if (fromClick && contextLostContainers.has(container)) {
+        const stale = controllers.get(container);
+        controllers.delete(container);
+        contextLostContainers.delete(container);
+        stale?.dispose();
+      } else {
+        return;
+      }
+    }
     const modelUrl = container.dataset.crestModel;
     const canvas = container.querySelector<HTMLCanvasElement>("canvas");
     const activateBtn = container.querySelector<HTMLButtonElement>("[data-crest-activate]");
@@ -106,25 +117,54 @@ export function initCrestViewers(
 
     const startPaused = reduceMotion;
     pausedMap.set(container, startPaused);
+    let mountedCtrl: CrestStage3DController | null = null;
+
+    const applyFallbackUi = () => {
+      delete container.dataset.crest3dReady;
+      container.dataset.crest3dError = "true";
+      if (activateBtn) {
+        activateBtn.disabled = false;
+        activateBtn.hidden = false;
+      }
+      if (pauseBtn) pauseBtn.hidden = true;
+      if (resetBtn) resetBtn.hidden = true;
+      setStatus(container, "3D view unavailable. Showing crest image.");
+    };
+
+    const applyReadyUi = () => {
+      if (activateBtn) activateBtn.hidden = true;
+      if (pauseBtn) {
+        pauseBtn.hidden = false;
+        syncPauseButton(pauseBtn, pausedMap.get(container) ?? startPaused);
+      }
+      if (resetBtn) resetBtn.hidden = false;
+      setStatus(container, "3D crest ready. Drag or use arrow keys to rotate.");
+    };
+
+    const handleContextLost = () => {
+      if (disposed || (mountedCtrl && controllers.get(container) !== mountedCtrl)) return;
+      failed.add(container);
+      contextLostContainers.add(container);
+      applyFallbackUi();
+    };
+
+    const handleContextRestored = () => {
+      if (disposed || (mountedCtrl && controllers.get(container) !== mountedCtrl)) return;
+      failed.delete(container);
+      contextLostContainers.delete(container);
+      applyReadyUi();
+      mountedCtrl?.setVisible(visibleMap.get(container) ?? true);
+    };
 
     const showFallback = () => {
       failed.add(container);
+      contextLostContainers.delete(container);
       const ctrl = controllers.get(container);
       if (ctrl) {
         controllers.delete(container);
         ctrl.dispose();
       }
-      if (!disposed) {
-        delete container.dataset.crest3dReady;
-        container.dataset.crest3dError = "true";
-        if (activateBtn) {
-          activateBtn.disabled = false;
-          activateBtn.hidden = false;
-        }
-        if (pauseBtn) pauseBtn.hidden = true;
-        if (resetBtn) resetBtn.hidden = true;
-        setStatus(container, "3D view unavailable. Showing crest image.");
-      }
+      if (!disposed) applyFallbackUi();
     };
 
     try {
@@ -132,21 +172,21 @@ export function initCrestViewers(
       if (disposed) return;
       const ctrl = await mod.mountCrestStage3D(container, canvas, modelUrl, {
         startPaused,
-        onContextLost: showFallback,
+        onContextLost: handleContextLost,
+        onContextRestored: handleContextRestored,
       });
       if (disposed) {
         ctrl.dispose();
         return;
       }
-      ctrl.setVisible(fromClick || (visibleMap.get(container) ?? true));
+      mountedCtrl = ctrl;
       controllers.set(container, ctrl);
-      if (activateBtn) activateBtn.hidden = true;
-      if (pauseBtn) {
-        pauseBtn.hidden = false;
-        syncPauseButton(pauseBtn, startPaused);
+      ctrl.setVisible(fromClick || (visibleMap.get(container) ?? true));
+      if (contextLostContainers.has(container) || container.dataset.crest3dError === "true") {
+        applyFallbackUi();
+      } else {
+        applyReadyUi();
       }
-      if (resetBtn) resetBtn.hidden = false;
-      setStatus(container, "3D crest ready. Drag or use arrow keys to rotate.");
     } catch {
       showFallback();
     } finally {
@@ -247,6 +287,7 @@ export function initCrestViewers(
     observer?.disconnect();
     for (const ctrl of controllers.values()) ctrl.dispose();
     controllers.clear();
+    contextLostContainers.clear();
     loading.clear();
     failed.clear();
     visibleMap.clear();
