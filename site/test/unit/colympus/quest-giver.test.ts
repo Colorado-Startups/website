@@ -30,7 +30,7 @@ describe("HUB_QUESTS data integrity", () => {
 
   it("wires all 10 hubs to the 8 unique Meshy 3D GLB models on disk", () => {
     const models = entries.map(([hub, q]) => {
-      expect(q.model3d, `${hub} model3d`).toMatch(/^\/art\/quests\/[a-z]+\.glb$/);
+      expect(q.model3d, `${hub} model3d`).toMatch(/^\/art\/(?:quests|characters)\/[a-z-]+\.glb$/);
       expect(existsSync(path.join(REPO, "site/public", q.model3d!)), q.model3d).toBe(true);
       return q.model3d!;
     });
@@ -41,7 +41,8 @@ describe("HUB_QUESTS data integrity", () => {
     expect(HUB_QUESTS.startups.model3d).toBe("/art/quests/leaderbeard.glb");
     expect(HUB_QUESTS.investors.model3d).toBe("/art/quests/leaderbeard.glb");
     expect(HUB_QUESTS.contributors.model3d).toBe("/art/quests/leaderbeard.glb");
-    expect(HUB_QUESTS.sponsors.model3d).toBe("/art/quests/linken.glb");
+    expect(HUB_QUESTS.sponsors.model3d).toBe("/art/characters/linken-ocarina.glb");
+    expect(HUB_QUESTS.sponsors.modelYaw).toBe(0.08);
     expect(HUB_QUESTS.mentors.model3d).toBe("/art/quests/assistwen.glb");
     expect(HUB_QUESTS["event-calendar"].model3d).toBe("/art/quests/calendriel.glb");
     expect(HUB_QUESTS.founders.model3d).toBe("/art/quests/guildalf.glb");

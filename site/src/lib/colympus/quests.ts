@@ -28,6 +28,7 @@ export interface HubQuest {
   ctaLabel: string;
   ctaHref: string;
   model3d?: string;
+  modelYaw?: number;
   cameraLookY?: number;
   cameraZoom?: number;
 }
@@ -101,8 +102,9 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     reward: "Community Sponsor Karma",
     ctaLabel: "Meet Linken in Colympus",
     ctaHref: "/linken-app/",
-    model3d: "/art/quests/linken.glb",
-    cameraLookY: 0.52,
+    model3d: "/art/characters/linken-ocarina.glb",
+    modelYaw: 0.08,
+    cameraLookY: 0.72,
     cameraZoom: 0.98,
   },
   mentors: {
