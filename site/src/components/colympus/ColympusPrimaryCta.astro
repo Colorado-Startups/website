@@ -16,12 +16,12 @@ const { character, compact = false, hideMeta = false } = Astro.props;
 {
   compact ? (
     <p class="btn-row" data-colympus-buy>
-      <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
+      <Button variant="primary" href="/colympus/app/">Unlock inside Colympus</Button>
     </p>
   ) : (
     <div class="colympus-cta" data-colympus-cta>
       <p class="btn-row">
-        <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
+        <Button variant="primary" href="/colympus/app/">Unlock inside Colympus</Button>
       </p>
       {
         !hideMeta && (

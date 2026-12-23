@@ -8,7 +8,7 @@ Plain-English, non-blocking guidance for `coloradostartups.org`. Write like a sh
 2. **Founders first.** Write primarily for founders building companies in Colorado. Welcome talent, capital, and service providers without turning pages into vendor directories.
 3. **Colorado as the Open State.** Lead AI tool copy with spinning up your own open-weight model on Cloudflare paired with the character's built-in docs, then connecting the AI apps you already use (like Hermes, OpenCode, and Devin).
 4. **Simple privacy.** Say it plainly: "No one but you sees your data." Detailed privacy and compliance notes live in `/privacy/` and engineering docs, not on product pages.
-5. **One clear action.** Character pages point to one primary CTA ("Unlock inside Colympus" -> `/colympus/`) and a quiet GitHub link. Pricing lives on `/colympus/` and the app stores.
+5. **One clear action.** Character pages point to one primary CTA ("Unlock inside Colympus" -> `/colympus/app/`) and a quiet GitHub link. Pricing lives on `/colympus/app/` and the app stores.
 6. **AI transparency.** Disclose AI agents wherever they appear.
 7. **Real places first.** Seven regions: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera, and Helios Mesa.
 

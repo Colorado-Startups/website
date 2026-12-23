@@ -114,3 +114,11 @@ art: avatars/leaderbeard
 id: gameia-app
 title: Gameia App
 art: avatars/gameia
+
+id: colympus
+title: Colympus
+art: brand/boulder
+
+id: colympus-app
+title: Colympus App Guide
+art: brand/golden

@@ -196,8 +196,8 @@ describe("/linken-app/", () => {
     const heroCtas = [...main.querySelectorAll("[data-colympus-cta] a")];
     expect(heroCtas).toHaveLength(1);
     expect(text(heroCtas[0])).toBe("Unlock inside Colympus");
-    expect(heroCtas[0]?.getAttribute("href")).toBe("/colympus/");
-    expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
+    expect(heroCtas[0]?.getAttribute("href")).toBe("/colympus/app/");
+    expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/app/']"))).toBe("Unlock inside Colympus");
   });
 
   it("orders headings cleanly without skipping a level", () => {

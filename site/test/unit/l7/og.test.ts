@@ -66,6 +66,8 @@ const REQUIRED = [
   "calendriel-app",
   "leaderbeard-app",
   "gameia-app",
+  "colympus",
+  "colympus-app",
   "default",
 ];
 

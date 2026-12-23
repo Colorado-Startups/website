@@ -92,8 +92,8 @@ describe("/legallas-app/ DOM", () => {
     const heroCtas = [...main.querySelectorAll("[data-colympus-cta] a")];
     expect(heroCtas).toHaveLength(1);
     expect(text(heroCtas[0])).toBe("Unlock inside Colympus");
-    expect(heroCtas[0]?.getAttribute("href")).toBe("/colympus/");
-    expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
+    expect(heroCtas[0]?.getAttribute("href")).toBe("/colympus/app/");
+    expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/app/']"))).toBe("Unlock inside Colympus");
     expect(fullText).not.toMatch(/\$99\.99|\$499\.99|\$99 once/);
     expect(fullText).not.toMatch(/sample mode/i);
 
