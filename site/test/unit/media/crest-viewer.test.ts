@@ -341,14 +341,147 @@ describe("initCrestViewers", () => {
     await flushMicrotasks();
     expect(loadStage3D).toHaveBeenCalledTimes(1);
 
-    // Clicking Inspect in 3D disposes the lost controller, retries, and restores offscreen visibility tracking.
+    // Clicking Inspect in 3D mounts ctrlB on a fresh cloned canvas, disposes ctrlA, swaps it in, and tracks visibility.
+    const originalCanvas = stage.querySelector("canvas");
     activateBtn.click();
     await flushMicrotasks();
     expect(ctrlA.dispose).toHaveBeenCalledTimes(1);
     expect(loadStage3D).toHaveBeenCalledTimes(2);
+    expect(stage.querySelector("canvas")).not.toBe(originalCanvas);
     fake.trigger(stage, false);
     expect(ctrlB.setVisible).toHaveBeenCalledWith(false);
     dispose();
+  });
+
+  it("keeps original controller and recovery listener intact when manual retry fails during context loss", async () => {
+    const { document, figure, stage, activateBtn, pauseBtn, resetBtn, status } = setupDom(true);
+    const fake = makeFakeObserverFactory();
+    const originalCanvas = stage.querySelector("canvas");
+    let capturedOnContextLost: (() => void) | undefined;
+    let capturedOnContextRestored: (() => void) | undefined;
+    const ctrlA: CrestStage3DController = {
+      setPaused: vi.fn(),
+      resetView: vi.fn(),
+      nudge: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    };
+    let mounts = 0;
+    const loadStage3D = vi.fn(async () => ({
+      mountCrestStage3D: vi.fn(
+        async (_container: HTMLElement, _canvas: HTMLCanvasElement, _url: string, opts?: CrestStage3DOptions) => {
+          mounts += 1;
+          if (mounts === 1) {
+            capturedOnContextLost = opts?.onContextLost;
+            capturedOnContextRestored = opts?.onContextRestored;
+            return ctrlA;
+          }
+          throw new Error("context still lost");
+        },
+      ),
+    }));
+
+    const dispose = initCrestViewers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: fake.createObserver,
+      loadStage3D,
+    });
+
+    fake.trigger(stage, true);
+    await flushMicrotasks();
+    capturedOnContextLost?.();
+    expect(ctrlA.dispose).not.toHaveBeenCalled();
+
+    activateBtn.click();
+    await flushMicrotasks();
+    expect(loadStage3D).toHaveBeenCalledTimes(2);
+    expect(ctrlA.dispose).not.toHaveBeenCalled();
+    expect(stage.querySelector("canvas")).toBe(originalCanvas);
+    expect(figure.dataset.crest3dError).toBe("true");
+    expect(activateBtn.hidden).toBe(false);
+    expect(activateBtn.disabled).toBe(false);
+    expect(status.textContent).toContain("3D view unavailable");
+
+    capturedOnContextRestored?.();
+    expect(figure.dataset.crest3dError).toBeUndefined();
+    expect(activateBtn.hidden).toBe(true);
+    expect(pauseBtn.hidden).toBe(false);
+    expect(resetBtn.hidden).toBe(false);
+    expect(status.textContent).toContain("3D crest restored");
+
+    dispose();
+    expect(ctrlA.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("disposes in-flight retry controller if original context restores before retry finishes", async () => {
+    const { document, figure, stage, activateBtn, pauseBtn, resetBtn, status } = setupDom(true);
+    const fake = makeFakeObserverFactory();
+    const originalCanvas = stage.querySelector("canvas");
+    let capturedOnContextLost: (() => void) | undefined;
+    let capturedOnContextRestored: (() => void) | undefined;
+    let resolveRetry!: (ctrl: CrestStage3DController) => void;
+    const ctrlA: CrestStage3DController = {
+      setPaused: vi.fn(),
+      resetView: vi.fn(),
+      nudge: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const ctrlB: CrestStage3DController = {
+      setPaused: vi.fn(),
+      resetView: vi.fn(),
+      nudge: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    };
+    let mounts = 0;
+    const loadStage3D = vi.fn(async () => ({
+      mountCrestStage3D: vi.fn(
+        async (_container: HTMLElement, _canvas: HTMLCanvasElement, _url: string, opts?: CrestStage3DOptions) => {
+          mounts += 1;
+          if (mounts === 1) {
+            capturedOnContextLost = opts?.onContextLost;
+            capturedOnContextRestored = opts?.onContextRestored;
+            return ctrlA;
+          }
+          return new Promise<CrestStage3DController>((resolve) => {
+            resolveRetry = resolve;
+          });
+        },
+      ),
+    }));
+
+    const dispose = initCrestViewers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: fake.createObserver,
+      loadStage3D,
+    });
+
+    fake.trigger(stage, true);
+    await flushMicrotasks();
+    capturedOnContextLost?.();
+
+    activateBtn.click();
+    await flushMicrotasks();
+    capturedOnContextRestored?.();
+
+    resolveRetry(ctrlB);
+    await flushMicrotasks();
+
+    expect(ctrlB.dispose).toHaveBeenCalledTimes(1);
+    expect(ctrlA.dispose).not.toHaveBeenCalled();
+    expect(stage.querySelector("canvas")).toBe(originalCanvas);
+    expect(figure.dataset.crest3dReady).toBe("true");
+    expect(figure.dataset.crest3dError).toBeUndefined();
+    expect(activateBtn.hidden).toBe(true);
+    expect(pauseBtn.hidden).toBe(false);
+    expect(resetBtn.hidden).toBe(false);
+    expect(status.textContent).toContain("3D crest restored");
+
+    dispose();
+    expect(ctrlA.dispose).toHaveBeenCalledTimes(1);
   });
 
   it("restores crest controls and announces recovery automatically on onContextRestored", async () => {
