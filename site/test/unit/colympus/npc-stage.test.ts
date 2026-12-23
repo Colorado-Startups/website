@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 
-import { initCharacterNpcs } from "../../../src/components/colympus/npc-stage.client";
+import {
+  initCharacterNpcs,
+  MAX_ACTIVE_WEBGL_CONTEXTS,
+} from "../../../src/components/colympus/npc-stage.client";
 
 const REPO = path.resolve(__dirname, "../../../..");
 
@@ -178,7 +182,7 @@ describe("initCharacterNpcs", () => {
         return { observe: vi.fn(), unobserve: vi.fn(), disconnect };
       },
       loadStage3D: vi.fn(async () => ({
-        mountNpcStage3D: async (el) => {
+        mountNpcStage3D: async (el: HTMLElement) => {
           el.dataset.npc3dReady = "true";
           return { setPointer: vi.fn(), celebrate: vi.fn(), setVisible: vi.fn(), dispose: dispose3d };
         },
@@ -329,5 +333,458 @@ describe("initCharacterNpcs", () => {
     motionListener!({ matches: true });
     expect(dyn.pauseBtn.hidden).toBe(true);
     disposeDyn();
+  });
+
+  function makeMultiDom(items: Array<{ slug: string; instanceId: string }>) {
+    const html = items
+      .map(
+        ({ slug, instanceId }) =>
+          `<div class="npc-stage" data-character-npc="${slug}" data-npc-instance="${instanceId}" role="group" aria-label="Interactive 3D scene of ${slug} (${instanceId})">
+            <a href="/colympus/" class="npc-stage__actor" aria-haspopup="dialog" aria-controls="npc-quest-dialog-${instanceId}" data-npc-open data-npc-model="/art/characters/linken-ocarina.glb">
+              <span class="npc-stage__quest-mark" aria-hidden="true">
+                <svg width="44" height="64" viewBox="0 0 44 64"><defs><linearGradient id="npc-mark-grad-${instanceId}"></linearGradient></defs></svg>
+              </span>
+              <span class="npc-stage__viewport">
+                <canvas class="npc-stage__canvas" aria-hidden="true" data-slot="${instanceId}"></canvas>
+              </span>
+              <span>Quest ${instanceId}</span>
+            </a>
+            <button type="button" data-npc-pause aria-pressed="false">Pause motion</button>
+            <dialog id="npc-quest-dialog-${instanceId}" class="npc-parchment" data-npc-dialog hidden aria-labelledby="npc-quest-title-${instanceId}">
+              <p id="npc-quest-title-${instanceId}">Quest Title ${instanceId}</p>
+              <button type="button" data-npc-close>Decline</button>
+            </dialog>
+          </div>`,
+      )
+      .join("\n");
+    const doc = new DOMParser().parseFromString(`<main>${html}</main>`, "text/html");
+    const stages = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const dialogs = [...doc.querySelectorAll<HTMLDialogElement>("[data-npc-dialog]")];
+    const openBtns = [...doc.querySelectorAll<HTMLAnchorElement>("[data-npc-open]")];
+    const closeBtns = [...doc.querySelectorAll<HTMLButtonElement>("[data-npc-close]")];
+    const pauseBtns = [...doc.querySelectorAll<HTMLButtonElement>("[data-npc-pause]")];
+    return { document: doc, stages, dialogs, openBtns, closeBtns, pauseBtns };
+  }
+
+  async function flushMicrotasks(count = 10) {
+    for (let i = 0; i < count; i += 1) await Promise.resolve();
+  }
+
+  it("supports multiple instances sharing the same slug with zero duplicate IDs and independent dialogs", async () => {
+    const { document, dialogs, openBtns, closeBtns } = makeMultiDom([
+      { slug: "gameia", instanceId: "home-hero" },
+      { slug: "gameia", instanceId: "home-mcp" },
+    ]);
+
+    const ids = [...document.querySelectorAll("[id]")].map((el) => el.id);
+    expect(ids.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+      loadStage3D: vi.fn(),
+    });
+
+    expect(openBtns[0]!.getAttribute("aria-controls")).toBe("npc-quest-dialog-home-hero");
+    expect(openBtns[1]!.getAttribute("aria-controls")).toBe("npc-quest-dialog-home-mcp");
+
+    openBtns[0]!.click();
+    expect(dialogs[0]!.hidden).toBe(false);
+    expect(dialogs[0]!.hasAttribute("open")).toBe(true);
+    expect(dialogs[1]!.hidden).toBe(true);
+    expect(dialogs[1]!.hasAttribute("open")).toBe(false);
+
+    openBtns[1]!.click();
+    expect(dialogs[1]!.hidden).toBe(false);
+    expect(dialogs[1]!.hasAttribute("open")).toBe(true);
+
+    closeBtns[0]!.click();
+    expect(dialogs[0]!.hidden).toBe(true);
+    expect(dialogs[1]!.hidden).toBe(false);
+
+    closeBtns[1]!.click();
+    expect(dialogs[1]!.hidden).toBe(true);
+
+    const axeResults = await axe.run(document.body, {
+      runOnly: {
+        type: "rule",
+        values: ["duplicate-id", "duplicate-id-active", "duplicate-id-aria"],
+      },
+    });
+    expect(axeResults.violations).toEqual([]);
+
+    dispose();
+  });
+
+  it("caps active WebGL controllers via LRU eviction across 6 stages and cleanly replaces canvases on remount", async () => {
+    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(2);
+    const { document, stages } = makeMultiDom(
+      [1, 2, 3, 4, 5, 6].map((n) => ({ slug: `char-${n}`, instanceId: `inst-${n}` })),
+    );
+
+    const active = new Set<HTMLElement>();
+    let maxObserved = 0;
+    const records: Array<{
+      stage: HTMLElement;
+      canvas: HTMLCanvasElement;
+      dispose: ReturnType<typeof vi.fn>;
+      setVisible: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => ({
+        mountNpcStage3D: async (el: HTMLElement, canvas: HTMLCanvasElement) => {
+          el.dataset.npc3dReady = "true";
+          active.add(el);
+          maxObserved = Math.max(maxObserved, active.size);
+          const setVisible = vi.fn();
+          const disposeCtrl = vi.fn(() => {
+            active.delete(el);
+          });
+          records.push({ stage: el, canvas, dispose: disposeCtrl, setVisible });
+          return { setPointer: vi.fn(), celebrate: vi.fn(), setVisible, dispose: disposeCtrl };
+        },
+      })),
+    });
+
+    const stage1InitialCanvas = stages[0]!.querySelector<HTMLCanvasElement>("canvas")!;
+
+    // Mount stage 1 and stage 2.
+    observerCb!([{ target: stages[0]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    observerCb!([{ target: stages[1]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    expect(active.size).toBe(2);
+    expect(stages[0]!.dataset.npc3dReady).toBe("true");
+    expect(stages[1]!.dataset.npc3dReady).toBe("true");
+
+    // Scroll stage 1 out and stage 3 in: stage 1 is evicted with canvas replaced.
+    observerCb!([{ target: stages[0]!, isIntersecting: false }]);
+    observerCb!([{ target: stages[2]!, isIntersecting: true }]);
+    await flushMicrotasks();
+
+    expect(active.size).toBe(2);
+    expect(records[0]!.dispose).toHaveBeenCalledTimes(1);
+    expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
+    const stage1FreshCanvas = stages[0]!.querySelector<HTMLCanvasElement>("canvas")!;
+    expect(stage1FreshCanvas).not.toBe(stage1InitialCanvas);
+    expect(stage1FreshCanvas.className).toBe("npc-stage__canvas");
+    expect(stage1FreshCanvas.getAttribute("aria-hidden")).toBe("true");
+    expect(stage1FreshCanvas.getAttribute("data-slot")).toBe("inst-1");
+
+    // Cycle through stages 4, 5, 6 while scrolling earlier ones off-screen.
+    for (let i = 3; i < 6; i += 1) {
+      observerCb!([{ target: stages[i - 2]!, isIntersecting: false }]);
+      observerCb!([{ target: stages[i]!, isIntersecting: true }]);
+      await flushMicrotasks();
+      expect(active.size).toBeLessThanOrEqual(2);
+    }
+
+    // Scroll stage 6 off-screen so both active stages (5 and 6) are off-screen.
+    observerCb!([{ target: stages[4]!, isIntersecting: false }]);
+    observerCb!([{ target: stages[5]!, isIntersecting: false }]);
+
+    // Touch stage 5 by bringing it briefly back into view so stage 6 becomes LRU off-screen.
+    observerCb!([{ target: stages[4]!, isIntersecting: true }]);
+    observerCb!([{ target: stages[4]!, isIntersecting: false }]);
+
+    // Scroll stage 1 back into view: remounts on fresh canvas and evicts LRU off-screen stage 6.
+    observerCb!([{ target: stages[0]!, isIntersecting: true }]);
+    await flushMicrotasks();
+
+    expect(maxObserved).toBe(2);
+    expect(active.size).toBe(2);
+    expect(active.has(stages[0]!)).toBe(true);
+    expect(active.has(stages[4]!)).toBe(true);
+    expect(active.has(stages[5]!)).toBe(false);
+    expect(stages[5]!.dataset.npc3dReady).toBeUndefined();
+    expect(records[records.length - 1]!.canvas).toBe(stage1FreshCanvas);
+
+    dispose();
+    expect(active.size).toBe(0);
+  });
+
+  it("evicts gracefully when paused and reduced-motion interacts with LRU pool remount", async () => {
+    const { document, stages, pauseBtns } = makeMultiDom([
+      { slug: "a", instanceId: "a" },
+      { slug: "b", instanceId: "b" },
+      { slug: "c", instanceId: "c" },
+    ]);
+
+    const active = new Set<HTMLElement>();
+    let motionListener: ((e: { matches: boolean }) => void) | null = null;
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: (_type, listener) => {
+          motionListener = listener;
+        },
+        removeEventListener: vi.fn(),
+      }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => ({
+        mountNpcStage3D: async (el: HTMLElement) => {
+          el.dataset.npc3dReady = "true";
+          active.add(el);
+          return {
+            setPointer: vi.fn(),
+            celebrate: vi.fn(),
+            setVisible: vi.fn(),
+            dispose: () => {
+              active.delete(el);
+            },
+          };
+        },
+      })),
+    });
+
+    // Mount a and b, pause a, then mount c (evicting a).
+    observerCb!([{ target: stages[0]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    observerCb!([{ target: stages[1]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    pauseBtns[0]!.click();
+    observerCb!([{ target: stages[2]!, isIntersecting: true }]);
+    await flushMicrotasks();
+
+    expect(active.size).toBe(2);
+    expect(active.has(stages[0]!)).toBe(false);
+    expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
+
+    // Resume a while still visible: remounts cleanly and keeps pool capped at 2.
+    const canvasBeforeResume = stages[0]!.querySelector<HTMLCanvasElement>("canvas")!;
+    pauseBtns[0]!.click();
+    await flushMicrotasks();
+    expect(active.size).toBe(2);
+    expect(active.has(stages[0]!)).toBe(true);
+    expect(stages[0]!.dataset.npc3dReady).toBe("true");
+    expect(stages[0]!.querySelector<HTMLCanvasElement>("canvas")).toBe(canvasBeforeResume);
+
+    // Switching to reduced motion evicts every active stage and replaces canvases.
+    const canvasBeforeReduce = stages[0]!.querySelector<HTMLCanvasElement>("canvas")!;
+    motionListener!({ matches: true });
+    expect(active.size).toBe(0);
+    expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
+    expect(stages[0]!.querySelector<HTMLCanvasElement>("canvas")).not.toBe(canvasBeforeReduce);
+
+    dispose();
+  });
+
+  it("serializes simultaneous mounts so concurrent mounted plus mounting WebGL contexts never exceed 2", async () => {
+    const { document, stages, pauseBtns } = makeMultiDom([
+      { slug: "s1", instanceId: "s1" },
+      { slug: "s2", instanceId: "s2" },
+      { slug: "s3", instanceId: "s3" },
+    ]);
+
+    const resolvers = new Map<
+      HTMLElement,
+      (ctrl: {
+        setPointer: () => void;
+        celebrate: () => void;
+        setVisible: (v: boolean) => void;
+        dispose: () => void;
+      }) => void
+    >();
+    const active = new Set<HTMLElement>();
+    const inFlight = new Set<HTMLElement>();
+    const mountCalls: HTMLElement[] = [];
+    let peakContexts = 0;
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const recordPeak = () => {
+      peakContexts = Math.max(peakContexts, active.size + inFlight.size);
+    };
+
+    const resolveStage = (s: HTMLElement) => {
+      const resolve = resolvers.get(s);
+      expect(resolve).toBeDefined();
+      inFlight.delete(s);
+      s.dataset.npc3dReady = "true";
+      active.add(s);
+      recordPeak();
+      resolve!({
+        setPointer: vi.fn(),
+        celebrate: vi.fn(),
+        setVisible: vi.fn(),
+        dispose: () => {
+          active.delete(s);
+        },
+      });
+    };
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => ({
+        mountNpcStage3D: (el: HTMLElement) => {
+          mountCalls.push(el);
+          inFlight.add(el);
+          recordPeak();
+          return new Promise<{
+            setPointer: () => void;
+            celebrate: () => void;
+            setVisible: (v: boolean) => void;
+            dispose: () => void;
+          }>((resolve) => {
+            resolvers.set(el, resolve);
+          });
+        },
+      })),
+    });
+
+    // All 3 intersect simultaneously: only s1 starts mounting first.
+    observerCb!([
+      { target: stages[0]!, isIntersecting: true },
+      { target: stages[1]!, isIntersecting: true },
+      { target: stages[2]!, isIntersecting: true },
+    ]);
+    await flushMicrotasks(4);
+    expect(mountCalls).toEqual([stages[0]!]);
+    expect(active.size + inFlight.size).toBe(1);
+
+    // Pause s3 while queued: once s1 and s2 fill the pool, s3 is skipped without mounting.
+    pauseBtns[2]!.click();
+
+    resolveStage(stages[0]!);
+    await flushMicrotasks(6);
+    expect(mountCalls).toEqual([stages[0]!, stages[1]!]);
+    expect(active.size + inFlight.size).toBe(2);
+
+    resolveStage(stages[1]!);
+    await flushMicrotasks(6);
+    expect(mountCalls).toEqual([stages[0]!, stages[1]!]);
+    expect(active.size).toBe(2);
+    expect(peakContexts).toBe(2);
+
+    // Unpause s3: s1 is evicted BEFORE s3 calls mountNpcStage3D, keeping peak at 2.
+    pauseBtns[2]!.click();
+    await flushMicrotasks(6);
+    expect(mountCalls).toEqual([stages[0]!, stages[1]!, stages[2]!]);
+    expect(active.has(stages[0]!)).toBe(false);
+    expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
+    expect(active.size + inFlight.size).toBe(2);
+    expect(peakContexts).toBe(2);
+
+    resolveStage(stages[2]!);
+    await flushMicrotasks(6);
+    expect(active.size).toBe(2);
+    expect(peakContexts).toBe(2);
+
+    dispose();
+  });
+
+  it("does not evict active stages if loadStage3D fails for an incoming stage", async () => {
+    const { document, stages } = makeMultiDom([
+      { slug: "s1", instanceId: "s1" },
+      { slug: "s2", instanceId: "s2" },
+      { slug: "s3", instanceId: "s3" },
+    ]);
+
+    const active = new Set<HTMLElement>();
+    let calls = 0;
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => {
+        calls += 1;
+        if (calls === 3) throw new Error("chunk fetch failed");
+        return {
+          mountNpcStage3D: async (el: HTMLElement) => {
+            el.dataset.npc3dReady = "true";
+            active.add(el);
+            return {
+              setPointer: vi.fn(),
+              celebrate: vi.fn(),
+              setVisible: vi.fn(),
+              dispose: () => {
+                active.delete(el);
+              },
+            };
+          },
+        };
+      }),
+    });
+
+    observerCb!([{ target: stages[0]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    observerCb!([{ target: stages[1]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    expect(active.size).toBe(2);
+
+    observerCb!([{ target: stages[2]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    expect(active.size).toBe(2);
+    expect(active.has(stages[0]!)).toBe(true);
+    expect(active.has(stages[1]!)).toBe(true);
+    expect(stages[2]!.dataset.npc3dError).toBe("true");
+
+    dispose();
+  });
+});
+
+describe("CharacterNpcStage component and runtime contracts", () => {
+  it("supports instanceId, safe css posterMode without img, quest-body slot, inlinePanel, and modal scroll containment", () => {
+    const astroSource = readFileSync(
+      path.join(REPO, "site/src/components/colympus/CharacterNpcStage.astro"),
+      "utf8",
+    );
+    expect(astroSource).toContain("instanceId?: string;");
+    expect(astroSource).toContain("data-npc-instance={id}");
+    expect(astroSource).toContain('posterMode?: "img" | "css";');
+    expect(astroSource).toContain("SAFE_POSTER_SRC_RE = /^\\/art\\/[A-Za-z0-9._\\-\\/]+$/;");
+    expect(astroSource).toContain('src.split("/").includes("..")');
+    expect(astroSource).toContain('<slot name="quest-body" />');
+    expect(astroSource).toContain('<slot name="quest-inline" />');
+    expect(astroSource).toContain("inlinePanel?: boolean;");
+    expect(astroSource).toContain(".npc-parchment:modal");
+    expect(astroSource).toContain("overscroll-behavior: contain;");
+    expect(astroSource).toContain("overflow: hidden;");
+    expect(astroSource).toContain("background-image: var(--npc-poster-url);");
+    expect(astroSource).toContain("background-size: contain;");
+    expect(astroSource).toContain("background-repeat: no-repeat;");
+    expect(astroSource).toContain(".npc-stage__fallback--css.npc-stage__fallback--medallion");
+
+    const cssBranchMatch = astroSource.match(
+      /posterMode === "css" \? \(([\s\S]*?)\) : \(/,
+    );
+    expect(cssBranchMatch).not.toBeNull();
+    expect(cssBranchMatch![1]).not.toContain("<img");
+    expect(cssBranchMatch![1]).toContain("npc-stage__fallback--css");
+
+    const clientSource = readFileSync(
+      path.join(REPO, "site/src/components/colympus/npc-stage.client.ts"),
+      "utf8",
+    );
+    expect(clientSource).not.toMatch(/^\s*import\s+.*from\s+["']three["']/m);
+
+    const runtime3dSource = readFileSync(
+      path.join(REPO, "site/src/components/colympus/npc-stage-3d.ts"),
+      "utf8",
+    );
+    expect(runtime3dSource).toContain('getExtension?.("WEBGL_lose_context")?.loseContext?.()');
   });
 });

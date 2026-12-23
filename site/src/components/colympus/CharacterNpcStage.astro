@@ -6,11 +6,14 @@ import type { NpcPropId } from "./npc-props";
 
 interface Props {
   slug: string;
+  instanceId?: string;
   name: string;
   title: string;
   modelUrl: string;
   posterSrc: string;
   posterStyle?: "cutout" | "medallion";
+  posterMode?: "img" | "css";
+  inlinePanel?: boolean;
   dialogAvatarSrc?: string;
   dialogAvatarAlt: string;
   questTitle: string;
@@ -30,11 +33,14 @@ interface Props {
 
 const {
   slug,
+  instanceId,
   name,
   title,
   modelUrl,
   posterSrc,
   posterStyle = "cutout",
+  posterMode = "img",
+  inlinePanel = false,
   dialogAvatarSrc = posterSrc,
   dialogAvatarAlt,
   questTitle,
@@ -52,13 +58,25 @@ const {
   cameraZ,
 } = Astro.props;
 
-const titleId = `npc-quest-title-${slug}`;
-const dialogId = `npc-quest-dialog-${slug}`;
-const markGradId = `npc-mark-grad-${slug}`;
+const SAFE_POSTER_SRC_RE = /^\/art\/[A-Za-z0-9._\-\/]+$/;
+const hasDotDotSegment = (src: string) => src.split("/").includes("..");
+const safePosterSrc =
+  posterMode === "css" && SAFE_POSTER_SRC_RE.test(posterSrc) && !hasDotDotSegment(posterSrc)
+    ? posterSrc
+    : "";
+if (posterMode === "css" && !safePosterSrc) {
+  throw new Error(`Invalid posterSrc for posterMode="css": ${posterSrc}`);
+}
+
+const id = instanceId ?? slug;
+const titleId = `npc-quest-title-${id}`;
+const dialogId = `npc-quest-dialog-${id}`;
+const markGradId = `npc-mark-grad-${id}`;
+const hasQuestBodySlot = Astro.slots.has("quest-body");
 const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
 ---
 
-<div class="npc-stage" data-character-npc={slug} role="group" aria-label={sceneLabel}>
+<div class="npc-stage" data-character-npc={slug} data-npc-instance={id} role="group" aria-label={sceneLabel}>
   <a
     href={ctaHref}
     class="npc-stage__actor"
@@ -100,16 +118,24 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
 
     <span class="npc-stage__viewport">
       <canvas class="npc-stage__canvas" aria-hidden="true"></canvas>
-      <img
-        class:list={["npc-stage__fallback", posterStyle === "medallion" && "npc-stage__fallback--medallion"]}
-        src={posterSrc}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        width="220"
-        height="220"
-      />
+      {posterMode === "css" ? (
+        <span
+          class:list={["npc-stage__fallback", "npc-stage__fallback--css", posterStyle === "medallion" && "npc-stage__fallback--medallion"]}
+          style={`--npc-poster-url: url("${safePosterSrc}")`}
+          aria-hidden="true"
+        ></span>
+      ) : (
+        <img
+          class:list={["npc-stage__fallback", posterStyle === "medallion" && "npc-stage__fallback--medallion"]}
+          src={posterSrc}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          width="220"
+          height="220"
+        />
+      )}
     </span>
 
     <span class="npc-stage__plate">
@@ -127,6 +153,12 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
   >
     Pause motion
   </button>
+
+  {inlinePanel && (
+    <div class="npc-stage__inline-panel">
+      <slot name="quest-inline" />
+    </div>
+  )}
 
   <dialog id={dialogId} class="npc-parchment" data-npc-dialog hidden aria-labelledby={titleId}>
     <div class="npc-parchment__sheet">
@@ -161,18 +193,24 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
       </div>
 
       <div class="npc-parchment__content">
-        <div class="npc-parchment__block">
-          <p class="npc-parchment__label">The Task</p>
-          <p class="npc-parchment__text">{questTask}</p>
-        </div>
-        <div class="npc-parchment__block">
-          <p class="npc-parchment__label">Why Do It</p>
-          <p class="npc-parchment__text">{questWhy}</p>
-          <p class="npc-parchment__reward">
-            <span class="npc-parchment__reward-key">Reward</span>{" "}
-            <span class="npc-parchment__reward-val">{questReward}</span>
-          </p>
-        </div>
+        {hasQuestBodySlot ? (
+          <slot name="quest-body" />
+        ) : (
+          <>
+            <div class="npc-parchment__block">
+              <p class="npc-parchment__label">The Task</p>
+              <p class="npc-parchment__text">{questTask}</p>
+            </div>
+            <div class="npc-parchment__block">
+              <p class="npc-parchment__label">Why Do It</p>
+              <p class="npc-parchment__text">{questWhy}</p>
+              <p class="npc-parchment__reward">
+                <span class="npc-parchment__reward-key">Reward</span>{" "}
+                <span class="npc-parchment__reward-val">{questReward}</span>
+              </p>
+            </div>
+          </>
+        )}
       </div>
 
       <div class="npc-parchment__foot">
@@ -322,6 +360,16 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     pointer-events: none;
   }
 
+  .npc-stage__fallback--css {
+    display: block;
+    inline-size: min(16rem, 75%);
+    block-size: 92%;
+    background-image: var(--npc-poster-url);
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
   .npc-stage__fallback--medallion {
     inline-size: 13.75rem;
     block-size: 13.75rem;
@@ -330,6 +378,11 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     border-radius: 50%;
     object-fit: cover;
     box-shadow: 0 0 0 var(--line-bold) var(--c-accent), var(--sh-glow);
+  }
+
+  .npc-stage__fallback--css.npc-stage__fallback--medallion {
+    background-size: cover;
+    background-position: center;
   }
 
   .npc-stage__actor[data-npc3d-ready="true"] .npc-stage__canvas {
@@ -377,6 +430,10 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     font-weight: 700;
   }
 
+  .npc-stage__inline-panel {
+    inline-size: 100%;
+  }
+
   /* High-tech sunlit quest parchment dialog */
   .npc-parchment {
     max-inline-size: min(36rem, calc(100vw - 2rem));
@@ -393,9 +450,15 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     display: none;
   }
 
+  .npc-parchment:modal {
+    overscroll-behavior: contain;
+  }
+
   .npc-parchment::backdrop {
     background: color-mix(in oklab, var(--c-text) 56%, transparent);
     backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   .npc-parchment__sheet {
