@@ -202,7 +202,7 @@ test.describe("served art carries its provenance", () => {
         const page = await context.newPage();
         const bodies = new Map<string, Promise<Buffer>>();
         page.on("response", (r) => {
-          if (r.url().endsWith(".webp")) bodies.set(r.url(), r.body());
+          if (new URL(r.url()).pathname.endsWith(".webp")) bodies.set(r.url(), r.body());
         });
         await page.goto(path);
         await page.locator(ART).evaluateAll((imgs) => imgs.forEach((i) => ((i as HTMLImageElement).loading = "eager")));
