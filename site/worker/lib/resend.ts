@@ -10,6 +10,7 @@ export const RESEND_TIMEOUT_MS = 8000;
 export const RESEND_USER_AGENT = "coloradostartups-site/1.0";
 export const RESEND_DEFAULT_FROM = "Colorado Startups <forms@email.coloradostartups.org>";
 export const RESEND_REPLY_TO = "info@coloradostartups.org";
+export const RESEND_FREE_CONTACT_CAP = 950;
 
 export type ResendOutcome = "ok" | "invalid" | "unavailable" | "delivery";
 
@@ -175,5 +176,224 @@ export function buildSlackInviteEmail(
     `<p>Read the <a href="${htmlCoc}">Code of Conduct</a>. Questions or help: <a href="mailto:${htmlReply}">${htmlReply}</a>.</p>`,
   ].join("\n");
 
+  return { subject, text, html };
+}
+
+export interface GuardedResendContactInput {
+  memberId: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  optedIn: boolean;
+}
+
+export type GuardedResendSyncStatus = "synced" | "cap_deferred" | "suppressed" | "skipped" | "error";
+
+async function emailSha256Hex(email: string): Promise<string> {
+  const normalized = email.replace(/[\r\n]+/g, " ").trim().toLowerCase();
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Syncs a live opted-in community member to Resend Contacts behind the
+ * $0 free-tier guard (RESEND_FREE_CONTACT_CAP = 950). Respects the
+ * append-only email_suppressions table, skips external POST when the count of
+ * already-synced members reaches the cap for a not-yet-synced member, and logs
+ * counts or HTTP statuses only (never PII or response bodies).
+ */
+export async function syncResendContactGuarded(
+  db: D1Database,
+  env: Pick<Env, "RESEND_API_KEY" | "RESEND_AUDIENCE_ID">,
+  input: GuardedResendContactInput,
+  now: Date = new Date(),
+): Promise<GuardedResendSyncStatus> {
+  const nowIso = now.toISOString();
+  if (!input.optedIn) {
+    return "skipped";
+  }
+
+  const hash = await emailSha256Hex(input.email);
+  const suppressed = await db
+    .prepare("SELECT 1 AS hit FROM email_suppressions WHERE email_sha256 = ?")
+    .bind(hash)
+    .first<{ hit: number }>();
+  if (suppressed) {
+    await db
+      .prepare("UPDATE community_members SET resend_sync_status = 'suppressed', updated_at = ? WHERE id = ?")
+      .bind(nowIso, input.memberId)
+      .run();
+    return "suppressed";
+  }
+
+  const current = await db
+    .prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+    .bind(input.memberId)
+    .first<{ resend_sync_status: string }>();
+  const alreadySynced = current?.resend_sync_status === "synced";
+
+  if (!env.RESEND_API_KEY || !env.RESEND_AUDIENCE_ID) {
+    return "skipped";
+  }
+
+  if (!alreadySynced) {
+    const row = await db
+      .prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_sync_status = 'synced'")
+      .first<{ n: number }>();
+    const syncedCount = row?.n ?? 0;
+    if (syncedCount >= RESEND_FREE_CONTACT_CAP) {
+      await db
+        .prepare("UPDATE community_members SET resend_sync_status = 'cap_deferred', updated_at = ? WHERE id = ?")
+        .bind(nowIso, input.memberId)
+        .run();
+      // Count-only notice: never log email or member identifier.
+      console.warn(`resend contact sync deferred at free cap: synced=${syncedCount} cap=${RESEND_FREE_CONTACT_CAP}`);
+      return "cap_deferred";
+    }
+  }
+
+  const body: Record<string, string | boolean | { id: string }[]> = {
+    email: input.email.replace(/[\r\n]+/g, " ").trim().toLowerCase(),
+    unsubscribed: false,
+    segments: [{ id: env.RESEND_AUDIENCE_ID }],
+  };
+  if (input.firstName) body.first_name = input.firstName;
+  if (input.lastName) body.last_name = input.lastName;
+
+  try {
+    const res = await fetch(`${RESEND_API}/contacts`, {
+      method: "POST",
+      headers: resendHeaders(env.RESEND_API_KEY),
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+    const outcome = resendStatusOutcome(res.status);
+    if (outcome !== "ok") {
+      // Status only: Resend error bodies can echo the email address.
+      console.error(`resend contacts failed: HTTP ${res.status}`);
+      await db
+        .prepare("UPDATE community_members SET resend_sync_status = 'error', updated_at = ? WHERE id = ?")
+        .bind(nowIso, input.memberId)
+        .run();
+      return "error";
+    }
+    let contactId: string | null = null;
+    try {
+      const data = (await res.json()) as { id?: unknown };
+      if (typeof data?.id === "string" && data.id.length > 0 && data.id.length <= 128) {
+        contactId = data.id;
+      }
+    } catch {
+      contactId = null;
+    }
+    await db
+      .prepare(
+        "UPDATE community_members SET resend_sync_status = 'synced', resend_synced_at = ?, resend_contact_id = COALESCE(?, resend_contact_id), updated_at = ? WHERE id = ?",
+      )
+      .bind(nowIso, contactId, nowIso, input.memberId)
+      .run();
+    return "synced";
+  } catch (err) {
+    console.error("resend contacts unreachable:", err instanceof Error ? err.name : "error");
+    await db
+      .prepare("UPDATE community_members SET resend_sync_status = 'error', updated_at = ? WHERE id = ?")
+      .bind(nowIso, input.memberId)
+      .run();
+    return "error";
+  }
+}
+
+/** Builds an escaped plain-text and HTML email verification message. */
+export function buildVerifyEmail(
+  verifyUrl: string,
+  displayName?: string,
+): { subject: string; text: string; html: string } {
+  const safeName = (displayName ?? "").trim() || "there";
+  const subject = "Verify your Colorado Startups email";
+  const text = [
+    `Hi ${safeName},`,
+    "",
+    "Please verify your email address for your Colorado Startups account:",
+    verifyUrl,
+    "",
+    "This link expires in 1 hour. If you did not create an account, you can ignore this email.",
+    "",
+    `Questions or help: ${RESEND_REPLY_TO}`,
+  ].join("\n");
+  const htmlName = escapeHtml(safeName);
+  const htmlUrl = escapeHtml(verifyUrl);
+  const htmlReply = escapeHtml(RESEND_REPLY_TO);
+  const html = [
+    `<p>Hi ${htmlName},</p>`,
+    `<p>Please verify your email address for your Colorado Startups account:</p>`,
+    `<p><a href="${htmlUrl}">Verify my email</a></p>`,
+    `<p>If the button does not open, paste this link into your browser:<br>${htmlUrl}</p>`,
+    `<p>This link expires in 1 hour. If you did not create an account, you can ignore this email.</p>`,
+    `<p>Questions or help: <a href="mailto:${htmlReply}">${htmlReply}</a>.</p>`,
+  ].join("\n");
+  return { subject, text, html };
+}
+
+/** Builds an escaped plain-text and HTML magic sign-in email. */
+export function buildMagicLoginEmail(
+  loginUrl: string,
+  displayName?: string,
+): { subject: string; text: string; html: string } {
+  const safeName = (displayName ?? "").trim() || "there";
+  const subject = "Your Colorado Startups sign-in link";
+  const text = [
+    `Hi ${safeName},`,
+    "",
+    "Use this one-time link to sign in to your Colorado Startups account:",
+    loginUrl,
+    "",
+    "This link expires in 1 hour. If you did not request it, you can ignore this email.",
+    "",
+    `Questions or help: ${RESEND_REPLY_TO}`,
+  ].join("\n");
+  const htmlName = escapeHtml(safeName);
+  const htmlUrl = escapeHtml(loginUrl);
+  const htmlReply = escapeHtml(RESEND_REPLY_TO);
+  const html = [
+    `<p>Hi ${htmlName},</p>`,
+    `<p>Use this one-time link to sign in to your Colorado Startups account:</p>`,
+    `<p><a href="${htmlUrl}">Sign in to Colorado Startups</a></p>`,
+    `<p>If the button does not open, paste this link into your browser:<br>${htmlUrl}</p>`,
+    `<p>This link expires in 1 hour. If you did not request it, you can ignore this email.</p>`,
+    `<p>Questions or help: <a href="mailto:${htmlReply}">${htmlReply}</a>.</p>`,
+  ].join("\n");
+  return { subject, text, html };
+}
+
+/** Builds an escaped plain-text and HTML password reset email. */
+export function buildPasswordResetEmail(
+  resetUrl: string,
+  displayName?: string,
+): { subject: string; text: string; html: string } {
+  const safeName = (displayName ?? "").trim() || "there";
+  const subject = "Reset your Colorado Startups password";
+  const text = [
+    `Hi ${safeName},`,
+    "",
+    "Use this one-time link to reset your Colorado Startups password:",
+    resetUrl,
+    "",
+    "This link expires in 1 hour. Resetting your password signs out all existing sessions.",
+    "If you did not request a password reset, you can ignore this email.",
+    "",
+    `Questions or help: ${RESEND_REPLY_TO}`,
+  ].join("\n");
+  const htmlName = escapeHtml(safeName);
+  const htmlUrl = escapeHtml(resetUrl);
+  const htmlReply = escapeHtml(RESEND_REPLY_TO);
+  const html = [
+    `<p>Hi ${htmlName},</p>`,
+    `<p>Use this one-time link to reset your Colorado Startups password:</p>`,
+    `<p><a href="${htmlUrl}">Reset my password</a></p>`,
+    `<p>If the button does not open, paste this link into your browser:<br>${htmlUrl}</p>`,
+    `<p>This link expires in 1 hour. Resetting your password signs out all existing sessions.</p>`,
+    `<p>If you did not request a password reset, you can ignore this email.</p>`,
+    `<p>Questions or help: <a href="mailto:${htmlReply}">${htmlReply}</a>.</p>`,
+  ].join("\n");
   return { subject, text, html };
 }
