@@ -66,6 +66,10 @@ describe("/colympus/ DOM", () => {
       expect(fullText, term).toContain(term);
     }
 
+    const capabilitiesText = text(main.querySelector("[data-capabilities]"));
+    expect(capabilitiesText).toContain("Only you see your data.");
+    expect(capabilitiesText).not.toMatch(/non-PRC|\b19\s+.*hosts/i);
+
     const hrefs = [...main.querySelectorAll("a[href]")].map((a) => a.getAttribute("href") ?? "");
     expect(hrefs).toContain("/support/");
     expect(hrefs).toContain("/privacy/#colympus-desktop-app");
