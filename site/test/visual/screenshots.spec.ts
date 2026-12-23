@@ -63,7 +63,9 @@ for (const scheme of SCHEMES) {
         // The system setting the page reads through prefers-color-scheme.
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 900 });
-        const response = await page.goto(route, { waitUntil: "networkidle" });
+        // Routes with background fetches or hydration (such as /leaderboard/)
+        // can keep the network busy past load; use bounded readiness checks.
+        const response = await page.goto(route, { waitUntil: "load" });
         expect(response?.status() ?? 0, `${route} should answer with a page`).toBeLessThan(400);
         // Scroll once to the bottom, so lazy images below the fold load.
         await page.evaluate(async () => {
@@ -73,10 +75,20 @@ for (const scheme of SCHEMES) {
           }
           window.scrollTo(0, 0);
         });
-        await page.waitForLoadState("networkidle");
-        // A live map (ColoradoMap) draws its tiles after the network goes quiet; wait for it, at most 20 s.
+        // Wait for visible images triggered by scrolling to finish loading, bounded so a slow asset never stalls the run.
+        await page
+          .waitForFunction(
+            () => Array.from(document.images).every((img) => img.complete || img.getClientRects().length === 0),
+            null,
+            { timeout: 10_000 },
+          )
+          .catch(() => undefined);
+        // A live map (ColoradoMap) draws its tiles after load; wait for it, at most 20 s.
         await page.waitForFunction(() => !document.querySelector('[data-map="loading"]'), null, { timeout: 20_000 }).catch(() => undefined);
-        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+        });
         const file = fileName(route, width, scheme);
         await page.screenshot({ path: path.join(OUT, file), fullPage: true, animations: "disabled" });
         if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- \`${route}\` at ${width} px, ${scheme}: \`${file}\`\n`);

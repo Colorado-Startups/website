@@ -31,7 +31,7 @@
 // Binds 127.0.0.1 by default, NOT localhost, so the listening stack and the
 // address Playwright probes cannot disagree about IPv4 versus IPv6.
 
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,7 +50,7 @@ const HOST = flag("host", "127.0.0.1");
 
 // Only the types the built site actually serves. Anything else falls back to
 // application/octet-stream, which browsers download rather than mis-execute.
-const TYPES = {
+export const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -73,8 +73,9 @@ const TYPES = {
   ".zip": "application/zip",
   ".ics": "text/calendar; charset=utf-8",
   ".webmanifest": "application/manifest+json",
+  ".wasm": "application/wasm",
 };
-const contentType = (path) => {
+export const contentType = (path) => {
   const dot = path.lastIndexOf(".");
   return (dot === -1 ? undefined : TYPES[path.slice(dot).toLowerCase()]) ?? "application/octet-stream";
 };
@@ -108,57 +109,63 @@ const sendFile = (res, file, status) => {
   createReadStream(file).pipe(res);
 };
 
-const server = createServer((req, res) => {
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    res.writeHead(405, { allow: "GET, HEAD" }).end();
-    return;
-  }
+const isMain =
+  Boolean(process.argv[1]) &&
+  realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
 
-  const { pathname } = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
-
-  const file = resolveFile(pathname);
-  if (file) {
-    sendFile(res, file, 200);
-    return;
-  }
-
-  // trailingSlash: "always". A bare directory path is a redirect, not a 404,
-  // which is how the deployed site behaves too.
-  if (!pathname.endsWith("/") && resolveFile(pathname + "/")) {
-    res.writeHead(301, { location: pathname + "/" }).end();
-    return;
-  }
-
-  const notFound = join(distRoot, "404.html");
-  if (isFile(notFound)) {
-    sendFile(res, notFound, 404);
-    return;
-  }
-  res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found\n");
-});
-
-if (!existsSync(distRoot)) {
-  console.error(`No build found at ${distRoot}. Run \`npm run build\` first.`);
-  process.exit(1);
-}
-
-server.on("error", (err) => {
-  if (err.code === "EADDRINUSE") {
-    console.error(
-      `Port ${PORT} on ${HOST} is already in use. Stop whatever holds it (an earlier ` +
-        "preview, or `astro preview stop`) and try again.",
-    );
+if (isMain) {
+  if (!existsSync(distRoot)) {
+    console.error(`No build found at ${distRoot}. Run \`npm run build\` first.`);
     process.exit(1);
   }
-  throw err;
-});
 
-server.listen(PORT, HOST, () => {
-  console.log(`Serving dist/ at http://${HOST}:${PORT}/`);
-});
+  const server = createServer((req, res) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.writeHead(405, { allow: "GET, HEAD" }).end();
+      return;
+    }
 
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => {
-    server.close(() => process.exit(0));
+    const { pathname } = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+
+    const file = resolveFile(pathname);
+    if (file) {
+      sendFile(res, file, 200);
+      return;
+    }
+
+    // trailingSlash: "always". A bare directory path is a redirect, not a 404,
+    // which is how the deployed site behaves too.
+    if (!pathname.endsWith("/") && resolveFile(pathname + "/")) {
+      res.writeHead(301, { location: pathname + "/" }).end();
+      return;
+    }
+
+    const notFound = join(distRoot, "404.html");
+    if (isFile(notFound)) {
+      sendFile(res, notFound, 404);
+      return;
+    }
+    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found\n");
   });
+
+  server.on("error", (err) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(
+        `Port ${PORT} on ${HOST} is already in use. Stop whatever holds it (an earlier ` +
+          "preview, or `astro preview stop`) and try again.",
+      );
+      process.exit(1);
+    }
+    throw err;
+  });
+
+  server.listen(PORT, HOST, () => {
+    console.log(`Serving dist/ at http://${HOST}:${PORT}/`);
+  });
+
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.on(signal, () => {
+      server.close(() => process.exit(0));
+    });
+  }
 }
