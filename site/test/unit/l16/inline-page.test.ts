@@ -23,10 +23,12 @@ import {
   normalizeRoute,
   paletteHtml,
   pickCandidate,
+  renderIndex,
   routeOf,
   safeInline,
   scriptKind,
   unlistedPages,
+  writeIndex,
   writtenCommit,
 } from "../../../../scripts/artifacts/inline-page.mjs";
 
@@ -290,6 +292,41 @@ describe("brand guide fills from art/DIRECTION.md", () => {
     expect(section).not.toBeNull();
     // The table now points at brand's data/world.yaml, which owns the world.
     expect(mdTableHtml(section ?? "")).toContain("<code>regions</code>");
+  });
+});
+
+describe("artifact index", () => {
+  const sample = {
+    pages: [
+      { file: "index.html", title: "Hall: Home", url: "https://claude.ai/code/artifact/11111111-1111-1111-1111-111111111111" },
+      { file: "data/index.html", title: "Hall: Startup Resources Data", url: null },
+    ],
+    docs: [
+      { file: "ops/artifacts/brand.html", title: "Colorado Startups Hall brand", url: "https://claude.ai/code/artifact/22222222-2222-2222-2222-222222222222" },
+    ],
+  };
+
+  it("renders Link columns with Markdown links and marks null entries unpublished", () => {
+    const md = renderIndex(sample);
+    expect(md).toContain("| Page | Artifact title | Link |");
+    expect(md).toContain("| Source | Artifact title | Link |");
+    expect(md).toContain("| `/` | Hall: Home | [Open](https://claude.ai/code/artifact/11111111-1111-1111-1111-111111111111) |");
+    expect(md).toContain("| `ops/artifacts/brand.html` | Colorado Startups Hall brand | [Open](https://claude.ai/code/artifact/22222222-2222-2222-2222-222222222222) |");
+    expect(md).toContain("| `/data/` | Hall: Startup Resources Data | unpublished |");
+    expect(md).not.toMatch(/\| https:\/\//);
+  });
+
+  it("avoids Bastion docs collector stale markers for unpublished rows", () => {
+    const md = renderIndex(sample);
+    expect(md).not.toMatch(/\b(?:TODO|TBD|FIXME)\b/);
+    expect(md).not.toMatch(/\b(?:not yet|coming soon)\b/i);
+    expect(md).not.toContain("not published yet");
+  });
+
+  it("writes the rendered index output to the requested path", () => {
+    const outFile = path.join(scratch, "artifacts-index.md");
+    writeIndex(sample, outFile);
+    expect(readFileSync(outFile, "utf8")).toBe(renderIndex(sample));
   });
 });
 

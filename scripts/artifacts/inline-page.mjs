@@ -42,8 +42,8 @@ import { buildDoc, contrastHtml, docImageFile, mdSection, mdTableHtml, nearMinim
 import { bundle, dropReason, inlinePage, loadDeps, scriptKind } from "./page.mjs";
 import { artStatusHtml, countArt, DIST, fail, INDEX, MANIFEST, MAX_BYTES, normalizeRoute, OUT, pickCandidate, ROOT, routeOf, safeInline, siteCommit, textureNoteHtml, texturesCss, unlistedPages, writtenCommit } from "./shared.mjs";
 
-function writeIndex(manifest) {
-  const cell = (url) => (url ? url : "not published yet");
+function renderIndex(manifest) {
+  const cell = (url) => (url ? `[Open](${url})` : "unpublished");
   const lines = [
     "# Review Artifacts",
     "",
@@ -53,13 +53,13 @@ function writeIndex(manifest) {
     "",
     "## Pages",
     "",
-    "| Page | Artifact title | URL |",
+    "| Page | Artifact title | Link |",
     "| --- | --- | --- |",
     ...manifest.pages.map((p) => `| \`${routeOf(p.file)}\` | ${p.title} | ${cell(p.url)} |`),
     "",
     "## Guides",
     "",
-    "| Source | Artifact title | URL |",
+    "| Source | Artifact title | Link |",
     "| --- | --- | --- |",
     ...manifest.docs.map((d) => `| \`${d.file}\` | ${d.title} | ${cell(d.url)} |`),
     "",
@@ -72,7 +72,11 @@ function writeIndex(manifest) {
     "3. In a Claude Code session, publish each file with the Artifact tool and pass its `url` from `artifacts.json`, so the link stays the same.",
     "",
   ];
-  writeFileSync(INDEX, lines.join("\n"));
+  return lines.join("\n");
+}
+
+function writeIndex(manifest, outFile = INDEX) {
+  writeFileSync(outFile, renderIndex(manifest));
 }
 
 function readManifest() {
@@ -168,6 +172,8 @@ async function main() {
 // Helpers exported for the l16 and l17 tests.
 export {
   MANIFEST,
+  renderIndex,
+  writeIndex,
   routeOf,
   normalizeRoute,
   pickCandidate,
