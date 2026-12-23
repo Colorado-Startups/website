@@ -174,7 +174,7 @@ describe("mountQuestStage3D lifecycle guards", () => {
     ctrl.dispose();
   });
 
-  it("stops loop and marks error state on webglcontextlost, blocking setVisible restart", async () => {
+  it("stops loop on webglcontextlost, blocks setVisible restart, and recovers on webglcontextrestored", async () => {
     const { container, canvas } = makeElements();
     const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
 
@@ -189,10 +189,17 @@ describe("mountQuestStage3D lifecycle guards", () => {
     ctrl.setVisible(true);
     expect(rafCallbacks.size).toBe(0);
 
+    renderMock.mockClear();
+    canvas.dispatchEvent(new Event("webglcontextrestored"));
+    expect(container.dataset.quest3dReady).toBe("true");
+    expect(container.dataset.quest3dError).toBeUndefined();
+    expect(renderMock).toHaveBeenCalledTimes(1);
+    expect(rafCallbacks.size).toBe(1);
+
     ctrl.dispose();
   });
 
-  it("removes visibilitychange and webglcontextlost listeners on dispose", async () => {
+  it("removes visibilitychange, webglcontextlost, and webglcontextrestored listeners on dispose", async () => {
     const docAddSpy = vi.spyOn(document, "addEventListener");
     const docRemoveSpy = vi.spyOn(document, "removeEventListener");
     const { container, canvas } = makeElements();
@@ -202,15 +209,18 @@ describe("mountQuestStage3D lifecycle guards", () => {
     const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
     const visHandler = docAddSpy.mock.calls.find(([type]) => type === "visibilitychange")?.[1];
     const lostHandler = canvasAddSpy.mock.calls.find(([type]) => type === "webglcontextlost")?.[1];
+    const restoredHandler = canvasAddSpy.mock.calls.find(([type]) => type === "webglcontextrestored")?.[1];
 
     expect(visHandler).toBeDefined();
     expect(lostHandler).toBeDefined();
+    expect(restoredHandler).toBeDefined();
 
     ctrl.dispose();
     expect(rafCallbacks.size).toBe(0);
     expect(disposeMock).toHaveBeenCalledTimes(1);
     expect(docRemoveSpy).toHaveBeenCalledWith("visibilitychange", visHandler);
     expect(canvasRemoveSpy).toHaveBeenCalledWith("webglcontextlost", lostHandler);
+    expect(canvasRemoveSpy).toHaveBeenCalledWith("webglcontextrestored", restoredHandler);
   });
 
   it("keeps fallback state and skips rAF if WebGL context is already lost after load", async () => {

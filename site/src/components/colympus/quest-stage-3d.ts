@@ -2,22 +2,23 @@
 // Gameia on / and Resourzeus on /ecosystem-canvas/). Kept out of the up-front
 // JS bundle via dynamic import() in quest-giver.client.ts.
 import {
-  ACESFilmicToneMapping,
   AnimationMixer,
   Box3,
-  DirectionalLight,
   Group,
-  HemisphereLight,
   Object3D,
   PerspectiveCamera,
   Scene,
-  SRGBColorSpace,
-  TextureLoader,
   Vector3,
-  WebGLRenderer,
 } from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import {
+  addSunlitOlympusLights,
+  bindStageLifecycle,
+  createCspGltfLoader,
+  createSunlitRenderer,
+  disposeObject,
+  type StageLifecycleHandle,
+} from "../../lib/three/stage-shared";
 
 export interface QuestStage3DController {
   setPointer(nx: number, ny: number): void;
@@ -26,35 +27,9 @@ export interface QuestStage3DController {
   dispose(): void;
 }
 
-const MAX_PIXEL_RATIO = 2;
 const TARGET_HEIGHT = 1.9;
 const MAX_YAW = 0.38;
 const MAX_PITCH = 0.1;
-
-function disposeMaterial(material: { dispose(): void }): void {
-  for (const value of Object.values(material)) {
-    const tex = value as { isTexture?: boolean; dispose?: () => void } | null | undefined;
-    if (tex?.isTexture && typeof tex.dispose === "function") {
-      tex.dispose();
-    }
-  }
-  material.dispose();
-}
-
-function disposeObject(root: Group): void {
-  root.traverse((obj) => {
-    const mesh = obj as {
-      geometry?: { dispose(): void };
-      material?: { dispose(): void } | Array<{ dispose(): void }>;
-    };
-    mesh.geometry?.dispose();
-    if (Array.isArray(mesh.material)) {
-      for (const m of mesh.material) disposeMaterial(m);
-    } else if (mesh.material) {
-      disposeMaterial(mesh.material);
-    }
-  });
-}
 
 function findHipsBone(root: Object3D): Object3D | null {
   let found: Object3D | null = null;
@@ -74,17 +49,7 @@ export async function mountQuestStage3D(
   const width = Math.max(1, Math.round(canvas.clientWidth || container.clientWidth || 112));
   const height = Math.max(1, Math.round(canvas.clientHeight || container.clientHeight || 112));
 
-  const renderer = new WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-    powerPreference: "high-performance",
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
-  renderer.setSize(width, height, false);
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  const renderer = createSunlitRenderer(canvas, width, height, 1.15);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(30, width / height, 0.1, 20);
@@ -93,28 +58,27 @@ export async function mountQuestStage3D(
   camera.lookAt(0, 1.24, 0);
 
   // Sunlit Olympus light-mode lighting rig matching Colorado State Blue + Aspen Gold palette.
-  const hemi = new HemisphereLight(0xebf5fe, 0xfaf3dd, 1.4);
-  scene.add(hemi);
-
-  const keyLight = new DirectionalLight(0xfff8e7, 1.8);
-  keyLight.position.set(2.2, 3.4, 3.2);
-  scene.add(keyLight);
-
-  const rimLight = new DirectionalLight(0xffd100, 0.75);
-  rimLight.position.set(-2.5, 2.2, -1.8);
-  scene.add(rimLight);
-
-  const fillLight = new DirectionalLight(0xdfe8f7, 0.55);
-  fillLight.position.set(-1.8, 1.2, 2.0);
-  scene.add(fillLight);
+  addSunlitOlympusLights(scene, {
+    hemiSky: 0xebf5fe,
+    hemiGround: 0xfaf3dd,
+    hemiIntensity: 1.4,
+    keyColor: 0xfff8e7,
+    keyIntensity: 1.8,
+    keyPos: [2.2, 3.4, 3.2],
+    rimColor: 0xffd100,
+    rimIntensity: 0.75,
+    rimPos: [-2.5, 2.2, -1.8],
+    fillColor: 0xdfe8f7,
+    fillIntensity: 0.55,
+    fillPos: [-1.8, 1.2, 2.0],
+  });
 
   const pivot = new Group();
   scene.add(pivot);
 
   let disposed = false;
-  let contextLost = false;
   let visible = true;
-  let docVisible = typeof document === "undefined" ? true : !document.hidden;
+  let lifecycle: StageLifecycleHandle | null = null;
   let rafId = 0;
   let lastMs = performance.now();
   let elapsed = 0;
@@ -128,22 +92,7 @@ export async function mountQuestStage3D(
   let hipsRestZ = 0;
   let hipsRestCaptured = false;
 
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  // Use HTMLImageElement-backed TextureLoader instead of ImageBitmapLoader so
-  // embedded GLB textures decode via img-src blob: without fetch(blob:) against
-  // connect-src 'self'.
-  loader.register((parser) => {
-    const textureLoader = new TextureLoader(parser.options.manager);
-    return {
-      name: "cs-csp-texture",
-      loadTexture(textureIndex: number) {
-        const textureDef = parser.json.textures?.[textureIndex];
-        if (!textureDef || textureDef.source === undefined) return null;
-        return parser.loadTextureImage(textureIndex, textureDef.source, textureLoader);
-      },
-    };
-  });
+  const loader = createCspGltfLoader();
 
   let gltf;
   try {
@@ -216,7 +165,7 @@ export async function mountQuestStage3D(
   };
 
   const renderFrame = (nowMs: number) => {
-    if (disposed || contextLost || !visible || !docVisible) {
+    if (disposed || lifecycle?.isContextLost() || !visible || !(lifecycle?.isDocVisible() ?? true)) {
       rafId = 0;
       return;
     }
@@ -253,7 +202,7 @@ export async function mountQuestStage3D(
   };
 
   const startLoop = () => {
-    if (disposed || contextLost || !visible || !docVisible || rafId) return;
+    if (disposed || lifecycle?.isContextLost() || !visible || !(lifecycle?.isDocVisible() ?? true) || rafId) return;
     lastMs = performance.now();
     rafId = window.requestAnimationFrame(renderFrame);
   };
@@ -264,43 +213,17 @@ export async function mountQuestStage3D(
     rafId = 0;
   };
 
-  const onVisibilityChange = () => {
-    docVisible = !document.hidden;
-    if (docVisible) startLoop();
-    else stopLoop();
-  };
-
-  const onContextLost = (event: Event) => {
-    event.preventDefault();
-    contextLost = true;
-    stopLoop();
-    delete container.dataset.quest3dReady;
-    container.dataset.quest3dError = "true";
-  };
-
-  if (typeof document !== "undefined") {
-    docVisible = !document.hidden;
-    document.addEventListener("visibilitychange", onVisibilityChange);
-  }
-  canvas.addEventListener("webglcontextlost", onContextLost);
-
-  let resizeObserver: ResizeObserver | null = null;
-  if (typeof ResizeObserver === "function") {
-    resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
-  }
-
-  const gl = typeof renderer.getContext === "function" ? renderer.getContext() : null;
-  if (gl?.isContextLost?.()) {
-    contextLost = true;
-    delete container.dataset.quest3dReady;
-    container.dataset.quest3dError = "true";
-  } else {
-    renderer.render(scene, camera);
-    delete container.dataset.quest3dError;
-    container.dataset.quest3dReady = "true";
-    startLoop();
-  }
+  lifecycle = bindStageLifecycle({
+    container,
+    canvas,
+    renderer,
+    readyKey: "quest3dReady",
+    errorKey: "quest3dError",
+    onResize: resize,
+    onStartLoop: startLoop,
+    onStopLoop: stopLoop,
+    onRenderOnce: () => renderer.render(scene, camera),
+  });
 
   return {
     setPointer(nx: number, ny: number) {
@@ -320,11 +243,8 @@ export async function mountQuestStage3D(
     dispose() {
       disposed = true;
       stopLoop();
-      resizeObserver?.disconnect();
-      if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-      }
-      canvas.removeEventListener("webglcontextlost", onContextLost);
+      lifecycle?.dispose();
+      lifecycle = null;
       if (mixer) {
         mixer.stopAllAction();
         mixer = null;

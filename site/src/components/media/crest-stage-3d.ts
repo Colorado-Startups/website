@@ -2,20 +2,21 @@
 // statues (/regions/[id]/ and /colympus/). Kept out of up-front JS bundles via
 // dynamic import() in crest-viewer.client.ts, and never loaded on /.
 import {
-  ACESFilmicToneMapping,
   Box3,
-  DirectionalLight,
   Group,
-  HemisphereLight,
   PerspectiveCamera,
   Scene,
-  SRGBColorSpace,
-  TextureLoader,
   Vector3,
-  WebGLRenderer,
 } from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import {
+  addSunlitOlympusLights,
+  bindStageLifecycle,
+  createCspGltfLoader,
+  createSunlitRenderer,
+  disposeObject,
+  type StageLifecycleHandle,
+} from "../../lib/three/stage-shared";
 
 export interface CrestStage3DController {
   setPaused(paused: boolean): void;
@@ -28,9 +29,9 @@ export interface CrestStage3DController {
 export interface CrestStage3DOptions {
   startPaused?: boolean;
   onContextLost?: () => void;
+  onContextRestored?: () => void;
 }
 
-const MAX_PIXEL_RATIO = 2;
 const TARGET_SIZE = 1.65;
 const AUTO_SPIN_SPEED = 0.35;
 const MIN_PITCH = -0.65;
@@ -43,31 +44,6 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-function disposeMaterial(material: { dispose(): void }): void {
-  for (const value of Object.values(material)) {
-    const tex = value as { isTexture?: boolean; dispose?: () => void } | null | undefined;
-    if (tex?.isTexture && typeof tex.dispose === "function") {
-      tex.dispose();
-    }
-  }
-  material.dispose();
-}
-
-function disposeObject(root: Group): void {
-  root.traverse((obj) => {
-    const mesh = obj as {
-      geometry?: { dispose(): void };
-      material?: { dispose(): void } | Array<{ dispose(): void }>;
-    };
-    mesh.geometry?.dispose();
-    if (Array.isArray(mesh.material)) {
-      for (const m of mesh.material) disposeMaterial(m);
-    } else if (mesh.material) {
-      disposeMaterial(mesh.material);
-    }
-  });
-}
-
 export async function mountCrestStage3D(
   container: HTMLElement,
   canvas: HTMLCanvasElement,
@@ -77,17 +53,7 @@ export async function mountCrestStage3D(
   const width = Math.max(1, Math.round(canvas.clientWidth || container.clientWidth || 320));
   const height = Math.max(1, Math.round(canvas.clientHeight || container.clientHeight || 320));
 
-  const renderer = new WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-    powerPreference: "high-performance",
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
-  renderer.setSize(width, height, false);
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  const renderer = createSunlitRenderer(canvas, width, height, 1.12);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(CAMERA_FOV, width / height, 0.1, 20);
@@ -95,27 +61,27 @@ export async function mountCrestStage3D(
   camera.lookAt(0, 0, 0);
 
   // Sunlit Olympus lighting rig matching Colorado State Blue + Aspen Gold.
-  const hemi = new HemisphereLight(0xebf5fe, 0xfaf3dd, 1.45);
-  scene.add(hemi);
-
-  const keyLight = new DirectionalLight(0xfff8e7, 1.85);
-  keyLight.position.set(2.4, 3.2, 3.4);
-  scene.add(keyLight);
-
-  const rimLight = new DirectionalLight(0xffd100, 0.85);
-  rimLight.position.set(-2.6, 2.0, -2.0);
-  scene.add(rimLight);
-
-  const fillLight = new DirectionalLight(0xdfe8f7, 0.6);
-  fillLight.position.set(-2.0, 1.0, 2.2);
-  scene.add(fillLight);
+  addSunlitOlympusLights(scene, {
+    hemiSky: 0xebf5fe,
+    hemiGround: 0xfaf3dd,
+    hemiIntensity: 1.45,
+    keyColor: 0xfff8e7,
+    keyIntensity: 1.85,
+    keyPos: [2.4, 3.2, 3.4],
+    rimColor: 0xffd100,
+    rimIntensity: 0.85,
+    rimPos: [-2.6, 2.0, -2.0],
+    fillColor: 0xdfe8f7,
+    fillIntensity: 0.6,
+    fillPos: [-2.0, 1.0, 2.2],
+  });
 
   const pivot = new Group();
   scene.add(pivot);
 
   let disposed = false;
-  let contextLost = false;
   let visible = true;
+  let lifecycle: StageLifecycleHandle | null = null;
   let paused = Boolean(options.startPaused);
   let dragging = false;
   let activePointerId: number | null = null;
@@ -130,22 +96,7 @@ export async function mountCrestStage3D(
   let resetting = false;
   let modelRoot: Group | null = null;
 
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  // Use HTMLImageElement-backed TextureLoader instead of ImageBitmapLoader so
-  // embedded GLB textures decode via img-src blob: without fetch(blob:) against
-  // connect-src 'self' (same strict-CSP pattern as quest-stage-3d.ts).
-  loader.register((parser) => {
-    const textureLoader = new TextureLoader(parser.options.manager);
-    return {
-      name: "cs-csp-texture",
-      loadTexture(textureIndex: number) {
-        const textureDef = parser.json.textures?.[textureIndex];
-        if (!textureDef || textureDef.source === undefined) return null;
-        return parser.loadTextureImage(textureIndex, textureDef.source, textureLoader);
-      },
-    };
-  });
+  const loader = createCspGltfLoader();
 
   let gltf;
   try {
@@ -192,7 +143,7 @@ export async function mountCrestStage3D(
   camera.lookAt(0, 0, 0);
 
   const renderOnce = () => {
-    if (disposed || contextLost) return;
+    if (disposed || lifecycle?.isContextLost()) return;
     pivot.rotation.y = yaw;
     pivot.rotation.x = pitch;
     renderer.render(scene, camera);
@@ -204,10 +155,15 @@ export async function mountCrestStage3D(
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
-    if (!rafId) renderOnce();
+    if (!rafId && !lifecycle?.isContextLost()) renderOnce();
   };
 
-  const needsLoop = () => !disposed && !contextLost && visible && (!paused || dragging || resetting);
+  const needsLoop = () =>
+    !disposed &&
+    !lifecycle?.isContextLost() &&
+    (lifecycle?.isDocVisible() ?? true) &&
+    visible &&
+    (!paused || dragging || resetting);
 
   const stopLoop = () => {
     if (!rafId) return;
@@ -216,7 +172,7 @@ export async function mountCrestStage3D(
   };
 
   const tick = (nowMs: number) => {
-    if (disposed || contextLost || !visible) {
+    if (disposed || lifecycle?.isContextLost() || !(lifecycle?.isDocVisible() ?? true) || !visible) {
       rafId = 0;
       return;
     }
@@ -313,33 +269,30 @@ export async function mountCrestStage3D(
     delete container.dataset.crestDragging;
   };
 
-  const onContextLost = (event: Event) => {
-    event.preventDefault();
-    contextLost = true;
-    resetting = false;
-    releaseActivePointer();
-    stopLoop();
-    delete container.dataset.crest3dReady;
-    container.dataset.crest3dError = "true";
-    options.onContextLost?.();
-  };
-
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
-  canvas.addEventListener("webglcontextlost", onContextLost);
 
-  let resizeObserver: ResizeObserver | null = null;
-  if (typeof ResizeObserver === "function") {
-    resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
-  }
-
-  renderOnce();
-  delete container.dataset.crest3dError;
-  container.dataset.crest3dReady = "true";
-  startLoop();
+  lifecycle = bindStageLifecycle({
+    container,
+    canvas,
+    renderer,
+    readyKey: "crest3dReady",
+    errorKey: "crest3dError",
+    onResize: resize,
+    onStartLoop: startLoop,
+    onStopLoop: stopLoop,
+    onRenderOnce: renderOnce,
+    onContextLost: () => {
+      resetting = false;
+      releaseActivePointer();
+      options.onContextLost?.();
+    },
+    onContextRestored: () => {
+      options.onContextRestored?.();
+    },
+  });
 
   return {
     setPaused(nextPaused: boolean) {
@@ -356,7 +309,7 @@ export async function mountCrestStage3D(
       startLoop();
     },
     nudge(dyaw: number, dpitch: number) {
-      if (disposed || contextLost) return;
+      if (disposed || lifecycle?.isContextLost()) return;
       resetting = false;
       yaw += dyaw;
       targetYaw = yaw;
@@ -372,13 +325,13 @@ export async function mountCrestStage3D(
     dispose() {
       disposed = true;
       stopLoop();
-      resizeObserver?.disconnect();
+      lifecycle?.dispose();
+      lifecycle = null;
       releaseActivePointer();
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", endDrag);
       canvas.removeEventListener("pointercancel", endDrag);
-      canvas.removeEventListener("webglcontextlost", onContextLost);
       delete container.dataset.crestDragging;
       if (modelRoot) {
         disposeObject(modelRoot);
