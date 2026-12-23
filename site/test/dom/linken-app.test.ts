@@ -50,16 +50,29 @@ describe("/linken-app/", () => {
   it("renders the frameless 3D ocarina-playing Linken NPC with golden quest sign and Colympus quest dialog", () => {
     const npc = main.querySelector<HTMLElement>('[data-character-npc="linken"]');
     expect(npc).not.toBeNull();
+    expect(npc!.getAttribute("role")).toBe("group");
+    expect(npc!.getAttribute("aria-label")).toMatch(/^Interactive 3D scene of Linken, .+$/);
     const stage = npc!.querySelector<HTMLElement>('[data-npc-model="/art/characters/linken-ocarina.glb"]');
     expect(stage).not.toBeNull();
     expect(stage!.getAttribute("data-npc-prop")).toBe("ocarina");
+    expect(stage!.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(stage!.getAttribute("aria-controls")).toBe("npc-quest-dialog-linken");
     expect(stage!.querySelector(".npc-stage__quest-mark")).not.toBeNull();
     expect(stage!.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");
     expect(existsSync(path.join(DIST_DIR, "art/characters/linken-ocarina.glb"))).toBe(true);
     expect(existsSync(path.join(DIST_DIR, "art/characters/linken-preview.webp"))).toBe(true);
 
+    const pauseBtn = npc!.querySelector<HTMLButtonElement>("button[data-npc-pause]");
+    expect(pauseBtn).not.toBeNull();
+    expect(pauseBtn!.parentElement).toBe(npc);
+    expect(pauseBtn!.closest("a")).toBeNull();
+    expect(pauseBtn!.getAttribute("aria-pressed")).toBe("false");
+    expect(pauseBtn!.hasAttribute("hidden")).toBe(true);
+    expect(text(pauseBtn)).toBe("Pause motion");
+
     const dialog = npc!.querySelector<HTMLDialogElement>("dialog[data-npc-dialog]");
     expect(dialog).not.toBeNull();
+    expect(dialog!.id).toBe("npc-quest-dialog-linken");
     expect(dialog!.hasAttribute("hidden")).toBe(true);
     expect(text(dialog)).toContain("Download the Colympus App");
     expect(dialog!.querySelector('a[href="/colympus/"]')).not.toBeNull();
