@@ -88,3 +88,28 @@ describe("/styleguide/ Phase 1 gate entries (Z1)", () => {
     expect(phase1!.textContent).toContain("Guildalf, Resourcus, and Publicus are AI agents");
   });
 });
+
+describe("/styleguide/ Phase 2 gate entries (Z2)", () => {
+  it("renders Tallies, WelcomeDesk, AgentCards with AI disclosures, and Phase 2 routes", () => {
+    const phase2 = doc.getElementById("phase-2")?.closest("section");
+    expect(phase2).toBeTruthy();
+    expect(phase2!.classList.contains("section--lit")).toBe(true);
+
+    expect(phase2!.querySelectorAll(".tallies__table tbody tr").length).toBe(4);
+    expect(phase2!.querySelectorAll(".tallies__table thead th[data-region]").length).toBe(3);
+
+    const desk = phase2!.querySelector(".welcome-desk");
+    expect(desk).toBeTruthy();
+    expect(desk!.getAttribute("data-compact")).toBe("false");
+
+    const agents = [...phase2!.querySelectorAll("[data-agent]")];
+    expect(agents.length).toBe(3);
+    for (const card of agents) {
+      expect(card.querySelector("[data-disclosure]")?.textContent).toContain("AI agent");
+    }
+
+    for (const href of ["/join/slack/", "/founders/", "/ecosystem-canvas/", "/agents/", "/ask/"]) {
+      expect(phase2!.querySelector(`a[href="${href}"]`), href).toBeTruthy();
+    }
+  });
+});
