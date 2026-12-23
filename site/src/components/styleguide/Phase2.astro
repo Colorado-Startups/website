@@ -1,7 +1,7 @@
 ---
 // Phase 2 gate entries for /styleguide/: Tallies, WelcomeDesk, AgentCard, and
 // Phase 2 live route links (/join/slack/, /founders/, /ecosystem-canvas/,
-// /agents/, and Search via /). Uses real site collections and helpers so zero
+// /agents/, and Search via /ask/). Uses real site collections and helpers so zero
 // fake data or drifted AI disclosures enter the style guide.
 import { REGIONS } from "../../lib/regions/match";
 import { SITE_AGENTS } from "../../lib/agents/agents";
@@ -44,7 +44,7 @@ const PHASE2_ROUTES = [
     <WelcomeDesk />
 
     <h3 id="sg-agent-cards">AI agent cards</h3>
-    <ul class="hall-grid sg-agents" aria-label="Sample AI agent cards">
+    <ul class="hall-grid sg-agents" role="list" aria-label="Sample AI agent cards">
       {
         sampleAgents.map((agent) => (
           <AgentCard agent={agent}>
@@ -70,9 +70,6 @@ const PHASE2_ROUTES = [
 
 <style>
   .sg-agents {
-    list-style: none;
-    margin: 0;
-    padding: 0;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   }
   .sg-routes {
