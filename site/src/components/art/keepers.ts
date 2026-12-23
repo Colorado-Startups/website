@@ -55,10 +55,8 @@ export const REGION_ART_ALT = {
   "space-peak": PLACE_ART_ALT.springs,
   "fusion-canyon": PLACE_ART_ALT.fortcollins,
   "genome-basin": PLACE_ART_ALT.denver,
-  "aero-plateau": PLACE_ART_ALT.golden,
-  // brand/passage is website art (the 404 scene), not a place painting, so
-  // Therma Caldera carries its own plain caption rather than a PLACE_ART_ALT key.
-  "therma-caldera": "A cog railway runs down a lantern-lit passage of pink granite, with a brass engine and a snowy peak beyond.",
+  "aero-plateau": "Aero Plateau: Colorado High Plains aviation plateau with horizontal-launch hangars, red sandstone outcrops, pegasi launching and Valkyries signaling with gold horns.",
+  "therma-caldera": "Therma Caldera: Durango, Florida Mesa, and the San Juan Calderas with geothermal steam pools, solar arrays, sky brachiosaurs and gentle giants.",
   "helios-mesa": "The red sandstone canyons of Colorado National Monument below Grand Mesa in bright morning light.",
 } as const;
 
@@ -88,7 +86,7 @@ export const REGION_CREST_ALT: Record<RegionArtId, string> = {
   "genome-basin": "Genome Basin's crest: a dawn unicorn on a Hanging Lake shield.",
   "aero-plateau": "Aero Plateau's crest: a pegasus on a Red Rocks shield.",
   "therma-caldera": "Therma Caldera's crest: a sky brachiosaur on a Meadow shield.",
-  "helios-mesa": "Helios Mesa's crest: a geometric flat-top mesa on a Bluebird shield.",
+  "helios-mesa": "Helios Mesa's crest: a golden solar falcon on a Bluebird shield.",
 };
 
 /** Art key for a region's crest (art-assets.ts brandArt). */

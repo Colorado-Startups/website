@@ -44,6 +44,7 @@ describe("Animated Region Games stage in Where.astro", () => {
     "genome-basin",
     "aero-plateau",
     "therma-caldera",
+    "helios-mesa",
   ].sort();
 
   it("gives all 7 regions distinct --region-color styles, crests, and momentum bars", () => {

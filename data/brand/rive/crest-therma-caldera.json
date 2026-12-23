@@ -44,12 +44,12 @@
  "textures": {
   "crest.webp": 206494
  },
- "built_by": "art/rive/build.py writes the RML project art/rive/crest-therma-caldera/; Rive CLI 1.14.0 compiles it with `rive art/rive/crest-therma-caldera --publish=local --output-dir=../../../dist/rive`",
+ "built_by": "art/rive/build.py writes the RML project art/rive/crest-therma-caldera/; Rive CLI 1.16.0 compiles it with `rive art/rive/crest-therma-caldera --publish=local --output-dir=../../../dist/rive`",
  "frame_check": {
   "how": "art/rive/frame_check.py: every frame of every state at 60 fps, rendered headless by the Rive CLI over white, from the project this file is compiled from (the CLI previews projects, not .riv files)",
   "results": "art/rive/frame-check.json",
   "pass": true,
-  "project_sha256": "21792938e6ec28d064eaa7b3ad8aadcad57ecef1cecbd7cfe4b9725df3d2111a",
+  "project_sha256": "553e56a5b3a20f439860ef723ba776979f59265d1f41813caf35f3a5f2b5092c",
   "scene": "crest-therma-caldera",
   "states": {
    "hover": {
