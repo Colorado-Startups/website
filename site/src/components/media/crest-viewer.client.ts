@@ -86,15 +86,8 @@ export function initCrestViewers(
 
   const boot = async (container: HTMLElement, fromClick = false) => {
     if (disposed || loading.has(container)) return;
-    if (controllers.has(container)) {
-      if (fromClick && failed.has(container)) {
-        const stale = controllers.get(container)!;
-        controllers.delete(container);
-        stale.dispose();
-      } else {
-        return;
-      }
-    }
+    const staleCtrl = controllers.get(container);
+    if (staleCtrl && !(fromClick && failed.has(container))) return;
     const modelUrl = container.dataset.crestModel;
     const canvas = container.querySelector<HTMLCanvasElement>("canvas");
     const activateBtn = container.querySelector<HTMLButtonElement>("[data-crest-activate]");
@@ -107,6 +100,11 @@ export function initCrestViewers(
       setStatus(container, "3D view unavailable. Showing crest image.");
       return;
     }
+
+    // Keep staleCtrl and its webglcontextrestored listener alive on the existing
+    // canvas until a retry mounts cleanly on a fresh canvas.
+    const isRetry = Boolean(staleCtrl && fromClick && failed.has(container));
+    const mountCanvas = isRetry ? (canvas.cloneNode(false) as HTMLCanvasElement) : canvas;
 
     if (fromClick) failed.delete(container);
     loading.add(container);
@@ -135,10 +133,12 @@ export function initCrestViewers(
 
     const showFallback = () => {
       failed.add(container);
-      const ctrl = controllers.get(container);
-      if (ctrl) {
-        controllers.delete(container);
-        ctrl.dispose();
+      if (!isRetry) {
+        const ctrl = controllers.get(container);
+        if (ctrl) {
+          controllers.delete(container);
+          ctrl.dispose();
+        }
       }
       showContextLostUI();
     };
@@ -162,7 +162,7 @@ export function initCrestViewers(
     try {
       const mod = await loadStage3D();
       if (disposed) return;
-      const ctrl = await mod.mountCrestStage3D(container, canvas, modelUrl, {
+      const ctrl = await mod.mountCrestStage3D(container, mountCanvas, modelUrl, {
         startPaused,
         onContextLost: showContextLostUI,
         onContextRestored: handleContextRestored,
@@ -170,6 +170,16 @@ export function initCrestViewers(
       if (disposed) {
         ctrl.dispose();
         return;
+      }
+      if (isRetry && staleCtrl) {
+        if (lostDuringMount) {
+          ctrl.dispose();
+          showContextLostUI();
+          return;
+        }
+        canvas.replaceWith(mountCanvas);
+        controllers.delete(container);
+        staleCtrl.dispose();
       }
       controllers.set(container, ctrl);
       if (!lostDuringMount) {
@@ -237,6 +247,7 @@ export function initCrestViewers(
 
     const onKeydown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (failed.has(container)) return;
       const ctrl = controllers.get(container);
       if (!ctrl) return;
       if (event.key === "ArrowLeft") {

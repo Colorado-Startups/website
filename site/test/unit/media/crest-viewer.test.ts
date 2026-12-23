@@ -325,7 +325,7 @@ describe("initCrestViewers", () => {
     expect(pauseBtn.hidden).toBe(false);
     expect(resetBtn.hidden).toBe(false);
 
-    // Context loss keeps ctrlA alive so webglcontextrestored remains bound.
+    // Context loss keeps ctrlA alive so webglcontextrestored remains bound, and releases arrow keys.
     capturedOnContextLost?.();
     expect(ctrlA.dispose).not.toHaveBeenCalled();
     expect(figure.dataset.crest3dError).toBe("true");
@@ -335,8 +335,12 @@ describe("initCrestViewers", () => {
     expect(pauseBtn.hidden).toBe(true);
     expect(resetBtn.hidden).toBe(true);
     expect(status.textContent).toContain("3D view unavailable");
+    const downDuringFallback = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+    stage.dispatchEvent(downDuringFallback);
+    expect(downDuringFallback.defaultPrevented).toBe(false);
+    expect(ctrlA.nudge).not.toHaveBeenCalled();
 
-    // Automatic recovery restores UI without remounting.
+    // Automatic recovery restores UI and keyboard shortcuts without remounting.
     capturedOnContextRestored?.();
     expect(loadStage3D).toHaveBeenCalledTimes(1);
     expect(figure.dataset.crest3dReady).toBe("true");
@@ -346,6 +350,10 @@ describe("initCrestViewers", () => {
     expect(resetBtn.hidden).toBe(false);
     expect(ctrlA.setVisible).toHaveBeenCalledWith(true);
     expect(status.textContent).toContain("3D crest restored");
+    const downAfterRestore = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+    stage.dispatchEvent(downAfterRestore);
+    expect(downAfterRestore.defaultPrevented).toBe(true);
+    expect(ctrlA.nudge).toHaveBeenCalledWith(0, 0.22);
 
     // Second loss: re-intersecting alone must not auto-loop retry.
     capturedOnContextLost?.();
@@ -354,13 +362,62 @@ describe("initCrestViewers", () => {
     await flushMicrotasks();
     expect(loadStage3D).toHaveBeenCalledTimes(1);
 
-    // Clicking Inspect in 3D disposes stale ctrlA and mounts fresh ctrlB.
+    // Clicking Inspect in 3D mounts a replacement on a fresh canvas, swaps it in, and disposes stale ctrlA.
     activateBtn.click();
     await flushMicrotasks();
     expect(ctrlA.dispose).toHaveBeenCalledTimes(1);
     expect(loadStage3D).toHaveBeenCalledTimes(2);
     fake.trigger(stage, false);
     expect(ctrlB.setVisible).toHaveBeenCalledWith(false);
+    dispose();
+  });
+
+  it("keeps existing controller and restore listener alive when manual retry fails", async () => {
+    const { document, figure, stage, activateBtn, pauseBtn, status } = setupDom(true);
+    const fake = makeFakeObserverFactory();
+    let capturedOnContextLost: (() => void) | undefined;
+    let capturedOnContextRestored: (() => void) | undefined;
+    const ctrlA: CrestStage3DController = {
+      setPaused: vi.fn(),
+      resetView: vi.fn(),
+      nudge: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    };
+    let attempt = 0;
+    const loadStage3D = vi.fn(async () => ({
+      mountCrestStage3D: vi.fn(
+        async (_container: HTMLElement, _canvas: HTMLCanvasElement, _url: string, opts?: CrestStage3DOptions) => {
+          attempt += 1;
+          if (attempt === 1) {
+            capturedOnContextLost = opts?.onContextLost;
+            capturedOnContextRestored = opts?.onContextRestored;
+            return ctrlA;
+          }
+          throw new Error("context still lost");
+        },
+      ),
+    }));
+
+    const dispose = initCrestViewers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: fake.createObserver,
+      loadStage3D,
+    });
+
+    fake.trigger(stage, true);
+    await flushMicrotasks();
+    capturedOnContextLost?.();
+    activateBtn.click();
+    await flushMicrotasks();
+
+    expect(ctrlA.dispose).not.toHaveBeenCalled();
+    expect(figure.dataset.crest3dError).toBe("true");
+    capturedOnContextRestored?.();
+    expect(figure.dataset.crest3dReady).toBe("true");
+    expect(pauseBtn.hidden).toBe(false);
+    expect(status.textContent).toContain("3D crest restored");
     dispose();
   });
 
