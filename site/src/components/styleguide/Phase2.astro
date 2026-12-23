@@ -1,0 +1,85 @@
+---
+// Phase 2 gate entries for /styleguide/: Tallies, WelcomeDesk, AgentCard, and
+// Phase 2 live route links (/join/slack/, /founders/, /ecosystem-canvas/,
+// /agents/, and Search via /ask/). Uses real site collections and helpers so zero
+// fake data or drifted AI disclosures enter the style guide.
+import { REGIONS } from "../../lib/regions/match";
+import { SITE_AGENTS } from "../../lib/agents/agents";
+import { joinAttrs } from "../../lib/track-attrs";
+import AgentCard from "../agents/AgentCard.astro";
+import WelcomeDesk from "../communitas/WelcomeDesk.astro";
+import Tallies from "../regions/Tallies.astro";
+import Button from "../ui/Button.astro";
+
+const SAMPLE_REGION_IDS = ["photon-mountain", "space-peak", "helios-mesa"] as const;
+const sampleRegions = SAMPLE_REGION_IDS.flatMap((id) => {
+  const region = REGIONS.find((r) => r.id === id);
+  return region ? [region] : [];
+});
+
+const sampleAgents = SITE_AGENTS.slice(0, 3);
+
+const PHASE2_ROUTES = [
+  { href: "/join/slack/", label: "On-site Slack join" },
+  { href: "/founders/", label: "Founders waitlist" },
+  { href: "/ecosystem-canvas/", label: "Startup Resources picks" },
+  { href: "/agents/", label: "AI agents directory" },
+  { href: "/ask/", label: "Site search" },
+] as const;
+---
+
+<section class="section section--lit" aria-labelledby="phase-2">
+  <div class="wrap stack">
+    <h2 id="phase-2">Phase 2 components</h2>
+    <p>
+      Sourced region tallies, the Guildalf welcome desk, AI agent cards, and interactive entry points for Slack join,
+      the founders waitlist, Startup Resources picks, and site search. Every control works on a 375 px phone screen and
+      by keyboard.
+    </p>
+
+    <h3 id="sg-tallies">Region tallies</h3>
+    <p class="meta">Three regions shown side by side in fixed order, never ranked, with each bar sourced inline.</p>
+    <Tallies regions={sampleRegions} />
+
+    <h3 id="sg-welcome-desk">Welcome desk</h3>
+    <WelcomeDesk />
+
+    <h3 id="sg-agent-cards">AI agent cards</h3>
+    <ul class="hall-grid sg-agents" role="list" aria-label="Sample AI agent cards">
+      {
+        sampleAgents.map((agent) => (
+          <AgentCard agent={agent}>
+            <p data-what>{agent.what}</p>
+            <p class="ai-note" data-disclosure>{agent.disclosure}</p>
+          </AgentCard>
+        ))
+      }
+    </ul>
+
+    <h3 id="sg-phase2-routes">Phase 2 routes</h3>
+    <ul class="sg-routes" role="list">
+      {
+        PHASE2_ROUTES.map((route) => (
+          <li>
+            <Button variant="secondary" href={route.href} {...(route.href === "/join/slack/" ? joinAttrs("styleguide") : {})}>{route.label}</Button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .sg-agents {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+  .sg-routes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    max-width: none;
+  }
+</style>
