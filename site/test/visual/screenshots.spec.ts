@@ -67,6 +67,16 @@ for (const scheme of SCHEMES) {
         // can keep the network busy past load; use bounded readiness checks.
         const response = await page.goto(route, { waitUntil: "load" });
         expect(response?.status() ?? 0, `${route} should answer with a page`).toBeLessThan(400);
+        // Chromium skips painting off-screen content-visibility: auto sections during
+        // fullPage screenshots (such as /leaderboard/'s .lb-deferred table). Promote
+        // only auto containers so closed or hidden elements stay hidden.
+        await page.evaluate(() => {
+          for (const el of document.querySelectorAll<HTMLElement>("*")) {
+            if (getComputedStyle(el).contentVisibility === "auto") {
+              el.style.contentVisibility = "visible";
+            }
+          }
+        });
         // Scroll once to the bottom, so lazy images below the fold load.
         await page.evaluate(async () => {
           for (let y = 0; y < document.body.scrollHeight; y += 600) {

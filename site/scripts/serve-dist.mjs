@@ -109,9 +109,14 @@ const sendFile = (res, file, status) => {
   createReadStream(file).pipe(res);
 };
 
-const isMain =
-  Boolean(process.argv[1]) &&
-  realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
 
 if (isMain) {
   if (!existsSync(distRoot)) {
