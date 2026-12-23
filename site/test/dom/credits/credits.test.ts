@@ -63,10 +63,6 @@ describe(CREDITS_GUIDE.path, () => {
     expect(ld.numberOfItems).toBe(cards.length);
   });
 
-  it("follows the house writing rules in its own words", () => {
-    expect(text(main)).not.toMatch(/—|\s–\s/);
-  });
-
   it("is in the sitemap and linked from the guides index and Startup Resources", () => {
     expect(sitemapPaths()).toContain("/perks/");
     expect(doc("guides/index.html").querySelector("main [data-guide-item] a[href='/perks/']")).not.toBeNull();

@@ -29,14 +29,14 @@ const buy = buyState();
   disclosure={ASSISTWEN_DISCLOSURE}
   buy={buy}
   approval={{
-    glyphLabel: "Human-in-the-loop Wax Seal approval dialog",
+    glyphLabel: "Approval dialog before sending",
     title: "Assistwen: Seal & Release",
     subtitle: "Staged via your private /mcp endpoint",
     badge: "AI agent draft",
     avatarAlt: "Assistwen, an open-source executive assistant AI agent in a starlight-steward crest frame.",
     target: "Plain-text reply & calendar slot",
     quote: "Drafted a concise reply proposing Tuesday at 10:00 AM MT with the project brief Drive Scroll link attached. Zero autonomous send or delete.",
-    guard: "SHA-256 sealed · 10s Recall Undo",
+    guard: "Approval required · 10s undo",
     cancelLabel: "Cancel",
     actionLabel: "Seal & Release",
     caption: "Preview of the Assistwen Seal & Release dialog showing a staged email draft waiting for your explicit approval.",
@@ -49,9 +49,9 @@ const buy = buyState();
     steps: [
       { label: "1. Your AI app drafts", text: "Plain-text replies, 3-chip slots, and Drive Scroll links arrive over /mcp. No AI app can send mail." },
       { label: "2. Your keyring holds tokens", text: "Secrets stay in your Mac Keychain or Windows Credential Manager; HTML blobs stay off the edge." },
-      { label: "3. You seal & release", text: "Inspect every SHA-256 sealed payload with 10s Recall Undo before anything leaves your account." },
+      { label: "3. You review & send", text: "Inspect every draft with a 10s undo window before anything leaves your account." },
     ],
-    privacyNote: "Secrets stay in your Mac Keychain or Windows Credential Manager, HTML email blobs stay off the edge, and every send waits for explicit Wax Seal approval.",
+    privacyNote: "No one but you sees your data. Keys stay in your Mac Keychain or Windows Credential Manager, and nothing sends until you click Seal & Release.",
   }}
   highlights={{
     id: "capabilities",
@@ -66,7 +66,7 @@ const buy = buyState();
     title: "5-Step Guided Setup",
     lede: "Connect your Mirror Spire SQLite Durable Object and workspace account inside Colympus.",
     stepPrefix: "Step",
-    verifyLabel: "Wax Seal",
+    verifyLabel: "Approval",
     steps: INSTALL_STEPS,
     needs: NEEDS,
   }}

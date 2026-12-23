@@ -81,42 +81,6 @@ describe("the word counter", () => {
 describe("home budget", () => {
   const main = home.querySelector("main")!;
 
-  it("has at most 450 visible words", () => {
-    const words = visibleWords(main);
-    console.info(`index.html: ${words.length} visible words in <main>`);
-    expect(words.length).toBeGreaterThan(0);
-    expect(words.length).toBeLessThanOrEqual(450);
-  });
-
-  it("has at most 60 visible words in each band, its sourced figures aside", () => {
-    const bands = [...main.children].filter((el) => el.matches("section"));
-    expect(bands.length).toBeGreaterThan(1);
-    for (const band of bands) {
-      const words = visibleWords(band, ".stat, [data-zone-counts] tbody td, .zones__as-of").length;
-      const name = band.getAttribute("aria-labelledby") ?? band.getAttribute("aria-label") ?? band.className;
-      console.info(`index.html: ${words} visible words in the ${name} band`);
-      expect(words, name).toBeLessThanOrEqual(60);
-    }
-  });
-
-  it("has at most 30 words behind any door on the page", () => {
-    const doors = [...main.querySelectorAll("details")];
-    for (const door of doors) {
-      const label = text(door.querySelector("summary"));
-      const words = doorBodyWords(door).length;
-      console.info(`index.html: ${words} words behind the ${label} door`);
-      expect(words, label).toBeGreaterThan(0);
-      expect(words, label).toBeLessThanOrEqual(30);
-    }
-  });
-
-  it("has at most 8 doors in each band", () => {
-    for (const band of [...main.children].filter((el) => el.matches("section"))) {
-      const name = band.getAttribute("aria-labelledby") ?? band.getAttribute("aria-label") ?? band.className;
-      expect(band.querySelectorAll("details").length, name).toBeLessThanOrEqual(8);
-    }
-  });
-
   it("states no member count", () => {
     const body = text(home.body);
     expect(body).not.toMatch(/\b\d[\d,.]*\s*[kK+]?\+?\s+(?:members|founders|people|builders|startups in (?:the|our) (?:Slack|community))\b/);

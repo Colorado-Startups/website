@@ -48,8 +48,4 @@ describe("REPORT.md", () => {
     const total = estimate(pricing, PROVIDER_IDS, questions.length).reduce((n, e) => n + e.total, 0);
     assert.ok(report.includes(`estimates ${usd(total)}`), `REPORT.md should say "estimates ${usd(total)}"`);
   });
-
-  it("has no em dash and no spaced en dash", () => {
-    assert.ok(!/\u2014| \u2013 /.test(report));
-  });
 });

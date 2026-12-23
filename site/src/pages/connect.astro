@@ -104,13 +104,13 @@ const asks = [
 
 <BaseLayout
   title="Connect your AI"
-  description="Connect ChatGPT, Claude, OpenCode, Devin, Zed, Goose, Copilot, Gemini, Grok Build or any app that speaks MCP to the free Colorado Startups MCP server. No key."
+  description="Colorado is the Open State: spin up your own open-weight model on Cloudflare, or connect AI apps like Hermes, OpenCode, Devin, and Claude to free Colorado Startups tools."
   ogImage="connect"
 >
   <section class="section section--band" aria-labelledby="page-title">
     <div class="wrap stack">
       <h1 id="page-title">Connect your AI</h1>
-      <p class="lede">One public server for Colorado startup resources, events, guides and companies.</p>
+      <p class="lede">Colorado is the Open State. Start with your own open-weight model on Cloudflare paired with built-in docs, or connect the AI apps you already use like Hermes, OpenCode, and Devin.</p>
       <nav class="keeper-picker" aria-label="MCP server selector">
         {KEEPERS.map((keeper) => (
           <a id={keeper.id} href={`#${keeper.id}`} data-keeper={keeper.id} data-path={keeper.path} data-name={keeper.name} data-repo={keeper.repo} data-board={keeper.board} aria-current={keeper.id === "coloradostartups" ? "true" : undefined}>
@@ -226,7 +226,7 @@ const asks = [
       <ul class="connect-any" role="list">
         <li>Add a remote server with this URL.</li>
         <li>It needs no key and no sign in.</li>
-        <li>It is a streamable HTTP server.</li>
+        <li>Works with any app that supports remote MCP servers.</li>
       </ul>
       <div class="connect-url">
         <pre class="connect-code"><code id="mcp-url-any">{mcpUrl}</code></pre>

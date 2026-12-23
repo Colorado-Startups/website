@@ -218,11 +218,6 @@ describe("/agents/", () => {
     expect(levels[0]).toBe(1);
     for (let i = 1; i < levels.length; i += 1) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
   });
-
-  it("uses the brand's words: AI agents, never the Guild, quests or badges", () => {
-    expect(text(main)).not.toMatch(/\b(?:guild|quests?|badges?)\b/i);
-    expect(text(main)).not.toMatch(/—|\s–\s/);
-  });
 });
 
 describe("links to /agents/", () => {

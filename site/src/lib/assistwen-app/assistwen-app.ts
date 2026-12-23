@@ -16,7 +16,7 @@ export interface Checkout {
 export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const META_DESCRIPTION =
-  "Assistwen runs Inbox Zero, Chrono Calendar, and Drive triage behind SHA-256 Wax Seal approval. Unlock inside Colympus or explore open source.";
+  "Assistwen runs Inbox Zero, Chrono Calendar, and Drive triage where nothing sends until you click Seal & Release. Unlock inside Colympus or explore open source.";
 
 export type Os = "mac" | "windows";
 
@@ -66,7 +66,7 @@ export const ASSISTWEN_REPO = "https://github.com/Colorado-Startups/assistwen";
 export const ASSISTWEN_WIKI = `${ASSISTWEN_REPO}/wiki`;
 
 export const ASSISTWEN_DISCLOSURE =
-  "Assistwen is an open-source AI executive assistant project from Colorado Startups. It stages plain-text drafts, calendar slots, contact notes, and Drive Scroll links behind SHA-256 Wax Seal approval with zero autonomous send, delete, or unsubscribe.";
+  "Assistwen is an open-source AI executive assistant project from Colorado Startups. It stages plain-text drafts, calendar slots, contact notes, and Drive Scroll links so nothing sends, deletes, or unsubscribes until you click Seal & Release.";
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
@@ -116,7 +116,7 @@ export const HIGHLIGHTS: readonly HighlightCard[] = [
     id: "wax-seal",
     badge: "Safety Gate",
     tone: "sky",
-    name: "SHA-256 Wax Seal & 10s Recall",
+    name: "You approve every send",
     focus: "Stage plain-text drafts, contact updates, and Drive Scroll links with zero autonomous send or delete.",
   },
 ];
@@ -188,7 +188,7 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Cloudflare edge", app: "Guided Workers + SQLite Durable Object deployment", free: "Provision Wrangler SQLite DO manually" },
   { row: "Workspace suite", app: "Sandboxed Google, Microsoft 365 & iCloud draft bridge", free: "Run local IMAP/CalDAV sync via CLI" },
   { row: "Remote /mcp", app: "Saved ZIP pack & OAuth 2.1 DCR pairing for Hermes, OpenCode, Devin, and more", free: "Run assistwen-connect from npm/git" },
-  { row: "Wax Seal", app: "Native SHA-256 plain-text gate with 10s Recall Undo", free: "Terminal/Web HUD approval queue" },
+  { row: "Approvals", app: "Plain-text review with 10s undo before sending", free: "Terminal/Web HUD approval queue" },
   { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull from GitHub" },
   { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free (Apache-2.0)" },
 ];
@@ -224,5 +224,5 @@ export const INSTALL_STEPS: readonly InstallStep[] = [
   { title: "Connect Cloudflare", text: "Authorize your Cloudflare account with PKCE and deploy your $0 Mirror Spire SQLite DO Worker." },
   { title: "Sync workspace", text: "Pair Google Workspace, Microsoft 365, or Apple iCloud via HMAC-signed /link headers and calendars." },
   { title: "Pair your AI desktop app", text: "Export the Saved ZIP pack for Hermes, OpenCode, Devin, or any supported desktop app.", code: "https://<your-spire>.workers.dev/mcp" },
-  { title: "Triage with Wax Seal", text: "Work 5-card Inbox Zero hands, pick 3-chip Chrono slots, and approve every send with 10s Recall Undo." },
+  { title: "Review and approve", text: "Work 5-card Inbox Zero hands, pick 3-chip Chrono slots, and approve every send with a 10s undo window." },
 ];

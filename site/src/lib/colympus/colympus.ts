@@ -51,7 +51,7 @@ export const STORES: readonly Store[] = [
     computer: "Windows",
     store: "Microsoft Store",
     appId: "ColoradoStartups.Colympus",
-    how: `${PRICING.download} download of the Colympus app to join the Colorado Startups Founders Guild and build with other founders in the state. Paid Durable Add-on unlocks inside Colympus: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    how: `${PRICING.download} download of the Colympus app to join the Colorado Startups Founders Guild and build with other founders in the state. Paid unlocks inside Colympus: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -153,7 +153,7 @@ export const IAP_TIERS = [
     tier: "Single Teammate Unlock",
     price: PRICING.teammateIap,
     platforms: "Mac App Store & Microsoft Store",
-    detail: "One-time Non-Consumable IAP or Durable Add-on unlocking one AI character to run inside Colympus.",
+    detail: "One-time purchase unlocking one AI teammate to run inside Colympus.",
   },
   {
     tier: "Full Team Pack",
@@ -316,16 +316,16 @@ export const CAPABILITIES = [
     detail: "Free ($0) in the Colympus app: join the Colorado Startups Founders Guild to build with other founders in the state, earn karma, and level up. A separate guild is included for founders anywhere.",
   },
   {
-    name: "Hermes-first MCP setup wizard",
-    detail: "Validate your HTTPS MCP endpoint and copy runnable CLI or YAML configs across 19 non-PRC AI hosts.",
+    name: "Colorado, the Open State",
+    detail: "Start with your own open-weight model on Cloudflare paired with each character's built-in docs, then connect the AI apps you already use (like Hermes, OpenCode, and Devin).",
   },
   {
     name: "Cross-character handoffs",
-    detail: "Pass drafts between teammates with a 10-second Recall timer so nothing moves before you are ready.",
+    detail: "Pass drafts smoothly between teammates whenever you want a second pair of eyes.",
   },
   {
-    name: "Wax Seal human approvals",
-    detail: "Side-effecting actions open an isolated approval dialog showing the exact payload and SHA-256 digest.",
+    name: "You stay in charge",
+    detail: "Review drafts before they go live, and keep full control over every action.",
   },
 ] as const;
 
@@ -333,12 +333,12 @@ export const PLATFORMS = [
   {
     platform: "macOS (Mac App Store)",
     id: "org.coloradostartups.colympus",
-    pricing: `Free (${PRICING.download}) Colympus app with the Colorado Startups Founders Guild to build with other founders in the state. Optional Non-Consumable IAP unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    pricing: `Free (${PRICING.download}) Colympus app with the Colorado Startups Founders Guild. Optional one-time unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
   },
   {
     platform: "Windows (Microsoft Store, x64 & arm64)",
     id: "ColoradoStartups.Colympus",
-    pricing: `Free (${PRICING.download}) Colympus app with the Colorado Startups Founders Guild to build with other founders in the state. Optional Durable Add-on unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
+    pricing: `Free (${PRICING.download}) Colympus app with the Colorado Startups Founders Guild. Optional one-time unlocks: ${PRICING.teammateIap} per teammate or ${PRICING.fullTeamPack} Full Team Pack.`,
   },
   {
     platform: "Linux (Apache-2.0 Open Source)",
@@ -353,16 +353,16 @@ export const PRIVACY_CONTROLS = [
     detail: "Download the Colympus app free ($0) and join the Colorado Startups Founders Guild to build with other founders in the state. No cloud AI key is required until you unlock a teammate and opt in.",
   },
   {
-    control: "Optional BYOK cloud providers",
-    detail: "Supports Anthropic, OpenAI, Google Gemini, and OpenRouter. Prompts leave your device only after explicit consent for that provider.",
+    control: "Bring your own AI",
+    detail: "Start with your own open-weight model on Cloudflare, or connect providers like Anthropic, OpenAI, Google Gemini, and OpenRouter. Prompts go to a cloud provider only when you opt in.",
   },
   {
-    control: "Local Ollama loopback",
-    detail: "Connects only to your user-hosted loopback server on 127.0.0.1:11434 so prompts stay on your machine.",
+    control: "Local model support",
+    detail: "Connect directly to your own local model server on your machine so prompts never leave your desk.",
   },
   {
-    control: "Write-only key storage",
-    detail: "Cloud API keys are saved write-only in macOS Keychain, Windows Credential Locker, or your Linux keyring.",
+    control: "Private credential storage",
+    detail: "API keys are stored securely on your device using your operating system's built-in credential manager.",
   },
   {
     control: "OS app-store billing",

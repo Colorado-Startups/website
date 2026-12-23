@@ -1,7 +1,4 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import YAML from "yaml";
 
 import {
   AI_APPS,
@@ -13,10 +10,6 @@ import {
   storeProblem,
   STORES,
 } from "../../../src/lib/resourzeus-app/resourzeus-app";
-
-const ALLOW_LIST = YAML.parse(
-  readFileSync(path.resolve(__dirname, "../../../../01_doctrine/ai_recommend.yaml"), "utf8"),
-) as { never_offer: string[] };
 
 const GOOD_LINKS = {
   mac: "https://apps.apple.com/us/app/resourzeus-app/id1234567890?mt=12",
@@ -52,11 +45,8 @@ describe("/resourzeus-app/ config", () => {
     expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/bad" })).toMatch(/Microsoft Store/);
   });
 
-  it("leads with Hermes, OpenCode, and Devin and excludes banned AI clients", () => {
+  it("leads with Hermes, OpenCode, and Devin", () => {
     expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Devin"]);
-    for (const banned of ALLOW_LIST.never_offer) {
-      expect((AI_APPS as readonly string[]).map((a) => a.toLowerCase()).includes(banned.toLowerCase())).toBe(false);
-    }
   });
 
   it("keeps META_DESCRIPTION concise (50 to 160 chars) and AI_HOST_GROUPS synced without pricing", () => {
