@@ -191,7 +191,8 @@ describe("npc-props registry", () => {
   }
 
   it("compensates for quantized bone world scale on bone-attached props", () => {
-    const quantizedCases: Array<{ id: "scales" | "coin" | "ocarina"; boneKey: "spine2" | "head" }> = [
+    const quantizedCases: Array<{ id: "prism" | "scales" | "coin" | "ocarina"; boneKey: "spine2" | "head" }> = [
+      { id: "prism", boneKey: "spine2" },
       { id: "scales", boneKey: "spine2" },
       { id: "coin", boneKey: "spine2" },
       { id: "ocarina", boneKey: "head" },
@@ -203,6 +204,17 @@ describe("npc-props registry", () => {
       const baseProp = createNpcPropRig(id);
       expect(baseProp.attach(baseEnv.bones, baseEnv.scale, baseEnv.scene, baseEnv.pivot)).toBe(true);
       const baseAttached = baseBone.children[baseBone.children.length - 1]!;
+      baseProp.update({
+        t: 0,
+        celebrateEnergy: 0,
+        scale: baseEnv.scale,
+        bones: baseEnv.bones,
+        bindQuats: baseEnv.bindQuats,
+        bindHipsPos: baseEnv.bindHipsPos,
+        pivot: baseEnv.pivot,
+        modelRoot: baseEnv.modelRoot,
+        scene: baseEnv.scene,
+      });
       baseEnv.scene.updateMatrixWorld(true);
 
       const qEnv = makeMixamoRig();
@@ -213,6 +225,17 @@ describe("npc-props registry", () => {
       const qProp = createNpcPropRig(id);
       expect(qProp.attach(qEnv.bones, qEnv.scale, qEnv.scene, qEnv.pivot)).toBe(true);
       const qAttached = qBone.children[qBone.children.length - 1]!;
+      qProp.update({
+        t: 0,
+        celebrateEnergy: 0,
+        scale: qEnv.scale,
+        bones: qEnv.bones,
+        bindQuats: qEnv.bindQuats,
+        bindHipsPos: qEnv.bindHipsPos,
+        pivot: qEnv.pivot,
+        modelRoot: qEnv.modelRoot,
+        scene: qEnv.scene,
+      });
       qEnv.scene.updateMatrixWorld(true);
 
       const baseWorldScale = new Vector3();

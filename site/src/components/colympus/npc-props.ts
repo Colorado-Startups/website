@@ -1626,6 +1626,7 @@ function createTridentRig(): NpcPropRig {
 function createPrismRig(): NpcPropRig {
   const group = new Group();
   group.name = "prism-prop";
+  let boneScale = 1;
   const coreGroup = new Group();
   const orbitRing = new Group();
   const satellites: Array<{ mesh: Mesh; phase: number; tilt: number }> = [];
@@ -1705,6 +1706,7 @@ function createPrismRig(): NpcPropRig {
       group.add(centerAim);
 
       const bs = getEffectiveBoneScale(bones.spine2, scale);
+      boneScale = bs;
       group.scale.setScalar(1 / bs);
       group.position.set(0, -0.11 / bs, 0.31 / bs);
       bones.spine2.add(group);
@@ -1748,7 +1750,7 @@ function createPrismRig(): NpcPropRig {
 
       // Levitation and joyful spin surge on celebration.
       const spinSurge = celebrateEnergy * 2.4;
-      group.position.set(0, (-0.11 + Math.sin(t * 2.1) * 0.014 + celebrateEnergy * 0.045) / scale, 0.31 / scale);
+      group.position.set(0, (-0.11 + Math.sin(t * 2.1) * 0.014 + celebrateEnergy * 0.045) / boneScale, 0.31 / boneScale);
       coreGroup.rotation.y = t * 0.95 + spinSurge;
       coreGroup.rotation.z = Math.sin(t * 1.1) * 0.14;
       orbitRing.rotation.y = -t * 0.72 - spinSurge * 0.6;
@@ -1799,6 +1801,7 @@ function createPrismRig(): NpcPropRig {
 function createScalesRig(): NpcPropRig {
   const group = new Group();
   group.name = "scales-prop";
+  let boneScale = 1;
   const beamGroup = new Group();
   const leftPanGroup = new Group();
   const rightPanGroup = new Group();
@@ -1906,6 +1909,7 @@ function createScalesRig(): NpcPropRig {
 
       // Position to character's right (viewer's left) & forward so the scales silhouette stays completely clear of face & arms.
       const bs = getEffectiveBoneScale(bones.spine2, scale);
+      boneScale = bs;
       group.scale.setScalar(1 / bs);
       group.position.set(-0.24 / bs, -0.02 / bs, 0.42 / bs);
       group.rotation.set(0, 0.14, 0);
@@ -1953,7 +1957,7 @@ function createScalesRig(): NpcPropRig {
       beamGroup.rotation.z = tilt;
       leftPanGroup.rotation.z = -tilt;
       rightPanGroup.rotation.z = -tilt;
-      group.position.set(-0.24 / scale, (-0.02 + Math.sin(t * 1.9) * 0.008 + celebrateEnergy * 0.035) / scale, 0.42 / scale);
+      group.position.set(-0.24 / boneScale, (-0.02 + Math.sin(t * 1.9) * 0.008 + celebrateEnergy * 0.035) / boneScale, 0.42 / boneScale);
 
       modelRoot.updateMatrixWorld(true);
       rightGrip.getWorldPosition(_rightTarget);
