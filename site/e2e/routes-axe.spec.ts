@@ -27,6 +27,8 @@ const PAGES = [
   "/perkules-app/",
   "/legallas-app/",
   "/gameia-app/",
+  "/colympus/",
+  "/colympus/app/",
   "/credits/",
   "/styleguide/",
 ];
