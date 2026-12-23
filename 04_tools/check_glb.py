@@ -119,12 +119,20 @@ def _check_buffer_view(views, buffers, bin_len, idx, label, required_exts=None, 
         mstride = meshopt.get("byteStride")
         mcount = meshopt.get("count")
         mmode = meshopt.get("mode")
-        if not (_is_int(moff) and _is_int(mlen)) or moff < 0 or mlen < 0 or moff + mlen > bin_len:
-            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} lies outside BIN chunk")
+        if not (_is_int(moff) and _is_int(mlen)) or moff < 0 or mlen <= 0 or moff + mlen > bin_len:
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} has empty or out-of-bounds BIN range")
         if mmode not in ("ATTRIBUTES", "TRIANGLES", "INDICES"):
             raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} has invalid mode {mmode!r}")
         if not (_is_int(mstride) and mstride > 0 and _is_int(mcount) and mcount > 0):
             raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} has invalid byteStride/count")
+        if mmode == "ATTRIBUTES" and mstride % 4 != 0:
+            raise BadGlb(f"{label}: EXT_meshopt_compression ATTRIBUTES view {idx} byteStride {mstride} not multiple of 4")
+        if mmode == "INDICES" and mstride not in (2, 4):
+            raise BadGlb(f"{label}: EXT_meshopt_compression INDICES view {idx} byteStride {mstride} must be 2 or 4")
+        if mmode == "TRIANGLES" and (mcount % 3 != 0 or mstride not in (2, 4)):
+            raise BadGlb(f"{label}: EXT_meshopt_compression TRIANGLES view {idx} invalid count/stride")
+        if mcount * mstride > blen:
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} decoded size {mcount * mstride} exceeds bufferView byteLength {blen}")
         return
     buf_idx = v.get("buffer", 0)
     if not _is_int(buf_idx) or buf_idx != 0:
@@ -191,6 +199,19 @@ def check_file(path, rel=None):
             findings.append(f"{rel}: image {i} has unsupported mimeType {img.get('mimeType')!r}")
 
     accessors = doc.get("accessors", [])
+    for ai, acc in enumerate(accessors):
+        if "bufferView" in acc:
+            if not _is_int(acc["bufferView"]) or not 0 <= acc["bufferView"] < len(views):
+                findings.append(f"{rel}: accessor[{ai}] bufferView {acc['bufferView']!r} out of range")
+        sparse = acc.get("sparse")
+        if isinstance(sparse, dict):
+            for skey in ("indices", "values"):
+                sub = sparse.get(skey)
+                if isinstance(sub, dict) and "bufferView" in sub:
+                    bv = sub["bufferView"]
+                    if not _is_int(bv) or not 0 <= bv < len(views):
+                        findings.append(f"{rel}: accessor[{ai}].sparse.{skey} bufferView {bv!r} out of range")
+
     prim_count = 0
     for mi, mesh in enumerate(doc.get("meshes", [])):
         for pi, prim in enumerate(mesh.get("primitives", [])):
@@ -202,7 +223,7 @@ def check_file(path, rel=None):
             if pos_idx is None:
                 findings.append(f"{rel}: mesh {mi} primitive {pi} missing POSITION attribute")
                 continue
-            if not isinstance(pos_idx, int) or not 0 <= pos_idx < len(accessors):
+            if not _is_int(pos_idx) or not 0 <= pos_idx < len(accessors):
                 findings.append(f"{rel}: mesh {mi} primitive {pi} POSITION accessor {pos_idx} out of range")
                 continue
             pos_acc = accessors[pos_idx]
@@ -213,17 +234,39 @@ def check_file(path, rel=None):
 
     if _is_rigged_character(rel):
         skins = doc.get("skins", [])
-        if not skins:
-            findings.append(f"{rel}: rigged character GLB has no skins")
         nodes = doc.get("nodes", [])
-        node_names = [str(n.get("name", "")) for n in nodes]
-        missing = []
-        for bone in REQUIRED_BONES:
-            pat = re.compile(rf"(?:^|:|mixamorig:?){re.escape(bone)}$", re.I)
-            if not any(pat.search(name) for name in node_names):
-                missing.append(bone)
-        if missing:
-            findings.append(f"{rel}: missing required Mixamo bones: {', '.join(missing)}")
+        # Walk default scene nodes to collect skins bound to rendered meshes.
+        bound_skin_indices = set()
+        scenes = doc.get("scenes", [])
+        scene_idx = doc.get("scene", 0)
+        roots = scenes[scene_idx].get("nodes", []) if isinstance(scenes, list) and _is_int(scene_idx) and 0 <= scene_idx < len(scenes) else []
+        seen_nodes = set()
+        stack = list(roots)
+        while stack:
+            ni = stack.pop()
+            if not _is_int(ni) or ni in seen_nodes or not 0 <= ni < len(nodes):
+                continue
+            seen_nodes.add(ni)
+            node = nodes[ni]
+            if "mesh" in node and _is_int(node.get("skin")) and 0 <= node["skin"] < len(skins):
+                bound_skin_indices.add(node["skin"])
+            for child in node.get("children", []):
+                stack.append(child)
+        if not skins or not bound_skin_indices:
+            findings.append(f"{rel}: rigged character GLB has no mesh bound to a skin in the default scene")
+        else:
+            joint_names = set()
+            for si in bound_skin_indices:
+                for ji in skins[si].get("joints", []):
+                    if _is_int(ji) and 0 <= ji < len(nodes):
+                        joint_names.add(str(nodes[ji].get("name", "")))
+            missing = []
+            for bone in REQUIRED_BONES:
+                pat = re.compile(rf"(?:^|:|mixamorig:?){re.escape(bone)}$", re.I)
+                if not any(pat.search(name) for name in joint_names):
+                    missing.append(bone)
+            if missing:
+                findings.append(f"{rel}: bound skin missing required Mixamo bones: {', '.join(missing)}")
 
     return findings
 
@@ -283,6 +326,7 @@ def _base_doc(meshopt=False, rigged=False, extra=None):
         }],
     }
     if rigged:
+        nodes[0]["skin"] = 0
         for i, b in enumerate(REQUIRED_BONES):
             nodes.append({"name": f"mixamorig:{b}"})
         doc["skins"] = [{"joints": list(range(1, 1 + len(REQUIRED_BONES)))}]
@@ -304,6 +348,15 @@ def self_test():
     def bad_meshopt_offset(d):
         d["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["byteOffset"] = 9999
 
+    def empty_meshopt(d):
+        d["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["byteLength"] = 0
+
+    def oob_accessor_view(d):
+        d["accessors"][0]["bufferView"] = len(d["bufferViews"])
+
+    def unbound_skin(d):
+        del d["nodes"][0]["skin"]
+
     cases = [
         ("clean uncompressed crest", "site/public/art/brand/3d/test.glb", _base_doc(), False),
         ("clean EXT_meshopt_compression character", "site/public/art/quests/test.glb", _base_doc(meshopt=True, rigged=True), False),
@@ -312,6 +365,9 @@ def self_test():
         ("missing POSITION min/max", "site/public/art/brand/3d/nomm.glb", _base_doc(extra=drop_minmax), True),
         ("missing Mixamo bone", "site/public/art/quests/nobone.glb", _base_doc(rigged=True, extra=missing_bone), True),
         ("meshopt bufferView outside BIN", "site/public/art/quests/oob.glb", _base_doc(meshopt=True, rigged=True, extra=bad_meshopt_offset), True),
+        ("empty meshopt stream", "site/public/art/quests/empty.glb", _base_doc(meshopt=True, rigged=True, extra=empty_meshopt), True),
+        ("accessor bufferView out of range", "site/public/art/quests/badacc.glb", _base_doc(rigged=True, extra=oob_accessor_view), True),
+        ("unbound character skin", "site/public/art/quests/unbound.glb", _base_doc(rigged=True, extra=unbound_skin), True),
         ("oversized character GLB", "site/public/art/quests/big.glb", _base_doc(rigged=True, extra=lambda d: d.update({"pad": "x" * (CHARACTER_MAX_BYTES + 10)})), True),
     ]
     errors = []

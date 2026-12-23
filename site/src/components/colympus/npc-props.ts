@@ -139,6 +139,13 @@ const _centerAim = new Vector3();
 const _leftPole = new Vector3();
 const _rightPole = new Vector3();
 const _propWorld = new Vector3();
+const _boneWorldScale = new Vector3();
+
+function getEffectiveBoneScale(bone: Object3D, fallbackScale: number): number {
+  bone.updateWorldMatrix(true, false);
+  bone.getWorldScale(_boneWorldScale);
+  return _boneWorldScale.x > 0.001 ? _boneWorldScale.x : fallbackScale;
+}
 
 export function applyWorldDeltaToBone(bone: Object3D, qWorldDelta: Quaternion): void {
   bone.getWorldQuaternion(_qWorld);
@@ -609,8 +616,9 @@ function createOcarinaRig(): NpcPropRig {
       centerAim.position.set(0, -0.018, 0.016);
       group.add(centerAim);
 
-      group.scale.setScalar(1.18 / scale);
-      group.position.set(0, -0.016, 0.1);
+      const bs = getEffectiveBoneScale(bones.head, scale);
+      group.scale.setScalar(1.18 / bs);
+      group.position.set(0, (-0.016 * scale) / bs, (0.1 * scale) / bs);
       group.rotation.set(0.16, 0, 0);
       bones.head.add(group);
 
@@ -795,8 +803,9 @@ function createLedgerRig(): NpcPropRig {
       centerAim.position.set(0, 0.015, 0.02);
       group.add(centerAim);
 
-      group.scale.setScalar(1 / scale);
-      group.position.set(0.04 / scale, -0.16 / scale, 0.3 / scale);
+      const bs = getEffectiveBoneScale(bones.spine2, scale);
+      group.scale.setScalar(1 / bs);
+      group.position.set(0.04 / bs, -0.16 / bs, 0.3 / bs);
       group.rotation.set(0, 0.1, 0);
       bones.spine2.add(group);
 
@@ -948,8 +957,9 @@ function createAstrolabeRig(): NpcPropRig {
       centerAim.position.set(0, 0, 0.02);
       group.add(centerAim);
 
-      group.scale.setScalar(1 / scale);
-      group.position.set(0, -0.14 / scale, 0.3 / scale);
+      const bs = getEffectiveBoneScale(bones.spine2, scale);
+      group.scale.setScalar(1 / bs);
+      group.position.set(0, -0.14 / bs, 0.3 / bs);
       bones.spine2.add(group);
 
       bag.addParticles(
@@ -1257,8 +1267,9 @@ function createSpyglassRig(): NpcPropRig {
 
       // Held out in right hand at chest height in a clear 3/4 scouting profile
       // so Leaderbeard's face and braided beard stay fully unobstructed.
-      group.scale.setScalar(1.08 / scale);
-      group.position.set(-0.26 / scale, -0.06 / scale, 0.22 / scale);
+      const bs = getEffectiveBoneScale(bones.spine2, scale);
+      group.scale.setScalar(1.08 / bs);
+      group.position.set(-0.26 / bs, -0.06 / bs, 0.22 / bs);
       group.rotation.set(-0.52, -0.68, 0.18);
       bones.spine2.add(group);
 
@@ -1401,8 +1412,9 @@ function createScrollRig(): NpcPropRig {
       centerAim.position.set(0, 0, 0.02);
       group.add(centerAim);
 
-      group.scale.setScalar(1 / scale);
-      group.position.set(0, -0.14 / scale, 0.3 / scale);
+      const bs = getEffectiveBoneScale(bones.spine2, scale);
+      group.scale.setScalar(1 / bs);
+      group.position.set(0, -0.14 / bs, 0.3 / bs);
       bones.spine2.add(group);
 
       bag.addParticles(
@@ -1692,8 +1704,9 @@ function createPrismRig(): NpcPropRig {
       centerAim.position.set(0, 0.01, 0.02);
       group.add(centerAim);
 
-      group.scale.setScalar(1 / scale);
-      group.position.set(0, -0.11 / scale, 0.31 / scale);
+      const bs = getEffectiveBoneScale(bones.spine2, scale);
+      group.scale.setScalar(1 / bs);
+      group.position.set(0, -0.11 / bs, 0.31 / bs);
       bones.spine2.add(group);
 
       bag.addParticles(
@@ -1892,8 +1905,9 @@ function createScalesRig(): NpcPropRig {
       group.add(centerAim);
 
       // Position to character's right (viewer's left) & forward so the scales silhouette stays completely clear of face & arms.
-      group.scale.setScalar(1 / scale);
-      group.position.set(-0.24 / scale, -0.02 / scale, 0.42 / scale);
+      const bs = getEffectiveBoneScale(bones.spine2, scale);
+      group.scale.setScalar(1 / bs);
+      group.position.set(-0.24 / bs, -0.02 / bs, 0.42 / bs);
       group.rotation.set(0, 0.14, 0);
       bones.spine2.add(group);
 
@@ -2076,8 +2090,9 @@ function createCoinRig(): NpcPropRig {
       centerAim.position.set(0, 0.01, 0.02);
       group.add(centerAim);
 
-      group.scale.setScalar(1 / scale);
-      group.position.set(0, -0.14 / scale, 0.37 / scale);
+      const bs = getEffectiveBoneScale(bones.spine2, scale);
+      group.scale.setScalar(1 / bs);
+      group.position.set(0, -0.14 / bs, 0.37 / bs);
       bones.spine2.add(group);
 
       bag.addParticles(
