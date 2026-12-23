@@ -19,6 +19,7 @@ import {
   STORES,
 } from "../../src/lib/perkules-app/perkules-app";
 import { axeViolations } from "./l9/axe";
+import { expectCharacterNpcStage } from "./npc-assertions";
 import { DIST_DIR, readDist, sitemapPaths } from "./pages";
 
 const source = readDist("perkules-app/index.html");
@@ -98,6 +99,15 @@ describe("/perkules-app/ DOM", () => {
     expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/app/']"))).toBe("Unlock inside Colympus");
     expect(fullText).not.toMatch(/\$99\.99|\$499\.99|\$99 once/);
     expect(fullText).not.toMatch(/sample mode/i);
+
+    expectCharacterNpcStage(page, main, {
+      slug: "perkules",
+      modelUrl: "/art/quests/perkules.glb",
+      posterSrc: "/art/avatars/perkules-256.webp",
+      prop: "coin",
+    });
+    expect(main.querySelector(".npc-stage__fallback--medallion")).not.toBeNull();
+    expect(existsSync(path.join(DIST_DIR, "art/characters/perkules-preview.webp"))).toBe(true);
 
     const levels = [...main.querySelectorAll("h1, h2, h3, h4")].map((h) => Number(h.tagName[1]));
     expect(levels[0]).toBe(1);

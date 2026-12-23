@@ -33,6 +33,8 @@ export const NPC_PROP_IDS = [
   "scroll",
   "trident",
   "prism",
+  "scales",
+  "coin",
 ] as const;
 
 export type NpcPropId = (typeof NPC_PROP_IDS)[number];
@@ -1778,6 +1780,375 @@ function createPrismRig(): NpcPropRig {
   };
 }
 
+// ---------------------------------------------------------------------------
+// 9. Scales (Legallas): forged-gold balance scales with pivoting beam & level pans.
+// ---------------------------------------------------------------------------
+function createScalesRig(): NpcPropRig {
+  const group = new Group();
+  group.name = "scales-prop";
+  const beamGroup = new Group();
+  const leftPanGroup = new Group();
+  const rightPanGroup = new Group();
+  const rightGrip = new Object3D();
+  const centerAim = new Object3D();
+  const bag = createDisposableBag();
+
+  return {
+    id: "scales",
+    attach(bones, scale, scene) {
+      if (!bones.spine2 || !bones.leftArm || !bones.leftForeArm || !bones.leftHand || !bones.rightArm || !bones.rightForeArm || !bones.rightHand) {
+        return false;
+      }
+
+      const goldMat = bag.trackMat(new MeshStandardMaterial({ color: COLOR_GOLD, roughness: 0.22, metalness: 0.84 }));
+      const navyMat = bag.trackMat(new MeshStandardMaterial({ color: COLOR_NAVY, roughness: 0.36, metalness: 0.4 }));
+      const cobaltMat = bag.trackMat(
+        new MeshStandardMaterial({
+          color: COLOR_COBALT,
+          emissive: 0x0568a4,
+          emissiveIntensity: 0.45,
+          roughness: 0.16,
+          metalness: 0.48,
+        }),
+      );
+      const chainMat = bag.trackMat(new MeshStandardMaterial({ color: COLOR_GOLD, roughness: 0.3, metalness: 0.72 }));
+
+      // Vertical forged-gold handle shaft and decorative finials.
+      const shaft = new Mesh(bag.trackGeo(new CylinderGeometry(0.011, 0.013, 0.29, 14)), goldMat);
+      shaft.position.set(0, -0.02, 0);
+      group.add(shaft);
+
+      const pommel = new Mesh(bag.trackGeo(new SphereGeometry(0.02, 16, 12)), navyMat);
+      pommel.position.set(0, -0.17, 0);
+      group.add(pommel);
+
+      const baseCollar = new Mesh(bag.trackGeo(new TorusGeometry(0.018, 0.005, 10, 20)), goldMat);
+      baseCollar.rotation.x = Math.PI / 2;
+      baseCollar.position.set(0, -0.145, 0);
+      group.add(baseCollar);
+
+      const midCollar = new Mesh(bag.trackGeo(new TorusGeometry(0.016, 0.0045, 10, 20)), navyMat);
+      midCollar.rotation.x = Math.PI / 2;
+      midCollar.position.set(0, 0.085, 0);
+      group.add(midCollar);
+
+      const finial = new Mesh(bag.trackGeo(new ConeGeometry(0.017, 0.052, 12)), goldMat);
+      finial.position.set(0, 0.155, 0);
+      group.add(finial);
+
+      // Pivoting balance beam centered near the top of the pillar.
+      beamGroup.position.set(0, 0.115, 0);
+      const beam = new Mesh(bag.trackGeo(new BoxGeometry(0.29, 0.013, 0.014)), goldMat);
+      beamGroup.add(beam);
+      const hub = new Mesh(bag.trackGeo(new CylinderGeometry(0.02, 0.02, 0.02, 16)), navyMat);
+      hub.rotation.x = Math.PI / 2;
+      beamGroup.add(hub);
+
+      const endCapGeo = bag.trackGeo(new SphereGeometry(0.012, 12, 10));
+      const panDiskGeo = bag.trackGeo(new CylinderGeometry(0.056, 0.036, 0.015, 22));
+      const panRimGeo = bag.trackGeo(new TorusGeometry(0.056, 0.004, 10, 26));
+      const chainGeo = bag.trackGeo(new CylinderGeometry(0.0022, 0.0022, 0.135, 6));
+      const crystalGeo = bag.trackGeo(new OctahedronGeometry(0.019, 0));
+
+      const buildPan = (panGroup: Group, xOffset: number, sealMat: MeshStandardMaterial) => {
+        panGroup.position.set(xOffset, 0, 0);
+        const cap = new Mesh(endCapGeo, goldMat);
+        panGroup.add(cap);
+
+        const panY = -0.125;
+        for (let i = 0; i < 3; i += 1) {
+          const angle = (i * Math.PI * 2) / 3;
+          const rimX = Math.cos(angle) * 0.048;
+          const rimZ = Math.sin(angle) * 0.048;
+          const rod = new Mesh(chainGeo, chainMat);
+          rod.position.set(rimX * 0.5, panY * 0.5, rimZ * 0.5);
+          rod.lookAt(new Vector3(rimX, panY, rimZ));
+          rod.rotateX(Math.PI / 2);
+          panGroup.add(rod);
+        }
+
+        const dish = new Mesh(panDiskGeo, goldMat);
+        dish.position.set(0, panY, 0);
+        const rim = new Mesh(panRimGeo, goldMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(0, panY + 0.007, 0);
+        const seal = new Mesh(crystalGeo, sealMat);
+        seal.scale.set(0.9, 1.25, 0.9);
+        seal.position.set(0, panY + 0.025, 0);
+        panGroup.add(dish, rim, seal);
+        beamGroup.add(panGroup);
+      };
+
+      buildPan(leftPanGroup, 0.14, cobaltMat);
+      buildPan(rightPanGroup, -0.14, goldMat);
+      group.add(beamGroup);
+
+      rightGrip.name = "scales-right-grip";
+      rightGrip.position.set(0, -0.105, 0);
+      group.add(rightGrip);
+
+      centerAim.name = "scales-center-aim";
+      centerAim.position.set(0, 0.06, 0.01);
+      group.add(centerAim);
+
+      // Position to character's right (viewer's left) & forward so the scales silhouette stays completely clear of face & arms.
+      group.scale.setScalar(1 / scale);
+      group.position.set(-0.24 / scale, -0.02 / scale, 0.42 / scale);
+      group.rotation.set(0, 0.14, 0);
+      bones.spine2.add(group);
+
+      bag.addParticles(
+        [
+          { glyph: "§", fill: "#FFD100", stroke: "#001970", glow: "rgba(255, 209, 0, 0.68)" },
+          { glyph: "✦", fill: "#67E8F9", stroke: "#0568A4", glow: "rgba(5, 104, 164, 0.6)" },
+        ],
+        [
+          { phase: 0.0, speed: 0.34, driftX: 0.15, driftZ: 0.04, swayFreq: 2.0, swayAmp: 0.028, baseScale: 0.095 },
+          { phase: 0.28, speed: 0.3, driftX: -0.16, driftZ: 0.06, swayFreq: 1.8, swayAmp: 0.03, baseScale: 0.092 },
+          { phase: 0.56, speed: 0.36, driftX: 0.12, driftZ: -0.04, swayFreq: 2.2, swayAmp: 0.026, baseScale: 0.088 },
+          { phase: 0.82, speed: 0.32, driftX: -0.14, driftZ: 0.05, swayFreq: 2.1, swayAmp: 0.03, baseScale: 0.09 },
+        ],
+        scene,
+      );
+      return true;
+    },
+    update(ctx) {
+      const { t, celebrateEnergy, scale, bones, bindHipsPos, modelRoot } = ctx;
+      resetAndReadPivot(ctx);
+
+      const w = 1.38;
+      const sway = Math.sin(t * w);
+      const phrase = Math.sin(t * w * 0.5);
+      const beatDip = Math.pow(Math.sin(t * w), 2) * 0.36;
+      const breath = Math.sin(t * w * 0.5 + 0.35) * 0.018;
+
+      applyGroundedStance(bones, scale, bindHipsPos, sway * 0.65, phrase, beatDip);
+
+      addPivotRotation(bones.spine, _pivotQuat, _pivotQuatInv, breath, phrase * 0.038, -sway * 0.02);
+      addPivotRotation(bones.spine1, _pivotQuat, _pivotQuatInv, breath * 0.75, phrase * 0.038, -sway * 0.018);
+      addPivotRotation(bones.spine2, _pivotQuat, _pivotQuatInv, 0.015 + breath, phrase * 0.042, -sway * 0.015);
+
+      addPivotRotation(bones.leftShoulder, _pivotQuat, _pivotQuatInv, 0, 0.05, 0.05);
+      addPivotRotation(bones.rightShoulder, _pivotQuat, _pivotQuatInv, 0, -0.06, -0.06);
+
+      addPivotRotation(bones.neck, _pivotQuat, _pivotQuatInv, 0.015, phrase * 0.04, sway * 0.016);
+      addPivotRotation(bones.head, _pivotQuat, _pivotQuatInv, 0.01 - celebrateEnergy * 0.07, phrase * 0.065, sway * 0.026);
+
+      // Gentle weighing oscillation with counter-rotated level pans.
+      const tilt = Math.sin(t * 1.65) * 0.14 + celebrateEnergy * Math.sin(t * 10) * 0.16;
+      beamGroup.rotation.z = tilt;
+      leftPanGroup.rotation.z = -tilt;
+      rightPanGroup.rotation.z = -tilt;
+      group.position.set(-0.24 / scale, (-0.02 + Math.sin(t * 1.9) * 0.008 + celebrateEnergy * 0.035) / scale, 0.42 / scale);
+
+      modelRoot.updateMatrixWorld(true);
+      rightGrip.getWorldPosition(_rightTarget);
+      if (bones.spine2) {
+        bones.spine2.getWorldPosition(_spine2World);
+      } else {
+        _spine2World.copy(_rightTarget).addScaledVector(_pivotRight, 0.24);
+      }
+      // Poised left hand resting relaxed near the hip/belt so the scales stay 100% unobstructed.
+      _leftTarget
+        .copy(_spine2World)
+        .addScaledVector(_pivotRight, 0.26)
+        .addScaledVector(_pivotUp, -0.24 + Math.sin(t * w) * 0.01)
+        .addScaledVector(_pivotForward, 0.08);
+      centerAim.getWorldPosition(_centerAim);
+      setElbowPoles(bones, _spine2World, 0.38, -0.22, -0.04, 0.42, -0.18, 0.1);
+
+      if (bones.rightArm && bones.rightForeArm && bones.rightHand) {
+        solveTwoBoneIK(bones.rightArm, bones.rightForeArm, bones.rightHand, _rightTarget, _rightPole, bones.rightHandTip, _centerAim, 0.42);
+      }
+      if (bones.leftArm && bones.leftForeArm && bones.leftHand) {
+        solveTwoBoneIK(bones.leftArm, bones.leftForeArm, bones.leftHand, _leftTarget, _leftPole, bones.leftHandTip, _centerAim, 0.12);
+      }
+
+      group.getWorldPosition(_propWorld);
+      updateFloatingParticles(bag.particles, _propWorld, t, celebrateEnergy, 0.04, 0.28, 0.08, 0.86);
+      for (const p of bag.particles) {
+        const side = p.driftX >= 0 ? 1 : -1;
+        p.sprite.position.x += side * 0.17;
+      }
+    },
+    dispose() {
+      bag.disposeAll(group);
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 10. Coin (Perkules): gleaming oversized Aspen-Gold founder medallion coin.
+// ---------------------------------------------------------------------------
+function createCoinRig(): NpcPropRig {
+  const group = new Group();
+  group.name = "coin-prop";
+  const coinGroup = new Group();
+  const haloRing = new Group();
+  const leftGrip = new Object3D();
+  const rightGrip = new Object3D();
+  const centerAim = new Object3D();
+  const bag = createDisposableBag();
+
+  return {
+    id: "coin",
+    attach(bones, scale, scene) {
+      if (!bones.spine2 || !bones.leftArm || !bones.leftForeArm || !bones.leftHand || !bones.rightArm || !bones.rightForeArm || !bones.rightHand) {
+        return false;
+      }
+
+      const goldMat = bag.trackMat(
+        new MeshStandardMaterial({
+          color: COLOR_GOLD,
+          emissive: 0x9e7100,
+          emissiveIntensity: 0.22,
+          roughness: 0.2,
+          metalness: 0.88,
+        }),
+      );
+      const navyMat = bag.trackMat(new MeshStandardMaterial({ color: COLOR_NAVY, roughness: 0.34, metalness: 0.45 }));
+      const cobaltMat = bag.trackMat(
+        new MeshStandardMaterial({
+          color: COLOR_COBALT,
+          emissive: 0x1648c4,
+          emissiveIntensity: 0.28,
+          roughness: 0.22,
+          metalness: 0.55,
+        }),
+      );
+      const haloMat = bag.trackMat(
+        new MeshStandardMaterial({
+          color: COLOR_TEAL,
+          emissive: 0x0ea5a5,
+          emissiveIntensity: 0.45,
+          roughness: 0.2,
+          metalness: 0.65,
+        }),
+      );
+
+      // Beveled Aspen-Gold medallion disc.
+      const disc = new Mesh(bag.trackGeo(new CylinderGeometry(0.115, 0.115, 0.022, 32)), goldMat);
+      disc.rotation.x = Math.PI / 2;
+      coinGroup.add(disc);
+
+      // Milled outer rim ring.
+      const rim = new Mesh(bag.trackGeo(new TorusGeometry(0.115, 0.011, 12, 36)), goldMat);
+      coinGroup.add(rim);
+
+      // Recessed navy center inlay (slightly proud so both faces show cleanly).
+      const inlay = new Mesh(bag.trackGeo(new CylinderGeometry(0.086, 0.086, 0.024, 28)), navyMat);
+      inlay.rotation.x = Math.PI / 2;
+      coinGroup.add(inlay);
+
+      // Inner cobalt accent ring on both faces.
+      const innerRingGeo = bag.trackGeo(new TorusGeometry(0.072, 0.004, 8, 28));
+      for (const sz of [1, -1]) {
+        const innerRing = new Mesh(innerRingGeo, cobaltMat);
+        innerRing.position.z = sz * 0.012;
+        coinGroup.add(innerRing);
+      }
+
+      // Raised golden star/peak emblem on both faces.
+      const emblemGeo = bag.trackGeo(new OctahedronGeometry(0.044, 0));
+      for (const sz of [1, -1]) {
+        const emblem = new Mesh(emblemGeo, goldMat);
+        emblem.scale.set(0.95, 1.15, 0.28);
+        emblem.position.z = sz * 0.015;
+        coinGroup.add(emblem);
+      }
+      group.add(coinGroup);
+
+      // Thin orbital halo framing the medallion.
+      const halo = new Mesh(bag.trackGeo(new TorusGeometry(0.145, 0.0045, 10, 36)), haloMat);
+      halo.rotation.x = Math.PI / 2.5;
+      haloRing.add(halo);
+      group.add(haloRing);
+
+      leftGrip.name = "coin-left-grip";
+      leftGrip.position.set(0.185, -0.055, -0.015);
+      group.add(leftGrip);
+
+      rightGrip.name = "coin-right-grip";
+      rightGrip.position.set(-0.185, -0.055, -0.015);
+      group.add(rightGrip);
+
+      centerAim.name = "coin-center-aim";
+      centerAim.position.set(0, 0.01, 0.02);
+      group.add(centerAim);
+
+      group.scale.setScalar(1 / scale);
+      group.position.set(0, -0.14 / scale, 0.37 / scale);
+      bones.spine2.add(group);
+
+      bag.addParticles(
+        [
+          { glyph: "✦", fill: "#FFD100", stroke: "#001970", glow: "rgba(255, 209, 0, 0.72)" },
+          { glyph: "◈", fill: "#67E8F9", stroke: "#067272", glow: "rgba(6, 114, 114, 0.62)" },
+        ],
+        [
+          { phase: 0.0, speed: 0.36, driftX: 0.16, driftZ: 0.05, swayFreq: 2.3, swayAmp: 0.03, baseScale: 0.095 },
+          { phase: 0.25, speed: 0.33, driftX: -0.15, driftZ: 0.07, swayFreq: 2.0, swayAmp: 0.032, baseScale: 0.09 },
+          { phase: 0.52, speed: 0.39, driftX: 0.11, driftZ: -0.04, swayFreq: 2.5, swayAmp: 0.028, baseScale: 0.088 },
+          { phase: 0.78, speed: 0.35, driftX: -0.12, driftZ: 0.06, swayFreq: 2.1, swayAmp: 0.03, baseScale: 0.092 },
+        ],
+        scene,
+      );
+      return true;
+    },
+    update(ctx) {
+      const { t, celebrateEnergy, scale, bones, bindHipsPos, modelRoot } = ctx;
+      resetAndReadPivot(ctx);
+
+      const w = 1.52;
+      const sway = Math.sin(t * w);
+      const phrase = Math.sin(t * w * 0.5);
+      const beatDip = Math.pow(Math.sin(t * w), 2) * 0.42;
+      const breath = Math.sin(t * w * 0.5 + 0.4) * 0.02;
+
+      applyGroundedStance(bones, scale, bindHipsPos, sway * 0.8, phrase, beatDip);
+
+      addPivotRotation(bones.spine, _pivotQuat, _pivotQuatInv, breath, phrase * 0.045, -sway * 0.022);
+      addPivotRotation(bones.spine1, _pivotQuat, _pivotQuatInv, breath * 0.75, phrase * 0.045, -sway * 0.02);
+      addPivotRotation(bones.spine2, _pivotQuat, _pivotQuatInv, 0.018 + breath, phrase * 0.05, -sway * 0.018);
+
+      addPivotRotation(bones.leftShoulder, _pivotQuat, _pivotQuatInv, 0, 0.05, 0.05);
+      addPivotRotation(bones.rightShoulder, _pivotQuat, _pivotQuatInv, 0, -0.05, -0.05);
+
+      addPivotRotation(bones.neck, _pivotQuat, _pivotQuatInv, 0.02, phrase * 0.045, sway * 0.018);
+      addPivotRotation(bones.head, _pivotQuat, _pivotQuatInv, 0.012 - celebrateEnergy * 0.08, phrase * 0.075, sway * 0.028);
+
+      // Continuous showcase spin + gentle hover + celebratory flip surge.
+      coinGroup.rotation.y = t * 1.45 + celebrateEnergy * Math.PI * 2;
+      coinGroup.position.y = Math.sin(t * 2.2) * 0.016 + celebrateEnergy * 0.11;
+      haloRing.rotation.y = -t * 0.9;
+      haloRing.rotation.z = Math.sin(t * 1.1) * 0.18;
+
+      modelRoot.updateMatrixWorld(true);
+      leftGrip.getWorldPosition(_leftTarget);
+      rightGrip.getWorldPosition(_rightTarget);
+      centerAim.getWorldPosition(_centerAim);
+      setElbowPoles(bones, _centerAim, 0.42, -0.22, 0.1);
+
+      if (bones.leftArm && bones.leftForeArm && bones.leftHand) {
+        solveTwoBoneIK(bones.leftArm, bones.leftForeArm, bones.leftHand, _leftTarget, _leftPole, bones.leftHandTip, _centerAim, 0.44);
+      }
+      if (bones.rightArm && bones.rightForeArm && bones.rightHand) {
+        solveTwoBoneIK(bones.rightArm, bones.rightForeArm, bones.rightHand, _rightTarget, _rightPole, bones.rightHandTip, _centerAim, 0.44);
+      }
+
+      group.getWorldPosition(_propWorld);
+      updateFloatingParticles(bag.particles, _propWorld, t, celebrateEnergy, -0.03, 0.24, 0.08, 0.88);
+      for (const p of bag.particles) {
+        const side = p.driftX >= 0 ? 1 : -1;
+        p.sprite.position.x += side * 0.18;
+      }
+    },
+    dispose() {
+      bag.disposeAll(group);
+    },
+  };
+}
+
 export const NPC_PROP_REGISTRY: Readonly<Record<NpcPropId, () => NpcPropRig>> = {
   ocarina: createOcarinaRig,
   ledger: createLedgerRig,
@@ -1787,6 +2158,8 @@ export const NPC_PROP_REGISTRY: Readonly<Record<NpcPropId, () => NpcPropRig>> = 
   scroll: createScrollRig,
   trident: createTridentRig,
   prism: createPrismRig,
+  scales: createScalesRig,
+  coin: createCoinRig,
 };
 
 export function createNpcPropRig(id: NpcPropId): NpcPropRig {
