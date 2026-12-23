@@ -28,6 +28,8 @@
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
 /data/fan-favorites.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+/art/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /pagefind/*
   Access-Control-Allow-Origin: *
   Access-Control-Allow-Methods: GET
