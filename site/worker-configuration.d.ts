@@ -10,6 +10,7 @@ interface __BaseEnv_Env {
 	MCP_RATE_LIMIT: RateLimit;
 	EVENT_RATE_LIMIT: RateLimit;
 	DOWNLOAD_RATE_LIMIT: RateLimit;
+	AUTH_RATE_LIMIT: RateLimit;
 	AI: Ai;
 	RESOURCUS_SEARCH: AiSearchInstance;
 	ASSETS: Fetcher;
@@ -30,6 +31,7 @@ declare namespace Cloudflare {
 		MCP_RATE_LIMIT: RateLimit;
 		EVENT_RATE_LIMIT: RateLimit;
 		DOWNLOAD_RATE_LIMIT: RateLimit;
+		AUTH_RATE_LIMIT: RateLimit;
 		AI: Ai;
 		RESOURCUS_SEARCH: AiSearchInstance;
 		ASSETS: Fetcher;

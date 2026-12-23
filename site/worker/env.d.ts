@@ -23,6 +23,8 @@ interface Env {
   STRIPE_TEST_WEBHOOK_SECRET?: string;
   // Signs the short-lived download links (delivery/link.ts). Random, at least 32 bytes.
   DOWNLOAD_LINK_SECRET?: string;
+  // Server-side pepper for PBKDF2-SHA256 member passwords (worker/lib/auth.ts).
+  PASSWORD_PEPPER?: string;
   // Test-only: lets loadCards() fall back to the fictional fixture cards. Never set in production.
   RESOURCUS_ALLOW_FIXTURE?: string;
 }

@@ -1,4 +1,4 @@
-// L29g: the Worker's weekly scheduled() handler runs all thirteen retention jobs,
+// L29g: the Worker's weekly scheduled() handler runs all fourteen retention jobs,
 // each logs a count only, and one failing job never stops the others.
 // Real D1 with every migration applied; a failure is simulated by a DB wrapper
 // that refuses statements for one table. Fixtures use example.org only.
@@ -223,6 +223,22 @@ const JOBS: Job[] = [
     done: async () => (await count("SELECT COUNT(*) AS n FROM delivery_checkouts WHERE session_id = 'cs_live_sweepOld'")) === 0,
     kept: async () => (await count("SELECT COUNT(*) AS n FROM delivery_checkouts WHERE session_id = 'cs_live_sweepRecent'")) === 1,
   },
+  {
+    name: "member_sessions purge",
+    table: "member_sessions",
+    log: /^member_sessions purge: \d+ deleted$/,
+    seed: () =>
+      env.DB.batch([
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO community_members (id, email, resend_sync_status, created_at, updated_at) VALUES ('member-sweep', 'member-sweep@example.org', 'skipped', ?, ?)",
+        ).bind(OLD, OLD),
+        env.DB.prepare(
+          "INSERT INTO member_sessions (token_hash, member_id, created_at, expires_at, last_seen_at) VALUES ('old-session', 'member-sweep', ?1, ?1, ?1), ('recent-session', 'member-sweep', ?2, ?3, ?2)",
+        ).bind(OLD, RECENT, new Date(Date.now() + HOUR).toISOString()),
+      ]),
+    done: async () => (await count("SELECT COUNT(*) AS n FROM member_sessions WHERE token_hash = 'old-session'")) === 0,
+    kept: async () => (await count("SELECT COUNT(*) AS n FROM member_sessions WHERE token_hash = 'recent-session'")) === 1,
+  },
 ];
 
 /** env.DB, except that any statement naming `table` throws, the way a D1 outage would. */
@@ -262,6 +278,8 @@ describe("the weekly scheduled() handler", () => {
       "founders_waitlist",
       "spotlight_requests",
       "delivery_checkouts",
+      "member_sessions",
+      "community_members",
     ]) {
       await env.DB.prepare(`DELETE FROM ${table}`).run();
     }
@@ -272,7 +290,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all thirteen jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all fourteen jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);

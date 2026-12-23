@@ -2,8 +2,20 @@
 // for it. /download/ is the one page path: the Worker fills it in. Each route lives in its own file and exports `handle`; the owning
 // lane is named beside it.
 
+import * as accountDelete from "./account/delete"; // unified community account deletion
+import * as accountExport from "./account/export"; // unified community account data export
+import * as accountPreferences from "./account/preferences"; // unified community communication prefs
+import * as accountProfile from "./account/profile"; // unified community member profile
+import * as accountSettings from "./account/settings"; // unified community account settings
 import * as apply from "./apply"; // L19 Seat applications
 import * as ask from "./ask"; // L4 Resourcus
+import * as authLogin from "./auth/login"; // unified community password & magic login
+import * as authLogout from "./auth/logout"; // unified community logout
+import * as authMe from "./auth/me"; // unified community current session
+import * as authReset from "./auth/reset"; // unified community password reset
+import * as authSignup from "./auth/signup"; // unified community signup
+import * as authVerify from "./auth/verify"; // unified community verify & magic claim
+import * as communityJoin from "./community-join"; // unified community onboarding
 import * as contributorRatings from "./contributor-ratings"; // live D1 contributor karma ratings
 import * as cspReport from "./csp-report"; // orchestrator
 import * as download from "./download"; // website#181 delivery, the signed file link
@@ -18,6 +30,7 @@ import * as join from "./join"; // L6 Comms, Slack join requests (P5a)
 import * as mentorNominate from "./mentor-nominate"; // rolling mentor hours intake
 import * as mentorRatings from "./mentor-ratings"; // live D1 mentor ratings
 import * as nominate from "./nominate"; // L2 Leaderboard
+import * as quests from "./quests"; // unified community quests
 import * as sponsorNominate from "./sponsor-nominate"; // rolling sponsor USD intake
 import * as sponsorRatings from "./sponsor-ratings"; // live D1 sponsor ratings
 import * as spotlight from "./spotlight"; // orchestrator, "Get featured" for home spotlights (P3a)
@@ -60,6 +73,21 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/health": { methods: ["GET", "HEAD"], handle: health.handle },
   "/api/stripe/webhook": { methods: ["POST"], handle: stripeWebhook.handle },
   "/api/download": { methods: ["GET"], handle: download.handle },
+  // Unified community member backend (Board #13 Card C3).
+  "/api/auth/signup": { methods: ["POST"], handle: authSignup.handle },
+  "/api/auth/login": { methods: ["POST"], handle: authLogin.handle },
+  "/api/auth/logout": { methods: ["POST"], handle: authLogout.handle },
+  "/api/auth/me": { methods: ["GET"], handle: authMe.handle },
+  "/api/auth/verify": { methods: ["POST"], handle: authVerify.handle },
+  "/api/auth/reset": { methods: ["POST"], handle: authReset.handle },
+  "/api/community/join": { methods: ["POST"], handle: communityJoin.handle },
+  "/api/account/profile": { methods: ["GET", "PATCH"], handle: accountProfile.handle },
+  "/api/account/settings": { methods: ["GET", "PATCH"], handle: accountSettings.handle },
+  "/api/account/preferences": { methods: ["GET", "PATCH"], handle: accountPreferences.handle },
+  "/api/account/export": { methods: ["GET"], handle: accountExport.handle },
+  "/api/account/delete": { methods: ["POST"], handle: accountDelete.handle },
+  "/api/quests/list": { methods: ["GET"], handle: quests.handleList },
+  "/api/quests/complete": { methods: ["POST"], handle: quests.handleComplete },
   // The one page path here: wrangler.jsonc runs the Worker first on it.
   "/download": { methods: ["GET"], handle: downloadPage.handle },
 };

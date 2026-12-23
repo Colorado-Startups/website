@@ -8,6 +8,7 @@
 // binds to for Slack answers.
 
 import { purgeDeliveryCheckouts } from "./delivery/store";
+import { purgeExpiredMemberSessions } from "./lib/auth";
 import { errText } from "./lib/errors";
 import { json } from "./lib/forms";
 import { applySecurityHeaders } from "./lib/security-headers";
@@ -59,6 +60,7 @@ const RETENTION: ReadonlyArray<readonly [label: string, job: (db: D1Database) =>
   ["founders_waitlist purge", async (db) => `${await purgeWaitlist(db)} deleted`],
   ["spotlight_requests purge", async (db) => `${await purgeSpotlightRequests(db)} deleted`],
   ["delivery_checkouts purge", async (db) => `${await purgeDeliveryCheckouts(db)} deleted`],
+  ["member_sessions purge", async (db) => `${await purgeExpiredMemberSessions(db)} deleted`],
 ];
 
 function withSecurityHeaders(response: Response): Response {

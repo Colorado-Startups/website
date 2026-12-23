@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-21
+updated: 2026-12-23
 summary: What Colorado Startups collects on this website and in Colympus, who helps us run it, how long we keep it, and how to delete your information.
 status: approved
 ---
@@ -105,6 +105,16 @@ How we use what you send:
 
 **Guildalf in our Slack.** Guildalf is an AI agent in the Colorado Startups Slack. It sends one welcome message when you join, and it reads only messages that mention it. When it passes a question to Resourcus, it replaces your Slack user ID with a one-way code first. Slack's own privacy policy covers your Slack account.
 
+**Community member accounts.** When you create an account or join through our unified community onboarding (`/api/community/join`), we store your email address, optional profile details (display name, company, role, region, bio, website URL, and LinkedIn URL), consent timestamps and version, source channel, communication preferences, and completed quests in Cloudflare D1, with no IP address. This registry is separate from the Founders Guild waitlist.
+
+- If you set a password, we store only a salted, peppered PBKDF2-SHA256 hash (`100,000` iterations). We never store plaintext passwords.
+- Verification, magic sign-in, password reset, and session tokens are stored only as one-way SHA-256 hashes. A weekly job deletes expired member sessions.
+- Profile links (`website_url` and `linkedin_url`) are stored as text and never fetched by our server.
+- When you opt in to the newsletter, we sync your contact to Resend Contacts only when our free-tier cap allows (`950` synced contacts) and your email hash is not suppressed. Above the cap, we defer sync locally without sending an external request.
+- When you opt out of newsletter emails, we append a one-way SHA-256 hash of your email address to our append-only suppression ledger (`email_suppressions`) so future imports or sign-ups do not re-enable emails without verified consent. Re-opting in requires a verified email address.
+- You can export your account data (without password or token hashes) or delete your account at any time. Deleting your account removes your member record, sessions, tokens, preferences, sources, and quests, and preserves an existing suppression hash if you opted out or requested suppression.
+- Deleted account records can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
+
 **Messages to us.** When you write to info@coloradostartups.org, we keep the conversation so we can reply and follow up. At our monthly check, we delete each conversation whose last message is more than 12 months old (our commitment). The nomination, suggestion and application forms also email Paul a short notice of each new entry. A notice names the company, resource or seat and gives a record number. It never includes your name or contact details.
 
 ## What happens automatically
@@ -114,6 +124,7 @@ How we use what you send:
 - **Request logs.** Cloudflare logs each request that reaches our server code, with its headers, which include your IP address, and the approximate location Cloudflare matches to that address. That code runs for every address under `/api/`, which carries our forms, Resourcus questions, click events and security reports. It also runs for `/mcp`, where AI clients search our open data, and for `/download/`, where a buyer gets what they paid for. It also runs for some requests to addresses where no page or file exists. Requests for our pages and files skip it and are not in these logs. The web address in a download entry carries the checkout ID. We use these logs only to find and fix errors, and Cloudflare keeps them for up to 7 days (Cloudflare's Workers Logs documentation, read 2026-10-22).
 - **Security reports.** If your browser blocks something on our pages for security reasons, it may send us a report of what was blocked and on which page. We keep only the rule that was broken, the site or type of content it blocked, and the path of our page. We count repeats of the same report instead of storing each one. These records live in our database on Cloudflare (D1), with no IP address, and we use them to fix our site. A weekly job deletes each type of report that no browser has sent in the last 90 days (our commitment).
 - **Analytics.** We use Cloudflare Web Analytics, which counts visits without cookies and without tracking you across other sites.
+- **Strictly necessary auth cookies.** When you sign in to a community member account, we set two strictly necessary first-party cookies for up to 30 days: `cs_session` (an `HttpOnly`, `Secure`, `SameSite=Lax` random session token) and `cs_logged_in` (a non-sensitive `1` presence hint for the interface). Both clear immediately when you sign out or delete your account. Our site analytics remain cookieless.
 - **Your region.** If you pick your region, your browser keeps the pick on this device and never sends it to us.
 - **Click events.** Some buttons, such as a join button, can record a click as an anonymous event. When they do, we use these counts only to see which parts of the site help people.
   - An event holds a name from a fixed list and up to two short labels, such as which page the button is on. It never holds free text, an email address, a web address or anything you typed.
@@ -159,6 +170,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 23, 2026.** We added the unified community member account backend: what accounts store in D1 (separate from the Founders Guild waitlist), salted and peppered PBKDF2-SHA256 password hashing, one-way hashed tokens and sessions, a weekly purge of expired member sessions, the append-only SHA-256 email suppression ledger, the 950-contact free-tier Resend sync guard, self-service export and deletion, and two strictly necessary auth cookies (`cs_session` and `cs_logged_in`). Site analytics remain cookieless.
 
 **December 21, 2026.** We replaced the Slack Google Form with automated onboarding on `/join/slack/`. It uses Cloudflare Turnstile and requires Code of Conduct, Terms of Use and Privacy Policy consent logged in D1 (timestamp and version, no IP). Invites go out by email via Resend. We switched the Startupers newsletter from Kit double opt-in to Resend Contacts single opt-in. We also added an optional unchecked newsletter checkbox to `/join/slack/` and `/founders/`. The service table now names Resend and removes Google Forms. We also aligned Startup and Investor nominations to single past-year figures.
 

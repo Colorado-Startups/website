@@ -27,6 +27,7 @@ describe("wrangler.jsonc", () => {
       expect(env.d1_databases?.[0]?.binding).toBe("DB");
       expect(env.ratelimits?.map((r: { name: string }) => r.name).sort()).toEqual([
         "ASK_RATE_LIMIT",
+        "AUTH_RATE_LIMIT",
         "DOWNLOAD_RATE_LIMIT",
         "EVENT_RATE_LIMIT",
         "FORM_RATE_LIMIT",
@@ -44,7 +45,7 @@ describe("wrangler.jsonc", () => {
 
   it("never inlines a secret", () => {
     const text = JSON.stringify(cfg);
-    for (const name of ["TURNSTILE_SECRET_KEY", "RESEND_API_KEY", "RESEND_AUDIENCE_ID", "SLACK_INVITE_URL", "SLACK_BOT_TOKEN", "SLACK_SIGNING_SECRET", "POSTHOG_PROJECT_TOKEN", "ANON_ID_SALT", "STRIPE_API_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_TEST_API_KEY", "STRIPE_TEST_WEBHOOK_SECRET", "DOWNLOAD_LINK_SECRET"]) {
+    for (const name of ["TURNSTILE_SECRET_KEY", "RESEND_API_KEY", "RESEND_AUDIENCE_ID", "SLACK_INVITE_URL", "SLACK_BOT_TOKEN", "SLACK_SIGNING_SECRET", "POSTHOG_PROJECT_TOKEN", "ANON_ID_SALT", "STRIPE_API_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_TEST_API_KEY", "STRIPE_TEST_WEBHOOK_SECRET", "DOWNLOAD_LINK_SECRET", "PASSWORD_PEPPER"]) {
       expect(text).not.toContain(`"${name}"`);
     }
   });

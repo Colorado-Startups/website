@@ -49,6 +49,7 @@ export default defineConfig(async () => {
                   STRIPE_TEST_API_KEY: "test-stripe-key-sandbox",
                   STRIPE_TEST_WEBHOOK_SECRET: "test-webhook-secret-sandbox",
                   DOWNLOAD_LINK_SECRET: "test-download-link-secret",
+                  PASSWORD_PEPPER: "test-password-pepper-32-bytes-minimum",
                 },
                 // Calls this same Worker's named entrypoint, the way the
                 // Communitas Worker does in production.

@@ -1,0 +1,64 @@
+// GET /api/account/export: returns a downloadable JSON export of the
+// authenticated member's data. Strictly omits password_hash and all session
+// or auth token hashes.
+
+import { isEmailSuppressed, readSessionMember, toSafeMember } from "../../lib/auth";
+import { json } from "../../lib/forms";
+
+export async function handle(request: Request, env: Env): Promise<Response> {
+  const member = await readSessionMember(env.DB, request);
+  if (!member) {
+    return json({ error: "unauthorized" }, 401);
+  }
+
+  const [prefs, sources, quests, sessions, tokens, suppressed] = await Promise.all([
+    env.DB.prepare(
+      "SELECT newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at FROM member_preferences WHERE member_id = ?",
+    )
+      .bind(member.id)
+      .first(),
+    env.DB.prepare(
+      "SELECT source_channel, source_detail, recorded_at FROM member_sources WHERE member_id = ? ORDER BY recorded_at ASC",
+    )
+      .bind(member.id)
+      .all(),
+    env.DB.prepare(
+      "SELECT quest_id, completed_at FROM member_quests WHERE member_id = ? ORDER BY completed_at ASC",
+    )
+      .bind(member.id)
+      .all(),
+    env.DB.prepare(
+      "SELECT created_at, expires_at, last_seen_at FROM member_sessions WHERE member_id = ? ORDER BY created_at DESC",
+    )
+      .bind(member.id)
+      .all(),
+    env.DB.prepare(
+      "SELECT purpose, created_at, expires_at, consumed_at FROM member_auth_tokens WHERE member_id = ? ORDER BY created_at DESC",
+    )
+      .bind(member.id)
+      .all(),
+    isEmailSuppressed(env.DB, member.email),
+  ]);
+
+  const payload = {
+    exported_at: new Date().toISOString(),
+    member: {
+      ...toSafeMember(member),
+      consent_terms_at: member.consent_terms_at,
+      consent_privacy_at: member.consent_privacy_at,
+      consent_version: member.consent_version,
+      resend_sync_status: member.resend_sync_status,
+      resend_synced_at: member.resend_synced_at,
+    },
+    preferences: prefs ?? null,
+    sources: sources.results ?? [],
+    quests: quests.results ?? [],
+    sessions: sessions.results ?? [],
+    auth_tokens: tokens.results ?? [],
+    email_suppressed: suppressed,
+  };
+
+  return json(payload, 200, {
+    "Content-Disposition": 'attachment; filename="colorado-startups-account-export.json"',
+  });
+}
