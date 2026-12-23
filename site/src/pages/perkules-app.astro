@@ -1,6 +1,94 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PERKULES_PAGE } from "../lib/perkules-app/perkules-app";
+import {
+  AI_HOST_GROUPS,
+  buyState,
+  HIGHLIGHTS,
+  HOST_ARCHITECTURE,
+  INSTALL_STEPS,
+  META_DESCRIPTION,
+  NEEDS,
+  OWN_ACCOUNT,
+  PERKULES_DEMO,
+  PERKULES_DISCLOSURE,
+  PERKULES_RELEASE_LINUX,
+  PERKULES_REPO,
+  PERKULES_WIKI,
+  STORE_NOTES,
+} from "../lib/perkules-app/perkules-app";
+
+const buy = buyState();
 ---
 
-<CharacterAppPage {...PERKULES_PAGE} />
+<CharacterAppPage
+  slug="perkules"
+  character="Perkules"
+  title="Perkules App"
+  metaDescription={META_DESCRIPTION}
+  ogImage="perkules-app"
+  heroBadge="Verified Founder Perks"
+  heroLede="Launch your topic-first, trap-checked Perks Hub across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or download Linux free."
+  disclosure={PERKULES_DISCLOSURE}
+  buy={buy}
+  approval={{
+    glyphLabel: "Human-in-the-loop perks audit approval dialog",
+    title: "Perkules: Aegis Seal",
+    subtitle: "Checked via your private /mcp endpoint",
+    badge: "AI agent draft",
+    avatarAlt: "Perkules, an open-source perks-hub AI agent in a mountain-forge vault crest frame.",
+    target: "3-Head Hydra Boss Audit",
+    quote: "Passed Card Trap, HTTPS Freshness, and Zero-Leak /mcp checks across 42 offers. Exclusive redemption codes remain redacted from public responses.",
+    guard: "Zero-leak verified · $0 cardless D1",
+    cancelLabel: "Cancel",
+    actionLabel: "Publish Hub",
+    caption: "Preview of the Perkules Aegis Seal dialog showing verified perks offers with partner codes kept private.",
+  }}
+  trust={{
+    headline: "Exclusive partner codes stay redacted from /mcp and unverified visitors.",
+    ownAccount: { title: `${OWN_ACCOUNT.title}.`, note: OWN_ACCOUNT.note },
+    badgeLabel: "Local-First Custody",
+    flowLabel: "How Perkules protects your sponsor deals and member codes",
+    steps: [
+      { label: "1. Your AI discovers offers", text: "Verified first-party https:// offers arrive as pull requests. No partner codes enter prompts." },
+      { label: "2. Your D1 holds secrets", text: "Member gate secrets and sponsor codes live strictly inside your own Cloudflare account." },
+      { label: "3. Hydra audit before launch", text: "Card Trap, HTTPS Freshness, and Zero-Leak /mcp checks run before opening your hub." },
+    ],
+    privacyNote: "Tokens never persist in state files, symlinked config paths are refused, and exclusive sponsor codes stay inside your own Cloudflare account.",
+  }}
+  highlights={{
+    id: "capabilities",
+    dataAttr: "capabilities",
+    kicker: "Topic-first perks",
+    title: "What you launch",
+    lede: "Ship a branded, trap-checked Perks Hub on $0 cardless Cloudflare Workers and D1 (zero R2 card gate).",
+    cards: HIGHLIGHTS,
+  }}
+  setup={{
+    kicker: "Guided setup",
+    title: "6-Step Guided Setup",
+    lede: "Go from custom topic blueprint to live Savings Vault HUD inside Colympus.",
+    stepPrefix: "Step",
+    verifyLabel: "Verify",
+    steps: INSTALL_STEPS,
+    needs: NEEDS,
+  }}
+  openSource={{
+    id: "free",
+    badge: "Free Open Source",
+    title: "Prefer free? Apache-2.0 on GitHub",
+    summary: "Perkules is open source under Apache-2.0. Download the free Linux desktop release (.AppImage or .deb), try the live reference edge with topic-first discovery, or clone the repo on GitHub.",
+    ctas: [
+      { label: "Download free for Linux", href: PERKULES_RELEASE_LINUX, variant: "secondary" },
+      { label: "Launch live demo", href: PERKULES_DEMO, variant: "secondary" },
+      { label: "Get Perkules on GitHub", href: PERKULES_REPO, variant: "quiet" },
+      { label: "Read the Visual Wiki", href: PERKULES_WIKI, variant: "quiet" },
+    ],
+  }}
+  hosts={{
+    title: "Works with Your AI Apps",
+    groups: AI_HOST_GROUPS,
+    architecture: HOST_ARCHITECTURE,
+  }}
+  storeNotes={STORE_NOTES}
+  affiliationNote="Not affiliated with Cloudflare or Anthropic."
+/>

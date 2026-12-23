@@ -1,6 +1,90 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { ASSISTWEN_PAGE } from "../lib/assistwen-app/assistwen-app";
+import {
+  AI_HOST_GROUPS,
+  ASSISTWEN_DISCLOSURE,
+  ASSISTWEN_REPO,
+  ASSISTWEN_WIKI,
+  buyState,
+  HIGHLIGHTS,
+  HOST_ARCHITECTURE,
+  INSTALL_STEPS,
+  META_DESCRIPTION,
+  NEEDS,
+  OWN_ACCOUNT,
+  STORE_NOTES,
+} from "../lib/assistwen-app/assistwen-app";
+
+const buy = buyState();
 ---
 
-<CharacterAppPage {...ASSISTWEN_PAGE} />
+<CharacterAppPage
+  slug="assistwen"
+  character="Assistwen"
+  title="Assistwen App"
+  metaDescription={META_DESCRIPTION}
+  ogImage="assistwen-app"
+  heroBadge="Inbox Zero · Calm Calendar · Drive"
+  heroLede="Your sunlit executive assistant across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows."
+  disclosure={ASSISTWEN_DISCLOSURE}
+  buy={buy}
+  approval={{
+    glyphLabel: "Approval dialog before sending",
+    title: "Assistwen: Seal & Release",
+    subtitle: "Staged via your private /mcp endpoint",
+    badge: "AI agent draft",
+    avatarAlt: "Assistwen, an open-source executive assistant AI agent in a starlight-steward crest frame.",
+    target: "Plain-text reply & calendar slot",
+    quote: "Drafted a concise reply proposing Tuesday at 10:00 AM MT with the project brief Drive Scroll link attached. Zero autonomous send or delete.",
+    guard: "Approval required · 10s undo",
+    cancelLabel: "Cancel",
+    actionLabel: "Seal & Release",
+    caption: "Preview of the Assistwen Seal & Release dialog showing a staged email draft waiting for your explicit approval.",
+  }}
+  trust={{
+    headline: "Nothing sends or changes until you click Seal & Release.",
+    ownAccount: { title: `${OWN_ACCOUNT.title}.`, note: OWN_ACCOUNT.note },
+    badgeLabel: "Local-First Custody",
+    flowLabel: "How Assistwen protects your mailbox, calendar, and contacts",
+    steps: [
+      { label: "1. Your AI app drafts", text: "Plain-text replies, 3-chip slots, and Drive Scroll links arrive over /mcp. No AI app can send mail." },
+      { label: "2. Your keyring holds tokens", text: "Secrets stay in your Mac Keychain or Windows Credential Manager; HTML blobs stay off the edge." },
+      { label: "3. You review & send", text: "Inspect every draft with a 10s undo window before anything leaves your account." },
+    ],
+    privacyNote: "No one but you sees your data. Keys stay in your Mac Keychain or Windows Credential Manager, and nothing sends until you click Approve.",
+  }}
+  highlights={{
+    id: "capabilities",
+    dataAttr: "capabilities",
+    kicker: "Executive operations",
+    title: "What you run",
+    lede: "Calm Inbox Zero triage, Chrono Calendar scheduling, and Drive Scroll organization under your approval.",
+    cards: HIGHLIGHTS,
+  }}
+  setup={{
+    kicker: "Guided setup",
+    title: "5-Step Guided Setup",
+    lede: "Connect your Mirror Spire SQLite Durable Object and workspace account inside Colympus.",
+    stepPrefix: "Step",
+    verifyLabel: "Approval",
+    steps: INSTALL_STEPS,
+    needs: NEEDS,
+  }}
+  openSource={{
+    id: "free",
+    badge: "Free Open Source",
+    title: "Build from Source ($0, Apache-2.0)",
+    summary: "Assistwen is open source under Apache-2.0. Clone the executive assistant engine, Worker, HUD, and /mcp server from GitHub.",
+    ctas: [
+      { label: "Get Assistwen on GitHub", href: ASSISTWEN_REPO, variant: "secondary" },
+      { label: "Read the Visual Wiki", href: ASSISTWEN_WIKI, variant: "quiet" },
+    ],
+  }}
+  hosts={{
+    title: "Works with Your AI Apps",
+    groups: AI_HOST_GROUPS,
+    architecture: HOST_ARCHITECTURE,
+  }}
+  storeNotes={STORE_NOTES}
+  affiliationNote="Not affiliated with Google, Microsoft, Apple, or Anthropic."
+/>

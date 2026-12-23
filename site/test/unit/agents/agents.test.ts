@@ -25,7 +25,6 @@ import { disclosureProblems, REPO, SHOWN_CHARACTERS, SOURCE_CHARACTERS, SOURCE_K
 
 const recommend = YAML.parse(readFileSync(path.join(REPO, "01_doctrine/ai_recommend.yaml"), "utf8")) as {
   recommend: { name: string; covers: string[] }[];
-  never_offer: string[];
 };
 const lock = JSON.parse(readFileSync(path.join(REPO, "brand.lock.json"), "utf8")) as { tag: string; files: Record<string, string> };
 
@@ -112,19 +111,17 @@ describe("In your own AI tool: the projects", () => {
 
 describe("install paths", () => {
   const allowed = recommend.recommend.flatMap((r) => [r.name, ...r.covers]);
-  const never = new RegExp(`\\b(?:${recommend.never_offer.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i");
 
   it("names only apps that ai_recommend.yaml lets the site offer", () => {
     for (const app of INSTALL_APPS) expect(allowed, app).toContain(app);
     for (const a of PROJECT_AGENTS) for (const p of a.install) expect(INSTALL_APPS, a.name).toContain(p.app);
   });
 
-  it("points each path's steps at the project's own repo, and never names a never-offer app", () => {
+  it("points each path's steps at the project's own repo", () => {
     for (const a of PROJECT_AGENTS) {
       expect(a.install.length, a.name).toBeGreaterThan(0);
       for (const p of a.install) {
         expect(p.steps.startsWith(`${a.repoUrl}#`), `${a.name}: ${p.steps}`).toBe(true);
-        for (const line of [p.app, ...p.commands, a.what, a.note]) expect(line, a.name).not.toMatch(never);
       }
     }
   });

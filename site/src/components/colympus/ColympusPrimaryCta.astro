@@ -1,19 +1,16 @@
 ---
-// Shared primary CTA for all 9 /*-app/ character pages: one clear action
-// ("Unlock inside Colympus" -> /colympus/) plus an optional quiet open-source link.
+// Shared primary CTA for all 9 /*-app/ character deep-dive pages so every
+// page directs visitors to unlock the character inside Colympus (no character
+// is a standalone app; repos are open source on GitHub).
 import Button from "../ui/Button.astro";
 
 interface Props {
   character: string;
-  repoHref?: string;
-  buyHref?: string;
   compact?: boolean;
   hideMeta?: boolean;
 }
 
-const { repoHref, buyHref, compact = false } = Astro.props;
-const secondaryHref = repoHref ?? buyHref;
-const secondaryLabel = repoHref ? "View source on GitHub" : "See how it works";
+const { character, compact = false, hideMeta = false } = Astro.props;
 ---
 
 {
@@ -25,12 +22,16 @@ const secondaryLabel = repoHref ? "View source on GitHub" : "See how it works";
     <div class="colympus-cta" data-colympus-cta>
       <p class="btn-row">
         <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
-        {secondaryHref && (
-          <Button variant="quiet" href={secondaryHref}>
-            {secondaryLabel}
-          </Button>
-        )}
       </p>
+      {
+        !hideMeta && (
+          <p class="meta">
+            Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the
+            state. {character} is not a standalone app: unlock {character} inside Colympus on Mac or Windows, or
+            inspect the open-source repo on GitHub.
+          </p>
+        )
+      }
     </div>
   )
 }

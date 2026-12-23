@@ -1,17 +1,51 @@
 ---
-// Unified flagship visual template for all 9 character pages (including Linken).
-// Preserves the #399/#407 visual polish, responsive CSS, 1200x630 OG cards,
-// sitemap/indexability, /agents/ links, and the SVG-before-avatar invariant
-// required by first-picture.test.ts.
-// Pricing lives on /colympus/ and the app stores, never on character sheets.
+// Shared flagship visual product-page template for the 8 character unlock
+// pages, matching /linken-app/'s 6-section layout, visual hierarchy, and CSS.
+// Every page keeps p.kicker directly above h1 (zero scoped .kicker CSS),
+// renders the UI shield svg[role='img'] before the avatar img so
+// first-picture.test.ts passes with zero exemptions, and keeps all
+// data-attributes and anchors expected by each page's DOM tests.
+import { WAYS_IN } from "@cs/shared";
+
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Badge from "../ui/Badge.astro";
 import Button from "../ui/Button.astro";
 import Panel from "../ui/Panel.astro";
 import ColympusPrimaryCta from "./ColympusPrimaryCta.astro";
-import type { CharacterPageData } from "./character-app";
+import type {
+  AiHostGroup,
+  ApprovalPreview,
+  CharacterBuyState,
+  HighlightsSection,
+  HostArchitecture,
+  OpenSourceSection,
+  SetupSection,
+  TrustSection,
+} from "./character-app";
 
-type Props = CharacterPageData;
+interface Props {
+  slug: string;
+  character: string;
+  title: string;
+  metaDescription: string;
+  ogImage: string;
+  heroBadge: string;
+  heroLede: string;
+  disclosure: string;
+  buy: CharacterBuyState;
+  approval: ApprovalPreview;
+  trust: TrustSection;
+  highlights: HighlightsSection;
+  setup: SetupSection;
+  openSource: OpenSourceSection;
+  hosts: {
+    title: string;
+    groups: readonly AiHostGroup[];
+    architecture: HostArchitecture;
+  };
+  storeNotes: readonly string[];
+  affiliationNote: string;
+}
 
 const {
   slug,
@@ -19,35 +53,42 @@ const {
   title,
   metaDescription,
   ogImage,
-  kicker,
   heroBadge,
   heroLede,
   disclosure,
-  preview,
+  buy,
+  approval,
+  trust,
   highlights,
   setup,
   openSource,
-  openState,
-  closingTitle,
-  closingText,
+  hosts,
+  storeNotes,
+  affiliationNote,
 } = Astro.props;
 
 const isFourHighlights = highlights.cards.length === 4;
 const isSixSteps = setup.steps.length === 6;
+const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Get ${character} free`;
 ---
 
-<BaseLayout title={title} description={metaDescription} ogImage={ogImage}>
-  <!-- 1. Split Hero: Founder Benefits + Output Preview -->
-  <section class="section section--lit lp-hero" aria-labelledby="lp-title">
+<BaseLayout
+  title={title}
+  description={metaDescription}
+  ogImage={ogImage}
+  noindex={buy.noindex}
+>
+  <!-- 1. Split Hero: Punchy Value Prop + Approval UI Mockup -->
+  <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
     <div class="wrap lp-hero__grid">
       <div class="lp-hero__copy">
-        <p class="kicker">{kicker}</p>
+        <p class="kicker">{buy.kicker}</p>
         <h1 id="lp-title">{title}</h1>
         <p class="lp-hero__badge">
           <Badge tone="pine">{heroBadge}</Badge>
         </p>
         <p class="lede">{heroLede}</p>
-        <ColympusPrimaryCta character={character} repoHref={openSource.repoUrl} />
+        <ColympusPrimaryCta character={character} hideMeta />
         <p class="ai-note lp-disclosure" data-disclosure>{disclosure}</p>
       </div>
 
@@ -57,7 +98,7 @@ const isSixSteps = setup.steps.length === 6;
             <svg
               class="lp-approval__glyph"
               role="img"
-              aria-label={preview.glyphLabel}
+              aria-label={approval.glyphLabel}
               width="36"
               height="36"
               viewBox="0 0 36 36"
@@ -68,11 +109,11 @@ const isSixSteps = setup.steps.length === 6;
               <path d="M13.5 18.2L16.6 21.3L22.8 14.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             <div>
-              <p class="lp-approval__title" id="lp-approval-title">{preview.title}</p>
-              <p class="meta lp-approval__sub">{preview.subtitle}</p>
+              <p class="lp-approval__title" id="lp-approval-title">{approval.title}</p>
+              <p class="meta lp-approval__sub">{approval.subtitle}</p>
             </div>
           </div>
-          <Badge tone="gold">{preview.badge}</Badge>
+          <Badge tone="gold">{approval.badge}</Badge>
         </div>
 
         <div class="lp-approval__body">
@@ -83,25 +124,85 @@ const isSixSteps = setup.steps.length === 6;
             sizes="7rem"
             width="112"
             height="112"
-            alt={preview.avatarAlt}
+            alt={approval.avatarAlt}
             decoding="async"
           />
           <div class="lp-approval__draft">
-            <p class="lp-approval__target">{preview.target}</p>
-            <p class="lp-approval__quote">&ldquo;{preview.quote}&rdquo;</p>
+            <p class="lp-approval__target">{approval.target}</p>
+            <p class="lp-approval__quote">&ldquo;{approval.quote}&rdquo;</p>
           </div>
         </div>
 
         <div class="lp-approval__foot">
-          <span class="lp-approval__guard">{preview.footNote}</span>
+          <span class="lp-approval__guard">{approval.guard}</span>
+          <div class="lp-approval__btns" aria-hidden="true">
+            <span class="lp-mock-btn lp-mock-btn--cancel">{approval.cancelLabel}</span>
+            <span class="lp-mock-btn lp-mock-btn--publish">{approval.actionLabel}</span>
+          </div>
         </div>
-        <figcaption class="visually-hidden">{preview.caption}</figcaption>
+        <figcaption class="visually-hidden">{approval.caption}</figcaption>
       </figure>
     </div>
   </section>
 
-  <!-- 2. What it does for you -->
-  <section class="section section--band" id={highlights.id} aria-labelledby="highlights-title">
+  <!-- 2. Trust & Local-First Custody Callout -->
+  <section class="section section--band" id="trust" aria-labelledby="trust-title">
+    <div class="wrap">
+      <Panel class="lp-trust" data-own-account>
+        <div class="lp-trust__head">
+          <div>
+            <h2 id="trust-title">{trust.headline}</h2>
+            <p class="lp-trust__sub"><strong>{trust.ownAccount.title}</strong> {trust.ownAccount.note}</p>
+          </div>
+          <Badge tone="sky">{trust.badgeLabel}</Badge>
+        </div>
+
+        <ol class="lp-flow" role="list" aria-label={trust.flowLabel}>
+          <li class="lp-flow__step">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="14" rx="2" stroke="#0568A4" stroke-width="2" />
+                <path d="M8 20H16M12 18V20M7 9H17M7 13H13" stroke="#0568A4" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">{trust.steps[0].label}</span>
+            <span class="meta">{trust.steps[0].text}</span>
+          </li>
+          <li class="lp-flow__step">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M7 18H17.5C19.4 18 21 16.4 21 14.5C21 12.7 19.6 11.2 17.8 11C17.2 7.6 14.3 5 10.8 5C7.1 5 4 8.1 4 11.8C4 15.2 5.4 18 7 18Z" stroke="#067272" stroke-width="2" stroke-linejoin="round" />
+                <rect x="10" y="12" width="5" height="4" rx="1" stroke="#067272" stroke-width="1.8" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">{trust.steps[1].label}</span>
+            <span class="meta">{trust.steps[1].text}</span>
+          </li>
+          <li class="lp-flow__step lp-flow__step--gate">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3L5 6V11.5C5 16.1 8 20.3 12 21.5C16 20.3 19 16.1 19 11.5V6L12 3Z" stroke="#03791F" stroke-width="2" stroke-linejoin="round" />
+                <path d="M8.5 12L11 14.5L15.8 9.5" stroke="#03791F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">{trust.steps[2].label}</span>
+            <span class="meta">{trust.steps[2].text}</span>
+          </li>
+        </ol>
+
+        {
+          trust.privacyNote && (
+            <p class="meta lp-privacy-note">
+              {trust.privacyNote} <a href="/privacy/">Read our Privacy Policy</a>.
+            </p>
+          )
+        }
+      </Panel>
+    </div>
+  </section>
+
+  <!-- 3. Highlights / Adventures / Capabilities / Dual Pillars -->
+  <section class="section section--lit" id={highlights.id} aria-labelledby="highlights-title">
     <div class="wrap stack">
       <div class="lp-head">
         <p class="kicker">{highlights.kicker}</p>
@@ -163,8 +264,8 @@ const isSixSteps = setup.steps.length === 6;
     </div>
   </section>
 
-  <!-- 3. Guided Setup in Plain English + Quiet Open Source Block -->
-  <section class="section section--lit" id="install" aria-labelledby="install-title">
+  <!-- 4. Guided Setup Steps + What you need + Free Open Source -->
+  <section class="section section--band" id="install" aria-labelledby="install-title">
     <div class="wrap stack">
       <div class="lp-head">
         <p class="kicker">{setup.kicker}</p>
@@ -187,24 +288,23 @@ const isSixSteps = setup.steps.length === 6;
           })
         }
       </ol>
+      {setup.renewalNote && <p class="meta">{setup.renewalNote}</p>}
 
-      {
-        setup.needs && setup.needs.length > 0 && (
-          <div class="lp-needs-wrap" id="get-ready">
-            <h3 class="lp-subhead">What helps to have ready</h3>
-            <ul class="lp-needs" role="list" data-needs>
-              {setup.needs.map((n) => (
-                <li class="lp-need">
-                  <p class="lp-need__what">
-                    <strong>{n.what}</strong>
-                  </p>
-                  <p class="meta lp-need__why">{n.why}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      }
+      <div class="lp-needs-wrap" id="get-ready">
+        <h3 class="lp-subhead">What you need</h3>
+        <ul class="lp-needs" role="list" data-needs>
+          {
+            setup.needs.map((n) => (
+              <li class="lp-need">
+                <p class="lp-need__what">
+                  <strong>{n.what}</strong>
+                </p>
+                <p class="meta lp-need__why">{n.why}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
 
       <Panel as="section" tone="stone" class="lp-linux" id={openSource.id} aria-labelledby="oss-title">
         <div class="lp-linux__head">
@@ -213,69 +313,130 @@ const isSixSteps = setup.steps.length === 6;
             <h3 id="oss-title">{openSource.title}</h3>
           </div>
           <p class="btn-row lp-linux__ctas">
-            {openSource.ctas.map((cta) => <Button variant={cta.variant} href={cta.href}>{cta.label}</Button>)}
+            {
+              openSource.ctas.map((cta) => (
+                <Button variant={cta.variant} href={cta.href}>{cta.label}</Button>
+              ))
+            }
           </p>
         </div>
         <p class="meta lp-linux__note">{openSource.summary}</p>
+        {
+          openSource.steps && openSource.steps.length > 0 && (
+            <ol class="lp-linux__steps" role="list">
+              {
+                openSource.steps.map((s, i) => (
+                  <li class="lp-linux__step">
+                    <span class="lp-linux__n" aria-hidden="true">{i + 1}</span>
+                    <div>
+                      <p class="lp-linux__title"><strong>{s.title}</strong></p>
+                      <p class="meta">{s.text}</p>
+                      {s.code && <pre class="lp-code"><code>{s.code}</code></pre>}
+                    </div>
+                  </li>
+                ))
+              }
+            </ol>
+          )
+        }
+        {openSource.note && <p class="meta lp-linux__note">{openSource.note}</p>}
       </Panel>
     </div>
   </section>
 
-  <!-- 4. Colorado, the Open State + Privacy -->
-  <section class="section section--band" id="open-state" aria-labelledby="open-state-title">
+  <!-- 5. AI Apps -->
+  <section class="section section--lit" id="hosts" aria-labelledby="hosts-title">
     <div class="wrap stack">
       <div class="lp-head">
-        <p class="kicker">{openState.kicker}</p>
-        <h2 id="open-state-title">{openState.title}</h2>
-        <p class="lede">{openState.lede}</p>
+        <p class="kicker">One shared endpoint</p>
+        <h2 id="hosts-title">{hosts.title}</h2>
+        <p class="lede" data-apps>{hosts.architecture.summary}</p>
       </div>
 
       <div class="lp-host-groups">
-        <Panel class="lp-host-group" data-open-weight>
-          <h3 class="lp-host-group__title">
-            <span class="lp-dot lp-dot--pine" aria-hidden="true" />
-            {openState.openWeightTitle}
-          </h3>
-          <p>{openState.openWeightText}</p>
-        </Panel>
-
-        <Panel class="lp-host-group" data-apps>
-          <h3 class="lp-host-group__title">
-            <span class="lp-dot lp-dot--sky" aria-hidden="true" />
-            {openState.appsTitle}
-          </h3>
-          <p>{openState.appsText}</p>
-          <ul class="lp-host-grid" role="list">
-            {openState.apps.map((app) => <li class="lp-host-card">{app}</li>)}
-          </ul>
-        </Panel>
+        {
+          hosts.groups.map((group) => (
+            <div class="lp-host-group">
+              <h3 class="lp-host-group__title">
+                <span class:list={["lp-dot", `lp-dot--${group.tone}`]} aria-hidden="true" />
+                {group.label}
+              </h3>
+              <ul class="lp-host-grid" role="list" data-host-group={group.id}>
+                {group.hosts.map((host) => (
+                  <li class="lp-host-card">{host}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
       </div>
 
-      <Panel class="lp-trust" data-own-account>
-        <p class="lp-trust__sub">
-          <strong>{openState.privacyLine}</strong>{" "}
-          <a href="/privacy/">Read our Privacy Policy</a>.
-        </p>
-      </Panel>
+      <p class="meta lp-sovereignty" data-sovereignty>{hosts.architecture.guardrail}</p>
     </div>
   </section>
 
-  <!-- 5. Clean Closing CTA (pricing lives on /colympus/ and the app stores) -->
-  <section class="section section--lit" id="get-started" aria-labelledby="closing-title">
-    <div class="wrap stack">
-      <div class="lp-head">
-        <p class="kicker">Get started</p>
-        <h2 id="closing-title">{closingTitle}</h2>
-        <p class="lede">{closingText}</p>
+  <!-- 6. Unlock inside Colympus + Store availability -->
+  <section class="section section--band" id="buy" aria-labelledby="buy-title">
+    <div class="wrap stack" data-buy={buy.mode}>
+      <div class="lp-head lp-head--row">
+        <div>
+          <p class="kicker">Get {character}</p>
+          <h2 id="buy-title">Unlock inside Colympus</h2>
+        </div>
+        {buy.pending && <Badge tone="gold">{buy.pending}</Badge>}
       </div>
-      <ColympusPrimaryCta character={character} repoHref={openSource.repoUrl} />
+
+      <Panel class="lp-unlock" data-colympus-buy>
+        <div class="lp-unlock__copy">
+          <Badge tone="gold">Available in Colympus</Badge>
+          <p class="lede">
+            Unlock {character} inside Colympus on Mac and Windows. Current pricing is shown directly inside the Mac App Store and Microsoft Store.
+          </p>
+        </div>
+        <div class="lp-unlock__cta">
+          <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
+        </div>
+      </Panel>
+
+      <Panel class="lp-stores-panel">
+        <ul class="lp-stores" role="list" data-stores>
+          {
+            buy.options.map((o) => (
+              <li class="lp-store" data-os={o.os}>
+                <span class="lp-store__computer">{o.computer}</span>
+                <span class="lp-store__how">{o.how}</span>
+                {
+                  o.store ? (
+                    <Button variant="secondary" href={o.store.href} data-store={o.os}>
+                      {o.store.label}
+                    </Button>
+                  ) : (
+                    o.comingSoon && <Badge tone="gold">{o.comingSoon}</Badge>
+                  )
+                }
+              </li>
+            ))
+          }
+        </ul>
+        <p class="meta" data-buy-note>{buy.note}</p>
+        {
+          buy.pending && (
+            <p class="btn-row">
+              <Button variant="secondary" href={WAYS_IN.newsletter}>Get the newsletter</Button>
+              <Button variant="quiet" href={`#${openSource.id}`}>{ossCtaLabel}</Button>
+            </p>
+          )
+        }
+        <div class="lp-store-notes">
+          {storeNotes.map((n) => <p class="meta" data-store-note>{n}</p>)}
+          <p class="meta">{affiliationNote}</p>
+        </div>
+      </Panel>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  #open-state,
-  #get-started,
   #trust,
   #adventures,
   #capabilities,
@@ -337,6 +498,11 @@ const isSixSteps = setup.steps.length === 6;
   }
   .lp-hero__badge {
     margin: 0;
+  }
+  .lp-hero__badge :global(.hall-badge) {
+    white-space: normal;
+    max-inline-size: 100%;
+    text-align: start;
   }
   .lp-disclosure {
     max-width: 54ch;
@@ -710,7 +876,7 @@ const isSixSteps = setup.steps.length === 6;
     margin-top: var(--s-2);
   }
 
-  /* ---- 5. Verified AI Desktop Hosts ---- */
+  /* ---- 5. AI Apps ---- */
   .lp-host-groups {
     display: grid;
     gap: var(--s-5);
@@ -772,70 +938,28 @@ const isSixSteps = setup.steps.length === 6;
     max-width: none;
   }
 
-  /* ---- 6. Side-by-Side Pricing Cards ---- */
-  .lp-pricing {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: var(--s-5);
-  }
-  .lp-tier {
+  /* ---- 6. Unlock inside Colympus Panel ---- */
+  .lp-unlock {
     display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-    background: var(--c-ground);
-  }
-  .lp-tier--featured {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-5);
     background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-molten) 100%);
     border-color: var(--c-accent-ledge);
     box-shadow: var(--sh-edge), var(--sh-ledge-gold), var(--sh-glow);
   }
-  .lp-tier__head {
+  .lp-unlock__copy {
     display: grid;
-    gap: var(--s-2);
+    gap: var(--s-3);
     justify-items: start;
+    max-width: 58ch;
   }
-  .lp-tier__name {
+  .lp-unlock__copy > p {
     margin: 0;
-    font-size: var(--t-step-1);
   }
-  .lp-tier__price {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--s-2);
-  }
-  .lp-tier__amount {
-    font-family: var(--font-display);
-    font-size: var(--t-step-3);
-    font-weight: 800;
-    line-height: 1;
-  }
-  .lp-tier__list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    max-width: none;
-    display: grid;
-    gap: var(--s-2);
-    font-size: var(--t-step--1);
-  }
-  .lp-tier__list li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--s-2);
-    align-items: start;
-  }
-  .lp-yes {
-    color: var(--c-pine);
-    font-weight: 700;
-  }
-  .lp-tier__cta {
-    margin-top: auto;
-    padding-top: var(--s-2);
-  }
-  .lp-tier__cta :global(.btn) {
-    width: 100%;
+  .lp-unlock__cta {
+    flex: none;
   }
 
   .lp-stores-panel {

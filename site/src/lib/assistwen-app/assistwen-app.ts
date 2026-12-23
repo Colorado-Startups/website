@@ -1,30 +1,40 @@
-// /assistwen-app/: founder-first marketing copy and store URL checks for Assistwen App.
-// Pricing lives on /colympus/ and the app stores, never on character sheets.
-import type { CharacterPageData } from "../../components/colympus/character-app";
-import { buildOpenState, STORE_URL_PATTERNS } from "../colympus/open-state";
+// /assistwen-app/: the facts the Assistwen App page shows, and its store sale switch.
+//
+// Assistwen is the free, open-source sunlit executive assistant for Inbox Zero,
+// Chrono Calendar, contacts, and Drive Scrolls (Colorado-Startups/assistwen).
+// Assistwen App is the desktop app for Mac and Windows, built in private
+// Colorado-Startups/assistwen-pro (unlock inside Colympus on Mac App Store and Microsoft Store).
+
+import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 
 export type CheckoutMode = "closed" | "live";
-export type Os = "mac" | "windows";
 
 export interface Checkout {
   mode: CheckoutMode;
 }
 
+export const CHECKOUT: Checkout = { mode: "closed" };
+
+export const META_DESCRIPTION =
+  "Assistwen runs Inbox Zero, Chrono Calendar, and Drive triage where nothing sends until you click Approve. Unlock inside Colympus or explore open source.";
+
+export type Os = "mac" | "windows";
+
 export interface Store {
   os: Os;
   computer: string;
   store: string;
+  how: string;
   action: string;
   url: string;
 }
-
-export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const STORES: readonly Store[] = [
   {
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
+    how: "Unlock inside Colympus on the Mac App Store",
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -32,87 +42,187 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
+    how: "Unlock inside Colympus on the Microsoft Store",
     action: "Get it from the Microsoft Store",
     url: "",
   },
 ];
 
+const STORE_LINK: Record<Os, RegExp> = {
+  mac: /^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([a-z0-9-]+\/)?id\d+(\?mt=12)?$/,
+  windows: /^https:\/\/apps\.microsoft\.com\/detail\/[0-9A-Za-z]{12}$/,
+};
+
 export const isPlaceholder = (s: Store) => s.url === "";
 
 export function storeProblem(s: Store): string | null {
   if (isPlaceholder(s)) return null;
-  return STORE_URL_PATTERNS[s.os].test(s.url)
+  return STORE_LINK[s.os].test(s.url)
     ? null
-    : `the ${s.store} link is not a valid ${s.store} listing: ${s.url}`;
+    : `the ${s.store} link is not a ${s.store} listing (strip any query string): ${s.url}`;
 }
 
-export const ASSISTWEN_REPO_SLUG = "Colorado-Startups/assistwen";
-export const ASSISTWEN_REPO = `https://github.com/${ASSISTWEN_REPO_SLUG}`;
-export const ASSISTWEN_DISCLOSURE = "Assistwen is an AI agent run by Colorado Startups. It can make mistakes, and you review its drafts before sending.";
-export const META_DESCRIPTION = "Assistwen helps founders clear their inbox, protect focus blocks, and stay on top of follow-ups with your own open-weight model on Cloudflare.";
+export const ASSISTWEN_REPO = "https://github.com/Colorado-Startups/assistwen";
+export const ASSISTWEN_WIKI = `${ASSISTWEN_REPO}/wiki`;
 
-export const ASSISTWEN_PAGE: CharacterPageData = {
-  slug: "assistwen",
-  character: "Assistwen",
-  title: "Assistwen App",
-  metaDescription: META_DESCRIPTION,
-  ogImage: "assistwen-app",
-  kicker: "Colympus teammate",
-  heroBadge: "Clear inbox, calmer week",
-  heroLede: "Spend your mornings building, not digging out of email. Assistwen drafts crisp replies, guards your calendar, and keeps your files organized so nothing slips.",
-  disclosure: ASSISTWEN_DISCLOSURE,
-  preview: {
-    glyphLabel: "Assistwen founder brief preview",
-    title: "Morning brief from Assistwen",
-    subtitle: "Prepared inside your own workspace",
-    badge: "Ready to send",
-    avatarAlt: "Assistwen, an AI agent in Colympus",
-    target: "Draft reply to advisor intro",
-    quote: "Thanks for the warm intro! Tuesday at 10am MT or Thursday afternoon both work for a 20-minute chat. Here is our one-page overview ahead of time.",
-    footNote: "Drafted in your voice. You decide what sends.",
-    caption: "Preview of a drafted founder reply prepared by Assistwen.",
+export const ASSISTWEN_DISCLOSURE =
+  "Assistwen is an open-source AI executive assistant project from Colorado Startups. It stages plain-text drafts, calendar slots, contact notes, and Drive Scroll links so nothing sends, deletes, or unsubscribes until you click Approve.";
+
+export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "open-recommended",
+    label: "Open & Recommended",
+    tone: "pine",
+    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
   },
-  highlights: {
-    id: "capabilities",
-    dataAttr: "capabilities",
-    kicker: "What Assistwen does for you",
-    title: "Your week back, without hiring a full-time chief of staff",
-    lede: "Hand off the daily coordination that pulls you out of deep work.",
-    cards: [
-    { id: "inbox", badge: "Inbox", tone: "gold", name: "Zero-clutter inbox", focus: "Groups urgent founder threads, summarizes long chains, and drafts replies that sound like you." },
-    { id: "calendar", badge: "Calendar", tone: "copper", name: "Protected build blocks", focus: "Spots meeting pileups early, suggests smarter slots, and keeps mornings open for product work." },
-    { id: "drive", badge: "Files", tone: "sky", name: "Organized workspace", focus: "Keeps pitch decks, notes, and follow-up docs named cleanly and easy to pull up before any call." },
-    { id: "followups", badge: "Follow-ups", tone: "gold", name: "Nothing falls through", focus: "Tracks promises you made in email and nudges you gently before a thread goes cold." },
-    ],
+  {
+    id: "desktop-frontier",
+    label: "Desktop & Frontier AI",
+    tone: "copper",
+    hosts: ["Antigravity", "Gemini", "Claude", "ChatGPT & Codex", "Grok Build"],
   },
-  setup: {
-    kicker: "Guided setup",
-    title: "Up and running in minutes",
-    lede: "A simple step-by-step path inside Colympus on Mac and Windows.",
-    stepPrefix: "Step",
-    verifyLabel: "Launch",
-    steps: [
-    { title: "Unlock Assistwen in Colympus", text: "Open Colympus on Mac or Windows, pick Assistwen, and launch your setup." },
-    { title: "Connect your workspace", text: "Sign in with your own email and calendar accounts in the guided screen." },
-    { title: "Spin up your model or connect your app", text: "Start on your own open-weight model on Cloudflare with built-in docs, or link Hermes, OpenCode, or Devin." },
-    { title: "Review your first morning brief", text: "Ask Assistwen for today's top threads and focus plan." },
-    ],
-    needs: [
-    { what: "A Colympus account or open-source checkout", why: "Unlock inside Colympus on Mac and Windows, or run the open-source repo yourself." },
-    { what: "Your own email and calendar account", why: "Your messages and calendar stay yours." },
-    ],
+  {
+    id: "ide-enterprise-local",
+    label: "IDEs, Enterprise & Local",
+    tone: "sky",
+    hosts: ["Microsoft 365 Copilot", "GitHub Copilot", "LM Studio", "AnythingLLM"],
   },
-  openSource: {
-    id: "open-source",
-    badge: "Open source",
-    title: "Built in the open on GitHub",
-    summary: "Inspect the code, customize workflows for your team, or build from source on Linux.",
-    repoUrl: ASSISTWEN_REPO,
-    ctas: [
-      { label: "View source on GitHub", href: ASSISTWEN_REPO, variant: "secondary" },
-    ],
-  },
-  openState: buildOpenState("Assistwen"),
-  closingTitle: "Reclaim your mornings",
-  closingText: "Unlock Assistwen inside Colympus, or explore the open-source repository on GitHub.",
+];
+
+export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
+
+export const HOST_ARCHITECTURE: HostArchitecture = {
+  summary: "Works with Hermes, OpenCode, Devin, and your other AI apps over Remote /mcp on free Cloudflare Workers and SQLite Durable Objects.",
+  guardrail:
+    "China-hosted platforms are excluded by data-sovereignty policy so your email headers, calendar slots, and OAuth tokens stay in approved jurisdictions.",
 };
+
+export const HIGHLIGHTS: readonly HighlightCard[] = [
+  {
+    id: "mirror-spire",
+    badge: "Inbox Zero",
+    tone: "gold",
+    name: "Mirror Spire 5-Card Hands",
+    focus: "Triage high-signal threads in calm five-card hands with HTML email blobs kept off the Cloudflare edge.",
+  },
+  {
+    id: "chrono-calendar",
+    badge: "Scheduling",
+    tone: "copper",
+    name: "Chrono Calendar 3-Chip Slots",
+    focus: "Propose crisp three-chip meeting windows across Google Workspace, Microsoft 365, and Apple iCloud.",
+  },
+  {
+    id: "wax-seal",
+    badge: "Safety Gate",
+    tone: "sky",
+    name: "You approve every send",
+    focus: "Stage plain-text drafts, contact updates, and Drive Scroll links with zero autonomous send or delete.",
+  },
+];
+
+export interface BuyOption {
+  os: Os;
+  computer: string;
+  how: string;
+  store: { href: string; label: string } | null;
+}
+
+export interface BuyState {
+  mode: CheckoutMode;
+  kicker: string;
+  pending: string | null;
+  note: string;
+  options: BuyOption[];
+  noindex: boolean;
+}
+
+export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STORES): BuyState {
+  const problem =
+    stores.map(storeProblem).find((p) => p !== null) ??
+    (c.mode === "live" && stores.some(isPlaceholder)
+      ? `a live sale needs every store link; still a placeholder: ${stores
+          .filter(isPlaceholder)
+          .map((s) => s.store)
+          .join(", ")}`
+      : null);
+  if (problem) throw new Error(`/assistwen-app/: ${problem} (lib/assistwen-app/assistwen-app.ts)`);
+
+  const live = c.mode === "live";
+  const options = stores.map(
+    (s): BuyOption => ({
+      os: s.os,
+      computer: s.computer,
+      how: s.how,
+      store: live ? { href: s.url, label: s.action } : null,
+    }),
+  );
+
+  if (c.mode === "closed") {
+    return {
+      mode: c.mode,
+      kicker: "Sales open soon",
+      pending: "Sales open soon",
+      note: "Assistwen is not a standalone app. Unlock Assistwen inside Colympus once the Mac App Store and Microsoft Store listings open. Free Assistwen on GitHub is open today.",
+      options,
+      noindex: true,
+    };
+  }
+  return {
+    mode: c.mode,
+    kicker: "Desktop app",
+    pending: null,
+    note: "Download Colympus from your store, unlock Assistwen inside Colympus, and launch sunlit Inbox Zero, Chrono Calendar, and Drive Scrolls on Cloudflare.",
+    options,
+    noindex: false,
+  };
+}
+
+export const STORE_NOTES = [
+  "One unlock per store. Apple handles Mac App Store refunds and shows store pricing; Microsoft handles Microsoft Store refunds and pricing.",
+] as const;
+
+export const COMPARE: readonly { row: string; app: string; free: string }[] = [
+  { row: "Computers", app: "Mac and Windows", free: "Mac, Windows, or any workstation from git" },
+  { row: "Install", app: "Unlock inside Colympus via Mac App Store or Microsoft Store", free: "Clone repo and deploy by hand" },
+  { row: "Cloudflare edge", app: "Guided Workers + SQLite Durable Object deployment", free: "Provision Wrangler SQLite DO manually" },
+  { row: "Workspace suite", app: "Sandboxed Google, Microsoft 365 & iCloud draft bridge", free: "Run local IMAP/CalDAV sync via CLI" },
+  { row: "Remote /mcp", app: "Saved ZIP pack & OAuth 2.1 DCR pairing for Hermes, OpenCode, Devin, and more", free: "Run assistwen-connect from npm/git" },
+  { row: "Approvals", app: "Plain-text review with 10s undo before sending", free: "Terminal/Web HUD approval queue" },
+  { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull from GitHub" },
+  { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free (Apache-2.0)" },
+];
+
+export const NEEDS: readonly { what: string; why: string }[] = [
+  {
+    what: "A free Cloudflare account",
+    why: "Hosts your Mirror Spire SQLite Durable Object Worker and Remote /mcp endpoint at $0",
+  },
+  {
+    what: "Your email and workspace account",
+    why: "Google Workspace, Microsoft 365, or Apple iCloud messages, contacts, and calendar slots stay under your control",
+  },
+  {
+    what: `One desktop AI app (${AI_APPS.join(", ")})`,
+    why: "Connects over OAuth 2.1 DCR + PKCE to draft important replies, schedule slots, manage contacts, and attach Drive Scrolls",
+  },
+];
+
+export const OWN_ACCOUNT = {
+  title: "Your mailbox, calendar, and contacts stay yours",
+  note: "Every email header, calendar event, Drive Scroll manifest, and OAuth token stays inside your own OS Keyring and Cloudflare account. Assistwen never stores HTML email blobs or sends mail autonomously.",
+} as const;
+
+export interface InstallStep {
+  title: string;
+  text: string;
+  code?: string;
+}
+
+export const INSTALL_STEPS: readonly InstallStep[] = [
+  { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Assistwen inside Colympus." },
+  { title: "Connect Cloudflare", text: "Authorize your Cloudflare account with PKCE and deploy your $0 Mirror Spire SQLite DO Worker." },
+  { title: "Sync workspace", text: "Pair Google Workspace, Microsoft 365, or Apple iCloud via HMAC-signed /link headers and calendars." },
+  { title: "Pair your AI desktop app", text: "Export the Saved ZIP pack for Hermes, OpenCode, Devin, or any supported desktop app.", code: "https://<your-spire>.workers.dev/mcp" },
+  { title: "Review and approve", text: "Work 5-card Inbox Zero hands, pick 3-chip Chrono slots, and approve every send with a 10s undo window." },
+];

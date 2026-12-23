@@ -1,29 +1,59 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  RESOURZEUS_DISCLOSURE,
-  RESOURZEUS_PAGE,
-  RESOURZEUS_REPO,
-  CHECKOUT,
+  AI_APPS,
+  AI_HOST_GROUPS,
+  buyState,
+  HOST_ARCHITECTURE,
   isPlaceholder,
+  META_DESCRIPTION,
   storeProblem,
   STORES,
 } from "../../../src/lib/resourzeus-app/resourzeus-app";
 
-describe("resourzeus-app data & store URL validation", () => {
-  it("keeps disclosure, repo link, and Open State metadata valid", () => {
-    expect(RESOURZEUS_DISCLOSURE).toContain("AI agent");
-    expect(RESOURZEUS_REPO).toMatch(/^https:\/\/github\.com\/Colorado-Startups\//);
-    expect(RESOURZEUS_PAGE.slug).toBe("resourzeus");
-    expect(RESOURZEUS_PAGE.openState.privacyLine).toBe("No one but you sees your data.");
-    expect(CHECKOUT.mode).toBe("closed");
+const GOOD_LINKS = {
+  mac: "https://apps.apple.com/us/app/resourzeus-app/id1234567890?mt=12",
+  windows: "https://apps.microsoft.com/detail/9NBLGGH5L9XT",
+} as const;
+
+describe("/resourzeus-app/ config", () => {
+  it("allows closed mode with empty Mac URL, validates Microsoft Store ID 9NC58FVRGBF2, and requires real links when live", () => {
+    const closed = buyState({ mode: "closed" });
+    expect(closed.noindex).toBe(true);
+    expect(closed.options.every((o) => o.store === null)).toBe(true);
+    expect(isPlaceholder(STORES[0]!)).toBe(true);
+    expect(isPlaceholder(STORES[1]!)).toBe(false);
+    expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9NC58FVRGBF2");
+    expect(storeProblem(STORES[1]!)).toBeNull();
+
+    expect(() => buyState({ mode: "live" }, STORES)).toThrow(/still a placeholder/);
+
+    const live = buyState(
+      { mode: "live" },
+      STORES.map((s) => ({ ...s, url: GOOD_LINKS[s.os] })),
+    );
+    expect(live.noindex).toBe(false);
+    expect(live.options[0]?.store?.href).toBe(GOOD_LINKS.mac);
+    expect(live.options[1]?.store?.href).toBe(GOOD_LINKS.windows);
+    expect(live.note).toContain("inside Colympus");
   });
 
-  it("validates Mac App Store and Microsoft Store URLs strictly", () => {
-    expect(STORES.every(isPlaceholder)).toBe(true);
-    expect(storeProblem({ os: "mac", computer: "Mac", store: "Mac App Store", action: "Download", url: "https://apps.apple.com/us/app/test/id1234567890" })).toBeNull();
-    expect(storeProblem({ os: "mac", computer: "Mac", store: "Mac App Store", action: "Download", url: "https://example.com/bad" })).not.toBeNull();
-    expect(storeProblem({ os: "windows", computer: "Windows", store: "Microsoft Store", action: "Get", url: "https://apps.microsoft.com/detail/9N8JFFB6R9CN" })).toBeNull();
-    expect(storeProblem({ os: "windows", computer: "Windows", store: "Microsoft Store", action: "Get", url: "https://apps.microsoft.com/detail/bad" })).not.toBeNull();
+  it("validates Mac App Store and Microsoft Store link formats strictly", () => {
+    expect(storeProblem({ ...STORES[0]!, url: GOOD_LINKS.mac })).toBeNull();
+    expect(storeProblem({ ...STORES[1]!, url: GOOD_LINKS.windows })).toBeNull();
+    expect(storeProblem({ ...STORES[0]!, url: "https://evil.example/us/app/resourzeus-app/id123" })).toMatch(/Mac App Store/);
+    expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/bad" })).toMatch(/Microsoft Store/);
+  });
+
+  it("leads with Hermes, OpenCode, and Devin", () => {
+    expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Devin"]);
+  });
+
+  it("keeps META_DESCRIPTION concise (50 to 160 chars) and AI_HOST_GROUPS synced without pricing", () => {
+    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
+    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
+    expect(META_DESCRIPTION).not.toMatch(/\$99\.99|\$499\.99/);
+    expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
   });
 });

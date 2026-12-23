@@ -1,6 +1,90 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { LEGALLAS_PAGE } from "../lib/legallas-app/legallas-app";
+import {
+  ADVENTURES,
+  AI_HOST_GROUPS,
+  buyState,
+  HOST_ARCHITECTURE,
+  INSTALL_STEPS,
+  LEGALLAS_DISCLOSURE,
+  LEGALLAS_REPO,
+  LEGALLAS_WIKI,
+  META_DESCRIPTION,
+  NEEDS,
+  OWN_ACCOUNT,
+  STORE_NOTES,
+} from "../lib/legallas-app/legallas-app";
+
+const buy = buyState();
 ---
 
-<CharacterAppPage {...LEGALLAS_PAGE} />
+<CharacterAppPage
+  slug="legallas"
+  character="Legallas"
+  title="Legallas App"
+  metaDescription={META_DESCRIPTION}
+  ogImage="legallas-app"
+  heroBadge="Private Founder Data Rooms"
+  heroLede="Private startup formation, fundraising, and litigation data rooms across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows."
+  disclosure={LEGALLAS_DISCLOSURE}
+  buy={buy}
+  approval={{
+    glyphLabel: "Human-in-the-loop data room approval dialog",
+    title: "Legallas: Approve",
+    subtitle: "Staged via your private /mcp endpoint",
+    badge: "AI agent draft",
+    avatarAlt: "Legallas, an open-source legal data room AI agent in an elf-ranger crest frame.",
+    target: "Index Fundraising Data Room",
+    quote: "Control-numbered 28 diligence documents from your selected Drive folder and prepared invite-only Access policy rules. Ready for your review.",
+    guard: "Zero documents hosted by us",
+    cancelLabel: "Cancel",
+    actionLabel: "Approve",
+    caption: "Preview of the Legallas Approve dialog showing a staged data room plan waiting for your explicit click.",
+  }}
+  trust={{
+    headline: "Nothing runs or deploys until you click Approve.",
+    ownAccount: { title: `${OWN_ACCOUNT.title}.`, note: OWN_ACCOUNT.note },
+    badgeLabel: "Local-First Custody",
+    flowLabel: "How Legallas protects your documents and data room",
+    steps: [
+      { label: "1. Your AI searches privately", text: "Page citations and draft summaries arrive over your private /mcp endpoint." },
+      { label: "2. Your accounts hold files", text: "Originals stay in your Drive folder; D1 catalog, R2 storage, and Access stay in your Cloudflare account." },
+      { label: "3. You review & approve", text: "Have your own lawyer review anything before you rely on it. Only your click deploys changes." },
+    ],
+    privacyNote: "Documents, D1 catalogs, R2 buckets, and Access policies stay inside your own Cloudflare account, and nothing runs or deploys until you click Approve.",
+  }}
+  highlights={{
+    id: "adventures",
+    dataAttr: "adventures",
+    kicker: "Three room modes",
+    title: "Three Adventures",
+    lede: "Start with the room mode you need today and grow into the next stage without moving your documents.",
+    cards: ADVENTURES,
+  }}
+  setup={{
+    kicker: "Guided setup",
+    title: "6-Step Guided Setup",
+    lede: "Launch a private data room on Mac & Windows inside Colympus.",
+    stepPrefix: "Step",
+    verifyLabel: "Approve",
+    steps: INSTALL_STEPS,
+    needs: NEEDS,
+  }}
+  openSource={{
+    id: "free",
+    badge: "Free Open Source",
+    title: "Prefer free? Apache-2.0 on GitHub",
+    summary: "Legallas is free open source under Apache-2.0 for Linux, Mac, and Windows. Clone the data room Worker, D1 schema, templates, and /mcp server from GitHub.",
+    ctas: [
+      { label: "Get Legallas on GitHub", href: LEGALLAS_REPO, variant: "secondary" },
+      { label: "Read the Visual Wiki", href: LEGALLAS_WIKI, variant: "quiet" },
+    ],
+  }}
+  hosts={{
+    title: "Works with Your AI Apps",
+    groups: AI_HOST_GROUPS,
+    architecture: HOST_ARCHITECTURE,
+  }}
+  storeNotes={STORE_NOTES}
+  affiliationNote="Not a lawyer or law firm; not affiliated with Cloudflare or Anthropic."
+/>

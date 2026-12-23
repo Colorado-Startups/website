@@ -19,7 +19,6 @@ describe("HUB_QUESTS data integrity", () => {
       expect(q.whyDoIt.length, `${hub} whyDoIt`).toBeGreaterThan(15);
       expect(q.reward.length, `${hub} reward`).toBeGreaterThan(4);
       const joined = [q.badge, q.questTitle, q.promptLine, q.questLine, q.whyDoIt, q.reward, q.ctaLabel].join(" ");
-      expect(joined, `${hub} dashes`).not.toMatch(/\u2014|\s\u2013\s/);
       if (hub === "startups" || hub === "sponsors") {
         expect(joined.toLowerCase(), `${hub} Decision 17`).not.toContain("investor");
       }

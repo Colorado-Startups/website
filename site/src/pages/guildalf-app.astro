@@ -1,6 +1,93 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { GUILDALF_PAGE } from "../lib/guildalf-app/guildalf-app";
+import {
+  AI_HOST_GROUPS,
+  buyState,
+  GUILDALF_DEMO,
+  GUILDALF_DISCLOSURE,
+  GUILDALF_RELEASES,
+  GUILDALF_REPO,
+  GUILDALF_WIKI,
+  HIGHLIGHTS,
+  HOST_ARCHITECTURE,
+  INSTALL_STEPS,
+  META_DESCRIPTION,
+  NEEDS,
+  OWN_ACCOUNT,
+  STORE_NOTES,
+} from "../lib/guildalf-app/guildalf-app";
+
+const buy = buyState();
 ---
 
-<CharacterAppPage {...GUILDALF_PAGE} />
+<CharacterAppPage
+  slug="guildalf"
+  character="Guildalf"
+  title="Guildalf App"
+  metaDescription={META_DESCRIPTION}
+  ogImage="guildalf-app"
+  heroBadge="Open Founder Communities"
+  heroLede="Your community-building AI teammate across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or download Linux free."
+  disclosure={GUILDALF_DISCLOSURE}
+  buy={buy}
+  approval={{
+    glyphLabel: "Human-in-the-loop community deploy approval dialog",
+    title: "Guildalf: Approve",
+    subtitle: "Staged via your private /mcp endpoint",
+    badge: "AI agent draft",
+    avatarAlt: "Guildalf, an open-source community-building AI agent in a mountain-wizard crest frame.",
+    target: "Launch Founder Forum Worker",
+    quote: "Prepared L0-L5 peer halls, D1 schema migrations, and signed merged-PR Sparks webhook rules. Ready to deploy when you click Approve.",
+    guard: "Schema verified · Nothing deploys yet",
+    cancelLabel: "Cancel",
+    actionLabel: "Approve",
+    caption: "Preview of the Guildalf Approve dialog showing a staged community platform waiting for your explicit click.",
+  }}
+  trust={{
+    headline: "Nothing deploys until you click Approve.",
+    ownAccount: { title: `${OWN_ACCOUNT.title}.`, note: OWN_ACCOUNT.note },
+    badgeLabel: "Local-First Custody",
+    flowLabel: "How Guildalf protects your community and Cloudflare account",
+    steps: [
+      { label: "1. Your AI app configures", text: "Blueprints and hall updates arrive over your private /mcp endpoint. No AI app can click Approve." },
+      { label: "2. Your accounts hold state", text: "D1 tables, R2 media, and signed GitHub webhooks stay on your own Cloudflare and GitHub accounts." },
+      { label: "3. You inspect & deploy", text: "Review your community preview before launch. Only your click deploys to production." },
+    ],
+  }}
+  highlights={{
+    id: "capabilities",
+    dataAttr: "capabilities",
+    kicker: "Community engine",
+    title: "What you launch",
+    lede: "Run open-source founder forums, peer halls, and resetting Sparks karma on free Cloudflare infrastructure.",
+    cards: HIGHLIGHTS,
+  }}
+  setup={{
+    kicker: "Guided setup",
+    title: "6-Step Guided Setup",
+    lede: "Go from zero to live community forum on Mac & Windows inside Colympus.",
+    stepPrefix: "Step",
+    verifyLabel: "Approve",
+    steps: INSTALL_STEPS,
+    needs: NEEDS,
+  }}
+  openSource={{
+    id: "free",
+    badge: "Free Open Source",
+    title: "Prefer free? Apache-2.0 on GitHub",
+    summary: "Guildalf is open source under Apache-2.0. Download the free Linux desktop app (.AppImage or .deb), try the live public sandbox with 8 trophies, FTS5 search, and optional Discourse bridge, or clone the repo from GitHub.",
+    ctas: [
+      { label: "Download free for Linux", href: GUILDALF_RELEASES, variant: "secondary" },
+      { label: "Launch live demo", href: GUILDALF_DEMO, variant: "secondary" },
+      { label: "Get Guildalf on GitHub", href: GUILDALF_REPO, variant: "quiet" },
+      { label: "Read the Visual Wiki", href: GUILDALF_WIKI, variant: "quiet" },
+    ],
+  }}
+  hosts={{
+    title: "Works with Your AI Apps",
+    groups: AI_HOST_GROUPS,
+    architecture: HOST_ARCHITECTURE,
+  }}
+  storeNotes={STORE_NOTES}
+  affiliationNote="Not affiliated with Cloudflare or Anthropic."
+/>

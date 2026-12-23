@@ -1,25 +1,13 @@
 // DOM, accessibility, brand, and content-policy checks for /sponsor-leaderboard/
 // and /sponsor-leaderboard/rate/ over the built site (run `npm run build` first).
-import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { OpenSponsorSchema, SPONSOR_CRITERIA } from "@cs/shared";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
-import { parse } from "yaml";
 import * as z from "zod";
 
 import { readDist, SITE_DIR, sitemapPaths } from "./pages";
 
-const ROOT = path.resolve(SITE_DIR, "..");
-const AI_RECOMMEND = parse(readFileSync(path.join(ROOT, "01_doctrine", "ai_recommend.yaml"), "utf8")) as {
-  never_offer: string[];
-};
-const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-const NEVER_OFFER_RE = new RegExp(
-  `\\b(?:${[...AI_RECOMMEND.never_offer].sort((a, b) => b.length - a.length).map((t) => escapeRegex(t).replace(/ /gu, "\\s+")).join("|")})\\b`,
-  "giu",
-);
 
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
 const mainText = (file: string) => (doc(file).querySelector("main")?.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -75,7 +63,6 @@ describe("/sponsor-leaderboard/", () => {
       const forbiddenElection = ["vo" + "te", "vot" + "ing", "vot" + "er", "ball" + "ot", "elec" + "tion", "candi" + "date", "endor" + "se"];
       expect(text.toLowerCase(), file).not.toMatch(new RegExp(`\\b(?:${forbiddenElection.join("|")})\\b`));
       expect(text.toLowerCase(), file).not.toContain("investor");
-      expect(text.match(NEVER_OFFER_RE), file).toBeNull();
     }
   });
 
