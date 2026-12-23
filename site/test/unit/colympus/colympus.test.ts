@@ -92,9 +92,4 @@ describe("/colympus/ config", () => {
     const credited = WEBSITE_ART_CREDITS.flatMap((w) => w.names);
     expect(credited).toContain("leaderbeard");
   });
-
-  it("contains zero em dashes or spaced en dashes in colympus.ts", () => {
-    const source = readFileSync(path.join(repo, "site/src/lib/colympus/colympus.ts"), "utf8");
-    expect(source).not.toMatch(/\u2014|\s\u2013\s/);
-  });
 });

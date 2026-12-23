@@ -1,8 +1,6 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import {
-  AI_APPS,
   AI_HOST_GROUPS,
   buyState,
   HIGHLIGHTS,
@@ -11,8 +9,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   STORE_NOTES,
   WEBSEIDON_DISCLOSURE,
   WEBSEIDON_RELEASES,
@@ -30,8 +26,8 @@ const buy = buyState();
   title="Webseidon App"
   metaDescription={META_DESCRIPTION}
   ogImage="webseidon-app"
-  heroBadge="Nothing deploys without your click"
-  heroLede={`Your website-building AI teammate across ${AI_APPS.length} verified desktop AI hosts. Unlock inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) on Mac & Windows, or download Linux free.`}
+  heroBadge="Fast Sites on Cloudflare"
+  heroLede="Your website-building AI teammate across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or download Linux free."
   disclosure={WEBSEIDON_DISCLOSURE}
   buy={buy}
   approval={{
@@ -53,7 +49,7 @@ const buy = buyState();
     badgeLabel: "Local-First Custody",
     flowLabel: "How Webseidon protects your site and Cloudflare account",
     steps: [
-      { label: "1. Your AI host stages", text: "Changes arrive over your private /mcp endpoint. No AI host can click Approve." },
+      { label: "1. Your AI app stages", text: "Changes arrive over your private /mcp endpoint. No AI app can click Approve." },
       { label: "2. Your accounts hold state", text: "Code stays in your GitHub repo; Cloudflare Worker tokens stay in your own account." },
       { label: "3. You inspect & deploy", text: "Review your live preview and Harbor audit checks. Only your click deploys to production." },
     ],
@@ -88,11 +84,10 @@ const buy = buyState();
     ],
   }}
   hosts={{
-    title: `${AI_APPS.length} Verified AI Desktop Hosts`,
+    title: "Works with Your AI Apps",
     groups: AI_HOST_GROUPS,
     architecture: HOST_ARCHITECTURE,
   }}
-  pricingTiers={PRICING_TIERS}
   storeNotes={STORE_NOTES}
   affiliationNote="Not affiliated with Cloudflare or Anthropic."
 />

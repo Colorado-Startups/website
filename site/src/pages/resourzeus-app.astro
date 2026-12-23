@@ -1,8 +1,6 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import {
-  AI_APPS,
   AI_HOST_GROUPS,
   buyState,
   CAPABILITIES,
@@ -11,12 +9,10 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
   RESOURZEUS_DISCLOSURE,
   RESOURZEUS_RELEASE_LINUX,
   RESOURZEUS_REPO,
   RESOURZEUS_WIKI,
-  SALE,
   STORE_NOTES,
 } from "../lib/resourzeus-app/resourzeus-app";
 
@@ -29,8 +25,8 @@ const buy = buyState();
   title="Resourzeus App"
   metaDescription={META_DESCRIPTION}
   ogImage="resourzeus-app"
-  heroBadge="Nothing deploys without your click"
-  heroLede={`Build and sync verified resource directories across ${AI_APPS.length} desktop AI hosts. Unlock inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) on Mac & Windows, or download Linux free.`}
+  heroBadge="Verified Resource Directories"
+  heroLede="Build and sync verified resource directories across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or download Linux free."
   disclosure={RESOURZEUS_DISCLOSURE}
   buy={buy}
   approval={{
@@ -52,7 +48,7 @@ const buy = buyState();
     badgeLabel: "Local-First Custody",
     flowLabel: "How Resourzeus protects your directory data and keys",
     steps: [
-      { label: "1. Your AI proposes edits", text: "Vetted updates arrive over Streamable HTTP MCP. No AI host can merge or deploy." },
+      { label: "1. Your AI proposes edits", text: "Vetted updates arrive over Streamable HTTP MCP. No AI app can merge or deploy." },
       { label: "2. Your keyring holds tokens", text: "OAuth tokens stay inside your operating system keyring and your own GitHub repo." },
       { label: "3. You inspect & approve", text: "Every branch, pull request, and static edge deploy waits behind your Approve click." },
     ],
@@ -87,11 +83,10 @@ const buy = buyState();
     ],
   }}
   hosts={{
-    title: `${AI_APPS.length} Verified AI Desktop Hosts`,
+    title: "Works with Your AI Apps",
     groups: AI_HOST_GROUPS,
     architecture: HOST_ARCHITECTURE,
   }}
-  pricingTiers={PRICING_TIERS}
   storeNotes={STORE_NOTES}
   affiliationNote="Not affiliated with Cloudflare or Anthropic."
 />

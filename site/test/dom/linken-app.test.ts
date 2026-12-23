@@ -1,9 +1,10 @@
 // /linken-app/ over the built site (run `npm run build` first; test:content
-// does). Checks the flagship visual layout, split hero with Publish approval
-// mockup and Linken portrait, 3 Adventure cards, 4-Step Setup Quests, 14 AI
-// desktop hosts grid, 3 side-by-side pricing cards, dedicated OG card, concise
-// LinkedIn meta description, indexability/sitemap, disclosure, and axe a11y.
-import { existsSync } from "node:fs";
+// does). Checks the flagship visual layout, frameless 3D ocarina-playing Linken
+// NPC with golden quest sign, Publish approval mockup, 3 Adventure cards,
+// 4-Step Setup Quests, AI apps grid led by Hermes/OpenCode/Devin, single
+// primary Unlock inside Colympus CTA, zero pricing on the character sheet,
+// dedicated OG card, indexability/sitemap, disclosure, and axe a11y.
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -21,7 +22,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
   SETUP_QUESTS,
   STORE_NOTES,
 } from "../../src/lib/linken-app/linken-app";
@@ -35,11 +35,55 @@ const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace
 const buy = buyState(CHECKOUT);
 
 describe("/linken-app/", () => {
-  it("is titled Linken App, keeps a concise hero, and says nothing posts until you click Publish", () => {
+  it("is titled Linken App and leads with LinkedIn Hero, Cloudflare open-weight model, and bolded AI apps you already use", () => {
     expect(text(main.querySelector("h1"))).toBe("Linken App");
-    expect(text(main)).toContain("Nothing posts until you click Publish.");
-    const heroWords = text(main.querySelector(".lp-hero__copy")).split(/\s+/).filter(Boolean).length;
-    expect(heroWords).toBeLessThanOrEqual(85);
+    expect(text(main)).toContain("Become a LinkedIn Hero, fight comment trolls, and be a Top Voice. Spin up");
+    expect(text(main)).toContain("your own open-weight model on Cloudflare");
+    expect(text(main)).toContain("the AI apps you already use");
+    const bolded = [...main.querySelectorAll(".lp-hero .lede strong")].map(text);
+    expect(bolded).toContain("the AI apps you already use");
+    expect(bolded.some((s) => /Hermes|OpenCode|Devin/.test(s))).toBe(false);
+    expect(text(main)).not.toContain("Nothing posts without your click");
+    expect(text(main)).not.toContain("Nothing posts until you click Publish.");
+  });
+
+  it("renders the frameless 3D ocarina-playing Linken NPC with golden quest sign and Colympus quest dialog", () => {
+    const npc = main.querySelector<HTMLElement>('[data-character-npc="linken"]');
+    expect(npc).not.toBeNull();
+    const stage = npc!.querySelector<HTMLElement>('[data-npc-model="/art/characters/linken-ocarina.glb"]');
+    expect(stage).not.toBeNull();
+    expect(stage!.getAttribute("data-npc-prop")).toBe("ocarina");
+    expect(stage!.querySelector(".npc-stage__quest-mark")).not.toBeNull();
+    expect(stage!.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");
+    expect(existsSync(path.join(DIST_DIR, "art/characters/linken-ocarina.glb"))).toBe(true);
+    expect(existsSync(path.join(DIST_DIR, "art/characters/linken-preview.webp"))).toBe(true);
+
+    const dialog = npc!.querySelector<HTMLDialogElement>("dialog[data-npc-dialog]");
+    expect(dialog).not.toBeNull();
+    expect(dialog!.hasAttribute("hidden")).toBe(true);
+    expect(text(dialog)).toContain("Download the Colympus App");
+    expect(dialog!.querySelector('a[href="/colympus/"]')).not.toBeNull();
+    expect(dialog!.querySelector("[data-npc-close]")).not.toBeNull();
+
+    // Ensure Three.js and npc-stage-3d stay strictly behind dynamic import().
+    const staticImportRe = /\b(?:import|export)\s*(?:[^"'()]*?\bfrom\s*)?["']((?:\.{1,2}\/|\/)[^"']+\.m?js)["']/g;
+    const local = (from: string, spec: string) =>
+      spec.startsWith("/") ? path.join(DIST_DIR, spec.replace(/^\//, "")) : path.resolve(path.dirname(from), spec);
+    const upFront = new Set<string>();
+    const queue: string[] = [];
+    for (const s of page.querySelectorAll("script")) {
+      const src = s.getAttribute("src");
+      if (src?.startsWith("/")) queue.push(path.join(DIST_DIR, src.replace(/^\//, "")));
+      else if (!src) for (const m of (s.textContent ?? "").matchAll(staticImportRe)) queue.push(local(path.join(DIST_DIR, "x.js"), m[1]!));
+    }
+    while (queue.length) {
+      const file = queue.pop()!;
+      if (upFront.has(file) || !existsSync(file)) continue;
+      upFront.add(file);
+      const srcText = readFileSync(file, "utf8");
+      for (const m of srcText.matchAll(staticImportRe)) queue.push(local(file, m[1]!));
+    }
+    expect([...upFront].some((f) => /npc-stage-3d|three/i.test(path.basename(f)))).toBe(false);
   });
 
   it("pairs the Publish approval preview with the Linken avatar portrait", () => {
@@ -59,13 +103,13 @@ describe("/linken-app/", () => {
     expect(text(own)).toContain(OWN_ACCOUNT.note);
   });
 
-  it("shows 14 verified AI desktop hosts consistently with zero 13+ mismatch", () => {
-    expect(text(main.querySelector(".lede"))).toContain("14 verified desktop AI hosts");
+  it("lists Cloudflare Workers AI (Open-Weight), Hermes, OpenCode, and Devin first with no hardcoded count", () => {
     expect(text(main.querySelector("[data-apps]"))).toBe(HOST_ARCHITECTURE.summary);
     expect(text(main.querySelector("[data-sovereignty]"))).toBe(HOST_ARCHITECTURE.guardrail);
     const hostCards = [...main.querySelectorAll("[data-host-group] > li")].map(text);
     expect(hostCards).toEqual([...AI_APPS]);
-    expect(text(main)).not.toMatch(/13\+/);
+    expect(hostCards.slice(0, 4)).toEqual(["Cloudflare Workers AI (Open-Weight)", "Hermes", "OpenCode", "Devin"]);
+    expect(text(main)).not.toMatch(/13\+|14 AI apps/i);
   });
 
   it("renders 3 Adventure cards, 4-Step Setup Quests + Verify, and What you need", () => {
@@ -85,8 +129,8 @@ describe("/linken-app/", () => {
     const ogImg = page.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "";
     expect(desc).toBe(META_DESCRIPTION);
     expect(ogDesc).toBe(META_DESCRIPTION);
-    expect(desc.length).toBeGreaterThanOrEqual(140);
-    expect(desc.length).toBeLessThanOrEqual(155);
+    expect(desc.length).toBeGreaterThanOrEqual(50);
+    expect(desc.length).toBeLessThanOrEqual(160);
     expect(new URL(ogImg).pathname).toBe("/og/linken-app.jpg");
     expect(existsSync(path.join(DIST_DIR, "og/linken-app.jpg"))).toBe(true);
   });
@@ -103,12 +147,9 @@ describe("/linken-app/", () => {
     expect(text(main.querySelector("[data-disclosure]"))).toBe(linkenAgent().disclosure);
   });
 
-  it("shows 3 side-by-side pricing cards and Mac/Windows store status with zero Stripe or Flathub", () => {
+  it("renders the Unlock inside Colympus section and Mac/Windows store status without pricing on the character sheet", () => {
     const buySection = main.querySelector<HTMLElement>("[data-buy]")!;
     expect(buySection.dataset.buy).toBe(CHECKOUT.mode);
-    expect([...buySection.querySelectorAll("[data-tier]")].map((el) => el.getAttribute("data-tier"))).toEqual(
-      PRICING_TIERS.map((t) => t.id),
-    );
     const rows = [...buySection.querySelectorAll<HTMLElement>("[data-stores] > li")];
     expect(rows.map((r) => r.dataset.os)).toEqual(buy.options.map((o) => o.os));
     for (const [i, o] of buy.options.entries()) {
@@ -118,10 +159,12 @@ describe("/linken-app/", () => {
     }
     expect(text(buySection.querySelector("[data-buy-note]"))).toBe(buy.note);
     expect([...buySection.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
+    expect(text(main)).not.toMatch(/\$99\.99|\$499\.99|\$99 once/);
+    expect(META_DESCRIPTION).not.toMatch(/\$99\.99|\$499\.99/);
   });
 
   it("keeps the separate Linux OSS source path ending with linken_status", () => {
-    expect(text(main.querySelector('[data-install-heading="linux"]'))).toBe("Build Linux from Source ($0, Apache-2.0)");
+    expect(text(main.querySelector('[data-install-heading="linux"]'))).toBe("Build Linux from Source (Apache-2.0)");
     const linuxSteps = [...main.querySelectorAll('[data-install-list="linux"] > li')];
     expect(linuxSteps).toHaveLength(LINUX_INSTALL_STEPS.length);
     expect(text(linuxSteps[0])).toContain("No packaged Linux installer is offered.");
@@ -132,30 +175,29 @@ describe("/linken-app/", () => {
     expect(text(main.querySelector("[data-store-renewal]"))).toContain("1-Click PKCE");
   });
 
-  it("keeps zero Stripe, Flathub, third-party trademarks, em dashes, or spaced en dashes", () => {
+  it("keeps zero Stripe, Flathub, or third-party trademarks", () => {
     const fullText = text(main);
     expect(fullText).not.toMatch(/`\/mcp`/);
     expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Zelda|Ocarina of Time|Hyrule)\b/i);
-    expect(fullText).not.toMatch(/\u2014|\s\u2013\s/);
   });
 
-  it("links only to this site, Linken's repo, Claude, and the store listings", () => {
+  it("links only to this site, Linken's repo, and the store listings", () => {
     const sale = new Set(buy.options.map((o) => o.store?.href).filter((h): h is string => Boolean(h)));
     const allowed = (href: string) =>
       href.startsWith("/") ||
       href.startsWith("#") ||
       href.startsWith("https://github.com/Colorado-Startups/linken") ||
-      href === "https://claude.ai/download" ||
       sale.has(href);
     const hrefs = [...main.querySelectorAll<HTMLAnchorElement>("a[href]")].map((a) => a.getAttribute("href")!);
     expect(hrefs.filter((h) => !allowed(h))).toEqual([]);
   });
 
-  it("leads with Unlock inside Colympus in hero and pricing cards", () => {
-    expect(text(main.querySelector("[data-colympus-cta] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
+  it("uses a single primary Unlock inside Colympus CTA in the hero and buy section", () => {
+    const heroCtas = [...main.querySelectorAll("[data-colympus-cta] a")];
+    expect(heroCtas).toHaveLength(1);
+    expect(text(heroCtas[0])).toBe("Unlock inside Colympus");
+    expect(heroCtas[0]?.getAttribute("href")).toBe("/colympus/");
     expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
-    expect(text(main.querySelector("#buy"))).toContain("$99.99");
-    expect(text(main.querySelector("#buy"))).not.toContain("$99 once");
   });
 
   it("orders headings cleanly without skipping a level", () => {

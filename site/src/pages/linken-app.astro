@@ -1,18 +1,20 @@
 ---
 // /linken-app/: flagship visual product page for Linken App.
 //
-// Linken unlocks inside Colympus on Mac and Windows ($99.99 once or $499.99
-// Full Team Pack on Mac App Store and Microsoft Store, Apple & Microsoft as
-// Merchant of Record), with verified $0 open-source Linux source on GitHub.
-// Supports 14 verified AI desktop hosts over one shared /mcp + SKILL.md +
-// server.json (io.github.Colorado-Startups/linken). Nothing posts until you
-// click Publish.
+// Linken unlocks inside Colympus on Mac and Windows via the Mac App Store and
+// Microsoft Store (Apple & Microsoft as Merchant of Record; pricing lives in
+// each store and /colympus/), with open-source Linux source on GitHub.
+// Supports your own open-weight model on Cloudflare Workers AI guided by
+// Linken's documentation, plus Hermes, OpenCode, Devin, and other MCP AI apps
+// over one shared /mcp + SKILL.md + server.json (io.github.Colorado-Startups/linken).
+// Become a LinkedIn Hero, fight comment trolls, and be a Top Voice.
 //
-// All verified AI host names live in lib/linken-app/linken-app.ts (exempt in
+// All AI app names live in lib/linken-app/linken-app.ts (exempt in
 // 01_doctrine/ai_recommend.yaml). This template renders data from that module
-// with zero hardcoded host names, zero em dashes, and zero spaced en dashes.
+// with zero hardcoded app names.
 import { WAYS_IN } from "@cs/shared";
 
+import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
 import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
@@ -20,7 +22,6 @@ import Panel from "../components/ui/Panel.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   ADVENTURES,
-  AI_APPS,
   AI_HOST_GROUPS,
   buyState,
   HOST_ARCHITECTURE,
@@ -32,12 +33,9 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   SETUP_QUESTS,
   STORE_NOTES,
 } from "../lib/linken-app/linken-app";
-import { PRICING } from "../lib/colympus/colympus";
 
 const buy = buyState();
 const linken = linkenAgent();
@@ -49,22 +47,99 @@ const linken = linkenAgent();
   ogImage="linken-app"
   noindex={buy.noindex}
 >
-  <!-- 1. Split Hero: Punchy Value Prop + Publish Approval UI Mockup -->
+  <!-- 1. Header + Full-Body Ocarina-Playing Linken NPC Beside Marketing Copy -->
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>
-    <div class="wrap lp-hero__grid">
-      <div class="lp-hero__copy">
+    <div class="wrap lp-hero__wrap">
+      <div class="lp-hero__header">
         <p class="kicker">{buy.kicker}</p>
         <h1 id="lp-title">Linken App</h1>
-        <p class="lp-hero__badge">
-          <Badge tone="pine">Nothing posts without your click</Badge>
-        </p>
-        <p class="lede">
-          Your human-in-the-loop LinkedIn AI teammate across <strong>{AI_APPS.length} verified desktop AI hosts</strong>.
-          Unlock inside Colympus ({SALE.price} once, or {PRICING.fullTeamPack} Full Team Pack) on Mac &amp; Windows, or build the $0 Linux source.
-        </p>
-        <ColympusPrimaryCta character="Linken" buyHref="#buy" hideMeta />
-        <p class="ai-note lp-disclosure" data-disclosure>{linken.disclosure}</p>
       </div>
+
+      <div class="lp-hero__grid">
+        <div class="lp-hero__npc">
+          <CharacterNpcStage
+            slug="linken"
+            name="Linken"
+            title="Herald of Signal"
+            prop="ocarina"
+            modelUrl="/art/characters/linken-ocarina.glb"
+            posterSrc="/art/characters/linken-preview.webp"
+            dialogAvatarSrc="/art/avatars/linken.png"
+            dialogAvatarAlt="Linken, an open-source LinkedIn AI agent in a cobalt tunic and gold crest frame."
+            questTitle="Download the Colympus App"
+            questTask="Download the Colympus desktop app to unlock Linken and join the Colorado Startups Founders Guild."
+            questWhy="Become a LinkedIn Hero, fight comment trolls, and be a Top Voice using your own open-weight model on Cloudflare guided by Linken's documentation, or connect the AI apps you already use."
+            questReward="Colympus App + Founders Guild"
+            ctaHref="/colympus/"
+            ctaLabel="Download Colympus"
+            plateHint="Quest: Download Colympus"
+            disclosure="Linken is an AI agent in Colympus."
+          />
+        </div>
+
+        <div class="lp-hero__copy">
+          <p class="lp-hero__badge">
+            <Badge tone="gold">LinkedIn Hero · Fight Comment Trolls · Top Voice</Badge>
+          </p>
+          <p class="lede">
+            <strong>Become a LinkedIn Hero, fight comment trolls, and be a Top Voice.</strong>{" "}
+            Spin up <strong>your own open-weight model on Cloudflare</strong>, paired with Linken's built-in documentation to guide it, or connect <strong>the AI apps you already use</strong> like Hermes, OpenCode, and Devin.
+          </p>
+          <p class="lp-hero__sub">
+            Unlock Linken inside Colympus on Mac and Windows, or build the open-source Linux version from GitHub.
+          </p>
+          <ColympusPrimaryCta character="Linken" hideMeta />
+          <p class="ai-note lp-disclosure" data-disclosure>{linken.disclosure}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Trust & Local-First Custody Callout + Publish Approval Preview -->
+  <section class="section section--band" id="trust" aria-labelledby="trust-title">
+    <div class="wrap stack">
+      <Panel class="lp-trust" data-own-account>
+        <div class="lp-trust__head">
+          <div>
+            <h2 id="trust-title">Your account, your rules.</h2>
+            <p class="lp-trust__sub"><strong>{OWN_ACCOUNT.title}.</strong> {OWN_ACCOUNT.note}</p>
+          </div>
+          <Badge tone="sky">Local-First Custody</Badge>
+        </div>
+
+        <ol class="lp-flow" role="list" aria-label="How Linken protects your LinkedIn account">
+          <li class="lp-flow__step">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="14" rx="2" stroke="#0568A4" stroke-width="2" />
+                <path d="M8 20H16M12 18V20M7 9H17M7 13H13" stroke="#0568A4" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">1. Your model, guided by Linken's docs</span>
+            <span class="meta">Run your own open-weight model on Cloudflare Workers AI with Linken's built-in documentation, or connect the AI apps you already use over /mcp.</span>
+          </li>
+          <li class="lp-flow__step">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M7 18H17.5C19.4 18 21 16.4 21 14.5C21 12.7 19.6 11.2 17.8 11C17.2 7.6 14.3 5 10.8 5C7.1 5 4 8.1 4 11.8C4 15.2 5.4 18 7 18Z" stroke="#067272" stroke-width="2" stroke-linejoin="round" />
+                <rect x="10" y="12" width="5" height="4" rx="1" stroke="#067272" stroke-width="1.8" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">2. Your accounts hold state</span>
+            <span class="meta">Your voice guide and drafts stay in your GitHub App Vault; your encrypted token and model runner live in your own Cloudflare account.</span>
+          </li>
+          <li class="lp-flow__step lp-flow__step--gate">
+            <span class="lp-flow__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3L5 6V11.5C5 16.1 8 20.3 12 21.5C16 20.3 19 16.1 19 11.5V6L12 3Z" stroke="#03791F" stroke-width="2" stroke-linejoin="round" />
+                <path d="M8.5 12L11 14.5L15.8 9.5" stroke="#03791F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="lp-flow__label">3. Review on your terms</span>
+            <span class="meta">Keep the optional publish approval prompt on for manual sign-off, or tune your own approval and pace settings inside Linken.</span>
+          </li>
+        </ol>
+      </Panel>
 
       <figure class="panel panel--raised lp-approval" aria-labelledby="lp-approval-title">
         <div class="lp-approval__bar">
@@ -110,64 +185,16 @@ const linken = linkenAgent();
         </div>
 
         <div class="lp-approval__foot">
-          <span class="lp-approval__guard">400ms arming guard · Esc cancels</span>
+          <span class="lp-approval__guard">Optional review prompt · Esc cancels</span>
           <div class="lp-approval__btns" aria-hidden="true">
             <span class="lp-mock-btn lp-mock-btn--cancel">Cancel</span>
             <span class="lp-mock-btn lp-mock-btn--publish">Publish</span>
           </div>
         </div>
         <figcaption class="visually-hidden">
-          Preview of the Linken Publish approval window showing a draft post waiting for your explicit click.
+          Preview of the optional Linken Publish review dialog showing a draft post waiting for your review.
         </figcaption>
       </figure>
-    </div>
-  </section>
-
-  <!-- 2. Trust & Local-First Custody Callout -->
-  <section class="section section--band" id="trust" aria-labelledby="trust-title">
-    <div class="wrap">
-      <Panel class="lp-trust" data-own-account>
-        <div class="lp-trust__head">
-          <div>
-            <h2 id="trust-title">Nothing posts until you click Publish.</h2>
-            <p class="lp-trust__sub"><strong>{OWN_ACCOUNT.title}.</strong> {OWN_ACCOUNT.note}</p>
-          </div>
-          <Badge tone="sky">Local-First Custody</Badge>
-        </div>
-
-        <ol class="lp-flow" role="list" aria-label="How Linken protects your LinkedIn account">
-          <li class="lp-flow__step">
-            <span class="lp-flow__icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="4" width="18" height="14" rx="2" stroke="#0568A4" stroke-width="2" />
-                <path d="M8 20H16M12 18V20M7 9H17M7 13H13" stroke="#0568A4" stroke-width="2" stroke-linecap="round" />
-              </svg>
-            </span>
-            <span class="lp-flow__label">1. Your AI host drafts</span>
-            <span class="meta">Drafts arrive over your private /mcp endpoint. No AI host can click Publish.</span>
-          </li>
-          <li class="lp-flow__step">
-            <span class="lp-flow__icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M7 18H17.5C19.4 18 21 16.4 21 14.5C21 12.7 19.6 11.2 17.8 11C17.2 7.6 14.3 5 10.8 5C7.1 5 4 8.1 4 11.8C4 15.2 5.4 18 7 18Z" stroke="#067272" stroke-width="2" stroke-linejoin="round" />
-                <rect x="10" y="12" width="5" height="4" rx="1" stroke="#067272" stroke-width="1.8" />
-              </svg>
-            </span>
-            <span class="lp-flow__label">2. Your accounts hold state</span>
-            <span class="meta">Drafts stay in your GitHub App Vault; encrypted token lives in your free Cloudflare Worker.</span>
-          </li>
-          <li class="lp-flow__step lp-flow__step--gate">
-            <span class="lp-flow__icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M12 3L5 6V11.5C5 16.1 8 20.3 12 21.5C16 20.3 19 16.1 19 11.5V6L12 3Z" stroke="#03791F" stroke-width="2" stroke-linejoin="round" />
-                <path d="M8.5 12L11 14.5L15.8 9.5" stroke="#03791F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </span>
-            <span class="lp-flow__label">3. You inspect &amp; publish</span>
-            <span class="meta">Cancel starts focused after a 400ms arming delay. Only your click posts to LinkedIn.</span>
-          </li>
-        </ol>
-      </Panel>
     </div>
   </section>
 
@@ -274,10 +301,10 @@ const linken = linkenAgent();
         <div class="lp-linux__head">
           <div>
             <Badge tone="pine">Free Open Source</Badge>
-            <h3 id="linux-title" data-install-heading="linux">Build Linux from Source ($0, Apache-2.0)</h3>
+            <h3 id="linux-title" data-install-heading="linux">Build Linux from Source (Apache-2.0)</h3>
           </div>
           <p class="btn-row lp-linux__ctas">
-            <Button variant="secondary" href={LINKEN_LINUX_SOURCE}>Linux source ($0)</Button>
+            <Button variant="secondary" href={LINKEN_LINUX_SOURCE}>Linux source on GitHub</Button>
             <Button variant="quiet" href={LINKEN_REPO}>GitHub</Button>
             <Button variant="quiet" href={LINKEN_SETUP}>Setup guide</Button>
           </p>
@@ -297,19 +324,19 @@ const linken = linkenAgent();
           }
         </ol>
         <p class="meta lp-linux__note" data-linux-links>
-          No packaged Linux installer is offered. Use <a href={LINKEN_LINUX_SOURCE}>Linux source ($0)</a> and the{" "}
+          No packaged Linux installer is offered. Use <a href={LINKEN_LINUX_SOURCE}>Linux source on GitHub</a> and the{" "}
           <a href={LINKEN_SETUP}>Linken setup guide</a> to create and renew your manual LinkedIn token every 60 days.
         </p>
       </Panel>
     </div>
   </section>
 
-  <!-- 5. 14 Verified AI Desktop Hosts -->
+  <!-- 5. Run Your Own Cloudflare Model or Connect Your AI Apps -->
   <section class="section section--lit" id="hosts" aria-labelledby="hosts-title">
     <div class="wrap stack">
       <div class="lp-head">
-        <p class="kicker">One shared endpoint</p>
-        <h2 id="hosts-title">{AI_APPS.length} Verified AI Desktop Hosts</h2>
+        <p class="kicker">Your own model + your AI apps</p>
+        <h2 id="hosts-title">Run Your Own Cloudflare Model or Connect Your AI Apps</h2>
         <p class="lede" data-apps>{HOST_ARCHITECTURE.summary}</p>
       </div>
 
@@ -335,46 +362,28 @@ const linken = linkenAgent();
     </div>
   </section>
 
-  <!-- 6. Buy / Compare Side-by-Side Pricing Cards -->
+  <!-- 6. Unlock inside Colympus + Store availability -->
   <section class="section section--band" id="buy" aria-labelledby="buy-title">
     <div class="wrap stack" data-buy={buy.mode}>
       <div class="lp-head lp-head--row">
         <div>
-          <p class="kicker">Pricing &amp; platforms</p>
-          <h2 id="buy-title">Choose your path</h2>
+          <p class="kicker">Get Linken</p>
+          <h2 id="buy-title">Unlock inside Colympus</h2>
         </div>
         {buy.pending && <Badge tone="gold">{buy.pending}</Badge>}
       </div>
 
-      <div class="lp-pricing">
-        {
-          PRICING_TIERS.map((tier) => (
-            <article class:list={["panel", "lp-tier", tier.featured && "lp-tier--featured"]} data-tier={tier.id}>
-              <div class="lp-tier__head">
-                <Badge tone={tier.tone}>{tier.badge}</Badge>
-                <h3 class="lp-tier__name">{tier.name}</h3>
-                <p class="lp-tier__price">
-                  <span class="lp-tier__amount">{tier.price}</span>
-                  <span class="meta">{tier.cadence}</span>
-                </p>
-              </div>
-              <ul class="lp-tier__list" role="list">
-                {tier.highlights.map((item) => (
-                  <li>
-                    <span class="lp-yes" aria-hidden="true">&#10003;</span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <div class="lp-tier__cta" data-colympus-buy={tier.id === "single" ? "" : undefined}>
-                <Button variant={tier.ctaVariant} href={tier.ctaHref}>
-                  {tier.ctaLabel}
-                </Button>
-              </div>
-            </article>
-          ))
-        }
-      </div>
+      <Panel class="lp-unlock" data-colympus-buy>
+        <div class="lp-unlock__copy">
+          <Badge tone="gold">Available in Colympus</Badge>
+          <p class="lede">
+            Unlock Linken inside Colympus on Mac and Windows. Current pricing is shown directly inside the Mac App Store and Microsoft Store.
+          </p>
+        </div>
+        <div class="lp-unlock__cta">
+          <Button variant="primary" href="/colympus/">Unlock inside Colympus</Button>
+        </div>
+      </Panel>
 
       <Panel class="lp-stores-panel">
         <ul class="lp-stores" role="list" data-stores>
@@ -397,7 +406,7 @@ const linken = linkenAgent();
           buy.pending && (
             <p class="btn-row">
               <Button variant="secondary" href={WAYS_IN.newsletter}>Get the newsletter</Button>
-              <Button variant="quiet" href="#free">Linux source ($0)</Button>
+              <Button variant="quiet" href="#free">Linux source on GitHub</Button>
             </p>
           )
         }
@@ -440,23 +449,34 @@ const linken = linkenAgent();
     margin: 0;
   }
 
-  /* ---- 1. Split Hero ---- */
+  /* ---- 1. Header + Under-Header NPC Hero ---- */
   .lp-hero {
-    padding-block: var(--s-7) var(--s-8);
+    padding-block: var(--s-6) var(--s-7);
     background:
       radial-gradient(85% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 22%, transparent), transparent 70%),
       var(--c-ground);
   }
+  .lp-hero__wrap {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .lp-hero__header {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .lp-hero__header > * {
+    margin: 0;
+  }
   .lp-hero__grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--s-6);
+    gap: var(--s-5);
     align-items: center;
   }
-  @media (min-width: 58rem) {
+  @media (min-width: 52rem) {
     .lp-hero__grid {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: var(--s-7);
+      grid-template-columns: minmax(17rem, 0.85fr) minmax(0, 1.15fr);
+      gap: var(--s-6);
     }
   }
   .lp-hero__copy {
@@ -467,14 +487,27 @@ const linken = linkenAgent();
   .lp-hero__copy > * {
     margin: 0;
   }
-  .lp-hero__copy > .kicker {
-    margin: 0;
-  }
   .lp-hero__badge {
     margin: 0;
   }
+  .lp-hero__badge :global(.hall-badge) {
+    white-space: normal;
+    max-inline-size: 100%;
+    text-align: start;
+  }
+  .lp-hero__sub {
+    margin: 0;
+    color: var(--c-text-dim);
+    font-size: var(--t-step-0);
+    max-width: 54ch;
+  }
   .lp-disclosure {
     max-width: 54ch;
+  }
+  .lp-hero__npc {
+    display: grid;
+    place-items: start center;
+    min-inline-size: 0;
   }
 
   /* ---- Hero Publish Approval Mockup ---- */
@@ -823,7 +856,7 @@ const linken = linkenAgent();
     margin-top: var(--s-2);
   }
 
-  /* ---- 5. 14 Verified AI Desktop Hosts ---- */
+  /* ---- 5. AI Apps ---- */
   .lp-host-groups {
     display: grid;
     gap: var(--s-5);
@@ -885,70 +918,28 @@ const linken = linkenAgent();
     max-width: none;
   }
 
-  /* ---- 6. Side-by-Side Pricing Cards ---- */
-  .lp-pricing {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: var(--s-5);
-  }
-  .lp-tier {
+  /* ---- 6. Unlock inside Colympus Panel ---- */
+  .lp-unlock {
     display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-    background: var(--c-ground);
-  }
-  .lp-tier--featured {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-5);
     background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-molten) 100%);
     border-color: var(--c-accent-ledge);
     box-shadow: var(--sh-edge), var(--sh-ledge-gold), var(--sh-glow);
   }
-  .lp-tier__head {
+  .lp-unlock__copy {
     display: grid;
-    gap: var(--s-2);
+    gap: var(--s-3);
     justify-items: start;
+    max-width: 58ch;
   }
-  .lp-tier__name {
+  .lp-unlock__copy > p {
     margin: 0;
-    font-size: var(--t-step-1);
   }
-  .lp-tier__price {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--s-2);
-  }
-  .lp-tier__amount {
-    font-family: var(--font-display);
-    font-size: var(--t-step-3);
-    font-weight: 800;
-    line-height: 1;
-  }
-  .lp-tier__list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    max-width: none;
-    display: grid;
-    gap: var(--s-2);
-    font-size: var(--t-step--1);
-  }
-  .lp-tier__list li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--s-2);
-    align-items: start;
-  }
-  .lp-yes {
-    color: var(--c-pine);
-    font-weight: 700;
-  }
-  .lp-tier__cta {
-    margin-top: auto;
-    padding-top: var(--s-2);
-  }
-  .lp-tier__cta :global(.btn) {
-    width: 100%;
+  .lp-unlock__cta {
+    flex: none;
   }
 
   .lp-stores-panel {

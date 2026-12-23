@@ -2,11 +2,10 @@
 //
 // Webseidon is the free, open-source website-building AI agent (Colorado-Startups/webseidon).
 // Webseidon App is the desktop store app for Mac and Windows, built in private
-// Colorado-Startups/webseidon-app ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
+// Colorado-Startups/webseidon-app (unlock inside Colympus on Mac App Store and Microsoft Store).
 // No Linux build, no Flathub listing, and no Stripe checkout.
 // Tracked under Colorado-Startups/website#230 (store toggle #232, Brand lock bump #231).
-import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
-import { PRICING } from "../colympus/colympus";
+import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 import { PROJECT_AGENTS } from "../agents/agents";
 
 export type CheckoutMode = "closed" | "live";
@@ -16,11 +15,6 @@ export interface Checkout {
 }
 
 export const CHECKOUT: Checkout = { mode: "closed" };
-
-export const SALE = {
-  price: PRICING.teammateIap,
-  updates: "1.x",
-} as const;
 
 export const META_DESCRIPTION =
   "Webseidon builds and ships Astro sites on $0 Cloudflare Workers with Remote /mcp. Nothing deploys until you click Approve. Unlock in Colympus.";
@@ -41,7 +35,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
+    how: "Unlock inside Colympus on the Mac App Store",
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -49,7 +43,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
+    how: "Unlock inside Colympus on the Microsoft Store",
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -83,21 +77,13 @@ export function webseidonAgent() {
 
 export const WEBSEIDON_DISCLOSURE = webseidonAgent().disclosure;
 
-export const AI_APPS = [
-  "Claude",
-  "Antigravity",
-  "OpenCode",
-  "Devin",
-  "Zed",
-  "Goose",
-  "Copilot",
-  "Gemini",
-  "LM Studio",
-  "AnythingLLM",
-  "open-weight models",
-] as const;
-
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "open-recommended",
+    label: "Open & Recommended",
+    tone: "pine",
+    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
+  },
   {
     id: "desktop-frontier",
     label: "Desktop & Frontier AI",
@@ -105,21 +91,17 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
     hosts: ["Claude", "Antigravity", "Gemini"],
   },
   {
-    id: "ide-enterprise",
-    label: "IDE, CLI & Enterprise",
+    id: "local-enterprise",
+    label: "Enterprise & Local Open-Weight",
     tone: "sky",
-    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
-  },
-  {
-    id: "local-open-weight",
-    label: "Local Open-Weight",
-    tone: "pine",
-    hosts: ["LM Studio", "AnythingLLM", "open-weight models"],
+    hosts: ["Copilot", "LM Studio", "AnythingLLM", "open-weight models"],
   },
 ];
 
+export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
+
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on free Cloudflare Workers and Static Assets.`,
+  summary: "Works with Hermes, OpenCode, Devin, and your other AI apps over Remote /mcp on free Cloudflare Workers and Static Assets.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your site repository, Cloudflare tokens, and Harbor snapshots stay in approved jurisdictions.",
 };
@@ -145,61 +127,6 @@ export const HIGHLIGHTS: readonly HighlightCard[] = [
     tone: "sky",
     name: "3D Harbor Audits & Previews",
     focus: "Inspect Lighthouse, CSP hardening, and mobile layouts before you click Approve to ship.",
-  },
-];
-
-export const PRICING_TIERS: readonly PricingTier[] = [
-  {
-    id: "single",
-    badge: "Single Teammate",
-    tone: "gold",
-    featured: true,
-    name: "Webseidon in Colympus",
-    price: SALE.price,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Mac App Store & Microsoft Store",
-      "Guided $0 Cloudflare PKCE & GitHub Device Flow",
-      `Every ${SALE.updates} update inside Colympus`,
-      `One-click /mcp pairing for ${AI_APPS.length} AI hosts`,
-    ],
-    ctaLabel: "Unlock inside Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "primary",
-  },
-  {
-    id: "team",
-    badge: "All 10 Teammates",
-    tone: "copper",
-    name: "Full Team Pack",
-    price: PRICING.fullTeamPack,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Includes Webseidon + 9 other AI teammates",
-      "Cross-character handoffs & Wax Seal approvals",
-      "Local Ollama + optional BYOK OS Keychain",
-      "One-time purchase inside Colympus",
-    ],
-    ctaLabel: "Explore Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "secondary",
-  },
-  {
-    id: "linux",
-    badge: "Apache-2.0 OSS",
-    tone: "pine",
-    name: "Linux Open Source",
-    price: "$0",
-    cadence: "free release on GitHub",
-    highlights: [
-      "Free Linux .AppImage and .deb releases",
-      "Live 3D Web Studio in your browser",
-      "Full Astro starter & Remote /mcp Worker",
-      "Manual wrangler & MCP config setup",
-    ],
-    ctaLabel: "Download free for Linux",
-    ctaHref: WEBSEIDON_RELEASES,
-    ctaVariant: "stone",
   },
 ];
 
@@ -261,7 +188,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
 }
 
 export const STORE_NOTES = [
-  "One purchase per store. Apple handles Mac App Store refunds; Microsoft handles Microsoft Store refunds.",
+  "One unlock per store. Apple handles Mac App Store refunds and shows store pricing; Microsoft handles Microsoft Store refunds and pricing.",
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
@@ -270,8 +197,8 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "Cloudflare edge", app: "Guided $0 PKCE setup with Direct Upload", free: "Run wrangler commands manually" },
   { row: "GitHub repository", app: "Guided Device Flow repo creation", free: "Set up repo and CI manually" },
   { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing + ZIP pack", free: "Configure desktop MCP clients manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
+  { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull from GitHub" },
+  { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -301,7 +228,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Webseidon inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
+  { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Webseidon inside Colympus." },
   { title: "Pick a Site Class", text: "Choose Harbor Folio, Launch Beacon, Atlas Wiki, or Signal Gate (20% Voyage starts lit)." },
   { title: "Connect Cloudflare", text: "Sign in with Cloudflare PKCE ($0 No-Card Free Workers + Static Assets)." },
   { title: "Connect GitHub", text: "Approve GitHub Device Flow to create and seed your repository automatically." },

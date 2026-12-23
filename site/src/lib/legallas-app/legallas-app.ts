@@ -2,11 +2,10 @@
 //
 // Legallas is the free, open-source legal AI agent project (Colorado-Startups/legallas).
 // Legallas App is the desktop app for Mac and Windows, built in private
-// Colorado-Startups/legallas-pro ($99.99 unlock inside Colympus on Mac App Store and Microsoft Store, or $499.99 Full Team Pack).
+// Colorado-Startups/legallas-pro (unlock inside Colympus on Mac App Store and Microsoft Store).
 // Linux users run the free open-source Apache-2.0 release from GitHub.
 // Zero Stripe checkout and zero Flathub listing.
-import type { AiHostGroup, HighlightCard, HostArchitecture, PricingTier } from "../../components/colympus/character-app";
-import { PRICING } from "../colympus/colympus";
+import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 import BRAND from "../../../../data/brand/brand.json";
 
 export type CheckoutMode = "closed" | "live";
@@ -17,13 +16,8 @@ export interface Checkout {
 
 export const CHECKOUT: Checkout = { mode: "closed" };
 
-export const SALE = {
-  price: PRICING.teammateIap,
-  updates: "1.x",
-} as const;
-
 export const META_DESCRIPTION =
-  "Legallas runs private startup formation, fundraising, and litigation data rooms on $0 Cloudflare Workers. Unlock in Colympus ($99.99 once) or free.";
+  "Legallas runs private startup formation, fundraising, and litigation data rooms on $0 Cloudflare Workers. Unlock in Colympus or free.";
 
 export type Os = "mac" | "windows";
 
@@ -41,7 +35,7 @@ export const STORES: readonly Store[] = [
     os: "mac",
     computer: "Mac",
     store: "Mac App Store",
-    how: `${SALE.price} unlock inside Colympus on the Mac App Store`,
+    how: "Unlock inside Colympus on the Mac App Store",
     action: "Download on the Mac App Store",
     url: "",
   },
@@ -49,7 +43,7 @@ export const STORES: readonly Store[] = [
     os: "windows",
     computer: "Windows",
     store: "Microsoft Store",
-    how: `${SALE.price} unlock inside Colympus on the Microsoft Store`,
+    how: "Unlock inside Colympus on the Microsoft Store",
     action: "Get it from the Microsoft Store",
     url: "",
   },
@@ -82,40 +76,31 @@ export function legallasBrandEntry() {
 
 export const LEGALLAS_DISCLOSURE = legallasBrandEntry().disclosure;
 
-export const AI_APPS = [
-  "Claude",
-  "OpenCode",
-  "Devin",
-  "Zed",
-  "Goose",
-  "Copilot",
-  "Gemini",
-  "open-weight models",
-] as const;
-
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
+  {
+    id: "open-recommended",
+    label: "Open & Recommended",
+    tone: "pine",
+    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
+  },
   {
     id: "desktop-frontier",
     label: "Desktop & Frontier AI",
     tone: "copper",
-    hosts: ["Claude", "Gemini"],
-  },
-  {
-    id: "ide-enterprise",
-    label: "IDE, CLI & Enterprise",
-    tone: "sky",
-    hosts: ["OpenCode", "Devin", "Zed", "Goose", "Copilot"],
+    hosts: ["Claude", "Gemini", "Copilot"],
   },
   {
     id: "local-open-weight",
     label: "Local Open-Weight",
-    tone: "pine",
+    tone: "sky",
     hosts: ["open-weight models"],
   },
 ];
 
+export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
+
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: `Works with all ${AI_APPS.length} supported AI desktop hosts over Remote /mcp on free Cloudflare Workers, D1, and R2.`,
+  summary: "Works with Hermes, OpenCode, Devin, and your other AI apps over Remote /mcp on free Cloudflare Workers, D1, and R2.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your legal documents, D1 catalog, and Access policies stay in approved jurisdictions.",
 };
@@ -146,61 +131,6 @@ export const ADVENTURES: readonly Adventure[] = [
     tone: "sky",
     name: "Litigation Data Room",
     focus: "Case timeline views, discovery document indexing, and dual guest-scoped counsel access when a dispute arises.",
-  },
-];
-
-export const PRICING_TIERS: readonly PricingTier[] = [
-  {
-    id: "single",
-    badge: "Single Teammate",
-    tone: "gold",
-    featured: true,
-    name: "Legallas in Colympus",
-    price: SALE.price,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Mac App Store & Microsoft Store",
-      "All 3 data room Adventures with Drive sync",
-      "Guided free Workers, D1, R2 & Access setup",
-      `One-click /mcp pairing for ${AI_APPS.length} AI hosts`,
-    ],
-    ctaLabel: "Unlock inside Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "primary",
-  },
-  {
-    id: "team",
-    badge: "All 10 Teammates",
-    tone: "copper",
-    name: "Full Team Pack",
-    price: PRICING.fullTeamPack,
-    cadence: "once · Mac or Windows",
-    highlights: [
-      "Includes Legallas + 9 other AI teammates",
-      "Cross-character handoffs & Wax Seal approvals",
-      "Local Ollama + optional BYOK OS Keychain",
-      "One-time purchase inside Colympus",
-    ],
-    ctaLabel: "Explore Colympus",
-    ctaHref: "/colympus/",
-    ctaVariant: "secondary",
-  },
-  {
-    id: "linux",
-    badge: "Apache-2.0 OSS",
-    tone: "pine",
-    name: "Open Source",
-    price: "$0",
-    cadence: "free for Linux, Mac & Windows",
-    highlights: [
-      "Clone data room Worker, D1 schema & templates",
-      "Run sync & ingestion scripts locally",
-      "Same Remote /mcp server & 3 room modes",
-      "Manual wrangler & Access configuration",
-    ],
-    ctaLabel: "Get Legallas on GitHub",
-    ctaHref: LEGALLAS_REPO,
-    ctaVariant: "stone",
   },
 ];
 
@@ -262,7 +192,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
 }
 
 export const STORE_NOTES = [
-  "One purchase per store. Apple handles Mac App Store refunds; Microsoft handles Microsoft Store refunds.",
+  "One unlock per store. Apple handles Mac App Store refunds and shows store pricing; Microsoft handles Microsoft Store refunds and pricing.",
 ] as const;
 
 export const COMPARE: readonly { row: string; app: string; free: string }[] = [
@@ -272,8 +202,8 @@ export const COMPARE: readonly { row: string; app: string; free: string }[] = [
   { row: "3 Adventures", app: "Startup Formation, Fundraising Data Room, and Litigation Data Room", free: "Configure room modes and folders manually" },
   { row: "Document sync", app: "Guided iCloud Drive, OneDrive, or Google Drive folder sync", free: "Run sync and ingestion scripts manually" },
   { row: "Remote /mcp", app: "One-click Streamable HTTP /mcp pairing for desktop AI tools", free: "Configure desktop MCP clients manually" },
-  { row: "Updates", app: `Every ${SALE.updates} update via Colympus in your app store`, free: "Pull from GitHub" },
-  { row: "Price", app: `${SALE.price} once inside Colympus, or ${PRICING.fullTeamPack} Full Team Pack`, free: "Free (Apache-2.0)" },
+  { row: "Updates", app: "Every 1.x update via Colympus in your app store", free: "Pull from GitHub" },
+  { row: "Availability", app: "Unlock inside Colympus (pricing shown in your app store)", free: "Free (Apache-2.0)" },
 ];
 
 export const NEEDS: readonly { what: string; why: string }[] = [
@@ -303,7 +233,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: `Download the Colympus app free ($0) on Mac App Store or Microsoft Store and unlock Legallas inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack).` },
+  { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Legallas inside Colympus." },
   { title: "Pick an Adventure", text: "Choose Startup Formation, Fundraising Data Room, or Litigation Data Room." },
   { title: "Connect Cloudflare", text: "Deploy your Worker, D1 catalog, R2 storage, and Access gate on your own free Cloudflare account." },
   { title: "Link your folder", text: "Select your iCloud Drive, OneDrive, or Google Drive folder to index files privately." },

@@ -1,8 +1,6 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import {
-  AI_APPS,
   AI_HOST_GROUPS,
   buyState,
   GUILDALF_DEMO,
@@ -16,8 +14,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   STORE_NOTES,
 } from "../lib/guildalf-app/guildalf-app";
 
@@ -30,8 +26,8 @@ const buy = buyState();
   title="Guildalf App"
   metaDescription={META_DESCRIPTION}
   ogImage="guildalf-app"
-  heroBadge="Nothing deploys without your click"
-  heroLede={`Your community-building AI teammate across ${AI_APPS.length} verified desktop AI hosts. Unlock inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) on Mac & Windows, or download Linux free.`}
+  heroBadge="Open Founder Communities"
+  heroLede="Your community-building AI teammate across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or download Linux free."
   disclosure={GUILDALF_DISCLOSURE}
   buy={buy}
   approval={{
@@ -53,7 +49,7 @@ const buy = buyState();
     badgeLabel: "Local-First Custody",
     flowLabel: "How Guildalf protects your community and Cloudflare account",
     steps: [
-      { label: "1. Your AI host configures", text: "Blueprints and hall updates arrive over your private /mcp endpoint. No AI host can click Approve." },
+      { label: "1. Your AI app configures", text: "Blueprints and hall updates arrive over your private /mcp endpoint. No AI app can click Approve." },
       { label: "2. Your accounts hold state", text: "D1 tables, R2 media, and signed GitHub webhooks stay on your own Cloudflare and GitHub accounts." },
       { label: "3. You inspect & deploy", text: "Review your community preview before launch. Only your click deploys to production." },
     ],
@@ -88,11 +84,10 @@ const buy = buyState();
     ],
   }}
   hosts={{
-    title: `${AI_APPS.length} Verified AI Desktop Hosts`,
+    title: "Works with Your AI Apps",
     groups: AI_HOST_GROUPS,
     architecture: HOST_ARCHITECTURE,
   }}
-  pricingTiers={PRICING_TIERS}
   storeNotes={STORE_NOTES}
   affiliationNote="Not affiliated with Cloudflare or Anthropic."
 />

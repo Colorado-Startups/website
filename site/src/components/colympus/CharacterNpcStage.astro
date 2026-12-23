@@ -1,0 +1,553 @@
+---
+// Frameless, full-body live 3D WebGL NPC with floating WoW-style golden `!`
+// quest sign and sunlit Colympus quest parchment <dialog>. Built to drop into
+// /linken-app/ first and reuse across every character page afterward.
+interface Props {
+  slug: string;
+  name: string;
+  title: string;
+  modelUrl: string;
+  posterSrc: string;
+  dialogAvatarSrc?: string;
+  dialogAvatarAlt: string;
+  questTitle: string;
+  questBadge?: string;
+  questTask: string;
+  questWhy: string;
+  questReward: string;
+  ctaHref?: string;
+  ctaLabel?: string;
+  plateHint?: string;
+  disclosure: string;
+  prop?: "ocarina";
+  baseYaw?: number;
+  cameraY?: number;
+  cameraZ?: number;
+}
+
+const {
+  slug,
+  name,
+  title,
+  modelUrl,
+  posterSrc,
+  dialogAvatarSrc = posterSrc,
+  dialogAvatarAlt,
+  questTitle,
+  questBadge = "Colympus Quest",
+  questTask,
+  questWhy,
+  questReward,
+  ctaHref = "/colympus/",
+  ctaLabel = "Download Colympus",
+  plateHint = "Quest: Download Colympus",
+  disclosure,
+  prop,
+  baseYaw,
+  cameraY,
+  cameraZ,
+} = Astro.props;
+
+const titleId = `npc-quest-title-${slug}`;
+const markGradId = `npc-mark-grad-${slug}`;
+---
+
+<div class="npc-stage" data-character-npc={slug}>
+  <a
+    href={ctaHref}
+    class="npc-stage__actor"
+    data-npc-open
+    data-npc-model={modelUrl}
+    data-npc-prop={prop}
+    data-npc-yaw={baseYaw}
+    data-npc-camera-y={cameraY}
+    data-npc-camera-z={cameraZ}
+  >
+    <span class="npc-stage__quest-mark" aria-hidden="true">
+      <svg width="44" height="64" viewBox="0 0 44 64" fill="none" focusable="false">
+        <defs>
+          <linearGradient id={markGradId} x1="22" y1="2" x2="22" y2="62" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFF4B8" />
+            <stop offset="48%" stop-color="#FFD100" />
+            <stop offset="100%" stop-color="#D99B00" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M11 6.5C11 4.2 12.9 2.5 15.2 2.5H28.8C31.1 2.5 33 4.2 33 6.5L28.6 39.2C28.3 41.4 26.4 43 24.2 43H19.8C17.6 43 15.7 41.4 15.4 39.2L11 6.5Z"
+          fill={`url(#${markGradId})`}
+          stroke="#001970"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+        <circle
+          cx="22"
+          cy="54"
+          r="6.5"
+          fill={`url(#${markGradId})`}
+          stroke="#001970"
+          stroke-width="3"
+        />
+      </svg>
+    </span>
+
+    <span class="npc-stage__viewport">
+      <canvas class="npc-stage__canvas" aria-hidden="true"></canvas>
+      <img
+        class="npc-stage__fallback"
+        src={posterSrc}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        width="220"
+        height="220"
+      />
+    </span>
+
+    <span class="npc-stage__plate">
+      <span class="npc-stage__name">{name}</span>
+      <span class="npc-stage__hint">{plateHint}</span>
+    </span>
+  </a>
+
+  <dialog class="npc-parchment" data-npc-dialog hidden aria-labelledby={titleId}>
+    <div class="npc-parchment__sheet">
+      <svg class="npc-parchment__circuit npc-parchment__circuit--tl" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
+        <path d="M4 76V18L18 4h58M14 54V26l12-12h28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        <circle cx="14" cy="54" r="3.5" fill="currentColor" />
+        <circle cx="54" cy="14" r="3.5" fill="currentColor" />
+      </svg>
+      <svg class="npc-parchment__circuit npc-parchment__circuit--br" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
+        <path d="M76 4v58L62 76H4M66 26v28L54 66H26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        <circle cx="66" cy="26" r="3.5" fill="currentColor" />
+        <circle cx="26" cy="66" r="3.5" fill="currentColor" />
+      </svg>
+
+      <div class="npc-parchment__head">
+        <div class="npc-parchment__seal" aria-hidden="true">!</div>
+        <div class="npc-parchment__avatar">
+          <img
+            src={dialogAvatarSrc}
+            alt={dialogAvatarAlt}
+            loading="lazy"
+            decoding="async"
+            width="64"
+            height="64"
+          />
+        </div>
+        <div class="npc-parchment__meta">
+          <p class="npc-parchment__badge">{questBadge}</p>
+          <p class="npc-parchment__title" id={titleId}>{questTitle}</p>
+          <p class="npc-parchment__giver">Quest Giver: {name}, {title}</p>
+        </div>
+      </div>
+
+      <div class="npc-parchment__content">
+        <div class="npc-parchment__block">
+          <p class="npc-parchment__label">The Task</p>
+          <p class="npc-parchment__text">{questTask}</p>
+        </div>
+        <div class="npc-parchment__block">
+          <p class="npc-parchment__label">Why Do It</p>
+          <p class="npc-parchment__text">{questWhy}</p>
+          <p class="npc-parchment__reward">
+            <span class="npc-parchment__reward-key">Reward</span>{" "}
+            <span class="npc-parchment__reward-val">{questReward}</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="npc-parchment__foot">
+        <div class="npc-parchment__buttons">
+          <a class="btn btn--gold npc-parchment__accept" href={ctaHref}>{ctaLabel}</a>
+          <button type="button" class="btn btn--quiet npc-parchment__decline" data-npc-close>Decline</button>
+        </div>
+        <p class="npc-parchment__disclosure">{disclosure}</p>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import { autoInitCharacterNpcs } from "./npc-stage.client";
+  autoInitCharacterNpcs();
+</script>
+
+<style>
+  .npc-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    padding-block: 0 var(--s-1);
+    background: transparent;
+  }
+
+  .npc-stage__actor {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    inline-size: min(100%, 28rem);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    cursor: pointer;
+    font: inherit;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 200ms ease-out;
+  }
+
+  .npc-stage__actor:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+    border-radius: var(--r-card);
+  }
+
+  .npc-stage__quest-mark {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    margin-bottom: -1.5rem;
+    filter: drop-shadow(0 6px 14px color-mix(in oklab, var(--c-accent) 62%, transparent));
+    transition: transform 180ms ease-out, filter 180ms ease-out;
+  }
+
+  .npc-stage__actor:hover .npc-stage__quest-mark {
+    transform: translateY(-4px) scale(1.08);
+    filter: drop-shadow(0 8px 20px color-mix(in oklab, var(--c-accent) 82%, transparent));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .npc-stage__quest-mark {
+      animation: npc-quest-bob 2.1s ease-in-out infinite;
+    }
+  }
+
+  @keyframes npc-quest-bob {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-9px);
+    }
+  }
+
+  .npc-stage__viewport {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: clamp(22rem, 36vw, 28rem);
+  }
+
+  .npc-stage__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 320ms ease;
+  }
+
+  .npc-stage__fallback {
+    position: relative;
+    z-index: 1;
+    max-inline-size: min(16rem, 75%);
+    max-block-size: 92%;
+    inline-size: auto;
+    block-size: auto;
+    object-fit: contain;
+    opacity: 0.96;
+    transition: opacity 280ms ease;
+    pointer-events: none;
+  }
+
+  .npc-stage__actor[data-npc3d-ready="true"] .npc-stage__canvas {
+    opacity: 1;
+  }
+
+  .npc-stage__actor[data-npc3d-ready="true"] .npc-stage__fallback {
+    opacity: 0;
+  }
+
+  .npc-stage__plate {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem var(--s-2);
+    margin-top: -0.75rem;
+    padding: 0.25rem var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-accent-ledge) 45%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--c-ground) 88%, transparent);
+    box-shadow: 0 4px 16px rgb(0 25 112 / 0.1);
+    backdrop-filter: blur(6px);
+    font-size: var(--t-step--1);
+    line-height: 1.2;
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .npc-stage__actor:hover .npc-stage__plate {
+    border-color: var(--c-accent);
+    box-shadow: 0 6px 20px rgb(0 25 112 / 0.16);
+    transform: translateY(-2px);
+  }
+
+  .npc-stage__name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--c-text);
+  }
+
+  .npc-stage__hint {
+    color: var(--c-link);
+    font-weight: 700;
+  }
+
+  /* High-tech sunlit quest parchment dialog */
+  .npc-parchment {
+    max-inline-size: min(36rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+    inline-size: 100%;
+    padding: 0 0 0.375rem;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    overflow: auto;
+  }
+
+  .npc-parchment[hidden] {
+    display: none;
+  }
+
+  .npc-parchment::backdrop {
+    background: color-mix(in oklab, var(--c-text) 56%, transparent);
+    backdrop-filter: blur(4px);
+  }
+
+  .npc-parchment__sheet {
+    position: relative;
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-6) var(--s-5);
+    background:
+      linear-gradient(
+        180deg,
+        var(--c-ground) 0%,
+        color-mix(in oklab, var(--c-molten) 52%, var(--c-ground)) 55%,
+        var(--c-surface) 100%
+      );
+    border: var(--line-bold) solid var(--c-accent);
+    border-radius: var(--r-card);
+    box-shadow:
+      inset 0 0 0 var(--line-hair) var(--c-accent-ledge),
+      0 6px 0 var(--c-accent-ledge),
+      0 22px 54px rgb(0 25 112 / 0.28);
+    overflow: hidden;
+  }
+
+  @supports (corner-shape: bevel) {
+    .npc-parchment__sheet {
+      border-radius: var(--r-bevel);
+      corner-shape: bevel;
+    }
+  }
+
+  .npc-parchment__circuit {
+    position: absolute;
+    color: color-mix(in oklab, var(--c-link) 28%, transparent);
+    pointer-events: none;
+  }
+
+  .npc-parchment__circuit--tl {
+    top: 0.375rem;
+    left: 0.375rem;
+  }
+
+  .npc-parchment__circuit--br {
+    bottom: 0.375rem;
+    right: 0.375rem;
+  }
+
+  .npc-parchment__head {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-3);
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 40%, transparent);
+  }
+
+  .npc-parchment__seal {
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border: var(--line-edge) solid var(--c-text);
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-accent) 45%, var(--c-accent-deep) 100%);
+    color: var(--c-on-accent);
+    font-family: var(--font-display);
+    font-size: var(--t-step-2);
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 3px 0 var(--c-accent-ledge);
+  }
+
+  .npc-parchment__avatar {
+    inline-size: 4rem;
+    block-size: 4rem;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--c-surface-2);
+    box-shadow: 0 0 0 var(--line-edge) var(--c-accent);
+  }
+
+  .npc-parchment__avatar img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: right top;
+  }
+
+  .npc-parchment__meta {
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+
+  .npc-parchment__meta p {
+    margin: 0;
+  }
+
+  .npc-parchment__badge {
+    justify-self: start;
+    padding: 0.125rem var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-fire);
+    color: var(--c-ground);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  .npc-parchment__title {
+    font-family: var(--font-display);
+    font-size: var(--t-step-2);
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--c-text);
+  }
+
+  .npc-parchment__giver {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+    font-weight: 700;
+  }
+
+  .npc-parchment__content {
+    position: relative;
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .npc-parchment__block {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 55%, transparent);
+    border-left: var(--size-ledge) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 86%, transparent);
+  }
+
+  .npc-parchment__block p {
+    margin: 0;
+  }
+
+  .npc-parchment__label {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-link);
+  }
+
+  .npc-parchment__text {
+    color: var(--c-text);
+    line-height: 1.45;
+  }
+
+  .npc-parchment__reward {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    margin-top: var(--s-2);
+    padding: var(--s-1) var(--s-3);
+    justify-self: start;
+    border: var(--line-hair) solid var(--c-accent-ledge);
+    border-radius: var(--r-chisel);
+    background: var(--c-molten);
+    font-size: var(--t-step--1);
+  }
+
+  .npc-parchment__reward-key {
+    font-weight: 800;
+    color: var(--c-on-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.75rem;
+  }
+
+  .npc-parchment__reward-val {
+    font-weight: 700;
+    color: var(--c-text);
+  }
+
+  .npc-parchment__foot {
+    position: relative;
+    display: grid;
+    gap: var(--s-2);
+    padding-top: var(--s-2);
+  }
+
+  .npc-parchment__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .npc-parchment__disclosure {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+
+  @media (max-width: 44rem) {
+    .npc-parchment__head {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .npc-parchment__seal {
+      display: none;
+    }
+  }
+
+  @media (max-width: 28rem) {
+    .npc-parchment__accept {
+      inline-size: 100%;
+    }
+  }
+</style>

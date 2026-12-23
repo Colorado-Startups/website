@@ -15,8 +15,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   type Store,
   storeProblem,
   STORE_NOTES,
@@ -31,12 +29,11 @@ const LISTED: Record<Store["os"], string> = {
 const NEVER_OFFER = ["ChatGPT", "OpenAI", "GPT", "Bard", "AI Studio", "Grok", "xAI", "Meta AI"];
 
 describe("/leaderbeard-app/ config", () => {
-  it("lists Mac App Store and Microsoft Store at $99.99, free Apache-2.0 Linux, dual pillars, and zero Stripe", () => {
-    expect(SALE.price).toBe("$99.99");
+  it("lists Mac App Store and Microsoft Store without pricing, leads with Hermes/OpenCode/Devin, and keeps zero Stripe", () => {
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(STORES[0]!.url).toBe("");
     expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9P7JGK30560N");
-    expect(AI_APPS).toEqual(["Claude", "OpenCode", "Devin", "Zed", "Goose", "Copilot", "Gemini", "open-weight models"]);
+    expect(AI_APPS).toEqual(["Hermes", "OpenCode", "Devin", "Zed", "Goose", "Claude", "Gemini", "Copilot", "open-weight models"]);
     for (const bad of NEVER_OFFER) {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
     }
@@ -50,10 +47,10 @@ describe("/leaderbeard-app/ config", () => {
     expect(COMPARE.length).toBeGreaterThanOrEqual(7);
     expect(COMPARE.find((r) => r.row === "Computers")?.free).toMatch(/Linux.*Apache-2\.0|Apache-2\.0.*Linux/i);
     expect(JSON.stringify({ COMPARE, STORE_NOTES, STORES })).not.toMatch(/\b(Flathub|Stripe|SFTP)\b/i);
+    expect(JSON.stringify({ STORES, STORE_NOTES, COMPARE, INSTALL_STEPS, META_DESCRIPTION })).not.toMatch(/\$99\.99|\$499\.99/);
     expect(NEEDS.length).toBe(3);
     expect(NEEDS[2]?.what).toContain("any Streamable HTTP MCP client");
     expect(INSTALL_STEPS.length).toBe(6);
-    expect(INSTALL_STEPS[0]?.text).toContain(SALE.price);
     expect(OWN_ACCOUNT.title).toContain("yours");
     expect(LEADERBEARD_REPO_SLUG).toBe("Colorado-Startups/leaderbeard");
     expect(LEADERBEARD_DISCLOSURE).toBe("Leaderbeard is an AI agent run by Colorado Startups.");
@@ -95,11 +92,10 @@ describe("/leaderbeard-app/ config", () => {
     expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/9ABCDEFGHJKL?hl=en-us" })).toMatch(/Microsoft Store/);
   });
 
-  it("keeps META_DESCRIPTION LinkedIn-ready (140 to 155 chars), AI_HOST_GROUPS synced, and 3 pricing tiers", () => {
-    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(140);
-    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(155);
-    expect([...AI_HOST_GROUPS.flatMap((g) => g.hosts)].sort()).toEqual([...AI_APPS].sort());
+  it("keeps META_DESCRIPTION concise (50 to 160 chars) and AI_HOST_GROUPS synced", () => {
+    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
+    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
+    expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
     expect(HOST_ARCHITECTURE.summary).toContain("and any Streamable HTTP MCP client");
-    expect(PRICING_TIERS.map((t) => t.price)).toEqual(["$99.99", "$499.99", "$0"]);
   });
 });

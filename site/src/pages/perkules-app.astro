@@ -1,8 +1,6 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import {
-  AI_APPS,
   AI_HOST_GROUPS,
   buyState,
   HIGHLIGHTS,
@@ -16,8 +14,6 @@ import {
   PERKULES_RELEASE_LINUX,
   PERKULES_REPO,
   PERKULES_WIKI,
-  PRICING_TIERS,
-  SALE,
   STORE_NOTES,
 } from "../lib/perkules-app/perkules-app";
 
@@ -30,8 +26,8 @@ const buy = buyState();
   title="Perkules App"
   metaDescription={META_DESCRIPTION}
   ogImage="perkules-app"
-  heroBadge="Partner codes stay redacted"
-  heroLede={`Launch your topic-first, trap-checked Perks Hub across ${AI_APPS.length} verified desktop AI hosts. Unlock inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) on Mac & Windows, or download Linux free.`}
+  heroBadge="Verified Founder Perks"
+  heroLede="Launch your topic-first, trap-checked Perks Hub across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or download Linux free."
   disclosure={PERKULES_DISCLOSURE}
   buy={buy}
   approval={{
@@ -89,11 +85,10 @@ const buy = buyState();
     ],
   }}
   hosts={{
-    title: `${AI_APPS.length} Verified AI Desktop Hosts`,
+    title: "Works with Your AI Apps",
     groups: AI_HOST_GROUPS,
     architecture: HOST_ARCHITECTURE,
   }}
-  pricingTiers={PRICING_TIERS}
   storeNotes={STORE_NOTES}
   affiliationNote="Not affiliated with Cloudflare or Anthropic."
 />

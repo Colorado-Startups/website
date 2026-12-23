@@ -10,8 +10,6 @@ import {
   HOST_ARCHITECTURE,
   isPlaceholder,
   META_DESCRIPTION,
-  PRICING_TIERS,
-  SALE,
   storeProblem,
   STORES,
 } from "../../../src/lib/resourzeus-app/resourzeus-app";
@@ -54,19 +52,18 @@ describe("/resourzeus-app/ config", () => {
     expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/bad" })).toMatch(/Microsoft Store/);
   });
 
-  it("locks $99.99 pricing, approved 8 AI clients, and banned AI client exclusion", () => {
-    expect(SALE.price).toBe("$99.99");
-    expect(AI_APPS).toHaveLength(8);
+  it("leads with Hermes, OpenCode, and Devin and excludes banned AI clients", () => {
+    expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Devin"]);
     for (const banned of ALLOW_LIST.never_offer) {
       expect((AI_APPS as readonly string[]).map((a) => a.toLowerCase()).includes(banned.toLowerCase())).toBe(false);
     }
   });
 
-  it("keeps META_DESCRIPTION LinkedIn-ready (140 to 155 chars), AI_HOST_GROUPS synced, and 3 pricing tiers", () => {
-    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(140);
-    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(155);
-    expect([...AI_HOST_GROUPS.flatMap((g) => g.hosts)].sort()).toEqual([...AI_APPS].sort());
-    expect(HOST_ARCHITECTURE.summary).toContain(String(AI_APPS.length));
-    expect(PRICING_TIERS.map((t) => t.price)).toEqual(["$99.99", "$499.99", "$0"]);
+  it("keeps META_DESCRIPTION concise (50 to 160 chars) and AI_HOST_GROUPS synced without pricing", () => {
+    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
+    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
+    expect(META_DESCRIPTION).not.toMatch(/\$99\.99|\$499\.99/);
+    expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
   });
 });

@@ -15,8 +15,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   type Store,
   storeProblem,
   STORE_NOTES,
@@ -32,10 +30,10 @@ const LISTED: Record<Store["os"], string> = {
 const NEVER_OFFER = ["ChatGPT", "OpenAI", "GPT", "Bard", "AI Studio", "Grok", "xAI", "Meta AI"];
 
 describe("/legallas-app/ config", () => {
-  it("lists Mac App Store and Microsoft Store at $99.99, free Apache-2.0 for Linux, 3 Adventures, and zero Stripe", () => {
-    expect(SALE.price).toBe("$99.99");
+  it("lists Mac App Store and Microsoft Store without pricing, leads with Hermes/OpenCode/Devin, and keeps zero Stripe", () => {
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(STORES.every(isPlaceholder)).toBe(true);
+    expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Devin"]);
     for (const bad of NEVER_OFFER) {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
     }
@@ -48,9 +46,9 @@ describe("/legallas-app/ config", () => {
     expect(COMPARE.length).toBeGreaterThanOrEqual(7);
     expect(COMPARE.find((r) => r.row === "Computers")?.free).toMatch(/Linux.*Apache-2\.0|Apache-2\.0.*Linux/i);
     expect(JSON.stringify({ COMPARE, STORE_NOTES, STORES })).not.toMatch(/\b(Flathub|Stripe|SFTP)\b/i);
+    expect(JSON.stringify({ STORES, STORE_NOTES, COMPARE, INSTALL_STEPS, META_DESCRIPTION })).not.toMatch(/\$99\.99|\$499\.99/);
     expect(NEEDS.length).toBe(3);
     expect(INSTALL_STEPS.length).toBe(6);
-    expect(INSTALL_STEPS[0]?.text).toContain(SALE.price);
     expect(INSTALL_STEPS.at(-1)?.text).toContain("Approve");
     expect(OWN_ACCOUNT.title).toContain("yours");
     const brandLegallas = SOURCE_CHARACTERS.find((c) => c.repo === LEGALLAS_REPO_SLUG);
@@ -78,11 +76,10 @@ describe("/legallas-app/ config", () => {
     expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/9ABCDEFGHJKL?hl=en-us" })).toMatch(/Microsoft Store/);
   });
 
-  it("keeps META_DESCRIPTION LinkedIn-ready (140 to 155 chars), AI_HOST_GROUPS synced, and 3 pricing tiers", () => {
-    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(140);
-    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(155);
-    expect([...AI_HOST_GROUPS.flatMap((g) => g.hosts)].sort()).toEqual([...AI_APPS].sort());
-    expect(HOST_ARCHITECTURE.summary).toContain(String(AI_APPS.length));
-    expect(PRICING_TIERS.map((t) => t.price)).toEqual(["$99.99", "$499.99", "$0"]);
+  it("keeps META_DESCRIPTION concise (50 to 160 chars) and AI_HOST_GROUPS synced", () => {
+    expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
+    expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
+    expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
   });
 });

@@ -1,9 +1,7 @@
 ---
 import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
-import { PRICING } from "../lib/colympus/colympus";
 import {
   ADVENTURES,
-  AI_APPS,
   AI_HOST_GROUPS,
   buyState,
   HOST_ARCHITECTURE,
@@ -14,8 +12,6 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  PRICING_TIERS,
-  SALE,
   STORE_NOTES,
 } from "../lib/legallas-app/legallas-app";
 
@@ -28,8 +24,8 @@ const buy = buyState();
   title="Legallas App"
   metaDescription={META_DESCRIPTION}
   ogImage="legallas-app"
-  heroBadge="Nothing deploys without your click"
-  heroLede={`Private startup formation, fundraising, and litigation data rooms across ${AI_APPS.length} desktop AI hosts. Unlock inside Colympus (${SALE.price} once, or ${PRICING.fullTeamPack} Full Team Pack) on Mac & Windows.`}
+  heroBadge="Private Founder Data Rooms"
+  heroLede="Private startup formation, fundraising, and litigation data rooms across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows."
   disclosure={LEGALLAS_DISCLOSURE}
   buy={buy}
   approval={{
@@ -85,11 +81,10 @@ const buy = buyState();
     ],
   }}
   hosts={{
-    title: `${AI_APPS.length} Verified AI Desktop Hosts`,
+    title: "Works with Your AI Apps",
     groups: AI_HOST_GROUPS,
     architecture: HOST_ARCHITECTURE,
   }}
-  pricingTiers={PRICING_TIERS}
   storeNotes={STORE_NOTES}
   affiliationNote="Not a lawyer or law firm; not affiliated with Cloudflare or Anthropic."
 />
