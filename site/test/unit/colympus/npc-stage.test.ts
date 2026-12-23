@@ -24,7 +24,7 @@ describe("initCharacterNpcs", () => {
             <canvas aria-hidden="true"></canvas>
             <span>Linken Quest: Download Colympus</span>
           </a>
-          <button type="button" data-npc-pause aria-pressed="false" aria-label="Pause Linken stage animation">Pause motion</button>
+          <button type="button" data-npc-pause aria-label="Pause motion for Linken">Pause motion</button>
           <dialog id="npc-quest-dialog-linken" data-npc-dialog hidden>
             <button type="button" data-npc-close>Decline</button>
           </dialog>
@@ -223,12 +223,12 @@ describe("initCharacterNpcs", () => {
 
     pauseBtn.click();
     expect(npc.dataset.npcPaused).toBe("true");
-    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
     expect(pauseBtn.textContent).toBe("Resume motion");
-    expect(pauseBtn.getAttribute("aria-label")).toBe("Resume Linken stage animation");
+    expect(pauseBtn.getAttribute("aria-label")).toBe("Resume motion for Linken");
 
     openBtn.click();
     expect(dialog.hidden).toBe(false);
+    expect(stage.dataset.npcCelebrate).toBeUndefined();
     closeBtn.click();
     expect(dialog.hidden).toBe(true);
 
@@ -238,9 +238,8 @@ describe("initCharacterNpcs", () => {
 
     pauseBtn.click();
     expect(npc.dataset.npcPaused).toBeUndefined();
-    expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
     expect(pauseBtn.textContent).toBe("Pause motion");
-    expect(pauseBtn.getAttribute("aria-label")).toBe("Pause Linken stage animation");
+    expect(pauseBtn.getAttribute("aria-label")).toBe("Pause motion for Linken");
     expect(setPaused).toHaveBeenCalledWith(false);
 
     dispose();

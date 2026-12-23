@@ -69,7 +69,8 @@ export function expectCharacterNpcStage(page: Document, main: Element, opts: Exp
 
   const pauseBtn = npc!.querySelector<HTMLButtonElement>("[data-npc-pause]");
   expect(pauseBtn, `missing [data-npc-pause] for ${opts.slug}`).not.toBeNull();
-  expect(pauseBtn!.getAttribute("aria-pressed")).toBe("false");
+  expect(pauseBtn!.textContent?.trim()).toBe("Pause motion");
+  expect(pauseBtn!.getAttribute("aria-label")).toContain("Pause motion");
   expect(stage!.contains(pauseBtn)).toBe(false);
 
   const fallback = stage!.querySelector<HTMLImageElement>("img.npc-stage__fallback");
@@ -79,6 +80,7 @@ export function expectCharacterNpcStage(page: Document, main: Element, opts: Exp
 
   const dialog = npc!.querySelector<HTMLDialogElement>("dialog[data-npc-dialog]");
   expect(dialog).not.toBeNull();
+  expect(dialog!.id).toBe(`npc-quest-dialog-${opts.slug}`);
   expect(stage!.getAttribute("aria-controls")).toBe(dialog!.id);
   expect(dialog!.hasAttribute("hidden")).toBe(true);
   expect(dialog!.querySelector('a[href="/colympus/"]')).not.toBeNull();

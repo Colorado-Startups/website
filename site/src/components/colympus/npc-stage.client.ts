@@ -176,7 +176,7 @@ export function initCharacterNpcs(
     let celebrateTimeout = 0;
 
     const triggerCelebrate = () => {
-      if (!stage || reduceMotion) return;
+      if (!stage || reduceMotion || npc.dataset.npcPaused === "true") return;
       stage.dataset.npcCelebrate = "true";
       controllers.get(stage)?.celebrate();
       if (celebrateTimeout) window.clearTimeout(celebrateTimeout);
@@ -249,13 +249,14 @@ export function initCharacterNpcs(
         delete npc.dataset.npcPaused;
         if (stage) pausedStages.delete(stage);
       }
-      pauseBtn.setAttribute("aria-pressed", String(nextPaused));
       pauseBtn.textContent = nextPaused ? "Resume motion" : "Pause motion";
       const label = pauseBtn.getAttribute("aria-label");
       if (label) {
         pauseBtn.setAttribute(
           "aria-label",
-          nextPaused ? label.replace(/^Pause\b/, "Resume") : label.replace(/^Resume\b/, "Pause"),
+          nextPaused
+            ? label.replace(/^Pause motion\b/, "Resume motion")
+            : label.replace(/^Resume motion\b/, "Pause motion"),
         );
       }
       if (stage) controllers.get(stage)?.setPaused(nextPaused);
