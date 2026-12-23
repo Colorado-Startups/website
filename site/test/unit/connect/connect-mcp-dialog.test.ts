@@ -69,7 +69,10 @@ describe("Connect MCP dialog", () => {
     expect(open.hidden).toBe(false);
     expect(document.querySelector("body > dialog")).toBeNull();
 
-    open.focus();
+    // Even if a browser (Safari) does not focus the clicked button before click,
+    // focus returns to the opener when closing leaves focus on body.
+    open.blur();
+    expect(document.activeElement).toBe(document.body);
     open.click();
     const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
     expect(dialog.open).toBe(true);

@@ -77,11 +77,19 @@ const clients: readonly ClientItem[] = [
     copyLabel: "Copy command",
   },
   {
-    id: "json",
-    name: "JSON",
+    id: "claude-code-json",
+    name: "Claude Code JSON",
     kind: "snippet",
-    code: JSON.stringify({ mcpServers: { coloradostartups: { url: mcpUrl } } }, null, 2),
-    target: "json-config",
+    code: JSON.stringify({ mcpServers: { coloradostartups: { type: "http", url: mcpUrl } } }, null, 2),
+    target: "claude-code-config",
+    copyLabel: "Copy config",
+  },
+  {
+    id: "gemini-json",
+    name: "Gemini JSON",
+    kind: "snippet",
+    code: JSON.stringify({ mcpServers: { coloradostartups: { httpUrl: mcpUrl } } }, null, 2),
+    target: "gemini-config",
     copyLabel: "Copy config",
   },
 ];
@@ -100,7 +108,7 @@ const clients: readonly ClientItem[] = [
     <div class="connect-mcp-dialog__section">
       <p class="connect-mcp-dialog__label" id="connect-mcp-url-label">Remote MCP URL</p>
       <div class="connect-mcp-dialog__copy-row">
-        <pre class="connect-mcp-dialog__code" aria-labelledby="connect-mcp-url-label"><code id="connect-mcp-url">{mcpUrl}</code></pre>
+        <pre class="connect-mcp-dialog__code" tabindex="0" aria-labelledby="connect-mcp-url-label"><code id="connect-mcp-url">{mcpUrl}</code></pre>
         <button
           type="button"
           class="btn btn--gold connect-mcp-dialog__copy"
@@ -134,7 +142,7 @@ const clients: readonly ClientItem[] = [
           <div class="connect-mcp-dialog__panel" data-mcp-panel={item.id} hidden={i !== 0}>
             {item.kind === "snippet" ? (
               <div class="connect-mcp-dialog__snippet">
-                <pre class="connect-mcp-dialog__code"><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
+                <pre class="connect-mcp-dialog__code" tabindex="0" aria-label={`${item.name} setup`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
                 <button
                   type="button"
                   class="btn btn--stone connect-mcp-dialog__copy"

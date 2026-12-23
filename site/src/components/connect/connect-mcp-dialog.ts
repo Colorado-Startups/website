@@ -158,7 +158,10 @@ export function initConnectMcpDialog(
   const open = () => {
     dialog ??= build();
     if (!dialog || dialog.open) return;
-    returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Safari does not focus clicked buttons, so focus the trigger explicitly
+    // before opening so closing returns keyboard focus to the launch point.
+    button.focus();
+    returnTo = button;
     dialog.showModal();
     dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-url']")?.focus();
   };

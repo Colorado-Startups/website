@@ -25,8 +25,18 @@ test("opens the Connect MCP popup, switches clients, copies URL, and closes with
   await expect(dialog(page).locator("[data-mcp-panel='claude']")).toBeVisible();
   await expect(dialog(page).locator("[data-mcp-panel='claude']")).toContainText("No sign in");
 
-  await dialog(page).getByRole("button", { name: "JSON" }).click();
-  await expect(dialog(page).locator("#connect-mcp-code-json")).toContainText("mcpServers");
+  await dialog(page).getByRole("button", { name: "Claude Code JSON" }).click();
+  const claudeJson = JSON.parse((await dialog(page).locator("#connect-mcp-code-claude-code-json").textContent()) ?? "{}");
+  expect(claudeJson.mcpServers.coloradostartups).toEqual({
+    type: "http",
+    url: "https://coloradostartups.org/mcp",
+  });
+
+  await dialog(page).getByRole("button", { name: "Gemini JSON" }).click();
+  const geminiJson = JSON.parse((await dialog(page).locator("#connect-mcp-code-gemini-json").textContent()) ?? "{}");
+  expect(geminiJson.mcpServers.coloradostartups).toEqual({
+    httpUrl: "https://coloradostartups.org/mcp",
+  });
 
   const copyBtn = dialog(page).getByRole("button", { name: "Copy URL" });
   await copyBtn.click();
