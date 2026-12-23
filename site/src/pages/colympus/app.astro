@@ -295,7 +295,8 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
       <h2 id="mcp-title">Hermes Desktop (MIT) and MCP setup</h2>
       <p>
         Colympus builds on Hermes Desktop (MIT) and speaks standard MCP so you can pair your teammates with the AI apps
-        you already use (like Hermes, OpenCode, and Devin).
+        you already use (like Hermes, OpenCode, and Devin). To pair a specific teammate, open the in-app Setup Wizard,
+        paste that teammate's deployed HTTPS MCP URL, and copy the generated recipe for your AI app.
       </p>
 
       <ol class="setup-grid" role="list" data-mcp-steps>
@@ -311,8 +312,9 @@ const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROV
       </ol>
 
       <p class="btn-row">
-        <Button variant="primary" href="/connect/">Connect your AI (MCP)</Button>
-        <Button variant="secondary" href="/colympus/">Explore the 10 teammates</Button>
+        <Button variant="primary" href="/colympus/">Choose a teammate</Button>
+        <Button variant="secondary" href={COLYMPUS_WIKI}>Teammate setup wiki</Button>
+        <Button variant="quiet" href="/connect/">Public Colorado Startups MCP</Button>
         <Button variant="quiet" href="/support/">Support</Button>
       </p>
     </div>
