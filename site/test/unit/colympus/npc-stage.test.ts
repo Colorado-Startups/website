@@ -19,12 +19,13 @@ describe("initCharacterNpcs", () => {
   function makeDom() {
     const doc = new DOMParser().parseFromString(
       `<section class="lp-hero">
-        <div data-character-npc="linken">
-          <a href="/colympus/" class="npc-stage__actor" data-npc-open data-npc-model="/art/characters/linken-ocarina.glb" data-npc-prop="ocarina">
+        <div data-character-npc="linken" role="group" aria-label="Interactive 3D scene of Linken, Herald of Signal">
+          <a href="/colympus/" class="npc-stage__actor" data-npc-open data-npc-model="/art/characters/linken-ocarina.glb" data-npc-prop="ocarina" aria-haspopup="dialog" aria-controls="npc-quest-dialog-linken">
             <canvas aria-hidden="true"></canvas>
             <span>Linken Quest: Download Colympus</span>
           </a>
-          <dialog data-npc-dialog hidden>
+          <button type="button" data-npc-pause aria-pressed="false" aria-label="Pause Linken stage animation">Pause motion</button>
+          <dialog id="npc-quest-dialog-linken" data-npc-dialog hidden>
             <button type="button" data-npc-close>Decline</button>
           </dialog>
         </div>
@@ -34,9 +35,10 @@ describe("initCharacterNpcs", () => {
     const npc = doc.querySelector<HTMLElement>("[data-character-npc]")!;
     const stage = doc.querySelector<HTMLElement>("[data-npc-model]")!;
     const openBtn = doc.querySelector<HTMLAnchorElement>("[data-npc-open]")!;
+    const pauseBtn = doc.querySelector<HTMLButtonElement>("[data-npc-pause]")!;
     const closeBtn = doc.querySelector<HTMLButtonElement>("[data-npc-close]")!;
     const dialog = doc.querySelector<HTMLDialogElement>("[data-npc-dialog]")!;
-    return { document: doc, npc, stage, openBtn, closeBtn, dialog };
+    return { document: doc, npc, stage, openBtn, pauseBtn, closeBtn, dialog };
   }
 
   it("toggles quest dialog cleanly, handles Escape, and initializes idempotently", () => {
@@ -92,6 +94,7 @@ describe("initCharacterNpcs", () => {
   it("lazily imports npc-stage-3d when intersecting, pauses off-screen, and disposes cleanly", async () => {
     const { document, stage } = makeDom();
     const setVisible = vi.fn();
+    const setPaused = vi.fn();
     const setPointer = vi.fn();
     const celebrate = vi.fn();
     const dispose3d = vi.fn();
@@ -99,6 +102,7 @@ describe("initCharacterNpcs", () => {
       setPointer,
       celebrate,
       setVisible,
+      setPaused,
       dispose: dispose3d,
     }));
     const loadStage3D = vi.fn(async () => ({ mountNpcStage3D }));
@@ -178,7 +182,7 @@ describe("initCharacterNpcs", () => {
       loadStage3D: vi.fn(async () => ({
         mountNpcStage3D: async (el) => {
           el.dataset.npc3dReady = "true";
-          return { setPointer: vi.fn(), celebrate: vi.fn(), setVisible: vi.fn(), dispose: dispose3d };
+          return { setPointer: vi.fn(), celebrate: vi.fn(), setVisible: vi.fn(), setPaused: vi.fn(), dispose: dispose3d };
         },
       })),
     });
@@ -191,6 +195,54 @@ describe("initCharacterNpcs", () => {
     expect(disconnect).toHaveBeenCalledTimes(1);
     expect(dispose3d).toHaveBeenCalledTimes(1);
     expect(stage.dataset.npc3dReady).toBeUndefined();
+    dispose();
+  });
+
+  it("toggles motion pause cleanly, keeps dialog usable while paused, and applies pre-mount pause", async () => {
+    const { document, npc, stage, openBtn, pauseBtn, closeBtn, dialog } = makeDom();
+    const setPaused = vi.fn();
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => ({
+        mountNpcStage3D: async () => ({
+          setPointer: vi.fn(),
+          celebrate: vi.fn(),
+          setVisible: vi.fn(),
+          setPaused,
+          dispose: vi.fn(),
+        }),
+      })),
+    });
+
+    pauseBtn.click();
+    expect(npc.dataset.npcPaused).toBe("true");
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(pauseBtn.textContent).toBe("Resume motion");
+    expect(pauseBtn.getAttribute("aria-label")).toBe("Resume Linken stage animation");
+
+    openBtn.click();
+    expect(dialog.hidden).toBe(false);
+    closeBtn.click();
+    expect(dialog.hidden).toBe(true);
+
+    observerCb!([{ target: stage, isIntersecting: true }]);
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    expect(setPaused).toHaveBeenCalledWith(true);
+
+    pauseBtn.click();
+    expect(npc.dataset.npcPaused).toBeUndefined();
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(pauseBtn.textContent).toBe("Pause motion");
+    expect(pauseBtn.getAttribute("aria-label")).toBe("Pause Linken stage animation");
+    expect(setPaused).toHaveBeenCalledWith(false);
+
     dispose();
   });
 });

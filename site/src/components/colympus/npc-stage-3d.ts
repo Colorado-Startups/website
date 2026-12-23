@@ -35,6 +35,7 @@ export interface NpcStage3DController {
   setPointer(nx: number, ny: number): void;
   celebrate(): void;
   setVisible(visible: boolean): void;
+  setPaused(paused: boolean): void;
   dispose(): void;
 }
 
@@ -222,6 +223,7 @@ export async function mountNpcStage3D(
   let disposed = false;
   let contextLost = false;
   let visible = true;
+  let userPaused = false;
   let docVisible = typeof document === "undefined" ? true : !document.hidden;
   let rafId = 0;
   let lastMs = performance.now();
@@ -275,6 +277,7 @@ export async function mountNpcStage3D(
       setPointer: () => undefined,
       celebrate: () => undefined,
       setVisible: () => undefined,
+      setPaused: () => undefined,
       dispose: () => undefined,
     };
   }
@@ -347,7 +350,7 @@ export async function mountNpcStage3D(
   };
 
   const renderFrame = (nowMs: number) => {
-    if (disposed || contextLost || !visible || !docVisible) {
+    if (disposed || contextLost || userPaused || !visible || !docVisible) {
       rafId = 0;
       return;
     }
@@ -404,7 +407,7 @@ export async function mountNpcStage3D(
   };
 
   const startLoop = () => {
-    if (disposed || contextLost || !visible || !docVisible || rafId) return;
+    if (disposed || contextLost || userPaused || !visible || !docVisible || rafId) return;
     lastMs = performance.now();
     rafId = window.requestAnimationFrame(renderFrame);
   };
@@ -472,6 +475,11 @@ export async function mountNpcStage3D(
       visible = nextVisible;
       if (visible) startLoop();
       else stopLoop();
+    },
+    setPaused(nextPaused: boolean) {
+      userPaused = nextPaused;
+      if (userPaused) stopLoop();
+      else startLoop();
     },
     dispose() {
       disposed = true;

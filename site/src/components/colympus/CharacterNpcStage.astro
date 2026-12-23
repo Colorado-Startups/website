@@ -53,10 +53,16 @@ const {
 } = Astro.props;
 
 const titleId = `npc-quest-title-${slug}`;
+const dialogId = `npc-quest-dialog-${slug}`;
 const markGradId = `npc-mark-grad-${slug}`;
 ---
 
-<div class="npc-stage" data-character-npc={slug}>
+<div
+  class="npc-stage"
+  data-character-npc={slug}
+  role="group"
+  aria-label={`Interactive 3D scene of ${name}, ${title}`}
+>
   <a
     href={ctaHref}
     class="npc-stage__actor"
@@ -66,6 +72,8 @@ const markGradId = `npc-mark-grad-${slug}`;
     data-npc-yaw={baseYaw}
     data-npc-camera-y={cameraY}
     data-npc-camera-z={cameraZ}
+    aria-haspopup="dialog"
+    aria-controls={dialogId}
   >
     <span class="npc-stage__quest-mark" aria-hidden="true">
       <svg width="44" height="64" viewBox="0 0 44 64" fill="none" focusable="false">
@@ -114,7 +122,17 @@ const markGradId = `npc-mark-grad-${slug}`;
     </span>
   </a>
 
-  <dialog class="npc-parchment" data-npc-dialog hidden aria-labelledby={titleId}>
+  <button
+    type="button"
+    class="npc-stage__motion-toggle"
+    data-npc-pause
+    aria-pressed="false"
+    aria-label={`Pause ${name} stage animation`}
+  >
+    Pause motion
+  </button>
+
+  <dialog id={dialogId} class="npc-parchment" data-npc-dialog hidden aria-labelledby={titleId}>
     <div class="npc-parchment__sheet">
       <svg class="npc-parchment__circuit npc-parchment__circuit--tl" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
         <path d="M4 76V18L18 4h58M14 54V26l12-12h28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
@@ -227,6 +245,42 @@ const markGradId = `npc-mark-grad-${slug}`;
   @media (prefers-reduced-motion: no-preference) {
     .npc-stage__quest-mark {
       animation: npc-quest-bob 2.1s ease-in-out infinite;
+    }
+  }
+
+  .npc-stage[data-npc-paused="true"] .npc-stage__quest-mark {
+    animation: none;
+  }
+
+  .npc-stage__motion-toggle {
+    margin-top: var(--s-2);
+    min-block-size: 2rem;
+    padding: 0.25rem var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+
+  .npc-stage__motion-toggle:hover {
+    border-color: var(--c-link);
+    background: var(--c-surface);
+  }
+
+  .npc-stage__motion-toggle:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .npc-stage__motion-toggle {
+      display: none;
     }
   }
 
