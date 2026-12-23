@@ -1,0 +1,230 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const disposeMock = vi.fn();
+const renderMock = vi.fn();
+let mockContextLost = false;
+
+vi.mock("three", () => {
+  class Vec3 {
+    x = 0;
+    y = 0;
+    z = 0;
+    set(x: number, y: number, z: number) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
+      return this;
+    }
+    setScalar(s: number) {
+      this.x = s;
+      this.y = s;
+      this.z = s;
+      return this;
+    }
+  }
+  class Obj {
+    name = "";
+    position = new Vec3();
+    rotation = new Vec3();
+    scale = new Vec3();
+    children: Obj[] = [];
+    add(child: Obj) {
+      this.children.push(child);
+    }
+    traverse(fn: (obj: Obj) => void) {
+      fn(this);
+      for (const child of this.children) child.traverse(fn);
+    }
+  }
+  class WebGLRenderer {
+    outputColorSpace = "";
+    toneMapping = 0;
+    toneMappingExposure = 1;
+    setPixelRatio() {}
+    setSize() {}
+    getContext() {
+      return { isContextLost: () => mockContextLost };
+    }
+    render = renderMock;
+    dispose = disposeMock;
+  }
+  class PerspectiveCamera {
+    aspect = 1;
+    position = new Vec3();
+    lookAt() {}
+    updateProjectionMatrix() {}
+  }
+  class Box3 {
+    min = new Vec3();
+    setFromObject() {
+      return this;
+    }
+    getSize(out: Vec3) {
+      return out.set(1, 2, 1);
+    }
+    getCenter(out: Vec3) {
+      return out.set(0, 1, 0);
+    }
+  }
+  class Light {
+    position = new Vec3();
+  }
+  class AnimationMixer {
+    clipAction() {
+      return { play() {} };
+    }
+    update() {}
+    stopAllAction() {}
+  }
+  return {
+    ACESFilmicToneMapping: 4,
+    AnimationMixer,
+    Box3,
+    DirectionalLight: Light,
+    Group: Obj,
+    HemisphereLight: Light,
+    Object3D: Obj,
+    PerspectiveCamera,
+    Scene: Obj,
+    SRGBColorSpace: "srgb",
+    TextureLoader: class {},
+    Vector3: Vec3,
+    WebGLRenderer,
+  };
+});
+
+vi.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
+  GLTFLoader: class {
+    register() {}
+    async loadAsync() {
+      const scene = {
+        scale: { setScalar() {} },
+        position: { set() {} },
+        rotation: { y: 0 },
+        traverse() {},
+      };
+      return { scene, animations: [] };
+    }
+  },
+}));
+
+import { mountQuestStage3D } from "../../../src/components/colympus/quest-stage-3d";
+
+describe("mountQuestStage3D lifecycle guards", () => {
+  let nextRafId = 1;
+  let rafCallbacks = new Map<number, FrameRequestCallback>();
+  let hiddenValue = false;
+
+  beforeEach(() => {
+    nextRafId = 1;
+    rafCallbacks = new Map();
+    hiddenValue = false;
+    mockContextLost = false;
+    disposeMock.mockClear();
+    renderMock.mockClear();
+
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => hiddenValue,
+    });
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafCallbacks.set(id, cb);
+      return id;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      rafCallbacks.delete(id);
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => false,
+    });
+  });
+
+  function makeElements() {
+    const container = document.createElement("button");
+    const canvas = document.createElement("canvas");
+    Object.defineProperty(canvas, "clientWidth", { value: 112 });
+    Object.defineProperty(canvas, "clientHeight", { value: 112 });
+    container.appendChild(canvas);
+    return { container, canvas };
+  }
+
+  it("pauses on visibilitychange when hidden and resumes when visible", async () => {
+    const { container, canvas } = makeElements();
+    const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
+
+    expect(container.dataset.quest3dReady).toBe("true");
+    expect(rafCallbacks.size).toBe(1);
+
+    hiddenValue = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(rafCallbacks.size).toBe(0);
+
+    hiddenValue = false;
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(rafCallbacks.size).toBe(1);
+
+    ctrl.dispose();
+  });
+
+  it("stops loop and marks error state on webglcontextlost, blocking setVisible restart", async () => {
+    const { container, canvas } = makeElements();
+    const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
+
+    const lostEvent = new Event("webglcontextlost", { cancelable: true });
+    canvas.dispatchEvent(lostEvent);
+
+    expect(lostEvent.defaultPrevented).toBe(true);
+    expect(rafCallbacks.size).toBe(0);
+    expect(container.dataset.quest3dReady).toBeUndefined();
+    expect(container.dataset.quest3dError).toBe("true");
+
+    ctrl.setVisible(true);
+    expect(rafCallbacks.size).toBe(0);
+
+    ctrl.dispose();
+  });
+
+  it("removes visibilitychange and webglcontextlost listeners on dispose", async () => {
+    const docAddSpy = vi.spyOn(document, "addEventListener");
+    const docRemoveSpy = vi.spyOn(document, "removeEventListener");
+    const { container, canvas } = makeElements();
+    const canvasAddSpy = vi.spyOn(canvas, "addEventListener");
+    const canvasRemoveSpy = vi.spyOn(canvas, "removeEventListener");
+
+    const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
+    const visHandler = docAddSpy.mock.calls.find(([type]) => type === "visibilitychange")?.[1];
+    const lostHandler = canvasAddSpy.mock.calls.find(([type]) => type === "webglcontextlost")?.[1];
+
+    expect(visHandler).toBeDefined();
+    expect(lostHandler).toBeDefined();
+
+    ctrl.dispose();
+    expect(rafCallbacks.size).toBe(0);
+    expect(disposeMock).toHaveBeenCalledTimes(1);
+    expect(docRemoveSpy).toHaveBeenCalledWith("visibilitychange", visHandler);
+    expect(canvasRemoveSpy).toHaveBeenCalledWith("webglcontextlost", lostHandler);
+  });
+
+  it("keeps fallback state and skips rAF if WebGL context is already lost after load", async () => {
+    mockContextLost = true;
+    const { container, canvas } = makeElements();
+    const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
+
+    expect(renderMock).not.toHaveBeenCalled();
+    expect(rafCallbacks.size).toBe(0);
+    expect(container.dataset.quest3dReady).toBeUndefined();
+    expect(container.dataset.quest3dError).toBe("true");
+
+    ctrl.setVisible(true);
+    expect(rafCallbacks.size).toBe(0);
+
+    ctrl.dispose();
+  });
+});

@@ -111,7 +111,9 @@ export async function mountQuestStage3D(
   scene.add(pivot);
 
   let disposed = false;
+  let contextLost = false;
   let visible = true;
+  let docVisible = typeof document === "undefined" ? true : !document.hidden;
   let rafId = 0;
   let lastMs = performance.now();
   let elapsed = 0;
@@ -212,7 +214,10 @@ export async function mountQuestStage3D(
   };
 
   const renderFrame = (nowMs: number) => {
-    if (disposed || !visible) return;
+    if (disposed || contextLost || !visible || !docVisible) {
+      rafId = 0;
+      return;
+    }
     const dt = Math.min(0.05, Math.max(0, (nowMs - lastMs) / 1000));
     lastMs = nowMs;
     elapsed += dt;
@@ -246,7 +251,7 @@ export async function mountQuestStage3D(
   };
 
   const startLoop = () => {
-    if (disposed || !visible || rafId) return;
+    if (disposed || contextLost || !visible || !docVisible || rafId) return;
     lastMs = performance.now();
     rafId = window.requestAnimationFrame(renderFrame);
   };
@@ -257,16 +262,43 @@ export async function mountQuestStage3D(
     rafId = 0;
   };
 
+  const onVisibilityChange = () => {
+    docVisible = !document.hidden;
+    if (docVisible) startLoop();
+    else stopLoop();
+  };
+
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    contextLost = true;
+    stopLoop();
+    delete container.dataset.quest3dReady;
+    container.dataset.quest3dError = "true";
+  };
+
+  if (typeof document !== "undefined") {
+    docVisible = !document.hidden;
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
+  canvas.addEventListener("webglcontextlost", onContextLost);
+
   let resizeObserver: ResizeObserver | null = null;
   if (typeof ResizeObserver === "function") {
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
   }
 
-  renderer.render(scene, camera);
-  delete container.dataset.quest3dError;
-  container.dataset.quest3dReady = "true";
-  startLoop();
+  const gl = typeof renderer.getContext === "function" ? renderer.getContext() : null;
+  if (gl?.isContextLost?.()) {
+    contextLost = true;
+    delete container.dataset.quest3dReady;
+    container.dataset.quest3dError = "true";
+  } else {
+    renderer.render(scene, camera);
+    delete container.dataset.quest3dError;
+    container.dataset.quest3dReady = "true";
+    startLoop();
+  }
 
   return {
     setPointer(nx: number, ny: number) {
@@ -287,6 +319,10 @@ export async function mountQuestStage3D(
       disposed = true;
       stopLoop();
       resizeObserver?.disconnect();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
+      canvas.removeEventListener("webglcontextlost", onContextLost);
       if (mixer) {
         mixer.stopAllAction();
         mixer = null;
