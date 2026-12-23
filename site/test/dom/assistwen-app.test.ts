@@ -18,6 +18,7 @@ import {
   STORES,
 } from "../../src/lib/assistwen-app/assistwen-app";
 import { axeViolations } from "./l9/axe";
+import { expectCharacterNpcStage } from "./npc-assertions";
 import { DIST_DIR, readDist, sitemapPaths } from "./pages";
 
 const source = readDist("assistwen-app/index.html");
@@ -94,6 +95,13 @@ describe("/assistwen-app/ DOM", () => {
     expect(text(main.querySelector("[data-colympus-buy] a.btn--gold[href='/colympus/']"))).toBe("Unlock inside Colympus");
     expect(fullText).not.toMatch(/\$99\.99|\$499\.99|\$99 once/);
     expect(fullText).not.toMatch(/sample mode/i);
+
+    expectCharacterNpcStage(page, main, {
+      slug: "assistwen",
+      modelUrl: "/art/quests/assistwen.glb",
+      posterSrc: "/art/avatars/assistwen-256.webp",
+      prop: "ledger",
+    });
 
     const levels = [...main.querySelectorAll("h1, h2, h3, h4")].map((h) => Number(h.tagName[1]));
     expect(levels[0]).toBe(1);
