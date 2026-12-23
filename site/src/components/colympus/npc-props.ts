@@ -122,6 +122,7 @@ const _ikTargetDir = new Vector3();
 const _ikTipPos = new Vector3();
 const _ikEndPos = new Vector3();
 const _down = new Vector3(0, -1, 0);
+const _xAxis = new Vector3(1, 0, 0);
 
 const _pivotQuat = new Quaternion();
 const _pivotQuatInv = new Quaternion();
@@ -206,7 +207,7 @@ export function solveTwoBoneIK(
     _ikBendDir.copy(_down).addScaledVector(_ikDir, -_ikDir.dot(_down));
   }
   if (_ikBendDir.lengthSq() < 1e-6) {
-    _ikBendDir.set(1, 0, 0).addScaledVector(_ikDir, -_ikDir.dot(new Vector3(1, 0, 0)));
+    _ikBendDir.copy(_xAxis).addScaledVector(_ikDir, -_ikDir.dot(_xAxis));
   }
   _ikBendDir.normalize();
 
@@ -535,7 +536,7 @@ function createPageLinesTexture(
 }
 
 // ---------------------------------------------------------------------------
-// 1. Ocarina (Linken) — exact preservation of /linken-app/ performance loop.
+// 1. Ocarina (Linken): exact preservation of /linken-app/ performance loop.
 // ---------------------------------------------------------------------------
 function createOcarinaRig(): NpcPropRig {
   const group = new Group();
@@ -695,7 +696,7 @@ function createOcarinaRig(): NpcPropRig {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Ledger (Assistwen) — open golden-bound ledger + sweeping gold quill.
+// 2. Ledger (Assistwen): open golden-bound ledger + sweeping gold quill.
 // ---------------------------------------------------------------------------
 function createLedgerRig(): NpcPropRig {
   const group = new Group();
@@ -728,7 +729,7 @@ function createLedgerRig(): NpcPropRig {
       const featherMat = bag.trackMat(new MeshStandardMaterial({ color: COLOR_PARCHMENT, roughness: 0.42, metalness: 0.08, side: DoubleSide }));
 
       const book = new Group();
-      book.rotation.x = -0.62;
+      book.rotation.x = 0.42;
       group.add(book);
 
       // Gold spine bar.
@@ -743,7 +744,7 @@ function createLedgerRig(): NpcPropRig {
       const claspGeo = bag.trackGeo(new BoxGeometry(0.024, 0.022, 0.022));
 
       const leftWing = new Group();
-      leftWing.rotation.z = -0.18;
+      leftWing.rotation.z = 0.22;
       const leftCover = new Mesh(coverGeo, navyMat);
       leftCover.position.set(0.084, -0.008, 0);
       const leftPage = new Mesh(pageGeo, pageMat);
@@ -755,7 +756,7 @@ function createLedgerRig(): NpcPropRig {
 
       // Right cover & page.
       const rightWing = new Group();
-      rightWing.rotation.z = 0.18;
+      rightWing.rotation.z = -0.22;
       const rightCover = new Mesh(coverGeo, navyMat);
       rightCover.position.set(-0.084, -0.008, 0);
       const rightPage = new Mesh(pageGeo, pageMat);
@@ -775,25 +776,25 @@ function createLedgerRig(): NpcPropRig {
       plume.position.set(0.012, 0.175, 0);
       plume.rotation.z = -0.22;
       quill.add(shaft, nib, plume);
-      quill.rotation.set(0.32, 0.25, -0.35);
-      quill.position.set(-0.082, 0.06, 0.03);
+      quill.rotation.set(0.28, 0.2, -0.42);
+      quill.position.set(-0.085, 0.045, 0.02);
       group.add(quill);
 
       leftGrip.name = "ledger-left-grip";
-      leftGrip.position.set(0.145, -0.035, 0.02);
+      leftGrip.position.set(0.155, -0.015, 0.02);
       group.add(leftGrip);
 
       rightGrip.name = "ledger-right-grip";
-      rightGrip.position.set(-0.12, 0.085, 0.04);
+      rightGrip.position.set(-0.135, 0.075, 0.03);
       group.add(rightGrip);
 
       centerAim.name = "ledger-center-aim";
-      centerAim.position.set(0, 0.01, 0.02);
+      centerAim.position.set(0, 0.015, 0.02);
       group.add(centerAim);
 
       group.scale.setScalar(1 / scale);
-      group.position.set(0.05 / scale, 0.05 / scale, 0.27 / scale);
-      group.rotation.set(0, 0.12, 0);
+      group.position.set(0.04 / scale, -0.16 / scale, 0.3 / scale);
+      group.rotation.set(0, 0.1, 0);
       bones.spine2.add(group);
 
       bag.addParticles(
@@ -840,10 +841,10 @@ function createLedgerRig(): NpcPropRig {
       );
 
       // Gentle quill-writing sweep across the right page.
-      const sweepX = Math.sin(t * 2.6) * 0.028;
-      const sweepZ = Math.cos(t * 1.3) * 0.032;
-      quill.position.set(-0.082 + sweepX, 0.062 + Math.abs(Math.sin(t * 2.6)) * 0.008, 0.03 + sweepZ);
-      rightGrip.position.set(-0.118 + sweepX, 0.088, 0.04 + sweepZ);
+      const sweepX = Math.sin(t * 2.6) * 0.024;
+      const sweepZ = Math.cos(t * 1.3) * 0.026;
+      quill.position.set(-0.085 + sweepX, 0.045 + Math.abs(Math.sin(t * 2.6)) * 0.008, 0.02 + sweepZ);
+      rightGrip.position.set(-0.132 + sweepX, 0.075, 0.03 + sweepZ);
 
       modelRoot.updateMatrixWorld(true);
       leftGrip.getWorldPosition(_leftTarget);
@@ -868,7 +869,7 @@ function createLedgerRig(): NpcPropRig {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Astrolabe (Calendriel) — spinning concentric rings + glowing teal core.
+// 3. Astrolabe (Calendriel): spinning concentric rings + glowing teal core.
 // ---------------------------------------------------------------------------
 function createAstrolabeRig(): NpcPropRig {
   const group = new Group();
@@ -945,7 +946,7 @@ function createAstrolabeRig(): NpcPropRig {
       group.add(centerAim);
 
       group.scale.setScalar(1 / scale);
-      group.position.set(0, 0.14 / scale, 0.29 / scale);
+      group.position.set(0, -0.14 / scale, 0.3 / scale);
       bones.spine2.add(group);
 
       bag.addParticles(
@@ -1000,7 +1001,7 @@ function createAstrolabeRig(): NpcPropRig {
       leftGrip.getWorldPosition(_leftTarget);
       rightGrip.getWorldPosition(_rightTarget);
       centerAim.getWorldPosition(_centerAim);
-      setElbowPoles(bones, _centerAim, 0.42, -0.18, 0.22);
+      setElbowPoles(bones, _centerAim, 0.42, -0.26, 0.18);
 
       if (bones.leftArm && bones.leftForeArm && bones.leftHand) {
         solveTwoBoneIK(bones.leftArm, bones.leftForeArm, bones.leftHand, _leftTarget, _leftPole, bones.leftHandTip, _centerAim, 0.45);
@@ -1020,7 +1021,7 @@ function createAstrolabeRig(): NpcPropRig {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Staff (Guildalf) — grounded 1.72m wizard staff + glowing gold orb.
+// 4. Staff (Guildalf): grounded 1.72m wizard staff + glowing gold orb.
 // ---------------------------------------------------------------------------
 function createStaffRig(): NpcPropRig {
   const group = new Group();
@@ -1178,12 +1179,11 @@ function createStaffRig(): NpcPropRig {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Spyglass (Leaderbeard) — telescoping brass/gold spyglass on head bone.
+// 5. Spyglass (Leaderbeard): telescoping brass/gold spyglass on head bone.
 // ---------------------------------------------------------------------------
 function createSpyglassRig(): NpcPropRig {
   const group = new Group();
   group.name = "spyglass-prop";
-  const leftGrip = new Object3D();
   const rightGrip = new Object3D();
   const centerAim = new Object3D();
   const lensAnchor = new Object3D();
@@ -1192,7 +1192,7 @@ function createSpyglassRig(): NpcPropRig {
   return {
     id: "spyglass",
     attach(bones, scale, scene) {
-      if (!bones.head || !bones.leftArm || !bones.leftForeArm || !bones.leftHand || !bones.rightArm || !bones.rightForeArm || !bones.rightHand) {
+      if (!bones.spine2 || !bones.leftArm || !bones.leftForeArm || !bones.leftHand || !bones.rightArm || !bones.rightForeArm || !bones.rightHand) {
         return false;
       }
 
@@ -1245,20 +1245,19 @@ function createSpyglassRig(): NpcPropRig {
       group.add(lensAnchor);
 
       rightGrip.name = "spyglass-right-grip";
-      rightGrip.position.set(-0.02, -0.028, 0.04);
+      rightGrip.position.set(0, -0.012, 0.09);
       group.add(rightGrip);
 
-      leftGrip.name = "spyglass-left-grip";
-      leftGrip.position.set(0.025, -0.032, 0.175);
-      group.add(leftGrip);
-
       centerAim.name = "spyglass-center-aim";
-      centerAim.position.set(0, 0, 0.12);
+      centerAim.position.set(0, 0, 0.14);
       group.add(centerAim);
 
-      group.scale.setScalar(1 / scale);
-      group.position.set(-0.035 / scale, 0.015 / scale, 0.14 / scale);
-      bones.head.add(group);
+      // Held out in right hand at chest height in a clear 3/4 scouting profile
+      // so Leaderbeard's face and braided beard stay fully unobstructed.
+      group.scale.setScalar(1.08 / scale);
+      group.position.set(-0.26 / scale, -0.06 / scale, 0.22 / scale);
+      group.rotation.set(-0.52, -0.68, 0.18);
+      bones.spine2.add(group);
 
       bag.addParticles(
         [{ glyph: "✦", fill: "#FFD100", stroke: "#0568A4", glow: "rgba(255, 209, 0, 0.7)" }],
@@ -1289,21 +1288,39 @@ function createSpyglassRig(): NpcPropRig {
       addPivotRotation(bones.leftShoulder, _pivotQuat, _pivotQuatInv, 0, 0.08, 0.06);
       addPivotRotation(bones.rightShoulder, _pivotQuat, _pivotQuatInv, 0, -0.08, -0.08);
 
-      // Slow sweeping horizon scan tracked seamlessly by the head-mounted spyglass.
-      addPivotRotation(bones.neck, _pivotQuat, _pivotQuatInv, -0.03, scan * 0.12, 0);
-      addPivotRotation(bones.head, _pivotQuat, _pivotQuatInv, -0.05 - celebrateEnergy * 0.09, scan * 0.18, Math.sin(t * 0.65) * 0.03);
+      // Subtle scouting lift & horizon scan while keeping face clear.
+      group.rotation.set(
+        -0.52 + Math.sin(t * 0.9) * 0.06 - celebrateEnergy * 0.16,
+        -0.68 + scan * 0.2,
+        0.18,
+      );
+
+      // Horizon-watching head turn with face unobstructed.
+      addPivotRotation(bones.neck, _pivotQuat, _pivotQuatInv, -0.02, scan * 0.08, 0);
+      addPivotRotation(bones.head, _pivotQuat, _pivotQuatInv, -0.03 - celebrateEnergy * 0.08, scan * 0.12, Math.sin(t * 0.65) * 0.03);
 
       modelRoot.updateMatrixWorld(true);
-      leftGrip.getWorldPosition(_leftTarget);
       rightGrip.getWorldPosition(_rightTarget);
       centerAim.getWorldPosition(_centerAim);
-      setElbowPoles(bones, _centerAim, 0.44, -0.1, 0.25, 0.48, -0.1, 0.24);
 
-      if (bones.leftArm && bones.leftForeArm && bones.leftHand) {
-        solveTwoBoneIK(bones.leftArm, bones.leftForeArm, bones.leftHand, _leftTarget, _leftPole, bones.leftHandTip, _centerAim, 0.48);
+      if (bones.spine2) {
+        bones.spine2.getWorldPosition(_spine2World);
+      } else {
+        _spine2World.copy(_centerAim).addScaledVector(_pivotUp, -0.2);
       }
+      // Left hand rests confidently near hip/belt.
+      _leftTarget
+        .copy(_spine2World)
+        .addScaledVector(_pivotRight, 0.28)
+        .addScaledVector(_pivotUp, -0.18 + Math.sin(t * w) * 0.012)
+        .addScaledVector(_pivotForward, 0.08);
+      setElbowPoles(bones, _spine2World, 0.36, -0.22, -0.04, 0.44, -0.2, 0.12);
+
       if (bones.rightArm && bones.rightForeArm && bones.rightHand) {
-        solveTwoBoneIK(bones.rightArm, bones.rightForeArm, bones.rightHand, _rightTarget, _rightPole, bones.rightHandTip, _centerAim, 0.5);
+        solveTwoBoneIK(bones.rightArm, bones.rightForeArm, bones.rightHand, _rightTarget, _rightPole, bones.rightHandTip, _centerAim, 0.4);
+      }
+      if (bones.leftArm && bones.leftForeArm && bones.leftHand) {
+        solveTwoBoneIK(bones.leftArm, bones.leftForeArm, bones.leftHand, _leftTarget, _leftPole, bones.leftHandTip, _centerAim, 0.1);
       }
 
       lensAnchor.getWorldPosition(_propWorld);
@@ -1316,7 +1333,7 @@ function createSpyglassRig(): NpcPropRig {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Scroll (Resourzeus) — unfurled sunlit blueprint scroll between rollers.
+// 6. Scroll (Resourzeus): unfurled sunlit blueprint scroll between rollers.
 // ---------------------------------------------------------------------------
 function createScrollRig(): NpcPropRig {
   const group = new Group();
@@ -1370,11 +1387,11 @@ function createScrollRig(): NpcPropRig {
       }
 
       leftGrip.name = "scroll-left-grip";
-      leftGrip.position.set(0.175, -0.02, 0.015);
+      leftGrip.position.set(0.185, -0.02, 0.015);
       group.add(leftGrip);
 
       rightGrip.name = "scroll-right-grip";
-      rightGrip.position.set(-0.175, -0.02, 0.015);
+      rightGrip.position.set(-0.185, -0.02, 0.015);
       group.add(rightGrip);
 
       centerAim.name = "scroll-center-aim";
@@ -1382,7 +1399,7 @@ function createScrollRig(): NpcPropRig {
       group.add(centerAim);
 
       group.scale.setScalar(1 / scale);
-      group.position.set(0, 0.07 / scale, 0.29 / scale);
+      group.position.set(0, -0.14 / scale, 0.3 / scale);
       bones.spine2.add(group);
 
       bag.addParticles(
@@ -1444,7 +1461,7 @@ function createScrollRig(): NpcPropRig {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Trident (Webseidon) — regal 1.76m sea-teal shaft + forged-gold prongs.
+// 7. Trident (Webseidon): regal 1.76m sea-teal shaft + forged-gold prongs.
 // ---------------------------------------------------------------------------
 function createTridentRig(): NpcPropRig {
   const group = new Group();
