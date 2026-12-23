@@ -35,7 +35,7 @@ describe("/colympus/ DOM (Lore & Cast)", () => {
     expect(clip).not.toBeNull();
     expect(clip!.classList.contains("ambient-clip--css-poster")).toBe(true);
     expect(clip!.querySelector("img")).toBeNull();
-    expect(main.querySelector("[data-colympus-equation] svg[role='img']")).not.toBeNull();
+    expect(main.querySelector("[data-colympus-equation][role='img']")).not.toBeNull();
 
     expect(text(main.querySelector("[data-disclosure]"))).toBe(COLYMPUS_DISCLOSURE);
 
