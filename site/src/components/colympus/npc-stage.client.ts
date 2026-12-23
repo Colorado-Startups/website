@@ -333,7 +333,27 @@ export function initCharacterNpcs(
     };
 
     const handleDialogClick = (event: MouseEvent) => {
-      if (event.target === dialog) handleClose();
+      if (event.target === dialog) {
+        handleClose();
+        return;
+      }
+      if (
+        !dialog ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const target = event.target instanceof Element ? event.target : null;
+      const hashLink = target?.closest<HTMLAnchorElement>('a[href^="#"]');
+      const href = hashLink?.getAttribute("href") ?? "";
+      if (hashLink && dialog.contains(hashLink) && href.length > 1) {
+        closeDialog(dialog);
+      }
     };
 
     const handleDialogCancel = (event: Event) => {

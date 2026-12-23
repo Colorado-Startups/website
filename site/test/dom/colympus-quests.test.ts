@@ -27,10 +27,9 @@ const HUB_FILES: readonly { hub: HubQuestId; file: string }[] = [
   { hub: "ecosystem-canvas", file: "ecosystem-canvas/index.html" },
   { hub: "event-calendar", file: "event-calendar/index.html" },
   { hub: "contributors", file: "contributors/index.html" },
-  { hub: "founders", file: "founders/index.html" },
 ];
 
-describe("Colympus quest givers and high-tech parchment across all 10 main hub pages", () => {
+describe("Colympus quest givers and high-tech parchment across hub pages", () => {
   it.each(HUB_FILES)("$hub ($file) renders its interactive Quest Giver and high-tech parchment in light mode", ({ hub, file }) => {
     const html = readDist(file);
     const page = new DOMParser().parseFromString(html, "text/html");
@@ -87,6 +86,27 @@ describe("Colympus quest givers and high-tech parchment across all 10 main hub p
     expect(page.querySelector('meta[name="color-scheme"]')?.getAttribute("content")).toBe("only light");
     expect(html).not.toMatch(/#000(?:000)?\b|prefers-color-scheme\s*:\s*dark/i);
     expect(banner.innerHTML).not.toMatch(/<!--/);
+  });
+
+  it("renders /founders/ with full-size 3D Guildalf CharacterNpcStage instead of ColympusQuestBanner", () => {
+    const html = readDist("founders/index.html");
+    const page = new DOMParser().parseFromString(html, "text/html");
+    const main = page.querySelector("main")!;
+    expect(main.querySelectorAll('[data-colympus-quest="founders"]')).toHaveLength(0);
+    const npcs = main.querySelectorAll<HTMLElement>('[data-character-npc="guildalf"][data-npc-instance="founders-guildalf"]');
+    expect(npcs).toHaveLength(1);
+    const npc = npcs[0]!;
+    const actor = npc.querySelector<HTMLAnchorElement>("[data-npc-open]");
+    const modelUrl = actor?.dataset.npcModel ?? "";
+    expect(modelUrl).toBe("/art/quests/guildalf.glb");
+    expect(existsSync(path.join(DIST_DIR, modelUrl.replace(/^\//, ""))), modelUrl).toBe(true);
+    const dialog = main.querySelector<HTMLDialogElement>("#npc-quest-dialog-founders-guildalf");
+    expect(dialog).not.toBeNull();
+    expect(dialog!.hasAttribute("hidden")).toBe(true);
+    expect(dialog!.querySelector('a[href="#waitlist"]')).not.toBeNull();
+    expect(dialog!.querySelector("[data-npc-close]")).not.toBeNull();
+    const visibleDisclosure = [...main.querySelectorAll("[data-disclosure]")].find((el) => !el.closest("dialog, [hidden]"));
+    expect(text(visibleDisclosure)).toContain("Guildalf is an AI agent.");
   });
 
   it("keeps external startup, investor, sponsor, and mentor marks clean", () => {

@@ -87,11 +87,6 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
     reason:
       "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the contributor standings, disclosed as an AI agent.",
   },
-  "/founders/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-21): Guildalf's 72 px quest guide thumbnail sits between the checklist and the Guild application form, disclosed as an AI agent.",
-  },
   "/get-involved/": {
     widest: 400,
     reason:

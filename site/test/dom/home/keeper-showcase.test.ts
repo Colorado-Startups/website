@@ -50,17 +50,16 @@ describe("Animated Rive keeper showcase on home", () => {
   });
 
   it("renders Guildalf's interactive 3D quest giver with lazy poster fallback on /founders/", () => {
-    const banner = founders.querySelector<HTMLElement>('[data-colympus-quest="founders"]')!;
-    expect(banner).not.toBeNull();
-    const stage = banner.querySelector<HTMLElement>('[data-quest-open][data-quest-model="/art/quests/guildalf.glb"]');
+    const npc = founders.querySelector<HTMLElement>('[data-character-npc="guildalf"][data-npc-instance="founders-guildalf"]')!;
+    expect(npc).not.toBeNull();
+    const stage = npc.querySelector<HTMLElement>('[data-npc-open][data-npc-model="/art/quests/guildalf.glb"]');
     expect(stage).not.toBeNull();
-    expect(stage?.querySelector("canvas.quest-stage__canvas")?.getAttribute("aria-hidden")).toBe("true");
+    expect(stage?.querySelector("canvas.npc-stage__canvas")?.getAttribute("aria-hidden")).toBe("true");
 
-    const img = banner.querySelector("img.quest-stage__poster");
-    expect(img?.getAttribute("width")).toBe("112");
-    expect(img?.getAttribute("height")).toBe("112");
+    const img = npc.querySelector("img.npc-stage__fallback");
     expect(img?.getAttribute("loading")).toBe("lazy");
-    expect(img?.getAttribute("alt")).toContain("AI agent");
+    expect(img?.getAttribute("src")).toBe("/art/avatars/guildalf-256.webp");
+    expect(text(founders.querySelector("[data-disclosure]"))).toContain("AI agent");
   });
 
   it("keeps KeeperStrip and Keepers light-only, script-safe, reduced-motion-safe, and axe-clean", async () => {
