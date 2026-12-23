@@ -1,0 +1,479 @@
+---
+// /colympus/app/: Technical Guide & Download page for the Colympus desktop app.
+// Paired with /colympus/ (Lore & Cast) via ColympusSwitcher.astro.
+// Indexable and included in the sitemap.
+import { WAYS_IN } from "@cs/shared";
+
+import ColympusArchSvg from "../../components/colympus/ColympusArchSvg.astro";
+import ColympusSwitcher from "../../components/colympus/ColympusSwitcher.astro";
+import Badge from "../../components/ui/Badge.astro";
+import Button from "../../components/ui/Button.astro";
+import Panel from "../../components/ui/Panel.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+  AI_RUNTIME_LANES,
+  buyState,
+  BYOK_PROVIDERS,
+  CAPABILITIES,
+  COLYMPUS_DISCLOSURE,
+  COLYMPUS_LINUX_INSTALL_CMD,
+  COLYMPUS_LINUX_RELEASE,
+  COLYMPUS_REPO,
+  COLYMPUS_WIKI,
+  IAP_TIERS,
+  MCP_SETUP_STEPS,
+  PLATFORMS,
+  PRICING,
+  PRIVACY_CONTROLS,
+  SECURITY_CONTROLS,
+  STORE_CHANNELS,
+  STORE_NOTES,
+} from "../../lib/colympus/colympus";
+
+const buy = buyState();
+const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROVIDERS.at(-1)}`;
+---
+
+<BaseLayout
+  title="Colympus App Guide"
+  description="Download Colympus free ($0) on macOS, Windows, or Linux v1.1.0. StoreKit 2, WinRT StoreContext, Cloudflare Workers AI, local Ollama 127.0.0.1, BYOK Keychain, Wax Seal, and MCP setup."
+>
+  <ColympusSwitcher active="app" />
+
+  <section class="section section--lit colympus-app-hero" aria-labelledby="colympus-app-title" data-buy-mode={buy.mode}>
+    <div class="wrap stack">
+      <p class="kicker">Technical guide and download</p>
+      <h1 id="colympus-app-title">Colympus App Guide</h1>
+      <p class="lede">
+        Install Colympus free ({PRICING.download}) to join the Colorado Startups Founders Guild (plus a separate guild
+        for founders anywhere). Optional unlocks run inside the app ({PRICING.teammateIap} per teammate or{" "}
+        {PRICING.fullTeamPack} Full Team Pack) via StoreKit 2, WinRT <code>StoreContext</code>, or open-source Linux{" "}
+        <code>v1.1.0</code> (<code>AlwaysUnlocked</code>). Built on Hermes Desktop (MIT) with Cloudflare Workers AI,
+        local Ollama on <code>127.0.0.1</code>, write-only OS Keychain BYOK, Wax Seal <code>approve-*</code> SHA-256
+        gates, and MCP support.
+      </p>
+      <p class="btn-row">
+        <Button variant="primary" href="#download">Download &amp; Unlocks</Button>
+        <Button variant="secondary" href="#models">AI Model Lanes</Button>
+        <Button variant="secondary" href="#security">Security &amp; Wax Seal</Button>
+        <Button variant="secondary" href="#mcp">MCP Setup</Button>
+        <Button variant="quiet" href="/privacy/#colympus-desktop-app">Privacy details</Button>
+        <Button variant="quiet" href="/support/">Support</Button>
+      </p>
+      <p class="ai-note" data-disclosure>{COLYMPUS_DISCLOSURE}</p>
+
+      <div class="colympus-app-hero__diagram">
+        <ColympusArchSvg />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="download" aria-labelledby="download-title">
+    <div class="wrap stack">
+      <h2 id="download-title">Download, unlocks, and store billing</h2>
+      <Panel raised class="colympus-buy" data-buy={buy.mode}>
+        <p class="colympus-price">
+          <span class="colympus-price__amount">{PRICING.download}</span>
+          <span>
+            free download of the Colympus app to join the Colorado Startups Founders Guild and build with other founders
+            in the state. Paid unlocks inside Colympus: {PRICING.teammateIap} per teammate or {PRICING.fullTeamPack} Full
+            Team Pack.
+          </span>
+        </p>
+        <ul class="colympus-stores" role="list" data-stores>
+          {
+            buy.options.map((o) => (
+              <li class="colympus-store" data-os={o.os}>
+                <div class="colympus-store__meta">
+                  <span class="colympus-store__computer">{o.computer}</span>
+                  <span class="colympus-store__name">
+                    {o.storeName} (<code>{o.appId}</code>)
+                  </span>
+                </div>
+                <p class="colympus-store__how">{o.how}</p>
+                <div class="colympus-store__action">
+                  {
+                    o.store ? (
+                      <Button variant="primary" href={o.store.href} data-store={o.os}>{o.store.label}</Button>
+                    ) : o.comingSoon ? (
+                      <Badge tone="gold">{o.comingSoon}</Badge>
+                    ) : null
+                  }
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+        {buy.pending && <p><Badge tone="gold">{buy.pending}</Badge></p>}
+        <p class="meta" data-buy-note>{buy.note}</p>
+        {
+          buy.pending && (
+            <p class="btn-row">
+              <Button variant="secondary" href="#linux-install">Download free for Linux (v1.1.0)</Button>
+              <Button variant="secondary" href={WAYS_IN.discourse}>Founders Guild</Button>
+              <Button variant="quiet" href={WAYS_IN.newsletter}>Get the newsletter</Button>
+            </p>
+          )
+        }
+        {STORE_NOTES.map((n) => <p class="meta" data-store-note>{n}</p>)}
+      </Panel>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Colympus store channels and billing APIs">
+        <table class="colympus-table" data-store-channels>
+          <thead>
+            <tr>
+              <th scope="col">Platform</th>
+              <th scope="col">Channel</th>
+              <th scope="col">App ID / Release</th>
+              <th scope="col">Unlock API</th>
+              <th scope="col">Unlocks &amp; restore</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              STORE_CHANNELS.map((ch) => (
+                <tr>
+                  <th scope="row">{ch.platform}</th>
+                  <td>{ch.store}</td>
+                  <td><code>{ch.appId}</code></td>
+                  <td><code>{ch.billing}</code></td>
+                  <td>{ch.unlocks}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Colympus pricing tiers">
+        <table class="colympus-table" data-pricing-tiers>
+          <thead>
+            <tr>
+              <th scope="col">Tier</th>
+              <th scope="col">Price</th>
+              <th scope="col">Platforms</th>
+              <th scope="col">Included</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              IAP_TIERS.map((tier) => (
+                <tr>
+                  <th scope="row">{tier.tier}</th>
+                  <td>{tier.price}</td>
+                  <td>{tier.platforms}</td>
+                  <td>{tier.detail}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Colympus supported platforms and pricing">
+        <table class="colympus-table" data-platforms>
+          <thead>
+            <tr>
+              <th scope="col">Platform</th>
+              <th scope="col">Package / Release</th>
+              <th scope="col">Pricing</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              PLATFORMS.map((p) => (
+                <tr>
+                  <th scope="row">{p.platform}</th>
+                  <td><code>{p.id}</code></td>
+                  <td>{p.pricing}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <article class="panel install-panel" id="linux-install">
+        <h3>Install free on Linux (v1.1.0, AlwaysUnlocked)</h3>
+        <p>
+          Auto-detects <code>x64</code> or <code>arm64</code> and verifies <code>SHA256SUMS</code> over HTTPS before
+          installing.
+        </p>
+        <pre class="install-cmd" tabindex="0"><code>{COLYMPUS_LINUX_INSTALL_CMD}</code></pre>
+      </article>
+      <p class="btn-row">
+        <Button variant="secondary" href={COLYMPUS_LINUX_RELEASE}>Download v1.1.0 for Linux</Button>
+        <Button variant="secondary" href={COLYMPUS_REPO}>View source on GitHub</Button>
+        <Button variant="quiet" href={COLYMPUS_WIKI}>Read the Wiki</Button>
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="models" aria-labelledby="models-title">
+    <div class="wrap stack">
+      <h2 id="models-title">AI model lanes and Colorado, the Open State</h2>
+      <p>
+        No one but you sees your data. Prompts go to a cloud provider only when you opt in. Start with your own
+        open-weight model on Cloudflare, run local Ollama on <code>127.0.0.1</code>, or connect optional cloud providers
+        ({providerList}) using write-only OS credential storage.
+      </p>
+
+      <div class="lane-grid" data-model-lanes>
+        {
+          AI_RUNTIME_LANES.map((lane) => (
+            <article class="panel lane-card" data-lane={lane.id}>
+              <h3>{lane.name}</h3>
+              <p class="meta"><code>{lane.endpoint}</code></p>
+              <p class="lane-card__custody">{lane.custody}</p>
+              <p>{lane.detail}</p>
+            </article>
+          ))
+        }
+      </div>
+
+      <div class="cap-grid" data-capabilities>
+        {
+          CAPABILITIES.map((c) => (
+            <article class="panel">
+              <h3>{c.name}</h3>
+              <p>{c.detail}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="security" aria-labelledby="security-title">
+    <div class="wrap stack">
+      <h2 id="security-title">Security, Wax Seal, and privacy</h2>
+      <p>
+        Every sensitive teammate action passes human review. Write-only OS Keychain and Windows Credential Locker
+        custody keeps API keys out of the UI, and zero telemetry ships in Colympus.
+      </p>
+
+      <div class="sec-grid" data-security-controls>
+        {
+          SECURITY_CONTROLS.map((item) => (
+            <article class="panel sec-card">
+              <h3>{item.name}</h3>
+              <p>{item.detail}</p>
+            </article>
+          ))
+        }
+      </div>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Colympus privacy and security controls">
+        <table class="colympus-table" data-privacy-controls>
+          <thead>
+            <tr>
+              <th scope="col">Control</th>
+              <th scope="col">How it works</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              PRIVACY_CONTROLS.map((row) => (
+                <tr>
+                  <th scope="row">{row.control}</th>
+                  <td>{row.detail}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="btn-row">
+        <Button variant="primary" href="/privacy/#colympus-desktop-app">Read the Privacy Policy</Button>
+        <Button variant="secondary" href="/support/">Get support</Button>
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="mcp" aria-labelledby="mcp-title">
+    <div class="wrap stack">
+      <h2 id="mcp-title">Hermes Desktop (MIT) and MCP setup</h2>
+      <p>
+        Colympus builds on Hermes Desktop (MIT) and speaks standard MCP so you can pair your teammates with the AI apps
+        you already use (like Hermes, OpenCode, and Devin).
+      </p>
+
+      <ol class="setup-grid" role="list" data-mcp-steps>
+        {
+          MCP_SETUP_STEPS.map((item) => (
+            <li class="panel setup-card">
+              <span class="setup-card__num" aria-hidden="true">Step {item.step}</span>
+              <h3>{item.title}</h3>
+              <p>{item.detail}</p>
+            </li>
+          ))
+        }
+      </ol>
+
+      <p class="btn-row">
+        <Button variant="primary" href="/connect/">Connect your AI (MCP)</Button>
+        <Button variant="secondary" href="/colympus/">Explore the 10 teammates</Button>
+        <Button variant="quiet" href="/support/">Support</Button>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .colympus-app-hero {
+    background:
+      radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--c-accent) 18%, transparent), transparent 70%),
+      var(--c-ground);
+  }
+  .colympus-app-hero__diagram {
+    margin-top: var(--s-2);
+  }
+  #download,
+  #linux-install,
+  #models,
+  #security,
+  #mcp {
+    scroll-margin-top: var(--s-7);
+  }
+  :global(.colympus-buy) > * {
+    margin: 0;
+  }
+  :global(.colympus-buy) > * + * {
+    margin-top: var(--s-3);
+  }
+  .colympus-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .colympus-price__amount {
+    font-size: var(--t-step-3);
+    font-weight: 700;
+  }
+  .colympus-stores {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .colympus-store {
+    display: grid;
+    gap: var(--s-2);
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .colympus-store__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .colympus-store__computer {
+    font-weight: 700;
+  }
+  .colympus-store__how {
+    margin: 0;
+  }
+  .table-scroll {
+    overflow-x: auto;
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .colympus-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--c-ground);
+  }
+  .colympus-table thead th {
+    background: linear-gradient(180deg, var(--c-surface) 0%, var(--c-surface-2) 100%);
+    font-size: var(--t-step--1);
+    color: var(--c-text);
+    border-bottom: var(--line-edge) solid var(--c-stone-edge);
+  }
+  .colympus-table tbody tr:hover {
+    background: color-mix(in oklab, var(--c-molten) 40%, var(--c-ground));
+  }
+  .colympus-table th,
+  .colympus-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-3) var(--s-4);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .colympus-table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  .colympus-table code {
+    overflow-wrap: anywhere;
+  }
+  .install-panel h3 {
+    font-size: var(--t-step-0);
+    margin-bottom: var(--s-2);
+  }
+  .install-panel p {
+    margin-bottom: var(--s-2);
+  }
+  .install-cmd {
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    overflow-x: auto;
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-rule);
+  }
+  .install-cmd code {
+    overflow-wrap: normal;
+    white-space: pre;
+  }
+  .lane-grid,
+  .cap-grid,
+  .sec-grid,
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+  }
+  .setup-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .lane-card,
+  .sec-card,
+  .setup-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    border-top: var(--size-ledge) solid var(--c-accent);
+  }
+  .lane-card h3,
+  .cap-grid h3,
+  .sec-card h3,
+  .setup-card h3 {
+    font-size: var(--t-step-0);
+    margin: 0;
+  }
+  .lane-card p,
+  .cap-grid p,
+  .sec-card p,
+  .setup-card p {
+    margin: 0;
+  }
+  .lane-card__custody {
+    font-weight: 700;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .setup-card__num {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: var(--s-1) var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-molten);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-accent-ledge) 36%, var(--c-rule));
+    font-size: var(--t-step--1);
+    font-weight: 800;
+  }
+</style>
