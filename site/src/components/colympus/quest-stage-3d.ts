@@ -288,10 +288,17 @@ export async function mountQuestStage3D(
     resizeObserver.observe(canvas);
   }
 
-  renderer.render(scene, camera);
-  delete container.dataset.quest3dError;
-  container.dataset.quest3dReady = "true";
-  startLoop();
+  const gl = typeof renderer.getContext === "function" ? renderer.getContext() : null;
+  if (gl?.isContextLost?.()) {
+    contextLost = true;
+    delete container.dataset.quest3dReady;
+    container.dataset.quest3dError = "true";
+  } else {
+    renderer.render(scene, camera);
+    delete container.dataset.quest3dError;
+    container.dataset.quest3dReady = "true";
+    startLoop();
+  }
 
   return {
     setPointer(nx: number, ny: number) {

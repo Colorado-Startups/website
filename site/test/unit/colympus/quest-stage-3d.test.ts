@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const disposeMock = vi.fn();
 const renderMock = vi.fn();
+let mockContextLost = false;
 
 vi.mock("three", () => {
   class Vec3 {
@@ -42,6 +43,9 @@ vi.mock("three", () => {
     toneMappingExposure = 1;
     setPixelRatio() {}
     setSize() {}
+    getContext() {
+      return { isContextLost: () => mockContextLost };
+    }
     render = renderMock;
     dispose = disposeMock;
   }
@@ -116,6 +120,7 @@ describe("mountQuestStage3D lifecycle guards", () => {
     nextRafId = 1;
     rafCallbacks = new Map();
     hiddenValue = false;
+    mockContextLost = false;
     disposeMock.mockClear();
     renderMock.mockClear();
 
@@ -205,5 +210,21 @@ describe("mountQuestStage3D lifecycle guards", () => {
     expect(disposeMock).toHaveBeenCalledTimes(1);
     expect(docRemoveSpy).toHaveBeenCalledWith("visibilitychange", visHandler);
     expect(canvasRemoveSpy).toHaveBeenCalledWith("webglcontextlost", lostHandler);
+  });
+
+  it("keeps fallback state and skips rAF if WebGL context is already lost after load", async () => {
+    mockContextLost = true;
+    const { container, canvas } = makeElements();
+    const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
+
+    expect(renderMock).not.toHaveBeenCalled();
+    expect(rafCallbacks.size).toBe(0);
+    expect(container.dataset.quest3dReady).toBeUndefined();
+    expect(container.dataset.quest3dError).toBe("true");
+
+    ctrl.setVisible(true);
+    expect(rafCallbacks.size).toBe(0);
+
+    ctrl.dispose();
   });
 });
