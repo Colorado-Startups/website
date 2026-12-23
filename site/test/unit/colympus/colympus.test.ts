@@ -1,17 +1,26 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
 import { WEBSITE_ART_CREDITS } from "../../../src/lib/brand-credits";
 import {
+  AI_RUNTIME_LANES,
   buyState,
   CAPABILITIES,
   CHECKOUT,
+  COLYMPUS_HANDOFFS,
+  COLYMPUS_PILLARS,
+  COLYMPUS_REGION_LORE,
   IAP_TIERS,
+  MCP_SETUP_STEPS,
   PRICING,
+  SECURITY_CONTROLS,
+  STORE_CHANNELS,
   storeProblem,
   STORES,
+  TEAMMATE_TRACKS,
   TEAMMATES,
   teammatePortrait,
 } from "../../../src/lib/colympus/colympus";
@@ -102,6 +111,72 @@ describe("/colympus/ config", () => {
     }
     for (const cap of CAPABILITIES) {
       expect(cap.detail, cap.name).not.toMatch(/non-PRC|\b19\s+.*hosts/i);
+    }
+  });
+
+  it("assigns every teammate to a valid populated track and defines 3 pillars", () => {
+    const validTracks = new Set(TEAMMATE_TRACKS.filter((t) => t.id !== "all").map((t) => t.id));
+    expect(validTracks).toEqual(new Set(["community", "growth", "build"]));
+    for (const t of TEAMMATES) {
+      expect(validTracks.has(t.track), t.slug).toBe(true);
+    }
+    for (const track of validTracks) {
+      expect(TEAMMATES.filter((t) => t.track === track).length, track).toBeGreaterThan(0);
+    }
+    expect(COLYMPUS_PILLARS).toHaveLength(3);
+  });
+
+  it("covers all 7 REGION_IDS with real crest assets on disk", () => {
+    expect(COLYMPUS_REGION_LORE.map((r) => r.id).sort()).toEqual([...REGION_IDS].sort());
+    for (const r of COLYMPUS_REGION_LORE) {
+      expect(r.href).toBe(`/regions/${r.id}/`);
+      expect(r.accentVar).toBe(`--c-region-${r.id}`);
+      expect(existsSync(path.join(repo, "site/public", r.crest.replace(/^\//, ""))), r.crest).toBe(true);
+    }
+  });
+
+  it("defines 3 cross-character handoff workflows referencing only valid teammate slugs", () => {
+    const slugs = new Set(TEAMMATES.map((t) => t.slug));
+    expect(COLYMPUS_HANDOFFS).toHaveLength(3);
+    for (const h of COLYMPUS_HANDOFFS) {
+      expect(h.slugs.length).toBeGreaterThanOrEqual(2);
+      for (const slug of h.slugs) {
+        expect(slugs.has(slug), `${h.id}:${slug}`).toBe(true);
+      }
+    }
+  });
+
+  it("provides accurate technical guide data with zero em dashes or hardcoded host counts", () => {
+    const combined = JSON.stringify([STORE_CHANNELS, AI_RUNTIME_LANES, SECURITY_CONTROLS, MCP_SETUP_STEPS]);
+    for (const term of [
+      "StoreKit 2",
+      "StoreContext",
+      "AlwaysUnlocked",
+      "127.0.0.1",
+      "approve-*",
+      "SHA-256",
+      "Hermes Desktop",
+      "MIT",
+      "MCP",
+      "Cloudflare",
+      "Keychain",
+      "Credential Locker",
+    ]) {
+      expect(combined, term).toContain(term);
+    }
+    expect(combined).not.toMatch(/\u2014|\s\u2013\s/);
+    expect(combined).not.toMatch(/non-PRC|\b19\s+.*hosts|13\+|14 AI apps/i);
+  });
+
+  it("keeps switcher and SVG components free of pure black and dark-mode rules", () => {
+    for (const rel of [
+      "site/src/components/colympus/ColympusSwitcher.astro",
+      "site/src/components/colympus/ColympusEquationSvg.astro",
+      "site/src/components/colympus/ColympusArchSvg.astro",
+    ]) {
+      const raw = readFileSync(path.join(repo, rel), "utf8");
+      expect(raw, rel).not.toMatch(/#000(?:000)?\b|prefers-color-scheme\s*:\s*dark/i);
+      expect(raw, rel).not.toMatch(/\u2014|\s\u2013\s/);
     }
   });
 });
