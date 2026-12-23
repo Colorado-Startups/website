@@ -237,7 +237,8 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   },
   "Colorado-Startups/gameia": {
     what: "Builds AI-connected 3D game repos across GitHub, Cloudflare Free Tier Workers (/mcp), Linux desktop apps, and companion apps.",
-    note: "Apache-2.0 engine and free Linux app. Not affiliated with Cloudflare or Anthropic.",
+    note: "Apache-2.0 engine and free Linux app; Mac and Windows app at /gameia-app/. Not affiliated with Cloudflare or Anthropic.",
+    appPage: { href: "/gameia-app/", label: "Gameia App" },
     install: [
       {
         app: "Claude Code",

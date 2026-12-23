@@ -1,0 +1,111 @@
+---
+import CharacterAppPage from "../components/colympus/CharacterAppPage.astro";
+import {
+  AI_HOST_GROUPS,
+  buyState,
+  GAMEIA_DEMO,
+  GAMEIA_DISCLOSURE,
+  GAMEIA_RELEASES,
+  GAMEIA_REPO,
+  GAMEIA_WIKI,
+  HIGHLIGHTS,
+  HOST_ARCHITECTURE,
+  INSTALL_STEPS,
+  META_DESCRIPTION,
+  NEEDS,
+  OWN_ACCOUNT,
+  STORE_NOTES,
+} from "../lib/gameia-app/gameia-app";
+
+const buy = buyState();
+---
+
+<CharacterAppPage
+  slug="gameia"
+  character="Gameia"
+  title="Gameia App"
+  metaDescription={META_DESCRIPTION}
+  ogImage="gameia-app"
+  heroBadge="3D Game Forge on Cloudflare"
+  heroLede="Your 3D world-building AI teammate across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or download Linux free."
+  disclosure={GAMEIA_DISCLOSURE}
+  buy={buy}
+  npc={{
+    title: "World Builder",
+    prop: "prism",
+    modelUrl: "/art/quests/gameia.glb",
+    posterSrc: "/art/avatars/gameia-256.webp",
+    posterStyle: "medallion",
+    dialogAvatarSrc: "/art/avatars/gameia.png",
+    dialogAvatarAlt: "Gameia, an open-source 3D game-forge AI agent in a golden world-builder crest frame.",
+    questTitle: "Download the Colympus App",
+    questTask: "Download the Colympus desktop app to unlock Gameia and join the Colorado Startups Founders Guild.",
+    questWhy: "Forge AI-connected 3D WebGL worlds on your own Cloudflare Workers account with live GLB inspection and a SHA-256 Wax Seal before launch.",
+    questReward: "Colympus App + Founders Guild",
+    ctaHref: "/colympus/",
+    ctaLabel: "Download Colympus",
+    plateHint: "Quest: Download Colympus",
+    disclosure: "Gameia is an AI agent in Colympus.",
+  }}
+  approval={{
+    glyphLabel: "Human-in-the-loop release approval dialog",
+    title: "Gameia: Wax Seal & Ship",
+    subtitle: "Staged via your private /mcp endpoint",
+    badge: "AI agent draft",
+    avatarAlt: "Gameia, an open-source 3D game-forge AI agent in a golden world-builder crest frame.",
+    target: "Publish 3D stage to Cloudflare Workers",
+    quote: "Built playable prism stage with 3 lighting presets, GLB bounds check passed, strict CSP headers, and zero crons. Ready to ship when you click Approve.",
+    guard: "SHA-256 Wax Seal · Nothing ships yet",
+    cancelLabel: "Cancel",
+    actionLabel: "Approve",
+    caption: "Preview of the Gameia Wax Seal & Ship dialog showing a staged 3D game build waiting for your explicit click.",
+  }}
+  trust={{
+    headline: "Nothing ships until you click Approve.",
+    ownAccount: { title: `${OWN_ACCOUNT.title}.`, note: OWN_ACCOUNT.note },
+    badgeLabel: "Local-First Custody",
+    flowLabel: "How Gameia protects your game repository and Cloudflare account",
+    steps: [
+      { label: "1. Your AI app drafts", text: "Scene updates and forge steps arrive over your private /mcp endpoint. No AI app can click Approve." },
+      { label: "2. Your accounts hold state", text: "Code and GLB assets stay in your GitHub repo; Cloudflare tokens stay in your own account." },
+      { label: "3. You inspect & ship", text: "Review your 3D stage preview and SHA-256 Wax Seal. Only your click ships to production." },
+    ],
+    privacyNote: "No one but you sees your data. Keys stay in your Mac Keychain or Windows Credential Manager, and nothing ships until you click Approve.",
+  }}
+  highlights={{
+    id: "capabilities",
+    dataAttr: "capabilities",
+    kicker: "Game forge architecture",
+    title: "What you forge",
+    lede: "Ship interactive 3D WebGL worlds on free Cloudflare Workers with open-weight pipelines.",
+    cards: HIGHLIGHTS,
+  }}
+  setup={{
+    kicker: "Guided setup",
+    title: "6-Step Guided Setup",
+    lede: "Go from zero to playable 3D stage on Mac & Windows inside Colympus.",
+    stepPrefix: "Step",
+    verifyLabel: "Approve",
+    steps: INSTALL_STEPS,
+    needs: NEEDS,
+  }}
+  openSource={{
+    id: "free",
+    badge: "Free Open Source",
+    title: "Prefer free? Apache-2.0 on GitHub",
+    summary: "Gameia is open source under Apache-2.0. Download the free Linux desktop app (.AppImage or .deb), try the live 3D demo in your browser, or clone the forge CLI and /mcp Worker from GitHub.",
+    ctas: [
+      { label: "Download free for Linux", href: GAMEIA_RELEASES, variant: "secondary" },
+      { label: "Launch Live 3D Demo", href: GAMEIA_DEMO, variant: "secondary" },
+      { label: "Get Gameia on GitHub", href: GAMEIA_REPO, variant: "quiet" },
+      { label: "Read the Visual Wiki", href: GAMEIA_WIKI, variant: "quiet" },
+    ],
+  }}
+  hosts={{
+    title: "Works with Your AI Apps",
+    groups: AI_HOST_GROUPS,
+    architecture: HOST_ARCHITECTURE,
+  }}
+  storeNotes={STORE_NOTES}
+  affiliationNote="Not affiliated with Cloudflare or Anthropic."
+/>

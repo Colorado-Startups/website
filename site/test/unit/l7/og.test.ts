@@ -65,6 +65,7 @@ const REQUIRED = [
   "legallas-app",
   "calendriel-app",
   "leaderbeard-app",
+  "gameia-app",
   "default",
 ];
 
@@ -160,6 +161,7 @@ describe("avatar art disclosure", () => {
       ["legallas", "Legallas App"],
       ["calendriel", "Calendriel App"],
       ["leaderbeard", "Leaderbeard App"],
+      ["gameia", "Gameia App"],
     ] as const;
     for (const [slug, title] of avatars) {
       const art = `avatars/${slug}`;

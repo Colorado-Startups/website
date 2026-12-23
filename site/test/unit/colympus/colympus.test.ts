@@ -67,7 +67,7 @@ describe("/colympus/ config", () => {
   it("lists all 10 teammates with canonical /art/avatars/*.png portraits on disk and valid appPage files", () => {
     expect(TEAMMATES).toHaveLength(10);
     const appPages = TEAMMATES.filter((t) => t.appPage !== null);
-    expect(appPages).toHaveLength(9);
+    expect(appPages).toHaveLength(10);
 
     for (const t of TEAMMATES) {
       const pic = teammatePortrait(t);
