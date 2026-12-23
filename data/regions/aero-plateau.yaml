@@ -12,8 +12,8 @@ summary: >-
   and Colorado Air and Space Port in Watkins are nearby.
 cities: [Centennial, Lone Tree, Greenwood Village]
 nearby: [Watkins, Englewood, Parker, Littleton, Highlands Ranch, Castle Rock, Bennett, Foxfield, Dove Valley, Inverness, Meridian]
-art: brand/golden
-# Hotspots on brand/golden (step W3a; W3b draws them). x and y are percent of
+art: brand/aero-plateau
+# Hotspots on brand/aero-plateau (step W3a; W3b draws them). x and y are percent of
 # the painting from its top left, spaced at least 12 points apart and clear of
 # the outer 6 percent. No place hotspot until a source shows the landmark is
 # not a place that matters to the Ute or other tribes.
