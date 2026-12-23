@@ -18,6 +18,7 @@ import {
   WEBSEIDON_DISCLOSURE,
 } from "../../src/lib/webseidon-app/webseidon-app";
 import { axeViolations } from "./l9/axe";
+import { expectCharacterNpcStage } from "./npc-assertions";
 import { DIST_DIR, readDist, sitemapPaths } from "./pages";
 
 const source = readDist("webseidon-app/index.html");
@@ -30,6 +31,13 @@ describe("/webseidon-app/ DOM", () => {
   it("renders flagship template, approval mockup, OG card, 140 to 155 char description, disclosure, and axe", async () => {
     expect(text(main.querySelector("h1"))).toBe("Webseidon App");
     expect(text(main)).toContain("Nothing deploys until you click Approve.");
+
+    expectCharacterNpcStage(page, main, {
+      slug: "webseidon",
+      modelUrl: "/art/quests/webseidon.glb",
+      posterSrc: "/art/avatars/webseidon-256.webp",
+      prop: "trident",
+    });
 
     const approval = main.querySelector(".lp-approval");
     expect(approval?.querySelector("svg[role='img']")).not.toBeNull();

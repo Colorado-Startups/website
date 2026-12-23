@@ -18,6 +18,7 @@ import {
   STORES,
 } from "../../src/lib/leaderbeard-app/leaderbeard-app";
 import { axeViolations } from "./l9/axe";
+import { expectCharacterNpcStage } from "./npc-assertions";
 import { DIST_DIR, readDist, sitemapPaths } from "./pages";
 
 const source = readDist("leaderbeard-app/index.html");
@@ -30,6 +31,13 @@ describe("/leaderbeard-app/ DOM", () => {
   it("renders flagship template, approval mockup, OG card, 140 to 155 char description, dual pillars, disclosure, and axe", async () => {
     expect(text(main.querySelector("h1"))).toBe("Leaderbeard App");
     expect(text(main)).toContain("Nothing deploys until you click Approve.");
+
+    expectCharacterNpcStage(page, main, {
+      slug: "leaderbeard",
+      modelUrl: "/art/quests/leaderbeard.glb",
+      posterSrc: "/art/avatars/leaderbeard-256.webp",
+      prop: "spyglass",
+    });
 
     const approval = main.querySelector(".lp-approval");
     expect(approval?.querySelector("svg[role='img']")).not.toBeNull();

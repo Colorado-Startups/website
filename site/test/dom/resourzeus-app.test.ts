@@ -19,6 +19,7 @@ import {
   STORES,
 } from "../../src/lib/resourzeus-app/resourzeus-app";
 import { axeViolations } from "./l9/axe";
+import { expectCharacterNpcStage } from "./npc-assertions";
 import { DIST_DIR, readDist, sitemapPaths } from "./pages";
 
 const source = readDist("resourzeus-app/index.html");
@@ -31,6 +32,13 @@ describe("/resourzeus-app/ DOM", () => {
   it("renders flagship template, approval mockup, OG card, 140 to 155 char description, open-source Linux section, privacy link, disclosure, and axe", async () => {
     expect(text(main.querySelector("h1"))).toBe("Resourzeus App");
     expect(text(main)).toContain("Nothing runs or deploys until you click Approve.");
+
+    expectCharacterNpcStage(page, main, {
+      slug: "resourzeus",
+      modelUrl: "/art/quests/resourzeus.glb",
+      posterSrc: "/art/avatars/resourzeus-256.webp",
+      prop: "scroll",
+    });
 
     const approval = main.querySelector(".lp-approval");
     expect(approval?.querySelector("svg[role='img']")).not.toBeNull();
@@ -83,7 +91,7 @@ describe("/resourzeus-app/ DOM", () => {
 
     const fullText = text(main);
     expect(fullText).not.toMatch(/`\/mcp`/);
-    expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Cursor|ChatGPT|OpenAI|GPT|Bard|AI Studio|Grok|xAI|Meta AI|XP|quest|streak|trophy)\b/i);
+    expect(fullText).not.toMatch(/\b(Flathub|Stripe|SFTP|Cursor|ChatGPT|OpenAI|GPT|Bard|AI Studio|Grok|xAI|Meta AI|XP|streak|trophy)\b/i);
 
     for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       const href = a.getAttribute("href") ?? "";
