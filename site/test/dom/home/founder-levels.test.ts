@@ -1,11 +1,15 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
-import { TIER_ASCENT, applyLevelQueryToWaitlist, wireFounderLevels } from "../../../src/components/home/founder-levels";
+import { TIER_ASCENT, TIER_ORDER, applyLevelQueryToWaitlist, wireFounderLevels } from "../../../src/components/home/founder-levels";
 import { SITE_DIR, readDist } from "../pages";
+
+const REPO_DIR = path.resolve(SITE_DIR, "..");
+const lock = JSON.parse(readFileSync(path.join(REPO_DIR, "brand.lock.json"), "utf8")) as { files: Record<string, string> };
+const sizes = JSON.parse(readFileSync(path.join(SITE_DIR, "public/art/brand/sizes.json"), "utf8")) as Record<string, unknown>;
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const foundersDoc = () => new DOMParser().parseFromString(readDist("founders/index.html"), "text/html");
@@ -34,9 +38,21 @@ describe("Your founder level band on home", () => {
     expect(stage?.getAttribute("aria-hidden")).toBe("true");
 
     const bgRive = band.querySelector<HTMLElement>('[data-ascent-rive] [data-rive-canvas][data-rive-scene="hero-golden"]');
-    const crestRive = band.querySelector<HTMLElement>('[data-ascent-crest] [data-rive-canvas][data-rive-scene="crest-master"]');
+    const crestWrap = band.querySelector<HTMLElement>("[data-ascent-crest]");
+    const crestImg = band.querySelector<HTMLImageElement>("[data-ascent-crest-img]");
     expect(bgRive).not.toBeNull();
-    expect(crestRive).not.toBeNull();
+    expect(crestWrap?.dataset.crestTier).toBe("L0");
+    expect(crestImg?.getAttribute("src")).toBe(TIER_ASCENT.L0.crest);
+
+    for (const tier of TIER_ORDER) {
+      const crestPath = TIER_ASCENT[tier].crest;
+      const slug = path.basename(crestPath, ".svg");
+      const btnImg = band.querySelector<HTMLImageElement>(`[data-tier="${tier}"] img`);
+      expect(btnImg?.getAttribute("src"), `${tier} button badge`).toBe(crestPath);
+      expect(existsSync(path.join(SITE_DIR, "public", crestPath)), crestPath).toBe(true);
+      expect(lock.files[`dist/crests/ascent/${slug}.svg`], `${slug}.svg locked`).toMatch(/^[0-9a-f]{64}$/);
+      expect(Object.hasOwn(sizes, slug), `${slug} excluded from sizes.json`).toBe(false);
+    }
 
     for (const img of band.querySelectorAll("img")) {
       expect(img.getAttribute("loading")).toBe("lazy");
@@ -75,6 +91,12 @@ describe("Your founder level band on home", () => {
     expect(clone.querySelector('[data-waypoint="L2"]')?.getAttribute("data-state")).toBe("reached");
     expect(clone.querySelector('[data-waypoint="L3"]')?.getAttribute("data-state")).toBe("active");
     expect(clone.querySelector('[data-waypoint="L4"]')?.getAttribute("data-state")).toBe("ahead");
+    expect(clone.querySelector<HTMLElement>("[data-ascent-crest]")?.dataset.crestTier).toBe("L3");
+    expect(clone.querySelector<HTMLImageElement>("[data-ascent-crest-img]")?.getAttribute("src")).toBe(TIER_ASCENT.L3.crest);
+
+    clone.querySelector<HTMLButtonElement>('[data-tier="L5"]')!.click();
+    expect(clone.querySelector<HTMLElement>("[data-ascent-crest]")?.dataset.crestTier).toBe("L5");
+    expect(clone.querySelector<HTMLImageElement>("[data-ascent-crest-img]")?.getAttribute("src")).toBe(TIER_ASCENT.L5.crest);
   });
 
   it("applies ?level= and ?track= on /founders/ to preview banner and waitlist stage without overriding existing draft", () => {

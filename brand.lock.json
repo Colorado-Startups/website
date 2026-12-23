@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Hashes from Colorado-Startups/brand release v5.6.1. Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to Colorado-Startups/brand commit afd052c (post-v5.6.1, adding #317 L0-L5 ascent SVG crest badges, Decisions 131 and 143). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "v5.6.1",
+  "tag": "afd052ce574a71fe4ffedc3ae148af0933988736",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -42,7 +42,7 @@
     "dist/social/assistwen.jpg": "cd592967791ea26923667fcbafc412ea103ff235dda31243635528986ab62781",
     "dist/social/perkules.jpg": "17b847dad21701ee4d672ee088e93dde20512f7c7eb5cd7f5e74d2a3331a6c3a",
     "dist/social/calendriel.jpg": "170dec13bb3b17be0711150990f547dd20f477c650bd61b97dde7aa9623e3c5a",
-    "dist/brand.json": "653bfeb5c83ae75b8079b97c5eac5f65801eb16be484d6976da878a7e329bf52",
+    "dist/brand.json": "113c8b3e7112d73b379c0c67e56491b10b351aff014307e950ecbabb9e7faaed",
     "dist/crests/genome-basin-512.png": "bc4fe36ddf52746c4799b864ffc8539c45cb50fd70e5f94b6e303e81ad3ebd44",
     "dist/crests/aero-plateau-512.png": "ec18292ab765d0f503cf4988d9a539330c1ad6375ad20b18fb5a9ce4fac75ba2",
     "dist/crests/therma-caldera-512.png": "5a3426cbe7e666dad3283a795178bf29bab4807addfeffb19ee23108ffbfde6e",
@@ -136,6 +136,12 @@
     "dist/favicons/helios-mesa/favicon.ico": "7333bd73e095ab84983eac6a9e05460e77291def56665354e8ed3e5b964204a4",
     "dist/favicons/photon-mountain/favicon.ico": "b1ba9de8f257288ab6a03ef04b57f2e3b395115ee7831fc651d5b2686fabe3bb",
     "dist/favicons/space-peak/favicon.ico": "c61f5624e373b671e845823c4fdd15060125b1096743d9f873249dc504fb361d",
-    "dist/favicons/therma-caldera/favicon.ico": "f5edd23256eb1f7de8cf63ca42a628ae078db3de018c88195fc8bea105374db7"
+    "dist/favicons/therma-caldera/favicon.ico": "f5edd23256eb1f7de8cf63ca42a628ae078db3de018c88195fc8bea105374db7",
+    "dist/crests/ascent/l0-trailhead.svg": "b72dcc8949156f671266de521407dac11f9594f8a6a4742d212f555ff688ee5b",
+    "dist/crests/ascent/l1-foothills.svg": "e068bd90b3c0cf24edf6a64197af6d22057d6a9d0743d954b1325299187d547e",
+    "dist/crests/ascent/l2-basecamp.svg": "c5b9921c32afbe20eb7f5ad5a56cb2e670894e4ac64f399bfedeb5b623069cd0",
+    "dist/crests/ascent/l3-timberline.svg": "8fe140488400d99e6d151ceab0d8763574304fd3cda37a33cfe0c1dbcb8e0c36",
+    "dist/crests/ascent/l4-alpine.svg": "32f1b023232c7c7a1cb7e91d940cc29b1dc2dc4067af242b04fb743ecd509a47",
+    "dist/crests/ascent/l5-14er.svg": "b6b2b5a1810f929d664afe369eb4b1d52c56b4d6a98687071d78ddce59e7dfbb"
   }
 }

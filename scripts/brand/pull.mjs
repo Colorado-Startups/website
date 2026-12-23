@@ -33,6 +33,7 @@ export const RIVE_DATA_OUT = "data/brand/rive";
 export const CLIPS_DATA_OUT = "data/brand/clips";
 export const THREED_OUT = "site/public/art/brand/3d";
 export const FAVICONS_OUT = "site/public/art/brand/favicons";
+export const ASCENT_OUT = "site/public/art/brand/ascent";
 export const WIDTHS = [720, 1440];
 export const SIZES = "sizes.json";
 // Locked files the build reads but the site never serves.
@@ -50,6 +51,7 @@ export function outDir(path) {
     }
     return join(FAVICONS_OUT, parts[0]);
   }
+  if (path.startsWith("dist/crests/ascent/")) return ASCENT_OUT;
   return OUT;
 }
 
@@ -69,7 +71,8 @@ export function sizesFor(path, width) {
     path.startsWith("dist/rive/") ||
     path.startsWith("dist/clips/") ||
     path.startsWith("dist/3d/") ||
-    path.startsWith("dist/favicons/")
+    path.startsWith("dist/favicons/") ||
+    path.startsWith("dist/crests/ascent/")
   ) {
     return null;
   }
@@ -184,6 +187,7 @@ function selfTest() {
     const crestPoster = Buffer.from("crest-poster");
     const photonFavicon = Buffer.from("ico-photon");
     const spaceFavicon = Buffer.from("ico-space");
+    const ascentSvg = Buffer.from("<svg/>");
     const mediaLock = {
       ...guideLock,
       files: {
@@ -198,11 +202,12 @@ function selfTest() {
         "dist/3d/colorado-startups-poster.jpg": sha256(crestPoster),
         "dist/favicons/photon-mountain/favicon.ico": sha256(photonFavicon),
         "dist/favicons/space-peak/favicon.ico": sha256(spaceFavicon),
+        "dist/crests/ascent/l0-trailhead.svg": sha256(ascentSvg),
       },
     };
     const photonFavDir = join(FAVICONS_OUT, "photon-mountain");
     const spaceFavDir = join(FAVICONS_OUT, "space-peak");
-    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT, THREED_OUT, photonFavDir, spaceFavDir]) mkdirSync(join(dir, d), { recursive: true });
+    for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT, THREED_OUT, photonFavDir, spaceFavDir, ASCENT_OUT]) mkdirSync(join(dir, d), { recursive: true });
     writeFileSync(join(dir, RIVE_OUT, "crest-master.riv"), riveBin);
     writeFileSync(join(dir, RIVE_OUT, "crest-master-poster.jpg"), rivePoster);
     writeFileSync(join(dir, RIVE_DATA_OUT, "crest-master.json"), riveJson);
@@ -213,6 +218,7 @@ function selfTest() {
     writeFileSync(join(dir, THREED_OUT, "colorado-startups-poster.jpg"), crestPoster);
     writeFileSync(join(dir, photonFavDir, "favicon.ico"), photonFavicon);
     writeFileSync(join(dir, spaceFavDir, "favicon.ico"), spaceFavicon);
+    writeFileSync(join(dir, ASCENT_OUT, "l0-trailhead.svg"), ascentSvg);
     const targets = Object.keys(mediaLock.files).map((p) => join(outDir(p), basename(p)));
     const badFaviconRejected = ["dist/favicons/../evil/favicon.ico", "dist/favicons/a/b/favicon.ico", "dist/favicons/favicon.ico"].every((badPath) => {
       try {
@@ -233,6 +239,7 @@ function selfTest() {
       outDir("dist/3d/colorado-startups-poster.jpg") === THREED_OUT &&
       outDir("dist/favicons/photon-mountain/favicon.ico") === photonFavDir &&
       outDir("dist/favicons/space-peak/favicon.ico") === spaceFavDir &&
+      outDir("dist/crests/ascent/l0-trailhead.svg") === ASCENT_OUT &&
       badFaviconRejected &&
       sizesFor("dist/rive/crest-master.riv", 600) === null &&
       sizesFor("dist/rive/crest-master-poster.jpg", 600) === null &&
@@ -244,6 +251,7 @@ function selfTest() {
       sizesFor("dist/3d/colorado-startups-poster.jpg", 600) === null &&
       sizesFor("dist/favicons/photon-mountain/favicon.ico", 48) === null &&
       sizesFor("dist/favicons/space-peak/favicon.ico", 48) === null &&
+      sizesFor("dist/crests/ascent/l0-trailhead.svg", 256) === null &&
       new Set(targets).size === targets.length &&
       checkFiles(mediaLock, dir).length === 0;
     rmSync(join(dir, OUT, sizeName("a.jpg", 960)));
