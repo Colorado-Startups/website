@@ -1,7 +1,7 @@
 // Founder ascent tiers (Brand Decision 131, Colorado-Startups/website#163)
 // and waitlist stage mapping. Kept runtime-agnostic so DOM tests and
 // WaitlistForm share the exact same tier definitions without raw dollars.
-import { fireRiveTrigger, setRiveBoolean } from "../media/rive-loader";
+import { fireRiveTrigger } from "../media/rive-loader";
 
 export type TierId = "L0" | "L1" | "L2" | "L3" | "L4" | "L5";
 export type ProgressionTrack = "revenue" | "capital";
@@ -20,6 +20,7 @@ export interface TierAscentPoint {
   x: number;
   y: number;
   elevation: string;
+  crest: string;
 }
 
 export const TIER_ORDER: readonly TierId[] = ["L0", "L1", "L2", "L3", "L4", "L5"];
@@ -34,12 +35,12 @@ export const TIER_SPECS: Record<TierId, TierSpec> = {
 };
 
 export const TIER_ASCENT: Record<TierId, TierAscentPoint> = {
-  L0: { index: 0, progress: 0, x: 84, y: 178, elevation: "5,280 ft" },
-  L1: { index: 1, progress: 0.2, x: 236, y: 154, elevation: "7,500 ft" },
-  L2: { index: 2, progress: 0.4, x: 396, y: 130, elevation: "9,800 ft" },
-  L3: { index: 3, progress: 0.6, x: 558, y: 102, elevation: "11,500 ft" },
-  L4: { index: 4, progress: 0.8, x: 720, y: 74, elevation: "12,800 ft" },
-  L5: { index: 5, progress: 1, x: 876, y: 42, elevation: "14,440 ft" },
+  L0: { index: 0, progress: 0, x: 84, y: 178, elevation: "5,280 ft", crest: "/art/brand/ascent/l0-trailhead.svg" },
+  L1: { index: 1, progress: 0.2, x: 236, y: 154, elevation: "7,500 ft", crest: "/art/brand/ascent/l1-foothills.svg" },
+  L2: { index: 2, progress: 0.4, x: 396, y: 130, elevation: "9,800 ft", crest: "/art/brand/ascent/l2-basecamp.svg" },
+  L3: { index: 3, progress: 0.6, x: 558, y: 102, elevation: "11,500 ft", crest: "/art/brand/ascent/l3-timberline.svg" },
+  L4: { index: 4, progress: 0.8, x: 720, y: 74, elevation: "12,800 ft", crest: "/art/brand/ascent/l4-alpine.svg" },
+  L5: { index: 5, progress: 1, x: 876, y: 42, elevation: "14,440 ft", crest: "/art/brand/ascent/l5-14er.svg" },
 };
 
 export function isTierId(value: string | null | undefined): value is TierId {
@@ -71,7 +72,8 @@ export function wireFounderLevels(root: Element | Document = document): { select
   const elevationEl = root.querySelector<Element>("[data-ascent-elevation]");
   const waypoints = [...root.querySelectorAll<Element>("[data-waypoint]")];
   const bgRive = root.querySelector<HTMLElement>('[data-ascent-rive] [data-rive-canvas], [data-rive-scene="hero-golden"]');
-  const crestRive = root.querySelector<HTMLElement>('[data-ascent-crest] [data-rive-canvas], [data-rive-scene="crest-master"]');
+  const crestWrap = root.querySelector<HTMLElement>("[data-ascent-crest]");
+  const crestImg = root.querySelector<HTMLImageElement>("[data-ascent-crest-img]");
 
   const sync = (animate = false) => {
     const info = TIER_SPECS[selectedTier];
@@ -103,10 +105,10 @@ export function wireFounderLevels(root: Element | Document = document): { select
         wp.setAttribute("data-state", state);
       }
     }
+    if (crestWrap) crestWrap.dataset.crestTier = selectedTier;
+    if (crestImg) crestImg.setAttribute("src", ascent.crest);
     if (animate) {
       fireRiveTrigger(bgRive, "replay");
-      fireRiveTrigger(crestRive, "replay");
-      setRiveBoolean(crestRive, "hover", selectedTier === "L5" || selectedTrack === "capital");
     }
   };
 

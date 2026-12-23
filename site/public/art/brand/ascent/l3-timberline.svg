@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="l3-title">
+  <title id="l3-title">L3 Timberline ascent crest badge</title>
+  <defs>
+    <linearGradient id="l3-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF3DD"/>
+      <stop offset="32%" stop-color="#FFD100"/>
+      <stop offset="72%" stop-color="#E0B800"/>
+      <stop offset="100%" stop-color="#9E8107"/>
+    </linearGradient>
+    <linearGradient id="l3-rim-inner" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9E8107"/>
+      <stop offset="50%" stop-color="#FFD100"/>
+      <stop offset="100%" stop-color="#FAF3DD"/>
+    </linearGradient>
+    <linearGradient id="l3-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DDFAFA"/>
+      <stop offset="54%" stop-color="#14DFE0"/>
+      <stop offset="100%" stop-color="#059394"/>
+    </linearGradient>
+    <linearGradient id="l3-sheen" x1="0" y1="0" x2="0.7" y2="0.8">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="l3-clip">
+      <path d="M 128 55 Q 150 57 170 67 L 171 123 Q 169 166 128 197 Q 87 166 85 123 L 86 67 Q 106 57 128 55 Z"/>
+    </clipPath>
+  </defs>
+
+  <path d="M 76 130 C 55 130 40 118 30 98 C 46 106 60 109 74 110 Z" fill="url(#l3-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 74 110 C 52 106 36 90 25 68 C 42 80 58 86 74 88 Z" fill="url(#l3-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 74 89 C 52 82 39 66 30 42 C 46 58 60 66 74 69 Z" fill="url(#l3-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 67 79 C 53 72 44 60 36 48" fill="none" stroke="#FAF3DD" stroke-width="2" stroke-linecap="round"/>
+
+  <path d="M 180 130 C 201 130 216 118 226 98 C 210 106 196 109 182 110 Z" fill="url(#l3-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 182 110 C 204 106 220 90 231 68 C 214 80 198 86 182 88 Z" fill="url(#l3-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 182 89 C 204 82 217 66 226 42 C 210 58 196 66 182 69 Z" fill="url(#l3-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 189 79 C 203 72 212 60 220 48" fill="none" stroke="#FAF3DD" stroke-width="2" stroke-linecap="round"/>
+
+  <path d="M 128 42 Q 156 44 182 58 L 184 126 Q 182 178 128 214 Q 74 178 72 126 L 74 58 Q 100 44 128 42 Z" fill="url(#l3-rim)" stroke="#001970" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 128 48 Q 153 50 176 62 L 178 124 Q 176 172 128 205 Q 80 172 78 124 L 80 62 Q 103 50 128 48 Z" fill="url(#l3-rim-inner)" stroke="#9E8107" stroke-width="1.5" stroke-linejoin="round"/>
+
+  <g clip-path="url(#l3-clip)">
+    <rect x="70" y="45" width="116" height="165" fill="url(#l3-sky)" stroke="none"/>
+    <path d="M 78 126 L 114 78 L 138 104 L 154 88 L 178 128 L 178 204 L 78 204 Z" fill="#E3E9ED" stroke="#001970" stroke-width="2.4" stroke-linejoin="round"/>
+    <polygon points="114,78 102,102 114,96 126,104" fill="#FFFFFF" stroke="none"/>
+
+    <rect x="82" y="150" width="92" height="54" fill="#067272" stroke="none"/>
+    <path d="M 80 156 Q 128 144 176 156" fill="none" stroke="#14DFE0" stroke-width="3"/>
+
+    <polygon points="102,106 91,126 96,126 88,142 94,142 86,156 118,156 110,142 116,142 108,126 113,126" fill="#067272" stroke="#001970" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="154,108 144,126 149,126 141,142 146,142 139,156 169,156 162,142 167,142 159,126 164,126" fill="#067272" stroke="#001970" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="128,94 115,118 121,118 111,136 118,136 108,156 148,156 138,136 145,136 135,118 141,118" fill="#059394" stroke="#001970" stroke-width="2.6" stroke-linejoin="round"/>
+
+    <path d="M 106 169 Q 128 164 150 169" fill="none" stroke="#DDFAFA" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M 114 179 Q 128 175 142 179" fill="none" stroke="#14DFE0" stroke-width="2.5" stroke-linecap="round"/>
+
+    <path d="M 86 67 Q 106 57 128 55 Q 134 55 140 56 L 106 142 L 85 123 Z" fill="url(#l3-sheen)" stroke="none"/>
+  </g>
+
+  <path d="M 128 55 Q 150 57 170 67 L 171 123 Q 169 166 128 197 Q 87 166 85 123 L 86 67 Q 106 57 128 55 Z" fill="none" stroke="#001970" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="128,205 134,213 128,221 122,213" fill="#14DFE0" stroke="#001970" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

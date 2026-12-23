@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="l2-title">
+  <title id="l2-title">L2 Basecamp ascent crest badge</title>
+  <defs>
+    <linearGradient id="l2-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF3DD"/>
+      <stop offset="32%" stop-color="#FFD100"/>
+      <stop offset="72%" stop-color="#E0B800"/>
+      <stop offset="100%" stop-color="#9E8107"/>
+    </linearGradient>
+    <linearGradient id="l2-rim-inner" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9E8107"/>
+      <stop offset="50%" stop-color="#FFD100"/>
+      <stop offset="100%" stop-color="#FAF3DD"/>
+    </linearGradient>
+    <linearGradient id="l2-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FEF0E9"/>
+      <stop offset="56%" stop-color="#FF9B5A"/>
+      <stop offset="100%" stop-color="#D26600"/>
+    </linearGradient>
+    <linearGradient id="l2-sheen" x1="0" y1="0" x2="0.7" y2="0.8">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="l2-clip">
+      <path d="M 128 55 Q 150 57 170 67 L 171 123 Q 169 166 128 197 Q 87 166 85 123 L 86 67 Q 106 57 128 55 Z"/>
+    </clipPath>
+  </defs>
+
+  <path d="M 74 114 C 54 112 40 99 30 78 C 46 88 60 91 74 92 Z" fill="url(#l2-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 74 94 C 54 88 43 72 34 48 C 48 64 62 72 74 74 Z" fill="url(#l2-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 67 84 C 55 78 46 66 40 54" fill="none" stroke="#FAF3DD" stroke-width="2" stroke-linecap="round"/>
+
+  <path d="M 182 114 C 202 112 216 99 226 78 C 210 88 196 91 182 92 Z" fill="url(#l2-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 182 94 C 202 88 213 72 222 48 C 208 64 194 72 182 74 Z" fill="url(#l2-rim)" stroke="#001970" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 189 84 C 201 78 210 66 216 54" fill="none" stroke="#FAF3DD" stroke-width="2" stroke-linecap="round"/>
+
+  <path d="M 128 42 Q 156 44 182 58 L 184 126 Q 182 178 128 214 Q 74 178 72 126 L 74 58 Q 100 44 128 42 Z" fill="url(#l2-rim)" stroke="#001970" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 128 48 Q 153 50 176 62 L 178 124 Q 176 172 128 205 Q 80 172 78 124 L 80 62 Q 103 50 128 48 Z" fill="url(#l2-rim-inner)" stroke="#9E8107" stroke-width="1.5" stroke-linejoin="round"/>
+
+  <g clip-path="url(#l2-clip)">
+    <rect x="70" y="45" width="116" height="165" fill="url(#l2-sky)" stroke="none"/>
+    <path d="M 78 134 L 106 94 L 128 116 L 150 90 L 178 132 L 178 204 L 78 204 Z" fill="#D26600" stroke="#001970" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M 78 156 Q 128 142 178 156 L 178 204 L 78 204 Z" fill="#9A4901" stroke="#001970" stroke-width="2.5" stroke-linejoin="round"/>
+
+    <line x1="128" y1="88" x2="128" y2="112" stroke="#001970" stroke-width="2.6" stroke-linecap="round"/>
+    <polygon points="128,89 144,95 128,101" fill="#FFD100" stroke="#001970" stroke-width="2.2" stroke-linejoin="round"/>
+
+    <polygon points="94,158 128,104 162,158" fill="#FAF3DD" stroke="#001970" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="128,104 162,158 142,158" fill="#FF9B5A" stroke="#001970" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="116,158 128,128 140,158" fill="#001970" stroke="#001970" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="128,136 135,149 128,158 121,149" fill="#FFD100" stroke="none"/>
+
+    <path d="M 102 172 Q 128 166 154 172" fill="none" stroke="#FFD100" stroke-width="2.6" stroke-linecap="round"/>
+
+    <path d="M 86 67 Q 106 57 128 55 Q 134 55 140 56 L 106 142 L 85 123 Z" fill="url(#l2-sheen)" stroke="none"/>
+  </g>
+
+  <path d="M 128 55 Q 150 57 170 67 L 171 123 Q 169 166 128 197 Q 87 166 85 123 L 86 67 Q 106 57 128 55 Z" fill="none" stroke="#001970" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="128,205 134,213 128,221 122,213" fill="#FF9B5A" stroke="#001970" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

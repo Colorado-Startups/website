@@ -1,8 +1,8 @@
 ---
 // FounderLevels: interactive sunlit Colorado 14er mountain ascent visual +
-// L0-L5 picker + resetting 30-day Community Karma ("Sparks") note
-// (Colorado-Startups/website#163, brand decision 131). Reuses the lazy
-// RiveCanvas runtime (hero-golden backdrop + crest-master medallion), degrades
+// L0-L5 ascent SVG crest badges (brand decisions 131 & 143) + resetting
+// 30-day Community Karma ("Sparks") note (Colorado-Startups/website#163).
+// Reuses the lazy RiveCanvas runtime for the hero-golden backdrop, degrades
 // cleanly to the sunlit SVG elevation profile under reduced motion and no-JS,
 // holds under 60 visible words on load, and uses a bundled external <script>.
 import { brandArt } from "../../art/art-assets";
@@ -10,7 +10,6 @@ import RiveCanvas from "../../media/RiveCanvas.astro";
 import { TIER_ASCENT, TIER_ORDER, TIER_SPECS } from "../founder-levels";
 
 const goldenBg = brandArt("brand/golden");
-const masterCrest = brandArt("brand/emblem-512");
 
 const waypoints = TIER_ORDER.map((id) => ({
   id,
@@ -128,27 +127,41 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
     </div>
 
     <div class="levels__tiers" role="group" aria-label="Founder ascent tiers">
-      <button type="button" class="tier-btn tier-btn--on" data-tier="L0" aria-pressed="true">L0 Trailhead</button>
-      <button type="button" class="tier-btn" data-tier="L1" aria-pressed="false">L1 Foothills</button>
-      <button type="button" class="tier-btn" data-tier="L2" aria-pressed="false">L2 Basecamp</button>
-      <button type="button" class="tier-btn" data-tier="L3" aria-pressed="false">L3 Timberline</button>
-      <button type="button" class="tier-btn" data-tier="L4" aria-pressed="false">L4 Alpine</button>
-      <button type="button" class="tier-btn" data-tier="L5" aria-pressed="false">L5 14er</button>
+      {
+        TIER_ORDER.map((id) => (
+          <button
+            type="button"
+            class:list={["tier-btn", id === "L0" && "tier-btn--on"]}
+            data-tier={id}
+            aria-pressed={id === "L0" ? "true" : "false"}
+          >
+            <img
+              class="tier-btn__badge"
+              src={TIER_ASCENT[id].crest}
+              alt=""
+              width="28"
+              height="28"
+              loading="lazy"
+              decoding="async"
+              aria-hidden="true"
+            />
+            <span>{id} {TIER_SPECS[id].name}</span>
+          </button>
+        ))
+      }
     </div>
 
     <div class="panel levels__readout" data-level-readout>
-      <div class="levels__crest-wrap" data-ascent-crest aria-hidden="true">
-        <RiveCanvas
-          scene="crest-master"
-          decorative
-          fit="contain"
-          width={52}
-          height={52}
-          posterLoading="lazy"
-          posterSrc={masterCrest?.src}
-          posterSrcset={masterCrest?.srcset}
-          posterSizes="52px"
-          class="ascent__crest-rive"
+      <div class="levels__crest-wrap" data-ascent-crest data-crest-tier="L0" aria-hidden="true">
+        <img
+          class="ascent__crest-badge"
+          data-ascent-crest-img
+          src={TIER_ASCENT.L0.crest}
+          alt=""
+          width="64"
+          height="64"
+          loading="lazy"
+          decoding="async"
         />
       </div>
       <div class="levels__meta">
@@ -403,6 +416,18 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
       background-color 160ms ease-out,
       border-color 160ms ease-out;
   }
+  .tier-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+  }
+  .tier-btn__badge {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+  }
   .pill--on,
   .tier-btn--on {
     background: var(--c-accent);
@@ -437,19 +462,27 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
     flex: none;
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--c-molten);
+    width: 76px;
+    height: 76px;
+    padding: 4px;
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 40%, var(--c-stone-edge));
     box-shadow:
-      0 0 0 var(--line-bold) var(--c-accent),
-      0 4px 12px rgb(0 25 112 / 0.12);
+      inset 0 var(--line-hair) 0 var(--c-ground),
+      0 4px 12px rgb(0 25 112 / 0.1);
   }
-  .levels__crest-wrap > :global(.ascent__crest-rive) {
+  .levels__crest-wrap[data-crest-tier="L5"] {
+    border-color: var(--c-accent-ledge);
+    box-shadow:
+      0 0 0 var(--line-hair) var(--c-accent),
+      0 4px 14px rgb(0 25 112 / 0.14);
+  }
+  .ascent__crest-badge {
     display: block;
-    width: 52px;
-    height: 52px;
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
   }
   .levels__meta {
     flex: 1 1 16rem;
@@ -482,6 +515,16 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
   @media (max-width: 520px) {
     .levels__tiers {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tier-btn {
+      gap: var(--s-1);
+      padding: var(--s-2);
+      font-size: var(--t-step--1);
+      white-space: nowrap;
+    }
+    .tier-btn__badge {
+      width: 24px;
+      height: 24px;
     }
   }
 </style>

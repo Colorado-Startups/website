@@ -50,6 +50,11 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["guides"], picture: "Two founders plan a route on a picture map, in a study above Denver and the Front Range.", made: TEXT_TO_IMAGE },
   { names: ["stone"], picture: "A warm sandstone tile. The page backgrounds' three texture tiles are made from it.", made: TEXT_TO_IMAGE },
   { names: ["emblem-512"], picture: "The crest: the shield as a winged crest in royal-blue enamel and gold.", made: SHIELD_EDIT },
+  {
+    names: ["l0-trailhead", "l1-foothills", "l2-basecamp", "l3-timberline", "l4-alpine", "l5-14er"],
+    picture: "Founder ascent crest badges (L0 Trailhead through L5 14er): six vector shields with progressive feather wings and Colorado Prism hues.",
+    made: "Hand-authored vector SVGs (CC0-1.0, brand decisions 131 and 143).",
+  },
   { names: ["favicon", "apple-touch-icon", "icon-192", "icon-512"], picture: "The site icon: a flat navy winged shield mark on white.", made: SHIELD_EDIT },
   { names: ["photon-mountain-512"], picture: "Photon Mountain's crest: a white-and-gold light dragon on a violet shield.", made: CREST_EDIT },
   { names: ["space-peak-512"], picture: "Space Peak's crest: a golden eagle under a white star on a pink granite shield.", made: CREST_EDIT },
