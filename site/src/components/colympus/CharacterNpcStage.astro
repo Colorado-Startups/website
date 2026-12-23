@@ -59,7 +59,11 @@ const {
 } = Astro.props;
 
 const SAFE_POSTER_SRC_RE = /^\/art\/[A-Za-z0-9._\-\/]+$/;
-const safePosterSrc = posterMode === "css" && SAFE_POSTER_SRC_RE.test(posterSrc) ? posterSrc : "";
+const hasDotDotSegment = (src: string) => src.split("/").includes("..");
+const safePosterSrc =
+  posterMode === "css" && SAFE_POSTER_SRC_RE.test(posterSrc) && !hasDotDotSegment(posterSrc)
+    ? posterSrc
+    : "";
 if (posterMode === "css" && !safePosterSrc) {
   throw new Error(`Invalid posterSrc for posterMode="css": ${posterSrc}`);
 }
@@ -361,8 +365,9 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     inline-size: min(16rem, 75%);
     block-size: 92%;
     background-image: var(--npc-poster-url);
-    background-size: cover;
-    background-position: center top;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
   }
 
   .npc-stage__fallback--medallion {
@@ -373,6 +378,11 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     border-radius: 50%;
     object-fit: cover;
     box-shadow: 0 0 0 var(--line-bold) var(--c-accent), var(--sh-glow);
+  }
+
+  .npc-stage__fallback--css.npc-stage__fallback--medallion {
+    background-size: cover;
+    background-position: center;
   }
 
   .npc-stage__actor[data-npc3d-ready="true"] .npc-stage__canvas {

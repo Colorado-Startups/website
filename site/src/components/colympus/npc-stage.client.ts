@@ -102,6 +102,7 @@ export function initCharacterNpcs(
   const pausedStages = new Set<HTMLElement>();
   const pauseButtons: HTMLButtonElement[] = [];
   const stageToContainer = new Map<Element, HTMLElement>();
+  let mountQueue: Promise<void> = Promise.resolve();
   let disposed = false;
 
   const touchStage = (stage: HTMLElement) => {
@@ -165,29 +166,47 @@ export function initCharacterNpcs(
   const bootStage = async (stage: HTMLElement) => {
     if (disposed || reduceMotion || loadingStages.has(stage) || controllers.has(stage)) return;
     const modelUrl = stage.dataset.npcModel;
-    const canvas =
+    if (!modelUrl) return;
+    const hasCanvas = Boolean(
       stage.querySelector<HTMLCanvasElement>("canvas.npc-stage__canvas") ??
-      stage.querySelector<HTMLCanvasElement>("canvas");
-    if (!modelUrl || !canvas) return;
+        stage.querySelector<HTMLCanvasElement>("canvas"),
+    );
+    if (!hasCanvas) return;
 
-    enforcePoolCap(stage);
     loadingStages.add(stage);
     try {
       const mod = await loadStage3D();
       if (disposed || reduceMotion) return;
-      const ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
-      const superseded =
-        (!visibleStages.has(stage) || pausedStages.has(stage)) &&
-        controllers.size >= maxActiveContexts;
-      if (disposed || reduceMotion || superseded) {
-        ctrl.dispose();
-        delete stage.dataset.npc3dReady;
-        replaceCanvas(stage);
-        return;
-      }
-      enforcePoolCap(stage);
-      ctrl.setVisible(visibleStages.has(stage) && !pausedStages.has(stage));
-      controllers.set(stage, ctrl);
+
+      const task = mountQueue.then(async () => {
+        if (disposed || reduceMotion || controllers.has(stage)) return;
+        const skippedBeforeMount =
+          (!visibleStages.has(stage) || pausedStages.has(stage)) &&
+          controllers.size >= maxActiveContexts;
+        if (skippedBeforeMount) return;
+
+        const canvas =
+          stage.querySelector<HTMLCanvasElement>("canvas.npc-stage__canvas") ??
+          stage.querySelector<HTMLCanvasElement>("canvas");
+        if (!canvas) return;
+
+        enforcePoolCap(stage);
+        const ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
+        const superseded =
+          (!visibleStages.has(stage) || pausedStages.has(stage)) &&
+          controllers.size >= maxActiveContexts;
+        if (disposed || reduceMotion || superseded) {
+          ctrl.dispose();
+          delete stage.dataset.npc3dReady;
+          replaceCanvas(stage);
+          return;
+        }
+        enforcePoolCap(stage);
+        ctrl.setVisible(visibleStages.has(stage) && !pausedStages.has(stage));
+        controllers.set(stage, ctrl);
+      });
+      mountQueue = task.catch(() => undefined);
+      await task;
     } catch {
       observer?.unobserve(stage);
       if (!disposed) {

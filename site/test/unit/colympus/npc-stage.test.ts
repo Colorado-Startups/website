@@ -583,7 +583,7 @@ describe("initCharacterNpcs", () => {
     dispose();
   });
 
-  it("disposes superseded off-screen or paused stages that resolve after pool fills", async () => {
+  it("serializes simultaneous mounts so concurrent mounted plus mounting WebGL contexts never exceed 2", async () => {
     const { document, stages, pauseBtns } = makeMultiDom([
       { slug: "s1", instanceId: "s1" },
       { slug: "s2", instanceId: "s2" },
@@ -600,8 +600,31 @@ describe("initCharacterNpcs", () => {
       }) => void
     >();
     const active = new Set<HTMLElement>();
-    const disposedLate = new Map<HTMLElement, ReturnType<typeof vi.fn>>();
+    const inFlight = new Set<HTMLElement>();
+    const mountCalls: HTMLElement[] = [];
+    let peakContexts = 0;
     let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const recordPeak = () => {
+      peakContexts = Math.max(peakContexts, active.size + inFlight.size);
+    };
+
+    const resolveStage = (s: HTMLElement) => {
+      const resolve = resolvers.get(s);
+      expect(resolve).toBeDefined();
+      inFlight.delete(s);
+      s.dataset.npc3dReady = "true";
+      active.add(s);
+      recordPeak();
+      resolve!({
+        setPointer: vi.fn(),
+        celebrate: vi.fn(),
+        setVisible: vi.fn(),
+        dispose: () => {
+          active.delete(s);
+        },
+      });
+    };
 
     const dispose = initCharacterNpcs(document, {
       matchMedia: () => ({ matches: false }),
@@ -611,44 +634,113 @@ describe("initCharacterNpcs", () => {
         return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
       },
       loadStage3D: vi.fn(async () => ({
-        mountNpcStage3D: (el: HTMLElement) =>
-          new Promise<{
+        mountNpcStage3D: (el: HTMLElement) => {
+          mountCalls.push(el);
+          inFlight.add(el);
+          recordPeak();
+          return new Promise<{
             setPointer: () => void;
             celebrate: () => void;
             setVisible: (v: boolean) => void;
             dispose: () => void;
           }>((resolve) => {
             resolvers.set(el, resolve);
-          }),
+          });
+        },
       })),
     });
 
+    // All 3 intersect simultaneously: only s1 starts mounting first.
     observerCb!([
       { target: stages[0]!, isIntersecting: true },
       { target: stages[1]!, isIntersecting: true },
       { target: stages[2]!, isIntersecting: true },
     ]);
     await flushMicrotasks(4);
+    expect(mountCalls).toEqual([stages[0]!]);
+    expect(active.size + inFlight.size).toBe(1);
 
-    // Pause s3 before it resolves, and let s1 and s2 fill the pool first.
+    // Pause s3 while queued: once s1 and s2 fill the pool, s3 is skipped without mounting.
     pauseBtns[2]!.click();
-    for (const s of [stages[0]!, stages[1]!, stages[2]!]) {
-      const disposeFn = vi.fn(() => active.delete(s));
-      disposedLate.set(s, disposeFn);
-      s.dataset.npc3dReady = "true";
-      active.add(s);
-      resolvers.get(s)!({
-        setPointer: vi.fn(),
-        celebrate: vi.fn(),
-        setVisible: vi.fn(),
-        dispose: disposeFn,
-      });
-      await flushMicrotasks(4);
-    }
 
-    expect(disposedLate.get(stages[2]!)!).toHaveBeenCalledTimes(1);
-    expect(stages[2]!.dataset.npc3dReady).toBeUndefined();
+    resolveStage(stages[0]!);
+    await flushMicrotasks(6);
+    expect(mountCalls).toEqual([stages[0]!, stages[1]!]);
+    expect(active.size + inFlight.size).toBe(2);
+
+    resolveStage(stages[1]!);
+    await flushMicrotasks(6);
+    expect(mountCalls).toEqual([stages[0]!, stages[1]!]);
     expect(active.size).toBe(2);
+    expect(peakContexts).toBe(2);
+
+    // Unpause s3: s1 is evicted BEFORE s3 calls mountNpcStage3D, keeping peak at 2.
+    pauseBtns[2]!.click();
+    await flushMicrotasks(6);
+    expect(mountCalls).toEqual([stages[0]!, stages[1]!, stages[2]!]);
+    expect(active.has(stages[0]!)).toBe(false);
+    expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
+    expect(active.size + inFlight.size).toBe(2);
+    expect(peakContexts).toBe(2);
+
+    resolveStage(stages[2]!);
+    await flushMicrotasks(6);
+    expect(active.size).toBe(2);
+    expect(peakContexts).toBe(2);
+
+    dispose();
+  });
+
+  it("does not evict active stages if loadStage3D fails for an incoming stage", async () => {
+    const { document, stages } = makeMultiDom([
+      { slug: "s1", instanceId: "s1" },
+      { slug: "s2", instanceId: "s2" },
+      { slug: "s3", instanceId: "s3" },
+    ]);
+
+    const active = new Set<HTMLElement>();
+    let calls = 0;
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => {
+        calls += 1;
+        if (calls === 3) throw new Error("chunk fetch failed");
+        return {
+          mountNpcStage3D: async (el: HTMLElement) => {
+            el.dataset.npc3dReady = "true";
+            active.add(el);
+            return {
+              setPointer: vi.fn(),
+              celebrate: vi.fn(),
+              setVisible: vi.fn(),
+              dispose: () => {
+                active.delete(el);
+              },
+            };
+          },
+        };
+      }),
+    });
+
+    observerCb!([{ target: stages[0]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    observerCb!([{ target: stages[1]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    expect(active.size).toBe(2);
+
+    observerCb!([{ target: stages[2]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    expect(active.size).toBe(2);
+    expect(active.has(stages[0]!)).toBe(true);
+    expect(active.has(stages[1]!)).toBe(true);
+    expect(stages[2]!.dataset.npc3dError).toBe("true");
 
     dispose();
   });
@@ -664,6 +756,7 @@ describe("CharacterNpcStage component and runtime contracts", () => {
     expect(astroSource).toContain("data-npc-instance={id}");
     expect(astroSource).toContain('posterMode?: "img" | "css";');
     expect(astroSource).toContain("SAFE_POSTER_SRC_RE = /^\\/art\\/[A-Za-z0-9._\\-\\/]+$/;");
+    expect(astroSource).toContain('src.split("/").includes("..")');
     expect(astroSource).toContain('<slot name="quest-body" />');
     expect(astroSource).toContain('<slot name="quest-inline" />');
     expect(astroSource).toContain("inlinePanel?: boolean;");
@@ -671,6 +764,9 @@ describe("CharacterNpcStage component and runtime contracts", () => {
     expect(astroSource).toContain("overscroll-behavior: contain;");
     expect(astroSource).toContain("overflow: hidden;");
     expect(astroSource).toContain("background-image: var(--npc-poster-url);");
+    expect(astroSource).toContain("background-size: contain;");
+    expect(astroSource).toContain("background-repeat: no-repeat;");
+    expect(astroSource).toContain(".npc-stage__fallback--css.npc-stage__fallback--medallion");
 
     const cssBranchMatch = astroSource.match(
       /posterMode === "css" \? \(([\s\S]*?)\) : \(/,
