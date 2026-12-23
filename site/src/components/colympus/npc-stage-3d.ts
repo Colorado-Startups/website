@@ -344,6 +344,9 @@ export async function mountNpcStage3D(
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    if (!disposed && !contextLost && !rafId) {
+      renderer.render(scene, camera);
+    }
   };
 
   const renderFrame = (nowMs: number) => {

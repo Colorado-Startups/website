@@ -67,6 +67,7 @@ describe("/linken-app/", () => {
     expect(pauseBtn!.parentElement).toBe(npc);
     expect(pauseBtn!.closest("a")).toBeNull();
     expect(pauseBtn!.getAttribute("aria-pressed")).toBe("false");
+    expect(pauseBtn!.hasAttribute("hidden")).toBe(true);
     expect(text(pauseBtn)).toBe("Pause motion");
 
     const dialog = npc!.querySelector<HTMLDialogElement>("dialog[data-npc-dialog]");

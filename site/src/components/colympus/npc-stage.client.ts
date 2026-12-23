@@ -305,6 +305,11 @@ export function initCharacterNpcs(
       }
       trackTarget.removeEventListener("pointermove", handlePointerMove);
       trackTarget.removeEventListener("pointerleave", handlePointerLeave);
+      if (pauseBtn) {
+        pauseBtn.setAttribute("aria-pressed", "false");
+        pauseBtn.textContent = "Pause motion";
+        pauseBtn.hidden = true;
+      }
       if (stage) pausedStages.delete(stage);
       delete npc.dataset.npcPaused;
       delete npc.dataset.npcInit;

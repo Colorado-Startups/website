@@ -252,11 +252,16 @@ describe("initCharacterNpcs", () => {
     expect(pauseBtn.textContent).toBe("Pause motion");
     expect(setVisible).toHaveBeenLastCalledWith(true);
 
-    // dispose() removes pause listener and clears paused state.
+    // dispose() removes pause listener, clears paused state, and resets button UI.
     pauseBtn.click();
     expect(npc.dataset.npcPaused).toBe("true");
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(pauseBtn.textContent).toBe("Resume motion");
     dispose();
     expect(npc.dataset.npcPaused).toBeUndefined();
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(pauseBtn.textContent).toBe("Pause motion");
+    expect(pauseBtn.hidden).toBe(true);
     pauseBtn.click();
     expect(npc.dataset.npcPaused).toBeUndefined();
   });

@@ -123,6 +123,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     class="npc-stage__pause"
     data-npc-pause
     aria-pressed="false"
+    hidden
   >
     Pause motion
   </button>
@@ -238,13 +239,9 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .npc-stage__quest-mark {
+    .npc-stage[data-npc-init="true"]:not([data-npc-paused="true"]) .npc-stage__quest-mark {
       animation: npc-quest-bob 2.1s ease-in-out infinite;
     }
-  }
-
-  .npc-stage[data-npc-paused="true"] .npc-stage__quest-mark {
-    animation: none;
   }
 
   .npc-stage__pause {
