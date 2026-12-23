@@ -131,8 +131,8 @@ def _check_buffer_view(views, buffers, bin_len, idx, label, required_exts=None, 
             raise BadGlb(f"{label}: EXT_meshopt_compression INDICES view {idx} byteStride {mstride} must be 2 or 4")
         if mmode == "TRIANGLES" and (mcount % 3 != 0 or mstride not in (2, 4)):
             raise BadGlb(f"{label}: EXT_meshopt_compression TRIANGLES view {idx} invalid count/stride")
-        if mcount * mstride > blen:
-            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} decoded size {mcount * mstride} exceeds bufferView byteLength {blen}")
+        if mcount * mstride != blen:
+            raise BadGlb(f"{label}: EXT_meshopt_compression view {idx} decoded size {mcount * mstride} does not match bufferView byteLength {blen}")
         return
     buf_idx = v.get("buffer", 0)
     if not _is_int(buf_idx) or buf_idx != 0:
@@ -258,7 +258,7 @@ def check_file(path, rel=None):
             joint_names = set()
             for si in bound_skin_indices:
                 for ji in skins[si].get("joints", []):
-                    if _is_int(ji) and 0 <= ji < len(nodes):
+                    if _is_int(ji) and ji in seen_nodes and 0 <= ji < len(nodes):
                         joint_names.add(str(nodes[ji].get("name", "")))
             missing = []
             for bone in REQUIRED_BONES:
@@ -327,9 +327,12 @@ def _base_doc(meshopt=False, rigged=False, extra=None):
     }
     if rigged:
         nodes[0]["skin"] = 0
+        joint_indices = []
         for i, b in enumerate(REQUIRED_BONES):
+            joint_indices.append(len(nodes))
             nodes.append({"name": f"mixamorig:{b}"})
-        doc["skins"] = [{"joints": list(range(1, 1 + len(REQUIRED_BONES)))}]
+        doc["scenes"][0]["nodes"].extend(joint_indices)
+        doc["skins"] = [{"joints": joint_indices}]
     if extra:
         extra(doc)
     return _build_glb(doc, bin_bytes)
@@ -357,6 +360,12 @@ def self_test():
     def unbound_skin(d):
         del d["nodes"][0]["skin"]
 
+    def undersized_meshopt(d):
+        d["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["count"] = 2
+
+    def off_scene_joints(d):
+        d["scenes"][0]["nodes"] = [0]
+
     cases = [
         ("clean uncompressed crest", "site/public/art/brand/3d/test.glb", _base_doc(), False),
         ("clean EXT_meshopt_compression character", "site/public/art/quests/test.glb", _base_doc(meshopt=True, rigged=True), False),
@@ -366,8 +375,10 @@ def self_test():
         ("missing Mixamo bone", "site/public/art/quests/nobone.glb", _base_doc(rigged=True, extra=missing_bone), True),
         ("meshopt bufferView outside BIN", "site/public/art/quests/oob.glb", _base_doc(meshopt=True, rigged=True, extra=bad_meshopt_offset), True),
         ("empty meshopt stream", "site/public/art/quests/empty.glb", _base_doc(meshopt=True, rigged=True, extra=empty_meshopt), True),
+        ("undersized meshopt view", "site/public/art/quests/short.glb", _base_doc(meshopt=True, rigged=True, extra=undersized_meshopt), True),
         ("accessor bufferView out of range", "site/public/art/quests/badacc.glb", _base_doc(rigged=True, extra=oob_accessor_view), True),
         ("unbound character skin", "site/public/art/quests/unbound.glb", _base_doc(rigged=True, extra=unbound_skin), True),
+        ("off-scene character joints", "site/public/art/quests/detached.glb", _base_doc(rigged=True, extra=off_scene_joints), True),
         ("oversized character GLB", "site/public/art/quests/big.glb", _base_doc(rigged=True, extra=lambda d: d.update({"pad": "x" * (CHARACTER_MAX_BYTES + 10)})), True),
     ]
     errors = []
