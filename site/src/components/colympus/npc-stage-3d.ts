@@ -2,13 +2,10 @@
 // Kept strictly out of up-front JS bundles via dynamic import() in
 // npc-stage.client.ts. Held IK props live in the modular npc-props.ts registry.
 import {
-  ACESFilmicToneMapping,
   AnimationMixer,
   Box3,
   CanvasTexture,
-  DirectionalLight,
   Group,
-  HemisphereLight,
   Mesh,
   MeshBasicMaterial,
   Object3D,
@@ -18,13 +15,18 @@ import {
   Scene,
   SkinnedMesh,
   SRGBColorSpace,
-  TextureLoader,
   Vector3,
-  WebGLRenderer,
 } from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import {
+  addSunlitLightingRig,
+  createStageGLTFLoader,
+  createStageLifecycle,
+  createStageRenderer,
+  disposeMaterial,
+  disposeObject,
+  findHipsBone,
+} from "../../lib/three/stage-shared";
 import {
   createNpcPropRig,
   isNpcPropId,
@@ -39,12 +41,13 @@ export interface NpcStage3DController {
   dispose(): void;
 }
 
-const MAX_PIXEL_RATIO = 2;
 const TARGET_HEIGHT = 1.9;
 const CAMERA_FOV = 32;
 const MAX_YAW_OFFSET = 0.28;
 const MAX_PITCH_OFFSET = 0.06;
 const CELEBRATE_DURATION = 0.55;
+const DEFAULT_WIDTH = 360;
+const DEFAULT_HEIGHT = 420;
 
 function createContactShadowTexture(): CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -69,33 +72,6 @@ function createContactShadowTexture(): CanvasTexture | null {
   return texture;
 }
 
-function disposeMaterial(material: { dispose(): void }): void {
-  for (const value of Object.values(material)) {
-    const tex = value as { isTexture?: boolean; dispose?: () => void } | null | undefined;
-    if (tex?.isTexture && typeof tex.dispose === "function") {
-      tex.dispose();
-    }
-  }
-  material.dispose();
-}
-
-function disposeObject(root: Object3D): void {
-  root.traverse((obj) => {
-    const mesh = obj as {
-      geometry?: { dispose(): void };
-      material?: { dispose(): void } | Array<{ dispose(): void }>;
-      skeleton?: { dispose(): void };
-    };
-    mesh.skeleton?.dispose?.();
-    mesh.geometry?.dispose();
-    if (Array.isArray(mesh.material)) {
-      for (const m of mesh.material) disposeMaterial(m);
-    } else if (mesh.material) {
-      disposeMaterial(mesh.material);
-    }
-  });
-}
-
 function parseFiniteAttr(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === "") return fallback;
   const n = Number(value);
@@ -111,10 +87,6 @@ function findBone(root: Object3D, pattern: RegExp): Object3D | null {
     }
   });
   return found;
-}
-
-function findHipsBone(root: Object3D): Object3D | null {
-  return findBone(root, /hips$|mixamorig:?hips/i);
 }
 
 function findFirstSkinnedMesh(root: Object3D): SkinnedMesh | null {
@@ -161,20 +133,13 @@ export async function mountNpcStage3D(
   canvas: HTMLCanvasElement,
   modelUrl: string,
 ): Promise<NpcStage3DController> {
-  const width = Math.max(1, Math.round(canvas.clientWidth || container.clientWidth || 360));
-  const height = Math.max(1, Math.round(canvas.clientHeight || container.clientHeight || 420));
-
-  const renderer = new WebGLRenderer({
+  const { renderer, width, height } = createStageRenderer({
     canvas,
-    alpha: true,
-    antialias: true,
-    powerPreference: "high-performance",
+    container,
+    defaultWidth: DEFAULT_WIDTH,
+    defaultHeight: DEFAULT_HEIGHT,
+    exposure: 1.12,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
-  renderer.setSize(width, height, false);
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
 
   const scene = new Scene();
   const baseYaw = parseFiniteAttr(container.dataset.npcYaw, 0);
@@ -187,20 +152,20 @@ export async function mountNpcStage3D(
   camera.lookAt(0, lookY, 0);
 
   // Sunlit Colorado lighting rig matching the light-mode website ground.
-  const hemi = new HemisphereLight(0xf0f7ff, 0xf8eed4, 1.45);
-  scene.add(hemi);
-
-  const keyLight = new DirectionalLight(0xfff9ea, 1.9);
-  keyLight.position.set(2.2, 3.6, 3.4);
-  scene.add(keyLight);
-
-  const rimLight = new DirectionalLight(0xffd100, 0.9);
-  rimLight.position.set(-2.6, 2.4, -2.0);
-  scene.add(rimLight);
-
-  const fillLight = new DirectionalLight(0xd9e8fc, 0.65);
-  fillLight.position.set(-2.0, 1.4, 2.2);
-  scene.add(fillLight);
+  addSunlitLightingRig(scene, {
+    hemiSky: 0xf0f7ff,
+    hemiGround: 0xf8eed4,
+    hemiIntensity: 1.45,
+    keyColor: 0xfff9ea,
+    keyIntensity: 1.9,
+    keyPos: [2.2, 3.6, 3.4],
+    rimColor: 0xffd100,
+    rimIntensity: 0.9,
+    rimPos: [-2.6, 2.4, -2.0],
+    fillColor: 0xd9e8fc,
+    fillIntensity: 0.65,
+    fillPos: [-2.0, 1.4, 2.2],
+  });
 
   const pivot = new Group();
   pivot.rotation.y = baseYaw;
@@ -221,11 +186,6 @@ export async function mountNpcStage3D(
   scene.add(shadowMesh);
 
   let disposed = false;
-  let contextLost = false;
-  let visible = true;
-  let docVisible = typeof document === "undefined" ? true : !document.hidden;
-  let rafId = 0;
-  let lastMs = performance.now();
   let elapsed = 0;
   let targetYaw = baseYaw;
   let targetPitch = 0;
@@ -241,22 +201,7 @@ export async function mountNpcStage3D(
   const propAttr = container.dataset.npcProp;
   const propId = isNpcPropId(propAttr) ? propAttr : null;
 
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  // Use HTMLImageElement-backed TextureLoader instead of ImageBitmapLoader so
-  // embedded GLB textures decode via img-src blob: without fetch(blob:) against
-  // connect-src 'self'.
-  loader.register((parser) => {
-    const textureLoader = new TextureLoader(parser.options.manager);
-    return {
-      name: "cs-csp-texture",
-      loadTexture(textureIndex: number) {
-        const textureDef = parser.json.textures?.[textureIndex];
-        if (!textureDef || textureDef.source === undefined) return null;
-        return parser.loadTextureImage(textureIndex, textureDef.source, textureLoader);
-      },
-    };
-  });
+  const loader = createStageGLTFLoader();
 
   let gltf;
   try {
@@ -340,111 +285,6 @@ export async function mountNpcStage3D(
     modelRoot.position.y -= posedBounds.min.y;
   }
 
-  const resize = () => {
-    const w = Math.max(1, Math.round(canvas.clientWidth || container.clientWidth || width));
-    const h = Math.max(1, Math.round(canvas.clientHeight || container.clientHeight || height));
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    if (!disposed && !contextLost && !rafId) {
-      renderer.render(scene, camera);
-    }
-  };
-
-  const renderFrame = (nowMs: number) => {
-    if (disposed || contextLost || !visible || !docVisible) {
-      rafId = 0;
-      return;
-    }
-    const dt = Math.min(0.05, Math.max(0, (nowMs - lastMs) / 1000));
-    lastMs = nowMs;
-    elapsed += dt;
-
-    let hopY = 0;
-    let celebrateEnergy = 0;
-    let celebrateScale = 1;
-    if (celebrateTimer > 0) {
-      celebrateTimer = Math.max(0, celebrateTimer - dt);
-      const p = 1 - celebrateTimer / CELEBRATE_DURATION;
-      celebrateEnergy = Math.sin(p * Math.PI);
-      hopY += celebrateEnergy * 0.14;
-      celebrateScale = 1 + celebrateEnergy * 0.04;
-    }
-
-    const lerp = Math.min(1, dt * 7.5);
-    pivot.rotation.y += (targetYaw - pivot.rotation.y) * lerp;
-    pivot.rotation.x += (targetPitch - pivot.rotation.x) * lerp;
-    pivot.position.y = hopY;
-    pivot.scale.setScalar(celebrateScale);
-
-    if (propRig && modelRoot) {
-      propRig.update({
-        t: elapsed,
-        celebrateEnergy,
-        scale,
-        bones,
-        bindQuats,
-        bindHipsPos,
-        pivot,
-        modelRoot,
-        scene,
-      });
-    } else if (mixer) {
-      mixer.update(dt);
-      if (hipsBone && hipsRestCaptured) {
-        hipsBone.position.x = hipsRestX;
-        hipsBone.position.z = hipsRestZ;
-      }
-    } else {
-      pivot.position.y += Math.sin(elapsed * 2.4) * 0.018;
-      pivot.rotation.z = Math.sin(elapsed * 1.4) * 0.018;
-    }
-
-    const shadowScale = Math.max(0.76, 1 - hopY * 0.9) + Math.sin(elapsed * 3.1) * 0.025;
-    shadowMesh.scale.setScalar(shadowScale);
-    shadowMat.opacity = (shadowTexture ? 0.82 : 0) * Math.max(0.55, 1 - hopY * 1.8);
-
-    renderer.render(scene, camera);
-    rafId = window.requestAnimationFrame(renderFrame);
-  };
-
-  const startLoop = () => {
-    if (disposed || contextLost || !visible || !docVisible || rafId) return;
-    lastMs = performance.now();
-    rafId = window.requestAnimationFrame(renderFrame);
-  };
-
-  const stopLoop = () => {
-    if (!rafId) return;
-    window.cancelAnimationFrame(rafId);
-    rafId = 0;
-  };
-
-  const onVisibilityChange = () => {
-    docVisible = !document.hidden;
-    if (docVisible) startLoop();
-    else stopLoop();
-  };
-
-  const onContextLost = (event: Event) => {
-    event.preventDefault();
-    contextLost = true;
-    stopLoop();
-    delete container.dataset.npc3dReady;
-    container.dataset.npc3dError = "true";
-  };
-
-  if (typeof document !== "undefined") {
-    document.addEventListener("visibilitychange", onVisibilityChange);
-  }
-  canvas.addEventListener("webglcontextlost", onContextLost);
-
-  let resizeObserver: ResizeObserver | null = null;
-  if (typeof ResizeObserver === "function") {
-    resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
-  }
-
   if (propRig && modelRoot) {
     propRig.update({
       t: 0,
@@ -458,10 +298,67 @@ export async function mountNpcStage3D(
       scene,
     });
   }
-  renderer.render(scene, camera);
-  delete container.dataset.npc3dError;
-  container.dataset.npc3dReady = "true";
-  startLoop();
+
+  const lifecycle = createStageLifecycle({
+    container,
+    canvas,
+    renderer,
+    camera,
+    fallbackWidth: width,
+    fallbackHeight: height,
+    readyAttr: "npc3dReady",
+    errorAttr: "npc3dError",
+    onRenderOnce: () => renderer.render(scene, camera),
+    onFrame: (dt) => {
+      elapsed += dt;
+
+      let hopY = 0;
+      let celebrateEnergy = 0;
+      let celebrateScale = 1;
+      if (celebrateTimer > 0) {
+        celebrateTimer = Math.max(0, celebrateTimer - dt);
+        const p = 1 - celebrateTimer / CELEBRATE_DURATION;
+        celebrateEnergy = Math.sin(p * Math.PI);
+        hopY += celebrateEnergy * 0.14;
+        celebrateScale = 1 + celebrateEnergy * 0.04;
+      }
+
+      const lerp = Math.min(1, dt * 7.5);
+      pivot.rotation.y += (targetYaw - pivot.rotation.y) * lerp;
+      pivot.rotation.x += (targetPitch - pivot.rotation.x) * lerp;
+      pivot.position.y = hopY;
+      pivot.scale.setScalar(celebrateScale);
+
+      if (propRig && modelRoot) {
+        propRig.update({
+          t: elapsed,
+          celebrateEnergy,
+          scale,
+          bones,
+          bindQuats,
+          bindHipsPos,
+          pivot,
+          modelRoot,
+          scene,
+        });
+      } else if (mixer) {
+        mixer.update(dt);
+        if (hipsBone && hipsRestCaptured) {
+          hipsBone.position.x = hipsRestX;
+          hipsBone.position.z = hipsRestZ;
+        }
+      } else {
+        pivot.position.y += Math.sin(elapsed * 2.4) * 0.018;
+        pivot.rotation.z = Math.sin(elapsed * 1.4) * 0.018;
+      }
+
+      const shadowScale = Math.max(0.76, 1 - hopY * 0.9) + Math.sin(elapsed * 3.1) * 0.025;
+      shadowMesh.scale.setScalar(shadowScale);
+      shadowMat.opacity = (shadowTexture ? 0.82 : 0) * Math.max(0.55, 1 - hopY * 1.8);
+
+      renderer.render(scene, camera);
+    },
+  });
 
   return {
     setPointer(nx: number, ny: number) {
@@ -474,18 +371,11 @@ export async function mountNpcStage3D(
       celebrateTimer = CELEBRATE_DURATION;
     },
     setVisible(nextVisible: boolean) {
-      visible = nextVisible;
-      if (visible) startLoop();
-      else stopLoop();
+      lifecycle.setVisible(nextVisible);
     },
     dispose() {
       disposed = true;
-      stopLoop();
-      resizeObserver?.disconnect();
-      if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-      }
-      canvas.removeEventListener("webglcontextlost", onContextLost);
+      lifecycle.dispose();
       if (mixer) {
         mixer.stopAllAction();
         mixer = null;
