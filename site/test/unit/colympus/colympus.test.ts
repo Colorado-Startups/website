@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { WEBSITE_ART_CREDITS } from "../../../src/lib/brand-credits";
 import {
   buyState,
+  CAPABILITIES,
   CHECKOUT,
   IAP_TIERS,
   PRICING,
@@ -91,5 +92,16 @@ describe("/colympus/ config", () => {
     }
     const credited = WEBSITE_ART_CREDITS.flatMap((w) => w.names);
     expect(credited).toContain("leaderbeard");
+  });
+
+  it("uses plain founder-facing Open State capability copy with no hardcoded host count", () => {
+    const openState = CAPABILITIES[1];
+    expect(openState.name).toBe("Colorado, the Open State");
+    for (const phrase of ["open-weight model on Cloudflare", "Hermes", "OpenCode", "Devin", "Only you see your data."]) {
+      expect(openState.detail, phrase).toContain(phrase);
+    }
+    for (const cap of CAPABILITIES) {
+      expect(cap.detail, cap.name).not.toMatch(/non-PRC|\b19\s+.*hosts/i);
+    }
   });
 });

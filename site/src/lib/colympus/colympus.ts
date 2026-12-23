@@ -317,7 +317,7 @@ export const CAPABILITIES = [
   },
   {
     name: "Colorado, the Open State",
-    detail: "Start with your own open-weight model on Cloudflare paired with each character's built-in docs, then connect the AI apps you already use (like Hermes, OpenCode, and Devin).",
+    detail: "Start with your own open-weight model on Cloudflare paired with each character's built-in docs, then connect the AI apps you already use (like Hermes, OpenCode, and Devin). Only you see your data.",
   },
   {
     name: "Cross-character handoffs",
