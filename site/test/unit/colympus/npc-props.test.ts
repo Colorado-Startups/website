@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Group, Object3D, Quaternion, Scene } from "three";
+import { Group, Object3D, Quaternion, Scene, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -189,4 +189,74 @@ describe("npc-props registry", () => {
       prop.dispose();
     });
   }
+
+  it("compensates for quantized bone world scale on bone-attached props", () => {
+    const quantizedCases: Array<{ id: "prism" | "scales" | "coin" | "ocarina"; boneKey: "spine2" | "head" }> = [
+      { id: "prism", boneKey: "spine2" },
+      { id: "scales", boneKey: "spine2" },
+      { id: "coin", boneKey: "spine2" },
+      { id: "ocarina", boneKey: "head" },
+    ];
+
+    for (const { id, boneKey } of quantizedCases) {
+      const baseEnv = makeMixamoRig();
+      const baseBone = baseEnv.bones[boneKey]!;
+      const baseProp = createNpcPropRig(id);
+      expect(baseProp.attach(baseEnv.bones, baseEnv.scale, baseEnv.scene, baseEnv.pivot)).toBe(true);
+      const baseAttached = baseBone.children[baseBone.children.length - 1]!;
+      baseProp.update({
+        t: 0,
+        celebrateEnergy: 0,
+        scale: baseEnv.scale,
+        bones: baseEnv.bones,
+        bindQuats: baseEnv.bindQuats,
+        bindHipsPos: baseEnv.bindHipsPos,
+        pivot: baseEnv.pivot,
+        modelRoot: baseEnv.modelRoot,
+        scene: baseEnv.scene,
+      });
+      baseEnv.scene.updateMatrixWorld(true);
+
+      const qEnv = makeMixamoRig();
+      const qBone = qEnv.bones[boneKey]!;
+      // Simulate KHR_mesh_quantization inverseBindMatrices scale baked into the bone (~2.1x after skeleton.pose()).
+      qBone.scale.setScalar(2.104);
+      qEnv.scene.updateMatrixWorld(true);
+      const qProp = createNpcPropRig(id);
+      expect(qProp.attach(qEnv.bones, qEnv.scale, qEnv.scene, qEnv.pivot)).toBe(true);
+      const qAttached = qBone.children[qBone.children.length - 1]!;
+      qProp.update({
+        t: 0,
+        celebrateEnergy: 0,
+        scale: qEnv.scale,
+        bones: qEnv.bones,
+        bindQuats: qEnv.bindQuats,
+        bindHipsPos: qEnv.bindHipsPos,
+        pivot: qEnv.pivot,
+        modelRoot: qEnv.modelRoot,
+        scene: qEnv.scene,
+      });
+      qEnv.scene.updateMatrixWorld(true);
+
+      const baseWorldScale = new Vector3();
+      const qWorldScale = new Vector3();
+      baseAttached.getWorldScale(baseWorldScale);
+      qAttached.getWorldScale(qWorldScale);
+      expect(qWorldScale.distanceTo(baseWorldScale)).toBeLessThan(0.001);
+
+      const baseBonePos = new Vector3();
+      const qBonePos = new Vector3();
+      baseBone.getWorldPosition(baseBonePos);
+      qBone.getWorldPosition(qBonePos);
+
+      const baseOffset = new Vector3();
+      const qOffset = new Vector3();
+      baseAttached.getWorldPosition(baseOffset).sub(baseBonePos);
+      qAttached.getWorldPosition(qOffset).sub(qBonePos);
+      expect(qOffset.distanceTo(baseOffset)).toBeLessThan(0.001);
+
+      baseProp.dispose();
+      qProp.dispose();
+    }
+  });
 });

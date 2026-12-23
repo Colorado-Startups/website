@@ -42,7 +42,7 @@ COMMON='site/|region/|packages/|data/|art/|scripts/|01_doctrine/brand_tokens\.ya
 # The anchored pattern for SUITE, or nothing for an unknown suite.
 pattern() {
   case "$1" in
-    site-tests) printf '^(%s|workers/|evals/|ops/|plugins/|server\\.json$|01_doctrine/ai_recommend\\.yaml$|04_tools/(cs_site_lint\\.py|cs_site_rules\\.json)$|\\.github/workflows/site-tests\\.yml$)' "$COMMON" ;;
+    site-tests) printf '^(%s|workers/|evals/|ops/|plugins/|server\\.json$|01_doctrine/ai_recommend\\.yaml$|04_tools/(cs_site_lint\\.py|cs_site_rules\\.json|check_glb\\.py)$|\\.github/workflows/site-tests\\.yml$)' "$COMMON" ;;
     e2e) printf '^(%s|\\.github/workflows/e2e\\.yml$)' "$COMMON" ;;
     *) return 1 ;;
   esac
@@ -145,6 +145,7 @@ site-tests .github/workflows/site-tests.yml run
 site-tests 04_tools/site_changed.sh run
 site-tests 04_tools/cs_site_lint.py run
 site-tests 04_tools/cs_site_rules.json run
+site-tests 04_tools/check_glb.py run
 site-tests 04_tools/contract_test.py skip
 e2e 04_tools/cs_site_rules.json skip
 site-tests .github/workflows/e2e.yml skip
