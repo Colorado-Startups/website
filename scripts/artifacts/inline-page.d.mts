@@ -5,7 +5,14 @@ export interface ContrastPair {
   ratio: number;
   min: number;
 }
+export interface IndexEntry {
+  file: string;
+  title: string;
+  url: string | null;
+}
 export declare const MANIFEST: string;
+export declare function renderIndex(manifest: { pages: IndexEntry[]; docs: IndexEntry[] }): string;
+export declare function writeIndex(manifest: { pages: IndexEntry[]; docs: IndexEntry[] }, outFile?: string): void;
 export declare function routeOf(file: string): string;
 export declare function normalizeRoute(href: string): string;
 export declare function pickCandidate(srcset: string): string | null;
