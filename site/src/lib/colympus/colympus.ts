@@ -354,7 +354,7 @@ export const PRIVACY_CONTROLS = [
   },
   {
     control: "Bring your own AI",
-    detail: "Start with your own open-weight model on Cloudflare, or connect providers like Anthropic, OpenAI, Google Gemini, and OpenRouter when you choose.",
+    detail: "Start with your own open-weight model on Cloudflare, or connect providers like Anthropic, OpenAI, Google Gemini, and OpenRouter. Prompts go to a cloud provider only when you opt in.",
   },
   {
     control: "Local model support",

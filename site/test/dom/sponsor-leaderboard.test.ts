@@ -6,7 +6,7 @@ import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 import * as z from "zod";
 
-import { readDist, SITE_DIR, sitemapPaths } from "./pages";
+import { readDist, sitemapPaths } from "./pages";
 
 
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");

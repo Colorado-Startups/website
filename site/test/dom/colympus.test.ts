@@ -52,6 +52,9 @@ describe("/colympus/ DOM", () => {
       }
     }
 
+    // Scannable table preserved alongside cards.
+    const rows = [...main.querySelectorAll("[data-teammates] tbody tr")];
+    expect(rows).toHaveLength(10);
     const fullText = text(main);
     for (const teammate of TEAMMATES) {
       expect(fullText).toContain(teammate.name);

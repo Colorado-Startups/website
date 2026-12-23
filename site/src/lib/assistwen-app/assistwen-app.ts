@@ -16,7 +16,7 @@ export interface Checkout {
 export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const META_DESCRIPTION =
-  "Assistwen runs Inbox Zero, Chrono Calendar, and Drive triage where nothing sends until you click Approve. Unlock inside Colympus or explore open source.";
+  "Assistwen runs Inbox Zero, Chrono Calendar, and Drive triage where nothing sends until you click Seal & Release. Unlock inside Colympus or explore open source.";
 
 export type Os = "mac" | "windows";
 
@@ -66,7 +66,7 @@ export const ASSISTWEN_REPO = "https://github.com/Colorado-Startups/assistwen";
 export const ASSISTWEN_WIKI = `${ASSISTWEN_REPO}/wiki`;
 
 export const ASSISTWEN_DISCLOSURE =
-  "Assistwen is an open-source AI executive assistant project from Colorado Startups. It stages plain-text drafts, calendar slots, contact notes, and Drive Scroll links so nothing sends, deletes, or unsubscribes until you click Approve.";
+  "Assistwen is an open-source AI executive assistant project from Colorado Startups. It stages plain-text drafts, calendar slots, contact notes, and Drive Scroll links so nothing sends, deletes, or unsubscribes until you click Seal & Release.";
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
