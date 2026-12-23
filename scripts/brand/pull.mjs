@@ -113,6 +113,7 @@ export function checkFiles(lock, root = ROOT) {
     if (asIs(path)) continue;
     const entry = sizes[stem(path)];
     if (!entry || entry.file !== basename(path)) { problems.push(`${SIZES}: no entry for ${basename(path)}; run npm run brand:pull`); continue; }
+    if (entry.v !== undefined && entry.v !== want.slice(0, 8)) { problems.push(`${SIZES}: ${basename(path)} hash ${entry.v} is not ${want.slice(0, 8)}; run npm run brand:pull`); continue; }
     for (const w of entry.widths) {
       if (!existsSync(join(root, OUT, sizeName(path, w)))) problems.push(`${sizeName(path, w)}: missing; run npm run brand:pull`);
     }
@@ -144,7 +145,7 @@ async function pull(lock) {
     for (const w of widths) {
       await sharp(buf).resize({ width: w }).keepMetadata().webp({ quality: 80 }).toFile(join(ROOT, OUT, sizeName(path, w)));
     }
-    sizes[stem(path)] = { file: basename(path), width, height, widths };
+    sizes[stem(path)] = { file: basename(path), width, height, widths, v: got.slice(0, 8) };
     console.log(`brand: ${basename(path)} ok (${lock.tag})`);
   }
   writeFileSync(join(ROOT, OUT, SIZES), `${JSON.stringify(sizes, null, 2)}\n`);
@@ -157,7 +158,7 @@ function selfTest() {
     const clean = Buffer.from("clean");
     writeFileSync(join(dir, OUT, "a.jpg"), clean);
     for (const w of widthsFor(960)) writeFileSync(join(dir, OUT, sizeName("a.jpg", w)), "x");
-    writeFileSync(join(dir, OUT, SIZES), JSON.stringify({ a: { file: "a.jpg", width: 960, height: 1200, widths: widthsFor(960) } }));
+    writeFileSync(join(dir, OUT, SIZES), JSON.stringify({ a: { file: "a.jpg", width: 960, height: 1200, widths: widthsFor(960), v: sha256(clean).slice(0, 8) } }));
     writeFileSync(join(dir, OUT, "t.json"), "{}");
     const lock = { repo: "o/r", tag: "t", files: { "dist/a.jpg": sha256(clean), "dist/t.json": sha256(Buffer.from("{}")) } };
     const ok = checkFiles(lock, dir).length === 0;

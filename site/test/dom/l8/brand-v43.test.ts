@@ -47,8 +47,8 @@ describe("brand v4.3.0 crests", () => {
       const name = page.querySelector(`.region-chips [data-region='${id}'] .region-chip__name`)?.textContent?.trim();
       expect(img!.getAttribute("alt"), id).toContain(name);
       const src = img!.getAttribute("src")!;
-      expect(src, id).toBe(`/art/brand/${id}-512-512.webp`);
-      expect(existsSync(path.join(DIST_DIR, src)), src).toBe(true);
+      expect(src, id).toMatch(new RegExp(`^/art/brand/${id}-512-512\\.webp\\?v=[0-9a-f]{8}$`));
+      expect(existsSync(path.join(DIST_DIR, src.split("?")[0]!)), src).toBe(true);
       return img!.getAttribute("alt");
     });
     expect(new Set(crests).size).toBe(REGION_IDS.length);

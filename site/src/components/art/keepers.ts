@@ -80,9 +80,9 @@ export const REGION_CLIP: Partial<Record<RegionArtId, string>> = {
  * The brand says to show a crest at 32 px and up; RegionChip does.
  */
 export const REGION_CREST_ALT: Record<RegionArtId, string> = {
-  "photon-mountain": "Photon Mountain's crest: a white-and-gold light dragon on a violet shield.",
-  "space-peak": "Space Peak's crest: a golden eagle under a white star on a pink granite shield.",
-  "fusion-canyon": "Fusion Canyon's crest: a ring of fire in a red sandstone canyon.",
+  "photon-mountain": "Photon Mountain's crest: a white-and-gold light dragon on an Aspen Gold shield.",
+  "space-peak": "Space Peak's crest: a golden eagle griffin under a white star on a Bluebird and Columbine shield.",
+  "fusion-canyon": "Fusion Canyon's crest: a plasma phoenix with a white-gold star on an Alpenglow shield.",
   "genome-basin": "Genome Basin's crest: a dawn unicorn on a Hanging Lake shield.",
   "aero-plateau": "Aero Plateau's crest: a pegasus on a Red Rocks shield.",
   "therma-caldera": "Therma Caldera's crest: a sky brachiosaur on a Meadow shield.",

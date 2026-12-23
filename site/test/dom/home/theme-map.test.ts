@@ -60,7 +60,7 @@ describe("Region Games scoreboard on home", () => {
     expect(card, id).not.toBeNull();
     expect(card.previousElementSibling?.matches(`a.colorado-map__hit[data-zone='${id}']`), "the card follows its zone").toBe(true);
     const crest = card.querySelector<HTMLImageElement>("img.colorado-map__crest")!;
-    expect(crest.getAttribute("src")).toBe(`/art/brand/${id}-512-512.webp`);
+    expect(crest.getAttribute("src")).toMatch(new RegExp(`^/art/brand/${id}-512-512\\.webp\\?v=[0-9a-f]{8}$`));
     expect(Number(crest.getAttribute("width"))).toBeGreaterThanOrEqual(32);
     expect(text(card.querySelector(".colorado-map__card-name")).length).toBeGreaterThan(0);
     for (const n of nums(card, (k) => `[data-count='${k}'] dd`)) expect(n).toMatch(/^\d+$/);

@@ -135,7 +135,7 @@ describe("/agents/", () => {
       expect(entries.length, card.dataset.agent).toBeGreaterThan(0);
       for (const [url, w] of entries) {
         const width = Number.parseInt(w ?? "", 10);
-        expect(url, card.dataset.agent).toBe(`/art/brand/${name}-${width}.webp`);
+        expect(url, card.dataset.agent).toMatch(new RegExp(`^/art/brand/${name}-${width}\\.webp\\?v=[0-9a-f]{8}$`));
         expect(pulled!.widths, `${card.dataset.agent}: ${width}w`).toContain(width);
         expect(width, `${card.dataset.agent}: ${width}w`).toBeLessThanOrEqual(pulled!.width);
       }
