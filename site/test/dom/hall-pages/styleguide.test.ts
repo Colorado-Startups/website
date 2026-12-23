@@ -113,3 +113,27 @@ describe("/styleguide/ Phase 2 gate entries (Z2)", () => {
     }
   });
 });
+
+describe("/styleguide/ Phase 3 gate entries (Z3)", () => {
+  it("renders hero-golden RiveCanvas, credits Calculator, Phase 3 routes, and AI disclosure", () => {
+    const phase3 = doc.getElementById("phase-3")?.closest("section");
+    expect(phase3).toBeTruthy();
+    expect(phase3!.classList.contains("section--band")).toBe(true);
+
+    const heroRive = phase3!.querySelector('[data-rive-canvas][data-rive-scene="hero-golden"]');
+    expect(heroRive).toBeTruthy();
+
+    expect(phase3!.querySelector("[data-calc-list]")).toBeTruthy();
+    expect(phase3!.querySelector("h4#calc-title")).toBeTruthy();
+    expect(phase3!.querySelector('a[href="/perks/#individual-offers"]')).toBeTruthy();
+    expect(phase3!.querySelector('a[href^="/perks/#p-"]')).toBeTruthy();
+    expect(phase3!.querySelector('a[href="#individual-offers"]')).toBeNull();
+    expect(phase3!.querySelector('a[href^="#p-"]')).toBeNull();
+    expect(phase3!.querySelector('ul.calc__list[role="list"]')).toBeTruthy();
+
+    for (const href of ["/perks/", "/leaderboards/", "/event-calendar/", "/connect/", "/agents/", "/credits/"]) {
+      expect(phase3!.querySelector(`a[href="${href}"]`), href).toBeTruthy();
+    }
+    expect(phase3!.textContent).toContain("Perkus, Eventus, Ascendus, and Venturus are AI agents");
+  });
+});

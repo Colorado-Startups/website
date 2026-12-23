@@ -23,9 +23,15 @@ interface Props {
   programs: readonly Program[];
   /** The snapshot date as a reader sees it ("November 15, 2026"). */
   checked: string;
+  /** Heading tag for the calculator title when embedded under a section heading. */
+  headingLevel?: "h2" | "h3" | "h4";
+  /** Optional page prefix for #individual-offers and #p-<id> anchor links (e.g. "/perks/"). */
+  baseHref?: string;
 }
 
-const { programs, checked } = Astro.props;
+const { programs, checked, headingLevel = "h2", baseHref = "" } = Astro.props;
+const HeadingTag = headingLevel;
+const whereLabel = baseHref ? "on the perks page" : "below";
 const byId = new Map(programs.map((p) => [p.id, p]));
 const calcPrograms: CalcProgram[] = programs.map((p) => ({
   id: p.id,
@@ -43,7 +49,7 @@ const START = "Tick where your company is and what you build with to see the pro
 
 <section class="calc panel" aria-labelledby="calc-title" data-credits-calc data-checked={checked} hidden>
   <div class="calc__intro stack">
-    <h2 id="calc-title">Find the credits that may fit you</h2>
+    <HeadingTag id="calc-title">Find the credits that may fit you</HeadingTag>
     <p>
       Tick where your company is and what you build with to see the programs that may fit. The list and the total change
       as you tick.
@@ -66,7 +72,7 @@ const START = "Tick where your company is and what you build with to see the pro
       </label>
       <p class="meta">
         These programs require a company. No company yet? See{" "}
-        <a href="#individual-offers">individual free tiers on Pylon</a> below.
+        <a href={`${baseHref}#individual-offers`}>individual free tiers on Pylon</a> {whereLabel}.
       </p>
     </fieldset>
     <fieldset>
@@ -93,7 +99,7 @@ const START = "Tick where your company is and what you build with to see the pro
       <span class="calc__amount" data-calc-amount></span>
     </p>
     <p class="calc__status" role="status" aria-live="polite" data-calc-status>{START}</p>
-    <ul class="calc__list" aria-label="Programs that may fit" data-calc-list>
+    <ul class="calc__list" role="list" aria-label="Programs that may fit" data-calc-list>
       {
         ordered.map((cp) => {
           const p = byId.get(cp.id)!;
@@ -107,7 +113,7 @@ const START = "Tick where your company is and what you build with to see the pro
               data-amount={cp.amount ?? ""}
               hidden
             >
-              <a href={`#p-${p.id}`}>{p.program}</a>
+              <a href={`${baseHref}#p-${p.id}`}>{p.program}</a>
               <span class="meta">{p.provider}</span>
               <span class="calc__line">
                 {`${amountLine(p).stated}, per `}
@@ -121,7 +127,7 @@ const START = "Tick where your company is and what you build with to see the pro
       }
     </ul>
     <p class="meta">
-      Each name opens its card below, with what it needs and its terms. An "up to" total is not a promise
+      Each name opens its card {whereLabel}, with what it needs and its terms. An "up to" total is not a promise
       of money: each provider decides who gets what.
     </p>
   </div>
