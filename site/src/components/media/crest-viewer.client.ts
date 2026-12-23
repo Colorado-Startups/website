@@ -222,7 +222,7 @@ export function initCrestViewers(
 
     const onTogglePause = () => {
       const ctrl = controllers.get(container);
-      if (!ctrl) return;
+      if (!ctrl || lostContext.has(container)) return;
       const next = !(pausedMap.get(container) ?? false);
       pausedMap.set(container, next);
       ctrl.setPaused(next);
@@ -232,7 +232,7 @@ export function initCrestViewers(
 
     const onReset = () => {
       const ctrl = controllers.get(container);
-      if (!ctrl) return;
+      if (!ctrl || lostContext.has(container)) return;
       ctrl.resetView();
       setStatus(container, "View reset.");
     };
@@ -240,7 +240,7 @@ export function initCrestViewers(
     const onKeydown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const ctrl = controllers.get(container);
-      if (!ctrl) return;
+      if (!ctrl || lostContext.has(container)) return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         ctrl.nudge(-KEY_STEP, 0);

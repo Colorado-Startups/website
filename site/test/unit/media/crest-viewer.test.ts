@@ -396,6 +396,16 @@ describe("initCrestViewers", () => {
     expect(pauseBtn.hidden).toBe(true);
     expect(resetBtn.hidden).toBe(true);
 
+    // Controls and keyboard shortcuts must ignore input while WebGL context is lost.
+    stage.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true, cancelable: true }));
+    stage.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    resetBtn.click();
+    pauseBtn.click();
+    expect(ctrl.resetView).not.toHaveBeenCalled();
+    expect(ctrl.nudge).not.toHaveBeenCalled();
+    expect(ctrl.setPaused).toHaveBeenCalledTimes(1);
+    expect(status.textContent).toContain("3D view unavailable");
+
     capturedOnContextRestored?.();
     expect(ctrl.dispose).not.toHaveBeenCalled();
     expect(activateBtn.hidden).toBe(true);
