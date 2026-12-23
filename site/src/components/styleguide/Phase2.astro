@@ -5,6 +5,7 @@
 // fake data or drifted AI disclosures enter the style guide.
 import { REGIONS } from "../../lib/regions/match";
 import { SITE_AGENTS } from "../../lib/agents/agents";
+import { joinAttrs } from "../../lib/track-attrs";
 import AgentCard from "../agents/AgentCard.astro";
 import WelcomeDesk from "../communitas/WelcomeDesk.astro";
 import Tallies from "../regions/Tallies.astro";
@@ -60,7 +61,7 @@ const PHASE2_ROUTES = [
       {
         PHASE2_ROUTES.map((route) => (
           <li>
-            <Button variant="secondary" href={route.href}>{route.label}</Button>
+            <Button variant="secondary" href={route.href} {...(route.href === "/join/slack/" ? joinAttrs("styleguide") : {})}>{route.label}</Button>
           </li>
         ))
       }
