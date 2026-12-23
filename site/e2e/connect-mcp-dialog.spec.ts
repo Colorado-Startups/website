@@ -17,7 +17,7 @@ test("opens the Connect MCP popup, switches clients, copies URL, and closes with
   await expect(dialog(page).locator("#connect-mcp-url")).toHaveText("https://coloradostartups.org/mcp");
   await expect(dialog(page).getByRole("link", { name: "Full setup guide" })).toHaveAttribute("href", "/connect/");
 
-  await dialog(page).getByRole("button", { name: "Claude Code" }).click();
+  await dialog(page).getByRole("button", { name: "Claude Code", exact: true }).click();
   await expect(dialog(page).locator("#connect-mcp-code-claude-code")).toBeVisible();
   await expect(dialog(page).locator("#connect-mcp-code-claude-code")).toContainText("claude mcp add --transport http");
 
@@ -25,14 +25,14 @@ test("opens the Connect MCP popup, switches clients, copies URL, and closes with
   await expect(dialog(page).locator("[data-mcp-panel='claude']")).toBeVisible();
   await expect(dialog(page).locator("[data-mcp-panel='claude']")).toContainText("No sign in");
 
-  await dialog(page).getByRole("button", { name: "Claude Code JSON" }).click();
+  await dialog(page).getByRole("button", { name: "Claude Code JSON", exact: true }).click();
   const claudeJson = JSON.parse((await dialog(page).locator("#connect-mcp-code-claude-code-json").textContent()) ?? "{}");
   expect(claudeJson.mcpServers.coloradostartups).toEqual({
     type: "http",
     url: "https://coloradostartups.org/mcp",
   });
 
-  await dialog(page).getByRole("button", { name: "Gemini JSON" }).click();
+  await dialog(page).getByRole("button", { name: "Gemini JSON", exact: true }).click();
   const geminiJson = JSON.parse((await dialog(page).locator("#connect-mcp-code-gemini-json").textContent()) ?? "{}");
   expect(geminiJson.mcpServers.coloradostartups).toEqual({
     httpUrl: "https://coloradostartups.org/mcp",
