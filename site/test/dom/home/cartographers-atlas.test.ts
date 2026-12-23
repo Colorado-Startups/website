@@ -37,14 +37,7 @@ describe("Cartographer's Colorado Atlas on #home-map", () => {
 
 describe("Animated Region Games stage in Where.astro", () => {
   const rows = [...home.querySelectorAll<HTMLTableRowElement>("table[data-zone-counts] tbody tr[data-zone-row]")];
-  const expectedClipRegions = [
-    "photon-mountain",
-    "space-peak",
-    "fusion-canyon",
-    "genome-basin",
-    "aero-plateau",
-    "therma-caldera",
-  ].sort();
+  const expectedClipRegions = [...REGION_IDS].sort();
 
   it("gives all 7 regions distinct --region-color styles, crests, and momentum bars", () => {
     expect(rows).toHaveLength(7);

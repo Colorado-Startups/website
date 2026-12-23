@@ -274,6 +274,15 @@
       512
     ]
   },
+  "aero-plateau": {
+    "file": "aero-plateau.jpg",
+    "width": 1440,
+    "height": 720,
+    "widths": [
+      720,
+      1440
+    ]
+  },
   "helios-mesa": {
     "file": "helios-mesa.jpg",
     "width": 1440,

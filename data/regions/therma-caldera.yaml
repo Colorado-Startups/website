@@ -10,11 +10,12 @@ summary: >-
   Pagosa Springs with solar, space, AI and regional founders.
 cities: [Durango, Bayfield, Ignacio]
 nearby: [Pagosa Springs, Cortez, Mancos, Dolores, Telluride, Mountain Village, Silverton, Ouray, Ridgway, Rico]
-art: brand/passage
-# Hotspots on brand/passage (step W3a; W3b draws them). x and y are percent of
-# the painting from its top left, spaced at least 12 points apart and clear of
-# the outer 6 percent. No place hotspot until a source shows the landmark is
-# not a place that matters to the Ute or other tribes.
+art: brand/therma-caldera
+# Hotspots on brand/therma-caldera (Durango, Florida Mesa, and San Juan
+# Calderas painting). x and y are percent of the painting from its top left,
+# spaced at least 12 points apart and clear of the outer 6 percent. No place
+# hotspot until a source shows the landmark is not a place that matters to the
+# Ute or other tribes.
 hotspots:
   - { x: 20, y: 40, kind: companies, label: Who builds here }
   - { x: 50, y: 72, kind: event, label: Next event }
