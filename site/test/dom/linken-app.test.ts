@@ -96,7 +96,7 @@ describe("/linken-app/", () => {
       const srcText = readFileSync(file, "utf8");
       for (const m of srcText.matchAll(staticImportRe)) queue.push(local(file, m[1]!));
     }
-    expect([...upFront].some((f) => /npc-stage-3d|three/i.test(path.basename(f)))).toBe(false);
+    expect([...upFront].some((f) => /npc-stage-3d|stage-shared|three/i.test(path.basename(f)))).toBe(false);
   });
 
   it("pairs the Publish approval preview with the Linken avatar portrait", () => {

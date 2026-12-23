@@ -2,20 +2,21 @@
 // statues (/regions/[id]/ and /colympus/). Kept out of up-front JS bundles via
 // dynamic import() in crest-viewer.client.ts, and never loaded on /.
 import {
-  ACESFilmicToneMapping,
   Box3,
-  DirectionalLight,
   Group,
-  HemisphereLight,
   PerspectiveCamera,
   Scene,
-  SRGBColorSpace,
-  TextureLoader,
   Vector3,
-  WebGLRenderer,
 } from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import {
+  addSunlitLightingRig,
+  createCspGltfLoader,
+  createStageLifecycle,
+  createStageRenderer,
+  disposeObject,
+  guardContextLossDuringLoad,
+} from "../../lib/three/stage-shared";
 
 export interface CrestStage3DController {
   setPaused(paused: boolean): void;
@@ -28,9 +29,11 @@ export interface CrestStage3DController {
 export interface CrestStage3DOptions {
   startPaused?: boolean;
   onContextLost?: () => void;
+  onContextRestored?: () => void;
 }
 
-const MAX_PIXEL_RATIO = 2;
+const FALLBACK_WIDTH = 320;
+const FALLBACK_HEIGHT = 320;
 const TARGET_SIZE = 1.65;
 const AUTO_SPIN_SPEED = 0.35;
 const MIN_PITCH = -0.65;
@@ -43,51 +46,19 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-function disposeMaterial(material: { dispose(): void }): void {
-  for (const value of Object.values(material)) {
-    const tex = value as { isTexture?: boolean; dispose?: () => void } | null | undefined;
-    if (tex?.isTexture && typeof tex.dispose === "function") {
-      tex.dispose();
-    }
-  }
-  material.dispose();
-}
-
-function disposeObject(root: Group): void {
-  root.traverse((obj) => {
-    const mesh = obj as {
-      geometry?: { dispose(): void };
-      material?: { dispose(): void } | Array<{ dispose(): void }>;
-    };
-    mesh.geometry?.dispose();
-    if (Array.isArray(mesh.material)) {
-      for (const m of mesh.material) disposeMaterial(m);
-    } else if (mesh.material) {
-      disposeMaterial(mesh.material);
-    }
-  });
-}
-
 export async function mountCrestStage3D(
   container: HTMLElement,
   canvas: HTMLCanvasElement,
   modelUrl: string,
   options: CrestStage3DOptions = {},
 ): Promise<CrestStage3DController> {
-  const width = Math.max(1, Math.round(canvas.clientWidth || container.clientWidth || 320));
-  const height = Math.max(1, Math.round(canvas.clientHeight || container.clientHeight || 320));
-
-  const renderer = new WebGLRenderer({
+  const { renderer, width, height } = createStageRenderer({
     canvas,
-    alpha: true,
-    antialias: true,
-    powerPreference: "high-performance",
+    container,
+    fallbackWidth: FALLBACK_WIDTH,
+    fallbackHeight: FALLBACK_HEIGHT,
+    exposure: 1.12,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
-  renderer.setSize(width, height, false);
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(CAMERA_FOV, width / height, 0.1, 20);
@@ -95,34 +66,16 @@ export async function mountCrestStage3D(
   camera.lookAt(0, 0, 0);
 
   // Sunlit Olympus lighting rig matching Colorado State Blue + Aspen Gold.
-  const hemi = new HemisphereLight(0xebf5fe, 0xfaf3dd, 1.45);
-  scene.add(hemi);
-
-  const keyLight = new DirectionalLight(0xfff8e7, 1.85);
-  keyLight.position.set(2.4, 3.2, 3.4);
-  scene.add(keyLight);
-
-  const rimLight = new DirectionalLight(0xffd100, 0.85);
-  rimLight.position.set(-2.6, 2.0, -2.0);
-  scene.add(rimLight);
-
-  const fillLight = new DirectionalLight(0xdfe8f7, 0.6);
-  fillLight.position.set(-2.0, 1.0, 2.2);
-  scene.add(fillLight);
+  addSunlitLightingRig(scene);
 
   const pivot = new Group();
   scene.add(pivot);
 
-  let disposed = false;
-  let contextLost = false;
-  let visible = true;
   let paused = Boolean(options.startPaused);
   let dragging = false;
   let activePointerId: number | null = null;
   let lastPointerX = 0;
   let lastPointerY = 0;
-  let rafId = 0;
-  let lastMs = performance.now();
   let yaw = 0;
   let pitch = 0;
   let targetYaw = 0;
@@ -130,41 +83,16 @@ export async function mountCrestStage3D(
   let resetting = false;
   let modelRoot: Group | null = null;
 
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  // Use HTMLImageElement-backed TextureLoader instead of ImageBitmapLoader so
-  // embedded GLB textures decode via img-src blob: without fetch(blob:) against
-  // connect-src 'self' (same strict-CSP pattern as quest-stage-3d.ts).
-  loader.register((parser) => {
-    const textureLoader = new TextureLoader(parser.options.manager);
-    return {
-      name: "cs-csp-texture",
-      loadTexture(textureIndex: number) {
-        const textureDef = parser.json.textures?.[textureIndex];
-        if (!textureDef || textureDef.source === undefined) return null;
-        return parser.loadTextureImage(textureIndex, textureDef.source, textureLoader);
-      },
-    };
-  });
-
+  const loader = createCspGltfLoader();
+  const releasePreloadGuard = guardContextLossDuringLoad(canvas);
   let gltf;
   try {
     gltf = await loader.loadAsync(modelUrl);
   } catch (err) {
     renderer.dispose();
     throw err;
-  }
-
-  if (disposed) {
-    disposeObject(gltf.scene);
-    renderer.dispose();
-    return {
-      setPaused: () => undefined,
-      resetView: () => undefined,
-      nudge: () => undefined,
-      setVisible: () => undefined,
-      dispose: () => undefined,
-    };
+  } finally {
+    releasePreloadGuard();
   }
 
   modelRoot = gltf.scene;
@@ -191,76 +119,74 @@ export async function mountCrestStage3D(
   camera.position.set(0, 0.1, Math.max(3.6, fitDist * FRAME_PADDING));
   camera.lookAt(0, 0, 0);
 
-  const renderOnce = () => {
-    if (disposed || contextLost) return;
+  const renderScene = () => {
     pivot.rotation.y = yaw;
     pivot.rotation.x = pitch;
     renderer.render(scene, camera);
   };
 
-  const resize = () => {
-    const w = Math.max(1, Math.round(canvas.clientWidth || container.clientWidth || width));
-    const h = Math.max(1, Math.round(canvas.clientHeight || container.clientHeight || height));
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    if (!rafId) renderOnce();
-  };
-
-  const needsLoop = () => !disposed && !contextLost && visible && (!paused || dragging || resetting);
-
-  const stopLoop = () => {
-    if (!rafId) return;
-    window.cancelAnimationFrame(rafId);
-    rafId = 0;
-  };
-
-  const tick = (nowMs: number) => {
-    if (disposed || contextLost || !visible) {
-      rafId = 0;
-      return;
-    }
-    const dt = Math.min(0.05, Math.max(0, (nowMs - lastMs) / 1000));
-    lastMs = nowMs;
-
-    if (resetting) {
-      const k = Math.min(1, dt * 8);
-      yaw += (0 - yaw) * k;
-      pitch += (0 - pitch) * k;
-      targetYaw = yaw;
-      targetPitch = pitch;
-      if (Math.abs(yaw) < 0.002 && Math.abs(pitch) < 0.002) {
-        yaw = 0;
-        pitch = 0;
-        targetYaw = 0;
-        targetPitch = 0;
-        resetting = false;
+  const releaseActivePointer = () => {
+    if (activePointerId !== null) {
+      try {
+        canvas.releasePointerCapture?.(activePointerId);
+      } catch {
+        // Ignore if capture was already released by the browser.
       }
-    } else if (dragging) {
-      const k = Math.min(1, dt * 16);
-      yaw += (targetYaw - yaw) * k;
-      pitch += (targetPitch - pitch) * k;
-    } else if (!paused) {
-      yaw += dt * AUTO_SPIN_SPEED;
-      targetYaw = yaw;
-      pitch += (targetPitch - pitch) * Math.min(1, dt * 8);
+      activePointerId = null;
     }
-
-    renderOnce();
-    if (needsLoop()) {
-      rafId = window.requestAnimationFrame(tick);
-    } else {
-      rafId = 0;
-    }
+    dragging = false;
+    delete container.dataset.crestDragging;
   };
 
-  const startLoop = () => {
-    if (!needsLoop() || rafId) return;
-    lastMs = performance.now();
-    rafId = window.requestAnimationFrame(tick);
-  };
+  const lifecycle = createStageLifecycle({
+    container,
+    canvas,
+    renderer,
+    camera,
+    fallbackWidth: FALLBACK_WIDTH,
+    fallbackHeight: FALLBACK_HEIGHT,
+    readyAttr: "crest3dReady",
+    errorAttr: "crest3dError",
+    shouldAnimate: () => !paused || dragging || resetting,
+    onRender: renderScene,
+    onFrame: (dt) => {
+      if (resetting) {
+        const k = Math.min(1, dt * 8);
+        yaw += (0 - yaw) * k;
+        pitch += (0 - pitch) * k;
+        targetYaw = yaw;
+        targetPitch = pitch;
+        if (Math.abs(yaw) < 0.002 && Math.abs(pitch) < 0.002) {
+          yaw = 0;
+          pitch = 0;
+          targetYaw = 0;
+          targetPitch = 0;
+          resetting = false;
+        }
+      } else if (dragging) {
+        const k = Math.min(1, dt * 16);
+        yaw += (targetYaw - yaw) * k;
+        pitch += (targetPitch - pitch) * k;
+      } else if (!paused) {
+        yaw += dt * AUTO_SPIN_SPEED;
+        targetYaw = yaw;
+        pitch += (targetPitch - pitch) * Math.min(1, dt * 8);
+      }
+
+      renderScene();
+    },
+    onContextLost: () => {
+      resetting = false;
+      releaseActivePointer();
+      options.onContextLost?.();
+    },
+    onContextRestored: () => {
+      options.onContextRestored?.();
+    },
+  });
 
   const onPointerDown = (event: PointerEvent) => {
+    if (lifecycle.isDisposed() || lifecycle.isContextLost()) return;
     if (event.button !== 0 && event.pointerType === "mouse") return;
     dragging = true;
     resetting = false;
@@ -269,7 +195,7 @@ export async function mountCrestStage3D(
     lastPointerY = event.clientY;
     canvas.setPointerCapture?.(event.pointerId);
     container.dataset.crestDragging = "true";
-    startLoop();
+    lifecycle.syncLoop();
   };
 
   const onPointerMove = (event: PointerEvent) => {
@@ -296,89 +222,51 @@ export async function mountCrestStage3D(
     delete container.dataset.crestDragging;
     yaw = targetYaw;
     pitch = targetPitch;
-    renderOnce();
-    if (!paused && visible) startLoop();
-  };
-
-  const releaseActivePointer = () => {
-    if (activePointerId !== null) {
-      try {
-        canvas.releasePointerCapture?.(activePointerId);
-      } catch {
-        // Ignore if capture was already released by the browser.
-      }
-      activePointerId = null;
+    if (!lifecycle.isDisposed() && !lifecycle.isContextLost()) {
+      renderScene();
     }
-    dragging = false;
-    delete container.dataset.crestDragging;
-  };
-
-  const onContextLost = (event: Event) => {
-    event.preventDefault();
-    contextLost = true;
-    resetting = false;
-    releaseActivePointer();
-    stopLoop();
-    delete container.dataset.crest3dReady;
-    container.dataset.crest3dError = "true";
-    options.onContextLost?.();
+    lifecycle.syncLoop();
   };
 
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
-  canvas.addEventListener("webglcontextlost", onContextLost);
-
-  let resizeObserver: ResizeObserver | null = null;
-  if (typeof ResizeObserver === "function") {
-    resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
-  }
-
-  renderOnce();
-  delete container.dataset.crest3dError;
-  container.dataset.crest3dReady = "true";
-  startLoop();
 
   return {
     setPaused(nextPaused: boolean) {
       paused = nextPaused;
       if (paused && !dragging && !resetting) {
-        stopLoop();
-        renderOnce();
+        lifecycle.stopLoop();
+        if (!lifecycle.isDisposed() && !lifecycle.isContextLost()) renderScene();
       } else {
-        startLoop();
+        lifecycle.syncLoop();
       }
     },
     resetView() {
+      if (lifecycle.isDisposed() || lifecycle.isContextLost()) return;
       resetting = true;
-      startLoop();
+      lifecycle.syncLoop();
     },
     nudge(dyaw: number, dpitch: number) {
-      if (disposed || contextLost) return;
+      if (lifecycle.isDisposed() || lifecycle.isContextLost()) return;
       resetting = false;
       yaw += dyaw;
       targetYaw = yaw;
       pitch = clamp(pitch + dpitch, MIN_PITCH, MAX_PITCH);
       targetPitch = pitch;
-      renderOnce();
+      renderScene();
     },
     setVisible(nextVisible: boolean) {
-      visible = nextVisible;
-      if (visible) startLoop();
-      else stopLoop();
+      lifecycle.setVisible(nextVisible);
     },
     dispose() {
-      disposed = true;
-      stopLoop();
-      resizeObserver?.disconnect();
+      lifecycle.dispose();
       releaseActivePointer();
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", endDrag);
       canvas.removeEventListener("pointercancel", endDrag);
-      canvas.removeEventListener("webglcontextlost", onContextLost);
       delete container.dataset.crestDragging;
       if (modelRoot) {
         disposeObject(modelRoot);

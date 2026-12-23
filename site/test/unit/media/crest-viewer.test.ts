@@ -84,15 +84,19 @@ describe("CrestViewer3D.astro static guard", () => {
   const astroSource = readFileSync(path.join(REPO, "site/src/components/media/CrestViewer3D.astro"), "utf8");
   const clientSource = readFileSync(path.join(REPO, "site/src/components/media/crest-viewer.client.ts"), "utf8");
   const stageSource = readFileSync(path.join(REPO, "site/src/components/media/crest-stage-3d.ts"), "utf8");
+  const sharedSource = readFileSync(path.join(REPO, "site/src/lib/three/stage-shared.ts"), "utf8");
 
-  it("avoids is:inline, keeps three behind dynamic import, and enforces TextureLoader for strict CSP", () => {
+  it("avoids is:inline, keeps three and stage-shared behind dynamic import, and enforces TextureLoader + MeshoptDecoder", () => {
     expect(astroSource).not.toContain("is:inline");
     expect(astroSource).not.toMatch(/from\s+["']three["']/);
     expect(astroSource).toContain("data-crest3d-ready");
     expect(clientSource).not.toMatch(/import\s+(?!type\s)[^;]*from\s+["']three/);
+    expect(clientSource).not.toMatch(/import\s+(?!type\s)[^;]*from\s+["'][^"']*stage-shared/);
     expect(clientSource).toContain('import("./crest-stage-3d")');
-    expect(stageSource).toContain("cs-csp-texture");
-    expect(stageSource).toContain("TextureLoader");
+    expect(stageSource).toContain("stage-shared");
+    expect(sharedSource).toContain("cs-csp-texture");
+    expect(sharedSource).toContain("TextureLoader");
+    expect(sharedSource).toContain("MeshoptDecoder");
   });
 });
 
@@ -277,10 +281,13 @@ describe("initCrestViewers", () => {
     dispose();
   });
 
-  it("resets controls, announces fallback on WebGL context loss, and restores visibility tracking on retry", async () => {
+  it("keeps controller alive on context loss, frees arrow keys during fallback, restores on webglcontextrestored, and retries on a fresh canvas", async () => {
     const { document, figure, stage, activateBtn, pauseBtn, resetBtn, status } = setupDom(true);
+    const originalCanvas = stage.querySelector<HTMLCanvasElement>("canvas")!;
     const fake = makeFakeObserverFactory();
-    let capturedOnContextLost: (() => void) | undefined;
+    const mountedCanvases: HTMLCanvasElement[] = [];
+    const onLostCallbacks: Array<(() => void) | undefined> = [];
+    const onRestoredCallbacks: Array<(() => void) | undefined> = [];
     const ctrlA: CrestStage3DController = {
       setPaused: vi.fn(),
       resetView: vi.fn(),
@@ -295,12 +302,18 @@ describe("initCrestViewers", () => {
       setVisible: vi.fn(),
       dispose: vi.fn(),
     };
+    let shouldFailRetry = false;
     let mounts = 0;
     const loadStage3D = vi.fn(async () => ({
       mountCrestStage3D: vi.fn(
-        async (_container: HTMLElement, _canvas: HTMLCanvasElement, _url: string, opts?: CrestStage3DOptions) => {
+        async (_container: HTMLElement, canvas: HTMLCanvasElement, _url: string, opts?: CrestStage3DOptions) => {
           mounts += 1;
-          capturedOnContextLost = opts?.onContextLost;
+          mountedCanvases.push(canvas);
+          if (shouldFailRetry) {
+            throw new Error("still lost");
+          }
+          onLostCallbacks.push(opts?.onContextLost);
+          onRestoredCallbacks.push(opts?.onContextRestored);
           return mounts === 1 ? ctrlA : ctrlB;
         },
       ),
@@ -319,8 +332,9 @@ describe("initCrestViewers", () => {
     expect(pauseBtn.hidden).toBe(false);
     expect(resetBtn.hidden).toBe(false);
 
-    capturedOnContextLost?.();
-    expect(ctrlA.dispose).toHaveBeenCalledTimes(1);
+    // Context lost switches to fallback UI while keeping ctrlA alive for recovery.
+    onLostCallbacks[0]?.();
+    expect(ctrlA.dispose).not.toHaveBeenCalled();
     expect(figure.dataset.crest3dError).toBe("true");
     expect(figure.dataset.crest3dReady).toBeUndefined();
     expect(activateBtn.hidden).toBe(false);
@@ -329,18 +343,90 @@ describe("initCrestViewers", () => {
     expect(resetBtn.hidden).toBe(true);
     expect(status.textContent).toContain("3D view unavailable");
 
+    // Arrow keys must NOT prevent scrolling while fallback poster is shown.
+    const arrowDuringLoss = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+    stage.dispatchEvent(arrowDuringLoss);
+    expect(arrowDuringLoss.defaultPrevented).toBe(false);
+    expect(ctrlA.nudge).not.toHaveBeenCalled();
+
+    // Failed manual retry while still lost must NOT dispose ctrlA or replace originalCanvas.
+    shouldFailRetry = true;
+    activateBtn.click();
+    await flushMicrotasks();
+    expect(mountedCanvases[1]).not.toBe(originalCanvas);
+    expect(stage.querySelector("canvas")).toBe(originalCanvas);
+    expect(ctrlA.dispose).not.toHaveBeenCalled();
+    expect(activateBtn.disabled).toBe(false);
+    shouldFailRetry = false;
+
     // Re-intersecting alone must not auto-loop retry after failure.
     fake.trigger(stage, false);
     fake.trigger(stage, true);
     await flushMicrotasks();
-    expect(loadStage3D).toHaveBeenCalledTimes(1);
+    expect(loadStage3D).toHaveBeenCalledTimes(2);
 
-    // Clicking Inspect in 3D retries and restores offscreen visibility tracking.
+    // Restoring context restores controls, status, arrow handling, and visibility without re-mounting.
+    onRestoredCallbacks[0]?.();
+    expect(loadStage3D).toHaveBeenCalledTimes(2);
+    expect(activateBtn.hidden).toBe(true);
+    expect(pauseBtn.hidden).toBe(false);
+    expect(resetBtn.hidden).toBe(false);
+    expect(status.textContent).toContain("3D crest ready");
+    expect(ctrlA.setVisible).toHaveBeenLastCalledWith(true);
+
+    const arrowAfterRestore = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+    stage.dispatchEvent(arrowAfterRestore);
+    expect(arrowAfterRestore.defaultPrevented).toBe(true);
+    expect(ctrlA.nudge).toHaveBeenCalledWith(0, 0.22);
+
+    // Successful manual retry while lost swaps in a fresh canvas and disposes stale ctrlA.
+    mounts = 1;
+    onLostCallbacks[0]?.();
     activateBtn.click();
     await flushMicrotasks();
-    expect(loadStage3D).toHaveBeenCalledTimes(2);
+    const swappedCanvas = stage.querySelector<HTMLCanvasElement>("canvas")!;
+    expect(swappedCanvas).not.toBe(originalCanvas);
+    expect(ctrlA.dispose).toHaveBeenCalledTimes(1);
+    expect(loadStage3D).toHaveBeenCalledTimes(3);
     fake.trigger(stage, false);
     expect(ctrlB.setVisible).toHaveBeenCalledWith(false);
+    dispose();
+  });
+
+  it("preserves fallback UI if context is already lost when mountCrestStage3D resolves", async () => {
+    const { document, figure, activateBtn, pauseBtn, resetBtn, status } = setupDom(false);
+    const ctrl: CrestStage3DController = {
+      setPaused: vi.fn(),
+      resetView: vi.fn(),
+      nudge: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const loadStage3D = vi.fn(async () => ({
+      mountCrestStage3D: vi.fn(
+        async (container: HTMLElement, _canvas: HTMLCanvasElement, _url: string, opts?: CrestStage3DOptions) => {
+          container.dataset.crest3dError = "true";
+          opts?.onContextLost?.();
+          return ctrl;
+        },
+      ),
+    }));
+
+    const dispose = initCrestViewers(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      loadStage3D,
+    });
+
+    activateBtn.click();
+    await flushMicrotasks();
+    expect(figure.dataset.crest3dError).toBe("true");
+    expect(figure.dataset.crest3dReady).toBeUndefined();
+    expect(activateBtn.hidden).toBe(false);
+    expect(activateBtn.disabled).toBe(false);
+    expect(pauseBtn.hidden).toBe(true);
+    expect(resetBtn.hidden).toBe(true);
+    expect(status.textContent).toContain("3D view unavailable");
     dispose();
   });
 
