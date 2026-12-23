@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to Colorado-Startups/brand commit 2bc37a746c366bdc8525269f1f1ab2e81e06230c (brand#321, Decision 144, plus #317 L0-L5 ascent SVG crest badges). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v5.7.0 (47bb8c14, Decisions 131, 143, and 144). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "2bc37a746c366bdc8525269f1f1ab2e81e06230c",
+  "tag": "v5.7.0",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
