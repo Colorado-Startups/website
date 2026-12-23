@@ -8,6 +8,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  Object3D,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -52,6 +53,16 @@ function disposeObject(root: Group): void {
       disposeMaterial(mesh.material);
     }
   });
+}
+
+function findHipsBone(root: Object3D): Object3D | null {
+  let found: Object3D | null = null;
+  root.traverse((obj) => {
+    if (!found && /hips$|mixamorig:?hips/i.test(obj.name || "")) {
+      found = obj;
+    }
+  });
+  return found;
 }
 
 export async function mountQuestStage3D(
@@ -109,6 +120,10 @@ export async function mountQuestStage3D(
   let greetTimer = 0;
   let mixer: AnimationMixer | null = null;
   let modelRoot: Group | null = null;
+  let hipsBone: Object3D | null = null;
+  let hipsRestX = 0;
+  let hipsRestZ = 0;
+  let hipsRestCaptured = false;
 
   const loader = new GLTFLoader();
   // Use HTMLImageElement-backed TextureLoader instead of ImageBitmapLoader so
@@ -157,9 +172,13 @@ export async function mountQuestStage3D(
   modelRoot.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   pivot.add(modelRoot);
 
-  // Counteract the average yaw offset baked into Meshy's Mixamo Idle clip
-  // so the character faces forward toward the visitor instead of sideways.
-  if (gltf.animations.length > 0) {
+  // Allow per-character yaw override; otherwise counteract the average yaw
+  // offset baked into Meshy's Mixamo Idle clip so the character faces forward.
+  const yawAttr = container.dataset.questYaw;
+  const parsedYaw = yawAttr !== undefined && yawAttr.trim() !== "" ? Number(yawAttr) : Number.NaN;
+  if (Number.isFinite(parsedYaw)) {
+    modelRoot.rotation.y = parsedYaw;
+  } else if (gltf.animations.length > 0) {
     modelRoot.rotation.y = 0.68;
   }
 
@@ -175,6 +194,13 @@ export async function mountQuestStage3D(
     mixer = new AnimationMixer(modelRoot);
     const action = mixer.clipAction(gltf.animations[0]!);
     action.play();
+    mixer.update(0);
+    hipsBone = findHipsBone(modelRoot);
+    if (hipsBone) {
+      hipsRestX = hipsBone.position.x;
+      hipsRestZ = hipsBone.position.z;
+      hipsRestCaptured = true;
+    }
   }
 
   const resize = () => {
@@ -193,6 +219,10 @@ export async function mountQuestStage3D(
 
     if (mixer) {
       mixer.update(dt);
+      if (hipsBone && hipsRestCaptured) {
+        hipsBone.position.x = hipsRestX;
+        hipsBone.position.z = hipsRestZ;
+      }
     } else {
       // Smooth procedural idle breathing for static fallback meshes.
       pivot.position.y = Math.sin(elapsed * 2.1) * 0.014;
@@ -261,6 +291,8 @@ export async function mountQuestStage3D(
         mixer.stopAllAction();
         mixer = null;
       }
+      hipsBone = null;
+      hipsRestCaptured = false;
       if (modelRoot) {
         disposeObject(modelRoot);
         modelRoot = null;
