@@ -54,8 +54,8 @@ describe("brand Rive scenes and LTX clips lock and routing", () => {
   const riveIds = Object.keys(RIVE_SCENES) as (keyof typeof RIVE_SCENES)[];
   const clipIds = Object.keys(AMBIENT_CLIPS) as (keyof typeof AMBIENT_CLIPS)[];
 
-  it("pins all 11 Rive scenes and routes binaries, posters, and sidecars separately", () => {
-    expect(riveIds).toHaveLength(11);
+  it("pins all 12 Rive scenes and routes binaries, posters, and sidecars separately", () => {
+    expect(riveIds).toHaveLength(12);
     for (const id of riveIds) {
       const meta = RIVE_SCENES[id];
       expect(lock.files[`dist/rive/${id}.riv`], `${id}.riv locked`).toMatch(/^[0-9a-f]{64}$/);
@@ -81,8 +81,8 @@ describe("brand Rive scenes and LTX clips lock and routing", () => {
     }
   });
 
-  it("pins all 10 LTX clips and routes videos, posters, and sidecars without collisions", () => {
-    expect(clipIds).toHaveLength(10);
+  it("pins all 11 LTX clips and routes videos, posters, and sidecars without collisions", () => {
+    expect(clipIds).toHaveLength(11);
     for (const id of clipIds) {
       const meta = AMBIENT_CLIPS[id];
       expect(lock.files[`dist/clips/${id}.webm`], `${id}.webm locked`).toMatch(/^[0-9a-f]{64}$/);

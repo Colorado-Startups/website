@@ -292,6 +292,15 @@
       1440
     ]
   },
+  "aero-plateau": {
+    "file": "aero-plateau.jpg",
+    "width": 1440,
+    "height": 720,
+    "widths": [
+      720,
+      1440
+    ]
+  },
   "resourzeus": {
     "file": "resourzeus.jpg",
     "width": 1280,
