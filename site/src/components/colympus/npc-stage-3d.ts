@@ -1,41 +1,35 @@
-// Dynamically imported full-body 3D WebGL stage for frameless Colympus NPCs
-// (first rollout: Linken on /linken-app/). Kept strictly out of up-front JS
-// bundles via dynamic import() in npc-stage.client.ts.
-//
-// For held-instrument NPCs (`data-npc-prop="ocarina"`), uses direct Three.js
-// skeletal animation over the bind pose with the prop parented to
-// `mixamorig:Head` and both arms locked onto the instrument via world-space
-// 2-bone analytic IK for a seamless infinite performance loop.
+// Dynamically imported full-body 3D WebGL stage for frameless Colympus NPCs.
+// Kept strictly out of up-front JS bundles via dynamic import() in
+// npc-stage.client.ts. Held IK props live in the modular npc-props.ts registry.
 import {
   ACESFilmicToneMapping,
   AnimationMixer,
   Box3,
   CanvasTexture,
-  ConeGeometry,
-  CylinderGeometry,
   DirectionalLight,
-  Euler,
   Group,
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
   Scene,
   SkinnedMesh,
-  SphereGeometry,
-  Sprite,
-  SpriteMaterial,
   SRGBColorSpace,
   TextureLoader,
-  TorusGeometry,
   Vector3,
   WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import {
+  createNpcPropRig,
+  isNpcPropId,
+  type NpcBones,
+  type NpcPropRig,
+} from "./npc-props";
 
 export interface NpcStage3DController {
   setPointer(nx: number, ny: number): void;
@@ -50,10 +44,6 @@ const CAMERA_FOV = 32;
 const MAX_YAW_OFFSET = 0.28;
 const MAX_PITCH_OFFSET = 0.06;
 const CELEBRATE_DURATION = 0.55;
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
 
 function createContactShadowTexture(): CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -136,339 +126,33 @@ function findFirstSkinnedMesh(root: Object3D): SkinnedMesh | null {
   return found;
 }
 
-// Reusable scratch math objects for per-frame world-space bone deltas & 2-bone IK.
-const _qWorld = new Quaternion();
-const _qNewWorld = new Quaternion();
-const _qParentWorld = new Quaternion();
-const _qDelta = new Quaternion();
-const _qIdentity = new Quaternion();
-const _qBlended = new Quaternion();
-const _qPivotEuler = new Quaternion();
-const _eulerTmp = new Euler(0, 0, 0, "YXZ");
-
-function applyWorldDeltaToBone(bone: Object3D, qWorldDelta: Quaternion): void {
-  bone.getWorldQuaternion(_qWorld);
-  _qNewWorld.copy(qWorldDelta).multiply(_qWorld);
-  if (bone.parent) {
-    bone.parent.getWorldQuaternion(_qParentWorld);
-    bone.quaternion.copy(_qParentWorld.invert().multiply(_qNewWorld));
-  } else {
-    bone.quaternion.copy(_qNewWorld);
-  }
-  bone.updateMatrixWorld(true);
-}
-
-/** Rotate a bone relative to the character pivot's frame (+X left, +Y up, +Z forward). */
-function addPivotRotation(
-  bone: Object3D | null | undefined,
-  pivotWorldQuat: Quaternion,
-  pivotWorldQuatInv: Quaternion,
-  rx: number,
-  ry: number,
-  rz: number,
-): void {
-  if (!bone) return;
-  _eulerTmp.set(rx, ry, rz, "YXZ");
-  _qPivotEuler.setFromEuler(_eulerTmp);
-  // Convert local pivot delta into world space: qPivot * qLocal * qPivot^-1.
-  _qDelta.copy(pivotWorldQuat).multiply(_qPivotEuler).multiply(pivotWorldQuatInv);
-  applyWorldDeltaToBone(bone, _qDelta);
-}
-
-const _ikA = new Vector3();
-const _ikB = new Vector3();
-const _ikC = new Vector3();
-const _ikT = new Vector3();
-const _ikDir = new Vector3();
-const _ikPoleVec = new Vector3();
-const _ikBendDir = new Vector3();
-const _ikBDesired = new Vector3();
-const _ikCur = new Vector3();
-const _ikTargetDir = new Vector3();
-const _ikTipPos = new Vector3();
-const _ikEndPos = new Vector3();
-
-/**
- * Coordinate-frame-independent world-space 2-bone analytic IK solver.
- * Aligns upper -> lower -> end so `end` lands on `targetWorld` with elbow
- * bending cleanly toward `poleWorld`, then softly cups `handTip` toward `handAimWorld`.
- */
-function solveTwoBoneIK(
-  upper: Object3D,
-  lower: Object3D,
-  end: Object3D,
-  targetWorld: Vector3,
-  poleWorld: Vector3,
-  handTip?: Object3D | null,
-  handAimWorld?: Vector3 | null,
-): void {
-  upper.parent?.updateWorldMatrix(true, false);
-  upper.updateWorldMatrix(true, true);
-
-  upper.getWorldPosition(_ikA);
-  lower.getWorldPosition(_ikB);
-  end.getWorldPosition(_ikC);
-
-  const l1 = _ikA.distanceTo(_ikB);
-  const l2 = _ikB.distanceTo(_ikC);
-  if (l1 < 1e-4 || l2 < 1e-4) return;
-
-  _ikT.subVectors(targetWorld, _ikA);
-  const minDist = Math.abs(l1 - l2) + 0.002;
-  const maxDist = l1 + l2 - 0.002;
-  const d = clamp(_ikT.length(), minDist, maxDist);
-  _ikDir.copy(_ikT).normalize();
-
-  const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
-  const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
-
-  // Project pole vector perpendicular to shoulder->target axis.
-  _ikPoleVec.subVectors(poleWorld, _ikA);
-  _ikBendDir.copy(_ikPoleVec).addScaledVector(_ikDir, -_ikPoleVec.dot(_ikDir));
-  if (_ikBendDir.lengthSq() < 1e-6) {
-    _ikBendDir.set(0, -1, 0).addScaledVector(_ikDir, -_ikDir.dot(new Vector3(0, -1, 0)));
-  }
-  _ikBendDir.normalize();
-
-  _ikBDesired.copy(_ikA).addScaledVector(_ikDir, l1 * cosA).addScaledVector(_ikBendDir, l1 * sinA);
-
-  // 1. Rotate upper arm so elbow reaches desired world position.
-  _ikCur.subVectors(_ikB, _ikA).normalize();
-  _ikTargetDir.subVectors(_ikBDesired, _ikA).normalize();
-  _qDelta.setFromUnitVectors(_ikCur, _ikTargetDir);
-  applyWorldDeltaToBone(upper, _qDelta);
-
-  // 2. Rotate forearm so wrist reaches target world position.
-  lower.getWorldPosition(_ikB);
-  end.getWorldPosition(_ikC);
-  _ikCur.subVectors(_ikC, _ikB).normalize();
-  _ikTargetDir.subVectors(targetWorld, _ikB).normalize();
-  _qDelta.setFromUnitVectors(_ikCur, _ikTargetDir);
-  applyWorldDeltaToBone(lower, _qDelta);
-
-  // 3. Softly orient the hand/fingers around the front of the ocarina.
-  if (handTip && handAimWorld) {
-    end.getWorldPosition(_ikEndPos);
-    handTip.getWorldPosition(_ikTipPos);
-    _ikCur.subVectors(_ikTipPos, _ikEndPos);
-    _ikTargetDir.subVectors(handAimWorld, _ikEndPos);
-    if (_ikCur.lengthSq() > 1e-6 && _ikTargetDir.lengthSq() > 1e-6) {
-      _ikCur.normalize();
-      _ikTargetDir.normalize();
-      _qDelta.setFromUnitVectors(_ikCur, _ikTargetDir);
-      const qLen = 0.52;
-      _qBlended.copy(_qIdentity).slerp(_qDelta, qLen);
-      applyWorldDeltaToBone(end, _qBlended);
-    }
-  }
-}
-
-interface OcarinaRig {
-  group: Group;
-  leftGrip: Object3D;
-  rightGrip: Object3D;
-  centerAim: Object3D;
-  notes: Array<{
-    sprite: Sprite;
-    phase: number;
-    speed: number;
-    driftX: number;
-    driftZ: number;
-    swayFreq: number;
-    swayAmp: number;
-    baseScale: number;
-  }>;
-  dispose: () => void;
-}
-
-function createNoteTexture(glyph: string): CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const size = 128;
-  const texCanvas = document.createElement("canvas");
-  texCanvas.width = size;
-  texCanvas.height = size;
-  const ctx = texCanvas.getContext("2d");
-  if (!ctx) return null;
-
-  ctx.clearRect(0, 0, size, size);
-  ctx.font = "800 84px system-ui, -apple-system, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  ctx.shadowColor = "rgba(255, 209, 0, 0.72)";
-  ctx.shadowBlur = 16;
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = "#001970";
-  ctx.strokeText(glyph, size / 2, size / 2 + 4);
-  ctx.fillStyle = "#FFD100";
-  ctx.fillText(glyph, size / 2, size / 2 + 4);
-
-  const texture = new CanvasTexture(texCanvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
-function createOcarinaRig(): OcarinaRig {
-  const group = new Group();
-  group.name = "ocarina-prop";
-
-  const cobaltMat = new MeshStandardMaterial({
-    color: 0x1648c4,
-    roughness: 0.22,
-    metalness: 0.16,
-  });
-  const goldMat = new MeshStandardMaterial({
-    color: 0xffd100,
-    roughness: 0.24,
-    metalness: 0.72,
-  });
-  const holeMat = new MeshStandardMaterial({
-    color: 0x001970,
-    roughness: 0.85,
-    metalness: 0.05,
-  });
-
-  // Main teardrop ceramic chamber.
-  const bodyGeo = new SphereGeometry(1, 24, 18);
-  const body = new Mesh(bodyGeo, cobaltMat);
-  body.scale.set(0.095, 0.058, 0.052);
-  group.add(body);
-
-  // Tapered ceramic tail extending to the player's left (+X).
-  const tailGeo = new ConeGeometry(0.042, 0.11, 18);
-  const tail = new Mesh(tailGeo, cobaltMat);
-  tail.rotation.z = -Math.PI / 2 - 0.18;
-  tail.position.set(0.112, -0.012, 0);
-  group.add(tail);
-
-  // Angled mouthpiece extending back toward the lips (-Z).
-  const mouthGeo = new CylinderGeometry(0.017, 0.024, 0.078, 16);
-  const mouth = new Mesh(mouthGeo, cobaltMat);
-  mouth.rotation.x = Math.PI / 2 - 0.24;
-  mouth.position.set(0, 0.02, -0.06);
-  group.add(mouth);
-
-  // Aspen gold collar band wrapping the center of the chamber.
-  const bandGeo = new TorusGeometry(0.053, 0.0065, 12, 28);
-  const band = new Mesh(bandGeo, goldMat);
-  band.rotation.y = Math.PI / 2;
-  band.position.set(0.012, 0, 0);
-  group.add(band);
-
-  // Decorative gold ring around the mouthpiece seam.
-  const lipRingGeo = new TorusGeometry(0.019, 0.004, 10, 20);
-  const lipRing = new Mesh(lipRingGeo, goldMat);
-  lipRing.position.set(0, 0.018, -0.046);
-  group.add(lipRing);
-
-  // Four recessed Colorado-navy tone holes across the front face.
-  const holeGeo = new CylinderGeometry(0.0085, 0.0085, 0.006, 12);
-  const holeOffsets: Array<[number, number, number]> = [
-    [-0.045, 0.014, 0.045],
-    [-0.018, 0.018, 0.05],
-    [0.036, 0.016, 0.047],
-    [0.062, 0.008, 0.039],
-  ];
-  for (const [hx, hy, hz] of holeOffsets) {
-    const hole = new Mesh(holeGeo, holeMat);
-    hole.rotation.x = Math.PI / 2 - 0.2;
-    hole.position.set(hx, hy, hz);
-    group.add(hole);
-  }
-
-  // Grip targets in ocarina local space (character faces +Z: left is +X, right is -X).
-  // Kept wide and slightly behind the front face so both hands cup the sides while
-  // leaving the glossy cobalt chamber, gold band, and tone holes clearly visible.
-  const leftGrip = new Object3D();
-  leftGrip.name = "ocarina-left-grip";
-  leftGrip.position.set(0.118, -0.022, -0.012);
-  group.add(leftGrip);
-
-  const rightGrip = new Object3D();
-  rightGrip.name = "ocarina-right-grip";
-  rightGrip.position.set(-0.118, -0.022, -0.012);
-  group.add(rightGrip);
-
-  // Subtle inward/front aim marker so wrists cup the ocarina's edges naturally.
-  const centerAim = new Object3D();
-  centerAim.name = "ocarina-center-aim";
-  centerAim.position.set(0, -0.018, 0.016);
-  group.add(centerAim);
-
-  // Five staggered floating golden musical note sprites.
-  const noteTextures = [createNoteTexture("♪"), createNoteTexture("♫")];
-  const noteMaterials: SpriteMaterial[] = [];
-  const notes: OcarinaRig["notes"] = [];
-  const configs = [
-    { phase: 0.0, speed: 0.42, driftX: 0.14, driftZ: 0.04, swayFreq: 2.3, swayAmp: 0.04, baseScale: 0.14 },
-    { phase: 0.22, speed: 0.39, driftX: -0.16, driftZ: 0.06, swayFreq: 2.7, swayAmp: 0.05, baseScale: 0.16 },
-    { phase: 0.44, speed: 0.44, driftX: 0.2, driftZ: -0.03, swayFreq: 2.1, swayAmp: 0.035, baseScale: 0.125 },
-    { phase: 0.66, speed: 0.37, driftX: -0.11, driftZ: 0.08, swayFreq: 2.9, swayAmp: 0.045, baseScale: 0.145 },
-    { phase: 0.85, speed: 0.41, driftX: 0.09, driftZ: 0.09, swayFreq: 2.5, swayAmp: 0.04, baseScale: 0.13 },
-  ];
-
-  for (let i = 0; i < configs.length; i += 1) {
-    const tex = noteTextures[i % noteTextures.length];
-    if (!tex) continue;
-    const mat = new SpriteMaterial({
-      map: tex,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
-    noteMaterials.push(mat);
-    const sprite = new Sprite(mat);
-    sprite.scale.setScalar(configs[i]!.baseScale);
-    notes.push({ sprite, ...configs[i]! });
-  }
-
+function extractNpcBones(root: Object3D): NpcBones {
   return {
-    group,
-    leftGrip,
-    rightGrip,
-    centerAim,
-    notes,
-    dispose() {
-      bodyGeo.dispose();
-      tailGeo.dispose();
-      mouthGeo.dispose();
-      bandGeo.dispose();
-      lipRingGeo.dispose();
-      holeGeo.dispose();
-      cobaltMat.dispose();
-      goldMat.dispose();
-      holeMat.dispose();
-      for (const m of noteMaterials) m.dispose();
-      for (const t of noteTextures) t?.dispose();
-    },
+    hips: findHipsBone(root),
+    spine: findBone(root, /mixamorig:?spine$/i),
+    spine1: findBone(root, /mixamorig:?spine1$/i),
+    spine2: findBone(root, /mixamorig:?spine2$/i),
+    neck: findBone(root, /mixamorig:?neck$/i),
+    head: findBone(root, /mixamorig:?head$/i),
+    leftShoulder: findBone(root, /mixamorig:?leftshoulder$/i),
+    leftArm: findBone(root, /mixamorig:?leftarm$/i),
+    leftForeArm: findBone(root, /mixamorig:?leftforearm$/i),
+    leftHand: findBone(root, /mixamorig:?lefthand$/i),
+    leftHandTip: findBone(root, /mixamorig:?lefthandmiddle4$/i),
+    rightShoulder: findBone(root, /mixamorig:?rightshoulder$/i),
+    rightArm: findBone(root, /mixamorig:?rightarm$/i),
+    rightForeArm: findBone(root, /mixamorig:?rightforearm$/i),
+    rightHand: findBone(root, /mixamorig:?righthand$/i),
+    rightHandTip: findBone(root, /mixamorig:?righthandmiddle4$/i),
+    leftUpLeg: findBone(root, /mixamorig:?leftupleg$/i),
+    leftLeg: findBone(root, /mixamorig:?leftleg$/i),
+    leftFoot: findBone(root, /mixamorig:?leftfoot$/i),
+    leftToeBase: findBone(root, /mixamorig:?lefttoebase$/i),
+    rightUpLeg: findBone(root, /mixamorig:?rightupleg$/i),
+    rightLeg: findBone(root, /mixamorig:?rightleg$/i),
+    rightFoot: findBone(root, /mixamorig:?rightfoot$/i),
+    rightToeBase: findBone(root, /mixamorig:?righttoebase$/i),
   };
-}
-
-interface BardBones {
-  hips: Object3D | null;
-  spine: Object3D | null;
-  spine1: Object3D | null;
-  spine2: Object3D | null;
-  neck: Object3D | null;
-  head: Object3D | null;
-  leftShoulder: Object3D | null;
-  leftArm: Object3D | null;
-  leftForeArm: Object3D | null;
-  leftHand: Object3D | null;
-  leftHandTip: Object3D | null;
-  rightShoulder: Object3D | null;
-  rightArm: Object3D | null;
-  rightForeArm: Object3D | null;
-  rightHand: Object3D | null;
-  rightHandTip: Object3D | null;
-  leftUpLeg: Object3D | null;
-  leftLeg: Object3D | null;
-  leftFoot: Object3D | null;
-  leftToeBase: Object3D | null;
-  rightUpLeg: Object3D | null;
-  rightLeg: Object3D | null;
-  rightFoot: Object3D | null;
-  rightToeBase: Object3D | null;
 }
 
 export async function mountNpcStage3D(
@@ -551,8 +235,10 @@ export async function mountNpcStage3D(
   let hipsRestX = 0;
   let hipsRestZ = 0;
   let hipsRestCaptured = false;
-  let ocarinaRig: OcarinaRig | null = null;
-  const wantOcarina = container.dataset.npcProp === "ocarina";
+  let propRig: NpcPropRig | null = null;
+
+  const propAttr = container.dataset.npcProp;
+  const propId = isNpcPropId(propAttr) ? propAttr : null;
 
   const loader = new GLTFLoader();
   // Use HTMLImageElement-backed TextureLoader instead of ImageBitmapLoader so
@@ -595,8 +281,8 @@ export async function mountNpcStage3D(
 
   modelRoot = gltf.scene;
   const skinnedMesh = findFirstSkinnedMesh(modelRoot);
-  if (wantOcarina && skinnedMesh?.skeleton) {
-    // Reset cleanly to the symmetrical T-pose bind skeleton before procedural IK.
+  if (propId && skinnedMesh?.skeleton) {
+    // Reset cleanly to the symmetrical bind skeleton before procedural IK.
     skinnedMesh.skeleton.pose();
   }
 
@@ -613,53 +299,26 @@ export async function mountNpcStage3D(
   pivot.add(modelRoot);
   modelRoot.updateMatrixWorld(true);
 
-  const bones: BardBones = {
-    hips: findHipsBone(modelRoot),
-    spine: findBone(modelRoot, /mixamorig:?spine$/i),
-    spine1: findBone(modelRoot, /mixamorig:?spine1$/i),
-    spine2: findBone(modelRoot, /mixamorig:?spine2$/i),
-    neck: findBone(modelRoot, /mixamorig:?neck$/i),
-    head: findBone(modelRoot, /mixamorig:?head$/i),
-    leftShoulder: findBone(modelRoot, /mixamorig:?leftshoulder$/i),
-    leftArm: findBone(modelRoot, /mixamorig:?leftarm$/i),
-    leftForeArm: findBone(modelRoot, /mixamorig:?leftforearm$/i),
-    leftHand: findBone(modelRoot, /mixamorig:?lefthand$/i),
-    leftHandTip: findBone(modelRoot, /mixamorig:?lefthandmiddle4$/i),
-    rightShoulder: findBone(modelRoot, /mixamorig:?rightshoulder$/i),
-    rightArm: findBone(modelRoot, /mixamorig:?rightarm$/i),
-    rightForeArm: findBone(modelRoot, /mixamorig:?rightforearm$/i),
-    rightHand: findBone(modelRoot, /mixamorig:?righthand$/i),
-    rightHandTip: findBone(modelRoot, /mixamorig:?righthandmiddle4$/i),
-    leftUpLeg: findBone(modelRoot, /mixamorig:?leftupleg$/i),
-    leftLeg: findBone(modelRoot, /mixamorig:?leftleg$/i),
-    leftFoot: findBone(modelRoot, /mixamorig:?leftfoot$/i),
-    leftToeBase: findBone(modelRoot, /mixamorig:?lefttoebase$/i),
-    rightUpLeg: findBone(modelRoot, /mixamorig:?rightupleg$/i),
-    rightLeg: findBone(modelRoot, /mixamorig:?rightleg$/i),
-    rightFoot: findBone(modelRoot, /mixamorig:?rightfoot$/i),
-    rightToeBase: findBone(modelRoot, /mixamorig:?righttoebase$/i),
-  };
-
+  const bones = extractNpcBones(modelRoot);
   hipsBone = bones.hips;
 
-  // Capture clean bind-pose local quaternions & hip position for procedural IK ocarina loop.
+  // Capture clean bind-pose local quaternions & hip position for procedural IK loops.
   const bindQuats = new Map<Object3D, Quaternion>();
   for (const b of Object.values(bones)) {
     if (b) bindQuats.set(b, b.quaternion.clone());
   }
   const bindHipsPos = bones.hips ? bones.hips.position.clone() : new Vector3();
 
-  const useProceduralOcarina = wantOcarina && Boolean(bones.head && bones.leftArm && bones.rightArm);
+  if (propId) {
+    const candidate = createNpcPropRig(propId);
+    if (candidate.attach(bones, scale, scene, pivot)) {
+      propRig = candidate;
+    } else {
+      candidate.dispose();
+    }
+  }
 
-  if (useProceduralOcarina && bones.head) {
-    ocarinaRig = createOcarinaRig();
-    // Parent ocarina directly to head bone so mouthpiece stays locked to lips through every nod/sway.
-    ocarinaRig.group.scale.setScalar(1.18 / scale);
-    ocarinaRig.group.position.set(0, -0.016, 0.1);
-    ocarinaRig.group.rotation.set(0.16, 0, 0);
-    bones.head.add(ocarinaRig.group);
-    for (const n of ocarinaRig.notes) scene.add(n.sprite);
-  } else if (gltf.animations.length > 0) {
+  if (!propRig && gltf.animations.length > 0) {
     mixer = new AnimationMixer(modelRoot);
     const clip = gltf.animations[0]!;
     const action = mixer.clipAction(clip);
@@ -678,157 +337,6 @@ export async function mountNpcStage3D(
     modelRoot.position.z -= posedCenter.z;
     modelRoot.position.y -= posedBounds.min.y;
   }
-
-  // Scratch vectors for procedural ocarina animation.
-  const tmpPivotQuat = new Quaternion();
-  const tmpPivotQuatInv = new Quaternion();
-  const tmpPivotRight = new Vector3();
-  const tmpPivotUp = new Vector3();
-  const tmpPivotForward = new Vector3();
-  const tmpSpine2World = new Vector3();
-  const tmpLeftTarget = new Vector3();
-  const tmpRightTarget = new Vector3();
-  const tmpCenterAim = new Vector3();
-  const tmpLeftPole = new Vector3();
-  const tmpRightPole = new Vector3();
-  const tmpOcarinaWorld = new Vector3();
-
-  const updateProceduralOcarina = (t: number, celebrateEnergy: number) => {
-    if (!ocarinaRig || !modelRoot) return;
-
-    // Reset all animated bones to clean bind pose before applying periodic phrasing.
-    for (const [bone, q] of bindQuats.entries()) {
-      bone.quaternion.copy(q);
-    }
-    if (bones.hips) {
-      bones.hips.position.copy(bindHipsPos);
-    }
-
-    pivot.updateMatrixWorld(true);
-    pivot.getWorldQuaternion(tmpPivotQuat);
-    tmpPivotQuatInv.copy(tmpPivotQuat).invert();
-    tmpPivotRight.set(1, 0, 0).applyQuaternion(tmpPivotQuat).normalize();
-    tmpPivotUp.set(0, 1, 0).applyQuaternion(tmpPivotQuat).normalize();
-    tmpPivotForward.set(0, 0, 1).applyQuaternion(tmpPivotQuat).normalize();
-
-    const w = 1.9; // lively melodic tempo
-    const sway = Math.sin(t * w);
-    const swayLag1 = Math.sin(t * w - 0.32);
-    const swayLag2 = Math.sin(t * w - 0.64);
-    const phrase = Math.sin(t * w * 0.5);
-    const beat = Math.sin(t * w * 2.0);
-    const beatDip = Math.pow(Math.sin(t * w), 2);
-    const toeTap = Math.max(0, Math.sin(t * w * 2.0));
-
-    // Hips: clear musical weight shift and gentle knee-dip rhythm.
-    if (bones.hips) {
-      bones.hips.position.x = bindHipsPos.x + (sway * 0.024) / scale;
-      bones.hips.position.y = bindHipsPos.y - (beatDip * 0.018) / scale;
-    }
-    addPivotRotation(bones.hips, tmpPivotQuat, tmpPivotQuatInv, 0, phrase * 0.075, sway * 0.042);
-
-    // Legs: relaxed grounded hero stance matching the hip dip + subtle right-boot tap.
-    addPivotRotation(bones.leftUpLeg, tmpPivotQuat, tmpPivotQuatInv, -0.06 - beatDip * 0.045, 0.03, 0.055);
-    addPivotRotation(bones.leftLeg, tmpPivotQuat, tmpPivotQuatInv, 0.08 + beatDip * 0.075, 0, 0);
-    addPivotRotation(bones.leftFoot, tmpPivotQuat, tmpPivotQuatInv, -0.02 - beatDip * 0.03, 0, -0.055);
-
-    addPivotRotation(bones.rightUpLeg, tmpPivotQuat, tmpPivotQuatInv, -0.06 - beatDip * 0.045, -0.03, -0.055);
-    addPivotRotation(bones.rightLeg, tmpPivotQuat, tmpPivotQuatInv, 0.08 + beatDip * 0.075, 0, 0);
-    addPivotRotation(bones.rightFoot, tmpPivotQuat, tmpPivotQuatInv, -0.02 - beatDip * 0.03 - toeTap * 0.08, 0, 0.055);
-    addPivotRotation(bones.rightToeBase, tmpPivotQuat, tmpPivotQuatInv, toeTap * 0.18, 0, 0);
-
-    // Spine chain: organic layered melodic sway + gentle breathing chest lift.
-    const breath = Math.sin(t * w * 0.5 + 0.8) * 0.024;
-    addPivotRotation(bones.spine, tmpPivotQuat, tmpPivotQuatInv, breath, phrase * 0.05, -swayLag1 * 0.04);
-    addPivotRotation(bones.spine1, tmpPivotQuat, tmpPivotQuatInv, breath * 0.8, phrase * 0.05, -swayLag2 * 0.045);
-    addPivotRotation(bones.spine2, tmpPivotQuat, tmpPivotQuatInv, 0.03 + breath, phrase * 0.055, -swayLag2 * 0.035);
-
-    // Relaxed slight shoulder lift so arms frame the ocarina cleanly.
-    addPivotRotation(bones.leftShoulder, tmpPivotQuat, tmpPivotQuatInv, 0, 0.08, 0.09);
-    addPivotRotation(bones.rightShoulder, tmpPivotQuat, tmpPivotQuatInv, 0, -0.08, -0.09);
-
-    // Neck & Head: slight chin tuck toward ocarina mouthpiece + lyrical tilt and nods.
-    addPivotRotation(bones.neck, tmpPivotQuat, tmpPivotQuatInv, 0.04 + beat * 0.02, phrase * 0.055, swayLag1 * 0.065);
-    addPivotRotation(
-      bones.head,
-      tmpPivotQuat,
-      tmpPivotQuatInv,
-      0.065 + beat * 0.045 - celebrateEnergy * 0.08,
-      phrase * 0.095,
-      swayLag2 * 0.125,
-    );
-
-    // Update world matrices so head-locked ocarina grip anchors reflect the live head pose.
-    modelRoot.updateMatrixWorld(true);
-
-    // Read ocarina grip anchors in world space + subtle fingering micro-motion.
-    ocarinaRig.leftGrip.getWorldPosition(tmpLeftTarget);
-    ocarinaRig.rightGrip.getWorldPosition(tmpRightTarget);
-    ocarinaRig.centerAim.getWorldPosition(tmpCenterAim);
-
-    const fingerL = Math.sin(t * w * 3.0) * 0.004;
-    const fingerR = Math.sin(t * w * 4.0 + 1.1) * 0.004;
-    tmpLeftTarget.addScaledVector(tmpPivotUp, fingerL);
-    tmpRightTarget.addScaledVector(tmpPivotUp, fingerR);
-
-    // Iconic 75-90 degree lifted outward elbows (remake silhouette).
-    if (bones.spine2) {
-      bones.spine2.getWorldPosition(tmpSpine2World);
-    } else {
-      tmpSpine2World.copy(tmpCenterAim).addScaledVector(tmpPivotUp, -0.35);
-    }
-    tmpLeftPole
-      .copy(tmpSpine2World)
-      .addScaledVector(tmpPivotRight, 0.44)
-      .addScaledVector(tmpPivotUp, -0.1)
-      .addScaledVector(tmpPivotForward, 0.28);
-    tmpRightPole
-      .copy(tmpSpine2World)
-      .addScaledVector(tmpPivotRight, -0.44)
-      .addScaledVector(tmpPivotUp, -0.1)
-      .addScaledVector(tmpPivotForward, 0.28);
-
-    if (bones.leftArm && bones.leftForeArm && bones.leftHand) {
-      solveTwoBoneIK(
-        bones.leftArm,
-        bones.leftForeArm,
-        bones.leftHand,
-        tmpLeftTarget,
-        tmpLeftPole,
-        bones.leftHandTip,
-        tmpCenterAim,
-      );
-    }
-    if (bones.rightArm && bones.rightForeArm && bones.rightHand) {
-      solveTwoBoneIK(
-        bones.rightArm,
-        bones.rightForeArm,
-        bones.rightHand,
-        tmpRightTarget,
-        tmpRightPole,
-        bones.rightHandTip,
-        tmpCenterAim,
-      );
-    }
-
-    // Floating golden musical notes drifting upward from the ocarina.
-    ocarinaRig.group.getWorldPosition(tmpOcarinaWorld);
-    const burst = 1 + celebrateEnergy * 0.55;
-    for (const n of ocarinaRig.notes) {
-      const cycle = (t * n.speed + n.phase) % 1;
-      const fadeIn = Math.min(1, cycle / 0.16);
-      const fadeOut = 1 - Math.max(0, (cycle - 0.64) / 0.36);
-      const swayX = Math.sin(t * n.swayFreq + n.phase * 6.283) * n.swayAmp;
-      n.sprite.position.set(
-        tmpOcarinaWorld.x + n.driftX * cycle * burst + swayX,
-        tmpOcarinaWorld.y + 0.08 + cycle * 0.6 * burst,
-        tmpOcarinaWorld.z + 0.11 + n.driftZ * cycle,
-      );
-      const scalePulse = (0.65 + cycle * 0.55) * (1 + celebrateEnergy * 0.25);
-      n.sprite.scale.setScalar(n.baseScale * scalePulse);
-      (n.sprite.material as SpriteMaterial).opacity = fadeIn * fadeOut * 0.94;
-    }
-  };
 
   const resize = () => {
     const w = Math.max(1, Math.round(canvas.clientWidth || container.clientWidth || width));
@@ -864,8 +372,18 @@ export async function mountNpcStage3D(
     pivot.position.y = hopY;
     pivot.scale.setScalar(celebrateScale);
 
-    if (useProceduralOcarina) {
-      updateProceduralOcarina(elapsed, celebrateEnergy);
+    if (propRig && modelRoot) {
+      propRig.update({
+        t: elapsed,
+        celebrateEnergy,
+        scale,
+        bones,
+        bindQuats,
+        bindHipsPos,
+        pivot,
+        modelRoot,
+        scene,
+      });
     } else if (mixer) {
       mixer.update(dt);
       if (hipsBone && hipsRestCaptured) {
@@ -922,8 +440,18 @@ export async function mountNpcStage3D(
     resizeObserver.observe(canvas);
   }
 
-  if (useProceduralOcarina) {
-    updateProceduralOcarina(0, 0);
+  if (propRig && modelRoot) {
+    propRig.update({
+      t: 0,
+      celebrateEnergy: 0,
+      scale,
+      bones,
+      bindQuats,
+      bindHipsPos,
+      pivot,
+      modelRoot,
+      scene,
+    });
   }
   renderer.render(scene, camera);
   delete container.dataset.npc3dError;
@@ -957,11 +485,9 @@ export async function mountNpcStage3D(
         mixer.stopAllAction();
         mixer = null;
       }
-      if (ocarinaRig) {
-        ocarinaRig.group.parent?.remove(ocarinaRig.group);
-        for (const n of ocarinaRig.notes) scene.remove(n.sprite);
-        ocarinaRig.dispose();
-        ocarinaRig = null;
+      if (propRig) {
+        propRig.dispose();
+        propRig = null;
       }
       if (modelRoot) {
         disposeObject(modelRoot);

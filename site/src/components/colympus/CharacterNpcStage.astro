@@ -2,12 +2,15 @@
 // Frameless, full-body live 3D WebGL NPC with floating WoW-style golden `!`
 // quest sign and sunlit Colympus quest parchment <dialog>. Built to drop into
 // /linken-app/ first and reuse across every character page afterward.
+import type { NpcPropId } from "./npc-props";
+
 interface Props {
   slug: string;
   name: string;
   title: string;
   modelUrl: string;
   posterSrc: string;
+  posterStyle?: "cutout" | "medallion";
   dialogAvatarSrc?: string;
   dialogAvatarAlt: string;
   questTitle: string;
@@ -19,7 +22,7 @@ interface Props {
   ctaLabel?: string;
   plateHint?: string;
   disclosure: string;
-  prop?: "ocarina";
+  prop?: NpcPropId;
   baseYaw?: number;
   cameraY?: number;
   cameraZ?: number;
@@ -31,6 +34,7 @@ const {
   title,
   modelUrl,
   posterSrc,
+  posterStyle = "cutout",
   dialogAvatarSrc = posterSrc,
   dialogAvatarAlt,
   questTitle,
@@ -93,7 +97,7 @@ const markGradId = `npc-mark-grad-${slug}`;
     <span class="npc-stage__viewport">
       <canvas class="npc-stage__canvas" aria-hidden="true"></canvas>
       <img
-        class="npc-stage__fallback"
+        class:list={["npc-stage__fallback", posterStyle === "medallion" && "npc-stage__fallback--medallion"]}
         src={posterSrc}
         alt=""
         aria-hidden="true"
@@ -265,6 +269,16 @@ const markGradId = `npc-mark-grad-${slug}`;
     opacity: 0.96;
     transition: opacity 280ms ease;
     pointer-events: none;
+  }
+
+  .npc-stage__fallback--medallion {
+    inline-size: 13.75rem;
+    block-size: 13.75rem;
+    max-inline-size: 13.75rem;
+    max-block-size: 13.75rem;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 var(--line-bold) var(--c-accent), var(--sh-glow);
   }
 
   .npc-stage__actor[data-npc3d-ready="true"] .npc-stage__canvas {
