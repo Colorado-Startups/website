@@ -133,8 +133,8 @@ function expectFiniteTransform(obj: Object3D): void {
 }
 
 describe("npc-props registry", () => {
-  it("registers all 8 Wave 0 + Wave 1 + Wave 3 prop IDs and validates them with isNpcPropId", () => {
-    expect(NPC_PROP_IDS).toEqual(["ocarina", "ledger", "astrolabe", "staff", "spyglass", "scroll", "trident", "prism"]);
+  it("registers all 10 Wave 0 + Wave 1 + Wave 2 + Wave 3 prop IDs and validates them with isNpcPropId", () => {
+    expect(NPC_PROP_IDS).toEqual(["ocarina", "ledger", "astrolabe", "staff", "spyglass", "scroll", "trident", "prism", "scales", "coin"]);
     for (const id of NPC_PROP_IDS) {
       expect(isNpcPropId(id)).toBe(true);
       expect(typeof NPC_PROP_REGISTRY[id]).toBe("function");
