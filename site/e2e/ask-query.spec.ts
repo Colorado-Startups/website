@@ -10,8 +10,14 @@ test("/ask/?q= fills Pagefind's search box with the words", async ({ page }) => 
 
 test("the home page's Ask box opens /ask/ with the words", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Search resources, companies, guides and events").fill("accelerator");
-  // In <main>: from 1200 px wide the header's own Search button (K1) shows too.
-  await page.locator("main").getByRole("button", { name: "Search" }).click();
+  const card = page.locator('[data-home-quest-giver="home-search"]');
+  await expect(card.locator('[data-character-npc="assistwen"]')).toHaveAttribute("data-npc-init", "true");
+  const openTrigger = card.locator("[data-npc-open]");
+  await openTrigger.scrollIntoViewIfNeeded();
+  await openTrigger.click();
+  const dialog = page.locator("#npc-quest-dialog-home-search");
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Search resources, companies, guides and events").fill("accelerator");
+  await dialog.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/ask\/\?q=accelerator$/);
 });

@@ -239,7 +239,7 @@ describe("click delegation", () => {
     expect(() => onClick({ target: {} } as unknown as Event)).not.toThrow();
   });
 
-  // The Ask dialog's and home's Search buttons (AskDialog.astro, Ask.astro).
+  // The Ask dialog's and home's Search buttons (AskDialog.astro, HomeQuestGivers.astro).
   it("counts a marked submit button when its form submits, and not for a submit the browser refuses", async () => {
     document.body.innerHTML = `
       <form id="ask" action="/ask/" method="get">
