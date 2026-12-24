@@ -1,0 +1,16 @@
+id: larimer-small-business-development-center
+name: "Larimer Small Business Development Center"
+website: "https://sbdc.colorado.gov/larimer"
+hq_city: "Fort Collins"
+region: fusion-canyon
+org_type: sbdc-office
+focus_areas:
+  - "business-advising"
+  - "capital-readiness"
+address: "4616 S Shields St, Blanca Peak 151, Fort Collins, Colorado 80526"
+lat: 40.523052
+lon: -105.096066
+geo_source: "https://sbdc.colorado.gov/larimer"
+description: "Local economic development or business organization in Fort Collins. Listed in the Ecosystem Canvas as support for founders at any stage."
+sources:
+  - "https://sbdc.colorado.gov/larimer"

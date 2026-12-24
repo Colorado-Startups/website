@@ -3,6 +3,7 @@
 // Uses instanceof narrowing for clean astro check alongside workers-types.
 
 import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalog";
+import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 
 type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete";
@@ -302,7 +303,7 @@ export function initLoginPage(): void {
     url: string,
     payload: Record<string, unknown>,
     statusEl: HTMLElement | null,
-    onSuccess: (data: Record<string, unknown>) => void,
+    onSuccess: (data: Record<string, unknown>) => Promise<void> | void,
     busyLabel: string,
   ) => {
     const submitNode = form.querySelector('button[type="submit"]');
@@ -328,7 +329,7 @@ export function initLoginPage(): void {
         data = {};
       }
       if (res.ok) {
-        onSuccess(data);
+        await onSuccess(data);
         return;
       }
       const code = typeof data.error === "string" ? data.error : "unavailable";
@@ -359,7 +360,8 @@ export function initLoginPage(): void {
         "/api/auth/login",
         { email, password, mode: "password" },
         statusEl instanceof HTMLElement ? statusEl : null,
-        () => {
+        async () => {
+          await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           window.location.assign("/account/");
         },
         "Signing in...",
@@ -446,7 +448,8 @@ export function initLoginPage(): void {
           consent_privacy: fd.has("consent_privacy"),
         },
         statusEl instanceof HTMLElement ? statusEl : null,
-        () => {
+        async () => {
+          await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           window.location.assign("/account/");
         },
         "Creating account...",
@@ -473,9 +476,10 @@ export function initLoginPage(): void {
           consent_privacy: fd.has("consent_privacy"),
         },
         statusEl instanceof HTMLElement ? statusEl : null,
-        (data) => {
+        async (data) => {
           const aiClient = typeof data.ai_client === "string" ? data.ai_client : null;
           if (aiClient) saveMcpPreference(aiClient);
+          if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           const next = aiClient ? `/account/?ai_client=${encodeURIComponent(aiClient)}` : "/account/";
           window.location.assign(next);
         },

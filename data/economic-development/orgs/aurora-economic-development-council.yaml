@@ -1,0 +1,17 @@
+id: aurora-economic-development-council
+name: "Aurora Economic Development Council"
+website: "https://auroraedc.com/"
+hq_city: "Aurora"
+region: genome-basin
+org_type: regional-edo
+focus_areas:
+  - "regional-growth"
+  - "rural-development"
+  - "site-and-relocation"
+address: "12510 E Iliff Ave, Ste 115, Aurora, Colorado 80014"
+lat: 39.674847
+lon: -104.842322
+geo_source: "https://auroraedc.com/"
+description: "Regional economic development council supporting bioscience, aerospace, defense, and technology companies expanding across Aurora, Fitzsimons, and eastern Denver metro corridors."
+sources:
+  - "https://auroraedc.com/"

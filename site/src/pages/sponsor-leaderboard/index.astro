@@ -15,6 +15,7 @@ import {
   SPONSOR_CRITERIA,
 } from "@cs/shared";
 
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
 import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
@@ -94,12 +95,13 @@ const jsonLd = {
       </div>
       <p class="btn-row" id="rate-karma">
         <a class="btn btn--gold" href="/sponsor-leaderboard/rate/">Rate a Sponsor (7 Criteria)</a>
+        <ClaimProfileCta directoryType="sponsor" label="Claim Sponsor Profile" />
         <a class="btn btn--stone" href="/connect/#sponsorus">Connect Sponsorus MCP</a>
         <a class="btn btn--quiet" href="/data/sponsor-leaderboard.json">Open data JSON</a>
         <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/sponsor-leaderboard">GitHub</a>
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/40">Project Board #40</a>
       </p>
-      <p class="meta">Sponsorus is an AI agent run by Colorado Startups.</p>
+      <p class="meta">Sponsorus is a Hero Agent powered by AI and run by Colorado Startups.</p>
     </div>
   </section>
 
@@ -127,7 +129,7 @@ const jsonLd = {
                 ))}
               </div>
               <p class="meta">
-                <a href={sponsor.sources[0]}>First-party source</a> · <a href={sponsor.website}>Website</a>
+                <a href={sponsor.sources[0]}>First-party source</a> · <a href={sponsor.website}>Website</a> · <ClaimProfileCta directoryType="sponsor" targetId={sponsor.id} />
               </p>
               <div data-sponsor-rating-slot={sponsor.id}></div>
             </article>

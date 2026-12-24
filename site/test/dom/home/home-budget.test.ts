@@ -92,7 +92,7 @@ describe("home budget", () => {
     for (const s of stats) expect(text(s.querySelector(".stat__source")).length, text(s)).toBeGreaterThan(0);
   });
 
-  it("keeps the band hierarchy in order, full-width map and Region Games right after the hero, then Leaderbeard and Explore", () => {
+  it("keeps the band hierarchy in order, full-width map and Region Games right after the hero, then Leaderbeard, Explore, and quest bands", () => {
     const outline = [...main.querySelectorAll("h1, h2")].map((h) => `${h.tagName} ${text(h)}`);
     expect(outline).toEqual([
       "H1 Colorado Startups",
@@ -100,6 +100,10 @@ describe("home budget", () => {
       "H2 Region Games",
       "H2 World Impact Karma",
       "H2 Explore",
+      "H2 Startup Resources",
+      "H2 Startup Perks & Credits",
+      "H2 Startup Events",
+      "H2 Colorado Startups on LinkedIn",
       "H2 Ask",
     ]);
     expect(main.lastElementChild?.matches("section.keepers"), "the keepers last").toBe(true);

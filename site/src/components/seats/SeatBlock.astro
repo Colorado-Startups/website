@@ -8,7 +8,7 @@
 // data-course-total for the course lengths), beside a FactRef to its source,
 // so the DOM test can find each one and check it against facts.yaml.
 // Copy from roles.json goes through withKeeperDisclosure(), so a keeper named
-// there is disclosed as an AI agent in the same sentence.
+// there is disclosed as a Hero Agent in the same sentence.
 import Portrait from "../art/Portrait.astro";
 import { portraitAlt } from "../art/keepers";
 import Button from "../ui/Button.astro";
@@ -155,7 +155,7 @@ const COURSE_SHORT = "course pages";
   <div class="seat-flow" data-keeper-flow>
     <div class="seat-flow__card" data-keeper={ctx.keeper.id}>
       <Portrait id={ctx.keeper.id} size="small" alt={portraitAlt(ctx.keeper.id, ctx.keeper.name, ctx.keeper.title)} />
-      <h3>{ctx.keeper.name}, an AI agent</h3>
+      <h3>{ctx.keeper.name}, a Hero Agent</h3>
       <p class="meta">{ctx.keeper.disclosure}</p>
       <ul>
         {block.keeper.lines.map((line) => <li>{line}</li>)}

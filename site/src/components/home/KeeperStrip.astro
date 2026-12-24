@@ -1,9 +1,9 @@
 ---
 // The keepers on the home page: an animated sunlit showcase strip, last on
 // the page. It is an AI disclosure surface (.claude/rules/ai-disclosure.md):
-// the line names each keeper as an AI agent, each card carries an explicit
-// "AI agent" badge, and each portrait's alt text from portraitAlt() says
-// "AI agent" too. Keepers come from data/team/dwarves.yaml in file order.
+// the line names each keeper as a Hero Agent, each card carries an explicit
+// "Hero Agent" badge, and each portrait's alt text from portraitAlt() says
+// "Hero Agent" too. Keepers come from data/team/dwarves.yaml in file order.
 // Lazy Rive portraits overlay the static Portrait images and degrade cleanly
 // under prefers-reduced-motion: reduce and no-JS.
 import { getCollection } from "astro:content";
@@ -45,7 +45,7 @@ const list = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
           <div class="keeper-card__info">
             <div class="keeper-card__name-row">
               <span class="keeper-card__name">{k.name}</span>
-              <span class="keeper-card__badge">AI agent</span>
+              <span class="keeper-card__badge">Hero Agent</span>
             </div>
             <span class="keeper-card__title">{k.title}</span>
           </div>
@@ -54,7 +54,7 @@ const list = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
             class="keeper-card__greet"
             data-keeper-greet={k.id}
             hidden
-            aria-label={`Greet ${k.name}, AI agent`}
+            aria-label={`Greet ${k.name}, Hero Agent`}
             title={`Greet ${k.name}`}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
@@ -69,10 +69,10 @@ const list = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
     }
   </ul>
   <div class="keeper-strip__foot">
-    <p class="keeper-strip__disclosure"><strong>{list} are AI agents.</strong> People run the community.</p>
+    <p class="keeper-strip__disclosure"><strong>{list} are Hero Agents powered by AI.</strong> People run the community.</p>
     <div class="keeper-strip__links">
       <a class="tap-target" href="/team/">Meet the team</a>
-      <a class="tap-target" href="/agents/">See all our AI agents</a>
+      <a class="tap-target" href="/agents/">See all our Hero Agents</a>
       <a class="tap-target" href="/colympus/">Explore Colympus</a>
       <a class="tap-target" href="/contribute/">Contribute</a>
     </div>

@@ -1,0 +1,34 @@
+---
+import { ECON_DEV_CRITERIA } from "@cs/shared";
+import { getCollection } from "astro:content";
+
+import RatingForm from "../../../components/leaderboard/RatingForm.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const options = (await getCollection("econDevLeaderboard"))
+  .map((e) => ({ id: e.data.id, name: e.data.name }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+---
+
+<BaseLayout
+  title="Rate an Economic Development or SBDC Org (7 Criteria)"
+  description="Rate a Colorado Small Business Development Center or economic development organization across seven World Impact Karma criteria."
+>
+  <section class="section section--lit">
+    <div class="wrap stack narrow">
+      <h1 id="rate-karma">Rate an Economic Development or SBDC Org</h1>
+      <p class="lede">
+        Score every World Impact Karma criterion from 1 to 5. Verified signed-in members submit instantly; others
+        confirm via a one-time email link.
+      </p>
+      <RatingForm
+        targetType="economic-development"
+        options={options}
+        criteria={ECON_DEV_CRITERIA}
+        returnTo="/economic-development/rate/"
+        targetLabel="SBDC center or economic development org"
+      />
+    </div>
+  </section>
+</BaseLayout>
+<style>.narrow { max-width: 52rem; }</style>

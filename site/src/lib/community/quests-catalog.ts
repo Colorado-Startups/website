@@ -1,6 +1,7 @@
 // Catalog metadata for every quest ID in worker/lib/auth.ts VALID_QUEST_IDS.
-// Separates the 12 general community quests from the optional Founders Guild
+// Separates the 17 general community quests from the optional Founders Guild
 // badge so general community members never confuse the two.
+import { WAYS_IN } from "@cs/shared";
 
 export type QuestGroup = "general" | "founders_guild";
 
@@ -55,6 +56,14 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     group: "general",
   },
   {
+    id: "explore_perks",
+    title: "Explore Startup Perks & Credits",
+    keeper: "Perkules",
+    href: "/perks/",
+    description: "Compare trap-checked Colorado startup credits and perks from first-party sources.",
+    group: "general",
+  },
+  {
     id: "explore_events",
     title: "Explore Colorado Startup Events",
     keeper: "Calendriel",
@@ -63,11 +72,35 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     group: "general",
   },
   {
+    id: "join_linkedin_group",
+    title: "Join the Colorado Startups LinkedIn Group",
+    keeper: "Linken",
+    href: WAYS_IN["linkedin-group"],
+    description: "Join Colorado founders and operators in the Colorado Startups LinkedIn Group.",
+    group: "general",
+  },
+  {
     id: "connect_mcp",
     title: "Connect Your AI via MCP",
     keeper: "Webseidon & Assistwen",
     href: "/connect/",
     description: "Add the keyless Colorado Startups MCP endpoint to your preferred AI tool.",
+    group: "general",
+  },
+  {
+    id: "claim_certification",
+    title: "Earn Steward Certification",
+    keeper: "Leaderbeard",
+    href: "/account/#claims",
+    description: "Pass the 5-question Steward Certification to unlock profile claiming across all 6 directories.",
+    group: "general",
+  },
+  {
+    id: "claim_profile",
+    title: "Claim Your Profile",
+    keeper: "Leaderbeard",
+    href: "/account/#claims",
+    description: "Claim your startuper, startup, investor/angel, mentor, sponsor, or economic development profile.",
     group: "general",
   },
   {
@@ -108,6 +141,14 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     keeper: "Leaderbeard",
     href: "/contributors/#rate-karma",
     description: "Thank a community builder contributing to Colorado Startups.",
+    group: "general",
+  },
+  {
+    id: "karma_economic_development",
+    title: "Rate an Economic Dev / SBDC Org",
+    keeper: "Leaderbeard",
+    href: "/economic-development/#rate-karma",
+    description: "Recognize a Colorado SBDC center or economic development organization supporting founders.",
     group: "general",
   },
   {

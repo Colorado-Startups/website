@@ -18,6 +18,7 @@ import { findRoute } from "./routes";
 import { sweepApplications } from "./routes/apply";
 import { purgeEventSubmissions } from "./routes/event-submit";
 import { purgeCspReports } from "./routes/csp-report";
+import { sweepEconDevNominations } from "./routes/econ-dev-nominate";
 import { sweepInvestorNominations } from "./routes/investor-nominate";
 import { purgeJoinRequests } from "./routes/join";
 import { sweepMentorNominations } from "./routes/mentor-nominate";
@@ -53,6 +54,7 @@ const RETENTION: ReadonlyArray<readonly [label: string, job: (db: D1Database) =>
   ["investor_nominations sweep", async (db) => `${await sweepInvestorNominations(db)} cleared`],
   ["sponsor_nominations sweep", async (db) => `${await sweepSponsorNominations(db)} cleared`],
   ["mentor_nominations sweep", async (db) => `${await sweepMentorNominations(db)} cleared`],
+  ["econ_dev_nominations sweep", async (db) => `${await sweepEconDevNominations(db)} cleared`],
   ["fan_rating_tokens purge", async (db) => `${await purgeExpiredRatingTokens(db)} deleted`],
   ["event_submissions purge", async (db) => `${await purgeEventSubmissions(db)} deleted`],
   ["csp_reports purge", async (db) => `${await purgeCspReports(db)} deleted`],

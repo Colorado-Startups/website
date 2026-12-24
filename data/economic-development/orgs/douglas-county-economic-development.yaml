@@ -1,0 +1,16 @@
+id: douglas-county-economic-development
+name: "Douglas County Economic Development"
+website: "https://www.douglasco.gov/planning/economic-development/"
+hq_city: "Castle Rock"
+region: aero-plateau
+org_type: municipal-county-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "100 Third St, Castle Rock, Colorado 80104"
+lat: 39.372228
+lon: -104.862621
+geo_source: "https://www.douglasco.gov/planning/economic-development/"
+description: "Douglas County economic development office supporting primary employers, commercial growth, and community business partners south of Denver."
+sources:
+  - "https://www.douglasco.gov/planning/economic-development/"

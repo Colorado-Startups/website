@@ -7,11 +7,14 @@ import type {
   Company,
   ContributorEntry,
   ContributorRegionOptIn,
+  EconDevEdition,
+  EconDevEntry,
   Investor,
   InvestorEdition,
   MentorEdition,
   MentorEntry,
   OpenCompany,
+  OpenEconDev,
   OpenEvent,
   OpenGuide,
   OpenInvestor,
@@ -172,6 +175,34 @@ export function openMentors(
       groups: groups.get(mentor.id) ?? [],
       ...placementForRecord(
         { id: mentor.id, region: mentor.region, city: mentor.hq_city, lat: mentor.lat, lon: mentor.lon },
+        regions,
+      ),
+    }))
+    .sort(byId);
+}
+
+/** Economic Development & SBDC organizations, sorted by id with region placement. */
+export function openEconDev(
+  orgs: readonly EconDevEntry[],
+  editions: readonly EconDevEdition[],
+  regions?: readonly Region[],
+): OpenEconDev[] {
+  const groups = new Map<string, string[]>();
+  for (const edition of editions) {
+    for (const entry of edition.entries) {
+      const group = entry.group ?? edition.title;
+      const list = groups.get(entry.org) ?? [];
+      if (!list.includes(group)) list.push(group);
+      groups.set(entry.org, list);
+    }
+  }
+  return orgs
+    .map((org) => ({
+      ...org,
+      ...geoFields(org),
+      groups: groups.get(org.id) ?? [],
+      ...placementForRecord(
+        { id: org.id, region: org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
         regions,
       ),
     }))

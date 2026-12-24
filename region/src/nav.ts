@@ -118,7 +118,7 @@ export function buildRegionNav(
           label: connectSurface.label,
           ...(connectAlso.length > 0 ? { also: connectAlso } : {}),
         },
-        { href: `${MAIN_SITE_URL}/agents/`, label: "AI Agents", external: true },
+        { href: `${MAIN_SITE_URL}/agents/`, label: "Hero Agents", external: true },
       ],
     },
   ];

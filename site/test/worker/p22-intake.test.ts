@@ -7,7 +7,7 @@ import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CONTRIBUTOR_CRITERIA, MENTOR_CRITERIA, REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
+import { CONTRIBUTOR_CRITERIA, ECON_DEV_CRITERIA, MENTOR_CRITERIA, REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
 
 import { computeInvestorRatingAggregates, filterPublicFanFavorites } from "../../worker/lib/investor-ratings";
 
@@ -648,7 +648,11 @@ describe("fan ratings verified-member fast-path (#463)", () => {
     return { id, email: email.toLowerCase(), cookie: `${SESSION_COOKIE_NAME}=${session.token}` };
   }
 
-  function criteriaFields(targetType: "startup" | "investor" | "sponsor" | "mentor" | "contributor", targetId: string, score = "5"): Record<string, string> {
+  function criteriaFields(
+    targetType: "startup" | "investor" | "sponsor" | "mentor" | "economic-development" | "contributor",
+    targetId: string,
+    score = "5",
+  ): Record<string, string> {
     const map: Record<string, readonly string[]> = {
       startup: STARTUP_CRITERIA.map((c) => c.id),
       investor: [
@@ -670,6 +674,7 @@ describe("fan ratings verified-member fast-path (#463)", () => {
         "reliability",
       ],
       mentor: MENTOR_CRITERIA.map((c) => c.id),
+      "economic-development": ECON_DEV_CRITERIA.map((c) => c.id),
       contributor: CONTRIBUTOR_CRITERIA.map((c) => c.id),
     };
     const fields: Record<string, string> = {
@@ -681,15 +686,16 @@ describe("fan ratings verified-member fast-path (#463)", () => {
     return fields;
   }
 
-  it("lets verified members submit all 5 target types in one step, ignoring spoofed rater_email and auto-completing karma quests", async () => {
+  it("lets verified members submit all 6 target types in one step, ignoring spoofed rater_email and auto-completing karma quests", async () => {
     const member = await seedMember("Verified@Example.com", true);
     const salt = env.ANON_ID_SALT ?? "test-salt";
     const expectedHash = await sha256Hex(`${salt}:verified@example.com`);
-    const cases: Array<["startup" | "investor" | "sponsor" | "mentor" | "contributor", string, string]> = [
+    const cases: Array<["startup" | "investor" | "sponsor" | "mentor" | "economic-development" | "contributor", string, string]> = [
       ["startup", "example-startup", "/leaderboard/rate/thanks/"],
       ["investor", "example-vc", "/investors/rate/thanks/"],
       ["sponsor", "example-sponsor", "/sponsor-leaderboard/rate/thanks/"],
       ["mentor", "example-mentor", "/mentors/rate/thanks/"],
+      ["economic-development", "example-sbdc", "/economic-development/rate/thanks/"],
       ["contributor", "example-contributor", "/contributors/rate/thanks/"],
     ];
 
@@ -1048,18 +1054,21 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
 
   it("filterPublicFanFavorites enforces N >= 5, score bounds, and top-public gating", () => {
     const base = {
-      target_type: "investor" as const,
       weighted_score: 4.5,
       criteria_averages: { founder_friendliness: 4.5 },
       updated_at: "2026-12-10T00:00:00Z",
     };
     const filtered = filterPublicFanFavorites([
-      { ...base, target_id: "too-few", ratings_count: 4, bayesian_score: 4.8 },
-      { ...base, target_id: "zero-score", ratings_count: 6, bayesian_score: 0 },
-      { ...base, target_id: "caution", ratings_count: 6, bayesian_score: 2.2 },
-      { ...base, target_id: "qualified-min", ratings_count: 5, bayesian_score: 3.9 },
+      { ...base, target_type: "investor" as const, target_id: "too-few", ratings_count: 4, bayesian_score: 4.8 },
+      { ...base, target_type: "investor" as const, target_id: "zero-score", ratings_count: 6, bayesian_score: 0 },
+      { ...base, target_type: "investor" as const, target_id: "caution", ratings_count: 6, bayesian_score: 2.2 },
+      { ...base, target_type: "investor" as const, target_id: "qualified-min", ratings_count: 5, bayesian_score: 3.9 },
+      { ...base, target_type: "startup" as const, target_id: "startup-too-few", ratings_count: 4, bayesian_score: 4.8 },
+      { ...base, target_type: "startup" as const, target_id: "startup-zero-score", ratings_count: 10, bayesian_score: 0 },
+      { ...base, target_type: "startup" as const, target_id: "startup-caution", ratings_count: 10, bayesian_score: 2.2 },
+      { ...base, target_type: "startup" as const, target_id: "startup-qualified-min", ratings_count: 5, bayesian_score: 3.9 },
     ]);
-    expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min"]);
+    expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min", "startup-qualified-min"]);
   });
 
   it("wires live D1 startup and sponsor ratings into /mcp/ascendus and /mcp/sponsorus", async () => {

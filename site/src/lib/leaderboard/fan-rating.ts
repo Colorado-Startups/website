@@ -24,6 +24,7 @@ export const FAN_RATE_STARTUP_PATH = "/leaderboard/rate/";
 export const FAN_RATE_INVESTOR_PATH = "/investors/rate/";
 export const FAN_RATE_SPONSOR_PATH = "/sponsor-leaderboard/rate/";
 export const FAN_RATE_MENTOR_PATH = "/mentors/rate/";
+export const FAN_RATE_ECON_DEV_PATH = "/economic-development/rate/";
 export const FAN_RATE_CONTRIBUTOR_PATH = "/contributors/rate/";
 
 const FAN_RATE_PATHS: Record<FanRatingTargetType, string> = {
@@ -31,6 +32,7 @@ const FAN_RATE_PATHS: Record<FanRatingTargetType, string> = {
   investor: FAN_RATE_INVESTOR_PATH,
   sponsor: FAN_RATE_SPONSOR_PATH,
   mentor: FAN_RATE_MENTOR_PATH,
+  "economic-development": FAN_RATE_ECON_DEV_PATH,
   contributor: FAN_RATE_CONTRIBUTOR_PATH,
 };
 

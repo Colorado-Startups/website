@@ -1,0 +1,12 @@
+id: colorado-enterprise-zone-program
+name: "Colorado Enterprise Zone Program"
+website: "https://oedit.colorado.gov/enterprise-zone-program"
+hq_city: "Statewide"
+region: elsewhere
+org_type: state-agency-program
+focus_areas:
+  - "grants-and-incentives"
+  - "statewide-programs"
+description: "Colorado Office of Economic Development and International Trade program offering state income tax credits to encourage private investment and job creation in economically distressed areas."
+sources:
+  - "https://oedit.colorado.gov/enterprise-zone-program"

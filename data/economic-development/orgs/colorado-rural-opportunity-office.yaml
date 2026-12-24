@@ -1,0 +1,13 @@
+id: colorado-rural-opportunity-office
+name: "Colorado Rural Opportunity Office"
+website: "https://oedit.colorado.gov/rural-opportunity-office"
+hq_city: "Statewide"
+region: elsewhere
+org_type: state-agency-program
+focus_areas:
+  - "grants-and-incentives"
+  - "rural-development"
+  - "statewide-programs"
+description: "Rural economic development team inside the Colorado Office of Economic Development and International Trade connecting rural Colorado communities and founders to funding and partners."
+sources:
+  - "https://oedit.colorado.gov/rural-opportunity-office"

@@ -469,7 +469,7 @@ describe("unified community member backend", () => {
     expect(waitlistCount?.n).toBe(0);
 
     // Unauthenticated re-submit for existing member MUST NOT overwrite fields,
-    // consent, preferences, or resend status, and MUST return neutral response.
+    // consent, preferences, or resend status, or mutate quests, and MUST return neutral response.
     const overwriteAttempt = await handleCommunityJoin(
       makeReq("/api/community/join", "POST", {
         body: {
@@ -483,6 +483,7 @@ describe("unified community member backend", () => {
           consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
+          completed_quests: ["explore_perks", "join_linkedin_group"],
           turnstileToken: "ok-token",
         },
       }),
@@ -492,6 +493,14 @@ describe("unified community member backend", () => {
     expect(await overwriteAttempt.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1);
     expect(resend.emails).toHaveLength(2);
+    const existingQuests = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? ORDER BY quest_id",
+    )
+      .bind(joinerRow!.id)
+      .all<{ quest_id: string }>();
+    expect((existingQuests.results ?? []).map((r) => r.quest_id)).toEqual(["join_community"]);
+
+    // Brand-new member syncs valid completed_quests later in its own test.
     const afterOverwrite = await env.DB.prepare(
       "SELECT display_name, region, resend_synced, resend_sync_status, consent_terms_at FROM community_members WHERE id = ?",
     )
@@ -598,6 +607,46 @@ describe("unified community member backend", () => {
     expect(logs).not.toContain("joiner@example.org");
     expect(logs).not.toContain("suppressed@example.org");
     expect(logs).not.toContain("member951@example.org");
+  });
+
+  it("syncs valid completed_quests on /api/community/join for new members and ignores invalid IDs", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+
+    const res = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        body: {
+          email: "quest-sync@example.org",
+          first_name: "Ada",
+          last_name: "Lovelace",
+          region: "photon-mountain",
+          source_channel: "hero_cta",
+          newsletter_opt_in: false,
+          join_slack: false,
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          completed_quests: ["explore_perks", "join_linkedin_group", "explore_perks", "not_a_real_quest"],
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    const syncedMember = await env.DB.prepare(
+      "SELECT id FROM community_members WHERE email = 'quest-sync@example.org'",
+    ).first<{ id: string }>();
+    expect(syncedMember).not.toBeNull();
+    const syncedQuests = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? ORDER BY quest_id",
+    )
+      .bind(syncedMember!.id)
+      .all<{ quest_id: string }>();
+    expect((syncedQuests.results ?? []).map((r) => r.quest_id)).toEqual([
+      "explore_perks",
+      "join_community",
+      "join_linkedin_group",
+    ]);
   });
 
   it("rejects /api/community/join without consent_code_of_conduct before writing or emailing", async () => {
@@ -813,11 +862,31 @@ describe("unified community member backend", () => {
     expect(q2.status).toBe(200);
     expect(await q2.json()).toMatchObject({ ok: true, quest_id: "explore_regions", already_completed: true });
 
+    const qPerks = await handleQuestComplete(
+      makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "explore_perks" } }),
+      env,
+    );
+    expect(qPerks.status).toBe(200);
+    expect(await qPerks.json()).toMatchObject({ ok: true, quest_id: "explore_perks", already_completed: false });
+
+    const qLinkedin = await handleQuestComplete(
+      makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "join_linkedin_group" } }),
+      env,
+    );
+    expect(qLinkedin.status).toBe(200);
+    expect(await qLinkedin.json()).toMatchObject({ ok: true, quest_id: "join_linkedin_group", already_completed: false });
+
     const listRes = await handleQuestList(makeReq("/api/quests/list", "GET", { cookie: cookie! }), env);
     expect(listRes.status).toBe(200);
-    const listBody = (await listRes.json()) as { completed_count: number; total_count: number };
-    expect(listBody.completed_count).toBe(1);
+    const listBody = (await listRes.json()) as {
+      completed_count: number;
+      total_count: number;
+      quests: Array<{ quest_id: string; completed: boolean }>;
+    };
+    expect(listBody.completed_count).toBe(3);
     expect(listBody.total_count).toBe(VALID_QUEST_IDS.length);
+    expect(listBody.quests.some((q) => q.quest_id === "explore_perks" && q.completed)).toBe(true);
+    expect(listBody.quests.some((q) => q.quest_id === "join_linkedin_group" && q.completed)).toBe(true);
 
     // Export strips password_hash and token_hash.
     const exportRes = await handleExport(makeReq("/api/account/export", "GET", { cookie: cookie! }), env);
@@ -827,7 +896,7 @@ describe("unified community member backend", () => {
     expect(exportText).not.toContain("token_hash");
     const exportJson = JSON.parse(exportText) as { quests: unknown[]; member: { company: string } };
     expect(exportJson.member.company).toBe("Orbital Labs");
-    expect(exportJson.quests).toHaveLength(1);
+    expect(exportJson.quests).toHaveLength(3);
 
     // Delete cascades all child tables, clears cookies, and preserves suppression hash.
     const delRes = await handleDelete(

@@ -1,0 +1,16 @@
+id: adams-county-economic-development
+name: "Adams County Economic Development"
+website: "https://chooseadams.org/"
+hq_city: "Brighton"
+region: genome-basin
+org_type: municipal-county-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "4430 South Adams County Parkway, Brighton, Colorado 80601"
+lat: 39.923988
+lon: -104.816653
+geo_source: "https://chooseadams.org/contact-us/"
+description: "Adams County government economic development office supporting site selection, incentives, enterprise zones, and business growth across Adams County north and east of Denver."
+sources:
+  - "https://chooseadams.org/"

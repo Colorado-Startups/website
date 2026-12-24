@@ -5,8 +5,8 @@ function normalizeTrack(value: string | null | undefined): string {
 }
 
 function countLabel(visible: number, total: number, track: string): string {
-  if (track === "all" && visible === total) return `Showing all ${total} AI teammates`;
-  return `Showing ${visible} of ${total} AI teammates`;
+  if (track === "all" && visible === total) return `Showing all ${total} Hero Agents`;
+  return `Showing ${visible} of ${total} Hero Agents`;
 }
 
 /**

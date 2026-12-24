@@ -67,11 +67,11 @@ describe("HUB_QUESTS data integrity", () => {
     expect(HUB_QUESTS.founders.model3d).toBe("/art/quests/guildalf.glb");
   });
 
-  it("resolves teammates and AI agent portrait disclosures for perks, linkedin-group, and mcp", () => {
+  it("resolves teammates and Hero Agent portrait disclosures for perks, linkedin-group, and mcp", () => {
     for (const hub of ["perks", "linkedin-group", "mcp"] as const) {
       const entry = questEntry(hub);
       expect(entry.teammate.slug).toBe(HUB_QUESTS[hub].teammateSlug);
-      expect(entry.portrait.alt, hub).toContain("AI agent");
+      expect(entry.portrait.alt, hub).toContain("Hero Agent");
     }
   });
 });

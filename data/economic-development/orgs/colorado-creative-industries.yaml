@@ -1,0 +1,12 @@
+id: colorado-creative-industries
+name: "Colorado Creative Industries"
+website: "https://oedit.colorado.gov/colorado-creative-industries"
+hq_city: "Statewide"
+region: elsewhere
+org_type: state-agency-program
+focus_areas:
+  - "grants-and-incentives"
+  - "statewide-programs"
+description: "Colorado state arts and creative economy division within the Colorado Office of Economic Development and International Trade offering grants, programs, and creative district support."
+sources:
+  - "https://oedit.colorado.gov/colorado-creative-industries"

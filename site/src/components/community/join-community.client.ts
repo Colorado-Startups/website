@@ -14,6 +14,7 @@
 // instanceof narrowing so `astro check` stays clean alongside
 // @cloudflare/workers-types global Element declarations.
 
+import { bindGuestQuestsToEmail, readGuestQuests } from "../../lib/community/guest-quests";
 import {
   COMMUNITY_URL_MAX,
   normalizeLinkedInUrl,
@@ -468,6 +469,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
       const rawPassword = fd.get("password");
       const passwordValue = typeof rawPassword === "string" && rawPassword.length > 0 ? rawPassword : undefined;
       const turnstileToken = raw("cf-turnstile-response");
+      const guestQuests = readGuestQuests();
       const payload: Record<string, unknown> = {
         email: raw("email"),
         first_name: raw("first_name"),
@@ -487,6 +489,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         consent_code_of_conduct: fd.has("consent_code_of_conduct"),
         consent_terms: fd.has("consent_terms"),
         consent_privacy: fd.has("consent_privacy"),
+        completed_quests: guestQuests.length > 0 ? guestQuests : undefined,
         website_hp: raw("website_hp") || undefined,
         turnstileToken: turnstileToken || undefined,
       };
@@ -499,8 +502,29 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         });
 
         if (res.ok) {
+          let questNote: string | null = null;
+          if (guestQuests.length > 0) {
+            const boundOk = await bindGuestQuestsToEmail(raw("email"), guestQuests);
+            if (!boundOk) {
+              questNote =
+                "Browser storage could not save your earlier quest completions for returning-account sign-in. You can mark them anytime in /account/#quests.";
+            }
+          }
           form.hidden = true;
           if (successPanel) {
+            let noteEl = asHtmlEl(successPanel.querySelector("[data-join-quest-note]"));
+            if (questNote) {
+              if (!noteEl) {
+                noteEl = form.ownerDocument.createElement("p");
+                noteEl.className = "meta";
+                noteEl.dataset.joinQuestNote = "";
+                noteEl.setAttribute("role", "status");
+                successPanel.appendChild(noteEl);
+              }
+              noteEl.textContent = questNote;
+            } else if (noteEl) {
+              noteEl.remove();
+            }
             successPanel.hidden = false;
             successPanel.focus();
           }

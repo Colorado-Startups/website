@@ -56,7 +56,7 @@ title: Team
 art: brand/golden
 
 id: agents
-title: AI agents
+title: Hero Agents
 art: brand/communitas
 
 id: get-involved

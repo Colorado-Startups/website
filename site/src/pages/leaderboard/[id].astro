@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
 import { REGIONS } from "../../lib/regions/match";
@@ -47,10 +48,11 @@ const jsonLd = {
       <ul>{company.sources.map((source: string, index: number) => <li><a href={source}>First-party or cited source {index + 1}</a></li>)}</ul>
       <p class="btn-row">
         <a class="btn btn--gold" href="/leaderboard/rate/">Rate This Startup (7 Criteria)</a>
+        <ClaimProfileCta directoryType="startup" targetId={company.id} label="Claim this startup" variant="stone" />
         <a class="btn btn--stone" href="/connect/#ascendus">Connect Ascendus MCP</a>
         <a class="btn btn--quiet" href={company.website}>Company website</a>
       </p>
-      <p class="meta">Ascendus is an AI agent run by Colorado Startups.</p>
+      <p class="meta">Ascendus is a Hero Agent powered by AI and run by Colorado Startups.</p>
       <p><a href="/leaderboard/">Back to the Leaderboard</a></p>
     </div>
   </section>

@@ -9,7 +9,7 @@ import { readDist, SITE_DIR } from "../pages";
 
 // L5b (#209): the Ask Resourcus panel shows Resourcus's small portrait beside
 // its heading, on /ask/ and on Startup Resources. The alt text says
-// Resourcus is an AI agent, and the panel keeps its disclosure line. Built
+// Resourcus is a Hero Agent, and the panel keeps its disclosure line. Built
 // HTML from dist/ (run `npm run build` first).
 
 const resourcus = (
@@ -28,14 +28,14 @@ describe.each([
 ])("Ask Resourcus panel on %s", (_name, rel) => {
   const panel = new DOMParser().parseFromString(readDist(rel), "text/html").querySelector("main [data-resourcus]")!;
 
-  it("shows the small Resourcus portrait beside the heading, disclosed as an AI agent", () => {
+  it("shows the small Resourcus portrait beside the heading, disclosed as a Hero Agent", () => {
     const head = panel.querySelector(".resourcus__head")!;
     const fig = head.querySelector('[data-portrait="resourcus"]');
     expect(fig?.classList.contains("portrait--small")).toBe(true);
     const img = fig!.querySelector("img");
     expect(img?.getAttribute("src")).toContain("resourcus-small");
     expect(img?.getAttribute("alt")).toBe(portraitAlt("resourcus", resourcus.name, resourcus.title));
-    expect(img?.getAttribute("alt")).toMatch(/an AI agent/);
+    expect(img?.getAttribute("alt")).toMatch(/a Hero Agent/);
     expect(head.querySelector("h3")).not.toBeNull();
   });
 

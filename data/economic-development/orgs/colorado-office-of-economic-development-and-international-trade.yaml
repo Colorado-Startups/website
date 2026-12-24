@@ -1,0 +1,17 @@
+id: colorado-office-of-economic-development-and-international-trade
+name: "Colorado Office of Economic Development and International Trade"
+website: "https://oedit.colorado.gov/"
+hq_city: "Denver"
+region: photon-mountain
+org_type: state-agency-program
+focus_areas:
+  - "business-advising"
+  - "grants-and-incentives"
+  - "statewide-programs"
+address: "1600 Broadway, Suite 2500, Denver, Colorado 80202"
+lat: 39.74201
+lon: -104.987337
+geo_source: "https://oedit.colorado.gov/"
+description: "Colorado's economic development office helps small businesses across the state. It also helps firms to expand. It speaks up for creative industries, outdoor recreation and tourism."
+sources:
+  - "https://oedit.colorado.gov/"

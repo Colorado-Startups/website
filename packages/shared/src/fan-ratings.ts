@@ -46,6 +46,16 @@ export const MENTOR_CRITERIA = [
   { id: "inclusivity_trust", label: "Trust, Candor & Inclusivity", weight: 0.1 },
 ] as const;
 
+export const ECON_DEV_CRITERIA = [
+  { id: "founder_access", label: "Equitable Access & No-Cost Guidance", weight: 0.2 },
+  { id: "capital_navigation", label: "Grant, Loan & Capital Navigation", weight: 0.2 },
+  { id: "practical_outcomes", label: "Measurable Business & Job Outcomes", weight: 0.15 },
+  { id: "world_impact", label: "World Impact, Goodwill & Regional Vitality", weight: 0.15 },
+  { id: "responsiveness", label: "Responsiveness & Follow-Through", weight: 0.1 },
+  { id: "rural_reach", label: "Regional & Rural Community Reach", weight: 0.1 },
+  { id: "transparency_trust", label: "Transparency, Candor & Trust", weight: 0.1 },
+] as const;
+
 export const CONTRIBUTOR_CRITERIA = [
   { id: "world_impact", label: "World Impact, Goodwill & Community Benefit", weight: 0.2 },
   { id: "code_craft", label: "Code Craft, Simplification & Tech-Debt Removal", weight: 0.2 },
@@ -174,7 +184,14 @@ export function isInvestorTierVisible(
 }
 
 type Criterion = { readonly id: string; readonly weight: number };
-export const FAN_RATING_TARGET_TYPES = ["startup", "investor", "sponsor", "mentor", "contributor"] as const;
+export const FAN_RATING_TARGET_TYPES = [
+  "startup",
+  "investor",
+  "sponsor",
+  "mentor",
+  "economic-development",
+  "contributor",
+] as const;
 export type FanRatingTargetType = (typeof FAN_RATING_TARGET_TYPES)[number];
 
 /** The weighted mean for one complete set of criterion ratings. Throws when a criterion is missing. */
@@ -200,6 +217,7 @@ export function criteriaFor(targetType: FanRatingTargetType): readonly Criterion
   if (targetType === "startup") return STARTUP_CRITERIA;
   if (targetType === "investor") return INVESTOR_CRITERIA;
   if (targetType === "mentor") return MENTOR_CRITERIA;
+  if (targetType === "economic-development") return ECON_DEV_CRITERIA;
   if (targetType === "contributor") return CONTRIBUTOR_CRITERIA;
   return SPONSOR_CRITERIA;
 }

@@ -59,8 +59,8 @@ describe("the Communitas library", () => {
   });
 
   it("carries both AI disclosures from data/team/dwarves.yaml", () => {
-    expect(LIBRARY.disclosure.communitas).toMatch(/^Guildalf is an AI agent run by Colorado Startups\./);
-    expect(LIBRARY.disclosure.resourcus).toMatch(/^Resourcus is an AI agent run by Colorado Startups/);
+    expect(LIBRARY.disclosure.communitas).toMatch(/^Guildalf is a Hero Agent run by Colorado Startups\./);
+    expect(LIBRARY.disclosure.resourcus).toMatch(/^Resourcus is a Hero Agent run by Colorado Startups/);
   });
 
   it("has a fallback line for every non-ok Resourcus reason", () => {

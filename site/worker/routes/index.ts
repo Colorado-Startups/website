@@ -20,12 +20,18 @@ import * as authOauth from "./auth/oauth"; // unified community OAuth 2.0 / OIDC
 import * as authReset from "./auth/reset"; // unified community password reset
 import * as authSignup from "./auth/signup"; // unified community signup
 import * as authVerify from "./auth/verify"; // unified community verify & magic claim
+import * as claims from "./claims/index"; // unified profile claims across all 6 directories
+import * as claimsCertification from "./claims/certification"; // Steward Certification 5-question quiz
+import * as claimsPublic from "./claims/public"; // PII-free verified claim badges
 import * as communityJoin from "./community-join"; // unified community onboarding
 import * as contributorRatings from "./contributor-ratings"; // live D1 contributor karma ratings
 import * as cspReport from "./csp-report"; // orchestrator
+import * as directory from "./directory"; // opt-in Startupers Directory (Board #13 Card P-7)
 import * as download from "./download"; // website#181 delivery, the signed file link
 import * as downloadPage from "./download-page"; // website#181 delivery, the page after checkout
 import * as e from "./e"; // M1a anonymous events
+import * as econDevNominate from "./econ-dev-nominate"; // rolling econ-dev / SBDC capital intake
+import * as econDevRatings from "./econ-dev-ratings"; // live D1 econ-dev / SBDC karma ratings
 import * as eventSubmit from "./event-submit"; // P2.2 public event intake
 import * as fanRate from "./fan-rate"; // P2.2 verified fan ratings
 import * as health from "./health"; // L4 Worker
@@ -64,6 +70,8 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/sponsor-ratings": { methods: ["GET"], handle: sponsorRatings.handle },
   "/api/mentor-nominate": { methods: ["POST"], handle: mentorNominate.handle },
   "/api/mentor-ratings": { methods: ["GET"], handle: mentorRatings.handle },
+  "/api/econ-dev-nominate": { methods: ["POST"], handle: econDevNominate.handle },
+  "/api/econ-dev-ratings": { methods: ["GET"], handle: econDevRatings.handle },
   "/api/startup-ratings": { methods: ["GET"], handle: startupRatings.handle },
   "/api/contributor-ratings": { methods: ["GET"], handle: contributorRatings.handle },
   "/api/fan-rate": { methods: ["POST"], handle: fanRate.handle },
@@ -98,6 +106,12 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/account/delete": { methods: ["POST"], handle: accountDelete.handle },
   "/api/quests/list": { methods: ["GET"], handle: quests.handleList },
   "/api/quests/complete": { methods: ["POST"], handle: quests.handleComplete },
+  // Unified profile claiming & Steward Certification (Board #13 Card P-1).
+  "/api/claims/certification": { methods: ["GET", "POST"], handle: claimsCertification.handle },
+  "/api/claims/verified": { methods: ["GET"], handle: claimsPublic.handle },
+  "/api/claims": { methods: ["GET", "POST", "PATCH"], handle: claims.handle },
+  // Opt-in Startupers Directory (Board #13 Card P-7).
+  "/api/directory": { methods: ["GET"], handle: directory.handle },
   // The one page path here: wrangler.jsonc runs the Worker first on it.
   "/download": { methods: ["GET"], handle: downloadPage.handle },
 };

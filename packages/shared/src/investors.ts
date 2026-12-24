@@ -9,6 +9,7 @@ import { SlugSchema } from "./resource";
 
 export const INVESTOR_TYPES = [
   "vc",
+  "angel",
   "angel-group",
   "growth-equity",
   "accelerator",

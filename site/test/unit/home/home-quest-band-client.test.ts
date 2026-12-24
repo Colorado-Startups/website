@@ -1,0 +1,561 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { initCharacterNpcs } from "../../../src/components/colympus/npc-stage.client";
+import { initQuestGivers } from "../../../src/components/colympus/quest-giver.client";
+import { initHomeQuestBands } from "../../../src/components/home/home-quest-band.client";
+import {
+  bindGuestQuestsToEmail,
+  clearGuestQuests,
+  GUEST_QUESTS_STORAGE_KEY,
+  GUEST_SYNCABLE_QUEST_IDS,
+  hashEmailForGuestQuests,
+  persistGuestQuest,
+  readGuestQuests,
+  saveGuestQuest,
+  syncGuestQuestsToAccount,
+} from "../../../src/lib/community/guest-quests";
+import { QUEST_CATALOG } from "../../../src/lib/community/quests-catalog";
+import {
+  activeWebglSlotCount,
+  MAX_ACTIVE_WEBGL_CONTEXTS,
+  resetWebglPoolForTests,
+} from "../../../src/lib/three/webgl-pool";
+import { VALID_QUEST_IDS } from "../../../worker/lib/auth";
+
+const BAND_IDS = [
+  "explore_resources",
+  "explore_perks",
+  "explore_events",
+  "join_linkedin_group",
+] as const;
+
+function makeBandsDom(): Document {
+  const html = BAND_IDS.map(
+    (id) => `<section data-home-quest-band="${id}" data-quest-state="pending">
+      <span class="hall-badge" data-home-quest-status="${id}">Pending</span>
+      <button type="button" data-home-quest-complete="${id}" data-default-label="Complete Quest" aria-pressed="false">Complete Quest</button>
+      <p data-home-quest-note="${id}" role="status"></p>
+    </section>`,
+  ).join("");
+  return new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
+}
+
+function makeMemoryStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    get length() {
+      return data.size;
+    },
+    clear() {
+      data.clear();
+    },
+    getItem(key: string) {
+      return data.get(key) ?? null;
+    },
+    key(index: number) {
+      return [...data.keys()][index] ?? null;
+    },
+    removeItem(key: string) {
+      data.delete(key);
+    },
+    setItem(key: string, value: string) {
+      data.set(key, String(value));
+    },
+  };
+}
+
+describe("quest catalog and guest sync ID parity", () => {
+  it("matches VALID_QUEST_IDS across GUEST_SYNCABLE_QUEST_IDS and QUEST_CATALOG", () => {
+    expect([...GUEST_SYNCABLE_QUEST_IDS]).toEqual([...VALID_QUEST_IDS]);
+    const catalogIds = QUEST_CATALOG.map((q) => q.id).sort();
+    expect(catalogIds).toEqual([...VALID_QUEST_IDS].sort());
+  });
+});
+
+describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => {
+  it("deduplicates valid quest IDs and ignores invalid entries", () => {
+    const store = makeMemoryStorage();
+    expect(readGuestQuests(store)).toEqual([]);
+    store.setItem(
+      GUEST_QUESTS_STORAGE_KEY,
+      JSON.stringify(["explore_perks", "invalid_id", 42, "explore_perks", "join_linkedin_group"]),
+    );
+    expect(readGuestQuests(store)).toEqual(["explore_perks", "join_linkedin_group"]);
+    saveGuestQuest("explore_events", store);
+    saveGuestQuest("bogus", store);
+    expect(readGuestQuests(store)).toEqual(["explore_perks", "join_linkedin_group", "explore_events"]);
+    clearGuestQuests(store);
+    expect(store.getItem(GUEST_QUESTS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("makes zero network calls when empty or logged out without ignoreCookieHint", async () => {
+    const store = makeMemoryStorage();
+    const fetchImpl = vi.fn();
+    expect(await syncGuestQuestsToAccount({ storage: store, fetchImpl: fetchImpl as typeof fetch, cookie: "cs_logged_in=1" })).toEqual({
+      synced: [],
+      failed: [],
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    saveGuestQuest("explore_perks", store);
+    expect(await syncGuestQuestsToAccount({ storage: store, fetchImpl: fetchImpl as typeof fetch, cookie: "" })).toEqual({
+      synced: [],
+      failed: [],
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("syncs with ignoreCookieHint during login/signup and drops permanently invalid 400 IDs", async () => {
+    const store = makeMemoryStorage();
+    saveGuestQuest("explore_perks", store);
+    saveGuestQuest("explore_events", store);
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { quest_id?: string };
+      if (body.quest_id === "explore_perks") return new Response("{}", { status: 200 });
+      return new Response("{}", { status: 400 });
+    });
+    const res = await syncGuestQuestsToAccount({
+      storage: store,
+      fetchImpl: fetchImpl as typeof fetch,
+      ignoreCookieHint: true,
+    });
+    expect(res).toEqual({ synced: ["explore_perks"], failed: [] });
+    expect(readGuestQuests(store)).toEqual([]);
+  });
+
+  it("preserves unsynced IDs on 401 and stops immediately, and keeps transient 500 failures", async () => {
+    const store401 = makeMemoryStorage();
+    saveGuestQuest("explore_resources", store401);
+    saveGuestQuest("explore_perks", store401);
+    const fetch401 = vi.fn(async () => new Response("{}", { status: 401 }));
+    const res401 = await syncGuestQuestsToAccount({
+      storage: store401,
+      fetchImpl: fetch401 as typeof fetch,
+      cookie: "cs_logged_in=1",
+    });
+    expect(fetch401).toHaveBeenCalledTimes(1);
+    expect(res401).toEqual({ synced: [], failed: ["explore_resources", "explore_perks"], unauthorized: true });
+    expect(readGuestQuests(store401)).toEqual(["explore_resources", "explore_perks"]);
+
+    const store500 = makeMemoryStorage();
+    saveGuestQuest("explore_resources", store500);
+    saveGuestQuest("explore_perks", store500);
+    const fetch500 = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { quest_id?: string };
+      return new Response("{}", { status: body.quest_id === "explore_resources" ? 200 : 500 });
+    });
+    const res500 = await syncGuestQuestsToAccount({
+      storage: store500,
+      fetchImpl: fetch500 as typeof fetch,
+      cookie: "cs_logged_in=1",
+    });
+    expect(res500).toEqual({ synced: ["explore_resources"], failed: ["explore_perks"] });
+    expect(readGuestQuests(store500)).toEqual(["explore_perks"]);
+  });
+
+  it("binds submitted guest quests to email SHA-256 hash in one atomic record so another account never replays them", async () => {
+    const store = makeMemoryStorage();
+    const setItemSpy = vi.spyOn(store, "setItem");
+    saveGuestQuest("explore_perks", store);
+    saveGuestQuest("join_linkedin_group", store);
+    setItemSpy.mockClear();
+
+    const bound = await bindGuestQuestsToEmail("Sam@Example.org", ["explore_perks", "join_linkedin_group"], store);
+    expect(bound).toBe(true);
+    expect(setItemSpy).toHaveBeenCalledTimes(1);
+    expect(setItemSpy).toHaveBeenCalledWith(GUEST_QUESTS_STORAGE_KEY, expect.any(String));
+    expect(readGuestQuests(store)).toEqual([]);
+    const rawRecord = store.getItem(GUEST_QUESTS_STORAGE_KEY) ?? "";
+    expect(rawRecord).not.toContain("sam@example.org");
+    expect(rawRecord).not.toContain("Sam@Example.org");
+
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    // Different user signs in -> 0 network calls, Sam's quests untouched.
+    const alexRes = await syncGuestQuestsToAccount({
+      storage: store,
+      email: "alex@example.org",
+      ignoreCookieHint: true,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    expect(alexRes).toEqual({ synced: [], failed: [] });
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    // Unspecified email -> 0 network calls, Sam's quests untouched.
+    const anonEmailRes = await syncGuestQuestsToAccount({
+      storage: store,
+      ignoreCookieHint: true,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    expect(anonEmailRes).toEqual({ synced: [], failed: [] });
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    // Sam signs in -> both quests sync and single storage key is removed.
+    const samRes = await syncGuestQuestsToAccount({
+      storage: store,
+      email: "sam@example.org",
+      ignoreCookieHint: true,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    expect(samRes).toEqual({ synced: ["explore_perks", "join_linkedin_group"], failed: [] });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(store.getItem(GUEST_QUESTS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("retries once keeping only the current email hash when quota is tight, and never replays on total failure", async () => {
+    // Tight quota: fail when writing more than one bound identity, succeed on pruned retry.
+    const tightStore = makeMemoryStorage();
+    const otherHash = (await hashEmailForGuestQuests("other@example.org"))!;
+    const samHash = (await hashEmailForGuestQuests("sam@example.org"))!;
+    tightStore.setItem(
+      GUEST_QUESTS_STORAGE_KEY,
+      JSON.stringify({
+        unbound: ["explore_events"],
+        bound: { [otherHash]: ["explore_resources"] },
+      }),
+    );
+    const origSetItem = tightStore.setItem.bind(tightStore);
+    let tightAttempts = 0;
+    tightStore.setItem = (key: string, value: string) => {
+      tightAttempts += 1;
+      const parsed = JSON.parse(value) as { bound?: Record<string, string[]> };
+      if (Object.keys(parsed.bound ?? {}).length > 1) {
+        throw new Error("QuotaExceededError");
+      }
+      origSetItem(key, value);
+    };
+
+    const retried = await bindGuestQuestsToEmail("sam@example.org", ["explore_events"], tightStore);
+    expect(retried).toBe(true);
+    expect(tightAttempts).toBe(2);
+    const saved = JSON.parse(tightStore.getItem(GUEST_QUESTS_STORAGE_KEY) ?? "{}") as {
+      unbound: string[];
+      bound: Record<string, string[]>;
+    };
+    expect(saved.unbound).toEqual([]);
+    expect(Object.keys(saved.bound)).toEqual([samHash]);
+    expect(saved.bound[samHash]).toEqual(["explore_events"]);
+
+    // Total failure: binding fails and drops submitted ID from unbound so another account cannot replay it.
+    const failingStore = makeMemoryStorage();
+    saveGuestQuest("explore_perks", failingStore);
+    const origFailSet = failingStore.setItem.bind(failingStore);
+    const origFailRemove = failingStore.removeItem.bind(failingStore);
+    let failCount = 0;
+    failingStore.setItem = (key: string, value: string) => {
+      failCount += 1;
+      if (failCount === 1) {
+        throw new Error("QuotaExceededError");
+      }
+      origFailSet(key, value);
+    };
+    failingStore.removeItem = (key: string) => {
+      origFailRemove(key);
+    };
+
+    const failed = await bindGuestQuestsToEmail("sam@example.org", ["explore_perks"], failingStore);
+    expect(failed).toBe(false);
+    expect(readGuestQuests(failingStore)).toEqual([]);
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    expect(
+      await syncGuestQuestsToAccount({
+        storage: failingStore,
+        email: "other@example.org",
+        ignoreCookieHint: true,
+        fetchImpl: fetchImpl as typeof fetch,
+      }),
+    ).toEqual({ synced: [], failed: [] });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("reports persisted: false when localStorage is blocked or throws", () => {
+    const throwingStore: Storage = {
+      ...makeMemoryStorage(),
+      setItem() {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    expect(persistGuestQuest("explore_perks", null)).toEqual({ quests: ["explore_perks"], persisted: false });
+    expect(persistGuestQuest("explore_perks", throwingStore)).toEqual({ quests: ["explore_perks"], persisted: false });
+    expect(persistGuestQuest("invalid_id", makeMemoryStorage()).persisted).toBe(false);
+  });
+
+  it("preserves a quest saved while bindGuestQuestsToEmail awaits the email hash", async () => {
+    const store = makeMemoryStorage();
+    saveGuestQuest("explore_perks", store);
+
+    const origDigest = globalThis.crypto.subtle.digest.bind(globalThis.crypto.subtle);
+    let releaseDigest!: () => void;
+    const digestGate = new Promise<void>((resolve) => {
+      releaseDigest = resolve;
+    });
+    const digestSpy = vi
+      .spyOn(globalThis.crypto.subtle, "digest")
+      .mockImplementation(async (algorithm, data) => {
+        await digestGate;
+        return origDigest(algorithm, data);
+      });
+
+    try {
+      const bindPromise = bindGuestQuestsToEmail("sam@example.org", ["explore_perks"], store);
+      // Save another quest while hashing is pending.
+      saveGuestQuest("explore_events", store);
+      releaseDigest();
+      expect(await bindPromise).toBe(true);
+    } finally {
+      digestSpy.mockRestore();
+    }
+
+    expect(readGuestQuests(store)).toEqual(["explore_events"]);
+    const samHash = (await hashEmailForGuestQuests("sam@example.org"))!;
+    const raw = JSON.parse(store.getItem(GUEST_QUESTS_STORAGE_KEY) ?? "{}") as {
+      unbound: string[];
+      bound: Record<string, string[]>;
+    };
+    expect(raw.unbound).toEqual(["explore_events"]);
+    expect(raw.bound[samHash]).toEqual(["explore_perks"]);
+  });
+});
+
+describe("initHomeQuestBands", () => {
+  it("handles guest mode with zero network calls and persists saved-local across reload", async () => {
+    const store = makeMemoryStorage();
+    const fetchImpl = vi.fn();
+    const doc1 = makeBandsDom();
+    const cleanup1 = await initHomeQuestBands(doc1, {
+      cookie: "",
+      storage: store,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    const btn = doc1.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_perks"]')!;
+    btn.click();
+    await Promise.resolve();
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(readGuestQuests(store)).toEqual(["explore_perks"]);
+    expect(doc1.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+    expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.textContent).toBe("Saved on device");
+    expect(btn.disabled).toBe(true);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    cleanup1();
+
+    const doc2 = makeBandsDom();
+    const cleanup2 = await initHomeQuestBands(doc2, {
+      cookie: "",
+      storage: store,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(doc2.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+    cleanup2();
+  });
+
+  it("syncs guest quests on signed-in load, fetches /api/quests/list once, and handles click/401/429", async () => {
+    const store = makeMemoryStorage();
+    saveGuestQuest("join_linkedin_group", store);
+    const completed = new Set<string>(["explore_resources"]);
+
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/quests/complete") {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { quest_id: string };
+        if (body.quest_id === "explore_events") return new Response("{}", { status: 429 });
+        if (body.quest_id === "explore_perks") return new Response("{}", { status: 401 });
+        completed.add(body.quest_id);
+        return new Response(JSON.stringify({ ok: true, quest_id: body.quest_id }), { status: 200 });
+      }
+      if (url === "/api/quests/list") {
+        return new Response(
+          JSON.stringify({
+            quests: BAND_IDS.map((id) => ({
+              quest_id: id,
+              completed: completed.has(id),
+              completed_at: completed.has(id) ? "2026-12-24T00:00:00Z" : null,
+            })),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    const doc = makeBandsDom();
+    const cleanup = await initHomeQuestBands(doc, {
+      cookie: "cs_logged_in=1",
+      storage: store,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    expect(fetchImpl.mock.calls.filter(([u]) => u === "/api/quests/list")).toHaveLength(1);
+    expect(readGuestQuests(store)).toEqual([]);
+    expect(doc.querySelector('[data-home-quest-band="explore_resources"]')?.getAttribute("data-quest-state")).toBe("completed");
+    expect(doc.querySelector('[data-home-quest-band="join_linkedin_group"]')?.getAttribute("data-quest-state")).toBe("completed");
+    expect(doc.querySelector('[data-home-quest-status="join_linkedin_group"]')?.textContent).toBe("Completed");
+
+    // 429 transient error re-enables button for retry.
+    const eventsBtn = doc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_events"]')!;
+    eventsBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(eventsBtn.disabled).toBe(false);
+    expect(doc.querySelector('[data-home-quest-note="explore_events"]')?.textContent).toContain("Too many attempts");
+
+    // 401 falls back to localStorage saved-local.
+    const perksBtn = doc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_perks"]')!;
+    perksBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(readGuestQuests(store)).toEqual(["explore_perks"]);
+    expect(doc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+
+    cleanup();
+  });
+
+  it("keeps band pending and button enabled when browser storage is blocked on guest click or 401 fallback", async () => {
+    const blockedStore: Storage = {
+      ...makeMemoryStorage(),
+      setItem() {
+        throw new Error("SecurityError");
+      },
+    };
+
+    const guestDoc = makeBandsDom();
+    const guestCleanup = await initHomeQuestBands(guestDoc, {
+      cookie: "",
+      storage: blockedStore,
+      fetchImpl: vi.fn() as typeof fetch,
+    });
+    const eventsBtn = guestDoc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_events"]')!;
+    eventsBtn.click();
+    await Promise.resolve();
+    expect(guestDoc.querySelector('[data-home-quest-band="explore_events"]')?.getAttribute("data-quest-state")).toBe("pending");
+    expect(guestDoc.querySelector('[data-home-quest-status="explore_events"]')?.textContent).toBe("Pending");
+    expect(eventsBtn.disabled).toBe(false);
+    expect(guestDoc.querySelector('[data-home-quest-note="explore_events"]')?.textContent).toContain("not saved");
+    guestCleanup();
+
+    const expiredDoc = makeBandsDom();
+    const expiredCleanup = await initHomeQuestBands(expiredDoc, {
+      cookie: "cs_logged_in=1",
+      storage: blockedStore,
+      fetchImpl: (async (url: string) =>
+        url === "/api/quests/list"
+          ? new Response(JSON.stringify({ quests: [] }), { status: 200 })
+          : new Response("{}", { status: 401 })) as typeof fetch,
+    });
+    const perksBtn = expiredDoc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_perks"]')!;
+    perksBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(expiredDoc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("pending");
+    expect(perksBtn.disabled).toBe(false);
+    expect(expiredDoc.querySelector('[data-home-quest-note="explore_perks"]')?.textContent).toContain("not saved");
+    expiredCleanup();
+  });
+});
+
+describe("shared WebGL pool cap across all 6 homepage NPCs + QuestBanner", () => {
+  beforeEach(() => resetWebglPoolForTests());
+  afterEach(() => resetWebglPoolForTests());
+
+  it("never exceeds MAX_ACTIVE_WEBGL_CONTEXTS = 2 when scrolling through all 7 stages", async () => {
+    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(2);
+    const npcInstances = [
+      ["gameia", "home-hero"],
+      ["leaderbeard", "home-leaderbeard"],
+      ["resourzeus", "home-resourzeus"],
+      ["perkules", "home-perkules"],
+      ["calendriel", "home-calendriel"],
+      ["linken", "home-linken"],
+    ] as const;
+
+    const doc = new DOMParser().parseFromString(
+      `<div>
+        ${npcInstances
+          .map(
+            ([slug, inst]) => `<div data-character-npc="${slug}" data-npc-instance="${inst}">
+              <a data-npc-open data-npc-model="/art/quests/${slug}.glb"><canvas class="npc-stage__canvas"></canvas></a>
+            </div>`,
+          )
+          .join("")}
+        <aside data-colympus-quest="home" data-colympus-character="gameia">
+          <button class="quest-stage" data-quest-open data-quest-model="/art/quests/gameia.glb"><canvas class="quest-stage__canvas"></canvas></button>
+        </aside>
+      </div>`,
+      "text/html",
+    );
+
+    const active = new Set<string>();
+    let maxObserved = 0;
+    const observers: Array<(entries: Array<{ target: Element; isIntersecting: boolean }>) => void> = [];
+    const makeObserver = (cb: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void) => {
+      observers.push(cb);
+      return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+    };
+
+    const disposeNpcs = initCharacterNpcs(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: makeObserver,
+      loadStage3D: async () => ({
+        mountNpcStage3D: async (el: HTMLElement) => {
+          const key = `npc:${el.closest("[data-npc-instance]")?.getAttribute("data-npc-instance")}`;
+          el.dataset.npc3dReady = "true";
+          active.add(key);
+          maxObserved = Math.max(maxObserved, active.size);
+          return {
+            setPointer: vi.fn(),
+            celebrate: vi.fn(),
+            setVisible: vi.fn(),
+            dispose: () => active.delete(key),
+          };
+        },
+      }),
+    });
+
+    const disposeQuests = initQuestGivers(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: makeObserver,
+      loadStage3D: async () => ({
+        mountQuestStage3D: async (el: HTMLElement) => {
+          el.dataset.quest3dReady = "true";
+          active.add("quest:home");
+          maxObserved = Math.max(maxObserved, active.size);
+          return {
+            setPointer: vi.fn(),
+            greet: vi.fn(),
+            setVisible: vi.fn(),
+            dispose: () => active.delete("quest:home"),
+          };
+        },
+      }),
+    });
+
+    const stages = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
+    const flush = async () => {
+      for (let i = 0; i < 12; i += 1) await Promise.resolve();
+    };
+
+    for (let i = 0; i < stages.length; i += 1) {
+      if (i > 0) {
+        observers[0]!([{ target: stages[i - 1]!, isIntersecting: false }]);
+      }
+      observers[0]!([{ target: stages[i]!, isIntersecting: true }]);
+      await flush();
+      expect(maxObserved).toBeLessThanOrEqual(2);
+      expect(activeWebglSlotCount()).toBeLessThanOrEqual(2);
+    }
+
+    observers[0]!([{ target: stages.at(-1)!, isIntersecting: false }]);
+    observers[1]!([{ target: questStage, isIntersecting: true }]);
+    await flush();
+
+    expect(maxObserved).toBeLessThanOrEqual(2);
+    expect(active.size).toBe(2);
+    expect(activeWebglSlotCount()).toBe(2);
+
+    disposeNpcs();
+    disposeQuests();
+    expect(active.size).toBe(0);
+    expect(activeWebglSlotCount()).toBe(0);
+  });
+});

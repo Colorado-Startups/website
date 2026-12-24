@@ -29,12 +29,12 @@ describe("keepers", () => {
     expect(KEEPERS.publicus.kind).toBe("dwarf");
   });
 
-  it("says every portrait is an AI agent", () => {
+  it("says every portrait is a Hero Agent", () => {
     for (const id of ["communitas", "resourcus", "publicus"] as const) {
-      expect(portraitAlt(id, "Name", "Title")).toMatch(/an AI agent/);
+      expect(portraitAlt(id, "Name", "Title")).toMatch(/a Hero Agent/);
     }
     expect(portraitAlt("resourcus", "Resourcus", "Keeper of Startup Resources")).toBe(
-      "Resourcus, Keeper of Startup Resources: an AI agent, painted as a gnome.",
+      "Resourcus, Keeper of Startup Resources: a Hero Agent, painted as a gnome.",
     );
   });
 

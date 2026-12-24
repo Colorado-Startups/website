@@ -1,6 +1,6 @@
 // /legallas-app/: the facts the Legallas App page shows, and its store sale switch.
 //
-// Legallas is the free, open-source legal AI agent project (Colorado-Startups/legallas).
+// Legallas is the free, open-source legal Hero Agent (Colorado-Startups/legallas).
 // Legallas App is the desktop app for Mac and Windows, built in private
 // Colorado-Startups/legallas-pro (unlock inside Colympus on Mac App Store and Microsoft Store).
 // Linux users run the free open-source Apache-2.0 release from GitHub.

@@ -111,7 +111,7 @@ describe("applyKeeperSelection", () => {
     expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Eventus MCP");
     expect(document.querySelector<HTMLElement>("[data-keeper-role]")?.textContent).toBe("Events Keeper");
     expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
-      "Eventus is an AI agent run by Colorado Startups.",
+      "Eventus is a Hero Agent run by Colorado Startups.",
     );
     expect(document.querySelector<HTMLElement>("[data-keeper-avatar]")?.style.getPropertyValue("--keeper-avatar-url")).toBe(
       'url("/art/avatars/calendriel-256.webp")',

@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-23
+updated: 2026-12-24
 summary: What Colorado Startups collects on this website and in Colympus, who helps us run it, how long we keep it, and how to delete your information.
 status: approved
 ---
@@ -61,7 +61,7 @@ How we use what you send:
 - If the form sends you back with an error, your browser keeps your answers in this tab's session storage so you can fix and resend them. They never leave your browser, and they clear when you close the tab or your application goes through.
 - If you take the seat, we name you on the Team page only with your agreement.
 
-**Questions to Resourcus.** Resourcus is an AI agent that answers questions about Colorado startup resources. We keep each question, its answer and a random session identifier for 90 days, so we can check answers and improve the directory, and then we delete them. We do not store your IP address with them. Please do not put personal details in a question.
+**Questions to Resourcus.** Resourcus is a Hero Agent powered by AI that answers questions about Colorado startup resources. We keep each question, its answer and a random session identifier for 90 days, so we can check answers and improve the directory, and then we delete them. We do not store your IP address with them. Please do not put personal details in a question.
 
 **Joining our Slack.** The onboarding form (`/join/slack/`) collects your first and last name, your email, your LinkedIn profile, where you are based and what best describes you. It needs your city or region if you are based in Colorado. Optional fields cover how you heard about us and subscribing to the Startupers newsletter. It requires checkboxes agreeing to our Code of Conduct, Terms of Use and Privacy Policy, plus Cloudflare Turnstile verification. We store your record and signed consent (timestamp and wording version) in Cloudflare D1, with no IP address.
 
@@ -103,7 +103,7 @@ How we use what you send:
 - A weekly job deletes each checkout record 365 days after you buy. No record stays in our database longer than 372 days (our commitment). After that, write to us for a new download.
 - Deleted records can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 
-**Guildalf in our Slack.** Guildalf is an AI agent in the Colorado Startups Slack. It sends one welcome message when you join, and it reads only messages that mention it. When it passes a question to Resourcus, it replaces your Slack user ID with a one-way code first. Slack's own privacy policy covers your Slack account.
+**Guildalf in our Slack.** Guildalf is a Hero Agent powered by AI in the Colorado Startups Slack. It sends one welcome message when you join, and it reads only messages that mention it. When it passes a question to Resourcus, it replaces your Slack user ID with a one-way code first. Slack's own privacy policy covers your Slack account.
 
 **Community member accounts.** When you create an account or join through our unified community onboarding (`/api/community/join`), we store your email address, optional profile details (display name, company, role, region, bio, website URL, and LinkedIn URL), consent timestamps and version, source channel, communication preferences, and completed quests in Cloudflare D1, with no IP address. This registry is separate from the Founders Guild waitlist.
 
@@ -113,8 +113,23 @@ How we use what you send:
 - Profile links (`website_url` and `linkedin_url`) are stored as text and never fetched by our server.
 - When you opt in to the newsletter, we sync your contact to Resend Contacts only when our free-tier cap allows (`950` synced contacts) and your email hash is not suppressed. Above the cap, we defer sync locally without sending an external request.
 - When you opt out of newsletter emails, we append a one-way SHA-256 hash of your email address to our append-only suppression ledger (`email_suppressions`) so future imports or sign-ups do not re-enable emails without verified consent. Re-opting in requires a verified email address.
-- You can export your account data (without password or token hashes) or delete your account at any time. Deleting your account removes your member record, sessions, tokens, preferences, sources, and quests, and preserves an existing suppression hash if you opted out or requested suppression.
+- You can export your account data (without password or token hashes) or delete your account at any time. Deleting your account removes your member record, sessions, tokens, preferences, sources, quests, certifications, claims, and claim edit requests, and preserves an existing suppression hash if you opted out or requested suppression.
 - Deleted account records can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
+
+**Opt-in Startupers Directory (`/directory/`).** All community member accounts, including records imported from existing email, Slack, Meetup, or Luma lists, default to `private` visibility and are hidden from the directory. A member appears on `/directory/` only after verifying their email address and explicitly setting Profile Visibility to `community` in Account Settings.
+
+- Only signed-in, email-verified members can query `/api/directory`. Guests see a static teaser with zero personal data.
+- The directory never returns raw email addresses, password hashes, or Resend contact IDs.
+- Members can switch back to `private` or delete their account at any time in Account Settings.
+
+**Profile claims and Steward Certification (`/account/#claims`).** To claim a Startuper, Startup, Investor (firm or individual angel), Mentor (program or individual mentor), Sponsor, or Economic Development & SBDC profile, an email-verified member completes the 5-question Steward Certification (stored in `member_certifications` with version, score, and attestation timestamp) and submits a claim stored in Cloudflare D1 (`profile_claims`).
+
+- Tier 1 instant verification applies only to a member's own Startuper profile or a listed organization whose official website domain matches the member's verified non-consumer work email.
+- Tier 2 manual review (individual angels, individual mentors, unlisted organizations, or consumer email domains) requires a text-only `https://linkedin.com/...` URL. Our server never fetches or previews submitted URLs.
+- Competing claims on already-verified profiles open as `disputed` without overwriting the existing steward, and notification emails contain only the directory type, target slug, and D1 record ID (no personal email, name, or LinkedIn URL).
+- Members can request edits or unclaim any profile at any time. All claim records are included in self-service account export (`/api/account/export`).
+
+**Economic Development & SBDC nominations (`/economic-development/nominate/`).** Private impact nominations collect the organization name, website, city, county, reporting year, past-year capital and grants facilitated, optional businesses assisted and jobs supported counts, plus your name, email, consent, and attestation. Like our other leaderboards, nominations live in Cloudflare D1 with no IP address, raw intake details purge 90 days after publication (or 180 days if unclaimed, maximum 187 days before the weekly sweep), and public rankings publish ranges and aggregates only.
 
 **Messages to us.** When you write to info@coloradostartups.org, we keep the conversation so we can reply and follow up. At our monthly check, we delete each conversation whose last message is more than 12 months old (our commitment). The nomination, suggestion and application forms also email Paul a short notice of each new entry. A notice names the company, resource or seat and gives a record number. It never includes your name or contact details.
 
@@ -139,7 +154,7 @@ How we use what you send:
 
 ## Colympus desktop app
 
-Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Colorado Startups Founders Guild to build with other founders in the state. A separate guild is included for founders anywhere, and 10 open-source AI teammates unlock inside Colympus.
+Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Colorado Startups Founders Guild to build with other founders in the state. A separate guild is included for founders anywhere, and 10 open-source Hero Agents unlock inside Colympus.
 
 - **Optional BYOK cloud AI providers.** For live cloud inference, you can bring your own API key (BYOK) for **Anthropic**, **OpenAI**, **Google Gemini**, or **OpenRouter**. You do not need any cloud key to join the Colorado Startups Founders Guild or use local Ollama.
 - **Explicit consent and what leaves your device.** No prompt leaves your device for a cloud provider until you check consent for that provider. After you opt in, Colympus sends your prompt, active conversation history, and teammate instructions directly to that provider over HTTPS. Requests use no HTTP redirects and pass through no Colorado Startups relay server. Your chosen provider handles those requests under its own privacy policy and API terms.
@@ -171,6 +186,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 24, 2026.** We added the opt-in Startupers Directory (`/directory/` and `/api/directory`), unified profile claiming and Steward Certification (`/account/#claims`, `profile_claims`, and `member_certifications`) across all six directories and leaderboards, and Economic Development & SBDC private impact nominations (`/economic-development/nominate/`). All imported and new accounts default to `private` visibility with zero exposed raw emails.
 
 **December 23, 2026.** We added the unified community member account backend: what accounts store in D1 (separate from the Founders Guild waitlist), salted and peppered PBKDF2-SHA256 password hashing, one-way hashed tokens and sessions, a weekly purge of expired member sessions, the append-only SHA-256 email suppression ledger, the 950-contact free-tier Resend sync guard, self-service export and deletion, and two strictly necessary auth cookies (`cs_session` and `cs_logged_in`). Site analytics remain cookieless.
 

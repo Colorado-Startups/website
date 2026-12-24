@@ -1,0 +1,16 @@
+id: pueblo-economic-development-corporation
+name: "Pueblo Economic Development Corporation"
+website: "https://www.pedco.org/"
+hq_city: "Pueblo"
+region: space-peak
+org_type: regional-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "301 N Main St, Suite 200, Pueblo, Colorado 81003"
+lat: 38.269777
+lon: -104.608677
+geo_source: "https://www.pedco.org/contact/"
+description: "Economic development corporation serving as a primary point of contact for business incentives, industrial properties, and relocation in Pueblo, Colorado."
+sources:
+  - "https://www.pedco.org/"

@@ -21,7 +21,7 @@ export function mrkdwn(text: string) {
   return { type: "mrkdwn", text, verbatim: true } as const;
 }
 
-// The context block that discloses Communitas as an AI agent, under every
+// The context block that discloses Guildalf as a Hero Agent, under every
 // message it posts.
 export function disclosureBlock(disclosure: string) {
   return { type: "context", elements: [mrkdwn(escapeText(disclosure))] } as const;

@@ -139,7 +139,7 @@ describe("page facts", () => {
   it("names Linken's own brand entry, with its disclosure", () => {
     const linken = linkenAgent();
     expect(linken).toBe(PROJECT_AGENTS.find((a) => a.repoUrl === LINKEN_REPO));
-    expect(linken.disclosure).toMatch(/AI agent/);
+    expect(linken.disclosure).toMatch(/Hero Agent/);
   });
 
   it("leads AI_APPS and AI_HOST_GROUPS with Cloudflare Workers AI (Open-Weight), Hermes, OpenCode, and Devin", () => {

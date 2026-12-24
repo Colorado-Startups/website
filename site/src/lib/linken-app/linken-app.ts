@@ -149,7 +149,7 @@ export const STORE_NOTES = [
 /** Linken's line from the brand, word for word, and its note (lib/agents/agents.ts). */
 export function linkenAgent() {
   const linken = PROJECT_AGENTS.find((a) => a.repoUrl === LINKEN_REPO);
-  if (!linken) throw new Error(`/linken-app/: no AI agent project with repo ${LINKEN_REPO} (lib/agents/agents.ts)`);
+  if (!linken) throw new Error(`/linken-app/: no Hero Agent with repo ${LINKEN_REPO} (lib/agents/agents.ts)`);
   return linken;
 }
 

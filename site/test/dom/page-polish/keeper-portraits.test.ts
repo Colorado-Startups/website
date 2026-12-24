@@ -9,7 +9,7 @@ import { readDist, SITE_DIR } from "../pages";
 
 // Page polish (#209): the small keeper portrait beside each keeper's name on
 // the home page's keeper strip, the welcome desk (/community/) and the Publicus intro
-// on /dispatches/. Each portrait's alt text says the keeper is an AI agent,
+// on /dispatches/. Each portrait's alt text says the keeper is a Hero Agent,
 // and each visible disclosure line stays.
 
 const dwarves = parse(readFileSync(path.join(SITE_DIR, "../data/team/dwarves.yaml"), "utf8")) as {
@@ -31,18 +31,18 @@ function expectSmallPortrait(scope: Element, id: KeeperId) {
   expect(img?.getAttribute("src"), id).toContain(`${id}-small`);
   const k = keeper(id);
   expect(img?.getAttribute("alt"), id).toBe(portraitAlt(id, k.name, k.title));
-  expect(img?.getAttribute("alt"), id).toMatch(/an AI agent/);
+  expect(img?.getAttribute("alt"), id).toMatch(/a Hero Agent/);
 }
 
 describe("home keeper strip", () => {
   const strip = doc("index.html").querySelector("main [data-keeper-strip]")!;
 
-  it("shows every keeper's small portrait, and names each one an AI agent", () => {
+  it("shows every keeper's small portrait, and names each one a Hero Agent", () => {
     for (const k of dwarves) {
       expectSmallPortrait(strip.querySelector(`[data-face="${k.id}"]`)!, k.id);
       expect(text(strip)).toContain(k.name);
     }
-    expect(text(strip)).toContain("are AI agents");
+    expect(text(strip)).toContain("are Hero Agents");
   });
 });
 

@@ -38,7 +38,7 @@ describe("/team/ keeper cards in two columns (#255)", () => {
         expect(side?.querySelector("details.keeper__help li")).not.toBeNull();
         const disclosure = side?.lastElementChild;
         expect(disclosure?.matches("[data-disclosure]")).toBe(true);
-        expect(text(disclosure)).toContain("AI agent");
+        expect(text(disclosure)).toContain("Hero Agent");
         expect(disclosure?.closest("[hidden], [aria-hidden='true'], .visually-hidden")).toBeNull();
       });
 

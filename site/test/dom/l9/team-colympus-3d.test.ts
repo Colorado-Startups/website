@@ -65,7 +65,7 @@ describe("/team/ Colympus 10-teammate 3D roster", () => {
     expect(pauseBtn!.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("renders all 10 Colympus AI teammates with valid GLBs, props, deferred loading on 2..9, disclosures, and click-to-talk dialogs", () => {
+  it("renders all 10 Colympus Hero Agents with valid GLBs, props, deferred loading on 2..9, disclosures, and click-to-talk dialogs", () => {
     const cards = [...grid!.querySelectorAll<HTMLElement>("[data-colympus-teammate]")];
     expect(cards.map((c) => c.dataset.colympusTeammate)).toEqual(COLYMPUS_TEAM_ROSTER.map((m) => m.slug));
 
@@ -92,7 +92,7 @@ describe("/team/ Colympus 10-teammate 3D roster", () => {
       const cardDisclosure = card.querySelector(".colympus-team__disclosure[data-disclosure]");
       expect(cardDisclosure, member.slug).not.toBeNull();
       expect(cardDisclosure!.closest("[hidden], [aria-hidden='true'], .visually-hidden"), member.slug).toBeNull();
-      expect(text(cardDisclosure), member.slug).toContain("AI agent");
+      expect(text(cardDisclosure), member.slug).toContain("Hero Agent");
       if (member.slug === "legallas") {
         expect(text(cardDisclosure)).toContain("Not a lawyer or law firm");
       }
@@ -115,7 +115,7 @@ describe("/team/ Colympus 10-teammate 3D roster", () => {
       expect(dialog!.querySelector('a[href="/colympus/"]'), member.slug).not.toBeNull();
       const dialogDisclosure = dialog!.querySelector("[data-disclosure]");
       expect(dialogDisclosure, member.slug).not.toBeNull();
-      expect(text(dialogDisclosure), member.slug).toContain("AI agent");
+      expect(text(dialogDisclosure), member.slug).toContain("Hero Agent");
     }
   });
 

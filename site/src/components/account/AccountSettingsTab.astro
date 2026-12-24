@@ -60,9 +60,14 @@ const LINK_GROUPS = [
       <div class="field">
         <label for="acct-settings-visibility">Profile visibility</label>
         <select id="acct-settings-visibility" name="profile_visibility">
-          <option value="private">Private (only visible to you)</option>
-          <option value="community">Community (may appear in member features later)</option>
+          <option value="private">Private (hidden from the Startupers Directory; default)</option>
+          <option value="community">Community (opt in to the members-only Startupers Directory, zero email exposed)</option>
         </select>
+        <span class="hint">
+          Verified community members can browse opted-in profiles on <a href="/directory/">/directory/</a>. Raw email
+          addresses are never shown. Pass Steward Certification and earn verified badges in{" "}
+          <a href="/account/#claims">Claims &amp; Profiles</a>.
+        </span>
       </div>
       <button type="submit" class="btn btn--gold">Save settings</button>
     </form>

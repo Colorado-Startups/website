@@ -29,6 +29,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { cityLabel, STAGE_LABELS } from "../../components/canvas/labels";
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import { isColoradoPlace } from "../../lib/leaderboard/place-counties";
 import { placementForRecord } from "../../lib/data/open-data";
 import { dedupeRegionInvestors } from "../../lib/regions/activity";
@@ -115,12 +116,13 @@ const jsonLd = {
       </div>
       <p class="btn-row" id="rate-karma">
         <a class="btn btn--gold" href="/investors/rate/">Rate an Investor</a>
+        <ClaimProfileCta directoryType="investor" label="Claim Firm or Angel Profile" />
         <a class="btn btn--stone" href="/connect/#venturus">Connect Venturus MCP</a>
         <a class="btn btn--quiet" href="/contributors/">Contributors</a>
         <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/investor-leaderboard">GitHub</a>
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/23">Project Board #23</a>
       </p>
-      <p class="meta">Venturus is an AI agent run by Colorado Startups.</p>
+      <p class="meta">Venturus is a Hero Agent powered by AI and run by Colorado Startups.</p>
       <ColympusQuestBanner hub="investors" />
     </div>
   </section>
@@ -194,7 +196,7 @@ const jsonLd = {
                 )}
               </div>
               <p><strong>Sectors:</strong> {firm.sectors.join(", ")}</p>
-              <p class="btn-row"><a class="profile-link" href={`/investors/${firm.id}/`}>Profile</a></p>
+              <p class="btn-row"><a class="profile-link" href={`/investors/${firm.id}/`}>Profile</a> <ClaimProfileCta directoryType="investor" targetId={firm.id} /></p>
               <p class="meta"><a href={firm.sources[0]}>First-party source</a> · directory checked <time datetime={edition?.published}>{edition?.published}</time></p>
             </article>
           );

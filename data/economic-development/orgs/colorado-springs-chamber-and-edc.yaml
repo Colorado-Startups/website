@@ -1,0 +1,17 @@
+id: colorado-springs-chamber-and-edc
+name: "Colorado Springs Chamber & EDC"
+website: "https://coloradospringschamberedc.com/"
+hq_city: "Colorado Springs"
+region: space-peak
+org_type: chamber-edc
+focus_areas:
+  - "business-advising"
+  - "regional-growth"
+  - "site-and-relocation"
+address: "102 S Tejon St, Colorado Springs, Colorado 80903"
+lat: 38.832332
+lon: -104.82366
+geo_source: "https://coloradospringschamberedc.com/"
+description: "A Colorado Springs chamber of commerce and economic development corporation. It helps businesses start, expand or relocate. Its resources for small business include the regional Small Business Development."
+sources:
+  - "https://coloradospringschamberedc.com/"

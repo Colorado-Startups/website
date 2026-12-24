@@ -1,0 +1,17 @@
+id: region-9-economic-development-district
+name: "Region 9 Economic Development District"
+website: "https://region9edd.org/"
+hq_city: "Durango"
+region: therma-caldera
+org_type: regional-edd
+focus_areas:
+  - "grants-and-incentives"
+  - "regional-growth"
+  - "site-and-relocation"
+address: "135 Burnett Dr, Unit 1, Durango, Colorado 81301"
+lat: 37.27269
+lon: -107.891126
+geo_source: "https://region9edd.org/"
+description: "Economic development district serving Southwest Colorado communities with business financing, regional economic data, grant support, and planning."
+sources:
+  - "https://region9edd.org/"

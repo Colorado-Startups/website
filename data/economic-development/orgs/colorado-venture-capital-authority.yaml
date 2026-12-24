@@ -1,0 +1,12 @@
+id: colorado-venture-capital-authority
+name: "Colorado Venture Capital Authority"
+website: "https://oedit.colorado.gov/venture-capital-authority"
+hq_city: "Statewide"
+region: elsewhere
+org_type: state-agency-program
+focus_areas:
+  - "grants-and-incentives"
+  - "statewide-programs"
+description: "State-backed venture capital authority administered with the Colorado Office of Economic Development and International Trade to expand seed and early-stage equity funding for Colorado companies."
+sources:
+  - "https://oedit.colorado.gov/venture-capital-authority"

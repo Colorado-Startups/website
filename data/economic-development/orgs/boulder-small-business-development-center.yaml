@@ -1,0 +1,16 @@
+id: boulder-small-business-development-center
+name: "Boulder Small Business Development Center"
+website: "https://sbdc.colorado.gov/boulder"
+hq_city: "Boulder"
+region: photon-mountain
+org_type: sbdc-office
+focus_areas:
+  - "business-advising"
+  - "capital-readiness"
+address: "1777 Broadway, Boulder, Colorado 80302"
+lat: 40.015558
+lon: -105.279297
+geo_source: "https://sbdc.colorado.gov/boulder"
+description: "Local economic development or business organization in Boulder. Listed in the Ecosystem Canvas as support for founders at any stage."
+sources:
+  - "https://sbdc.colorado.gov/boulder"
