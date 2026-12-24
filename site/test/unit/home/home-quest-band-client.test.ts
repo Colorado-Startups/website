@@ -279,6 +279,42 @@ describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => 
     expect(persistGuestQuest("explore_perks", throwingStore)).toEqual({ quests: ["explore_perks"], persisted: false });
     expect(persistGuestQuest("invalid_id", makeMemoryStorage()).persisted).toBe(false);
   });
+
+  it("preserves a quest saved while bindGuestQuestsToEmail awaits the email hash", async () => {
+    const store = makeMemoryStorage();
+    saveGuestQuest("explore_perks", store);
+
+    const origDigest = globalThis.crypto.subtle.digest.bind(globalThis.crypto.subtle);
+    let releaseDigest!: () => void;
+    const digestGate = new Promise<void>((resolve) => {
+      releaseDigest = resolve;
+    });
+    const digestSpy = vi
+      .spyOn(globalThis.crypto.subtle, "digest")
+      .mockImplementation(async (algorithm, data) => {
+        await digestGate;
+        return origDigest(algorithm, data);
+      });
+
+    try {
+      const bindPromise = bindGuestQuestsToEmail("sam@example.org", ["explore_perks"], store);
+      // Save another quest while hashing is pending.
+      saveGuestQuest("explore_events", store);
+      releaseDigest();
+      expect(await bindPromise).toBe(true);
+    } finally {
+      digestSpy.mockRestore();
+    }
+
+    expect(readGuestQuests(store)).toEqual(["explore_events"]);
+    const samHash = (await hashEmailForGuestQuests("sam@example.org"))!;
+    const raw = JSON.parse(store.getItem(GUEST_QUESTS_STORAGE_KEY) ?? "{}") as {
+      unbound: string[];
+      bound: Record<string, string[]>;
+    };
+    expect(raw.unbound).toEqual(["explore_events"]);
+    expect(raw.bound[samHash]).toEqual(["explore_perks"]);
+  });
 });
 
 describe("initHomeQuestBands", () => {

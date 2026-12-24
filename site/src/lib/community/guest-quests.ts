@@ -177,10 +177,10 @@ export async function bindGuestQuestsToEmail(
   const validIds = normalizeQuestList(questIds);
   if (validIds.length === 0) return true;
 
+  const hash = await hashEmailForGuestQuests(email);
   const record = readRecord(storage);
   const validSet = new Set(validIds);
   const nextUnbound = record.unbound.filter((id) => !validSet.has(id));
-  const hash = await hashEmailForGuestQuests(email);
 
   if (hash) {
     const merged = normalizeQuestList([...(record.bound[hash] ?? []), ...validIds]);
