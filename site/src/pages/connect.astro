@@ -53,7 +53,7 @@ const GROUPS = [
     id: "open",
     kicker: "Open-weight first",
     title: "Open-source & open-weight AI apps",
-    lede: "Spin up your own open-weight model on Cloudflare Workers AI or locally, then pair it with open-source clients starting with Hermes and Boulder's Zed.",
+    lede: "Run open-weight models on Cloudflare Workers AI, Denver's Crusoe Managed Inference, or locally, then pair them with open-source clients starting with Hermes and Boulder's Zed.",
   },
   {
     id: "desktop",
@@ -106,12 +106,13 @@ const HERO_PLATFORMS = [
   { id: "opencode", name: "OpenCode", icon: "/art/clients/opencode.svg" },
   { id: "openhands", name: "OpenHands", icon: "/art/clients/openhands.svg" },
   { id: "devin", name: "Devin", icon: "/art/clients/devin.svg" },
+  { id: "boodlebox", name: "BoodleBox", icon: "/art/clients/boodlebox.svg" },
 ] as const;
 ---
 
 <BaseLayout
   title="Connect your AI"
-  description="Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data. Connect Hermes, Zed, OpenCode, OpenHands, Devin, or any MCP-compatible AI app to our website's agents."
+  description="Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data. Connect Hermes, Zed, OpenCode, OpenHands, Devin, BoodleBox, or any MCP-compatible AI app to our website's agents."
   ogImage="connect"
 >
   <section class="section section--band connect-hero" aria-labelledby="page-title">
@@ -268,6 +269,19 @@ const HERO_PLATFORMS = [
             <p class="connect-step-badge">{groupIndex === 0 ? "Step 2 of 3" : g.kicker}</p>
             <h2 id={`group-${g.id}`}>{g.title}</h2>
             <p class="meta connect-step-lede">{g.lede}</p>
+            {g.id === "open" && (
+              <div class="connect-hero__platforms" data-open-weight-hosts>
+                <span class="connect-hero__platform connect-hero__platform--wrap" data-open-weight-host="crusoe">
+                  <span
+                    class="connect-hero__platform-icon"
+                    style='--platform-icon: url("/art/clients/crusoe.svg")'
+                    aria-hidden="true"
+                  />
+                  <span>Crusoe Managed Inference</span>
+                  <span class="connect-chip connect-chip--boulder">Denver, CO</span>
+                </span>
+              </div>
+            )}
           </div>
           <ul class="connect-cards" role="list">
             {clients
@@ -278,6 +292,7 @@ const HERO_PLATFORMS = [
                     <h3>{c.name}</h3>
                     <div class="connect-card__badges">
                       {c.id === "zed" && <span class="connect-chip connect-chip--boulder">Boulder, CO</span>}
+                      {c.id === "boodlebox" && <span class="connect-chip connect-chip--boulder">Colorado Springs, CO</span>}
                       <span class="connect-chip">{EFFORT[c.effort]}</span>
                     </div>
                   </div>
@@ -463,6 +478,12 @@ const HERO_PLATFORMS = [
     line-height: 1.2;
     white-space: nowrap;
     box-shadow: inset 0 1px 0 color-mix(in oklab, var(--c-accent) 45%, transparent);
+  }
+  .connect-hero__platform--wrap {
+    flex-wrap: wrap;
+    max-width: 100%;
+    white-space: normal;
+    border-radius: 1.25rem;
   }
   .connect-hero__platform-icon {
     display: inline-block;

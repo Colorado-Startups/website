@@ -1,5 +1,5 @@
 // Pure AI-agnostic MCP client configuration builder for regional sites.
-// Mirrors all 13 approved clients in data/ai-clients.yaml (asserted in
+// Mirrors all 14 approved clients in data/ai-clients.yaml (asserted in
 // region/test/parity.test.ts) without requiring a yaml runtime dependency
 // inside @cs/region. Open-source and open-weight AI apps come first.
 import type { SiteFile } from "./site.ts";
@@ -36,6 +36,7 @@ export const CONNECT_CLIENT_IDS = [
   "openhands",
   "goose",
   "devin",
+  "boodlebox",
   "antigravity",
   "claude",
   "claude-code",
@@ -123,6 +124,19 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       command: `devin mcp add -s user ${serverId} ${endpoint}`,
       configJson: JSON.stringify({ mcpServers: { [serverId]: { url: endpoint, transport: "http" } } }, null, 2),
       note: "Works in Devin Desktop and Devin CLI.",
+    },
+    {
+      id: "boodlebox",
+      group: "desktop",
+      name: "BoodleBox",
+      effort: "guided",
+      effortLabel: "A few steps",
+      steps: [
+        "Open Banks > Connectors (requires Boodle Power)",
+        `Click Add connection, name it ${serverId}, and paste ${endpoint}`,
+        "Authentication: None, then click Add connection",
+      ],
+      note: "Multi-model AI workspace headquartered in Colorado Springs, Colorado. Read-only MCP tools run automatically in chat.",
     },
     {
       id: "antigravity",

@@ -137,12 +137,12 @@ describe("P3 hubs", () => {
     expect(page.body.textContent).toContain("Ascendus is an AI agent run by Colorado Startups");
   });
 
-  it("/connect/ exposes the selector anchors while keeping all thirteen app cards and config blocks", () => {
+  it("/connect/ exposes the selector anchors while keeping all fourteen app cards and config blocks", () => {
     const page = doc("connect/index.html");
     for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus", "calendriel"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
-    expect(page.querySelectorAll("[data-client]")).toHaveLength(13);
+    expect(page.querySelectorAll("[data-client]")).toHaveLength(14);
     for (const id of [
       "cmd-hermes",
       "cmd-opencode",

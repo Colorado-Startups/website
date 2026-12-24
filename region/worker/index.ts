@@ -31,6 +31,12 @@ interface ToolDef {
 
 const SUPPORTED_VERSIONS = new Set(["2025-03-26", "2025-06-18"]);
 const MAX_BATCH_SIZE = 20;
+const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
 
 const DATA_FILES: Record<string, string> = {
   list_startups: "/data/companies.json",
@@ -323,7 +329,14 @@ async function dispatchRpc(
   }
 
   if (rpc.method === "tools/list") {
-    return { status: 200, body: { jsonrpc: "2.0", id, result: { tools: TOOLS } } };
+    return {
+      status: 200,
+      body: {
+        jsonrpc: "2.0",
+        id,
+        result: { tools: TOOLS.map((tool) => ({ ...tool, annotations: READ_ONLY_ANNOTATIONS })) },
+      },
+    };
   }
 
   if (rpc.method === "tools/call") {
