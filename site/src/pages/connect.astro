@@ -99,11 +99,19 @@ const facts = [
   ["Tools", String(TOOLS)],
   ["Prompts", String(PROMPTS)],
 ] as const;
+
+const HERO_PLATFORMS = [
+  { id: "hermes", name: "Hermes", icon: "/art/clients/hermes.svg" },
+  { id: "zed", name: "Zed", icon: "/art/clients/zed.svg" },
+  { id: "opencode", name: "OpenCode", icon: "/art/clients/opencode.svg" },
+  { id: "openhands", name: "OpenHands", icon: "/art/clients/openhands.svg" },
+  { id: "devin", name: "Devin", icon: "/art/clients/devin.svg" },
+] as const;
 ---
 
 <BaseLayout
   title="Connect your AI"
-  description="Colorado is the Open State: connect Hermes, Boulder's Zed, OpenCode, OpenHands, Devin, or any MCP-compatible AI app to free Colorado Startups open data."
+  description="Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data. Connect Hermes, Zed, OpenCode, OpenHands, Devin, or any MCP-compatible AI app to our website's agents."
   ogImage="connect"
 >
   <section class="section section--band connect-hero" aria-labelledby="page-title">
@@ -111,10 +119,28 @@ const facts = [
       <div class="stack connect-hero__copy">
         <p class="kicker">Open State Quest</p>
         <h1 id="page-title">Connect your AI</h1>
-        <p class="lede">
-          Colorado is the Open State. Start with your own open-weight model on Cloudflare paired with built-in docs, or
-          connect Hermes, Boulder's Zed, OpenCode, OpenHands, Devin, and any MCP-compatible AI app.
+        <p class="lede">Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data.</p>
+        <p class="connect-hero__body">
+          If you would like to use your current AI platform, you can connect this website to it so it can interact with
+          the various agents we have running on the website.
         </p>
+        <div class="connect-hero__platforms-wrap" data-hero-platforms>
+          <ul class="connect-hero__platforms" role="list" aria-label="Featured AI platforms">
+            {
+              HERO_PLATFORMS.map((platform) => (
+                <li class="connect-hero__platform" data-hero-platform={platform.id}>
+                  <span
+                    class="connect-hero__platform-icon"
+                    style={`--platform-icon: url("${platform.icon}")`}
+                    aria-hidden="true"
+                  />
+                  <span>{platform.name}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="connect-hero__more">and any MCP-compatible AI app.</p>
+        </div>
         <div class="btn-row">
           <Button href="#keeper-armory">Start setup</Button>
           <Button variant="secondary" href="#claim-quest">Claim quest</Button>
@@ -402,6 +428,58 @@ const facts = [
   }
   .connect-hero__copy .btn-row {
     flex-wrap: wrap;
+  }
+  .connect-hero__body {
+    margin: 0;
+    max-width: 58ch;
+    color: var(--c-text-dim);
+  }
+  .connect-hero__platforms-wrap {
+    display: grid;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .connect-hero__platforms {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+  }
+  .connect-hero__platform {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.7rem;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font-weight: 800;
+    font-size: var(--t-step--1);
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--c-accent) 45%, transparent);
+  }
+  .connect-hero__platform-icon {
+    display: inline-block;
+    inline-size: 1.15em;
+    block-size: 1.15em;
+    flex: none;
+    background-color: currentColor;
+    -webkit-mask: var(--platform-icon) no-repeat center / contain;
+    mask: var(--platform-icon) no-repeat center / contain;
+    pointer-events: none;
+    forced-color-adjust: none;
+  }
+  .connect-hero__more {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text-dim);
   }
   @media (min-width: 56rem) {
     .connect-hero__grid {
