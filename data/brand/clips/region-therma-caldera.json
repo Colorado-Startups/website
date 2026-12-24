@@ -1,0 +1,206 @@
+{
+ "clip": "region-therma-caldera",
+ "still": "dist/regions/therma-caldera.jpg",
+ "still_sha256": "1c7d54c71eb1c915e21f5fa70fbafc4458529e11413db0230abcb34acf5089e4",
+ "place": "Therma Caldera (Durango, Florida Mesa, and San Juan Calderas)",
+ "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
+ "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",
+ "mode": "image-to-video with the Cinemagraph LoRA",
+ "prompt": "CINEMAGRAPH_MOTION, tripod locked-off static camera, zero camera movement, no zoom, no push in, fixed framing, the whole painting is a frozen still image, Florida Mesa, the jagged San Juan Mountains, the two green sky brachiosaurs, the glass geothermal pavilion, the solar panels, the stone terraces, the three small gentle giants, the trees and the sky remain completely still, only soft sunlit white steam plumes rise and drift slowly from the terraced mineral hot-spring pools and the surface of the pools and winding river ripples gently, everything else stays perfectly still, seamless natural loop",
+ "negative": "camera movement, pan, tilt, zoom, push in, parallax, whole image moving, background sliding, creatures moving, creatures merging, flash, strobe, flicker on entire image, text, letters, noisy texture, distorted, blurry, low quality",
+ "lora": "Lightricks/LTX-2.5-22b-LoRA-Cinemagraph at strength 1.4",
+ "pins": "the still pinned again at latent frames 8,-1 (LTX2ConditionPipeline keyframes)",
+ "prompt_enhancer": false,
+ "seed": 12,
+ "render": "1280x640, 121 frames, 24 fps",
+ "guidance": "1.0 (distilled, unguided)",
+ "loop": "last 24 frames dissolved frame by frame into the first 24; 97 frames",
+ "seam": {
+  "loop_frames": 97,
+  "seam_change": 2.86,
+  "ordinary_median": 0.08,
+  "ordinary_max": 0.59
+ },
+ "frame_check": {
+  "camera_px": 0.0,
+  "camera_limit_px": 4,
+  "scales": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shifts_at_640": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "lowest_correlation": 0.996,
+  "trust": 0.9,
+  "crest_box_moved_px": null,
+  "boxes_at_640": null,
+  "largest_luma_step": 0.2,
+  "flash_limit": 2.0,
+  "camera_holds": true,
+  "no_flash": true,
+  "pass": true
+ },
+ "audio": "dropped",
+ "label": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+ "raw_sha256": "4a364e3ebccd731fca453eae4762a63fc0e0816cdecccdfeaf8a18be72953304",
+ "approved": "Paul, in the 2026-12-23 session chat (Board #5, decision 146): render sunlit BT.709 LTX-2.5 ambient hero video loops for all 7 Colorado regions strictly on $0 lanes",
+ "spend": "huggingface.co/settings/billing, read in Chrome before (19:48 MT) and after (19:59 MT): ZeroGPU 2.4 to 8.5 of 40 min (+6.1 min, 7 calls on brand-ltx); credit $2.00 to $2.00; recharge off; period usage $0.00; December total $0.00; Comfy Cloud signed out, 0 credits used",
+ "grade": {
+  "how": "the navy point (decision 82) on every frame, the headroom, settled in BT.709, then every frame tested as shipped under BT.709 and BT.601 (decisions 99 and 93); the seam is measured again on the graded MP4",
+  "tool": "tools/grade_clips.py",
+  "matrix": "bt709",
+  "tested_as": [
+   "bt709",
+   "bt601"
+  ],
+  "run": "https://github.com/Colorado-Startups/brand/actions/runs/51496997374",
+  "from_sha256": {
+   "region-therma-caldera.mp4": "6c0200a80f7f02487acd2a67919b62a8e5b2f4b90dd287969a928a3938b06100",
+   "region-therma-caldera.webm": "3213992fc7caf34838ba1d1af7de1923b942f7ffa35788d942a297eaca177508"
+  },
+  "headroom": {
+   "region-therma-caldera.mp4": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   },
+   "region-therma-caldera.webm": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   }
+  },
+  "settle_rounds": {
+   "region-therma-caldera.mp4": 2,
+   "region-therma-caldera.webm": 1
+  },
+  "worst_frame": {
+   "region-therma-caldera.mp4": {
+    "under": "0.0751%",
+    "patch_px": 6,
+    "under_bt601": "0.0696%",
+    "patch_px_bt601": 9
+   },
+   "region-therma-caldera.webm": {
+    "under": "0.0995%",
+    "patch_px": 7,
+    "under_bt601": "0.0902%",
+    "patch_px_bt601": 10
+   }
+  }
+ },
+ "files": {
+  "region-therma-caldera.webm": {
+   "bytes": 191420,
+   "sha256": "f200b0a632f26b53513c2ff05c0af709655799e1abf53dbc9012c9594525c199",
+   "seconds": 4.04,
+   "size": "1280x640",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  },
+  "region-therma-caldera.mp4": {
+   "bytes": 294020,
+   "sha256": "754616b121288c40167913592ffd9fa6f7fa94c1884385c6ec0788b9a9110122",
+   "seconds": 4.04,
+   "size": "1280x640",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  }
+ }
+}

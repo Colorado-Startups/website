@@ -5,9 +5,10 @@
 // file lands, so layout does not shift. The region page's hero gets a lantern
 // glow; list cards stay still. Owner: L8; wired by L7 (lane/L7-wiring).
 //
-// Every region has a brand clip (keepers.ts REGION_CLIP; brand v4.3.0), which
-// plays over its hero painting: muted, looped, loaded only when the painting
-// nears the screen, with a Pause button, and never under
+// Every region has a sunlit BT.709 brand hero loop (keepers.ts REGION_CLIP;
+// brand v5.9.0, Decision 146), paired with its dist/regions/<region>.jpg
+// poster. It plays over its hero painting: muted, looped, loaded only when the
+// painting nears the screen, with a Pause button, and never under
 // prefers-reduced-motion. The painting stays underneath as the image, its alt
 // text and the no-JavaScript view; the clip is aria-hidden, since it is the
 // same picture moving.
@@ -33,6 +34,7 @@ import { REGION_COLORS } from "../../lib/regions/map";
 import { brandArt } from "../art/art-assets";
 import ArtImage from "../art/ArtImage.astro";
 import { REGION_CLIP, regionArtAlt, type RegionArtId } from "../art/keepers";
+import { AMBIENT_CLIPS } from "../media/rive-scenes";
 import type { HotspotCard } from "./hotspots";
 
 interface Props {
@@ -53,7 +55,8 @@ const { region, size = "card", loading, sizes, hotspots = [] } = Astro.props;
 // an empty one.
 const alt = regionArtAlt(region.id);
 const hero = size === "hero";
-const clip = hero ? REGION_CLIP[region.id as RegionArtId] : undefined;
+const clipId = hero ? REGION_CLIP[region.id as RegionArtId] : undefined;
+const clip = clipId ? AMBIENT_CLIPS[clipId] : undefined;
 const spots = hero ? hotspots : [];
 // The painting's own ratio, from the pulled file; 2 (the brand's 1440 x 720) before it lands.
 const file = brandArt(region.art);
@@ -97,8 +100,8 @@ const art = {
         <ArtImage {...art} />
         {clip && (
           <video class="region-art__clip" data-region-clip muted loop playsinline preload="none" aria-hidden="true">
-            <source src={`/art/brand/${clip}.webm`} type="video/webm" />
-            <source src={`/art/brand/${clip}.mp4`} type="video/mp4" />
+            <source src={clip.webm} type="video/webm" />
+            <source src={clip.mp4} type="video/mp4" />
           </video>
         )}
         {spots.length > 0 && (

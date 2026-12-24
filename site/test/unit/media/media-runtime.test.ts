@@ -81,8 +81,8 @@ describe("brand Rive scenes and LTX clips lock and routing", () => {
     }
   });
 
-  it("pins all 11 LTX clips and routes videos, posters, and sidecars without collisions", () => {
-    expect(clipIds).toHaveLength(11);
+  it("pins all 18 LTX clips and routes videos, posters, and sidecars without collisions", () => {
+    expect(clipIds).toHaveLength(18);
     for (const id of clipIds) {
       const meta = AMBIENT_CLIPS[id];
       expect(lock.files[`dist/clips/${id}.webm`], `${id}.webm locked`).toMatch(/^[0-9a-f]{64}$/);
@@ -99,6 +99,13 @@ describe("brand Rive scenes and LTX clips lock and routing", () => {
       if (id.startsWith("crest-")) {
         expect(lock.files[`dist/clips/${id}-poster.jpg`], `${id}-poster.jpg locked`).toMatch(/^[0-9a-f]{64}$/);
         expect(existsSync(path.join(REPO, "site/public/art/brand", `${id}-poster.jpg`))).toBe(true);
+      }
+
+      if (id.startsWith("region-")) {
+        const regionId = id.slice("region-".length);
+        expect(lock.files[`dist/regions/${regionId}.jpg`], `${regionId}.jpg locked`).toMatch(/^[0-9a-f]{64}$/);
+        expect(existsSync(path.join(REPO, "site/public/art/brand", `${regionId}.jpg`))).toBe(true);
+        expect(existsSync(path.join(REPO, "site/public/art/brand", `${regionId}-1440.webp`))).toBe(true);
       }
     }
   });
