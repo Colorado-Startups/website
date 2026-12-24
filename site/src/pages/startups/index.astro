@@ -6,6 +6,7 @@
 import { getCollection } from "astro:content";
 
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
@@ -73,6 +74,7 @@ const itemList = {
         <a class="btn btn--gold" href="/leaderboard/rate/">Rate a Startup (7 Criteria)</a>
         <a class="btn btn--gold" href="/leaderboard/nominate/">Submit Past-Year $ Figures</a>
         <a class="btn btn--stone" href="/leaderboard/">Charts &amp; 7-Criteria Rubric</a>
+        <ClaimProfileCta directoryType="startup" label="Claim Your Startup" />
         <a class="btn btn--quiet" href="/contributors/">Contributor Leaderboard</a>
       </p>
 
@@ -134,6 +136,8 @@ const itemList = {
                   <div class="karma-slot">
                     <div data-startup-rating-slot={c.id}></div>
                     <a class="rate-link" href={`/leaderboard/rate/?target=${encodeURIComponent(c.id)}`}>Rate Karma</a>
+                    {" · "}
+                    <ClaimProfileCta directoryType="startup" targetId={c.id} />
                   </div>
                 </td>
               </tr>

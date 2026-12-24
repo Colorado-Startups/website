@@ -1,4 +1,4 @@
-// Accessible WAI-ARIA tablist controller for the 6-tab /account/ portal.
+// Accessible WAI-ARIA tablist controller for the 7-tab /account/ portal.
 // Implements roving tabindex, ArrowLeft/ArrowRight wrapping, Home/End,
 // Enter/Space activation, selection-follows-focus, and URL hash sync.
 

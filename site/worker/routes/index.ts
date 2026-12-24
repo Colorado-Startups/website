@@ -23,6 +23,7 @@ import * as claimsPublic from "./claims/public"; // PII-free verified claim badg
 import * as communityJoin from "./community-join"; // unified community onboarding
 import * as contributorRatings from "./contributor-ratings"; // live D1 contributor karma ratings
 import * as cspReport from "./csp-report"; // orchestrator
+import * as directory from "./directory"; // opt-in Startupers Directory (Board #13 Card P-7)
 import * as download from "./download"; // website#181 delivery, the signed file link
 import * as downloadPage from "./download-page"; // website#181 delivery, the page after checkout
 import * as e from "./e"; // M1a anonymous events
@@ -103,6 +104,8 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/claims/certification": { methods: ["GET", "POST"], handle: claimsCertification.handle },
   "/api/claims/verified": { methods: ["GET"], handle: claimsPublic.handle },
   "/api/claims": { methods: ["GET", "POST", "PATCH"], handle: claims.handle },
+  // Opt-in Startupers Directory (Board #13 Card P-7).
+  "/api/directory": { methods: ["GET"], handle: directory.handle },
   // The one page path here: wrangler.jsonc runs the Worker first on it.
   "/download": { methods: ["GET"], handle: downloadPage.handle },
 };

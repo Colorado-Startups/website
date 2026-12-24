@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-23
+updated: 2026-12-24
 summary: What Colorado Startups collects on this website and in Colympus, who helps us run it, how long we keep it, and how to delete your information.
 status: approved
 ---
@@ -115,6 +115,21 @@ How we use what you send:
 - You can export your account data (without password or token hashes) or delete your account at any time. Deleting your account removes your member record, sessions, tokens, preferences, sources, and quests, and preserves an existing suppression hash if you opted out or requested suppression.
 - Deleted account records can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 
+**Opt-in Startupers Directory (`/directory/`).** All community member accounts, including records imported from existing email, Slack, Meetup, or Luma lists, default to `private` visibility and are hidden from the directory. A member appears on `/directory/` only after verifying their email address and explicitly setting Profile Visibility to `community` in Account Settings.
+
+- Only signed-in, email-verified members can query `/api/directory`. Guests see a static teaser with zero personal data.
+- The directory never returns raw email addresses, password hashes, or Resend contact IDs.
+- Members can switch back to `private` or delete their account at any time in Account Settings.
+
+**Profile claims and Steward Certification (`/account/#claims`).** To claim a Startuper, Startup, Investor (firm or individual angel), Mentor (program or individual mentor), Sponsor, or Economic Development & SBDC profile, an email-verified member completes the 5-question Steward Certification (stored in `member_certifications` with version, score, and attestation timestamp) and submits a claim stored in Cloudflare D1 (`profile_claims`).
+
+- Tier 1 instant verification applies only to a member's own Startuper profile or a listed organization whose official website domain matches the member's verified non-consumer work email.
+- Tier 2 manual review (individual angels, individual mentors, unlisted organizations, or consumer email domains) requires a text-only `https://linkedin.com/...` URL. Our server never fetches or previews submitted URLs.
+- Competing claims on already-verified profiles open as `disputed` without overwriting the existing steward, and notification emails contain only the directory type, target slug, and D1 record ID (no personal email, name, or LinkedIn URL).
+- Members can request edits or unclaim any profile at any time. All claim records are included in self-service account export (`/api/account/export`).
+
+**Economic Development & SBDC nominations (`/economic-development/nominate/`).** Private impact nominations collect the organization name, website, city, county, reporting year, past-year capital and grants facilitated, optional businesses assisted and jobs supported counts, plus your name, email, consent, and attestation. Like our other leaderboards, nominations live in Cloudflare D1 with no IP address, raw intake details purge 90 days after publication (or 180 days if unclaimed, maximum 187 days before the weekly sweep), and public rankings publish ranges and aggregates only.
+
 **Messages to us.** When you write to info@coloradostartups.org, we keep the conversation so we can reply and follow up. At our monthly check, we delete each conversation whose last message is more than 12 months old (our commitment). The nomination, suggestion and application forms also email Paul a short notice of each new entry. A notice names the company, resource or seat and gives a record number. It never includes your name or contact details.
 
 ## What happens automatically
@@ -170,6 +185,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 24, 2026.** We added the opt-in Startupers Directory (`/directory/` and `/api/directory`), unified profile claiming and Steward Certification (`/account/#claims`, `profile_claims`, and `member_certifications`) across all six directories and leaderboards, and Economic Development & SBDC private impact nominations (`/economic-development/nominate/`). All imported and new accounts default to `private` visibility with zero exposed raw emails.
 
 **December 23, 2026.** We added the unified community member account backend: what accounts store in D1 (separate from the Founders Guild waitlist), salted and peppered PBKDF2-SHA256 password hashing, one-way hashed tokens and sessions, a weekly purge of expired member sessions, the append-only SHA-256 email suppression ledger, the 950-contact free-tier Resend sync guard, self-service export and deletion, and two strictly necessary auth cookies (`cs_session` and `cs_logged_in`). Site analytics remain cookieless.
 

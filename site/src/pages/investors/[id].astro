@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { isColoradoPlace } from "../../lib/leaderboard/place-counties";
 
@@ -31,7 +32,7 @@ const jsonLd = {
     </dl>
     <h2>Sectors</h2><p>{firm.sectors.join(", ")}</p>
     <h2>Sources</h2><ul>{firm.sources.map((source: string, index: number) => <li><a href={source}>First-party source {index + 1}</a></li>)}</ul>
-    <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate This Investor (7 Criteria)</a><a class="btn btn--stone" href="/connect/#venturus">Connect Venturus MCP</a><a class="btn btn--quiet" href={firm.website}>Firm website</a></p>
+    <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate This Investor (7 Criteria)</a><ClaimProfileCta directoryType="investor" targetId={firm.id} label="Claim this profile" variant="stone" /><a class="btn btn--stone" href="/connect/#venturus">Connect Venturus MCP</a><a class="btn btn--quiet" href={firm.website}>Firm website</a></p>
     <p class="meta">Venturus is an AI agent run by Colorado Startups.</p>
     <p><a href="/investors/">Back to Colorado investors</a></p>
   </div></section>

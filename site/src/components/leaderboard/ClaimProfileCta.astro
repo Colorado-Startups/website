@@ -1,0 +1,41 @@
+---
+// Reusable "Claim this profile" CTA across all 6 Colorado Startups directories
+// and leaderboards. Always routes through the single unified /account/#claims
+// workflow (5-question Steward Certification + 2-tier verification).
+
+interface Props {
+  directoryType:
+    | "startuper"
+    | "startup"
+    | "investor"
+    | "mentor"
+    | "sponsor"
+    | "economic-development";
+  targetId?: string;
+  label?: string;
+  variant?: "link" | "button" | "stone";
+}
+
+const {
+  directoryType,
+  targetId,
+  label = targetId ? "Claim" : "Claim your profile",
+  variant = targetId ? "link" : "stone",
+} = Astro.props;
+
+const params = new URLSearchParams({ claim: directoryType });
+if (targetId) params.set("target", targetId);
+const href = `/account/?${params.toString()}#claims`;
+const cls =
+  variant === "button" ? "btn btn--gold" : variant === "stone" ? "btn btn--stone" : "claim-link";
+---
+
+<a class={cls} href={href}>{label}</a>
+
+<style>
+  .claim-link {
+    font-weight: 700;
+    white-space: nowrap;
+    font-size: var(--t-step--1);
+  }
+</style>

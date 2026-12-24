@@ -1,0 +1,183 @@
+---
+// Tab 7: Claims & Profiles.
+// Unified Steward Certification (5-question quiz + attestation) and profile
+// claim workflow across all 6 Colorado Startups directories and leaderboards:
+//   startuper, startup, investor (firms & individual angels),
+//   mentor (programs & individual mentors), sponsor, economic-development.
+// URLs are stored syntactically as text and never fetched by the server.
+---
+
+<section
+  id="panel-claims"
+  role="tabpanel"
+  aria-labelledby="tab-claims"
+  data-panel="claims"
+  hidden
+>
+  <div class="acct-panel-body">
+    <div class="acct-panel-head">
+      <h2>Claims &amp; Profiles</h2>
+      <p class="meta">
+        Take the 5-question Steward Certification once, then claim your profile across any of the 6 Colorado Startups
+        directories and leaderboards. All directories use the same verification rules.
+      </p>
+    </div>
+
+    <div class="acct-status-card" data-claims-summary>
+      <div class="acct-badges">
+        <span class="hall-badge" data-claims-email-badge>Email status pending</span>
+        <span class="hall-badge" data-claims-cert-badge>Certification pending</span>
+      </div>
+      <p class="meta" data-claims-intro>
+        Tier 1 instant verification applies to your personal Startuper profile and listed orgs matching your verified
+        work email domain. Individual angels, individual mentors, unlisted orgs, and personal email domains use Tier 2
+        manual review with a text-only LinkedIn profile URL.
+      </p>
+      <p class="acct-feedback" data-claims-status role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <div class="acct-form" data-cert-card>
+      <h3>Step 1: Steward Certification (5 questions)</h3>
+      <p class="meta" data-cert-meta>
+        Pass all 5 questions (5/5) and accept the steward attestation to unlock profile claiming. Unlimited retries.
+      </p>
+      <p class="acct-feedback" data-cert-status role="status" aria-live="polite" hidden></p>
+      <div data-cert-complete hidden>
+        <p>
+          <strong>Certified Steward</strong> (<span data-cert-version></span>) · Score <span data-cert-score>5/5</span> ·
+          Passed <span data-cert-date></span>
+        </p>
+      </div>
+      <form class="acct-cert-form" data-form="steward-cert" hidden>
+        <div class="acct-cert-questions" data-cert-questions></div>
+        <label class="check">
+          <input type="checkbox" name="attested" value="true" required />
+          <span>
+            I attest that I will follow these five community stewardship rules: first-party truth, zero cold pitching or
+            scraping, clean ratings with no investment offers in community channels, nonpartisan 501(c)(3) neutrality,
+            and privacy/removal rights.
+          </span>
+        </label>
+        <div class="btn-row">
+          <button type="submit" class="btn btn--gold" data-cert-submit>Submit Certification (5/5 to pass)</button>
+        </div>
+      </form>
+    </div>
+
+    <form class="acct-form" data-form="claim-create">
+      <h3>Step 2: Claim a profile</h3>
+      <p class="meta" data-claim-gate-note>
+        Verify your email and complete Step 1 above before submitting a claim.
+      </p>
+      <div class="acct-row">
+        <div class="field">
+          <label for="claim-directory-type">Directory or leaderboard</label>
+          <select id="claim-directory-type" name="directory_type" required>
+            <option value="startuper">Startuper (personal directory profile)</option>
+            <option value="startup">Startup</option>
+            <option value="investor">Investor (firm or individual angel)</option>
+            <option value="mentor">Mentor (program or individual mentor)</option>
+            <option value="sponsor">Sponsor</option>
+            <option value="economic-development">Economic Development &amp; SBDC</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="claim-entity-kind">Profile type</label>
+          <select id="claim-entity-kind" name="entity_kind" required>
+            <option value="organization">Organization</option>
+            <option value="individual">Individual (Startuper, angel, or mentor)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" data-claim-target-wrap>
+        <label for="claim-target-id">Directory slug (optional for unlisted orgs)</label>
+        <input
+          id="claim-target-id"
+          name="target_id"
+          type="text"
+          maxlength="80"
+          placeholder="e.g. boulder-small-business-development-center"
+        />
+        <span class="hint">Pre-filled automatically when you click "Claim this profile" on a leaderboard page.</span>
+      </div>
+
+      <div class="acct-row">
+        <div class="field">
+          <label for="claim-display-name">Display name or organization name</label>
+          <input id="claim-display-name" name="display_name" type="text" maxlength="160" required />
+        </div>
+        <div class="field">
+          <label for="claim-role-title">Your role or title</label>
+          <input
+            id="claim-role-title"
+            name="role_title"
+            type="text"
+            maxlength="120"
+            placeholder="e.g. Founder, Partner, Director, Angel Investor"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="acct-row">
+        <div class="field">
+          <label for="claim-website-url">Official website URL (optional, text only)</label>
+          <input
+            id="claim-website-url"
+            name="website_url"
+            type="url"
+            maxlength="300"
+            placeholder="https://example.org"
+          />
+        </div>
+        <div class="field">
+          <label for="claim-linkedin-url">LinkedIn profile URL (text only, never fetched)</label>
+          <input
+            id="claim-linkedin-url"
+            name="linkedin_url"
+            type="url"
+            maxlength="300"
+            placeholder="https://linkedin.com/in/your-name"
+          />
+          <span class="hint">Required for Tier 2 manual review (individual angels/mentors, unlisted orgs, webmail).</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="claim-dispute-reason">Dispute note (only if another member already claimed this listing)</label>
+        <textarea id="claim-dispute-reason" name="dispute_reason" rows="2" maxlength="500"></textarea>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" name="attested" value="true" required />
+        <span>
+          I am authorized to claim this profile (or it is my own personal profile) and every detail I submitted is
+          accurate and first-party verifiable.
+        </span>
+      </label>
+
+      <div class="btn-row">
+        <button type="submit" class="btn btn--gold" data-claim-submit>Submit claim</button>
+      </div>
+    </form>
+
+    <div class="acct-form">
+      <h3>Your active claims</h3>
+      <p class="meta">
+        Edit requests are stored for review before updating public open-data files. You can unclaim any profile at any
+        time.
+      </p>
+      <div data-claims-list>
+        <p class="meta">Loading claims...</p>
+      </div>
+    </div>
+
+    <div class="acct-form">
+      <h3>Submitted edit requests</h3>
+      <div data-claim-edits-list>
+        <p class="meta">No edit requests yet.</p>
+      </div>
+    </div>
+  </div>
+</section>
