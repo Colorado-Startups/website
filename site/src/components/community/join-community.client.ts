@@ -1,4 +1,4 @@
-// Client controller for the Homepage Hero "Join Colorado Startups Community"
+// Client controller for the Homepage Hero "Join Colorado Startups"
 // quest form (Board #13 Card C2). Zero zod or three imports so up-front JS
 // stays well under the 75 KB gz budget.
 //
@@ -204,9 +204,10 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
   let joinHashRaf = 0;
   const openFromJoinHash = () => {
     if (window.location.hash !== "#join") return;
-    const npc = document.querySelector<HTMLElement>('[data-npc-instance="home-hero"]');
-    const npcTrigger = npc?.querySelector<HTMLElement>("[data-npc-open]");
-    const dialog = document.getElementById("npc-quest-dialog-home-hero") as HTMLDialogElement | null;
+    const npc = asHtmlEl(document.querySelector('[data-npc-instance="home-hero"]'));
+    const npcTrigger = asHtmlEl(npc?.querySelector("[data-npc-open]"));
+    const dialogNode = document.getElementById("npc-quest-dialog-home-hero");
+    const dialog = dialogNode instanceof HTMLDialogElement ? dialogNode : null;
     if (!npc || !npcTrigger) return;
 
     const clearHash = () => {
@@ -219,6 +220,32 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
 
     const openDirect = () => {
       if (dialog) {
+        if (dialog.dataset.npcFallbackBound !== "true") {
+          dialog.dataset.npcFallbackBound = "true";
+          const closeFallback = () => {
+            if (typeof dialog.close === "function" && dialog.open) {
+              dialog.close();
+            } else {
+              dialog.removeAttribute("open");
+            }
+            dialog.hidden = true;
+            const id = dialog.dataset.npcReturnFocus;
+            delete dialog.dataset.npcReturnFocus;
+            if (id) asHtmlEl(document.getElementById(id))?.focus();
+          };
+          dialog.addEventListener("click", (clickEvent) => {
+            if (npc.dataset.npcInit === "true") return;
+            const target = clickEvent.target instanceof Element ? clickEvent.target : null;
+            if (clickEvent.target === dialog || target?.closest("[data-npc-close]")) {
+              closeFallback();
+            }
+          });
+          dialog.addEventListener("cancel", (cancelEvent) => {
+            if (npc.dataset.npcInit === "true") return;
+            cancelEvent.preventDefault();
+            closeFallback();
+          });
+        }
         dialog.hidden = false;
         if (typeof dialog.showModal === "function") {
           if (!dialog.open) dialog.showModal();
