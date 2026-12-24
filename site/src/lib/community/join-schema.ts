@@ -150,6 +150,45 @@ export function resolveCanonicalRegion(input: PlaceInput): string | null {
   return null;
 }
 
+export interface ParsedRegion {
+  place_type: PlaceTypeId | "";
+  colorado_region: ColoradoRegionId | "";
+  us_state: string;
+  country: string;
+}
+
+/**
+ * Inverse of resolveCanonicalRegion: maps D1 `community_members.region` back
+ * to structured Place inputs for the /account/ Profile & Region form.
+ */
+export function parseCanonicalRegion(region: string | null | undefined): ParsedRegion {
+  const empty: ParsedRegion = { place_type: "", colorado_region: "", us_state: "", country: "" };
+  if (!region) return empty;
+  const trimmed = singleLine(region);
+  if (!trimmed) return empty;
+  if ((COLORADO_REGION_IDS as readonly string[]).includes(trimmed)) {
+    return {
+      place_type: "colorado",
+      colorado_region: trimmed as ColoradoRegionId,
+      us_state: "",
+      country: "",
+    };
+  }
+  if (trimmed.startsWith("us:")) {
+    const code = trimmed.slice(3).toUpperCase();
+    if ((US_STATE_CODES as readonly string[]).includes(code)) {
+      return { place_type: "us_state", colorado_region: "", us_state: code, country: "" };
+    }
+  }
+  if (trimmed.startsWith("intl:")) {
+    const country = trimmed.slice(5).trim();
+    if (country) {
+      return { place_type: "international", colorado_region: "", us_state: "", country };
+    }
+  }
+  return empty;
+}
+
 const optionalTrimmed = (max: number) => z.string().max(max).optional();
 
 const baseCommunityJoinObject = z.object({
@@ -169,6 +208,16 @@ const baseCommunityJoinObject = z.object({
   source_detail: optionalTrimmed(COMMUNITY_JOIN_LIMITS.sourceDetail),
   newsletter_opt_in: z.boolean().optional(),
   join_slack: z.boolean().optional(),
+  password: z
+    .string()
+    .transform((val) => (val === "" ? undefined : val))
+    .optional()
+    .refine(
+      (val) =>
+        val === undefined ||
+        (val.length >= COMMUNITY_JOIN_LIMITS.minPassword && val.length <= COMMUNITY_JOIN_LIMITS.maxPassword),
+      { message: `Password must be ${COMMUNITY_JOIN_LIMITS.minPassword} to ${COMMUNITY_JOIN_LIMITS.maxPassword} characters.` },
+    ),
   consent_code_of_conduct: z.literal(true),
   consent_terms: z.literal(true),
   consent_privacy: z.literal(true),
@@ -290,6 +339,10 @@ export function parseCommunityJoinFormData(form: FormData) {
     source_detail: optionalField(form, "source_detail"),
     newsletter_opt_in: isTruthyCheckbox(form.get("newsletter_opt_in")),
     join_slack: isTruthyCheckbox(form.get("join_slack")),
+    password: (() => {
+      const raw = form.get("password");
+      return typeof raw === "string" && raw.length > 0 ? raw : undefined;
+    })(),
     consent_code_of_conduct: isTruthyCheckbox(form.get("consent_code_of_conduct")),
     consent_terms: isTruthyCheckbox(form.get("consent_terms")),
     consent_privacy: isTruthyCheckbox(form.get("consent_privacy")),

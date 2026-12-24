@@ -2,10 +2,12 @@
 // for it. /download/ is the one page path: the Worker fills it in. Each route lives in its own file and exports `handle`; the owning
 // lane is named beside it.
 
+import * as accountActivity from "./account/activity"; // unified community karma & activity
 import * as accountDelete from "./account/delete"; // unified community account deletion
 import * as accountExport from "./account/export"; // unified community account data export
 import * as accountPreferences from "./account/preferences"; // unified community communication prefs
 import * as accountProfile from "./account/profile"; // unified community member profile
+import * as accountSessions from "./account/sessions"; // unified community active sessions
 import * as accountSettings from "./account/settings"; // unified community account settings
 import * as apply from "./apply"; // L19 Seat applications
 import * as ask from "./ask"; // L4 Resourcus
@@ -84,6 +86,8 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/account/profile": { methods: ["GET", "PATCH"], handle: accountProfile.handle },
   "/api/account/settings": { methods: ["GET", "PATCH"], handle: accountSettings.handle },
   "/api/account/preferences": { methods: ["GET", "PATCH"], handle: accountPreferences.handle },
+  "/api/account/activity": { methods: ["GET"], handle: accountActivity.handle },
+  "/api/account/sessions": { methods: ["GET", "POST"], handle: accountSessions.handle },
   "/api/account/export": { methods: ["GET"], handle: accountExport.handle },
   "/api/account/delete": { methods: ["POST"], handle: accountDelete.handle },
   "/api/quests/list": { methods: ["GET"], handle: quests.handleList },

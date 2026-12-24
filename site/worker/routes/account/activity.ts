@@ -1,0 +1,79 @@
+// GET /api/account/activity: returns the authenticated member's verified fan
+// ratings (matched by salted rater_hash when ANON_ID_SALT is configured),
+// event submissions, resource suggestions, and recorded join sources.
+// Email-matched queries are strictly gated on member.email_verified_at so an
+// unverified signup cannot read another person's ratings or submissions.
+
+import { readSessionMember, sha256Hex } from "../../lib/auth";
+import { json } from "../../lib/forms";
+
+export async function handle(request: Request, env: Env): Promise<Response> {
+  const member = await readSessionMember(env.DB, request);
+  if (!member) {
+    return json({ error: "unauthorized" }, 401);
+  }
+
+  const emailVerified = member.email_verified_at !== null;
+  const normalizedEmail = member.email.toLowerCase();
+  const raterHash =
+    emailVerified && env.ANON_ID_SALT
+      ? await sha256Hex(`${env.ANON_ID_SALT}:${normalizedEmail}`)
+      : null;
+
+  const [ratings, eventSubmissions, resourceSuggestions, sources] = await Promise.all([
+    raterHash
+      ? env.DB.prepare(
+          `SELECT edition, target_type, target_id, weighted_score, created_at
+           FROM fan_ratings
+           WHERE rater_hash = ?
+           ORDER BY created_at DESC
+           LIMIT 50`,
+        )
+          .bind(raterHash)
+          .all()
+      : Promise.resolve({ results: [] }),
+    emailVerified
+      ? env.DB.prepare(
+          `SELECT title, start_iso, region, status, created_at
+           FROM event_submissions
+           WHERE lower(submitter_email) = ?
+           ORDER BY created_at DESC
+           LIMIT 50`,
+        )
+          .bind(normalizedEmail)
+          .all()
+      : Promise.resolve({ results: [] }),
+    emailVerified
+      ? env.DB.prepare(
+          `SELECT name, status, created_at
+           FROM resource_suggestions
+           WHERE lower(submitter_email) = ?
+           ORDER BY created_at DESC
+           LIMIT 50`,
+        )
+          .bind(normalizedEmail)
+          .all()
+      : Promise.resolve({ results: [] }),
+    env.DB.prepare(
+      `SELECT source_channel, recorded_at
+       FROM member_sources
+       WHERE member_id = ?
+       ORDER BY recorded_at ASC`,
+    )
+      .bind(member.id)
+      .all(),
+  ]);
+
+  return json(
+    {
+      activity: {
+        email_verified: emailVerified,
+        ratings: ratings.results ?? [],
+        event_submissions: eventSubmissions.results ?? [],
+        resource_suggestions: resourceSuggestions.results ?? [],
+        sources: sources.results ?? [],
+      },
+    },
+    200,
+  );
+}

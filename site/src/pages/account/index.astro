@@ -1,0 +1,530 @@
+---
+import AccountKarmaTab from "../../components/account/AccountKarmaTab.astro";
+import AccountPreferencesTab from "../../components/account/AccountPreferencesTab.astro";
+import AccountPrivacyTab from "../../components/account/AccountPrivacyTab.astro";
+import AccountProfileTab from "../../components/account/AccountProfileTab.astro";
+import AccountQuestsTab from "../../components/account/AccountQuestsTab.astro";
+import AccountSettingsTab from "../../components/account/AccountSettingsTab.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Account"
+  description="Manage your Colorado Startups community member settings, preferences, quests, profile, activity, and privacy."
+  noindex={true}
+>
+  <section class="section section--lit">
+    <div class="wrap acct-wrap" data-account-portal>
+      <p class="kicker">Community Account</p>
+      <h1>Your Account</h1>
+
+      {/* Default guest state: visible immediately with 0 Worker calls and no flash of private UI. */}
+      <div class="panel panel--lg acct-guest" data-account-guest>
+        <h2>Sign in to view your account</h2>
+        <p class="acct-feedback" data-guest-notice role="status" aria-live="polite" hidden></p>
+        <p>
+          Manage your community settings, newsletter and AI tool preferences, quests, regional profile, karma activity,
+          active sessions, and data exports.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn--gold" href="/login/">Log in</a>
+          <a class="btn btn--stone" href="/login/?mode=magic">Send 1-click email link</a>
+          <a class="btn btn--quiet" href="/">Join via Gameia's quest</a>
+        </div>
+        <p class="meta">
+          This portal is for general Colorado Startups community members and is separate from the{" "}
+          <a href="/founders/">Founders Guild</a>.
+        </p>
+      </div>
+
+      {/* One-time email link flow (?verify=, ?magic=, ?reset=). */}
+      <div class="panel panel--lg acct-token" data-account-token-flow hidden>
+        <p class="acct-feedback" data-token-status role="status" aria-live="polite" hidden></p>
+        <form class="acct-form" method="post" data-form="token-reset" hidden>
+          <h2>Set a new password</h2>
+          <p class="acct-feedback" data-reset-status role="alert" hidden></p>
+          <div class="field">
+            <label for="token-reset-password">New password</label>
+            <span class="hint">At least 10 characters.</span>
+            <div class="acct-pw-row">
+              <input
+                id="token-reset-password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                minlength="10"
+                maxlength="256"
+                required
+              />
+              <button
+                type="button"
+                class="btn btn--stone acct-pw-toggle"
+                aria-controls="token-reset-password"
+                aria-pressed="false"
+                data-toggle-password
+              >
+                Show
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn--gold">Update password</button>
+        </form>
+        <div class="acct-token-actions" data-token-login-link hidden>
+          <a class="btn btn--gold" href="/login/">Go to Log in</a>
+        </div>
+      </div>
+
+      {/* Authenticated 6-tab shell: hidden until /api/auth/me or /api/auth/verify confirms a session. */}
+      <div class="acct-shell" data-account-shell hidden>
+        <div class="panel acct-member-bar">
+          <div class="acct-member-info">
+            <strong class="acct-member-name" data-member-name>Member</strong>
+            <span class="meta" data-member-email></span>
+            <span class="hall-badge" data-member-verified>Checking status</span>
+          </div>
+          <button type="button" class="btn btn--stone" data-sign-out>Sign out</button>
+        </div>
+
+        <div class="acct-tabs">
+          <div class="acct-tablist" role="tablist" aria-label="Account sections">
+            <button
+              type="button"
+              id="tab-settings"
+              role="tab"
+              aria-selected="true"
+              tabindex="0"
+              data-tab="settings"
+            >
+              Account Settings
+            </button>
+            <button
+              type="button"
+              id="tab-preferences"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="preferences"
+            >
+              Preferences
+            </button>
+            <button
+              type="button"
+              id="tab-quests"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="quests"
+            >
+              Quests
+            </button>
+            <button
+              type="button"
+              id="tab-profile"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="profile"
+            >
+              Profile &amp; Region
+            </button>
+            <button
+              type="button"
+              id="tab-karma"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="karma"
+            >
+              Karma &amp; Activity
+            </button>
+            <button
+              type="button"
+              id="tab-privacy"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="privacy"
+            >
+              Privacy &amp; Sessions
+            </button>
+          </div>
+
+          <div class="acct-panels">
+            <AccountSettingsTab />
+            <AccountPreferencesTab />
+            <AccountQuestsTab />
+            <AccountProfileTab />
+            <AccountKarmaTab />
+            <AccountPrivacyTab />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initAccountPortal } from "../../components/account/account-portal.client";
+
+  initAccountPortal();
+</script>
+
+<style is:global>
+  .acct-wrap {
+    max-width: 62rem;
+  }
+  .acct-guest,
+  .acct-token {
+    margin-top: var(--s-4);
+    display: grid;
+    gap: var(--s-4);
+  }
+  .acct-guest[hidden],
+  .acct-token[hidden],
+  .acct-shell[hidden],
+  .acct-token-actions[hidden] {
+    display: none;
+  }
+  .acct-shell {
+    margin-top: var(--s-4);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+  .acct-tabs,
+  .acct-panels {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .acct-member-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .acct-member-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+  }
+  .acct-member-name {
+    font-family: var(--font-display);
+    font-size: var(--t-step-1);
+    font-weight: 800;
+  }
+  /* Single-row horizontal scrollable tablist (Modern Web Guidance: tabs). */
+  .acct-tablist {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    gap: var(--s-1);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    padding-bottom: 0;
+  }
+  .acct-tablist [role="tab"] {
+    position: relative;
+    flex: none;
+    scroll-snap-align: start;
+    min-height: var(--size-tap);
+    padding: var(--s-2) var(--s-4);
+    border: 0;
+    background: transparent;
+    color: var(--c-text-dim);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .acct-tablist [role="tab"]:hover {
+    color: var(--c-text);
+  }
+  .acct-tablist [role="tab"][aria-selected="true"] {
+    color: var(--c-text);
+  }
+  .acct-tablist [role="tab"][aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--c-accent);
+  }
+  /* Keep panel padding/background on inner wrapper so hidden panels never leave gaps. */
+  .acct-panels [role="tabpanel"] {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+  }
+  .acct-panels [role="tabpanel"][hidden] {
+    display: none;
+  }
+  .acct-panel-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+    padding-top: var(--s-5);
+  }
+  .acct-panel-head h2 {
+    margin-bottom: var(--s-2);
+  }
+  .acct-panel-head p {
+    margin-bottom: var(--s-2);
+  }
+  .acct-status-card,
+  .acct-form,
+  .acct-progress-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+    padding: var(--s-5);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-chisel);
+    min-width: 0;
+  }
+  .acct-form[hidden] {
+    display: none;
+  }
+  .acct-status-card h3,
+  .acct-form h3 {
+    margin: 0;
+  }
+  .acct-form .field {
+    margin-bottom: var(--s-1);
+    max-width: 36rem;
+  }
+  .acct-form .check {
+    margin-bottom: var(--s-1);
+  }
+  .acct-row {
+    display: grid;
+    gap: var(--s-3);
+  }
+  @media (min-width: 40rem) {
+    .acct-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .acct-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .acct-meta-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-5);
+    margin: 0;
+  }
+  .acct-meta-grid dt {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .acct-meta-grid dd {
+    margin: 0;
+    font-weight: 700;
+  }
+  .acct-verify-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .acct-verify-row[hidden] {
+    display: none;
+  }
+  .acct-pw-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-2);
+    align-items: center;
+  }
+  .acct-pw-toggle {
+    min-height: var(--size-tap);
+    padding-inline: var(--s-3);
+    font-size: var(--t-step--1);
+  }
+  .acct-feedback {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    font-weight: 700;
+  }
+  .acct-feedback[data-kind="error"] {
+    border-color: var(--c-danger);
+    color: var(--c-danger);
+  }
+  .acct-feedback[hidden] {
+    display: none;
+  }
+  .acct-mcp-box {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+  }
+  .acct-mcp-label {
+    margin: 0 0 var(--s-1);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+  .acct-mcp-cmd-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .acct-mcp-cmd-row code {
+    overflow-wrap: anywhere;
+    font-size: var(--t-step--1);
+  }
+  .acct-mcp-steps {
+    margin: 0;
+    padding-inline-start: var(--s-5);
+    display: grid;
+    gap: var(--s-1);
+  }
+  .acct-mcp-steps[hidden] {
+    display: none;
+  }
+  .acct-progress-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .acct-progress-track {
+    width: 100%;
+    height: 0.75rem;
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-border);
+    overflow: hidden;
+  }
+  .acct-progress-fill {
+    height: 100%;
+    background: var(--c-accent);
+  }
+  .acct-quest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--s-4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .acct-quest-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .acct-quest-title {
+    font-size: var(--t-step-0);
+    margin: 0;
+  }
+  .acct-quest-date[hidden] {
+    display: none;
+  }
+  .acct-quest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    margin-top: auto;
+  }
+  .acct-guild-card {
+    max-width: 40rem;
+  }
+  .acct-list {
+    display: grid;
+    gap: var(--s-3);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .acct-list li {
+    display: grid;
+    gap: 0.2rem;
+    padding: var(--s-3);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+  }
+  .acct-sessions-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .acct-session-row {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3) !important;
+  }
+  .acct-session-info {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .acct-danger-zone {
+    border-color: var(--c-danger);
+  }
+  .acct-danger-btn {
+    border-color: var(--c-danger);
+    color: var(--c-danger);
+  }
+  /* Native modal dialog (Modern Web Guidance: dialog). */
+  .acct-dialog {
+    width: min(100% - 2 * var(--s-4), 32rem);
+    padding: 0;
+    color: var(--c-text);
+    background: var(--c-ground);
+    border: var(--line-edge) solid var(--c-danger);
+    border-radius: var(--r-card);
+    box-shadow: var(--sh-ledge);
+  }
+  .acct-dialog:modal {
+    overscroll-behavior: contain;
+  }
+  .acct-dialog::backdrop {
+    background: color-mix(in oklab, var(--c-text) 55%, transparent);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .acct-dialog__box {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-5);
+  }
+  .acct-dialog__box h2,
+  .acct-dialog__box p {
+    margin: 0;
+  }
+  .acct-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--s-3);
+  }
+  .acct-dialog__actions form {
+    margin: 0;
+  }
+</style>

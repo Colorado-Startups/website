@@ -6,6 +6,7 @@ import {
   HeroCommunityJoinSchema,
   normalizeLinkedInUrl,
   normalizeWebsiteUrl,
+  parseCanonicalRegion,
   parseCommunityJoinFormData,
   resolveCanonicalRegion,
 } from "../../../src/lib/community/join-schema";
@@ -67,6 +68,52 @@ describe("community join schema", () => {
     expect(resolveCanonicalRegion({ place_type: "us_state", us_state: "CA" })).toBe("us:CA");
     expect(resolveCanonicalRegion({ place_type: "international", country: "Canada" })).toBe("intl:Canada");
     expect(resolveCanonicalRegion({ region: "legacy-region" })).toBe("legacy-region");
+  });
+
+  it("parses canonical region strings back into structured Place fields", () => {
+    expect(parseCanonicalRegion("helios-mesa")).toEqual({
+      place_type: "colorado",
+      colorado_region: "helios-mesa",
+      us_state: "",
+      country: "",
+    });
+    expect(parseCanonicalRegion("us:TX")).toEqual({
+      place_type: "us_state",
+      colorado_region: "",
+      us_state: "TX",
+      country: "",
+    });
+    expect(parseCanonicalRegion("intl:Germany")).toEqual({
+      place_type: "international",
+      colorado_region: "",
+      us_state: "",
+      country: "Germany",
+    });
+    expect(parseCanonicalRegion(null)).toEqual({
+      place_type: "",
+      colorado_region: "",
+      us_state: "",
+      country: "",
+    });
+  });
+
+  it("accepts omitted or empty password, enforces 10..256 chars when provided", () => {
+    const base = {
+      email: "pw@example.org",
+      first_name: "Ada",
+      ...BASE_CONSENT,
+    };
+    expect(CommunityJoinPayloadSchema.safeParse(base).success).toBe(true);
+    const blank = CommunityJoinPayloadSchema.safeParse({ ...base, password: "" });
+    expect(blank.success).toBe(true);
+    if (blank.success) expect(blank.data.password).toBeUndefined();
+
+    const short = CommunityJoinPayloadSchema.safeParse({ ...base, password: "short" });
+    expect(short.success).toBe(false);
+    expect(short.error?.issues.map((i) => i.path[0])).toContain("password");
+
+    const ok = CommunityJoinPayloadSchema.safeParse({ ...base, password: "ValidPassword123!" });
+    expect(ok.success).toBe(true);
   });
 
   it("requires LinkedIn only when join_slack is checked", () => {

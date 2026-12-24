@@ -1,0 +1,131 @@
+---
+// Tab 2: Preferences: email list opt-in/out, Slack & LinkedIn Group links,
+// and MCP AI-of-choice configuration (open-source/open-weight AIs first).
+import { WAYS_IN } from "@cs/shared";
+import { parse } from "yaml";
+
+import aiClientsYaml from "../../../../data/ai-clients.yaml?raw";
+import { joinAttrs } from "../../lib/track-attrs";
+
+const MCP_URL = "https://coloradostartups.org/mcp";
+
+interface RawAiClient {
+  id: string;
+  group: "open" | "desktop";
+  name: string;
+  effort: string;
+  command?: string;
+  steps?: string[];
+  note?: string;
+  docs?: string;
+}
+
+const clients = (parse(aiClientsYaml) as RawAiClient[]).map((c) => ({
+  id: c.id,
+  group: c.group,
+  name: c.name,
+  command: c.command ? c.command.replaceAll("{url}", MCP_URL) : undefined,
+  steps: c.steps ?? [],
+  note: c.note ?? "",
+}));
+
+const openClients = clients.filter((c) => c.group === "open");
+const desktopClients = clients.filter((c) => c.group === "desktop");
+const clientsJson = JSON.stringify(clients);
+---
+
+<section
+  id="panel-preferences"
+  role="tabpanel"
+  aria-labelledby="tab-preferences"
+  data-panel="preferences"
+  hidden
+>
+  <div class="acct-panel-body">
+    <div class="acct-panel-head">
+      <h2>Preferences</h2>
+      <p class="meta">Choose which emails you receive, join community channels, and save your preferred AI tool for MCP.</p>
+    </div>
+
+    <form class="acct-form" data-form="preferences">
+      <h3>Email lists</h3>
+      <p class="acct-feedback" data-prefs-status role="status" aria-live="polite" hidden></p>
+      <p class="meta" data-prefs-suppression-note hidden>
+        Your email is currently on our opt-out suppression ledger. To re-opt in to newsletters, verify your email
+        address on the Account Settings tab first.
+      </p>
+      <div class="check">
+        <input id="pref-newsletter" name="newsletter_opt_in" type="checkbox" />
+        <label for="pref-newsletter">Startupers newsletter and Colorado community updates</label>
+      </div>
+      <div class="check">
+        <input id="pref-product" name="product_updates_opt_in" type="checkbox" />
+        <label for="pref-product">Product updates and new portal tools</label>
+      </div>
+      <div class="check">
+        <input id="pref-events" name="events_opt_in" type="checkbox" />
+        <label for="pref-events">Colorado startup event highlights</label>
+      </div>
+      <button type="submit" class="btn btn--gold">Save preferences</button>
+    </form>
+
+    <div class="acct-form">
+      <h3>Community channels</h3>
+      <p class="meta">Join peers across Colorado on Slack and LinkedIn.</p>
+      <div class="btn-row">
+        <a class="btn btn--stone" href={WAYS_IN.slack} {...joinAttrs("account-preferences")}>
+          Join the Slack
+        </a>
+        <a class="btn btn--stone" href={WAYS_IN["linkedin-group"]} {...joinAttrs("account-preferences")}>
+          Join the LinkedIn Group
+        </a>
+      </div>
+    </div>
+
+    <div class="acct-form" data-mcp-prefs data-mcp-url={MCP_URL} data-mcp-clients={clientsJson}>
+      <h3>MCP AI-of-choice</h3>
+      <p class="meta">
+        Pick the AI app you use most to copy a ready-to-run setup command for the keyless Colorado Startups MCP server.
+        Your choice is remembered in this browser only.
+      </p>
+      <div class="field">
+        <label for="pref-mcp-client">Preferred AI app</label>
+        <select id="pref-mcp-client" name="mcp_client" data-mcp-select>
+          <optgroup label="Open-source & open-weight">
+            {openClients.map((c) => <option value={c.id}>{c.name}</option>)}
+          </optgroup>
+          <optgroup label="Other desktop & cloud apps">
+            {desktopClients.map((c) => <option value={c.id}>{c.name}</option>)}
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="acct-mcp-box" data-mcp-preview>
+        <p class="acct-mcp-label">Remote MCP URL</p>
+        <div class="acct-mcp-cmd-row">
+          <code data-mcp-endpoint>{MCP_URL}</code>
+          <button type="button" class="btn btn--stone" data-copy-text={MCP_URL}>Copy URL</button>
+        </div>
+
+        <div data-mcp-cmd-wrap hidden>
+          <p class="acct-mcp-label">Setup command</p>
+          <div class="acct-mcp-cmd-row">
+            <code data-mcp-command></code>
+            <button type="button" class="btn btn--stone" data-copy-command>Copy command</button>
+          </div>
+        </div>
+
+        <ol class="acct-mcp-steps" data-mcp-steps hidden></ol>
+        <p class="meta" data-mcp-note></p>
+      </div>
+
+      <div class="btn-row">
+        <a class="btn btn--stone" href="/connect/">Open full MCP setup guide</a>
+        <button type="button" class="btn btn--quiet" data-complete-quest="connect_mcp">
+          Mark Connect MCP quest complete
+        </button>
+      </div>
+      <p class="acct-feedback" data-mcp-status role="status" aria-live="polite" hidden></p>
+    </div>
+  </div>
+</section>

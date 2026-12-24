@@ -222,6 +222,37 @@ import {
         />
         <p id="cj-linkedin-err" class="cj-err" hidden></p>
       </div>
+
+      <div class="cj-field">
+        <label for="cj-password">Account password</label>
+        <span class="cj-hint" id="cj-password-hint">
+          Optional ({COMMUNITY_JOIN_LIMITS.minPassword}+ characters). Leave blank to receive a 1-click sign-in link to
+          your account.
+        </span>
+        <div class="cj-pw-wrap">
+          <input
+            id="cj-password"
+            name="password"
+            type="password"
+            minlength={COMMUNITY_JOIN_LIMITS.minPassword}
+            maxlength={COMMUNITY_JOIN_LIMITS.maxPassword}
+            autocomplete="new-password"
+            aria-describedby="cj-password-hint"
+            data-join-password
+            data-error="cj-password-err"
+          />
+          <button
+            type="button"
+            class="cj-pw-toggle"
+            aria-controls="cj-password"
+            aria-pressed="false"
+            data-toggle-password
+          >
+            Show
+          </button>
+        </div>
+        <p id="cj-password-err" class="cj-err" hidden></p>
+      </div>
     </fieldset>
 
     <fieldset class="cj__group">
@@ -294,7 +325,8 @@ import {
       <a href="/join/slack/" {...joinAttrs("home-hero-success")}>Slack join page</a>.
     </p>
     <p class="cj-hint">
-      Keep this email handy to claim your account once the member portal opens.
+      Check your inbox for your one-time sign-in or verification link, or visit{" "}
+      <a href="/login/">/login/</a> anytime.
     </p>
   </div>
 </div>
@@ -418,6 +450,30 @@ import {
   .cj-field :is(input, select)[aria-invalid="true"],
   .cj-check input[aria-invalid="true"] {
     border-color: var(--c-danger);
+  }
+
+  .cj-pw-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-2);
+    align-items: center;
+  }
+
+  .cj-pw-toggle {
+    min-height: var(--size-tap);
+    padding-inline: var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .cj-pw-toggle:hover {
+    background: var(--c-surface);
   }
 
   .cj-check {

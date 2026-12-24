@@ -1,0 +1,89 @@
+---
+// Tab 6: Privacy & Sessions: active sessions with revoke, JSON data export,
+// and self-serve account deletion using a native <dialog> confirmation modal.
+---
+
+<section
+  id="panel-privacy"
+  role="tabpanel"
+  aria-labelledby="tab-privacy"
+  data-panel="privacy"
+  hidden
+>
+  <div class="acct-panel-body">
+    <div class="acct-panel-head">
+      <h2>Privacy &amp; Sessions</h2>
+      <p class="meta">Control active sign-ins, download a copy of your data, or permanently delete your account.</p>
+    </div>
+
+    <div class="acct-form">
+      <div class="acct-sessions-head">
+        <h3>Active sessions</h3>
+        <button type="button" class="btn btn--stone" data-revoke-others>Sign out other sessions</button>
+      </div>
+      <p class="acct-feedback" data-sessions-status role="status" aria-live="polite" hidden></p>
+      <div data-sessions-list>
+        <p class="meta">Loading active sessions...</p>
+      </div>
+    </div>
+
+    <div class="acct-form">
+      <h3>Export your data</h3>
+      <p class="meta">
+        Download a JSON copy of your profile, preferences, quests, recorded sources, and session metadata. Password
+        hashes and session tokens are never included.
+      </p>
+      <div>
+        <a
+          class="btn btn--stone"
+          href="/api/account/export"
+          download="colorado-startups-account-export.json"
+        >
+          Download JSON export
+        </a>
+      </div>
+    </div>
+
+    <div class="acct-form acct-danger-zone">
+      <h3>Delete account</h3>
+      <p class="meta">
+        Deleting your account permanently removes your profile, sessions, preferences, and quest history. Read our{" "}
+        <a href="/privacy/">Privacy Policy</a> for details.
+      </p>
+      <div>
+        <button
+          type="button"
+          class="btn btn--stone acct-danger-btn"
+          data-delete-open
+        >
+          Delete my account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="acct-dialog" id="delete-account-dialog" aria-labelledby="delete-dialog-title">
+    <div class="acct-dialog__box">
+      <h2 id="delete-dialog-title">Delete your account?</h2>
+      <p>
+        This permanently removes your community profile, active sessions, preferences, and quest progress. This action
+        cannot be undone.
+      </p>
+      <div class="check">
+        <input id="delete-suppress-email" type="checkbox" checked data-delete-suppress />
+        <label for="delete-suppress-email">
+          Keep a one-way hash of my email on the opt-out suppression list so I do not receive marketing emails later.
+        </label>
+      </div>
+      <p class="acct-feedback" data-delete-status role="alert" hidden></p>
+      <div class="acct-dialog__actions">
+        <form method="dialog">
+          <button type="submit" value="cancel" class="btn btn--stone" autofocus>Cancel</button>
+        </form>
+        <button type="button" class="btn btn--stone acct-danger-btn" data-delete-confirm>
+          Permanently delete account
+        </button>
+      </div>
+    </div>
+  </dialog>
+</section>

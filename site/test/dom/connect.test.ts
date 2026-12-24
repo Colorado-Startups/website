@@ -1,5 +1,5 @@
 // /connect/ over the built site (run `npm run build` first; test:content does):
-// names all 13 allowed MCP clients in Open-Source-first order (Paul, 2026-12-23),
+// names all 14 allowed MCP clients in Open-Source-first order (Paul, 2026-12-23),
 // hosts the 3D Resourzeus quest giver, dynamic Keeper Armory, neutral "Any other
 // app that speaks MCP" block, 5 Ask-your-AI rows, and the optional connect_mcp
 // quest claim card. Pins tool and prompt counts to worker/mcp/server.ts.
@@ -21,7 +21,7 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
-  it("shows the Open State hero copy and 5 official platform logo pills", () => {
+  it("shows the Open State hero copy, 6 platform logo pills, and Crusoe host", () => {
     const hero = page.querySelector<HTMLElement>(".connect-hero__copy")!;
     const heroText = hero.textContent?.replace(/\s+/g, " ").trim() ?? "";
     expect(heroText).toContain(
@@ -33,7 +33,7 @@ describe("/connect/", () => {
     expect(heroText).toContain("and any MCP-compatible AI app.");
 
     const platforms = [...hero.querySelectorAll<HTMLElement>("[data-hero-platform]")];
-    const expectedIds = ["hermes", "zed", "opencode", "openhands", "devin"];
+    const expectedIds = ["hermes", "zed", "opencode", "openhands", "devin", "boodlebox"];
     expect(platforms.map((p) => p.dataset.heroPlatform)).toEqual(expectedIds);
     for (const el of platforms) {
       const id = el.dataset.heroPlatform!;
@@ -42,9 +42,18 @@ describe("/connect/", () => {
       expect(icon?.getAttribute("style")).toContain(`--platform-icon: url("/art/clients/${id}.svg")`);
       expect(existsSync(path.join(SITE_DIR, "public", "art", "clients", `${id}.svg`))).toBe(true);
     }
+
+    const crusoe = page.querySelector<HTMLElement>('[data-open-weight-host="crusoe"]');
+    expect(crusoe).not.toBeNull();
+    expect(crusoe?.textContent).toContain("Crusoe Managed Inference");
+    expect(crusoe?.textContent).toContain("Denver, CO");
+    expect(crusoe?.querySelector(".connect-hero__platform-icon")?.getAttribute("style")).toContain(
+      '--platform-icon: url("/art/clients/crusoe.svg")',
+    );
+    expect(existsSync(path.join(SITE_DIR, "public", "art", "clients", "crusoe.svg"))).toBe(true);
   });
 
-  it("names all thirteen clients, open-source first, in two groups", () => {
+  it("names all fourteen clients, open-source first, in two groups", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
       "hermes",
       "zed",
@@ -52,6 +61,7 @@ describe("/connect/", () => {
       "openhands",
       "goose",
       "devin",
+      "boodlebox",
       "antigravity",
       "claude",
       "claude-code",
@@ -149,13 +159,15 @@ describe("/connect/", () => {
     );
   });
 
-  it("gives Zed, Goose, Copilot, ChatGPT and Grok Build their guided steps", () => {
-    for (const id of ["zed", "goose", "copilot", "chatgpt", "grok-build"]) {
+  it("gives Zed, Goose, BoodleBox, Copilot, ChatGPT and Grok Build their guided steps", () => {
+    for (const id of ["zed", "goose", "boodlebox", "copilot", "chatgpt", "grok-build"]) {
       expect(card(id).dataset.effort).toBe("guided");
       expect(card(id).querySelectorAll("ol li")).toHaveLength(3);
     }
     expect(card("zed").textContent).toContain("Boulder, Colorado");
     expect(card("zed").textContent).toContain("context_servers");
+    expect(card("boodlebox").textContent).toContain("Colorado Springs, Colorado");
+    expect(card("boodlebox").textContent).toContain("Connectors");
     expect(card("goose").textContent).toContain("Streamable HTTP");
     expect(card("copilot").textContent).toContain("mcpServers");
   });

@@ -82,6 +82,18 @@
   docs: https://docs.devin.ai
   read: 2026-12-09
 
+- id: boodlebox
+  group: desktop
+  name: BoodleBox
+  effort: guided
+  steps:
+    - Open Banks › Connectors (requires Boodle Power)
+    - Click Add connection, name it Colorado Startups, and paste the Server URL
+    - "Authentication: None, then click Add connection"
+  note: Multi-model AI workspace headquartered in Colorado Springs, Colorado. Read-only MCP tools run automatically in chat.
+  docs: https://boodlebox.ai/kb/how-to-connect-an-mcp-server
+  read: 2026-12-23
+
 - id: antigravity
   group: desktop
   name: Antigravity

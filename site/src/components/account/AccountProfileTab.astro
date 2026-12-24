@@ -1,0 +1,143 @@
+---
+// Tab 4: Profile & Region: imports canonical choices from join-schema.ts in
+// frontmatter only so zod is never bundled into browser JS.
+import {
+  COLORADO_REGION_CHOICES,
+  COMMUNITY_JOIN_LIMITS,
+  DESCRIBES_CHOICES,
+  LINKEDIN_PATTERN,
+  PLACE_TYPE_CHOICES,
+  US_STATE_CHOICES,
+} from "../../lib/community/join-schema";
+---
+
+<section
+  id="panel-profile"
+  role="tabpanel"
+  aria-labelledby="tab-profile"
+  data-panel="profile"
+  hidden
+>
+  <div class="acct-panel-body">
+    <div class="acct-panel-head">
+      <h2>Profile &amp; Region</h2>
+      <p class="meta">
+        Update your name, company, text-only links, role, and place. User-supplied URLs are never fetched.
+      </p>
+    </div>
+
+    <form class="acct-form" data-form="profile">
+      <p class="acct-feedback" data-profile-status role="status" aria-live="polite" hidden></p>
+
+      <div class="acct-row">
+        <div class="field">
+          <label for="prof-name">Name</label>
+          <input
+            id="prof-name"
+            name="display_name"
+            type="text"
+            maxlength={COMMUNITY_JOIN_LIMITS.name}
+            autocomplete="name"
+          />
+        </div>
+        <div class="field">
+          <label for="prof-role">What best describes you?</label>
+          <select id="prof-role" name="role">
+            <option value="">Choose one</option>
+            {DESCRIBES_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div class="acct-row">
+        <div class="field">
+          <label for="prof-company">Company name</label>
+          <input
+            id="prof-company"
+            name="company"
+            type="text"
+            maxlength={COMMUNITY_JOIN_LIMITS.name}
+            autocomplete="organization"
+          />
+        </div>
+        <div class="field">
+          <label for="prof-website">Company website</label>
+          <input
+            id="prof-website"
+            name="website_url"
+            type="text"
+            inputmode="url"
+            maxlength={COMMUNITY_JOIN_LIMITS.link}
+            placeholder="https://example.com"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="none"
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="prof-linkedin">LinkedIn profile</label>
+        <input
+          id="prof-linkedin"
+          name="linkedin_url"
+          type="text"
+          inputmode="url"
+          maxlength={COMMUNITY_JOIN_LIMITS.link}
+          pattern={LINKEDIN_PATTERN}
+          placeholder="https://www.linkedin.com/in/your-name"
+          spellcheck="false"
+          autocorrect="off"
+          autocapitalize="none"
+        />
+      </div>
+
+      <div class="acct-row">
+        <div class="field">
+          <label for="prof-place-type">Place</label>
+          <select id="prof-place-type" name="place_type" data-prof-place-type>
+            <option value="">Choose one</option>
+            {PLACE_TYPE_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
+          </select>
+        </div>
+
+        <div class="field" data-prof-place-wrap="colorado" hidden>
+          <label for="prof-co-region">Colorado region</label>
+          <select id="prof-co-region" name="colorado_region" data-prof-place-co disabled>
+            <option value="">Choose a region</option>
+            {COLORADO_REGION_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
+          </select>
+        </div>
+
+        <div class="field" data-prof-place-wrap="us_state" hidden>
+          <label for="prof-us-state">US state</label>
+          <select id="prof-us-state" name="us_state" data-prof-place-us disabled>
+            <option value="">Choose a state</option>
+            {US_STATE_CHOICES.map(([code, label]) => <option value={code}>{label}</option>)}
+          </select>
+        </div>
+
+        <div class="field" data-prof-place-wrap="international" hidden>
+          <label for="prof-country">Country or city</label>
+          <input
+            id="prof-country"
+            name="country"
+            type="text"
+            maxlength={COMMUNITY_JOIN_LIMITS.country}
+            autocomplete="country-name"
+            data-prof-place-intl
+            disabled
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="prof-bio">Short bio</label>
+        <span class="hint">Optional, up to 500 characters.</span>
+        <textarea id="prof-bio" name="bio" rows="3" maxlength="500"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn--gold">Save profile</button>
+    </form>
+  </div>
+</section>

@@ -33,7 +33,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 const JOIN_BANNER_MESSAGES: Record<string, string> = {
-  ok: "Submission received! New members who requested Slack will receive an invite by email. Returning members can use /join/slack/.",
+  ok: "Submission received! Check your inbox for your one-time sign-in or verification link (and Slack invite if requested), or visit /login/ anytime.",
   invalid: "Some answers needed a fix. Open Gameia's quest to try again.",
   verification: "We could not confirm the form came from a person. Open Gameia's quest and try again.",
   ratelimit: "Too many tries right now. Wait a minute and try again.",
@@ -149,6 +149,10 @@ function fieldMessage(form: HTMLFormElement, field: FormControl): string | null 
       return `Website URL must be ${COMMUNITY_URL_MAX} characters or fewer (including https://).`;
     }
     return "Enter a valid website like https://example.com or leave this blank.";
+  }
+
+  if (field.name === "password" && (field.value.length < 10 || field.value.length > 256)) {
+    return "Password must be 10 to 256 characters, or leave blank for a 1-click sign-in link.";
   }
 
   return null;
@@ -315,6 +319,17 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     const slackBox = asInput(form.querySelector("[data-join-slack]"));
     const linkedinField = asInput(form.querySelector("[data-linkedin-field]"));
     const linkedinReqMark = asHtmlEl(form.querySelector("[data-linkedin-required-mark]"));
+    const pwToggleNode = form.querySelector("[data-toggle-password]");
+    const pwToggle = pwToggleNode instanceof HTMLButtonElement ? pwToggleNode : null;
+    const pwField = asInput(form.querySelector("[data-join-password]"));
+
+    const onPwToggle = () => {
+      if (!pwToggle || !pwField) return;
+      const showing = pwField.type === "text";
+      pwField.type = showing ? "password" : "text";
+      pwToggle.setAttribute("aria-pressed", String(!showing));
+      pwToggle.textContent = showing ? "Show" : "Hide";
+    };
 
     const touched = new WeakSet<object>();
     let submitting = false;
@@ -447,6 +462,8 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         return typeof v === "string" ? v.trim() : "";
       };
 
+      const rawPassword = fd.get("password");
+      const passwordValue = typeof rawPassword === "string" && rawPassword.length > 0 ? rawPassword : undefined;
       const turnstileToken = raw("cf-turnstile-response");
       const payload: Record<string, unknown> = {
         email: raw("email"),
@@ -463,6 +480,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         source_channel: raw("source_channel") || "hero_quest",
         newsletter_opt_in: fd.has("newsletter_opt_in"),
         join_slack: Boolean(slackBox?.checked),
+        password: passwordValue,
         consent_code_of_conduct: fd.has("consent_code_of_conduct"),
         consent_terms: fd.has("consent_terms"),
         consent_privacy: fd.has("consent_privacy"),
@@ -515,6 +533,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
 
     placeSelect?.addEventListener("change", onPlaceChange);
     slackBox?.addEventListener("change", onSlackChange);
+    pwToggle?.addEventListener("click", onPwToggle);
     form.addEventListener("focusout", onControlBlur);
     form.addEventListener("input", onControlInput);
     form.addEventListener("change", onControlInput);
@@ -524,6 +543,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     cleanups.push(() => {
       placeSelect?.removeEventListener("change", onPlaceChange);
       slackBox?.removeEventListener("change", onSlackChange);
+      pwToggle?.removeEventListener("click", onPwToggle);
       form.removeEventListener("focusout", onControlBlur);
       form.removeEventListener("input", onControlInput);
       form.removeEventListener("change", onControlInput);

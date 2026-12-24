@@ -14,10 +14,12 @@ import {
   verifyPassword,
 } from "../../../worker/lib/auth";
 import { RESEND_FREE_CONTACT_CAP, syncResendContactGuarded } from "../../../worker/lib/resend";
+import { handle as handleActivity } from "../../../worker/routes/account/activity";
 import { handle as handleDelete } from "../../../worker/routes/account/delete";
 import { handle as handleExport } from "../../../worker/routes/account/export";
 import { handle as handlePreferences } from "../../../worker/routes/account/preferences";
 import { handle as handleProfile } from "../../../worker/routes/account/profile";
+import { handle as handleSessions } from "../../../worker/routes/account/sessions";
 import { handle as handleSettings } from "../../../worker/routes/account/settings";
 import { handle as handleLogin } from "../../../worker/routes/auth/login";
 import { handle as handleLogout } from "../../../worker/routes/auth/logout";
@@ -436,7 +438,8 @@ describe("unified community member backend", () => {
     expect(first.status).toBe(200);
     expect(await first.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1);
-    expect(resend.emails).toHaveLength(1);
+    // Magic-link claim email + Slack invite email.
+    expect(resend.emails).toHaveLength(2);
 
     const joinerRow = await env.DB.prepare(
       "SELECT id, display_name, region, resend_synced, resend_sync_status, consent_terms_at FROM community_members WHERE email = 'joiner@example.org'",
@@ -488,7 +491,7 @@ describe("unified community member backend", () => {
     expect(overwriteAttempt.status).toBe(200);
     expect(await overwriteAttempt.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1);
-    expect(resend.emails).toHaveLength(1);
+    expect(resend.emails).toHaveLength(2);
     const afterOverwrite = await env.DB.prepare(
       "SELECT display_name, region, resend_synced, resend_sync_status, consent_terms_at FROM community_members WHERE id = ?",
     )
@@ -534,7 +537,7 @@ describe("unified community member backend", () => {
     expect(supRes.status).toBe(200);
     expect(await supRes.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1); // unchanged
-    expect(resend.emails).toHaveLength(1); // unchanged
+    expect(resend.emails).toHaveLength(2); // unchanged
     const supRow = await env.DB.prepare(
       "SELECT resend_synced, resend_sync_status FROM community_members WHERE email = ?",
     )
@@ -1093,8 +1096,20 @@ describe("unified community member backend", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, status: "accepted" });
-    // Slack invite email only; /account/ verification links ship with Card C4.
-    expect(resend.emails).toHaveLength(1);
+    // Magic-link claim email + Slack invite email (deferred flow wired in C4).
+    expect(resend.emails).toHaveLength(2);
+    const magicEmail = resend.emails.find((e) => String(e.body.text ?? "").includes("magic="));
+    expect(magicEmail).toBeTruthy();
+    const magicToken = String(magicEmail?.body.text ?? "").match(/magic=([A-Za-z0-9_-]+)/)?.[1];
+    expect(magicToken).toBeTruthy();
+
+    // Redeeming the magic link verifies email and signs the member in.
+    const verifyRes = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: { token: magicToken, purpose: "magic_login" } }),
+      env,
+    );
+    expect(verifyRes.status).toBe(200);
+    expect(extractCookiePair(verifyRes, SESSION_COOKIE_NAME)).toBeTruthy();
 
     const row = await env.DB.prepare(
       "SELECT display_name, company, role, region, website_url, linkedin_url, password_hash FROM community_members WHERE email = 'hero-founder@example.org'",
@@ -1193,5 +1208,370 @@ describe("unified community member backend", () => {
     expect(hpRes.headers.get("Location")).toBe("https://coloradostartups.org/?join=ok");
     const botRow = await env.DB.prepare("SELECT id FROM community_members WHERE email = 'bot@example.org'").first();
     expect(botRow).toBeNull();
+  });
+
+  it("hashes optional password on /api/community/join, sends verify_email link, and allows password login", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+    const res = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        body: {
+          email: "pw-join@example.org",
+          first_name: "Alan",
+          last_name: "Turing",
+          password: "EnigmaBreakerPassword123!",
+          place_type: "colorado",
+          colorado_region: "photon-mountain",
+          role: "founder",
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(resend.emails).toHaveLength(1);
+    expect(String(resend.emails[0]?.body.text ?? "")).toContain("verify=");
+
+    const row = await env.DB.prepare(
+      "SELECT password_hash FROM community_members WHERE email = 'pw-join@example.org'",
+    ).first<{ password_hash: string | null }>();
+    expect(row?.password_hash?.startsWith("v1$pbkdf2-sha256$100000$")).toBe(true);
+
+    const loginRes = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", {
+          body: { email: "pw-join@example.org", password: "EnigmaBreakerPassword123!", mode: "password" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(loginRes.status).toBe(200);
+  });
+
+  it("supports extended /api/account/settings updates (display_name, email re-verify, password change, initial setup)", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+
+    // 1. Password member updates display name, changes email (triggers re-verify), and changes password.
+    const { cookie: c1 } = await signupMember("settings-a@example.org", "InitialPassword123!", {
+      display_name: "Old Name",
+    });
+    const login2 = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", {
+          body: { email: "settings-a@example.org", password: "InitialPassword123!", mode: "password" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    const c2 = extractCookiePair(login2, SESSION_COOKIE_NAME);
+    expect(c1 && c2).toBeTruthy();
+
+    // Missing current_password on email change fails with 401.
+    const noPwEmail = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", { cookie: c1!, body: { new_email: "settings-new@example.org" } }),
+        env,
+        ctx,
+      ),
+    );
+    expect(noPwEmail.status).toBe(401);
+
+    const updated = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: c1!,
+          body: {
+            display_name: "New Name",
+            new_email: "settings-new@example.org",
+            current_password: "InitialPassword123!",
+          },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(updated.status).toBe(200);
+    const updatedJson = (await updated.json()) as {
+      settings: { display_name: string; email: string; email_verified: boolean };
+      verification_sent: boolean;
+      pending_email: string;
+    };
+    // Email stays unchanged until the signed verification link is redeemed.
+    expect(updatedJson.settings).toMatchObject({
+      display_name: "New Name",
+      email: "settings-a@example.org",
+      email_verified: false,
+    });
+    expect(updatedJson.pending_email).toBe("settings-new@example.org");
+    expect(updatedJson.verification_sent).toBe(true);
+
+    const changeEmail = resend.emails.find((e) => String(e.body.text ?? "").includes("new_email="));
+    const linkMatch = String(changeEmail?.body.text ?? "").match(
+      /verify=([A-Za-z0-9_-]+)&new_email=([^&\s]+)&sig=([A-Za-z0-9_-]+)/,
+    );
+    expect(linkMatch).toBeTruthy();
+    const [, verifyTok, encodedNewEmail, emailSig] = linkMatch!;
+    expect(decodeURIComponent(encodedNewEmail!)).toBe("settings-new@example.org");
+
+    // Stripping new_email/sig MUST NOT downgrade an email-change token to plain verify_email.
+    const stripped = await handleVerify(
+      makeReq("/api/auth/verify", "POST", {
+        body: { token: verifyTok, purpose: "verify_email" },
+      }),
+      env,
+    );
+    expect(stripped.status).toBe(400);
+    const stillUnverified = await env.DB.prepare(
+      "SELECT email, email_verified_at FROM community_members WHERE email = 'settings-a@example.org'",
+    ).first<{ email: string; email_verified_at: string | null }>();
+    expect(stillUnverified).toEqual({ email: "settings-a@example.org", email_verified_at: null });
+
+    // Tampered new_email or sig MUST fail without burning the token.
+    const tampered = await handleVerify(
+      makeReq("/api/auth/verify", "POST", {
+        body: { token: verifyTok, purpose: "verify_email", new_email: "evil@example.org", sig: emailSig },
+      }),
+      env,
+    );
+    expect(tampered.status).toBe(400);
+
+    // Legitimate signed link updates email and marks it verified.
+    const confirmedEmail = await handleVerify(
+      makeReq("/api/auth/verify", "POST", {
+        body: { token: verifyTok, purpose: "verify_email", new_email: "settings-new@example.org", sig: emailSig },
+      }),
+      env,
+    );
+    expect(confirmedEmail.status).toBe(200);
+    expect(
+      ((await confirmedEmail.json()) as { member: { email: string; email_verified: boolean } }).member,
+    ).toMatchObject({ email: "settings-new@example.org", email_verified: true });
+
+    // Seed pending reset + magic tokens, then verify password change revokes
+    // both other sessions (c2) AND all unconsumed member_auth_tokens.
+    const memberRowA = await env.DB.prepare("SELECT id FROM community_members WHERE email = 'settings-new@example.org'")
+      .first<{ id: string }>();
+    const pendingReset = await createAuthToken(env.DB, memberRowA!.id, "password_reset");
+    const pendingMagic = await createAuthToken(env.DB, memberRowA!.id, "magic_login");
+
+    const pwRes = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: c1!,
+          body: { current_password: "InitialPassword123!", new_password: "UpdatedPassword456!" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(pwRes.status).toBe(200);
+    expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: c1! }), env)).status).toBe(200);
+    expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: c2! }), env)).status).toBe(401);
+    const replayMagicAfterPw = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: { token: pendingMagic.token, purpose: "magic_login" } }),
+      env,
+    );
+    expect(replayMagicAfterPw.status).toBe(400);
+    const replayResetAfterPw = await runWithCtx((ctx) =>
+      handleReset(
+        makeReq("/api/auth/reset", "POST", { body: { token: pendingReset.token, password: "AnotherPassword789!" } }),
+        env,
+        ctx,
+      ),
+    );
+    expect(replayResetAfterPw.status).toBe(400);
+
+    // 2. Duplicate email conflict returns 409.
+    await signupMember("taken@example.org", "TakenPassword123!");
+    const dupRes = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: c1!,
+          body: { new_email: "taken@example.org", current_password: "UpdatedPassword456!" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(dupRes.status).toBe(409);
+
+    // 3. Passwordless magic-link member can set initial password without current_password.
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, password_hash, resend_sync_status, created_at, updated_at) VALUES ('ml-only', 'ml-only@example.org', NULL, 'skipped', ?, ?)",
+    )
+      .bind(nowIso, nowIso)
+      .run();
+    const mlTok = await createAuthToken(env.DB, "ml-only", "magic_login");
+    const mlVerify = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: { token: mlTok.token, purpose: "magic_login" } }),
+      env,
+    );
+    const mlCookie = extractCookiePair(mlVerify, SESSION_COOKIE_NAME)!;
+    const setInitPw = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: mlCookie,
+          body: { new_password: "FirstTimePassword123!" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(setInitPw.status).toBe(200);
+    expect(((await setInitPw.json()) as { settings: { has_password: boolean } }).settings.has_password).toBe(true);
+
+    // 4. Reports verification_sent: false when Resend rejects delivery.
+    server.use(...resendHandlers({ emailStatus: 500 }).handlers);
+    const failedSend = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: mlCookie,
+          body: { new_email: "fail-delivery@example.org", current_password: "FirstTimePassword123!" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(failedSend.status).toBe(200);
+    expect(((await failedSend.json()) as { verification_sent: boolean }).verification_sent).toBe(false);
+  });
+
+  it("lists opaque sessions and revokes individual or other sessions via /api/account/sessions", async () => {
+    server.use(...resendHandlers().handlers);
+    const { cookie: s1 } = await signupMember("sess@example.org", "StrongPassword123!");
+    const l2 = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", {
+          body: { email: "sess@example.org", password: "StrongPassword123!", mode: "password" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    const s2 = extractCookiePair(l2, SESSION_COOKIE_NAME)!;
+
+    const listRes = await handleSessions(makeReq("/api/account/sessions", "GET", { cookie: s1! }), env);
+    expect(listRes.status).toBe(200);
+    const rawText = await listRes.text();
+    expect(rawText).not.toContain("token_hash");
+    const listData = JSON.parse(rawText) as {
+      sessions: Array<{ session_id: string; is_current: boolean }>;
+    };
+    expect(listData.sessions).toHaveLength(2);
+    const other = listData.sessions.find((s) => !s.is_current)!;
+    expect(other.session_id).toMatch(/^[0-9a-f]{16}$/);
+
+    // Revoke other session.
+    const revRes = await handleSessions(
+      makeReq("/api/account/sessions", "POST", {
+        cookie: s1!,
+        body: { action: "revoke", session_id: other.session_id },
+      }),
+      env,
+    );
+    expect(revRes.status).toBe(200);
+    expect(await revRes.json()).toEqual({ ok: true, revoked: true, signed_out: false });
+    expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: s2 }), env)).status).toBe(401);
+    expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: s1! }), env)).status).toBe(200);
+
+    // Revoke others when adding a third session.
+    const l3 = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", {
+          body: { email: "sess@example.org", password: "StrongPassword123!", mode: "password" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    const s3 = extractCookiePair(l3, SESSION_COOKIE_NAME)!;
+    const revOthers = await handleSessions(
+      makeReq("/api/account/sessions", "POST", { cookie: s1!, body: { action: "revoke_others" } }),
+      env,
+    );
+    expect(revOthers.status).toBe(200);
+    expect(await revOthers.json()).toEqual({ ok: true, revoked_count: 1 });
+    expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: s3 }), env)).status).toBe(401);
+  });
+
+  it("returns member ratings, events, suggestions, and sources from /api/account/activity", async () => {
+    server.use(...resendHandlers().handlers);
+    const unauth = await handleActivity(makeReq("/api/account/activity", "GET"), env);
+    expect(unauth.status).toBe(401);
+
+    const email = "activity@example.org";
+    const { cookie } = await signupMember(email, "StrongPassword123!");
+    const nowIso = new Date().toISOString();
+    const salt = "test-anon-id-salt";
+    const envWithSalt = { ...env, ANON_ID_SALT: salt } as Env;
+    const raterHash = await sha256Hex(`${salt}:${email}`);
+
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score) VALUES (?, ?, '2026-q4', 'startup', 'acme-co', ?, '{}', 4.5)",
+      ).bind(nowIso, nowIso, raterHash),
+      env.DB.prepare(
+        "INSERT INTO event_submissions (created_at, status, title, start_iso, organizer, region, submitter_email) VALUES (?, 'new', 'Founder Coffee', ?, 'Ada', 'photon-mountain', ?)",
+      ).bind(nowIso, nowIso, email),
+      env.DB.prepare(
+        "INSERT INTO resource_suggestions (created_at, status, name, url, submitter_email) VALUES (?, 'new', 'CO Grant DB', 'https://example.org', ?)",
+      ).bind(nowIso, email),
+    ]);
+
+    // Unverified member MUST NOT see email-matched ratings, events, or suggestions.
+    const unverifiedRes = await handleActivity(makeReq("/api/account/activity", "GET", { cookie: cookie! }), envWithSalt);
+    expect(unverifiedRes.status).toBe(200);
+    const unverifiedBody = (await unverifiedRes.json()) as {
+      activity: {
+        email_verified: boolean;
+        ratings: unknown[];
+        event_submissions: unknown[];
+        resource_suggestions: unknown[];
+        sources: Array<{ source_channel: string }>;
+      };
+    };
+    expect(unverifiedBody.activity.email_verified).toBe(false);
+    expect(unverifiedBody.activity.ratings).toEqual([]);
+    expect(unverifiedBody.activity.event_submissions).toEqual([]);
+    expect(unverifiedBody.activity.resource_suggestions).toEqual([]);
+    expect(unverifiedBody.activity.sources[0]?.source_channel).toBe("web_signup");
+
+    // Verify email, then confirm all three email-matched lists appear.
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE email = ?")
+      .bind(nowIso, email)
+      .run();
+
+    const res = await handleActivity(makeReq("/api/account/activity", "GET", { cookie: cookie! }), envWithSalt);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      activity: {
+        email_verified: boolean;
+        ratings: Array<{ target_id: string }>;
+        event_submissions: Array<{ title: string }>;
+        resource_suggestions: Array<{ name: string }>;
+        sources: Array<{ source_channel: string }>;
+      };
+    };
+    expect(body.activity.email_verified).toBe(true);
+    expect(body.activity.ratings).toHaveLength(1);
+    expect(body.activity.ratings[0]?.target_id).toBe("acme-co");
+    expect(body.activity.event_submissions[0]?.title).toBe("Founder Coffee");
+    expect(body.activity.resource_suggestions[0]?.name).toBe("CO Grant DB");
+    expect(body.activity.sources[0]?.source_channel).toBe("web_signup");
+
+    // Without ANON_ID_SALT, ratings safely returns empty rather than querying un-salted hash.
+    const noSaltRes = await handleActivity(
+      makeReq("/api/account/activity", "GET", { cookie: cookie! }),
+      { ...env, ANON_ID_SALT: undefined } as Env,
+    );
+    expect(noSaltRes.status).toBe(200);
+    expect(((await noSaltRes.json()) as { activity: { ratings: unknown[] } }).activity.ratings).toEqual([]);
   });
 });

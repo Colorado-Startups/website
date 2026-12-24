@@ -32,6 +32,8 @@ const PAGES = [
   "/colympus/app/",
   "/credits/",
   "/styleguide/",
+  "/login/",
+  "/account/",
 ];
 
 for (const width of [1280, 375]) {
