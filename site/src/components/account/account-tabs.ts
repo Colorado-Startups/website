@@ -2,6 +2,30 @@
 // Implements roving tabindex, ArrowLeft/ArrowRight wrapping, Home/End,
 // Enter/Space activation, selection-follows-focus, and URL hash sync.
 
+export const ACCOUNT_TAB_IDS = [
+  "settings",
+  "preferences",
+  "quests",
+  "profile",
+  "karma",
+  "privacy",
+  "claims",
+] as const;
+
+export type AccountTabId = (typeof ACCOUNT_TAB_IDS)[number];
+const ACCOUNT_TAB_SET: ReadonlySet<string> = new Set(ACCOUNT_TAB_IDS);
+
+export function sanitizeAccountTab(raw: string | null | undefined): AccountTabId | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/^#/, "");
+  return ACCOUNT_TAB_SET.has(cleaned) ? (cleaned as AccountTabId) : null;
+}
+
+export function accountDestinationForTab(raw: string | null | undefined): string {
+  const tab = sanitizeAccountTab(raw);
+  return tab ? `/account/#${tab}` : "/account/";
+}
+
 export interface AccountTabsController {
   selectTab(id: string, opts?: { focus?: boolean; updateHash?: boolean }): boolean;
   getSelectedId(): string | null;

@@ -90,7 +90,7 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
   {
     id: "connect_mcp",
     title: "Connect Your AI via MCP",
-    keeper: "Webseidon & Assistwen",
+    keeper: "Gameia",
     href: "/connect/",
     description: "Add the keyless Colorado Startups MCP endpoint to your preferred AI tool.",
     group: "general",

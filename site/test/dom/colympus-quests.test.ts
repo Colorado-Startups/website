@@ -18,7 +18,6 @@ const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "t
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 const HUB_FILES: readonly { hub: HubQuestId; file: string }[] = [
-  { hub: "home", file: "index.html" },
   { hub: "regions", file: "regions/index.html" },
   { hub: "startups", file: "startups/index.html" },
   { hub: "investors", file: "investors/index.html" },
@@ -87,6 +86,30 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(page.querySelector('meta[name="color-scheme"]')?.getAttribute("content")).toBe("only light");
     expect(html).not.toMatch(/#000(?:000)?\b|prefers-color-scheme\s*:\s*dark/i);
     expect(banner.innerHTML).not.toMatch(/<!--/);
+  });
+
+  it("renders / with full-size 3D Gameia MCP CharacterNpcStage instead of ColympusQuestBanner", () => {
+    const html = readDist("index.html");
+    const page = new DOMParser().parseFromString(html, "text/html");
+    const main = page.querySelector("main")!;
+    expect(main.querySelectorAll("[data-colympus-quest]")).toHaveLength(0);
+    const npcs = main.querySelectorAll<HTMLElement>('[data-character-npc="gameia"][data-npc-instance="home-mcp"]');
+    expect(npcs).toHaveLength(1);
+    const npc = npcs[0]!;
+    const actor = npc.querySelector<HTMLAnchorElement>("[data-npc-open]");
+    const modelUrl = actor?.dataset.npcModel ?? "";
+    expect(modelUrl).toBe("/art/quests/gameia.glb");
+    expect(actor?.dataset.npcProp).toBe("prism");
+    expect(existsSync(path.join(DIST_DIR, modelUrl.replace(/^\//, ""))), modelUrl).toBe(true);
+    const dialog = main.querySelector<HTMLDialogElement>("#npc-quest-dialog-home-mcp");
+    expect(dialog).not.toBeNull();
+    expect(dialog!.hasAttribute("hidden")).toBe(true);
+    expect(dialog!.querySelector('a[href="/connect/"]')).not.toBeNull();
+    expect(dialog!.querySelector("[data-npc-close]")).not.toBeNull();
+    expect(main.querySelector("#npc-quest-dialog-home-hero")).not.toBe(dialog);
+    const section = npc.closest("section")!;
+    const visibleDisclosure = [...section.querySelectorAll("[data-disclosure]")].find((el) => !el.closest("dialog, [hidden]"));
+    expect(text(visibleDisclosure)).toContain("Gameia is a Hero Agent powered by AI.");
   });
 
   it("renders /founders/ with full-size 3D Guildalf CharacterNpcStage instead of ColympusQuestBanner", () => {

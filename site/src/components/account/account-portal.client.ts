@@ -8,7 +8,7 @@ import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
-import { initAccountTabs } from "./account-tabs";
+import { initAccountTabs, sanitizeAccountTab } from "./account-tabs";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
 const GENERAL_QUEST_TOTAL = GENERAL_QUESTS.length;
@@ -340,6 +340,16 @@ export function initAccountPortal(): void {
   wirePasswordToggles(root);
 
   const guestView = asHtml(root.querySelector("[data-account-guest]"));
+  const syncGuestLoginHref = () => {
+    if (!guestView) return;
+    const requestedTab = sanitizeAccountTab(window.location.hash);
+    const loginLink = guestView.querySelector('a[href="/login/"], a[href^="/login/?tab="]');
+    if (loginLink instanceof HTMLAnchorElement) {
+      loginLink.setAttribute("href", requestedTab ? `/login/?tab=${requestedTab}` : "/login/");
+    }
+  };
+  syncGuestLoginHref();
+  window.addEventListener("hashchange", syncGuestLoginHref);
   const guestNotice = asHtml(root.querySelector("[data-guest-notice]"));
   const tokenFlow = asHtml(root.querySelector("[data-account-token-flow]"));
   const tokenStatus = asHtml(root.querySelector("[data-token-status]"));

@@ -1,9 +1,10 @@
 ---
 // Reusable full-size 3D homepage quest band (Resourzeus, Perkules for Perks,
-// Calendriel, Linken, and Perkules for Credit Programs). Reuses CharacterNpcStage so shared webgl-pool.ts caps live WebGL
-// contexts at <= 2, reduced-motion falls back to lazy -256.webp medallions, and
-// guests track completions in localStorage with zero Worker calls until login.
-import { joinAttrs } from "../../../lib/track-attrs";
+// Calendriel, Linken, Perkules for Credit Programs, and Gameia MCP). Reuses
+// CharacterNpcStage so shared webgl-pool.ts caps live WebGL contexts at <= 2,
+// reduced-motion falls back to lazy -256.webp medallions, and guests track
+// completions in localStorage with zero Worker calls until login.
+import { joinAttrs, trackAttrs } from "../../../lib/track-attrs";
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
 import type { HomeQuestBandItem } from "../home-quest-bands";
 
@@ -13,10 +14,17 @@ interface Props {
 
 const { band } = Astro.props;
 const sectionClass = band.surface === "band" ? "section section--band hq-band" : "section section--lit hq-band";
-const trackProps = band.questId === "join_linkedin_group" ? joinAttrs("home-quest", "linkedin-group") : undefined;
+const isLinkedIn = band.questId === "join_linkedin_group";
+const isMcp = band.questId === "connect_mcp";
+const actorTrackProps = isLinkedIn ? joinAttrs("home-quest", "linkedin-group") : undefined;
+const ctaTrackProps = isLinkedIn
+  ? joinAttrs("home-quest", "linkedin-group")
+  : isMcp
+    ? trackAttrs("connect_click", { where: "home-mcp", target: "connect-page" })
+    : undefined;
 const externalAttrs = band.primaryExternal ? { target: "_blank", rel: "noopener noreferrer" } : undefined;
 const ctaAttrs =
-  trackProps || externalAttrs ? { ...trackProps, ...externalAttrs } : undefined;
+  ctaTrackProps || externalAttrs ? { ...ctaTrackProps, ...externalAttrs } : undefined;
 ---
 
 <section
@@ -49,7 +57,7 @@ const ctaAttrs =
         ctaHref={band.primaryHref}
         ctaLabel={band.primaryLabel}
         ctaAttrs={ctaAttrs}
-        actorAttrs={trackProps}
+        actorAttrs={actorTrackProps}
         plateHint={band.plateHint}
         disclosure={band.disclosure}
         baseYaw={band.baseYaw}
@@ -65,6 +73,15 @@ const ctaAttrs =
 
       <h2 id={band.headingId}>{band.heading}</h2>
       <p class="hq-band__lede">{band.lede}</p>
+
+      {
+        band.codeSnippet && (
+          <div class="hq-band__endpoint">
+            {band.codeLabel && <span class="meta hq-band__endpoint-label">{band.codeLabel}</span>}
+            <code class="hq-band__code">{band.codeSnippet}</code>
+          </div>
+        )
+      }
 
       <ul class="hq-band__highlights" role="list">
         {
@@ -96,7 +113,15 @@ const ctaAttrs =
 
       <p class="meta hq-band__note" data-home-quest-note={band.questId} role="status" aria-live="polite"></p>
       <p class="meta hq-band__links">
-        Tracked in <a href="/account/#quests">Account Quests</a> · <a href="/login/?mode=signup">Create free account</a>
+        Tracked in <a href="/account/#quests">Account Quests</a>
+        {
+          band.extraLinkHref && band.extraLinkLabel && (
+            <>
+              {" "}· <a href={band.extraLinkHref}>{band.extraLinkLabel}</a>
+            </>
+          )
+        }
+        {" "}· <a href="/login/?mode=signup">Create free account</a>
       </p>
     </div>
   </div>
@@ -171,6 +196,27 @@ const ctaAttrs =
     margin: 0;
     max-width: 60ch;
     color: var(--c-text);
+  }
+  .hq-band__endpoint {
+    display: grid;
+    gap: var(--s-1);
+    justify-items: start;
+    max-width: 100%;
+  }
+  .hq-band__endpoint-label {
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+  .hq-band__code {
+    display: block;
+    max-width: 100%;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .hq-band__highlights {
     max-width: none;

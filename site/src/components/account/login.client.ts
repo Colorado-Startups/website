@@ -5,6 +5,7 @@
 import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalog";
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
+import { accountDestinationForTab } from "./account-tabs";
 
 type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete";
 
@@ -80,6 +81,11 @@ function wirePasswordToggles(root: Element | Document): void {
   }
 }
 
+export interface InitLoginPageDeps {
+  navigate?: (url: string) => void;
+  replace?: (url: string) => void;
+}
+
 function syncOAuthIntentLinks(root: HTMLElement, intent: "login" | "signup"): void {
   for (const node of root.querySelectorAll("[data-oauth-link], [data-mcp-fallback]")) {
     if (!(node instanceof HTMLAnchorElement)) continue;
@@ -102,15 +108,19 @@ function saveMcpPreference(clientId: string): void {
   }
 }
 
-export function initLoginPage(): void {
+export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   const root = document.querySelector("[data-login-page]");
   if (!(root instanceof HTMLElement)) return;
+
+  const navigate = deps.navigate ?? ((url: string) => window.location.assign(url));
+  const replace = deps.replace ?? ((url: string) => window.location.replace(url));
 
   wirePasswordToggles(root);
 
   const bannerNode = root.querySelector("[data-login-banner]");
   const banner = bannerNode instanceof HTMLElement ? bannerNode : null;
   const params = new URLSearchParams(window.location.search);
+  const accountDestination = accountDestinationForTab(params.get("tab"));
 
   const oauthError = params.get("oauth_error");
   const oauthProvider = params.get("provider");
@@ -127,7 +137,7 @@ export function initLoginPage(): void {
     fetch("/api/auth/me", { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then((res) => {
         if (res.ok) {
-          window.location.replace("/account/");
+          replace(accountDestination);
           return;
         }
         if (res.status === 401) {
@@ -362,7 +372,7 @@ export function initLoginPage(): void {
         statusEl instanceof HTMLElement ? statusEl : null,
         async () => {
           await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
-          window.location.assign("/account/");
+          navigate(accountDestination);
         },
         "Signing in...",
       );
@@ -450,7 +460,7 @@ export function initLoginPage(): void {
         statusEl instanceof HTMLElement ? statusEl : null,
         async () => {
           await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
-          window.location.assign("/account/");
+          navigate(accountDestination);
         },
         "Creating account...",
       );
