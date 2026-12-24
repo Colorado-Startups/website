@@ -13,7 +13,11 @@ import {
   VALID_QUEST_IDS,
   verifyPassword,
 } from "../../../worker/lib/auth";
-import { RESEND_FREE_CONTACT_CAP, syncResendContactGuarded } from "../../../worker/lib/resend";
+import {
+  reconcilePendingResendPreferences,
+  RESEND_FREE_CONTACT_CAP,
+  syncResendContactGuarded,
+} from "../../../worker/lib/resend";
 import { handle as handleActivity } from "../../../worker/routes/account/activity";
 import { handle as handleDelete } from "../../../worker/routes/account/delete";
 import { handle as handleExport } from "../../../worker/routes/account/export";
@@ -1670,36 +1674,40 @@ describe("unified community member backend", () => {
     expect(unverifiedMock.contacts).toHaveLength(0);
     expect(unverifiedMock.unsubscribes).toHaveLength(0);
 
-    // 2. Opt-out without resend_contact_id falls back to normalized email in PATCH /contacts/:email.
-    const optOutEmailMock = resendHandlers();
-    server.use(...optOutEmailMock.handlers);
+    // 2. Unverified opt-out updates D1/suppressions but MUST NOT call Resend (prevents unsubscribing someone else).
+    const unverifiedOptOutMock = resendHandlers();
+    server.use(...unverifiedOptOutMock.handlers);
+    const unverifiedOptOut = await handlePreferences(
+      makeReq("/api/account/preferences", "PATCH", { cookie: cookie!, body: { newsletter_opt_in: false } }),
+      resendEnv,
+    );
+    expect(unverifiedOptOut.status).toBe(200);
+    expect(unverifiedOptOutMock.unsubscribes).toHaveLength(0);
+    const unverifiedRow = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+      .bind(memberId)
+      .first<{ resend_sync_status: string }>();
+    expect(unverifiedRow?.resend_sync_status).toBe("suppressed");
+
+    // 3. Verify email, store a stale resend_contact_id (simulating post-email-change), and opt out.
+    //    MUST target the normalized current email, NEVER the stale contact ID.
+    await env.DB.prepare(
+      "UPDATE community_members SET email_verified_at = ?, resend_contact_id = 'cnt_stale_old_99', resend_synced = 1, resend_sync_status = 'synced' WHERE id = ?",
+    )
+      .bind(new Date().toISOString(), memberId)
+      .run();
+    const optOutByEmailMock = resendHandlers();
+    server.use(...optOutByEmailMock.handlers);
     const optOutByEmail = await handlePreferences(
       makeReq("/api/account/preferences", "PATCH", { cookie: cookie!, body: { newsletter_opt_in: false } }),
       resendEnv,
     );
     expect(optOutByEmail.status).toBe(200);
-    expect(optOutEmailMock.unsubscribes).toHaveLength(1);
-    expect(optOutEmailMock.unsubscribes[0]?.path).toBe(`/contacts/${encodeURIComponent(email)}`);
-    expect(optOutEmailMock.unsubscribes[0]?.body).toEqual({ unsubscribed: true });
+    expect(optOutByEmailMock.unsubscribes).toHaveLength(1);
+    expect(optOutByEmailMock.unsubscribes[0]?.path).toBe(`/contacts/${encodeURIComponent(email)}`);
+    expect(optOutByEmailMock.unsubscribes[0]?.path).not.toContain("cnt_stale_old_99");
+    expect(optOutByEmailMock.unsubscribes[0]?.body).toEqual({ unsubscribed: true });
 
-    // 3. Opt-out with stored resend_contact_id uses the contact ID.
-    await env.DB.prepare(
-      "UPDATE community_members SET resend_contact_id = 'cnt_existing_42', resend_synced = 1, resend_sync_status = 'synced' WHERE id = ?",
-    )
-      .bind(memberId)
-      .run();
-    const optOutIdMock = resendHandlers();
-    server.use(...optOutIdMock.handlers);
-    const optOutById = await handlePreferences(
-      makeReq("/api/account/preferences", "PATCH", { cookie: cookie!, body: { newsletter_opt_in: false } }),
-      resendEnv,
-    );
-    expect(optOutById.status).toBe(200);
-    expect(optOutIdMock.unsubscribes).toHaveLength(1);
-    expect(optOutIdMock.unsubscribes[0]?.path).toBe("/contacts/cnt_existing_42");
-    expect(optOutIdMock.unsubscribes[0]?.body).toEqual({ unsubscribed: true });
-
-    // 4. Opt-out treats 404 idempotently and survives 500 without failing D1 or logging PII.
+    // 4. Opt-out treats 404 idempotently, and marks 'error' on 500/network without failing D1 or logging PII.
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const mock404 = resendHandlers({ unsubscribeStatus: 404 });
     server.use(...mock404.handlers);
@@ -1709,6 +1717,10 @@ describe("unified community member backend", () => {
     );
     expect(res404.status).toBe(200);
     expect(errorSpy).not.toHaveBeenCalled();
+    const after404 = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+      .bind(memberId)
+      .first<{ resend_sync_status: string }>();
+    expect(after404?.resend_sync_status).toBe("suppressed");
 
     const mock500 = resendHandlers({ unsubscribeStatus: 500 });
     server.use(...mock500.handlers);
@@ -1717,6 +1729,11 @@ describe("unified community member backend", () => {
       resendEnv,
     );
     expect(res500.status).toBe(200);
+    const after500 = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+      .bind(memberId)
+      .first<{ resend_sync_status: string }>();
+    expect(after500?.resend_sync_status).toBe("error");
+
     const mockNet = resendHandlers({ network: true });
     server.use(...mockNet.handlers);
     const resNet = await handlePreferences(
@@ -1724,17 +1741,53 @@ describe("unified community member backend", () => {
       resendEnv,
     );
     expect(resNet.status).toBe(200);
+    const afterNet = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+      .bind(memberId)
+      .first<{ resend_sync_status: string }>();
+    expect(afterNet?.resend_sync_status).toBe("error");
     const logged = errorSpy.mock.calls.flat().join(" ");
     expect(logged).toContain("HTTP 500");
     expect(logged).not.toContain(email);
-    expect(logged).not.toContain("cnt_existing_42");
+    expect(logged).not.toContain("cnt_stale_old_99");
     errorSpy.mockRestore();
 
-    // 5. Verified re-opt-in reuses existing resend_synced=1 slot, calls POST /contacts,
-    //    sets resend_sync_status='synced', and preserves append-only email_suppressions.
-    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE id = ?")
-      .bind(new Date().toISOString(), memberId)
+    // 4b. Subsequent PATCH omitting newsletter_opt_in retries the failed opt-out automatically.
+    const retrySaveMock = resendHandlers();
+    server.use(...retrySaveMock.handlers);
+    const retrySaveRes = await handlePreferences(
+      makeReq("/api/account/preferences", "PATCH", { cookie: cookie!, body: { events_opt_in: true } }),
+      resendEnv,
+    );
+    expect(retrySaveRes.status).toBe(200);
+    expect(retrySaveMock.unsubscribes).toHaveLength(1);
+    const afterRetrySave = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+      .bind(memberId)
+      .first<{ resend_sync_status: string }>();
+    expect(afterRetrySave?.resend_sync_status).toBe("suppressed");
+
+    // 4c. reconcilePendingResendPreferences retries 'error' rows using latest state, skips 'cap_deferred'.
+    await env.DB.prepare("UPDATE community_members SET resend_sync_status = 'error' WHERE id = ?")
+      .bind(memberId)
       .run();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, email_verified_at, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('cap-skip', 'cap-skip@example.org', ?, 0, 'cap_deferred', ?, ?)",
+    )
+      .bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString())
+      .run();
+    await env.DB.prepare(
+      "INSERT INTO member_preferences (member_id, newsletter_opt_in, updated_at) VALUES ('cap-skip', 1, ?)",
+    )
+      .bind(new Date().toISOString())
+      .run();
+    const cronUnsubMock = resendHandlers();
+    server.use(...cronUnsubMock.handlers);
+    const cronUnsubCounts = await reconcilePendingResendPreferences(env.DB, resendEnv);
+    expect(cronUnsubCounts).toEqual({ synced: 0, unsubscribed: 1, deferred: 0, failed: 0 });
+    expect(cronUnsubMock.unsubscribes).toHaveLength(1);
+    expect(cronUnsubMock.contacts).toHaveLength(0);
+
+    // 5. Verified re-opt-in failure marks 'error' (retried by reconcile), success sets 'synced',
+    //    reuses existing resend_synced=1 slot, and preserves append-only email_suppressions.
     const reoptFailMock = resendHandlers({ contactStatus: 500 });
     server.use(...reoptFailMock.handlers);
     const reoptFailRes = await handlePreferences(
@@ -1745,15 +1798,12 @@ describe("unified community member backend", () => {
     const afterFail = await env.DB.prepare("SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?")
       .bind(memberId)
       .first<{ resend_synced: number; resend_sync_status: string }>();
-    expect(afterFail).toEqual({ resend_synced: 1, resend_sync_status: "suppressed" });
+    expect(afterFail).toEqual({ resend_synced: 1, resend_sync_status: "error" });
 
     const reoptMock = resendHandlers();
     server.use(...reoptMock.handlers);
-    const reoptRes = await handlePreferences(
-      makeReq("/api/account/preferences", "PATCH", { cookie: cookie!, body: { newsletter_opt_in: true } }),
-      resendEnv,
-    );
-    expect(reoptRes.status).toBe(200);
+    const cronReoptCounts = await reconcilePendingResendPreferences(env.DB, resendEnv);
+    expect(cronReoptCounts).toEqual({ synced: 1, unsubscribed: 0, deferred: 0, failed: 0 });
     expect(reoptMock.contacts).toHaveLength(1);
     expect(reoptMock.contacts[0]?.body).toEqual({
       email,

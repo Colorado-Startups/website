@@ -302,10 +302,11 @@ export async function syncResendContactGuarded(
         .run();
       return "failed";
     }
-    // Preserve already-allocated slot and prior status (e.g., 'synced' or 'suppressed').
+    // Preserve already-allocated slot; keep 'synced' on refresh errors, else mark 'error' for retry.
+    const nextStatus = previousStatus === "synced" ? "synced" : "error";
     await db
       .prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = ?, updated_at = ? WHERE id = ?")
-      .bind(previousStatus, nowIso, input.memberId)
+      .bind(nextStatus, nowIso, input.memberId)
       .run();
     return "error";
   };
@@ -346,24 +347,31 @@ export async function syncResendContactGuarded(
 }
 
 /**
- * Unsubscribes a community member in Resend Global Contacts. Uses the stored
- * resend_contact_id when available, falling back to normalized email. Treats
- * HTTP 404 as idempotent success. Logs only HTTP status or error name (no PII).
+ * Unsubscribes a community member in Resend Global Contacts by normalized
+ * current email (never a potentially stale resend_contact_id after an email
+ * change). Treats HTTP 404 as idempotent success. Persists 'suppressed' on
+ * success or 'error' on failure for retry reconciliation. Logs only HTTP
+ * status or error name (no PII).
  */
 export async function unsubscribeResendContact(
   db: D1Database,
   env: Pick<Env, "RESEND_API_KEY">,
   input: { memberId: string; email: string },
+  now: Date = new Date(),
 ): Promise<ResendOutcome | "skipped"> {
   if (!env.RESEND_API_KEY) {
     return "skipped";
   }
 
-  const row = await db
-    .prepare("SELECT resend_contact_id FROM community_members WHERE id = ?")
-    .bind(input.memberId)
-    .first<{ resend_contact_id: string | null }>();
-  const target = row?.resend_contact_id || normalizeContactEmail(input.email);
+  const nowIso = now.toISOString();
+  const target = normalizeContactEmail(input.email);
+
+  const markStatus = async (status: "suppressed" | "error") => {
+    await db
+      .prepare("UPDATE community_members SET resend_sync_status = ?, updated_at = ? WHERE id = ?")
+      .bind(status, nowIso, input.memberId)
+      .run();
+  };
 
   try {
     const res = await fetch(`${RESEND_API}/contacts/${encodeURIComponent(target)}`, {
@@ -373,18 +381,72 @@ export async function unsubscribeResendContact(
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
     });
     if (res.status === 404) {
+      await markStatus("suppressed");
       return "ok";
     }
     const outcome = resendStatusOutcome(res.status);
     if (outcome !== "ok") {
       // Status only: never log email, contact ID, or response body.
       console.error(`resend contact unsubscribe failed: HTTP ${res.status}`);
+      await markStatus("error");
+      return outcome;
     }
-    return outcome;
+    await markStatus("suppressed");
+    return "ok";
   } catch (err) {
     console.error("resend contact unsubscribe unreachable:", err instanceof Error ? err.name : "error");
+    await markStatus("error");
     return "delivery";
   }
+}
+
+/**
+ * Retries up to 50 verified members whose Resend sync failed ('error' or
+ * 'failed'), applying each member's latest newsletter_opt_in state. Deliberately
+ * skips 'cap_deferred' rows so free-tier caps are never retried as errors.
+ * Returns counts only (zero PII).
+ */
+export async function reconcilePendingResendPreferences(
+  db: D1Database,
+  env: Pick<Env, "RESEND_API_KEY" | "RESEND_AUDIENCE_ID">,
+  now: Date = new Date(),
+): Promise<{ synced: number; unsubscribed: number; deferred: number; failed: number }> {
+  const counts = { synced: 0, unsubscribed: 0, deferred: 0, failed: 0 };
+  if (!env.RESEND_API_KEY) {
+    return counts;
+  }
+
+  const pending = await db
+    .prepare(
+      `SELECT m.id, m.email, mp.newsletter_opt_in
+       FROM community_members m
+       JOIN member_preferences mp ON mp.member_id = m.id
+       WHERE m.email_verified_at IS NOT NULL
+         AND m.resend_sync_status IN ('error', 'failed')
+       ORDER BY m.updated_at ASC
+       LIMIT 50`,
+    )
+    .all<{ id: string; email: string; newsletter_opt_in: number }>();
+
+  for (const row of pending.results ?? []) {
+    if (row.newsletter_opt_in === 0) {
+      const outcome = await unsubscribeResendContact(db, env, { memberId: row.id, email: row.email }, now);
+      if (outcome === "ok") counts.unsubscribed += 1;
+      else counts.failed += 1;
+    } else if (row.newsletter_opt_in === 1 && env.RESEND_AUDIENCE_ID) {
+      const status = await syncResendContactGuarded(
+        db,
+        env,
+        { memberId: row.id, email: row.email, optedIn: true, allowVerifiedReoptIn: true },
+        now,
+      );
+      if (status === "synced") counts.synced += 1;
+      else if (status === "cap_deferred") counts.deferred += 1;
+      else counts.failed += 1;
+    }
+  }
+
+  return counts;
 }
 
 /** Builds an escaped plain-text and HTML email verification message. */

@@ -132,15 +132,24 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     )
     .run();
 
-  if (parsed.data.newsletter_opt_in === false) {
-    await unsubscribeResendContact(env.DB, env, { memberId: member.id, email: member.email });
-  } else if (parsed.data.newsletter_opt_in === true && member.email_verified_at) {
-    await syncResendContactGuarded(
-      env.DB,
-      env,
-      { memberId: member.id, email: member.email, optedIn: true, allowVerifiedReoptIn: true },
-      now,
-    );
+  const needsRetry = member.resend_sync_status === "error" || member.resend_sync_status === "failed";
+  if (member.email_verified_at) {
+    if (
+      parsed.data.newsletter_opt_in === false ||
+      (parsed.data.newsletter_opt_in === undefined && needsRetry && !newsletterOptIn)
+    ) {
+      await unsubscribeResendContact(env.DB, env, { memberId: member.id, email: member.email }, now);
+    } else if (
+      parsed.data.newsletter_opt_in === true ||
+      (parsed.data.newsletter_opt_in === undefined && needsRetry && newsletterOptIn)
+    ) {
+      await syncResendContactGuarded(
+        env.DB,
+        env,
+        { memberId: member.id, email: member.email, optedIn: true, allowVerifiedReoptIn: true },
+        now,
+      );
+    }
   }
 
   return json(
