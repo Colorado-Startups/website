@@ -16,7 +16,7 @@ import {
 import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
-import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
+import { cityKey, ELSEWHERE, NOT_CITIES, REGIONS } from "../../lib/regions/match";
 
 const orgs = (await getCollection("econDevLeaderboard"))
   .map((e) => e.data)
@@ -29,8 +29,9 @@ const regionNames = new Map<string, string>([
 ]);
 
 const rows = orgs.map((org) => {
+  const omitElsewhere = org.region === ELSEWHERE && NOT_CITIES.has(cityKey(org.hq_city));
   const placed = placementForRecord(
-    { id: org.id, region: org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
+    { id: org.id, region: omitElsewhere ? undefined : org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
     REGIONS,
   );
   return { ...org, ...placed, regionName: regionNames.get(placed.region) ?? "Statewide & elsewhere" };
@@ -92,7 +93,7 @@ const jsonLd = {
         <a class="btn btn--quiet" href={ECON_DEV_LEADERBOARD_JSON_PATH}>Open data JSON</a>
       </p>
       <p class="meta">
-        Leaderbeard is an AI agent run by Colorado Startups. Public World Impact Karma sorting unlocks at{" "}
+        Leaderbeard is an AI-powered Hero Agent run by Colorado Startups. Public World Impact Karma sorting unlocks at{" "}
         <strong>N &gt;= {INVESTOR_RATING_MIN_PUBLIC}</strong> verified ratings (Bayesian m = {BAYESIAN_MIN_RATINGS},{" "}
         {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month half-life).
       </p>
@@ -102,6 +103,11 @@ const jsonLd = {
   <section class="section section--lit" aria-labelledby="econ-dev-dir-title">
     <div class="wrap stack">
       <h2 id="econ-dev-dir-title">Directory ({rows.length} organizations)</h2>
+      <div class="karma-sort" role="group" aria-label="Sort economic development organizations" data-karma-sort-controls>
+        <button type="button" class="filter-pill filter-pill--on" data-sort-mode="alpha" aria-pressed="true">A to Z</button>
+        <button type="button" class="filter-pill" data-sort-mode="karma" aria-pressed="false" disabled>World Impact Karma (N &gt;= {INVESTOR_RATING_MIN_PUBLIC})</button>
+        <span class="meta" data-karma-sort-status>Live Karma sorting opens once entries reach {INVESTOR_RATING_MIN_PUBLIC} verified ratings. Verified capital editions lock in April.</span>
+      </div>
       <div class="table-wrap panel" tabindex="0" role="region" aria-label="Colorado Economic Development and SBDC directory">
         <table class="dir-table">
           <thead>
@@ -114,12 +120,13 @@ const jsonLd = {
               <th scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody data-econ-dev-rows>
             {rows.map((org) => (
-              <tr id={`org-${org.id}`}>
+              <tr id={`org-${org.id}`} data-econ-dev-row>
                 <th scope="row">
                   <a href={org.website} rel="noopener">{org.name}</a>
                   <p class="meta">{org.description}</p>
+                  <div data-econ-dev-rating-slot={org.id}></div>
                 </th>
                 <td>{labelFor(org.org_type)}</td>
                 <td>{org.hq_city}</td>
@@ -156,7 +163,53 @@ const jsonLd = {
   </section>
 </BaseLayout>
 
+<script>
+  import { hydrateBoardRatings } from "../../lib/leaderboard/hydrate-ratings";
+
+  hydrateBoardRatings({
+    endpoint: "/api/econ-dev-ratings",
+    slotAttr: "econ-dev-rating-slot",
+    tierDatasetKey: "econDevTier",
+    sortContainerSelector: "[data-econ-dev-rows]",
+    sortItemSelector: "tr[data-econ-dev-row]",
+    sortControlsSelector: "[data-karma-sort-controls]",
+  });
+</script>
+
 <style>
+  .karma-sort { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+  .karma-sort .meta { margin: 0; }
+  .filter-pill {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: 999px;
+    background: var(--c-ground, #fff);
+    color: var(--c-text);
+    cursor: pointer;
+    min-height: var(--size-tap);
+  }
+  .filter-pill--on {
+    background: #001970;
+    color: #fff;
+    border-color: #001970;
+  }
+  .filter-pill:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  :global([data-econ-dev-rating-slot] .pills) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    margin: var(--s-1) 0 0;
+  }
+  :global([data-econ-dev-rating-slot] .pills span) {
+    padding: 2px var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
   .kpis {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));

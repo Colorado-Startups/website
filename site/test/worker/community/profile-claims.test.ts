@@ -145,6 +145,8 @@ describe("unified profile claims & Steward Certification", () => {
     expect(matchesOrgEmailDomain("rep@coloradosprings.score.org", "https://coloradosprings.score.org/")).toBe(true);
     expect(matchesOrgEmailDomain("student@colorado.edu", "https://www.colorado.edu/dcvf/")).toBe(false);
     expect(matchesOrgEmailDomain("user@foo.co.us", "https://bar.co.us/")).toBe(false);
+    expect(matchesOrgEmailDomain("user@colorado.gov", "https://colorado.gov/")).toBe(false);
+    expect(matchesOrgEmailDomain("user@co.us", "https://co.us/")).toBe(false);
   });
 
   it("requires verified email and 5/5 Steward Certification without leaking answer key", async () => {

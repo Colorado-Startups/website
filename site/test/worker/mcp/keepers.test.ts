@@ -291,12 +291,27 @@ describe("/mcp/<keeper>", () => {
     expect(searchRes.result.isError).not.toBe(true);
     const hits = JSON.parse(searchRes.result.content[0].text) as Array<{ kind: string; id: string; link: string }>;
     expect(hits.map((h) => `${h.kind}:${h.id}`)).toEqual(
-      expect.arrayContaining(["investor:example-vc", "sponsor:example-sponsor", "contributor:example-contributor"]),
+      expect.arrayContaining([
+        "investor:example-vc",
+        "sponsor:example-sponsor",
+        "economic-development:example-sbdc",
+        "contributor:example-contributor",
+      ]),
     );
     expect(hits.find((h) => h.kind === "investor" && h.id === "example-vc")?.link).toBe(`${BASE}/investors/example-vc/`);
+    expect(hits.find((h) => h.kind === "economic-development" && h.id === "example-sbdc")?.link).toBe(
+      `${BASE}/economic-development/#org-example-sbdc`,
+    );
     expect(hits.find((h) => h.kind === "contributor" && h.id === "example-contributor")?.link).toBe(
       `${BASE}/contributors/#contributor-example-contributor`,
     );
+
+    const econSearchRes = await rpcBody(
+      await callTool("/mcp/leaderbeard", "search_directory", { kind: "economic-development", category: "sbdc-office" }),
+    );
+    expect(econSearchRes.result.isError).not.toBe(true);
+    const econHits = JSON.parse(econSearchRes.result.content[0].text) as Array<{ kind: string; id: string }>;
+    expect(econHits.map((h) => `${h.kind}:${h.id}`)).toEqual(["economic-development:example-sbdc"]);
 
     const profileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "startup", id: "peak-robotics" }));
     expect(profileRes.result.isError).not.toBe(true);
@@ -310,6 +325,17 @@ describe("/mcp/<keeper>", () => {
     const spProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "sponsor", id: "example-sponsor" }));
     expect(spProfileRes.result.isError).not.toBe(true);
     expect(spProfileRes.result.content[0].text).toContain("example-sponsor");
+
+    const econProfileRes = await rpcBody(
+      await callTool("/mcp/leaderbeard", "entity_profile", { kind: "economic-development", id: "example-sbdc" }),
+    );
+    expect(econProfileRes.result.isError).not.toBe(true);
+    expect(JSON.parse(econProfileRes.result.content[0].text).link).toBe(`${BASE}/economic-development/#org-example-sbdc`);
+
+    const missingEconRes = await rpcBody(
+      await callTool("/mcp/leaderbeard", "entity_profile", { kind: "economic-development", id: "missing-org" }),
+    );
+    expect(missingEconRes.result.isError).toBe(true);
 
     const contribProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "contributor", id: "example-contributor" }));
     expect(contribProfileRes.result.isError).not.toBe(true);
@@ -330,6 +356,7 @@ describe("/mcp/<keeper>", () => {
       `${BASE}/investors/`,
       `${BASE}/sponsor-leaderboard/`,
       `${BASE}/mentors/`,
+      `${BASE}/economic-development/`,
       `${BASE}/contributors/`,
     ]);
 
@@ -342,12 +369,14 @@ describe("/mcp/<keeper>", () => {
       ["startup", "peak-robotics"],
       ["investor", "example-vc"],
       ["sponsor", "example-sponsor"],
+      ["economic-development", "example-sbdc"],
     ] as const) {
       const karmaRes = await rpcBody(await callTool("/mcp/leaderbeard", "karma_leaderboard", { kind }));
       const karmaBody = JSON.parse(karmaRes.result.content[0].text);
       expect(karmaBody.status).toBe("qualified");
       expect(karmaBody.entries[0].target_id).toBe(targetId);
       if (kind === "investor") expect(karmaBody.entries[0].link).toBe(`${BASE}/investors/example-vc/`);
+      if (kind === "economic-development") expect(karmaBody.entries[0].link).toBe(`${BASE}/economic-development/#org-example-sbdc`);
     }
 
     const contribListRes = await rpcBody(
@@ -367,7 +396,15 @@ describe("/mcp/<keeper>", () => {
 
     const statsRes = await rpcBody(await callTool("/mcp/leaderbeard", "leaderboard_stats", {}));
     const statsBody = JSON.parse(statsRes.result.content[0].text);
-    expect(statsBody.totals).toEqual({ startups: 2, investors: 1, sponsors: 2, mentors: 0, contributors: 1 });
+    expect(statsBody.totals).toEqual({
+      startups: 2,
+      investors: 1,
+      sponsors: 2,
+      mentors: 0,
+      economic_development: 1,
+      contributors: 1,
+    });
+    expect(statsBody.by_region.find((r: { region: string }) => r.region === "photon-mountain")?.economic_development).toBe(1);
     expect(statsBody.contributor_snapshot.url).toBe(`${BASE}/contributors/`);
     expect(statsBody.app_url).toBe("https://coloradostartups.org/leaderbeard-app/");
 

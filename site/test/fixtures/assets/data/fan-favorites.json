@@ -52,5 +52,23 @@
     },
     "updated_at": "2026-12-09T12:00:00Z",
     "region": "photon-mountain"
+  },
+  {
+    "target_type": "economic-development",
+    "target_id": "example-sbdc",
+    "ratings_count": 11,
+    "weighted_score": 4.35,
+    "bayesian_score": 4.18,
+    "criteria_averages": {
+      "founder_access": 4.5,
+      "capital_navigation": 4.4,
+      "practical_outcomes": 4.3,
+      "world_impact": 4.5,
+      "responsiveness": 4.2,
+      "rural_reach": 4.1,
+      "transparency_trust": 4.4
+    },
+    "updated_at": "2026-12-24T12:00:00Z",
+    "region": "photon-mountain"
   }
 ]

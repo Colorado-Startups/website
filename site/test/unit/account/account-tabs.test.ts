@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ACCOUNT_TAB_IDS,
   accountDestinationForTab,
+  accountDestinationFromParams,
   initAccountTabs,
+  loginHrefFromAccountLocation,
   sanitizeAccountTab,
 } from "../../../src/components/account/account-tabs";
 import { initLoginPage } from "../../../src/components/account/login.client";
@@ -31,6 +33,33 @@ describe("account tab allowlist helpers", () => {
       expect(sanitizeAccountTab(raw)).toBeNull();
       expect(accountDestinationForTab(raw)).toBe("/account/");
     }
+  });
+
+  it("preserves sanitized claim and target params across /account/ and /login/", () => {
+    expect(
+      loginHrefFromAccountLocation("?claim=economic-development&target=boulder-economic-council", "#claims"),
+    ).toBe("/login/?tab=claims&claim=economic-development&target=boulder-economic-council");
+    expect(
+      loginHrefFromAccountLocation("?claim=startuper&target=should-drop", "", { mode: "magic" }),
+    ).toBe("/login/?mode=magic&tab=claims&claim=startuper");
+    expect(
+      loginHrefFromAccountLocation("?claim=bogus&target=../evil", "#claims"),
+    ).toBe("/login/?tab=claims");
+
+    expect(
+      accountDestinationFromParams(
+        new URLSearchParams("tab=claims&claim=economic-development&target=boulder-economic-council"),
+      ),
+    ).toBe("/account/?claim=economic-development&target=boulder-economic-council#claims");
+    expect(
+      accountDestinationFromParams(new URLSearchParams("claim=investor&target=peak-ventures")),
+    ).toBe("/account/?claim=investor&target=peak-ventures#claims");
+    expect(
+      accountDestinationFromParams(new URLSearchParams("claim=startup&target=INVALID_SLUG!")),
+    ).toBe("/account/?claim=startup#claims");
+    expect(
+      accountDestinationFromParams(new URLSearchParams("tab=https://evil.example&claim=evil")),
+    ).toBe("/account/");
   });
 });
 
@@ -96,5 +125,25 @@ describe("initLoginPage tab preservation", () => {
 
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith("/account/");
+  });
+
+  it("preserves ?claim=&target= and defaults to #claims after password sign-in", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/login/?tab=claims&claim=economic-development&target=boulder-economic-council",
+    );
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const navigate = vi.fn();
+
+    const form = mountLoginDom();
+    initLoginPage({ navigate });
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith(
+      "/account/?claim=economic-development&target=boulder-economic-council#claims",
+    );
   });
 });

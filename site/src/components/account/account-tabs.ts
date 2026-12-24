@@ -15,15 +15,80 @@ export const ACCOUNT_TAB_IDS = [
 export type AccountTabId = (typeof ACCOUNT_TAB_IDS)[number];
 const ACCOUNT_TAB_SET: ReadonlySet<string> = new Set(ACCOUNT_TAB_IDS);
 
+export const CLAIM_DIRECTORY_IDS = [
+  "startuper",
+  "startup",
+  "investor",
+  "mentor",
+  "sponsor",
+  "economic-development",
+] as const;
+
+export type ClaimDirectoryId = (typeof CLAIM_DIRECTORY_IDS)[number];
+const CLAIM_DIRECTORY_SET: ReadonlySet<string> = new Set(CLAIM_DIRECTORY_IDS);
+// Matches SlugSchema in packages/shared/src/resource.ts without importing zod.
+const CLAIM_TARGET_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export function sanitizeAccountTab(raw: string | null | undefined): AccountTabId | null {
   if (!raw) return null;
   const cleaned = raw.trim().replace(/^#/, "");
   return ACCOUNT_TAB_SET.has(cleaned) ? (cleaned as AccountTabId) : null;
 }
 
+export function sanitizeClaimDirectory(raw: string | null | undefined): ClaimDirectoryId | null {
+  if (!raw) return null;
+  const cleaned = raw.trim();
+  return CLAIM_DIRECTORY_SET.has(cleaned) ? (cleaned as ClaimDirectoryId) : null;
+}
+
+export function sanitizeClaimTarget(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim();
+  if (cleaned.length === 0 || cleaned.length > 80) return null;
+  return CLAIM_TARGET_RE.test(cleaned) ? cleaned : null;
+}
+
 export function accountDestinationForTab(raw: string | null | undefined): string {
   const tab = sanitizeAccountTab(raw);
   return tab ? `/account/#${tab}` : "/account/";
+}
+
+export function accountDestinationFromParams(params: URLSearchParams): string {
+  const claim = sanitizeClaimDirectory(params.get("claim"));
+  const target = claim && claim !== "startuper" ? sanitizeClaimTarget(params.get("target")) : null;
+  const tab = sanitizeAccountTab(params.get("tab")) ?? (claim ? "claims" : null);
+  const next = new URLSearchParams();
+  if (claim) {
+    next.set("claim", claim);
+    if (target) next.set("target", target);
+  }
+  const qs = next.toString();
+  const hash = tab ? `#${tab}` : "";
+  return `/account/${qs ? `?${qs}` : ""}${hash}`;
+}
+
+export function loginHrefFromAccountLocation(
+  search: string,
+  hash: string,
+  extra?: Record<string, string>,
+): string {
+  const src = new URLSearchParams(search);
+  const claim = sanitizeClaimDirectory(src.get("claim"));
+  const target = claim && claim !== "startuper" ? sanitizeClaimTarget(src.get("target")) : null;
+  const tab = sanitizeAccountTab(hash) ?? (claim ? "claims" : null);
+  const next = new URLSearchParams();
+  if (extra) {
+    for (const [k, v] of Object.entries(extra)) {
+      if (v) next.set(k, v);
+    }
+  }
+  if (tab) next.set("tab", tab);
+  if (claim) {
+    next.set("claim", claim);
+    if (target) next.set("target", target);
+  }
+  const qs = next.toString();
+  return qs ? `/login/?${qs}` : "/login/";
 }
 
 export interface AccountTabsController {

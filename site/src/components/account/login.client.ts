@@ -5,7 +5,7 @@
 import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalog";
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
-import { accountDestinationForTab } from "./account-tabs";
+import { accountDestinationFromParams } from "./account-tabs";
 
 type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete";
 
@@ -120,7 +120,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   const bannerNode = root.querySelector("[data-login-banner]");
   const banner = bannerNode instanceof HTMLElement ? bannerNode : null;
   const params = new URLSearchParams(window.location.search);
-  const accountDestination = accountDestinationForTab(params.get("tab"));
+  const accountDestination = accountDestinationFromParams(params);
 
   const oauthError = params.get("oauth_error");
   const oauthProvider = params.get("provider");
@@ -490,8 +490,9 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           const aiClient = typeof data.ai_client === "string" ? data.ai_client : null;
           if (aiClient) saveMcpPreference(aiClient);
           if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
-          const next = aiClient ? `/account/?ai_client=${encodeURIComponent(aiClient)}` : "/account/";
-          window.location.assign(next);
+          const nextUrl = new URL(accountDestination, window.location.origin);
+          if (aiClient) nextUrl.searchParams.set("ai_client", aiClient);
+          navigate(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
         },
         "Completing sign-up...",
       );

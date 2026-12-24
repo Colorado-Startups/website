@@ -38,7 +38,7 @@ import {
   regionCounts,
   regionPlacementBreakdown,
 } from "../regions/activity";
-import { assignRegionPlacement, ELSEWHERE, regionForCity, type AssignRegionInput, type PlacementKind } from "../regions/match";
+import { assignRegionPlacement, cityKey, ELSEWHERE, NOT_CITIES, regionForCity, type AssignRegionInput, type PlacementKind } from "../regions/match";
 
 const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
 
@@ -197,15 +197,18 @@ export function openEconDev(
     }
   }
   return orgs
-    .map((org) => ({
-      ...org,
-      ...geoFields(org),
-      groups: groups.get(org.id) ?? [],
-      ...placementForRecord(
-        { id: org.id, region: org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
-        regions,
-      ),
-    }))
+    .map((org) => {
+      const omitElsewhere = org.region === ELSEWHERE && NOT_CITIES.has(cityKey(org.hq_city));
+      return {
+        ...org,
+        ...geoFields(org),
+        groups: groups.get(org.id) ?? [],
+        ...placementForRecord(
+          { id: org.id, region: omitElsewhere ? undefined : org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
+          regions,
+        ),
+      };
+    })
     .sort(byId);
 }
 
