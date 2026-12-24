@@ -65,11 +65,30 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
 
   const listRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 2, method: "tools/list" }), env);
   assert.equal(listRes.status, 200);
-  const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
+  const listJson = (await listRes.json()) as {
+    result: {
+      tools: Array<{
+        name: string;
+        annotations: {
+          readOnlyHint: boolean;
+          destructiveHint: boolean;
+          idempotentHint: boolean;
+          openWorldHint: boolean;
+        };
+      }>;
+    };
+  };
   assert.deepEqual(
     listJson.result.tools.map((t) => t.name),
     ["list_startups", "list_investors", "list_sponsors", "list_mentors", "list_resources", "list_events", "get_region_summary", "list_anchors"],
   );
+  for (const tool of listJson.result.tools) {
+    assert.deepEqual(
+      tool.annotations,
+      { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      tool.name,
+    );
+  }
 
   const anchorsCall = await worker.fetch(
     mcpPost({ jsonrpc: "2.0", id: 21, method: "tools/call", params: { name: "list_anchors", arguments: { city: "Aurora" } } }),

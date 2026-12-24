@@ -1,5 +1,5 @@
 // /connect/ over the built site (run `npm run build` first; test:content does):
-// names all 13 allowed MCP clients in Open-Source-first order (Paul, 2026-12-23),
+// names all 14 allowed MCP clients in Open-Source-first order (Paul, 2026-12-23),
 // hosts the 3D Resourzeus quest giver, dynamic Keeper Armory, neutral "Any other
 // app that speaks MCP" block, 5 Ask-your-AI rows, and the optional connect_mcp
 // quest claim card. Pins tool and prompt counts to worker/mcp/server.ts.
