@@ -869,6 +869,13 @@ describe("unified community member backend", () => {
     expect(qPerks.status).toBe(200);
     expect(await qPerks.json()).toMatchObject({ ok: true, quest_id: "explore_perks", already_completed: false });
 
+    const qPrograms = await handleQuestComplete(
+      makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "explore_credit_programs" } }),
+      env,
+    );
+    expect(qPrograms.status).toBe(200);
+    expect(await qPrograms.json()).toMatchObject({ ok: true, quest_id: "explore_credit_programs", already_completed: false });
+
     const qLinkedin = await handleQuestComplete(
       makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "join_linkedin_group" } }),
       env,
@@ -883,9 +890,10 @@ describe("unified community member backend", () => {
       total_count: number;
       quests: Array<{ quest_id: string; completed: boolean }>;
     };
-    expect(listBody.completed_count).toBe(3);
+    expect(listBody.completed_count).toBe(4);
     expect(listBody.total_count).toBe(VALID_QUEST_IDS.length);
     expect(listBody.quests.some((q) => q.quest_id === "explore_perks" && q.completed)).toBe(true);
+    expect(listBody.quests.some((q) => q.quest_id === "explore_credit_programs" && q.completed)).toBe(true);
     expect(listBody.quests.some((q) => q.quest_id === "join_linkedin_group" && q.completed)).toBe(true);
 
     // Export strips password_hash and token_hash.
@@ -896,7 +904,7 @@ describe("unified community member backend", () => {
     expect(exportText).not.toContain("token_hash");
     const exportJson = JSON.parse(exportText) as { quests: unknown[]; member: { company: string } };
     expect(exportJson.member.company).toBe("Orbital Labs");
-    expect(exportJson.quests).toHaveLength(3);
+    expect(exportJson.quests).toHaveLength(4);
 
     // Delete cascades all child tables, clears cookies, and preserves suppression hash.
     const delRes = await handleDelete(

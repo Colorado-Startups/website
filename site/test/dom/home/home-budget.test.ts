@@ -101,9 +101,10 @@ describe("home budget", () => {
       "H2 World Impact Karma",
       "H2 Explore",
       "H2 Startup Resources",
-      "H2 Startup Perks & Credits",
+      "H2 Startup Perks",
       "H2 Startup Events",
       "H2 Colorado Startups on LinkedIn",
+      "H2 Startup Credit Programs",
       "H2 Ask",
     ]);
     expect(main.lastElementChild?.matches("section.keepers"), "the keepers last").toBe(true);

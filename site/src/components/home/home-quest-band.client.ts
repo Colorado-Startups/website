@@ -1,6 +1,6 @@
-// Client controller for the 4 homepage quest bands (Resourzeus, Perkules,
-// Calendriel, and Linken). Zero Worker calls for anonymous visitors: guest
-// quest completions save locally in localStorage and sync idempotently to
+// Client controller for the 5 homepage quest bands (Resourzeus, Perkules for
+// Perks, Calendriel, Linken, and Perkules for Credit Programs). Zero Worker
+// calls for anonymous visitors: guest quest completions save locally in localStorage and sync idempotently to
 // /api/quests/complete when signed in. Zero third-party imports.
 import {
   persistGuestQuest,

@@ -1,5 +1,7 @@
-// Data for the 4 full-size 3D homepage quest bands: Resourzeus, Perkules,
-// Calendriel, and Linken. Zero zod/three imports so up-front JS stays minimal.
+// Data for the 5 full-size 3D homepage quest bands: Resourzeus, Perkules
+// (Startup Perks), Calendriel, Linken, and Perkules (Startup Credit Programs).
+// The two Perkules bands are intentionally separated by Calendriel and Linken.
+// Zero zod/three imports so up-front JS stays minimal.
 import { WAYS_IN } from "@cs/shared";
 
 import type { NpcPropId } from "../colympus/npc-props";
@@ -10,6 +12,7 @@ export const HOME_QUEST_BAND_IDS = [
   "explore_perks",
   "explore_events",
   "join_linkedin_group",
+  "explore_credit_programs",
 ] as const;
 
 export type HomeQuestBandId = (typeof HOME_QUEST_BAND_IDS)[number];
@@ -88,7 +91,7 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
     {
       questId: "explore_perks",
       slug: "perkules",
-      instanceId: "home-perkules",
+      instanceId: "home-perkules-perks",
       sectionId: "perks-quest",
       headingId: "perks-quest-title",
       name: "Perkules",
@@ -99,22 +102,22 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       surface: "lit",
       flip: true,
       kicker: "Perkules's Perks Quest",
-      heading: "Startup Perks & Credits",
-      lede: "Compare trap-checked cloud, GPU, AI inference, and dev-tool credits from first-party sources before you apply.",
+      heading: "Startup Perks",
+      lede: "Compare verified dev-tool, design, banking, and incorporation perks from first-party sources before you sign up.",
       highlights: [
-        `${counts.perks} verified perk and credit programs`,
-        "$2.4M+ stated caps (first-party sources)",
-        "Card traps and overage rules flagged up front",
+        `${counts.perksTools} verified partner perks and tool deals`,
+        `${counts.perksToolsCap} stated caps (first-party sources)`,
+        "Dev tools, design, finance, and legal perks",
       ],
       dialogAvatarAlt: "Perkules, a Hero Agent guiding Colorado Startup Perks in a sunlit crest frame.",
-      questTitle: "Explore Startup Perks & Credits",
+      questTitle: "Explore Startup Perks",
       questBadge: "Perks Quest",
-      questDialogue: "Stretch your runway with credits that call out card requirements and billing traps before you sign up.",
-      questTask: "Check the Startup Perks catalog and review at least one cloud, AI, or dev-tool credit offer.",
+      questDialogue: "Claim verified software, design, and banking perks with card and billing rules flagged up front.",
+      questTask: "Open the Startup Perks view and review at least one dev-tool, design, or finance perk.",
       questWhy: "First-party source checks keep founders away from surprise bills and expired offers.",
       questReward: "Perks Quest Badge",
       plateHint: "Quest: Startup Perks",
-      primaryHref: "/perks/",
+      primaryHref: "/perks/?view=perks",
       primaryLabel: "Browse Startup Perks",
       secondaryHref: "/perkules-app/",
       secondaryLabel: "Meet Perkules",
@@ -191,6 +194,41 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       secondaryHref: "/linken-app/",
       secondaryLabel: "Meet Linken",
       disclosure: "Linken is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
+    },
+    {
+      questId: "explore_credit_programs",
+      slug: "perkules",
+      instanceId: "home-perkules-programs",
+      sectionId: "credit-programs-quest",
+      headingId: "credit-programs-quest-title",
+      name: "Perkules",
+      title: "Champion of Runway",
+      prop: "coin",
+      modelUrl: "/art/quests/perkules.glb",
+      posterSrc: "/art/avatars/perkules-256.webp",
+      surface: "band",
+      flip: false,
+      kicker: "Perkules's Programs Quest",
+      heading: "Startup Credit Programs",
+      lede: "Compare trap-checked cloud, GPU, and AI inference credit programs from AWS, NVIDIA, Microsoft, and more.",
+      highlights: [
+        `${counts.creditPrograms} verified cloud, GPU, and AI programs`,
+        `${counts.creditProgramsCap} stated caps (first-party sources)`,
+        "Card traps and overage rules flagged up front",
+      ],
+      dialogAvatarAlt: "Perkules, a Hero Agent guiding Colorado Startup Credit Programs in a sunlit crest frame.",
+      questTitle: "Explore Startup Credit Programs",
+      questBadge: "Programs Quest",
+      questDialogue: "Stretch your compute runway with cloud and AI credit programs that flag card and overage traps up front.",
+      questTask: "Open the Cloud & AI Credit Programs view and compare at least one cloud, GPU, or inference program.",
+      questWhy: "First-party eligibility checks help your startup apply to the right credit tier without billing surprises.",
+      questReward: "Programs Quest Badge",
+      plateHint: "Quest: Credit Programs",
+      primaryHref: "/perks/?view=programs",
+      primaryLabel: "Browse Credit Programs",
+      secondaryHref: "/perkules-app/",
+      secondaryLabel: "Meet Perkules",
+      disclosure: "Perkules is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
     },
   ];
 }

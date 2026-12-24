@@ -17,6 +17,7 @@ import { TEAMMATES } from "../../lib/colympus/colympus";
 import { GUIDE_SLUGS } from "../../lib/guides/guides";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
 import { CONTRIBUTOR_SUMMARY } from "../../lib/leaderboard/contributors";
+import { summarizePerkViews } from "../../lib/perks/perk-views";
 import { dedupeRegionInvestors } from "../../lib/regions/activity";
 import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 import { factById, loadFacts } from "../../lib/seats/load";
@@ -96,6 +97,10 @@ export interface HomeCounts {
   mentors: number;
   contributors: number;
   perks: number;
+  perksTools: number;
+  perksToolsCap: string;
+  creditPrograms: number;
+  creditProgramsCap: string;
   events: number;
   regions: number;
   colympus: number;
@@ -114,6 +119,7 @@ export async function homeCounts(now = new Date()): Promise<HomeCounts> {
     (sum, id) => sum + dedupeRegionInvestors(id, investors, cards, REGIONS).extraCards.length,
     0,
   );
+  const perkSummary = summarizePerkViews(perks);
   return {
     resources: cards.length,
     companies: edition ? buildBoard(edition, companies).length : 0,
@@ -122,6 +128,10 @@ export async function homeCounts(now = new Date()): Promise<HomeCounts> {
     mentors: mentors.length,
     contributors: CONTRIBUTOR_SUMMARY.contributorsCount,
     perks: perks.length,
+    perksTools: perkSummary.perksCount,
+    perksToolsCap: perkSummary.perksCapLabel,
+    creditPrograms: perkSummary.programsCount,
+    creditProgramsCap: perkSummary.programsCapLabel,
     events: upcomingEvents(SNAPSHOT, now).length,
     regions: REGIONS.length,
     colympus: TEAMMATES.length,

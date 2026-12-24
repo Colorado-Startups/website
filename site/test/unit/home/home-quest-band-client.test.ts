@@ -28,6 +28,7 @@ const BAND_IDS = [
   "explore_perks",
   "explore_events",
   "join_linkedin_group",
+  "explore_credit_programs",
 ] as const;
 
 function makeBandsDom(): Document {
@@ -332,12 +333,21 @@ describe("initHomeQuestBands", () => {
     btn.click();
     await Promise.resolve();
 
+    const progBtn = doc1.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_credit_programs"]')!;
+    expect(progBtn.disabled).toBe(false);
+    expect(doc1.querySelector('[data-home-quest-band="explore_credit_programs"]')?.getAttribute("data-quest-state")).toBe("pending");
+
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(readGuestQuests(store)).toEqual(["explore_perks"]);
     expect(doc1.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
     expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.textContent).toBe("Saved on device");
     expect(btn.disabled).toBe(true);
     expect(btn.getAttribute("aria-pressed")).toBe("true");
+
+    progBtn.click();
+    await Promise.resolve();
+    expect(readGuestQuests(store)).toEqual(["explore_perks", "explore_credit_programs"]);
+    expect(doc1.querySelector('[data-home-quest-band="explore_credit_programs"]')?.getAttribute("data-quest-state")).toBe("saved-local");
     cleanup1();
 
     const doc2 = makeBandsDom();
@@ -348,6 +358,7 @@ describe("initHomeQuestBands", () => {
     });
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(doc2.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+    expect(doc2.querySelector('[data-home-quest-band="explore_credit_programs"]')?.getAttribute("data-quest-state")).toBe("saved-local");
     cleanup2();
   });
 
@@ -451,19 +462,20 @@ describe("initHomeQuestBands", () => {
   });
 });
 
-describe("shared WebGL pool cap across all 6 homepage NPCs + QuestBanner", () => {
+describe("shared WebGL pool cap across all 7 homepage NPCs + QuestBanner", () => {
   beforeEach(() => resetWebglPoolForTests());
   afterEach(() => resetWebglPoolForTests());
 
-  it("never exceeds MAX_ACTIVE_WEBGL_CONTEXTS = 2 when scrolling through all 7 stages", async () => {
+  it("never exceeds MAX_ACTIVE_WEBGL_CONTEXTS = 2 when scrolling through all 8 stages", async () => {
     expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(2);
     const npcInstances = [
       ["gameia", "home-hero"],
       ["leaderbeard", "home-leaderbeard"],
       ["resourzeus", "home-resourzeus"],
-      ["perkules", "home-perkules"],
+      ["perkules", "home-perkules-perks"],
       ["calendriel", "home-calendriel"],
       ["linken", "home-linken"],
+      ["perkules", "home-perkules-programs"],
     ] as const;
 
     const doc = new DOMParser().parseFromString(
