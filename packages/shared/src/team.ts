@@ -34,8 +34,9 @@ export const PersonSchema = z.object({
   name: z.string(),
   title: z.string(),
   // "community" holds people who fill an open position (positions.yaml).
-  group: z.enum(["leadership", "community", "volunteers", "with-thanks"]),
-  bio: z.string().max(900),
+  group: z.enum(["leadership", "community", "volunteers", "with-thanks", "previous-community-managers"]),
+  bio: z.string().max(900).default(""),
+  tenure: z.string().max(40).optional(),
   links: z.array(z.object({ label: z.string(), href: z.url() })).default([]),
   photo: z.string().optional(),
 });

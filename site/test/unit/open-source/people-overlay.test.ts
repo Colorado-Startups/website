@@ -222,7 +222,14 @@ describe("people overlay: known-clean", () => {
     const root = bareRepo();
     expect(await resolvePeople({ root, env: DEV })).toBe("fixtures");
     expect(source(root)).toBe("fixtures");
-    expect(photos(root)).toEqual(["ada-example.png", "lee-lorem.png", "pat-placeholder.png", "sam-sample.png"]);
+    expect(photos(root)).toEqual([
+      "ada-example.png",
+      "lee-lorem.png",
+      "morgan-mock.png",
+      "pat-placeholder.png",
+      "quinn-query.png",
+      "sam-sample.png",
+    ]);
   });
 
   it("reads the R2 bundle in a deploy, and replaces fixtures it wrote", async () => {

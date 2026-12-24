@@ -17,9 +17,11 @@ interface Props {
   element?: "article" | "li" | "div";
   /** "eager" for a photo in the first screen (Paul's on /team/); every other photo stays lazy. */
   loading?: "eager" | "lazy";
+  /** Compact alumni card (smaller round headshot, name, title, tenure, links; no bio). */
+  compact?: boolean;
 }
 
-const { person, seat, element = "article", loading = "lazy" } = Astro.props;
+const { person, seat, element = "article", loading = "lazy", compact = false } = Astro.props;
 const photo = personPhoto(person.photo);
 const initials = person.name
   .split(/\s+/)
@@ -29,7 +31,9 @@ const initials = person.name
 // A photo framed unlike the others zooms to its crop inside the ring (#256),
 // and gets wider files so the crop stays sharp.
 const cropStyle = photo ? photoCropStyle(person.photo) : undefined;
-const widths = photo ? photoWidths(person.photo, [176, 352], photo.width) : [];
+const baseWidths = compact ? [96, 192] : [176, 352];
+const widths = photo ? photoWidths(person.photo, baseWidths, photo.width) : [];
+const imageSizes = compact ? "96px" : "176px";
 ---
 
 <Card
@@ -37,10 +41,11 @@ const widths = photo ? photoWidths(person.photo, [176, 352], photo.width) : [];
   layout="row"
   mediaInset
   element={element}
-  class="person"
+  class={compact ? "person person--compact" : "person"}
   id={person.id}
   data-person={person.id}
   data-group={person.group}
+  data-compact={compact ? "true" : undefined}
 >
   <div slot="media" class="person__frame" style={cropStyle}>
     {
@@ -50,7 +55,7 @@ const widths = photo ? photoWidths(person.photo, [176, 352], photo.width) : [];
           src={photo}
           alt={`Photo of ${person.name}`}
           widths={widths}
-          sizes="176px"
+          sizes={imageSizes}
           loading={loading}
         />
       ) : (
@@ -62,8 +67,9 @@ const widths = photo ? photoWidths(person.photo, [176, 352], photo.width) : [];
   </div>
   <div class="person__text">
     <p class="person__title">{person.title}</p>
+    {person.tenure && <p class="meta person__tenure">{person.tenure}</p>}
     {seat && <p class="meta">{seat}</p>}
-    <p>{person.bio}</p>
+    {!compact && person.bio && <p>{person.bio}</p>}
   </div>
   {
     person.links.length > 0 && (
@@ -124,5 +130,27 @@ const widths = photo ? photoWidths(person.photo, [176, 352], photo.width) : [];
   .person__title {
     font-weight: 700;
     color: var(--c-text-dim);
+  }
+  .person--compact .person__frame {
+    width: min(100%, 5.5rem);
+  }
+  .person--compact .person__initials {
+    font-size: var(--t-step-1);
+  }
+  .person--compact .person__text > * + * {
+    margin-top: var(--s-1);
+  }
+  .person--compact :global(.hall-card__media--inset) {
+    flex: 0 0 auto;
+    max-width: none;
+    padding: var(--s-4) 0 var(--s-4) var(--s-4);
+  }
+  .person--compact :global(.hall-card__body) {
+    flex: 1 1 11rem;
+    padding: var(--s-4);
+    gap: var(--s-2);
+  }
+  .person--compact :global(.hall-card__foot) {
+    padding-top: var(--s-1);
   }
 </style>

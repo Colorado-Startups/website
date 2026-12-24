@@ -37,9 +37,38 @@ describe("people.yaml", () => {
     expect(paul?.bio).not.toMatch(/invest|fund|capital|portfolio/i);
   });
 
-  it.skipIf(ON_FIXTURES)("keeps Ryan as a volunteer and Micah and Lindsey under with thanks (decision 19)", () => {
-    expect(people.find((p) => p.id === "ryan-shuken")?.group).toBe("volunteers");
+  it.skipIf(ON_FIXTURES)("keeps Micah and Lindsey under with thanks (decision 19)", () => {
     expect(people.filter((p) => p.group === "with-thanks").map((p) => p.id)).toEqual(["micah-mador", "lindsey-rohde"]);
+  });
+
+  it("accepts previous-community-managers with optional bio and tenure up to 40 chars", () => {
+    const minimal = PersonSchema.parse({
+      id: "alumni-one",
+      name: "Alumni One",
+      title: "Community Manager",
+      group: "previous-community-managers",
+      tenure: "2023-2024",
+    });
+    expect(minimal.bio).toBe("");
+    expect(minimal.tenure).toBe("2023-2024");
+    const withBio = PersonSchema.parse({
+      id: "alumni-two",
+      name: "Alumni Two",
+      title: "Community Manager",
+      group: "previous-community-managers",
+      bio: "Helped run community events.",
+      tenure: "2021-2022",
+    });
+    expect(withBio.bio).toBe("Helped run community events.");
+    expect(() =>
+      PersonSchema.parse({
+        id: "alumni-long",
+        name: "Alumni Long",
+        title: "Community Manager",
+        group: "previous-community-managers",
+        tenure: "x".repeat(41),
+      }),
+    ).toThrow();
   });
 
   it("gives every person a unique id and a photo file that exists", () => {

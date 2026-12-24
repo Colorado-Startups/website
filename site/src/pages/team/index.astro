@@ -7,11 +7,13 @@
 //   1. Paul (leadership)
 //   2. The keepers, each with its disclosure in full (hard constraint 10)
 //   3. The community team: people in filled positions, then a line to /get-involved/
-//   4. Community volunteers (Ryan Shuken, decision 19)
-//   5. With thanks: Micah and Lindsey, in the Oct 6 wording (people.yaml)
+//   4. Community volunteers (rendered only when volunteers.length > 0)
+//   5. Previous Community Directors (id="with-thanks"): Micah and Lindsey, in the Oct 6 wording (people.yaml)
+//   6. Previous Community Managers (rendered only when previousManagers.length > 0)
 //
 // Every name and line comes from data/team/*.yaml. Section ids are stable
-// anchors: leadership, keepers, community-team, volunteers, with-thanks.
+// anchors: leadership, keepers, community-team, volunteers, with-thanks,
+// previous-community-managers.
 import { comparePositions } from "@cs/shared";
 import { getCollection } from "astro:content";
 
@@ -32,6 +34,9 @@ const inGroup = (group: (typeof people)[number]["group"]) => people.filter((p) =
 const leaders = inGroup("leadership");
 const volunteers = inGroup("volunteers");
 const withThanks = inGroup("with-thanks");
+const previousManagers = inGroup("previous-community-managers");
+const withThanksTone = volunteers.length > 0 ? "section--lit" : "section--band";
+const previousManagersTone = volunteers.length > 0 ? "section--band" : "section--lit";
 
 // The community team follows its seats in comparePositions() order, the same
 // order /get-involved/ lists them in. Anyone in the community group without a
@@ -144,24 +149,48 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="section section--band" id="volunteers" aria-labelledby="volunteers-title">
-    <div class="wrap stack">
-      <h2 id="volunteers-title">Community volunteers</h2>
-      <ul class="hall-grid team-grid" aria-label="Community volunteers">
-        {volunteers.map((person) => <PersonCard person={person} element="li" />)}
-      </ul>
-    </div>
-  </section>
+  {
+    volunteers.length > 0 && (
+      <section class="section section--band" id="volunteers" aria-labelledby="volunteers-title">
+        <div class="wrap stack">
+          <h2 id="volunteers-title">Community volunteers</h2>
+          <ul class="hall-grid team-grid" aria-label="Community volunteers">
+            {volunteers.map((person) => <PersonCard person={person} element="li" />)}
+          </ul>
+        </div>
+      </section>
+    )
+  }
 
-  <section class="section section--lit" id="with-thanks" aria-labelledby="with-thanks-title">
+  <section class={`section ${withThanksTone}`} id="with-thanks" aria-labelledby="with-thanks-title">
     <div class="wrap stack">
-      <h2 id="with-thanks-title">With thanks</h2>
+      <h2 id="with-thanks-title">Previous Community Directors</h2>
       <p>Thank you, Micah and Lindsey, for leading Colorado Startups these past years.</p>
-      <ul class="hall-grid team-grid" aria-label="With thanks">
+      <ul class="hall-grid team-grid" aria-label="Previous Community Directors">
         {withThanks.map((person) => <PersonCard person={person} element="li" />)}
       </ul>
     </div>
   </section>
+
+  {
+    previousManagers.length > 0 && (
+      <section
+        class={`section ${previousManagersTone}`}
+        id="previous-community-managers"
+        aria-labelledby="previous-community-managers-title"
+      >
+        <div class="wrap stack">
+          <h2 id="previous-community-managers-title">Previous Community Managers</h2>
+          <p>Community managers who helped run events, welcome founders, and grow Colorado Startups.</p>
+          <ul class="hall-grid team-grid--alumni" aria-label="Previous Community Managers">
+            {previousManagers.map((person) => (
+              <PersonCard person={person} element="li" compact />
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>
 
 <style>
@@ -171,5 +200,8 @@ const jsonLd = {
   }
   .team-grid--wide {
     grid-template-columns: 1fr;
+  }
+  .team-grid--alumni {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
   }
 </style>

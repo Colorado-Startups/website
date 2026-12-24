@@ -4,7 +4,7 @@
 # plan, phase 1). scripts/people/overlay.mjs copies this file to
 # data/team/people.yaml and photos/ to site/src/components/team/photos/ when
 # the real data is not there. Same groups as the real file: one leader, one
-# community helper, two thanked.
+# community helper, two thanked, two previous community managers.
 
 - id: ada-example
   name: Ada Example
@@ -51,3 +51,23 @@
   links:
     - label: Website
       href: https://example.org/lee
+
+- id: morgan-mock
+  name: Morgan Mock
+  title: Community Manager
+  group: previous-community-managers
+  tenure: "2023-2024"
+  photo: morgan-mock
+  links:
+    - label: LinkedIn
+      href: https://example.org/morgan
+
+- id: quinn-query
+  name: Quinn Query
+  title: Manager, Community Events
+  group: previous-community-managers
+  tenure: "2021-2022"
+  photo: quinn-query
+  links:
+    - label: LinkedIn
+      href: https://example.org/quinn
