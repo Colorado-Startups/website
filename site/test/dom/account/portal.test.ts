@@ -53,9 +53,10 @@ describe("/login/ and /account/ built pages", () => {
     expect(dlg?.hasAttribute("role")).toBe(false);
     expect(dlg?.hasAttribute("aria-modal")).toBe(false);
 
-    // Header includes Log in control and keeps Download Colympus CTA.
+    // Header includes Log in control and Join CTA (/community/ fallback).
     expect(doc.querySelector("header [data-account-link]")?.getAttribute("href")).toBe("/login/");
-    expect(doc.querySelector("header a.cta")?.getAttribute("href")).toBe("/colympus/");
+    expect(doc.querySelector("header a.cta")?.getAttribute("href")).toBe("/community/");
+    expect(doc.querySelector("header a.cta")?.textContent?.trim()).toBe("Join");
 
     document.documentElement.innerHTML = doc.documentElement.innerHTML;
     document.documentElement.setAttribute("lang", doc.documentElement.getAttribute("lang") ?? "en");

@@ -36,11 +36,21 @@ for (const viewport of VIEWPORTS) {
 
 // One click on the homepage Hero button opens Gameia's quest dialog, and
 // /community/'s "Join the Slack" opens /join/slack/ (legacy /slack/ 301s there).
-test("the home hero opens Gameia's quest dialog, /community/ links to /join/slack/, and _redirects 301s /slack/ there", async ({ page }) => {
+test("the home hero and header Join open Gameia's quest dialog, /community/ links to /join/slack/, and _redirects 301s /slack/ there", async ({ page }) => {
   await page.goto("/");
   const cta = page.locator("main .hero [data-hero-quest-open]");
-  await expect(cta).toHaveText("Join Colorado Startups Community");
+  await expect(cta).toHaveText("Join Colorado Startups");
   await cta.click();
+  await expect(page.locator("#npc-quest-dialog-home-hero")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const headerJoin = page.locator("header #site-nav [data-header-join]");
+  await expect(headerJoin).toHaveText("Join");
+  await headerJoin.click();
+  await expect(page.locator("#npc-quest-dialog-home-hero")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/#join");
   await expect(page.locator("#npc-quest-dialog-home-hero")).toBeVisible();
   await page.keyboard.press("Escape");
 

@@ -1,4 +1,4 @@
-// Client controller for the Homepage Hero "Join Colorado Startups Community"
+// Client controller for the Homepage Hero "Join Colorado Startups"
 // quest form (Board #13 Card C2). Zero zod or three imports so up-front JS
 // stays well under the 75 KB gz budget.
 //
@@ -204,6 +204,102 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     cta.addEventListener("click", onCtaClick);
     cleanups.push(() => cta.removeEventListener("click", onCtaClick));
   }
+
+  let joinHashRaf = 0;
+  const openFromJoinHash = () => {
+    if (window.location.hash !== "#join") return;
+    const npc = asHtmlEl(document.querySelector('[data-npc-instance="home-hero"]'));
+    const npcTrigger = asHtmlEl(npc?.querySelector("[data-npc-open]"));
+    const dialogNode = document.getElementById("npc-quest-dialog-home-hero");
+    const dialog =
+      dialogNode instanceof HTMLElement && dialogNode.tagName === "DIALOG"
+        ? (dialogNode as HTMLDialogElement)
+        : null;
+    if (!npc || !npcTrigger) return;
+
+    const clearHash = () => {
+      try {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      } catch {
+        // Ignore history restrictions.
+      }
+    };
+
+    const openDirect = () => {
+      if (dialog) {
+        if (dialog.dataset.npcFallbackBound !== "true") {
+          dialog.dataset.npcFallbackBound = "true";
+          const closeFallback = () => {
+            if (typeof dialog.close === "function" && dialog.open) {
+              dialog.close();
+            } else {
+              dialog.removeAttribute("open");
+            }
+            dialog.hidden = true;
+            const id = dialog.dataset.npcReturnFocus;
+            delete dialog.dataset.npcReturnFocus;
+            if (id) asHtmlEl(document.getElementById(id))?.focus();
+          };
+          dialog.addEventListener("click", (clickEvent) => {
+            if (npc.dataset.npcInit === "true") return;
+            const target = clickEvent.target instanceof Element ? clickEvent.target : null;
+            if (clickEvent.target === dialog || target?.closest("[data-npc-close]")) {
+              closeFallback();
+            }
+          });
+          dialog.addEventListener("cancel", (cancelEvent) => {
+            if (npc.dataset.npcInit === "true") return;
+            cancelEvent.preventDefault();
+            closeFallback();
+          });
+        }
+        dialog.hidden = false;
+        if (typeof dialog.showModal === "function") {
+          if (!dialog.open) dialog.showModal();
+        } else {
+          dialog.setAttribute("open", "");
+        }
+      }
+      clearHash();
+    };
+
+    if (joinHashRaf) {
+      window.cancelAnimationFrame(joinHashRaf);
+      joinHashRaf = 0;
+    }
+
+    let attempts = 0;
+    const tryOpen = () => {
+      joinHashRaf = 0;
+      if (npc.dataset.npcInit === "true") {
+        if (!dialog?.open) npcTrigger.click();
+        clearHash();
+        return;
+      }
+      attempts += 1;
+      if (attempts >= 10) {
+        openDirect();
+        return;
+      }
+      if (typeof window.requestAnimationFrame === "function") {
+        joinHashRaf = window.requestAnimationFrame(tryOpen);
+      } else {
+        openDirect();
+      }
+    };
+
+    tryOpen();
+  };
+
+  openFromJoinHash();
+  window.addEventListener("hashchange", openFromJoinHash);
+  cleanups.push(() => {
+    window.removeEventListener("hashchange", openFromJoinHash);
+    if (joinHashRaf) {
+      window.cancelAnimationFrame(joinHashRaf);
+      joinHashRaf = 0;
+    }
+  });
 
   for (const formNode of root.querySelectorAll("[data-community-join-form]")) {
     if (!(formNode instanceof HTMLFormElement)) continue;

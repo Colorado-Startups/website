@@ -79,4 +79,74 @@ export function initSiteNav(header: HTMLElement): void {
   };
 
   toggle.addEventListener("click", () => setOpen(!isOpen()));
+
+  const joinBtn = header.querySelector<HTMLAnchorElement>("[data-header-join]");
+  if (joinBtn) {
+    joinBtn.addEventListener("click", (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const npc = document.querySelector<HTMLElement>('[data-npc-instance="home-hero"]');
+      const npcTrigger = npc?.querySelector<HTMLElement>("[data-npc-open]");
+      if (!npc || !npcTrigger) {
+        event.preventDefault();
+        window.location.assign("/#join");
+        return;
+      }
+      const dialog = document.getElementById("npc-quest-dialog-home-hero") as HTMLDialogElement | null;
+      const npcReady = npc.dataset.npcInit === "true";
+      if (!npcReady && !dialog) return;
+
+      event.preventDefault();
+      const wasOpen = isOpen();
+      if (wasOpen) setOpen(false);
+      const returnTarget = wasOpen ? toggle : joinBtn;
+      if (!returnTarget.id) returnTarget.id = wasOpen ? "site-menu-toggle" : "header-join-cta";
+      if (dialog) dialog.dataset.npcReturnFocus = returnTarget.id;
+
+      if (npcReady) {
+        npcTrigger.click();
+      } else if (dialog) {
+        if (dialog.dataset.npcFallbackBound !== "true") {
+          dialog.dataset.npcFallbackBound = "true";
+          const closeFallback = () => {
+            if (typeof dialog.close === "function" && dialog.open) {
+              dialog.close();
+            } else {
+              dialog.removeAttribute("open");
+            }
+            dialog.hidden = true;
+            const id = dialog.dataset.npcReturnFocus;
+            delete dialog.dataset.npcReturnFocus;
+            if (id) document.getElementById(id)?.focus();
+          };
+          dialog.addEventListener("click", (clickEvent) => {
+            if (npc.dataset.npcInit === "true") return;
+            const target = clickEvent.target instanceof Element ? clickEvent.target : null;
+            if (clickEvent.target === dialog || target?.closest("[data-npc-close]")) {
+              closeFallback();
+            }
+          });
+          dialog.addEventListener("cancel", (cancelEvent) => {
+            if (npc.dataset.npcInit === "true") return;
+            cancelEvent.preventDefault();
+            closeFallback();
+          });
+        }
+        dialog.hidden = false;
+        if (typeof dialog.showModal === "function") {
+          if (!dialog.open) dialog.showModal();
+        } else {
+          dialog.setAttribute("open", "");
+        }
+      }
+    });
+  }
 }

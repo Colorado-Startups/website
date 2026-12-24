@@ -103,7 +103,7 @@ describe("the built header", () => {
     expect(topLabels(doc)).toEqual(TOP_LABELS);
     const pairs = navLinks(doc).map((a) => [(a.textContent ?? "").trim(), a.getAttribute("href")]);
     for (const pair of CONTRACT_PAIRS) expect(pairs).toContainEqual(pair);
-    expect(doc.querySelector("header #site-nav .cta")?.getAttribute("href")).toBe("/colympus/");
+    expect(doc.querySelector("header #site-nav .cta")?.getAttribute("href")).toBe("/community/");
   });
 
   const cases: [string, string[]][] = [
