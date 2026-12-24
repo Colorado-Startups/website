@@ -1,11 +1,12 @@
 // Shared guest localStorage quest persistence and idempotent account sync.
+// Unbound and email-bound quest IDs live in one atomic JSON record under
+// GUEST_QUESTS_STORAGE_KEY so transfers never drop quests between writes.
 // Submitted quest IDs are bound to the SHA-256 hash of the normalized email
 // so another account signing in on the same browser never replays them.
 // Zero third-party imports so up-front JS stays minimal.
 import { hasLoggedInCookie } from "../../components/ui/header/account-slot";
 
 export const GUEST_QUESTS_STORAGE_KEY = "cs_guest_quests_v1";
-export const GUEST_BOUND_QUESTS_SLOT = "cs_guest_bound";
 const MAX_BOUND_IDENTITIES = 5;
 
 export const GUEST_SYNCABLE_QUEST_IDS = [
@@ -77,82 +78,65 @@ export async function hashEmailForGuestQuests(email: string): Promise<string | n
   }
 }
 
-export function readGuestQuests(storage?: Storage | null): string[] {
+interface GuestQuestsRecord {
+  unbound: string[];
+  bound: Record<string, string[]>;
+}
+
+function sanitizeBoundMap(value: unknown): Record<string, string[]> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const map: Record<string, string[]> = {};
+  for (const [key, ids] of Object.entries(value as Record<string, unknown>)) {
+    if (HEX_SHA256_RE.test(key) && Array.isArray(ids)) {
+      const cleaned = normalizeQuestList(ids);
+      if (cleaned.length > 0) map[key] = cleaned;
+    }
+  }
+  const entries = Object.entries(map).slice(-MAX_BOUND_IDENTITIES);
+  const capped: Record<string, string[]> = {};
+  for (const [key, ids] of entries) capped[key] = ids;
+  return capped;
+}
+
+function readRecord(storage?: Storage | null): GuestQuestsRecord {
   const store = storage === undefined ? defaultStorage() : storage;
-  if (!store) return [];
+  if (!store) return { unbound: [], bound: {} };
   let raw: string | null = null;
   try {
     raw = store.getItem(GUEST_QUESTS_STORAGE_KEY);
   } catch {
-    return [];
+    return { unbound: [], bound: {} };
   }
-  if (!raw) return [];
+  if (!raw) return { unbound: [], bound: {} };
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return [];
+    return { unbound: [], bound: {} };
   }
-  if (!Array.isArray(parsed)) return [];
-  return normalizeQuestList(parsed);
+  if (Array.isArray(parsed)) {
+    return { unbound: normalizeQuestList(parsed), bound: {} };
+  }
+  if (!parsed || typeof parsed !== "object") {
+    return { unbound: [], bound: {} };
+  }
+  const obj = parsed as { unbound?: unknown; bound?: unknown };
+  return {
+    unbound: Array.isArray(obj.unbound) ? normalizeQuestList(obj.unbound) : [],
+    bound: sanitizeBoundMap(obj.bound),
+  };
 }
 
-function writeGuestQuests(ids: readonly string[], storage?: Storage | null): PersistGuestQuestResult {
-  const store = storage === undefined ? defaultStorage() : storage;
-  const deduped = normalizeQuestList(ids);
-  if (!store) return { quests: deduped, persisted: false };
-  try {
-    if (deduped.length === 0) {
-      store.removeItem(GUEST_QUESTS_STORAGE_KEY);
-    } else {
-      store.setItem(GUEST_QUESTS_STORAGE_KEY, JSON.stringify(deduped));
-    }
-    return { quests: deduped, persisted: true };
-  } catch {
-    return { quests: deduped, persisted: false };
-  }
-}
-
-function readBoundMap(storage?: Storage | null): Record<string, string[]> {
-  const store = storage === undefined ? defaultStorage() : storage;
-  if (!store) return {};
-  let raw: string | null = null;
-  try {
-    raw = store.getItem(GUEST_BOUND_QUESTS_SLOT);
-  } catch {
-    return {};
-  }
-  if (!raw) return {};
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return {};
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-  const map: Record<string, string[]> = {};
-  for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-    if (HEX_SHA256_RE.test(key) && Array.isArray(value)) {
-      const cleaned = normalizeQuestList(value);
-      if (cleaned.length > 0) map[key] = cleaned;
-    }
-  }
-  return map;
-}
-
-function writeBoundMap(map: Record<string, string[]>, storage?: Storage | null): boolean {
+function writeRecord(record: GuestQuestsRecord, storage?: Storage | null): boolean {
   const store = storage === undefined ? defaultStorage() : storage;
   if (!store) return false;
-  const entries = Object.entries(map)
-    .filter(([key, value]) => HEX_SHA256_RE.test(key) && value.length > 0)
-    .slice(-MAX_BOUND_IDENTITIES);
+  const unbound = normalizeQuestList(record.unbound);
+  const bound = sanitizeBoundMap(record.bound);
   try {
-    if (entries.length === 0) {
-      store.removeItem(GUEST_BOUND_QUESTS_SLOT);
+    if (unbound.length === 0 && Object.keys(bound).length === 0) {
+      store.removeItem(GUEST_QUESTS_STORAGE_KEY);
     } else {
-      const out: Record<string, string[]> = {};
-      for (const [k, v] of entries) out[k] = v;
-      store.setItem(GUEST_BOUND_QUESTS_SLOT, JSON.stringify(out));
+      store.setItem(GUEST_QUESTS_STORAGE_KEY, JSON.stringify({ unbound, bound }));
     }
     return true;
   } catch {
@@ -160,11 +144,16 @@ function writeBoundMap(map: Record<string, string[]>, storage?: Storage | null):
   }
 }
 
+export function readGuestQuests(storage?: Storage | null): string[] {
+  return readRecord(storage).unbound;
+}
+
 export function persistGuestQuest(questId: string, storage?: Storage | null): PersistGuestQuestResult {
-  const current = readGuestQuests(storage);
-  if (!isSyncableQuestId(questId)) return { quests: current, persisted: false };
-  const next = current.includes(questId) ? current : [...current, questId];
-  return writeGuestQuests(next, storage);
+  const record = readRecord(storage);
+  if (!isSyncableQuestId(questId)) return { quests: record.unbound, persisted: false };
+  const nextUnbound = record.unbound.includes(questId) ? record.unbound : [...record.unbound, questId];
+  const persisted = writeRecord({ unbound: nextUnbound, bound: record.bound }, storage);
+  return { quests: nextUnbound, persisted };
 }
 
 export function saveGuestQuest(questId: string, storage?: Storage | null): string[] {
@@ -173,10 +162,11 @@ export function saveGuestQuest(questId: string, storage?: Storage | null): strin
 
 export function removeGuestQuests(questIds: readonly string[], storage?: Storage | null): string[] {
   const drop = new Set(questIds);
-  const current = readGuestQuests(storage);
-  const next = current.filter((id) => !drop.has(id));
-  if (next.length === current.length) return current;
-  return writeGuestQuests(next, storage).quests;
+  const record = readRecord(storage);
+  const nextUnbound = record.unbound.filter((id) => !drop.has(id));
+  if (nextUnbound.length === record.unbound.length) return record.unbound;
+  writeRecord({ unbound: nextUnbound, bound: record.bound }, storage);
+  return nextUnbound;
 }
 
 export async function bindGuestQuestsToEmail(
@@ -185,23 +175,39 @@ export async function bindGuestQuestsToEmail(
   storage?: Storage | null,
 ): Promise<boolean> {
   const validIds = normalizeQuestList(questIds);
-  // Always drop submitted IDs from the unbound queue so a different account
-  // signing in on this browser can never replay them.
-  if (validIds.length > 0) {
-    removeGuestQuests(validIds, storage);
-  }
+  if (validIds.length === 0) return true;
+
+  const record = readRecord(storage);
+  const validSet = new Set(validIds);
+  const nextUnbound = record.unbound.filter((id) => !validSet.has(id));
   const hash = await hashEmailForGuestQuests(email);
-  if (!hash || validIds.length === 0) return false;
-  const map = readBoundMap(storage);
-  const merged = normalizeQuestList([...(map[hash] ?? []), ...validIds]);
-  delete map[hash];
-  map[hash] = merged;
-  return writeBoundMap(map, storage);
+
+  if (hash) {
+    const merged = normalizeQuestList([...(record.bound[hash] ?? []), ...validIds]);
+    const nextBound: Record<string, string[]> = { ...record.bound };
+    delete nextBound[hash];
+    nextBound[hash] = merged;
+
+    if (writeRecord({ unbound: nextUnbound, bound: nextBound }, storage)) {
+      return true;
+    }
+    if (Object.keys(nextBound).length > 1) {
+      if (writeRecord({ unbound: nextUnbound, bound: { [hash]: merged } }, storage)) {
+        return true;
+      }
+    }
+  }
+
+  // Transfer failed (no hash support or quota error): best-effort drop from unbound
+  // so another account signing in on this browser never replays them.
+  if (nextUnbound.length !== record.unbound.length) {
+    writeRecord({ unbound: nextUnbound, bound: record.bound }, storage);
+  }
+  return false;
 }
 
 export function clearGuestQuests(storage?: Storage | null): void {
-  writeGuestQuests([], storage);
-  writeBoundMap({}, storage);
+  writeRecord({ unbound: [], bound: {} }, storage);
 }
 
 export interface SyncGuestQuestsDeps {
@@ -215,11 +221,10 @@ export interface SyncGuestQuestsDeps {
 export async function syncGuestQuestsToAccount(
   deps: SyncGuestQuestsDeps = {},
 ): Promise<{ synced: string[]; failed: string[]; unauthorized?: boolean }> {
-  const unbound = readGuestQuests(deps.storage);
+  const record = readRecord(deps.storage);
   const emailHash = deps.email ? await hashEmailForGuestQuests(deps.email) : null;
-  const boundMap = emailHash ? readBoundMap(deps.storage) : {};
-  const boundForEmail = emailHash ? (boundMap[emailHash] ?? []) : [];
-  const pending = normalizeQuestList([...unbound, ...boundForEmail]);
+  const boundForEmail = emailHash ? (record.bound[emailHash] ?? []) : [];
+  const pending = normalizeQuestList([...record.unbound, ...boundForEmail]);
 
   if (pending.length === 0) return { synced: [], failed: [] };
 
@@ -265,17 +270,19 @@ export async function syncGuestQuestsToAccount(
   }
 
   if (dropIds.length > 0) {
-    removeGuestQuests(dropIds, deps.storage);
-    if (emailHash && boundForEmail.length > 0) {
-      const dropSet = new Set(dropIds);
-      const nextBound = boundForEmail.filter((id) => !dropSet.has(id));
-      if (nextBound.length === 0) {
-        delete boundMap[emailHash];
+    const dropSet = new Set(dropIds);
+    const latest = readRecord(deps.storage);
+    const nextUnbound = latest.unbound.filter((id) => !dropSet.has(id));
+    const nextBound: Record<string, string[]> = { ...latest.bound };
+    if (emailHash && nextBound[emailHash]) {
+      const remaining = nextBound[emailHash]!.filter((id) => !dropSet.has(id));
+      if (remaining.length === 0) {
+        delete nextBound[emailHash];
       } else {
-        boundMap[emailHash] = nextBound;
+        nextBound[emailHash] = remaining;
       }
-      writeBoundMap(boundMap, deps.storage);
     }
+    writeRecord({ unbound: nextUnbound, bound: nextBound }, deps.storage);
   }
 
   return unauthorized ? { synced, failed, unauthorized: true } : { synced, failed };

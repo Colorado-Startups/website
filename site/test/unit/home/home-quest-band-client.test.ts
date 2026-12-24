@@ -7,9 +7,9 @@ import { initHomeQuestBands } from "../../../src/components/home/home-quest-band
 import {
   bindGuestQuestsToEmail,
   clearGuestQuests,
-  GUEST_BOUND_QUESTS_SLOT,
   GUEST_QUESTS_STORAGE_KEY,
   GUEST_SYNCABLE_QUEST_IDS,
+  hashEmailForGuestQuests,
   persistGuestQuest,
   readGuestQuests,
   saveGuestQuest,
@@ -154,17 +154,21 @@ describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => 
     expect(readGuestQuests(store500)).toEqual(["explore_perks"]);
   });
 
-  it("binds submitted guest quests to email SHA-256 hash so another account never replays them", async () => {
+  it("binds submitted guest quests to email SHA-256 hash in one atomic record so another account never replays them", async () => {
     const store = makeMemoryStorage();
+    const setItemSpy = vi.spyOn(store, "setItem");
     saveGuestQuest("explore_perks", store);
     saveGuestQuest("join_linkedin_group", store);
+    setItemSpy.mockClear();
 
     const bound = await bindGuestQuestsToEmail("Sam@Example.org", ["explore_perks", "join_linkedin_group"], store);
     expect(bound).toBe(true);
+    expect(setItemSpy).toHaveBeenCalledTimes(1);
+    expect(setItemSpy).toHaveBeenCalledWith(GUEST_QUESTS_STORAGE_KEY, expect.any(String));
     expect(readGuestQuests(store)).toEqual([]);
-    const rawBound = store.getItem(GUEST_BOUND_QUESTS_SLOT) ?? "";
-    expect(rawBound).not.toContain("sam@example.org");
-    expect(rawBound).not.toContain("Sam@Example.org");
+    const rawRecord = store.getItem(GUEST_QUESTS_STORAGE_KEY) ?? "";
+    expect(rawRecord).not.toContain("sam@example.org");
+    expect(rawRecord).not.toContain("Sam@Example.org");
 
     const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
     // Different user signs in -> 0 network calls, Sam's quests untouched.
@@ -186,7 +190,7 @@ describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => 
     expect(anonEmailRes).toEqual({ synced: [], failed: [] });
     expect(fetchImpl).not.toHaveBeenCalled();
 
-    // Sam signs in -> both quests sync and bound storage is cleared.
+    // Sam signs in -> both quests sync and single storage key is removed.
     const samRes = await syncGuestQuestsToAccount({
       storage: store,
       email: "sam@example.org",
@@ -195,7 +199,73 @@ describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => 
     });
     expect(samRes).toEqual({ synced: ["explore_perks", "join_linkedin_group"], failed: [] });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(store.getItem(GUEST_BOUND_QUESTS_SLOT)).toBeNull();
+    expect(store.getItem(GUEST_QUESTS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("retries once keeping only the current email hash when quota is tight, and never replays on total failure", async () => {
+    // Tight quota: fail when writing more than one bound identity, succeed on pruned retry.
+    const tightStore = makeMemoryStorage();
+    const otherHash = (await hashEmailForGuestQuests("other@example.org"))!;
+    const samHash = (await hashEmailForGuestQuests("sam@example.org"))!;
+    tightStore.setItem(
+      GUEST_QUESTS_STORAGE_KEY,
+      JSON.stringify({
+        unbound: ["explore_events"],
+        bound: { [otherHash]: ["explore_resources"] },
+      }),
+    );
+    const origSetItem = tightStore.setItem.bind(tightStore);
+    let tightAttempts = 0;
+    tightStore.setItem = (key: string, value: string) => {
+      tightAttempts += 1;
+      const parsed = JSON.parse(value) as { bound?: Record<string, string[]> };
+      if (Object.keys(parsed.bound ?? {}).length > 1) {
+        throw new Error("QuotaExceededError");
+      }
+      origSetItem(key, value);
+    };
+
+    const retried = await bindGuestQuestsToEmail("sam@example.org", ["explore_events"], tightStore);
+    expect(retried).toBe(true);
+    expect(tightAttempts).toBe(2);
+    const saved = JSON.parse(tightStore.getItem(GUEST_QUESTS_STORAGE_KEY) ?? "{}") as {
+      unbound: string[];
+      bound: Record<string, string[]>;
+    };
+    expect(saved.unbound).toEqual([]);
+    expect(Object.keys(saved.bound)).toEqual([samHash]);
+    expect(saved.bound[samHash]).toEqual(["explore_events"]);
+
+    // Total failure: binding fails and drops submitted ID from unbound so another account cannot replay it.
+    const failingStore = makeMemoryStorage();
+    saveGuestQuest("explore_perks", failingStore);
+    const origFailSet = failingStore.setItem.bind(failingStore);
+    const origFailRemove = failingStore.removeItem.bind(failingStore);
+    let failCount = 0;
+    failingStore.setItem = (key: string, value: string) => {
+      failCount += 1;
+      if (failCount === 1) {
+        throw new Error("QuotaExceededError");
+      }
+      origFailSet(key, value);
+    };
+    failingStore.removeItem = (key: string) => {
+      origFailRemove(key);
+    };
+
+    const failed = await bindGuestQuestsToEmail("sam@example.org", ["explore_perks"], failingStore);
+    expect(failed).toBe(false);
+    expect(readGuestQuests(failingStore)).toEqual([]);
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    expect(
+      await syncGuestQuestsToAccount({
+        storage: failingStore,
+        email: "other@example.org",
+        ignoreCookieHint: true,
+        fetchImpl: fetchImpl as typeof fetch,
+      }),
+    ).toEqual({ synced: [], failed: [] });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("reports persisted: false when localStorage is blocked or throws", () => {

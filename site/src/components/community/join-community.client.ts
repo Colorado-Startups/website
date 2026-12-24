@@ -502,11 +502,29 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         });
 
         if (res.ok) {
+          let questNote: string | null = null;
           if (guestQuests.length > 0) {
-            await bindGuestQuestsToEmail(raw("email"), guestQuests);
+            const boundOk = await bindGuestQuestsToEmail(raw("email"), guestQuests);
+            if (!boundOk) {
+              questNote =
+                "Browser storage could not save your earlier quest completions for returning-account sign-in. You can mark them anytime in /account/#quests.";
+            }
           }
           form.hidden = true;
           if (successPanel) {
+            let noteEl = asHtmlEl(successPanel.querySelector("[data-join-quest-note]"));
+            if (questNote) {
+              if (!noteEl) {
+                noteEl = form.ownerDocument.createElement("p");
+                noteEl.className = "meta";
+                noteEl.dataset.joinQuestNote = "";
+                noteEl.setAttribute("role", "status");
+                successPanel.appendChild(noteEl);
+              }
+              noteEl.textContent = questNote;
+            } else if (noteEl) {
+              noteEl.remove();
+            }
             successPanel.hidden = false;
             successPanel.focus();
           }
