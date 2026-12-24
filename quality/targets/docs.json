@@ -221,6 +221,14 @@
           "area": []
         },
         {
+          "doc": "ops/runbooks/promote-submissions.md",
+          "area": [
+            "scripts/leaderboard/review-submissions.mjs",
+            "site/worker/routes/nominate.ts",
+            "site/src/lib/leaderboard/score.ts"
+          ]
+        },
+        {
           "doc": "**",
           "area": [
             "{dir}/"
