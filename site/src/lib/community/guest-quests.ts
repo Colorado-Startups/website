@@ -16,6 +16,7 @@ export const GUEST_SYNCABLE_QUEST_IDS = [
   "explore_leaderboards",
   "explore_resources",
   "explore_perks",
+  "explore_credit_programs",
   "explore_events",
   "join_linkedin_group",
   "connect_mcp",

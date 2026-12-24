@@ -7,10 +7,12 @@ import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astr
 import Calculator from "../components/credits/Calculator.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { parseCredits, PERKS_REPO_URL, PYLON_CREDITS_URL, PYLON_REPO_URL, shownPrograms, snapshotDate } from "../lib/guides/credits";
+import { perkViewForCategory, summarizePerkViews } from "../lib/perks/perk-views";
 
 const calcSnapshot = parseCredits(snapshotRaw);
 const calcPrograms = shownPrograms(calcSnapshot);
 const calcDate = snapshotDate(calcSnapshot);
+const viewSummary = summarizePerkViews(perks);
 
 const categories = ["all", "cloud-gpu", "ai-inference", "dev-tools", "finance-legal", "design-productivity"] as const;
 const buckets = ["all", "incorporated", "funded_or_partner"] as const;
@@ -63,14 +65,22 @@ const jsonLd = {
           in <a href={PYLON_REPO_URL} rel="noopener">SoulCraft-Org/pylon</a>).
         </p>
       </aside>
-      <div class="filters" aria-label="Perk filters">
+      <div class="filters" id="perks-catalog" aria-label="Perk filters">
+        <div>
+          <strong>View</strong>
+          <div class="pills">
+            <button type="button" data-view-filter="all" aria-pressed="true">All ({viewSummary.total})</button>
+            <button type="button" data-view-filter="perks" aria-pressed="false">Startup Perks ({viewSummary.perksCount})</button>
+            <button type="button" data-view-filter="programs" aria-pressed="false">Cloud & AI Credit Programs ({viewSummary.programsCount})</button>
+          </div>
+        </div>
         <div><strong>Category</strong><div class="pills">{categories.map((c) => <button type="button" data-category-filter={c} aria-pressed={c === "all" ? "true" : "false"}>{c.replaceAll("-", " ")}</button>)}</div></div>
         <div><strong>Eligibility</strong><div class="pills">{buckets.map((b) => <button type="button" data-bucket-filter={b} aria-pressed={b === "all" ? "true" : "false"}>{b.replaceAll("_", " ")}</button>)}</div></div>
       </div>
       <p class="meta" data-perk-count>{perks.length} programs shown</p>
       <div class="perk-grid">
         {perks.map((p) => (
-          <article class="panel perk-card" id={`p-${p.id}`} data-category={p.category} data-bucket={p.bucket}>
+          <article class="panel perk-card" id={`p-${p.id}`} data-view={perkViewForCategory(p.category)} data-category={p.category} data-bucket={p.bucket}>
             <div class="perk-top"><div><h2>{p.program}</h2><p class="meta">{p.provider}</p></div><strong class="amount">{money(p.credit_max)}</strong></div>
             <p>{p.amount_note}</p>
             <div class="trap-row" aria-label="Traps">
@@ -90,37 +100,111 @@ const jsonLd = {
 </BaseLayout>
 
 <script>
+  import { parsePerkView, PERK_VIEW_CATEGORIES, type PerkView } from "../lib/perks/perk-views";
+
+  let view: PerkView = "all";
   let category = "all";
   let bucket = "all";
   const cards = [...document.querySelectorAll<HTMLElement>(".perk-card")];
   const count = document.querySelector<HTMLElement>("[data-perk-count]");
+  const isCategoryInView = (cat: string, activeView: PerkView): boolean => {
+    if (cat === "all" || activeView === "all") return true;
+    return (PERK_VIEW_CATEGORIES[activeView] as readonly string[]).includes(cat);
+  };
+  const syncUrl = () => {
+    const url = new URL(window.location.href);
+    if (view === "all") {
+      url.searchParams.delete("view");
+    } else {
+      url.searchParams.set("view", view);
+      if (url.hash.startsWith("#p-")) {
+        const target = document.getElementById(url.hash.slice(1));
+        if (target?.classList.contains("perk-card") && target.dataset.view !== view) {
+          url.hash = "";
+        }
+      }
+    }
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  };
+  const countLabel = (shown: number): string => {
+    if (view === "perks") return `${shown} Startup Perks shown`;
+    if (view === "programs") return `${shown} Cloud & AI Credit Programs shown`;
+    return `${shown} programs shown`;
+  };
   const apply = () => {
     let shown = 0;
     for (const card of cards) {
-      const ok = (category === "all" || card.dataset.category === category) && (bucket === "all" || card.dataset.bucket === bucket);
+      const ok =
+        (view === "all" || card.dataset.view === view) &&
+        (category === "all" || card.dataset.category === category) &&
+        (bucket === "all" || card.dataset.bucket === bucket);
       card.hidden = !ok;
       if (ok) shown += 1;
     }
-    if (count) count.textContent = `${shown} programs shown`;
+    if (count) count.textContent = countLabel(shown);
   };
-  const activate = (name: "category" | "bucket", value: string) => {
+  const activate = (name: "view" | "category" | "bucket", value: string) => {
     for (const b of document.querySelectorAll<HTMLElement>(`[data-${name}-filter]`)) {
-      const key = name === "category" ? b.dataset.categoryFilter : b.dataset.bucketFilter;
+      const key = b.getAttribute(`data-${name}-filter`);
       b.setAttribute("aria-pressed", String(key === value));
     }
   };
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")) button.addEventListener("click", () => { category = button.dataset.categoryFilter ?? "all"; activate("category", category); apply(); });
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-bucket-filter]")) button.addEventListener("click", () => { bucket = button.dataset.bucketFilter ?? "all"; activate("bucket", bucket); apply(); });
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-view-filter]")) {
+    button.addEventListener("click", () => {
+      view = parsePerkView(button.dataset.viewFilter);
+      if (!isCategoryInView(category, view)) {
+        category = "all";
+        activate("category", category);
+      }
+      activate("view", view);
+      syncUrl();
+      apply();
+    });
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")) {
+    button.addEventListener("click", () => {
+      category = button.dataset.categoryFilter ?? "all";
+      if (!isCategoryInView(category, view)) {
+        view = "all";
+        activate("view", view);
+        syncUrl();
+      }
+      activate("category", category);
+      apply();
+    });
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-bucket-filter]")) {
+    button.addEventListener("click", () => {
+      bucket = button.dataset.bucketFilter ?? "all";
+      activate("bucket", bucket);
+      apply();
+    });
+  }
   const revealTarget = (id: string) => {
     const target = id ? document.getElementById(id) : null;
     if (!target || !target.classList.contains("perk-card")) return;
-    if (target.hidden) { category = "all"; bucket = "all"; activate("category", "all"); activate("bucket", "all"); apply(); }
+    if (target.hidden) {
+      view = "all";
+      category = "all";
+      bucket = "all";
+      activate("view", "all");
+      activate("category", "all");
+      activate("bucket", "all");
+      syncUrl();
+      apply();
+    }
   };
   document.querySelector<HTMLElement>("[data-calc-list]")?.addEventListener("click", (e) => {
     const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#p-"]');
     if (a) revealTarget((a.getAttribute("href") ?? "").slice(1));
   });
   window.addEventListener("hashchange", () => revealTarget(window.location.hash.slice(1)));
+  const initialView = parsePerkView(new URLSearchParams(window.location.search).get("view"));
+  if (initialView !== "all") {
+    view = initialView;
+    activate("view", view);
+    apply();
+  }
   if (window.location.hash.startsWith("#p-")) revealTarget(window.location.hash.slice(1));
 </script>
 
