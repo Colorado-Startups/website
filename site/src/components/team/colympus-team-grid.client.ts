@@ -90,7 +90,7 @@ export function initColympusTeamGrid(
       counter.textContent = countLabel(visible, cards.length, track);
     }
     if (promoteVisible) {
-      if (reduceMotion || motionPaused) {
+      if (motionPaused && !reduceMotion) {
         pendingPromote = true;
       } else {
         pendingPromote = false;
@@ -120,6 +120,7 @@ export function initColympusTeamGrid(
 
   const handleMotionChange = (event: { matches: boolean }) => {
     reduceMotion = event.matches;
+    if (reduceMotion) pendingPromote = false;
     syncMotionToggleUi();
   };
   motionQuery.addEventListener?.("change", handleMotionChange);

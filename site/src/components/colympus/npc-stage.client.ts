@@ -141,9 +141,17 @@ export function initCharacterNpcs(
     while (controllers.size >= maxActiveContexts) {
       let victim: HTMLElement | null = null;
       for (const active of controllers.keys()) {
-        if (active !== incomingStage && !visibleStages.has(active)) {
+        if (active !== incomingStage && active.closest("[hidden]")) {
           victim = active;
           break;
+        }
+      }
+      if (!victim) {
+        for (const active of controllers.keys()) {
+          if (active !== incomingStage && !visibleStages.has(active)) {
+            victim = active;
+            break;
+          }
         }
       }
       if (!victim) {
@@ -385,7 +393,7 @@ export function initCharacterNpcs(
     };
 
     const handleDialogClose = () => {
-      if (dialog) dialog.hidden = true;
+      if (dialog && !dialog.open) dialog.hidden = true;
     };
 
     const handleDialogClick = (event: MouseEvent) => {

@@ -1085,6 +1085,67 @@ describe("initCharacterNpcs", () => {
     dispose();
   });
 
+  it("evicts [hidden] stages before newly promoted stages even before observer updates", async () => {
+    const { document, stages } = makeMultiDom([
+      { slug: "a", instanceId: "a" },
+      { slug: "b", instanceId: "b" },
+      { slug: "c", instanceId: "c" },
+      { slug: "d", instanceId: "d" },
+    ]);
+    stages[2]!.dataset.npcDefer = "interaction";
+    stages[3]!.dataset.npcDefer = "interaction";
+    const npcs = [...document.querySelectorAll<HTMLElement>("[data-character-npc]")];
+    const active = new Set<HTMLElement>();
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => ({
+        mountNpcStage3D: async (el: HTMLElement) => {
+          el.dataset.npc3dReady = "true";
+          active.add(el);
+          return {
+            setPointer: vi.fn(),
+            celebrate: vi.fn(),
+            setVisible: vi.fn(),
+            dispose: () => {
+              active.delete(el);
+            },
+          };
+        },
+      })),
+    });
+
+    // a and b are active and still in visibleStages.
+    observerCb!([
+      { target: stages[0]!, isIntersecting: true },
+      { target: stages[1]!, isIntersecting: true },
+    ]);
+    await flushMicrotasks();
+    expect(active.has(stages[0]!)).toBe(true);
+    expect(active.has(stages[1]!)).toBe(true);
+
+    // Track filter hides a and b synchronously and promotes c and d before observerCb fires.
+    npcs[0]!.hidden = true;
+    npcs[1]!.hidden = true;
+    npcs[2]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
+    npcs[3]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
+    await flushMicrotasks();
+
+    expect(active.size).toBe(2);
+    expect(active.has(stages[0]!)).toBe(false);
+    expect(active.has(stages[1]!)).toBe(false);
+    expect(active.has(stages[2]!)).toBe(true);
+    expect(active.has(stages[3]!)).toBe(true);
+
+    dispose();
+  });
+
   it("syncs dialog.hidden = true on native close events (closedby=any light dismiss)", () => {
     const { document, openBtns, dialogs } = makeMultiDom([{ slug: "linken", instanceId: "team-linken" }]);
     const dispose = initCharacterNpcs(document, {
