@@ -34,13 +34,58 @@ describe("sunlit panoramic homepage hero", () => {
     expect(video?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("keeps one primary gold CTA inside the left-aligned actions block", () => {
+  it("renders the full-size 3D Gameia Join Community Quest with zero old hero buttons/links", () => {
+    const npc = hero.querySelector('[data-character-npc="gameia"][data-npc-instance="home-hero"]');
+    expect(npc).not.toBeNull();
+    const trigger = npc?.querySelector("[data-npc-open]");
+    expect(trigger?.getAttribute("data-npc-model")).toBe("/art/quests/gameia.glb");
+    expect(trigger?.getAttribute("data-npc-prop")).toBe("prism");
+    expect(npc?.querySelector(".npc-stage__fallback--css")).not.toBeNull();
+    expect(hero.querySelector("[data-disclosure]")?.textContent).toContain("AI agent");
+
+    const form = hero.querySelector<HTMLFormElement>("form[data-community-join-form]");
+    expect(form).not.toBeNull();
+    expect(form?.getAttribute("action")).toBe("/api/community/join");
+    expect(form?.getAttribute("method")).toBe("post");
+    for (const name of [
+      "first_name",
+      "last_name",
+      "email",
+      "company",
+      "website_url",
+      "place_type",
+      "colorado_region",
+      "us_state",
+      "country",
+      "role",
+      "newsletter_opt_in",
+      "join_slack",
+      "linkedin_url",
+      "consent_code_of_conduct",
+      "consent_terms",
+      "consent_privacy",
+    ]) {
+      expect(form?.querySelector(`[name="${name}"]`), `missing field ${name}`).not.toBeNull();
+    }
+
+    expect(hero.querySelector("h1")?.textContent?.trim()).toBe("Colorado Startups");
+    expect(hero.querySelector(".lede")?.textContent?.trim()).toBe(
+      "Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.",
+    );
+
     const actions = hero.querySelector(".hero__actions");
     expect(actions).not.toBeNull();
     const gold = [...hero.querySelectorAll(".btn--gold")];
-    expect(gold).toHaveLength(1);
+    // One gold CTA in hero actions, plus one gold submit button inside Gameia's quest dialog.
+    expect(gold).toHaveLength(2);
     expect(actions?.contains(gold[0]!)).toBe(true);
-    expect(gold[0]?.getAttribute("href")).toBe("/colympus/");
-    expect(gold[0]?.textContent?.trim()).toBe("Download Colympus");
+    expect(gold[0]?.hasAttribute("data-hero-quest-open")).toBe(true);
+    expect(gold[0]?.textContent?.trim()).toBe("Join Colorado Startups Community");
+    expect(form?.contains(gold[1]!)).toBe(true);
+
+    const linkTexts = [...hero.querySelectorAll(".hero__actions a")].map((a) => a.textContent?.trim());
+    expect(linkTexts).toEqual(["Join Colorado Startups Community"]);
+    expect(hero.textContent).not.toContain("Join the LinkedIn Group");
+    expect(hero.querySelector('.hero__actions a[href="/colympus/"]')).toBeNull();
   });
 });

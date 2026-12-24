@@ -31,7 +31,7 @@ describe("Join the Slack uses the shared onboarding note", () => {
     expect(cta.getAttribute("aria-describedby")).toBeNull();
   });
 
-  it.each(["/", "/community/", "/founders/"])("%s: every Join the Slack button has the visible onboarding note", (route) => {
+  it.each(["/community/", "/founders/"])("%s: every Join the Slack button has the visible onboarding note", (route) => {
     const page = contentPages().find((p) => p.route === route)!;
     const doc = parse(page.html);
     const joins = [...doc.querySelectorAll("main a.btn")].filter((a) => a.textContent?.trim() === "Join the Slack");

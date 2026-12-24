@@ -424,6 +424,7 @@ describe("unified community member backend", () => {
           source_channel: "hero_cta",
           newsletter_opt_in: true,
           join_slack: true,
+          linkedin_url: "linkedin.com/in/grace-hopper",
           consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
@@ -475,6 +476,7 @@ describe("unified community member backend", () => {
           region: "other-region",
           newsletter_opt_in: false,
           join_slack: true,
+          linkedin_url: "https://linkedin.com/in/mallory-attacker",
           consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
@@ -520,6 +522,7 @@ describe("unified community member backend", () => {
           first_name: "OptedOut",
           newsletter_opt_in: true,
           join_slack: true,
+          linkedin_url: "https://www.linkedin.com/in/opted-out",
           consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
@@ -1038,5 +1041,157 @@ describe("unified community member backend", () => {
       ),
     );
     expect(missing.status).toBe(401);
+  });
+
+  it("rejects /api/community/join when join_slack is true without linkedin_url", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+    const res = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        body: {
+          email: "nolinkedin@example.org",
+          first_name: "NoLink",
+          join_slack: true,
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid" });
+    expect(resend.emails).toHaveLength(0);
+  });
+
+  it("persists full Hero quest payload including company, website, linkedin, role, and region with password_hash NULL", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+    const res = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        body: {
+          email: "hero-founder@example.org",
+          first_name: "Ada",
+          last_name: "Lovelace",
+          company: "Analytical Engines",
+          website_url: "analytical.example",
+          linkedin_url: "linkedin.com/in/ada-lovelace",
+          place_type: "colorado",
+          colorado_region: "helios-mesa",
+          role: "founder",
+          source_channel: "hero_quest",
+          newsletter_opt_in: false,
+          join_slack: true,
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, status: "accepted" });
+    // Slack invite email only; /account/ verification links ship with Card C4.
+    expect(resend.emails).toHaveLength(1);
+
+    const row = await env.DB.prepare(
+      "SELECT display_name, company, role, region, website_url, linkedin_url, password_hash FROM community_members WHERE email = 'hero-founder@example.org'",
+    ).first<{
+      display_name: string;
+      company: string;
+      role: string;
+      region: string;
+      website_url: string;
+      linkedin_url: string;
+      password_hash: string | null;
+    }>();
+    expect(row).toMatchObject({
+      display_name: "Ada Lovelace",
+      company: "Analytical Engines",
+      role: "founder",
+      region: "helios-mesa",
+      website_url: "https://analytical.example/",
+      linkedin_url: "https://linkedin.com/in/ada-lovelace",
+      password_hash: null,
+    });
+
+    const source = await env.DB.prepare(
+      "SELECT ms.source_channel FROM member_sources ms JOIN community_members cm ON cm.id = ms.member_id WHERE cm.email = 'hero-founder@example.org'",
+    ).first<{ source_channel: string }>();
+    expect(source?.source_channel).toBe("hero_quest");
+  });
+
+  it("supports no-JS application/x-www-form-urlencoded POST on /api/community/join with 303 redirect and honeypot", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+
+    const validBody = new URLSearchParams({
+      email: "nojs@example.org",
+      first_name: "No",
+      last_name: "Script",
+      place_type: "us_state",
+      us_state: "CA",
+      role: "operator",
+      consent_code_of_conduct: "true",
+      consent_terms: "true",
+      consent_privacy: "true",
+      "cf-turnstile-response": "ok-token",
+    });
+    const okRes = await handleCommunityJoin(
+      new Request("https://coloradostartups.org/api/community/join", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Origin: "https://coloradostartups.org",
+        },
+        body: validBody.toString(),
+      }),
+      env,
+    );
+    expect(okRes.status).toBe(303);
+    expect(okRes.headers.get("Location")).toBe("https://coloradostartups.org/?join=ok");
+    const saved = await env.DB.prepare("SELECT region, role FROM community_members WHERE email = 'nojs@example.org'").first<{
+      region: string;
+      role: string;
+    }>();
+    expect(saved).toEqual({ region: "us:CA", role: "operator" });
+
+    // Invalid form post redirects cleanly to ?join_error=invalid.
+    const badRes = await handleCommunityJoin(
+      new Request("https://coloradostartups.org/api/community/join", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Origin: "https://coloradostartups.org",
+        },
+        body: new URLSearchParams({ email: "bad@example.org", first_name: "Bad" }).toString(),
+      }),
+      env,
+    );
+    expect(badRes.status).toBe(303);
+    expect(badRes.headers.get("Location")).toBe("https://coloradostartups.org/?join_error=invalid");
+
+    // Honeypot redirects cleanly without storing row.
+    const hpRes = await handleCommunityJoin(
+      new Request("https://coloradostartups.org/api/community/join", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Origin: "https://coloradostartups.org",
+        },
+        body: new URLSearchParams({
+          email: "bot@example.org",
+          first_name: "Bot",
+          website_hp: "spam.example",
+        }).toString(),
+      }),
+      env,
+    );
+    expect(hpRes.status).toBe(303);
+    expect(hpRes.headers.get("Location")).toBe("https://coloradostartups.org/?join=ok");
+    const botRow = await env.DB.prepare("SELECT id FROM community_members WHERE email = 'bot@example.org'").first();
+    expect(botRow).toBeNull();
   });
 });

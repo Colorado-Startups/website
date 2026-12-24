@@ -14,6 +14,8 @@ interface Props {
   posterStyle?: "cutout" | "medallion";
   posterMode?: "img" | "css";
   inlinePanel?: boolean;
+  hideDefaultActions?: boolean;
+  dialogWide?: boolean;
   dialogAvatarSrc?: string;
   dialogAvatarAlt: string;
   questTitle: string;
@@ -23,6 +25,7 @@ interface Props {
   questReward: string;
   ctaHref?: string;
   ctaLabel?: string;
+  actorAttrs?: Record<string, string>;
   plateHint?: string;
   disclosure: string;
   prop?: NpcPropId;
@@ -41,6 +44,8 @@ const {
   posterStyle = "cutout",
   posterMode = "img",
   inlinePanel = false,
+  hideDefaultActions = false,
+  dialogWide = false,
   dialogAvatarSrc = posterSrc,
   dialogAvatarAlt,
   questTitle,
@@ -50,6 +55,7 @@ const {
   questReward,
   ctaHref = "/colympus/",
   ctaLabel = "Download Colympus",
+  actorAttrs,
   plateHint = "Quest: Download Colympus",
   disclosure,
   prop,
@@ -66,6 +72,13 @@ const safePosterSrc =
     : "";
 if (posterMode === "css" && !safePosterSrc) {
   throw new Error(`Invalid posterSrc for posterMode="css": ${posterSrc}`);
+}
+const safeDialogAvatarSrc =
+  posterMode === "css" && SAFE_POSTER_SRC_RE.test(dialogAvatarSrc) && !hasDotDotSegment(dialogAvatarSrc)
+    ? dialogAvatarSrc
+    : "";
+if (posterMode === "css" && !safeDialogAvatarSrc) {
+  throw new Error(`Invalid dialogAvatarSrc for posterMode="css": ${dialogAvatarSrc}`);
 }
 
 const id = instanceId ?? slug;
@@ -88,6 +101,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     data-npc-yaw={baseYaw}
     data-npc-camera-y={cameraY}
     data-npc-camera-z={cameraZ}
+    {...actorAttrs}
   >
     <span class="npc-stage__quest-mark" aria-hidden="true">
       <svg width="44" height="64" viewBox="0 0 44 64" fill="none" focusable="false">
@@ -160,7 +174,13 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     </div>
   )}
 
-  <dialog id={dialogId} class="npc-parchment" data-npc-dialog hidden aria-labelledby={titleId}>
+  <dialog
+    id={dialogId}
+    class:list={["npc-parchment", dialogWide && "npc-parchment--wide"]}
+    data-npc-dialog
+    hidden
+    aria-labelledby={titleId}
+  >
     <div class="npc-parchment__sheet">
       <svg class="npc-parchment__circuit npc-parchment__circuit--tl" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
         <path d="M4 76V18L18 4h58M14 54V26l12-12h28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
@@ -176,14 +196,23 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
       <div class="npc-parchment__head">
         <div class="npc-parchment__seal" aria-hidden="true">!</div>
         <div class="npc-parchment__avatar">
-          <img
-            src={dialogAvatarSrc}
-            alt={dialogAvatarAlt}
-            loading="lazy"
-            decoding="async"
-            width="64"
-            height="64"
-          />
+          {posterMode === "css" ? (
+            <span
+              class="npc-parchment__avatar-css"
+              style={`--npc-dialog-avatar-url: url("${safeDialogAvatarSrc}")`}
+              role="img"
+              aria-label={dialogAvatarAlt}
+            ></span>
+          ) : (
+            <img
+              src={dialogAvatarSrc}
+              alt={dialogAvatarAlt}
+              loading="lazy"
+              decoding="async"
+              width="64"
+              height="64"
+            />
+          )}
         </div>
         <div class="npc-parchment__meta">
           <p class="npc-parchment__badge">{questBadge}</p>
@@ -215,8 +244,12 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
 
       <div class="npc-parchment__foot">
         <div class="npc-parchment__buttons">
-          <a class="btn btn--gold npc-parchment__accept" href={ctaHref}>{ctaLabel}</a>
-          <button type="button" class="btn btn--quiet npc-parchment__decline" data-npc-close>Decline</button>
+          {!hideDefaultActions && (
+            <a class="btn btn--gold npc-parchment__accept" href={ctaHref}>{ctaLabel}</a>
+          )}
+          <button type="button" class="btn btn--quiet npc-parchment__decline" data-npc-close>
+            {hideDefaultActions ? "Close" : "Decline"}
+          </button>
         </div>
         <p class="npc-parchment__disclosure">{disclosure}</p>
       </div>
@@ -446,6 +479,10 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     overflow: auto;
   }
 
+  .npc-parchment--wide {
+    max-inline-size: min(42rem, calc(100vw - 2rem));
+  }
+
   .npc-parchment[hidden] {
     display: none;
   }
@@ -546,6 +583,15 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     block-size: 100%;
     object-fit: cover;
     object-position: right top;
+  }
+
+  .npc-parchment__avatar-css {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    background-image: var(--npc-dialog-avatar-url);
+    background-size: cover;
+    background-position: center;
   }
 
   .npc-parchment__meta {

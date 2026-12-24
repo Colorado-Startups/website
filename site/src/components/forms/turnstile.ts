@@ -38,9 +38,12 @@ export const HELD_MESSAGE = "Checking you are a person. One moment.";
 
 export interface TurnstileApi {
   render(container: HTMLElement, options: Record<string, unknown>): string | undefined;
+  reset?(widgetId?: string): void;
 }
 
 type TurnstileWindow = Window & { turnstile?: TurnstileApi };
+
+const formInstances = new WeakMap<HTMLFormElement, FormTurnstile>();
 
 let loading: Promise<TurnstileApi> | null = null;
 
@@ -62,6 +65,8 @@ export function loadTurnstile(win: TurnstileWindow = window): Promise<TurnstileA
 
 class FormTurnstile {
   private state: "idle" | "loading" | "ready" | "failed" = "idle";
+  private api: TurnstileApi | null = null;
+  private widgetId: string | undefined;
   // True after an error or timeout until the next token, so a submit in that
   // window sends at once instead of waiting on a challenge that may not rerun.
   private errored = false;
@@ -114,6 +119,8 @@ class FormTurnstile {
           // callback will ever fire for it, so treat anything but a widget id
           // as a throw.
           if (typeof widget !== "string" || widget === "") throw new Error("turnstile did not render");
+          this.api = api;
+          this.widgetId = widget;
           this.state = "ready";
         } catch {
           this.fail();
@@ -176,6 +183,19 @@ class FormTurnstile {
     if (!field.value) field.value = token;
   }
 
+  public reset(): void {
+    const field = this.tokenField();
+    if (field) field.value = "";
+    this.errored = false;
+    if (this.api?.reset && this.widgetId) {
+      try {
+        this.api.reset(this.widgetId);
+      } catch {
+        // Ignore widget reset errors; token field is already cleared.
+      }
+    }
+  }
+
   private readonly onSubmit = (event: SubmitEvent): void => {
     if (event.defaultPrevented || this.hasToken()) return;
     if (this.state === "failed" || this.errored) return;
@@ -196,6 +216,13 @@ class FormTurnstile {
 export function initLazyTurnstile(doc: Document, load: () => Promise<TurnstileApi> = () => loadTurnstile()): void {
   for (const box of doc.querySelectorAll<HTMLElement>(".cf-turnstile[data-turnstile-lazy]")) {
     const form = box.closest("form");
-    if (form && box.dataset.sitekey) new FormTurnstile(form, box, load);
+    if (form && box.dataset.sitekey) {
+      formInstances.set(form, new FormTurnstile(form, box, load));
+    }
   }
+}
+
+/** Clears the single-use token and resets the Turnstile widget so a failed AJAX submit can retry. */
+export function resetFormTurnstile(form: HTMLFormElement): void {
+  formInstances.get(form)?.reset();
 }

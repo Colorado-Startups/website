@@ -82,11 +82,14 @@ describe("home page", () => {
     expect(home.querySelector('meta[name="description"]')?.getAttribute("content")?.startsWith(DESCRIPTOR)).toBe(true);
   });
 
-  // Board #13 Card #1: Download Colympus leads the hero, followed by compact
-  // links to Founders Guild, Slack, and the LinkedIn Group.
-  it("offers Download Colympus first, then Founders Guild, Slack, and the LinkedIn Group", () => {
-    const hrefs = [...main.querySelectorAll(".hero a.btn")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/colympus/", WAYS_IN.discourse, WAYS_IN.slack, WAYS_IN["linkedin-group"]]);
+  // Board #13 Card C2: Gameia's full-size 3D Join Colorado Startups Community
+  // quest replaces the legacy Hero buttons/links.
+  it("offers Gameia's Join Colorado Startups Community quest form in the hero", () => {
+    expect(main.querySelector('.hero [data-character-npc="gameia"][data-npc-instance="home-hero"]')).not.toBeNull();
+    const cta = main.querySelector(".hero [data-hero-quest-open]");
+    expect(text(cta)).toBe("Join Colorado Startups Community");
+    const form = main.querySelector('.hero form[data-community-join-form][action="/api/community/join"]');
+    expect(form).not.toBeNull();
   });
 
   it("draws the statewide map, with lazy 3D trigger and no static MapLibre script", () => {

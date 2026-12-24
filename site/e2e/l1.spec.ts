@@ -34,10 +34,17 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// One click on "Join the Slack" opens the on-site /join/slack/ page, and the
-// legacy /slack/ and /join/ short links 301 there.
-test("the home page's Join the Slack opens /join/slack/, and _redirects 301s /slack/ there", async ({ page }) => {
+// One click on the homepage Hero button opens Gameia's quest dialog, and
+// /community/'s "Join the Slack" opens /join/slack/ (legacy /slack/ 301s there).
+test("the home hero opens Gameia's quest dialog, /community/ links to /join/slack/, and _redirects 301s /slack/ there", async ({ page }) => {
   await page.goto("/");
+  const cta = page.locator("main .hero [data-hero-quest-open]");
+  await expect(cta).toHaveText("Join Colorado Startups Community");
+  await cta.click();
+  await expect(page.locator("#npc-quest-dialog-home-hero")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/community/");
   const join = page.locator("main").getByRole("link", { name: "Join the Slack" }).first();
   await expect(join).toHaveAttribute("href", "/join/slack/");
   const rules = readFileSync(new URL("../dist/_redirects", import.meta.url), "utf8");

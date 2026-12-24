@@ -321,7 +321,15 @@ export function initCharacterNpcs(
         return;
       }
       event.preventDefault();
-      lastTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+      const returnId = dialog.dataset.npcReturnFocus;
+      delete dialog.dataset.npcReturnFocus;
+      const external = returnId ? dialog.ownerDocument.getElementById(returnId) : null;
+      lastTrigger =
+        external instanceof HTMLElement
+          ? external
+          : event.currentTarget instanceof HTMLElement
+            ? event.currentTarget
+            : null;
       triggerCelebrate();
       openDialog(dialog);
     };
