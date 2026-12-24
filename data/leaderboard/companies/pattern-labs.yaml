@@ -1,13 +1,13 @@
 id: pattern-labs
-name: "Pattern Labs"
-website: "https://patternlabs.ai"
-hq_city: "Erie"
-sector: "Logistics and mobility"
-description: "Builds fleet software and robots that automate ground operations at airports. Baggage and cargo movement is one example."
+name: Pattern Labs
+website: https://patternlabs.ai
+hq_city: Erie
+sector: Logistics and mobility
+description: Builds fleet software and robots that automate ground operations at airports. Baggage and cargo movement is one example.
 sources:
-  - "https://patternlabs.ai"
+  - https://patternlabs.ai
 corridor: photon-mountain
-address: "3000 Airport Drive, Erie, Colorado 80516"
+address: 3000 Airport Drive, Erie, Colorado 80516
 lat: 40.005452
 lon: -105.051088
-geo_source: "https://www.patternlabs.ai/"
+geo_source: https://www.patternlabs.ai/

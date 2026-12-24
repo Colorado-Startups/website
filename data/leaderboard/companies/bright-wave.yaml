@@ -1,13 +1,13 @@
 id: bright-wave
-name: "Bright Wave"
-website: "https://brightwaveneuro.com"
-hq_city: "Colorado Springs"
-sector: "Health care"
-description: "Provides neurofeedback brain training and counseling. It serves children and adults, in person and online."
+name: Bright Wave
+website: https://brightwaveneuro.com
+hq_city: Colorado Springs
+sector: Health care
+description: Provides neurofeedback brain training and counseling. It serves children and adults, in person and online.
 sources:
-  - "https://brightwaveneuro.com"
+  - https://brightwaveneuro.com
 corridor: space-peak
-address: "15455 Gleneagle Drive Suite 210, Colorado Springs, Colorado 80921"
+address: 15455 Gleneagle Drive Suite 210, Colorado Springs, Colorado 80921
 lat: 39.05564
 lon: -104.824186
-geo_source: "https://brightwaveneuro.com/"
+geo_source: https://brightwaveneuro.com/

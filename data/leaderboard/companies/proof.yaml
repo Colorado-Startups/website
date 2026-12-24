@@ -1,15 +1,15 @@
 id: proof
-name: "Proof"
-website: "https://www.proofserve.com"
-hq_city: "Denver"
+name: Proof
+website: https://www.proofserve.com
+hq_city: Denver
 founded_year: 2017
-sector: "Software"
-description: "Provides software for law firms to order and track service of legal documents. The software works through a network of process servers."
+sector: Software
+description: Provides software for law firms to order and track service of legal documents. The software works through a network of process servers.
 sources:
-  - "https://www.proofserve.com/about"
-  - "https://proofserve.com"
+  - https://www.proofserve.com/about
+  - https://proofserve.com
 corridor: genome-basin
-address: "1800 Gaylord Street, Denver, Colorado 80206"
+address: 1800 Gaylord Street, Denver, Colorado 80206
 lat: 39.744861
 lon: -104.960927
-geo_source: "https://www.proofserve.com/"
+geo_source: https://www.proofserve.com/

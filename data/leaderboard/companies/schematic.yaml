@@ -1,13 +1,13 @@
 id: schematic
-name: "Schematic"
-website: "https://schematichq.com"
-hq_city: "Boulder"
-sector: "Software"
-description: "Sells billing software that handles metering, pricing and feature access. It is for software companies and their product teams."
+name: Schematic
+website: https://schematichq.com
+hq_city: Boulder
+sector: Software
+description: Sells billing software that handles metering, pricing and feature access. It is for software companies and their product teams.
 sources:
-  - "https://schematichq.com/privacy"
+  - https://schematichq.com/privacy
 corridor: photon-mountain
-address: "1012 Hawthorn Ave, Boulder, Colorado 80304"
+address: 1012 Hawthorn Ave, Boulder, Colorado 80304
 lat: 40.034939
 lon: -105.28411
-geo_source: "https://schematichq.com/privacy"
+geo_source: https://schematichq.com/privacy

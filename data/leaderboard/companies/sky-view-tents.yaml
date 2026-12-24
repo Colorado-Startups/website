@@ -1,13 +1,13 @@
 id: sky-view-tents
-name: "Sky View Tents"
-website: "https://skyviewtents.com"
-hq_city: "Buena Vista"
-sector: "Consumer and retail"
-description: "Makes camping tents with a clear roof for stargazing."
+name: Sky View Tents
+website: https://skyviewtents.com
+hq_city: Buena Vista
+sector: Consumer and retail
+description: Makes camping tents with a clear roof for stargazing.
 sources:
-  - "https://skyviewtents.com"
+  - https://skyviewtents.com
 corridor: elsewhere
-address: "109 Cottonwood Ave, Buena Vista, Colorado 81211"
+address: 109 Cottonwood Ave, Buena Vista, Colorado 81211
 lat: 38.840216
 lon: -106.132476
-geo_source: "https://skyviewtents.com/"
+geo_source: https://skyviewtents.com/

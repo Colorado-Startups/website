@@ -1,14 +1,14 @@
 id: credible-data
-name: "Credible Data"
-website: "https://www.credibledata.com/"
-hq_city: "Boulder"
-sector: "AI and data"
-description: "Makes an analytics engine that stores what business data means. Dashboards, apps and AI agents then give consistent answers."
+name: Credible Data
+website: https://www.credibledata.com/
+hq_city: Boulder
+sector: AI and data
+description: Makes an analytics engine that stores what business data means. Dashboards, apps and AI agents then give consistent answers.
 sources:
-  - "https://www.credibledata.com/about"
-  - "https://www.credibledata.com/"
+  - https://www.credibledata.com/about
+  - https://www.credibledata.com/
 corridor: photon-mountain
-address: "1007 Pearl Street, Suite 220, Boulder, Colorado 80302"
+address: 1007 Pearl Street, Suite 220, Boulder, Colorado 80302
 lat: 40.017439
 lon: -105.282477
-geo_source: "https://www.credibledata.com/privacy"
+geo_source: https://www.credibledata.com/privacy

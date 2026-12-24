@@ -1,14 +1,14 @@
 id: engine
-name: "Engine"
-website: "https://www.engine.com"
-hq_city: "Denver"
-sector: "Travel, hospitality and events"
-description: "Runs a business travel platform. Companies use it to book hotels, flights and cars, set travel policy and manage spend."
+name: Engine
+website: https://www.engine.com
+hq_city: Denver
+sector: Travel, hospitality and events
+description: Runs a business travel platform. Companies use it to book hotels, flights and cars, set travel policy and manage spend.
 sources:
-  - "https://engine.com/company-news/hotel-engine-denver-tech-employer"
-  - "https://engine.com/company-news/hotel-engine-rebrands-to-engine-adds-new-services"
+  - https://engine.com/company-news/hotel-engine-denver-tech-employer
+  - https://engine.com/company-news/hotel-engine-rebrands-to-engine-adds-new-services
 corridor: photon-mountain
-address: "1601 Wewatta St STE 250, Denver, Colorado 80202"
+address: 1601 Wewatta St STE 250, Denver, Colorado 80202
 lat: 39.753275
 lon: -105.002579
-geo_source: "https://engine.com/"
+geo_source: https://engine.com/

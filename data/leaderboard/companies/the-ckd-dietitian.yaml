@@ -1,13 +1,13 @@
 id: the-ckd-dietitian
-name: "The CKD Dietitian"
-website: "https://theckddietitian.com"
-hq_city: "Colorado Springs"
-sector: "Health care"
-description: "Offers kidney-focused nutrition counseling, courses and guides. They are for people managing chronic kidney disease."
+name: The CKD Dietitian
+website: https://theckddietitian.com
+hq_city: Colorado Springs
+sector: Health care
+description: Offers kidney-focused nutrition counseling, courses and guides. They are for people managing chronic kidney disease.
 sources:
-  - "https://theckddietitian.com"
+  - https://theckddietitian.com
 corridor: space-peak
-address: "7750 N Union Blvd suite 204, Colorado Springs, Colorado 80920"
+address: 7750 N Union Blvd suite 204, Colorado Springs, Colorado 80920
 lat: 38.945131
 lon: -104.774223
-geo_source: "https://theckddietitian.com/"
+geo_source: https://theckddietitian.com/

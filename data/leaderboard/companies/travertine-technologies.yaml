@@ -1,15 +1,15 @@
 id: travertine-technologies
-name: "Travertine Technologies"
-website: "https://travertinetech.com"
-hq_city: "Boulder"
+name: Travertine Technologies
+website: https://travertinetech.com
+hq_city: Boulder
 founded_year: 2022
-sector: "Materials and manufacturing"
-description: "Develops electrochemical processes for phosphate ore. Its processes turn the ore into purified phosphoric acid and cement materials, not landfilled waste."
+sector: Materials and manufacturing
+description: Develops electrochemical processes for phosphate ore. Its processes turn the ore into purified phosphoric acid and cement materials, not landfilled waste.
 sources:
-  - "https://travertinetech.com/about/"
-  - "https://www.prweb.com/releases/travertine-selected-by-arianne-for-partnership-on-next-gen-phosphate-technology-302607632.html"
+  - https://travertinetech.com/about/
+  - https://www.prweb.com/releases/travertine-selected-by-arianne-for-partnership-on-next-gen-phosphate-technology-302607632.html
 corridor: photon-mountain
-address: "5311 Western Ave, Suite 100, Boulder, Colorado 80301"
+address: 5311 Western Ave, Suite 100, Boulder, Colorado 80301
 lat: 40.017477
 lon: -105.229796
-geo_source: "https://travertinetech.com/"
+geo_source: https://travertinetech.com/

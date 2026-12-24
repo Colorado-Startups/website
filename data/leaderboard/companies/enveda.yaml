@@ -1,14 +1,14 @@
 id: enveda
-name: "Enveda"
-website: "https://enveda.com/"
-hq_city: "Boulder"
+name: Enveda
+website: https://enveda.com/
+hq_city: Boulder
 founded_year: 2019
-sector: "Life sciences"
-description: "Finds new medicines in natural compounds with machine learning and mass spectrometry. The goal is to treat inflammatory and immune diseases."
+sector: Life sciences
+description: Finds new medicines in natural compounds with machine learning and mass spectrometry. The goal is to treat inflammatory and immune diseases.
 sources:
-  - "https://enveda.com/"
+  - https://enveda.com/
 corridor: photon-mountain
-address: "5700 Flatiron Parkway, Boulder, Colorado 80301"
+address: 5700 Flatiron Parkway, Boulder, Colorado 80301
 lat: 40.022949
 lon: -105.22132
-geo_source: "https://enveda.com/"
+geo_source: https://enveda.com/

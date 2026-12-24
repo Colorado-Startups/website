@@ -1,15 +1,15 @@
 id: tynt-technologies
-name: "Tynt Technologies"
-website: "https://www.tynt.io/"
-hq_city: "Boulder"
+name: Tynt Technologies
+website: https://www.tynt.io/
+hq_city: Boulder
 founded_year: 2020
-sector: "Materials and manufacturing"
-description: "Makes thin switchable tinting films that darken on demand. They are for smart eyewear and building glass."
+sector: Materials and manufacturing
+description: Makes thin switchable tinting films that darken on demand. They are for smart eyewear and building glass.
 sources:
-  - "https://www.tynt.io/about"
-  - "https://www.tynt.io/"
+  - https://www.tynt.io/about
+  - https://www.tynt.io/
 corridor: photon-mountain
-address: "1855 S. 57th Court, Suite 110, Boulder, Colorado 80301"
+address: 1855 S. 57th Court, Suite 110, Boulder, Colorado 80301
 lat: 40.019338
 lon: -105.220857
-geo_source: "https://www.sec.gov/Archives/edgar/data/0001878540/000187854025000003/0001878540-25-000003-index.html"
+geo_source: https://www.sec.gov/Archives/edgar/data/0001878540/000187854025000003/0001878540-25-000003-index.html

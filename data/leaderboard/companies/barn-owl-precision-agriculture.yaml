@@ -1,14 +1,14 @@
 id: barn-owl-precision-agriculture
-name: "Barn Owl Precision Agriculture"
-website: "https://barnowlag.com/"
-hq_city: "La Junta"
-sector: "Food and beverage"
-description: "Builds autonomous nano-tractors that weed and spray. They are made for small and midsize farms and aim to cut costs and chemical use."
+name: Barn Owl Precision Agriculture
+website: https://barnowlag.com/
+hq_city: La Junta
+sector: Food and beverage
+description: Builds autonomous nano-tractors that weed and spray. They are made for small and midsize farms and aim to cut costs and chemical use.
 sources:
-  - "https://barnowlag.com/contact"
-  - "https://barnowlag.com/"
+  - https://barnowlag.com/contact
+  - https://barnowlag.com/
 corridor: elsewhere
-address: "220 Santa Fe Ave, La Junta, Colorado 81050"
+address: 220 Santa Fe Ave, La Junta, Colorado 81050
 lat: 37.98671
 lon: -103.544551
-geo_source: "https://www.sec.gov/Archives/edgar/data/1977710/000197771026000004/primary_doc.xml"
+geo_source: https://www.sec.gov/Archives/edgar/data/1977710/000197771026000004/primary_doc.xml

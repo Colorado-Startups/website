@@ -1,13 +1,13 @@
 id: exum-instruments
-name: "Exum Instruments"
-website: "https://www.exuminstruments.com/"
-hq_city: "Denver"
-sector: "Hardware and robotics"
-description: "Makes a desktop mass spectrometer for manufacturers and labs. It analyzes what elements make up solid materials."
+name: Exum Instruments
+website: https://www.exuminstruments.com/
+hq_city: Denver
+sector: Hardware and robotics
+description: Makes a desktop mass spectrometer for manufacturers and labs. It analyzes what elements make up solid materials.
 sources:
-  - "https://www.exuminstruments.com/contact"
+  - https://www.exuminstruments.com/contact
 corridor: genome-basin
-address: "747 Sheridan Blvd, Unit 9A, Denver, Colorado 80214"
+address: 747 Sheridan Blvd, Unit 9A, Denver, Colorado 80214
 lat: 39.728369
 lon: -105.053326
-geo_source: "https://www.exuminstruments.com/"
+geo_source: https://www.exuminstruments.com/
