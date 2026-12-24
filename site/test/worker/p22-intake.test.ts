@@ -1048,18 +1048,21 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
 
   it("filterPublicFanFavorites enforces N >= 5, score bounds, and top-public gating", () => {
     const base = {
-      target_type: "investor" as const,
       weighted_score: 4.5,
       criteria_averages: { founder_friendliness: 4.5 },
       updated_at: "2026-12-10T00:00:00Z",
     };
     const filtered = filterPublicFanFavorites([
-      { ...base, target_id: "too-few", ratings_count: 4, bayesian_score: 4.8 },
-      { ...base, target_id: "zero-score", ratings_count: 6, bayesian_score: 0 },
-      { ...base, target_id: "caution", ratings_count: 6, bayesian_score: 2.2 },
-      { ...base, target_id: "qualified-min", ratings_count: 5, bayesian_score: 3.9 },
+      { ...base, target_type: "investor" as const, target_id: "too-few", ratings_count: 4, bayesian_score: 4.8 },
+      { ...base, target_type: "investor" as const, target_id: "zero-score", ratings_count: 6, bayesian_score: 0 },
+      { ...base, target_type: "investor" as const, target_id: "caution", ratings_count: 6, bayesian_score: 2.2 },
+      { ...base, target_type: "investor" as const, target_id: "qualified-min", ratings_count: 5, bayesian_score: 3.9 },
+      { ...base, target_type: "startup" as const, target_id: "startup-too-few", ratings_count: 4, bayesian_score: 4.8 },
+      { ...base, target_type: "startup" as const, target_id: "startup-zero-score", ratings_count: 10, bayesian_score: 0 },
+      { ...base, target_type: "startup" as const, target_id: "startup-caution", ratings_count: 10, bayesian_score: 2.2 },
+      { ...base, target_type: "startup" as const, target_id: "startup-qualified-min", ratings_count: 5, bayesian_score: 3.9 },
     ]);
-    expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min"]);
+    expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min", "startup-qualified-min"]);
   });
 
   it("wires live D1 startup and sponsor ratings into /mcp/ascendus and /mcp/sponsorus", async () => {

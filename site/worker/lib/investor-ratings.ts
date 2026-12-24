@@ -88,9 +88,6 @@ export function filterPublicFanFavorites(
   mode: InvestorVisibilityMode = DEFAULT_INVESTOR_VISIBILITY_MODE,
 ): FanFavoriteAggregate[] {
   return favorites.filter((f) => {
-    if (f.target_type === "startup") {
-      return f.ratings_count >= BAYESIAN_MIN_RATINGS;
-    }
     if (f.ratings_count < INVESTOR_RATING_MIN_PUBLIC || f.bayesian_score < FAN_RATING_MIN || f.bayesian_score > FAN_RATING_MAX) {
       return false;
     }

@@ -1,7 +1,7 @@
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { leaderbeardMcpHandler } from "../../../worker/mcp/keepers";
+import { keeperMcpHandler, leaderbeardMcpHandler } from "../../../worker/mcp/keepers";
 
 const BASE = "https://coloradostartups.org";
 const HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
@@ -176,14 +176,34 @@ describe("/mcp/<keeper>", () => {
   });
 
   it("returns unified N>=5 collecting quorum for Ascendus fan_favorites when empty", async () => {
-    const res = await SELF.fetch(`${BASE}/mcp/ascendus`, {
-      method: "POST",
-      headers: HEADERS,
-      body: rpc("tools/call", { name: "fan_favorites", arguments: {} }),
-    });
+    const handler = keeperMcpHandler(
+      "ascendus",
+      {
+        resources: [],
+        companies: [],
+        events: [],
+        guides: [],
+        regions: [],
+        investors: [],
+        sponsors: [],
+        mentors: [],
+        perks: [],
+        fanFavorites: [],
+      },
+      BASE,
+    );
+    const res = await handler.fetch(
+      new Request(`${BASE}/mcp/ascendus`, {
+        method: "POST",
+        headers: HEADERS,
+        body: rpc("tools/call", { name: "fan_favorites", arguments: {} }),
+      }),
+    );
     expect(res.status).toBe(200);
     const { result } = await rpcBody(res);
     const body = JSON.parse(result.content[0].text);
+    expect(body.status).toBe("collecting");
+    expect(body.entries).toEqual([]);
     expect(body.minimum_public_ratings).toBe(5);
     expect(body.minimum_verified_ratings).toBe(5);
     expect(body.bayesian_m).toBe(10);
