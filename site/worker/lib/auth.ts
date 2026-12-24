@@ -41,11 +41,14 @@ export const VALID_QUEST_IDS = [
   "explore_events",
   "join_linkedin_group",
   "connect_mcp",
+  "claim_certification",
+  "claim_profile",
   "karma_startups",
   "karma_investors",
   "karma_sponsors",
   "karma_mentors",
   "karma_contributors",
+  "karma_economic_development",
   "founders_guild_apply",
 ] as const;
 
