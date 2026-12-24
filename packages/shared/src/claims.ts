@@ -192,7 +192,26 @@ const MULTI_PART_TLDS = new Set([
   "co.in",
   "co.za",
   "colorado.gov",
+  "co.us",
+  "state.co.us",
+  "k12.co.us",
 ]);
+
+const SHARED_TENANT_SUFFIXES = [
+  ".edu",
+  ".github.io",
+  ".substack.com",
+  ".notion.site",
+] as const;
+
+function isSharedTenantHost(host: string): boolean {
+  return SHARED_TENANT_SUFFIXES.some((suffix) => host.endsWith(suffix));
+}
+
+function isRootDomainHost(host: string): boolean {
+  const key = domainKeyForHost(host);
+  return key !== null && host === key;
+}
 
 function normalizeHost(rawHost: string): string {
   let host = rawHost.trim().toLowerCase();
@@ -242,21 +261,33 @@ export function matchesOrgEmailDomain(memberEmail: string, entityWebsiteUrl: str
   if (!emailDomain || isConsumerEmailDomain(memberEmail)) return false;
 
   let siteHost: string;
+  let sitePathname: string;
   try {
     const parsed = new URL(entityWebsiteUrl);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
     siteHost = normalizeHost(parsed.hostname);
+    sitePathname = parsed.pathname.replace(/\/+$/, "");
   } catch {
     return false;
   }
 
-  // Exact match or same conservative domainKey (keeps *.colorado.gov distinct by agency).
+  // Never auto-verify shared academic/multi-tenant hosts or path-scoped program listings
+  // (for example colorado.edu/dcvf/ vs colorado.edu/catalyzecu/).
+  if (isSharedTenantHost(siteHost) || isSharedTenantHost(emailDomain)) return false;
+  if (sitePathname.length > 0) return false;
+
+  // Exact normalized host equality always passes for non-shared root/subdomain sites.
   if (emailDomain === siteHost) return true;
+
+  // Only allow root-domain fallback when the listed entity itself lives at the bare root
+  // domain (excluding *.colorado.gov and *.co.us). Subdomain chapters like
+  // coloradosprings.score.org vs denver.score.org must match exactly.
   const emailKey = domainKeyForHost(emailDomain);
   const siteKey = domainKeyForHost(siteHost);
-  if (!emailKey || !siteKey) return false;
-  if (emailKey === siteKey && !siteKey.endsWith(".colorado.gov")) return true;
-  return false;
+  if (!emailKey || !siteKey || emailKey !== siteKey) return false;
+  if (!isRootDomainHost(siteHost)) return false;
+  if (siteKey.endsWith(".colorado.gov") || siteKey.endsWith(".co.us")) return false;
+  return true;
 }
 
 const optionalHttpsText = z
@@ -329,20 +360,18 @@ export const ClaimPatchSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("request_edit"),
     claim_id: z.string().trim().min(1).max(80),
-    payload: z.object({
-      display_name: z.string().trim().min(1).max(160).optional(),
-      website_url: optionalHttpsText,
-      linkedin_url: optionalLinkedInText,
-      description: z.string().trim().max(220).optional(),
-      hq_city: z.string().trim().max(80).optional(),
-      note: z.string().trim().max(500).optional(),
-    }),
+    payload: z
+      .object({
+        display_name: z.string().trim().min(1).max(160).optional(),
+        website_url: optionalHttpsText,
+        linkedin_url: optionalLinkedInText,
+        description: z.string().trim().max(220).optional(),
+        hq_city: z.string().trim().max(80).optional(),
+        note: z.string().trim().max(500).optional(),
+      })
+      .refine((p) => Object.values(p).some((v) => v !== undefined && v !== null && v !== ""), {
+        message: "At least one edit field is required",
+      }),
   }),
 ]);
 export type ClaimPatchInput = z.infer<typeof ClaimPatchSchema>;
-
-export const ClaimDisputeSchema = z.object({
-  claim_id: z.string().trim().min(1).max(80),
-  reason: z.string().trim().min(10).max(500),
-});
-export type ClaimDisputeInput = z.infer<typeof ClaimDisputeSchema>;

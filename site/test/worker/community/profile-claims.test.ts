@@ -133,13 +133,18 @@ describe("unified profile claims & Steward Certification", () => {
     await clearClaimTables();
   });
 
-  it("domainKeyForHost and matchesOrgEmailDomain protect consumer webmail and .colorado.gov agencies", () => {
+  it("domainKeyForHost and matchesOrgEmailDomain protect consumer webmail, subdomains, shared hosts, and .colorado.gov/.co.us", () => {
     expect(domainKeyForHost("www.acmecolorado.example.")).toBe("acmecolorado.example");
     expect(domainKeyForHost("sbdc.colorado.gov")).toBe("sbdc.colorado.gov");
+    expect(domainKeyForHost("foo.co.us")).toBe("foo.co.us");
     expect(matchesOrgEmailDomain("founder@acmecolorado.example", "https://www.acmecolorado.example/")).toBe(true);
     expect(matchesOrgEmailDomain("founder@gmail.com", "https://gmail.com")).toBe(false);
     expect(matchesOrgEmailDomain("agent@oedit.colorado.gov", "https://sbdc.colorado.gov/")).toBe(false);
     expect(matchesOrgEmailDomain("agent@sbdc.colorado.gov", "https://sbdc.colorado.gov/")).toBe(true);
+    expect(matchesOrgEmailDomain("rep@denver.score.org", "https://coloradosprings.score.org/")).toBe(false);
+    expect(matchesOrgEmailDomain("rep@coloradosprings.score.org", "https://coloradosprings.score.org/")).toBe(true);
+    expect(matchesOrgEmailDomain("student@colorado.edu", "https://www.colorado.edu/dcvf/")).toBe(false);
+    expect(matchesOrgEmailDomain("user@foo.co.us", "https://bar.co.us/")).toBe(false);
   });
 
   it("requires verified email and 5/5 Steward Certification without leaking answer key", async () => {
@@ -344,7 +349,16 @@ describe("unified profile claims & Steward Certification", () => {
     expect("member_id" in pubJson.verified_claims[0]!).toBe(false);
     expect("email" in pubJson.verified_claims[0]!).toBe(false);
 
-    // 6. Edit request on verified claim works
+    // 6. Empty edit request rejected; valid edit request succeeds
+    const emptyEditRes = await handleClaims(
+      makeReq("/api/claims", "PATCH", {
+        cookie: founder.cookie,
+        body: { action: "request_edit", claim_id: orgClaimJson.claim.id, payload: {} },
+      }),
+      testEnv,
+    );
+    expect(emptyEditRes.status).toBe(400);
+
     const editRes = await handleClaims(
       makeReq("/api/claims", "PATCH", {
         cookie: founder.cookie,
@@ -358,15 +372,42 @@ describe("unified profile claims & Steward Certification", () => {
     );
     expect(editRes.status).toBe(201);
 
-    // 7. Account export includes certifications and profile_claims
+    // 7. Account export includes certifications, profile_claims, and profile_claim_edits
     const expRes = await handleExport(makeReq("/api/account/export", "GET", { cookie: founder.cookie }), testEnv);
     expect(expRes.status).toBe(200);
     const expJson = (await expRes.json()) as {
       certifications: unknown[];
       profile_claims: unknown[];
+      profile_claim_edits: unknown[];
     };
     expect(expJson.certifications.length).toBe(1);
     expect(expJson.profile_claims.length).toBe(1);
+    expect(expJson.profile_claim_edits.length).toBe(1);
+
+    // 7b. Unclaim allows clean re-claim without permanent 409 lock
+    const unclaimRes = await handleClaims(
+      makeReq("/api/claims", "PATCH", {
+        cookie: founder.cookie,
+        body: { action: "unclaim", claim_id: orgClaimJson.claim.id },
+      }),
+      testEnv,
+    );
+    expect(unclaimRes.status).toBe(200);
+    const reclaimRes = await handleClaims(
+      makeReq("/api/claims", "POST", {
+        cookie: founder.cookie,
+        body: {
+          directory_type: "startup",
+          entity_kind: "organization",
+          target_id: "acme-colorado",
+          display_name: "Acme Colorado",
+          role_title: "CEO",
+          attested: true,
+        },
+      }),
+      testEnv,
+    );
+    expect(reclaimRes.status).toBe(201);
 
     // 8. Account deletion cascades claims & certifications
     const delRes = await handleDelete(

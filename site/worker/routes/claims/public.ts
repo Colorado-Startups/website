@@ -24,7 +24,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     }
     if ((typeParam as ClaimDirectoryType) === "startuper") {
       // Personal startuper IDs are internal member UUIDs; never list them publicly.
-      return json({ verified_claims: [] }, 200);
+      return json({ verified_claims: [] }, 200, { "Cache-Control": "public, max-age=60" });
     }
     rows = await env.DB.prepare(
       `SELECT directory_type, target_id, verified_at
