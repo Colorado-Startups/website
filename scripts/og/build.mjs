@@ -177,9 +177,12 @@ function overlay(card, font, portraitLeft, caption) {
   const T = CARD_TEXT;
   const maxWidth = (portraitLeft ?? CARD.width) - left - 48;
   const titleLines = wrapText(card.title, maxWidth, measure(font, T.title), 2);
-  const at = textLayout(titleLines.length, Boolean(caption));
+  const captionLines = caption ? wrapText(caption, maxWidth, measure(font, T.small), 2) : [];
+  const at = textLayout(titleLines.length, captionLines.length > 0);
   const title = titleLines.map((line, i) => textPath(font, line, T.title, left, at.title[i])).join("");
-  const note = caption ? textPath(font, caption, T.small, left, at.caption) : "";
+  const note = captionLines
+    .map((line, i) => textPath(font, line, T.small, left, at.caption + i * Math.round(T.small * 1.35)))
+    .join("");
   // The fade is an ellipse centered on the text block, so every glyph sits on
   // a navy veil that keeps white text legible on bright sky (nothing darker than navy, #147).
   const fade =
@@ -195,7 +198,7 @@ function overlay(card, font, portraitLeft, caption) {
   ${textEl(font, title, T.title, BRAND.white)}
   ${note ? textEl(font, note, T.small, BRAND.white) : ""}
 </svg>`;
-  return { svg, lines: [...titleLines, ...(caption ? [caption] : [])] };
+  return { svg, lines: [...titleLines, ...captionLines] };
 }
 
 async function buildCard(card, font) {

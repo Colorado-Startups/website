@@ -243,6 +243,17 @@ describe("keeper disclosure on cards (L17, hard constraint 10)", () => {
     expect(disclosureProblem(card, ["Dispatches"])).toMatch(/does not say "Hero Agent"/);
     expect(disclosureProblem(card, ["Dispatches by our AI-powered Hero Agent and…"])).toMatch(/cut short/);
   });
+
+  it("wraps keeper and avatar captions cleanly inside maxWidth without ellipsis", () => {
+    // Use a conservative 0.62 * fontSize character-width bound matching Aileron Regular proportions.
+    const approxWidth = (text: string) => text.length * 26 * 0.62;
+    const keeperLines = wrapText(DISCLOSURE_CAPTION, 576, approxWidth, 2);
+    const avatarLines = wrapText(AVATAR_DISCLOSURE_CAPTION, 490, approxWidth, 2);
+    expect(keeperLines.length).toBeLessThanOrEqual(2);
+    expect(avatarLines.length).toBeLessThanOrEqual(2);
+    expect(disclosureProblem({ id: "agents", art: "brand/communitas" }, ["Hero Agents", ...keeperLines])).toBeNull();
+    expect(disclosureProblem({ id: "linken-app", art: "avatars/linken" }, ["Linken App", ...avatarLines])).toBeNull();
+  });
 });
 
 describe("textLayout (brand composition)", () => {
