@@ -4,27 +4,26 @@
 // Runs CSRF check, rate limit, Turnstile verification, consent check,
 // append-only suppression check, D1 member upsert (separate from
 // founders_waitlist), guarded Resend Contacts sync (RESEND_FREE_CONTACT_CAP = 950),
-// optional Slack invite email, optional email verification when a password is
-// set, and completes the join_community quest.
-// Never logs emails, names, passwords, tokens, URLs, or Slack invite URLs.
+// optional Slack invite email, and completes the join_community quest.
+// Account credentials (password + magic-link claim to /account/) ship with
+// Board #13 Card C4 so unverified submissions never set passwords or send
+// links to a missing page.
+// Never logs emails, names, tokens, URLs, or Slack invite URLs.
 
 import {
   COMMUNITY_CONSENT_VERSION,
   checkSameOriginCsrf,
-  createAuthToken,
-  hashPassword,
   isEmailSuppressed,
   isValidEmail,
   normalizeEmail,
   readJsonCapped,
 } from "../lib/auth";
-import { FIELD_LIMITS, SITE_ORIGIN } from "../lib/config";
+import { FIELD_LIMITS } from "../lib/config";
 import { errText } from "../lib/errors";
 import { type FormError, json, readFormCapped, redirect } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import {
   buildSlackInviteEmail,
-  buildVerifyEmail,
   isSafeSlackInviteUrl,
   sendResendEmail,
   syncResendContactGuarded,
@@ -152,17 +151,10 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return respondError(request, isForm, 403, "verification");
   }
 
-  const rawPassword = data.password && data.password.length > 0 ? data.password : null;
-  if (rawPassword && !env.PASSWORD_PEPPER) {
-    return respondError(request, isForm, 503, "unavailable");
-  }
-
   const now = new Date();
   const nowIso = now.toISOString();
   const suppressed = await isEmailSuppressed(env.DB, email);
   const wantNewsletter = data.newsletter_opt_in === true && !suppressed;
-  const passwordHash =
-    rawPassword && env.PASSWORD_PEPPER ? await hashPassword(rawPassword, env.PASSWORD_PEPPER) : null;
 
   let memberId: string;
   try {
@@ -181,11 +173,10 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       env.DB.prepare(
         `INSERT INTO community_members
            (id, email, password_hash, display_name, company, role, region, website_url, linkedin_url, consent_terms_at, consent_privacy_at, consent_version, resend_sync_status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         memberId,
         email,
-        passwordHash,
         displayName,
         company,
         role,
@@ -243,23 +234,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       to: email,
       ...inviteEmail,
     });
-  }
-
-  // Send verification link only when the member set an optional password during
-  // onboarding, keeping passwordless join email counts unchanged.
-  if (passwordHash && !suppressed && env.RESEND_API_KEY) {
-    try {
-      const verify = await createAuthToken(env.DB, memberId, "verify_email", undefined, now);
-      const verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
-      const verifyEmail = buildVerifyEmail(verifyUrl, displayName);
-      await sendResendEmail(env.RESEND_API_KEY, {
-        from: env.RESEND_FROM,
-        to: email,
-        ...verifyEmail,
-      });
-    } catch (err) {
-      console.error("community join verify email failed:", errText(err));
-    }
   }
 
   return respondSuccess(request, isForm);

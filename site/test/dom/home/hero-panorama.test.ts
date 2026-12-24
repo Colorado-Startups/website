@@ -61,7 +61,6 @@ describe("sunlit panoramic homepage hero", () => {
       "newsletter_opt_in",
       "join_slack",
       "linkedin_url",
-      "password",
       "consent_code_of_conduct",
       "consent_terms",
       "consent_privacy",

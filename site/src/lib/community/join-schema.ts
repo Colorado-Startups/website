@@ -7,13 +7,14 @@
 // URLs (LinkedIn and company website) are validated syntactically and stored
 // as text only. Nothing fetches, unfurls, or previews user-supplied URLs.
 
-import { APPLY_LIMITS, parseLinkedInLink, REGION_IDS } from "@cs/shared";
+import { APPLY_LIMITS, REGION_IDS } from "@cs/shared";
 import * as z from "zod";
 
 import { DESCRIBES_CHOICES, LINKEDIN_PATTERN } from "../../components/join/fields";
 import { singleLine } from "../../../worker/lib/validate";
+import { COMMUNITY_URL_MAX, normalizeLinkedInUrl, normalizeWebsiteUrl } from "./url-normalize";
 
-export { DESCRIBES_CHOICES, LINKEDIN_PATTERN };
+export { COMMUNITY_URL_MAX, DESCRIBES_CHOICES, LINKEDIN_PATTERN, normalizeLinkedInUrl, normalizeWebsiteUrl };
 
 export const COMMUNITY_JOIN_ENDPOINT = "/api/community/join";
 
@@ -117,41 +118,6 @@ const ROLE_IDS = DESCRIBES_CHOICES.map(([id]) => id) as unknown as [
   ...(typeof DESCRIBES_CHOICES)[number][0][],
 ];
 
-const HOSTNAME_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
-
-/**
- * Text-only normalizer for LinkedIn profile links.
- * Accepts linkedin.com or subdomains with a non-empty path, adding https://
- * when omitted. Never fetches or unfurls the URL.
- */
-export function normalizeLinkedInUrl(raw: string): string | null {
-  const cleaned = singleLine(raw);
-  if (!cleaned || cleaned.length > COMMUNITY_JOIN_LIMITS.link) return null;
-  return parseLinkedInLink(cleaned);
-}
-
-/**
- * Text-only normalizer for company websites.
- * Accepts http/https URLs (or bare domains, prepending https://) with a valid
- * dotted hostname and no embedded credentials. Never fetches or unfurls the URL.
- */
-export function normalizeWebsiteUrl(raw: string): string | null {
-  const cleaned = singleLine(raw);
-  if (!cleaned || cleaned.length > COMMUNITY_JOIN_LIMITS.link) return null;
-  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(cleaned) ? cleaned : `https://${cleaned}`;
-  let parsed: URL;
-  try {
-    parsed = new URL(candidate);
-  } catch {
-    return null;
-  }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-  if (parsed.username || parsed.password) return null;
-  if (!parsed.hostname || !HOSTNAME_RE.test(parsed.hostname)) return null;
-  const normalized = parsed.toString();
-  return normalized.length <= COMMUNITY_JOIN_LIMITS.link ? normalized : null;
-}
-
 export interface PlaceInput {
   place_type?: string | null;
   colorado_region?: string | null;
@@ -199,7 +165,6 @@ const baseCommunityJoinObject = z.object({
   country: optionalTrimmed(COMMUNITY_JOIN_LIMITS.country),
   region: optionalTrimmed(COMMUNITY_JOIN_LIMITS.region),
   role: z.enum(ROLE_IDS).optional(),
-  password: optionalTrimmed(COMMUNITY_JOIN_LIMITS.maxPassword),
   source_channel: optionalTrimmed(COMMUNITY_JOIN_LIMITS.sourceChannel),
   source_detail: optionalTrimmed(COMMUNITY_JOIN_LIMITS.sourceDetail),
   newsletter_opt_in: z.boolean().optional(),
@@ -269,14 +234,6 @@ function refineCommunityJoin(
       });
     }
   }
-
-  if (data.password && data.password.length > 0 && data.password.length < COMMUNITY_JOIN_LIMITS.minPassword) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["password"],
-      message: `Password must be at least ${COMMUNITY_JOIN_LIMITS.minPassword} characters.`,
-    });
-  }
 }
 
 /** Shared payload schema used by POST /api/community/join (backward compatible with minimal API callers). */
@@ -316,10 +273,6 @@ function optionalField(form: FormData, name: string): string | undefined {
  * validated by CommunityJoinPayloadSchema.
  */
 export function parseCommunityJoinFormData(form: FormData) {
-  const passwordRaw = form.get("password");
-  const password =
-    typeof passwordRaw === "string" && passwordRaw.length > 0 ? passwordRaw : undefined;
-
   const candidate = {
     email: optionalField(form, "email") ?? "",
     first_name: optionalField(form, "first_name") ?? "",
@@ -333,7 +286,6 @@ export function parseCommunityJoinFormData(form: FormData) {
     country: optionalField(form, "country"),
     region: optionalField(form, "region"),
     role: optionalField(form, "role"),
-    password,
     source_channel: optionalField(form, "source_channel"),
     source_detail: optionalField(form, "source_detail"),
     newsletter_opt_in: isTruthyCheckbox(form.get("newsletter_opt_in")),

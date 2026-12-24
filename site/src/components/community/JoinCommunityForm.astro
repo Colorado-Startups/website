@@ -224,39 +224,6 @@ import {
       </div>
     </fieldset>
 
-    <details class="cj-password-opt">
-      <summary>Optional: set an account password now (or use a 1-click email link after)</summary>
-      <div class="cj-field cj-password-opt__body">
-        <label for="cj-password">Account password</label>
-        <span class="cj-hint" id="cj-password-hint">
-          At least 10 characters. Leave blank to sign in later with a 1-click email link.
-        </span>
-        <div class="cj-password-row">
-          <input
-            id="cj-password"
-            name="password"
-            type="password"
-            minlength={COMMUNITY_JOIN_LIMITS.minPassword}
-            maxlength={COMMUNITY_JOIN_LIMITS.maxPassword}
-            autocomplete="new-password"
-            aria-describedby="cj-password-hint"
-            data-password-field
-            data-error="cj-password-err"
-          />
-          <button
-            type="button"
-            class="btn btn--quiet cj-pw-toggle"
-            aria-pressed="false"
-            aria-label="Show password"
-            data-toggle-password
-          >
-            Show
-          </button>
-        </div>
-        <p id="cj-password-err" class="cj-err" hidden></p>
-      </div>
-    </details>
-
     <fieldset class="cj__group">
       <legend>Agreements</legend>
       <div class="cj-check">
@@ -320,15 +287,15 @@ import {
 
   <div class="cj__success" data-join-success hidden tabindex="-1" role="status" aria-live="polite">
     <p class="cj__success-badge">Quest Complete</p>
-    <p class="cj__success-title">You are in the Colorado Startups community.</p>
+    <p class="cj__success-title">Your submission is received.</p>
     <p class="cj__success-text">
-      If you opted in to Slack, your invite link is on the way. Want instant access to manage your profile,
-      preferences, and quests?
+      New members who checked Join the Slack will get an invite link by email. Already joined earlier and still need
+      Slack? Use the{" "}
+      <a href="/join/slack/" {...joinAttrs("home-hero-success")}>Slack join page</a>.
     </p>
-    <button type="button" class="btn btn--secondary" data-send-magic-link>
-      Email me a 1-click sign-in &amp; setup link
-    </button>
-    <p class="cj-hint" data-magic-status role="status" aria-live="polite"></p>
+    <p class="cj-hint">
+      Keep this email handy to claim your account once the member portal opens.
+    </p>
   </div>
 </div>
 
@@ -491,40 +458,6 @@ import {
 
   .cj-err[hidden] {
     display: none;
-  }
-
-  .cj-password-opt {
-    border: var(--line-hair) dashed color-mix(in oklab, var(--c-border) 75%, transparent);
-    border-radius: var(--r-chisel);
-    background: color-mix(in oklab, var(--c-ground) 72%, transparent);
-    padding: var(--s-2) var(--s-3);
-  }
-
-  .cj-password-opt summary {
-    min-height: var(--size-tap);
-    display: flex;
-    align-items: center;
-    font-size: var(--t-step--1);
-    font-weight: 700;
-    color: var(--c-link);
-    cursor: pointer;
-  }
-
-  .cj-password-opt__body {
-    padding-top: var(--s-2);
-  }
-
-  .cj-password-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--s-2);
-    align-items: center;
-  }
-
-  .cj-pw-toggle {
-    min-height: var(--size-tap);
-    padding-inline: var(--s-3);
-    font-size: var(--t-step--1);
   }
 
   .cj-submit {

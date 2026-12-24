@@ -1065,7 +1065,7 @@ describe("unified community member backend", () => {
     expect(resend.emails).toHaveLength(0);
   });
 
-  it("persists full Hero quest payload including company, website, linkedin, role, region, and optional password verify email", async () => {
+  it("persists full Hero quest payload including company, website, linkedin, role, and region with password_hash NULL", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
     const res = await handleCommunityJoin(
@@ -1080,7 +1080,6 @@ describe("unified community member backend", () => {
           place_type: "colorado",
           colorado_region: "helios-mesa",
           role: "founder",
-          password: "StrongHeroPassword123!",
           source_channel: "hero_quest",
           newsletter_opt_in: false,
           join_slack: true,
@@ -1094,8 +1093,8 @@ describe("unified community member backend", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, status: "accepted" });
-    // Slack invite + verify_email sent when optional password was supplied.
-    expect(resend.emails).toHaveLength(2);
+    // Slack invite email only; /account/ verification links ship with Card C4.
+    expect(resend.emails).toHaveLength(1);
 
     const row = await env.DB.prepare(
       "SELECT display_name, company, role, region, website_url, linkedin_url, password_hash FROM community_members WHERE email = 'hero-founder@example.org'",
@@ -1115,8 +1114,8 @@ describe("unified community member backend", () => {
       region: "helios-mesa",
       website_url: "https://analytical.example/",
       linkedin_url: "https://linkedin.com/in/ada-lovelace",
+      password_hash: null,
     });
-    expect(row?.password_hash).toBeTruthy();
 
     const source = await env.DB.prepare(
       "SELECT ms.source_channel FROM member_sources ms JOIN community_members cm ON cm.id = ms.member_id WHERE cm.email = 'hero-founder@example.org'",

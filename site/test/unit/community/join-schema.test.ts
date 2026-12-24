@@ -38,6 +38,11 @@ describe("community join schema", () => {
     expect(normalizeLinkedInUrl("https://example.com/in/nope")).toBeNull();
     expect(normalizeLinkedInUrl("javascript:alert(1)")).toBeNull();
     expect(normalizeLinkedInUrl("https://linkedin.com/")).toBeNull();
+    // 295-char bare LinkedIn URL exceeds 300 chars once https:// is prepended.
+    const prefix = "linkedin.com/in/";
+    const bareLong = `${prefix}${"a".repeat(295 - prefix.length)}`;
+    expect(bareLong.length).toBe(295);
+    expect(normalizeLinkedInUrl(bareLong)).toBeNull();
   });
 
   it("validates and normalizes company website URLs text-only", () => {
@@ -87,7 +92,7 @@ describe("community join schema", () => {
     expect(slackWithLinkedin.success).toBe(true);
   });
 
-  it("enforces place sub-fields, role, and optional password bounds on HeroCommunityJoinSchema", () => {
+  it("enforces place sub-fields and role on HeroCommunityJoinSchema", () => {
     const validCo = HeroCommunityJoinSchema.safeParse({
       email: "ada@example.org",
       first_name: "Ada",
@@ -99,23 +104,20 @@ describe("community join schema", () => {
       website_url: "https://example.org",
       newsletter_opt_in: true,
       join_slack: false,
-      password: "correct-horse-battery-staple",
       ...BASE_CONSENT,
     });
     expect(validCo.success).toBe(true);
 
-    const shortPw = HeroCommunityJoinSchema.safeParse({
+    const missingCountry = HeroCommunityJoinSchema.safeParse({
       email: "ada@example.org",
       first_name: "Ada",
       last_name: "Lovelace",
       place_type: "international",
-      country: "United Kingdom",
       role: "operator",
-      password: "short",
       ...BASE_CONSENT,
     });
-    expect(shortPw.success).toBe(false);
-    expect(shortPw.error?.issues.map((i) => i.path[0])).toContain("password");
+    expect(missingCountry.success).toBe(false);
+    expect(missingCountry.error?.issues.map((i) => i.path[0])).toContain("country");
 
     const missingUsState = HeroCommunityJoinSchema.safeParse({
       email: "ada@example.org",
