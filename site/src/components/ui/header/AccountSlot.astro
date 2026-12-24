@@ -1,0 +1,76 @@
+---
+// Compact header slot for community member sign-in / account portal.
+// Progressive enhancement: ships a plain link to /login/; account-slot.ts
+// swaps the link to /account/ only when cs_logged_in=1 is present (0 Worker
+// calls for anonymous visitors).
+---
+
+<div class="account-slot" data-account-slot>
+  <a class="btn btn--stone account-slot__link" href="/login/" aria-label="Log in" title="Log in" data-account-link>
+    <svg class="account-slot__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+      <circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
+      <path d="M4.2 16.5a5.8 5.8 0 0 1 11.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+    </svg>
+    <span class="account-slot__label" data-account-label>Log in</span>
+  </a>
+</div>
+
+<script>
+  import { initAccountSlot } from "./account-slot";
+
+  const slot = document.querySelector("[data-account-slot]");
+  if (slot) initAccountSlot(slot);
+</script>
+
+<style>
+  .account-slot {
+    display: contents;
+  }
+  .account-slot__link {
+    padding-inline: var(--s-4);
+  }
+  .account-slot__icon {
+    flex: none;
+  }
+  @media (min-width: 1200px) {
+    .account-slot .account-slot__link {
+      min-height: var(--size-tap);
+      padding: 0 var(--s-2);
+      gap: 0.35rem;
+      background: var(--c-ground);
+      color: var(--c-text);
+      border: var(--line-hair) solid var(--c-border);
+      border-radius: var(--r-bevel-sm);
+      corner-shape: round;
+      box-shadow: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .account-slot .account-slot__link:hover {
+      background: var(--c-surface);
+      border-color: var(--c-text);
+      box-shadow: none;
+    }
+    .account-slot .account-slot__link:active {
+      background: var(--c-surface-2);
+      border-color: var(--c-text);
+      box-shadow: none;
+      translate: none;
+    }
+    .account-slot .account-slot__link[data-logged-in="true"] {
+      border-color: var(--c-accent-ledge);
+      background: color-mix(in oklab, var(--c-molten) 16%, var(--c-ground));
+    }
+    .account-slot .account-slot__link[data-logged-in="true"]:hover {
+      background: color-mix(in oklab, var(--c-molten) 28%, var(--c-ground));
+      border-color: var(--c-text);
+    }
+  }
+  @media (max-width: 1199px) {
+    .account-slot__link {
+      align-self: flex-start;
+    }
+  }
+</style>

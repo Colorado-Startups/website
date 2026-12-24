@@ -27,6 +27,7 @@ const SLOTS = [
   { name: "AskButton", step: "K1" },
   { name: "ConnectMcpButton", step: "MCP" },
   { name: "YourRegion", step: "W8" },
+  { name: "AccountSlot", step: "C4" },
 ];
 
 const header = read("SiteHeader.astro");
@@ -80,6 +81,24 @@ describe("header slots", () => {
     expect(mcp).not.toMatch(/<script[^>]*is:inline/);
   });
 
+  it("AccountSlot (C4) renders a progressive-enhancement Log in link with no inline script", () => {
+    const account = template(read("header/AccountSlot.astro"));
+    expect(account).toMatch(/<a class="btn btn--stone account-slot__link" href="\/login\/" aria-label="Log in" title="Log in" data-account-link>/);
+    expect(account).toContain('<span class="account-slot__label" data-account-label>Log in</span>');
+    expect(account).not.toMatch(/<script[^>]*is:inline/);
+  });
+
+  for (const [file, source] of [
+    ["header/AccountSlot.astro", () => template(read("header/AccountSlot.astro"))],
+    ["header/account-slot.ts", () => read("header/account-slot.ts")],
+  ] as const) {
+    it(`AccountSlot (C4): ${file} sends nothing`, () => {
+      const code = source();
+      expect(code.length).toBeGreaterThan(0);
+      expect(code).not.toMatch(SENDS);
+    });
+  }
+
   for (const { name, step } of SLOTS) {
     it(`${name} (${step}) is imported once and used once`, () => {
       const imports = header.match(new RegExp(`^import ${name} from "\\./header/${name}\\.astro";$`, "gm")) ?? [];
@@ -88,13 +107,14 @@ describe("header slots", () => {
     });
   }
 
-  it("sit in the nav after the links and before Download Colympus, Ask then Connect MCP then YourRegion", () => {
+  it("sit in the nav after the links and before Download Colympus, Ask then Connect MCP then YourRegion then AccountSlot", () => {
     const at = (needle: string) => header.indexOf(needle);
     expect(at("</ul>")).toBeGreaterThan(at('<nav id="site-nav"'));
     expect(at("<AskButton />")).toBeGreaterThan(at("</ul>"));
     expect(at("<ConnectMcpButton />")).toBeGreaterThan(at("<AskButton />"));
     expect(at("<YourRegion />")).toBeGreaterThan(at("<ConnectMcpButton />"));
-    expect(at('class="btn btn--gold cta"')).toBeGreaterThan(at("<YourRegion />"));
+    expect(at("<AccountSlot />")).toBeGreaterThan(at("<YourRegion />"));
+    expect(at('class="btn btn--gold cta"')).toBeGreaterThan(at("<AccountSlot />"));
   });
 
   it("leave the rest of the header markup exactly as before", () => {
@@ -105,6 +125,7 @@ describe("header slots", () => {
       .replace(/^ *<AskButton \/>\n/m, "")
       .replace(/^ *<ConnectMcpButton \/>\n/m, "")
       .replace(/^ *<YourRegion \/>\n/m, "")
+      .replace(/^ *<AccountSlot \/>\n/m, "")
       .replace(' {...joinAttrs("header")}', "");
     expect(createHash("sha256").update(withoutSlots).digest("hex")).toBe(MARKUP_BEFORE_S0);
   });
