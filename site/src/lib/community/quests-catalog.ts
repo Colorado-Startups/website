@@ -1,5 +1,5 @@
 // Catalog metadata for every quest ID in worker/lib/auth.ts VALID_QUEST_IDS.
-// Separates the 12 general community quests from the optional Founders Guild
+// Separates the 15 general community quests from the optional Founders Guild
 // badge so general community members never confuse the two.
 
 export type QuestGroup = "general" | "founders_guild";

@@ -109,11 +109,16 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
     const nowIso = new Date().toISOString();
     if (parsed.data.action === "unclaim") {
-      await env.DB.prepare(
-        "UPDATE profile_claims SET status = 'revoked', updated_at = ? WHERE id = ? AND member_id = ?",
+      const updated = await env.DB.prepare(
+        `UPDATE profile_claims
+         SET status = 'revoked', updated_at = ?
+         WHERE id = ? AND member_id = ? AND status IN ('pending', 'verified', 'disputed')`,
       )
         .bind(nowIso, existing.id, member.id)
         .run();
+      if ((updated.meta?.changes ?? 0) === 0) {
+        return json({ error: "not_found" }, 404);
+      }
       return json({ ok: true, claim_id: existing.id, status: "revoked" }, 200);
     }
 
@@ -129,6 +134,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       .bind(editId, existing.id, member.id, JSON.stringify(parsed.data.payload), nowIso)
       .run();
 
+    const targetLine =
+      existing.directory_type === "startuper" ? "personal-profile" : (existing.target_id ?? "unlisted");
     await notify(
       env.FORM_EMAIL,
       `Profile edit request: ${existing.directory_type}`,
@@ -136,7 +143,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         "A verified steward submitted a profile edit request.",
         "",
         `Directory: ${existing.directory_type}`,
-        `Target: ${existing.target_id ?? "unlisted"}`,
+        `Target: ${targetLine}`,
         `Edit row: profile_claim_edits.id = ${editId}`,
         "",
         "No personal contact details are included in this notice.",
@@ -195,13 +202,21 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     // All Tier 2 manual-review claims (webmail, unlisted org, individual angel/mentor) require LinkedIn text URL.
     return json({ error: "linkedin_required" }, 400);
   }
+  if (outcome.status === "disputed" && (!data.dispute_reason || data.dispute_reason.trim().length < 10)) {
+    return json({ error: "invalid" }, 400);
+  }
 
   const claimId = crypto.randomUUID();
   const nowIso = new Date().toISOString();
-  const verifiedAt = outcome.status === "verified" ? nowIso : null;
-  const disputeReason = outcome.status === "disputed" ? (data.dispute_reason ?? "Competing ownership claim") : null;
+  let finalStatus = outcome.status;
+  let finalMethod = outcome.verificationMethod;
+  const canonicalWebsite =
+    outcome.verificationMethod === "domain_match"
+      ? (listedEntity?.website ?? data.website_url ?? null)
+      : (data.website_url ?? listedEntity?.website ?? null);
+  const disputeReason = finalStatus === "disputed" ? (data.dispute_reason ?? "Competing ownership claim") : null;
 
-  try {
+  const insertClaim = async (status: string, method: string, verifiedAt: string | null, reason: string | null) => {
     const stmts: D1PreparedStatement[] = [
       env.DB.prepare(
         `INSERT INTO profile_claims
@@ -215,44 +230,84 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         data.entity_kind,
         targetId,
         data.display_name,
-        data.website_url ?? listedEntity?.website ?? null,
+        canonicalWebsite,
         data.linkedin_url ?? null,
         data.role_title,
-        outcome.status,
-        outcome.verificationMethod,
+        status,
+        method,
         CLAIM_CERT_VERSION,
         nowIso,
         verifiedAt,
-        disputeReason,
+        reason,
         nowIso,
         nowIso,
       ),
-      env.DB.prepare(
-        "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'claim_profile', ?)",
-      ).bind(member.id, nowIso),
     ];
-
-    await env.DB.batch(stmts);
-  } catch (err) {
-    if (/UNIQUE constraint/i.test(errText(err))) {
-      return json({ error: "conflict" }, 409);
+    if (status === "verified") {
+      stmts.push(
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'claim_profile', ?)",
+        ).bind(member.id, nowIso),
+      );
     }
-    console.error("profile claim insert failed:", errText(err));
-    return json({ error: "unavailable" }, 503);
+    await env.DB.batch(stmts);
+  };
+
+  try {
+    await insertClaim(finalStatus, finalMethod, finalStatus === "verified" ? nowIso : null, disputeReason);
+  } catch (err) {
+    const msg = errText(err);
+    if (/UNIQUE constraint/i.test(msg) && finalStatus === "verified" && data.directory_type !== "startuper" && targetId) {
+      // TOCTOU race guard: another member verified this target concurrently.
+      // Downgrade to disputed without overwriting the verified steward.
+      const racedWinner = await env.DB.prepare(
+        `SELECT 1 AS hit FROM profile_claims
+         WHERE directory_type = ? AND target_id = ? AND status = 'verified' AND member_id != ?
+         LIMIT 1`,
+      )
+        .bind(data.directory_type, targetId, member.id)
+        .first<{ hit: number }>();
+      if (racedWinner) {
+        finalStatus = "disputed";
+        finalMethod = "dispute_review";
+        try {
+          await insertClaim(
+            finalStatus,
+            finalMethod,
+            null,
+            data.dispute_reason ?? "Competing concurrent ownership claim",
+          );
+        } catch (retryErr) {
+          if (/UNIQUE constraint/i.test(errText(retryErr))) {
+            return json({ error: "conflict" }, 409);
+          }
+          console.error("profile claim dispute fallback failed:", errText(retryErr));
+          return json({ error: "unavailable" }, 503);
+        }
+      } else {
+        return json({ error: "conflict" }, 409);
+      }
+    } else if (/UNIQUE constraint/i.test(msg)) {
+      return json({ error: "conflict" }, 409);
+    } else {
+      console.error("profile claim insert failed:", msg);
+      return json({ error: "unavailable" }, 503);
+    }
   }
 
-  if (outcome.status === "pending" || outcome.status === "disputed") {
+  if (finalStatus === "pending" || finalStatus === "disputed") {
+    const noticeTarget = data.directory_type === "startuper" ? "personal-profile" : (targetId ?? "unlisted");
     await notify(
       env.FORM_EMAIL,
-      outcome.status === "disputed"
+      finalStatus === "disputed"
         ? `Disputed profile claim: ${data.directory_type}`
         : `Pending profile claim: ${data.directory_type}`,
       [
-        `A ${outcome.status} profile claim is waiting in D1.`,
+        `A ${finalStatus} profile claim is waiting in D1.`,
         "",
         `Directory: ${data.directory_type}`,
         `Entity kind: ${data.entity_kind}`,
-        `Target: ${targetId ?? "unlisted"}`,
+        `Target: ${noticeTarget}`,
         `Row: profile_claims.id = ${claimId}`,
         "",
         "No claimant email, name, or LinkedIn URL is included in this notice.",
@@ -268,9 +323,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     {
       ok: true,
       claim: created ? formatPublicClaim(created) : null,
-      status: outcome.status,
-      verification_method: outcome.verificationMethod,
+      status: finalStatus,
+      verification_method: finalMethod,
     },
-    outcome.status === "verified" ? 201 : 202,
+    finalStatus === "verified" ? 201 : 202,
   );
 }

@@ -11,7 +11,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return json({ error: "unauthorized" }, 401);
   }
 
-  const [prefs, sources, quests, sessions, tokens, suppressed, certifications, claims] = await Promise.all([
+  const [prefs, sources, quests, sessions, tokens, suppressed, certifications, claims, claimEdits] = await Promise.all([
     env.DB.prepare(
       "SELECT newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at FROM member_preferences WHERE member_id = ?",
     )
@@ -42,8 +42,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       "SELECT cert_version, score, passed, attested_at, created_at FROM member_certifications WHERE member_id = ? ORDER BY created_at DESC",
     )
       .bind(member.id)
-      .all()
-      .catch(() => ({ results: [] })),
+      .all(),
     env.DB.prepare(
       `SELECT id, directory_type, entity_kind, target_id, display_name, website_url, linkedin_url,
               role_title, status, verification_method, cert_version, attested_at, verified_at,
@@ -53,8 +52,15 @@ export async function handle(request: Request, env: Env): Promise<Response> {
        ORDER BY created_at DESC`,
     )
       .bind(member.id)
-      .all()
-      .catch(() => ({ results: [] })),
+      .all(),
+    env.DB.prepare(
+      `SELECT id, claim_id, payload_json, status, created_at, reviewed_at
+       FROM profile_claim_edits
+       WHERE member_id = ?
+       ORDER BY created_at DESC`,
+    )
+      .bind(member.id)
+      .all(),
   ]);
 
   const payload = {
@@ -72,6 +78,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     quests: quests.results ?? [],
     certifications: certifications.results ?? [],
     profile_claims: claims.results ?? [],
+    profile_claim_edits: claimEdits.results ?? [],
     sessions: sessions.results ?? [],
     auth_tokens: tokens.results ?? [],
     email_suppressed: suppressed,
