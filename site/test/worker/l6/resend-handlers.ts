@@ -19,11 +19,12 @@ export interface SeenResendEmail {
 }
 
 export function resendHandlers(
-  opts: { contactStatus?: number; emailStatus?: number; unsubscribeStatus?: number; network?: boolean } = {},
+  opts: { contactStatus?: number; emailStatus?: number; unsubscribeStatus?: number; deleteStatus?: number; network?: boolean } = {},
 ) {
   const contacts: SeenResendContact[] = [];
   const emails: SeenResendEmail[] = [];
   const unsubscribes: SeenResendContact[] = [];
+  const deletes: SeenResendContact[] = [];
 
   const reply = (status: number, okBody: Record<string, unknown>) =>
     status >= 400
@@ -51,6 +52,16 @@ export function resendHandlers(
       if (opts.network) return HttpResponse.error();
       return reply(opts.unsubscribeStatus ?? 200, { object: "contact", id: "cnt_test_1" });
     }),
+    http.delete("https://api.resend.com/contacts/:target", ({ request }) => {
+      deletes.push({
+        path: new URL(request.url).pathname,
+        auth: request.headers.get("Authorization"),
+        userAgent: request.headers.get("User-Agent"),
+        body: {},
+      });
+      if (opts.network) return HttpResponse.error();
+      return reply(opts.deleteStatus ?? 200, { object: "contact", id: "cnt_test_1", deleted: true });
+    }),
     http.post("https://api.resend.com/emails", async ({ request }) => {
       emails.push({
         path: new URL(request.url).pathname,
@@ -62,7 +73,7 @@ export function resendHandlers(
       return reply(opts.emailStatus ?? 200, { id: "em_test_1" });
     }),
   ];
-  return { handlers, contacts, emails, unsubscribes };
+  return { handlers, contacts, emails, unsubscribes, deletes };
 }
 
 export function turnstileHandler(success: boolean) {

@@ -1897,8 +1897,8 @@ describe("unified community member backend", () => {
       };
     };
 
-    // 1. Verified member changes email -> old email unsubscribed, resend_contact_id cleared,
-    //    new email stays pending, then opting out unsubscribes the new email and sets suppressed.
+    // 1. Verified opted-in member changes email -> old contact deleted, slot freed,
+    //    new email synced; subsequent opt-out unsubscribes new email and sets suppressed.
     const oldEmail = "verified-old@example.org";
     const newEmail = "verified-new@example.org";
     server.use(...resendHandlers().handlers);
@@ -1920,9 +1920,8 @@ describe("unified community member backend", () => {
       resendEnv,
     );
     expect(verifyRes.status).toBe(200);
-    expect(changeMock.unsubscribes).toHaveLength(1);
-    expect(changeMock.unsubscribes[0]?.path).toBe(`/contacts/${encodeURIComponent(oldEmail)}`);
-    expect(changeMock.unsubscribes[0]?.body).toEqual({ unsubscribed: true });
+    expect(changeMock.deletes).toHaveLength(1);
+    expect(changeMock.deletes[0]?.path).toBe(`/contacts/${encodeURIComponent(oldEmail)}`);
     expect(changeMock.contacts).toHaveLength(1);
     expect(changeMock.contacts[0]?.body).toEqual({
       email: newEmail,
@@ -1957,7 +1956,7 @@ describe("unified community member backend", () => {
       .first<{ resend_sync_status: string }>();
     expect(optedOut?.resend_sync_status).toBe("suppressed");
 
-    // 1b. Non-opted-in member clears resend_contact_id and leaves new email pending without subscribing.
+    // 1b. Non-opted-in member deletes old contact, clears resend_contact_id, leaves pending.
     const noOptOld = "noopt-old@example.org";
     const noOptNew = "noopt-new@example.org";
     server.use(...resendHandlers().handlers);
@@ -1978,7 +1977,8 @@ describe("unified community member backend", () => {
       resendEnv,
     );
     expect(noOptVerify.status).toBe(200);
-    expect(noOptMock.unsubscribes).toHaveLength(1);
+    expect(noOptMock.deletes).toHaveLength(1);
+    expect(noOptMock.deletes[0]?.path).toBe(`/contacts/${encodeURIComponent(noOptOld)}`);
     expect(noOptMock.contacts).toHaveLength(0);
     const noOptRow = await env.DB.prepare(
       "SELECT email, resend_contact_id, resend_synced, resend_sync_status FROM community_members WHERE id = ?",
@@ -1992,12 +1992,12 @@ describe("unified community member backend", () => {
       resend_sync_status: "pending",
     });
 
-    // 2. Transient Resend 500 on old-email unsubscribe retries once, still returns 200,
-    //    and leaves the new email's status as 'pending'.
+    // 2. Transient Resend DELETE 500 retries once, falls back to unsubscribe on old email,
+    //    returns 200, retains resend_synced=1 slot (does not POST new contact), and logs zero PII.
     const failOld = "fail-old@example.org";
     const failNew = "fail-new@example.org";
     server.use(...resendHandlers().handlers);
-    const { cookie: failCookie } = await signupMember(failOld, "ChangePassphrase123!");
+    const { cookie: failCookie } = await signupMember(failOld, "ChangePassphrase123!", { newsletter_opt_in: true });
     const failMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
       .bind(failOld)
       .first<{ id: string }>();
@@ -2007,27 +2007,35 @@ describe("unified community member backend", () => {
       .bind(new Date().toISOString(), failMember!.id)
       .run();
     const failLink = await requestEmailChange(failCookie!, failNew);
-    const failMock = resendHandlers({ unsubscribeStatus: 500 });
+    const failMock = resendHandlers({ deleteStatus: 500 });
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    server.use(...failMock.handlers);
-    const failVerifyRes = await handleVerify(
-      makeReq("/api/auth/verify", "POST", { body: failLink }),
-      resendEnv,
-    );
-    expect(failVerifyRes.status).toBe(200);
-    expect(failMock.unsubscribes).toHaveLength(2);
-    const failRow = await env.DB.prepare("SELECT email, resend_sync_status FROM community_members WHERE id = ?")
-      .bind(failMember!.id)
-      .first<{ email: string; resend_sync_status: string }>();
-    expect(failRow).toEqual({ email: failNew, resend_sync_status: "pending" });
-    const warnText = warnSpy.mock.calls.map((c) => c.join(" ")).join("\n");
-    expect(warnText).not.toContain(failOld);
-    expect(warnText).not.toContain(failNew);
-    warnSpy.mockRestore();
-    errSpy.mockRestore();
+    try {
+      server.use(...failMock.handlers);
+      const failVerifyRes = await handleVerify(
+        makeReq("/api/auth/verify", "POST", { body: failLink }),
+        resendEnv,
+      );
+      expect(failVerifyRes.status).toBe(200);
+      expect(failMock.deletes).toHaveLength(2);
+      expect(failMock.unsubscribes).toHaveLength(1);
+      expect(failMock.unsubscribes[0]?.path).toBe(`/contacts/${encodeURIComponent(failOld)}`);
+      expect(failMock.contacts).toHaveLength(0);
+      const failRow = await env.DB.prepare(
+        "SELECT email, resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+      )
+        .bind(failMember!.id)
+        .first<{ email: string; resend_synced: number; resend_sync_status: string }>();
+      expect(failRow).toEqual({ email: failNew, resend_synced: 1, resend_sync_status: "pending" });
+      const warnText = warnSpy.mock.calls.map((c) => c.join(" ")).join("\n");
+      expect(warnText).not.toContain(failOld);
+      expect(warnText).not.toContain(failNew);
+    } finally {
+      warnSpy.mockRestore();
+      errSpy.mockRestore();
+    }
 
-    // 3. Unverified previous email does NOT call Resend unsubscribe.
+    // 3. Unverified previous email calls neither delete nor unsubscribe.
     const unvOld = "unverified-old@example.org";
     const unvNew = "unverified-new@example.org";
     server.use(...resendHandlers().handlers);
@@ -2040,49 +2048,155 @@ describe("unified community member backend", () => {
       resendEnv,
     );
     expect(unvVerifyRes.status).toBe(200);
+    expect(unvMock.deletes).toHaveLength(0);
     expect(unvMock.unsubscribes).toHaveLength(0);
 
-    // 4. unsubscribeResendContact falls back to writing 'error' if its first status write rejects.
+    // 4. Concurrent opt-out during POST /contacts compensates by unsubscribing and never leaves 'synced'.
+    const raceEmail = "race-optout@example.org";
+    server.use(...resendHandlers().handlers);
+    const { cookie: raceCookie } = await signupMember(raceEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const raceMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(raceEmail)
+      .first<{ id: string }>();
+    await env.DB.prepare(
+      "UPDATE community_members SET email_verified_at = ?, resend_synced = 0, resend_sync_status = 'pending' WHERE id = ?",
+    )
+      .bind(new Date().toISOString(), raceMember!.id)
+      .run();
+
+    const { http, HttpResponse } = await import("msw");
+    let releaseCreate!: () => void;
+    let createStarted!: () => void;
+    const createStartedPromise = new Promise<void>((resolve) => { createStarted = resolve; });
+    const releaseCreatePromise = new Promise<void>((resolve) => { releaseCreate = resolve; });
+    const raceUnsubscribes: string[] = [];
+    server.use(
+      http.post("https://api.resend.com/contacts", async () => {
+        createStarted();
+        await releaseCreatePromise;
+        return HttpResponse.json({ object: "contact", id: "cnt_race_1" }, { status: 201 });
+      }),
+      http.patch("https://api.resend.com/contacts/:target", ({ request }) => {
+        raceUnsubscribes.push(new URL(request.url).pathname);
+        // Simulate 404 on the opt-out call before POST finishes, then 200 on compensation.
+        return raceUnsubscribes.length === 1
+          ? HttpResponse.json({ name: "not_found" }, { status: 404 })
+          : HttpResponse.json({ object: "contact", id: "cnt_race_1" }, { status: 200 });
+      }),
+    );
+
+    const syncPromise = syncResendContactGuarded(env.DB, resendEnv, {
+      memberId: raceMember!.id,
+      email: raceEmail,
+      optedIn: true,
+    });
+    await createStartedPromise;
+    const raceOptOutRes = await handlePreferences(
+      makeReq("/api/account/preferences", "PATCH", { cookie: raceCookie!, body: { newsletter_opt_in: false } }),
+      resendEnv,
+    );
+    expect(raceOptOutRes.status).toBe(200);
+    releaseCreate();
+    const raceStatus = await syncPromise;
+    expect(raceStatus).toBe("suppressed");
+    expect(raceUnsubscribes).toHaveLength(2);
+    expect(raceUnsubscribes[1]).toBe(`/contacts/${encodeURIComponent(raceEmail)}`);
+    const raceRow = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+      .bind(raceMember!.id)
+      .first<{ resend_sync_status: string }>();
+    expect(raceRow?.resend_sync_status).toBe("suppressed");
+
+    // 5. unsubscribeResendContact falls back to writing 'error' if its first status write rejects.
     const fbMock = resendHandlers({ unsubscribeStatus: 500 });
     const fbErrSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    server.use(...fbMock.handlers);
-    const { unsubscribeResendContact } = await import("../../../worker/lib/resend");
-    const realPrepare = env.DB.prepare.bind(env.DB);
-    let writeCalls = 0;
-    const flakyDb = {
-      prepare(sql: string) {
-        const stmt = realPrepare(sql);
-        if (sql.includes("UPDATE community_members SET resend_sync_status")) {
-          const origBind = stmt.bind.bind(stmt);
-          return {
-            bind(...args: unknown[]) {
-              const bound = origBind(...args);
-              return {
-                async run() {
-                  writeCalls += 1;
-                  if (writeCalls === 1) throw new Error("transient D1 write error");
-                  return bound.run();
-                },
-              };
-            },
-          } as unknown as D1PreparedStatement;
-        }
-        return stmt;
-      },
-    } as unknown as D1Database;
-    const fbMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
-      .bind(unvNew)
+    try {
+      server.use(...fbMock.handlers);
+      const { unsubscribeResendContact } = await import("../../../worker/lib/resend");
+      const realPrepare = env.DB.prepare.bind(env.DB);
+      let writeCalls = 0;
+      const flakyDb = {
+        prepare(sql: string) {
+          const stmt = realPrepare(sql);
+          if (sql.includes("UPDATE community_members SET resend_sync_status")) {
+            const origBind = stmt.bind.bind(stmt);
+            return {
+              bind(...args: unknown[]) {
+                const bound = origBind(...args);
+                return {
+                  async run() {
+                    writeCalls += 1;
+                    if (writeCalls === 1) throw new Error("transient D1 write error");
+                    return bound.run();
+                  },
+                };
+              },
+            } as unknown as D1PreparedStatement;
+          }
+          return stmt;
+        },
+      } as unknown as D1Database;
+      const fbMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+        .bind(unvNew)
+        .first<{ id: string }>();
+      const fbOutcome = await unsubscribeResendContact(flakyDb, resendEnv, {
+        memberId: fbMember!.id,
+        email: unvNew,
+      });
+      expect(fbOutcome).toBe("delivery");
+      expect(writeCalls).toBe(2);
+      const fbRow = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE email = ?")
+        .bind(unvNew)
+        .first<{ resend_sync_status: string }>();
+      expect(fbRow?.resend_sync_status).toBe("error");
+    } finally {
+      fbErrSpy.mockRestore();
+    }
+
+    // 6. Near-quota (RESEND_FREE_CONTACT_CAP = 950) verified email change swaps 1-for-1 when DELETE returns 200.
+    const quotaOld = "quota-old@example.org";
+    const quotaNew = "quota-new@example.org";
+    server.use(...resendHandlers().handlers);
+    const { cookie: quotaCookie } = await signupMember(quotaOld, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const quotaMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(quotaOld)
       .first<{ id: string }>();
-    const fbOutcome = await unsubscribeResendContact(flakyDb, resendEnv, {
-      memberId: fbMember!.id,
-      email: unvNew,
-    });
-    fbErrSpy.mockRestore();
-    expect(fbOutcome).toBe("delivery");
-    expect(writeCalls).toBe(2);
-    const fbRow = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE email = ?")
-      .bind(unvNew)
-      .first<{ resend_sync_status: string }>();
-    expect(fbRow?.resend_sync_status).toBe("error");
+    await env.DB.prepare(
+      "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE id = ?",
+    )
+      .bind(new Date().toISOString(), quotaMember!.id)
+      .run();
+    const existingSynced = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1")
+      .first<{ n: number }>();
+    const needed = RESEND_FREE_CONTACT_CAP - (existingSynced?.n ?? 0);
+    const nowIso = new Date().toISOString();
+    const stmts: D1PreparedStatement[] = [];
+    for (let i = 0; i < needed; i++) {
+      stmts.push(
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, 1, 'synced', ?, ?)",
+        ).bind(`quota-filler-${i}`, `qf-${i}@example.org`, nowIso, nowIso),
+      );
+      if (stmts.length === 100) await env.DB.batch(stmts.splice(0));
+    }
+    if (stmts.length > 0) await env.DB.batch(stmts);
+    const quotaLink = await requestEmailChange(quotaCookie!, quotaNew);
+    const quotaMock = resendHandlers();
+    server.use(...quotaMock.handlers);
+    const quotaRes = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: quotaLink }),
+      resendEnv,
+    );
+    expect(quotaRes.status).toBe(200);
+    expect(quotaMock.deletes).toHaveLength(1);
+    expect(quotaMock.contacts).toHaveLength(1);
+    const quotaRow = await env.DB.prepare(
+      "SELECT email, resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(quotaMember!.id)
+      .first<{ email: string; resend_synced: number; resend_sync_status: string }>();
+    expect(quotaRow).toEqual({ email: quotaNew, resend_synced: 1, resend_sync_status: "synced" });
+    const finalSyncedCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1")
+      .first<{ n: number }>();
+    expect(finalSyncedCount?.n).toBe(RESEND_FREE_CONTACT_CAP);
   });
 });

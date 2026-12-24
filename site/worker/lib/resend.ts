@@ -333,12 +333,65 @@ export async function syncResendContactGuarded(
     } catch {
       contactId = null;
     }
-    await db
+
+    // Re-check latest member email, preference, and suppression state after the
+    // provider call returns so a concurrent opt-out, email change, or account
+    // delete never leaves the just-created contact subscribed.
+    const latest = await db
       .prepare(
-        "UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced', resend_synced_at = ?, resend_contact_id = COALESCE(?, resend_contact_id), updated_at = ? WHERE id = ?",
+        `SELECT m.email, m.resend_sync_status, mp.newsletter_opt_in
+         FROM community_members m
+         LEFT JOIN member_preferences mp ON mp.member_id = m.id
+         WHERE m.id = ?`,
       )
-      .bind(nowIso, contactId, nowIso, input.memberId)
+      .bind(input.memberId)
+      .first<{ email: string; resend_sync_status: string; newsletter_opt_in: number | null }>();
+    const normalizedInput = normalizeContactEmail(input.email);
+    const latestSuppressed = !input.allowVerifiedReoptIn
+      ? Boolean(
+          await db
+            .prepare("SELECT 1 AS hit FROM email_suppressions WHERE email_sha256 = ?")
+            .bind(await emailSha256Hex(input.email))
+            .first<{ hit: number }>(),
+        )
+      : false;
+
+    if (!latest || normalizeContactEmail(latest.email) !== normalizedInput) {
+      const delOut = await deleteResendEmail(env, input.email);
+      if (delOut !== "ok" && delOut !== "skipped") {
+        await unsubscribeResendEmail(env, input.email);
+      }
+      return "suppressed";
+    }
+
+    if (latest.newsletter_opt_in === 0 || latest.resend_sync_status === "suppressed" || latestSuppressed) {
+      const comp = await unsubscribeResendEmail(env, input.email);
+      const nextStatus = comp === "ok" ? "suppressed" : "error";
+      await db
+        .prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = ?, updated_at = ? WHERE id = ?")
+        .bind(nextStatus, nowIso, input.memberId)
+        .run();
+      return nextStatus;
+    }
+
+    const finalUpdate = await db
+      .prepare(
+        `UPDATE community_members
+         SET resend_synced = 1, resend_sync_status = 'synced', resend_synced_at = ?,
+             resend_contact_id = COALESCE(?, resend_contact_id), updated_at = ?
+         WHERE id = ? AND LOWER(TRIM(email)) = ? AND resend_sync_status != 'suppressed'`,
+      )
+      .bind(nowIso, contactId, nowIso, input.memberId, normalizedInput)
       .run();
+    if ((finalUpdate.meta.changes ?? 0) === 0) {
+      const comp = await unsubscribeResendEmail(env, input.email);
+      const nextStatus = comp === "ok" ? "suppressed" : "error";
+      await db
+        .prepare("UPDATE community_members SET resend_sync_status = ?, updated_at = ? WHERE id = ?")
+        .bind(nextStatus, nowIso, input.memberId)
+        .run();
+      return nextStatus;
+    }
     return "synced";
   } catch (err) {
     console.error("resend contacts unreachable:", err instanceof Error ? err.name : "error");
@@ -385,6 +438,43 @@ export async function unsubscribeResendEmail(
 }
 
 /**
+ * Deletes an email address from Resend Global Contacts without modifying D1.
+ * Treats HTTP 404 as idempotent success. Logs only HTTP status or error name
+ * (no PII).
+ */
+export async function deleteResendEmail(
+  env: Pick<Env, "RESEND_API_KEY">,
+  email: string,
+): Promise<ResendOutcome | "skipped"> {
+  if (!env.RESEND_API_KEY) {
+    return "skipped";
+  }
+
+  const target = normalizeContactEmail(email);
+
+  try {
+    const res = await fetch(`${RESEND_API}/contacts/${encodeURIComponent(target)}`, {
+      method: "DELETE",
+      headers: resendHeaders(env.RESEND_API_KEY),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+    if (res.status === 404) {
+      return "ok";
+    }
+    const outcome = resendStatusOutcome(res.status);
+    if (outcome !== "ok") {
+      // Status only: never log email, contact ID, or response body.
+      console.error(`resend contact delete failed: HTTP ${res.status}`);
+      return outcome;
+    }
+    return "ok";
+  } catch (err) {
+    console.error("resend contact delete unreachable:", err instanceof Error ? err.name : "error");
+    return "delivery";
+  }
+}
+
+/**
  * Unsubscribes a community member in Resend Global Contacts by normalized
  * current email (never a potentially stale resend_contact_id after an email
  * change). Treats HTTP 404 as idempotent success. Persists 'suppressed' on
@@ -411,9 +501,6 @@ export async function unsubscribeResendContact(
 
   try {
     const outcome = await unsubscribeResendEmail(env, input.email);
-    if (outcome === "skipped") {
-      return "skipped";
-    }
     await markStatus(outcome === "ok" ? "suppressed" : "error");
     return outcome;
   } catch (err) {
