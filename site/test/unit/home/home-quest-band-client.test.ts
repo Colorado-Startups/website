@@ -132,7 +132,7 @@ describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => 
       cookie: "cs_logged_in=1",
     });
     expect(fetch401).toHaveBeenCalledTimes(1);
-    expect(res401).toEqual({ synced: [], failed: ["explore_resources", "explore_perks"] });
+    expect(res401).toEqual({ synced: [], failed: ["explore_resources", "explore_perks"], unauthorized: true });
     expect(readGuestQuests(store401)).toEqual(["explore_resources", "explore_perks"]);
 
     const store500 = makeMemoryStorage();

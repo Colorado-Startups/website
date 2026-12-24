@@ -2,6 +2,7 @@
 // Tab 3: Quests: general community quests completed and remaining, plus an
 // optional badge card linking to the separate Founders Guild.
 import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests-catalog";
+import { joinAttrs } from "../../lib/track-attrs";
 ---
 
 <section
@@ -57,6 +58,7 @@ import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests
                   href={quest.href}
                   target={quest.href.startsWith("https://") ? "_blank" : undefined}
                   rel={quest.href.startsWith("https://") ? "noopener noreferrer" : undefined}
+                  {...(quest.id === "join_linkedin_group" ? joinAttrs("account-quests", "linkedin-group") : {})}
                 >
                   Go to quest
                 </a>

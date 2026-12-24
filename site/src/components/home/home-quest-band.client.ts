@@ -191,11 +191,18 @@ export async function initHomeQuestBands(
   if (!hasLoggedInCookie(deps.cookie)) {
     hydrateFromGuestStorage();
   } else if (fetchFn) {
-    await syncGuestQuestsToAccount({
+    const syncRes = await syncGuestQuestsToAccount({
       storage: deps.storage,
       fetchImpl: fetchFn,
       cookie: deps.cookie,
     });
+    if (syncRes.unauthorized) {
+      if (deps.cookie === undefined) clearLoggedInCookie();
+      hydrateFromGuestStorage();
+      return () => {
+        for (const fn of cleanups) fn();
+      };
+    }
 
     let res: Response | null = null;
     try {

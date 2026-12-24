@@ -3,6 +3,7 @@
 // and Linken). Reuses CharacterNpcStage so shared webgl-pool.ts caps live WebGL
 // contexts at <= 2, reduced-motion falls back to lazy -256.webp medallions, and
 // guests track completions in localStorage with zero Worker calls until login.
+import { joinAttrs } from "../../../lib/track-attrs";
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
 import type { HomeQuestBandItem } from "../home-quest-bands";
 
@@ -12,6 +13,10 @@ interface Props {
 
 const { band } = Astro.props;
 const sectionClass = band.surface === "band" ? "section section--band hq-band" : "section section--lit hq-band";
+const trackProps = band.questId === "join_linkedin_group" ? joinAttrs("home-quest", "linkedin-group") : undefined;
+const externalAttrs = band.primaryExternal ? { target: "_blank", rel: "noopener noreferrer" } : undefined;
+const ctaAttrs =
+  trackProps || externalAttrs ? { ...trackProps, ...externalAttrs } : undefined;
 ---
 
 <section
@@ -43,6 +48,8 @@ const sectionClass = band.surface === "band" ? "section section--band hq-band" :
         questReward={band.questReward}
         ctaHref={band.primaryHref}
         ctaLabel={band.primaryLabel}
+        ctaAttrs={ctaAttrs}
+        actorAttrs={trackProps}
         plateHint={band.plateHint}
         disclosure={band.disclosure}
         baseYaw={band.baseYaw}
@@ -71,8 +78,7 @@ const sectionClass = band.surface === "band" ? "section section--band hq-band" :
         <a
           class="btn btn--gold"
           href={band.primaryHref}
-          target={band.primaryExternal ? "_blank" : undefined}
-          rel={band.primaryExternal ? "noopener noreferrer" : undefined}
+          {...ctaAttrs}
         >
           {band.primaryLabel}
         </a>

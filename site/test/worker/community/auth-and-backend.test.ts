@@ -609,7 +609,7 @@ describe("unified community member backend", () => {
     expect(logs).not.toContain("member951@example.org");
   });
 
-  it("syncs valid completed_quests on /api/community/join for new members and rejects invalid IDs", async () => {
+  it("syncs valid completed_quests on /api/community/join for new members and ignores invalid IDs", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
 

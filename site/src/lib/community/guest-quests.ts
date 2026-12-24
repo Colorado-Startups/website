@@ -116,7 +116,7 @@ export interface SyncGuestQuestsDeps {
 
 export async function syncGuestQuestsToAccount(
   deps: SyncGuestQuestsDeps = {},
-): Promise<{ synced: string[]; failed: string[] }> {
+): Promise<{ synced: string[]; failed: string[]; unauthorized?: boolean }> {
   const pending = readGuestQuests(deps.storage);
   if (pending.length === 0) return { synced: [], failed: [] };
 
@@ -130,6 +130,7 @@ export async function syncGuestQuestsToAccount(
   const synced: string[] = [];
   const dropIds: string[] = [];
   const failed: string[] = [];
+  let unauthorized = false;
 
   for (let i = 0; i < pending.length; i += 1) {
     const questId = pending[i]!;
@@ -152,6 +153,7 @@ export async function syncGuestQuestsToAccount(
     } else if (res.status === 400) {
       dropIds.push(questId);
     } else if (res.status === 401) {
+      unauthorized = true;
       failed.push(...pending.slice(i));
       break;
     } else {
@@ -163,5 +165,5 @@ export async function syncGuestQuestsToAccount(
     removeGuestQuests(dropIds, deps.storage);
   }
 
-  return { synced, failed };
+  return unauthorized ? { synced, failed, unauthorized: true } : { synced, failed };
 }
