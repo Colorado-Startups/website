@@ -3,7 +3,7 @@
 // hosts the 3D Resourzeus quest giver, dynamic Keeper Armory, neutral "Any other
 // app that speaks MCP" block, 5 Ask-your-AI rows, and the optional connect_mcp
 // quest claim card. Pins tool and prompt counts to worker/mcp/server.ts.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -21,6 +21,29 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
+  it("shows the Open State hero copy and 5 official platform logo pills", () => {
+    const hero = page.querySelector<HTMLElement>(".connect-hero__copy")!;
+    const heroText = hero.textContent?.replace(/\s+/g, " ").trim() ?? "";
+    expect(heroText).toContain(
+      "Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data.",
+    );
+    expect(heroText).toContain(
+      "If you would like to use your current AI platform, you can connect this website to it so it can interact with the various agents we have running on the website.",
+    );
+    expect(heroText).toContain("and any MCP-compatible AI app.");
+
+    const platforms = [...hero.querySelectorAll<HTMLElement>("[data-hero-platform]")];
+    const expectedIds = ["hermes", "zed", "opencode", "openhands", "devin"];
+    expect(platforms.map((p) => p.dataset.heroPlatform)).toEqual(expectedIds);
+    for (const el of platforms) {
+      const id = el.dataset.heroPlatform!;
+      expect(el.textContent?.trim().length).toBeGreaterThan(0);
+      const icon = el.querySelector<HTMLElement>(".connect-hero__platform-icon");
+      expect(icon?.getAttribute("style")).toContain(`--platform-icon: url("/art/clients/${id}.svg")`);
+      expect(existsSync(path.join(SITE_DIR, "public", "art", "clients", `${id}.svg`))).toBe(true);
+    }
+  });
+
   it("names all thirteen clients, open-source first, in two groups", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
       "hermes",
