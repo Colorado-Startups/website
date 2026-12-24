@@ -261,16 +261,21 @@ export function initCharacterNpcs(
     const trackTarget = npc.closest<HTMLElement>(".lp-hero") ?? npc;
     let lastTrigger: HTMLElement | null = null;
     let celebrateTimeout = 0;
-    let userPaused = false;
+    let userPaused = npc.dataset.npcPaused === "true";
+    if (userPaused && stage) pausedStages.add(stage);
 
     if (pauseBtn) {
       pauseButtons.push(pauseBtn);
       pauseBtn.hidden = reduceMotion;
+      if (userPaused) {
+        pauseBtn.setAttribute("aria-pressed", "true");
+        pauseBtn.textContent = "Resume motion";
+      }
     }
 
-    const handleTogglePause = () => {
+    const setUserPaused = (nextPaused: boolean) => {
       if (reduceMotion) return;
-      userPaused = !userPaused;
+      userPaused = nextPaused;
       if (userPaused) {
         npc.dataset.npcPaused = "true";
         pauseBtn?.setAttribute("aria-pressed", "true");
@@ -296,6 +301,15 @@ export function initCharacterNpcs(
           }
         }
       }
+    };
+
+    const handleTogglePause = () => {
+      setUserPaused(!userPaused);
+    };
+
+    const handleExternalPause = (event: Event) => {
+      const detail = (event as CustomEvent<{ paused?: boolean }>).detail;
+      if (typeof detail?.paused === "boolean") setUserPaused(detail.paused);
     };
 
     const triggerCelebrate = () => {
@@ -393,6 +407,7 @@ export function initCharacterNpcs(
     for (const btn of openButtons) btn.addEventListener("click", handleOpen);
     for (const btn of closeButtons) btn.addEventListener("click", handleClose);
     pauseBtn?.addEventListener("click", handleTogglePause);
+    npc.addEventListener("npc-stage:set-paused", handleExternalPause);
     if (dialog) {
       dialog.addEventListener("click", handleDialogClick);
       dialog.addEventListener("cancel", handleDialogCancel);
@@ -411,6 +426,7 @@ export function initCharacterNpcs(
       for (const btn of openButtons) btn.removeEventListener("click", handleOpen);
       for (const btn of closeButtons) btn.removeEventListener("click", handleClose);
       pauseBtn?.removeEventListener("click", handleTogglePause);
+      npc.removeEventListener("npc-stage:set-paused", handleExternalPause);
       if (dialog) {
         dialog.removeEventListener("click", handleDialogClick);
         dialog.removeEventListener("cancel", handleDialogCancel);

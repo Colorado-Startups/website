@@ -15,13 +15,12 @@ import AmbientClip from "../../media/AmbientClip.astro";
 
 <section class="hero" aria-labelledby="home-title">
   <div class="wrap">
-    <div class="hero__stage">
+    <div class="hero__stage" data-hero-stage>
       <AmbientClip
         clip="photonics"
         poster="/art/brand/boulder-1440.webp"
         posterMode="css"
         decorative
-        showToggle
         deferUntilIdle
         class="hero__backdrop"
       />
@@ -84,15 +83,31 @@ import AmbientClip from "../../media/AmbientClip.astro";
             plateHint="Quest: Join the Community"
             disclosure="Gameia is an AI agent. People moderate the Colorado Startups community."
             hideDefaultActions
+            hidePauseButton
             dialogWide
           >
             <JoinCommunityForm slot="quest-body" />
           </CharacterNpcStage>
         </div>
       </div>
+
+      <button
+        type="button"
+        class="hero__motion-toggle"
+        data-hero-motion-toggle
+        aria-pressed="false"
+        hidden
+      >
+        Pause motion
+      </button>
     </div>
   </div>
 </section>
+
+<script>
+  import { autoInitHeroMotion } from "../hero-motion.client";
+  autoInitHeroMotion();
+</script>
 
 <style>
   .hero {
@@ -117,8 +132,8 @@ import AmbientClip from "../../media/AmbientClip.astro";
     isolation: isolate;
   }
   /* Hide the raster backdrop below 47.5rem so mobile stays compact and the
-     Colorado map relief remains the LCP element. Keep the Pause/Play button in
-     the top-right corner so it never overlaps Gameia's nameplate or pause button. */
+     Colorado map relief remains the LCP element. Leave z-index auto so the
+     unified Pause motion button can stack above the veil and wind arcs. */
   .hero__stage > :global(.hero__backdrop) {
     display: none;
     background-image: none;
@@ -130,15 +145,44 @@ import AmbientClip from "../../media/AmbientClip.astro";
     background-size: cover;
     pointer-events: none;
   }
-  .hero__stage :global(.ambient-clip__toggle) {
+  .hero__motion-toggle {
+    position: relative;
     z-index: 4;
-    top: var(--s-3);
-    right: var(--s-3);
-    bottom: auto;
-    pointer-events: auto;
-    border: var(--line-hair) solid var(--c-border);
+    display: block;
+    margin: 0.25rem auto 0;
+    min-block-size: var(--size-tap);
+    padding: 0.25rem var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 75%, transparent);
+    border-radius: 999px;
     background: color-mix(in oklab, var(--c-ground) 92%, transparent);
     color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+  .hero__motion-toggle[hidden] {
+    display: none;
+  }
+  .hero__motion-toggle:hover {
+    border-color: var(--c-accent);
+    background: var(--c-surface);
+  }
+  .hero__motion-toggle[aria-pressed="true"] {
+    border-color: var(--c-link);
+    background: var(--c-surface-2);
+  }
+  .hero__motion-toggle:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__motion-toggle {
+      display: none;
+    }
   }
   .hero__veil {
     position: absolute;
@@ -184,8 +228,17 @@ import AmbientClip from "../../media/AmbientClip.astro";
       animation: hero-wind 3.6s ease-out 1 both;
     }
     .hero__arc--secondary {
-      stroke-dasharray: 180 34;
+      stroke-dasharray: 170 34;
       animation: hero-wind 4.4s ease-out 1 reverse both;
+    }
+    .hero__stage[data-hero-motion-init="true"] .hero__arc--primary {
+      animation: hero-wind 12s linear infinite;
+    }
+    .hero__stage[data-hero-motion-init="true"] .hero__arc--secondary {
+      animation: hero-wind 15s linear infinite reverse;
+    }
+    .hero__stage[data-hero-paused="true"] .hero__arc {
+      animation-play-state: paused;
     }
   }
   @keyframes hero-wind {
@@ -281,9 +334,6 @@ import AmbientClip from "../../media/AmbientClip.astro";
     width: 1.5rem;
     height: 2.1rem;
   }
-  .hero__npc :global(.npc-stage__pause) {
-    margin-top: 0.25rem;
-  }
   @media (min-width: 47.5rem) {
     .hero {
       padding-block: var(--s-2) var(--s-1);
@@ -306,7 +356,7 @@ import AmbientClip from "../../media/AmbientClip.astro";
       gap: var(--s-3);
     }
     .hero__npc {
-      padding-inline-end: 8.25rem;
+      padding-inline-end: 9.5rem;
     }
     .hero__content {
       gap: var(--s-2);
@@ -339,12 +389,11 @@ import AmbientClip from "../../media/AmbientClip.astro";
       font-size: 0.8125rem;
       padding: 0.2rem var(--s-2);
     }
-    .hero__npc :global(.npc-stage__pause) {
+    .hero__motion-toggle {
       position: absolute;
-      right: 0;
-      bottom: 0.25rem;
-      margin-top: 0;
-      white-space: nowrap;
+      right: var(--s-3);
+      bottom: var(--s-3);
+      margin: 0;
     }
     .hero__arcs {
       opacity: 0.9;

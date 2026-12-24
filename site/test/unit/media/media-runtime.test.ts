@@ -396,6 +396,46 @@ describe("initAmbientClips", () => {
     expect(fake.disconnect).toHaveBeenCalledTimes(1);
   });
 
+  it("supports ambient-clip:set-paused and respects data-clip-held set before init", async () => {
+    const preHeld = setupDom();
+    preHeld.container.dataset.clipHeld = "true";
+    const preFake = makeFakeObserverFactory();
+
+    const disposePre = initAmbientClips(preHeld.document, {
+      matchMedia: () => ({ matches: false }),
+      createObserver: preFake.createObserver,
+      isHidden: () => false,
+    });
+
+    expect(preHeld.toggle.textContent).toBe("Play");
+    expect(preHeld.toggle.getAttribute("aria-pressed")).toBe("true");
+
+    preFake.trigger(preHeld.container, true);
+    await flushMicrotasks();
+    expect(preHeld.play).not.toHaveBeenCalled();
+    expect(preHeld.container.dataset.clipPlaying).toBeUndefined();
+
+    preHeld.container.dispatchEvent(new CustomEvent("ambient-clip:set-paused", { detail: { paused: false } }));
+    await flushMicrotasks();
+    expect(preHeld.container.dataset.clipHeld).toBeUndefined();
+    expect(preHeld.toggle.textContent).toBe("Pause");
+    expect(preHeld.toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(preHeld.play).toHaveBeenCalledTimes(1);
+    expect(preHeld.container.dataset.clipPlaying).toBe("true");
+
+    preHeld.container.dispatchEvent(new CustomEvent("ambient-clip:set-paused", { detail: { paused: true } }));
+    expect(preHeld.container.dataset.clipHeld).toBe("true");
+    expect(preHeld.toggle.textContent).toBe("Play");
+    expect(preHeld.toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(preHeld.pause).toHaveBeenCalled();
+    expect(preHeld.container.dataset.clipPlaying).toBeUndefined();
+
+    disposePre();
+    expect(preHeld.container.dataset.clipHeld).toBeUndefined();
+    preHeld.container.dispatchEvent(new CustomEvent("ambient-clip:set-paused", { detail: { paused: false } }));
+    expect(preHeld.play).toHaveBeenCalledTimes(1);
+  });
+
   it("defers observation until idle when data-clip-defer is set and cancels on dispose", () => {
     const { document, container } = setupDom();
     container.dataset.clipDefer = "true";
