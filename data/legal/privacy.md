@@ -61,7 +61,7 @@ How we use what you send:
 - If the form sends you back with an error, your browser keeps your answers in this tab's session storage so you can fix and resend them. They never leave your browser, and they clear when you close the tab or your application goes through.
 - If you take the seat, we name you on the Team page only with your agreement.
 
-**Questions to Resourcus.** Resourcus is an AI agent that answers questions about Colorado startup resources. We keep each question, its answer and a random session identifier for 90 days, so we can check answers and improve the directory, and then we delete them. We do not store your IP address with them. Please do not put personal details in a question.
+**Questions to Resourcus.** Resourcus is a Hero Agent powered by AI that answers questions about Colorado startup resources. We keep each question, its answer and a random session identifier for 90 days, so we can check answers and improve the directory, and then we delete them. We do not store your IP address with them. Please do not put personal details in a question.
 
 **Joining our Slack.** The onboarding form (`/join/slack/`) collects your first and last name, your email, your LinkedIn profile, where you are based and what best describes you. It needs your city or region if you are based in Colorado. Optional fields cover how you heard about us and subscribing to the Startupers newsletter. It requires checkboxes agreeing to our Code of Conduct, Terms of Use and Privacy Policy, plus Cloudflare Turnstile verification. We store your record and signed consent (timestamp and wording version) in Cloudflare D1, with no IP address.
 
@@ -103,7 +103,7 @@ How we use what you send:
 - A weekly job deletes each checkout record 365 days after you buy. No record stays in our database longer than 372 days (our commitment). After that, write to us for a new download.
 - Deleted records can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 
-**Guildalf in our Slack.** Guildalf is an AI agent in the Colorado Startups Slack. It sends one welcome message when you join, and it reads only messages that mention it. When it passes a question to Resourcus, it replaces your Slack user ID with a one-way code first. Slack's own privacy policy covers your Slack account.
+**Guildalf in our Slack.** Guildalf is a Hero Agent powered by AI in the Colorado Startups Slack. It sends one welcome message when you join, and it reads only messages that mention it. When it passes a question to Resourcus, it replaces your Slack user ID with a one-way code first. Slack's own privacy policy covers your Slack account.
 
 **Community member accounts.** When you create an account or join through our unified community onboarding (`/api/community/join`), we store your email address, optional profile details (display name, company, role, region, bio, website URL, and LinkedIn URL), consent timestamps and version, source channel, communication preferences, and completed quests in Cloudflare D1, with no IP address. This registry is separate from the Founders Guild waitlist.
 
@@ -153,7 +153,7 @@ How we use what you send:
 
 ## Colympus desktop app
 
-Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Colorado Startups Founders Guild to build with other founders in the state. A separate guild is included for founders anywhere, and 10 open-source AI teammates unlock inside Colympus.
+Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Colorado Startups Founders Guild to build with other founders in the state. A separate guild is included for founders anywhere, and 10 open-source Hero Agents unlock inside Colympus.
 
 - **Optional BYOK cloud AI providers.** For live cloud inference, you can bring your own API key (BYOK) for **Anthropic**, **OpenAI**, **Google Gemini**, or **OpenRouter**. You do not need any cloud key to join the Colorado Startups Founders Guild or use local Ollama.
 - **Explicit consent and what leaves your device.** No prompt leaves your device for a cloud provider until you check consent for that provider. After you opt in, Colympus sends your prompt, active conversation history, and teammate instructions directly to that provider over HTTPS. Requests use no HTTP redirects and pass through no Colorado Startups relay server. Your chosen provider handles those requests under its own privacy policy and API terms.

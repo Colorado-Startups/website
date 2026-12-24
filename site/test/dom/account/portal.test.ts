@@ -45,8 +45,8 @@ describe("/login/ and /account/ built pages", () => {
       expect(doc.getElementById(labelId!)).not.toBeNull();
     }
 
-    // Discloses AI keepers in the Quests tab.
-    expect(doc.getElementById("panel-quests")?.textContent).toContain("are AI agents");
+    // Discloses Hero Agents in the Quests tab.
+    expect(doc.getElementById("panel-quests")?.textContent).toContain("are Hero Agents");
 
     // Native modal confirmation dialog has no redundant role/aria-modal.
     const dlg = doc.getElementById("delete-account-dialog");

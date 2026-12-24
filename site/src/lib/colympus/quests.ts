@@ -1,6 +1,6 @@
 // Colympus character quest guides for hub and community pages.
 // External company, investor, sponsor, and mentor marks stay clean; every
-// character is disclosed as an AI agent in Colympus.
+// character is disclosed as a Hero Agent in Colympus.
 import { WAYS_IN } from "@cs/shared";
 
 import type { NpcPropId } from "../../components/colympus/npc-props";
@@ -49,7 +49,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     questTitle: "Gameia's Colorado Quest",
     promptLine: "Join Colorado founders inside Colympus.",
     questLine: "Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.",
-    whyDoIt: "Team up with peers across all seven Colorado regions, unlock optional AI teammates, and grow your guild level together.",
+    whyDoIt: "Team up with peers across all seven Colorado regions, unlock optional Hero Agents, and grow your guild level together.",
     reward: "Free Founders Guild",
     ctaLabel: "Open Colympus",
     ctaHref: "/colympus/",

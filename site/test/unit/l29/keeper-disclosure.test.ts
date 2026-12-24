@@ -1,4 +1,4 @@
-// L29: llms.txt discloses each keeper as an AI agent in every sentence that
+// L29: llms.txt discloses each keeper as a Hero Agent in every sentence that
 // names it. This runs on the generator (src/pages/llms.txt.ts, step A2a), so
 // pre-push catches a slip before a build. test/dom/l13/info-pages.test.ts runs
 // the same check on dist/llms.txt.
@@ -20,22 +20,22 @@ describe("keeper disclosure check: self-test", () => {
     expect(sentences("Line one.\nLine two.")).toEqual(["Line one.", "Line two."]);
   });
 
-  it("fails a known-bad sample: a keeper sentence without AI agent", () => {
-    const bad = "AI agents help on this site. Guildalf welcomes newcomers. Resourcus, an AI agent, answers questions.";
+  it("fails a known-bad sample: a keeper sentence without Hero Agent", () => {
+    const bad = "Hero Agents help on this site. Guildalf welcomes newcomers. Resourcus, a Hero Agent, answers questions.";
     expect(undisclosedKeeperSentences(bad, KEEPERS)).toEqual(["Guildalf welcomes newcomers."]);
   });
 
   it("fails the old llms.txt shape, where one sentence disclosed all three", () => {
     const old =
-      "AI agents help on this site, and each one is disclosed as an AI agent wherever it appears. " +
+      "Hero Agents help on this site, and each one is disclosed as a Hero Agent wherever it appears. " +
       "Guildalf welcomes newcomers. Resourcus answers questions. Publicus drafts news.";
     expect(undisclosedKeeperSentences(old, KEEPERS)).toHaveLength(3);
   });
 
   it("passes a known-clean sample", () => {
     const clean =
-      "Guildalf, an AI agent, welcomes newcomers. Resourcus, an AI agent, answers questions. " +
-      "Publicus, an AI agent, drafts news, and a person publishes it. Only people moderate.";
+      "Guildalf, a Hero Agent, welcomes newcomers. Resourcus, a Hero Agent, answers questions. " +
+      "Publicus, a Hero Agent, drafts news, and a person publishes it. Only people moderate.";
     expect(undisclosedKeeperSentences(clean, KEEPERS)).toEqual([]);
   });
 
@@ -54,7 +54,7 @@ describe("llms.txt from src/pages/llms.txt.ts", () => {
     for (const k of LLMS_KEEPERS) expect(llms).toContain(k.disclosure.trim());
   });
 
-  it("says AI agent in every sentence that names a keeper", () => {
+  it("says Hero Agent in every sentence that names a keeper", () => {
     const named = keeperNames().filter((k) => llms.includes(k));
     expect(named.length, "llms.txt names at least one keeper").toBeGreaterThan(0);
     expect(undisclosedKeeperSentences(llms, keeperNames())).toEqual([]);

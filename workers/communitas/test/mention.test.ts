@@ -70,7 +70,7 @@ describe("app_mention: answers in a thread through Resourcus", () => {
     expect(out).toContain("Bad &lt;Card&gt;");
   });
 
-  it("discloses that Resourcus is an AI agent", async () => {
+  it("discloses that Resourcus is a Hero Agent", async () => {
     const { deps, rec } = fakeDeps();
     await handleMention(mention, deps);
     expect(postedText(rec.posts[0])).toContain(LIBRARY.disclosure.resourcus);

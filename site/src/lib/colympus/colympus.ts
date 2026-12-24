@@ -4,7 +4,7 @@ import type { RegionId } from "@cs/shared";
 // public store metadata.
 
 export const COLYMPUS_DISCLOSURE =
-  "The 10 Colympus teammates are AI agents, not people. They can make mistakes, and you review and approve their work.";
+  "The 10 Colympus Hero Agents are powered by AI, not people. They can make mistakes, and you review and approve their work.";
 
 export const COLYMPUS_REPO = "https://github.com/Colorado-Startups/colympus";
 export const COLYMPUS_WIKI = "https://github.com/Colorado-Startups/colympus/wiki";
@@ -108,7 +108,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
   const partialLive = live && soonStores.length > 0;
   const note = partialLive
     ? `${liveStores.map((s) => `${s.store} is live for ${s.computer}`).join(" and ")}. ${soonStores.map((s) => s.store).join(" and ")} ${soonStores.length === 1 ? "is" : "are"} in review; free open-source Linux v1.1.0 is available today.`
-    : "Download the Colympus app free ($0) and join the Colorado Startups Founders Guild to build with other founders in the state. Unlock individual AI teammates or the Full Team Pack inside Colympus.";
+    : "Download the Colympus app free ($0) and join the Colorado Startups Founders Guild to build with other founders in the state. Unlock individual Hero Agents or the Full Team Pack inside Colympus.";
 
   const options = stores.map(
     (s): BuyOption => ({
@@ -155,13 +155,13 @@ export const IAP_TIERS = [
     tier: "Single Teammate Unlock",
     price: PRICING.teammateIap,
     platforms: "Mac App Store & Microsoft Store",
-    detail: "One-time purchase unlocking one AI teammate to run inside Colympus.",
+    detail: "One-time purchase unlocking one Hero Agent to run inside Colympus.",
   },
   {
     tier: "Full Team Pack",
     price: PRICING.fullTeamPack,
     platforms: "Mac App Store & Microsoft Store",
-    detail: "One-time bundle unlocking all 10 AI teammates inside Colympus.",
+    detail: "One-time bundle unlocking all 10 Hero Agents inside Colympus.",
   },
   {
     tier: "Open-Source Repos & Linux (v1.1.0)",
@@ -183,7 +183,7 @@ export const TEAMMATE_TRACKS: readonly TeammateTrackOption[] = [
   {
     id: "all",
     label: "All",
-    summary: "All 10 open-source AI teammates inside Colympus.",
+    summary: "All 10 open-source Hero Agents inside Colympus.",
   },
   {
     id: "community",
@@ -225,7 +225,7 @@ export function teammatePortrait(t: Teammate): TeammatePortrait {
   return {
     src: `/art/avatars/${t.slug}.png`,
     srcset: `/art/avatars/${t.slug}-128.webp 128w, /art/avatars/${t.slug}-256.webp 256w, /art/avatars/${t.slug}.png 512w`,
-    alt: `${t.name}, an AI agent in Colympus (${t.title}).`,
+    alt: `${t.name}, a Hero Agent in Colympus (${t.title}).`,
   };
 }
 
@@ -428,7 +428,7 @@ export const COLYMPUS_PILLARS = [
     detail: "Free ($0) download to join Colorado founders, earn karma, and level up across all 7 regions, plus a separate guild for founders anywhere.",
   },
   {
-    title: "10 open-source AI teammates",
+    title: "10 open-source Hero Agents",
     detail: "Every character repo is open source on GitHub, runs inside Colympus with zero lock-in, and waits for your approval before acting.",
   },
 ] as const;

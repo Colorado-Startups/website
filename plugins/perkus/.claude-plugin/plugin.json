@@ -2,7 +2,7 @@
   "name": "perkus",
   "displayName": "Perkus by Colorado Startups",
   "version": "1.0.0",
-  "description": "Perkus is an AI agent run by Colorado Startups. Read-only MCP tools for startup credit programs, eligibility, amounts and traps.",
+  "description": "Perkus is an AI-powered Hero Agent run by Colorado Startups. Read-only MCP tools for startup credit programs, eligibility, amounts and traps.",
   "author": {
     "name": "Colorado Startups",
     "url": "https://coloradostartups.org"

@@ -4,7 +4,7 @@
 //
 //   1  the status line: "An unpaid volunteer role." (decision 67)
 //   2  no banned word in visible text; costs are "reimbursed"
-//   3  Communitas is an AI agent in every sentence that names it, and no
+//   3  Guildalf is a Hero Agent in every sentence that names it, and no
 //      sentence shows a keeper moderating
 //   4  every figure is a fact in facts.yaml with its footnote, and facts that
 //      share a source share one footnote
@@ -55,7 +55,7 @@ const BANNED = /\b(?:paid|pays?|salar(?:y|ies)|stipends?|hiring|hires?|hired|job
 const SENTENCE = /(?<=[.!?])\s+/;
 const BLOCK = "p, li, h1, h2, h3, h4, h5, h6, figcaption, td, th, caption, dt, dd, title, desc, text, span, strong, a, div";
 
-/** Sentences that name a keeper and do not say "AI agent", or that show a keeper moderating. */
+/** Sentences that name a keeper and do not say "Hero Agent", or that show a keeper moderating. */
 function keeperProblems(page: Document | Element): string[] {
   const problems: string[] = [];
   const sentences = new Set<string>();
@@ -73,7 +73,7 @@ function keeperProblems(page: Document | Element): string[] {
   }
   for (const s of sentences) {
     if (!/Guildalf|Resourcus|Publicus/.test(s)) continue;
-    if (!/\bAI agents?\b/i.test(s)) problems.push(`no disclosure: "${s}"`);
+    if (!/\bHero Agents?\b/i.test(s)) problems.push(`no disclosure: "${s}"`);
     if (/\bmoderat/i.test(s) && !/\bnever\b/i.test(s)) problems.push(`keeper moderating: "${s}"`);
   }
   return problems;
@@ -110,12 +110,12 @@ describe("the matchers (self-tests)", () => {
   });
 
   it("keeperProblems flags a bare keeper and a moderating keeper (known bad) and passes disclosed ones (known clean)", () => {
-    const bad = doc("<p>Guildalf greets you.</p><p>Guildalf, an AI agent, moderates the Slack.</p>");
+    const bad = doc("<p>Guildalf greets you.</p><p>Guildalf, a Hero Agent, moderates the Slack.</p>");
     expect(keeperProblems(bad)).toEqual([
       'no disclosure: "Guildalf greets you."',
-      'keeper moderating: "Guildalf, an AI agent, moderates the Slack."',
+      'keeper moderating: "Guildalf, a Hero Agent, moderates the Slack."',
     ]);
-    const clean = doc('<p>People moderate. Guildalf, an AI agent, never does.</p><img alt="Guildalf, Keeper of the Doors: an AI agent.">');
+    const clean = doc('<p>People moderate. Guildalf, a Hero Agent, never does.</p><img alt="Guildalf, Keeper of the Doors: a Hero Agent.">');
     expect(keeperProblems(clean)).toEqual([]);
   });
 
@@ -157,7 +157,7 @@ describe.each(SEATS)("/get-involved/%s/", (id) => {
     }
   });
 
-  it("calls every keeper it names an AI agent, in that sentence, and shows none moderating (rule 3)", () => {
+  it("calls every keeper it names a Hero Agent, in that sentence, and shows none moderating (rule 3)", () => {
     expect(keeperProblems(page)).toEqual([]);
   });
 

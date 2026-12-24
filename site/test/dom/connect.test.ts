@@ -86,7 +86,7 @@ describe("/connect/", () => {
     const npc = page.querySelector('[data-character-npc="resourzeus"]');
     expect(npc).not.toBeNull();
     expect(npc?.querySelector('[data-npc-model="/art/quests/resourzeus.glb"]')).not.toBeNull();
-    expect(page.body.textContent).toContain("Resourzeus is an AI agent run by Colorado Startups.");
+    expect(page.body.textContent).toContain("Resourzeus is a Hero Agent powered by AI and run by Colorado Startups.");
     expect(page.querySelector("[data-connect-quest]")).not.toBeNull();
     expect(page.querySelector("[data-quest-claim]")).not.toBeNull();
     expect(page.querySelector("[data-keeper-avatar]")).not.toBeNull();

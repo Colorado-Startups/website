@@ -71,7 +71,7 @@ export const NAV_ITEMS: readonly TopNavEntry[] = [
       { href: "/team/", label: "Team" },
       { href: "/search/", label: "Search", also: ["/ask/"] },
       { href: "/connect/", label: "Connect your AI", also: ["/ai/"] },
-      { href: "/agents/", label: "AI Agents" },
+      { href: "/agents/", label: "Hero Agents" },
     ],
   },
 ];

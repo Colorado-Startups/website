@@ -154,9 +154,9 @@ test("rate limits and errors show a plain message", async ({ page }) => {
   await expect(panel.locator("[data-status]")).toHaveText("You are asking quickly. Wait a minute, then ask again.");
 });
 
-test("the panel discloses that Resourcus is an AI agent", async ({ page }) => {
+test("the panel discloses that Resourcus is a Hero Agent", async ({ page }) => {
   await page.goto("/ask/");
   await expect(page.locator("[data-resourcus] .ai-note")).toContainText(
-    "Resourcus is an AI agent run by Colorado Startups",
+    "Resourcus is a Hero Agent run by Colorado Startups",
   );
 });

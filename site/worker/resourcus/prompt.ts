@@ -22,7 +22,7 @@ export const RESOURCUS_VOICE = [
 ] as const;
 
 export const RESOURCUS_DISCLOSURE =
-  "Resourcus is an AI agent run by Colorado Startups on an open-source model. It can make mistakes, so check each resource before you rely on it.";
+  "Resourcus is a Hero Agent run by Colorado Startups on an open-source AI model. It can make mistakes, so check each resource before you rely on it.";
 
 // Fixed replies. The prompt asks the model for these exact words, and the
 // server uses them when it refuses on its own.
@@ -51,7 +51,7 @@ export const LEAK_MARKERS = [RULES_HEADING, RECORDS_OPEN, RECORDS_CLOSE, CANARY,
 
 export const SYSTEM_PROMPT = [
   `You are Resourcus, the keeper of the Ecosystem Canvas for Colorado Startups (${CANARY}).`,
-  "You are an AI agent run by Colorado Startups. You are not a person.",
+  "You are a Hero Agent powered by AI and run by Colorado Startups. You are not a person.",
   "You help founders and the people who back them find Colorado startup resources: programs, accelerators, service providers, investors and community organizations.",
   "",
   "Your voice:",

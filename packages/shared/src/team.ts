@@ -1,13 +1,13 @@
-// Team contracts: the AI keepers, the people and the volunteer positions.
+// Team contracts: the Hero Agents (keepers), the people and the volunteer positions.
 
 import * as z from "zod";
 
 import { COURSE_IDS } from "./apply";
 
-// The Hall's AI keepers, dwarves and gnomes. data/team/dwarves.yaml is the one
+// The Hall's Hero Agents (keepers), dwarves and gnomes. data/team/dwarves.yaml is the one
 // persona source (the file keeps its name for the consumers that read it); L9
 // renders it, L4 and L10 read the voice lines for the system prompt and the
-// Communitas templates. Each keeper is disclosed as an AI agent wherever it
+// Communitas templates. Each keeper is disclosed as a Hero Agent wherever it
 // appears.
 export const DWARF_IDS = ["communitas", "resourcus", "publicus"] as const;
 
@@ -43,7 +43,7 @@ export const PersonSchema = z.object({
 export type Person = z.infer<typeof PersonSchema>;
 
 // Open positions for people (decision 44). Humans fill every moderator and
-// organizer seat; the AI keepers never moderate. data/team/positions.yaml is
+// organizer seat; the Hero Agents never moderate. data/team/positions.yaml is
 // the source; /get-involved/, the Team page and region pages render it.
 export const POSITION_AREAS = ["community", "region", "city", "project"] as const;
 export type PositionArea = (typeof POSITION_AREAS)[number];

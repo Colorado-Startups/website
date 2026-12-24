@@ -24,7 +24,7 @@ function fixtureHtml(): string {
 
   return `<section data-pantheon>
     <div data-cast-filter>${buttons}</div>
-    <p data-cast-count>Showing all 10 AI teammates</p>
+    <p data-cast-count>Showing all 10 Hero Agents</p>
     <ul>${cards}</ul>
   </section>`;
 }
@@ -47,39 +47,39 @@ describe("initColympusCast", () => {
     const { buttons, counter, visible, pressed } = mount();
     expect(visible()).toHaveLength(10);
     expect(pressed()).toEqual(["all"]);
-    expect(counter.textContent).toBe("Showing all 10 AI teammates");
+    expect(counter.textContent).toBe("Showing all 10 Hero Agents");
 
     buttons.find((b) => b.dataset.castTrack === "community")!.click();
     expect(visible()).toEqual(["calendriel", "guildalf", "leaderbeard"]);
     expect(pressed()).toEqual(["community"]);
-    expect(counter.textContent).toBe("Showing 3 of 10 AI teammates");
+    expect(counter.textContent).toBe("Showing 3 of 10 Hero Agents");
 
     buttons.find((b) => b.dataset.castTrack === "growth")!.click();
     expect(visible()).toEqual(["linken", "perkules", "resourzeus"]);
     expect(pressed()).toEqual(["growth"]);
-    expect(counter.textContent).toBe("Showing 3 of 10 AI teammates");
+    expect(counter.textContent).toBe("Showing 3 of 10 Hero Agents");
 
     buttons.find((b) => b.dataset.castTrack === "build")!.click();
     expect(visible()).toEqual(["assistwen", "gameia", "legallas", "webseidon"]);
     expect(pressed()).toEqual(["build"]);
-    expect(counter.textContent).toBe("Showing 4 of 10 AI teammates");
+    expect(counter.textContent).toBe("Showing 4 of 10 Hero Agents");
 
     buttons.find((b) => b.dataset.castTrack === "all")!.click();
     expect(visible()).toHaveLength(10);
     expect(pressed()).toEqual(["all"]);
-    expect(counter.textContent).toBe("Showing all 10 AI teammates");
+    expect(counter.textContent).toBe("Showing all 10 Hero Agents");
   });
 
   it("reads a valid initial ?track= query param and falls back to all for invalid values", () => {
     const valid = mount("?track=growth");
     expect(valid.visible()).toEqual(["linken", "perkules", "resourzeus"]);
     expect(valid.pressed()).toEqual(["growth"]);
-    expect(valid.counter.textContent).toBe("Showing 3 of 10 AI teammates");
+    expect(valid.counter.textContent).toBe("Showing 3 of 10 Hero Agents");
 
     const invalid = mount("?track=unknown");
     expect(invalid.visible()).toHaveLength(10);
     expect(invalid.pressed()).toEqual(["all"]);
-    expect(invalid.counter.textContent).toBe("Showing all 10 AI teammates");
+    expect(invalid.counter.textContent).toBe("Showing all 10 Hero Agents");
   });
 
   it("is idempotent when initialized more than once", () => {

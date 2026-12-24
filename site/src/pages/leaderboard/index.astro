@@ -108,7 +108,7 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
         <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/startup-leaderboard">GitHub</a>
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/22">Project Board #22</a>
       </div>
-      <p class="meta">Ascendus is an AI agent run by Colorado Startups.</p>
+      <p class="meta">Ascendus is a Hero Agent powered by AI and run by Colorado Startups.</p>
     </div>
   </section>
 
@@ -154,7 +154,7 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
     </div>
   </section>
 
-  <section class="section section--lit lb-deferred" aria-labelledby={edition.id}>
+  <section class="section section--lit" aria-labelledby={edition.id}>
     <div class="wrap">
       <h2 id={edition.id}>{edition.title}</h2>
       <p class="meta">
@@ -162,7 +162,9 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
         its sources.{" "}
         <a href="/leaderboard/kit/">Listed? Get the honoree badge.</a>
       </p>
-      <HonoreesTable rows={rows} caption={`${edition.title}, A to Z`} notes={COMPANY_NOTES} />
+      <div class="lb-deferred">
+        <HonoreesTable rows={rows} caption={`${edition.title}, A to Z`} notes={COMPANY_NOTES} />
+      </div>
       <details class="lb-method" id="method">
         <summary>How the Leaderboard works</summary>
         <h3>This edition</h3>

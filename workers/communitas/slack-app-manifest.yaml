@@ -15,9 +15,9 @@
 
 display_information:
   name: Guildalf
-  description: AI agent run by Colorado Startups. Welcomes new members and answers questions about Colorado startup resources.
+  description: Hero Agent powered by AI and run by Colorado Startups. Welcomes new members and answers questions about Colorado startup resources.
   long_description: >-
-    Guildalf is an AI agent run by Colorado Startups. It sends each new member one
+    Guildalf is a Hero Agent powered by AI and run by Colorado Startups. It sends each new member one
     welcome message, opens the Monday, Wednesday and Friday community threads, and
     answers questions about Colorado startup resources when you mention it. Answers
     come from Resourcus, which searches the Ecosystem Canvas with an open-source model

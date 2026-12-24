@@ -133,13 +133,13 @@ describe("home page", () => {
     expect(text(main.querySelector(".connect code"))).toMatch(/\/mcp$/);
   });
 
-  it("names every keeper as an AI agent, in words and in each portrait's alt text", () => {
+  it("names every keeper as a Hero Agent, in words and in each portrait's alt text", () => {
     const keepers = yamlFile<{ id: string; name: string }[]>("data/team/dwarves.yaml");
     const strip = main.querySelector("[data-keeper-strip]")!;
-    expect(text(strip)).toContain("are AI agents");
+    expect(text(strip)).toContain("are Hero Agents");
     for (const keeper of keepers) {
       expect(text(strip), keeper.id).toContain(keeper.name);
-      expect(strip.querySelector(`[data-face="${keeper.id}"] img`)?.getAttribute("alt"), keeper.id).toContain("AI agent");
+      expect(strip.querySelector(`[data-face="${keeper.id}"] img`)?.getAttribute("alt"), keeper.id).toContain("Hero Agent");
     }
   });
 });
@@ -230,7 +230,7 @@ describe("community page", () => {
     const rules = [...main.querySelectorAll("[data-rules] li")];
     expect(rules.map((li) => text(li.querySelector("strong")))).toEqual(["Promote in One Place", "No Investment Offers", "No Cold Pitches"]);
     for (const li of rules) expect(li.querySelector("svg[aria-hidden='true']")).not.toBeNull();
-    expect(text(main)).toContain("People moderate. The AI keepers never do.");
+    expect(text(main)).toContain("People moderate. The Hero Agents never do.");
     expect(main.querySelector('a[href="/code-of-conduct/"]')).not.toBeNull();
     expect(main.querySelector('a[href="/get-involved/"]')).not.toBeNull();
   });

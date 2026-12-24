@@ -82,14 +82,14 @@ const jsonLd = {
 
 <BaseLayout
   title="Team"
-  description="The people who run Colorado Startups, the AI keepers who help them, and the open seats where you can step in."
+  description="The people who run Colorado Startups, the Hero Agents who help them, and the open seats where you can step in."
   ogImage="team"
   jsonLd={jsonLd}
 >
   <section class="section section--band" aria-labelledby="team-title">
     <div class="wrap stack">
       <h1 id="team-title">Team</h1>
-      <p class="lede">People run Colorado Startups. AI keepers help, and each one says it is an AI agent.</p>
+      <p class="lede">People run Colorado Startups. Hero Agents help, and each one says it is a Hero Agent.</p>
       {
         anyOpen && (
           <p class="btn-row">
@@ -115,13 +115,13 @@ const jsonLd = {
     <div class="wrap stack">
       <h2 id="keepers-title">The AI team</h2>
       <p>
-        Click any of the 10 Colympus AI teammates to meet their 3D avatar and hear what they do. Every teammate and
-        keeper is an AI agent reviewed by people, and none moderates.
+        Click any of the 10 Colympus Hero Agents to meet their 3D avatar and hear what they do. Every teammate and
+        keeper is a Hero Agent reviewed by people, and none moderates.
       </p>
       <ColympusTeamGrid />
       <div class="site-keepers stack">
         <h3>Site keepers</h3>
-        <p>Each keeper is an AI agent. A person reviews its work, and no keeper moderates.</p>
+        <p>Each keeper is a Hero Agent. A person reviews its work, and no keeper moderates.</p>
         <ul class="hall-grid team-grid team-grid--wide" aria-label="The keepers">
           {keepers.map((keeper) => <KeeperCard keeper={keeper} element="li" />)}
         </ul>

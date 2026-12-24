@@ -28,6 +28,6 @@ One line: what to revert or delete. It replaces the decisions log's "To reverse"
 - [ ] No secret, token, key, email list or personal data in any file
 - [ ] No new fetch of a URL a visitor or a Slack user supplied
 - [ ] User input reaches no HTML, SQL or header unescaped
-- [ ] Every AI keeper this touches is named as an AI agent
+- [ ] Every Hero Agent (keeper or character) this touches is named as a Hero Agent
 
 Fixes #

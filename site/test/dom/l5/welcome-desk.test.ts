@@ -85,7 +85,7 @@ describe("welcome desk on /community/", () => {
     expect(handoff?.getAttribute("href")).toBe(WAYS_IN.canvas);
   });
 
-  it("discloses Communitas as an AI agent, in the words of dwarves.yaml", () => {
+  it("discloses Guildalf as a Hero Agent, in the words of dwarves.yaml", () => {
     expect(desk.querySelector(".ai-note")?.textContent?.trim()).toBe(disclosure);
   });
 

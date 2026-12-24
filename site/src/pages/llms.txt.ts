@@ -45,9 +45,9 @@ export const KEEPERS: readonly LlmsKeeper[] = Object.values(dwarvesFile).flatMap
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** One keeper as two or more sentences, each naming it with "AI agent" in the same sentence. */
+/** One keeper as two or more sentences, each naming it with "Hero Agent" in the same sentence. */
 function keeperLines(k: LlmsKeeper): string {
-  return `${k.name}, an AI agent, ${lowerFirst(k.role.trim())} ${k.disclosure.trim()}`;
+  return `${k.name}, a Hero Agent, ${lowerFirst(k.role.trim())} ${k.disclosure.trim()}`;
 }
 
 function regionLine(r: Region, link: (path: string) => string): string {
@@ -80,15 +80,15 @@ export function buildLlmsTxt(
     "Colorado Startups, Ltd. runs the community and this website from Denver. Paul Foley founded it in 2014 and leads it as Founder & President. The community meets in a Slack workspace and a LinkedIn Group. Its newsletter is called Startupers.",
     "",
     [
-      "AI agents help on this site, and each one is disclosed as an AI agent wherever it appears.",
+      "Hero Agents (powered by AI) help on this site, and each one is disclosed as a Hero Agent wherever it appears.",
       ...keepers.map(keeperLines),
-      "Only people moderate the groups or hold Connector and organizer seats. The AI agents never do.",
+      "Only people moderate the groups or hold Connector and organizer seats. The Hero Agents never do.",
     ].join(" "),
     "",
     "## For founders",
     "",
     `- [Home](${link("/")}): The ways into the community, and a welcome desk that points each visitor to the right place.`,
-    `- [Startup Resources](${link("/ecosystem-canvas/")}): A directory of Colorado programs, events, investors and services for founders, sorted by company stage. Resourcus, an AI agent, answers questions about it.`,
+    `- [Startup Resources](${link("/ecosystem-canvas/")}): A directory of Colorado programs, events, investors and services for founders, sorted by company stage. Resourcus, a Hero Agent, answers questions about it.`,
     `- [Community](${link("/community/")}): Pick a way in (the Slack, the LinkedIn Group, the LinkedIn Page or the Startupers newsletter), the house rules, and a welcome desk that points each visitor to the right place.`,
     `- [Join the Slack](${link("/join/slack/")}): The one public way to join the Colorado Startups Slack. Requires Turnstile and Code of Conduct consent.`,
     `- [Leaderboards](${link("/leaderboards/")}): Unified hub comparing all five dual-pillar Colorado Startups leaderboards (Startups, Investors, Sponsors, Mentors, and Contributors).`,
@@ -120,12 +120,12 @@ export function buildLlmsTxt(
     `- [Calendar ICS](${link("/calendar.ics")}): The same public event calendar in iCalendar format.`,
     `- [Connect your AI](${link("/connect/")}): Setup for ChatGPT, Claude, Gemini, Antigravity, OpenCode, Devin, Zed, Goose, Copilot, Grok Build, or any MCP app.`,
     `- [Get involved](${link("/get-involved/")}): Open moderator, organizer and project roles for people in the community.`,
-    `- [Team](${link("/team/")}): The people who run Colorado Startups, and the AI agents that help them.`,
-    `- [AI agents](${link("/agents/")}): The AI agents on this site and the open-source AI agent projects for your own AI tool, each with its disclosure line.`,
+    `- [Team](${link("/team/")}): The people who run Colorado Startups, and the Hero Agents that help them.`,
+    `- [Hero Agents](${link("/agents/")}): The Hero Agents on this site and the open-source Hero Agents for your own AI tool, each with its disclosure line.`,
     `- [Code of Conduct](${link("/code-of-conduct/")}): How we post and treat each other in the Slack and the LinkedIn Group.`,
     `- [Contact](${link("/contact/")}): Email ${CONTACT_EMAIL}, or write to the mailing address in Denver.`,
     `- [Support](${link("/support/")}): Email ${CONTACT_EMAIL}, report bugs or security issues, and get help with coloradostartups.org and Colympus.`,
-    `- [Colympus](${link("/colympus/")}): Sunlit Lore & Cast showcase where Colorado's 7 startup regions meet 10 open-source AI teammates in a free ($0) desktop coworking space with the Founders Guild (plus a separate guild for founders anywhere).`,
+    `- [Colympus](${link("/colympus/")}): Sunlit Lore & Cast showcase where Colorado's 7 startup regions meet 10 open-source Hero Agents in a free ($0) desktop coworking space with the Founders Guild (plus a separate guild for founders anywhere).`,
     `- [Colympus App Guide](${link("/colympus/app/")}): Technical download and setup guide for Colympus ($0 app, $99.99 single teammate, $499.99 Full Team Pack, StoreKit 2, WinRT StoreContext, Linux v1.1.0 AlwaysUnlocked, Restore Purchases), Cloudflare Workers AI, local Ollama on 127.0.0.1, write-only OS Keychain BYOK, Wax Seal approve-* SHA-256 checks, and MCP setup.`,
     `- [Sponsors](${link("/sponsors/")}): The people and companies who sponsor Colorado Startups through GitHub Sponsors.`,
     "",
@@ -133,15 +133,15 @@ export function buildLlmsTxt(
     "",
     `- [Open data](${link(DATA_PAGE_PATH)}): Every /data/ file, the ${LICENSE.name} dedication, the fields and an optional credit line to copy.`,
     ...DATA_FILES.map((f) => dataFileLine(f, link)),
-    `- [Ask](${link("/ask/")}): Search the whole site by type, ask Resourcus, an AI agent, or connect any MCP-compatible AI app.`,
+    `- [Ask](${link("/ask/")}): Search the whole site by type, ask Resourcus, a Hero Agent, or connect any MCP-compatible AI app.`,
     `- [MCP server](${link("/mcp")}): A free, read-only, keyless MCP server (Streamable HTTP). Its tools search, events and region read the /data/ files and return at most ${MAX_RESULTS} results each.`,
-    `- [Eventus MCP](${link("/mcp/eventus")}): Eventus is an AI agent run by Colorado Startups for Colorado startup events and calendar links.`,
-    `- [Resourcus MCP](${link("/mcp/resourcus")}): Resourcus is an AI agent run by Colorado Startups for Colorado startup resources.`,
-    `- [Perkus MCP](${link("/mcp/perkus")}): Perkus is an AI agent run by Colorado Startups for startup credits and perk traps.`,
-    `- [Ascendus MCP](${link("/mcp/ascendus")}): Ascendus is an AI agent run by Colorado Startups for Colorado startup profiles.`,
-    `- [Venturus MCP](${link("/mcp/venturus")}): Venturus is an AI agent run by Colorado Startups for Colorado investor profiles.`,
-    `- [Sponsorus MCP](${link("/mcp/sponsorus")}): Sponsorus is an AI agent run by Colorado Startups for Colorado community sponsors.`,
-    `- [Mentorus MCP](${link("/mcp/mentorus")}): Mentorus is an AI agent run by Colorado Startups for Colorado mentor programs.`,
+    `- [Eventus MCP](${link("/mcp/eventus")}): Eventus is a Hero Agent powered by AI and run by Colorado Startups for Colorado startup events and calendar links.`,
+    `- [Resourcus MCP](${link("/mcp/resourcus")}): Resourcus is a Hero Agent powered by AI and run by Colorado Startups for Colorado startup resources.`,
+    `- [Perkus MCP](${link("/mcp/perkus")}): Perkus is a Hero Agent powered by AI and run by Colorado Startups for startup credits and perk traps.`,
+    `- [Ascendus MCP](${link("/mcp/ascendus")}): Ascendus is a Hero Agent powered by AI and run by Colorado Startups for Colorado startup profiles.`,
+    `- [Venturus MCP](${link("/mcp/venturus")}): Venturus is a Hero Agent powered by AI and run by Colorado Startups for Colorado investor profiles.`,
+    `- [Sponsorus MCP](${link("/mcp/sponsorus")}): Sponsorus is a Hero Agent powered by AI and run by Colorado Startups for Colorado community sponsors.`,
+    `- [Mentorus MCP](${link("/mcp/mentorus")}): Mentorus is a Hero Agent powered by AI and run by Colorado Startups for Colorado mentor programs.`,
     `- [Full machine digest](${link("/llms-full.txt")}): A compact digest of the MCP servers, startups, investors, perks, resources and events.`,
     `- [Dispatches JSON Feed](${link("/feed.json")}): News from Colorado Startups as a JSON Feed.`,
     `- [Dispatches RSS](${link("/rss.xml")}): The same news as an RSS feed.`,

@@ -6,13 +6,13 @@ import { initColympusTeamGrid } from "../../../src/components/team/colympus-team
 function makeGridDom() {
   const doc = new DOMParser().parseFromString(
     `<div id="colympus-team" data-colympus-team-grid>
-      <div role="group" aria-label="Filter AI teammates by track">
+      <div role="group" aria-label="Filter Hero Agents by track">
         <button type="button" data-team-track="all" aria-pressed="true">All</button>
         <button type="button" data-team-track="community" aria-pressed="false">Community</button>
         <button type="button" data-team-track="growth" aria-pressed="false">Growth</button>
         <button type="button" data-team-track="build" aria-pressed="false">Build</button>
       </div>
-      <p data-team-cast-count aria-live="polite">Showing all 6 AI teammates</p>
+      <p data-team-cast-count aria-live="polite">Showing all 6 Hero Agents</p>
       <button type="button" data-team-motion-toggle aria-pressed="false">Pause 3D motion</button>
       <ul>
         <li data-colympus-teammate="a" data-team-track="build"><div data-character-npc="a"></div></li>
@@ -51,11 +51,11 @@ describe("initColympusTeamGrid", () => {
       search: "",
     });
 
-    expect(counter.textContent).toBe("Showing all 6 AI teammates");
+    expect(counter.textContent).toBe("Showing all 6 Hero Agents");
     expect(promoted).toEqual([]);
 
     buttons.find((b) => b.dataset.teamTrack === "community")!.click();
-    expect(counter.textContent).toBe("Showing 3 of 6 AI teammates");
+    expect(counter.textContent).toBe("Showing 3 of 6 Hero Agents");
     expect(cards.filter((c) => !c.hidden).map((c) => c.dataset.colympusTeammate)).toEqual(["b", "d", "e"]);
     expect(promoted).toEqual(["b", "d"]);
     expect(buttons.find((b) => b.dataset.teamTrack === "community")!.getAttribute("aria-pressed")).toBe("true");
@@ -63,12 +63,12 @@ describe("initColympusTeamGrid", () => {
 
     promoted.length = 0;
     buttons.find((b) => b.dataset.teamTrack === "growth")!.click();
-    expect(counter.textContent).toBe("Showing 2 of 6 AI teammates");
+    expect(counter.textContent).toBe("Showing 2 of 6 Hero Agents");
     expect(promoted).toEqual(["c", "f"]);
 
     promoted.length = 0;
     buttons.find((b) => b.dataset.teamTrack === "all")!.click();
-    expect(counter.textContent).toBe("Showing all 6 AI teammates");
+    expect(counter.textContent).toBe("Showing all 6 Hero Agents");
     expect(promoted).toEqual(["a", "b"]);
 
     dispose();
@@ -86,7 +86,7 @@ describe("initColympusTeamGrid", () => {
       search: "?track=build",
     });
 
-    expect(counter.textContent).toBe("Showing 1 of 6 AI teammates");
+    expect(counter.textContent).toBe("Showing 1 of 6 Hero Agents");
     expect(cards.filter((c) => !c.hidden).map((c) => c.dataset.colympusTeammate)).toEqual(["a"]);
     expect(promoted).toEqual([]);
 

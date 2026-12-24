@@ -11,19 +11,19 @@ import { COURSES_REF, factSentence, numberSources, readDate } from "../../../src
 describe("withKeeperDisclosure", () => {
   it("adds the words to a sentence that names Guildalf without them (known bad, from roles.json)", () => {
     expect(withKeeperDisclosure("People moderate this Slack. Guildalf never does, so the judgment calls are yours.")).toBe(
-      "People moderate this Slack. Guildalf, an AI agent, never does, so the judgment calls are yours.",
+      "People moderate this Slack. Guildalf, a Hero Agent, never does, so the judgment calls are yours.",
     );
   });
 
-  it("leaves a sentence that already says AI agent, or names no keeper, as it was (known clean)", () => {
-    const said = "Work beside Guildalf, the AI agent that greets new members, and tell us where it gets things wrong.";
+  it("leaves a sentence that already says Hero Agent, or names no keeper, as it was (known clean)", () => {
+    const said = "Work beside Guildalf, the Hero Agent that greets new members, and tell us where it gets things wrong.";
     expect(withKeeperDisclosure(said)).toBe(said);
     expect(withKeeperDisclosure("Everyone is welcome.")).toBe("Everyone is welcome.");
   });
 
   it("handles a keeper at the end of a sentence, and the other two keepers", () => {
-    expect(withKeeperDisclosure("Say hello to Guildalf.")).toBe("Say hello to Guildalf, an AI agent.");
-    expect(withKeeperDisclosure("Resourcus answers from the map.")).toBe("Resourcus, an AI agent, answers from the map.");
+    expect(withKeeperDisclosure("Say hello to Guildalf.")).toBe("Say hello to Guildalf, a Hero Agent.");
+    expect(withKeeperDisclosure("Resourcus answers from the map.")).toBe("Resourcus, a Hero Agent, answers from the map.");
   });
 });
 

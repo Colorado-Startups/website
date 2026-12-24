@@ -1,5 +1,5 @@
 ---
-// One AI agent on /agents/: a small picture beside its name and badges, then
+// One Hero Agent on /agents/: a small picture beside its name and badges, then
 // the card's own lines in the default slot. Paul, 2026-11-16: the page is for
 // the startup community, not to display art. So the picture is a thumbnail
 // that identifies the agent, never a hero, and the words lead the first
@@ -12,7 +12,7 @@
 // the card already writes beside it. The width and height attributes are the
 // drawn size, so the box is reserved and nothing shifts, while srcset still
 // serves a sharp file on a 2x or 3x screen. Every picture loads lazily, and
-// its alt text says "AI agent" (.claude/rules/ai-disclosure.md).
+// its alt text says "Hero Agent" (.claude/rules/ai-disclosure.md).
 //
 // The card uses hall.css's card classes, not Card.astro: Card sets its media
 // above or beside the whole body, and this thumbnail sits beside the name only.
@@ -41,7 +41,7 @@ const key = keeper ? portraitKeys(agent.id).small : agent.card;
 const picture = brandArt(key);
 if (!picture) throw new Error(`/agents/: ${agent.name}'s picture ${key} is not pulled (brand.lock.json)`);
 const alt = keeper ? agent.alt : agent.cardAlt;
-const badges = keeper ? ["AI agent"] : ["AI agent", "Open source"];
+const badges = keeper ? ["Hero Agent"] : ["Hero Agent", "Open source"];
 ---
 
 <li class:list={["hall-card", keeper && "hall-card--gilded", "agent"]} data-agent={agent.id}>

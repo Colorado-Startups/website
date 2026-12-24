@@ -1,7 +1,7 @@
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { leaderbeardMcpHandler } from "../../../worker/mcp/keepers";
+import { keeperMcpHandler, leaderbeardMcpHandler } from "../../../worker/mcp/keepers";
 
 const BASE = "https://coloradostartups.org";
 const HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
@@ -62,13 +62,13 @@ const KEEPERS = {
 
 describe("/mcp/<keeper>", () => {
   for (const [keeper, spec] of Object.entries(KEEPERS)) {
-    it(`${keeper} initializes with its name, title and AI agent disclosure`, async () => {
+    it(`${keeper} initializes with its name, title and Hero Agent disclosure`, async () => {
       const res = await post(`/mcp/${keeper}`, "initialize", INIT);
       expect(res.status).toBe(200);
       const body = await rpcBody(res);
       expect(body.result.serverInfo.name).toBe(keeper);
       expect(body.result.serverInfo.title).toBe(`${spec.title} by Colorado Startups`);
-      expect(body.result.instructions).toContain(`${spec.title} is an AI agent run by Colorado Startups.`);
+      expect(body.result.instructions).toContain(`${spec.title} is an AI-powered Hero Agent run by Colorado Startups.`);
       expect(body.result.instructions).toContain("read-only");
     });
 
@@ -161,23 +161,55 @@ describe("/mcp/<keeper>", () => {
       expect(body.status).toBe("qualified");
       expect(body.criteria).toHaveLength(7);
       expect(body.entries[0].target_id).toBe(id);
-      if (path === "/mcp/ascendus") {
-        expect(body.minimum_verified_ratings).toBe(10);
+      expect(body.minimum_public_ratings).toBe(5);
+      expect(body.bayesian_m).toBe(10);
+      if (path === "/mcp/ascendus" || path === "/mcp/venturus") {
+        expect(body.minimum_verified_ratings).toBe(5);
+      } else {
+        expect(body.minimum_verified_ratings).toBeUndefined();
       }
-      if (path === "/mcp/venturus" || path === "/mcp/sponsorus") {
-        expect(body.minimum_public_ratings).toBe(5);
-        expect(body.bayesian_m).toBe(10);
-        if (path === "/mcp/venturus") {
-          expect(body.minimum_verified_ratings).toBe(5);
-        } else {
-          expect(body.minimum_verified_ratings).toBeUndefined();
-        }
-        expect(body.decay_half_life_months).toBe(24);
-        expect(body.visibility_mode).toBe("top-public");
-        expect(body.tiers).toHaveLength(5);
-        expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: "Basecamp Ally" });
-      }
+      expect(body.decay_half_life_months).toBe(24);
+      expect(body.visibility_mode).toBe("top-public");
+      expect(body.tiers).toHaveLength(5);
+      expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: "Basecamp Ally" });
     }
+  });
+
+  it("returns unified N>=5 collecting quorum for Ascendus fan_favorites when empty", async () => {
+    const handler = keeperMcpHandler(
+      "ascendus",
+      {
+        resources: [],
+        companies: [],
+        events: [],
+        guides: [],
+        regions: [],
+        investors: [],
+        sponsors: [],
+        mentors: [],
+        perks: [],
+        fanFavorites: [],
+      },
+      BASE,
+    );
+    const res = await handler.fetch(
+      new Request(`${BASE}/mcp/ascendus`, {
+        method: "POST",
+        headers: HEADERS,
+        body: rpc("tools/call", { name: "fan_favorites", arguments: {} }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    const { result } = await rpcBody(res);
+    const body = JSON.parse(result.content[0].text);
+    expect(body.status).toBe("collecting");
+    expect(body.entries).toEqual([]);
+    expect(body.minimum_public_ratings).toBe(5);
+    expect(body.minimum_verified_ratings).toBe(5);
+    expect(body.bayesian_m).toBe(10);
+    expect(body.decay_half_life_months).toBe(24);
+    expect(body.visibility_mode).toBe("top-public");
+    expect(body.tiers).toHaveLength(5);
   });
 
   it("supports region: elsewhere in Sponsorus search_sponsors for statewide sponsors", async () => {
@@ -233,7 +265,7 @@ describe("/mcp/<keeper>", () => {
     ] as const) {
       const init = await rpcBody(await post(endpoint, "initialize", INIT));
       expect(init.result.serverInfo.name).toBe(expectedName);
-      expect(init.result.instructions).toContain("AI agent run by Colorado Startups");
+      expect(init.result.instructions).toContain("AI-powered Hero Agent run by Colorado Startups");
     }
   });
 
@@ -242,7 +274,7 @@ describe("/mcp/<keeper>", () => {
     expect(init.result.serverInfo.name).toBe("leaderbeard");
     expect(init.result.serverInfo.title).toBe("Leaderbeard by Colorado Startups");
     expect(init.result.serverInfo.version).toBe("1.0.1");
-    expect(init.result.instructions).toContain("Leaderbeard is an AI agent run by Colorado Startups.");
+    expect(init.result.instructions).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.");
 
     const listed = await rpcBody(await post("/mcp/leaderbeard", "tools/list"));
     expect(listed.result.tools.map((t: { name: string }) => t.name).sort()).toEqual([

@@ -1,6 +1,6 @@
 // /webseidon-app/: the facts the Webseidon App page shows, and its store sale switch.
 //
-// Webseidon is the free, open-source website-building AI agent (Colorado-Startups/webseidon).
+// Webseidon is the free, open-source website-building Hero Agent (Colorado-Startups/webseidon).
 // Webseidon App is the desktop store app for Mac and Windows, built in private
 // Colorado-Startups/webseidon-app (unlock inside Colympus on Mac App Store and Microsoft Store).
 // No Linux build, no Flathub listing, and no Stripe checkout.
@@ -71,7 +71,7 @@ export const WEBSEIDON_WIKI = `${WEBSEIDON_REPO}/wiki`;
 /** Webseidon's entry from the brand release, word for word (lib/agents/agents.ts). */
 export function webseidonAgent() {
   const webseidon = PROJECT_AGENTS.find((a) => a.repoUrl === WEBSEIDON_REPO);
-  if (!webseidon) throw new Error(`/webseidon-app/: no AI agent project with repo ${WEBSEIDON_REPO} (lib/agents/agents.ts)`);
+  if (!webseidon) throw new Error(`/webseidon-app/: no Hero Agent with repo ${WEBSEIDON_REPO} (lib/agents/agents.ts)`);
   return webseidon;
 }
 
