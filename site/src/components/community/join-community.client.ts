@@ -211,7 +211,10 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     const npc = asHtmlEl(document.querySelector('[data-npc-instance="home-hero"]'));
     const npcTrigger = asHtmlEl(npc?.querySelector("[data-npc-open]"));
     const dialogNode = document.getElementById("npc-quest-dialog-home-hero");
-    const dialog = dialogNode instanceof HTMLDialogElement ? dialogNode : null;
+    const dialog =
+      dialogNode instanceof HTMLElement && dialogNode.tagName === "DIALOG"
+        ? (dialogNode as HTMLDialogElement)
+        : null;
     if (!npc || !npcTrigger) return;
 
     const clearHash = () => {
@@ -452,7 +455,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.setAttribute("aria-busy", "true");
-        submitBtn.dataset.label = submitBtn.textContent ?? "Join Colorado Startups Community";
+        submitBtn.dataset.label = submitBtn.textContent ?? "Accept Quest & Join";
         submitBtn.textContent = "Joining...";
       }
 
@@ -526,7 +529,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.removeAttribute("aria-busy");
-          submitBtn.textContent = submitBtn.dataset.label ?? "Join Colorado Startups Community";
+          submitBtn.textContent = submitBtn.dataset.label ?? "Accept Quest & Join";
         }
       }
     };

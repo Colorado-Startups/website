@@ -78,6 +78,16 @@ describe("sunlit panoramic homepage hero", () => {
     expect(hero.querySelector("h1")?.textContent?.trim()).toBe("Colorado Startups");
     expect(hero.querySelector(".lede")?.textContent?.trim()).toBe("Connect with the startup community in Colorado");
 
+    const dialog = hero.querySelector("#npc-quest-dialog-home-hero");
+    expect(dialog).not.toBeNull();
+    expect(dialog?.querySelector(".npc-parchment__badge")?.textContent?.trim()).toBe("Starter Quest");
+    expect(dialog?.querySelector(".npc-parchment__title")?.textContent?.trim()).toBe("Join Colorado Startups");
+    expect(dialog?.querySelector(".npc-parchment__giver")?.textContent?.trim()).toBe("Gameia · Hero Agent");
+    expect(dialog?.querySelector(".npc-parchment__dialogue")?.textContent).toContain(
+      "Tell me who you are and where you're building. I'll plug you into your region, the newsletter, and Slack.",
+    );
+    expect(form?.querySelector('button[type="submit"]')?.textContent?.trim()).toBe("Accept Quest & Join");
+
     const actions = hero.querySelector(".hero__actions");
     expect(actions).not.toBeNull();
     const gold = [...hero.querySelectorAll(".btn--gold")];
