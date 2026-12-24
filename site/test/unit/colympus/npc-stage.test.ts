@@ -1021,6 +1021,70 @@ describe("initCharacterNpcs", () => {
     dispose();
   });
 
+  it("mounts promoted offscreen stage within pool cap without marking it visible", async () => {
+    const { document, stages } = makeMultiDom([
+      { slug: "a", instanceId: "a" },
+      { slug: "b", instanceId: "b" },
+      { slug: "c", instanceId: "c" },
+    ]);
+    stages[2]!.dataset.npcDefer = "interaction";
+    const npcs = [...document.querySelectorAll<HTMLElement>("[data-character-npc]")];
+    const active = new Set<HTMLElement>();
+    const visByStage = new Map<HTMLElement, ReturnType<typeof vi.fn>>();
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => ({
+        mountNpcStage3D: async (el: HTMLElement) => {
+          el.dataset.npc3dReady = "true";
+          active.add(el);
+          const setVisible = vi.fn();
+          visByStage.set(el, setVisible);
+          return {
+            setPointer: vi.fn(),
+            celebrate: vi.fn(),
+            setVisible,
+            dispose: () => {
+              active.delete(el);
+            },
+          };
+        },
+      })),
+    });
+
+    observerCb!([
+      { target: stages[0]!, isIntersecting: true },
+      { target: stages[1]!, isIntersecting: true },
+      { target: stages[2]!, isIntersecting: false },
+    ]);
+    await flushMicrotasks();
+    expect(active.size).toBe(2);
+
+    // Promote offscreen stage c: mounts while keeping pool capped at 2, stays invisible (setVisible(false)).
+    npcs[2]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
+    await flushMicrotasks();
+    expect(active.size).toBe(2);
+    expect(active.has(stages[2]!)).toBe(true);
+    expect(visByStage.get(stages[2]!)).toHaveBeenLastCalledWith(false);
+
+    // Re-promoting while still offscreen keeps it invisible.
+    npcs[2]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
+    await flushMicrotasks();
+    expect(visByStage.get(stages[2]!)).toHaveBeenLastCalledWith(false);
+
+    // Observer later reports stage c intersecting: now setVisible(true) fires.
+    observerCb!([{ target: stages[2]!, isIntersecting: true }]);
+    expect(visByStage.get(stages[2]!)).toHaveBeenLastCalledWith(true);
+
+    dispose();
+  });
+
   it("syncs dialog.hidden = true on native close events (closedby=any light dismiss)", () => {
     const { document, openBtns, dialogs } = makeMultiDom([{ slug: "linken", instanceId: "team-linken" }]);
     const dispose = initCharacterNpcs(document, {

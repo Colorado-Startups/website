@@ -48,6 +48,7 @@ export function initColympusTeamGrid(
   const motionQuery = mm("(prefers-reduced-motion: reduce)");
   let reduceMotion = motionQuery.matches;
   let motionPaused = false;
+  let pendingPromote = false;
 
   const syncMotionToggleUi = () => {
     if (!motionToggle) return;
@@ -89,7 +90,12 @@ export function initColympusTeamGrid(
       counter.textContent = countLabel(visible, cards.length, track);
     }
     if (promoteVisible) {
-      promoteFirstTwoVisible();
+      if (reduceMotion || motionPaused) {
+        pendingPromote = true;
+      } else {
+        pendingPromote = false;
+        promoteFirstTwoVisible();
+      }
     }
   };
 
@@ -105,6 +111,10 @@ export function initColympusTeamGrid(
     motionPaused = !motionPaused;
     syncMotionToggleUi();
     broadcastPause(motionPaused);
+    if (!motionPaused && pendingPromote) {
+      pendingPromote = false;
+      promoteFirstTwoVisible();
+    }
   };
   motionToggle?.addEventListener("click", handleMotionToggle);
 

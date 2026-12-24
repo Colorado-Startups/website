@@ -167,7 +167,7 @@ export function initCharacterNpcs(
     visibleStages.clear();
   };
 
-  const bootStage = async (stage: HTMLElement) => {
+  const bootStage = async (stage: HTMLElement, forceMount = false) => {
     if (disposed || reduceMotion || loadingStages.has(stage) || controllers.has(stage)) return;
     const modelUrl = stage.dataset.npcModel;
     if (!modelUrl) return;
@@ -184,8 +184,9 @@ export function initCharacterNpcs(
 
       const task = mountQueue.then(async () => {
         if (disposed || reduceMotion || controllers.has(stage)) return;
+        const isVisible = !observer || visibleStages.has(stage);
         const skippedBeforeMount =
-          (!visibleStages.has(stage) || pausedStages.has(stage)) &&
+          ((!forceMount && !isVisible) || pausedStages.has(stage)) &&
           controllers.size >= maxActiveContexts;
         if (skippedBeforeMount) return;
 
@@ -196,8 +197,9 @@ export function initCharacterNpcs(
 
         enforcePoolCap(stage);
         const ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
+        const isVisibleAfterMount = !observer || visibleStages.has(stage);
         const superseded =
-          (!visibleStages.has(stage) || pausedStages.has(stage)) &&
+          ((!forceMount && !isVisibleAfterMount) || pausedStages.has(stage)) &&
           controllers.size >= maxActiveContexts;
         if (disposed || reduceMotion || superseded) {
           ctrl.dispose();
@@ -206,7 +208,7 @@ export function initCharacterNpcs(
           return;
         }
         enforcePoolCap(stage);
-        ctrl.setVisible(visibleStages.has(stage) && !pausedStages.has(stage));
+        ctrl.setVisible(isVisibleAfterMount && !pausedStages.has(stage));
         controllers.set(stage, ctrl);
       });
       mountQueue = task.catch(() => undefined);
@@ -234,13 +236,13 @@ export function initCharacterNpcs(
     ) {
       return;
     }
-    visibleStages.add(stage);
     const existing = controllers.get(stage);
+    const isVisible = !observer || visibleStages.has(stage);
     if (existing) {
       touchStage(stage);
-      existing.setVisible(true);
+      existing.setVisible(isVisible);
     } else {
-      void bootStage(stage);
+      void bootStage(stage, true);
     }
   };
 

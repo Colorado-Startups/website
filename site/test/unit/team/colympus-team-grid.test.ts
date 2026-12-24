@@ -130,6 +130,14 @@ describe("initColympusTeamGrid", () => {
     expect(motionToggle.getAttribute("aria-pressed")).toBe("false");
     expect(events).toHaveLength(6);
     expect(events.every((e) => e.paused === false)).toBe(true);
+    // Filter selected while paused is replayed on resume.
+    expect(promoted).toEqual(["b", "d"]);
+
+    // Plain pause -> resume with no filter change does NOT promote deferred cards.
+    promoted.length = 0;
+    motionToggle.click();
+    motionToggle.click();
+    expect(promoted).toEqual([]);
 
     dispose();
   });
