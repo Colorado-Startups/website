@@ -81,8 +81,8 @@ describe("brand Rive scenes and LTX clips lock and routing", () => {
     }
   });
 
-  it("pins all 11 LTX clips and routes videos, posters, and sidecars without collisions", () => {
-    expect(clipIds).toHaveLength(11);
+  it("pins all 18 LTX clips and routes videos, posters, and sidecars without collisions", () => {
+    expect(clipIds).toHaveLength(18);
     for (const id of clipIds) {
       const meta = AMBIENT_CLIPS[id];
       expect(lock.files[`dist/clips/${id}.webm`], `${id}.webm locked`).toMatch(/^[0-9a-f]{64}$/);
@@ -99,6 +99,13 @@ describe("brand Rive scenes and LTX clips lock and routing", () => {
       if (id.startsWith("crest-")) {
         expect(lock.files[`dist/clips/${id}-poster.jpg`], `${id}-poster.jpg locked`).toMatch(/^[0-9a-f]{64}$/);
         expect(existsSync(path.join(REPO, "site/public/art/brand", `${id}-poster.jpg`))).toBe(true);
+      }
+
+      if (id.startsWith("region-")) {
+        const regionId = id.slice("region-".length);
+        expect(lock.files[`dist/regions/${regionId}.jpg`], `${regionId}.jpg locked`).toMatch(/^[0-9a-f]{64}$/);
+        expect(existsSync(path.join(REPO, "site/public/art/brand", `${regionId}.jpg`))).toBe(true);
+        expect(existsSync(path.join(REPO, "site/public/art/brand", `${regionId}-1440.webp`))).toBe(true);
       }
     }
   });
@@ -394,6 +401,46 @@ describe("initAmbientClips", () => {
 
     dispose();
     expect(fake.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports ambient-clip:set-paused and respects data-clip-held set before init", async () => {
+    const preHeld = setupDom();
+    preHeld.container.dataset.clipHeld = "true";
+    const preFake = makeFakeObserverFactory();
+
+    const disposePre = initAmbientClips(preHeld.document, {
+      matchMedia: () => ({ matches: false }),
+      createObserver: preFake.createObserver,
+      isHidden: () => false,
+    });
+
+    expect(preHeld.toggle.textContent).toBe("Play");
+    expect(preHeld.toggle.getAttribute("aria-pressed")).toBe("true");
+
+    preFake.trigger(preHeld.container, true);
+    await flushMicrotasks();
+    expect(preHeld.play).not.toHaveBeenCalled();
+    expect(preHeld.container.dataset.clipPlaying).toBeUndefined();
+
+    preHeld.container.dispatchEvent(new CustomEvent("ambient-clip:set-paused", { detail: { paused: false } }));
+    await flushMicrotasks();
+    expect(preHeld.container.dataset.clipHeld).toBeUndefined();
+    expect(preHeld.toggle.textContent).toBe("Pause");
+    expect(preHeld.toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(preHeld.play).toHaveBeenCalledTimes(1);
+    expect(preHeld.container.dataset.clipPlaying).toBe("true");
+
+    preHeld.container.dispatchEvent(new CustomEvent("ambient-clip:set-paused", { detail: { paused: true } }));
+    expect(preHeld.container.dataset.clipHeld).toBe("true");
+    expect(preHeld.toggle.textContent).toBe("Play");
+    expect(preHeld.toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(preHeld.pause).toHaveBeenCalled();
+    expect(preHeld.container.dataset.clipPlaying).toBeUndefined();
+
+    disposePre();
+    expect(preHeld.container.dataset.clipHeld).toBeUndefined();
+    preHeld.container.dispatchEvent(new CustomEvent("ambient-clip:set-paused", { detail: { paused: false } }));
+    expect(preHeld.play).toHaveBeenCalledTimes(1);
   });
 
   it("defers observation until idle when data-clip-defer is set and cancels on dispose", () => {

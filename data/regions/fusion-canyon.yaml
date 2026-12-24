@@ -12,18 +12,17 @@ summary: >-
 cities: [Fort Collins, Loveland, Windsor, Greeley]
 nearby: [Timnath, Wellington, Berthoud, Johnstown, Evans, Estes Park]
 note: Named for the canyon. Built on the plain. Copy never places the region inside a canyon.
-art: brand/fortcollins
-# Hotspots on brand/fortcollins (step W3a; W3b draws them). x and y are
+art: brand/fusion-canyon
+# Hotspots on brand/fusion-canyon (dist/regions/fusion-canyon.jpg, paired with
+# dist/clips/region-fusion-canyon.{webm,mp4} in brand v5.9.0). x and y are
 # percent of the painting from its top left. Each sits on a painted feature:
-# the glowing workshop, the stone bridge where gnomes gather, the round
-# green door on the left, and the hill house on the right. W3b checked each
-# by eye on the 1440 px painting and on the clip's first, middle and last
-# frames, and all four sit on their features. No place hotspot
-# until a source shows the landmark is not a place that matters to the Ute
-# or other tribes.
+# the brass fusion workshop by the river, the gathering bank on the right, the
+# round green doors on the left hillside, and the plasma phoenix above the
+# canyon. No place hotspot until a source shows the landmark is not a place
+# that matters to the Ute or other tribes.
 hotspots:
-  - { x: 30, y: 37, kind: companies, label: Who builds here }
-  - { x: 68, y: 56, kind: event, label: Next event }
-  - { x: 22, y: 68, kind: resources, label: Where to get help }
-  - { x: 85, y: 47, kind: seat, label: The organizer seat }
+  - { x: 46, y: 50, kind: companies, label: Who builds here }
+  - { x: 68, y: 72, kind: event, label: Next event }
+  - { x: 15, y: 61, kind: resources, label: Where to get help }
+  - { x: 50, y: 25, kind: seat, label: The organizer seat }
 order: 3

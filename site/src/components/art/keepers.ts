@@ -2,6 +2,7 @@
 // Who each keeper is lives in data/team/dwarves.yaml; this file holds only what
 // the art needs: the kind of folk, the color anchor, and where the light sits.
 // All three are AI agents run by Colorado Startups.
+import type { AmbientClipId } from "../media/rive-scenes";
 
 export type KeeperId = "communitas" | "resourcus" | "publicus";
 
@@ -49,12 +50,12 @@ export const PLACE_ART_ALT = {
 /** The Hall picture: Golden's forge gate (brand/golden). */
 export const HALL_ART_ALT = PLACE_ART_ALT.golden;
 
-/** Each region's picture (data/regions/<id>.yaml art). RegionArt and the Connector seat heroes read these. */
+/** Each region's picture (data/regions/<id>.yaml art, brand dist/regions/<id>.jpg). RegionArt reads these. */
 export const REGION_ART_ALT = {
-  "photon-mountain": PLACE_ART_ALT.boulder,
-  "space-peak": PLACE_ART_ALT.springs,
-  "fusion-canyon": PLACE_ART_ALT.fortcollins,
-  "genome-basin": PLACE_ART_ALT.denver,
+  "photon-mountain": "The Flatirons above Boulder, a white dragon of light, angels with a prism and mirrors.",
+  "space-peak": "Cheyenne Mountain above Colorado Springs, griffins, dwarves with flying machines.",
+  "fusion-canyon": "The Cache la Poudre River canyon, a plasma phoenix, gnomes and halflings at a brass fusion workshop.",
+  "genome-basin": "The plains east of Denver at dawn, a dawn unicorn, elf healers in glowing glass gardens.",
   "aero-plateau": "Aero Plateau: Colorado High Plains aviation plateau with horizontal-launch hangars, red sandstone outcrops, pegasi launching and Valkyries signaling with gold horns.",
   "therma-caldera": "Therma Caldera: Durango, Florida Mesa, and the San Juan Calderas with geothermal steam pools, solar arrays, sky brachiosaurs and gentle giants.",
   "helios-mesa": "Helios Mesa: Grand Mesa, Colorado National Monument, and the sunlit Grand Valley along the Colorado River with solar arrays, thermal geo-exchange pavilions, golden solar falcons, and sunward builders.",
@@ -63,15 +64,18 @@ export const REGION_ART_ALT = {
 export type RegionArtId = keyof typeof REGION_ART_ALT;
 
 /**
- * Each region's brand clip (brand/<clip>.webm and .mp4, brand v4.3.0). It plays
- * over the region's painting on its page (RegionArt). The brand's dist/README.md
- * pairs each clip with its still: photonics on Boulder, fusion on Fort Collins,
- * space on Colorado Springs, the same paintings as REGION_ART_ALT.
+ * Each region's brand hero video loop (brand/<clip>.webm and .mp4, brand
+ * v5.9.0, Decision 146). It plays over the region's matching
+ * dist/regions/<region>.jpg painting on its page (RegionArt).
  */
-export const REGION_CLIP: Partial<Record<RegionArtId, string>> = {
-  "photon-mountain": "photonics",
-  "space-peak": "space",
-  "fusion-canyon": "fusion",
+export const REGION_CLIP: Record<RegionArtId, AmbientClipId> = {
+  "photon-mountain": "region-photon-mountain",
+  "space-peak": "region-space-peak",
+  "fusion-canyon": "region-fusion-canyon",
+  "genome-basin": "region-genome-basin",
+  "aero-plateau": "region-aero-plateau",
+  "therma-caldera": "region-therma-caldera",
+  "helios-mesa": "region-helios-mesa",
 };
 
 /**

@@ -363,5 +363,45 @@
       1280
     ],
     "v": "b0e6bca7"
+  },
+  "photon-mountain": {
+    "file": "photon-mountain.jpg",
+    "width": 1440,
+    "height": 720,
+    "widths": [
+      720,
+      1440
+    ],
+    "v": "85fbc771"
+  },
+  "fusion-canyon": {
+    "file": "fusion-canyon.jpg",
+    "width": 1440,
+    "height": 720,
+    "widths": [
+      720,
+      1440
+    ],
+    "v": "96b07d6f"
+  },
+  "space-peak": {
+    "file": "space-peak.jpg",
+    "width": 1440,
+    "height": 720,
+    "widths": [
+      720,
+      1440
+    ],
+    "v": "6fc0c115"
+  },
+  "genome-basin": {
+    "file": "genome-basin.jpg",
+    "width": 1440,
+    "height": 720,
+    "widths": [
+      720,
+      1440
+    ],
+    "v": "cc1da1bb"
   }
 }
