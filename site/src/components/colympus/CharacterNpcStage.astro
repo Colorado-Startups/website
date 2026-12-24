@@ -32,6 +32,7 @@ interface Props {
   questReward: string;
   ctaHref?: string;
   ctaLabel?: string;
+  ctaAttrs?: Record<string, string>;
   actorAttrs?: Record<string, string>;
   plateHint?: string;
   disclosure: string;
@@ -69,6 +70,7 @@ const {
   questReward,
   ctaHref = "/colympus/",
   ctaLabel = "Download Colympus",
+  ctaAttrs,
   actorAttrs,
   plateHint = "Quest: Download Colympus",
   disclosure,
@@ -275,7 +277,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
       <div class="npc-parchment__foot">
         <div class="npc-parchment__buttons">
           {!hideDefaultActions && (
-            <a class="btn btn--gold npc-parchment__accept" href={ctaHref}>{ctaLabel}</a>
+            <a class="btn btn--gold npc-parchment__accept" href={ctaHref} {...ctaAttrs}>{ctaLabel}</a>
           )}
           <button type="button" class="btn btn--quiet npc-parchment__decline" data-npc-close>
             {resolvedCloseLabel}

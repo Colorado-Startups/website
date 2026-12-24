@@ -221,6 +221,7 @@ const baseCommunityJoinObject = z.object({
   consent_code_of_conduct: z.literal(true),
   consent_terms: z.literal(true),
   consent_privacy: z.literal(true),
+  completed_quests: z.array(z.string().min(1).max(64)).max(20).optional(),
   turnstileToken: z.string().min(1).max(4096).optional(),
   turnstile_token: z.string().min(1).max(4096).optional(),
   "cf-turnstile-response": z.string().min(1).max(4096).optional(),

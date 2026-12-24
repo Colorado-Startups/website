@@ -1,0 +1,236 @@
+---
+// Reusable full-size 3D homepage quest band (Resourzeus, Perkules, Calendriel,
+// and Linken). Reuses CharacterNpcStage so shared webgl-pool.ts caps live WebGL
+// contexts at <= 2, reduced-motion falls back to lazy -256.webp medallions, and
+// guests track completions in localStorage with zero Worker calls until login.
+import { joinAttrs } from "../../../lib/track-attrs";
+import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
+import type { HomeQuestBandItem } from "../home-quest-bands";
+
+interface Props {
+  band: HomeQuestBandItem;
+}
+
+const { band } = Astro.props;
+const sectionClass = band.surface === "band" ? "section section--band hq-band" : "section section--lit hq-band";
+const trackProps = band.questId === "join_linkedin_group" ? joinAttrs("home-quest", "linkedin-group") : undefined;
+const externalAttrs = band.primaryExternal ? { target: "_blank", rel: "noopener noreferrer" } : undefined;
+const ctaAttrs =
+  trackProps || externalAttrs ? { ...trackProps, ...externalAttrs } : undefined;
+---
+
+<section
+  class:list={[sectionClass, band.flip && "hq-band--flip"]}
+  id={band.sectionId}
+  aria-labelledby={band.headingId}
+  data-home-quest-band={band.questId}
+  data-quest-state="pending"
+>
+  <div class="wrap hq-band__grid">
+    <div class="hq-band__stage">
+      <CharacterNpcStage
+        slug={band.slug}
+        instanceId={band.instanceId}
+        name={band.name}
+        title={band.title}
+        prop={band.prop}
+        modelUrl={band.modelUrl}
+        posterSrc={band.posterSrc}
+        posterStyle="medallion"
+        dialogAvatarSrc={band.posterSrc}
+        dialogAvatarAlt={band.dialogAvatarAlt}
+        questTitle={band.questTitle}
+        questBadge={band.questBadge}
+        giverLabel={`${band.name} · Hero Agent`}
+        questDialogue={band.questDialogue}
+        questTask={band.questTask}
+        questWhy={band.questWhy}
+        questReward={band.questReward}
+        ctaHref={band.primaryHref}
+        ctaLabel={band.primaryLabel}
+        ctaAttrs={ctaAttrs}
+        actorAttrs={trackProps}
+        plateHint={band.plateHint}
+        disclosure={band.disclosure}
+        baseYaw={band.baseYaw}
+      />
+      <p class="ai-note hq-band__disclosure" data-disclosure>{band.disclosure}</p>
+    </div>
+
+    <div class="hq-band__body">
+      <div class="hq-band__eyebrow">
+        <p class="kicker hq-band__kicker">{band.kicker}</p>
+        <span class="hall-badge" data-home-quest-status={band.questId}>Pending</span>
+      </div>
+
+      <h2 id={band.headingId}>{band.heading}</h2>
+      <p class="hq-band__lede">{band.lede}</p>
+
+      <ul class="hq-band__highlights" role="list">
+        {
+          band.highlights.map((item) => (
+            <li class="panel hq-band__highlight">{item}</li>
+          ))
+        }
+      </ul>
+
+      <div class="hq-band__actions">
+        <a
+          class="btn btn--gold"
+          href={band.primaryHref}
+          {...ctaAttrs}
+        >
+          {band.primaryLabel}
+        </a>
+        <button
+          type="button"
+          class="btn btn--bronze"
+          data-home-quest-complete={band.questId}
+          data-default-label="Complete Quest"
+          aria-pressed="false"
+        >
+          Complete Quest
+        </button>
+        <a class="btn btn--quiet" href={band.secondaryHref}>{band.secondaryLabel}</a>
+      </div>
+
+      <p class="meta hq-band__note" data-home-quest-note={band.questId} role="status" aria-live="polite"></p>
+      <p class="meta hq-band__links">
+        Tracked in <a href="/account/#quests">Account Quests</a> · <a href="/login/?mode=signup">Create free account</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { autoInitHomeQuestBands } from "../home-quest-band.client";
+  autoInitHomeQuestBands();
+</script>
+
+<style>
+  .hq-band {
+    padding-block: var(--s-6);
+  }
+  .hq-band__grid {
+    display: grid;
+    grid-template-columns: minmax(17rem, 24rem) minmax(0, 1fr);
+    gap: var(--s-6);
+    align-items: center;
+  }
+  .hq-band--flip .hq-band__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem);
+  }
+  .hq-band--flip .hq-band__stage {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .hq-band--flip .hq-band__body {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hq-band__stage {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-2);
+    padding: var(--s-4);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-rule));
+    border-top: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-card);
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-surface) 60%, var(--c-molten)) 100%);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .hq-band[data-quest-state="completed"] .hq-band__stage {
+    border-top-color: var(--c-pine, var(--c-link));
+  }
+  .hq-band__disclosure {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: center;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .hq-band__body {
+    display: grid;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+  .hq-band__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+  }
+  .hq-band__kicker {
+    margin: 0;
+  }
+  .hq-band__body h2 {
+    margin: calc(-1 * var(--s-2)) 0 0;
+  }
+  .hq-band__lede {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--c-text);
+  }
+  .hq-band__highlights {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hq-band__highlight {
+    padding: var(--s-3) var(--s-4);
+    background: var(--c-ground);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--c-text);
+  }
+  .hq-band__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .hq-band__actions .btn {
+    min-block-size: var(--size-tap);
+  }
+  .hq-band__note {
+    margin: calc(-1 * var(--s-2)) 0 0;
+    min-block-size: 1.25em;
+    font-weight: 700;
+    color: var(--c-text);
+  }
+  .hq-band__note:empty {
+    display: none;
+  }
+  .hq-band__links {
+    margin: calc(-1 * var(--s-2)) 0 0;
+    color: var(--c-text-dim);
+  }
+  @media (max-width: 56rem) {
+    .hq-band__grid,
+    .hq-band--flip .hq-band__grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-4);
+    }
+    .hq-band--flip .hq-band__stage,
+    .hq-band--flip .hq-band__body {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    .hq-band__highlights {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hq-band__stage :global(.npc-stage__viewport) {
+      block-size: 16rem;
+    }
+    .hq-band__actions .btn--gold,
+    .hq-band__actions .btn--bronze {
+      inline-size: 100%;
+    }
+  }
+</style>

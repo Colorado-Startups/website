@@ -3,12 +3,14 @@
 // ?magic=, or ?reset= email link), so anonymous visitors trigger 0 Worker calls.
 // Zero zod/three imports; uses instanceof narrowing for clean astro check.
 
+import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
+import { GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import { initAccountTabs } from "./account-tabs";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
-const GENERAL_QUEST_TOTAL = 15;
+const GENERAL_QUEST_TOTAL = GENERAL_QUESTS.length;
 
 interface SafeMember {
   id: string;
@@ -947,6 +949,7 @@ export function initAccountPortal(): void {
     if (shell) shell.hidden = false;
     updateHeaderSummary(member);
     applyProfileUi(member);
+    await syncGuestQuestsToAccount({ email: member.email, ignoreCookieHint: true });
     await hydrateAllTabs();
   };
 
