@@ -193,4 +193,272 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     expect(active.size).toBe(0);
     expect(activeWebglSlotCount()).toBe(0);
   });
+
+  function makeThreeStageDoc() {
+    return new DOMParser().parseFromString(
+      `<div>
+        <div data-character-npc="gameia" data-npc-instance="home-hero">
+          <a data-npc-open data-npc-model="/art/quests/gameia.glb"><canvas class="npc-stage__canvas"></canvas></a>
+        </div>
+        <div data-character-npc="leaderbeard" data-npc-instance="home-leaderbeard">
+          <a data-npc-open data-npc-model="/art/quests/leaderbeard.glb"><canvas class="npc-stage__canvas"></canvas></a>
+        </div>
+        <aside data-colympus-quest="home" data-colympus-character="gameia">
+          <button class="quest-stage" data-quest-open data-quest-model="/art/quests/gameia.glb"><canvas class="quest-stage__canvas"></canvas></button>
+        </aside>
+      </div>`,
+      "text/html",
+    );
+  }
+
+  it("serializes concurrent cross-controller mounts so live WebGL contexts never exceed 2", async () => {
+    const doc = makeThreeStageDoc();
+    const active = new Set<string>();
+    let maxObserved = 0;
+    const resolvers: Array<() => void> = [];
+    const observers: Array<(entries: Array<{ target: Element; isIntersecting: boolean }>) => void> = [];
+    const makeObserver = (cb: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void) => {
+      observers.push(cb);
+      return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+    };
+    const deferredMount = (el: HTMLElement, key: string, readyAttr: "npc3dReady" | "quest3dReady") => {
+      active.add(key);
+      maxObserved = Math.max(maxObserved, active.size);
+      return new Promise<{
+        setPointer: ReturnType<typeof vi.fn>;
+        celebrate: ReturnType<typeof vi.fn>;
+        greet: ReturnType<typeof vi.fn>;
+        setVisible: ReturnType<typeof vi.fn>;
+        dispose: () => void;
+      }>((resolve) => {
+        resolvers.push(() => {
+          el.dataset[readyAttr] = "true";
+          resolve({
+            setPointer: vi.fn(),
+            celebrate: vi.fn(),
+            greet: vi.fn(),
+            setVisible: vi.fn(),
+            dispose: () => {
+              active.delete(key);
+            },
+          });
+        });
+      });
+    };
+
+    const disposeNpcs = initCharacterNpcs(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: makeObserver,
+      loadStage3D: async () => ({
+        mountNpcStage3D: (el) => {
+          const id = el.closest("[data-npc-instance]")?.getAttribute("data-npc-instance");
+          return deferredMount(el, `npc:${id}`, "npc3dReady");
+        },
+      }),
+    });
+    const disposeQuests = initQuestGivers(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: makeObserver,
+      loadStage3D: async () => ({
+        mountQuestStage3D: (el) => deferredMount(el, "quest:home", "quest3dReady"),
+      }),
+    });
+
+    const [heroStage, lbStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
+    const flush = async () => {
+      for (let i = 0; i < 12; i += 1) await Promise.resolve();
+    };
+
+    // Fire all 3 intersections at the exact same tick (concurrent load).
+    observers[0]!([
+      { target: heroStage!, isIntersecting: true },
+      { target: lbStage!, isIntersecting: true },
+    ]);
+    observers[1]!([{ target: questStage, isIntersecting: true }]);
+    await flush();
+
+    // Drain serialized mounts one by one; live contexts must stay <= 2 throughout.
+    while (resolvers.length > 0) {
+      expect(maxObserved).toBeLessThanOrEqual(2);
+      expect(active.size).toBeLessThanOrEqual(2);
+      resolvers.shift()!();
+      await flush();
+    }
+
+    expect(maxObserved).toBeLessThanOrEqual(2);
+    expect(active.size).toBe(2);
+    expect(activeWebglSlotCount()).toBe(2);
+
+    disposeNpcs();
+    disposeQuests();
+    expect(active.size).toBe(0);
+    expect(activeWebglSlotCount()).toBe(0);
+  });
+
+  it("does not let an offscreen quest-giver evict two visible NPC stages", async () => {
+    const doc = makeThreeStageDoc();
+    const active = new Set<string>();
+    const observers: Array<(entries: Array<{ target: Element; isIntersecting: boolean }>) => void> = [];
+    const makeObserver = (cb: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void) => {
+      observers.push(cb);
+      return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+    };
+    let resolveQuestLoad!: () => void;
+
+    const disposeNpcs = initCharacterNpcs(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: makeObserver,
+      loadStage3D: async () => ({
+        mountNpcStage3D: async (el) => {
+          const key = `npc:${el.closest("[data-npc-instance]")?.getAttribute("data-npc-instance")}`;
+          active.add(key);
+          return {
+            setPointer: vi.fn(),
+            celebrate: vi.fn(),
+            setVisible: vi.fn(),
+            dispose: () => active.delete(key),
+          };
+        },
+      }),
+    });
+    const disposeQuests = initQuestGivers(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: makeObserver,
+      loadStage3D: () =>
+        new Promise((resolve) => {
+          resolveQuestLoad = () =>
+            resolve({
+              mountQuestStage3D: async (el) => {
+                el.dataset.quest3dReady = "true";
+                active.add("quest:home");
+                return {
+                  setPointer: vi.fn(),
+                  greet: vi.fn(),
+                  setVisible: vi.fn(),
+                  dispose: () => active.delete("quest:home"),
+                };
+              },
+            });
+        }),
+    });
+
+    const [heroStage, lbStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
+    const flush = async () => {
+      for (let i = 0; i < 12; i += 1) await Promise.resolve();
+    };
+
+    // Start quest load, then scroll it out of view before it finishes while Hero + Leaderbeard are visible.
+    observers[1]!([{ target: questStage, isIntersecting: true }]);
+    observers[0]!([
+      { target: heroStage!, isIntersecting: true },
+      { target: lbStage!, isIntersecting: true },
+    ]);
+    await flush();
+    expect(active.has("npc:home-hero")).toBe(true);
+    expect(active.has("npc:home-leaderbeard")).toBe(true);
+
+    observers[1]!([{ target: questStage, isIntersecting: false }]);
+    resolveQuestLoad();
+    await flush();
+
+    expect(active.size).toBe(2);
+    expect(active.has("npc:home-hero")).toBe(true);
+    expect(active.has("npc:home-leaderbeard")).toBe(true);
+    expect(active.has("quest:home")).toBe(false);
+
+    disposeNpcs();
+    disposeQuests();
+  });
+
+  it("does not let an offscreen or paused NPC evict visible Leaderbeard + quest-giver slots", async () => {
+    const doc = makeThreeStageDoc();
+    const active = new Set<string>();
+    const observers: Array<(entries: Array<{ target: Element; isIntersecting: boolean }>) => void> = [];
+    const makeObserver = (cb: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void) => {
+      observers.push(cb);
+      return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+    };
+    let resolveNpcLoad!: () => void;
+    let npcLoadCount = 0;
+
+    const disposeNpcs = initCharacterNpcs(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: makeObserver,
+      loadStage3D: async () => {
+        npcLoadCount += 1;
+        if (npcLoadCount === 2) {
+          await new Promise<void>((resolve) => {
+            resolveNpcLoad = resolve;
+          });
+        }
+        return {
+          mountNpcStage3D: async (el) => {
+            const key = `npc:${el.closest("[data-npc-instance]")?.getAttribute("data-npc-instance")}`;
+            active.add(key);
+            return {
+              setPointer: vi.fn(),
+              celebrate: vi.fn(),
+              setVisible: vi.fn(),
+              dispose: () => active.delete(key),
+            };
+          },
+        };
+      },
+    });
+    const disposeQuests = initQuestGivers(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: makeObserver,
+      loadStage3D: async () => ({
+        mountQuestStage3D: async (el) => {
+          el.dataset.quest3dReady = "true";
+          active.add("quest:home");
+          return {
+            setPointer: vi.fn(),
+            greet: vi.fn(),
+            setVisible: vi.fn(),
+            dispose: () => active.delete("quest:home"),
+          };
+        },
+      }),
+    });
+
+    const [heroStage, lbStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
+    const flush = async () => {
+      for (let i = 0; i < 12; i += 1) await Promise.resolve();
+    };
+
+    // Mount Leaderbeard and QuestBanner (occupies both global slots).
+    observers[0]!([{ target: lbStage!, isIntersecting: true }]);
+    await flush();
+    observers[1]!([{ target: questStage, isIntersecting: true }]);
+    await flush();
+    expect(active.size).toBe(2);
+    expect(active.has("npc:home-leaderbeard")).toBe(true);
+    expect(active.has("quest:home")).toBe(true);
+
+    // Trigger Hero mount, then scroll Hero offscreen before its module resolves.
+    observers[0]!([{ target: heroStage!, isIntersecting: true }]);
+    await flush();
+    observers[0]!([{ target: heroStage!, isIntersecting: false }]);
+    resolveNpcLoad();
+    await flush();
+
+    // Global pool check prevents offscreen Hero from evicting Leaderbeard or QuestBanner.
+    expect(active.size).toBe(2);
+    expect(active.has("npc:home-leaderbeard")).toBe(true);
+    expect(active.has("quest:home")).toBe(true);
+    expect(active.has("npc:home-hero")).toBe(false);
+
+    disposeNpcs();
+    disposeQuests();
+  });
 });

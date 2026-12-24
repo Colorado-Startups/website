@@ -1,6 +1,6 @@
-// Shared LRU pool capping simultaneous active WebGL contexts across
-// CharacterNpcStage and ColympusQuestBanner controllers. Zero external imports
-// so up-front JS stays minimal.
+// Shared LRU pool and mount serializer capping simultaneous active WebGL
+// contexts across CharacterNpcStage and ColympusQuestBanner controllers.
+// Zero external imports so up-front JS stays minimal.
 
 export const MAX_ACTIVE_WEBGL_CONTEXTS = 2;
 
@@ -10,6 +10,16 @@ export interface WebglPoolEntry {
 }
 
 const activeEntries = new Map<symbol, WebglPoolEntry>();
+let mountQueue: Promise<void> = Promise.resolve();
+
+export function enqueueWebglMount<T>(fn: () => Promise<T>): Promise<T> {
+  const result = mountQueue.then(fn);
+  mountQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
 
 export function acquireWebglSlot(
   id: symbol,
@@ -63,6 +73,11 @@ export function activeWebglSlotCount(): number {
   return activeEntries.size;
 }
 
+export function activeWebglSlotCountExcluding(id: symbol): number {
+  return activeEntries.has(id) ? activeEntries.size - 1 : activeEntries.size;
+}
+
 export function resetWebglPoolForTests(): void {
   activeEntries.clear();
+  mountQueue = Promise.resolve();
 }

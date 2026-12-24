@@ -4,6 +4,9 @@
 import type { NpcStage3DController } from "./npc-stage-3d";
 import {
   acquireWebglSlot,
+  activeWebglSlotCount,
+  activeWebglSlotCountExcluding,
+  enqueueWebglMount,
   MAX_ACTIVE_WEBGL_CONTEXTS,
   releaseWebglSlot,
   touchWebglSlot,
@@ -155,13 +158,16 @@ export function initCharacterNpcs(
     replaceCanvas(stage);
   };
 
-  const enforcePoolCap = (incomingStage: HTMLElement) => {
+  const enforcePoolCap = (incomingStage: HTMLElement, onEvict?: () => void) => {
     if (useGlobalPool) {
       acquireWebglSlot(
         poolIdFor(incomingStage),
         {
           isVisible: () => visibleStages.has(incomingStage) && !pausedStages.has(incomingStage),
-          evict: () => evictStage(incomingStage),
+          evict: () => {
+            onEvict?.();
+            evictStage(incomingStage);
+          },
         },
         maxActiveContexts,
       );
@@ -211,11 +217,13 @@ export function initCharacterNpcs(
       const mod = await loadStage3D();
       if (disposed || reduceMotion) return;
 
-      const task = mountQueue.then(async () => {
+      const runMount = async () => {
         if (disposed || reduceMotion || controllers.has(stage)) return;
+        const poolId = poolIdFor(stage);
+        const countBefore = useGlobalPool ? activeWebglSlotCount() : controllers.size;
         const skippedBeforeMount =
           (!visibleStages.has(stage) || pausedStages.has(stage)) &&
-          controllers.size >= maxActiveContexts;
+          countBefore >= maxActiveContexts;
         if (skippedBeforeMount) return;
 
         const canvas =
@@ -223,36 +231,42 @@ export function initCharacterNpcs(
           stage.querySelector<HTMLCanvasElement>("canvas");
         if (!canvas) return;
 
-        enforcePoolCap(stage);
+        let evicted = false;
+        enforcePoolCap(stage, () => {
+          evicted = true;
+        });
         let ctrl: NpcStage3DController;
         try {
           ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
         } catch (err) {
-          if (useGlobalPool) {
-            const id = stagePoolIds.get(stage);
-            if (id) releaseWebglSlot(id);
-          }
+          if (useGlobalPool) releaseWebglSlot(poolId);
           throw err;
         }
+        const otherActive = useGlobalPool
+          ? activeWebglSlotCountExcluding(poolId)
+          : controllers.size;
         const superseded =
-          (!visibleStages.has(stage) || pausedStages.has(stage)) &&
-          controllers.size >= maxActiveContexts;
+          evicted ||
+          ((!visibleStages.has(stage) || pausedStages.has(stage)) &&
+            otherActive >= maxActiveContexts);
         if (disposed || reduceMotion || superseded) {
-          if (useGlobalPool) {
-            const id = stagePoolIds.get(stage);
-            if (id) releaseWebglSlot(id);
-          }
+          if (useGlobalPool) releaseWebglSlot(poolId);
           ctrl.dispose();
           delete stage.dataset.npc3dReady;
           replaceCanvas(stage);
           return;
         }
-        enforcePoolCap(stage);
         ctrl.setVisible(visibleStages.has(stage) && !pausedStages.has(stage));
         controllers.set(stage, ctrl);
-      });
-      mountQueue = task.catch(() => undefined);
-      await task;
+      };
+
+      if (useGlobalPool) {
+        await enqueueWebglMount(runMount);
+      } else {
+        const task = mountQueue.then(runMount);
+        mountQueue = task.catch(() => undefined);
+        await task;
+      }
     } catch {
       observer?.unobserve(stage);
       if (!disposed) {

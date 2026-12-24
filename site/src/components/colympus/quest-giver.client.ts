@@ -4,6 +4,10 @@
 import type { QuestStage3DController } from "./quest-stage-3d";
 import {
   acquireWebglSlot,
+  activeWebglSlotCount,
+  activeWebglSlotCountExcluding,
+  enqueueWebglMount,
+  MAX_ACTIVE_WEBGL_CONTEXTS,
   releaseWebglSlot,
   touchWebglSlot,
 } from "../../lib/three/webgl-pool";
@@ -138,34 +142,48 @@ export function initQuestGivers(
     try {
       const mod = await loadStage3D();
       if (disposed || controllers.has(stage)) return;
-      const freshCanvas =
-        stage.querySelector<HTMLCanvasElement>("canvas.quest-stage__canvas") ??
-        stage.querySelector<HTMLCanvasElement>("canvas");
-      if (!freshCanvas) return;
 
-      const poolId = poolIdFor(stage);
-      acquireWebglSlot(poolId, {
-        isVisible: () => visibleStages.has(stage),
-        evict: () => evictStage(stage),
+      await enqueueWebglMount(async () => {
+        if (disposed || controllers.has(stage)) return;
+        const poolId = poolIdFor(stage);
+        if (!visibleStages.has(stage) && activeWebglSlotCount() >= MAX_ACTIVE_WEBGL_CONTEXTS) {
+          return;
+        }
+        const freshCanvas =
+          stage.querySelector<HTMLCanvasElement>("canvas.quest-stage__canvas") ??
+          stage.querySelector<HTMLCanvasElement>("canvas");
+        if (!freshCanvas) return;
+
+        let evicted = false;
+        acquireWebglSlot(poolId, {
+          isVisible: () => visibleStages.has(stage),
+          evict: () => {
+            evicted = true;
+            evictStage(stage);
+          },
+        });
+        let ctrl: QuestStage3DController;
+        try {
+          ctrl = await mod.mountQuestStage3D(stage, freshCanvas, modelUrl);
+        } catch (err) {
+          releaseWebglSlot(poolId);
+          throw err;
+        }
+        const superseded =
+          disposed ||
+          evicted ||
+          (!visibleStages.has(stage) &&
+            activeWebglSlotCountExcluding(poolId) >= MAX_ACTIVE_WEBGL_CONTEXTS);
+        if (superseded) {
+          releaseWebglSlot(poolId);
+          ctrl.dispose();
+          delete stage.dataset.quest3dReady;
+          replaceCanvas(stage);
+          return;
+        }
+        ctrl.setVisible(visibleStages.has(stage));
+        controllers.set(stage, ctrl);
       });
-      let ctrl: QuestStage3DController;
-      try {
-        ctrl = await mod.mountQuestStage3D(stage, freshCanvas, modelUrl);
-      } catch (err) {
-        releaseWebglSlot(poolId);
-        throw err;
-      }
-      if (disposed) {
-        releaseWebglSlot(poolId);
-        ctrl.dispose();
-        return;
-      }
-      acquireWebglSlot(poolId, {
-        isVisible: () => visibleStages.has(stage),
-        evict: () => evictStage(stage),
-      });
-      ctrl.setVisible(visibleStages.has(stage));
-      controllers.set(stage, ctrl);
     } catch {
       observer?.unobserve(stage);
       if (!disposed) {
