@@ -90,3 +90,20 @@ test("the open Connect MCP dialog passes axe", async ({ page }) => {
   const results = await new AxeBuilder({ page }).include(".connect-mcp-dialog").analyze();
   expect(results.violations).toEqual([]);
 });
+
+test("/connect/ hero fits cleanly inside 375 px mobile viewport with zero overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  await page.goto("/connect/");
+  const metrics = await page.evaluate(() => {
+    const copy = document.querySelector(".connect-hero__copy")?.getBoundingClientRect();
+    const stage = document.querySelector(".connect-hero__stage")?.getBoundingClientRect();
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      copyRight: copy ? Math.round(copy.right) : 0,
+      stageRight: stage ? Math.round(stage.right) : 0,
+    };
+  });
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(375);
+  expect(metrics.copyRight).toBeLessThanOrEqual(376);
+  expect(metrics.stageRight).toBeLessThanOrEqual(376);
+});
