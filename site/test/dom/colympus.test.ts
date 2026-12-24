@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { brandArtUrl } from "../../src/components/art/art-assets";
 import {
   COLYMPUS_DISCLOSURE,
   COLYMPUS_HANDOFFS,
@@ -30,22 +31,27 @@ describe("/colympus/ DOM (Lore & Cast)", () => {
     expect(switcher!.querySelector("a[href='/colympus/']")?.getAttribute("aria-current")).toBe("page");
     expect(switcher!.querySelector("a[href='/colympus/app/']")).not.toBeNull();
 
-    // Sunlit ambient backdrop (CSS poster, zero img) + equation SVG.
+    // Sunlit ambient backdrop (CSS poster with versioned ?v=<sha8>, zero img) + equation SVG.
     const clip = main.querySelector("[data-ambient-clip][data-clip-id='photonics']");
     expect(clip).not.toBeNull();
     expect(clip!.classList.contains("ambient-clip--css-poster")).toBe(true);
+    expect(clip!.getAttribute("style")).toContain(brandArtUrl("brand/boulder", 1440));
     expect(clip!.querySelector("img")).toBeNull();
+    const heroStage = main.querySelector(".colympus-hero__stage");
+    expect(heroStage?.getAttribute("style")).toContain(brandArtUrl("brand/boulder", 720));
     expect(main.querySelector("[data-colympus-equation][role='img']")).not.toBeNull();
 
     expect(text(main.querySelector("[data-disclosure]"))).toBe(COLYMPUS_DISCLOSURE);
 
-    // 3 pillars + 7 region crests with real files on disk.
+    // 3 pillars + 7 region crests with versioned ?v=<sha8> URLs and real files on disk.
     expect(main.querySelectorAll("[data-pillars] > article")).toHaveLength(COLYMPUS_PILLARS.length);
     const crests = [...main.querySelectorAll<HTMLImageElement>("[data-region-crests] img")];
     expect(crests).toHaveLength(COLYMPUS_REGION_LORE.length);
-    for (const img of crests) {
+    for (const [i, img] of crests.entries()) {
       const src = img.getAttribute("src") ?? "";
-      expect(existsSync(path.join(DIST_DIR, src.replace(/^\//, ""))), src).toBe(true);
+      expect(src).toBe(COLYMPUS_REGION_LORE[i]!.crest);
+      expect(src).toMatch(/\?v=[0-9a-f]{8}$/);
+      expect(existsSync(path.join(DIST_DIR, src.split("?")[0]!.replace(/^\//, ""))), src).toBe(true);
     }
 
     // Pantheon filter buttons + live count.

@@ -2,6 +2,8 @@
 // scripts/brand/pull.mjs from Colorado-Startups/brand.
 // Metadata matches data/brand/rive/*.json and data/brand/clips/*.json sidecars.
 
+import { brandArtUrl } from "../art/art-assets";
+
 export interface RiveSceneMeta {
   readonly scene: string;
   readonly src: string;
@@ -139,7 +141,7 @@ export const AMBIENT_CLIPS = {
     clip: "photonics",
     webm: "/art/brand/photonics.webm",
     mp4: "/art/brand/photonics.mp4",
-    poster: "/art/brand/boulder-1440.webp",
+    poster: brandArtUrl("brand/boulder", 1440),
     width: 1280,
     height: 640,
   },
@@ -147,7 +149,7 @@ export const AMBIENT_CLIPS = {
     clip: "fusion",
     webm: "/art/brand/fusion.webm",
     mp4: "/art/brand/fusion.mp4",
-    poster: "/art/brand/fortcollins-1440.webp",
+    poster: brandArtUrl("brand/fortcollins", 1440),
     width: 1280,
     height: 640,
   },
@@ -155,7 +157,7 @@ export const AMBIENT_CLIPS = {
     clip: "space",
     webm: "/art/brand/space.webm",
     mp4: "/art/brand/space.mp4",
-    poster: "/art/brand/springs-1440.webp",
+    poster: brandArtUrl("brand/springs", 1440),
     width: 1280,
     height: 640,
   },
@@ -163,7 +165,7 @@ export const AMBIENT_CLIPS = {
     clip: "region-photon-mountain",
     webm: "/art/brand/region-photon-mountain.webm",
     mp4: "/art/brand/region-photon-mountain.mp4",
-    poster: "/art/brand/photon-mountain-1440.webp",
+    poster: brandArtUrl("brand/photon-mountain", 1440),
     width: 1280,
     height: 640,
   },
@@ -171,7 +173,7 @@ export const AMBIENT_CLIPS = {
     clip: "region-fusion-canyon",
     webm: "/art/brand/region-fusion-canyon.webm",
     mp4: "/art/brand/region-fusion-canyon.mp4",
-    poster: "/art/brand/fusion-canyon-1440.webp",
+    poster: brandArtUrl("brand/fusion-canyon", 1440),
     width: 1280,
     height: 640,
   },
@@ -179,7 +181,7 @@ export const AMBIENT_CLIPS = {
     clip: "region-space-peak",
     webm: "/art/brand/region-space-peak.webm",
     mp4: "/art/brand/region-space-peak.mp4",
-    poster: "/art/brand/space-peak-1440.webp",
+    poster: brandArtUrl("brand/space-peak", 1440),
     width: 1280,
     height: 640,
   },
@@ -187,7 +189,7 @@ export const AMBIENT_CLIPS = {
     clip: "region-therma-caldera",
     webm: "/art/brand/region-therma-caldera.webm",
     mp4: "/art/brand/region-therma-caldera.mp4",
-    poster: "/art/brand/therma-caldera-1440.webp",
+    poster: brandArtUrl("brand/therma-caldera", 1440),
     width: 1280,
     height: 640,
   },
@@ -195,7 +197,7 @@ export const AMBIENT_CLIPS = {
     clip: "region-helios-mesa",
     webm: "/art/brand/region-helios-mesa.webm",
     mp4: "/art/brand/region-helios-mesa.mp4",
-    poster: "/art/brand/helios-mesa-1440.webp",
+    poster: brandArtUrl("brand/helios-mesa", 1440),
     width: 1280,
     height: 640,
   },
@@ -203,7 +205,7 @@ export const AMBIENT_CLIPS = {
     clip: "region-aero-plateau",
     webm: "/art/brand/region-aero-plateau.webm",
     mp4: "/art/brand/region-aero-plateau.mp4",
-    poster: "/art/brand/aero-plateau-1440.webp",
+    poster: brandArtUrl("brand/aero-plateau", 1440),
     width: 1280,
     height: 640,
   },
@@ -211,7 +213,7 @@ export const AMBIENT_CLIPS = {
     clip: "region-genome-basin",
     webm: "/art/brand/region-genome-basin.webm",
     mp4: "/art/brand/region-genome-basin.mp4",
-    poster: "/art/brand/genome-basin-1440.webp",
+    poster: brandArtUrl("brand/genome-basin", 1440),
     width: 1280,
     height: 640,
   },

@@ -1,10 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { BRAND_NAMES, brandArt } from "../../../src/components/art/art-assets";
+import { BRAND_NAMES, brandArt, brandArtUrl } from "../../../src/components/art/art-assets";
 import { PLACE_ART_ALT } from "../../../src/components/art/keepers";
+import { AMBIENT_CLIPS } from "../../../src/components/media/rive-scenes";
 import { PLACE_CREDITS, WEBSITE_ART_CREDITS } from "../../../src/lib/brand-credits";
+import { COLYMPUS_REGION_LORE } from "../../../src/lib/colympus/colympus";
 
 // Brand v3 art comes only from a pinned brand release (brand.lock.json, pulled
 // by scripts/brand/pull.mjs). Every name the site uses is locked and pulled at
@@ -44,5 +46,35 @@ describe("brand art", () => {
   it("resolves no other key", () => {
     expect(brandArt("brand/nowhere")).toBeUndefined();
     expect(brandArt("hero/hall")).toBeUndefined();
+    expect(() => brandArtUrl("brand/nowhere")).toThrow(/Unknown brand art key/);
+    expect(() => brandArtUrl("brand/boulder", 999)).toThrow(/does not have width/);
+  });
+
+  it("emits matching ?v=<sha8> hashes via brandArtUrl and bans literal /art/brand/*.webp in site/src (#473)", () => {
+    expect(brandArtUrl("brand/boulder", 1440)).toBe(brandArt("brand/boulder")!.src);
+    expect(brandArtUrl("brand/boulder")).toBe(brandArt("brand/boulder")!.src);
+    expect(AMBIENT_CLIPS.photonics.poster).toBe(brandArtUrl("brand/boulder", 1440));
+    expect(AMBIENT_CLIPS.fusion.poster).toBe(brandArtUrl("brand/fortcollins", 1440));
+    for (const region of COLYMPUS_REGION_LORE) {
+      expect(region.crest).toBe(brandArtUrl(`brand/${region.id}-512`, 512));
+    }
+
+    const srcDir = path.join(repo, "site/src");
+    const artAssetsPath = path.join(srcDir, "components/art/art-assets.ts");
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (full !== artAssetsPath && /\.(astro|ts|tsx|js|mjs|css)$/.test(entry.name)) {
+          const text = readFileSync(full, "utf8");
+          if (/\/art\/brand\/[^"'\s)]*\.webp/.test(text)) {
+            hits.push(path.relative(repo, full));
+          }
+        }
+      }
+    };
+    walk(srcDir);
+    expect(hits).toEqual([]);
   });
 });

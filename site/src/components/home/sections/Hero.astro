@@ -8,17 +8,21 @@
 // anywhere in .hero so the Colorado map relief remains the first <img> in
 // <main> (map-first.test.ts) and the LCP element on mobile and desktop.
 import { joinAttrs } from "../../../lib/track-attrs";
+import { brandArtUrl } from "../../art/art-assets";
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
 import JoinCommunityForm from "../../community/JoinCommunityForm.astro";
 import AmbientClip from "../../media/AmbientClip.astro";
+
+const heroPosterLg = brandArtUrl("brand/boulder", 1440);
+const heroPosterSm = brandArtUrl("brand/boulder", 720);
 ---
 
 <section class="hero" id="join" aria-labelledby="home-title">
   <div class="wrap">
-    <div class="hero__stage" data-hero-stage>
+    <div class="hero__stage" data-hero-stage style={`--hero-poster-sm: url("${heroPosterSm}")`}>
       <AmbientClip
         clip="photonics"
-        poster="/art/brand/boulder-1440.webp"
+        poster={heroPosterLg}
         posterMode="css"
         decorative
         deferUntilIdle
@@ -346,7 +350,7 @@ import AmbientClip from "../../media/AmbientClip.astro";
     }
     .hero__stage > :global(.hero__backdrop) {
       display: block;
-      background-image: url("/art/brand/boulder-720.webp");
+      background-image: var(--hero-poster-sm);
     }
     @media (min-width: 64rem) {
       .hero__stage > :global(.hero__backdrop) {

@@ -91,7 +91,11 @@ describe("brand Rive scenes and LTX clips lock and routing", () => {
 
       expect(existsSync(path.join(REPO, "site/public", meta.webm)), meta.webm).toBe(true);
       expect(existsSync(path.join(REPO, "site/public", meta.mp4)), meta.mp4).toBe(true);
-      expect(existsSync(path.join(REPO, "site/public", meta.poster)), meta.poster).toBe(true);
+      const posterPath = meta.poster.split("?")[0]!;
+      expect(existsSync(path.join(REPO, "site/public", posterPath)), meta.poster).toBe(true);
+      if (posterPath.endsWith(".webp")) {
+        expect(meta.poster, meta.poster).toMatch(/\?v=[0-9a-f]{8}$/);
+      }
       const sidecarPath = path.join(REPO, "data/brand/clips", `${id}.json`);
       expect(existsSync(sidecarPath), sidecarPath).toBe(true);
       expect(existsSync(path.join(REPO, "site/public/art/brand", `${id}.json`))).toBe(false);

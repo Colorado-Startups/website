@@ -59,15 +59,36 @@ export interface BrandArt {
   height: number;
 }
 
-export function brandArt(key: string): BrandArt | undefined {
+function resolveBrandSize(key: string): { name: string; size: BrandSize } | undefined {
   const name = key.startsWith("brand/") ? key.slice("brand/".length) : "";
   const size = Object.hasOwn(BRAND_SIZES, name) ? BRAND_SIZES[name] : undefined;
-  if (!size) return undefined;
-  const suffix = size.v ? `?v=${size.v}` : "";
-  const url = (w: number) => `/art/brand/${name}-${w}.webp${suffix}`;
+  return size ? { name, size } : undefined;
+}
+
+function versionedBrandUrl(name: string, width: number, v?: string): string {
+  const suffix = v ? `?v=${v}` : "";
+  return `/art/brand/${name}-${width}.webp${suffix}`;
+}
+
+export function brandArtUrl(key: string, width?: number): string {
+  const entry = resolveBrandSize(key);
+  if (!entry) {
+    throw new Error(`Unknown brand art key: ${key}`);
+  }
+  const chosen = width ?? entry.size.widths.at(-1)!;
+  if (!entry.size.widths.includes(chosen)) {
+    throw new Error(`Brand art key ${key} does not have width ${chosen}`);
+  }
+  return versionedBrandUrl(entry.name, chosen, entry.size.v);
+}
+
+export function brandArt(key: string): BrandArt | undefined {
+  const entry = resolveBrandSize(key);
+  if (!entry) return undefined;
+  const { name, size } = entry;
   return {
-    src: url(size.widths.at(-1)!),
-    srcset: size.widths.map((w) => `${url(w)} ${w}w`).join(", "),
+    src: versionedBrandUrl(name, size.widths.at(-1)!, size.v),
+    srcset: size.widths.map((w) => `${versionedBrandUrl(name, w, size.v)} ${w}w`).join(", "),
     width: size.width,
     height: size.height,
   };
