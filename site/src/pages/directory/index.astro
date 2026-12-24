@@ -3,8 +3,14 @@
 // Default static guest view shows 0 personal data and triggers 0 Worker calls
 // unless cs_logged_in=1. Verified signed-in members browse opted-in profiles
 // with zero raw emails ever exposed.
+import { DESCRIBES_CHOICES } from "../../components/join/fields";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { REGIONS } from "../../lib/regions/match";
+
+const regionLabelsJson = JSON.stringify({
+  ...Object.fromEntries(REGIONS.map((r) => [r.id, r.name])),
+  "elsewhere-co": "Elsewhere in Colorado",
+});
 ---
 
 <BaseLayout
@@ -13,7 +19,7 @@ import { REGIONS } from "../../lib/regions/match";
   noindex={true}
 >
   <section class="section section--lit">
-    <div class="wrap stack" data-directory-page>
+    <div class="wrap stack" data-directory-page data-region-labels={regionLabelsJson}>
       <p class="kicker">Community Members</p>
       <h1>Startupers Directory</h1>
       <p class="lede">
@@ -48,7 +54,7 @@ import { REGIONS } from "../../lib/regions/match";
       </div>
 
       <div class="stack" data-dir-app hidden>
-        <div class="notice panel">
+        <div class="dir-notice panel">
           <strong>Opt-in privacy:</strong> Only members who set Profile Visibility to <em>Community</em> appear here.
           Email addresses are never included. Manage yours in <a href="/account/#settings">Account Settings</a> or earn
           verified badges in <a href="/account/#claims">Claims &amp; Profiles</a>.
@@ -73,13 +79,7 @@ import { REGIONS } from "../../lib/regions/match";
             Role
             <select data-dir-role>
               <option value="all">All roles</option>
-              <option value="founder">Founder</option>
-              <option value="operator">Operator</option>
-              <option value="investor">Investor</option>
-              <option value="mentor">Mentor</option>
-              <option value="sponsor">Sponsor</option>
-              <option value="economic-development">Economic Development / SBDC</option>
-              <option value="builder">Builder</option>
+              {DESCRIBES_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
             </select>
           </label>
           <label>
@@ -156,7 +156,7 @@ import { REGIONS } from "../../lib/regions/match";
     gap: var(--s-3);
     font-weight: 700;
   }
-  .notice {
+  .dir-notice {
     padding: var(--s-3) var(--s-4);
     border-left: var(--line-bold) solid var(--c-accent);
   }

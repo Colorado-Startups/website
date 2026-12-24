@@ -51,7 +51,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const badgeFilter = (url.searchParams.get("badge") ?? "").trim().slice(0, 40);
   const qFilter = (url.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 120);
 
-  if (badgeFilter && !ALLOWED_BADGES.has(badgeFilter)) {
+  if (badgeFilter && badgeFilter !== "all" && !ALLOWED_BADGES.has(badgeFilter)) {
     return json({ error: "invalid" }, 400);
   }
 
@@ -120,7 +120,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     .map((m) => {
       const badges = badgesByMember.get(m.id) ?? [];
       return {
-        id: m.id,
         display_name: m.display_name?.trim() || "Colorado Community Member",
         company: m.company ?? null,
         role: m.role ?? null,

@@ -162,20 +162,29 @@ describe("GET /api/directory", () => {
     expect(raw).not.toContain("unverified@example.org");
     expect(raw).not.toContain("password_hash");
     expect(raw).not.toContain("resend_contact_id");
+    expect(raw).not.toContain("m-verified-viewer");
+    expect(raw).not.toContain("m-investor");
 
     const data = JSON.parse(raw) as {
       count: number;
-      members: Array<{ id: string; badges: Array<{ directory_type: string; target_id: string | null }> }>;
+      members: Array<{ display_name: string; badges: Array<{ directory_type: string; target_id: string | null }> }>;
     };
     expect(data.count).toBe(2);
-    const ids = data.members.map((m) => m.id).sort();
-    expect(ids).toEqual(["m-investor", "m-verified-viewer"]);
-    const alice = data.members.find((m) => m.id === "m-verified-viewer");
+    const names = data.members.map((m) => m.display_name).sort();
+    expect(names).toEqual(["Alice Founder", "Maya Angel"]);
+    const alice = data.members.find((m) => m.display_name === "Alice Founder");
     expect(alice?.badges[0]?.directory_type).toBe("startuper");
     expect(alice?.badges[0]?.target_id).toBeNull();
   });
 
-  it("supports region, role, badge, and text query filters", async () => {
+  it("supports region, role, badge=all, and text query filters", async () => {
+    const allBadgeRes = await directoryRoute.handle(
+      new Request(`${ORIGIN}/api/directory?badge=all`, { headers: { Cookie: viewerCookie } }),
+      env,
+      makeExecCtx(),
+    );
+    expect(allBadgeRes.status).toBe(200);
+
     const res = await directoryRoute.handle(
       new Request(`${ORIGIN}/api/directory?region=fusion-canyon&role=investor&badge=investor&q=climate`, {
         headers: { Cookie: viewerCookie },
@@ -184,9 +193,9 @@ describe("GET /api/directory", () => {
       makeExecCtx(),
     );
     expect(res.status).toBe(200);
-    const data = (await res.json()) as { count: number; members: Array<{ id: string }> };
+    const data = (await res.json()) as { count: number; members: Array<{ display_name: string }> };
     expect(data.count).toBe(1);
-    expect(data.members[0]?.id).toBe("m-investor");
+    expect(data.members[0]?.display_name).toBe("Maya Angel");
 
     const badBadge = await directoryRoute.handle(
       new Request(`${ORIGIN}/api/directory?badge=bogus`, { headers: { Cookie: viewerCookie } }),

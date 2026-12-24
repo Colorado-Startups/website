@@ -126,7 +126,8 @@
           <input
             id="claim-website-url"
             name="website_url"
-            type="url"
+            type="text"
+            inputmode="url"
             maxlength="300"
             placeholder="https://example.org"
           />
@@ -136,7 +137,8 @@
           <input
             id="claim-linkedin-url"
             name="linkedin_url"
-            type="url"
+            type="text"
+            inputmode="url"
             maxlength="300"
             placeholder="https://linkedin.com/in/your-name"
           />
@@ -147,6 +149,7 @@
       <div class="field">
         <label for="claim-dispute-reason">Dispute note (only if another member already claimed this listing)</label>
         <textarea id="claim-dispute-reason" name="dispute_reason" rows="2" maxlength="500"></textarea>
+        <span class="hint">When disputing an existing verified claim, include at least 10 characters explaining your authority.</span>
       </div>
 
       <label class="check">

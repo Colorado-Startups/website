@@ -34,16 +34,18 @@ const BADGE_LABELS: Record<string, string> = {
   "economic-development": "Econ Dev / SBDC Steward",
 };
 
-const REGION_LABELS: Record<string, string> = {
-  "photon-mountain": "Boulder & Photon Mountain",
-  "space-peak": "Colorado Springs & Space Peak",
-  "fusion-canyon": "Denver & Fusion Canyon",
-  "genome-basin": "Aurora & Genome Basin",
-  "aero-plateau": "Northern Colorado & Aero Plateau",
-  "therma-caldera": "Western Slope & Therma Caldera",
-  "helios-mesa": "Southern Colorado & Helios Mesa",
-  "elsewhere-co": "Elsewhere in Colorado",
-};
+function parseRegionLabels(raw: string | undefined): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>;
+    }
+  } catch {
+    // Fall back to raw slug display.
+  }
+  return {};
+}
 
 function asHtml(node: unknown): HTMLElement | null {
   return node instanceof HTMLElement ? node : null;
@@ -67,9 +69,9 @@ function safeHref(raw: string | null): string | null {
   }
 }
 
-function formatRegion(region: string | null): string {
+function formatRegion(region: string | null, labels: Record<string, string>): string {
   if (!region) return "";
-  if (REGION_LABELS[region]) return REGION_LABELS[region];
+  if (labels[region]) return labels[region];
   if (region.startsWith("us:")) return region.slice(3);
   if (region.startsWith("intl:")) return region.slice(5);
   return region;
@@ -78,6 +80,7 @@ function formatRegion(region: string | null): string {
 export function initStartupersDirectory(): void {
   const root = asHtml(document.querySelector("[data-directory-page]"));
   if (!root) return;
+  const regionLabels = parseRegionLabels(root.dataset.regionLabels);
 
   const guestView = asHtml(root.querySelector("[data-dir-guest]"));
   const unverifiedView = asHtml(root.querySelector("[data-dir-unverified]"));
@@ -122,7 +125,7 @@ export function initStartupersDirectory(): void {
       const metaParts: string[] = [];
       if (m.role) metaParts.push(m.role);
       if (m.company) metaParts.push(m.company);
-      if (m.region) metaParts.push(formatRegion(m.region));
+      if (m.region) metaParts.push(formatRegion(m.region, regionLabels));
       if (metaParts.length > 0) {
         const meta = document.createElement("p");
         meta.className = "meta";

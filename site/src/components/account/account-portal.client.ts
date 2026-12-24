@@ -702,7 +702,11 @@ export function initAccountPortal(): void {
     const certDateEl = asHtml(root.querySelector("[data-cert-date]"));
     const certQuestionsWrap = asHtml(root.querySelector("[data-cert-questions]"));
     const certGateNote = asHtml(root.querySelector("[data-claim-gate-note]"));
+    const certSubmitBtn = asButton(root.querySelector("[data-cert-submit]"));
     const claimSubmitBtn = asButton(root.querySelector("[data-claim-submit]"));
+    if (certSubmitBtn) {
+      certSubmitBtn.disabled = !emailVerified;
+    }
 
     if (certified && certData?.certification) {
       if (certComplete) certComplete.hidden = false;
@@ -1336,6 +1340,10 @@ export function initAccountPortal(): void {
     if (claimTargetInput) claimTargetInput.disabled = isStartuper;
     if (isStartuper && claimKindSelect) {
       claimKindSelect.value = "individual";
+    } else if (!isStartuper && claimKindSelect && claimKindSelect.value === "individual" && dir === "economic-development") {
+      claimKindSelect.value = "organization";
+    } else if (!isStartuper && claimKindSelect && claimKindSelect.value === "individual" && (dir === "startup" || dir === "sponsor")) {
+      claimKindSelect.value = "organization";
     }
   };
   claimDirSelect?.addEventListener("change", syncClaimFormFields);
@@ -1401,8 +1409,11 @@ export function initAccountPortal(): void {
   const claimCreateForm = root.querySelector("[data-form='claim-create']");
   const claimsStatusEl = asHtml(root.querySelector("[data-claims-status]"));
   if (claimCreateForm instanceof HTMLFormElement) {
+    const submitBtn = asButton(claimCreateForm.querySelector("[data-claim-submit]"));
+    let claimSubmitting = false;
     claimCreateForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (claimSubmitting) return;
       const fd = new FormData(claimCreateForm);
       const directoryType = String(fd.get("directory_type") ?? "startuper");
       const rawWebsite = String(fd.get("website_url") ?? "").trim();
@@ -1422,36 +1433,47 @@ export function initAccountPortal(): void {
       const targetId = directoryType === "startuper" ? null : String(fd.get("target_id") ?? "").trim() || null;
       const disputeReason = String(fd.get("dispute_reason") ?? "").trim() || null;
 
-      const res = await apiJson<{ ok: boolean; status?: string }>("/api/claims", {
-        method: "POST",
-        body: JSON.stringify({
-          directory_type: directoryType,
-          entity_kind: String(fd.get("entity_kind") ?? "organization"),
-          target_id: targetId,
-          display_name: String(fd.get("display_name") ?? "").trim(),
-          role_title: String(fd.get("role_title") ?? "").trim(),
-          website_url: websiteNorm,
-          linkedin_url: linkedinNorm,
-          dispute_reason: disputeReason,
-          attested: true,
-        }),
-      });
-      if (!res.ok) {
-        showFeedback(claimsStatusEl, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
-        return;
+      claimSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await apiJson<{ ok: boolean; status?: string }>("/api/claims", {
+          method: "POST",
+          body: JSON.stringify({
+            directory_type: directoryType,
+            entity_kind: String(fd.get("entity_kind") ?? "organization"),
+            target_id: targetId,
+            display_name: String(fd.get("display_name") ?? "").trim(),
+            role_title: String(fd.get("role_title") ?? "").trim(),
+            website_url: websiteNorm,
+            linkedin_url: linkedinNorm,
+            dispute_reason: disputeReason,
+            attested: true,
+          }),
+        });
+        if (!res.ok) {
+          const msg =
+            res.data.error === "conflict"
+              ? "You already have an active claim for this profile, or another conflicting claim exists."
+              : (ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable);
+          showFeedback(claimsStatusEl, msg, "error");
+          return;
+        }
+        claimCreateForm.reset();
+        syncClaimFormFields();
+        const statusMsg =
+          res.data.status === "verified"
+            ? "Claim verified immediately! Your Steward badge is now active."
+            : res.data.status === "disputed"
+              ? "Competing claim recorded as disputed without overwriting the existing steward."
+              : "Claim submitted for Tier 2 manual review.";
+        showFeedback(claimsStatusEl, statusMsg, "ok");
+        await refreshClaimsTab();
+        const questsRes = await apiJson<{ quests: QuestEntry[] }>("/api/quests/list");
+        if (questsRes.ok && Array.isArray(questsRes.data.quests)) applyQuestsUi(questsRes.data.quests);
+      } finally {
+        claimSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
       }
-      claimCreateForm.reset();
-      syncClaimFormFields();
-      const statusMsg =
-        res.data.status === "verified"
-          ? "Claim verified immediately! Your Steward badge is now active."
-          : res.data.status === "disputed"
-            ? "Competing claim recorded as disputed without overwriting the existing steward."
-            : "Claim submitted for Tier 2 manual review.";
-      showFeedback(claimsStatusEl, statusMsg, "ok");
-      await refreshClaimsTab();
-      const questsRes = await apiJson<{ quests: QuestEntry[] }>("/api/quests/list");
-      if (questsRes.ok && Array.isArray(questsRes.data.quests)) applyQuestsUi(questsRes.data.quests);
     });
   }
 
