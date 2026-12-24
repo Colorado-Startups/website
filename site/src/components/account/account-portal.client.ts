@@ -3,6 +3,7 @@
 // ?magic=, or ?reset= email link), so anonymous visitors trigger 0 Worker calls.
 // Zero zod/three imports; uses instanceof narrowing for clean astro check.
 
+import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import { initAccountTabs } from "./account-tabs";
@@ -25,6 +26,17 @@ interface SafeMember {
   has_password: boolean;
   created_at: string;
   last_login_at: string | null;
+}
+
+interface LinkedProvider {
+  id: string;
+  provider: string;
+  username: string | null;
+  email: string | null;
+  email_verified: boolean;
+  ai_client_id: string | null;
+  created_at: string;
+  last_used_at: string | null;
 }
 
 interface SettingsPayload {
@@ -127,6 +139,8 @@ const ERROR_TEXT: Record<string, string> = {
   unavailable: "This action is temporarily unavailable. Try again shortly.",
   forbidden: "This request could not be verified. Reload the page and try again.",
   unauthorized: "Your session expired. Sign in again to continue.",
+  last_login_method: "Add a password, verify your email, or link another sign-in provider before disconnecting this one.",
+  not_found: "That connected provider was already removed.",
   network: "Could not reach the server. Check your connection and try again.",
 };
 
@@ -620,9 +634,74 @@ export function initAccountPortal(): void {
     listWrap.replaceChildren(ul);
   };
 
+  const renderLinkedProviders = (providers: LinkedProvider[]) => {
+    const listWrap = asHtml(root.querySelector("[data-oauth-linked-list]"));
+    if (!listWrap) return;
+    if (providers.length === 0) {
+      const p = document.createElement("p");
+      p.className = "meta";
+      p.textContent = "No connected sign-in providers yet.";
+      listWrap.replaceChildren(p);
+      return;
+    }
+    const ul = document.createElement("ul");
+    ul.className = "acct-oauth-linked-ul";
+    ul.setAttribute("role", "list");
+    for (const item of providers) {
+      const li = document.createElement("li");
+      li.className = "acct-oauth-linked-item";
+
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = getProviderLabel(item.provider);
+      info.appendChild(title);
+
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      const details: string[] = [];
+      if (item.username) details.push(`@${item.username}`);
+      if (item.email) details.push(item.email);
+      if (item.ai_client_id) details.push(`MCP: ${item.ai_client_id}`);
+      details.push(`Added ${formatDate(item.created_at)}`);
+      meta.textContent = ` · ${details.join(" · ")}`;
+      info.appendChild(meta);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn--stone";
+      btn.textContent = "Disconnect";
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        const oauthStatus = asHtml(root.querySelector("[data-oauth-settings-status]"));
+        const res = await apiJson<{ ok: boolean }>("/api/account/oauth/unlink", {
+          method: "POST",
+          body: JSON.stringify({ identity_id: item.id }),
+        });
+        btn.disabled = false;
+        if (!res.ok) {
+          showFeedback(oauthStatus, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
+          return;
+        }
+        showFeedback(oauthStatus, `${getProviderLabel(item.provider)} disconnected.`, "ok");
+        const refreshed = await apiJson<{ settings: SettingsPayload; linked_providers?: LinkedProvider[] }>(
+          "/api/account/settings",
+        );
+        if (refreshed.ok && refreshed.data.settings) applySettingsUi(refreshed.data.settings);
+        if (refreshed.ok && Array.isArray(refreshed.data.linked_providers)) {
+          renderLinkedProviders(refreshed.data.linked_providers);
+        }
+      });
+
+      li.appendChild(info);
+      li.appendChild(btn);
+      ul.appendChild(li);
+    }
+    listWrap.replaceChildren(ul);
+  };
+
   const hydrateAllTabs = async () => {
     const [settingsRes, prefsRes, profileRes, questsRes, activityRes, sessionsRes] = await Promise.all([
-      apiJson<{ settings: SettingsPayload }>("/api/account/settings"),
+      apiJson<{ settings: SettingsPayload; linked_providers?: LinkedProvider[] }>("/api/account/settings"),
       apiJson<{ preferences: PreferencesPayload }>("/api/account/preferences"),
       apiJson<{ profile: Partial<SafeMember> }>("/api/account/profile"),
       apiJson<{ quests: QuestEntry[] }>("/api/quests/list"),
@@ -631,6 +710,9 @@ export function initAccountPortal(): void {
     ]);
 
     if (settingsRes.ok && settingsRes.data.settings) applySettingsUi(settingsRes.data.settings);
+    if (settingsRes.ok && Array.isArray(settingsRes.data.linked_providers)) {
+      renderLinkedProviders(settingsRes.data.linked_providers);
+    }
     if (prefsRes.ok && prefsRes.data.preferences) applyPrefsUi(prefsRes.data.preferences);
     if (profileRes.ok && profileRes.data.profile) applyProfileUi(profileRes.data.profile);
     if (questsRes.ok && Array.isArray(questsRes.data.quests)) applyQuestsUi(questsRes.data.quests);
@@ -1026,8 +1108,40 @@ export function initAccountPortal(): void {
     window.location.assign("/login/?deleted=1");
   });
 
-  // Handle one-time email token query params (?verify=, ?magic=, ?reset=, ?new_email=, ?sig=).
+  // Handle one-time email token and OAuth status query params.
   const params = new URLSearchParams(window.location.search);
+  const aiClientParam = params.get("ai_client");
+  if (aiClientParam && isValidAiClientId(aiClientParam)) {
+    try {
+      window.localStorage.setItem(MCP_PREF_KEY, aiClientParam);
+    } catch {
+      // Ignore storage restrictions.
+    }
+  }
+  const linkedParam = params.get("linked");
+  const welcomeParam = params.get("welcome");
+  const oauthErrorParam = params.get("oauth_error");
+  const oauthProviderParam = params.get("provider");
+  const oauthBannerStatus = asHtml(root.querySelector("[data-oauth-settings-status]"));
+  if (linkedParam) {
+    showFeedback(oauthBannerStatus, `${getProviderLabel(linkedParam)} connected to your account.`, "ok");
+  } else if (welcomeParam === "oauth" && oauthProviderParam) {
+    showFeedback(
+      settingsStatus,
+      `Welcome! Your account was created with ${getProviderLabel(oauthProviderParam)}.`,
+      "ok",
+    );
+  } else if (oauthErrorParam) {
+    const msg =
+      oauthErrorParam === "already_linked"
+        ? `That ${getProviderLabel(oauthProviderParam)} account is already connected to another member account.`
+        : oauthErrorParam === "provider_unavailable"
+          ? `${getProviderLabel(oauthProviderParam)} is not configured on this environment yet.`
+          : oauthErrorParam === "access_denied"
+            ? `${getProviderLabel(oauthProviderParam)} connection was canceled.`
+            : "Could not connect that provider. Please try again.";
+    showFeedback(oauthBannerStatus, msg, "error");
+  }
   const verifyToken = params.get("verify");
   const magicToken = params.get("magic");
   const resetToken = params.get("reset");

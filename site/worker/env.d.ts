@@ -25,6 +25,42 @@ interface Env {
   DOWNLOAD_LINK_SECRET?: string;
   // Server-side pepper for PBKDF2-SHA256 member passwords (worker/lib/auth.ts).
   PASSWORD_PEPPER?: string;
+  // HMAC secret for signing OAuth state/pending cookies (falls back to PASSWORD_PEPPER).
+  OAUTH_STATE_SECRET?: string;
+  // External OAuth 2.0 / OIDC providers for /login/ and /account/ linking.
+  // Never committed or placed in wrangler.jsonc; set via `wrangler secret put`.
+  HUGGINGFACE_CLIENT_ID?: string;
+  HUGGINGFACE_CLIENT_SECRET?: string;
+  APPLE_CLIENT_ID?: string;
+  APPLE_TEAM_ID?: string;
+  APPLE_KEY_ID?: string;
+  APPLE_PRIVATE_KEY?: string;
+  GITHUB_OAUTH_CLIENT_ID?: string;
+  GITHUB_OAUTH_CLIENT_SECRET?: string;
+  CLAUDE_CLIENT_ID?: string;
+  CLAUDE_CLIENT_SECRET?: string;
+  OPENAI_CLIENT_ID?: string;
+  OPENAI_CLIENT_SECRET?: string;
+  GOOGLE_OAUTH_CLIENT_ID?: string;
+  GOOGLE_OAUTH_CLIENT_SECRET?: string;
+  MICROSOFT_OAUTH_CLIENT_ID?: string;
+  MICROSOFT_OAUTH_CLIENT_SECRET?: string;
+  X_OAUTH_CLIENT_ID?: string;
+  X_OAUTH_CLIENT_SECRET?: string;
+  CIVITAI_CLIENT_ID?: string;
+  CIVITAI_CLIENT_SECRET?: string;
+  DISCORD_CLIENT_ID?: string;
+  DISCORD_CLIENT_SECRET?: string;
+  GITLAB_CLIENT_ID?: string;
+  GITLAB_CLIENT_SECRET?: string;
+  KAGGLE_CLIENT_ID?: string;
+  KAGGLE_CLIENT_SECRET?: string;
+  LINKEDIN_OAUTH_CLIENT_ID?: string;
+  LINKEDIN_OAUTH_CLIENT_SECRET?: string;
+  SLACK_OAUTH_CLIENT_ID?: string;
+  SLACK_OAUTH_CLIENT_SECRET?: string;
+  ORCID_CLIENT_ID?: string;
+  ORCID_CLIENT_SECRET?: string;
   // Test-only: lets loadCards() fall back to the fictional fixture cards. Never set in production.
   RESOURCUS_ALLOW_FIXTURE?: string;
 }

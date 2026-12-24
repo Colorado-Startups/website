@@ -1,7 +1,19 @@
 ---
 // Tab 1: Account Settings: update login display name, visibility, email
 // (triggers re-verification), password (or initial password setup for
-// magic-link accounts), and verification email resend.
+// magic-link accounts), verification email resend, and connected OAuth providers.
+import {
+  AI_COMMUNITY_PROVIDER_IDS,
+  FEATURED_PROVIDER_IDS,
+  OAUTH_PROVIDERS,
+} from "../../lib/auth/oauth-catalog";
+
+const AI_APP_PROVIDER_IDS = ["claude", "chatgpt", "google", "microsoft", "x"] as const;
+const LINK_GROUPS = [
+  { label: "Featured", ids: FEATURED_PROVIDER_IDS },
+  { label: "AI Desktop Apps", ids: AI_APP_PROVIDER_IDS },
+  { label: "AI Communities", ids: AI_COMMUNITY_PROVIDER_IDS },
+] as const;
 ---
 
 <section
@@ -125,5 +137,86 @@
       </div>
       <button type="submit" class="btn btn--stone" data-password-submit>Save password</button>
     </form>
+
+    <div class="acct-form acct-oauth-card" data-oauth-settings-card>
+      <h3>Connected sign-in accounts</h3>
+      <p class="meta">
+        Link additional sign-in methods so you can log in with Hugging Face, Apple, GitHub, AI desktop apps, or AI
+        communities. We verify your identity only and never store provider access tokens.
+      </p>
+      <p class="acct-feedback" data-oauth-settings-status role="status" aria-live="polite" hidden></p>
+      <div data-oauth-linked-list>
+        <p class="meta">Loading connected providers...</p>
+      </div>
+      {
+        LINK_GROUPS.map((group) => (
+          <div class="acct-oauth-group">
+            <p class="acct-oauth-group__label">{group.label}</p>
+            <ul class="acct-oauth-link-grid" role="list">
+              {group.ids.map((id) => (
+                <li>
+                  <a
+                    class="btn btn--stone acct-oauth-link-btn"
+                    href={`/api/auth/oauth/${id}/start?intent=link`}
+                  >
+                    Link {OAUTH_PROVIDERS[id].label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
   </div>
 </section>
+
+<style>
+  .acct-oauth-card {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .acct-oauth-group {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .acct-oauth-group__label {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .acct-oauth-link-grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .acct-oauth-link-btn {
+    min-height: 44px;
+    padding-inline: var(--s-3);
+    font-size: var(--t-step--1);
+  }
+  :global(.acct-oauth-linked-ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--s-2);
+  }
+  :global(.acct-oauth-linked-item) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+  }
+</style>

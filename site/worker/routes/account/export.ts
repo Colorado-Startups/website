@@ -11,7 +11,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return json({ error: "unauthorized" }, 401);
   }
 
-  const [prefs, sources, quests, sessions, tokens, suppressed] = await Promise.all([
+  const [prefs, sources, quests, sessions, tokens, oauthIdentities, suppressed] = await Promise.all([
     env.DB.prepare(
       "SELECT newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at FROM member_preferences WHERE member_id = ?",
     )
@@ -37,6 +37,11 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     )
       .bind(member.id)
       .all(),
+    env.DB.prepare(
+      "SELECT provider, provider_username, ai_client_id, email_verified, created_at, last_used_at FROM member_oauth_identities WHERE member_id = ? ORDER BY created_at ASC",
+    )
+      .bind(member.id)
+      .all(),
     isEmailSuppressed(env.DB, member.email),
   ]);
 
@@ -55,6 +60,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     quests: quests.results ?? [],
     sessions: sessions.results ?? [],
     auth_tokens: tokens.results ?? [],
+    oauth_identities: oauthIdentities.results ?? [],
     email_suppressed: suppressed,
   };
 

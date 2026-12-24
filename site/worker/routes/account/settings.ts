@@ -89,7 +89,26 @@ export async function handle(request: Request, env: Env, _ctx?: ExecutionContext
   };
 
   if (request.method === "GET") {
-    const visibility = await readVisibility();
+    const [visibility, oauthRows] = await Promise.all([
+      readVisibility(),
+      env.DB.prepare(
+        `SELECT id, provider, provider_username, provider_email, email_verified, ai_client_id, created_at, last_used_at
+         FROM member_oauth_identities
+         WHERE member_id = ?
+         ORDER BY created_at ASC`,
+      )
+        .bind(member.id)
+        .all<{
+          id: string;
+          provider: string;
+          provider_username: string | null;
+          provider_email: string | null;
+          email_verified: number;
+          ai_client_id: string | null;
+          created_at: string;
+          last_used_at: string | null;
+        }>(),
+    ]);
     return json(
       {
         settings: formatSettings({
@@ -102,6 +121,16 @@ export async function handle(request: Request, env: Env, _ctx?: ExecutionContext
           created_at: member.created_at,
           last_login_at: member.last_login_at,
         }),
+        linked_providers: (oauthRows.results ?? []).map((row) => ({
+          id: row.id,
+          provider: row.provider,
+          username: row.provider_username,
+          email: row.provider_email,
+          email_verified: row.email_verified === 1,
+          ai_client_id: row.ai_client_id,
+          created_at: row.created_at,
+          last_used_at: row.last_used_at,
+        })),
       },
       200,
     );
