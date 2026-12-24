@@ -137,13 +137,30 @@ describe("P3 hubs", () => {
     expect(page.body.textContent).toContain("Ascendus is an AI agent run by Colorado Startups");
   });
 
-  it("/connect/ exposes the selector anchors while keeping the seven app cards and config blocks", () => {
+  it("/connect/ exposes the selector anchors while keeping all thirteen app cards and config blocks", () => {
     const page = doc("connect/index.html");
-    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus"]) {
+    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus", "calendriel"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
-    expect(page.querySelectorAll("[data-client]")).toHaveLength(10);
-    for (const id of ["cmd-claude-code", "cmd-opencode", "cmd-devin", "cmd-gemini", "cfg-opencode", "cfg-devin", "cfg-zed", "cfg-copilot", "cfg-gemini"]) {
+    expect(page.querySelectorAll("[data-client]")).toHaveLength(13);
+    for (const id of [
+      "cmd-hermes",
+      "cmd-opencode",
+      "cmd-openhands",
+      "cmd-devin",
+      "cmd-antigravity",
+      "cmd-claude-code",
+      "cmd-gemini",
+      "cfg-hermes",
+      "cfg-zed",
+      "cfg-opencode",
+      "cfg-openhands",
+      "cfg-devin",
+      "cfg-antigravity",
+      "cfg-claude-code",
+      "cfg-copilot",
+      "cfg-gemini",
+    ]) {
       expect(page.getElementById(id), id).not.toBeNull();
     }
   });

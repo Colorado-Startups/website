@@ -1,40 +1,26 @@
 ---
-// /connect/: how to connect an AI app to the keyless /mcp server (worker/mcp/).
-// Paul's rule (2026-12-09, 01_doctrine/ai_recommend.yaml) names the apps the
-// page may offer. Every other app gets one neutral block, "Any other app that
-// speaks MCP", that names no product. The named cards come from
-// data/ai-clients.yaml; Claude Code also gets this repo's plugin and Claude
-// the skill download (plugins/colorado-startups/README.md). The 5 asks are
-// compact shared Ask-your-AI rows (components/ai/AskAi.astro): Copy prompt.
-// A bad record throws, so the build stops before a card
-// ships wrong. test/dom/connect.test.ts pins the tool and prompt counts to
-// worker/mcp/server.ts.
-// Every copy button counts as connect_copy and the skill download as
-// connect_click (step M1c). `target` names what was copied: the URL
-// ("mcp-url"), a card's command (its id), its plugin commands
-// ("<id>-plugin") or its config ("<id>-config").
+// /connect/: Sunlit Olympus 3D Quest Hub for connecting any AI app to the
+// keyless, read-only /mcp servers (worker/mcp/). Open-source and open-weight
+// AI apps come first (Paul, 2026-12-23), followed by other desktop/cloud apps,
+// then the neutral "Any other app that speaks MCP" block.
+// Community Accounts stay optional (split model): guests copy and connect
+// with zero sign-in, while signed-in members can claim the connect_mcp quest.
+// Keeps posterMode="css" on CharacterNpcStage and a CSS medallion on the
+// Keeper Spotlight so first-picture.test.ts needs 0 new exemptions.
 import { parse } from "yaml";
 import { z } from "zod";
 
 import clientsRaw from "../../../data/ai-clients.yaml?raw";
 import AskAi from "../components/ai/AskAi.astro";
+import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
+import { KEEPERS } from "../components/connect/keepers-data";
 import Button from "../components/ui/Button.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { trackAttrs } from "../lib/track-attrs";
 
 const SERVER_ID = "coloradostartups";
 const mcpUrl = new URL("/mcp", Astro.site!).toString();
-const KEEPERS = [
-  { id: "coloradostartups", name: "Colorado Startups", path: "/mcp", repo: "https://github.com/Colorado-Startups/website", board: "https://github.com/orgs/Colorado-Startups/projects/13" },
-  { id: "eventus", name: "Eventus", path: "/mcp/eventus", repo: "https://github.com/Colorado-Startups/events", board: "https://github.com/orgs/Colorado-Startups/projects/20" },
-  { id: "resourcus", name: "Resourcus", path: "/mcp/resourcus", repo: "https://github.com/Colorado-Startups/resources", board: "https://github.com/orgs/Colorado-Startups/projects/21" },
-  { id: "perkus", name: "Perkus", path: "/mcp/perkus", repo: "https://github.com/Colorado-Startups/perks", board: "https://github.com/orgs/Colorado-Startups/projects/16" },
-  { id: "ascendus", name: "Ascendus", path: "/mcp/ascendus", repo: "https://github.com/Colorado-Startups/startup-leaderboard", board: "https://github.com/orgs/Colorado-Startups/projects/22" },
-  { id: "venturus", name: "Venturus", path: "/mcp/venturus", repo: "https://github.com/Colorado-Startups/investor-leaderboard", board: "https://github.com/orgs/Colorado-Startups/projects/23" },
-  { id: "sponsorus", name: "Sponsorus", path: "/mcp/sponsorus", repo: "https://github.com/Colorado-Startups/sponsor-leaderboard", board: "https://github.com/orgs/Colorado-Startups/projects/40" },
-  { id: "mentorus", name: "Mentorus", path: "/mcp/mentorus", repo: "https://github.com/Colorado-Startups/mentor-leaderboard", board: "https://github.com/orgs/Colorado-Startups/projects/44" },
-  { id: "calendriel", name: "Calendriel", path: "/mcp/calendriel", repo: "https://github.com/Colorado-Startups/calendriel", board: "https://github.com/orgs/Colorado-Startups/projects/36" },
-] as const;
+const rootKeeper = KEEPERS[0]!;
 
 // The server's counts, read from worker/mcp/server.ts by the DOM test.
 const TOOLS = 8;
@@ -43,11 +29,13 @@ const PROMPTS = 2;
 const Client = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/),
-    group: z.enum(["claude", "opencode", "desktop"]),
+    group: z.enum(["open", "desktop"]),
     name: z.string().min(1),
     effort: z.enum(["one-command", "guided"]),
     command: z.string().includes("{url}").optional(),
-    config: z.enum(["opencode", "devin", "zed", "copilot", "gemini"]).optional(),
+    config: z
+      .enum(["hermes", "zed", "opencode", "openhands", "devin", "antigravity", "claude-code", "copilot", "gemini"])
+      .optional(),
     steps: z.array(z.string().min(1)).min(1).optional(),
     note: z.string().min(1).optional(),
     plugin: z.array(z.string().min(1)).min(1).optional(),
@@ -61,22 +49,41 @@ const Client = z
 const clients = z.array(Client).min(1).parse(parse(clientsRaw));
 
 const GROUPS = [
-  { id: "claude", title: "Claude" },
-  { id: "opencode", title: "OpenCode" },
-  { id: "desktop", title: "More AI desktop apps" },
+  {
+    id: "open",
+    kicker: "Open-weight first",
+    title: "Open-source & open-weight AI apps",
+    lede: "Spin up your own open-weight model on Cloudflare Workers AI or locally, then pair it with open-source clients starting with Hermes and Boulder's Zed.",
+  },
+  {
+    id: "desktop",
+    kicker: "More equipment",
+    title: "More AI desktop & cloud apps",
+    lede: "Connect commercial desktop editors, cloud agents, and assistants with the same open read-only MCP URL.",
+  },
 ] as const;
 
-const CONFIGS = {
-  opencode: {
-    $schema: "https://opencode.ai/config.json",
-    mcp: { servers: { [SERVER_ID]: { type: "remote", url: mcpUrl, oauth: false } } },
-  },
-  devin: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
-  zed: { context_servers: { [SERVER_ID]: { url: mcpUrl } } },
-  copilot: { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl, tools: ["*"] } } },
-  gemini: { mcpServers: { [SERVER_ID]: { httpUrl: mcpUrl } } },
-} as const;
-const configJson = (id: keyof typeof CONFIGS) => JSON.stringify(CONFIGS[id], null, 2);
+type ConfigId = NonNullable<z.infer<typeof Client>["config"]>;
+
+function formatConfig(id: ConfigId): string {
+  if (id === "hermes") {
+    return [`mcp_servers:`, `  ${SERVER_ID}:`, `    url: ${mcpUrl}`].join("\n");
+  }
+  const configs: Record<Exclude<ConfigId, "hermes">, unknown> = {
+    zed: { context_servers: { [SERVER_ID]: { url: mcpUrl } } },
+    opencode: {
+      $schema: "https://opencode.ai/config.json",
+      mcp: { servers: { [SERVER_ID]: { type: "remote", url: mcpUrl, oauth: false } } },
+    },
+    openhands: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "shttp" } } },
+    devin: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
+    antigravity: { mcpServers: { [SERVER_ID]: { serverUrl: mcpUrl } } },
+    "claude-code": { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl } } },
+    copilot: { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl, tools: ["*"] } } },
+    gemini: { mcpServers: { [SERVER_ID]: { httpUrl: mcpUrl } } },
+  };
+  return JSON.stringify(configs[id], null, 2);
+}
 
 const EFFORT = { "one-command": "One command", guided: "A few steps" } as const;
 
@@ -92,54 +99,134 @@ const facts = [
   ["Tools", String(TOOLS)],
   ["Prompts", String(PROMPTS)],
 ] as const;
-
-const asks = [
-  "What startup events are on in Colorado this week?",
-  "I have an idea and no customers yet. What should I do first?",
-  "Find Colorado resources for hardware founders.",
-  "Which guide covers free startup credits?",
-  "Show me a Leaderboard company in my sector, with its sources.",
-];
 ---
 
 <BaseLayout
   title="Connect your AI"
-  description="Colorado is the Open State: spin up your own open-weight model on Cloudflare, or connect AI apps like Hermes, OpenCode, Devin, and Claude to free Colorado Startups tools."
+  description="Colorado is the Open State: connect Hermes, Boulder's Zed, OpenCode, OpenHands, Devin, or any MCP-compatible AI app to free Colorado Startups open data."
   ogImage="connect"
 >
-  <section class="section section--band" aria-labelledby="page-title">
-    <div class="wrap stack">
-      <h1 id="page-title">Connect your AI</h1>
-      <p class="lede">Colorado is the Open State. Start with your own open-weight model on Cloudflare paired with built-in docs, or connect the AI apps you already use like Hermes, OpenCode, and Devin.</p>
-      <nav class="keeper-picker" aria-label="MCP server selector">
-        {KEEPERS.map((keeper) => (
-          <a id={keeper.id} href={`#${keeper.id}`} data-keeper={keeper.id} data-path={keeper.path} data-name={keeper.name} data-repo={keeper.repo} data-board={keeper.board} aria-current={keeper.id === "coloradostartups" ? "true" : undefined}>
-            {keeper.name}
-          </a>
-        ))}
-      </nav>
-      <p class="meta">Eventus, Resourcus, Perkus, Ascendus, Venturus, Sponsorus, Mentorus and Calendriel are AI agents run by Colorado Startups.</p>
-      <p class="meta">Build your own resource directory and MCP endpoint with <a href="/resourzeus-app/">Resourzeus App</a>, or launch your own perks hub with <a href="/perkules-app/">Perkules App</a> (Powered by Perkules).</p>
-      <p class="meta direct-endpoints">Direct endpoints: <a href="/mcp">Colorado Startups MCP</a>, <a href="/mcp/eventus">Eventus</a>, <a href="/mcp/resourcus">Resourcus</a>, <a href="/mcp/perkus">Perkus</a>, <a href="/mcp/ascendus">Ascendus</a>, <a href="/mcp/venturus">Venturus</a>, <a href="/mcp/sponsorus">Sponsorus</a>, <a href="/mcp/mentorus">Mentorus</a> and <a href="/mcp/calendriel">Calendriel</a>.</p>
-      <div class="panel keeper-panel" data-keeper-panel>
-        <h2>Colorado Startups MCP</h2>
-        <p data-keeper-disclosure>Colorado Startups MCP is a read-only AI agent server run by Colorado Startups.</p>
-        <p class="btn-row"><a data-keeper-repo href="https://github.com/Colorado-Startups/website">GitHub repo</a><a data-keeper-board href="https://github.com/orgs/Colorado-Startups/projects/13">Project board</a></p>
+  <section class="section section--band connect-hero" aria-labelledby="page-title">
+    <div class="wrap connect-hero__grid">
+      <div class="stack connect-hero__copy">
+        <p class="kicker">Open State Quest</p>
+        <h1 id="page-title">Connect your AI</h1>
+        <p class="lede">
+          Colorado is the Open State. Start with your own open-weight model on Cloudflare paired with built-in docs, or
+          connect Hermes, Boulder's Zed, OpenCode, OpenHands, Devin, and any MCP-compatible AI app.
+        </p>
+        <div class="btn-row">
+          <Button href="#keeper-armory">Start setup</Button>
+          <Button variant="secondary" href="#claim-quest">Claim quest</Button>
+        </div>
+        <dl class="connect-facts" data-facts>
+          {
+            facts.map(([k, v]) => (
+              <div class="panel connect-fact">
+                <dt class="meta">{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))
+          }
+        </dl>
       </div>
-      <dl class="connect-facts" data-facts>
+
+      <div class="connect-hero__stage">
+        <CharacterNpcStage
+          slug="resourzeus"
+          instanceId="connect-resourzeus"
+          name="Resourzeus"
+          title="Open Data Keeper"
+          prop="scroll"
+          modelUrl="/art/quests/resourzeus.glb"
+          posterSrc="/art/avatars/resourzeus-256.webp"
+          posterStyle="medallion"
+          posterMode="css"
+          dialogAvatarSrc="/art/avatars/resourzeus.png"
+          dialogAvatarAlt="Resourzeus, an AI open-data keeper in a sunlit crest frame."
+          questTitle="Connect your AI"
+          questBadge="MCP Quest"
+          questTask="Link Hermes, Zed, OpenCode, OpenHands, or any MCP-compatible AI app to Colorado Startups open data."
+          questWhy="Search 761 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
+          questReward="Live CO Data + Connect MCP Quest"
+          ctaHref="#keeper-armory"
+          ctaLabel="Start setup"
+          plateHint="Quest: Connect your AI"
+          disclosure="Resourzeus is an AI agent run by Colorado Startups."
+        />
+        <p class="ai-note connect-hero__disclosure" data-disclosure>
+          Resourzeus is an AI agent run by Colorado Startups.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="keeper-armory" aria-labelledby="armory-title">
+    <div class="wrap stack">
+      <div class="connect-step-head">
+        <p class="connect-step-badge">Step 1 of 3</p>
+        <h2 id="armory-title">Keeper Armory: choose an MCP server</h2>
+      </div>
+      <nav class="keeper-picker" aria-label="MCP server selector">
         {
-          facts.map(([k, v]) => (
-            <div class="panel">
-              <dt class="meta">{k}</dt>
-              <dd>{v}</dd>
-            </div>
+          KEEPERS.map((keeper) => (
+            <a
+              id={keeper.id}
+              href={`#${keeper.id}`}
+              data-keeper={keeper.id}
+              data-path={keeper.path}
+              data-name={keeper.name}
+              data-repo={keeper.repo}
+              data-board={keeper.board}
+              aria-current={keeper.id === "coloradostartups" ? "true" : undefined}
+            >
+              {keeper.name}
+            </a>
           ))
         }
-      </dl>
-      <div class="connect-url">
-        <pre class="connect-code"><code id="mcp-url" data-mcp-url>{mcpUrl}</code></pre>
-        <Button variant="secondary" data-copy="mcp-url" {...copied("mcp-url")}>Copy URL</Button>
+      </nav>
+
+      <div class="panel keeper-panel" data-keeper-panel>
+        <div class="keeper-panel__top">
+          <span
+            class="keeper-panel__avatar"
+            data-keeper-avatar
+            style={`--keeper-avatar-url: url("${rootKeeper.avatar}")`}
+            aria-hidden="true"
+          ></span>
+          <div class="keeper-panel__meta">
+            <p class="keeper-panel__role" data-keeper-role>{rootKeeper.role}</p>
+            <h2>{rootKeeper.name} MCP</h2>
+            <p class="keeper-panel__summary" data-keeper-summary>{rootKeeper.summary}</p>
+          </div>
+        </div>
+
+        <div class="connect-url">
+          <pre class="connect-code connect-code--url"><code id="mcp-url" data-mcp-url>{mcpUrl}</code></pre>
+          <Button variant="secondary" data-copy="mcp-url" {...copied("mcp-url")}>Copy URL</Button>
+        </div>
+
+        <p class="ai-note" data-keeper-disclosure>{rootKeeper.disclosure}</p>
+        <p class="btn-row">
+          <a data-keeper-repo href={rootKeeper.repo}>GitHub repo</a>
+          <a data-keeper-board href={rootKeeper.board}>Project board</a>
+        </p>
       </div>
+
+      <p class="meta">
+        Eventus, Resourcus, Perkus, Ascendus, Venturus, Sponsorus, Mentorus and Calendriel are AI agents run by Colorado
+        Startups.
+      </p>
+      <p class="meta">
+        Build your own resource directory and MCP endpoint with <a href="/resourzeus-app/">Resourzeus App</a>, or launch
+        your own perks hub with <a href="/perkules-app/">Perkules App</a> (Powered by Perkules).
+      </p>
+      <p class="meta direct-endpoints">
+        Direct endpoints: <a href="/mcp">Colorado Startups MCP</a>, <a href="/mcp/eventus">Eventus</a>,{" "}
+        <a href="/mcp/resourcus">Resourcus</a>, <a href="/mcp/perkus">Perkus</a>, <a href="/mcp/ascendus">Ascendus</a>,{" "}
+        <a href="/mcp/venturus">Venturus</a>, <a href="/mcp/sponsorus">Sponsorus</a>,{" "}
+        <a href="/mcp/mentorus">Mentorus</a> and <a href="/mcp/calendriel">Calendriel</a>.
+      </p>
       <p class="meta">
         The this_week and region tools also show a card in apps that support MCP Apps. Listed in the MCP Registry as{" "}
         <code>io.github.Colorado-Startups/coloradostartups</code>.
@@ -148,17 +235,26 @@ const asks = [
   </section>
 
   {
-    GROUPS.map((g) => (
-      <section class="section section--lit" aria-labelledby={`group-${g.id}`} data-group={g.id}>
+    GROUPS.map((g, groupIndex) => (
+      <section class="section section--band" aria-labelledby={`group-${g.id}`} data-group={g.id}>
         <div class="wrap stack">
-          <h2 id={`group-${g.id}`}>{g.title}</h2>
+          <div class="connect-step-head">
+            <p class="connect-step-badge">{groupIndex === 0 ? "Step 2 of 3" : g.kicker}</p>
+            <h2 id={`group-${g.id}`}>{g.title}</h2>
+            <p class="meta connect-step-lede">{g.lede}</p>
+          </div>
           <ul class="connect-cards" role="list">
             {clients
               .filter((c) => c.group === g.id)
               .map((c) => (
                 <li class="panel stack connect-card" data-client={c.id} data-effort={c.effort}>
-                  <h3>{c.name}</h3>
-                  <p class="meta">{EFFORT[c.effort]}</p>
+                  <div class="connect-card__head">
+                    <h3>{c.name}</h3>
+                    <div class="connect-card__badges">
+                      {c.id === "zed" && <span class="connect-chip connect-chip--boulder">Boulder, CO</span>}
+                      <span class="connect-chip">{EFFORT[c.effort]}</span>
+                    </div>
+                  </div>
                   {c.command && (
                     <>
                       <pre class="connect-code"><code id={`cmd-${c.id}`}>{c.command.replace("{url}", mcpUrl)}</code></pre>
@@ -186,24 +282,10 @@ const asks = [
                   {c.config && (
                     <details>
                       <summary>Or edit the config file</summary>
-                      <pre class="connect-code"><code id={`cfg-${c.id}`}>{configJson(c.config)}</code></pre>
+                      <pre class="connect-code"><code id={`cfg-${c.id}`}>{formatConfig(c.config)}</code></pre>
                       <Button variant="secondary" data-copy={`cfg-${c.id}`} {...copied(`${c.id}-config`)}>
                         Copy config
                       </Button>
-                    </details>
-                  )}
-                  {c.id === "gemini" && (
-                    <details>
-                      <summary>Or connect Antigravity</summary>
-                      <pre class="connect-code"><code id="cmd-antigravity">{`agy mcp add --type http coloradostartups ${mcpUrl}`}</code></pre>
-                      <Button variant="secondary" data-copy="cmd-antigravity" {...copied("antigravity")}>
-                        Copy command
-                      </Button>
-                      <pre class="connect-code"><code id="cfg-antigravity">{JSON.stringify({ mcpServers: { [SERVER_ID]: { serverUrl: mcpUrl } } }, null, 2)}</code></pre>
-                      <Button variant="secondary" data-copy="cfg-antigravity" {...copied("antigravity-config")}>
-                        Copy config
-                      </Button>
-                      <p class="meta">Antigravity reads <code>~/.gemini/config/mcp_config.json</code>.</p>
                     </details>
                   )}
                   {c.skill && (
@@ -229,24 +311,67 @@ const asks = [
         <li>Works with any app that supports remote MCP servers.</li>
       </ul>
       <div class="connect-url">
-        <pre class="connect-code"><code id="mcp-url-any">{mcpUrl}</code></pre>
+        <pre class="connect-code connect-code--url"><code id="mcp-url-any">{mcpUrl}</code></pre>
         <Button variant="secondary" data-copy="mcp-url-any" {...copied("mcp-url", "connect-any")}>Copy URL</Button>
       </div>
     </div>
   </section>
 
-  <section class="section section--band" aria-labelledby="asks-title">
+  <section class="section section--band" id="claim-quest" aria-labelledby="asks-title">
     <div class="wrap stack">
-      <h2 id="asks-title">5 things to ask</h2>
+      <div class="connect-step-head">
+        <p class="connect-step-badge">Step 3 of 3</p>
+        <h2 id="asks-title">5 things to ask</h2>
+        <p class="meta connect-step-lede">
+          These starter prompts update automatically when you pick a different Keeper above.
+        </p>
+      </div>
       <ol class="connect-asks" data-asks>
         {
-          asks.map((question, i) => (
+          rootKeeper.asks.map((question, i) => (
             <li class="panel">
-              <AskAi subject="Connect your AI" path="/connect/" question={question} id={`ask-${i + 1}`} where="connect-asks" compact />
+              <AskAi
+                subject="Connect your AI"
+                path="/connect/"
+                question={question}
+                id={`ask-${i + 1}`}
+                where="connect-asks"
+                compact
+              />
             </li>
           ))
         }
       </ol>
+
+      <div class="panel connect-quest-card" data-connect-quest>
+        <div class="connect-quest-card__head">
+          <div>
+            <p class="connect-step-badge">Optional Quest</p>
+            <h3>Claim the Connect MCP Quest</h3>
+          </div>
+          <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
+        </div>
+        <p class="meta">
+          All 10 public read-only <code>/mcp</code> servers stay open and keyless. Signing in to a free Colorado
+          Startups Community Account is optional and lets you save this quest on your profile.
+        </p>
+
+        <div class="connect-quest-card__actions" data-quest-guest>
+          <Button variant="secondary" href="/join/slack/">Join the community</Button>
+          <a href="/community/">Explore community</a>
+        </div>
+
+        <div class="connect-quest-card__actions" data-quest-member hidden>
+          <button type="button" class="btn btn--gold" data-quest-claim>Claim Connect MCP Quest</button>
+        </div>
+
+        <div class="connect-quest-card__actions" data-quest-complete hidden>
+          <p class="connect-quest-card__done">Quest complete: Connect your AI</p>
+        </div>
+
+        <p class="meta" role="status" data-quest-status></p>
+      </div>
+
       <p class="meta"><a href="/data/">The open data</a> behind it is free under CC0 1.0.</p>
     </div>
   </section>
@@ -254,93 +379,53 @@ const asks = [
 </BaseLayout>
 
 <script>
-  // Each copy button copies the element its data-copy names. The buttons stay
-  // hidden until this runs, so a visitor without JavaScript sees only the text,
-  // which they can select and copy by hand. The result is announced in one
-  // status line for screen readers. If the browser refuses the copy, the text
-  // is selected so the visitor can copy it from the keyboard.
-  import { copyText } from "../components/kit/copy";
+  import { initConnectPage } from "../components/connect/connect-page";
 
-  const status = document.querySelector<HTMLElement>("[data-copy-status]");
-  for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-copy]")) {
-    const label = button.textContent ?? "";
-    button.dataset.ready = "";
-    button.addEventListener("click", async () => {
-      const target = document.getElementById(button.dataset.copy ?? "");
-      const ok = await copyText(target?.textContent ?? "", navigator.clipboard);
-      if (!ok && target) {
-        const range = document.createRange();
-        range.selectNodeContents(target);
-        const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
-      const message = ok ? "Copied." : "Your browser blocked the copy. The text is selected; copy it from the keyboard.";
-      button.textContent = ok ? "Copied" : "Copy blocked";
-      if (status) status.textContent = message;
-      setTimeout(() => (button.textContent = label), 2000);
-    });
-  }
-
-  const pickerLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
-  const endpointPattern = /https:\/\/coloradostartups\.org\/mcp(?:\/(?:eventus|resourcus|perkus|ascendus|venturus|sponsorus|mentorus|calendriel))?/g;
-  const keyPattern = /"(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|mentorus|calendriel)":\s*\{/g;
-  const cmdKeyPattern = /\b(?:coloradostartups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|mentorus|calendriel)\b(?=\s+(?:--url\s+)?https:\/\/coloradostartups\.org\/mcp)/g;
-  const pluginPattern = /(\/plugin install|claude plugin install)\s+(?:colorado-startups|eventus|resourcus|perkus|ascendus|venturus|sponsorus|mentorus|calendriel)@colorado-startups/g;
-
-  function selectKeeper(id: string, updateHash = true): void {
-    const picked = pickerLinks.find((link) => link.dataset.keeper === id) ?? pickerLinks[0];
-    if (!picked) return;
-    const keeperId = picked.dataset.keeper ?? "coloradostartups";
-    const pluginId = keeperId === "coloradostartups" ? "colorado-startups" : keeperId;
-    const endpoint = `https://coloradostartups.org${picked.dataset.path ?? "/mcp"}`;
-    for (const link of pickerLinks) {
-      if (link === picked) link.setAttribute("aria-current", "true");
-      else link.removeAttribute("aria-current");
-    }
-    for (const el of document.querySelectorAll<HTMLElement>("#mcp-url, #mcp-url-any")) el.textContent = endpoint;
-    for (const el of document.querySelectorAll<HTMLElement>('[id^="cmd-"]')) {
-      if (el.textContent) el.textContent = el.textContent.replace(endpointPattern, endpoint).replace(cmdKeyPattern, keeperId);
-    }
-    for (const el of document.querySelectorAll<HTMLElement>('[id^="cfg-"]')) {
-      if (el.textContent) el.textContent = el.textContent.replace(endpointPattern, endpoint).replace(keyPattern, `"${keeperId}": {`);
-    }
-    for (const el of document.querySelectorAll<HTMLElement>('[id^="plugin-"]')) {
-      if (el.textContent) el.textContent = el.textContent.replace(pluginPattern, (_, prefix) => `${prefix} ${pluginId}@colorado-startups`);
-    }
-    for (const row of document.querySelectorAll<HTMLElement>("[data-skill-row]")) {
-      row.hidden = keeperId !== "coloradostartups";
-    }
-    const panel = document.querySelector<HTMLElement>("[data-keeper-panel]");
-    const disclosure = document.querySelector<HTMLElement>("[data-keeper-disclosure]");
-    const repo = document.querySelector<HTMLAnchorElement>("[data-keeper-repo]");
-    const board = document.querySelector<HTMLAnchorElement>("[data-keeper-board]");
-    const name = picked.dataset.name ?? "Colorado Startups";
-    if (panel?.querySelector("h2")) panel.querySelector("h2")!.textContent = `${name} MCP`;
-    if (disclosure) {
-      disclosure.textContent =
-        keeperId === "coloradostartups"
-          ? "Colorado Startups MCP is a read-only AI agent server run by Colorado Startups."
-          : `${name} is an AI agent run by Colorado Startups.`;
-    }
-    if (repo) repo.href = picked.dataset.repo ?? "https://github.com/Colorado-Startups/website";
-    if (board) board.href = picked.dataset.board ?? "https://github.com/orgs/Colorado-Startups/projects/13";
-    if (updateHash) history.replaceState(null, "", `#${keeperId}`);
-  }
-
-  for (const link of pickerLinks) {
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      selectKeeper(link.dataset.keeper ?? "coloradostartups");
-    });
-  }
-  selectKeeper(location.hash.slice(1) || "coloradostartups", false);
+  initConnectPage(document);
 </script>
 
 <style>
   /* Copy buttons wait for their script (data-ready), so they never show when they cannot work. */
   :global(button[data-copy]:not([data-ready])) {
     display: none;
+  }
+  .connect-hero__grid {
+    display: grid;
+    gap: var(--s-5);
+    align-items: center;
+  }
+  @media (min-width: 56rem) {
+    .connect-hero__grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+    }
+  }
+  .connect-hero__stage {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-2);
+  }
+  .connect-hero__disclosure {
+    margin: 0;
+    text-align: center;
+  }
+  .connect-step-head {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .connect-step-head h2 {
+    margin: 0;
+  }
+  .connect-step-badge {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .connect-step-lede {
+    margin: 0;
+    max-width: 62ch;
   }
   .keeper-picker {
     display: flex;
@@ -354,37 +439,84 @@ const asks = [
     padding: var(--s-1) var(--s-3);
     border: var(--line-hair) solid var(--c-border);
     border-radius: 999px;
-    background: white;
+    background: var(--c-ground);
     font-weight: 800;
     text-decoration: none;
   }
   .keeper-picker a[aria-current="true"] {
     background: var(--c-text);
-    color: white;
+    color: var(--c-ground);
     border-color: var(--c-text);
   }
   .keeper-panel {
-    padding: var(--s-4);
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    box-shadow:
+      inset 0 3px 0 var(--c-accent),
+      var(--sh-ledge);
+  }
+  .keeper-panel__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .keeper-panel__avatar {
+    flex: none;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    border-radius: 50%;
+    border: 3px solid var(--c-accent);
+    box-shadow: 0 0 0 2px var(--c-text);
+    background-color: var(--c-surface);
+    background-image: var(--keeper-avatar-url);
+    background-size: cover;
+    background-position: center;
+  }
+  .keeper-panel__meta {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+  .keeper-panel__role {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    color: var(--c-text-dim);
   }
   .keeper-panel h2 {
     font-size: var(--t-step-1);
-    margin-top: 0;
+    margin: var(--s-1) 0 0;
+  }
+  .keeper-panel__summary {
+    margin: var(--s-2) 0 0;
+    color: var(--c-text-dim);
   }
   .connect-facts {
     display: grid;
     gap: var(--s-3);
     margin: 0;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  }
+  .connect-fact {
+    padding: var(--s-3);
   }
   .connect-facts dd {
     margin: 0;
     font-size: var(--t-step-1);
+    font-weight: 800;
   }
   .connect-url {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
     align-items: center;
+    min-width: 0;
+  }
+  .connect-code--url {
+    flex: 1 1 18rem;
+    min-width: 0;
   }
   .connect-cards,
   .connect-asks {
@@ -393,7 +525,43 @@ const asks = [
     margin: 0;
     padding: 0;
     list-style: none;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
+  }
+  .connect-card {
+    border: var(--line-edge) solid var(--c-stone-edge);
+    box-shadow: inset 0 2px 0 color-mix(in oklab, var(--c-accent) 65%, transparent);
+  }
+  .connect-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .connect-card__head h3 {
+    margin: 0;
+  }
+  .connect-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+  .connect-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem var(--s-2);
+    border-radius: 999px;
+    border: var(--line-hair) solid var(--c-border);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .connect-chip--boulder {
+    background: var(--c-accent);
+    border-color: var(--c-text);
+    color: var(--c-text);
   }
   .connect-card ol,
   .connect-any {
@@ -414,5 +582,38 @@ const asks = [
     background: var(--c-surface);
     border-radius: var(--r-chisel);
     font-size: var(--t-step--1);
+  }
+  .connect-quest-card {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-5);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    box-shadow:
+      inset 0 3px 0 var(--c-accent),
+      var(--sh-ledge);
+  }
+  .connect-quest-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .connect-quest-card h3 {
+    margin: var(--s-1) 0 0;
+  }
+  .connect-quest-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .connect-quest-card__actions[hidden] {
+    display: none;
+  }
+  .connect-quest-card__done {
+    margin: 0;
+    font-weight: 800;
+    color: var(--c-text);
   }
 </style>

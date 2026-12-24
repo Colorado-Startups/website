@@ -7,32 +7,36 @@ open_state:
     built-in docs, then connect the AI apps you already use.
   examples:
     - Hermes
+    - Zed
     - OpenCode
+    - OpenHands
     - Devin
 
 recommend:
   - name: Open-weight models on Cloudflare
     covers: [Workers AI, open-weight models]
   - name: Hermes
-    covers: [Hermes]
+    covers: [Hermes, Hermes Agent]
+  - name: Zed
+    covers: [Zed Desktop, Zed]
   - name: OpenCode
     covers: [OpenCode Desktop, OpenCode]
+  - name: OpenHands
+    covers: [OpenHands, OpenHands CLI]
+  - name: Goose
+    covers: [Goose Desktop, Goose]
   - name: Devin
     covers: [Devin Desktop, Devin CLI]
+  - name: Antigravity
+    covers: [Antigravity]
   - name: Claude
     covers: [claude.ai, Claude Desktop, Claude Code]
   - name: ChatGPT
     covers: [ChatGPT Desktop, Codex]
-  - name: Zed
-    covers: [Zed Desktop, Zed]
-  - name: Goose
-    covers: [Goose Desktop, Goose]
-  - name: Copilot
-    covers: [Copilot Desktop, VS Code Copilot, Microsoft 365 Copilot, GitHub Copilot]
   - name: Gemini
     covers: [Gemini Desktop, Gemini CLI, Gemini App]
-  - name: Antigravity
-    covers: [Antigravity]
+  - name: Copilot
+    covers: [Copilot Desktop, VS Code Copilot, Microsoft 365 Copilot, GitHub Copilot]
   - name: Grok Build
     covers: [Grok Build, Grok]
   - name: LM Studio

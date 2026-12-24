@@ -7,7 +7,7 @@ const opener = (page: Page) => page.locator(".site-header [data-connect-mcp-open
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test("opens the Connect MCP popup, switches clients, copies URL, and closes with Escape", async ({ page, context }) => {
+test("opens the Connect MCP popup with 5 focused pills, switches clients, copies URL, and closes with Escape", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   await expect(opener(page)).toBeVisible();
@@ -17,26 +17,32 @@ test("opens the Connect MCP popup, switches clients, copies URL, and closes with
   await expect(dialog(page).locator("#connect-mcp-url")).toHaveText("https://coloradostartups.org/mcp");
   await expect(dialog(page).getByRole("link", { name: "Full setup guide" })).toHaveAttribute("href", "/connect/");
 
-  await dialog(page).getByRole("button", { name: "Claude Code", exact: true }).click();
-  await expect(dialog(page).locator("#connect-mcp-code-claude-code")).toBeVisible();
-  await expect(dialog(page).locator("#connect-mcp-code-claude-code")).toContainText("claude mcp add --transport http");
+  const pillLabels = await dialog(page).locator("[data-mcp-client]").allTextContents();
+  expect(pillLabels.map((s) => s.trim())).toEqual(["Hermes", "Zed", "OpenCode", "OpenHands", "Devin"]);
 
-  await dialog(page).getByRole("button", { name: "Claude", exact: true }).click();
-  await expect(dialog(page).locator("[data-mcp-panel='claude']")).toBeVisible();
-  await expect(dialog(page).locator("[data-mcp-panel='claude']")).toContainText("No sign in");
+  // Hermes is selected by default.
+  await expect(dialog(page).locator("#connect-mcp-code-hermes")).toBeVisible();
+  await expect(dialog(page).locator("#connect-mcp-code-hermes")).toContainText("hermes mcp add coloradostartups --url");
 
-  await dialog(page).getByRole("button", { name: "Claude Code JSON", exact: true }).click();
-  const claudeJson = JSON.parse((await dialog(page).locator("#connect-mcp-code-claude-code-json").textContent()) ?? "{}");
-  expect(claudeJson.mcpServers.coloradostartups).toEqual({
-    type: "http",
+  await dialog(page).getByRole("button", { name: "Zed", exact: true }).click();
+  await expect(dialog(page).locator("[data-mcp-panel='zed']")).toBeVisible();
+  await expect(dialog(page).locator("[data-mcp-panel='zed']")).toContainText("Settings › AI › MCP Servers");
+  const zedJson = JSON.parse((await dialog(page).locator("#connect-mcp-code-zed").textContent()) ?? "{}");
+  expect(zedJson.context_servers.coloradostartups).toEqual({
     url: "https://coloradostartups.org/mcp",
   });
 
-  await dialog(page).getByRole("button", { name: "Gemini JSON", exact: true }).click();
-  const geminiJson = JSON.parse((await dialog(page).locator("#connect-mcp-code-gemini-json").textContent()) ?? "{}");
-  expect(geminiJson.mcpServers.coloradostartups).toEqual({
-    httpUrl: "https://coloradostartups.org/mcp",
-  });
+  await dialog(page).getByRole("button", { name: "OpenCode", exact: true }).click();
+  await expect(dialog(page).locator("#connect-mcp-code-opencode")).toBeVisible();
+  await expect(dialog(page).locator("#connect-mcp-code-opencode")).toContainText("opencode mcp add coloradostartups --url");
+
+  await dialog(page).getByRole("button", { name: "OpenHands", exact: true }).click();
+  await expect(dialog(page).locator("#connect-mcp-code-openhands")).toBeVisible();
+  await expect(dialog(page).locator("#connect-mcp-code-openhands")).toContainText("openhands mcp add coloradostartups --transport http");
+
+  await dialog(page).getByRole("button", { name: "Devin", exact: true }).click();
+  await expect(dialog(page).locator("#connect-mcp-code-devin")).toBeVisible();
+  await expect(dialog(page).locator("#connect-mcp-code-devin")).toContainText("devin mcp add -s user coloradostartups");
 
   const copyBtn = dialog(page).getByRole("button", { name: "Copy URL" });
   await copyBtn.click();
