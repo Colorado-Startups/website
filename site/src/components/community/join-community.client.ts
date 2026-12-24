@@ -359,7 +359,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.setAttribute("aria-busy", "true");
-        submitBtn.dataset.label = submitBtn.textContent ?? "Join Colorado Startups Community";
+        submitBtn.dataset.label = submitBtn.textContent ?? "Accept Quest & Join";
         submitBtn.textContent = "Joining...";
       }
 
@@ -433,7 +433,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.removeAttribute("aria-busy");
-          submitBtn.textContent = submitBtn.dataset.label ?? "Join Colorado Startups Community";
+          submitBtn.textContent = submitBtn.dataset.label ?? "Accept Quest & Join";
         }
       }
     };

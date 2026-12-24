@@ -857,6 +857,9 @@ describe("CharacterNpcStage component and runtime contracts", () => {
     expect(astroSource).toContain(".npc-stage__fallback--css.npc-stage__fallback--medallion");
     expect(astroSource).toContain("hideDefaultActions?: boolean;");
     expect(astroSource).toContain("dialogWide?: boolean;");
+    expect(astroSource).toContain("giverLabel?: string;");
+    expect(astroSource).toContain("questDialogue?: string;");
+    expect(astroSource).toContain("npc-parchment__dialogue");
     expect(astroSource).toContain("npc-parchment__avatar-css");
     expect(astroSource).toContain("Invalid dialogAvatarSrc for posterMode=\"css\"");
     expect(astroSource).toContain("{!hideDefaultActions && (");

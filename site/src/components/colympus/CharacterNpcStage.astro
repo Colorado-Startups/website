@@ -18,6 +18,8 @@ interface Props {
   dialogWide?: boolean;
   dialogAvatarSrc?: string;
   dialogAvatarAlt: string;
+  giverLabel?: string;
+  questDialogue?: string;
   questTitle: string;
   questBadge?: string;
   questTask: string;
@@ -48,6 +50,8 @@ const {
   dialogWide = false,
   dialogAvatarSrc = posterSrc,
   dialogAvatarAlt,
+  giverLabel,
+  questDialogue,
   questTitle,
   questBadge = "Colympus Quest",
   questTask,
@@ -86,6 +90,7 @@ const titleId = `npc-quest-title-${id}`;
 const dialogId = `npc-quest-dialog-${id}`;
 const markGradId = `npc-mark-grad-${id}`;
 const hasQuestBodySlot = Astro.slots.has("quest-body");
+const resolvedGiverLabel = giverLabel ?? `Quest Giver: ${name}, ${title}`;
 const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
 ---
 
@@ -217,9 +222,13 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
         <div class="npc-parchment__meta">
           <p class="npc-parchment__badge">{questBadge}</p>
           <p class="npc-parchment__title" id={titleId}>{questTitle}</p>
-          <p class="npc-parchment__giver">Quest Giver: {name}, {title}</p>
+          <p class="npc-parchment__giver">{resolvedGiverLabel}</p>
         </div>
       </div>
+
+      {questDialogue && (
+        <p class="npc-parchment__dialogue">“{questDialogue}”</p>
+      )}
 
       <div class="npc-parchment__content">
         {hasQuestBodySlot ? (
@@ -627,6 +636,20 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     font-size: var(--t-step--1);
     color: var(--c-text-dim);
     font-weight: 700;
+  }
+
+  .npc-parchment__dialogue {
+    position: relative;
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-accent-ledge) 45%, transparent);
+    border-left: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 92%, var(--c-molten));
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+    font-style: italic;
+    line-height: 1.4;
   }
 
   .npc-parchment__content {
