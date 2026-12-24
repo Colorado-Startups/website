@@ -882,6 +882,122 @@ describe("initCharacterNpcs", () => {
 
     dispose();
   });
+
+  it("defers 3D mount for data-npc-defer=interaction until hover intent, focus, click, or npc-stage:promote while capping pool at 2", async () => {
+    vi.useFakeTimers();
+    try {
+      const { document, stages, openBtns } = makeMultiDom([
+        { slug: "c1", instanceId: "c1" },
+        { slug: "c2", instanceId: "c2" },
+        { slug: "c3", instanceId: "c3" },
+        { slug: "c4", instanceId: "c4" },
+      ]);
+      for (const s of stages) s.dataset.npcDefer = "interaction";
+      const npcs = [...document.querySelectorAll<HTMLElement>("[data-character-npc]")];
+      const active = new Set<HTMLElement>();
+      const celebrates = new Map<HTMLElement, ReturnType<typeof vi.fn>>();
+      let peakActive = 0;
+      let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+      const makePointerEvent = (type: string, pointerType: string) => {
+        const ev = new Event(type, { bubbles: false });
+        Object.defineProperty(ev, "pointerType", { value: pointerType });
+        return ev;
+      };
+
+      const dispose = initCharacterNpcs(document, {
+        matchMedia: () => ({ matches: false }),
+        hasWebGL: () => true,
+        createObserver: (cb) => {
+          observerCb = cb;
+          return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+        },
+        loadStage3D: vi.fn(async () => ({
+          mountNpcStage3D: async (el: HTMLElement) => {
+            el.dataset.npc3dReady = "true";
+            active.add(el);
+            peakActive = Math.max(peakActive, active.size);
+            const celebrate = vi.fn();
+            celebrates.set(el, celebrate);
+            return {
+              setPointer: vi.fn(),
+              celebrate,
+              setVisible: vi.fn(),
+              dispose: () => {
+                active.delete(el);
+              },
+            };
+          },
+        })),
+      });
+
+      // Intersection alone does NOT mount deferred stages.
+      observerCb!(stages.map((s) => ({ target: s, isIntersecting: true })));
+      await flushMicrotasks();
+      expect(active.size).toBe(0);
+
+      // Touch pointerenter does NOT auto-promote.
+      npcs[0]!.dispatchEvent(makePointerEvent("pointerenter", "touch"));
+      vi.advanceTimersByTime(200);
+      await flushMicrotasks();
+      expect(active.size).toBe(0);
+
+      // Sweeping mouse pointerenter canceled by pointerleave does NOT promote.
+      npcs[0]!.dispatchEvent(makePointerEvent("pointerenter", "mouse"));
+      vi.advanceTimersByTime(60);
+      npcs[0]!.dispatchEvent(new Event("pointerleave"));
+      vi.advanceTimersByTime(200);
+      await flushMicrotasks();
+      expect(active.size).toBe(0);
+
+      // Sustained mouse hover intent (120ms) promotes c1.
+      npcs[0]!.dispatchEvent(makePointerEvent("pointerenter", "mouse"));
+      vi.advanceTimersByTime(120);
+      await flushMicrotasks();
+      expect(active.has(stages[0]!)).toBe(true);
+
+      // focusin immediately promotes c2.
+      openBtns[1]!.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      await flushMicrotasks();
+      expect(active.has(stages[1]!)).toBe(true);
+      expect(active.size).toBe(2);
+
+      // Click promotes c3 (evicting LRU c1) and triggers celebrate on already-active cards.
+      openBtns[1]!.click();
+      expect(celebrates.get(stages[1]!)).toHaveBeenCalledTimes(1);
+      openBtns[2]!.click();
+      await flushMicrotasks();
+      expect(active.has(stages[2]!)).toBe(true);
+      expect(active.size).toBe(2);
+
+      // Custom event npc-stage:promote promotes c4 while keeping active pool <= 2.
+      npcs[3]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
+      await flushMicrotasks();
+      expect(active.has(stages[3]!)).toBe(true);
+      expect(active.size).toBe(2);
+      expect(peakActive).toBe(2);
+
+      dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("syncs dialog.hidden = true on native close events (closedby=any light dismiss)", () => {
+    const { document, openBtns, dialogs } = makeMultiDom([{ slug: "linken", instanceId: "team-linken" }]);
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+    });
+
+    openBtns[0]!.click();
+    expect(dialogs[0]!.hidden).toBe(false);
+    dialogs[0]!.removeAttribute("open");
+    dialogs[0]!.dispatchEvent(new Event("close"));
+    expect(dialogs[0]!.hidden).toBe(true);
+
+    dispose();
+  });
 });
 
 describe("CharacterNpcStage component and runtime contracts", () => {
@@ -913,6 +1029,11 @@ describe("CharacterNpcStage component and runtime contracts", () => {
     expect(astroSource).toContain("npc-parchment__avatar-css");
     expect(astroSource).toContain("Invalid dialogAvatarSrc for posterMode=\"css\"");
     expect(astroSource).toContain("{!hideDefaultActions && (");
+    expect(astroSource).toContain("defer3D?: boolean;");
+    expect(astroSource).toContain("compact?: boolean;");
+    expect(astroSource).toContain("closeLabel?: string;");
+    expect(astroSource).toContain("disclosureAttr?: boolean;");
+    expect(astroSource).toContain('closedby: "any"');
 
     const cssBranchMatch = astroSource.match(
       /posterMode === "css" \? \(([\s\S]*?)\) : \(/,
