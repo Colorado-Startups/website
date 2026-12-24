@@ -65,12 +65,40 @@ describe("/login/ and /account/ built pages", () => {
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
-  it("renders accessible password, magic link, reset, and signup forms on /login/", async () => {
+  it("renders featured, AI desktop app (MCP), AI community logins, and email forms on /login/", async () => {
     const doc = parse(readDist("login/index.html"));
+
+    // 3 featured providers in order: Hugging Face, Apple, GitHub.
+    const featured = [...doc.querySelectorAll('[data-oauth-group="featured"] [data-provider]')].map((el) =>
+      el.getAttribute("data-provider"),
+    );
+    expect(featured).toEqual(["huggingface", "apple", "github"]);
+
+    // All 14 AI desktop apps from data/ai-clients.yaml render inside the AI Desktop Apps section.
+    const aiAppGroup = doc.querySelector('[data-oauth-group="ai-apps"]');
+    expect(aiAppGroup).not.toBeNull();
+    const aiTiles = [...aiAppGroup!.querySelectorAll(".oauth-tile")];
+    expect(aiTiles).toHaveLength(14);
+    expect(aiAppGroup!.querySelector('[data-mcp-app-btn="hermes"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="zed"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="claude"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="chatgpt"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="antigravity"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="copilot"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="grok-build"]')).not.toBeNull();
+
+    // AI communities include CivitAI.
+    const communities = [...doc.querySelectorAll('[data-oauth-group="communities"] [data-provider]')].map((el) =>
+      el.getAttribute("data-provider"),
+    );
+    expect(communities).toContain("civitai");
+
+    // Existing email forms + OAuth completion form.
     expect(doc.querySelector('form[data-form="password"] input[autocomplete="current-password"]')).not.toBeNull();
     expect(doc.querySelector('form[data-form="signup"] input[autocomplete="new-password"]')).not.toBeNull();
     expect(doc.querySelector('form[data-form="magic"] input[type="email"]')).not.toBeNull();
     expect(doc.querySelector('form[data-form="reset"] input[type="email"]')).not.toBeNull();
+    expect(doc.querySelector('form[data-form="oauth-complete"] input[type="email"]')).not.toBeNull();
 
     document.documentElement.innerHTML = doc.documentElement.innerHTML;
     document.documentElement.setAttribute("lang", doc.documentElement.getAttribute("lang") ?? "en");
