@@ -273,6 +273,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
                 sub: "civ-99",
                 username: "lora_maker",
                 email: "civitai-user@example.org",
+                email_verified: true,
               }),
             ),
           );
@@ -705,6 +706,68 @@ describe("OAuth 2.0 / OIDC routes", () => {
     );
     expect(msCb.status).toBe(303);
     expect(msCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=microsoft");
+
+    // Microsoft nOAuth defense: Graph mail/UPN mismatch with id_token claims.email
+    // must never treat the spoofed Graph address as verified.
+    const msMismatchStart = await startOAuth("microsoft", e, "?client=copilot");
+    const msMismatchState = msMismatchStart.authUrl!.searchParams.get("state")!;
+    const msMismatchNonce = msMismatchStart.authUrl!.searchParams.get("nonce")!;
+    const msMismatchIdToken = await signMsJwt({
+      iss: "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+      tid: "9188040d-6c67-4c5b-b112-36a304b66dad",
+      aud: "ms-id",
+      sub: "ms-mismatch-sub",
+      nonce: msMismatchNonce,
+      xms_edov: true,
+      exp: Math.floor(Date.now() / 1000) + 600,
+    });
+    server.use(
+      http.post("https://login.microsoftonline.com/common/oauth2/v2.0/token", () =>
+        HttpResponse.json({ access_token: "ms-mismatch-tok", id_token: msMismatchIdToken }),
+      ),
+      http.get("https://login.microsoftonline.com/common/discovery/v2.0/keys", () =>
+        HttpResponse.json(msJwks),
+      ),
+      http.get("https://graph.microsoft.com/v1.0/me", () =>
+        HttpResponse.json({ id: "ms-mismatch-1", mail: "victim-spoof@example.org", userPrincipalName: "victim-spoof@example.org" }),
+      ),
+    );
+    const msMismatchCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "microsoft",
+        new Request(`${ORIGIN}/api/auth/oauth/microsoft/callback?code=ms-m&state=${encodeURIComponent(msMismatchState)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: msMismatchStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(msMismatchCb.status).toBe(303);
+    expect(msMismatchCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=microsoft");
+
+    // CivitAI missing email_verified fails closed to oauth-complete.
+    server.use(
+      http.post("https://auth.civitai.com/api/auth/oauth/token", () =>
+        HttpResponse.json({ access_token: "civ-unver-tok" }),
+      ),
+      http.get("https://auth.civitai.com/api/auth/oauth/userinfo", () =>
+        HttpResponse.json({ sub: "civ-unver", username: "civ_unver", email: "civ-unver@example.org" }),
+      ),
+    );
+    const civStart = await startOAuth("civitai", e);
+    const civState = civStart.authUrl!.searchParams.get("state")!;
+    const civCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "civitai",
+        new Request(`${ORIGIN}/api/auth/oauth/civitai/callback?code=civ-c&state=${encodeURIComponent(civState)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: civStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(civCb.status).toBe(303);
+    expect(civCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=civitai");
   });
 
   it("blocks state tampering, pre-hijacking of unverified password accounts, and lockout on unlink", async () => {
@@ -758,6 +821,37 @@ describe("OAuth 2.0 / OIDC routes", () => {
     );
     expect(hijackCb.status).toBe(303);
     expect(hijackCb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
+
+    // Unverified passwordless account (e.g., oauth-complete) also blocks silent auto-linking.
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
+    )
+      .bind("unver-oauth-id", "unver-oauth@example.org", nowIso, nowIso)
+      .run();
+    server.use(
+      http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-t2" })),
+      http.get("https://huggingface.co/oauth/userinfo", () =>
+        HttpResponse.json({
+          sub: "attacker-sub-2",
+          email: "unver-oauth@example.org",
+          email_verified: true,
+        }),
+      ),
+    );
+    const hijack2Start = await startOAuth("huggingface", e);
+    const hijack2State = hijack2Start.authUrl!.searchParams.get("state")!;
+    const hijack2Cb = await runWithCtx((ctx) =>
+      handleCallback(
+        "huggingface",
+        new Request(`${ORIGIN}/api/auth/oauth/huggingface/callback?code=c2&state=${encodeURIComponent(hijack2State)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: hijack2Start.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(hijack2Cb.status).toBe(303);
+    expect(hijack2Cb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
 
     // Lockout guard on unlink: member with no password, unverified email, and only 1 OAuth identity.
     await env.DB.batch([

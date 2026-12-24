@@ -795,13 +795,14 @@ export async function exchangeAndFetchProfile(
   }
 
   // Microsoft Graph /v1.0/me uses id, displayName, mail / userPrincipalName.
-  // For multi-tenant /common sign-in, only trust email ownership when the
-  // verified id_token proves either personal MSA tenant or xms_edov === true.
+  // For multi-tenant /common sign-in (nOAuth defense), derive email strictly
+  // from the verified id_token claims.email and trust it only when personal MSA
+  // tenant or xms_edov === true. Never merge Graph mail/UPN into emailVerified.
   if (provider === "microsoft") {
     const info = await fetchJsonRecord(cfg.userinfoUrl, accessToken);
     const subject = cleanOptionalText(info.id, 128);
     if (!subject) throw new Error("Missing Microsoft user id");
-    let email = cleanVerifiedEmail(info.mail) ?? cleanVerifiedEmail(info.userPrincipalName);
+    let email: string | null = null;
     let emailVerified = false;
     let displayName = cleanOptionalText(info.displayName, 120);
     if (tokens.id_token && cfg.jwksUrl) {
@@ -815,7 +816,7 @@ export async function exchangeAndFetchProfile(
         nonce: opts.nonce,
         now: opts.now,
       });
-      email = email ?? cleanVerifiedEmail(claims.email);
+      email = cleanVerifiedEmail(claims.email);
       displayName = displayName ?? cleanOptionalText(claims.name, 120);
       const isPersonalMsa = claims.tid === "9188040d-6c67-4c5b-b112-36a304b66dad";
       emailVerified = email !== null && (isPersonalMsa || parseBoolClaim(claims.xms_edov));
@@ -858,11 +859,7 @@ export async function exchangeAndFetchProfile(
 
   const email = cleanVerifiedEmail(info.email);
   const rawEmailVerified = info.email_verified ?? info.emailVerified;
-  const emailVerified =
-    email !== null &&
-    (provider === "civitai"
-      ? rawEmailVerified === undefined || parseBoolClaim(rawEmailVerified)
-      : parseBoolClaim(rawEmailVerified));
+  const emailVerified = email !== null && parseBoolClaim(rawEmailVerified);
 
   return {
     provider,

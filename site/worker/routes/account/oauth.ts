@@ -42,22 +42,28 @@ export async function handleUnlink(request: Request, env: Env): Promise<Response
     return json({ error: "not_found" }, 404);
   }
 
-  const otherCountRow = await env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM member_oauth_identities WHERE member_id = ? AND id != ?",
+  // Atomic lockout guard inside DELETE WHERE so concurrent unlink requests
+  // cannot remove the last remaining sign-in method (TOCTOU safe).
+  const del = await env.DB.prepare(
+    `DELETE FROM member_oauth_identities
+     WHERE id = ? AND member_id = ?
+       AND (
+         EXISTS (
+           SELECT 1 FROM community_members
+           WHERE id = ? AND (password_hash IS NOT NULL OR email_verified_at IS NOT NULL)
+         )
+         OR (
+           SELECT COUNT(*) FROM member_oauth_identities
+           WHERE member_id = ? AND id != ?
+         ) > 0
+       )`,
   )
-    .bind(member.id, target.id)
-    .first<{ count: number }>();
-  const otherOauthCount = otherCountRow?.count ?? 0;
+    .bind(target.id, member.id, member.id, member.id, target.id)
+    .run();
 
-  const hasAlternative =
-    member.password_hash !== null || member.email_verified_at !== null || otherOauthCount > 0;
-  if (!hasAlternative) {
+  if ((del.meta.changes ?? 0) === 0) {
     return json({ error: "last_login_method" }, 409);
   }
-
-  await env.DB.prepare("DELETE FROM member_oauth_identities WHERE id = ? AND member_id = ?")
-    .bind(target.id, member.id)
-    .run();
 
   return json({ ok: true, unlinked: target.id }, 200);
 }

@@ -382,9 +382,9 @@ export async function handleCallback(
       .first<{ id: string; password_hash: string | null; email_verified_at: string | null }>();
 
     if (existingMember) {
-      // Pre-hijacking defense: never auto-link an OAuth identity onto an
-      // unverified password-protected account.
-      if (existingMember.password_hash !== null && existingMember.email_verified_at === null) {
+      // Pre-hijacking defense: never auto-link an OAuth identity onto any
+      // unverified existing account (password or unverified oauth-complete).
+      if (existingMember.email_verified_at === null) {
         return oauthErrorRedirect(provider, "verify_existing_account", "login", [clearState]);
       }
 
