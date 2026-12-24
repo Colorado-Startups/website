@@ -1,7 +1,8 @@
 // GET/PATCH /api/account/settings: reads or updates account login name,
-// visibility, email address (triggering re-verification), password (requiring
-// current_password when already set and revoking other sessions), and
-// verification email resend for the authenticated member.
+// visibility, deferred email change (verified via signed single-use link
+// before updating community_members.email), password (requiring
+// current_password when already set, revoking other sessions and pending
+// auth tokens), and verification email resend for the authenticated member.
 
 import * as z from "zod";
 
@@ -9,13 +10,14 @@ import {
   checkSameOriginCsrf,
   createAuthToken,
   hashPassword,
-  isEmailSuppressed,
   isValidEmail,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   normalizeEmail,
   readJsonCapped,
   readSessionMember,
+  sha256Hex,
+  signEmailChange,
   verifyPassword,
 } from "../../lib/auth";
 import { FIELD_LIMITS, SITE_ORIGIN } from "../../lib/config";
@@ -147,7 +149,7 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     }
   }
 
-  if (passwordChanging && !env.PASSWORD_PEPPER) {
+  if ((emailChanging || passwordChanging) && !env.PASSWORD_PEPPER) {
     return json({ error: "unavailable" }, 503);
   }
 
@@ -184,8 +186,10 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
   }
 
   let verificationSent = false;
-  const sendVerify = async (targetEmail: string, targetName: string | null) => {
+  let pendingEmail: string | null = null;
+  const sendVerify = async (targetEmail: string, targetName: string | null, bindNewEmail: boolean) => {
     if (!env.RESEND_API_KEY) return;
+    if (bindNewEmail && !env.PASSWORD_PEPPER) return;
     try {
       await env.DB.prepare(
         "DELETE FROM member_auth_tokens WHERE member_id = ? AND purpose = 'verify_email' AND consumed_at IS NULL",
@@ -193,7 +197,12 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
         .bind(member.id)
         .run();
       const verify = await createAuthToken(env.DB, member.id, "verify_email", undefined, now);
-      const verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
+      let verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
+      if (bindNewEmail && env.PASSWORD_PEPPER) {
+        const tokenHash = await sha256Hex(verify.token);
+        const sig = await signEmailChange(env.PASSWORD_PEPPER, member.id, targetEmail, tokenHash);
+        verifyUrl += `&new_email=${encodeURIComponent(targetEmail)}&sig=${encodeURIComponent(sig)}`;
+      }
       const msg = buildVerifyEmail(verifyUrl, targetName ?? undefined);
       const work = sendResendEmail(env.RESEND_API_KEY, {
         from: env.RESEND_FROM,
@@ -208,31 +217,11 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     }
   };
 
+  // Defer email change until the member clicks the signed verification link in
+  // the new inbox so unverified updates never overwrite or squat an email.
   if (emailChanging && normalizedNewEmail) {
-    const suppressed = await isEmailSuppressed(env.DB, normalizedNewEmail);
-    resendSyncStatus = suppressed ? "suppressed" : "pending";
-    try {
-      await env.DB.prepare(
-        `UPDATE community_members
-         SET email = ?,
-             email_verified_at = NULL,
-             resend_synced = 0,
-             resend_sync_status = ?,
-             updated_at = ?
-         WHERE id = ?`,
-      )
-        .bind(normalizedNewEmail, resendSyncStatus, nowIso, member.id)
-        .run();
-      email = normalizedNewEmail;
-      emailVerifiedAt = null;
-    } catch (err) {
-      if (/UNIQUE constraint/i.test(errText(err))) {
-        return json({ error: "conflict" }, 409);
-      }
-      console.error("account settings email update failed:", errText(err));
-      return json({ error: "unavailable" }, 503);
-    }
-    await sendVerify(email, displayName);
+    pendingEmail = normalizedNewEmail;
+    await sendVerify(normalizedNewEmail, displayName, true);
   }
 
   if (passwordChanging && data.new_password && env.PASSWORD_PEPPER) {
@@ -247,12 +236,15 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
         member.id,
         member.token_hash,
       ),
+      env.DB.prepare("DELETE FROM member_auth_tokens WHERE member_id = ? AND consumed_at IS NULL").bind(
+        member.id,
+      ),
     ]);
     hasPassword = true;
   }
 
   if (data.resend_verification === true && emailVerifiedAt === null && !verificationSent) {
-    await sendVerify(email, displayName);
+    await sendVerify(email, displayName, false);
   }
 
   return json(
@@ -268,7 +260,8 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
         created_at: member.created_at,
         last_login_at: member.last_login_at,
       }),
-      ...(verificationSent ? { verification_sent: true } : {}),
+      verification_sent: verificationSent,
+      ...(pendingEmail ? { pending_email: pendingEmail } : {}),
     },
     200,
   );

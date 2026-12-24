@@ -1,6 +1,7 @@
 // POST /api/auth/verify: redeems a single-use verify_email or magic_login
-// token, marks email_verified_at, updates last_login_at, and issues dual
-// session cookies (cs_session HttpOnly + cs_logged_in hint).
+// token, marks email_verified_at, applies a signed deferred email change when
+// new_email + sig are supplied, updates last_login_at, and issues dual session
+// cookies (cs_session HttpOnly + cs_logged_in hint).
 
 import * as z from "zod";
 
@@ -9,11 +10,18 @@ import {
   checkSameOriginCsrf,
   consumeAuthToken,
   createMemberSession,
+  isEmailSuppressed,
+  isValidEmail,
   jsonWithCookies,
+  normalizeEmail,
   readJsonCapped,
+  sha256Hex,
   toSafeMember,
+  verifyEmailChangeSignature,
   type MemberRow,
 } from "../../lib/auth";
+import { FIELD_LIMITS } from "../../lib/config";
+import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 
@@ -22,6 +30,8 @@ const ROUTE_PATH = "/api/auth/verify";
 const VerifySchema = z.object({
   token: z.string().min(16).max(256),
   purpose: z.enum(["verify_email", "magic_login"]).optional(),
+  new_email: z.string().min(1).max(FIELD_LIMITS.email).optional(),
+  sig: z.string().min(16).max(128).optional(),
 });
 
 export async function handle(request: Request, env: Env): Promise<Response> {
@@ -38,11 +48,61 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const parsed = VerifySchema.safeParse(body.data);
   if (!parsed.success) return json({ error: "invalid" }, 400);
 
+  const hasNewEmail = parsed.data.new_email !== undefined || parsed.data.sig !== undefined;
+  let targetEmail: string | null = null;
+  if (hasNewEmail) {
+    if (!parsed.data.new_email || !parsed.data.sig) {
+      return json({ error: "invalid" }, 400);
+    }
+    if (!env.PASSWORD_PEPPER) {
+      return json({ error: "unavailable" }, 503);
+    }
+    targetEmail = normalizeEmail(parsed.data.new_email);
+    if (!isValidEmail(targetEmail)) {
+      return json({ error: "invalid" }, 400);
+    }
+  }
+
   const now = new Date();
   const nowIso = now.toISOString();
-  const purposes = parsed.data.purpose
-    ? [parsed.data.purpose]
-    : (["verify_email", "magic_login"] as const);
+
+  if (hasNewEmail && targetEmail && parsed.data.sig && env.PASSWORD_PEPPER) {
+    const tokenHash = await sha256Hex(parsed.data.token);
+    const pending = await env.DB.prepare(
+      `SELECT member_id FROM member_auth_tokens
+       WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL AND expires_at > ?`,
+    )
+      .bind(tokenHash, nowIso)
+      .first<{ member_id: string }>();
+    if (!pending) {
+      return json({ error: "invalid_token" }, 400);
+    }
+    // Verify HMAC BEFORE consuming so tampered parameters cannot burn the token.
+    const sigOk = await verifyEmailChangeSignature(
+      env.PASSWORD_PEPPER,
+      pending.member_id,
+      targetEmail,
+      tokenHash,
+      parsed.data.sig,
+    );
+    if (!sigOk) {
+      return json({ error: "invalid_token" }, 400);
+    }
+    const conflict = await env.DB.prepare(
+      "SELECT id FROM community_members WHERE email = ? AND id != ?",
+    )
+      .bind(targetEmail, pending.member_id)
+      .first<{ id: string }>();
+    if (conflict) {
+      return json({ error: "conflict" }, 409);
+    }
+  }
+
+  const purposes = hasNewEmail
+    ? (["verify_email"] as const)
+    : parsed.data.purpose
+      ? [parsed.data.purpose]
+      : (["verify_email", "magic_login"] as const);
 
   let consumed: { memberId: string } | null = null;
   let matchedPurpose: "verify_email" | "magic_login" | null = null;
@@ -58,15 +118,40 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return json({ error: "invalid_token" }, 400);
   }
 
-  await env.DB.prepare(
-    `UPDATE community_members
-     SET email_verified_at = COALESCE(email_verified_at, ?),
-         last_login_at = ?,
-         updated_at = ?
-     WHERE id = ?`,
-  )
-    .bind(nowIso, nowIso, nowIso, consumed.memberId)
-    .run();
+  if (hasNewEmail && targetEmail) {
+    const suppressed = await isEmailSuppressed(env.DB, targetEmail);
+    const syncStatus = suppressed ? "suppressed" : "pending";
+    try {
+      await env.DB.prepare(
+        `UPDATE community_members
+         SET email = ?,
+             email_verified_at = ?,
+             resend_synced = 0,
+             resend_sync_status = ?,
+             last_login_at = ?,
+             updated_at = ?
+         WHERE id = ?`,
+      )
+        .bind(targetEmail, nowIso, syncStatus, nowIso, nowIso, consumed.memberId)
+        .run();
+    } catch (err) {
+      if (/UNIQUE constraint/i.test(errText(err))) {
+        return json({ error: "conflict" }, 409);
+      }
+      console.error("auth verify email change failed:", errText(err));
+      return json({ error: "unavailable" }, 503);
+    }
+  } else {
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET email_verified_at = COALESCE(email_verified_at, ?),
+           last_login_at = ?,
+           updated_at = ?
+       WHERE id = ?`,
+    )
+      .bind(nowIso, nowIso, nowIso, consumed.memberId)
+      .run();
+  }
 
   const member = await env.DB.prepare("SELECT * FROM community_members WHERE id = ?")
     .bind(consumed.memberId)

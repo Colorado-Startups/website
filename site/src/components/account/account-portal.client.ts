@@ -64,6 +64,7 @@ interface SessionEntry {
 }
 
 interface ActivityPayload {
+  email_verified?: boolean;
   ratings: Array<{
     edition: string;
     target_type: string;
@@ -458,9 +459,15 @@ export function initAccountPortal(): void {
   };
 
   const applyActivityUi = (activity: ActivityPayload) => {
+    const unverifiedHint =
+      activity.email_verified === false
+        ? "Verify your email address on Account Settings to view activity linked to your email."
+        : null;
     const ratingsWrap = asHtml(root.querySelector("[data-activity-ratings]"));
     if (ratingsWrap) {
-      if (activity.ratings.length === 0) {
+      if (unverifiedHint) {
+        renderEmpty(ratingsWrap, unverifiedHint);
+      } else if (activity.ratings.length === 0) {
         renderEmpty(ratingsWrap, "No verified ratings recorded for this email yet.");
       } else {
         const ul = document.createElement("ul");
@@ -482,7 +489,9 @@ export function initAccountPortal(): void {
 
     const eventsWrap = asHtml(root.querySelector("[data-activity-events]"));
     if (eventsWrap) {
-      if (activity.event_submissions.length === 0) {
+      if (unverifiedHint) {
+        renderEmpty(eventsWrap, unverifiedHint);
+      } else if (activity.event_submissions.length === 0) {
         renderEmpty(eventsWrap, "No event submissions recorded for this email yet.");
       } else {
         const ul = document.createElement("ul");
@@ -504,7 +513,9 @@ export function initAccountPortal(): void {
 
     const resWrap = asHtml(root.querySelector("[data-activity-resources]"));
     if (resWrap) {
-      if (activity.resource_suggestions.length === 0) {
+      if (unverifiedHint) {
+        renderEmpty(resWrap, unverifiedHint);
+      } else if (activity.resource_suggestions.length === 0) {
         renderEmpty(resWrap, "No resource suggestions recorded for this email yet.");
       } else {
         const ul = document.createElement("ul");
@@ -735,7 +746,15 @@ export function initAccountPortal(): void {
       return;
     }
     if (res.data.settings) applySettingsUi(res.data.settings);
-    showFeedback(settingsStatus, "Verification email sent. Check your inbox.", "ok");
+    if (res.data.verification_sent) {
+      showFeedback(settingsStatus, "Verification email sent. Check your inbox.", "ok");
+    } else {
+      showFeedback(
+        settingsStatus,
+        "Verification email could not be sent right now. Please try again shortly.",
+        "error",
+      );
+    }
   });
 
   const settingsGeneralForm = root.querySelector("[data-form='settings-general']");
@@ -767,7 +786,11 @@ export function initAccountPortal(): void {
       const payload: Record<string, unknown> = { new_email: String(fd.get("new_email") ?? "").trim() };
       const curPw = String(fd.get("current_password") ?? "");
       if (currentHasPassword && curPw) payload.current_password = curPw;
-      const res = await apiJson<{ settings: SettingsPayload; verification_sent?: boolean }>("/api/account/settings", {
+      const res = await apiJson<{
+        settings: SettingsPayload;
+        verification_sent?: boolean;
+        pending_email?: string;
+      }>("/api/account/settings", {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
@@ -777,11 +800,19 @@ export function initAccountPortal(): void {
       }
       settingsEmailForm.reset();
       if (res.data.settings) applySettingsUi(res.data.settings);
-      showFeedback(
-        settingsStatus,
-        "Email updated. Please click the verification link sent to your new address.",
-        "ok",
-      );
+      if (res.data.verification_sent) {
+        showFeedback(
+          settingsStatus,
+          `Verification link sent to ${res.data.pending_email ?? "your new email"}. Your current email stays active until you confirm it.`,
+          "ok",
+        );
+      } else {
+        showFeedback(
+          settingsStatus,
+          "Could not send the verification email right now. Your current email has not been changed.",
+          "error",
+        );
+      }
     });
   }
 
@@ -971,11 +1002,13 @@ export function initAccountPortal(): void {
     window.location.assign("/login/?deleted=1");
   });
 
-  // Handle one-time email token query params (?verify=, ?magic=, ?reset=).
+  // Handle one-time email token query params (?verify=, ?magic=, ?reset=, ?new_email=, ?sig=).
   const params = new URLSearchParams(window.location.search);
   const verifyToken = params.get("verify");
   const magicToken = params.get("magic");
   const resetToken = params.get("reset");
+  const pendingNewEmail = params.get("new_email");
+  const pendingEmailSig = params.get("sig");
 
   if (verifyToken || magicToken || resetToken) {
     try {
@@ -1028,9 +1061,15 @@ export function initAccountPortal(): void {
     const purpose = verifyToken ? "verify_email" : "magic_login";
     showFeedback(tokenStatus, "Checking your one-time link...", "ok");
 
+    const verifyPayload: Record<string, unknown> = { token, purpose };
+    if (verifyToken && pendingNewEmail && pendingEmailSig) {
+      verifyPayload.new_email = pendingNewEmail;
+      verifyPayload.sig = pendingEmailSig;
+    }
+
     void apiJson<{ ok: boolean; member: SafeMember }>("/api/auth/verify", {
       method: "POST",
-      body: JSON.stringify({ token, purpose }),
+      body: JSON.stringify(verifyPayload),
     }).then(async (res) => {
       if (!res.ok || !res.data.member) {
         showFeedback(

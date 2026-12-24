@@ -19,7 +19,7 @@ export function hasLoggedInCookie(cookieString?: string): boolean {
 
 export function clearLoggedInCookie(): void {
   if (typeof document === "undefined") return;
-  document.cookie = `${LOGGED_IN_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0`;
+  document.cookie = `${LOGGED_IN_COOKIE_NAME}=; Path=/; Secure; SameSite=Lax; Max-Age=0`;
 }
 
 export function initAccountSlot(slot: Element, cookieString?: string): void {

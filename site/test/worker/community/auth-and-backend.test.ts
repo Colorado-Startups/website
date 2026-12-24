@@ -1300,15 +1300,53 @@ describe("unified community member backend", () => {
     const updatedJson = (await updated.json()) as {
       settings: { display_name: string; email: string; email_verified: boolean };
       verification_sent: boolean;
+      pending_email: string;
     };
+    // Email stays unchanged until the signed verification link is redeemed.
     expect(updatedJson.settings).toMatchObject({
       display_name: "New Name",
-      email: "settings-new@example.org",
+      email: "settings-a@example.org",
       email_verified: false,
     });
+    expect(updatedJson.pending_email).toBe("settings-new@example.org");
     expect(updatedJson.verification_sent).toBe(true);
 
-    // Change password revokes other session (c2) while keeping current session (c1).
+    const changeEmail = resend.emails.find((e) => String(e.body.text ?? "").includes("new_email="));
+    const linkMatch = String(changeEmail?.body.text ?? "").match(
+      /verify=([A-Za-z0-9_-]+)&new_email=([^&\s]+)&sig=([A-Za-z0-9_-]+)/,
+    );
+    expect(linkMatch).toBeTruthy();
+    const [, verifyTok, encodedNewEmail, emailSig] = linkMatch!;
+    expect(decodeURIComponent(encodedNewEmail!)).toBe("settings-new@example.org");
+
+    // Tampered new_email or sig MUST fail without burning the token.
+    const tampered = await handleVerify(
+      makeReq("/api/auth/verify", "POST", {
+        body: { token: verifyTok, purpose: "verify_email", new_email: "evil@example.org", sig: emailSig },
+      }),
+      env,
+    );
+    expect(tampered.status).toBe(400);
+
+    // Legitimate signed link updates email and marks it verified.
+    const confirmedEmail = await handleVerify(
+      makeReq("/api/auth/verify", "POST", {
+        body: { token: verifyTok, purpose: "verify_email", new_email: "settings-new@example.org", sig: emailSig },
+      }),
+      env,
+    );
+    expect(confirmedEmail.status).toBe(200);
+    expect(
+      ((await confirmedEmail.json()) as { member: { email: string; email_verified: boolean } }).member,
+    ).toMatchObject({ email: "settings-new@example.org", email_verified: true });
+
+    // Seed pending reset + magic tokens, then verify password change revokes
+    // both other sessions (c2) AND all unconsumed member_auth_tokens.
+    const memberRowA = await env.DB.prepare("SELECT id FROM community_members WHERE email = 'settings-new@example.org'")
+      .first<{ id: string }>();
+    const pendingReset = await createAuthToken(env.DB, memberRowA!.id, "password_reset");
+    const pendingMagic = await createAuthToken(env.DB, memberRowA!.id, "magic_login");
+
     const pwRes = await runWithCtx((ctx) =>
       handleSettings(
         makeReq("/api/account/settings", "PATCH", {
@@ -1322,6 +1360,19 @@ describe("unified community member backend", () => {
     expect(pwRes.status).toBe(200);
     expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: c1! }), env)).status).toBe(200);
     expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: c2! }), env)).status).toBe(401);
+    const replayMagicAfterPw = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: { token: pendingMagic.token, purpose: "magic_login" } }),
+      env,
+    );
+    expect(replayMagicAfterPw.status).toBe(400);
+    const replayResetAfterPw = await runWithCtx((ctx) =>
+      handleReset(
+        makeReq("/api/auth/reset", "POST", { body: { token: pendingReset.token, password: "AnotherPassword789!" } }),
+        env,
+        ctx,
+      ),
+    );
+    expect(replayResetAfterPw.status).toBe(400);
 
     // 2. Duplicate email conflict returns 409.
     await signupMember("taken@example.org", "TakenPassword123!");
@@ -1446,16 +1497,41 @@ describe("unified community member backend", () => {
       ).bind(nowIso, email),
     ]);
 
+    // Unverified member MUST NOT see email-matched ratings, events, or suggestions.
+    const unverifiedRes = await handleActivity(makeReq("/api/account/activity", "GET", { cookie: cookie! }), envWithSalt);
+    expect(unverifiedRes.status).toBe(200);
+    const unverifiedBody = (await unverifiedRes.json()) as {
+      activity: {
+        email_verified: boolean;
+        ratings: unknown[];
+        event_submissions: unknown[];
+        resource_suggestions: unknown[];
+        sources: Array<{ source_channel: string }>;
+      };
+    };
+    expect(unverifiedBody.activity.email_verified).toBe(false);
+    expect(unverifiedBody.activity.ratings).toEqual([]);
+    expect(unverifiedBody.activity.event_submissions).toEqual([]);
+    expect(unverifiedBody.activity.resource_suggestions).toEqual([]);
+    expect(unverifiedBody.activity.sources[0]?.source_channel).toBe("web_signup");
+
+    // Verify email, then confirm all three email-matched lists appear.
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE email = ?")
+      .bind(nowIso, email)
+      .run();
+
     const res = await handleActivity(makeReq("/api/account/activity", "GET", { cookie: cookie! }), envWithSalt);
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       activity: {
+        email_verified: boolean;
         ratings: Array<{ target_id: string }>;
         event_submissions: Array<{ title: string }>;
         resource_suggestions: Array<{ name: string }>;
         sources: Array<{ source_channel: string }>;
       };
     };
+    expect(body.activity.email_verified).toBe(true);
     expect(body.activity.ratings).toHaveLength(1);
     expect(body.activity.ratings[0]?.target_id).toBe("acme-co");
     expect(body.activity.event_submissions[0]?.title).toBe("Founder Coffee");

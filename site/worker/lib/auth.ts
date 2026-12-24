@@ -485,3 +485,46 @@ export async function recordEmailSuppression(
     .run();
   return (res.meta.changes ?? 0) > 0;
 }
+
+/**
+ * Computes an HMAC-SHA256 signature binding a deferred email change to the
+ * member ID, target email, and single-use verification token hash.
+ */
+export async function signEmailChange(
+  pepper: string,
+  memberId: string,
+  newEmail: string,
+  tokenHash: string,
+): Promise<string> {
+  if (!pepper) throw new Error("PASSWORD_PEPPER is required");
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(pepper),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const message = `email-change-v1:${memberId}:${normalizeEmail(newEmail)}:${tokenHash}`;
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message));
+  return bytesToBase64Url(new Uint8Array(sig));
+}
+
+/** Constant-time verification of a deferred email change HMAC signature. */
+export async function verifyEmailChangeSignature(
+  pepper: string,
+  memberId: string,
+  newEmail: string,
+  tokenHash: string,
+  providedSig: string,
+): Promise<boolean> {
+  if (!pepper || !providedSig) return false;
+  const expectedB64 = await signEmailChange(pepper, memberId, newEmail, tokenHash);
+  const expected = base64UrlToBytes(expectedB64);
+  const actual = base64UrlToBytes(providedSig);
+  if (!expected || !actual || expected.byteLength !== actual.byteLength) return false;
+  const subtle = crypto.subtle as SubtleCrypto & {
+    timingSafeEqual(a: ArrayBuffer | ArrayBufferView, b: ArrayBuffer | ArrayBufferView): boolean;
+  };
+  return subtle.timingSafeEqual(actual, expected);
+}
