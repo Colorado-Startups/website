@@ -347,6 +347,44 @@ export async function syncResendContactGuarded(
 }
 
 /**
+ * Unsubscribes an email address in Resend Global Contacts without modifying D1.
+ * Treats HTTP 404 as idempotent success. Logs only HTTP status or error name
+ * (no PII).
+ */
+export async function unsubscribeResendEmail(
+  env: Pick<Env, "RESEND_API_KEY">,
+  email: string,
+): Promise<ResendOutcome | "skipped"> {
+  if (!env.RESEND_API_KEY) {
+    return "skipped";
+  }
+
+  const target = normalizeContactEmail(email);
+
+  try {
+    const res = await fetch(`${RESEND_API}/contacts/${encodeURIComponent(target)}`, {
+      method: "PATCH",
+      headers: resendHeaders(env.RESEND_API_KEY),
+      body: JSON.stringify({ unsubscribed: true }),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+    if (res.status === 404) {
+      return "ok";
+    }
+    const outcome = resendStatusOutcome(res.status);
+    if (outcome !== "ok") {
+      // Status only: never log email, contact ID, or response body.
+      console.error(`resend contact unsubscribe failed: HTTP ${res.status}`);
+      return outcome;
+    }
+    return "ok";
+  } catch (err) {
+    console.error("resend contact unsubscribe unreachable:", err instanceof Error ? err.name : "error");
+    return "delivery";
+  }
+}
+
+/**
  * Unsubscribes a community member in Resend Global Contacts by normalized
  * current email (never a potentially stale resend_contact_id after an email
  * change). Treats HTTP 404 as idempotent success. Persists 'suppressed' on
@@ -359,45 +397,18 @@ export async function unsubscribeResendContact(
   input: { memberId: string; email: string },
   now: Date = new Date(),
 ): Promise<ResendOutcome | "skipped"> {
-  if (!env.RESEND_API_KEY) {
+  const outcome = await unsubscribeResendEmail(env, input.email);
+  if (outcome === "skipped") {
     return "skipped";
   }
 
   const nowIso = now.toISOString();
-  const target = normalizeContactEmail(input.email);
-
-  const markStatus = async (status: "suppressed" | "error") => {
-    await db
-      .prepare("UPDATE community_members SET resend_sync_status = ?, updated_at = ? WHERE id = ?")
-      .bind(status, nowIso, input.memberId)
-      .run();
-  };
-
-  try {
-    const res = await fetch(`${RESEND_API}/contacts/${encodeURIComponent(target)}`, {
-      method: "PATCH",
-      headers: resendHeaders(env.RESEND_API_KEY),
-      body: JSON.stringify({ unsubscribed: true }),
-      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
-    });
-    if (res.status === 404) {
-      await markStatus("suppressed");
-      return "ok";
-    }
-    const outcome = resendStatusOutcome(res.status);
-    if (outcome !== "ok") {
-      // Status only: never log email, contact ID, or response body.
-      console.error(`resend contact unsubscribe failed: HTTP ${res.status}`);
-      await markStatus("error");
-      return outcome;
-    }
-    await markStatus("suppressed");
-    return "ok";
-  } catch (err) {
-    console.error("resend contact unsubscribe unreachable:", err instanceof Error ? err.name : "error");
-    await markStatus("error");
-    return "delivery";
-  }
+  const nextStatus = outcome === "ok" ? "suppressed" : "error";
+  await db
+    .prepare("UPDATE community_members SET resend_sync_status = ?, updated_at = ? WHERE id = ?")
+    .bind(nextStatus, nowIso, input.memberId)
+    .run();
+  return outcome;
 }
 
 /**

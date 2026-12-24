@@ -25,6 +25,7 @@ import { FIELD_LIMITS } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
+import { unsubscribeResendEmail } from "../../lib/resend";
 
 const ROUTE_PATH = "/api/auth/verify";
 
@@ -131,6 +132,11 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if (hasNewEmail && targetEmail) {
+    const previous = await env.DB.prepare(
+      "SELECT email, email_verified_at FROM community_members WHERE id = ?",
+    )
+      .bind(consumed.memberId)
+      .first<{ email: string; email_verified_at: string | null }>();
     const suppressed = await isEmailSuppressed(env.DB, targetEmail);
     const syncStatus = suppressed ? "suppressed" : "pending";
     try {
@@ -138,6 +144,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         `UPDATE community_members
          SET email = ?,
              email_verified_at = ?,
+             resend_contact_id = NULL,
              resend_synced = 0,
              resend_sync_status = ?,
              last_login_at = ?,
@@ -152,6 +159,16 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       }
       console.error("auth verify email change failed:", errText(err));
       return json({ error: "unavailable" }, 503);
+    }
+
+    if (previous?.email_verified_at && normalizeEmail(previous.email) !== targetEmail) {
+      let unsubOutcome = await unsubscribeResendEmail(env, previous.email);
+      if (unsubOutcome === "delivery") {
+        unsubOutcome = await unsubscribeResendEmail(env, previous.email);
+      }
+      if (unsubOutcome !== "ok" && unsubOutcome !== "skipped") {
+        console.warn(`auth verify previous email resend unsubscribe incomplete: outcome=${unsubOutcome}`);
+      }
     }
   } else {
     await env.DB.prepare(

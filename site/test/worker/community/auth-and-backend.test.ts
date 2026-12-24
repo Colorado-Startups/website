@@ -1867,4 +1867,138 @@ describe("unified community member backend", () => {
       .first<{ resend_synced: number; resend_sync_status: string }>();
     expect(capRow).toEqual({ resend_synced: 0, resend_sync_status: "cap_deferred" });
   });
+
+  it("unsubscribes previously verified email in Resend on email change without clobbering new email status (#519)", async () => {
+    const resendEnv: Env = {
+      ...env,
+      RESEND_API_KEY: "test-resend-key",
+      RESEND_AUDIENCE_ID: "aud_test_1234",
+    };
+
+    const requestEmailChange = async (cookie: string, newEmail: string) => {
+      const mock = resendHandlers();
+      server.use(...mock.handlers);
+      const res = await handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie,
+          body: { new_email: newEmail, current_password: "ChangePassphrase123!" },
+        }),
+        resendEnv,
+      );
+      expect(res.status).toBe(200);
+      const text = String(mock.emails[0]?.body.text ?? "");
+      const urlMatch = text.match(/https:\/\/[^\s]+/);
+      expect(urlMatch?.[0]).toBeTruthy();
+      const parsedUrl = new URL(urlMatch![0]);
+      return {
+        token: parsedUrl.searchParams.get("verify")!,
+        new_email: parsedUrl.searchParams.get("new_email")!,
+        sig: parsedUrl.searchParams.get("sig")!,
+      };
+    };
+
+    // 1. Verified member changes email -> old email unsubscribed, resend_contact_id cleared,
+    //    new email stays pending, then opting out unsubscribes the new email and sets suppressed.
+    const oldEmail = "verified-old@example.org";
+    const newEmail = "verified-new@example.org";
+    server.use(...resendHandlers().handlers);
+    const { cookie } = await signupMember(oldEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const member = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(oldEmail)
+      .first<{ id: string }>();
+    await env.DB.prepare(
+      "UPDATE community_members SET email_verified_at = ?, resend_contact_id = 'cnt_old_1', resend_synced = 1, resend_sync_status = 'synced' WHERE id = ?",
+    )
+      .bind(new Date().toISOString(), member!.id)
+      .run();
+
+    const link = await requestEmailChange(cookie!, newEmail);
+    const changeMock = resendHandlers();
+    server.use(...changeMock.handlers);
+    const verifyRes = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: link }),
+      resendEnv,
+    );
+    expect(verifyRes.status).toBe(200);
+    expect(changeMock.unsubscribes).toHaveLength(1);
+    expect(changeMock.unsubscribes[0]?.path).toBe(`/contacts/${encodeURIComponent(oldEmail)}`);
+    expect(changeMock.unsubscribes[0]?.body).toEqual({ unsubscribed: true });
+
+    const updated = await env.DB.prepare(
+      "SELECT email, resend_contact_id, resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(member!.id)
+      .first<{ email: string; resend_contact_id: string | null; resend_synced: number; resend_sync_status: string }>();
+    expect(updated).toEqual({
+      email: newEmail,
+      resend_contact_id: null,
+      resend_synced: 0,
+      resend_sync_status: "pending",
+    });
+
+    const newCookie = extractCookiePair(verifyRes, SESSION_COOKIE_NAME)!;
+    const optOutMock = resendHandlers();
+    server.use(...optOutMock.handlers);
+    const optOutRes = await handlePreferences(
+      makeReq("/api/account/preferences", "PATCH", { cookie: newCookie, body: { newsletter_opt_in: false } }),
+      resendEnv,
+    );
+    expect(optOutRes.status).toBe(200);
+    expect(optOutMock.unsubscribes).toHaveLength(1);
+    expect(optOutMock.unsubscribes[0]?.path).toBe(`/contacts/${encodeURIComponent(newEmail)}`);
+    const optedOut = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+      .bind(member!.id)
+      .first<{ resend_sync_status: string }>();
+    expect(optedOut?.resend_sync_status).toBe("suppressed");
+
+    // 2. Transient Resend 500 on old-email unsubscribe retries once, still returns 200,
+    //    and leaves the new email's status as 'pending'.
+    const failOld = "fail-old@example.org";
+    const failNew = "fail-new@example.org";
+    server.use(...resendHandlers().handlers);
+    const { cookie: failCookie } = await signupMember(failOld, "ChangePassphrase123!");
+    const failMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(failOld)
+      .first<{ id: string }>();
+    await env.DB.prepare(
+      "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE id = ?",
+    )
+      .bind(new Date().toISOString(), failMember!.id)
+      .run();
+    const failLink = await requestEmailChange(failCookie!, failNew);
+    const failMock = resendHandlers({ unsubscribeStatus: 500 });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(...failMock.handlers);
+    const failVerifyRes = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: failLink }),
+      resendEnv,
+    );
+    expect(failVerifyRes.status).toBe(200);
+    expect(failMock.unsubscribes).toHaveLength(2);
+    const failRow = await env.DB.prepare("SELECT email, resend_sync_status FROM community_members WHERE id = ?")
+      .bind(failMember!.id)
+      .first<{ email: string; resend_sync_status: string }>();
+    expect(failRow).toEqual({ email: failNew, resend_sync_status: "pending" });
+    const warnText = warnSpy.mock.calls.map((c) => c.join(" ")).join("\n");
+    expect(warnText).not.toContain(failOld);
+    expect(warnText).not.toContain(failNew);
+    warnSpy.mockRestore();
+    errSpy.mockRestore();
+
+    // 3. Unverified previous email does NOT call Resend unsubscribe.
+    const unvOld = "unverified-old@example.org";
+    const unvNew = "unverified-new@example.org";
+    server.use(...resendHandlers().handlers);
+    const { cookie: unvCookie } = await signupMember(unvOld, "ChangePassphrase123!");
+    const unvLink = await requestEmailChange(unvCookie!, unvNew);
+    const unvMock = resendHandlers();
+    server.use(...unvMock.handlers);
+    const unvVerifyRes = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: unvLink }),
+      resendEnv,
+    );
+    expect(unvVerifyRes.status).toBe(200);
+    expect(unvMock.unsubscribes).toHaveLength(0);
+  });
 });
