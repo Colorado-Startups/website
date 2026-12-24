@@ -2,8 +2,14 @@
 // NPCs and their WoW-style quest parchment <dialog>. Deliberately avoids any
 // static import of `three` so up-front JS stays minimal.
 import type { NpcStage3DController } from "./npc-stage-3d";
+import {
+  acquireWebglSlot,
+  MAX_ACTIVE_WEBGL_CONTEXTS,
+  releaseWebglSlot,
+  touchWebglSlot,
+} from "../../lib/three/webgl-pool";
 
-export const MAX_ACTIVE_WEBGL_CONTEXTS = 2;
+export { MAX_ACTIVE_WEBGL_CONTEXTS };
 
 export interface NpcStageDeps {
   matchMedia: (query: string) => {
@@ -84,6 +90,7 @@ export function initCharacterNpcs(
   const motionQuery = mm("(prefers-reduced-motion: reduce)");
   let reduceMotion = motionQuery.matches;
   const hasWebGL = deps.hasWebGL ?? defaultHasWebGL;
+  const useGlobalPool = deps.maxActiveContexts === undefined;
   const maxActiveContexts = Math.max(
     1,
     Math.floor(deps.maxActiveContexts ?? MAX_ACTIVE_WEBGL_CONTEXTS),
@@ -97,6 +104,7 @@ export function initCharacterNpcs(
 
   const cleanups: Array<() => void> = [];
   const controllers = new Map<HTMLElement, NpcStage3DController>();
+  const stagePoolIds = new Map<HTMLElement, symbol>();
   const loadingStages = new Set<HTMLElement>();
   const visibleStages = new Set<HTMLElement>();
   const pausedStages = new Set<HTMLElement>();
@@ -105,11 +113,21 @@ export function initCharacterNpcs(
   let mountQueue: Promise<void> = Promise.resolve();
   let disposed = false;
 
+  const poolIdFor = (stage: HTMLElement): symbol => {
+    let id = stagePoolIds.get(stage);
+    if (!id) {
+      id = Symbol("npc-webgl");
+      stagePoolIds.set(stage, id);
+    }
+    return id;
+  };
+
   const touchStage = (stage: HTMLElement) => {
     const ctrl = controllers.get(stage);
     if (!ctrl) return;
     controllers.delete(stage);
     controllers.set(stage, ctrl);
+    if (useGlobalPool) touchWebglSlot(poolIdFor(stage));
   };
 
   const replaceCanvas = (stage: HTMLElement) => {
@@ -127,13 +145,28 @@ export function initCharacterNpcs(
   const evictStage = (stage: HTMLElement) => {
     const ctrl = controllers.get(stage);
     if (!ctrl) return;
-    ctrl.dispose();
     controllers.delete(stage);
+    if (useGlobalPool) {
+      const id = stagePoolIds.get(stage);
+      if (id) releaseWebglSlot(id);
+    }
+    ctrl.dispose();
     delete stage.dataset.npc3dReady;
     replaceCanvas(stage);
   };
 
   const enforcePoolCap = (incomingStage: HTMLElement) => {
+    if (useGlobalPool) {
+      acquireWebglSlot(
+        poolIdFor(incomingStage),
+        {
+          isVisible: () => visibleStages.has(incomingStage) && !pausedStages.has(incomingStage),
+          evict: () => evictStage(incomingStage),
+        },
+        maxActiveContexts,
+      );
+      return;
+    }
     while (controllers.size >= maxActiveContexts) {
       let victim: HTMLElement | null = null;
       for (const active of controllers.keys()) {
@@ -191,11 +224,24 @@ export function initCharacterNpcs(
         if (!canvas) return;
 
         enforcePoolCap(stage);
-        const ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
+        let ctrl: NpcStage3DController;
+        try {
+          ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
+        } catch (err) {
+          if (useGlobalPool) {
+            const id = stagePoolIds.get(stage);
+            if (id) releaseWebglSlot(id);
+          }
+          throw err;
+        }
         const superseded =
           (!visibleStages.has(stage) || pausedStages.has(stage)) &&
           controllers.size >= maxActiveContexts;
         if (disposed || reduceMotion || superseded) {
+          if (useGlobalPool) {
+            const id = stagePoolIds.get(stage);
+            if (id) releaseWebglSlot(id);
+          }
           ctrl.dispose();
           delete stage.dataset.npc3dReady;
           replaceCanvas(stage);

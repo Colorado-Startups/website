@@ -1,0 +1,315 @@
+---
+// Homepage Band 3: full-size 3D Leaderbeard with 5 individual World Impact
+// Karma ranking quests guiding visitors to Startups, Investors, Mentors,
+// Sponsors, and Contributors. Lazy WebGL + reduced-motion -256.webp fallback.
+// Zero Worker calls for anonymous visitors (gated on cs_logged_in=1).
+import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
+import { KARMA_QUESTS } from "../leaderbeard-karma";
+
+const DISCLOSURE =
+  "Leaderbeard is an AI agent. People verify submissions and moderate Colorado Startups.";
+---
+
+<section
+  class="section section--band leaderbeard-karma"
+  id="karma-quests"
+  aria-labelledby="karma-quests-title"
+  data-leaderbeard-karma
+>
+  <div class="wrap leaderbeard-karma__grid">
+    <div class="leaderbeard-karma__stage">
+      <CharacterNpcStage
+        slug="leaderbeard"
+        instanceId="home-leaderbeard"
+        name="Leaderbeard"
+        title="Chronicler of Reach"
+        prop="spyglass"
+        modelUrl="/art/quests/leaderbeard.glb"
+        posterSrc="/art/avatars/leaderbeard-256.webp"
+        posterStyle="medallion"
+        dialogAvatarSrc="/art/avatars/leaderbeard-256.webp"
+        dialogAvatarAlt="Leaderbeard, an AI agent chronicling Colorado Startup Karma in a sunlit crest frame."
+        questTitle="Leaderbeard's 5 Karma Quests"
+        questBadge="Karma Guide"
+        giverLabel="Leaderbeard · AI Agent"
+        questDialogue="Score 7 World Impact Karma criteria across Colorado's five hubs. Verified members rate in one step with no extra confirmation emails."
+        questTask="Complete all 5 World Impact Karma rating quests across Startups, Investors, Mentors, Sponsors, and Contributors."
+        questWhy="Transparent community karma surfaces standout organizations across Colorado once entries reach N >= 5 verified ratings (m = 10)."
+        questReward="5 Karma Quest Badges"
+        ctaHref="/leaderboards/"
+        ctaLabel="View All Leaderboards"
+        plateHint="5 Karma Quests"
+        disclosure={DISCLOSURE}
+        dialogWide
+      >
+        <div slot="quest-body" class="leaderbeard-karma__dialog-list">
+          <p class="leaderbeard-karma__dialog-intro">
+            Pick a hub to score 7 criteria (1 to 5). Verified community members submit in one step and auto-complete
+            that quest. Only a salted hash of your email enters the ratings table.
+          </p>
+          <ul class="leaderbeard-karma__dialog-items" role="list">
+            {
+              KARMA_QUESTS.map((quest) => (
+                <li>
+                  <a href={quest.href}>
+                    <strong>{quest.label}</strong>
+                    <span>{quest.title}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </CharacterNpcStage>
+      <p class="ai-note leaderbeard-karma__disclosure" data-disclosure>{DISCLOSURE}</p>
+    </div>
+
+    <div class="leaderbeard-karma__body">
+      <p class="kicker">Leaderbeard's Karma Guide</p>
+      <h2 id="karma-quests-title">World Impact Karma</h2>
+      <p class="leaderbeard-karma__lede">
+        Every hub runs a 7-criteria karma rubric (1 to 5, Bayesian public tier at N &gt;= 5, m = 10). Only a salted hash
+        is stored. <a href="/login/">Sign in</a> with a verified email to rate in one step with no confirmation link loop.
+      </p>
+
+      <div class="karma-progress panel">
+        <div class="karma-progress__head">
+          <strong data-karma-quests-progress>0 of {KARMA_QUESTS.length} karma quests completed</strong>
+          <span class="meta">Tracked in <a href="/account/#quests">Quests</a></span>
+        </div>
+        <div
+          class="karma-progress__track"
+          role="progressbar"
+          aria-label="Karma ranking quests completed"
+          aria-valuemin="0"
+          aria-valuemax={String(KARMA_QUESTS.length)}
+          aria-valuenow="0"
+          data-karma-quests-bar
+        >
+          <div class="karma-progress__fill" data-karma-quests-fill style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <ul class="karma-quests__list" role="list">
+        {
+          KARMA_QUESTS.map((quest) => (
+            <li
+              class="panel karma-quest-card"
+              data-karma-quest-card={quest.id}
+              data-quest-state="pending"
+            >
+              <div class="karma-quest-card__head">
+                <h3>{quest.label}: {quest.title}</h3>
+                <span class="hall-badge" data-karma-quest-status={quest.id}>Pending</span>
+              </div>
+              <p class="meta karma-quest-card__summary">{quest.summary}</p>
+              <a class="karma-quest-card__link" href={quest.href}>
+                <span>Rate {quest.label}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { autoInitLeaderbeardKarma } from "../leaderbeard-karma.client";
+  autoInitLeaderbeardKarma();
+</script>
+
+<style>
+  .leaderbeard-karma {
+    padding-block: var(--s-6);
+    background: var(--c-surface);
+  }
+  .leaderbeard-karma__grid {
+    display: grid;
+    grid-template-columns: minmax(17rem, 24rem) minmax(0, 1fr);
+    gap: var(--s-6);
+    align-items: start;
+  }
+  .leaderbeard-karma__stage {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-2);
+    padding: var(--s-4);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-rule));
+    border-top: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-card);
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-surface) 60%, var(--c-molten)) 100%);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .leaderbeard-karma__disclosure {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: center;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .leaderbeard-karma__body {
+    display: grid;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+  .leaderbeard-karma__body h2 {
+    margin: 0;
+  }
+  .leaderbeard-karma__body .kicker {
+    margin: 0 0 calc(-1 * var(--s-3));
+  }
+  .leaderbeard-karma__lede {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--c-text);
+  }
+  .karma-progress {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    background: var(--c-ground);
+  }
+  .karma-progress__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .karma-progress__track {
+    block-size: 0.625rem;
+    border-radius: 999px;
+    background: var(--c-surface-2);
+    overflow: hidden;
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 60%, transparent);
+  }
+  .karma-progress__fill {
+    block-size: 100%;
+    background: linear-gradient(90deg, var(--c-link) 0%, var(--c-accent) 100%);
+    transition: width 220ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .karma-progress__fill {
+      transition: none;
+    }
+  }
+  .karma-quests__list {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .karma-quest-card {
+    grid-column: span 2;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    align-content: start;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    background: var(--c-ground);
+  }
+  .karma-quest-card:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .karma-quest-card[data-quest-state="completed"] {
+    border-color: var(--c-pine, var(--c-link));
+  }
+  .karma-quest-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .karma-quest-card__head h3 {
+    margin: 0;
+    font-size: var(--t-step-0);
+    line-height: 1.25;
+  }
+  .karma-quest-card__summary {
+    margin: 0;
+  }
+  .karma-quest-card__link {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 0.35rem;
+    min-block-size: var(--size-tap);
+    font-weight: 700;
+    color: var(--c-link);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .karma-quest-card__link:hover,
+  .karma-quest-card__link:focus-visible {
+    text-decoration: underline;
+    text-decoration-thickness: var(--line-edge);
+    text-underline-offset: 0.2em;
+  }
+  .karma-quest-card__link:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .leaderbeard-karma__dialog-list {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .leaderbeard-karma__dialog-intro {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text);
+  }
+  .leaderbeard-karma__dialog-items {
+    max-width: none;
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .leaderbeard-karma__dialog-items a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    min-block-size: var(--size-tap);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 60%, transparent);
+    border-left: var(--size-ledge) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .leaderbeard-karma__dialog-items a:hover,
+  .leaderbeard-karma__dialog-items a:focus-visible {
+    border-color: var(--c-accent);
+  }
+  .leaderbeard-karma__dialog-items span {
+    color: var(--c-link);
+    font-weight: 700;
+    font-size: var(--t-step--1);
+  }
+  @media (max-width: 56rem) {
+    .leaderbeard-karma__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .karma-quests__list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .karma-quest-card,
+    .karma-quest-card:nth-child(n + 4) {
+      grid-column: span 1;
+    }
+    .leaderbeard-karma__stage :global(.npc-stage__viewport) {
+      block-size: 16rem;
+    }
+  }
+</style>

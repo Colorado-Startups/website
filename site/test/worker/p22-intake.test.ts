@@ -7,7 +7,9 @@ import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CONTRIBUTOR_CRITERIA, MENTOR_CRITERIA, REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
+import { CONTRIBUTOR_CRITERIA, INVESTOR_CRITERIA, MENTOR_CRITERIA, REGION_IDS, SPONSOR_CRITERIA, STARTUP_CRITERIA } from "@cs/shared";
+
+import { createMemberSession, SESSION_COOKIE_NAME, sha256Hex } from "../../worker/lib/auth";
 
 import { computeInvestorRatingAggregates, filterPublicFanFavorites } from "../../worker/lib/investor-ratings";
 
@@ -169,6 +171,9 @@ async function clearTables() {
     "fan_rating_tokens",
     "fan_ratings",
     "event_submissions",
+    "member_quests",
+    "member_sessions",
+    "community_members",
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
@@ -1117,5 +1122,205 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       expect(body.minimum_public_ratings).toBe(5);
       expect(Array.isArray(body.entries)).toBe(true);
     }
+  });
+});
+
+describe("fan ratings verified member fast-path (#463)", () => {
+  beforeEach(clearTables);
+
+  async function seedMember(email: string, verified: boolean) {
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, email_verified_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+      .bind(id, email.toLowerCase(), verified ? nowIso : null, nowIso, nowIso)
+      .run();
+    const session = await createMemberSession(env.DB, id);
+    return { id, email: email.toLowerCase(), cookie: `${SESSION_COOKIE_NAME}=${session.token}` };
+  }
+
+  async function postFanRate(
+    fields: Record<string, string>,
+    headers: Record<string, string> = {},
+    binding?: object,
+  ): Promise<Response> {
+    const ctx = createExecutionContext();
+    const salt = env.ANON_ID_SALT ?? "test-salt";
+    const customEnv = { ...env, ANON_ID_SALT: salt, ...(binding ? { FORM_EMAIL: binding } : {}) } as unknown as Env;
+    const req = new Request(`${ORIGIN}/api/fan-rate`, {
+      method: "POST",
+      body: formBody(postFields(fields)),
+      headers: { "CF-Connecting-IP": nextIp(), ...headers },
+    });
+    const res = await fanRate(req, customEnv, ctx);
+    await waitOnExecutionContext(ctx);
+    return res;
+  }
+
+  function criteriaFieldsFor(targetType: "startup" | "investor" | "sponsor" | "mentor" | "contributor", score = "5") {
+    const list =
+      targetType === "startup"
+        ? STARTUP_CRITERIA
+        : targetType === "investor"
+          ? INVESTOR_CRITERIA
+          : targetType === "sponsor"
+            ? SPONSOR_CRITERIA
+            : targetType === "mentor"
+              ? MENTOR_CRITERIA
+              : CONTRIBUTOR_CRITERIA;
+    const out: Record<string, string> = {};
+    for (const c of list) out[c.id] = score;
+    return out;
+  }
+
+  it("submits verified ratings for all 5 target types without email links and records matching karma quests", async () => {
+    const member = await seedMember("verified-member@example.com", true);
+    const salt = env.ANON_ID_SALT ?? "test-salt";
+    const expectedHash = await sha256Hex(`${salt}:${member.email}`);
+    const cases = [
+      { target_type: "startup", target_id: "example-startup", thanks: "/leaderboard/rate/thanks/", quest: "karma_startups" },
+      { target_type: "investor", target_id: "example-ventures", thanks: "/investors/rate/thanks/", quest: "karma_investors" },
+      { target_type: "sponsor", target_id: "example-sponsor", thanks: "/sponsor-leaderboard/rate/thanks/", quest: "karma_sponsors" },
+      { target_type: "mentor", target_id: "example-mentor", thanks: "/mentors/rate/thanks/", quest: "karma_mentors" },
+      { target_type: "contributor", target_id: "example-contributor", thanks: "/contributors/rate/thanks/", quest: "karma_contributors" },
+    ] as const;
+
+    for (const tc of cases) {
+      server.use(turnstilePasses());
+      const email = fakeEmail();
+      const res = await postFanRate(
+        {
+          target_type: tc.target_type,
+          target_id: tc.target_id,
+          ...criteriaFieldsFor(tc.target_type, "4"),
+        },
+        { Origin: ORIGIN, Cookie: member.cookie },
+        email.binding,
+      );
+      expect(res.status, tc.target_type).toBe(303);
+      expect(res.headers.get("Location"), tc.target_type).toBe(`${ORIGIN}${tc.thanks}`);
+      expect(email.sent, `${tc.target_type} sends 0 emails`).toHaveLength(0);
+
+      const rating = await env.DB.prepare(
+        "SELECT rater_hash, weighted_score FROM fan_ratings WHERE target_type = ? AND target_id = ?",
+      )
+        .bind(tc.target_type, tc.target_id)
+        .first<{ rater_hash: string; weighted_score: number }>();
+      expect(rating?.rater_hash, tc.target_type).toBe(expectedHash);
+      expect(rating?.weighted_score, tc.target_type).toBe(4);
+      expect(JSON.stringify(rating)).not.toContain(member.email);
+
+      const quest = await env.DB.prepare(
+        "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = ?",
+      )
+        .bind(member.id, tc.quest)
+        .first<{ quest_id: string }>();
+      expect(quest?.quest_id, tc.quest).toBe(tc.quest);
+    }
+
+    const tokensCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_rating_tokens").first<{ n: number }>();
+    expect(tokensCount?.n).toBe(0);
+  });
+
+  it("upserts repeat ratings and ignores spoofed rater_email for verified members", async () => {
+    const member = await seedMember("real-member@example.com", true);
+    const salt = env.ANON_ID_SALT ?? "test-salt";
+    const realHash = await sha256Hex(`${salt}:${member.email}`);
+    const spoofHash = await sha256Hex(`${salt}:spoof@example.com`);
+
+    server.use(turnstilePasses());
+    const email1 = fakeEmail();
+    const res1 = await postFanRate(
+      {
+        target_type: "startup",
+        target_id: "example-startup",
+        rater_email: "spoof@example.com",
+        ...criteriaFieldsFor("startup", "3"),
+      },
+      { Origin: ORIGIN, Cookie: member.cookie },
+      email1.binding,
+    );
+    expect(res1.status).toBe(303);
+
+    server.use(turnstilePasses());
+    const email2 = fakeEmail();
+    const res2 = await postFanRate(
+      {
+        target_type: "startup",
+        target_id: "example-startup",
+        rater_email: "spoof@example.com",
+        ...criteriaFieldsFor("startup", "5"),
+      },
+      { Origin: ORIGIN, Cookie: member.cookie },
+      email2.binding,
+    );
+    expect(res2.status).toBe(303);
+
+    const rows = await env.DB.prepare("SELECT rater_hash, weighted_score FROM fan_ratings").all<{
+      rater_hash: string;
+      weighted_score: number;
+    }>();
+    expect(rows.results).toHaveLength(1);
+    expect(rows.results[0]?.rater_hash).toBe(realHash);
+    expect(rows.results[0]?.rater_hash).not.toBe(spoofHash);
+    expect(rows.results[0]?.weighted_score).toBe(5);
+
+    const quests = await env.DB.prepare("SELECT quest_id FROM member_quests WHERE member_id = ?").bind(member.id).all();
+    expect(quests.results).toHaveLength(1);
+  });
+
+  it("rejects cross-origin or missing-Origin POSTs for authenticated verified members", async () => {
+    const member = await seedMember("csrf-member@example.com", true);
+    for (const badHeaders of [
+      { Origin: "https://evil.example", Cookie: member.cookie },
+      { Cookie: member.cookie },
+    ]) {
+      server.use(turnstilePasses());
+      const email = fakeEmail();
+      const res = await postFanRate(
+        {
+          target_type: "startup",
+          target_id: "example-startup",
+          ...criteriaFieldsFor("startup", "5"),
+        },
+        badHeaders,
+        email.binding,
+      );
+      expect(res.status).toBe(403);
+      expect(email.sent).toHaveLength(0);
+    }
+
+    const ratingsCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>();
+    const questsCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM member_quests").first<{ n: number }>();
+    expect(ratingsCount?.n).toBe(0);
+    expect(questsCount?.n).toBe(0);
+  });
+
+  it("keeps the email confirmation token flow for logged-in unverified members", async () => {
+    const member = await seedMember("unverified@example.com", false);
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const res = await postFanRate(
+      {
+        target_type: "startup",
+        target_id: "example-startup",
+        rater_email: member.email,
+        ...criteriaFieldsFor("startup", "4"),
+      },
+      { Origin: ORIGIN, Cookie: member.cookie },
+      email.binding,
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/check-email/`);
+    expect(email.sent).toHaveLength(1);
+
+    const tokensCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_rating_tokens").first<{ n: number }>();
+    const ratingsCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>();
+    const questsCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM member_quests").first<{ n: number }>();
+    expect(tokensCount?.n).toBe(1);
+    expect(ratingsCount?.n).toBe(0);
+    expect(questsCount?.n).toBe(0);
   });
 });

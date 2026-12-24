@@ -57,7 +57,8 @@ export type FanRatingParse =
   | { ok: true; data: { submission: FanRatingSubmission; raterEmail: string; weightedScore: number } }
   | { ok: false; fields: string[] };
 
-export function parseFanRatingForm(form: FormData): FanRatingParse {
+export function parseFanRatingForm(form: FormData, opts: { requireEmail?: boolean } = {}): FanRatingParse {
+  const requireEmail = opts.requireEmail !== false;
   const targetType = text(form, F.targetType);
   const ratings: Record<string, number> = {};
   const fields: string[] = [];
@@ -94,7 +95,9 @@ export function parseFanRatingForm(form: FormData): FanRatingParse {
     }
   }
   const raterEmail = text(form, F.raterEmail).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raterEmail) || raterEmail.length > 254) fields.push(F.raterEmail);
+  if (requireEmail && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raterEmail) || raterEmail.length > 254)) {
+    fields.push(F.raterEmail);
+  }
   if (fields.length > 0) return { ok: false, fields: [...new Set(fields)] };
   return {
     ok: true,

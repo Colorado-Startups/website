@@ -2,6 +2,11 @@
 // their High-Tech Quest Parchment <dialog>. Deliberately avoids any static
 // import of `three` so the 75 KB up-front home JS budget stays untouched.
 import type { QuestStage3DController } from "./quest-stage-3d";
+import {
+  acquireWebglSlot,
+  releaseWebglSlot,
+  touchWebglSlot,
+} from "../../lib/three/webgl-pool";
 
 export interface QuestGiverDeps {
   matchMedia: (query: string) => { matches: boolean };
@@ -85,10 +90,43 @@ export function initQuestGivers(
 
   const cleanups: Array<() => void> = [];
   const controllers = new Map<HTMLElement, QuestStage3DController>();
+  const stagePoolIds = new Map<HTMLElement, symbol>();
   const loadingStages = new Set<HTMLElement>();
   const visibleStages = new Set<HTMLElement>();
   const stageToContainer = new Map<Element, HTMLElement>();
   let disposed = false;
+
+  const poolIdFor = (stage: HTMLElement): symbol => {
+    let id = stagePoolIds.get(stage);
+    if (!id) {
+      id = Symbol("quest-webgl");
+      stagePoolIds.set(stage, id);
+    }
+    return id;
+  };
+
+  const replaceCanvas = (stage: HTMLElement) => {
+    const canvas =
+      stage.querySelector<HTMLCanvasElement>("canvas.quest-stage__canvas") ??
+      stage.querySelector<HTMLCanvasElement>("canvas");
+    if (!canvas) return;
+    const fresh = canvas.ownerDocument.createElement("canvas");
+    for (const attr of canvas.attributes) {
+      fresh.setAttribute(attr.name, attr.value);
+    }
+    canvas.replaceWith(fresh);
+  };
+
+  const evictStage = (stage: HTMLElement) => {
+    const ctrl = controllers.get(stage);
+    if (!ctrl) return;
+    controllers.delete(stage);
+    const id = stagePoolIds.get(stage);
+    if (id) releaseWebglSlot(id);
+    ctrl.dispose();
+    delete stage.dataset.quest3dReady;
+    replaceCanvas(stage);
+  };
 
   const bootStage = async (stage: HTMLElement) => {
     if (disposed || loadingStages.has(stage) || controllers.has(stage)) return;
@@ -99,12 +137,33 @@ export function initQuestGivers(
     loadingStages.add(stage);
     try {
       const mod = await loadStage3D();
-      if (disposed) return;
-      const ctrl = await mod.mountQuestStage3D(stage, canvas, modelUrl);
+      if (disposed || controllers.has(stage)) return;
+      const freshCanvas =
+        stage.querySelector<HTMLCanvasElement>("canvas.quest-stage__canvas") ??
+        stage.querySelector<HTMLCanvasElement>("canvas");
+      if (!freshCanvas) return;
+
+      const poolId = poolIdFor(stage);
+      acquireWebglSlot(poolId, {
+        isVisible: () => visibleStages.has(stage),
+        evict: () => evictStage(stage),
+      });
+      let ctrl: QuestStage3DController;
+      try {
+        ctrl = await mod.mountQuestStage3D(stage, freshCanvas, modelUrl);
+      } catch (err) {
+        releaseWebglSlot(poolId);
+        throw err;
+      }
       if (disposed) {
+        releaseWebglSlot(poolId);
         ctrl.dispose();
         return;
       }
+      acquireWebglSlot(poolId, {
+        isVisible: () => visibleStages.has(stage),
+        evict: () => evictStage(stage),
+      });
       ctrl.setVisible(visibleStages.has(stage));
       controllers.set(stage, ctrl);
     } catch {
@@ -127,8 +186,12 @@ export function initQuestGivers(
             const ctrl = controllers.get(stage);
             if (entry.isIntersecting) {
               visibleStages.add(stage);
-              if (ctrl) ctrl.setVisible(true);
-              else void bootStage(stage);
+              if (ctrl) {
+                touchWebglSlot(poolIdFor(stage));
+                ctrl.setVisible(true);
+              } else {
+                void bootStage(stage);
+              }
             } else {
               visibleStages.delete(stage);
               ctrl?.setVisible(false);
@@ -235,7 +298,7 @@ export function initQuestGivers(
   return () => {
     disposed = true;
     observer?.disconnect();
-    for (const ctrl of controllers.values()) ctrl.dispose();
+    for (const stage of [...controllers.keys()]) evictStage(stage);
     controllers.clear();
     visibleStages.clear();
     stageToContainer.clear();

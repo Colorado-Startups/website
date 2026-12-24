@@ -206,6 +206,11 @@ export async function mountQuestStage3D(
         modelRoot = null;
       }
       renderer.dispose();
+      try {
+        renderer.getContext?.().getExtension?.("WEBGL_lose_context")?.loseContext?.();
+      } catch {
+        // Best-effort release so mobile Safari frees the WebGL context slot immediately.
+      }
     },
   };
 }
