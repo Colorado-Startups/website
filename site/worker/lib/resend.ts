@@ -401,7 +401,7 @@ export async function unsubscribeResendContact(
 }
 
 /**
- * Retries up to 50 verified members whose Resend sync failed ('error' or
+ * Retries up to 20 verified members whose Resend sync failed ('error' or
  * 'failed'), applying each member's latest newsletter_opt_in state. Deliberately
  * skips 'cap_deferred' rows so free-tier caps are never retried as errors.
  * Returns counts only (zero PII).
@@ -424,7 +424,7 @@ export async function reconcilePendingResendPreferences(
        WHERE m.email_verified_at IS NOT NULL
          AND m.resend_sync_status IN ('error', 'failed')
        ORDER BY m.updated_at ASC
-       LIMIT 50`,
+       LIMIT 20`,
     )
     .all<{ id: string; email: string; newsletter_opt_in: number }>();
 

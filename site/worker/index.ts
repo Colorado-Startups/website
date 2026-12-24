@@ -119,14 +119,16 @@ export default {
         ),
       );
     }
-    ctx.waitUntil(
-      reconcilePendingResendPreferences(env.DB, env).then(
-        (c) =>
-          console.log(
-            `resend preferences reconcile: synced=${c.synced} unsubscribed=${c.unsubscribed} deferred=${c.deferred} failed=${c.failed}`,
-          ),
-        (err) => console.error("resend preferences reconcile failed:", errText(err)),
-      ),
-    );
+    if (env.RESEND_API_KEY) {
+      ctx.waitUntil(
+        reconcilePendingResendPreferences(env.DB, env).then(
+          (c) =>
+            console.log(
+              `resend preferences reconcile: synced=${c.synced} unsubscribed=${c.unsubscribed} deferred=${c.deferred} failed=${c.failed}`,
+            ),
+          (err) => console.error("resend preferences reconcile failed:", errText(err)),
+        ),
+      );
+    }
   },
 } satisfies ExportedHandler<Env>;

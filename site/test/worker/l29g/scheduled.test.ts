@@ -329,7 +329,13 @@ describe("the weekly scheduled() handler", () => {
     for (const job of JOBS) {
       expect(logged.filter((l) => job.log.test(l)), job.name).toHaveLength(1);
     }
-    expect(logged).toHaveLength(JOBS.length);
+    const hasResend = Boolean(env.RESEND_API_KEY);
+    if (hasResend) {
+      expect(
+        logged.filter((l) => /^resend preferences reconcile: synced=\d+ unsubscribed=\d+ deferred=\d+ failed=\d+$/.test(l)),
+      ).toHaveLength(1);
+    }
+    expect(logged).toHaveLength(JOBS.length + (hasResend ? 1 : 0));
     expect(logged.join("\n")).not.toContain("example.org");
     expect(lines(error)).toEqual([]);
   });
