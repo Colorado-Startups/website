@@ -799,6 +799,39 @@ describe("initCharacterNpcs", () => {
 
     dispose();
   });
+
+  it("restores focus to an external opener recorded in data-npc-return-focus and clears it afterward", () => {
+    const { document } = makeMultiDom([{ slug: "gameia", instanceId: "home-hero" }]);
+    const external = document.createElement("a");
+    external.id = "hero-quest-open";
+    external.href = "/join/slack/";
+    document.body.prepend(external);
+
+    const dialog = document.querySelector<HTMLDialogElement>("#npc-quest-dialog-home-hero")!;
+    const trigger = document.querySelector<HTMLElement>("[data-npc-open]")!;
+    const closeBtn = document.querySelector<HTMLButtonElement>("[data-npc-close]")!;
+    const extFocus = vi.spyOn(external, "focus");
+    const triggerFocus = vi.spyOn(trigger, "focus");
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+    });
+
+    // External opener takes precedence once.
+    dialog.dataset.npcReturnFocus = external.id;
+    trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    expect(dialog.dataset.npcReturnFocus).toBeUndefined();
+    closeBtn.click();
+    expect(extFocus).toHaveBeenCalledTimes(1);
+
+    // Next direct trigger click returns focus to Gameia's trigger.
+    trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    closeBtn.click();
+    expect(triggerFocus).toHaveBeenCalledTimes(1);
+
+    dispose();
+  });
 });
 
 describe("CharacterNpcStage component and runtime contracts", () => {

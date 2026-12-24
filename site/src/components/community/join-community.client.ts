@@ -12,6 +12,7 @@
 //    with the 1-click magic sign-in / password setup button.
 
 import { track } from "../../lib/track";
+import { resetFormTurnstile } from "../forms/turnstile";
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid: "Please check the highlighted fields and try again.",
@@ -108,7 +109,7 @@ function fieldMessage(
   field: HTMLInputElement | HTMLSelectElement,
 ): string | null {
   if (field.disabled) return null;
-  const val = field.value.trim();
+  const val = field.name === "password" ? field.value : field.value.trim();
 
   if (field instanceof HTMLInputElement && field.type === "checkbox") {
     if (field.required && !field.checked) {
@@ -202,6 +203,9 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
       const npcTrigger = document.querySelector<HTMLElement>('[data-npc-instance="home-hero"] [data-npc-open]');
       if (!npcTrigger) return;
       event.preventDefault();
+      if (!cta.id) cta.id = "hero-quest-open";
+      const dialog = document.getElementById(cta.getAttribute("aria-controls") ?? "");
+      if (dialog) dialog.dataset.npcReturnFocus = cta.id;
       npcTrigger.click();
     };
     cta.addEventListener("click", onCtaClick);
@@ -426,10 +430,12 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         }
         showSummary(ERROR_MESSAGES[errCode] ?? ERROR_MESSAGES.unavailable);
         summary?.focus();
+        resetFormTurnstile(form);
         track("join_submit", { where: "home", ok: false });
       } catch {
         showSummary(ERROR_MESSAGES.network);
         summary?.focus();
+        resetFormTurnstile(form);
         track("join_submit", { where: "home", ok: false });
       } finally {
         submitting = false;

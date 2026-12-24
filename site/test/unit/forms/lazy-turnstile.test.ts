@@ -10,6 +10,7 @@ import {
   HELD_MESSAGE,
   initLazyTurnstile,
   LOAD_TIMEOUT_MS,
+  resetFormTurnstile,
   type TurnstileApi,
 } from "../../../src/components/forms/turnstile";
 
@@ -494,5 +495,30 @@ describe("loadTurnstile", () => {
     const loading = loadTurnstile();
     document.head.querySelector("script")!.dispatchEvent(new Event("load"));
     await expect(loading).rejects.toThrow("turnstile missing");
+  });
+
+  it("clears the single-use token and calls widget reset on resetFormTurnstile", async () => {
+    const { form, box, email } = page();
+    const reset = vi.fn();
+    initLazyTurnstile(document, async () => ({
+      render: (_container, options) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "cf-turnstile-response";
+        input.value = "used-token";
+        box.appendChild(input);
+        (options.callback as (token: string) => void)("used-token");
+        return "widget-42";
+      },
+      reset,
+    }));
+
+    email.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await flush();
+    expect(box.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value).toBe("used-token");
+
+    resetFormTurnstile(form);
+    expect(box.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value).toBe("");
+    expect(reset).toHaveBeenCalledWith("widget-42");
   });
 });
