@@ -110,7 +110,7 @@ describe("home page", () => {
     }
   });
 
-  it("counts the ten Explore hub tiles, each linking to its hub", () => {
+  it("counts the five Explore hub tiles matching Leaderbeard's karma hubs", () => {
     const tiles = [...main.querySelectorAll(".explore")];
     expect(tiles.map((t) => t.getAttribute("href"))).toEqual([
       "/startups/",
@@ -118,11 +118,6 @@ describe("home page", () => {
       "/sponsors/",
       "/mentors/",
       "/contributors/",
-      WAYS_IN.canvas,
-      "/perks/",
-      WAYS_IN.events,
-      "/regions/",
-      "/colympus/",
     ]);
     for (const tile of tiles) expect(Number(text(tile.querySelector(".explore__count")))).toBeGreaterThan(0);
   });

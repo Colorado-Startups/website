@@ -1,7 +1,5 @@
 ---
-// Explore: live counts from the same data the pages use.
-import { WAYS_IN } from "@cs/shared";
-
+// Explore: single 5-box row matching Leaderbeard's five karma hubs with live counts.
 import ExploreTile from "../ExploreTile.astro";
 import { homeCounts } from "../home-data";
 
@@ -17,11 +15,6 @@ const counts = await homeCounts();
       <li><ExploreTile href="/sponsors/" count={counts.sponsors} label="Sponsors" icon="star" /></li>
       <li><ExploreTile href="/mentors/" count={counts.mentors} label="Mentors" icon="users" /></li>
       <li><ExploreTile href="/contributors/" count={counts.contributors} label="Contributors" icon="code" /></li>
-      <li><ExploreTile href={WAYS_IN.canvas} count={counts.resources} label="Resources" icon="book" /></li>
-      <li><ExploreTile href="/perks/" count={counts.perks} label="Perks" icon="gift" /></li>
-      <li><ExploreTile href={WAYS_IN.events} count={counts.events} label="Events" icon="calendar" /></li>
-      <li><ExploreTile href="/regions/" count={counts.regions} label="Regions" icon="map" /></li>
-      <li><ExploreTile href="/colympus/" count={counts.colympus} label="Colympus" icon="spark" /></li>
     </ul>
   </div>
 </section>
@@ -41,6 +34,9 @@ const counts = await homeCounts();
   @media (max-width: 960px) {
     .explore-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .explore-grid > li:last-child {
+      grid-column: 1 / -1;
     }
   }
 </style>
