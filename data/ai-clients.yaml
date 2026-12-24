@@ -2,13 +2,14 @@
 # site/src/pages/connect.astro renders one card per record. Only the AIs that
 # 01_doctrine/ai_recommend.yaml allows are named here (Paul, 2026-12-09);
 # every other app gets the page's neutral "Any other app that speaks MCP" block.
+# Open-source and open-weight AI apps come first (Paul, 2026-12-23).
 #
-# group:  claude, opencode or desktop, the page section the card sits in.
+# group:  open (open-source and open-weight) or desktop (other desktop and cloud apps).
 # effort: one-command (paste one line in a terminal) or guided (a few steps
 #         in the app's own settings).
 # install:
 #   command: {url} is replaced with the /mcp URL.
-#   config:  JSON the page fills with the /mcp URL.
+#   config:  YAML or JSON the page fills with the /mcp URL.
 #   steps:   the app's own menu names, in order.
 #   note:    one plain line under the card.
 #   plugin:  commands that install this repo's Claude Code plugin instead
@@ -16,8 +17,83 @@
 #   skill:   the claude.ai skill download (plugins/colorado-startups/README.md).
 # docs: where the form was read; read: the date it was read.
 
+- id: hermes
+  group: open
+  name: Hermes
+  effort: one-command
+  command: hermes mcp add coloradostartups --url {url}
+  config: hermes
+  note: Open-source self-improving agent by Nous Research. Works with open-weight models and stores servers under mcp_servers in ~/.hermes/config.yaml.
+  docs: https://github.com/NousResearch/hermes-agent
+  read: 2026-12-23
+
+- id: zed
+  group: open
+  name: Zed
+  effort: guided
+  steps:
+    - Settings › AI › MCP Servers
+    - Click Add Server › Add Remote Server
+    - Name it and paste the URL, then save
+  config: zed
+  note: Open-source editor built in Boulder, Colorado. Stores remote servers under context_servers in settings.json.
+  docs: https://zed.dev/docs/ai/mcp
+  read: 2026-12-23
+
+- id: opencode
+  group: open
+  name: OpenCode
+  effort: one-command
+  command: opencode mcp add coloradostartups --url {url}
+  config: opencode
+  note: OpenCode runs open-weight models, so the server works with them too.
+  docs: https://opencode.ai/docs/mcp-servers
+  read: 2026-11-16
+
+- id: openhands
+  group: open
+  name: OpenHands
+  effort: one-command
+  command: openhands mcp add coloradostartups --transport http {url}
+  config: openhands
+  note: Open-source software engineering agent. Stores remote servers in ~/.openhands/mcp.json.
+  docs: https://docs.openhands.dev
+  read: 2026-12-23
+
+- id: goose
+  group: open
+  name: Goose
+  effort: guided
+  steps:
+    - Open the sidebar and select Extensions
+    - Click Add custom extension and choose Streamable HTTP
+    - Name it, paste the URL with no auth headers, then click Add
+  note: Open-source agent that runs open-weight models. Or run goose configure in a terminal and pick Remote Extension (Streamable HTTP).
+  docs: https://block.github.io/goose/docs/getting-started/using-extensions
+  read: 2026-12-09
+
+- id: devin
+  group: desktop
+  name: Devin
+  effort: one-command
+  command: devin mcp add -s user coloradostartups {url}
+  config: devin
+  note: Works in Devin Desktop and Devin CLI.
+  docs: https://docs.devin.ai
+  read: 2026-12-09
+
+- id: antigravity
+  group: desktop
+  name: Antigravity
+  effort: one-command
+  command: agy mcp add --type http coloradostartups {url}
+  config: antigravity
+  note: Antigravity reads ~/.gemini/config/mcp_config.json.
+  docs: https://antigravity.google/docs
+  read: 2026-12-23
+
 - id: claude
-  group: claude
+  group: desktop
   name: Claude on the web and desktop
   effort: guided
   steps:
@@ -30,83 +106,16 @@
   read: 2026-11-15
 
 - id: claude-code
-  group: claude
+  group: desktop
   name: Claude Code
   effort: one-command
   command: claude mcp add --transport http coloradostartups {url}
+  config: claude-code
   plugin:
     - claude plugin marketplace add Colorado-Startups/website
     - claude plugin install colorado-startups@colorado-startups
   docs: https://code.claude.com/docs
   read: 2026-11-15
-
-- id: opencode
-  group: opencode
-  name: OpenCode
-  effort: one-command
-  command: opencode mcp add coloradostartups --url {url}
-  config: opencode
-  note: OpenCode runs open-weight models, so the server works with them too.
-  docs: https://opencode.ai/docs/mcp-servers
-  read: 2026-11-16
-
-- id: devin
-  group: desktop
-  name: Devin Desktop
-  effort: one-command
-  command: devin mcp add -s user coloradostartups {url}
-  config: devin
-  note: Works in Devin Desktop and Devin CLI.
-  docs: https://docs.devin.ai
-  read: 2026-12-09
-
-- id: zed
-  group: desktop
-  name: Zed Desktop
-  effort: guided
-  steps:
-    - Settings › AI › MCP Servers
-    - Click Add Server › Add Remote Server
-    - Name it and paste the URL, then save
-  config: zed
-  note: Zed stores remote servers under context_servers in settings.json.
-  docs: https://zed.dev/docs/ai/mcp
-  read: 2026-12-09
-
-- id: goose
-  group: desktop
-  name: Goose Desktop
-  effort: guided
-  steps:
-    - Open the sidebar and select Extensions
-    - Click Add custom extension and choose Streamable HTTP
-    - Name it, paste the URL with no auth headers, then click Add
-  note: Or run goose configure in a terminal and pick Remote Extension (Streamable HTTP).
-  docs: https://block.github.io/goose/docs/getting-started/using-extensions
-  read: 2026-12-09
-
-- id: copilot
-  group: desktop
-  name: Copilot Desktop
-  effort: guided
-  steps:
-    - Open Chat › Customizations › MCP Servers
-    - Click Add Server and choose HTTP (Streamable HTTP)
-    - Paste the URL and save to Global or workspace config
-  config: copilot
-  note: Native Copilot config uses mcpServers in ~/.copilot/mcp-config.json or workspace .mcp.json.
-  docs: https://code.visualstudio.com/docs/agents/reference/mcp-configuration
-  read: 2026-12-09
-
-- id: gemini
-  group: desktop
-  name: Gemini Desktop
-  effort: one-command
-  command: gemini mcp add -t http coloradostartups {url}
-  config: gemini
-  note: Gemini CLI uses httpUrl in ~/.gemini/settings.json. In the Gemini app, add a custom app with this URL.
-  docs: https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md
-  read: 2026-12-09
 
 - id: chatgpt
   group: desktop
@@ -119,6 +128,29 @@
   note: ChatGPT Plugins and Codex CLI both support Streamable HTTP with no key.
   docs: https://developers.openai.com/codex/mcp/
   read: 2026-12-12
+
+- id: gemini
+  group: desktop
+  name: Gemini CLI & App
+  effort: one-command
+  command: gemini mcp add -t http coloradostartups {url}
+  config: gemini
+  note: Gemini CLI uses httpUrl in ~/.gemini/settings.json. In the Gemini app, add a custom app with this URL.
+  docs: https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md
+  read: 2026-12-09
+
+- id: copilot
+  group: desktop
+  name: Copilot
+  effort: guided
+  steps:
+    - Open Chat › Customizations › MCP Servers
+    - Click Add Server and choose HTTP (Streamable HTTP)
+    - Paste the URL and save to Global or workspace config
+  config: copilot
+  note: Native Copilot config uses mcpServers in ~/.copilot/mcp-config.json or workspace .mcp.json.
+  docs: https://code.visualstudio.com/docs/agents/reference/mcp-configuration
+  read: 2026-12-09
 
 - id: grok-build
   group: desktop

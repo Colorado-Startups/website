@@ -19,15 +19,17 @@ const SLOT = `
       <pre><code id="connect-mcp-url">${MCP_URL}</code></pre>
       <button type="button" command="--copy" commandfor="connect-mcp-url" data-mcp-copy="connect-mcp-url">Copy URL</button>
       <div role="group">
-        <button type="button" data-mcp-client="opencode" aria-pressed="true">OpenCode</button>
-        <button type="button" data-mcp-client="claude" aria-pressed="false">Claude</button>
+        <button type="button" data-mcp-client="hermes" aria-pressed="true">Hermes</button>
+        <button type="button" data-mcp-client="zed" aria-pressed="false">Zed</button>
       </div>
-      <div data-mcp-panel="opencode">
-        <pre><code id="connect-mcp-code-opencode">opencode mcp add coloradostartups --url ${MCP_URL}</code></pre>
-        <button type="button" command="--copy" commandfor="connect-mcp-code-opencode" data-mcp-copy="connect-mcp-code-opencode">Copy command</button>
+      <div data-mcp-panel="hermes">
+        <pre><code id="connect-mcp-code-hermes">hermes mcp add coloradostartups --url ${MCP_URL}</code></pre>
+        <button type="button" command="--copy" commandfor="connect-mcp-code-hermes" data-mcp-copy="connect-mcp-code-hermes">Copy command</button>
       </div>
-      <div data-mcp-panel="claude" hidden>
-        <ol><li>Customize</li></ol>
+      <div data-mcp-panel="zed" hidden>
+        <ol><li>Settings › AI › MCP Servers</li></ol>
+        <pre><code id="connect-mcp-code-zed">{"context_servers":{"coloradostartups":{"url":"${MCP_URL}"}}}</code></pre>
+        <button type="button" command="--copy" commandfor="connect-mcp-code-zed" data-mcp-copy="connect-mcp-code-zed">Copy config</button>
       </div>
       <p role="status" data-mcp-copy-status></p>
     </dialog>
@@ -90,21 +92,21 @@ describe("Connect MCP dialog", () => {
     slot.querySelector<HTMLButtonElement>("[data-connect-mcp-open]")!.click();
     const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
 
-    const opencodePill = dialog.querySelector<HTMLButtonElement>("[data-mcp-client='opencode']")!;
-    const claudePill = dialog.querySelector<HTMLButtonElement>("[data-mcp-client='claude']")!;
-    const opencodePanel = dialog.querySelector<HTMLElement>("[data-mcp-panel='opencode']")!;
-    const claudePanel = dialog.querySelector<HTMLElement>("[data-mcp-panel='claude']")!;
+    const hermesPill = dialog.querySelector<HTMLButtonElement>("[data-mcp-client='hermes']")!;
+    const zedPill = dialog.querySelector<HTMLButtonElement>("[data-mcp-client='zed']")!;
+    const hermesPanel = dialog.querySelector<HTMLElement>("[data-mcp-panel='hermes']")!;
+    const zedPanel = dialog.querySelector<HTMLElement>("[data-mcp-panel='zed']")!;
 
-    expect(opencodePill.getAttribute("aria-pressed")).toBe("true");
-    expect(claudePill.getAttribute("aria-pressed")).toBe("false");
-    expect(opencodePanel.hidden).toBe(false);
-    expect(claudePanel.hidden).toBe(true);
+    expect(hermesPill.getAttribute("aria-pressed")).toBe("true");
+    expect(zedPill.getAttribute("aria-pressed")).toBe("false");
+    expect(hermesPanel.hidden).toBe(false);
+    expect(zedPanel.hidden).toBe(true);
 
-    claudePill.click();
-    expect(opencodePill.getAttribute("aria-pressed")).toBe("false");
-    expect(claudePill.getAttribute("aria-pressed")).toBe("true");
-    expect(opencodePanel.hidden).toBe(true);
-    expect(claudePanel.hidden).toBe(false);
+    zedPill.click();
+    expect(hermesPill.getAttribute("aria-pressed")).toBe("false");
+    expect(zedPill.getAttribute("aria-pressed")).toBe("true");
+    expect(hermesPanel.hidden).toBe(true);
+    expect(zedPanel.hidden).toBe(false);
   });
 
   it("copies text, appends a no-break space on repeat announcement, and restores the label", async () => {

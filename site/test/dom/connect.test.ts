@@ -1,8 +1,8 @@
-// Step A1a over the built site (run `npm run build` first; test:content does):
-// /connect/ names the MCP clients Paul allows (2026-12-09,
-// 01_doctrine/ai_recommend.yaml), then one neutral block for any other app
-// that speaks MCP, then 5 asks in the shared Ask-your-AI row. The page's tool
-// and prompt counts are read from worker/mcp/server.ts, so they cannot drift.
+// /connect/ over the built site (run `npm run build` first; test:content does):
+// names all 13 allowed MCP clients in Open-Source-first order (Paul, 2026-12-23),
+// hosts the 3D Resourzeus quest giver, dynamic Keeper Armory, neutral "Any other
+// app that speaks MCP" block, 5 Ask-your-AI rows, and the optional connect_mcp
+// quest claim card. Pins tool and prompt counts to worker/mcp/server.ts.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -21,22 +21,24 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
-  it("names all ten clients, in page order, in three groups", () => {
+  it("names all thirteen clients, open-source first, in two groups", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
+      "hermes",
+      "zed",
+      "opencode",
+      "openhands",
+      "goose",
+      "devin",
+      "antigravity",
       "claude",
       "claude-code",
-      "opencode",
-      "devin",
-      "zed",
-      "goose",
-      "copilot",
-      "gemini",
       "chatgpt",
+      "gemini",
+      "copilot",
       "grok-build",
     ]);
     expect([...page.querySelectorAll<HTMLElement>("[data-group]")].map((g) => g.dataset.group)).toEqual([
-      "claude",
-      "opencode",
+      "open",
       "desktop",
     ]);
   });
@@ -45,6 +47,16 @@ describe("/connect/", () => {
     expect(fact("Tools")).toBe(String(count(/server\.registerTool\(/g)));
     expect(fact("Prompts")).toBe(String(count(/server\.registerPrompt\(/g)));
     expect(fact("Key or sign in")).toBe("None");
+  });
+
+  it("mounts the 3D Resourzeus quest giver with AI disclosure and optional quest card", () => {
+    const npc = page.querySelector('[data-character-npc="resourzeus"]');
+    expect(npc).not.toBeNull();
+    expect(npc?.querySelector('[data-npc-model="/art/quests/resourzeus.glb"]')).not.toBeNull();
+    expect(page.body.textContent).toContain("Resourzeus is an AI agent run by Colorado Startups.");
+    expect(page.querySelector("[data-connect-quest]")).not.toBeNull();
+    expect(page.querySelector("[data-quest-claim]")).not.toBeNull();
+    expect(page.querySelector("[data-keeper-avatar]")).not.toBeNull();
   });
 
   it("announces a copy in one status line, and its buttons wait for the script", () => {
@@ -60,16 +72,28 @@ describe("/connect/", () => {
   });
 
   it("gives each one-command client its command, with exact config shapes", () => {
+    expect(page.getElementById("cmd-hermes")?.textContent).toBe(`hermes mcp add coloradostartups --url ${MCP_URL}`);
+    expect(page.getElementById("cmd-opencode")?.textContent).toBe(`opencode mcp add coloradostartups --url ${MCP_URL}`);
+    expect(page.getElementById("cmd-openhands")?.textContent).toBe(
+      `openhands mcp add coloradostartups --transport http ${MCP_URL}`,
+    );
+    expect(page.getElementById("cmd-devin")?.textContent).toBe(`devin mcp add -s user coloradostartups ${MCP_URL}`);
+    expect(page.getElementById("cmd-antigravity")?.textContent).toBe(`agy mcp add --type http coloradostartups ${MCP_URL}`);
     expect(page.getElementById("cmd-claude-code")?.textContent).toBe(
       `claude mcp add --transport http coloradostartups ${MCP_URL}`,
     );
-    expect(page.getElementById("cmd-opencode")?.textContent).toBe(`opencode mcp add coloradostartups --url ${MCP_URL}`);
-    expect(page.getElementById("cmd-devin")?.textContent).toBe(`devin mcp add -s user coloradostartups ${MCP_URL}`);
     expect(page.getElementById("cmd-gemini")?.textContent).toBe(`gemini mcp add -t http coloradostartups ${MCP_URL}`);
+
+    expect(page.getElementById("cfg-hermes")?.textContent).toBe(
+      `mcp_servers:\n  coloradostartups:\n    url: ${MCP_URL}`,
+    );
 
     const opencode = JSON.parse(page.getElementById("cfg-opencode")!.textContent!);
     expect(opencode.$schema).toBe("https://opencode.ai/config.json");
     expect(opencode.mcp.servers.coloradostartups).toEqual({ type: "remote", url: MCP_URL, oauth: false });
+
+    const openhands = JSON.parse(page.getElementById("cfg-openhands")!.textContent!);
+    expect(openhands.mcpServers.coloradostartups).toEqual({ url: MCP_URL, transport: "http" });
 
     const devin = JSON.parse(page.getElementById("cfg-devin")!.textContent!);
     expect(devin.mcpServers.coloradostartups).toEqual({ url: MCP_URL, transport: "http" });
@@ -77,15 +101,18 @@ describe("/connect/", () => {
     const zed = JSON.parse(page.getElementById("cfg-zed")!.textContent!);
     expect(zed.context_servers.coloradostartups).toEqual({ url: MCP_URL });
 
+    const antigravity = JSON.parse(page.getElementById("cfg-antigravity")!.textContent!);
+    expect(antigravity.mcpServers.coloradostartups).toEqual({ serverUrl: MCP_URL });
+    expect(card("antigravity").textContent).toContain("~/.gemini/config/mcp_config.json");
+
+    const claudeCode = JSON.parse(page.getElementById("cfg-claude-code")!.textContent!);
+    expect(claudeCode.mcpServers.coloradostartups).toEqual({ type: "http", url: MCP_URL });
+
     const copilot = JSON.parse(page.getElementById("cfg-copilot")!.textContent!);
     expect(copilot.mcpServers.coloradostartups).toEqual({ type: "http", url: MCP_URL, tools: ["*"] });
 
     const gemini = JSON.parse(page.getElementById("cfg-gemini")!.textContent!);
     expect(gemini.mcpServers.coloradostartups).toEqual({ httpUrl: MCP_URL });
-    expect(page.getElementById("cmd-antigravity")?.textContent).toBe(`agy mcp add --type http coloradostartups ${MCP_URL}`);
-    const antigravity = JSON.parse(page.getElementById("cfg-antigravity")!.textContent!);
-    expect(antigravity.mcpServers.coloradostartups).toEqual({ serverUrl: MCP_URL });
-    expect(card("gemini").textContent).toContain("~/.gemini/config/mcp_config.json");
     expect(card("opencode").textContent).toContain("open-weight models");
   });
 
@@ -104,6 +131,7 @@ describe("/connect/", () => {
       expect(card(id).dataset.effort).toBe("guided");
       expect(card(id).querySelectorAll("ol li")).toHaveLength(3);
     }
+    expect(card("zed").textContent).toContain("Boulder, Colorado");
     expect(card("zed").textContent).toContain("context_servers");
     expect(card("goose").textContent).toContain("Streamable HTTP");
     expect(card("copilot").textContent).toContain("mcpServers");

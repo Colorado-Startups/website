@@ -1,0 +1,277 @@
+// @vitest-environment jsdom
+// Unit tests for /connect/ dynamic Keeper Armory rewriting and optional
+// Community Account connect_mcp quest flow (split auth model).
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  applyKeeperSelection,
+  buildKeeperPrompt,
+  hasLoggedInCookie,
+  initConnectQuest,
+  replaceKeeperInCommand,
+  replaceKeeperInConfig,
+  replaceKeeperInPlugin,
+} from "../../../src/components/connect/connect-page";
+import { KEEPER_BY_ID } from "../../../src/components/connect/keepers-data";
+
+describe("connect-page command and config rewriting", () => {
+  const perkus = KEEPER_BY_ID.perkus!;
+  const root = KEEPER_BY_ID.coloradostartups!;
+
+  it("rewrites CLI commands across Hermes, OpenHands (--transport http), OpenCode, Devin, Claude Code, Antigravity, and Gemini", () => {
+    expect(replaceKeeperInCommand("hermes mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
+      "hermes mcp add perkus --url https://coloradostartups.org/mcp/perkus",
+    );
+    expect(
+      replaceKeeperInCommand("openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp", perkus),
+    ).toBe("openhands mcp add perkus --transport http https://coloradostartups.org/mcp/perkus");
+    expect(replaceKeeperInCommand("opencode mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
+      "opencode mcp add perkus --url https://coloradostartups.org/mcp/perkus",
+    );
+    expect(replaceKeeperInCommand("devin mcp add -s user coloradostartups https://coloradostartups.org/mcp", perkus)).toBe(
+      "devin mcp add -s user perkus https://coloradostartups.org/mcp/perkus",
+    );
+    expect(
+      replaceKeeperInCommand("claude mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
+    ).toBe("claude mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
+    expect(
+      replaceKeeperInCommand("agy mcp add --type http coloradostartups https://coloradostartups.org/mcp", perkus),
+    ).toBe("agy mcp add --type http perkus https://coloradostartups.org/mcp/perkus");
+    expect(replaceKeeperInCommand("gemini mcp add -t http coloradostartups https://coloradostartups.org/mcp", perkus)).toBe(
+      "gemini mcp add -t http perkus https://coloradostartups.org/mcp/perkus",
+    );
+    // Switching back to root works too.
+    expect(
+      replaceKeeperInCommand("openhands mcp add perkus --transport http https://coloradostartups.org/mcp/perkus", root),
+    ).toBe("openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp");
+  });
+
+  it("rewrites Hermes YAML and JSON configs cleanly", () => {
+    const hermesYaml = "mcp_servers:\n  coloradostartups:\n    url: https://coloradostartups.org/mcp";
+    const switchedYaml = replaceKeeperInConfig(hermesYaml, perkus);
+    expect(switchedYaml).toBe("mcp_servers:\n  perkus:\n    url: https://coloradostartups.org/mcp/perkus");
+    expect(replaceKeeperInConfig(switchedYaml, root)).toBe(hermesYaml);
+
+    const zedJson = JSON.stringify({ context_servers: { coloradostartups: { url: "https://coloradostartups.org/mcp" } } }, null, 2);
+    const switchedJson = JSON.parse(replaceKeeperInConfig(zedJson, perkus));
+    expect(switchedJson.context_servers.perkus).toEqual({ url: "https://coloradostartups.org/mcp/perkus" });
+  });
+
+  it("rewrites Claude Code plugin commands", () => {
+    const text = "claude plugin install colorado-startups@colorado-startups";
+    expect(replaceKeeperInPlugin(text, "eventus")).toBe("claude plugin install eventus@colorado-startups");
+    expect(replaceKeeperInPlugin("claude plugin install eventus@colorado-startups", "coloradostartups")).toBe(text);
+  });
+
+  it("builds tailored prompts naming the active keeper and endpoint", () => {
+    const prompt = buildKeeperPrompt(perkus, perkus.asks[0]);
+    expect(prompt).toContain("Use the Perkus MCP server at https://coloradostartups.org/mcp/perkus");
+    expect(prompt).toContain(perkus.asks[0]);
+  });
+});
+
+describe("applyKeeperSelection", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("swaps spotlight metadata, avatar CSS var, disclosure, snippets, skill visibility, and 5 tailored asks", () => {
+    document.body.innerHTML = `
+      <nav>
+        <a data-keeper="coloradostartups" aria-current="true">CS</a>
+        <a data-keeper="eventus">Eventus</a>
+      </nav>
+      <div data-keeper-panel>
+        <span data-keeper-avatar style='--keeper-avatar-url: url("/art/avatars/resourzeus-256.webp")'></span>
+        <p data-keeper-role>All Colorado Startups Tools</p>
+        <h2>Colorado Startups MCP</h2>
+        <p data-keeper-summary></p>
+        <p data-keeper-disclosure></p>
+        <a data-keeper-repo href="#">Repo</a>
+        <a data-keeper-board href="#">Board</a>
+      </div>
+      <code id="mcp-url">https://coloradostartups.org/mcp</code>
+      <code id="mcp-url-any">https://coloradostartups.org/mcp</code>
+      <code id="cmd-openhands">openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp</code>
+      <code id="cfg-hermes">mcp_servers:\n  coloradostartups:\n    url: https://coloradostartups.org/mcp</code>
+      <p data-skill-row>Skill</p>
+      <ol data-asks>
+        ${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}
+      </ol>
+    `;
+
+    applyKeeperSelection(document, "eventus");
+    expect(document.querySelector('[data-keeper="eventus"]')?.getAttribute("aria-current")).toBe("true");
+    expect(document.querySelector('[data-keeper="coloradostartups"]')?.hasAttribute("aria-current")).toBe(false);
+    expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/eventus");
+    expect(document.getElementById("cmd-openhands")?.textContent).toBe(
+      "openhands mcp add eventus --transport http https://coloradostartups.org/mcp/eventus",
+    );
+    expect(document.getElementById("cfg-hermes")?.textContent).toContain("  eventus:");
+    expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Eventus MCP");
+    expect(document.querySelector<HTMLElement>("[data-keeper-role]")?.textContent).toBe("Events Keeper");
+    expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
+      "Eventus is an AI agent run by Colorado Startups.",
+    );
+    expect(document.querySelector<HTMLElement>("[data-keeper-avatar]")?.style.getPropertyValue("--keeper-avatar-url")).toBe(
+      'url("/art/avatars/calendriel-256.webp")',
+    );
+    expect(document.querySelector<HTMLElement>("[data-skill-row]")?.hidden).toBe(true);
+    const firstAskTitle = document.querySelector("[data-asks] h3")?.textContent;
+    const firstAskPrompt = document.querySelector<HTMLTextAreaElement>("[data-asks] textarea")?.value;
+    expect(firstAskTitle).toBe(KEEPER_BY_ID.eventus!.asks[0]);
+    expect(firstAskPrompt).toContain("https://coloradostartups.org/mcp/eventus");
+    expect(firstAskPrompt).toContain(KEEPER_BY_ID.eventus!.asks[0]);
+  });
+
+  it("falls back safely to coloradostartups for prototype keys and unknown hashes", () => {
+    document.body.innerHTML = `
+      <nav>
+        <a data-keeper="coloradostartups">CS</a>
+        <a data-keeper="eventus" aria-current="true">Eventus</a>
+      </nav>
+      <div data-keeper-panel>
+        <span data-keeper-avatar></span>
+        <p data-keeper-role></p>
+        <h2></h2>
+        <p data-keeper-summary></p>
+        <p data-keeper-disclosure></p>
+        <a data-keeper-repo href="#">Repo</a>
+        <a data-keeper-board href="#">Board</a>
+      </div>
+      <code id="mcp-url">https://coloradostartups.org/mcp/eventus</code>
+      <ol data-asks>
+        ${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}
+      </ol>
+    `;
+
+    for (const badId of ["toString", "constructor", "valueOf", "nonexistent-keeper"]) {
+      const picked = applyKeeperSelection(document, badId);
+      expect(picked.id).toBe("coloradostartups");
+      expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp");
+      expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Colorado Startups MCP");
+      expect(document.querySelector<HTMLElement>("[data-keeper-avatar]")?.style.getPropertyValue("--keeper-avatar-url")).toBe(
+        'url("/art/avatars/resourzeus-256.webp")',
+      );
+      expect(document.querySelector("[data-asks] h3")?.textContent).toBe(KEEPER_BY_ID.coloradostartups!.asks[0]);
+    }
+  });
+});
+
+describe("initConnectQuest", () => {
+  const makeQuestDom = () => {
+    document.body.innerHTML = `
+      <div data-connect-quest>
+        <div data-quest-guest></div>
+        <div data-quest-member hidden>
+          <button type="button" data-quest-claim>Claim Connect MCP Quest</button>
+        </div>
+        <div data-quest-complete hidden></div>
+        <p data-quest-status></p>
+      </div>
+    `;
+    return document.querySelector<HTMLElement>("[data-connect-quest]")!;
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("detects cs_logged_in=1 accurately", () => {
+    expect(hasLoggedInCookie("")).toBe(false);
+    expect(hasLoggedInCookie("foo=bar; cs_logged_in=0")).toBe(false);
+    expect(hasLoggedInCookie("foo=bar; cs_logged_in=1; baz=qux")).toBe(true);
+  });
+
+  it("makes zero API calls for guests", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi.fn();
+    await initConnectQuest(root, { cookie: () => "", fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(root.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(true);
+  });
+
+  it("lets signed-in members claim connect_mcp and shows completed state", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: false }] }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, quest_id: "connect_mcp" }), { status: 200 }));
+
+    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/quests/list",
+      expect.objectContaining({ method: "GET", credentials: "same-origin" }),
+    );
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(false);
+
+    root.querySelector<HTMLButtonElement>("[data-quest-claim]")!.click();
+    await vi.waitFor(() => {
+      expect(root.querySelector<HTMLElement>("[data-quest-complete]")?.hidden).toBe(false);
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/quests/complete",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "same-origin",
+        body: JSON.stringify({ quest_id: "connect_mcp" }),
+      }),
+    );
+  });
+
+  it("handles 429 rate-limit and server errors on claim without losing the button", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: false }] }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "server_error" }), { status: 500 }));
+
+    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
+    const btn = root.querySelector<HTMLButtonElement>("[data-quest-claim]")!;
+    const status = root.querySelector<HTMLElement>("[data-quest-status]")!;
+
+    btn.click();
+    await vi.waitFor(() => {
+      expect(status.textContent).toBe("Too many attempts. Try again in a minute.");
+    });
+    expect(btn.disabled).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(false);
+
+    btn.click();
+    await vi.waitFor(() => {
+      expect(status.textContent).toBe("Could not record quest right now. Try again shortly.");
+    });
+    expect(btn.disabled).toBe(false);
+  });
+
+  it("falls back to guest view on non-401 list failure", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response("boom", { status: 503 }));
+    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(root.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(true);
+  });
+
+  it("shows completed state immediately when quest is already complete", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: true }] }), { status: 200 }),
+    );
+    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(root.querySelector<HTMLElement>("[data-quest-complete]")?.hidden).toBe(false);
+  });
+
+  it("falls back to guest view on 401", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }));
+    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(root.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(true);
+  });
+});
