@@ -17,8 +17,9 @@ import { parseInvestorNominationForm } from "../../src/lib/leaderboard/investor-
 import { parseMentorNominationForm } from "../../src/lib/leaderboard/mentor-nomination";
 import { parseNominationForm } from "../../src/lib/leaderboard/nomination";
 import { parseSponsorNominationForm } from "../../src/lib/leaderboard/sponsor-nomination";
+import { createMemberSession, SESSION_COOKIE_NAME, sha256Hex } from "../../worker/lib/auth";
 import { handle as eventSubmit, purgeEventSubmissions } from "../../worker/routes/event-submit";
-import { handle as fanRate } from "../../worker/routes/fan-rate";
+import { handle as fanRate, KARMA_QUEST_BY_TARGET } from "../../worker/routes/fan-rate";
 import {
   handle as investorNominate,
   sweepInvestorNominations,
@@ -51,17 +52,17 @@ function formBody(fields: Record<string, string>): FormData {
 
 function postFields(fields: Record<string, string>): Record<string, string> {
   return {
-    ...fields,
     ts: String(Date.now() - 10_000),
     "cf-turnstile-response": "token",
+    ...fields,
   };
 }
 
-function request(path: string, fields: Record<string, string>): Request {
+function request(path: string, fields: Record<string, string>, extraHeaders: Record<string, string> = {}): Request {
   return new Request(`${ORIGIN}${path}`, {
     method: "POST",
     body: formBody(postFields(fields)),
-    headers: { "CF-Connecting-IP": nextIp() },
+    headers: { "CF-Connecting-IP": nextIp(), ...extraHeaders },
   });
 }
 
@@ -103,10 +104,17 @@ async function callPost(
   path: string,
   fields: Record<string, string>,
   binding?: object,
+  extraHeaders: Record<string, string> = {},
+  customRateLimit?: { limit: (input: { key: string }) => Promise<{ success: boolean }> },
 ): Promise<Response> {
   const ctx = createExecutionContext();
-  const customEnv = { ...env, ANON_ID_SALT: env.ANON_ID_SALT ?? "test-salt", ...(binding ? { FORM_EMAIL: binding } : {}) } as unknown as Env;
-  const res = await handler(request(path, fields), customEnv, ctx);
+  const customEnv = {
+    ...env,
+    ANON_ID_SALT: env.ANON_ID_SALT ?? "test-salt",
+    ...(binding ? { FORM_EMAIL: binding } : {}),
+    ...(customRateLimit ? { FORM_RATE_LIMIT: customRateLimit } : {}),
+  } as unknown as Env;
+  const res = await handler(request(path, fields, extraHeaders), customEnv, ctx);
   await waitOnExecutionContext(ctx);
   return res;
 }
@@ -169,6 +177,9 @@ async function clearTables() {
     "fan_rating_tokens",
     "fan_ratings",
     "event_submissions",
+    "member_quests",
+    "member_sessions",
+    "community_members",
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
@@ -618,6 +629,198 @@ describe("fan ratings", () => {
     expect(await purgeExpiredRatingTokens(env.DB)).toBe(2);
     const rows = await env.DB.prepare("SELECT token_hash FROM fan_rating_tokens ORDER BY token_hash").all<{ token_hash: string }>();
     expect(rows.results.map((r) => r.token_hash[0])).toEqual(["c", "d"]);
+  });
+});
+
+describe("fan ratings verified-member fast-path (#463)", () => {
+  beforeEach(clearTables);
+
+  async function seedMember(email: string, verified: boolean) {
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, created_at, updated_at, email_verified_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+      .bind(id, email.toLowerCase(), nowIso, nowIso, verified ? nowIso : null)
+      .run();
+    const session = await createMemberSession(env.DB, id);
+    return { id, email: email.toLowerCase(), cookie: `${SESSION_COOKIE_NAME}=${session.token}` };
+  }
+
+  function criteriaFields(targetType: "startup" | "investor" | "sponsor" | "mentor" | "contributor", targetId: string, score = "5"): Record<string, string> {
+    const map: Record<string, readonly string[]> = {
+      startup: STARTUP_CRITERIA.map((c) => c.id),
+      investor: [
+        "founder_friendliness",
+        "process_speed",
+        "post_invest_support",
+        "colorado_commitment",
+        "domain_insight",
+        "follow_on_network",
+        "communication_trust",
+      ],
+      sponsor: [
+        "founder_value",
+        "program_backing",
+        "low_pitch_respect",
+        "grassroots_commitment",
+        "mentor_access",
+        "regional_reach",
+        "reliability",
+      ],
+      mentor: MENTOR_CRITERIA.map((c) => c.id),
+      contributor: CONTRIBUTOR_CRITERIA.map((c) => c.id),
+    };
+    const fields: Record<string, string> = {
+      target_type: targetType,
+      target_id: targetId,
+      note: "Verified rating.",
+    };
+    for (const id of map[targetType]) fields[id] = score;
+    return fields;
+  }
+
+  it("lets verified members submit all 5 target types in one step, ignoring spoofed rater_email and auto-completing karma quests", async () => {
+    const member = await seedMember("Verified@Example.com", true);
+    const salt = env.ANON_ID_SALT ?? "test-salt";
+    const expectedHash = await sha256Hex(`${salt}:verified@example.com`);
+    const cases: Array<["startup" | "investor" | "sponsor" | "mentor" | "contributor", string, string]> = [
+      ["startup", "example-startup", "/leaderboard/rate/thanks/"],
+      ["investor", "example-vc", "/investors/rate/thanks/"],
+      ["sponsor", "example-sponsor", "/sponsor-leaderboard/rate/thanks/"],
+      ["mentor", "example-mentor", "/mentors/rate/thanks/"],
+      ["contributor", "example-contributor", "/contributors/rate/thanks/"],
+    ];
+
+    for (const [targetType, targetId, thanks] of cases) {
+      server.use(turnstilePasses());
+      const email = fakeEmail();
+      const fields = criteriaFields(targetType, targetId);
+      if (targetType === "startup") {
+        // Spoofed email must be ignored on the verified fast-path.
+        fields.rater_email = "spoofed@example.com";
+      }
+      const res = await callPost(fanRate, "/api/fan-rate", fields, email.binding, {
+        Cookie: member.cookie,
+        Origin: ORIGIN,
+      });
+      expect(res.status, targetType).toBe(303);
+      expect(res.headers.get("Location"), targetType).toBe(`${ORIGIN}${thanks}`);
+      expect(email.sent, targetType).toHaveLength(0);
+
+      const rating = await env.DB.prepare(
+        "SELECT rater_hash, weighted_score FROM fan_ratings WHERE target_type = ? AND target_id = ?",
+      )
+        .bind(targetType, targetId)
+        .first<{ rater_hash: string; weighted_score: number }>();
+      expect(rating?.rater_hash, targetType).toBe(expectedHash);
+      expect(JSON.stringify(rating)).not.toContain("verified@example.com");
+      expect(JSON.stringify(rating)).not.toContain("spoofed@example.com");
+    }
+
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_rating_tokens").first<{ n: number }>())!.n).toBe(0);
+    const quests = await env.DB.prepare("SELECT quest_id FROM member_quests WHERE member_id = ? ORDER BY quest_id")
+      .bind(member.id)
+      .all<{ quest_id: string }>();
+    expect(quests.results.map((q) => q.quest_id)).toEqual(Object.values(KARMA_QUEST_BY_TARGET).sort());
+  });
+
+  it("upserts across anonymous token and verified-member votes for the same email without creating duplicates", async () => {
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    await callPost(fanRate, "/api/fan-rate", startupRatingFields({ rater_email: "same@example.com" }), email.binding);
+    await verify(mailToken(email.sent[0]!));
+
+    const member = await seedMember("same@example.com", true);
+    server.use(turnstilePasses());
+    const fast = await callPost(fanRate, "/api/fan-rate", criteriaFields("startup", "example-startup", "5"), email.binding, {
+      Cookie: member.cookie,
+      Origin: ORIGIN,
+    });
+    expect(fast.status).toBe(303);
+    expect(fast.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/thanks/`);
+
+    const rows = await env.DB.prepare("SELECT weighted_score FROM fan_ratings WHERE target_id = 'example-startup'").all<{ weighted_score: number }>();
+    expect(rows.results).toHaveLength(1);
+    expect(rows.results[0]!.weighted_score).toBe(5);
+  });
+
+  it("keeps unverified logged-in members on the email-link verification path", async () => {
+    const member = await seedMember("unverified@example.com", false);
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const res = await callPost(fanRate, "/api/fan-rate", startupRatingFields({ rater_email: "unverified@example.com" }), email.binding, {
+      Cookie: member.cookie,
+      Origin: ORIGIN,
+    });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/check-email/`);
+    expect(email.sent).toHaveLength(1);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM member_quests").first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it("falls back to anonymous email verification when cs_session is expired", async () => {
+    const member = await seedMember("expired@example.com", true);
+    await env.DB.prepare("UPDATE member_sessions SET expires_at = ? WHERE member_id = ?")
+      .bind(new Date(Date.now() - 10_000).toISOString(), member.id)
+      .run();
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const res = await callPost(fanRate, "/api/fan-rate", startupRatingFields({ rater_email: "expired@example.com" }), email.binding, {
+      Cookie: member.cookie,
+      Origin: ORIGIN,
+    });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/check-email/`);
+    expect(email.sent).toHaveLength(1);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it("blocks cross-origin and missing-Origin CSRF attempts on the verified fast-path with 403", async () => {
+    const member = await seedMember("csrf@example.com", true);
+    for (const headers of [
+      { Cookie: member.cookie, Origin: "https://evil.example" },
+      { Cookie: member.cookie },
+      { Cookie: member.cookie, Origin: ORIGIN, "Sec-Fetch-Site": "cross-site" },
+    ]) {
+      server.use(turnstilePasses());
+      const email = fakeEmail();
+      const res = await callPost(fanRate, "/api/fan-rate", criteriaFields("startup", "example-startup"), email.binding, headers);
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: "forbidden" });
+    }
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM member_quests").first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it("still enforces rate limiting and Turnstile for verified members", async () => {
+    const member = await seedMember("limited@example.com", true);
+    const email = fakeEmail();
+    const limited = await callPost(
+      fanRate,
+      "/api/fan-rate",
+      criteriaFields("startup", "example-startup"),
+      email.binding,
+      { Cookie: member.cookie, Origin: ORIGIN },
+      { limit: async () => ({ success: false }) },
+    );
+    expect(limited.status).toBe(303);
+    expect(limited.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=ratelimit`);
+
+    server.use(turnstilePasses());
+    const noTokenRes = await callPost(
+      fanRate,
+      "/api/fan-rate",
+      { ...criteriaFields("startup", "example-startup"), "cf-turnstile-response": "" },
+      email.binding,
+      { Cookie: member.cookie, Origin: ORIGIN },
+    );
+    expect(noTokenRes.status).toBe(303);
+    expect(noTokenRes.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=verification`);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM member_quests").first<{ n: number }>())!.n).toBe(0);
   });
 });
 

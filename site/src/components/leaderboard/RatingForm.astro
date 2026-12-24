@@ -47,17 +47,31 @@ const errors = {
     <label for="rate-note">Note (optional)</label>
     <textarea id="rate-note" name={F.note} rows="3" maxlength="500"></textarea>
   </div>
-  <div class="field">
+  <div class="field" data-rater-email-field>
     <label for="rate-email">Your email for the one-time verification link</label>
-    <input id="rate-email" name={F.raterEmail} type="email" required autocomplete="email" />
-    <span class="hint">Your email sends the verification link, then only a salted hash is stored. Colorado Startups never stores the raw email in the ratings tables.</span>
+    <input
+      id="rate-email"
+      name={F.raterEmail}
+      type="email"
+      required
+      autocomplete="email"
+      autocorrect="off"
+      autocapitalize="none"
+      spellcheck="false"
+      aria-describedby="rate-email-hint"
+    />
+    <span class="hint" id="rate-email-hint">Your email sends the verification link, then only a salted hash is stored. Colorado Startups never stores the raw email in the ratings tables.</span>
   </div>
+  <p class="verified-banner" role="status" data-verified-rater hidden>
+    Signed in as a verified community member. Your rating will count right away with no extra verification email.
+  </p>
   <Turnstile action="fan-rate" />
-  <button class="btn btn--gold" type="submit">Send verification email</button>
+  <button class="btn btn--gold" type="submit" data-rating-submit>Send verification email</button>
 </form>
 
 <script>
   import { showErrorMessage, stampLoadTime } from "../forms/form-status";
+  import { initRatingFormAuth } from "./rating-form.client";
   stampLoadTime(document);
   for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
   const params = new URLSearchParams(location.search);
@@ -69,6 +83,7 @@ const errors = {
     }
   }
   showErrorMessage(document, params.get("error"));
+  void initRatingFormAuth(document);
 </script>
 
 <style>
@@ -82,6 +97,8 @@ const errors = {
   .scores input { width: 1.1rem; height: 1.1rem; }
   .field { display: grid; gap: var(--s-1); }
   .field input, .field select, .field textarea { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); }
+  .field[hidden], .verified-banner[hidden] { display: none; }
+  .verified-banner { margin: 0; padding: var(--s-3); border: var(--line-hair) solid var(--c-border); border-left: var(--size-ledge) solid var(--c-accent); border-radius: var(--r-chisel); background: var(--c-surface-2); font-weight: 700; }
   .hint { color: var(--c-text-dim); font-size: var(--t-step--1); }
   .hp { position: absolute; left: -100vw; }
 </style>
