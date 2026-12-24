@@ -11,6 +11,7 @@ import { purgeDeliveryCheckouts } from "./delivery/store";
 import { purgeExpiredMemberSessions } from "./lib/auth";
 import { errText } from "./lib/errors";
 import { json } from "./lib/forms";
+import { reconcilePendingResendPreferences } from "./lib/resend";
 import { applySecurityHeaders } from "./lib/security-headers";
 import { handleMcp, MCP_PATH } from "./mcp";
 import { purgeResourcusData } from "./resourcus/logs";
@@ -115,6 +116,17 @@ export default {
         job(env.DB).then(
           (counts) => console.log(`${label}: ${counts}`),
           (err) => console.error(`${label} failed:`, errText(err)),
+        ),
+      );
+    }
+    if (env.RESEND_API_KEY) {
+      ctx.waitUntil(
+        reconcilePendingResendPreferences(env.DB, env).then(
+          (c) =>
+            console.log(
+              `resend preferences reconcile: synced=${c.synced} unsubscribed=${c.unsubscribed} deferred=${c.deferred} failed=${c.failed}`,
+            ),
+          (err) => console.error("resend preferences reconcile failed:", errText(err)),
         ),
       );
     }
