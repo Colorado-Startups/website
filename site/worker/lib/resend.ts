@@ -397,18 +397,30 @@ export async function unsubscribeResendContact(
   input: { memberId: string; email: string },
   now: Date = new Date(),
 ): Promise<ResendOutcome | "skipped"> {
-  const outcome = await unsubscribeResendEmail(env, input.email);
-  if (outcome === "skipped") {
+  if (!env.RESEND_API_KEY) {
     return "skipped";
   }
 
   const nowIso = now.toISOString();
-  const nextStatus = outcome === "ok" ? "suppressed" : "error";
-  await db
-    .prepare("UPDATE community_members SET resend_sync_status = ?, updated_at = ? WHERE id = ?")
-    .bind(nextStatus, nowIso, input.memberId)
-    .run();
-  return outcome;
+  const markStatus = async (status: "suppressed" | "error") => {
+    await db
+      .prepare("UPDATE community_members SET resend_sync_status = ?, updated_at = ? WHERE id = ?")
+      .bind(status, nowIso, input.memberId)
+      .run();
+  };
+
+  try {
+    const outcome = await unsubscribeResendEmail(env, input.email);
+    if (outcome === "skipped") {
+      return "skipped";
+    }
+    await markStatus(outcome === "ok" ? "suppressed" : "error");
+    return outcome;
+  } catch (err) {
+    console.error("resend contact unsubscribe status update failed:", err instanceof Error ? err.name : "error");
+    await markStatus("error");
+    return "delivery";
+  }
 }
 
 /**

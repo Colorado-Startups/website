@@ -25,7 +25,7 @@ import { FIELD_LIMITS } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
-import { unsubscribeResendEmail } from "../../lib/resend";
+import { syncResendContactGuarded, unsubscribeResendEmail } from "../../lib/resend";
 
 const ROUTE_PATH = "/api/auth/verify";
 
@@ -168,6 +168,22 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       }
       if (unsubOutcome !== "ok" && unsubOutcome !== "skipped") {
         console.warn(`auth verify previous email resend unsubscribe incomplete: outcome=${unsubOutcome}`);
+      }
+    }
+
+    if (!suppressed) {
+      const prefs = await env.DB.prepare(
+        "SELECT newsletter_opt_in FROM member_preferences WHERE member_id = ?",
+      )
+        .bind(consumed.memberId)
+        .first<{ newsletter_opt_in: number }>();
+      if (prefs?.newsletter_opt_in === 1) {
+        await syncResendContactGuarded(
+          env.DB,
+          env,
+          { memberId: consumed.memberId, email: targetEmail, optedIn: true },
+          now,
+        );
       }
     }
   } else {
