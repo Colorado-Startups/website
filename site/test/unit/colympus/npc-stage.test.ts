@@ -1146,6 +1146,56 @@ describe("initCharacterNpcs", () => {
     dispose();
   });
 
+  it("re-observes stages when prefers-reduced-motion toggles false -> true -> false", async () => {
+    const { document, stages } = makeMultiDom([{ slug: "a", instanceId: "a" }]);
+    stages[0]!.dataset.npcDefer = "interaction";
+    const npc = document.querySelector<HTMLElement>("[data-character-npc]")!;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    const setVisible = vi.fn();
+    let motionListener: ((e: { matches: boolean }) => void) | null = null;
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: (_type, listener) => {
+          motionListener = listener;
+        },
+        removeEventListener: vi.fn(),
+      }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe, unobserve: vi.fn(), disconnect };
+      },
+      loadStage3D: vi.fn(async () => ({
+        mountNpcStage3D: async (el: HTMLElement) => {
+          el.dataset.npc3dReady = "true";
+          return { setPointer: vi.fn(), celebrate: vi.fn(), setVisible, dispose: vi.fn() };
+        },
+      })),
+    });
+
+    expect(observe).toHaveBeenCalledTimes(1);
+    observerCb!([{ target: stages[0]!, isIntersecting: true }]);
+
+    motionListener!({ matches: true });
+    expect(disconnect).toHaveBeenCalledTimes(1);
+
+    motionListener!({ matches: false });
+    expect(observe).toHaveBeenCalledTimes(2);
+    expect(observe).toHaveBeenLastCalledWith(stages[0]!);
+
+    // Observer re-delivers intersecting state, then promotion mounts with setVisible(true).
+    observerCb!([{ target: stages[0]!, isIntersecting: true }]);
+    npc.dispatchEvent(new CustomEvent("npc-stage:promote"));
+    await flushMicrotasks();
+    expect(setVisible).toHaveBeenLastCalledWith(true);
+
+    dispose();
+  });
+
   it("syncs dialog.hidden = true on native close events (closedby=any light dismiss)", () => {
     const { document, openBtns, dialogs } = makeMultiDom([{ slug: "linken", instanceId: "team-linken" }]);
     const dispose = initCharacterNpcs(document, {

@@ -283,6 +283,10 @@ export function initCharacterNpcs(
     if (reduceMotion) {
       observer?.disconnect();
       stopAll3D();
+    } else if (observer) {
+      for (const target of stageToContainer.keys()) {
+        observer.observe(target);
+      }
     }
   };
   motionQuery.addEventListener?.("change", handleMotionChange);
