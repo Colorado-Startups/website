@@ -1,6 +1,6 @@
-// DOM verification for Colympus character quest guide banners across all 10
-// main hub pages, the shared Resources / Perks / Guides top switcher, and the
-// compact $2.4M+ Perks highlight on /ecosystem-canvas/.
+// DOM verification for Colympus character quest guide banners across hub pages,
+// the shared Resources / Perks / Guides top switcher, and the compact $2.4M+
+// Perks highlight on /ecosystem-canvas/.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -25,6 +25,7 @@ const HUB_FILES: readonly { hub: HubQuestId; file: string }[] = [
   { hub: "sponsors", file: "sponsors/index.html" },
   { hub: "mentors", file: "mentors/index.html" },
   { hub: "ecosystem-canvas", file: "ecosystem-canvas/index.html" },
+  { hub: "perks", file: "perks/index.html" },
   { hub: "event-calendar", file: "event-calendar/index.html" },
   { hub: "contributors", file: "contributors/index.html" },
 ];

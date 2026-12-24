@@ -3,6 +3,7 @@ import snapshotRaw from "../../../data/credits/startup-programs.json?raw";
 import perks from "../../../data/perks/open-perks.json";
 
 import ResourcesSwitcher from "../components/canvas/ResourcesSwitcher.astro";
+import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
 import Calculator from "../components/credits/Calculator.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { parseCredits, PERKS_REPO_URL, PYLON_CREDITS_URL, PYLON_REPO_URL, shownPrograms, snapshotDate } from "../lib/guides/credits";
@@ -52,6 +53,7 @@ const jsonLd = {
 
   <section class="section section--lit">
     <div class="wrap stack">
+      <ColympusQuestBanner hub="perks" />
       <Calculator programs={calcPrograms} checked={calcDate.label} />
       <aside class="hall-callout hall-callout--parchment" id="individual-offers" aria-labelledby="individual-title" data-pylon-callout>
         <p class="hall-callout__title" id="individual-title">No company yet? Individual free tiers live on Pylon</p>
