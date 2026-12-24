@@ -12,6 +12,14 @@ interface Props {
   targetLabel: string;
 }
 const { targetType, options, criteria, returnTo, targetLabel } = Astro.props;
+const QUEST_HOOK_BY_TARGET: Readonly<Record<FanRatingTargetType, { key: string; id: string }>> = {
+  startup: { key: "karma-startups", id: "karma_startups" },
+  investor: { key: "karma-investors", id: "karma_investors" },
+  sponsor: { key: "karma-sponsors", id: "karma_sponsors" },
+  mentor: { key: "karma-mentors", id: "karma_mentors" },
+  contributor: { key: "karma-contributors", id: "karma_contributors" },
+};
+const questHook = QUEST_HOOK_BY_TARGET[targetType];
 const errors = {
   invalid: "Some answers need a fix. Choose a target, every criterion score and a valid email, then send the form again.",
   verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
@@ -22,7 +30,15 @@ const errors = {
 };
 ---
 {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
-<form method="post" action="/api/fan-rate" class="panel rating-form">
+<form
+  id="rate-karma"
+  method="post"
+  action="/api/fan-rate"
+  class="panel rating-form"
+  data-quest-key={questHook.key}
+  data-quest-id={questHook.id}
+  data-fast-path="verified-member"
+>
   <input type="hidden" name={F.targetType} value={targetType} />
   <input type="hidden" name="return_to" value={returnTo} />
   <input type="hidden" name="ts" value="" data-load-stamp />

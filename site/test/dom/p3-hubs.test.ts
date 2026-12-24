@@ -107,16 +107,20 @@ describe("P3 hubs", () => {
   });
 
   it("startup, investor, sponsor, mentor, and contributor rating forms post exact target types and seven criteria", () => {
-    for (const [file, target] of [
-      ["leaderboard/rate/index.html", "startup"],
-      ["investors/rate/index.html", "investor"],
-      ["sponsor-leaderboard/rate/index.html", "sponsor"],
-      ["mentors/rate/index.html", "mentor"],
-      ["contributors/rate/index.html", "contributor"],
+    for (const [file, target, questKey, questId] of [
+      ["leaderboard/rate/index.html", "startup", "karma-startups", "karma_startups"],
+      ["investors/rate/index.html", "investor", "karma-investors", "karma_investors"],
+      ["sponsor-leaderboard/rate/index.html", "sponsor", "karma-sponsors", "karma_sponsors"],
+      ["mentors/rate/index.html", "mentor", "karma-mentors", "karma_mentors"],
+      ["contributors/rate/index.html", "contributor", "karma-contributors", "karma_contributors"],
     ] as const) {
       const page = doc(file);
-      const form = page.querySelector<HTMLFormElement>('form[action="/api/fan-rate"]');
+      expect(page.querySelectorAll("#rate-karma"), file).toHaveLength(1);
+      const form = page.querySelector<HTMLFormElement>('form#rate-karma[action="/api/fan-rate"]');
       expect(form, file).not.toBeNull();
+      expect(form!.getAttribute("data-quest-key")).toBe(questKey);
+      expect(form!.getAttribute("data-quest-id")).toBe(questId);
+      expect(form!.getAttribute("data-fast-path")).toBe("verified-member");
       expect(form!.querySelector<HTMLInputElement>('input[name="target_type"]')?.value).toBe(target);
       expect(form!.querySelectorAll("fieldset.criterion")).toHaveLength(7);
       expect(form!.querySelectorAll('input[type="radio"]')).toHaveLength(35);
@@ -128,7 +132,9 @@ describe("P3 hubs", () => {
 
   it("/leaderboard/ names the 7 criteria, weights total 100 percent and opens Karma & submissions now", () => {
     const page = doc("leaderboard/index.html");
+    expect(page.querySelectorAll("#rate-karma")).toHaveLength(1);
     expect(page.querySelector('a[href="/leaderboard/rate/"]')).not.toBeNull();
+    expect(doc("sponsor-leaderboard/index.html").querySelectorAll("#rate-karma")).toHaveLength(1);
     expect(page.querySelector('a[href="/connect/#ascendus"]')).not.toBeNull();
     expect(page.body.textContent).toContain("Startup Fan Favorites (7 Criteria)");
     expect(page.body.textContent).toContain("m = 10");
