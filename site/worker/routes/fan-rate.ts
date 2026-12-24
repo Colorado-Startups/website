@@ -1,7 +1,6 @@
-// POST /api/fan-rate: verified community members submit ratings in one step
-// and complete Leaderbeard's matching Karma Quest. Anonymous or unverified
-// voters keep the single-use email confirmation token flow. Only a salted hash
-// of the email address enters D1 rating tables.
+// POST /api/fan-rate: verified community members upsert ratings directly and
+// complete the matching Leaderbeard karma quest; anonymous or unverified voters
+// confirm via a single-use email token. Only a salted hash of the email enters D1.
 
 import type { FanRatingTargetType } from "@cs/shared";
 
@@ -15,9 +14,9 @@ import {
 import {
   checkSameOriginCsrf,
   normalizeEmail,
+  type QuestId,
   readSessionMember,
   sha256Hex,
-  type QuestId,
 } from "../lib/auth";
 import { formIntake, json, redirect, turnstileError } from "../lib/forms";
 import { sendTransactionalEmail } from "../lib/notify";
@@ -63,60 +62,11 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
 
   const sessionMember = await readSessionMember(env.DB, request);
   const verifiedMember = sessionMember && sessionMember.email_verified_at !== null ? sessionMember : null;
-
-  if (verifiedMember) {
-    if (!checkSameOriginCsrf(request)) {
-      return json({ error: "forbidden" }, 403);
-    }
-    const parsed = parseFanRatingForm(form, { requireEmail: false });
-    if (!parsed.ok) {
-      console.log(`fan-rate: invalid fields ${parsed.fields.join(",")}`);
-      return redirect(url, returnTo, "invalid");
-    }
-    const botCheck = await turnstileError(form, request, env);
-    if (botCheck) return redirect(url, returnTo, botCheck);
-    if (!env.ANON_ID_SALT) return redirect(url, returnTo, "unavailable");
-
-    const { submission, weightedScore } = parsed.data;
-    const verifiedEmail = normalizeEmail(verifiedMember.email);
-    const raterHash = await sha256Hex(`${env.ANON_ID_SALT}:${verifiedEmail}`);
-    const nowIso = new Date().toISOString();
-    const questId = KARMA_QUEST_BY_TARGET[submission.target_type];
-
-    try {
-      await env.DB.batch([
-        env.DB.prepare(
-          `INSERT INTO fan_ratings
-           (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(edition, target_type, target_id, rater_hash)
-           DO UPDATE SET scores_json=excluded.scores_json, weighted_score=excluded.weighted_score,
-             note=excluded.note, updated_at=excluded.updated_at`,
-        ).bind(
-          nowIso,
-          nowIso,
-          FAN_RATINGS_EDITION,
-          submission.target_type,
-          submission.target_id,
-          raterHash,
-          JSON.stringify(submission.ratings),
-          weightedScore,
-          submission.comment ?? null,
-        ),
-        env.DB.prepare(
-          `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
-           VALUES (?, ?, ?)`,
-        ).bind(verifiedMember.id, questId, nowIso),
-      ]);
-    } catch (err) {
-      console.error("fan-rate: verified insert failed:", err instanceof Error ? err.message : err);
-      return redirect(url, returnTo, "delivery");
-    }
-
-    return redirect(url, thanksPath(submission.target_type));
+  if (verifiedMember && !checkSameOriginCsrf(request)) {
+    return json({ error: "forbidden" }, 403);
   }
 
-  const parsed = parseFanRatingForm(form);
+  const parsed = parseFanRatingForm(form, { requireEmail: verifiedMember === null });
   if (!parsed.ok) {
     console.log(`fan-rate: invalid fields ${parsed.fields.join(",")}`);
     return redirect(url, returnTo, "invalid");
@@ -126,10 +76,38 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
   if (!env.ANON_ID_SALT) return redirect(url, returnTo, "unavailable");
 
   const { submission, raterEmail, weightedScore } = parsed.data;
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  if (verifiedMember) {
+    const raterHash = await sha256Hex(`${env.ANON_ID_SALT}:${normalizeEmail(verifiedMember.email)}`);
+    const scoresJson = JSON.stringify(submission.ratings);
+    const note = submission.comment ?? null;
+    const questId = KARMA_QUEST_BY_TARGET[submission.target_type];
+    try {
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO fan_ratings
+           (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(edition, target_type, target_id, rater_hash)
+           DO UPDATE SET scores_json=excluded.scores_json, weighted_score=excluded.weighted_score,
+             note=excluded.note, updated_at=excluded.updated_at`,
+        ).bind(nowIso, nowIso, FAN_RATINGS_EDITION, submission.target_type, submission.target_id, raterHash, scoresJson, weightedScore, note),
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)",
+        ).bind(verifiedMember.id, questId, nowIso),
+      ]);
+    } catch (err) {
+      console.error("fan-rate: verified insert failed:", err instanceof Error ? err.message : err);
+      return redirect(url, returnTo, "delivery");
+    }
+    return redirect(url, thanksPath(submission.target_type));
+  }
+
   const rawToken = randomToken();
   const tokenHash = await sha256Hex(rawToken);
   const raterHash = await sha256Hex(`${env.ANON_ID_SALT}:${raterEmail}`);
-  const now = new Date();
   const expires = new Date(now.getTime() + FAN_RATING_TOKEN_HOURS * 3_600_000);
   const payload = JSON.stringify({
     scores: submission.ratings,
@@ -143,7 +121,7 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
        (token_hash, created_at, expires_at, edition, target_type, target_id, rater_hash, payload)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-      .bind(tokenHash, now.toISOString(), expires.toISOString(), FAN_RATINGS_EDITION, submission.target_type, submission.target_id, raterHash, payload)
+      .bind(tokenHash, nowIso, expires.toISOString(), FAN_RATINGS_EDITION, submission.target_type, submission.target_id, raterHash, payload)
       .run();
   } catch (err) {
     console.error("fan-rate: insert failed:", err instanceof Error ? err.message : err);

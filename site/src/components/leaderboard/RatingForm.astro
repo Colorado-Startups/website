@@ -47,20 +47,31 @@ const errors = {
     <label for="rate-note">Note (optional)</label>
     <textarea id="rate-note" name={F.note} rows="3" maxlength="500"></textarea>
   </div>
-  <div class="notice panel rating-fast-path" data-verified-rater-banner role="status" hidden></div>
   <div class="field" data-rater-email-field>
     <label for="rate-email">Your email for the one-time verification link</label>
-    <input id="rate-email" name={F.raterEmail} type="email" required autocomplete="email" />
-    <span class="hint">Your email sends the verification link, then only a salted hash is stored. Colorado Startups never stores the raw email in the ratings tables.</span>
+    <input
+      id="rate-email"
+      name={F.raterEmail}
+      type="email"
+      required
+      autocomplete="email"
+      autocorrect="off"
+      autocapitalize="none"
+      spellcheck="false"
+      aria-describedby="rate-email-hint"
+    />
+    <span class="hint" id="rate-email-hint">Your email sends the verification link, then only a salted hash is stored. Colorado Startups never stores the raw email in the ratings tables.</span>
   </div>
+  <p class="verified-banner" role="status" data-verified-rater hidden>
+    Signed in as a verified community member. Your rating will count right away with no extra verification email.
+  </p>
   <Turnstile action="fan-rate" />
-  <button class="btn btn--gold" type="submit" data-rate-submit>Send verification email</button>
+  <button class="btn btn--gold" type="submit" data-rating-submit>Send verification email</button>
 </form>
 
 <script>
   import { showErrorMessage, stampLoadTime } from "../forms/form-status";
-  import { hasLoggedInCookie } from "../ui/header/account-slot";
-
+  import { initRatingFormAuth } from "./rating-form.client";
   stampLoadTime(document);
   for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
   const params = new URLSearchParams(location.search);
@@ -72,39 +83,7 @@ const errors = {
     }
   }
   showErrorMessage(document, params.get("error"));
-
-  if (hasLoggedInCookie()) {
-    void fetch("/api/auth/me", { credentials: "same-origin", headers: { Accept: "application/json" } })
-      .then(async (res) => {
-        if (!res.ok) return;
-        const data = (await res.json()) as { member?: { email_verified?: boolean } };
-        const banner = document.querySelector("[data-verified-rater-banner]");
-        const emailField = document.querySelector("[data-rater-email-field]");
-        const emailInput = document.getElementById("rate-email");
-        const submitBtn = document.querySelector("[data-rate-submit]");
-        if (!(banner instanceof HTMLElement)) return;
-
-        if (data.member?.email_verified === true) {
-          banner.textContent =
-            "Signed in with a verified community account. Your rating submits in one step with no extra email link, and only a salted hash is stored in the ratings tables.";
-          banner.hidden = false;
-          if (emailField instanceof HTMLElement) emailField.hidden = true;
-          if (emailInput instanceof HTMLInputElement) emailInput.required = false;
-          if (submitBtn instanceof HTMLButtonElement) submitBtn.textContent = "Submit verified rating";
-        } else if (data.member && data.member.email_verified === false) {
-          const prefix = document.createTextNode("Verify your email on ");
-          const link = document.createElement("a");
-          link.href = "/account/";
-          link.textContent = "your account page";
-          const suffix = document.createTextNode(" to submit ratings in one step without confirmation emails.");
-          banner.replaceChildren(prefix, link, suffix);
-          banner.hidden = false;
-        }
-      })
-      .catch(() => {
-        // Keep the standard anonymous email verification flow on transient errors.
-      });
-  }
+  void initRatingFormAuth(document);
 </script>
 
 <style>
@@ -118,8 +97,8 @@ const errors = {
   .scores input { width: 1.1rem; height: 1.1rem; }
   .field { display: grid; gap: var(--s-1); }
   .field input, .field select, .field textarea { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); }
+  .field[hidden], .verified-banner[hidden] { display: none; }
+  .verified-banner { margin: 0; padding: var(--s-3); border: var(--line-hair) solid var(--c-border); border-left: var(--size-ledge) solid var(--c-accent); border-radius: var(--r-chisel); background: var(--c-surface-2); font-weight: 700; }
   .hint { color: var(--c-text-dim); font-size: var(--t-step--1); }
-  .rating-fast-path { margin: 0; font-size: var(--t-step--1); }
-  .rating-fast-path[hidden] { display: none; }
   .hp { position: absolute; left: -100vw; }
 </style>

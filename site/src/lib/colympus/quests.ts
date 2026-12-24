@@ -1,6 +1,9 @@
-// Colympus character quest guides for the 10 main hub pages.
+// Colympus character quest guides for hub and community pages.
 // External company, investor, sponsor, and mentor marks stay clean; every
 // character is disclosed as an AI agent in Colympus.
+import { WAYS_IN } from "@cs/shared";
+
+import type { NpcPropId } from "../../components/colympus/npc-props";
 import { TEAMMATES, teammatePortrait, type Teammate, type TeammatePortrait } from "./colympus";
 
 export type HubQuestId =
@@ -11,8 +14,11 @@ export type HubQuestId =
   | "sponsors"
   | "mentors"
   | "ecosystem-canvas"
+  | "perks"
   | "event-calendar"
   | "contributors"
+  | "linkedin-group"
+  | "mcp"
   | "founders";
 
 export interface HubQuest {
@@ -28,6 +34,7 @@ export interface HubQuest {
   ctaLabel: string;
   ctaHref: string;
   model3d?: string;
+  prop?: NpcPropId;
   modelYaw?: number;
   cameraLookY?: number;
   cameraZoom?: number;
@@ -47,6 +54,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Open Colympus",
     ctaHref: "/colympus/",
     model3d: "/art/quests/gameia.glb",
+    prop: "prism",
   },
   regions: {
     hub: "regions",
@@ -61,6 +69,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Webseidon in Colympus",
     ctaHref: "/webseidon-app/",
     model3d: "/art/quests/webseidon.glb",
+    prop: "trident",
   },
   startups: {
     hub: "startups",
@@ -75,6 +84,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Leaderbeard in Colympus",
     ctaHref: "/leaderbeard-app/",
     model3d: "/art/quests/leaderbeard.glb",
+    prop: "spyglass",
   },
   investors: {
     hub: "investors",
@@ -89,6 +99,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Leaderbeard in Colympus",
     ctaHref: "/leaderbeard-app/",
     model3d: "/art/quests/leaderbeard.glb",
+    prop: "spyglass",
   },
   sponsors: {
     hub: "sponsors",
@@ -103,6 +114,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Linken in Colympus",
     ctaHref: "/linken-app/",
     model3d: "/art/characters/linken-ocarina.glb",
+    prop: "ocarina",
     modelYaw: 0.08,
     cameraLookY: 0.72,
     cameraZoom: 0.98,
@@ -120,6 +132,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Assistwen in Colympus",
     ctaHref: "/assistwen-app/",
     model3d: "/art/quests/assistwen.glb",
+    prop: "ledger",
   },
   "ecosystem-canvas": {
     hub: "ecosystem-canvas",
@@ -134,6 +147,24 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Resourzeus in Colympus",
     ctaHref: "/resourzeus-app/",
     model3d: "/art/quests/resourzeus.glb",
+    prop: "scroll",
+  },
+  perks: {
+    hub: "perks",
+    route: "/perks/",
+    teammateSlug: "perkules",
+    badge: "Perks Quest",
+    questTitle: "Perkules's Startup Perks Quest",
+    promptLine: "Claim verified cloud, GPU, and AI credits.",
+    questLine: "Compare verified Colorado startup perks and credits with eligibility traps called out before you apply.",
+    whyDoIt: "Extend your startup runway with trap-checked cloud, AI inference, and dev-tool credits from first-party sources.",
+    reward: "$2.4M+ Verified Perks",
+    ctaLabel: "Meet Perkules in Colympus",
+    ctaHref: "/perkules-app/",
+    model3d: "/art/quests/perkules.glb",
+    prop: "coin",
+    cameraLookY: 0.78,
+    cameraZoom: 0.96,
   },
   "event-calendar": {
     hub: "event-calendar",
@@ -148,6 +179,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Calendriel in Colympus",
     ctaHref: "/calendriel-app/",
     model3d: "/art/quests/calendriel.glb",
+    prop: "astrolabe",
   },
   contributors: {
     hub: "contributors",
@@ -162,6 +194,40 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Leaderbeard in Colympus",
     ctaHref: "/leaderbeard-app/",
     model3d: "/art/quests/leaderbeard.glb",
+    prop: "spyglass",
+  },
+  "linkedin-group": {
+    hub: "linkedin-group",
+    route: WAYS_IN["linkedin-group"],
+    teammateSlug: "linken",
+    badge: "Community Quest",
+    questTitle: "Linken's LinkedIn Group Quest",
+    promptLine: "Connect with Colorado founders on LinkedIn.",
+    questLine: "Join the Colorado Startups LinkedIn Group to share milestones, ask peers for introductions, and stay in the loop.",
+    whyDoIt: "Build real relationships with founders and operators across all seven Colorado regions where you already post updates.",
+    reward: "Colorado Founder Network",
+    ctaLabel: "Join the LinkedIn Group",
+    ctaHref: WAYS_IN["linkedin-group"],
+    model3d: "/art/characters/linken-ocarina.glb",
+    prop: "ocarina",
+    modelYaw: 0.08,
+    cameraLookY: 0.72,
+    cameraZoom: 0.98,
+  },
+  mcp: {
+    hub: "mcp",
+    route: "/connect/",
+    teammateSlug: "gameia",
+    badge: "AI Setup Quest",
+    questTitle: "Gameia's Connect Your AI Quest",
+    promptLine: "Connect your favorite AI app via MCP.",
+    questLine: "Add the keyless Colorado Startups MCP endpoint to Hermes, OpenCode, Devin, Antigravity, or Claude Code.",
+    whyDoIt: "Query live Colorado resources, events, perks, and leaderboards directly inside the AI tools you already use.",
+    reward: "Keyless Colorado MCP",
+    ctaLabel: "Connect Your AI",
+    ctaHref: "/connect/",
+    model3d: "/art/quests/gameia.glb",
+    prop: "prism",
   },
   founders: {
     hub: "founders",
@@ -176,6 +242,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     ctaLabel: "Meet Guildalf in Colympus",
     ctaHref: "/guildalf-app/",
     model3d: "/art/quests/guildalf.glb",
+    prop: "staff",
   },
 };
 
