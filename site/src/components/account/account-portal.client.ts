@@ -1,4 +1,4 @@
-// Client controller for the 6-tab /account/ portal.
+// Client controller for the 7-tab /account/ portal.
 // Gated strictly on cs_logged_in=1 (unless redeeming a one-time ?verify=,
 // ?magic=, or ?reset= email link), so anonymous visitors trigger 0 Worker calls.
 // Zero zod/three imports; uses instanceof narrowing for clean astro check.
@@ -90,6 +90,62 @@ interface ActivityPayload {
   }>;
 }
 
+interface CertQuestion {
+  id: string;
+  pillar: string;
+  prompt: string;
+  options: Array<{ id: string; label: string }>;
+}
+
+interface CertPayload {
+  cert_version: string;
+  email_verified: boolean;
+  certified: boolean;
+  certification: {
+    cert_version: string;
+    score: number;
+    passed: boolean;
+    attested_at: string;
+  } | null;
+  questions: CertQuestion[];
+}
+
+interface ProfileClaimEntry {
+  id: string;
+  directory_type: string;
+  entity_kind: string;
+  target_id: string | null;
+  display_name: string;
+  website_url: string | null;
+  linkedin_url: string | null;
+  role_title: string;
+  status: string;
+  verification_method: string;
+  cert_version: string;
+  attested_at: string;
+  verified_at: string | null;
+  dispute_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface ClaimEditEntry {
+  id: string;
+  claim_id: string;
+  payload: Record<string, unknown> | null;
+  status: string;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+interface ClaimsPayload {
+  cert_version: string;
+  email_verified: boolean;
+  certified: boolean;
+  claims: ProfileClaimEntry[];
+  edit_requests: ClaimEditEntry[];
+}
+
 interface McpClientSpec {
   id: string;
   group: string;
@@ -122,7 +178,10 @@ const ERROR_TEXT: Record<string, string> = {
   invalid_credentials: "Current password did not match.",
   invalid_token: "This link is invalid, expired, or has already been used.",
   conflict: "That email address is already registered to another account.",
-  verification_required: "Verify your email address on Account Settings before re-opting in.",
+  verification_required: "Verify your email address before continuing.",
+  certification_required: "Pass the 5-question Steward Certification above before submitting a claim.",
+  linkedin_required: "Enter a valid https://linkedin.com profile URL for Tier 2 manual review.",
+  claim_not_verified: "Only verified claims can submit edit requests.",
   "rate-limit": "Too many requests right now. Wait a minute and try again.",
   unavailable: "This action is temporarily unavailable. Try again shortly.",
   forbidden: "This request could not be verified. Reload the page and try again.",
@@ -620,14 +679,256 @@ export function initAccountPortal(): void {
     listWrap.replaceChildren(ul);
   };
 
+  const applyClaimsUi = (certData: CertPayload | null, claimsData: ClaimsPayload | null) => {
+    const emailVerified = claimsData?.email_verified ?? certData?.email_verified ?? false;
+    const certified = claimsData?.certified ?? certData?.certified ?? false;
+
+    const emailBadge = asHtml(root.querySelector("[data-claims-email-badge]"));
+    if (emailBadge) {
+      emailBadge.textContent = emailVerified ? "Email verified" : "Email unverified";
+      emailBadge.className = emailVerified ? "hall-badge hall-badge--pine" : "hall-badge hall-badge--gold";
+    }
+    const certBadge = asHtml(root.querySelector("[data-claims-cert-badge]"));
+    if (certBadge) {
+      certBadge.textContent = certified ? "Steward Certified" : "Certification required";
+      certBadge.className = certified ? "hall-badge hall-badge--pine" : "hall-badge";
+    }
+
+    const certComplete = asHtml(root.querySelector("[data-cert-complete]"));
+    const certFormEl = root.querySelector("[data-form='steward-cert']");
+    const certForm = certFormEl instanceof HTMLFormElement ? certFormEl : null;
+    const certVersionEl = asHtml(root.querySelector("[data-cert-version]"));
+    const certScoreEl = asHtml(root.querySelector("[data-cert-score]"));
+    const certDateEl = asHtml(root.querySelector("[data-cert-date]"));
+    const certQuestionsWrap = asHtml(root.querySelector("[data-cert-questions]"));
+    const certGateNote = asHtml(root.querySelector("[data-claim-gate-note]"));
+    const certSubmitBtn = asButton(root.querySelector("[data-cert-submit]"));
+    const claimSubmitBtn = asButton(root.querySelector("[data-claim-submit]"));
+    if (certSubmitBtn) {
+      certSubmitBtn.disabled = !emailVerified;
+    }
+
+    if (certified && certData?.certification) {
+      if (certComplete) certComplete.hidden = false;
+      if (certForm) certForm.hidden = true;
+      if (certVersionEl) certVersionEl.textContent = certData.certification.cert_version;
+      if (certScoreEl) certScoreEl.textContent = `${certData.certification.score}/5`;
+      if (certDateEl) certDateEl.textContent = formatDate(certData.certification.attested_at);
+    } else if (certData) {
+      if (certComplete) certComplete.hidden = true;
+      if (certForm) {
+        certForm.hidden = false;
+        certForm.dataset.certVersion = certData.cert_version;
+      }
+      if (certQuestionsWrap && certQuestionsWrap.childElementCount === 0) {
+        const frag = document.createDocumentFragment();
+        certData.questions.forEach((q, idx) => {
+          const fieldset = document.createElement("fieldset");
+          fieldset.className = "acct-cert-q";
+          const legend = document.createElement("legend");
+          legend.textContent = `${idx + 1}. ${q.pillar}: ${q.prompt}`;
+          fieldset.appendChild(legend);
+          for (const opt of q.options) {
+            const label = document.createElement("label");
+            label.className = "check";
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = `q_${q.id}`;
+            radio.value = opt.id;
+            radio.required = true;
+            const span = document.createElement("span");
+            span.textContent = opt.label;
+            label.appendChild(radio);
+            label.appendChild(span);
+            fieldset.appendChild(label);
+          }
+          frag.appendChild(fieldset);
+        });
+        certQuestionsWrap.replaceChildren(frag);
+      }
+    }
+
+    if (certGateNote) {
+      if (!emailVerified) {
+        certGateNote.textContent = "Verify your email address on Account Settings before claiming a profile.";
+      } else if (!certified) {
+        certGateNote.textContent = "Pass Step 1 (Steward Certification) above to unlock profile claiming.";
+      } else {
+        certGateNote.textContent = "You are Steward Certified. Claims are matched against verified work domains or sent for Tier 2 manual review.";
+      }
+    }
+    if (claimSubmitBtn) {
+      claimSubmitBtn.disabled = !(emailVerified && certified);
+    }
+
+    const claimsListWrap = asHtml(root.querySelector("[data-claims-list]"));
+    const claims = claimsData?.claims ?? [];
+    if (claimsListWrap) {
+      if (claims.length === 0) {
+        renderEmpty(claimsListWrap, "No profile claims submitted yet.");
+      } else {
+        const wrap = document.createElement("div");
+        wrap.className = "acct-list";
+        for (const c of claims) {
+          const card = document.createElement("article");
+          card.className = "acct-claim-card";
+
+          const head = document.createElement("div");
+          head.className = "acct-claim-head";
+          const title = document.createElement("strong");
+          title.textContent = `${c.display_name} (${c.directory_type})`;
+          const badge = document.createElement("span");
+          badge.className =
+            c.status === "verified"
+              ? "hall-badge hall-badge--pine"
+              : c.status === "disputed" || c.status === "pending"
+                ? "hall-badge hall-badge--gold"
+                : "hall-badge";
+          badge.textContent = c.status;
+          head.appendChild(title);
+          head.appendChild(badge);
+          card.appendChild(head);
+
+          const meta = document.createElement("span");
+          meta.className = "meta";
+          const targetPart = c.target_id && c.directory_type !== "startuper" ? `Target: ${c.target_id} · ` : "";
+          meta.textContent = `${c.entity_kind} · ${targetPart}Role: ${c.role_title} · Method: ${c.verification_method.replaceAll("_", " ")} · Updated ${formatDate(c.updated_at)}`;
+          card.appendChild(meta);
+
+          if (c.status !== "revoked") {
+            const actions = document.createElement("div");
+            actions.className = "btn-row";
+
+            let editForm: HTMLFormElement | null = null;
+            if (c.status === "verified") {
+              const editToggle = document.createElement("button");
+              editToggle.type = "button";
+              editToggle.className = "btn btn--stone";
+              editToggle.textContent = "Request edit";
+              actions.appendChild(editToggle);
+
+              editForm = document.createElement("form");
+              editForm.className = "acct-claim-edit-form";
+              editForm.hidden = true;
+              const descField = document.createElement("textarea");
+              descField.name = "description";
+              descField.rows = 2;
+              descField.maxLength = 220;
+              descField.placeholder = "Updated short description (max 220 chars)";
+              const noteField = document.createElement("input");
+              noteField.type = "text";
+              noteField.name = "note";
+              noteField.maxLength = 500;
+              noteField.placeholder = "First-party source or note for maintainers";
+              const submitEdit = document.createElement("button");
+              submitEdit.type = "submit";
+              submitEdit.className = "btn btn--gold";
+              submitEdit.textContent = "Send edit request";
+              editForm.appendChild(descField);
+              editForm.appendChild(noteField);
+              editForm.appendChild(submitEdit);
+
+              editToggle.addEventListener("click", () => {
+                if (editForm) editForm.hidden = !editForm.hidden;
+              });
+              editForm.addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                const claimsStatusEl = asHtml(root.querySelector("[data-claims-status]"));
+                const fd = new FormData(editForm!);
+                const description = String(fd.get("description") ?? "").trim();
+                const note = String(fd.get("note") ?? "").trim();
+                if (!description && !note) {
+                  showFeedback(claimsStatusEl, "Enter a description update or note before submitting.", "error");
+                  return;
+                }
+                const payload: Record<string, string> = {};
+                if (description) payload.description = description;
+                if (note) payload.note = note;
+                const res = await apiJson<{ ok: boolean }>("/api/claims", {
+                  method: "PATCH",
+                  body: JSON.stringify({ action: "request_edit", claim_id: c.id, payload }),
+                });
+                if (!res.ok) {
+                  showFeedback(claimsStatusEl, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
+                  return;
+                }
+                showFeedback(claimsStatusEl, "Edit request submitted for review.", "ok");
+                await refreshClaimsTab();
+              });
+            }
+
+            const unclaimBtn = document.createElement("button");
+            unclaimBtn.type = "button";
+            unclaimBtn.className = "btn btn--quiet";
+            unclaimBtn.textContent = "Unclaim";
+            unclaimBtn.addEventListener("click", async () => {
+              const claimsStatusEl = asHtml(root.querySelector("[data-claims-status]"));
+              unclaimBtn.disabled = true;
+              const res = await apiJson<{ ok: boolean }>("/api/claims", {
+                method: "PATCH",
+                body: JSON.stringify({ action: "unclaim", claim_id: c.id }),
+              });
+              if (!res.ok) {
+                unclaimBtn.disabled = false;
+                showFeedback(claimsStatusEl, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
+                return;
+              }
+              showFeedback(claimsStatusEl, "Profile unclaimed.", "ok");
+              await refreshClaimsTab();
+            });
+            actions.appendChild(unclaimBtn);
+            card.appendChild(actions);
+            if (editForm) card.appendChild(editForm);
+          }
+
+          wrap.appendChild(card);
+        }
+        claimsListWrap.replaceChildren(wrap);
+      }
+    }
+
+    const editsWrap = asHtml(root.querySelector("[data-claim-edits-list]"));
+    const edits = claimsData?.edit_requests ?? [];
+    if (editsWrap) {
+      if (edits.length === 0) {
+        renderEmpty(editsWrap, "No edit requests yet.");
+      } else {
+        const ul = document.createElement("ul");
+        ul.className = "acct-list";
+        for (const e of edits) {
+          const li = document.createElement("li");
+          const strong = document.createElement("strong");
+          strong.textContent = `Edit ${e.id.slice(0, 8)} · ${e.status}`;
+          const meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = `Submitted ${formatDate(e.created_at)}`;
+          li.appendChild(strong);
+          li.appendChild(meta);
+          ul.appendChild(li);
+        }
+        editsWrap.replaceChildren(ul);
+      }
+    }
+  };
+
+  const refreshClaimsTab = async () => {
+    const [certRes, claimsRes] = await Promise.all([
+      apiJson<CertPayload>("/api/claims/certification"),
+      apiJson<ClaimsPayload>("/api/claims"),
+    ]);
+    applyClaimsUi(certRes.ok ? certRes.data : null, claimsRes.ok ? claimsRes.data : null);
+  };
+
   const hydrateAllTabs = async () => {
-    const [settingsRes, prefsRes, profileRes, questsRes, activityRes, sessionsRes] = await Promise.all([
+    const [settingsRes, prefsRes, profileRes, questsRes, activityRes, sessionsRes, certRes, claimsRes] = await Promise.all([
       apiJson<{ settings: SettingsPayload }>("/api/account/settings"),
       apiJson<{ preferences: PreferencesPayload }>("/api/account/preferences"),
       apiJson<{ profile: Partial<SafeMember> }>("/api/account/profile"),
       apiJson<{ quests: QuestEntry[] }>("/api/quests/list"),
       apiJson<{ activity: ActivityPayload }>("/api/account/activity"),
       apiJson<{ sessions: SessionEntry[] }>("/api/account/sessions"),
+      apiJson<CertPayload>("/api/claims/certification"),
+      apiJson<ClaimsPayload>("/api/claims"),
     ]);
 
     if (settingsRes.ok && settingsRes.data.settings) applySettingsUi(settingsRes.data.settings);
@@ -636,6 +937,7 @@ export function initAccountPortal(): void {
     if (questsRes.ok && Array.isArray(questsRes.data.quests)) applyQuestsUi(questsRes.data.quests);
     if (activityRes.ok && activityRes.data.activity) applyActivityUi(activityRes.data.activity);
     if (sessionsRes.ok && Array.isArray(sessionsRes.data.sessions)) applySessionsUi(sessionsRes.data.sessions);
+    applyClaimsUi(certRes.ok ? certRes.data : null, claimsRes.ok ? claimsRes.data : null);
   };
 
   const revealPortal = async (member: SafeMember) => {
@@ -1025,6 +1327,155 @@ export function initAccountPortal(): void {
     clearLoggedInCookie();
     window.location.assign("/login/?deleted=1");
   });
+
+  // Wire Tab 7: Steward Certification, Claim creation, and ?claim=&target= pre-fill.
+  const claimDirSelect = asSelect(document.getElementById("claim-directory-type"));
+  const claimKindSelect = asSelect(document.getElementById("claim-entity-kind"));
+  const claimTargetWrap = asHtml(root.querySelector("[data-claim-target-wrap]"));
+  const claimTargetInput = asInput(document.getElementById("claim-target-id"));
+  const syncClaimFormFields = () => {
+    const dir = claimDirSelect?.value ?? "startuper";
+    const isStartuper = dir === "startuper";
+    if (claimTargetWrap) claimTargetWrap.hidden = isStartuper;
+    if (claimTargetInput) claimTargetInput.disabled = isStartuper;
+    if (isStartuper && claimKindSelect) {
+      claimKindSelect.value = "individual";
+    } else if (!isStartuper && claimKindSelect && claimKindSelect.value === "individual" && dir === "economic-development") {
+      claimKindSelect.value = "organization";
+    } else if (!isStartuper && claimKindSelect && claimKindSelect.value === "individual" && (dir === "startup" || dir === "sponsor")) {
+      claimKindSelect.value = "organization";
+    }
+  };
+  claimDirSelect?.addEventListener("change", syncClaimFormFields);
+  const initialParams = new URLSearchParams(window.location.search);
+  const prefillClaim = initialParams.get("claim");
+  const prefillTarget = initialParams.get("target");
+  if (prefillClaim && claimDirSelect && [...claimDirSelect.options].some((o) => o.value === prefillClaim)) {
+    claimDirSelect.value = prefillClaim;
+    if (claimTargetInput && prefillTarget && prefillClaim !== "startuper") {
+      claimTargetInput.value = prefillTarget;
+    }
+    if (prefillClaim === "startuper" && claimKindSelect) {
+      claimKindSelect.value = "individual";
+    }
+    tabsCtrl?.selectTab("claims", { focus: false, updateHash: false });
+  }
+  syncClaimFormFields();
+
+  const certFormNode = root.querySelector("[data-form='steward-cert']");
+  const certStatusEl = asHtml(root.querySelector("[data-cert-status]"));
+  if (certFormNode instanceof HTMLFormElement) {
+    certFormNode.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(certFormNode);
+      const answers: Record<string, string> = {};
+      for (const [k, v] of fd.entries()) {
+        if (k.startsWith("q_")) answers[k.slice(2)] = String(v);
+      }
+      const res = await apiJson<{
+        ok: boolean;
+        passed?: boolean;
+        score?: number;
+        total?: number;
+        explanations?: Array<{ pillar: string; explanation: string }>;
+      }>("/api/claims/certification", {
+        method: "POST",
+        body: JSON.stringify({
+          cert_version: certFormNode.dataset.certVersion ?? "2026-12-24",
+          answers,
+          attested: true,
+        }),
+      });
+      if (!res.ok) {
+        showFeedback(certStatusEl, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
+        return;
+      }
+      if (!res.data.passed) {
+        const missedText = (res.data.explanations ?? []).map((e) => `${e.pillar}: ${e.explanation}`).join(" ");
+        showFeedback(
+          certStatusEl,
+          `Score ${res.data.score ?? 0}/${res.data.total ?? 5}. Pass all 5 to unlock claiming. ${missedText}`,
+          "error",
+        );
+        return;
+      }
+      showFeedback(certStatusEl, "Steward Certification passed (5/5)! You can now submit a claim below.", "ok");
+      await refreshClaimsTab();
+      const questsRes = await apiJson<{ quests: QuestEntry[] }>("/api/quests/list");
+      if (questsRes.ok && Array.isArray(questsRes.data.quests)) applyQuestsUi(questsRes.data.quests);
+    });
+  }
+
+  const claimCreateForm = root.querySelector("[data-form='claim-create']");
+  const claimsStatusEl = asHtml(root.querySelector("[data-claims-status]"));
+  if (claimCreateForm instanceof HTMLFormElement) {
+    const submitBtn = asButton(claimCreateForm.querySelector("[data-claim-submit]"));
+    let claimSubmitting = false;
+    claimCreateForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (claimSubmitting) return;
+      const fd = new FormData(claimCreateForm);
+      const directoryType = String(fd.get("directory_type") ?? "startuper");
+      const rawWebsite = String(fd.get("website_url") ?? "").trim();
+      const rawLinkedin = String(fd.get("linkedin_url") ?? "").trim();
+      const websiteNorm = rawWebsite ? normalizeWebsiteUrl(rawWebsite) : null;
+      const linkedinNorm = rawLinkedin ? normalizeLinkedInUrl(rawLinkedin) : null;
+
+      if (rawWebsite && !websiteNorm) {
+        showFeedback(claimsStatusEl, "Enter a valid http(s) website URL or leave it blank.", "error");
+        return;
+      }
+      if (rawLinkedin && !linkedinNorm) {
+        showFeedback(claimsStatusEl, "Enter a valid https://linkedin.com profile URL or leave it blank.", "error");
+        return;
+      }
+
+      const targetId = directoryType === "startuper" ? null : String(fd.get("target_id") ?? "").trim() || null;
+      const disputeReason = String(fd.get("dispute_reason") ?? "").trim() || null;
+
+      claimSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await apiJson<{ ok: boolean; status?: string }>("/api/claims", {
+          method: "POST",
+          body: JSON.stringify({
+            directory_type: directoryType,
+            entity_kind: String(fd.get("entity_kind") ?? "organization"),
+            target_id: targetId,
+            display_name: String(fd.get("display_name") ?? "").trim(),
+            role_title: String(fd.get("role_title") ?? "").trim(),
+            website_url: websiteNorm,
+            linkedin_url: linkedinNorm,
+            dispute_reason: disputeReason,
+            attested: true,
+          }),
+        });
+        if (!res.ok) {
+          const msg =
+            res.data.error === "conflict"
+              ? "You already have an active claim for this profile, or another conflicting claim exists."
+              : (ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable);
+          showFeedback(claimsStatusEl, msg, "error");
+          return;
+        }
+        claimCreateForm.reset();
+        syncClaimFormFields();
+        const statusMsg =
+          res.data.status === "verified"
+            ? "Claim verified immediately! Your Steward badge is now active."
+            : res.data.status === "disputed"
+              ? "Competing claim recorded as disputed without overwriting the existing steward."
+              : "Claim submitted for Tier 2 manual review.";
+        showFeedback(claimsStatusEl, statusMsg, "ok");
+        await refreshClaimsTab();
+        const questsRes = await apiJson<{ quests: QuestEntry[] }>("/api/quests/list");
+        if (questsRes.ok && Array.isArray(questsRes.data.quests)) applyQuestsUi(questsRes.data.quests);
+      } finally {
+        claimSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
 
   // Handle one-time email token query params (?verify=, ?magic=, ?reset=, ?new_email=, ?sig=).
   const params = new URLSearchParams(window.location.search);

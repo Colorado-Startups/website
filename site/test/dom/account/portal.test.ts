@@ -19,7 +19,7 @@ describe("/login/ and /account/ built pages", () => {
     }
   });
 
-  it("renders all 6 accessible tabs and panels on /account/ with private shell hidden by default", async () => {
+  it("renders all 7 accessible tabs and panels on /account/ with private shell hidden by default", async () => {
     const doc = parse(readDist("account/index.html"));
     const shell = doc.querySelector("[data-account-shell]");
     const guest = doc.querySelector("[data-account-guest]");
@@ -28,8 +28,8 @@ describe("/login/ and /account/ built pages", () => {
 
     const tabs = [...doc.querySelectorAll('[role="tab"]')];
     const panels = [...doc.querySelectorAll('[role="tabpanel"]')];
-    expect(tabs).toHaveLength(6);
-    expect(panels).toHaveLength(6);
+    expect(tabs).toHaveLength(7);
+    expect(panels).toHaveLength(7);
     expect(tabs.map((t) => t.getAttribute("data-tab"))).toEqual([
       "settings",
       "preferences",
@@ -37,6 +37,7 @@ describe("/login/ and /account/ built pages", () => {
       "profile",
       "karma",
       "privacy",
+      "claims",
     ]);
     for (const p of panels) {
       const labelId = p.getAttribute("aria-labelledby");

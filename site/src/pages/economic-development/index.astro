@@ -13,6 +13,7 @@ import {
   INVESTOR_RATING_MIN_PUBLIC,
 } from "@cs/shared";
 
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
 import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
@@ -82,7 +83,7 @@ const jsonLd = {
         </p>
         <p class="btn-row">
           <a class="btn btn--gold" href="/economic-development/nominate/">Submit Past-Year Impact</a>
-          <a class="btn btn--stone" href="/account/#claims">Claim Your Org Profile</a>
+          <ClaimProfileCta directoryType="economic-development" label="Claim Your Org Profile" />
         </p>
       </div>
       <p class="btn-row" id="rate-karma">
@@ -126,7 +127,7 @@ const jsonLd = {
                 <td>{org.focus_areas.map(labelFor).join(", ")}</td>
                 <td class="dir-actions">
                   <a href={`/economic-development/rate/?target=${encodeURIComponent(org.id)}#rate-karma`}>Rate</a>
-                  <a href={`/account/?claim=economic-development&target=${encodeURIComponent(org.id)}#claims`}>Claim</a>
+                  <ClaimProfileCta directoryType="economic-development" targetId={org.id} />
                 </td>
               </tr>
             ))}
@@ -149,7 +150,7 @@ const jsonLd = {
       </ul>
       <p class="meta">
         Note: Some SBDC centers also appear on the <a href="/mentors/">Mentors Leaderboard</a> for advising hours, and
-        local economic development councils may cross-list on the <a href="/sponsors/">Sponsors Leaderboard</a>.
+        local economic development councils may cross-list on the <a href="/sponsor-leaderboard/">Sponsors Leaderboard</a>.
       </p>
     </div>
   </section>

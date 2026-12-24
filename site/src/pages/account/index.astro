@@ -1,4 +1,5 @@
 ---
+import AccountClaimsTab from "../../components/account/AccountClaimsTab.astro";
 import AccountKarmaTab from "../../components/account/AccountKarmaTab.astro";
 import AccountPreferencesTab from "../../components/account/AccountPreferencesTab.astro";
 import AccountPrivacyTab from "../../components/account/AccountPrivacyTab.astro";
@@ -74,7 +75,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
         </div>
       </div>
 
-      {/* Authenticated 6-tab shell: hidden until /api/auth/me or /api/auth/verify confirms a session. */}
+      {/* Authenticated 7-tab shell: hidden until /api/auth/me or /api/auth/verify confirms a session. */}
       <div class="acct-shell" data-account-shell hidden>
         <div class="panel acct-member-bar">
           <div class="acct-member-info">
@@ -147,6 +148,16 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
             >
               Privacy &amp; Sessions
             </button>
+            <button
+              type="button"
+              id="tab-claims"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="claims"
+            >
+              Claims &amp; Profiles
+            </button>
           </div>
 
           <div class="acct-panels">
@@ -156,6 +167,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
             <AccountProfileTab />
             <AccountKarmaTab />
             <AccountPrivacyTab />
+            <AccountClaimsTab />
           </div>
         </div>
       </div>
@@ -526,5 +538,50 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
   }
   .acct-dialog__actions form {
     margin: 0;
+  }
+  .acct-cert-form,
+  .acct-cert-questions {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .acct-cert-form[hidden] {
+    display: none;
+  }
+  .acct-cert-q {
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    padding: var(--s-3) var(--s-4);
+    background: var(--c-ground);
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+  }
+  .acct-cert-q legend {
+    font-weight: 800;
+    padding-inline: var(--s-1);
+  }
+  .acct-claim-card {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+  }
+  .acct-claim-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .acct-claim-edit-form {
+    display: grid;
+    gap: var(--s-2);
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .acct-claim-edit-form[hidden] {
+    display: none;
   }
 </style>

@@ -16,6 +16,7 @@ import {
 } from "@cs/shared";
 
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
 import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
@@ -95,6 +96,7 @@ const jsonLd = {
       </div>
       <p class="btn-row" id="rate-karma">
         <a class="btn btn--gold" href="/mentors/rate/">Rate a mentor</a>
+        <ClaimProfileCta directoryType="mentor" label="Claim Mentor Profile" />
         <a class="btn btn--stone" href="/connect/#mentorus">Connect Mentorus MCP</a>
         <a class="btn btn--quiet" href="/contributors/">Contributors</a>
         <a class="btn btn--quiet" href="/data/mentor-leaderboard.json">Open data JSON</a>
@@ -138,7 +140,7 @@ const jsonLd = {
                 ))}
               </div>
               <p class="meta">
-                <a href={mentor.sources[0]}>First-party source</a> · <a href={mentor.website}>Website</a>
+                <a href={mentor.sources[0]}>First-party source</a> · <a href={mentor.website}>Website</a> · <ClaimProfileCta directoryType="mentor" targetId={mentor.id} />
               </p>
               <div data-mentor-rating-slot={mentor.id}></div>
             </article>

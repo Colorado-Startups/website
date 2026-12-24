@@ -1,0 +1,168 @@
+---
+// /directory/: opt-in Startupers Directory.
+// Default static guest view shows 0 personal data and triggers 0 Worker calls
+// unless cs_logged_in=1. Verified signed-in members browse opted-in profiles
+// with zero raw emails ever exposed.
+import { DESCRIBES_CHOICES } from "../../components/join/fields";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { REGIONS } from "../../lib/regions/match";
+
+const regionLabelsJson = JSON.stringify({
+  ...Object.fromEntries(REGIONS.map((r) => [r.id, r.name])),
+  "elsewhere-co": "Elsewhere in Colorado",
+});
+---
+
+<BaseLayout
+  title="Startupers Directory"
+  description="Opt-in member directory for verified Colorado Startups community members, with zero raw emails exposed."
+  noindex={true}
+>
+  <section class="section section--lit">
+    <div class="wrap stack" data-directory-page data-region-labels={regionLabelsJson}>
+      <p class="kicker">Community Members</p>
+      <h1>Startupers Directory</h1>
+      <p class="lede">
+        Connect with founders, builders, investors, mentors, sponsors, and economic development stewards who opted in
+        to share their profile. No raw email addresses are ever shown.
+      </p>
+
+      <div class="panel panel--lg stack" data-dir-guest>
+        <h2>Sign in to browse the opt-in directory</h2>
+        <p>
+          To keep the community founders-first and stop scraping or cold pitching, only signed-in, email-verified
+          members can view opted-in Startupers. Every account defaults to <strong>Private</strong> until you choose{" "}
+          <strong>Community</strong> visibility in Account Settings.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn--gold" href="/login/">Log in</a>
+          <a class="btn btn--stone" href="/login/?mode=magic">Send 1-click email link</a>
+          <a class="btn btn--quiet" href="/account/?claim=startuper#claims">Claim your profile</a>
+        </div>
+        <p class="meta">Zero cold pitching. Zero contact scraping. Full export, unclaim, and delete rights at any time.</p>
+      </div>
+
+      <div class="panel panel--lg stack" data-dir-unverified hidden>
+        <h2>Verify your email first</h2>
+        <p>
+          Confirm your email address in Account Settings to unlock the opt-in Startupers Directory and Steward
+          Certification.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn--gold" href="/account/#settings">Go to Account Settings</a>
+        </div>
+      </div>
+
+      <div class="stack" data-dir-app hidden>
+        <div class="dir-notice panel">
+          <strong>Opt-in privacy:</strong> Only members who set Profile Visibility to <em>Community</em> appear here.
+          Email addresses are never included. Manage yours in <a href="/account/#settings">Account Settings</a> or earn
+          verified badges in <a href="/account/#claims">Claims &amp; Profiles</a>.
+        </div>
+
+        <p class="acct-feedback" data-dir-status role="status" aria-live="polite" hidden></p>
+
+        <div class="dir-filters panel">
+          <label>
+            Search
+            <input type="search" data-dir-search placeholder="Name, company, role, or bio" />
+          </label>
+          <label>
+            Region
+            <select data-dir-region>
+              <option value="all">All regions</option>
+              {REGIONS.map((r) => <option value={r.id}>{r.name}</option>)}
+              <option value="elsewhere-co">Elsewhere in Colorado</option>
+            </select>
+          </label>
+          <label>
+            Role
+            <select data-dir-role>
+              <option value="all">All roles</option>
+              {DESCRIBES_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
+            </select>
+          </label>
+          <label>
+            Verified badge
+            <select data-dir-badge>
+              <option value="all">All members</option>
+              <option value="startuper">Certified Startuper</option>
+              <option value="startup">Startup Steward</option>
+              <option value="investor">Investor Steward</option>
+              <option value="mentor">Mentor Steward</option>
+              <option value="sponsor">Sponsor Steward</option>
+              <option value="economic-development">Econ Dev / SBDC Steward</option>
+            </select>
+          </label>
+        </div>
+
+        <p class="meta" data-dir-count>Loading directory...</p>
+        <div class="dir-grid" data-dir-grid></div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initStartupersDirectory } from "../../components/directory/directory.client";
+
+  initStartupersDirectory();
+</script>
+
+<style is:global>
+  .dir-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+  .dir-filters label {
+    display: grid;
+    gap: var(--s-1);
+    font-weight: 700;
+  }
+  .dir-filters input,
+  .dir-filters select {
+    min-height: var(--size-tap);
+    padding: var(--s-2);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+  }
+  .dir-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .dir-card {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-4);
+    align-content: start;
+  }
+  .dir-card h3 {
+    margin: 0;
+  }
+  .dir-card p {
+    margin: 0;
+  }
+  .dir-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+  .dir-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    font-weight: 700;
+  }
+  .dir-notice {
+    padding: var(--s-3) var(--s-4);
+    border-left: var(--line-bold) solid var(--c-accent);
+  }
+  [data-dir-guest][hidden],
+  [data-dir-unverified][hidden],
+  [data-dir-app][hidden] {
+    display: none;
+  }
+</style>
