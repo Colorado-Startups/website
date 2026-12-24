@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-21T17:00:12Z",
+  "generated_at": "2026-12-24T04:12:32Z",
   "org": "Colorado-Startups",
-  "repos_scanned": 31,
+  "repos_scanned": 32,
   "window_weeks": 52,
   "formula": "abs(additions) + abs(deletions)",
   "contributors": [
@@ -10,14 +10,14 @@
       "login": "paul-co-startups",
       "avatar_url": "https://avatars.githubusercontent.com/u/292968908?v=4",
       "profile_url": "https://github.com/paul-co-startups",
-      "additions": 1316477,
-      "deletions": 239892,
-      "lines_changed": 1556369,
-      "past_year_additions": 1316477,
-      "past_year_deletions": 239892,
-      "past_year_lines_changed": 1556369,
-      "commits": 1258,
-      "repos_count": 31,
+      "additions": 1410558,
+      "deletions": 264440,
+      "lines_changed": 1674998,
+      "past_year_additions": 1410558,
+      "past_year_deletions": 264440,
+      "past_year_lines_changed": 1674998,
+      "commits": 1438,
+      "repos_count": 32,
       "repos": [
         "legallas",
         "website",
@@ -30,21 +30,22 @@
         "linken",
         "assistwen",
         "fusion-canyon",
+        "colympus",
         "therma-caldera",
+        "resources",
         "aero-plateau",
         "genome-basin",
-        "colympus",
-        "resources",
         "perks",
         "startup-leaderboard",
         "perkules",
         "leaderbeard",
         "agent-trails",
-        "calendriel",
-        "gameia",
         "resourzeus",
+        "calendriel",
         "investor-leaderboard",
+        "gameia",
         "events",
+        "contributor-leaderboard",
         "sponsor-leaderboard",
         "mentor-leaderboard",
         ".github",
@@ -60,27 +61,27 @@
           "past_year_additions": 385381,
           "past_year_deletions": 29536,
           "past_year_lines_changed": 414917,
-          "commits": 36
+          "commits": 37
         },
         {
           "repo": "website",
-          "additions": 265257,
-          "deletions": 29735,
-          "lines_changed": 294992,
-          "past_year_additions": 265257,
-          "past_year_deletions": 29735,
-          "past_year_lines_changed": 294992,
-          "commits": 218
+          "additions": 320129,
+          "deletions": 47273,
+          "lines_changed": 367402,
+          "past_year_additions": 320129,
+          "past_year_deletions": 47273,
+          "past_year_lines_changed": 367402,
+          "commits": 306
         },
         {
           "repo": "brand",
-          "additions": 127830,
-          "deletions": 21503,
-          "lines_changed": 149333,
-          "past_year_additions": 127830,
-          "past_year_deletions": 21503,
-          "past_year_lines_changed": 149333,
-          "commits": 163
+          "additions": 140024,
+          "deletions": 24433,
+          "lines_changed": 164457,
+          "past_year_additions": 140024,
+          "past_year_deletions": 24433,
+          "past_year_lines_changed": 164457,
+          "commits": 192
         },
         {
           "repo": "photon-mountain",
@@ -104,43 +105,43 @@
         },
         {
           "repo": "character-kit",
-          "additions": 57384,
-          "deletions": 2637,
-          "lines_changed": 60021,
-          "past_year_additions": 57384,
-          "past_year_deletions": 2637,
-          "past_year_lines_changed": 60021,
-          "commits": 80
+          "additions": 57590,
+          "deletions": 2644,
+          "lines_changed": 60234,
+          "past_year_additions": 57590,
+          "past_year_deletions": 2644,
+          "past_year_lines_changed": 60234,
+          "commits": 82
         },
         {
           "repo": "webseidon",
-          "additions": 42371,
-          "deletions": 4491,
-          "lines_changed": 46862,
-          "past_year_additions": 42371,
-          "past_year_deletions": 4491,
-          "past_year_lines_changed": 46862,
-          "commits": 41
+          "additions": 42479,
+          "deletions": 6114,
+          "lines_changed": 48593,
+          "past_year_additions": 42479,
+          "past_year_deletions": 6114,
+          "past_year_lines_changed": 48593,
+          "commits": 44
         },
         {
           "repo": "guildalf",
-          "additions": 40717,
-          "deletions": 3841,
-          "lines_changed": 44558,
-          "past_year_additions": 40717,
-          "past_year_deletions": 3841,
-          "past_year_lines_changed": 44558,
-          "commits": 30
+          "additions": 40725,
+          "deletions": 3851,
+          "lines_changed": 44576,
+          "past_year_additions": 40725,
+          "past_year_deletions": 3851,
+          "past_year_lines_changed": 44576,
+          "commits": 32
         },
         {
           "repo": "linken",
-          "additions": 34545,
-          "deletions": 4291,
-          "lines_changed": 38836,
-          "past_year_additions": 34545,
-          "past_year_deletions": 4291,
-          "past_year_lines_changed": 38836,
-          "commits": 84
+          "additions": 35757,
+          "deletions": 4364,
+          "lines_changed": 40121,
+          "past_year_additions": 35757,
+          "past_year_deletions": 4364,
+          "past_year_lines_changed": 40121,
+          "commits": 93
         },
         {
           "repo": "assistwen",
@@ -150,7 +151,7 @@
           "past_year_additions": 31461,
           "past_year_deletions": 4984,
           "past_year_lines_changed": 36445,
-          "commits": 35
+          "commits": 36
         },
         {
           "repo": "fusion-canyon",
@@ -163,6 +164,16 @@
           "commits": 28
         },
         {
+          "repo": "colympus",
+          "additions": 25541,
+          "deletions": 6696,
+          "lines_changed": 32237,
+          "past_year_additions": 25541,
+          "past_year_deletions": 6696,
+          "past_year_lines_changed": 32237,
+          "commits": 25
+        },
+        {
           "repo": "therma-caldera",
           "additions": 17042,
           "deletions": 14540,
@@ -171,6 +182,16 @@
           "past_year_deletions": 14540,
           "past_year_lines_changed": 31582,
           "commits": 8
+        },
+        {
+          "repo": "resources",
+          "additions": 26184,
+          "deletions": 5268,
+          "lines_changed": 31452,
+          "past_year_additions": 26184,
+          "past_year_deletions": 5268,
+          "past_year_lines_changed": 31452,
+          "commits": 33
         },
         {
           "repo": "aero-plateau",
@@ -193,64 +214,44 @@
           "commits": 7
         },
         {
-          "repo": "colympus",
-          "additions": 20371,
-          "deletions": 6638,
-          "lines_changed": 27009,
-          "past_year_additions": 20371,
-          "past_year_deletions": 6638,
-          "past_year_lines_changed": 27009,
-          "commits": 21
-        },
-        {
-          "repo": "resources",
-          "additions": 18443,
-          "deletions": 3814,
-          "lines_changed": 22257,
-          "past_year_additions": 18443,
-          "past_year_deletions": 3814,
-          "past_year_lines_changed": 22257,
-          "commits": 18
-        },
-        {
           "repo": "perks",
-          "additions": 14612,
-          "deletions": 3227,
-          "lines_changed": 17839,
-          "past_year_additions": 14612,
-          "past_year_deletions": 3227,
-          "past_year_lines_changed": 17839,
-          "commits": 19
+          "additions": 14616,
+          "deletions": 3238,
+          "lines_changed": 17854,
+          "past_year_additions": 14616,
+          "past_year_deletions": 3238,
+          "past_year_lines_changed": 17854,
+          "commits": 20
         },
         {
           "repo": "startup-leaderboard",
-          "additions": 14691,
-          "deletions": 2718,
-          "lines_changed": 17409,
-          "past_year_additions": 14691,
-          "past_year_deletions": 2718,
-          "past_year_lines_changed": 17409,
-          "commits": 14
+          "additions": 14693,
+          "deletions": 2744,
+          "lines_changed": 17437,
+          "past_year_additions": 14693,
+          "past_year_deletions": 2744,
+          "past_year_lines_changed": 17437,
+          "commits": 15
         },
         {
           "repo": "perkules",
-          "additions": 15738,
-          "deletions": 1356,
-          "lines_changed": 17094,
-          "past_year_additions": 15738,
-          "past_year_deletions": 1356,
-          "past_year_lines_changed": 17094,
-          "commits": 18
+          "additions": 15741,
+          "deletions": 1373,
+          "lines_changed": 17114,
+          "past_year_additions": 15741,
+          "past_year_deletions": 1373,
+          "past_year_lines_changed": 17114,
+          "commits": 20
         },
         {
           "repo": "leaderbeard",
-          "additions": 15803,
-          "deletions": 902,
-          "lines_changed": 16705,
-          "past_year_additions": 15803,
-          "past_year_deletions": 902,
-          "past_year_lines_changed": 16705,
-          "commits": 26
+          "additions": 15806,
+          "deletions": 932,
+          "lines_changed": 16738,
+          "past_year_additions": 15806,
+          "past_year_deletions": 932,
+          "past_year_lines_changed": 16738,
+          "commits": 28
         },
         {
           "repo": "agent-trails",
@@ -263,13 +264,33 @@
           "commits": 8
         },
         {
+          "repo": "resourzeus",
+          "additions": 14024,
+          "deletions": 657,
+          "lines_changed": 14681,
+          "past_year_additions": 14024,
+          "past_year_deletions": 657,
+          "past_year_lines_changed": 14681,
+          "commits": 23
+        },
+        {
           "repo": "calendriel",
-          "additions": 14125,
-          "deletions": 130,
-          "lines_changed": 14255,
-          "past_year_additions": 14125,
-          "past_year_deletions": 130,
-          "past_year_lines_changed": 14255,
+          "additions": 14130,
+          "deletions": 149,
+          "lines_changed": 14279,
+          "past_year_additions": 14130,
+          "past_year_deletions": 149,
+          "past_year_lines_changed": 14279,
+          "commits": 18
+        },
+        {
+          "repo": "investor-leaderboard",
+          "additions": 10082,
+          "deletions": 978,
+          "lines_changed": 11060,
+          "past_year_additions": 10082,
+          "past_year_deletions": 978,
+          "past_year_lines_changed": 11060,
           "commits": 15
         },
         {
@@ -283,54 +304,44 @@
           "commits": 11
         },
         {
-          "repo": "resourzeus",
-          "additions": 8864,
-          "deletions": 447,
-          "lines_changed": 9311,
-          "past_year_additions": 8864,
-          "past_year_deletions": 447,
-          "past_year_lines_changed": 9311,
-          "commits": 18
-        },
-        {
-          "repo": "investor-leaderboard",
-          "additions": 7784,
-          "deletions": 915,
-          "lines_changed": 8699,
-          "past_year_additions": 7784,
-          "past_year_deletions": 915,
-          "past_year_lines_changed": 8699,
-          "commits": 12
-        },
-        {
           "repo": "events",
-          "additions": 6434,
-          "deletions": 578,
-          "lines_changed": 7012,
-          "past_year_additions": 6434,
-          "past_year_deletions": 578,
-          "past_year_lines_changed": 7012,
-          "commits": 12
+          "additions": 6438,
+          "deletions": 591,
+          "lines_changed": 7029,
+          "past_year_additions": 6438,
+          "past_year_deletions": 591,
+          "past_year_lines_changed": 7029,
+          "commits": 13
+        },
+        {
+          "repo": "contributor-leaderboard",
+          "additions": 5084,
+          "deletions": 425,
+          "lines_changed": 5509,
+          "past_year_additions": 5084,
+          "past_year_deletions": 425,
+          "past_year_lines_changed": 5509,
+          "commits": 4
         },
         {
           "repo": "sponsor-leaderboard",
-          "additions": 4461,
-          "deletions": 67,
-          "lines_changed": 4528,
-          "past_year_additions": 4461,
-          "past_year_deletions": 67,
-          "past_year_lines_changed": 4528,
-          "commits": 12
+          "additions": 4462,
+          "deletions": 81,
+          "lines_changed": 4543,
+          "past_year_additions": 4462,
+          "past_year_deletions": 81,
+          "past_year_lines_changed": 4543,
+          "commits": 13
         },
         {
           "repo": "mentor-leaderboard",
-          "additions": 4089,
-          "deletions": 27,
-          "lines_changed": 4116,
-          "past_year_additions": 4089,
-          "past_year_deletions": 27,
-          "past_year_lines_changed": 4116,
-          "commits": 7
+          "additions": 4090,
+          "deletions": 41,
+          "lines_changed": 4131,
+          "past_year_additions": 4090,
+          "past_year_deletions": 41,
+          "past_year_lines_changed": 4131,
+          "commits": 8
         },
         {
           "repo": ".github",
@@ -344,23 +355,23 @@
         },
         {
           "repo": "helios-mesa",
-          "additions": 2265,
-          "deletions": 152,
-          "lines_changed": 2417,
-          "past_year_additions": 2265,
-          "past_year_deletions": 152,
-          "past_year_lines_changed": 2417,
-          "commits": 4
+          "additions": 2268,
+          "deletions": 155,
+          "lines_changed": 2423,
+          "past_year_additions": 2268,
+          "past_year_deletions": 155,
+          "past_year_lines_changed": 2423,
+          "commits": 5
         },
         {
           "repo": "guild",
-          "additions": 1375,
-          "deletions": 50,
-          "lines_changed": 1425,
-          "past_year_additions": 1375,
-          "past_year_deletions": 50,
-          "past_year_lines_changed": 1425,
-          "commits": 14
+          "additions": 1377,
+          "deletions": 60,
+          "lines_changed": 1437,
+          "past_year_additions": 1377,
+          "past_year_deletions": 60,
+          "past_year_lines_changed": 1437,
+          "commits": 15
         }
       ]
     },
