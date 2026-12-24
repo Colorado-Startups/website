@@ -104,6 +104,7 @@ describe("home budget", () => {
       "H2 Startup Perks & Credits",
       "H2 Startup Events",
       "H2 Colorado Startups on LinkedIn",
+      "H2 Connect Your AI via MCP",
       "H2 Ask",
     ]);
     expect(main.lastElementChild?.matches("section.keepers"), "the keepers last").toBe(true);

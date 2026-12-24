@@ -74,18 +74,35 @@ const EXPECTED_BANDS = [
     external: true,
     disclosureName: "Linken",
   },
+  {
+    questId: "connect_mcp",
+    sectionId: "mcp-quest",
+    slug: "gameia",
+    instanceId: "home-mcp",
+    modelUrl: "/art/quests/gameia.glb",
+    posterSrc: "/art/avatars/gameia-256.webp",
+    prop: "prism",
+    surface: "section--band",
+    flip: false,
+    primaryHref: "/connect/",
+    secondaryHref: "/gameia-app/",
+    external: false,
+    disclosureName: "Gameia",
+  },
 ] as const;
 
-describe("Homepage Quest Bands: Resourzeus, Perkules, Calendriel & Linken", () => {
+describe("Homepage Quest Bands: Resourzeus, Perkules, Calendriel, Linken & Gameia MCP", () => {
   const sections = [...main.children].filter((el) => el.matches("section"));
   const explore = main.querySelector<HTMLElement>("section:has(> .wrap > ul.explore-grid)")!;
   const ask = main.querySelector<HTMLElement>("section[aria-labelledby='ask']")!;
   const keepers = main.querySelector<HTMLElement>("section.keepers")!;
   const bands = [...main.querySelectorAll<HTMLElement>("section[data-home-quest-band]")];
 
-  it("renders all 4 bands in order after Explore and before Ask/Keepers with alternating surfaces", () => {
-    expect(bands).toHaveLength(4);
+  it("renders all 5 bands in order after Explore and directly before Ask/Keepers with alternating surfaces and no ColympusQuestBanner", () => {
+    expect(bands).toHaveLength(5);
     expect(bands.map((b) => b.dataset.homeQuestBand)).toEqual(EXPECTED_BANDS.map((e) => e.questId));
+    expect(main.querySelectorAll("[data-colympus-quest]")).toHaveLength(0);
+    expect(main.querySelector(".home-quest")).toBeNull();
 
     const exploreIdx = sections.indexOf(explore);
     expect(exploreIdx).toBeGreaterThanOrEqual(0);
@@ -98,9 +115,45 @@ describe("Homepage Quest Bands: Resourzeus, Perkules, Calendriel & Linken", () =
       expect(band.classList.contains("hq-band--flip"), spec.slug).toBe(spec.flip);
     }
 
-    const lastBandIdx = sections.indexOf(bands.at(-1)!);
-    expect(sections.indexOf(ask)).toBeGreaterThan(lastBandIdx);
+    expect(sections[exploreIdx + 6]).toBe(ask);
     expect(sections.indexOf(keepers)).toBeGreaterThan(sections.indexOf(ask));
+  });
+
+  it("uses unique DOM and SVG IDs across both home-hero and home-mcp Gameia instances", () => {
+    const heroNpc = main.querySelector('[data-character-npc="gameia"][data-npc-instance="home-hero"]');
+    const mcpNpc = main.querySelector('[data-character-npc="gameia"][data-npc-instance="home-mcp"]');
+    expect(heroNpc).not.toBeNull();
+    expect(mcpNpc).not.toBeNull();
+
+    for (const prefix of ["npc-quest-dialog", "npc-quest-title", "npc-mark-grad"]) {
+      const heroEl = home.getElementById(`${prefix}-home-hero`);
+      const mcpEl = home.getElementById(`${prefix}-home-mcp`);
+      expect(heroEl, `${prefix}-home-hero`).not.toBeNull();
+      expect(mcpEl, `${prefix}-home-mcp`).not.toBeNull();
+      expect(heroEl).not.toBe(mcpEl);
+    }
+
+    const allIds = [...home.querySelectorAll("[id]")].map((el) => el.id);
+    expect(allIds.filter((id, i) => allIds.indexOf(id) !== i)).toEqual([]);
+  });
+
+  it("wires the Gameia MCP quest band and Ask section to /mcp, /connect/, and /account/#preferences", () => {
+    const mcpBand = main.querySelector<HTMLElement>('section#mcp-quest[data-home-quest-band="connect_mcp"]')!;
+    expect(text(mcpBand)).toContain("https://coloradostartups.org/mcp");
+    expect(mcpBand.querySelector('code')?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
+
+    const connectCta = mcpBand.querySelector<HTMLAnchorElement>('.hq-band__actions a.btn--gold[href="/connect/"]')!;
+    expect(connectCta.getAttribute("data-track")).toBe("connect_click");
+    expect(connectCta.getAttribute("data-track-where")).toBe("home-mcp");
+    expect(connectCta.getAttribute("data-track-target")).toBe("connect-page");
+
+    expect(mcpBand.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
+    expect(mcpBand.querySelector('button[data-home-quest-complete="connect_mcp"]')).not.toBeNull();
+
+    expect(ask.querySelector("#home-q")).not.toBeNull();
+    expect(ask.querySelector('a[href="/connect/"]')).not.toBeNull();
+    expect(ask.querySelector(".connect code")?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
+    expect(ask.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
   });
 
   it("reuses CharacterNpcStage with valid lazy assets, props, disclosures, and unique DOM IDs", () => {
@@ -162,7 +215,7 @@ describe("Homepage Quest Bands: Resourzeus, Perkules, Calendriel & Linken", () =
       expect(band.outerHTML).not.toMatch(/\son[a-z]+=/i);
     }
 
-    const results = await axe.run(bands, {
+    const results = await axe.run([...bands, ask], {
       rules: { "color-contrast": { enabled: false } },
     });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

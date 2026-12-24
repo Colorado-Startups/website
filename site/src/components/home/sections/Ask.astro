@@ -28,7 +28,10 @@ const mcpUrl = new URL("/mcp", Astro.site!).toString();
       <h3>Connect your AI</h3>
       <p>Works with any MCP-compatible AI app. Free, no key.</p>
       <code>{mcpUrl}</code>
-      <a class="tap-target" href="/connect/" {...trackAttrs("connect_click", { where, target: "connect-page" })}>How to connect</a>
+      <div class="connect__links">
+        <a class="tap-target" href="/connect/" {...trackAttrs("connect_click", { where, target: "connect-page" })}>How to connect</a>
+        <a class="tap-target" href="/account/#preferences">MCP preferences</a>
+      </div>
     </div>
   </div>
 </section>
@@ -78,6 +81,12 @@ const mcpUrl = new URL("/mcp", Astro.site!).toString();
     border-radius: var(--r-chisel);
     background: var(--c-ground);
     color: var(--c-gold-on-night);
+  }
+  .connect__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+    align-items: center;
   }
 
   @media (max-width: 760px) {

@@ -105,6 +105,11 @@ const NEEDS: Need[] = [
   { route: "/", selector: `.ask a[href="/ask/"]`, want: { event: "ask_used", where: "home-ask", kind: "resourcus" } },
   {
     route: "/",
+    selector: `#mcp-quest .hq-band__actions a[href="/connect/"]`,
+    want: { event: "connect_click", where: "home-mcp", target: "connect-page" },
+  },
+  {
+    route: "/",
     selector: `.ask a[href="/connect/"]`,
     want: { event: "connect_click", where: "home-ask", target: "connect-page" },
   },

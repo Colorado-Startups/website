@@ -1,5 +1,5 @@
-// Data for the 4 full-size 3D homepage quest bands: Resourzeus, Perkules,
-// Calendriel, and Linken. Zero zod/three imports so up-front JS stays minimal.
+// Data for the 5 full-size 3D homepage quest bands: Resourzeus, Perkules,
+// Calendriel, Linken, and Gameia MCP. Zero zod/three imports so up-front JS stays minimal.
 import { WAYS_IN } from "@cs/shared";
 
 import type { NpcPropId } from "../colympus/npc-props";
@@ -10,6 +10,7 @@ export const HOME_QUEST_BAND_IDS = [
   "explore_perks",
   "explore_events",
   "join_linkedin_group",
+  "connect_mcp",
 ] as const;
 
 export type HomeQuestBandId = (typeof HOME_QUEST_BAND_IDS)[number];
@@ -45,6 +46,10 @@ export interface HomeQuestBandItem {
   primaryExternal?: boolean;
   secondaryHref: string;
   secondaryLabel: string;
+  codeSnippet?: string;
+  codeLabel?: string;
+  extraLinkHref?: string;
+  extraLinkLabel?: string;
   disclosure: string;
 }
 
@@ -191,6 +196,45 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       secondaryHref: "/linken-app/",
       secondaryLabel: "Meet Linken",
       disclosure: "Linken is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
+    },
+    {
+      questId: "connect_mcp",
+      slug: "gameia",
+      instanceId: "home-mcp",
+      sectionId: "mcp-quest",
+      headingId: "mcp-quest-title",
+      name: "Gameia",
+      title: "World Builder",
+      prop: "prism",
+      modelUrl: "/art/quests/gameia.glb",
+      posterSrc: "/art/avatars/gameia-256.webp",
+      surface: "band",
+      flip: false,
+      kicker: "Gameia's MCP Quest",
+      heading: "Connect Your AI via MCP",
+      lede: "Connect your favorite MCP-compatible AI app to the keyless Colorado Startups endpoint so it can search live Colorado resources, events, perks, and leaderboards.",
+      codeLabel: "Remote MCP endpoint",
+      codeSnippet: "https://coloradostartups.org/mcp",
+      highlights: [
+        "Free keyless remote MCP server",
+        "Works with Hermes, Zed, OpenCode, Devin, and more",
+        "Save your preferred AI tool in Account Preferences",
+      ],
+      dialogAvatarAlt: "Gameia, a Hero Agent guiding the Colorado Startups MCP Quest in a sunlit crest frame.",
+      questTitle: "Connect Your AI via MCP",
+      questBadge: "AI Setup Quest",
+      questDialogue: "Plug your AI app into Colorado Startups once and ask it about local resources, perks, events, and leaderboards anytime.",
+      questTask: "Open the /connect/ guide and add https://coloradostartups.org/mcp to your MCP-compatible AI app.",
+      questWhy: "Query live Colorado startup data directly inside the AI tools you already use, free with no API key.",
+      questReward: "MCP Quest Badge",
+      plateHint: "Quest: Connect Your AI",
+      primaryHref: "/connect/",
+      primaryLabel: "Connect Your AI",
+      secondaryHref: "/gameia-app/",
+      secondaryLabel: "Meet Gameia",
+      extraLinkHref: "/account/#preferences",
+      extraLinkLabel: "Manage MCP preference",
+      disclosure: "Gameia is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
     },
   ];
 }

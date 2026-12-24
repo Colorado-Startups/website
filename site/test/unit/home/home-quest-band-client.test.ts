@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { initCharacterNpcs } from "../../../src/components/colympus/npc-stage.client";
-import { initQuestGivers } from "../../../src/components/colympus/quest-giver.client";
 import { initHomeQuestBands } from "../../../src/components/home/home-quest-band.client";
 import {
   bindGuestQuestsToEmail,
@@ -28,6 +27,7 @@ const BAND_IDS = [
   "explore_perks",
   "explore_events",
   "join_linkedin_group",
+  "connect_mcp",
 ] as const;
 
 function makeBandsDom(): Document {
@@ -338,6 +338,15 @@ describe("initHomeQuestBands", () => {
     expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.textContent).toBe("Saved on device");
     expect(btn.disabled).toBe(true);
     expect(btn.getAttribute("aria-pressed")).toBe("true");
+
+    const mcpBtn = doc1.querySelector<HTMLButtonElement>('[data-home-quest-complete="connect_mcp"]')!;
+    mcpBtn.click();
+    await Promise.resolve();
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(readGuestQuests(store)).toEqual(["explore_perks", "connect_mcp"]);
+    expect(doc1.querySelector('[data-home-quest-band="connect_mcp"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+    expect(doc1.querySelector('[data-home-quest-status="connect_mcp"]')?.textContent).toBe("Saved on device");
     cleanup1();
 
     const doc2 = makeBandsDom();
@@ -348,6 +357,7 @@ describe("initHomeQuestBands", () => {
     });
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(doc2.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+    expect(doc2.querySelector('[data-home-quest-band="connect_mcp"]')?.getAttribute("data-quest-state")).toBe("saved-local");
     cleanup2();
   });
 
@@ -406,6 +416,14 @@ describe("initHomeQuestBands", () => {
     expect(readGuestQuests(store)).toEqual(["explore_perks"]);
     expect(doc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
 
+    // connect_mcp completes cleanly via /api/quests/complete when signed in.
+    const mcpBtn = doc.querySelector<HTMLButtonElement>('[data-home-quest-complete="connect_mcp"]')!;
+    mcpBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(completed.has("connect_mcp")).toBe(true);
+    expect(doc.querySelector('[data-home-quest-band="connect_mcp"]')?.getAttribute("data-quest-state")).toBe("completed");
+    expect(doc.querySelector('[data-home-quest-status="connect_mcp"]')?.textContent).toBe("Completed");
+
     cleanup();
   });
 
@@ -451,7 +469,7 @@ describe("initHomeQuestBands", () => {
   });
 });
 
-describe("shared WebGL pool cap across all 6 homepage NPCs + QuestBanner", () => {
+describe("shared WebGL pool cap across all 7 homepage NPCs (including both Gameia instances)", () => {
   beforeEach(() => resetWebglPoolForTests());
   afterEach(() => resetWebglPoolForTests());
 
@@ -464,6 +482,7 @@ describe("shared WebGL pool cap across all 6 homepage NPCs + QuestBanner", () =>
       ["perkules", "home-perkules"],
       ["calendriel", "home-calendriel"],
       ["linken", "home-linken"],
+      ["gameia", "home-mcp"],
     ] as const;
 
     const doc = new DOMParser().parseFromString(
@@ -475,9 +494,6 @@ describe("shared WebGL pool cap across all 6 homepage NPCs + QuestBanner", () =>
             </div>`,
           )
           .join("")}
-        <aside data-colympus-quest="home" data-colympus-character="gameia">
-          <button class="quest-stage" data-quest-open data-quest-model="/art/quests/gameia.glb"><canvas class="quest-stage__canvas"></canvas></button>
-        </aside>
       </div>`,
       "text/html",
     );
@@ -510,27 +526,7 @@ describe("shared WebGL pool cap across all 6 homepage NPCs + QuestBanner", () =>
       }),
     });
 
-    const disposeQuests = initQuestGivers(doc, {
-      matchMedia: () => ({ matches: false }),
-      hasWebGL: () => true,
-      createObserver: makeObserver,
-      loadStage3D: async () => ({
-        mountQuestStage3D: async (el: HTMLElement) => {
-          el.dataset.quest3dReady = "true";
-          active.add("quest:home");
-          maxObserved = Math.max(maxObserved, active.size);
-          return {
-            setPointer: vi.fn(),
-            greet: vi.fn(),
-            setVisible: vi.fn(),
-            dispose: () => active.delete("quest:home"),
-          };
-        },
-      }),
-    });
-
     const stages = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
-    const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
     const flush = async () => {
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
     };
@@ -545,16 +541,16 @@ describe("shared WebGL pool cap across all 6 homepage NPCs + QuestBanner", () =>
       expect(activeWebglSlotCount()).toBeLessThanOrEqual(2);
     }
 
-    observers[0]!([{ target: stages.at(-1)!, isIntersecting: false }]);
-    observers[1]!([{ target: questStage, isIntersecting: true }]);
+    // Both Gameia instances intersecting at the same time stay within the 2-context cap.
+    observers[0]!([{ target: stages[0]!, isIntersecting: true }]);
     await flush();
-
     expect(maxObserved).toBeLessThanOrEqual(2);
     expect(active.size).toBe(2);
     expect(activeWebglSlotCount()).toBe(2);
+    expect(active.has("npc:home-hero")).toBe(true);
+    expect(active.has("npc:home-mcp")).toBe(true);
 
     disposeNpcs();
-    disposeQuests();
     expect(active.size).toBe(0);
     expect(activeWebglSlotCount()).toBe(0);
   });
