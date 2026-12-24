@@ -15,6 +15,7 @@ import {
   hashPassword,
   isEmailSuppressed,
   isValidEmail,
+  isValidQuestId,
   normalizeEmail,
   readJsonCapped,
 } from "../lib/auth";
@@ -181,6 +182,11 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     }
 
     memberId = crypto.randomUUID();
+    const extraQuestIds = [
+      ...new Set(
+        (data.completed_quests ?? []).filter((q) => q !== "join_community" && isValidQuestId(q)),
+      ),
+    ];
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO community_members
@@ -216,6 +222,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
          VALUES (?, 'join_community', ?)`,
       ).bind(memberId, nowIso),
+      ...extraQuestIds.map((questId) =>
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
+           VALUES (?, ?, ?)`,
+        ).bind(memberId, questId, nowIso),
+      ),
     ]);
   } catch (err) {
     if (/UNIQUE constraint/i.test(errText(err))) {

@@ -14,6 +14,7 @@
 // instanceof narrowing so `astro check` stays clean alongside
 // @cloudflare/workers-types global Element declarations.
 
+import { readGuestQuests } from "../../lib/community/guest-quests";
 import {
   COMMUNITY_URL_MAX,
   normalizeLinkedInUrl,
@@ -468,6 +469,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
       const rawPassword = fd.get("password");
       const passwordValue = typeof rawPassword === "string" && rawPassword.length > 0 ? rawPassword : undefined;
       const turnstileToken = raw("cf-turnstile-response");
+      const guestQuests = readGuestQuests();
       const payload: Record<string, unknown> = {
         email: raw("email"),
         first_name: raw("first_name"),
@@ -487,6 +489,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         consent_code_of_conduct: fd.has("consent_code_of_conduct"),
         consent_terms: fd.has("consent_terms"),
         consent_privacy: fd.has("consent_privacy"),
+        completed_quests: guestQuests.length > 0 ? guestQuests : undefined,
         website_hp: raw("website_hp") || undefined,
         turnstileToken: turnstileToken || undefined,
       };

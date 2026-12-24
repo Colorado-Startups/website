@@ -1,6 +1,7 @@
 // Catalog metadata for every quest ID in worker/lib/auth.ts VALID_QUEST_IDS.
-// Separates the 12 general community quests from the optional Founders Guild
+// Separates the 14 general community quests from the optional Founders Guild
 // badge so general community members never confuse the two.
+import { WAYS_IN } from "@cs/shared";
 
 export type QuestGroup = "general" | "founders_guild";
 
@@ -55,11 +56,27 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     group: "general",
   },
   {
+    id: "explore_perks",
+    title: "Explore Startup Perks & Credits",
+    keeper: "Perkules",
+    href: "/perks/",
+    description: "Compare trap-checked Colorado startup credits and perks from first-party sources.",
+    group: "general",
+  },
+  {
     id: "explore_events",
     title: "Explore Colorado Startup Events",
     keeper: "Calendriel",
     href: "/events/",
     description: "Check upcoming community gatherings and calendar feeds.",
+    group: "general",
+  },
+  {
+    id: "join_linkedin_group",
+    title: "Join the Colorado Startups LinkedIn Group",
+    keeper: "Linken",
+    href: WAYS_IN["linkedin-group"],
+    description: "Join Colorado founders and operators in the Colorado Startups LinkedIn Group.",
     group: "general",
   },
   {

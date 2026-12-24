@@ -16,7 +16,7 @@ import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests
       <h2>Quests</h2>
       <p class="meta">Track character-issued quests you have completed across Colorado Startups.</p>
       <p class="ai-note">
-        Quest keepers (Gameia, Leaderbeard, Resourzeus, Calendriel, Webseidon, Assistwen, and Guildalf) are AI agents.
+        Quest keepers (Gameia, Leaderbeard, Resourzeus, Perkules, Calendriel, Linken, Webseidon, Assistwen, and Guildalf) are AI agents.
       </p>
     </div>
 
@@ -52,7 +52,14 @@ import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests
               <p class="meta">{quest.description}</p>
               <p class="meta acct-quest-date" data-quest-date={quest.id} hidden></p>
               <div class="acct-quest-actions">
-                <a class="btn btn--stone" href={quest.href}>Go to quest</a>
+                <a
+                  class="btn btn--stone"
+                  href={quest.href}
+                  target={quest.href.startsWith("https://") ? "_blank" : undefined}
+                  rel={quest.href.startsWith("https://") ? "noopener noreferrer" : undefined}
+                >
+                  Go to quest
+                </a>
                 <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
                   Mark complete
                 </button>
