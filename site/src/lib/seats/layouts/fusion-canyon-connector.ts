@@ -1,11 +1,11 @@
 // The fusion canyon connector seat page's layout (layouts.ts holds all four).
-import { REGION_ART_ALT } from "../../../components/art/keepers";
+import { PLACE_ART_ALT } from "../../../components/art/keepers";
 import { APPLY_HEADING, WEAK_TIES, type SeatLayout } from "../layout-types";
 
 export const FUSION_CANYON_CONNECTOR: SeatLayout = {
   hero: {
     art: "brand/fortcollins",
-    alt: REGION_ART_ALT["fusion-canyon"],
+    alt: PLACE_ART_ALT.fortcollins,
     kicker: "Fusion Canyon",
     pills: ["Fort Collins", "Loveland", "Windsor", "Greeley"],
     cta: "See how to apply",

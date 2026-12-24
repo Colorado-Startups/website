@@ -12,8 +12,9 @@ summary: >-
 cities: [Fort Collins, Loveland, Windsor, Greeley]
 nearby: [Timnath, Wellington, Berthoud, Johnstown, Evans, Estes Park]
 note: Named for the canyon. Built on the plain. Copy never places the region inside a canyon.
-art: brand/fortcollins
-# Hotspots on brand/fortcollins (step W3a; W3b draws them). x and y are
+art: brand/fusion-canyon
+# Hotspots on brand/fusion-canyon (dist/regions/fusion-canyon.jpg, paired with
+# dist/clips/region-fusion-canyon.{webm,mp4} in brand v5.9.0). x and y are
 # percent of the painting from its top left. Each sits on a painted feature:
 # the glowing workshop, the stone bridge where gnomes gather, the round
 # green door on the left, and the hill house on the right. W3b checked each

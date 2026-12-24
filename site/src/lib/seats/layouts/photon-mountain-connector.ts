@@ -1,11 +1,11 @@
 // The photon mountain connector seat page's layout (layouts.ts holds all four).
-import { REGION_ART_ALT } from "../../../components/art/keepers";
+import { PLACE_ART_ALT } from "../../../components/art/keepers";
 import { APPLICATIONS, APPLY_HEADING, type SeatLayout } from "../layout-types";
 
 export const PHOTON_MOUNTAIN_CONNECTOR: SeatLayout = {
   hero: {
     art: "brand/boulder",
-    alt: REGION_ART_ALT["photon-mountain"],
+    alt: PLACE_ART_ALT.boulder,
     kicker: "Photon Mountain",
     pills: ["Boulder", "Denver", "Golden"],
     cta: "See how to apply",

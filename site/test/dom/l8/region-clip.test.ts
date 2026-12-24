@@ -1,14 +1,16 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
 import { REGION_CLIP } from "../../../src/components/art/keepers";
 import { DIST_DIR, readDist } from "../pages";
 
-// Photon Mountain's brand clip (RegionArt.astro; brand v4.2.0, and every
-// region has one since v4.3.0): it plays over the region page's painting, muted and looped, loads nothing until it
-// nears the screen, and leaves the painting as the image and its alt text.
+// Photon Mountain's brand clip (RegionArt.astro; all 7 regions have sunlit
+// BT.709 hero loops since brand v5.9.0, Decision 146): it plays over the region
+// page's painting, muted and looped, loads nothing until it nears the screen,
+// and leaves the painting as the image and its alt text.
 // Since step R1 the painting sits further down the page, after the honorees.
 // The home page's Why Colorado panels carry maps, not paintings, so no clip.
 const page = new DOMParser().parseFromString(readDist("regions/photon-mountain/index.html"), "text/html");
@@ -43,13 +45,13 @@ describe("Photon Mountain's hero clip", () => {
 
   it("serves WebM and MP4 from the pulled brand files", () => {
     const sources = [...video.querySelectorAll("source")].map((s) => s.getAttribute("src")!);
-    expect(sources).toEqual(["/art/brand/photonics.webm", "/art/brand/photonics.mp4"]);
+    expect(sources).toEqual(["/art/brand/region-photon-mountain.webm", "/art/brand/region-photon-mountain.mp4"]);
     for (const src of sources) expect(existsSync(path.join(DIST_DIR, src)), src).toBe(true);
   });
 
   it("offers a Pause button on every region page with a clip, and the home page has no clip", () => {
-    // Space Peak and Fusion Canyon got their clips in brand v4.3.0 (brand-v43.test.ts).
-    for (const id of Object.keys(REGION_CLIP)) {
+    expect(Object.keys(REGION_CLIP).sort()).toEqual([...REGION_IDS].sort());
+    for (const id of REGION_IDS) {
       const region = new DOMParser().parseFromString(readDist(`regions/${id}/index.html`), "text/html");
       const toggle = region.querySelector(".region-art__media button[data-clip-toggle]");
       expect(toggle?.getAttribute("type"), id).toBe("button");

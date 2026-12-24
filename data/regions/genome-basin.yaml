@@ -10,8 +10,9 @@ summary: >-
   the Denver Basin.
 cities: [Aurora, Glendale, Cherry Hills Village]
 nearby: [Sheridan, Commerce City]
-art: brand/denver
-# Hotspots on brand/denver (step W3a; W3b draws them). x and y are percent of
+art: brand/genome-basin
+# Hotspots on brand/genome-basin (dist/regions/genome-basin.jpg, paired with
+# dist/clips/region-genome-basin.{webm,mp4} in brand v5.9.0). x and y are
 # the painting from its top left, spaced at least 12 points apart and clear of
 # the outer 6 percent. No place hotspot until a source shows the landmark is
 # not a place that matters to the Ute or other tribes.

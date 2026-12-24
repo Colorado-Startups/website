@@ -1,0 +1,206 @@
+{
+ "clip": "region-aero-plateau",
+ "still": "dist/regions/aero-plateau.jpg",
+ "still_sha256": "9835805029f5026a77f381e73161986a9c2387d362b21f335485c9564fb6bbd6",
+ "place": "Aero Plateau (Colorado High Plains aviation plateau)",
+ "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
+ "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",
+ "mode": "image-to-video with the Cinemagraph LoRA",
+ "prompt": "CINEMAGRAPH_MOTION, tripod locked-off static camera, zero camera movement, no zoom, no push in, fixed framing, the whole painting is a frozen still image, the white and coral launch hangars, the sunlit plateau runway, the distant snow-dusted Front Range, the four launching white pegasi, the red sandstone outcrop and the four winged figures remain completely still, only the thin white-gold contrails behind the pegasi softly shimmer in the bright sky, warm sunlight glints softly off the raised gold horns and hangar roofs, and the golden foreground prairie grass ripples gently in a breeze, everything else stays perfectly still, seamless natural loop",
+ "negative": "camera movement, pan, tilt, zoom, push in, parallax, whole image moving, background sliding, creatures moving, creatures merging, flash, strobe, flicker on entire image, text, letters, noisy texture, distorted, blurry, low quality",
+ "lora": "Lightricks/LTX-2.5-22b-LoRA-Cinemagraph at strength 1.4",
+ "pins": "the still pinned again at latent frames 8,-1 (LTX2ConditionPipeline keyframes)",
+ "prompt_enhancer": false,
+ "seed": 12,
+ "render": "1280x640, 121 frames, 24 fps",
+ "guidance": "1.0 (distilled, unguided)",
+ "loop": "last 24 frames dissolved frame by frame into the first 24; 97 frames",
+ "seam": {
+  "loop_frames": 97,
+  "seam_change": 2.22,
+  "ordinary_median": 0.07,
+  "ordinary_max": 0.43
+ },
+ "frame_check": {
+  "camera_px": 0.0,
+  "camera_limit_px": 4,
+  "scales": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shifts_at_640": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "lowest_correlation": 0.997,
+  "trust": 0.9,
+  "crest_box_moved_px": null,
+  "boxes_at_640": null,
+  "largest_luma_step": 0.19,
+  "flash_limit": 2.0,
+  "camera_holds": true,
+  "no_flash": true,
+  "pass": true
+ },
+ "audio": "dropped",
+ "label": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+ "raw_sha256": "27632d3b2981faf6728e2bbeb26b9e8ebc572e447d85a68c0d1170817afc1865",
+ "approved": "Paul, in the 2026-12-23 session chat (Board #5, decision 146): render sunlit BT.709 LTX-2.5 ambient hero video loops for all 7 Colorado regions strictly on $0 lanes",
+ "spend": "huggingface.co/settings/billing, read in Chrome before (19:48 MT) and after (19:59 MT): ZeroGPU 2.4 to 8.5 of 40 min (+6.1 min, 7 calls on brand-ltx); credit $2.00 to $2.00; recharge off; period usage $0.00; December total $0.00; Comfy Cloud signed out, 0 credits used",
+ "grade": {
+  "how": "the navy point (decision 82) on every frame, the headroom, settled in BT.709, then every frame tested as shipped under BT.709 and BT.601 (decisions 99 and 93); the seam is measured again on the graded MP4",
+  "tool": "tools/grade_clips.py",
+  "matrix": "bt709",
+  "tested_as": [
+   "bt709",
+   "bt601"
+  ],
+  "run": "https://github.com/Colorado-Startups/brand/actions/runs/51496997374",
+  "from_sha256": {
+   "region-aero-plateau.mp4": "0d8939e17345679afc7a930099565290b08d1472c2396bd4323eb7c1fec7fc0c",
+   "region-aero-plateau.webm": "fa075916eceba1eabd7697d9fda1bba15a58709db01520d7d25908c2c640ef57"
+  },
+  "headroom": {
+   "region-aero-plateau.mp4": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   },
+   "region-aero-plateau.webm": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   }
+  },
+  "settle_rounds": {
+   "region-aero-plateau.mp4": 4,
+   "region-aero-plateau.webm": 2
+  },
+  "worst_frame": {
+   "region-aero-plateau.mp4": {
+    "under": "0.0085%",
+    "patch_px": 3,
+    "under_bt601": "0.0515%",
+    "patch_px_bt601": 11
+   },
+   "region-aero-plateau.webm": {
+    "under": "0.0120%",
+    "patch_px": 3,
+    "under_bt601": "0.0964%",
+    "patch_px_bt601": 16
+   }
+  }
+ },
+ "files": {
+  "region-aero-plateau.webm": {
+   "bytes": 143035,
+   "sha256": "a9afd0e2713a3cc9d04e395c816d35301df2fd1cea2346dc7024863acf114b3c",
+   "seconds": 4.04,
+   "size": "1280x640",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  },
+  "region-aero-plateau.mp4": {
+   "bytes": 232642,
+   "sha256": "8daeb3085cefefecc87f673d4ae103d0c7beb7df930459fea7fac91957bdbd93",
+   "seconds": 4.04,
+   "size": "1280x640",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  }
+ }
+}

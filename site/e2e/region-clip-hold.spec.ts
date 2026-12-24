@@ -193,7 +193,7 @@ test("without the Popover API the clip still plays, the list opens, and nothing 
 test("the clip and the painting load only once the painting nears the screen", async ({ page }) => {
   const media: string[] = [];
   page.on("request", (r) => {
-    if (/\/art\/brand\/photonics\.(?:webm|mp4)|\/art\/brand\/boulder/.test(r.url())) media.push(r.url());
+    if (/\/art\/brand\/region-photon-mountain\.(?:webm|mp4)|\/art\/brand\/photon-mountain-(?:720|1440)\.webp/.test(r.url())) media.push(r.url());
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -203,7 +203,7 @@ test("the clip and the painting load only once the painting nears the screen", a
   const box = page.locator(".region-art__media").first();
   await box.scrollIntoViewIfNeeded();
   await expect(box).toHaveAttribute("data-playing", "true", { timeout: 20_000 });
-  expect(media.some((u) => /photonics\.(?:webm|mp4)/.test(u)), "the clip loads on screen").toBe(true);
+  expect(media.some((u) => /region-photon-mountain\.(?:webm|mp4)/.test(u)), "the clip loads on screen").toBe(true);
 });
 
 test("under reduced motion the still shows and no clip logic runs", async ({ page }) => {

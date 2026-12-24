@@ -1,11 +1,11 @@
 // The space peak connector seat page's layout (layouts.ts holds all four).
-import { REGION_ART_ALT } from "../../../components/art/keepers";
+import { PLACE_ART_ALT } from "../../../components/art/keepers";
 import { APPLY_HEADING, type SeatLayout } from "../layout-types";
 
 export const SPACE_PEAK_CONNECTOR: SeatLayout = {
   hero: {
     art: "brand/springs",
-    alt: REGION_ART_ALT["space-peak"],
+    alt: PLACE_ART_ALT.springs,
     kicker: "Space Peak",
     pills: ["Colorado Springs", "Monument", "Fountain", "Woodland Park"],
     cta: "See how to apply",

@@ -14,8 +14,9 @@ summary: >-
   Springs, Woodland Park and Pueblo are nearby.
 cities: [Colorado Springs, Fountain]
 nearby: [Security-Widefield, Manitou Springs, Monument, Woodland Park, Cascade, Pueblo]
-art: brand/springs
-# Hotspots on brand/springs (step W3a; W3b draws them). x and y are percent of
+art: brand/space-peak
+# Hotspots on brand/space-peak (dist/regions/space-peak.jpg, paired with
+# dist/clips/region-space-peak.{webm,mp4} in brand v5.9.0). x and y are percent
 # the painting from its top left. Each sits on a painted feature: the lit
 # balcony of the middle tower, the lit door of the right tower, the left
 # spire's lit window, and the middle tower's lookout. W3b checked each by eye
