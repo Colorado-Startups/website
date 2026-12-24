@@ -8,7 +8,7 @@ import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slo
 import { initAccountTabs } from "./account-tabs";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
-const GENERAL_QUEST_TOTAL = 12;
+const GENERAL_QUEST_TOTAL = 15;
 
 interface SafeMember {
   id: string;

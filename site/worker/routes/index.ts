@@ -17,6 +17,9 @@ import * as authMe from "./auth/me"; // unified community current session
 import * as authReset from "./auth/reset"; // unified community password reset
 import * as authSignup from "./auth/signup"; // unified community signup
 import * as authVerify from "./auth/verify"; // unified community verify & magic claim
+import * as claims from "./claims/index"; // unified profile claims across all 6 directories
+import * as claimsCertification from "./claims/certification"; // Steward Certification 5-question quiz
+import * as claimsPublic from "./claims/public"; // PII-free verified claim badges
 import * as communityJoin from "./community-join"; // unified community onboarding
 import * as contributorRatings from "./contributor-ratings"; // live D1 contributor karma ratings
 import * as cspReport from "./csp-report"; // orchestrator
@@ -92,6 +95,10 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/account/delete": { methods: ["POST"], handle: accountDelete.handle },
   "/api/quests/list": { methods: ["GET"], handle: quests.handleList },
   "/api/quests/complete": { methods: ["POST"], handle: quests.handleComplete },
+  // Unified profile claiming & Steward Certification (Board #13 Card P-1).
+  "/api/claims/certification": { methods: ["GET", "POST"], handle: claimsCertification.handle },
+  "/api/claims/verified": { methods: ["GET"], handle: claimsPublic.handle },
+  "/api/claims": { methods: ["GET", "POST", "PATCH"], handle: claims.handle },
   // The one page path here: wrangler.jsonc runs the Worker first on it.
   "/download": { methods: ["GET"], handle: downloadPage.handle },
 };

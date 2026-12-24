@@ -8,6 +8,7 @@ import { REGION_IDS } from "./regions";
 import { SlugSchema } from "./resource";
 
 export const MENTOR_TYPES = [
+  "individual-mentor",
   "mentor-network",
   "sbdc-office",
   "civic-nonprofit",

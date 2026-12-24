@@ -1,5 +1,5 @@
 // Catalog metadata for every quest ID in worker/lib/auth.ts VALID_QUEST_IDS.
-// Separates the 12 general community quests from the optional Founders Guild
+// Separates the 15 general community quests from the optional Founders Guild
 // badge so general community members never confuse the two.
 
 export type QuestGroup = "general" | "founders_guild";
@@ -71,6 +71,22 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     group: "general",
   },
   {
+    id: "claim_certification",
+    title: "Earn Steward Certification",
+    keeper: "Leaderbeard",
+    href: "/account/#claims",
+    description: "Pass the 5-question Steward Certification to unlock profile claiming across all 6 directories.",
+    group: "general",
+  },
+  {
+    id: "claim_profile",
+    title: "Claim Your Profile",
+    keeper: "Leaderbeard",
+    href: "/account/#claims",
+    description: "Claim your startuper, startup, investor/angel, mentor, sponsor, or economic development profile.",
+    group: "general",
+  },
+  {
     id: "karma_startups",
     title: "Rate a Colorado Startup",
     keeper: "Leaderbeard",
@@ -108,6 +124,14 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     keeper: "Leaderbeard",
     href: "/contributors/#rate-karma",
     description: "Thank a community builder contributing to Colorado Startups.",
+    group: "general",
+  },
+  {
+    id: "karma_economic_development",
+    title: "Rate an Economic Dev / SBDC Org",
+    keeper: "Leaderbeard",
+    href: "/economic-development/#rate-karma",
+    description: "Recognize a Colorado SBDC center or economic development organization supporting founders.",
     group: "general",
   },
   {
