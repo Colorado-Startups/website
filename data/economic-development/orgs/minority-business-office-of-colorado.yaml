@@ -1,0 +1,13 @@
+id: minority-business-office-of-colorado
+name: "Minority Business Office of Colorado"
+website: "https://oedit.colorado.gov/minority-business-office-of-colorado"
+hq_city: "Statewide"
+region: elsewhere
+org_type: state-agency-program
+focus_areas:
+  - "business-advising"
+  - "grants-and-incentives"
+  - "statewide-programs"
+description: "Colorado Office of Economic Development and International Trade office connecting historically underserved and diverse entrepreneurs to technical assistance, capital, and procurement opportunities."
+sources:
+  - "https://oedit.colorado.gov/minority-business-office-of-colorado"

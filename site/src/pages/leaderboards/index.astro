@@ -5,6 +5,7 @@
 import {
   BAYESIAN_MIN_RATINGS,
   CONTRIBUTOR_LEADERBOARD_JSON_PATH,
+  ECON_DEV_LEADERBOARD_JSON_PATH,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
   MENTOR_LEADERBOARD_JSON_PATH,
@@ -34,6 +35,7 @@ const investorTotalCount = placeIds.reduce(
 );
 const sponsorCount = (await getCollection("sponsorLeaderboard")).length;
 const mentorCount = (await getCollection("mentorLeaderboard")).length;
+const econDevCount = (await getCollection("econDevLeaderboard")).length;
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -121,6 +123,21 @@ const boards: readonly BoardSummary[] = [
     summary: "Discover Colorado mentor programs, SBDC offices, and advisory networks.",
   },
   {
+    id: "economic-development",
+    name: "Economic Dev & SBDC",
+    href: "/economic-development/",
+    rateHref: "/economic-development/rate/",
+    submitHref: "/economic-development/nominate/",
+    submitLabel: "Submit past-year $",
+    dataHref: ECON_DEV_LEADERBOARD_JSON_PATH,
+    listedValue: fmt(econDevCount),
+    listedNote: "SBDC & EDO orgs",
+    pillarOne: "Verified past-year Capital & Grants Facilitated ($) plus optional Businesses Assisted counts.",
+    pillarOneLock: "Locks in April",
+    pillarTwo: `7-criterion World Impact Karma (live sort at N >= ${INVESTOR_RATING_MIN_PUBLIC}, m = ${BAYESIAN_MIN_RATINGS}).`,
+    summary: "Discover Colorado Small Business Development Centers, state programs, and economic development organizations.",
+  },
+  {
     id: "contributors",
     name: "Contributors",
     href: "/contributors/",
@@ -142,7 +159,7 @@ const jsonLd = {
   "@type": "CollectionPage",
   name: "Colorado Leaderboards",
   description:
-    "Unified hub comparing all five dual-pillar Colorado Startups leaderboards: Startups, Investors, Sponsors, Mentors, and Contributors.",
+    "Unified hub comparing all six dual-pillar Colorado Startups leaderboards: Startups, Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors.",
   mainEntity: {
     "@type": "ItemList",
     numberOfItems: boards.length,
@@ -158,15 +175,15 @@ const jsonLd = {
 
 <BaseLayout
   title="Leaderboards"
-  description="Compare all five dual-pillar Colorado Startups leaderboards: Startups, Investors, Sponsors, Mentors, and Contributors."
+  description="Compare all six dual-pillar Colorado Startups leaderboards: Startups, Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors."
   jsonLd={jsonLd}
 >
   <section class="section section--lit leaderboards-hero" aria-labelledby="leaderboards-title">
     <div class="wrap stack">
-      <p class="kicker">Five dual-pillar boards</p>
+      <p class="kicker">Six dual-pillar boards</p>
       <h1 id="leaderboards-title">Colorado Leaderboards</h1>
       <p class="lede">
-        Compare all five Colorado Startups leaderboards side by side. Every existing board URL stays intact, pairing verified
+        Compare all six Colorado Startups leaderboards side by side. Every existing board URL stays intact, pairing verified
         activity or public output with live World Impact Karma ratings.
       </p>
       <div class="btn-row">
@@ -185,9 +202,9 @@ const jsonLd = {
 
   <section class="section section--band" aria-labelledby="compare-title">
     <div class="wrap stack">
-      <h2 id="compare-title">Compare All 5 Dual-Pillar Boards</h2>
+      <h2 id="compare-title">Compare All 6 Dual-Pillar Boards</h2>
       <p class="meta">Each board keeps its own open-data JSON file, rating form, and submission track.</p>
-      <div class="table-wrap panel" tabindex="0" role="region" aria-label="Comparison of all five dual-pillar Colorado leaderboards">
+      <div class="table-wrap panel" tabindex="0" role="region" aria-label="Comparison of all six dual-pillar Colorado leaderboards">
         <table class="compare-table">
           <thead>
             <tr>

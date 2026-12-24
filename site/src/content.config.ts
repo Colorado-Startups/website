@@ -30,6 +30,8 @@ import {
   EditionSchema,
   MentorEditionSchema,
   MentorEntrySchema,
+  EconDevEditionSchema,
+  EconDevEntrySchema,
   PersonSchema,
   PositionSchema,
   ResourceSchema,
@@ -87,6 +89,16 @@ const mentorLeaderboard = defineCollection({
 const mentorEditions = defineCollection({
   loader: glob({ pattern: "*.yaml", base: `${DATA}/mentor-leaderboard/editions` }),
   schema: MentorEditionSchema,
+});
+
+const econDevLeaderboard = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/economic-development/orgs` }),
+  schema: EconDevEntrySchema,
+});
+
+const econDevEditions = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/economic-development/editions` }),
+  schema: EconDevEditionSchema,
 });
 
 const dwarves = defineCollection({
@@ -149,6 +161,8 @@ export const collections = {
   sponsorEditions,
   mentorLeaderboard,
   mentorEditions,
+  econDevLeaderboard,
+  econDevEditions,
   dwarves,
   people,
   positions,

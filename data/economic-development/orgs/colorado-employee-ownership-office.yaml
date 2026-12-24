@@ -1,0 +1,12 @@
+id: colorado-employee-ownership-office
+name: "Colorado Employee Ownership Office"
+website: "https://oedit.colorado.gov/colorado-employee-ownership-office"
+hq_city: "Statewide"
+region: elsewhere
+org_type: state-agency-program
+focus_areas:
+  - "grants-and-incentives"
+  - "statewide-programs"
+description: "Colorado Office of Economic Development and International Trade office providing education, technical assistance, and grants for businesses transitioning to employee ownership models."
+sources:
+  - "https://oedit.colorado.gov/colorado-employee-ownership-office"

@@ -139,6 +139,7 @@ function targetLink(targetType: FanRatingTargetType, targetId: string): string {
   if (targetType === "investor") return `/investors/${targetId}/`;
   if (targetType === "sponsor") return `/sponsor-leaderboard/#sponsor-${targetId}`;
   if (targetType === "mentor") return `/mentors/#mentor-${targetId}`;
+  if (targetType === "economic-development") return `/economic-development/#org-${targetId}`;
   if (targetType === "contributor") return `/contributors/#contributor-${targetId}`;
   return `/leaderboard/#company-${targetId}`;
 }
@@ -233,7 +234,9 @@ async function resolveKarmaFavorites(
           ? data.investors
           : targetType === "sponsor"
             ? data.sponsors
-            : (data.mentors ?? []);
+            : targetType === "economic-development"
+              ? (data.economicDevelopment ?? [])
+              : (data.mentors ?? []);
     const allowedIds = new Set(items.map((item) => item.id));
     const live = await computeTargetRatingAggregates(db, targetType, now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
     if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {

@@ -1,0 +1,18 @@
+id: denver-economic-development-and-opportunity
+name: "Denver Economic Development & Opportunity"
+website: "https://www.denvergov.org/content/denvergov/en/denver-office-of-economic-development.html"
+hq_city: "Denver"
+region: photon-mountain
+org_type: municipal-county-edo
+focus_areas:
+  - "business-advising"
+  - "grants-and-incentives"
+  - "regional-growth"
+  - "site-and-relocation"
+address: "101 W Colfax Ave, Denver, Colorado 80202"
+lat: 39.740353
+lon: -104.988112
+geo_source: "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Economic-Development-Opportunity"
+description: "A City of Denver hub for small business support. It offers one-on-one advising, city programs and funding. It also has start-a-business workshops. It gives workforce help to jobseekers and employers."
+sources:
+  - "https://www.denvergov.org/content/denvergov/en/denver-office-of-economic-development.html"

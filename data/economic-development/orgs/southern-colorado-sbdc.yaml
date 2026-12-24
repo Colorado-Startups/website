@@ -1,0 +1,16 @@
+id: southern-colorado-sbdc
+name: "Southern Colorado SBDC"
+website: "https://sbdc.colorado.gov/southern"
+hq_city: "Pueblo"
+region: space-peak
+org_type: sbdc-office
+focus_areas:
+  - "business-advising"
+  - "capital-readiness"
+address: "121 W City Center Drive, #150, Pueblo, Colorado 81003"
+lat: 38.267951
+lon: -104.60785
+geo_source: "https://sbdc.colorado.gov/center-locations"
+description: "Regional Colorado Small Business Development Center hosted by Pueblo Community College serving Custer, Fremont, Huerfano, and Pueblo counties with confidential business advising."
+sources:
+  - "https://sbdc.colorado.gov/southern"

@@ -1,0 +1,189 @@
+---
+// /economic-development/: unranked alphabetical directory of Colorado SBDC
+// centers, state programs, regional EDDs, and municipal/county EDOs.
+// Core-register UI only. Pillar 1: Past-Year Capital & Grants Facilitated ($).
+// Pillar 2: 7-criterion World Impact Karma.
+import { getCollection } from "astro:content";
+
+import {
+  BAYESIAN_MIN_RATINGS,
+  ECON_DEV_CRITERIA,
+  ECON_DEV_LEADERBOARD_JSON_PATH,
+  INVESTOR_DECAY_HALF_LIFE_MONTHS,
+  INVESTOR_RATING_MIN_PUBLIC,
+} from "@cs/shared";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { placementForRecord } from "../../lib/data/open-data";
+import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
+
+const orgs = (await getCollection("econDevLeaderboard"))
+  .map((e) => e.data)
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id, "en"));
+
+const edition = (await getCollection("econDevEditions")).map((e) => e.data)[0];
+const regionNames = new Map<string, string>([
+  ...REGIONS.map((r) => [r.id, r.name] as const),
+  [ELSEWHERE, "Statewide & elsewhere"],
+]);
+
+const rows = orgs.map((org) => {
+  const placed = placementForRecord(
+    { id: org.id, region: org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
+    REGIONS,
+  );
+  return { ...org, ...placed, regionName: regionNames.get(placed.region) ?? "Statewide & elsewhere" };
+});
+
+const labelFor = (slug: string) =>
+  slug
+    .split("-")
+    .map((p) => (p === "sbdc" ? "SBDC" : p === "edo" ? "EDO" : p === "edd" ? "EDD" : p === "edc" ? "EDC" : p.charAt(0).toUpperCase() + p.slice(1)))
+    .join(" ");
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: edition?.title ?? "Colorado Economic Development & SBDC Directory",
+  numberOfItems: rows.length,
+  itemListElement: rows.map((org, idx) => ({
+    "@type": "ListItem",
+    position: idx + 1,
+    name: org.name,
+    url: org.website,
+  })),
+};
+---
+
+<BaseLayout
+  title="Economic Development & SBDC Leaderboard"
+  description="Unranked directory of Colorado Small Business Development Centers, state programs, and economic development organizations."
+  jsonLd={jsonLd}
+>
+  <section class="section section--band" aria-labelledby="econ-dev-title">
+    <div class="wrap stack">
+      <h1 id="econ-dev-title">Colorado Economic Development &amp; SBDC Leaderboard</h1>
+      <p class="lede">
+        Alphabetical directory of Colorado Small Business Development Centers, state programs, regional economic
+        development districts, and local economic development organizations supporting founders and small businesses.
+      </p>
+      <dl class="kpis">
+        <div class="panel"><dt>Listed orgs</dt><dd>{rows.length}</dd></div>
+        <div class="panel"><dt>Edition</dt><dd>{edition?.id ?? "2026-directory"}</dd></div>
+        <div class="panel"><dt>Tracks</dt><dd>2</dd></div>
+        <div class="panel"><dt>Directory date</dt><dd>{edition?.published ?? "2026-12-24"}</dd></div>
+      </dl>
+      <div class="notice panel">
+        <h2>Past-Year Verified Capital &amp; Grants Facilitated ($)</h2>
+        <p>
+          Rolling private submissions (capital and grants facilitated plus optional businesses assisted and jobs
+          supported counts) and World Impact Karma ratings are open now. Raw intake logs purge 90 days after
+          publication.
+        </p>
+        <p class="btn-row">
+          <a class="btn btn--gold" href="/economic-development/nominate/">Submit Past-Year Impact</a>
+          <a class="btn btn--stone" href="/account/#claims">Claim Your Org Profile</a>
+        </p>
+      </div>
+      <p class="btn-row" id="rate-karma">
+        <a class="btn btn--gold" href="/economic-development/rate/">Rate an Org (7 Criteria)</a>
+        <a class="btn btn--stone" href="/leaderboards/">All 6 Leaderboards</a>
+        <a class="btn btn--quiet" href={ECON_DEV_LEADERBOARD_JSON_PATH}>Open data JSON</a>
+      </p>
+      <p class="meta">
+        Leaderbeard is an AI agent run by Colorado Startups. Public World Impact Karma sorting unlocks at{" "}
+        <strong>N &gt;= {INVESTOR_RATING_MIN_PUBLIC}</strong> verified ratings (Bayesian m = {BAYESIAN_MIN_RATINGS},{" "}
+        {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month half-life).
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="econ-dev-dir-title">
+    <div class="wrap stack">
+      <h2 id="econ-dev-dir-title">Directory ({rows.length} organizations)</h2>
+      <div class="table-wrap panel" tabindex="0" role="region" aria-label="Colorado Economic Development and SBDC directory">
+        <table class="dir-table">
+          <thead>
+            <tr>
+              <th scope="col">Organization</th>
+              <th scope="col">Type</th>
+              <th scope="col">City</th>
+              <th scope="col">Region</th>
+              <th scope="col">Focus</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((org) => (
+              <tr id={`org-${org.id}`}>
+                <th scope="row">
+                  <a href={org.website} rel="noopener">{org.name}</a>
+                  <p class="meta">{org.description}</p>
+                </th>
+                <td>{labelFor(org.org_type)}</td>
+                <td>{org.hq_city}</td>
+                <td>{org.regionName}</td>
+                <td>{org.focus_areas.map(labelFor).join(", ")}</td>
+                <td class="dir-actions">
+                  <a href={`/economic-development/rate/?target=${encodeURIComponent(org.id)}#rate-karma`}>Rate</a>
+                  <a href={`/account/?claim=economic-development&target=${encodeURIComponent(org.id)}#claims`}>Claim</a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="econ-dev-criteria-title">
+    <div class="wrap stack">
+      <h2 id="econ-dev-criteria-title">7 World Impact Karma Criteria</h2>
+      <ul class="criteria-grid" role="list">
+        {ECON_DEV_CRITERIA.map((c) => (
+          <li class="panel criteria-card">
+            <strong>{c.label}</strong>
+            <span class="meta">{Math.round(c.weight * 100)}% weight</span>
+          </li>
+        ))}
+      </ul>
+      <p class="meta">
+        Note: Some SBDC centers also appear on the <a href="/mentors/">Mentors Leaderboard</a> for advising hours, and
+        local economic development councils may cross-list on the <a href="/sponsors/">Sponsors Leaderboard</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--s-3);
+    margin: 0;
+  }
+  .kpis div { padding: var(--s-3) var(--s-4); }
+  .kpis dt { font-size: var(--t-step--1); color: var(--c-text-dim); }
+  .kpis dd { margin: 0; font-size: var(--t-step-2); font-weight: 800; }
+  .notice { padding: var(--s-4) var(--s-5); border-top: var(--size-ledge) solid var(--c-accent); }
+  .table-wrap { overflow-x: auto; padding: 0; }
+  .dir-table { width: 100%; border-collapse: collapse; min-width: 48rem; }
+  .dir-table th, .dir-table td {
+    padding: var(--s-3) var(--s-4);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    text-align: left;
+    vertical-align: top;
+  }
+  .dir-table thead th { background: var(--c-surface); font-size: var(--t-step--1); }
+  .dir-table tbody p { margin: var(--s-1) 0 0; font-weight: 400; }
+  .dir-actions { display: grid; gap: var(--s-1); white-space: nowrap; font-weight: 700; }
+  .criteria-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-3);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .criteria-card { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); }
+</style>

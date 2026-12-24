@@ -71,11 +71,9 @@ export function findListedEntity(
     const found = data.sponsors.find((s) => s.id === targetId);
     return found ? { id: found.id, name: found.name, website: found.website } : null;
   }
-  // economic-development entities are added in Card P-2; fall back cleanly until then.
+  // economic-development entities are typed directly on OpenData.
   if (directoryType === "economic-development") {
-    const maybeEcon = (data as { economicDevelopment?: readonly { id: string; name: string; website: string }[] })
-      .economicDevelopment;
-    const found = maybeEcon?.find((e) => e.id === targetId);
+    const found = (data.economicDevelopment ?? []).find((e) => e.id === targetId);
     return found ? { id: found.id, name: found.name, website: found.website } : null;
   }
   return null;

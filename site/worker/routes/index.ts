@@ -26,6 +26,8 @@ import * as cspReport from "./csp-report"; // orchestrator
 import * as download from "./download"; // website#181 delivery, the signed file link
 import * as downloadPage from "./download-page"; // website#181 delivery, the page after checkout
 import * as e from "./e"; // M1a anonymous events
+import * as econDevNominate from "./econ-dev-nominate"; // rolling econ-dev / SBDC capital intake
+import * as econDevRatings from "./econ-dev-ratings"; // live D1 econ-dev / SBDC karma ratings
 import * as eventSubmit from "./event-submit"; // P2.2 public event intake
 import * as fanRate from "./fan-rate"; // P2.2 verified fan ratings
 import * as health from "./health"; // L4 Worker
@@ -64,6 +66,8 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/sponsor-ratings": { methods: ["GET"], handle: sponsorRatings.handle },
   "/api/mentor-nominate": { methods: ["POST"], handle: mentorNominate.handle },
   "/api/mentor-ratings": { methods: ["GET"], handle: mentorRatings.handle },
+  "/api/econ-dev-nominate": { methods: ["POST"], handle: econDevNominate.handle },
+  "/api/econ-dev-ratings": { methods: ["GET"], handle: econDevRatings.handle },
   "/api/startup-ratings": { methods: ["GET"], handle: startupRatings.handle },
   "/api/contributor-ratings": { methods: ["GET"], handle: contributorRatings.handle },
   "/api/fan-rate": { methods: ["POST"], handle: fanRate.handle },

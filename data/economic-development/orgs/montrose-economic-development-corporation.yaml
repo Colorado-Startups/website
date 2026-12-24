@@ -1,0 +1,17 @@
+id: montrose-economic-development-corporation
+name: "Montrose Economic Development Corporation"
+website: "https://www.montroseedc.org/"
+hq_city: "Montrose"
+region: helios-mesa
+org_type: regional-edo
+focus_areas:
+  - "regional-growth"
+  - "rural-development"
+  - "site-and-relocation"
+address: "401 E. Main Street, Montrose, Colorado 81401"
+lat: 38.479547
+lon: -107.876664
+geo_source: "https://www.montroseedc.org/relocation/expansion/retention"
+description: "Nonprofit economic development organization supporting business retention, expansion, and relocation in Montrose County on the Western Slope."
+sources:
+  - "https://www.montroseedc.org/"

@@ -1,0 +1,16 @@
+id: northwest-colorado-sbdc
+name: "Northwest Colorado SBDC"
+website: "https://sbdc.colorado.gov/northwest"
+hq_city: "Eagle"
+region: helios-mesa
+org_type: sbdc-office
+focus_areas:
+  - "business-advising"
+  - "capital-readiness"
+address: "500 Broadway, Eagle, Colorado 81631"
+lat: 39.64964
+lon: -106.82783
+geo_source: "https://sbdc.colorado.gov/center-locations"
+description: "Regional Colorado Small Business Development Center hosted by Eagle County serving Clear Creek, Eagle, Garfield, Gilpin, Grand, Jackson, Moffat, Pitkin, Rio Blanco, Routt, and Summit counties."
+sources:
+  - "https://sbdc.colorado.gov/northwest"

@@ -1,0 +1,16 @@
+id: colorado-springs-economic-development
+name: "Colorado Springs Economic Development"
+website: "https://coloradosprings.gov/economic-development"
+hq_city: "Colorado Springs"
+region: space-peak
+org_type: municipal-county-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "30 S. Nevada Avenue, Suite 604, Colorado Springs, Colorado 80903"
+lat: 38.833341
+lon: -104.82188
+geo_source: "https://coloradosprings.gov/economic-development"
+description: "City of Colorado Springs economic development division offering incentives, site selection support, and business resources for growing companies in the Pikes Peak region."
+sources:
+  - "https://coloradosprings.gov/economic-development"

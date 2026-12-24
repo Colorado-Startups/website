@@ -1,0 +1,13 @@
+id: economic-development-council-of-colorado
+name: "Economic Development Council of Colorado"
+website: "https://edcconline.org/"
+hq_city: "Statewide"
+region: elsewhere
+org_type: statewide-association
+focus_areas:
+  - "regional-growth"
+  - "rural-development"
+  - "site-and-relocation"
+description: "Statewide professional association representing Colorado economic development organizations, communities, and practitioners across urban and rural regions."
+sources:
+  - "https://edcconline.org/"

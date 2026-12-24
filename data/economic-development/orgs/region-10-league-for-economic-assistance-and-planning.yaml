@@ -1,0 +1,18 @@
+id: region-10-league-for-economic-assistance-and-planning
+name: "Region 10 League for Economic Assistance and Planning"
+website: "https://region10.net/"
+hq_city: "Montrose"
+region: helios-mesa
+org_type: regional-edd
+focus_areas:
+  - "business-advising"
+  - "regional-growth"
+  - "rural-development"
+  - "site-and-relocation"
+address: "145 S Cascade Avenue, Montrose, Colorado 81401"
+lat: 38.478407
+lon: -107.875386
+geo_source: "https://region10.net/contact/"
+description: "Regional economic development district and nonprofit serving six Western Slope counties with small business lending, broadband initiatives, and economic assistance programs."
+sources:
+  - "https://region10.net/"

@@ -1,0 +1,17 @@
+id: east-colorado-sbdc
+name: "East Colorado SBDC"
+website: "https://sbdc.colorado.gov/east"
+hq_city: "Denver"
+region: photon-mountain
+org_type: sbdc-office
+focus_areas:
+  - "business-advising"
+  - "capital-readiness"
+  - "rural-development"
+address: "1600 Broadway, Suite 2500, Denver, Colorado 80202"
+lat: 39.74201
+lon: -104.987337
+geo_source: "https://sbdc.colorado.gov/center-locations"
+description: "Regional Colorado Small Business Development Center serving 20 Eastern Plains, Southeast, Adams, Arapahoe, and Weld counties with a satellite center in Lamar and virtual advising."
+sources:
+  - "https://sbdc.colorado.gov/east"

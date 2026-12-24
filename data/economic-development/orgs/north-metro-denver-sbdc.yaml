@@ -1,0 +1,16 @@
+id: north-metro-denver-sbdc
+name: "North Metro Denver SBDC"
+website: "https://sbdc.colorado.gov/northmetro"
+hq_city: "Westminster"
+region: photon-mountain
+org_type: sbdc-office
+focus_areas:
+  - "business-advising"
+  - "capital-readiness"
+address: "3645 W 112th Ave., Room C2061, Westminster, Colorado 80031"
+lat: 39.899694
+lon: -105.036543
+geo_source: "https://sbdc.colorado.gov/center-locations"
+description: "Regional Colorado Small Business Development Center hosted by Front Range Community College serving Adams and Broomfield counties with no-cost advising and bilingual support in Thornton."
+sources:
+  - "https://sbdc.colorado.gov/northmetro"

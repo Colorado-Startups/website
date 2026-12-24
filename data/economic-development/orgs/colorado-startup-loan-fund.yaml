@@ -1,0 +1,13 @@
+id: colorado-startup-loan-fund
+name: "Colorado Startup Loan Fund"
+website: "https://oedit.colorado.gov/colorado-startup-loan-fund"
+hq_city: "Statewide"
+region: elsewhere
+org_type: state-agency-program
+focus_areas:
+  - "business-advising"
+  - "grants-and-incentives"
+  - "statewide-programs"
+description: "Flexible debt capital program administered through the Colorado Office of Economic Development and International Trade and local community lenders for Colorado entrepreneurs and small businesses."
+sources:
+  - "https://oedit.colorado.gov/colorado-startup-loan-fund"

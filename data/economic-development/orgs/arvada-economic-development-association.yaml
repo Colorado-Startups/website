@@ -1,0 +1,16 @@
+id: arvada-economic-development-association
+name: "Arvada Economic Development Association"
+website: "https://arvadaeconomicdevelopment.org/"
+hq_city: "Arvada"
+region: photon-mountain
+org_type: municipal-county-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "5603 Yukon Street, Unit A, Arvada, Colorado 80002"
+lat: 39.799135
+lon: -105.082633
+geo_source: "https://arvadaeconomicdevelopment.org/about/"
+description: "City economic development organization assisting businesses looking to start, relocate, or expand in Arvada with site data, permitting guidance, and local programs."
+sources:
+  - "https://arvadaeconomicdevelopment.org/"
