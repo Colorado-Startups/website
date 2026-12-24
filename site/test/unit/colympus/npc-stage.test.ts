@@ -390,6 +390,56 @@ describe("initCharacterNpcs", () => {
     disposeDyn();
   });
 
+  it("supports npc-stage:set-paused and respects data-npc-paused set before init", async () => {
+    const { document, npc, stage, pauseBtn } = makeDom();
+    npc.dataset.npcPaused = "true";
+    const setVisible = vi.fn();
+    const mountNpcStage3D = vi.fn(async () => ({
+      setPointer: vi.fn(),
+      celebrate: vi.fn(),
+      setVisible,
+      dispose: vi.fn(),
+    }));
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => ({ mountNpcStage3D })),
+    });
+
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(pauseBtn.textContent).toBe("Resume motion");
+
+    // Visible while pre-paused: must not boot 3D.
+    observerCb!([{ target: stage, isIntersecting: true }]);
+    await flushMicrotasks();
+    expect(mountNpcStage3D).not.toHaveBeenCalled();
+
+    // External resume boots and shows 3D.
+    npc.dispatchEvent(new CustomEvent("npc-stage:set-paused", { detail: { paused: false } }));
+    await flushMicrotasks();
+    expect(npc.dataset.npcPaused).toBeUndefined();
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(pauseBtn.textContent).toBe("Pause motion");
+    expect(mountNpcStage3D).toHaveBeenCalledTimes(1);
+
+    // External pause hides 3D.
+    npc.dispatchEvent(new CustomEvent("npc-stage:set-paused", { detail: { paused: true } }));
+    expect(npc.dataset.npcPaused).toBe("true");
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(pauseBtn.textContent).toBe("Resume motion");
+    expect(setVisible).toHaveBeenLastCalledWith(false);
+
+    dispose();
+    npc.dispatchEvent(new CustomEvent("npc-stage:set-paused", { detail: { paused: false } }));
+    expect(npc.dataset.npcPaused).toBeUndefined();
+  });
+
   function makeMultiDom(items: Array<{ slug: string; instanceId: string }>) {
     const html = items
       .map(

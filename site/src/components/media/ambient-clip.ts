@@ -124,6 +124,7 @@ export function initAmbientClips(
     held: boolean;
     onScreen: boolean;
     onToggleClick?: () => void;
+    onSetPaused?: (event: Event) => void;
   }
 
   const states = new Map<Element, ClipState>();
@@ -165,17 +166,43 @@ export function initAmbientClips(
     if (!video) continue;
     container.dataset.clipInit = "true";
     const toggle = container.querySelector<HTMLButtonElement>("[data-ambient-clip-toggle]");
-    const state: ClipState = { container, video, toggle, held: false, onScreen: false };
+    const state: ClipState = {
+      container,
+      video,
+      toggle,
+      held: container.dataset.clipHeld === "true",
+      onScreen: false,
+    };
+    const setHeld = (nextHeld: boolean) => {
+      state.held = nextHeld;
+      if (nextHeld) {
+        container.dataset.clipHeld = "true";
+      } else {
+        delete container.dataset.clipHeld;
+      }
+      if (toggle) {
+        toggle.textContent = nextHeld ? "Play" : "Pause";
+        toggle.setAttribute("aria-pressed", String(nextHeld));
+      }
+      sync(state);
+    };
     if (toggle) {
+      if (state.held) {
+        toggle.textContent = "Play";
+        toggle.setAttribute("aria-pressed", "true");
+      }
       const onToggleClick = () => {
-        state.held = !state.held;
-        toggle.textContent = state.held ? "Play" : "Pause";
-        toggle.setAttribute("aria-pressed", String(state.held));
-        sync(state);
+        setHeld(!state.held);
       };
       state.onToggleClick = onToggleClick;
       toggle.addEventListener("click", onToggleClick);
     }
+    const onSetPaused = (event: Event) => {
+      const detail = (event as CustomEvent<{ paused?: boolean }>).detail;
+      if (typeof detail?.paused === "boolean") setHeld(detail.paused);
+    };
+    state.onSetPaused = onSetPaused;
+    container.addEventListener("ambient-clip:set-paused", onSetPaused);
     states.set(container, state);
     if (container.dataset.clipDefer === "true") {
       cancelSchedules.push(
@@ -196,7 +223,11 @@ export function initAmbientClips(
       if (state.toggle && state.onToggleClick) {
         state.toggle.removeEventListener("click", state.onToggleClick);
       }
+      if (state.onSetPaused) {
+        state.container.removeEventListener("ambient-clip:set-paused", state.onSetPaused);
+      }
       state.video.pause();
+      delete state.container.dataset.clipHeld;
       delete state.container.dataset.clipPlaying;
     }
     states.clear();
