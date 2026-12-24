@@ -14,12 +14,14 @@ import {
   bucketUsdRange,
   buildAssignEditionCountSql,
   buildAssignEditionSql,
+  buildInspectContactSql,
   buildPurgeConfirmSql,
   buildPurgeEditionSql,
   buildSetStatusSql,
   buildSummarySql,
   buildUnclaimedSweepCountSql,
   buildUnclaimedSweepSql,
+  buildWranglerArgs,
   computeActivityUsd,
   computePurgeAfterDate,
   DEFAULT_NOMINATIONS_CUTOFF,
@@ -244,6 +246,30 @@ describe("zero-PII redaction and range-only output", () => {
     const longEntry = EditionEntrySchema.parse(longParsed.entries[0]);
     expect(longEntry.company.length).toBeLessThanOrEqual(80);
     expect(longEntry.company.endsWith("-")).toBe(false);
+
+    const numericYaml = renderRangeExportYaml("2027-verified", [
+      {
+        ...rawRow,
+        payload: JSON.stringify({
+          ...SYNTHETIC_PAYLOAD,
+          legal_name: "305 Inc.",
+        }),
+      },
+    ]);
+    const numericParsed = parse(numericYaml, { version: "1.1" }) as { entries: Array<{ company: unknown }> };
+    expect(typeof numericParsed.entries[0]?.company).toBe("string");
+    expect(EditionEntrySchema.parse(numericParsed.entries[0]).company).toBe("305");
+
+    expect(() =>
+      renderRangeExportYaml("2027-verified", [
+        rawRow,
+        {
+          ...rawRow,
+          id: 2,
+          payload: JSON.stringify({ ...SYNTHETIC_PAYLOAD, legal_name: "Summit Robotics LLC" }),
+        },
+      ]),
+    ).toThrow(/duplicate company slug.*summit-robotics.*rows 1, 2/);
   });
 });
 
@@ -283,6 +309,7 @@ describe("SQL builders executed against real SQLite schema", () => {
     expect(row.revenue_range).toBe("1m-5m");
     expect(row.activity_range).toBe("5m-20m");
     expect(row.funding_range).toBe("1m-5m");
+    expect(row.founded_year).toBe(2021);
     expect(row.has_sensitive_fields).toBe(1);
 
     db.exec(buildPurgeEditionSql("2027-verified"));
@@ -343,7 +370,10 @@ describe("SQL builders executed against real SQLite schema", () => {
       payload: SYNTHETIC_PAYLOAD,
     });
 
-    db.exec(buildSetStatusSql(declinedId, "declined"));
+    const updatedRows = db.prepare(buildSetStatusSql(declinedId, "declined")).all() as { id: number }[];
+    expect(updatedRows).toEqual([{ id: declinedId }]);
+    const missingRows = db.prepare(buildSetStatusSql(9999, "declined")).all() as { id: number }[];
+    expect(missingRows).toEqual([]);
     const declined = db
       .prepare("SELECT status, payload, financials_deleted_at FROM nominations WHERE id = ?")
       .get(declinedId) as { status: string; payload: string; financials_deleted_at: string | null };
@@ -517,6 +547,97 @@ describe("CLI safety guards", () => {
     expect(logs.join("\n")).toContain("remaining_sensitive=0");
   });
 
+  it("passes --env staging for staging queries (local and remote) and omits it for production", () => {
+    expect(buildWranglerArgs("SELECT 1", { database: "coloradostartups", envName: "production", remote: true })).toEqual([
+      "d1",
+      "execute",
+      "coloradostartups",
+      "--remote",
+      "--command",
+      "SELECT 1",
+      "--json",
+    ]);
+    expect(buildWranglerArgs("SELECT 1", { database: "coloradostartups-staging", envName: "staging", remote: false })).toEqual([
+      "d1",
+      "execute",
+      "coloradostartups-staging",
+      "--env",
+      "staging",
+      "--local",
+      "--command",
+      "SELECT 1",
+      "--json",
+    ]);
+  });
+
+  it("inspect-contact defaults to dry run, prints single-row contact on --execute, and fails when missing", async () => {
+    let called = false;
+    const dryLogs: string[] = [];
+    expect(
+      await main(["inspect-contact", "--id", "42", "--dry-run"], {
+        log: (msg: string) => dryLogs.push(msg),
+        queryD1: async () => {
+          called = true;
+          return [];
+        },
+      }),
+    ).toBe(EXIT.OK);
+    expect(called).toBe(false);
+    expect(dryLogs.join("\n")).toContain(buildInspectContactSql(42));
+
+    const foundLogs: string[] = [];
+    expect(
+      await main(["inspect-contact", "--id", "42", "--execute"], {
+        log: (msg: string) => foundLogs.push(msg),
+        queryD1: async () => [
+          {
+            id: 42,
+            status: "new",
+            edition_id: null,
+            legal_name: "Summit Robotics, Inc.",
+            website: "https://summitrobotics.example",
+            founded_year: 2021,
+            contact_name: "Sam Founder",
+            contact_email: "sam@example.org",
+          },
+        ],
+      }),
+    ).toBe(EXIT.OK);
+    expect(foundLogs.join("\n")).toContain("sam@example.org");
+
+    const missingLogs: string[] = [];
+    expect(
+      await main(["inspect-contact", "--id", "999", "--execute"], {
+        log: (msg: string) => missingLogs.push(msg),
+        queryD1: async () => [],
+      }),
+    ).toBe(EXIT.COULD_NOT_RUN);
+    expect(missingLogs.join("\n")).toContain("not found");
+  });
+
+  it("set-status --execute returns non-zero when target nomination row does not exist", async () => {
+    const logs: string[] = [];
+    const code = await main(["set-status", "--id", "999", "--status", "declined", "--execute"], {
+      log: (msg: string) => logs.push(msg),
+      queryD1: async () => [],
+    });
+    expect(code).toBe(EXIT.COULD_NOT_RUN);
+    expect(logs.join("\n")).toContain("zero rows updated");
+  });
+
+  it("export-ranges exits non-zero when duplicate slugs appear in verified rows", async () => {
+    const logs: string[] = [];
+    const code = await main(["export-ranges", "--edition", "2027-verified"], {
+      log: (msg: string) => logs.push(msg),
+      queryD1: async () => [
+        { id: 1, legal_name: "Summit Robotics, Inc.", revenue_range: "1m-5m" },
+        { id: 2, legal_name: "Summit Robotics LLC", revenue_range: "5m-20m" },
+      ],
+    });
+    expect(code).toBe(EXIT.COULD_NOT_RUN);
+    expect(logs.join("\n")).toContain("duplicate company slug");
+  });
+
   it("rejects SQL injection, invalid ids, bad dates, and unknown options before touching D1", async () => {
     let called = false;
     const deps = {
@@ -540,6 +661,9 @@ describe("ops/runbooks/promote-submissions.md contract", () => {
     const text = readFileSync(RUNBOOK_PATH, "utf8");
     expect(text).toContain("March 31, 2027");
     expect(text).toContain("review-submissions.mjs");
+    expect(text).toContain("inspect-contact");
+    expect(text).toContain("kind: ranked");
+    expect(text).toContain(buildSetStatusSql(42, "declined"));
     expect(text).toContain(buildPurgeEditionSql("2027-verified"));
     expect(text).toContain(buildPurgeConfirmSql("2027-verified"));
     expect(text).toContain(NOMINATION_SWEEP_SQL);

@@ -5,6 +5,7 @@
 //
 // Usage:
 //   node scripts/leaderboard/review-submissions.mjs summary [--edition <id>] [--status <status>] [--json] [--dry-run] [--env staging] [--local]
+//   node scripts/leaderboard/review-submissions.mjs inspect-contact --id <int> [--dry-run | --execute] [--env staging] [--local]
 //   node scripts/leaderboard/review-submissions.mjs export-ranges --edition <id> [--status verified] [--env staging] [--local]
 //   node scripts/leaderboard/review-submissions.mjs assign-edition --edition <id> [--before 2027-04-01] [--dry-run | --execute] [--env staging] [--local]
 //   node scripts/leaderboard/review-submissions.mjs set-status --id <int> --status <verifying|verified|declined> [--dry-run | --execute] [--env staging] [--local]
@@ -87,6 +88,7 @@ const USAGE = [
   "",
   "commands:",
   "  summary [--edition <id>] [--status <status>] [--json] [--dry-run]",
+  "  inspect-contact --id <int> [--dry-run | --execute]",
   "  export-ranges --edition <id> [--status verified]",
   "  assign-edition --edition <id> [--before 2027-04-01] [--dry-run | --execute]",
   "  set-status --id <int> --status <verifying|verified|declined> [--dry-run | --execute]",
@@ -316,6 +318,12 @@ export function redactNominationRow(row) {
         : typeof payload?.sector === "string"
           ? payload.sector
           : null,
+    founded_year:
+      typeof row?.founded_year === "number"
+        ? row.founded_year
+        : typeof payload?.founded_year === "number"
+          ? payload.founded_year
+          : null,
     reporting_year:
       typeof row?.reporting_year === "number"
         ? row.reporting_year
@@ -394,6 +402,7 @@ export function buildSummarySql({ status, editionId } = {}) {
     "json_extract(payload,'$.hq_city') AS hq_city,",
     "json_extract(payload,'$.hq_county') AS hq_county,",
     "json_extract(payload,'$.sector') AS sector,",
+    "json_extract(payload,'$.founded_year') AS founded_year,",
     "json_extract(payload,'$.reporting_year') AS reporting_year,",
     `${sqlUsdRangeCase(revExpr)} AS revenue_range,`,
     `${sqlUsdRangeCase(activityExpr)} AS activity_range,`,
@@ -421,14 +430,20 @@ export function buildAssignEditionCountSql(
   return `SELECT COUNT(*) AS count FROM nominations WHERE edition_id IS NULL AND created_at < '${beforeDateIso}T00:00:00'`;
 }
 
+/** Builds a single-row contact lookup SQL statement for Paul's private verification step only. */
+export function buildInspectContactSql(id) {
+  const rowId = assertRowId(id);
+  return `SELECT id, status, edition_id, json_extract(payload,'$.legal_name') AS legal_name, json_extract(payload,'$.website') AS website, json_extract(payload,'$.founded_year') AS founded_year, json_extract(payload,'$.contact_name') AS contact_name, json_extract(payload,'$.contact_email') AS contact_email FROM nominations WHERE id = ${rowId}`;
+}
+
 /** Updates one row status; declining immediately clears all 11 sensitive fields. */
 export function buildSetStatusSql(id, status) {
   const rowId = assertRowId(id);
   assertStatus(status, true);
   if (status === "declined") {
-    return `UPDATE nominations SET status = 'declined', payload = json_remove(payload,${jsonRemoveList()}), financials_deleted_at = datetime('now') WHERE id = ${rowId}`;
+    return `UPDATE nominations SET status = 'declined', payload = json_remove(payload,${jsonRemoveList()}), financials_deleted_at = datetime('now') WHERE id = ${rowId} RETURNING id`;
   }
-  return `UPDATE nominations SET status = '${status}' WHERE id = ${rowId}`;
+  return `UPDATE nominations SET status = '${status}' WHERE id = ${rowId} RETURNING id`;
 }
 
 /** Removes all 11 sensitive fields from every unpurged row assigned to editionId. */
@@ -476,6 +491,23 @@ function slugifyCompanyName(name) {
 export function renderRangeExportYaml(editionId, rows) {
   assertSlug(editionId, "edition");
   const redacted = rows.map(redactNominationRow);
+  const seenSlugs = new Map();
+  for (const row of redacted) {
+    const slug = slugifyCompanyName(row.legal_name);
+    const list = seenSlugs.get(slug) ?? [];
+    list.push(row.id ?? "unknown");
+    seenSlugs.set(slug, list);
+  }
+  const duplicates = [...seenSlugs.entries()].filter(([, ids]) => ids.length > 1);
+  if (duplicates.length > 0) {
+    const detail = duplicates
+      .map(([slug, ids]) => `${slug} (rows ${ids.join(", ")})`)
+      .join("; ");
+    throw new CouldNotRun(
+      `duplicate company slug(s) in export: ${detail}. Reconcile or decline duplicate rows before exporting.`,
+    );
+  }
+
   const lines = [
     `# Range-only candidate entries for edition: ${editionId}`,
     "# Generated locally via scripts/leaderboard/review-submissions.mjs.",
@@ -488,7 +520,7 @@ export function renderRangeExportYaml(editionId, rows) {
   }
   for (const row of redacted) {
     const slug = slugifyCompanyName(row.legal_name);
-    lines.push(`  - company: ${slug}`);
+    lines.push(`  - company: ${JSON.stringify(slug)}`);
     lines.push("    group: Overall");
     if (row.revenue_range) {
       lines.push(`    revenue_range: ${row.revenue_range}`);
@@ -588,23 +620,27 @@ function parseWranglerJson(rawStdout) {
   return Array.isArray(parsed[0].results) ? parsed[0].results : [];
 }
 
+/** Builds argv for `wrangler d1 execute`, including `--env staging` when targeting staging. */
+export function buildWranglerArgs(
+  sql,
+  { database = "coloradostartups", envName = "production", remote = true, prefixArgs = [] } = {},
+) {
+  assertEnv(envName);
+  const args = [...prefixArgs, "d1", "execute", database];
+  if (envName === "staging") {
+    args.push("--env", "staging");
+  }
+  args.push(remote ? "--remote" : "--local", "--command", sql, "--json");
+  return args;
+}
+
 /** Executes a single SQL statement via local Wrangler D1 CLI (never via shell). */
 export function runD1Query(
   sql,
-  { database = "coloradostartups", remote = true, repoRoot = ROOT } = {},
+  { database = "coloradostartups", envName = "production", remote = true, repoRoot = ROOT } = {},
 ) {
   const { cmd, prefixArgs } = resolveWranglerBinary(repoRoot);
-  const modeFlag = remote ? "--remote" : "--local";
-  const args = [
-    ...prefixArgs,
-    "d1",
-    "execute",
-    database,
-    modeFlag,
-    "--command",
-    sql,
-    "--json",
-  ];
+  const args = buildWranglerArgs(sql, { database, envName, remote, prefixArgs });
   let stdout;
   try {
     stdout = execFileSync(cmd, args, {
@@ -641,6 +677,7 @@ function parseCliArgs(argv) {
 
   const knownCommands = new Set([
     "summary",
+    "inspect-contact",
     "export-ranges",
     "assign-edition",
     "set-status",
@@ -709,7 +746,7 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
     const database = databaseNameForEnv(envName);
     const remote = !flags.local;
     const execute = Boolean(flags.execute);
-    const queryOpts = { database, remote };
+    const queryOpts = { database, envName, remote };
 
     if (command === "summary") {
       const sql = buildSummarySql({
@@ -718,6 +755,39 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
       });
       const rows = await queryD1(sql, queryOpts);
       log(formatSummaryOutput(rows, { json: Boolean(flags.json), database, remote }));
+      return EXIT.OK;
+    }
+
+    if (command === "inspect-contact") {
+      if (flags.id === undefined) throw new UsageError("inspect-contact requires --id <int>");
+      const sql = buildInspectContactSql(flags.id);
+      if (!execute) {
+        log(`DRY RUN: would inspect single-row contact details for nomination #${Number(flags.id)} (stdout only, never write to disk or git).`);
+        log(`SQL: ${sql}`);
+        return EXIT.OK;
+      }
+      const rows = await queryD1(sql, queryOpts);
+      if (!Array.isArray(rows) || rows.length === 0) {
+        log(`ERROR: nomination row #${Number(flags.id)} not found.`);
+        return EXIT.COULD_NOT_RUN;
+      }
+      const r = rows[0];
+      log(
+        JSON.stringify(
+          {
+            id: r.id ?? null,
+            status: r.status ?? null,
+            edition_id: r.edition_id ?? null,
+            legal_name: r.legal_name ?? null,
+            website: r.website ?? null,
+            founded_year: r.founded_year ?? null,
+            contact_name: r.contact_name ?? null,
+            contact_email: r.contact_email ?? null,
+          },
+          null,
+          2,
+        ),
+      );
       return EXIT.OK;
     }
 
@@ -756,7 +826,11 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
         log(`SQL: ${sql}`);
         return EXIT.OK;
       }
-      await queryD1(sql, queryOpts);
+      const updated = await queryD1(sql, queryOpts);
+      if (!Array.isArray(updated) || updated.length === 0) {
+        log(`ERROR: nomination row #${Number(flags.id)} not found; zero rows updated.`);
+        return EXIT.COULD_NOT_RUN;
+      }
       log(`Updated row #${Number(flags.id)} status to ${flags.status}.`);
       return EXIT.OK;
     }

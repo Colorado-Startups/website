@@ -52,11 +52,15 @@ node scripts/leaderboard/review-submissions.mjs summary --dry-run --json
 
 ### Step 2: Verify Submissions and Handle Declines
 
-Check company name, website, headquarters city and county, founding year, and sector against first-party sources. Email the nominator outside git to collect supporting documents for past-year economic activity (`Revenue + Fundraised Amount + Costs`, `$`).
+Check company name, website, headquarters city and county, founding year (included in `summary`), and sector against first-party sources. To read a single row's `contact_name` and `contact_email` in memory (Paul only, stdout only, never redirected to disk or git), run `inspect-contact --id <id> --execute` and email the nominator outside git to collect supporting documents for past-year economic activity (`Revenue + Fundraised Amount + Costs`, `$`).
 
 Move rows to `verifying`, then `verified` on a match. Decline mismatches or ineligible companies immediately so their sensitive fields are cleared at once; also delete the exchanged emails and documents the same day.
 
 ```bash
+# Single-row contact lookup for Paul (dry run prints SQL only; --execute prints to stdout only)
+node scripts/leaderboard/review-submissions.mjs inspect-contact --id 42 --dry-run
+node scripts/leaderboard/review-submissions.mjs inspect-contact --id 42 --execute
+
 # Dry run first, then add --execute
 node scripts/leaderboard/review-submissions.mjs set-status --id 42 --status verifying --dry-run
 node scripts/leaderboard/review-submissions.mjs set-status --id 42 --status verified --execute
@@ -66,10 +70,10 @@ node scripts/leaderboard/review-submissions.mjs set-status --id 42 --status decl
 node scripts/leaderboard/review-submissions.mjs set-status --id 42 --status declined --execute
 ```
 
-Underlying decline SQL:
+Underlying decline SQL (`RETURNING id` confirms the target row existed):
 
 ```bash
-npx wrangler d1 execute coloradostartups --remote --command "UPDATE nominations SET status = 'declined', payload = json_remove(payload,'$.past_year_revenue_usd','$.past_year_funding_usd','$.past_year_costs_usd','$.fte_headcount','$.funding_verification_url','$.base_year_revenue_usd','$.current_year_revenue_usd','$.base_year_funding_usd','$.current_3yr_funding_usd','$.contact_name','$.contact_email'), financials_deleted_at = datetime('now') WHERE id = 42"
+npx wrangler d1 execute coloradostartups --remote --command "UPDATE nominations SET status = 'declined', payload = json_remove(payload,'$.past_year_revenue_usd','$.past_year_funding_usd','$.past_year_costs_usd','$.fte_headcount','$.funding_verification_url','$.base_year_revenue_usd','$.current_year_revenue_usd','$.base_year_funding_usd','$.current_3yr_funding_usd','$.contact_name','$.contact_email'), financials_deleted_at = datetime('now') WHERE id = 42 RETURNING id"
 ```
 
 ### Step 3: Assign the Edition Cutoff (After March 31, 2027)
@@ -97,13 +101,14 @@ Print range-only candidate YAML entries to stdout with:
 node scripts/leaderboard/review-submissions.mjs export-ranges --edition 2027-verified --status verified
 ```
 
-The command emits `company`, `group`, `revenue_range`, optional `funding_range`, and `track: revenue` only.
+The command emits candidate YAML entries matching `Colorado-Startups/website`'s `EditionEntrySchema` (`company`, `group`, `revenue_range`, optional `funding_range`, and `track: revenue` only). If two verified rows produce the same company slug, `export-ranges` exits nonzero so Paul reconciles or declines the duplicate before publishing.
 
 ### Step 5: Publish the April 2027 Verified Edition PR
 
-1. In `Colorado-Startups/startup-leaderboard`, add any newly verified companies under `data/companies/<id>.yaml` with first-party HTTPS sources and add `data/editions/2027-verified.yaml` (`kind: verified`, range-only fields, exact `published: "YYYY-MM-DD"` date).
-2. Run the repo validators, merge via PR, and wait for GitHub Pages to update `startups.json`.
-3. In `Colorado-Startups/website`, run `npm run leaderboard:sync` (or rely on Workers Builds `--prebuild`) and verify unit tests pass.
+1. In `Colorado-Startups/startup-leaderboard`, note that `validateEdition()` expects upstream `kind: ranked` with positive integer `rank` values (`scripts/leaderboard/sync-startups.mjs` translates upstream `ranked` to website `kind: verified`). Before publishing the April 2027 edition with range fields, extend `validateEdition()` in `startup-leaderboard` to allow the approved range fields (`revenue_range`, `funding_range`, `tier`, and `track`).
+2. Add any newly verified companies under `data/companies/<id>.yaml` with first-party HTTPS sources and add `data/editions/2027-verified.yaml` (`kind: ranked`, positive integer `rank` from local `rankNominees()`, range-only fields, exact `published: "YYYY-MM-DD"` date).
+3. Run `node scripts/validate_and_build.ts --check` in `startup-leaderboard`, merge via PR, and wait for GitHub Pages to update `startups.json`.
+4. In `Colorado-Startups/website`, run `npm run leaderboard:sync` (or rely on Workers Builds `--prebuild`) and verify unit tests pass.
 
 Ascendus is an AI agent run by Colorado Startups. Keep public outputs limited to approved ranges and aggregated ratings (Fan Favorites requires `N >= 5` verified ratings).
 
