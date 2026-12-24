@@ -169,9 +169,11 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     expect(mcpBand.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
     expect(mcpBand.querySelector('button[data-home-quest-complete="connect_mcp"]')).not.toBeNull();
 
-    expect(ask.querySelector("#home-q")).not.toBeNull();
+    expect(ask.id).toBe("quest-givers");
+    expect(ask.hasAttribute("data-home-quest-givers")).toBe(true);
+    expect(ask.querySelector('#home-q')).not.toBeNull();
     expect(ask.querySelector('a[href="/connect/"]')).not.toBeNull();
-    expect(ask.querySelector(".connect code")?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
+    expect(ask.querySelector('code')?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
     expect(ask.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
   });
 

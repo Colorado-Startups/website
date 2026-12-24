@@ -35,7 +35,7 @@ interface Props {
   ctaAttrs?: Record<string, string>;
   actorAttrs?: Record<string, string>;
   plateHint?: string;
-  disclosure: string;
+  disclosure?: string;
   prop?: NpcPropId;
   baseYaw?: number;
   cameraY?: number;
@@ -283,7 +283,9 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
             {resolvedCloseLabel}
           </button>
         </div>
-        <p class="npc-parchment__disclosure" data-disclosure={disclosureAttr ? "" : undefined}>{disclosure}</p>
+        {disclosure && (
+          <p class="npc-parchment__disclosure" data-disclosure={disclosureAttr ? "" : undefined}>{disclosure}</p>
+        )}
       </div>
     </div>
   </dialog>
