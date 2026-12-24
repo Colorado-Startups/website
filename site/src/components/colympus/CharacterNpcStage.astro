@@ -17,6 +17,10 @@ interface Props {
   hideDefaultActions?: boolean;
   hidePauseButton?: boolean;
   dialogWide?: boolean;
+  defer3D?: boolean;
+  compact?: boolean;
+  closeLabel?: string;
+  disclosureAttr?: boolean;
   dialogAvatarSrc?: string;
   dialogAvatarAlt: string;
   giverLabel?: string;
@@ -50,6 +54,10 @@ const {
   hideDefaultActions = false,
   hidePauseButton = false,
   dialogWide = false,
+  defer3D = false,
+  compact = false,
+  closeLabel,
+  disclosureAttr = false,
   dialogAvatarSrc = posterSrc,
   dialogAvatarAlt,
   giverLabel,
@@ -93,10 +101,17 @@ const dialogId = `npc-quest-dialog-${id}`;
 const markGradId = `npc-mark-grad-${id}`;
 const hasQuestBodySlot = Astro.slots.has("quest-body");
 const resolvedGiverLabel = giverLabel ?? `Quest Giver: ${name}, ${title}`;
+const resolvedCloseLabel = closeLabel ?? (hideDefaultActions ? "Close" : "Decline");
 const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
 ---
 
-<div class="npc-stage" data-character-npc={slug} data-npc-instance={id} role="group" aria-label={sceneLabel}>
+<div
+  class:list={["npc-stage", compact && "npc-stage--compact"]}
+  data-character-npc={slug}
+  data-npc-instance={id}
+  role="group"
+  aria-label={sceneLabel}
+>
   <a
     href={ctaHref}
     class="npc-stage__actor"
@@ -104,6 +119,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     aria-controls={dialogId}
     data-npc-open
     data-npc-model={modelUrl}
+    data-npc-defer={defer3D ? "interaction" : undefined}
     data-npc-prop={prop}
     data-npc-yaw={baseYaw}
     data-npc-camera-y={cameraY}
@@ -189,6 +205,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     data-npc-dialog
     hidden
     aria-labelledby={titleId}
+    {...({ closedby: "any" } as Record<string, string>)}
   >
     <div class="npc-parchment__sheet">
       <svg class="npc-parchment__circuit npc-parchment__circuit--tl" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
@@ -261,10 +278,10 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
             <a class="btn btn--gold npc-parchment__accept" href={ctaHref}>{ctaLabel}</a>
           )}
           <button type="button" class="btn btn--quiet npc-parchment__decline" data-npc-close>
-            {hideDefaultActions ? "Close" : "Decline"}
+            {resolvedCloseLabel}
           </button>
         </div>
-        <p class="npc-parchment__disclosure">{disclosure}</p>
+        <p class="npc-parchment__disclosure" data-disclosure={disclosureAttr ? "" : undefined}>{disclosure}</p>
       </div>
     </div>
   </dialog>
@@ -380,6 +397,31 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     place-items: center;
     inline-size: 100%;
     block-size: clamp(22rem, 36vw, 28rem);
+  }
+
+  .npc-stage--compact .npc-stage__quest-mark {
+    margin-bottom: -0.35rem;
+    transform: scale(0.72);
+    transform-origin: center bottom;
+  }
+
+  .npc-stage--compact .npc-stage__actor:hover .npc-stage__quest-mark {
+    transform: translateY(-3px) scale(0.8);
+  }
+
+  .npc-stage--compact .npc-stage__viewport {
+    block-size: clamp(14.5rem, 22vw, 17rem);
+  }
+
+  .npc-stage--compact .npc-stage__fallback--medallion {
+    inline-size: 10.5rem;
+    block-size: 10.5rem;
+    max-inline-size: 10.5rem;
+    max-block-size: 10.5rem;
+  }
+
+  .npc-stage--compact .npc-stage__plate {
+    margin-top: -0.5rem;
   }
 
   .npc-stage__canvas {

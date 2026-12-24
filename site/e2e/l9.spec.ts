@@ -23,6 +23,33 @@ for (const width of [1280, 375]) {
 }
 
 test.describe("/team/", () => {
+  test("shows all 10 Colympus AI teammates with disclosures, track filters, and click-to-talk dialogs", async ({ page }) => {
+    await page.goto("/team/");
+    const grid = page.locator("#colympus-team");
+    const cards = grid.locator("[data-colympus-teammate]");
+    await expect(cards).toHaveCount(10);
+    for (const card of await cards.all()) {
+      const disclosure = card.locator(".colympus-team__disclosure[data-disclosure]");
+      await expect(disclosure).toBeVisible();
+      await expect(disclosure).toContainText("AI agent");
+    }
+
+    await grid.locator('button[data-team-track="growth"]').click();
+    await expect(grid.locator("[data-team-cast-count]")).toContainText("Showing 3 of 10 AI teammates");
+    await expect(grid.locator("[data-colympus-teammate]:visible")).toHaveCount(3);
+
+    await grid.locator('button[data-team-track="all"]').click();
+    await expect(grid.locator("[data-team-cast-count]")).toContainText("Showing all 10 AI teammates");
+
+    const linkenCard = grid.locator('[data-colympus-teammate="linken"]');
+    await linkenCard.locator("[data-npc-open]").click();
+    const dialog = linkenCard.locator("dialog[data-npc-dialog]");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("[data-disclosure]")).toContainText("AI agent");
+    await dialog.locator("[data-npc-close]").click();
+    await expect(dialog).toBeHidden();
+  });
+
   test("shows every keeper with its disclosure", async ({ page }) => {
     await page.goto("/team/");
     const cards = page.locator("[data-keeper]");

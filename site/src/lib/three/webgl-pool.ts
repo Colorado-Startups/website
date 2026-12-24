@@ -5,6 +5,7 @@
 export const MAX_ACTIVE_WEBGL_CONTEXTS = 2;
 
 export interface WebglPoolEntry {
+  isHidden?: () => boolean;
   isVisible: () => boolean;
   evict: () => void;
 }
@@ -36,9 +37,17 @@ export function acquireWebglSlot(
   while (activeEntries.size >= limit) {
     let victimId: symbol | null = null;
     for (const [candidateId, candidate] of activeEntries.entries()) {
-      if (candidateId !== id && !candidate.isVisible()) {
+      if (candidateId !== id && candidate.isHidden?.()) {
         victimId = candidateId;
         break;
+      }
+    }
+    if (!victimId) {
+      for (const [candidateId, candidate] of activeEntries.entries()) {
+        if (candidateId !== id && !candidate.isVisible()) {
+          victimId = candidateId;
+          break;
+        }
       }
     }
     if (!victimId) {
