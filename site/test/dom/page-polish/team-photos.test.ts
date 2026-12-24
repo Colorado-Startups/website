@@ -48,8 +48,20 @@ describe("/team/ person photos (#256)", () => {
         .map((c) => Number(/\s(\d+)w$/.exec(c.trim())?.[1] ?? 0)),
     );
 
+  it("keeps compact previous-community-managers photos inside the ring frame at 192w max", () => {
+    const managers = withPhotos.filter((p) => p.group === "previous-community-managers" && !photoCropStyle(p.photo));
+    for (const person of managers) {
+      const img = page.querySelector(`[data-person='${person.id}'] img`);
+      expect(img?.parentElement?.classList.contains("person__frame"), person.id).toBe(true);
+      expect(widest(person.id), person.id).toBe(192);
+    }
+  });
+
   it.skipIf(ON_FIXTURES)("gives the zoomed photo wider files, so its crop stays sharp on a 2x screen", () => {
     expect(widest("lindsey-rohde")).toBe(640);
-    for (const person of withPhotos.filter((p) => !photoCropStyle(p.photo))) expect(widest(person.id), person.id).toBe(352);
+    for (const person of withPhotos.filter((p) => !photoCropStyle(p.photo))) {
+      const expected = person.group === "previous-community-managers" ? 192 : 352;
+      expect(widest(person.id), person.id).toBe(expected);
+    }
   });
 });

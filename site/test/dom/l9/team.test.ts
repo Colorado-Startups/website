@@ -40,9 +40,18 @@ describe("/team/", () => {
   const page = doc(source);
   const main = page.querySelector("main")!;
 
-  it("shows leadership, keepers, community team, volunteers and with thanks, in that order", () => {
+  it("shows leadership, keepers, community team, optional volunteers, with thanks, and optional previous community managers in order", () => {
     const order = [...main.querySelectorAll(":scope > section[id]")].map((s) => s.id);
-    expect(order).toEqual(["leadership", "keepers", "community-team", "volunteers", "with-thanks"]);
+    const hasVolunteers = people.some((p) => p.group === "volunteers");
+    const hasPreviousManagers = people.some((p) => p.group === "previous-community-managers");
+    expect(order).toEqual([
+      "leadership",
+      "keepers",
+      "community-team",
+      ...(hasVolunteers ? ["volunteers"] : []),
+      "with-thanks",
+      ...(hasPreviousManagers ? ["previous-community-managers"] : []),
+    ]);
   });
 
   // The tests that name real people skip on fixtures (the public repo).
@@ -96,11 +105,45 @@ describe("/team/", () => {
     }
   });
 
-  it.skipIf(ON_FIXTURES)("keeps Ryan Shuken under community volunteers", () => {
-    const ids = [...page.querySelectorAll<HTMLElement>("#volunteers [data-person]")].map((c) => c.dataset.person);
-    // people.yaml order, not id order.
-    expect(ids).toEqual(people.filter((p) => p.group === "volunteers").map((p) => p.id));
-    expect(ids).toContain("ryan-shuken");
+  it("shows volunteers from people.yaml in file order, and hides #volunteers when empty", () => {
+    const expected = people.filter((p) => p.group === "volunteers").map((p) => p.id);
+    const section = page.querySelector("#volunteers");
+    if (expected.length === 0) {
+      expect(section).toBeNull();
+    } else {
+      expect(section).not.toBeNull();
+      const ids = [...section!.querySelectorAll<HTMLElement>("[data-person]")].map((c) => c.dataset.person);
+      expect(ids).toEqual(expected);
+    }
+  });
+
+  it("labels #with-thanks as Previous Community Directors", () => {
+    expect(text(page.querySelector("#with-thanks-title"))).toBe("Previous Community Directors");
+  });
+
+  it("renders previous community managers as compact alumni cards in file order, or hides the section when empty", () => {
+    const expected = people.filter((p) => p.group === "previous-community-managers");
+    const section = page.querySelector("#previous-community-managers");
+    if (expected.length === 0) {
+      expect(section).toBeNull();
+    } else {
+      expect(section).not.toBeNull();
+      const cards = [...section!.querySelectorAll<HTMLElement>("[data-person]")];
+      expect(cards.map((c) => c.dataset.person)).toEqual(expected.map((p) => p.id));
+      for (const person of expected) {
+        const card = section!.querySelector(`[data-person='${person.id}']`);
+        expect(card?.getAttribute("data-compact"), person.id).toBe("true");
+        expect(text(card?.querySelector("h3")), person.id).toBe(person.name);
+        expect(text(card), person.id).toContain(person.title);
+        if (person.tenure) expect(text(card), person.id).toContain(person.tenure);
+        if (person.photo) expect(card?.querySelector("img")?.getAttribute("alt"), person.id).toBe(`Photo of ${person.name}`);
+        for (const link of person.links) {
+          const anchor = card?.querySelector(`a[href='${link.href}']`);
+          expect(anchor, `${person.id} ${link.href}`).not.toBeNull();
+          expect(text(anchor?.querySelector(".visually-hidden")), person.id).toBe(`: ${person.name}`);
+        }
+      }
+    }
   });
 
   it.skipIf(ON_FIXTURES)("thanks Micah and Lindsey with their photos and the Startup Community Project link", () => {
