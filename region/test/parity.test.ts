@@ -87,7 +87,7 @@ test("regionQuestEntry covers all 9 regional hub surfaces with portraits and AI 
   }
 });
 
-test("regional Connect AI matches all 13 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
+test("regional Connect AI matches all 14 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
   const yamlRaw = readFileSync(join(ROOT, "data/ai-clients.yaml"), "utf8");
   const yamlIds = [...yamlRaw.matchAll(/^- id:\s*([a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
   assert.deepEqual([...CONNECT_CLIENT_IDS], yamlIds);

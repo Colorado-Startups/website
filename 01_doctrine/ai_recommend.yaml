@@ -3,18 +3,22 @@
 
 open_state:
   lead: >-
-    Spin up your own open-weight model on Cloudflare paired with each character's
-    built-in docs, then connect the AI apps you already use.
+    Run open-weight models on Cloudflare Workers AI, Denver's Crusoe Managed
+    Inference, or locally, paired with each character's built-in docs, then
+    connect the AI apps you already use.
   examples:
     - Hermes
     - Zed
     - OpenCode
     - OpenHands
     - Devin
+    - BoodleBox
 
 recommend:
   - name: Open-weight models on Cloudflare
     covers: [Workers AI, open-weight models]
+  - name: Crusoe Managed Inference
+    covers: [Crusoe, Crusoe Managed Inference]
   - name: Hermes
     covers: [Hermes, Hermes Agent]
   - name: Zed
@@ -27,6 +31,8 @@ recommend:
     covers: [Goose Desktop, Goose]
   - name: Devin
     covers: [Devin Desktop, Devin CLI]
+  - name: BoodleBox
+    covers: [BoodleBox, BoodleBox Connectors]
   - name: Antigravity
     covers: [Antigravity]
   - name: Claude
