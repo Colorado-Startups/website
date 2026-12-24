@@ -391,8 +391,17 @@ const facts = [
   }
   .connect-hero__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-5);
     align-items: center;
+  }
+  .connect-hero__copy,
+  .connect-hero__stage {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .connect-hero__copy .btn-row {
+    flex-wrap: wrap;
   }
   @media (min-width: 56rem) {
     .connect-hero__grid {
@@ -500,6 +509,7 @@ const facts = [
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
   }
   .connect-fact {
+    min-width: 0;
     padding: var(--s-3);
   }
   .connect-facts dd {
