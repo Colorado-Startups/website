@@ -143,7 +143,7 @@ const facts = [
           posterStyle="medallion"
           posterMode="css"
           dialogAvatarSrc="/art/avatars/resourzeus.png"
-          dialogAvatarAlt="Resourzeus, an AI open-data keeper in a sunlit crest frame."
+          dialogAvatarAlt="Resourzeus, an open-source open-data AI agent in a sunlit crest frame."
           questTitle="Connect your AI"
           questBadge="MCP Quest"
           questTask="Link Hermes, Zed, OpenCode, OpenHands, or any MCP-compatible AI app to Colorado Startups open data."
@@ -357,7 +357,7 @@ const facts = [
         </p>
 
         <div class="connect-quest-card__actions" data-quest-guest>
-          <Button variant="secondary" href="/join/slack/">Join the community</Button>
+          <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>Join the community</Button>
           <a href="/community/">Explore community</a>
         </div>
 

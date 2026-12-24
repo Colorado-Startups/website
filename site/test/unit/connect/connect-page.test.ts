@@ -123,6 +123,39 @@ describe("applyKeeperSelection", () => {
     expect(firstAskPrompt).toContain("https://coloradostartups.org/mcp/eventus");
     expect(firstAskPrompt).toContain(KEEPER_BY_ID.eventus!.asks[0]);
   });
+
+  it("falls back safely to coloradostartups for prototype keys and unknown hashes", () => {
+    document.body.innerHTML = `
+      <nav>
+        <a data-keeper="coloradostartups">CS</a>
+        <a data-keeper="eventus" aria-current="true">Eventus</a>
+      </nav>
+      <div data-keeper-panel>
+        <span data-keeper-avatar></span>
+        <p data-keeper-role></p>
+        <h2></h2>
+        <p data-keeper-summary></p>
+        <p data-keeper-disclosure></p>
+        <a data-keeper-repo href="#">Repo</a>
+        <a data-keeper-board href="#">Board</a>
+      </div>
+      <code id="mcp-url">https://coloradostartups.org/mcp/eventus</code>
+      <ol data-asks>
+        ${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}
+      </ol>
+    `;
+
+    for (const badId of ["toString", "constructor", "valueOf", "nonexistent-keeper"]) {
+      const picked = applyKeeperSelection(document, badId);
+      expect(picked.id).toBe("coloradostartups");
+      expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp");
+      expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Colorado Startups MCP");
+      expect(document.querySelector<HTMLElement>("[data-keeper-avatar]")?.style.getPropertyValue("--keeper-avatar-url")).toBe(
+        'url("/art/avatars/resourzeus-256.webp")',
+      );
+      expect(document.querySelector("[data-asks] h3")?.textContent).toBe(KEEPER_BY_ID.coloradostartups!.asks[0]);
+    }
+  });
 });
 
 describe("initConnectQuest", () => {
@@ -169,7 +202,10 @@ describe("initConnectQuest", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, quest_id: "connect_mcp" }), { status: 200 }));
 
     await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
-    expect(fetchMock).toHaveBeenCalledWith("/api/quests/list", expect.objectContaining({ method: "GET" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/quests/list",
+      expect.objectContaining({ method: "GET", credentials: "same-origin" }),
+    );
     expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(false);
 
     root.querySelector<HTMLButtonElement>("[data-quest-claim]")!.click();
@@ -180,9 +216,46 @@ describe("initConnectQuest", () => {
       "/api/quests/complete",
       expect.objectContaining({
         method: "POST",
+        credentials: "same-origin",
         body: JSON.stringify({ quest_id: "connect_mcp" }),
       }),
     );
+  });
+
+  it("handles 429 rate-limit and server errors on claim without losing the button", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: false }] }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "server_error" }), { status: 500 }));
+
+    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
+    const btn = root.querySelector<HTMLButtonElement>("[data-quest-claim]")!;
+    const status = root.querySelector<HTMLElement>("[data-quest-status]")!;
+
+    btn.click();
+    await vi.waitFor(() => {
+      expect(status.textContent).toBe("Too many attempts. Try again in a minute.");
+    });
+    expect(btn.disabled).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(false);
+
+    btn.click();
+    await vi.waitFor(() => {
+      expect(status.textContent).toBe("Could not record quest right now. Try again shortly.");
+    });
+    expect(btn.disabled).toBe(false);
+  });
+
+  it("falls back to guest view on non-401 list failure", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response("boom", { status: 503 }));
+    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(root.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(true);
   });
 
   it("shows completed state immediately when quest is already complete", async () => {
