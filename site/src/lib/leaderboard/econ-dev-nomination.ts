@@ -47,7 +47,7 @@ export function parseEconDevNominationForm(form: FormData): StructuredParse<Econ
     hq_county: hqCounty,
     org_type: cleanText(form, F.orgType),
     base_year: baseYear,
-    past_year_capital_facilitated_usd: parseNonNegativeNumber(cleanText(form, F.pastYearCapitalFacilitatedUsd)),
+    past_year_capital_facilitated_usd: parseNonNegativeNumber(cleanText(form, F.pastYearCapitalFacilitatedUsd), { allowDollar: true }),
     ...(bizRaw ? { businesses_assisted_count: parseWholeNumber(bizRaw) } : {}),
     ...(jobsRaw ? { jobs_supported_count: parseWholeNumber(jobsRaw) } : {}),
     contact_name: cleanText(form, F.contactName),

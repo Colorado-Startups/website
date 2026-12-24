@@ -34,7 +34,7 @@ const thisYear = new Date().getUTCFullYear();
       </fieldset>
       <fieldset><legend>Impact metrics (past year)</legend>
         <div class="field"><label for="ed-base-year">Reporting year</label><input id="ed-base-year" name={F.baseYear} type="number" required min="2000" max={thisYear} step="1" /></div>
-        <div class="field"><label for="ed-capital">Capital and grants facilitated in Colorado ($)</label><input id="ed-capital" name={F.pastYearCapitalFacilitatedUsd} inputmode="decimal" required pattern={NOMINATION_PATTERNS.hours} /></div>
+        <div class="field"><label for="ed-capital">Capital and grants facilitated in Colorado ($)</label><input id="ed-capital" name={F.pastYearCapitalFacilitatedUsd} inputmode="decimal" required pattern={NOMINATION_PATTERNS.usd} /></div>
         <div class="field"><label for="ed-biz">Businesses assisted (optional)</label><input id="ed-biz" name={F.businessesAssistedCount} type="number" min="0" step="1" /></div>
         <div class="field"><label for="ed-jobs">Jobs created or retained (optional)</label><input id="ed-jobs" name={F.jobsSupportedCount} type="number" min="0" step="1" /></div>
       </fieldset>

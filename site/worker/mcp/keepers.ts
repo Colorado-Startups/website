@@ -169,7 +169,13 @@ function formatTargetFavoritesResponse(
 }
 
 function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: string) {
-  if (targetType === "investor" || targetType === "sponsor" || targetType === "mentor" || targetType === "contributor") {
+  if (
+    targetType === "investor" ||
+    targetType === "sponsor" ||
+    targetType === "mentor" ||
+    targetType === "economic-development" ||
+    targetType === "contributor"
+  ) {
     const raw =
       targetType === "contributor"
         ? filterPublicFanFavorites(data.fanFavorites, "full-public").filter(

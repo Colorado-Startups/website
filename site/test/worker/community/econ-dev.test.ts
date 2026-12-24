@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { ECON_DEV_CRITERIA } from "@cs/shared";
 
+import { parseEconDevNominationForm } from "../../../src/lib/leaderboard/econ-dev-nomination";
 import { parseFanRatingForm } from "../../../src/lib/leaderboard/fan-rating";
 import { handle as handleEconDevRatings } from "../../../worker/routes/econ-dev-ratings";
 import { ECON_DEV_NOMINATION_SWEEP_SQL, sweepEconDevNominations } from "../../../worker/routes/econ-dev-nominate";
@@ -25,6 +26,31 @@ describe("economic development & SBDC leaderboard backend", () => {
     if (parsed.ok) {
       expect(parsed.data.submission.target_type).toBe("economic-development");
       expect(parsed.data.weightedScore).toBeCloseTo(5, 5);
+    }
+  });
+
+  it("parses dollar-prefixed capital facilitated amounts in parseEconDevNominationForm", () => {
+    const form = new FormData();
+    form.set("org_name", "Demo SBDC");
+    form.set("org_website", "https://demosbdc.example");
+    form.set("hq_city", "Boulder");
+    form.set("hq_county", "Boulder");
+    form.set("org_type", "sbdc-office");
+    form.set("base_year", "2026");
+    form.set("past_year_capital_facilitated_usd", "$500,000");
+    form.set("businesses_assisted_count", "42");
+    form.set("jobs_supported_count", "18");
+    form.set("contact_name", "Jane Doe");
+    form.set("contact_email", "jane@example.org");
+    form.set("colorado_only_attestation", "on");
+    form.set("consent_to_publish", "on");
+    form.set("attestation", "on");
+    const parsed = parseEconDevNominationForm(form);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.past_year_capital_facilitated_usd).toBe(500000);
+      expect(parsed.data.businesses_assisted_count).toBe(42);
+      expect(parsed.data.jobs_supported_count).toBe(18);
     }
   });
 
