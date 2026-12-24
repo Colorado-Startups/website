@@ -22,6 +22,7 @@ import {
   buildUnclaimedSweepCountSql,
   buildUnclaimedSweepSql,
   buildWranglerArgs,
+  buildWranglerEnv,
   computeActivityUsd,
   computePurgeAfterDate,
   DEFAULT_NOMINATIONS_CUTOFF,
@@ -568,6 +569,22 @@ describe("CLI safety guards", () => {
       "SELECT 1",
       "--json",
     ]);
+  });
+
+  it("disables Wrangler disk logging and sanitizes logs in buildWranglerEnv", () => {
+    expect(
+      buildWranglerEnv({
+        WRANGLER_WRITE_LOGS: "true",
+        WRANGLER_LOG_SANITIZE: "false",
+        PATH: "/usr/bin",
+      }),
+    ).toEqual({
+      PATH: "/usr/bin",
+      WRANGLER_HIDE_BANNER: "true",
+      WRANGLER_WRITE_LOGS: "false",
+      WRANGLER_LOG_SANITIZE: "true",
+      npm_config_loglevel: "silent",
+    });
   });
 
   it("inspect-contact defaults to dry run, prints single-row contact on --execute, and fails when missing", async () => {

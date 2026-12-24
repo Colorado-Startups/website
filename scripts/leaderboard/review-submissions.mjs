@@ -634,6 +634,17 @@ export function buildWranglerArgs(
   return args;
 }
 
+/** Builds subprocess env for Wrangler with disk logging disabled so PII is never retained on disk. */
+export function buildWranglerEnv(baseEnv = process.env) {
+  return {
+    ...baseEnv,
+    WRANGLER_HIDE_BANNER: "true",
+    WRANGLER_WRITE_LOGS: "false",
+    WRANGLER_LOG_SANITIZE: "true",
+    npm_config_loglevel: "silent",
+  };
+}
+
 /** Executes a single SQL statement via local Wrangler D1 CLI (never via shell). */
 export function runD1Query(
   sql,
@@ -645,11 +656,7 @@ export function runD1Query(
   try {
     stdout = execFileSync(cmd, args, {
       cwd: path.join(repoRoot, "site"),
-      env: {
-        ...process.env,
-        WRANGLER_HIDE_BANNER: "true",
-        npm_config_loglevel: "silent",
-      },
+      env: buildWranglerEnv(),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 10 * 1024 * 1024,
