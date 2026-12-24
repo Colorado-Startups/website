@@ -38,6 +38,9 @@ describe("community join schema", () => {
     expect(normalizeLinkedInUrl("https://example.com/in/nope")).toBeNull();
     expect(normalizeLinkedInUrl("javascript:alert(1)")).toBeNull();
     expect(normalizeLinkedInUrl("https://linkedin.com/")).toBeNull();
+    expect(normalizeLinkedInUrl("linkedin.com/in/jane doe")).toBeNull();
+    expect(normalizeLinkedInUrl("https://linkedin.com/in/jane\tdoe")).toBeNull();
+    expect(normalizeLinkedInUrl("https://linkedin.com:8443/in/jane-doe")).toBeNull();
     // 295-char bare LinkedIn URL exceeds 300 chars once https:// is prepended.
     const prefix = "linkedin.com/in/";
     const bareLong = `${prefix}${"a".repeat(295 - prefix.length)}`;
@@ -52,6 +55,8 @@ describe("community join schema", () => {
     expect(normalizeWebsiteUrl("data:text/html,hi")).toBeNull();
     expect(normalizeWebsiteUrl(["https://", "acct", ":", "pw", "@example.com"].join(""))).toBeNull();
     expect(normalizeWebsiteUrl("not-a-domain")).toBeNull();
+    expect(normalizeWebsiteUrl("https://example.com/path with space")).toBeNull();
+    expect(normalizeWebsiteUrl("https://example.com:8080/")).toBeNull();
   });
 
   it("resolves canonical region strings across Colorado, US State, and International", () => {
