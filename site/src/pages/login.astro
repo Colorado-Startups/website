@@ -1,0 +1,302 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { joinAttrs } from "../lib/track-attrs";
+---
+
+<BaseLayout
+  title="Log in"
+  description="Sign in to your Colorado Startups community member account with a password or one-time email link."
+  noindex={true}
+>
+  <section class="section section--lit">
+    <div class="wrap login-wrap" data-login-page>
+      <p class="kicker">Community Account</p>
+      <h1>Log in</h1>
+      <p class="lede">
+        Access your Colorado Startups profile, email and AI preferences, quests, activity, and privacy controls.
+      </p>
+
+      <p class="login-banner" data-login-banner role="status" aria-live="polite" hidden></p>
+
+      <div class="panel panel--lg login-card">
+        <div class="login-modes" role="group" aria-label="Sign-in options">
+          <button type="button" class="btn btn--stone login-mode-btn" data-mode-btn="password" aria-pressed="true">
+            Password
+          </button>
+          <button type="button" class="btn btn--stone login-mode-btn" data-mode-btn="magic" aria-pressed="false">
+            1-click email link
+          </button>
+          <button type="button" class="btn btn--stone login-mode-btn" data-mode-btn="signup" aria-pressed="false">
+            Create account
+          </button>
+        </div>
+
+        <noscript>
+          <p class="login-status" data-kind="error">
+            JavaScript is required to sign in securely. If you are new, you can still use{" "}
+            <a href="/join/slack/" {...joinAttrs("login-noscript")}>/join/slack/</a> or email info@coloradostartups.org.
+          </p>
+        </noscript>
+
+        <section data-mode-panel="password" aria-labelledby="login-pw-heading">
+          <h2 id="login-pw-heading" tabindex="-1">Sign in with password</h2>
+          <form class="login-form" data-form="password">
+            <p class="login-status" data-form-status role="alert" tabindex="-1" hidden></p>
+            <div class="field">
+              <label for="login-email">Email</label>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+                enterkeyhint="next"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="login-password">Password</label>
+              <div class="pw-row">
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  enterkeyhint="done"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn--stone pw-toggle"
+                  aria-controls="login-password"
+                  aria-pressed="false"
+                  data-toggle-password
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+            <div class="login-actions">
+              <button type="submit" class="btn btn--gold">Sign in</button>
+              <button type="button" class="btn btn--quiet" data-switch-mode="reset">
+                Forgot password?
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section data-mode-panel="magic" aria-labelledby="login-magic-heading" hidden>
+          <h2 id="login-magic-heading" tabindex="-1">Sign in with a 1-click email link</h2>
+          <p class="meta">
+            No password needed. Works for returning members and imported contacts claiming an account.
+          </p>
+          <form class="login-form" data-form="magic">
+            <p class="login-status" data-form-status role="status" aria-live="polite" tabindex="-1" hidden></p>
+            <div class="field">
+              <label for="magic-email">Email</label>
+              <input
+                id="magic-email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+                enterkeyhint="done"
+                required
+              />
+            </div>
+            <button type="submit" class="btn btn--gold">Send sign-in link</button>
+          </form>
+        </section>
+
+        <section data-mode-panel="reset" aria-labelledby="login-reset-heading" hidden>
+          <h2 id="login-reset-heading" tabindex="-1">Reset your password</h2>
+          <p class="meta">We will email a one-time link to set a new password and sign out old sessions.</p>
+          <form class="login-form" data-form="reset">
+            <p class="login-status" data-form-status role="status" aria-live="polite" tabindex="-1" hidden></p>
+            <div class="field">
+              <label for="reset-email">Email</label>
+              <input
+                id="reset-email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+                enterkeyhint="done"
+                required
+              />
+            </div>
+            <div class="login-actions">
+              <button type="submit" class="btn btn--gold">Send reset link</button>
+              <button type="button" class="btn btn--quiet" data-switch-mode="password">
+                Back to password sign-in
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section data-mode-panel="signup" aria-labelledby="login-signup-heading" hidden>
+          <h2 id="login-signup-heading" tabindex="-1">Create your community account</h2>
+          <p class="meta">
+            Want to add your region, Slack invite, and LinkedIn profile at the same time?{" "}
+            <a href="/">Start Gameia's quest on the home page</a>.
+          </p>
+          <form class="login-form" data-form="signup">
+            <p class="login-status" data-form-status role="alert" tabindex="-1" hidden></p>
+            <div class="field">
+              <label for="signup-name">Name</label>
+              <input id="signup-name" name="display_name" type="text" autocomplete="name" enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="signup-email">Email</label>
+              <input
+                id="signup-email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+                enterkeyhint="next"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="signup-password">Password</label>
+              <span class="hint" id="signup-pw-hint">At least 10 characters.</span>
+              <div class="pw-row">
+                <input
+                  id="signup-password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="10"
+                  maxlength="256"
+                  aria-describedby="signup-pw-hint"
+                  enterkeyhint="done"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn--stone pw-toggle"
+                  aria-controls="signup-password"
+                  aria-pressed="false"
+                  data-toggle-password
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+            <div class="check">
+              <input id="signup-newsletter" name="newsletter_opt_in" type="checkbox" value="true" />
+              <label for="signup-newsletter">Send me the Startupers newsletter and Colorado community updates.</label>
+            </div>
+            <div class="check">
+              <input id="signup-terms" name="consent_terms" type="checkbox" value="true" required />
+              <label for="signup-terms">
+                I agree to the <a href="/terms/">Terms of Use</a>.
+              </label>
+            </div>
+            <div class="check">
+              <input id="signup-privacy" name="consent_privacy" type="checkbox" value="true" required />
+              <label for="signup-privacy">
+                I have read the <a href="/privacy/">Privacy Policy</a>.
+              </label>
+            </div>
+            <button type="submit" class="btn btn--gold">Create account</button>
+          </form>
+        </section>
+      </div>
+
+      <p class="login-footnote meta">
+        This portal is for general Colorado Startups community members. Looking for the private, founders-only
+        Founders Guild? Visit <a href="/founders/">Founders Guild</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initLoginPage } from "../components/account/login.client";
+
+  initLoginPage();
+</script>
+
+<style>
+  .login-wrap {
+    max-width: 38rem;
+  }
+  .login-card {
+    margin-top: var(--s-5);
+  }
+  .login-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-bottom: var(--s-5);
+  }
+  .login-mode-btn {
+    min-height: var(--size-tap);
+    padding-inline: var(--s-4);
+    font-size: var(--t-step--1);
+  }
+  .login-mode-btn[aria-pressed="true"] {
+    --_face: var(--c-accent);
+    --_hi: color-mix(in oklab, var(--c-accent) 82%, var(--c-molten));
+    --_lo: color-mix(in oklab, var(--c-accent) 88%, var(--c-accent-deep));
+    --_rim: var(--c-accent-ledge);
+    --_ink: var(--c-on-accent);
+    --_ledge: var(--c-accent-ledge);
+  }
+  .login-form {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .login-form .field {
+    margin-bottom: var(--s-2);
+  }
+  .pw-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-2);
+    align-items: center;
+  }
+  .pw-toggle {
+    min-height: var(--size-tap);
+    padding-inline: var(--s-3);
+    font-size: var(--t-step--1);
+  }
+  .login-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+    margin-top: var(--s-2);
+  }
+  .login-banner,
+  .login-status {
+    margin: 0 0 var(--s-4);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    font-weight: 700;
+  }
+  .login-banner[data-kind="error"],
+  .login-status[data-kind="error"] {
+    border-color: var(--c-danger);
+    color: var(--c-danger);
+  }
+  .login-banner[hidden],
+  .login-status[hidden] {
+    display: none;
+  }
+  .login-footnote {
+    margin-top: var(--s-5);
+  }
+</style>

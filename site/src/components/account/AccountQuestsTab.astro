@@ -1,0 +1,87 @@
+---
+// Tab 3: Quests: general community quests completed and remaining, plus an
+// optional badge card linking to the separate Founders Guild.
+import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests-catalog";
+---
+
+<section
+  id="panel-quests"
+  role="tabpanel"
+  aria-labelledby="tab-quests"
+  data-panel="quests"
+  hidden
+>
+  <div class="acct-panel-body">
+    <div class="acct-panel-head">
+      <h2>Quests</h2>
+      <p class="meta">Track character-issued quests you have completed across Colorado Startups.</p>
+      <p class="ai-note">
+        Quest keepers (Gameia, Leaderbeard, Resourzeus, Calendriel, Webseidon, Assistwen, and Guildalf) are AI agents.
+      </p>
+    </div>
+
+    <div class="acct-progress-card">
+      <div class="acct-progress-head">
+        <strong data-quests-summary>0 of {GENERAL_QUESTS.length} general community quests completed</strong>
+        <span class="hall-badge hall-badge--gold" data-quests-pct>0%</span>
+      </div>
+      <div
+        class="acct-progress-track"
+        role="progressbar"
+        aria-label="Community quests completed"
+        aria-valuemin="0"
+        aria-valuemax={String(GENERAL_QUESTS.length)}
+        aria-valuenow="0"
+        data-quests-bar
+      >
+        <div class="acct-progress-fill" data-quests-fill style="width: 0%;"></div>
+      </div>
+      <p class="acct-feedback" data-quests-status role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <ul class="acct-quest-grid" role="list">
+      {
+        GENERAL_QUESTS.map((quest) => (
+          <li class="hall-card acct-quest-card" data-quest-card={quest.id}>
+            <div class="hall-card__body">
+              <div class="acct-quest-top">
+                <span class="hall-badge" data-quest-badge={quest.id}>Available</span>
+                <span class="meta">Keeper: {quest.keeper}</span>
+              </div>
+              <h3 class="acct-quest-title">{quest.title}</h3>
+              <p class="meta">{quest.description}</p>
+              <p class="meta acct-quest-date" data-quest-date={quest.id} hidden></p>
+              <div class="acct-quest-actions">
+                <a class="btn btn--stone" href={quest.href}>Go to quest</a>
+                <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
+                  Mark complete
+                </button>
+              </div>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="hall-card hall-card--gilded acct-guild-card" data-quest-card={FOUNDERS_GUILD_QUEST.id}>
+      <div class="hall-card__body">
+        <div class="acct-quest-top">
+          <span class="hall-badge hall-badge--sky">Optional badge</span>
+          <span class="hall-badge" data-quest-badge={FOUNDERS_GUILD_QUEST.id}>Not completed</span>
+        </div>
+        <h3>{FOUNDERS_GUILD_QUEST.title}</h3>
+        <p class="meta">
+          Keeper: {FOUNDERS_GUILD_QUEST.keeper} (AI agent). The Founders Guild is a separate, acceptance-required
+          forum for active founders.
+        </p>
+        <p class="meta acct-quest-date" data-quest-date={FOUNDERS_GUILD_QUEST.id} hidden></p>
+        <div class="acct-quest-actions">
+          <a class="btn btn--bronze" href={FOUNDERS_GUILD_QUEST.href}>Visit Founders Guild</a>
+          <button type="button" class="btn btn--quiet" data-complete-quest={FOUNDERS_GUILD_QUEST.id}>
+            Mark badge complete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

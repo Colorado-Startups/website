@@ -1,0 +1,129 @@
+// Catalog metadata for every quest ID in worker/lib/auth.ts VALID_QUEST_IDS.
+// Separates the 12 general community quests from the optional Founders Guild
+// badge so general community members never confuse the two.
+
+export type QuestGroup = "general" | "founders_guild";
+
+export interface QuestCatalogItem {
+  id: string;
+  title: string;
+  keeper: string;
+  href: string;
+  description: string;
+  group: QuestGroup;
+}
+
+export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
+  {
+    id: "join_community",
+    title: "Join Colorado Startups Community",
+    keeper: "Gameia",
+    href: "/",
+    description: "Complete Gameia's onboarding quest from the homepage hero.",
+    group: "general",
+  },
+  {
+    id: "explore_regions",
+    title: "Explore the 7 Colorado Regions",
+    keeper: "Gameia",
+    href: "/regions/",
+    description: "Visit the seven Colorado startup regions and meet their local communities.",
+    group: "general",
+  },
+  {
+    id: "explore_map",
+    title: "Explore the 3D Colorado Map",
+    keeper: "Gameia",
+    href: "/map/",
+    description: "Open the interactive statewide map to browse ecosystem hubs.",
+    group: "general",
+  },
+  {
+    id: "explore_leaderboards",
+    title: "Explore Colorado Leaderboards",
+    keeper: "Leaderbeard",
+    href: "/leaderboards/",
+    description: "Review startups, investors, sponsors, mentors, and contributors across Colorado.",
+    group: "general",
+  },
+  {
+    id: "explore_resources",
+    title: "Explore Startup Resources",
+    keeper: "Resourzeus",
+    href: "/resources/",
+    description: "Browse curated Colorado founder programs, perks, and practical guides.",
+    group: "general",
+  },
+  {
+    id: "explore_events",
+    title: "Explore Colorado Startup Events",
+    keeper: "Calendriel",
+    href: "/events/",
+    description: "Check upcoming community gatherings and calendar feeds.",
+    group: "general",
+  },
+  {
+    id: "connect_mcp",
+    title: "Connect Your AI via MCP",
+    keeper: "Webseidon & Assistwen",
+    href: "/connect/",
+    description: "Add the keyless Colorado Startups MCP endpoint to your preferred AI tool.",
+    group: "general",
+  },
+  {
+    id: "karma_startups",
+    title: "Rate a Colorado Startup",
+    keeper: "Leaderbeard",
+    href: "/startups/",
+    description: "Submit a verified community rating for a Colorado startup.",
+    group: "general",
+  },
+  {
+    id: "karma_investors",
+    title: "Rate a Colorado Investor",
+    keeper: "Leaderbeard",
+    href: "/investors/",
+    description: "Share founder feedback on an active Colorado investor.",
+    group: "general",
+  },
+  {
+    id: "karma_sponsors",
+    title: "Rate a Colorado Sponsor",
+    keeper: "Leaderbeard",
+    href: "/sponsors/",
+    description: "Rate a sponsor supporting Colorado startup events and programs.",
+    group: "general",
+  },
+  {
+    id: "karma_mentors",
+    title: "Rate a Colorado Mentor",
+    keeper: "Leaderbeard",
+    href: "/mentors/",
+    description: "Recognize a mentor helping Colorado founders move faster.",
+    group: "general",
+  },
+  {
+    id: "karma_contributors",
+    title: "Rate a Community Contributor",
+    keeper: "Leaderbeard",
+    href: "/contributors/",
+    description: "Thank a community builder contributing to Colorado Startups.",
+    group: "general",
+  },
+  {
+    id: "founders_guild_apply",
+    title: "Apply to the Founders Guild",
+    keeper: "Guildalf",
+    href: "/founders/",
+    description: "Optional badge for active founders. Separate, acceptance-required forum.",
+    group: "founders_guild",
+  },
+];
+
+export const GENERAL_QUESTS: readonly QuestCatalogItem[] = QUEST_CATALOG.filter(
+  (q) => q.group === "general",
+);
+
+export const FOUNDERS_GUILD_QUEST: QuestCatalogItem = QUEST_CATALOG.find(
+  (q) => q.group === "founders_guild",
+)!;

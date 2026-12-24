@@ -8,6 +8,7 @@
 // current-page test live in nav.ts.
 import { joinAttrs } from "../../lib/track-attrs";
 import { brandArt } from "../art/art-assets";
+import AccountSlot from "./header/AccountSlot.astro";
 import AskButton from "./header/AskButton.astro";
 import ConnectMcpButton from "./header/ConnectMcpButton.astro";
 import YourRegion from "./header/YourRegion.astro";
@@ -65,6 +66,7 @@ const here = Astro.url.pathname;
       <AskButton />
       <ConnectMcpButton />
       <YourRegion />
+      <AccountSlot />
       <a class="btn btn--gold cta" href="/colympus/" {...joinAttrs("header")}>Download Colympus</a>
     </nav>
   </div>
@@ -274,8 +276,8 @@ const here = Astro.url.pathname;
      about 32 px, so the row stays one row. */
   @media (min-width: 1200px) {
     .bar {
-      width: min(100% - 2 * var(--s-5), 1240px);
-      gap: var(--s-4);
+      width: min(100% - 2 * var(--s-4), 1280px);
+      gap: var(--s-3);
       flex-wrap: nowrap;
     }
     .brand {
@@ -292,7 +294,7 @@ const here = Astro.url.pathname;
     }
     .nav-list {
       margin-inline: auto;
-      column-gap: 1.15rem;
+      column-gap: 0.9rem;
       flex-wrap: nowrap;
     }
     .nav-direct,
@@ -325,25 +327,28 @@ const here = Astro.url.pathname;
       right: 0;
     }
     .cta {
-      margin-inline-start: var(--s-2);
+      margin-inline-start: var(--s-1);
       font-size: 0.9375rem;
       min-height: var(--size-tap);
-      padding: var(--s-1) var(--s-4);
+      padding: var(--s-1) var(--s-3);
       white-space: nowrap;
       flex-shrink: 0;
     }
   }
   @media (min-width: 1280px) {
     .nav-list {
-      column-gap: 1.45rem;
+      column-gap: 1.25rem;
+    }
+    .cta {
+      padding: var(--s-1) var(--s-4);
     }
   }
   @media (min-width: 1360px) {
     .bar {
-      gap: var(--s-5);
+      gap: var(--s-4);
     }
     .nav-list {
-      column-gap: 1.75rem;
+      column-gap: 1.55rem;
     }
   }
   /* While the menu is open the toggle stays pressed: the slab sits on its

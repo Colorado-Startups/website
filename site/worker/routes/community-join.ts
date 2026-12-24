@@ -4,26 +4,28 @@
 // Runs CSRF check, rate limit, Turnstile verification, consent check,
 // append-only suppression check, D1 member upsert (separate from
 // founders_waitlist), guarded Resend Contacts sync (RESEND_FREE_CONTACT_CAP = 950),
-// optional Slack invite email, and completes the join_community quest.
-// Account credentials (password + magic-link claim to /account/) ship with
-// Board #13 Card C4 so unverified submissions never set passwords or send
-// links to a missing page.
-// Never logs emails, names, tokens, URLs, or Slack invite URLs.
+// optional Slack invite email, account password setup or 1-click magic-link
+// claim email to /account/, and completes the join_community quest.
+// Never logs emails, names, tokens, URLs, passwords, or Slack invite URLs.
 
 import {
   COMMUNITY_CONSENT_VERSION,
   checkSameOriginCsrf,
+  createAuthToken,
+  hashPassword,
   isEmailSuppressed,
   isValidEmail,
   normalizeEmail,
   readJsonCapped,
 } from "../lib/auth";
-import { FIELD_LIMITS } from "../lib/config";
+import { FIELD_LIMITS, SITE_ORIGIN } from "../lib/config";
 import { errText } from "../lib/errors";
 import { type FormError, json, readFormCapped, redirect } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import {
+  buildMagicLoginEmail,
   buildSlackInviteEmail,
+  buildVerifyEmail,
   isSafeSlackInviteUrl,
   sendResendEmail,
   syncResendContactGuarded,
@@ -155,6 +157,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const nowIso = now.toISOString();
   const suppressed = await isEmailSuppressed(env.DB, email);
   const wantNewsletter = data.newsletter_opt_in === true && !suppressed;
+  const rawPassword = data.password;
+  const hasPassword = typeof rawPassword === "string" && rawPassword.length > 0;
 
   let memberId: string;
   try {
@@ -162,10 +166,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       .bind(email)
       .first<{ id: string }>();
 
-    // Never overwrite an existing member's profile, consent, or preferences
-    // from an unauthenticated join submission. Return the same neutral answer.
+    // Never overwrite an existing member's profile, password, consent, or
+    // preferences from an unauthenticated join submission. Return neutral answer.
     if (existing) {
       return respondSuccess(request, isForm);
+    }
+
+    let passwordHash: string | null = null;
+    if (hasPassword) {
+      if (!env.PASSWORD_PEPPER) {
+        return respondError(request, isForm, 503, "unavailable");
+      }
+      passwordHash = await hashPassword(rawPassword, env.PASSWORD_PEPPER);
     }
 
     memberId = crypto.randomUUID();
@@ -173,10 +185,11 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       env.DB.prepare(
         `INSERT INTO community_members
            (id, email, password_hash, display_name, company, role, region, website_url, linkedin_url, consent_terms_at, consent_privacy_at, consent_version, resend_sync_status, created_at, updated_at)
-         VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         memberId,
         email,
+        passwordHash,
         displayName,
         company,
         role,
@@ -225,6 +238,32 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       },
       now,
     );
+  }
+
+  if (!suppressed && env.RESEND_API_KEY) {
+    try {
+      if (hasPassword) {
+        const verify = await createAuthToken(env.DB, memberId, "verify_email", undefined, now);
+        const verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
+        const verifyMsg = buildVerifyEmail(verifyUrl, displayName);
+        await sendResendEmail(env.RESEND_API_KEY, {
+          from: env.RESEND_FROM,
+          to: email,
+          ...verifyMsg,
+        });
+      } else {
+        const magic = await createAuthToken(env.DB, memberId, "magic_login", undefined, now);
+        const loginUrl = `${SITE_ORIGIN}/account/?magic=${encodeURIComponent(magic.token)}`;
+        const magicMsg = buildMagicLoginEmail(loginUrl, displayName);
+        await sendResendEmail(env.RESEND_API_KEY, {
+          from: env.RESEND_FROM,
+          to: email,
+          ...magicMsg,
+        });
+      }
+    } catch (err) {
+      console.error("community join auth email failed:", errText(err));
+    }
   }
 
   if (data.join_slack === true && !suppressed && env.RESEND_API_KEY && isSafeSlackInviteUrl(env.SLACK_INVITE_URL)) {

@@ -1,0 +1,58 @@
+---
+// Tab 5: Karma & Activity: verified ratings, resource nominations, event
+// submissions, and recorded join sources hydrated from /api/account/activity.
+---
+
+<section
+  id="panel-karma"
+  role="tabpanel"
+  aria-labelledby="tab-karma"
+  data-panel="karma"
+  hidden
+>
+  <div class="acct-panel-body">
+    <div class="acct-panel-head">
+      <h2>Karma &amp; Activity</h2>
+      <p class="meta">Review your verified community ratings, event submissions, and resource suggestions.</p>
+    </div>
+
+    <div class="acct-form">
+      <h3>Verified ratings</h3>
+      <div data-activity-ratings>
+        <p class="meta">Loading ratings...</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn--stone" href="/startups/">Rate startups</a>
+        <a class="btn btn--stone" href="/investors/">Rate investors</a>
+        <a class="btn btn--stone" href="/sponsors/">Rate sponsors</a>
+        <a class="btn btn--stone" href="/mentors/">Rate mentors</a>
+        <a class="btn btn--stone" href="/contributors/">Rate contributors</a>
+      </div>
+    </div>
+
+    <div class="acct-form">
+      <h3>Event submissions</h3>
+      <div data-activity-events>
+        <p class="meta">Loading event submissions...</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn--stone" href="/events/">Browse events</a>
+        <a class="btn btn--stone" href="/leaderboard/nominate/">Nominate on leaderboard</a>
+      </div>
+    </div>
+
+    <div class="acct-form">
+      <h3>Resource suggestions</h3>
+      <div data-activity-resources>
+        <p class="meta">Loading resource suggestions...</p>
+      </div>
+    </div>
+
+    <div class="acct-form">
+      <h3>How you joined</h3>
+      <div data-activity-sources>
+        <p class="meta">Loading activity...</p>
+      </div>
+    </div>
+  </div>
+</section>

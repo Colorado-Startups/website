@@ -24,7 +24,7 @@ for (const width of OPEN) {
     await page.goto("/");
     await expect(page.locator(".site-header .menu-toggle")).toBeHidden();
     const middles = await page
-      .locator(".site-header .brand, #site-nav > ul > li > a, #site-nav > ul > li > details > summary, #site-nav .cta")
+      .locator(".site-header .brand, #site-nav > ul > li > a, #site-nav > ul > li > details > summary, #site-nav [data-account-link], #site-nav .cta")
       .evaluateAll((els) =>
         els.map((el) => {
           const box = el.getBoundingClientRect();

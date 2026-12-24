@@ -1,0 +1,129 @@
+---
+// Tab 1: Account Settings: update login display name, visibility, email
+// (triggers re-verification), password (or initial password setup for
+// magic-link accounts), and verification email resend.
+---
+
+<section
+  id="panel-settings"
+  role="tabpanel"
+  aria-labelledby="tab-settings"
+  data-panel="settings"
+  tabindex="0"
+>
+  <div class="acct-panel-body">
+    <div class="acct-panel-head">
+      <h2>Account Settings</h2>
+      <p class="meta">Manage your login email, display name, directory visibility, and password.</p>
+    </div>
+
+    <div class="acct-status-card" data-settings-summary>
+      <div class="acct-badges">
+        <span class="hall-badge" data-settings-verified-badge>Email status pending</span>
+        <span class="hall-badge" data-settings-password-badge>Password status pending</span>
+      </div>
+      <dl class="acct-meta-grid">
+        <div>
+          <dt>Member since</dt>
+          <dd data-settings-created>None</dd>
+        </div>
+        <div>
+          <dt>Last sign-in</dt>
+          <dd data-settings-last-login>None</dd>
+        </div>
+      </dl>
+      <div class="acct-verify-row" data-settings-resend-row hidden>
+        <p class="meta">Verify your email address to enable re-opt-in controls and secure account recovery.</p>
+        <button type="button" class="btn btn--stone" data-resend-verify>Resend verification email</button>
+      </div>
+      <p class="acct-feedback" data-settings-status role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <form class="acct-form" data-form="settings-general">
+      <h3>Display name &amp; visibility</h3>
+      <div class="field">
+        <label for="acct-settings-name">Display name</label>
+        <input id="acct-settings-name" name="display_name" type="text" autocomplete="name" maxlength="120" />
+      </div>
+      <div class="field">
+        <label for="acct-settings-visibility">Profile visibility</label>
+        <select id="acct-settings-visibility" name="profile_visibility">
+          <option value="private">Private (only visible to you)</option>
+          <option value="community">Community (may appear in member features later)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn--gold">Save settings</button>
+    </form>
+
+    <form class="acct-form" data-form="settings-email">
+      <h3>Change email address</h3>
+      <p class="meta">
+        Changing your email resets verification status and sends a fresh confirmation link to the new address.
+      </p>
+      <p class="meta">Current email: <strong data-settings-current-email>Not loaded</strong></p>
+      <div class="field">
+        <label for="acct-new-email">New email address</label>
+        <input
+          id="acct-new-email"
+          name="new_email"
+          type="email"
+          autocomplete="email"
+          spellcheck="false"
+          autocorrect="off"
+          autocapitalize="none"
+          required
+        />
+      </div>
+      <div class="field" data-current-pw-email-wrap hidden>
+        <label for="acct-email-current-pw">Current password</label>
+        <input
+          id="acct-email-current-pw"
+          name="current_password"
+          type="password"
+          autocomplete="current-password"
+        />
+      </div>
+      <button type="submit" class="btn btn--stone">Update email</button>
+    </form>
+
+    <form class="acct-form" data-form="settings-password">
+      <h3 data-password-heading>Set or change password</h3>
+      <p class="meta" data-password-hint>
+        Use at least 10 characters. Changing your password signs out your other active sessions.
+      </p>
+      <div class="field" data-current-pw-pass-wrap hidden>
+        <label for="acct-pw-current">Current password</label>
+        <input
+          id="acct-pw-current"
+          name="current_password"
+          type="password"
+          autocomplete="current-password"
+        />
+      </div>
+      <div class="field">
+        <label for="acct-pw-new">New password</label>
+        <div class="acct-pw-row">
+          <input
+            id="acct-pw-new"
+            name="new_password"
+            type="password"
+            autocomplete="new-password"
+            minlength="10"
+            maxlength="256"
+            required
+          />
+          <button
+            type="button"
+            class="btn btn--stone acct-pw-toggle"
+            aria-controls="acct-pw-new"
+            aria-pressed="false"
+            data-toggle-password
+          >
+            Show
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn--stone" data-password-submit>Save password</button>
+    </form>
+  </div>
+</section>
