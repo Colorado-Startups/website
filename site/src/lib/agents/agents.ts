@@ -1,4 +1,4 @@
-// The AI agents on /agents/ (step A6a), in two groups. No agent's name, role
+// The Hero Agents on /agents/ (step A6a), in two groups. No agent's name, role
 // or disclosure line is typed here; each comes from its source:
 //
 //   On this site          the keepers in data/team/dwarves.yaml, in file order:
@@ -52,7 +52,7 @@ export interface InstallPath {
   steps: string;
 }
 
-/** A keeper: an AI agent that runs on this site. */
+/** A keeper: a Hero Agent that runs on this site. */
 export interface SiteAgent {
   group: "site";
   id: KeeperId;
@@ -65,7 +65,7 @@ export interface SiteAgent {
   alt: string;
 }
 
-/** An open-source AI agent project that runs in your own AI tool. */
+/** An open-source Hero Agent that runs in your own AI tool. */
 export interface ProjectAgent {
   group: "project";
   id: string;
@@ -264,9 +264,9 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const cardKey = (card: string) => `brand/${card.replace(/^.*\//, "").replace(/\.[a-z]+$/, "")}`;
 
-/** Alt text for a project's card: its name, that it is an AI agent, and what the card shows. */
+/** Alt text for a project's card: its name, that it is a Hero Agent, and what the card shows. */
 export function cardAlt(c: Pick<Character, "name" | "what">): string {
-  return `${c.name}, an open-source AI agent project, painted as ${lowerFirst(c.what.trim())}.`;
+  return `${c.name}, an open-source Hero Agent, painted as ${lowerFirst(c.what.trim())}.`;
 }
 
 /** The keepers, in file order, each with its place on the site. Throws for a keeper with none. */

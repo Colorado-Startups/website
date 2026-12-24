@@ -154,8 +154,8 @@ describe("/code-of-conduct/", () => {
     for (const g of CONDUCT_GROUPS) expect(toc).toContain(`#${g.id}`);
   });
 
-  it("says people moderate, not the AI agents (decision 43)", () => {
-    expect(text(d.getElementById("report")?.parentElement)).toMatch(/People moderate our groups\. Our AI agents never do\./);
+  it("says people moderate, not the Hero Agents (decision 43)", () => {
+    expect(text(d.getElementById("report")?.parentElement)).toMatch(/People moderate our groups\. Our Hero Agents never do\./);
   });
 });
 
@@ -340,10 +340,10 @@ describe("llms.txt", () => {
     }
   });
 
-  // L29: every sentence that names a keeper says "AI agent" itself, so no
+  // L29: every sentence that names a keeper says "Hero Agent" itself, so no
   // sentence lifted out of llms.txt names a keeper without the disclosure. The
   // check and its self-test live in test/unit/l29/keeper-disclosure.
-  it("discloses the keepers as AI agents, in every sentence that names one", () => {
+  it("discloses the keepers as Hero Agents, in every sentence that names one", () => {
     const keepers = keeperNames();
     expect(keepers.length).toBeGreaterThan(0);
     expect(undisclosedKeeperSentences(llms, keepers)).toEqual([]);

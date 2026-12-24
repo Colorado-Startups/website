@@ -46,7 +46,7 @@ describe("Homepage Band 3: Leaderbeard 5-Quest Karma Guide + 5-Box Explore Row",
     expect(existsSync(path.join(DIST_DIR, "art/avatars/leaderbeard-256.webp"))).toBe(true);
 
     const disclosure = text(band3.querySelector("[data-disclosure]"));
-    expect(disclosure).toContain("Leaderbeard is an AI agent.");
+    expect(disclosure).toContain("Leaderbeard is a Hero Agent powered by AI.");
 
     const ids = [...home.querySelectorAll("[id]")].map((el) => el.id);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);

@@ -1,5 +1,5 @@
 // Canonical metadata for the 9 MCP servers featured in the /connect/ Keeper Armory.
-// Each keeper keeps its exact AI-agent disclosure wording and a safe /art/avatars/
+// Each keeper keeps its exact Hero Agent disclosure wording and a safe /art/avatars/
 // portrait path rendered as a CSS medallion. The root server keeps the 5 default asks.
 
 export const KEEPER_IDS = [
@@ -38,7 +38,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/website",
     board: "https://github.com/orgs/Colorado-Startups/projects/13",
     avatar: "/art/avatars/resourzeus-256.webp",
-    disclosure: "Colorado Startups MCP is a read-only AI agent server run by Colorado Startups.",
+    disclosure: "Colorado Startups MCP is a read-only Hero Agent server run by Colorado Startups.",
     summary: "Search Startup Resources, Leaderboard companies, founder guides, events, and all 7 regions from one server.",
     asks: [
       "What startup events are on in Colorado this week?",
@@ -56,7 +56,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/events",
     board: "https://github.com/orgs/Colorado-Startups/projects/20",
     avatar: "/art/avatars/calendriel-256.webp",
-    disclosure: "Eventus is an AI agent run by Colorado Startups.",
+    disclosure: "Eventus is a Hero Agent run by Colorado Startups.",
     summary: "Browse upcoming Colorado startup events, filter by region or date window, and plan your founder week.",
     asks: [
       "What startup events are on in Colorado this week?",
@@ -74,7 +74,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/resources",
     board: "https://github.com/orgs/Colorado-Startups/projects/21",
     avatar: "/art/avatars/resourzeus-256.webp",
-    disclosure: "Resourcus is an AI agent run by Colorado Startups.",
+    disclosure: "Resourcus is a Hero Agent run by Colorado Startups.",
     summary: "Search the open CC0 1.0 catalog of Colorado accelerators, coworking, programs, and founder support.",
     asks: [
       "I have an idea and no customers yet. What should I do first?",
@@ -92,7 +92,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/perks",
     board: "https://github.com/orgs/Colorado-Startups/projects/16",
     avatar: "/art/avatars/perkules-256.webp",
-    disclosure: "Perkus is an AI agent run by Colorado Startups.",
+    disclosure: "Perkus is a Hero Agent run by Colorado Startups.",
     summary: "Find free cloud credits, AI credits, dev tools, and startup perks listed on Colorado Startups.",
     asks: [
       "Which startup perks offer free cloud credits right now?",
@@ -110,7 +110,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/startup-leaderboard",
     board: "https://github.com/orgs/Colorado-Startups/projects/22",
     avatar: "/art/avatars/leaderbeard-256.webp",
-    disclosure: "Ascendus is an AI agent run by Colorado Startups.",
+    disclosure: "Ascendus is a Hero Agent run by Colorado Startups.",
     summary: "Look up Colorado Startup Leaderboard honorees, public records, sectors, cities, and cited sources.",
     asks: [
       "Show me a Leaderboard company in my sector, with its sources.",
@@ -128,7 +128,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/investor-leaderboard",
     board: "https://github.com/orgs/Colorado-Startups/projects/23",
     avatar: "/art/avatars/leaderbeard-256.webp",
-    disclosure: "Venturus is an AI agent run by Colorado Startups.",
+    disclosure: "Venturus is a Hero Agent run by Colorado Startups.",
     summary: "Explore verified Colorado investor firms, check sizes, focus stages, and public community ratings.",
     asks: [
       "Which Colorado investors back pre-seed or seed startups?",
@@ -146,7 +146,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/sponsor-leaderboard",
     board: "https://github.com/orgs/Colorado-Startups/projects/40",
     avatar: "/art/avatars/linken-256.webp",
-    disclosure: "Sponsorus is an AI agent run by Colorado Startups.",
+    disclosure: "Sponsorus is a Hero Agent run by Colorado Startups.",
     summary: "Browse community sponsors, the ways they support Colorado founders, and their public regional profiles.",
     asks: [
       "Which organizations sponsor Colorado Startups events and programs?",
@@ -164,7 +164,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/mentor-leaderboard",
     board: "https://github.com/orgs/Colorado-Startups/projects/44",
     avatar: "/art/avatars/assistwen-256.webp",
-    disclosure: "Mentorus is an AI agent run by Colorado Startups.",
+    disclosure: "Mentorus is a Hero Agent run by Colorado Startups.",
     summary: "Search verified Colorado startup mentors by focus area, region, and founder rating history.",
     asks: [
       "Find Colorado startup mentors focused on go-to-market or sales.",
@@ -182,7 +182,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     repo: "https://github.com/Colorado-Startups/calendriel",
     board: "https://github.com/orgs/Colorado-Startups/projects/36",
     avatar: "/art/avatars/calendriel-256.webp",
-    disclosure: "Calendriel is an AI agent run by Colorado Startups.",
+    disclosure: "Calendriel is a Hero Agent run by Colorado Startups.",
     summary: "Query the open-source Colorado startup calendar feed by region, day, and upcoming week.",
     asks: [
       "What events are on the Colorado Startups calendar this week?",

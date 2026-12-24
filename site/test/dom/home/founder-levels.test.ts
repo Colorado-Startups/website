@@ -162,10 +162,10 @@ describe("Your founder level band moved off home to /founders/", () => {
     const actor = npc?.querySelector<HTMLAnchorElement>("[data-npc-open]");
     expect(actor?.dataset.npcModel).toBe("/art/quests/guildalf.glb");
     expect(actor?.dataset.npcProp).toBe("staff");
-    expect(text(npc)).toContain("Guildalf is an AI agent");
+    expect(text(npc)).toContain("Guildalf is a Hero Agent");
     const questSection = npc!.closest("section")!;
     const visibleDisclosure = [...questSection.querySelectorAll("[data-disclosure]")].find((el) => !el.closest("dialog, [hidden]"));
-    expect(text(visibleDisclosure)).toContain("Guildalf is an AI agent.");
+    expect(text(visibleDisclosure)).toContain("Guildalf is a Hero Agent.");
 
     const { upFront, lazy } = jsOf(founders);
     const upFrontBytes = gz(upFront);

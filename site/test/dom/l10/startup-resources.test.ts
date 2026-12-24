@@ -65,8 +65,8 @@ describe("the first result follows the filters (#143)", () => {
     const panels = [...canvas.querySelectorAll("main [data-resourcus]")];
     expect(panels).toHaveLength(1);
     expect(panels[0].closest("details[data-canvas-ask]")).toBe(ask);
-    // The panel keeps its AI-agent disclosure inside the disclosure widget.
-    expect(panels[0].querySelector(".ai-note")?.textContent).toMatch(/Resourcus is an AI agent/);
+    // The panel keeps its Hero Agent disclosure inside the disclosure widget.
+    expect(panels[0].querySelector(".ai-note")?.textContent).toMatch(/Resourcus is a Hero Agent/);
   });
 
   it("goes straight from the filters to the first stage", () => {
@@ -128,12 +128,12 @@ describe("one name, Startup Resources, for the directory (#141)", () => {
     }
   });
 
-  it("calls Resourcus the Keeper of Startup Resources, with its AI-agent disclosure intact", () => {
+  it("calls Resourcus the Keeper of Startup Resources, with its Hero Agent disclosure intact", () => {
     const card = team.querySelector("[data-keeper='resourcus']");
     expect(card?.querySelector(".keeper__title")?.textContent?.trim()).toBe("Keeper of Startup Resources");
     expect(card?.textContent).not.toMatch(/Canvas/);
-    expect(card?.querySelector("[data-disclosure]")?.textContent).toMatch(/^Resourcus is an AI agent run by Colorado Startups/);
-    expect(card?.querySelector("img")?.getAttribute("alt")).toMatch(/Keeper of Startup Resources: an AI agent/);
+    expect(card?.querySelector("[data-disclosure]")?.textContent).toMatch(/^Resourcus is a Hero Agent run by Colorado Startups/);
+    expect(card?.querySelector("img")?.getAttribute("alt")).toMatch(/Keeper of Startup Resources: a Hero Agent/);
   });
 });
 

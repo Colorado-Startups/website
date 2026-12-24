@@ -85,7 +85,7 @@ describe("/styleguide/ Phase 1 gate entries (Z1)", () => {
 
     const scenes = [...phase1!.querySelectorAll("[data-rive-canvas]")].map((el) => el.getAttribute("data-rive-scene"));
     expect(scenes).toEqual(["keeper-communitas", "keeper-resourcus", "keeper-publicus"]);
-    expect(phase1!.textContent).toContain("Guildalf, Resourcus, and Publicus are AI agents");
+    expect(phase1!.textContent).toContain("Guildalf, Resourcus, and Publicus are Hero Agents");
   });
 });
 
@@ -105,7 +105,7 @@ describe("/styleguide/ Phase 2 gate entries (Z2)", () => {
     const agents = [...phase2!.querySelectorAll("[data-agent]")];
     expect(agents.length).toBe(3);
     for (const card of agents) {
-      expect(card.querySelector("[data-disclosure]")?.textContent).toContain("AI agent");
+      expect(card.querySelector("[data-disclosure]")?.textContent).toContain("Hero Agent");
     }
 
     for (const href of ["/join/slack/", "/founders/", "/ecosystem-canvas/", "/agents/", "/ask/"]) {
@@ -134,6 +134,6 @@ describe("/styleguide/ Phase 3 gate entries (Z3)", () => {
     for (const href of ["/perks/", "/leaderboards/", "/event-calendar/", "/connect/", "/agents/", "/credits/"]) {
       expect(phase3!.querySelector(`a[href="${href}"]`), href).toBeTruthy();
     }
-    expect(phase3!.textContent).toContain("Perkus, Eventus, Ascendus, and Venturus are AI agents");
+    expect(phase3!.textContent).toContain("Perkus, Eventus, Ascendus, and Venturus are Hero Agents");
   });
 });

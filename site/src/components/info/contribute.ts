@@ -65,7 +65,7 @@ export const OPEN_SOURCE_REPOS: RepoGroup[] = [
   {
     group: "Colympus & Engines",
     repos: [
-      { name: "colympus", repoUrl: "https://github.com/Colorado-Startups/colympus", role: "Desktop coworking app uniting 10 AI teammates" },
+      { name: "colympus", repoUrl: "https://github.com/Colorado-Startups/colympus", role: "Desktop coworking app uniting 10 Hero Agents" },
       { name: "webseidon", repoUrl: "https://github.com/Colorado-Startups/webseidon", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/28", role: "3D map, site compiler, and security engine" },
       { name: "resourzeus", repoUrl: "https://github.com/Colorado-Startups/resourzeus", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/41", role: "Open-source resource directory engine" },
       { name: "calendriel", repoUrl: "https://github.com/Colorado-Startups/calendriel", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/36", role: "Open-source event calendar engine" },

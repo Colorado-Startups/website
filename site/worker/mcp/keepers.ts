@@ -1,7 +1,7 @@
 // The five named keeper MCP servers. Each is keyless, read-only and stateless,
 // serves only its own five tools, and reads the same open-data files as the
 // umbrella /mcp server. Each instruction string carries the required disclosure
-// that the keeper is an AI agent run by Colorado Startups.
+// that the keeper is a Hero Agent run by Colorado Startups.
 import {
   BAYESIAN_MIN_RATINGS,
   CHECK_SIZES,
@@ -26,7 +26,6 @@ import {
   SPONSOR_SUPPORT_TYPES,
   SPONSOR_TYPES,
   STAGES,
-  STARTUP_CRITERIA,
   investorTierForScore,
   type CheckSize,
   type ContributorEntry,
@@ -169,44 +168,20 @@ function formatTargetFavoritesResponse(
 }
 
 function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: string) {
-  if (
-    targetType === "investor" ||
-    targetType === "sponsor" ||
-    targetType === "mentor" ||
-    targetType === "economic-development" ||
+  const raw =
     targetType === "contributor"
-  ) {
-    const raw =
-      targetType === "contributor"
-        ? filterPublicFanFavorites(data.fanFavorites, "full-public").filter(
-            (f) => f.target_type === "contributor" && f.ratings_count >= BAYESIAN_MIN_RATINGS,
-          )
-        : filterPublicFanFavorites(data.fanFavorites).filter((f) => f.target_type === targetType);
-    const entries = raw
-      .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
-      .slice(0, MAX_RESULTS)
-      .map((f) => {
-        const tier = investorTierForScore(f.bayesian_score);
-        return { ...f, tier: { id: tier.id, label: tier.label } };
-      });
-    return formatTargetFavoritesResponse(entries, targetType, origin);
-  }
-  const criteria = STARTUP_CRITERIA;
-  const entries = data.fanFavorites
-    .filter((f) => f.target_type === targetType && f.ratings_count >= BAYESIAN_MIN_RATINGS)
+      ? filterPublicFanFavorites(data.fanFavorites, "full-public").filter(
+          (f) => f.target_type === "contributor" && f.ratings_count >= BAYESIAN_MIN_RATINGS,
+        )
+      : filterPublicFanFavorites(data.fanFavorites).filter((f) => f.target_type === targetType);
+  const entries = raw
     .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
     .slice(0, MAX_RESULTS)
-    .map((f) => ({
-      ...f,
-      link: abs(origin, targetLink(targetType, f.target_id)),
-    }));
-  return {
-    status: entries.length > 0 ? "qualified" : "collecting",
-    minimum_verified_ratings: BAYESIAN_MIN_RATINGS,
-    rating_scale: { min: 1, max: 5 },
-    criteria,
-    entries,
-  };
+    .map((f) => {
+      const tier = investorTierForScore(f.bayesian_score);
+      return { ...f, tier: { id: tier.id, label: tier.label } };
+    });
+  return formatTargetFavoritesResponse(entries, targetType, origin);
 }
 
 /** Reads qualified D1 contributor karma aggregates safely; returns empty map if D1 is unavailable or unseeded. */
@@ -278,7 +253,7 @@ function serverFor(id: string, instructions: string): McpServer {
 
 function disclosure(name: string, scope: string): string {
   return [
-    `${name} is an AI agent run by Colorado Startups.`,
+    `${name} is an AI-powered Hero Agent run by Colorado Startups.`,
     `This server is read-only, needs no key, and answers only from Colorado Startups open data about ${scope}.`,
     "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, and tell people to check each organization's own site because listings change.",
   ].join(" ");
@@ -1081,7 +1056,7 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 }
 
 const LEADERBEARD_INSTRUCTIONS = [
-  "Leaderbeard is an AI agent run by Colorado Startups.",
+  "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
   "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, Community Sponsor, Mentor, and Open-Source Contributor directories, Proof ($ / #) standings, and Bayesian World Impact Karma.",
   "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");

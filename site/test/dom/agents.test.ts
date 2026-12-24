@@ -1,8 +1,8 @@
 // Step A6a over the built site (run `npm run build` first; test:content does):
-// /agents/ shows eleven AI agents in two groups, the three keepers "On this
+// /agents/ shows thirteen Hero Agents in two groups, the three keepers "On this
 // site" and the brand's flagged projects "In your own AI tool". Each card
 // carries its disclosure exactly as its source writes it (test/agents-source.ts
-// reads the sources off disk), every picture's alt says "AI agent", and every
+// reads the sources off disk), every picture's alt says "Hero Agent", and every
 // link in a project card goes to its own repo or to Claude or OpenCode
 // (01_doctrine/ai_recommend.yaml).
 //
@@ -42,11 +42,11 @@ const shown = (els: HTMLElement[]) =>
   els.map((c) => ({ name: text(c.querySelector(".hall-card__title")), disclosure: c.querySelector("[data-disclosure]")?.textContent ?? null }));
 
 describe("/agents/", () => {
-  it("is titled AI agents, in sentence case", () => {
-    expect(text(main.querySelector("h1"))).toBe("AI agents");
+  it("is titled Hero Agents", () => {
+    expect(text(main.querySelector("h1"))).toBe("Hero Agents");
   });
 
-  it("shows thirteen AI agents in two groups: On this site, then In your own AI tool", () => {
+  it("shows thirteen Hero Agents in two groups: On this site, then In your own AI tool", () => {
     const groups = [...main.querySelectorAll("section[id]")].map((s) => [s.id, text(s.querySelector("h2"))]);
     expect(groups).toEqual([
       ["on-this-site", "On this site"],
@@ -75,12 +75,12 @@ describe("/agents/", () => {
     }
   });
 
-  it("says AI agent in every picture's alt text, and sizes each picture", () => {
+  it("says Hero Agent in every picture's alt text, and sizes each picture", () => {
     for (const card of cards) {
       const imgs = [...card.querySelectorAll("img")];
       expect(imgs.length, card.dataset.agent).toBeGreaterThan(0);
       for (const img of imgs) {
-        expect(img.getAttribute("alt"), card.dataset.agent).toContain("AI agent");
+        expect(img.getAttribute("alt"), card.dataset.agent).toContain("Hero Agent");
         for (const attr of ["width", "height", "sizes", "srcset"]) expect(img.getAttribute(attr), `${card.dataset.agent} ${attr}`).toBeTruthy();
       }
     }
@@ -152,7 +152,7 @@ describe("/agents/", () => {
     expect(card!.querySelector("a[data-where]")).not.toBeNull();
     // Before that card, main holds only the title, its intro and the group's heading.
     const before = [...main.querySelectorAll("*")].filter((el) => el.compareDocumentPosition(card!) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(before.filter((el) => /^H\d$/.test(el.tagName)).map((h) => text(h))).toEqual(["AI agents", "On this site"]);
+    expect(before.filter((el) => /^H\d$/.test(el.tagName)).map((h) => text(h))).toEqual(["Hero Agents", "On this site"]);
     expect(before.filter((el) => el.tagName === "P").map((p) => p.classList.contains("lede"))).toEqual([true]);
   });
 
@@ -240,6 +240,6 @@ describe("links to /agents/", () => {
   });
 
   it("from llms.txt", () => {
-    expect(readDist("llms.txt")).toMatch(/^- \[AI agents\]\(https:\/\/coloradostartups\.org\/agents\/\): /m);
+    expect(readDist("llms.txt")).toMatch(/^- \[Hero Agents\]\(https:\/\/coloradostartups\.org\/agents\/\): /m);
   });
 });

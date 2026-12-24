@@ -51,7 +51,7 @@ describe("SEP-2127 Worker Server Cards", () => {
       expect(card.title).toBe(spec.title);
       expect(card.title.length).toBeLessThanOrEqual(100);
       expect(card.description.length).toBeLessThanOrEqual(100);
-      expect(card.description).toContain("AI agent run by Colorado Startups");
+      expect(card.description).toContain("AI-powered Hero Agent run by Colorado Startups");
       expect(card.version).toBe(spec.version);
       expect(card.remotes).toEqual([{ type: "streamable-http", url: `${BASE}${spec.endpoint}` }]);
 

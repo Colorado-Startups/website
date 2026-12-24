@@ -43,7 +43,7 @@ describe("/gameia-app/ DOM", () => {
     expect(approval?.querySelector("svg[role='img']")).not.toBeNull();
     const img = approval?.querySelector("img");
     expect(img?.getAttribute("src")).toBe("/art/avatars/gameia.png");
-    expect(img?.getAttribute("alt")).toContain("AI agent");
+    expect(img?.getAttribute("alt")).toContain("Hero Agent");
 
     const own = main.querySelector("[data-own-account]");
     expect(text(own)).toContain(OWN_ACCOUNT.title);

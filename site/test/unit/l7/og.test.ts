@@ -50,7 +50,7 @@ const REQUIRED = [
   "therma-caldera",
   "helios-mesa",
   "team",
-  // /agents/ (step A6a): titled "AI agents", on the Communitas portrait.
+  // /agents/ (step A6a): titled "Hero Agents", on the Communitas portrait.
   "agents",
   "get-involved",
   "founders",
@@ -152,7 +152,7 @@ describe("portraitPlacement (L17)", () => {
 });
 
 describe("avatar art disclosure", () => {
-  it("recognizes avatars/<id> and requires an AI agent caption", () => {
+  it("recognizes avatars/<id> and requires a Hero Agent caption", () => {
     const avatars = [
       ["linken", "Linken App"],
       ["webseidon", "Webseidon App"],
@@ -170,22 +170,29 @@ describe("avatar art disclosure", () => {
       expect(isAvatarArt(art), art).toBe(true);
       const card = { id: `${slug}-app`, title, art };
       expect(disclosureCaption(card), card.id).toBe(AVATAR_DISCLOSURE_CAPTION);
-      expect(disclosureProblem(card, [title]), card.id).toMatch(/does not say "AI agent"/);
+      expect(disclosureProblem(card, [title]), card.id).toMatch(/does not say "Hero Agent"/);
       expect(disclosureProblem(card, [title, AVATAR_DISCLOSURE_CAPTION]), card.id).toBeNull();
     }
     expect(isAvatarArt("brand/link")).toBe(false);
     expect(AVATAR_DISCLOSURE_CAPTION).toContain(DISCLOSURE);
+    expect(AVATAR_DISCLOSURE_CAPTION).toMatch(/\bAI\b/);
+    expect(disclosureProblem({ id: "linken-app", title: "Linken App · Hero Agent", art: "avatars/linken" }, ["Linken App · Hero Agent"])).toMatch(/does not say "AI"/);
   });
 });
 
 describe("keeper disclosure on cards (L17, hard constraint 10)", () => {
-  it("says AI agent on every card whose art shows a keeper, in its name or its caption", () => {
+  it("says Hero Agent and AI on every card whose art shows a keeper, in its name or its caption", () => {
     const keeperCards = parseCards(CARDS, REGIONS).filter((c: { art?: string }) => isKeeperArt(c.art));
     expect(keeperCards.length).toBeGreaterThan(0);
     for (const card of keeperCards) {
       const caption = disclosureCaption(card) ?? "";
       expect(`${card.title} ${caption}`, card.id).toContain(DISCLOSURE);
+      expect(`${card.title} ${caption}`, card.id).toMatch(/\bAI\b/);
     }
+    // The Hero Agents directory card uses Guildalf's portrait and must still emit an AI-powered caption.
+    const agentsCard = parseCards(CARDS, REGIONS).find((c: { id: string }) => c.id === "agents");
+    expect(agentsCard).toBeDefined();
+    expect(disclosureCaption(agentsCard!)).toBe(DISCLOSURE_CAPTION);
   });
 
   // Only the brand keeper portraits show a keeper; every other brand picture
@@ -203,11 +210,12 @@ describe("keeper disclosure on cards (L17, hard constraint 10)", () => {
     }
     const card = { id: "x", title: "Startup Resources", art: "brand/resourcus" };
     expect(disclosureCaption(card)).toBe(DISCLOSURE_CAPTION);
-    expect(disclosureCaption({ ...card, title: "Our AI agents" })).toBeNull();
+    expect(disclosureCaption({ ...card, title: "Our Hero Agents" })).toBe(DISCLOSURE_CAPTION);
+    expect(disclosureCaption({ ...card, title: "Our AI-powered Hero Agents" })).toBeNull();
     expect(disclosureCaption({ ...card, art: "brand/golden" })).toBeNull();
     // The check reads the art a card was drawn on, after any fallback.
     const guides = { id: "g", title: "Guides", art: "brand/guides" };
-    expect(disclosureProblem(guides, ["Guides"], "brand/publicus")).toMatch(/does not say "AI agent"/);
+    expect(disclosureProblem(guides, ["Guides"], "brand/publicus")).toMatch(/does not say "Hero Agent"/);
     expect(disclosureProblem(guides, ["Guides", DISCLOSURE_CAPTION], "brand/publicus")).toBeNull();
   });
 
@@ -226,14 +234,25 @@ describe("keeper disclosure on cards (L17, hard constraint 10)", () => {
   it("passes a keeper card whose rendered lines carry the disclosure whole", () => {
     const card = { id: "x", art: "brand/resourcus" };
     expect(disclosureProblem(card, ["Startup Resources", DISCLOSURE_CAPTION])).toBeNull();
-    expect(disclosureProblem({ id: "y", art: "brand/communitas" }, ["No disclosure here"])).toMatch(/does not say "AI agent"/);
+    expect(disclosureProblem({ id: "y", art: "brand/communitas" }, ["No disclosure here"])).toMatch(/does not say "Hero Agent"/);
     expect(disclosureProblem({ id: "z", art: "brand/passage" }, ["No keeper here"])).toBeNull();
   });
 
   it("flags a keeper card that lacks the disclosure or whose text wrapping cut short", () => {
     const card = { id: "x", art: "brand/publicus" };
-    expect(disclosureProblem(card, ["Dispatches"])).toMatch(/does not say "AI agent"/);
-    expect(disclosureProblem(card, ["Dispatches by our AI agent and…"])).toMatch(/cut short/);
+    expect(disclosureProblem(card, ["Dispatches"])).toMatch(/does not say "Hero Agent"/);
+    expect(disclosureProblem(card, ["Dispatches by our AI-powered Hero Agent and…"])).toMatch(/cut short/);
+  });
+
+  it("wraps keeper and avatar captions cleanly inside maxWidth without ellipsis", () => {
+    // Use a conservative 0.62 * fontSize character-width bound matching Aileron Regular proportions.
+    const approxWidth = (text: string) => text.length * 26 * 0.62;
+    const keeperLines = wrapText(DISCLOSURE_CAPTION, 576, approxWidth, 2);
+    const avatarLines = wrapText(AVATAR_DISCLOSURE_CAPTION, 490, approxWidth, 2);
+    expect(keeperLines.length).toBeLessThanOrEqual(2);
+    expect(avatarLines.length).toBeLessThanOrEqual(2);
+    expect(disclosureProblem({ id: "agents", art: "brand/communitas" }, ["Hero Agents", ...keeperLines])).toBeNull();
+    expect(disclosureProblem({ id: "linken-app", art: "avatars/linken" }, ["Linken App", ...avatarLines])).toBeNull();
   });
 });
 

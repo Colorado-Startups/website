@@ -43,3 +43,4 @@ old_path,new_path,reason
 /regions/therma-mesa/index.md,/regions/therma-caldera/index.md,Region Markdown page renamed from Therma Mesa to Therma Caldera (brand decision 140)
 /colympus,/colympus/,Kept path; one 301 to the slash form instead of html_handling's 307
 /colympus/app,/colympus/app/,Kept path; one 301 to the slash form instead of html_handling's 307
+/hero-agents,/agents/,Short link for the Hero Agents directory (brand decision 147)

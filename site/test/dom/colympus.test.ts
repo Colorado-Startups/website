@@ -53,16 +53,16 @@ describe("/colympus/ DOM (Lore & Cast)", () => {
       (b) => b.dataset.castTrack,
     );
     expect(filterTracks).toEqual(["all", "community", "growth", "build"]);
-    expect(text(main.querySelector("[data-cast-count]"))).toBe("Showing all 10 AI teammates");
+    expect(text(main.querySelector("[data-cast-count]"))).toBe("Showing all 10 Hero Agents");
 
-    // 10/10 teammate cards with real portraits and AI agent alt text.
+    // 10/10 teammate cards with real portraits and Hero Agent alt text.
     const cards = [...main.querySelectorAll<HTMLElement>("[data-teammate-card]")];
     expect(cards).toHaveLength(10);
     for (const card of cards) {
       expect(["community", "growth", "build"]).toContain(card.dataset.castTrack);
       const img = card.querySelector("img");
       expect(img, card.dataset.teammateCard).not.toBeNull();
-      expect(img!.getAttribute("alt"), card.dataset.teammateCard).toContain("AI agent");
+      expect(img!.getAttribute("alt"), card.dataset.teammateCard).toContain("Hero Agent");
       expect(img!.getAttribute("loading")).toBe("lazy");
       const src = img!.getAttribute("src") ?? "";
       expect(existsSync(path.join(DIST_DIR, src.replace(/^\//, ""))), src).toBe(true);
