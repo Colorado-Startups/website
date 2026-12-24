@@ -87,6 +87,16 @@ const EDITION_FIELD_ORDER = [
   "entries",
 ];
 
+const REVENUE_RANGES = new Set([
+  "under-1m",
+  "1m-5m",
+  "5m-20m",
+  "20m-100m",
+  "over-100m",
+]);
+const EDITION_TIERS = new Set(["startup", "growth"]);
+const EDITION_TRACKS = new Set(["revenue", "funding", "fan-favorite"]);
+
 const ALLOWED_CORRIDORS = new Set([
   "photon-mountain",
   "space-peak",
@@ -355,6 +365,9 @@ export function normalizeAndValidateFeed(payload) {
     if (typeof e.title !== "string" || e.title.length < 1 || e.title.length > 120) {
       errors.push(`${label}: invalid edition title`);
     }
+    // Upstream startup-leaderboard uses "ranked"; Website EditionSchema uses "verified".
+    const wasUpstreamRanked = e.kind === "ranked";
+    if (wasUpstreamRanked) e.kind = "verified";
     if (e.kind !== "honorees" && e.kind !== "verified") {
       errors.push(`${label}: invalid edition kind ${JSON.stringify(e.kind)}`);
     }
@@ -408,6 +421,37 @@ export function normalizeAndValidateFeed(payload) {
           ) {
             errors.push(`${label}: honorees entry ${pairKey} must not carry ranking fields`);
           }
+        } else {
+          if (wasUpstreamRanked && (typeof entry.rank !== "number" || !Number.isInteger(entry.rank) || entry.rank <= 0)) {
+            errors.push(`${label}: ranked entry ${pairKey} requires a positive integer rank`);
+          }
+          if (entry.rank !== undefined && (typeof entry.rank !== "number" || !Number.isInteger(entry.rank) || entry.rank <= 0)) {
+            errors.push(`${label}: verified entry ${pairKey} has invalid rank ${JSON.stringify(entry.rank)}`);
+          }
+          if (entry.tier !== undefined && !EDITION_TIERS.has(entry.tier)) {
+            errors.push(`${label}: verified entry ${pairKey} has invalid tier ${JSON.stringify(entry.tier)}`);
+          }
+          if (entry.growth_pct !== undefined && (typeof entry.growth_pct !== "number" || !Number.isFinite(entry.growth_pct))) {
+            errors.push(`${label}: verified entry ${pairKey} has invalid growth_pct`);
+          }
+          if (entry.revenue_range !== undefined && !REVENUE_RANGES.has(entry.revenue_range)) {
+            errors.push(`${label}: verified entry ${pairKey} has invalid revenue_range ${JSON.stringify(entry.revenue_range)}`);
+          }
+          if (
+            entry.funding_growth_pct !== undefined &&
+            (typeof entry.funding_growth_pct !== "number" || !Number.isFinite(entry.funding_growth_pct))
+          ) {
+            errors.push(`${label}: verified entry ${pairKey} has invalid funding_growth_pct`);
+          }
+          if (
+            entry.funding_range !== undefined &&
+            (typeof entry.funding_range !== "string" || entry.funding_range.length < 1 || entry.funding_range.length > 60)
+          ) {
+            errors.push(`${label}: verified entry ${pairKey} has invalid funding_range`);
+          }
+          if (entry.track !== undefined && !EDITION_TRACKS.has(entry.track)) {
+            errors.push(`${label}: verified entry ${pairKey} has invalid track ${JSON.stringify(entry.track)}`);
+          }
         }
         cleanedEntries.push(entry);
       }
@@ -434,7 +478,7 @@ export function normalizeAndValidateFeed(payload) {
         continue;
       }
       const trimmed = note.trim();
-      if (!DATE_RE.test(trimmed) && !/\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+      if (!/\d{4}-\d{2}-\d{2}/.test(trimmed)) {
         errors.push(`notes.${id}: note must include YYYY-MM-DD date`);
       }
       if (DASH_RE.test(trimmed)) {

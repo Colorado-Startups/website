@@ -268,6 +268,69 @@ describe("sync-startups", () => {
     },
   );
 
+  it.skipIf(!hasPython)(
+    "translates upstream ranked editions to verified and validates entry fields",
+    async () => {
+      const outDir = tempDir();
+      const rankedFeed = sampleFeed({
+        editions: [
+          ...sampleFeed().editions,
+          {
+            id: "2027-verified",
+            title: "2027 Verified",
+            kind: "ranked",
+            published: "2027-04-10",
+            summary: "Verified past-year economic activity edition.",
+            method: "Verified privately against records.",
+            entries: [
+              {
+                company: "acme-robotics",
+                group: "Overall",
+                rank: 1,
+                tier: "startup",
+                revenue_range: "1m-5m",
+                track: "revenue",
+              },
+            ],
+          },
+        ],
+      });
+      const fetchImpl = jsonResponse(rankedFeed);
+      expect(await syncStartups({ fetchImpl, outDir, repoRoot: ROOT, log: quiet })).toBe(EXIT.OK);
+
+      const editionRaw = readFileSync(
+        path.join(outDir, "editions/2027-verified.yaml"),
+        "utf8",
+      );
+      expect(editionRaw).toContain("kind: verified");
+      const edition = EditionSchema.parse(parse(editionRaw, { version: "1.1" }));
+      expect(edition.kind).toBe("verified");
+      expect(edition.entries[0]?.rank).toBe(1);
+
+      // Upstream ranked edition without positive integer rank is rejected.
+      const badRankDir = tempDir();
+      const badRankFeed = jsonResponse(
+        sampleFeed({
+          editions: [
+            {
+              id: "2027-bad",
+              title: "2027 Bad",
+              kind: "ranked",
+              published: "2027-04-10",
+              summary: "Bad ranked edition.",
+              method: "Test.",
+              entries: [{ company: "acme-robotics", group: "Overall" }],
+            },
+          ],
+        }),
+      );
+      expect(await syncStartups({ fetchImpl: badRankFeed, outDir: badRankDir, repoRoot: ROOT, log: quiet })).toBe(
+        EXIT.COULD_NOT_CHECK,
+      );
+      expect(existsSync(path.join(badRankDir, "editions/2027-bad.yaml"))).toBe(false);
+    },
+  );
+
   it("exits 2 on unknown options or combining --prebuild with --check", async () => {
     expect(
       await main(["--url", "https://evil.example/startups.json"], {}, { log: quiet }),
