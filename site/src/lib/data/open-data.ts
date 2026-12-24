@@ -181,6 +181,18 @@ export function openMentors(
     .sort(byId);
 }
 
+/** Resolves placement for an Economic Development record while preserving statewide placement. */
+export function econDevPlacement(
+  org: Pick<EconDevEntry, "id" | "region" | "hq_city" | "lat" | "lon">,
+  regions?: readonly Region[],
+): { region: PlaceRegion; placement: PlacementKind; distance_km?: number } {
+  const omitElsewhere = org.region === ELSEWHERE && NOT_CITIES.has(cityKey(org.hq_city));
+  return placementForRecord(
+    { id: org.id, region: omitElsewhere ? undefined : org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
+    regions,
+  );
+}
+
 /** Economic Development & SBDC organizations, sorted by id with region placement. */
 export function openEconDev(
   orgs: readonly EconDevEntry[],
@@ -197,18 +209,12 @@ export function openEconDev(
     }
   }
   return orgs
-    .map((org) => {
-      const omitElsewhere = org.region === ELSEWHERE && NOT_CITIES.has(cityKey(org.hq_city));
-      return {
-        ...org,
-        ...geoFields(org),
-        groups: groups.get(org.id) ?? [],
-        ...placementForRecord(
-          { id: org.id, region: omitElsewhere ? undefined : org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
-          regions,
-        ),
-      };
-    })
+    .map((org) => ({
+      ...org,
+      ...geoFields(org),
+      groups: groups.get(org.id) ?? [],
+      ...econDevPlacement(org, regions),
+    }))
     .sort(byId);
 }
 

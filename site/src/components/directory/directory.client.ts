@@ -48,7 +48,7 @@ function parseLabelMap(raw: string | undefined): Record<string, string> {
 
 function formatRole(role: string | null, labels: Record<string, string>): string {
   if (!role) return "";
-  return labels[role] ?? role;
+  return Object.hasOwn(labels, role) ? labels[role]! : role;
 }
 
 function asHtml(node: unknown): HTMLElement | null {
@@ -75,7 +75,7 @@ function safeHref(raw: string | null): string | null {
 
 function formatRegion(region: string | null, labels: Record<string, string>): string {
   if (!region) return "";
-  if (labels[region]) return labels[region];
+  if (Object.hasOwn(labels, region)) return labels[region]!;
   if (region.startsWith("us:")) return region.slice(3);
   if (region.startsWith("intl:")) return region.slice(5);
   return region;

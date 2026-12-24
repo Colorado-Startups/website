@@ -8,7 +8,12 @@ import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
-import { initAccountTabs, loginHrefFromAccountLocation } from "./account-tabs";
+import {
+  initAccountTabs,
+  loginHrefFromAccountLocation,
+  sanitizeAccountTab,
+  sanitizeClaimDirectory,
+} from "./account-tabs";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
 const GENERAL_QUEST_TOTAL = GENERAL_QUESTS.length;
@@ -1694,7 +1699,10 @@ export function initAccountPortal(): void {
           ? "Email verified! Welcome to your Colorado Startups account."
           : "Signed in with your one-time link.";
       showFeedback(tokenStatus, note, "ok");
-      if (!res.data.member.has_password) {
+      const hasRequestedDestination = Boolean(
+        sanitizeClaimDirectory(prefillClaim) || sanitizeAccountTab(window.location.hash),
+      );
+      if (!res.data.member.has_password && !hasRequestedDestination) {
         tabsCtrl?.selectTab("settings", { focus: false, updateHash: false });
       }
       await revealPortal(res.data.member);

@@ -15,8 +15,8 @@ import {
 
 import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { placementForRecord } from "../../lib/data/open-data";
-import { cityKey, ELSEWHERE, NOT_CITIES, REGIONS } from "../../lib/regions/match";
+import { econDevPlacement } from "../../lib/data/open-data";
+import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
 
 const orgs = (await getCollection("econDevLeaderboard"))
   .map((e) => e.data)
@@ -29,11 +29,7 @@ const regionNames = new Map<string, string>([
 ]);
 
 const rows = orgs.map((org) => {
-  const omitElsewhere = org.region === ELSEWHERE && NOT_CITIES.has(cityKey(org.hq_city));
-  const placed = placementForRecord(
-    { id: org.id, region: omitElsewhere ? undefined : org.region, city: org.hq_city, lat: org.lat, lon: org.lon },
-    REGIONS,
-  );
+  const placed = econDevPlacement(org, REGIONS);
   return { ...org, ...placed, regionName: regionNames.get(placed.region) ?? "Statewide & elsewhere" };
 });
 

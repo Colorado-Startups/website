@@ -5,7 +5,12 @@
 import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalog";
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
-import { accountDestinationFromParams } from "./account-tabs";
+import {
+  accountDestinationFromParams,
+  sanitizeAccountTab,
+  sanitizeClaimDirectory,
+  sanitizeClaimTarget,
+} from "./account-tabs";
 
 type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete";
 
@@ -86,12 +91,21 @@ export interface InitLoginPageDeps {
   replace?: (url: string) => void;
 }
 
-function syncOAuthIntentLinks(root: HTMLElement, intent: "login" | "signup"): void {
+function syncOAuthIntentLinks(
+  root: HTMLElement,
+  intent: "login" | "signup",
+  destination: { tab?: string | null; claim?: string | null; target?: string | null } = {},
+): void {
   for (const node of root.querySelectorAll("[data-oauth-link], [data-mcp-fallback]")) {
     if (!(node instanceof HTMLAnchorElement)) continue;
     try {
       const url = new URL(node.href, window.location.origin);
       url.searchParams.set("intent", intent);
+      if (destination.tab) url.searchParams.set("tab", destination.tab);
+      if (destination.claim) {
+        url.searchParams.set("claim", destination.claim);
+        if (destination.target) url.searchParams.set("target", destination.target);
+      }
       node.href = `${url.pathname}${url.search}`;
     } catch {
       // Leave link intact if malformed.
@@ -120,6 +134,11 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   const bannerNode = root.querySelector("[data-login-banner]");
   const banner = bannerNode instanceof HTMLElement ? bannerNode : null;
   const params = new URLSearchParams(window.location.search);
+  const claimParam = sanitizeClaimDirectory(params.get("claim"));
+  const targetParam =
+    claimParam && claimParam !== "startuper" ? sanitizeClaimTarget(params.get("target")) : null;
+  const tabParam = sanitizeAccountTab(params.get("tab")) ?? (claimParam ? "claims" : null);
+  const destinationParams = { tab: tabParam, claim: claimParam, target: targetParam };
   const accountDestination = accountDestinationFromParams(params);
 
   const oauthError = params.get("oauth_error");
@@ -173,7 +192,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
       panel.hidden = !active;
       if (active) activePanel = panel;
     }
-    syncOAuthIntentLinks(root, mode === "signup" ? "signup" : "login");
+    syncOAuthIntentLinks(root, mode === "signup" ? "signup" : "login", destinationParams);
     if (focusHeading && activePanel) {
       const heading = activePanel.querySelector("h2");
       if (heading instanceof HTMLElement) heading.focus();
@@ -268,6 +287,11 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         client: clientId,
         intent: currentMode === "signup" ? "signup" : "login",
       });
+      if (tabParam) q.set("tab", tabParam);
+      if (claimParam) {
+        q.set("claim", claimParam);
+        if (targetParam) q.set("target", targetParam);
+      }
       node.href = `/api/auth/oauth/${provider}/start?${q.toString()}`;
     }
     if (mcpConnectLink instanceof HTMLAnchorElement) {
@@ -389,7 +413,13 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
       void postAuthJson(
         magicForm,
         "/api/auth/login",
-        { email, mode: "magic" },
+        {
+          email,
+          mode: "magic",
+          ...(tabParam ? { tab: tabParam } : {}),
+          ...(claimParam ? { claim: claimParam } : {}),
+          ...(targetParam ? { target: targetParam } : {}),
+        },
         statusEl instanceof HTMLElement ? statusEl : null,
         () => {
           showStatus(
