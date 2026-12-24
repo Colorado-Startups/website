@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  COLORADO_REGION_CHOICES,
+  CommunityJoinPayloadSchema,
+  HeroCommunityJoinSchema,
+  normalizeLinkedInUrl,
+  normalizeWebsiteUrl,
+  parseCommunityJoinFormData,
+  resolveCanonicalRegion,
+} from "../../../src/lib/community/join-schema";
+
+const BASE_CONSENT = {
+  consent_code_of_conduct: true as const,
+  consent_terms: true as const,
+  consent_privacy: true as const,
+};
+
+describe("community join schema", () => {
+  it("lists all 7 canonical Colorado regions plus Elsewhere in Colorado", () => {
+    expect(COLORADO_REGION_CHOICES.map(([id]) => id)).toEqual([
+      "photon-mountain",
+      "space-peak",
+      "fusion-canyon",
+      "genome-basin",
+      "aero-plateau",
+      "therma-caldera",
+      "helios-mesa",
+      "elsewhere-co",
+    ]);
+  });
+
+  it("validates and normalizes LinkedIn URLs text-only", () => {
+    expect(normalizeLinkedInUrl("linkedin.com/in/ada-lovelace")).toBe("https://linkedin.com/in/ada-lovelace");
+    expect(normalizeLinkedInUrl("https://www.linkedin.com/in/grace-hopper")).toBe(
+      "https://www.linkedin.com/in/grace-hopper",
+    );
+    expect(normalizeLinkedInUrl("https://example.com/in/nope")).toBeNull();
+    expect(normalizeLinkedInUrl("javascript:alert(1)")).toBeNull();
+    expect(normalizeLinkedInUrl("https://linkedin.com/")).toBeNull();
+  });
+
+  it("validates and normalizes company website URLs text-only", () => {
+    expect(normalizeWebsiteUrl("example.com")).toBe("https://example.com/");
+    expect(normalizeWebsiteUrl("https://coloradostartups.org/about")).toBe("https://coloradostartups.org/about");
+    expect(normalizeWebsiteUrl("javascript:alert(1)")).toBeNull();
+    expect(normalizeWebsiteUrl("data:text/html,hi")).toBeNull();
+    expect(normalizeWebsiteUrl(["https://", "acct", ":", "pw", "@example.com"].join(""))).toBeNull();
+    expect(normalizeWebsiteUrl("not-a-domain")).toBeNull();
+  });
+
+  it("resolves canonical region strings across Colorado, US State, and International", () => {
+    expect(resolveCanonicalRegion({ place_type: "colorado", colorado_region: "photon-mountain" })).toBe(
+      "photon-mountain",
+    );
+    expect(resolveCanonicalRegion({ place_type: "colorado", colorado_region: "elsewhere-co" })).toBe("elsewhere-co");
+    expect(resolveCanonicalRegion({ place_type: "us_state", us_state: "CA" })).toBe("us:CA");
+    expect(resolveCanonicalRegion({ place_type: "international", country: "Canada" })).toBe("intl:Canada");
+    expect(resolveCanonicalRegion({ region: "legacy-region" })).toBe("legacy-region");
+  });
+
+  it("requires LinkedIn only when join_slack is checked", () => {
+    const withoutSlack = CommunityJoinPayloadSchema.safeParse({
+      email: "founder@example.org",
+      first_name: "Ada",
+      join_slack: false,
+      ...BASE_CONSENT,
+    });
+    expect(withoutSlack.success).toBe(true);
+
+    const slackNoLinkedin = CommunityJoinPayloadSchema.safeParse({
+      email: "founder@example.org",
+      first_name: "Ada",
+      join_slack: true,
+      ...BASE_CONSENT,
+    });
+    expect(slackNoLinkedin.success).toBe(false);
+    expect(slackNoLinkedin.error?.issues.map((i) => i.path[0])).toContain("linkedin_url");
+
+    const slackWithLinkedin = CommunityJoinPayloadSchema.safeParse({
+      email: "founder@example.org",
+      first_name: "Ada",
+      join_slack: true,
+      linkedin_url: "linkedin.com/in/ada-lovelace",
+      ...BASE_CONSENT,
+    });
+    expect(slackWithLinkedin.success).toBe(true);
+  });
+
+  it("enforces place sub-fields, role, and optional password bounds on HeroCommunityJoinSchema", () => {
+    const validCo = HeroCommunityJoinSchema.safeParse({
+      email: "ada@example.org",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      place_type: "colorado",
+      colorado_region: "helios-mesa",
+      role: "founder",
+      company: "Analytical Engines",
+      website_url: "https://example.org",
+      newsletter_opt_in: true,
+      join_slack: false,
+      password: "correct-horse-battery-staple",
+      ...BASE_CONSENT,
+    });
+    expect(validCo.success).toBe(true);
+
+    const shortPw = HeroCommunityJoinSchema.safeParse({
+      email: "ada@example.org",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      place_type: "international",
+      country: "United Kingdom",
+      role: "operator",
+      password: "short",
+      ...BASE_CONSENT,
+    });
+    expect(shortPw.success).toBe(false);
+    expect(shortPw.error?.issues.map((i) => i.path[0])).toContain("password");
+
+    const missingUsState = HeroCommunityJoinSchema.safeParse({
+      email: "ada@example.org",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      place_type: "us_state",
+      role: "investor-active",
+      ...BASE_CONSENT,
+    });
+    expect(missingUsState.success).toBe(false);
+    expect(missingUsState.error?.issues.map((i) => i.path[0])).toContain("us_state");
+  });
+
+  it("parses no-JS FormData checkboxes and optional fields accurately", () => {
+    const fd = new FormData();
+    fd.set("email", "grace@example.org");
+    fd.set("first_name", "Grace");
+    fd.set("last_name", "Hopper");
+    fd.set("place_type", "colorado");
+    fd.set("colorado_region", "space-peak");
+    fd.set("role", "founder");
+    fd.set("join_slack", "on");
+    fd.set("linkedin_url", "https://linkedin.com/in/grace-hopper");
+    fd.set("newsletter_opt_in", "true");
+    fd.set("consent_code_of_conduct", "true");
+    fd.set("consent_terms", "true");
+    fd.set("consent_privacy", "true");
+    fd.set("cf-turnstile-response", "tok");
+
+    const parsed = parseCommunityJoinFormData(fd);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.join_slack).toBe(true);
+      expect(parsed.data.newsletter_opt_in).toBe(true);
+      expect(parsed.data.colorado_region).toBe("space-peak");
+    }
+  });
+});

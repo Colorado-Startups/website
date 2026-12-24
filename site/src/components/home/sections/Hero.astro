@@ -1,20 +1,16 @@
 ---
 // Home's first section: a sunlit panoramic Colorado alpine stage with looping
-// ambient brand motion, golden wind arcs, one left-aligned primary gold action
-// (Download Colympus), and compact links for Founders Guild, Join the Slack,
-// and Join the LinkedIn Group. Join the Slack opens a Google Form, and the note
-// under it says so (#128).
+// ambient brand motion, golden wind arcs, verbatim headline and description,
+// and a full-size 3D Gameia offering the "Join Colorado Startups Community"
+// quest form (Board #13 Card C2; closes website#464).
 //
-// The backdrop uses AmbientClip posterMode="css" with zero <img> tags so the
-// Colorado map relief remains the first <img> in <main> (map-first.test.ts).
-// home-budget.test.ts keeps each band at 60 visible words or fewer and the
-// page at 450 or fewer.
-import { WAYS_IN } from "@cs/shared";
-
-import { SLACK_JOIN } from "../../../lib/communitas/join";
-import { joinAttrs, trackAttrs } from "../../../lib/track-attrs";
+// The backdrop and Gameia stage both use posterMode="css" with zero <img> tags
+// anywhere in .hero so the Colorado map relief remains the first <img> in
+// <main> (map-first.test.ts) and the LCP element on mobile and desktop.
+import { joinAttrs } from "../../../lib/track-attrs";
+import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
+import JoinCommunityForm from "../../community/JoinCommunityForm.astro";
 import AmbientClip from "../../media/AmbientClip.astro";
-import Button from "../../ui/Button.astro";
 ---
 
 <section class="hero" aria-labelledby="home-title">
@@ -41,18 +37,58 @@ import Button from "../../ui/Button.astro";
         <path class="hero__arc hero__arc--secondary" d="M-40 242 C 340 165, 760 220, 1240 96" />
         <path class="hero__arc hero__arc--fine" d="M420 -10 C 660 105, 920 125, 1240 62" />
       </svg>
-      <div class="hero__content">
-        <h1 id="home-title">Colorado Startups</h1>
-        <p class="lede">Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.</p>
-        <div class="hero__actions">
-          <Button size="lg" href="/colympus/" {...trackAttrs("join_click", { where: "home-hero-colympus" })}>Download Colympus</Button>
-          <div class="hero__links">
-            <Button variant="quiet" class="hero__compact" href={WAYS_IN.discourse} {...trackAttrs("join_click", { where: "home-hero-founders" })}>Founders Guild</Button>
-            <Button variant="quiet" class="hero__compact" href={SLACK_JOIN.href} aria-describedby={SLACK_JOIN.noteId} {...joinAttrs("home-hero")}>{SLACK_JOIN.label}</Button>
-            <Button variant="quiet" class="hero__compact" href={WAYS_IN["linkedin-group"]} {...joinAttrs("home-hero", "linkedin-group")}>Join the LinkedIn Group</Button>
+
+      <div class="hero__layout">
+        <div class="hero__content">
+          <h1 id="home-title">Colorado Startups</h1>
+          <p class="lede">Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.</p>
+          <div class="hero__actions">
+            <a
+              class="btn btn--gold btn--lg"
+              href="/join/slack/"
+              data-hero-quest-open
+              aria-haspopup="dialog"
+              aria-controls="npc-quest-dialog-home-hero"
+              {...joinAttrs("home-hero")}
+            >
+              Join Colorado Startups Community
+            </a>
           </div>
+          <p class="meta hero__disclosure" data-disclosure>
+            Gameia is an AI agent. People moderate the Colorado Startups community.
+          </p>
+          <p class="hero__join-banner" data-hero-join-status role="status" hidden></p>
         </div>
-        <p class="meta" id={SLACK_JOIN.noteId}>{SLACK_JOIN.note}</p>
+
+        <div class="hero__npc">
+          <CharacterNpcStage
+            slug="gameia"
+            instanceId="home-hero"
+            name="Gameia"
+            title="Community Quest Guide"
+            prop="prism"
+            modelUrl="/art/quests/gameia.glb"
+            posterSrc="/art/avatars/gameia-256.webp"
+            posterStyle="medallion"
+            posterMode="css"
+            dialogAvatarSrc="/art/avatars/gameia-256.webp"
+            dialogAvatarAlt="Gameia, an open-source AI agent in a sunlit crest frame."
+            questTitle="Join the Colorado Startups Community"
+            questBadge="Colorado Startups Quest"
+            questTask="Join the Colorado Startups community, pick your region, and opt in to email or Slack."
+            questWhy="Connect with founders, operators, investors, and builders across Colorado."
+            questReward="Community Member + Email & Slack Options"
+            ctaHref="/join/slack/"
+            ctaLabel="Join Colorado Startups Community"
+            actorAttrs={joinAttrs("home-hero")}
+            plateHint="Quest: Join the Community"
+            disclosure="Gameia is an AI agent. People moderate the Colorado Startups community."
+            hideDefaultActions
+            dialogWide
+          >
+            <JoinCommunityForm slot="quest-body" />
+          </CharacterNpcStage>
+        </div>
       </div>
     </div>
   </div>
@@ -60,13 +96,13 @@ import Button from "../../ui/Button.astro";
 
 <style>
   .hero {
-    padding-block: var(--s-3) var(--s-2);
+    padding-block: var(--s-2) var(--s-2);
     background: var(--c-ground);
   }
   .hero__stage {
     position: relative;
     overflow: hidden;
-    padding: var(--s-3) var(--s-4);
+    padding: var(--s-2) var(--s-3);
     border: var(--line-hair) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-ground));
     border-radius: var(--r-card);
     background: linear-gradient(
@@ -81,8 +117,8 @@ import Button from "../../ui/Button.astro";
     isolation: isolate;
   }
   /* Hide the raster backdrop below 47.5rem so mobile stays compact and the
-     Colorado map relief remains the LCP element. Leave z-index auto so the
-     Pause/Play button can stack above the veil and wind arcs. */
+     Colorado map relief remains the LCP element. Keep the Pause/Play button in
+     the top-right corner so it never overlaps Gameia's nameplate or pause button. */
   .hero__stage > :global(.hero__backdrop) {
     display: none;
     background-image: none;
@@ -96,8 +132,9 @@ import Button from "../../ui/Button.astro";
   }
   .hero__stage :global(.ambient-clip__toggle) {
     z-index: 4;
+    top: var(--s-3);
     right: var(--s-3);
-    bottom: var(--s-3);
+    bottom: auto;
     pointer-events: auto;
     border: var(--line-hair) solid var(--c-border);
     background: color-mix(in oklab, var(--c-ground) 92%, transparent);
@@ -112,8 +149,8 @@ import Button from "../../ui/Button.astro";
       105deg,
       color-mix(in oklab, var(--c-ground) 96%, transparent) 0%,
       color-mix(in oklab, var(--c-ground) 92%, transparent) 58%,
-      color-mix(in oklab, var(--c-ground) 90%, transparent) 75%,
-      color-mix(in oklab, var(--c-ground) 72%, transparent) 100%
+      color-mix(in oklab, var(--c-ground) 88%, transparent) 75%,
+      color-mix(in oklab, var(--c-ground) 68%, transparent) 100%
     );
   }
   .hero__arcs {
@@ -159,54 +196,100 @@ import Button from "../../ui/Button.astro";
       stroke-dashoffset: -612;
     }
   }
-  .hero__content {
+  .hero__layout {
     position: relative;
     z-index: 3;
+    display: grid;
+    gap: var(--s-2);
+    align-items: center;
+  }
+  .hero__content {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--s-2);
-    max-width: 50rem;
+    gap: var(--s-1);
+    max-width: 44rem;
   }
   .hero h1 {
     margin: 0;
-    font-size: clamp(1.95rem, 7vw, 2.5rem);
+    font-size: clamp(1.85rem, 7vw, 2.5rem);
   }
   .hero .lede {
     margin: 0;
-    max-width: 62ch;
+    max-width: 58ch;
     font-size: var(--t-step--1);
-    line-height: 1.4;
+    line-height: 1.38;
   }
   .hero__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s-1) var(--s-3);
+    gap: var(--s-2);
   }
-  .hero__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--s-2);
-  }
-  .hero__links :global(.hero__compact) {
+  .hero__actions .btn {
+    font-size: 0.9375rem;
+    padding-inline: var(--s-3);
     min-height: var(--size-tap);
-    padding-inline: var(--s-1);
-    font-size: 0.875rem;
   }
-  .hero__links :global(.hero__compact:first-child) {
-    padding-inline-start: 0;
-  }
-  .hero .meta {
+  .hero__disclosure {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+    color: var(--c-text-dim);
+  }
+  .hero__join-banner {
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    border-radius: var(--r-chisel);
+    border: var(--line-edge) solid var(--c-accent);
+    background: var(--c-ground);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
+  .hero__join-banner[data-state="error"] {
+    border-color: var(--c-danger);
+    color: var(--c-danger);
+  }
+  .hero__join-banner[hidden] {
+    display: none;
+  }
+  .hero__npc {
+    display: grid;
+    place-items: center;
+  }
+  /* Compact Gameia framing on mobile so #home-map remains above the fold and
+     keeps LCP on the Colorado map relief. */
+  .hero__npc {
+    position: relative;
+  }
+  .hero__npc :global(.npc-stage) {
+    position: static;
+    padding-block: 0;
+  }
+  .hero__npc :global(.npc-stage__viewport) {
+    block-size: 10.25rem;
+  }
+  .hero__npc :global(.npc-stage__fallback--medallion) {
+    inline-size: 8rem;
+    block-size: 8rem;
+    max-inline-size: 8rem;
+    max-block-size: 8rem;
+  }
+  .hero__npc :global(.npc-stage__quest-mark) {
+    margin-bottom: -0.9rem;
+  }
+  .hero__npc :global(.npc-stage__quest-mark svg) {
+    width: 1.5rem;
+    height: 2.1rem;
+  }
+  .hero__npc :global(.npc-stage__pause) {
+    margin-top: 0.25rem;
   }
   @media (min-width: 47.5rem) {
     .hero {
-      padding-block: var(--s-4) var(--s-2);
+      padding-block: var(--s-2) var(--s-1);
     }
     .hero__stage {
-      padding: var(--s-4) var(--s-6);
+      padding: var(--s-2) var(--s-5);
       border-width: var(--line-edge);
     }
     .hero__stage > :global(.hero__backdrop) {
@@ -218,25 +301,50 @@ import Button from "../../ui/Button.astro";
         background-image: var(--ambient-poster);
       }
     }
+    .hero__layout {
+      grid-template-columns: minmax(0, 1.2fr) minmax(20rem, 26rem);
+      gap: var(--s-3);
+    }
+    .hero__npc {
+      padding-inline-end: 8.25rem;
+    }
+    .hero__content {
+      gap: var(--s-2);
+    }
     .hero h1 {
-      font-size: clamp(var(--t-step-3), 4.5vw, var(--t-step-5));
+      font-size: clamp(var(--t-step-3), 3.6vw, var(--t-step-4));
+      line-height: 1.05;
     }
     .hero .lede {
-      font-size: var(--t-step-0);
-      line-height: 1.42;
-    }
-    .hero__actions {
-      gap: var(--s-2) var(--s-4);
-    }
-    .hero__links {
-      gap: 0 var(--s-3);
-    }
-    .hero__links :global(.hero__compact) {
-      padding-inline: var(--s-2);
       font-size: var(--t-step--1);
+      line-height: 1.38;
     }
-    .hero__links :global(.hero__compact:first-child) {
-      padding-inline-start: 0;
+    .hero__disclosure {
+      font-size: 0.8125rem;
+    }
+    .hero__npc :global(.npc-stage__viewport) {
+      block-size: clamp(13rem, 16.5vw, 14.5rem);
+    }
+    .hero__npc :global(.npc-stage__fallback--medallion) {
+      inline-size: 11.5rem;
+      block-size: 11.5rem;
+      max-inline-size: 11.5rem;
+      max-block-size: 11.5rem;
+    }
+    .hero__npc :global(.npc-stage__quest-mark) {
+      margin-bottom: -0.75rem;
+    }
+    .hero__npc :global(.npc-stage__plate) {
+      margin-top: -0.5rem;
+      font-size: 0.8125rem;
+      padding: 0.2rem var(--s-2);
+    }
+    .hero__npc :global(.npc-stage__pause) {
+      position: absolute;
+      right: 0;
+      bottom: 0.25rem;
+      margin-top: 0;
+      white-space: nowrap;
     }
     .hero__arcs {
       opacity: 0.9;

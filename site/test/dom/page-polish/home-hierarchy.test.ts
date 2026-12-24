@@ -3,28 +3,28 @@ import { describe, expect, it } from "vitest";
 
 import { readDist } from "../pages";
 
-// The home hero leads with one gold action, Download Colympus (/colympus/),
-// with compact quiet links for Founders Guild, Join the Slack, and Join the
-// LinkedIn Group alongside it (Board #13 Card #1).
+// The home hero leads with Gameia's Join Colorado Startups Community quest
+// (Board #13 Card C2; closes #464), keeping <h1> and .lede verbatim.
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const hero = home.querySelector("main .hero")!;
 
 describe("home hero actions", () => {
-  it("has one gold button, Download Colympus", () => {
-    const gold = [...hero.querySelectorAll(".btn--gold")];
-    expect(gold).toHaveLength(1);
-    expect(gold[0]!.getAttribute("href")).toBe("/colympus/");
-    expect(gold[0]!.textContent?.trim()).toBe("Download Colympus");
+  it("leads with the Join Colorado Startups Community quest button and Gameia NPC", () => {
+    const cta = hero.querySelector<HTMLAnchorElement>(".hero__actions a.btn--gold[data-hero-quest-open]");
+    expect(cta).not.toBeNull();
+    expect(cta?.textContent?.trim()).toBe("Join Colorado Startups Community");
+    expect(hero.querySelector('[data-character-npc="gameia"][data-npc-instance="home-hero"]')).not.toBeNull();
+    expect(hero.querySelector("form[data-community-join-form]")).not.toBeNull();
   });
 
-  it("shows Founders Guild, Join the Slack, and Join the LinkedIn Group as compact quiet links", () => {
-    const quiet = [...hero.querySelectorAll(".btn--quiet")];
-    expect(quiet.map((a) => a.getAttribute("href"))).toEqual([
-      WAYS_IN.discourse,
-      WAYS_IN.slack,
-      WAYS_IN["linkedin-group"],
-    ]);
+  it("removes the old Download Colympus, Founders Guild, Slack, and LinkedIn Hero links", () => {
+    const links = [...hero.querySelectorAll(".hero__actions a")];
+    expect(links).toHaveLength(1);
+    expect(hero.querySelector(".hero__links")).toBeNull();
+    expect(hero.querySelector('.hero__actions a[href="/colympus/"]')).toBeNull();
+    expect(hero.querySelector(`.hero__actions a[href="${WAYS_IN.discourse}"]`)).toBeNull();
+    expect(hero.querySelector(`.hero__actions a[href="${WAYS_IN["linkedin-group"]}"]`)).toBeNull();
   });
 });
 

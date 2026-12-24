@@ -1,0 +1,577 @@
+---
+// Unified "Join Colorado Startups Community" quest form (Board #13 Card C2).
+// Renders inside Gameia's CharacterNpcStage <slot name="quest-body" /> on the
+// homepage hero. Imports choices from join-schema.ts in frontmatter only;
+// client JS (join-community.client.ts) stays free of zod and three.
+import Turnstile from "../forms/Turnstile.astro";
+import { joinAttrs } from "../../lib/track-attrs";
+import {
+  COLORADO_REGION_CHOICES,
+  COMMUNITY_JOIN_ENDPOINT,
+  COMMUNITY_JOIN_LIMITS,
+  DESCRIBES_CHOICES,
+  LINKEDIN_PATTERN,
+  PLACE_TYPE_CHOICES,
+  US_STATE_CHOICES,
+} from "../../lib/community/join-schema";
+---
+
+<div class="cj" data-community-join>
+  <noscript>
+    <p class="cj__noscript">
+      JavaScript is needed to complete the bot check on this form. Without it, use{" "}
+      <a href="/join/slack/" {...joinAttrs("home-hero-noscript")}>/join/slack/</a> or email info@coloradostartups.org.
+    </p>
+  </noscript>
+
+  <form
+    method="post"
+    action={COMMUNITY_JOIN_ENDPOINT}
+    novalidate
+    class="cj__form"
+    data-community-join-form
+    data-submit-event="join_submit"
+  >
+    <input type="hidden" name="source_channel" value="hero_quest" />
+    <div class="hp" aria-hidden="true">
+      <label for="cj-website-hp">Leave this empty</label>
+      <input id="cj-website-hp" name="website_hp" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <p class="form-error cj__summary" role="alert" data-join-error-summary hidden tabindex="-1"></p>
+
+    <fieldset class="cj__group">
+      <legend>About you</legend>
+      <div class="cj-row">
+        <div class="cj-field">
+          <label for="cj-first-name">First name <span class="cj-req" aria-hidden="true">*</span></label>
+          <input
+            id="cj-first-name"
+            name="first_name"
+            type="text"
+            required
+            maxlength={COMMUNITY_JOIN_LIMITS.name}
+            autocomplete="given-name"
+            data-error="cj-first-name-err"
+          />
+          <p id="cj-first-name-err" class="cj-err" hidden></p>
+        </div>
+
+        <div class="cj-field">
+          <label for="cj-last-name">Last name <span class="cj-req" aria-hidden="true">*</span></label>
+          <input
+            id="cj-last-name"
+            name="last_name"
+            type="text"
+            required
+            maxlength={COMMUNITY_JOIN_LIMITS.name}
+            autocomplete="family-name"
+            data-error="cj-last-name-err"
+          />
+          <p id="cj-last-name-err" class="cj-err" hidden></p>
+        </div>
+      </div>
+
+      <div class="cj-field">
+        <label for="cj-email">Email <span class="cj-req" aria-hidden="true">*</span></label>
+        <input
+          id="cj-email"
+          name="email"
+          type="email"
+          required
+          maxlength={COMMUNITY_JOIN_LIMITS.email}
+          autocomplete="email"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          data-error="cj-email-err"
+        />
+        <p id="cj-email-err" class="cj-err" hidden></p>
+      </div>
+
+      <div class="cj-row">
+        <div class="cj-field">
+          <label for="cj-company">Company name</label>
+          <input
+            id="cj-company"
+            name="company"
+            type="text"
+            maxlength={COMMUNITY_JOIN_LIMITS.name}
+            autocomplete="organization"
+          />
+        </div>
+
+        <div class="cj-field">
+          <label for="cj-website">Company website</label>
+          <span class="cj-hint" id="cj-website-hint">Optional. Stored as text only.</span>
+          <input
+            id="cj-website"
+            name="website_url"
+            type="text"
+            inputmode="url"
+            maxlength={COMMUNITY_JOIN_LIMITS.link}
+            autocomplete="url"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="https://example.com"
+            aria-describedby="cj-website-hint"
+            data-error="cj-website-err"
+          />
+          <p id="cj-website-err" class="cj-err" hidden></p>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="cj__group">
+      <legend>Where you are &amp; your role</legend>
+      <div class="cj-row">
+        <div class="cj-field">
+          <label for="cj-place-type">Place <span class="cj-req" aria-hidden="true">*</span></label>
+          <select id="cj-place-type" name="place_type" required data-place-type data-error="cj-place-type-err">
+            <option value="">Choose one</option>
+            {PLACE_TYPE_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
+          </select>
+          <p id="cj-place-type-err" class="cj-err" hidden></p>
+        </div>
+
+        <div class="cj-field" data-place-wrap="colorado" hidden>
+          <label for="cj-colorado-region">Colorado region <span class="cj-req" aria-hidden="true">*</span></label>
+          <select
+            id="cj-colorado-region"
+            name="colorado_region"
+            disabled
+            data-place-co
+            data-error="cj-colorado-region-err"
+          >
+            <option value="">Choose a region</option>
+            {COLORADO_REGION_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
+          </select>
+          <p id="cj-colorado-region-err" class="cj-err" hidden></p>
+        </div>
+
+        <div class="cj-field" data-place-wrap="us_state" hidden>
+          <label for="cj-us-state">US state <span class="cj-req" aria-hidden="true">*</span></label>
+          <select id="cj-us-state" name="us_state" disabled data-place-us data-error="cj-us-state-err">
+            <option value="">Choose a state</option>
+            {US_STATE_CHOICES.map(([code, label]) => <option value={code}>{label}</option>)}
+          </select>
+          <p id="cj-us-state-err" class="cj-err" hidden></p>
+        </div>
+
+        <div class="cj-field" data-place-wrap="international" hidden>
+          <label for="cj-country">Country or city <span class="cj-req" aria-hidden="true">*</span></label>
+          <input
+            id="cj-country"
+            name="country"
+            type="text"
+            maxlength={COMMUNITY_JOIN_LIMITS.country}
+            autocomplete="country-name"
+            disabled
+            data-place-intl
+            data-error="cj-country-err"
+          />
+          <p id="cj-country-err" class="cj-err" hidden></p>
+        </div>
+      </div>
+
+      <div class="cj-field">
+        <label for="cj-role">What best describes you? <span class="cj-req" aria-hidden="true">*</span></label>
+        <select id="cj-role" name="role" required data-error="cj-role-err">
+          <option value="">Choose one</option>
+          {DESCRIBES_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
+        </select>
+        <p id="cj-role-err" class="cj-err" hidden></p>
+      </div>
+    </fieldset>
+
+    <fieldset class="cj__group">
+      <legend>Community options</legend>
+      <div class="cj-check">
+        <input id="cj-newsletter" name="newsletter_opt_in" type="checkbox" value="true" />
+        <label for="cj-newsletter">Join the email list (Startupers newsletter and Colorado community updates)</label>
+      </div>
+
+      <div class="cj-check">
+        <input id="cj-slack" name="join_slack" type="checkbox" value="true" data-join-slack />
+        <label for="cj-slack">Join the Slack (we email your invite link; requires your LinkedIn profile below)</label>
+      </div>
+
+      <div class="cj-field">
+        <label for="cj-linkedin">
+          LinkedIn profile{" "}
+          <span class="cj-req" data-linkedin-required-mark aria-hidden="true" hidden>*</span>
+        </label>
+        <span class="cj-hint" id="cj-linkedin-hint">
+          Required if you check Join the Slack. Text-only validation; the site never fetches your profile.
+        </span>
+        <input
+          id="cj-linkedin"
+          name="linkedin_url"
+          type="text"
+          inputmode="url"
+          maxlength={COMMUNITY_JOIN_LIMITS.link}
+          pattern={LINKEDIN_PATTERN}
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="linkedin.com/in/your-name"
+          aria-describedby="cj-linkedin-hint"
+          data-linkedin-field
+          data-error="cj-linkedin-err"
+        />
+        <p id="cj-linkedin-err" class="cj-err" hidden></p>
+      </div>
+    </fieldset>
+
+    <details class="cj-password-opt">
+      <summary>Optional: set an account password now (or use a 1-click email link after)</summary>
+      <div class="cj-field cj-password-opt__body">
+        <label for="cj-password">Account password</label>
+        <span class="cj-hint" id="cj-password-hint">
+          At least 10 characters. Leave blank to sign in later with a 1-click email link.
+        </span>
+        <div class="cj-password-row">
+          <input
+            id="cj-password"
+            name="password"
+            type="password"
+            minlength={COMMUNITY_JOIN_LIMITS.minPassword}
+            maxlength={COMMUNITY_JOIN_LIMITS.maxPassword}
+            autocomplete="new-password"
+            aria-describedby="cj-password-hint"
+            data-password-field
+            data-error="cj-password-err"
+          />
+          <button
+            type="button"
+            class="btn btn--quiet cj-pw-toggle"
+            aria-pressed="false"
+            aria-label="Show password"
+            data-toggle-password
+          >
+            Show
+          </button>
+        </div>
+        <p id="cj-password-err" class="cj-err" hidden></p>
+      </div>
+    </details>
+
+    <fieldset class="cj__group">
+      <legend>Agreements</legend>
+      <div class="cj-check">
+        <input
+          id="cj-consent-coc"
+          name="consent_code_of_conduct"
+          type="checkbox"
+          value="true"
+          required
+          data-error="cj-coc-err"
+        />
+        <label for="cj-consent-coc">
+          I agree to follow the Colorado Startups{" "}
+          <a href="/code-of-conduct/" target="_blank" rel="noopener">Code of Conduct</a>.{" "}
+          <span class="cj-req" aria-hidden="true">*</span>
+        </label>
+      </div>
+      <p id="cj-coc-err" class="cj-err cj-err--check" hidden></p>
+
+      <div class="cj-check">
+        <input
+          id="cj-consent-terms"
+          name="consent_terms"
+          type="checkbox"
+          value="true"
+          required
+          data-error="cj-terms-err"
+        />
+        <label for="cj-consent-terms">
+          I agree to the Colorado Startups{" "}
+          <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a>.{" "}
+          <span class="cj-req" aria-hidden="true">*</span>
+        </label>
+      </div>
+      <p id="cj-terms-err" class="cj-err cj-err--check" hidden></p>
+
+      <div class="cj-check">
+        <input
+          id="cj-consent-privacy"
+          name="consent_privacy"
+          type="checkbox"
+          value="true"
+          required
+          data-error="cj-privacy-err"
+        />
+        <label for="cj-consent-privacy">
+          I have read and agree to the Colorado Startups{" "}
+          <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.{" "}
+          <span class="cj-req" aria-hidden="true">*</span>
+        </label>
+      </div>
+      <p id="cj-privacy-err" class="cj-err cj-err--check" hidden></p>
+    </fieldset>
+
+    <Turnstile action="community-join" size="flexible" />
+
+    <button type="submit" class="btn btn--gold btn--lg cj-submit" data-join-submit>
+      Join Colorado Startups Community
+    </button>
+  </form>
+
+  <div class="cj__success" data-join-success hidden tabindex="-1" role="status" aria-live="polite">
+    <p class="cj__success-badge">Quest Complete</p>
+    <p class="cj__success-title">You are in the Colorado Startups community.</p>
+    <p class="cj__success-text">
+      If you opted in to Slack, your invite link is on the way. Want instant access to manage your profile,
+      preferences, and quests?
+    </p>
+    <button type="button" class="btn btn--secondary" data-send-magic-link>
+      Email me a 1-click sign-in &amp; setup link
+    </button>
+    <p class="cj-hint" data-magic-status role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+  import { autoInitCommunityJoinForm } from "./join-community.client";
+  autoInitCommunityJoinForm();
+</script>
+
+<style>
+  .cj {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .cj__noscript {
+    margin: 0;
+    padding: var(--s-3);
+    border: var(--line-edge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    font-weight: 700;
+  }
+
+  .cj__form {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .cj__form[hidden] {
+    display: none;
+  }
+
+  .cj__summary {
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-edge) solid var(--c-danger);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-danger);
+    font-weight: 700;
+  }
+
+  .cj__summary[hidden] {
+    display: none;
+  }
+
+  .cj__group {
+    display: grid;
+    gap: var(--s-3);
+    margin: 0;
+    padding: var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 65%, transparent);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 90%, transparent);
+    max-inline-size: none;
+  }
+
+  .cj__group legend {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--c-link);
+    padding-inline: var(--s-1);
+  }
+
+  .cj-row {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  @media (min-width: 34rem) {
+    .cj-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .cj-field {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+  }
+
+  .cj-field[hidden] {
+    display: none;
+  }
+
+  .cj-field label {
+    font-weight: 700;
+    font-size: var(--t-step--1);
+    color: var(--c-text);
+  }
+
+  .cj-req {
+    color: var(--c-danger);
+    font-weight: 800;
+  }
+
+  .cj-hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--c-text-dim);
+  }
+
+  .cj-field :is(input, select) {
+    width: 100%;
+    min-height: var(--size-tap);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: max(1rem, 1em);
+  }
+
+  .cj-field :is(input, select):user-invalid,
+  .cj-field :is(input, select)[aria-invalid="true"],
+  .cj-check input[aria-invalid="true"] {
+    border-color: var(--c-danger);
+  }
+
+  .cj-check {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s-2);
+    align-items: center;
+    min-height: var(--size-tap);
+  }
+
+  .cj-check input {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    accent-color: var(--c-link);
+    cursor: pointer;
+  }
+
+  .cj-check label {
+    padding-block: 0.375rem;
+    font-size: var(--t-step--1);
+    line-height: 1.35;
+    color: var(--c-text);
+    cursor: pointer;
+  }
+
+  .cj-err {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--c-danger);
+  }
+
+  .cj-err--check {
+    margin-top: calc(var(--s-2) * -1);
+    padding-inline-start: 1.75rem;
+  }
+
+  .cj-err[hidden] {
+    display: none;
+  }
+
+  .cj-password-opt {
+    border: var(--line-hair) dashed color-mix(in oklab, var(--c-border) 75%, transparent);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 72%, transparent);
+    padding: var(--s-2) var(--s-3);
+  }
+
+  .cj-password-opt summary {
+    min-height: var(--size-tap);
+    display: flex;
+    align-items: center;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-link);
+    cursor: pointer;
+  }
+
+  .cj-password-opt__body {
+    padding-top: var(--s-2);
+  }
+
+  .cj-password-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-2);
+    align-items: center;
+  }
+
+  .cj-pw-toggle {
+    min-height: var(--size-tap);
+    padding-inline: var(--s-3);
+    font-size: var(--t-step--1);
+  }
+
+  .cj-submit {
+    inline-size: 100%;
+    justify-content: center;
+  }
+
+  .cj__success {
+    display: grid;
+    gap: var(--s-3);
+    justify-items: start;
+    padding: var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+  }
+
+  .cj__success[hidden] {
+    display: none;
+  }
+
+  .cj__success p {
+    margin: 0;
+  }
+
+  .cj__success-badge {
+    padding: 0.125rem var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-molten);
+    border: var(--line-hair) solid var(--c-accent-ledge);
+    color: var(--c-on-accent);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .cj__success-title {
+    font-family: var(--font-display);
+    font-size: var(--t-step-1);
+    font-weight: 800;
+    color: var(--c-text);
+  }
+
+  .cj__success-text {
+    color: var(--c-text);
+    line-height: 1.45;
+  }
+</style>

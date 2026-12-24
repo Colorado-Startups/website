@@ -822,6 +822,11 @@ describe("CharacterNpcStage component and runtime contracts", () => {
     expect(astroSource).toContain("background-size: contain;");
     expect(astroSource).toContain("background-repeat: no-repeat;");
     expect(astroSource).toContain(".npc-stage__fallback--css.npc-stage__fallback--medallion");
+    expect(astroSource).toContain("hideDefaultActions?: boolean;");
+    expect(astroSource).toContain("dialogWide?: boolean;");
+    expect(astroSource).toContain("npc-parchment__avatar-css");
+    expect(astroSource).toContain("Invalid dialogAvatarSrc for posterMode=\"css\"");
+    expect(astroSource).toContain("{!hideDefaultActions && (");
 
     const cssBranchMatch = astroSource.match(
       /posterMode === "css" \? \(([\s\S]*?)\) : \(/,

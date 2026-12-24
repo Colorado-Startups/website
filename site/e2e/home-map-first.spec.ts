@@ -37,14 +37,13 @@ async function lcpElement(page: Page): Promise<string> {
 test.describe("home at 1280 px", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the full-width map and Region Games scoreboard render cleanly after the join buttons", async ({ page }) => {
+  test("the full-width map and Region Games scoreboard render cleanly after the hero quest CTA", async ({ page }) => {
     await page.goto("/");
     const map = await box(page, MAP);
-    const slack = await joinBox(page, "Join the Slack");
-    const linkedin = await joinBox(page, "Join the LinkedIn Group");
-    expect(slack.y + slack.height, "Join the Slack in the first screen").toBeLessThanOrEqual(800);
+    const cta = await joinBox(page, "Join Colorado Startups Community");
+    expect(cta.y + cta.height, "Join Colorado Startups Community in the first screen").toBeLessThanOrEqual(800);
     expect(map.width, "map spans full width").toBeGreaterThanOrEqual(1000);
-    expect(map.y, "the map follows the join buttons").toBeGreaterThanOrEqual(Math.max(slack.y + slack.height, linkedin.y + linkedin.height));
+    expect(map.y, "the map follows the hero CTA").toBeGreaterThanOrEqual(cta.y + cta.height);
     const rows = page.locator(ROWS);
     await expect(rows).toHaveCount(7);
     for (const row of await rows.all()) {
@@ -126,13 +125,13 @@ test.describe("home at 1280 px", () => {
 test.describe("home at 375 px", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test("the map comes right under the join buttons, before Region Games", async ({ page }) => {
+  test("the map comes right under the hero quest CTA, before Region Games", async ({ page }) => {
     await page.goto("/");
     const map = await box(page, MAP);
-    const linkedin = await joinBox(page, "Join the LinkedIn Group");
+    const cta = await joinBox(page, "Join Colorado Startups Community");
     const title = await box(page, "#where");
-    expect(map.y, "the map follows the join buttons").toBeGreaterThanOrEqual(linkedin.y + linkedin.height);
-    expect(title.y, "only the map's heading between them").toBeGreaterThanOrEqual(linkedin.y + linkedin.height);
+    expect(map.y, "the map follows the hero CTA").toBeGreaterThanOrEqual(cta.y + cta.height);
+    expect(title.y, "only the map's heading between them").toBeGreaterThanOrEqual(cta.y + cta.height);
     expect(map.y, "the map starts in the first screen").toBeLessThan(812);
     expect(map.y + map.height / 2, "most of the map in the first screen").toBeLessThan(812);
     const first = await box(page, ROWS);
