@@ -1,0 +1,923 @@
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  createMemberSession,
+  hashPassword,
+  LOGGED_IN_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+} from "../../../worker/lib/auth";
+import { OAUTH_PROVIDER_IDS, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
+import { findRoute } from "../../../worker/routes";
+import { handle as handleDelete } from "../../../worker/routes/account/delete";
+import { handle as handleExport } from "../../../worker/routes/account/export";
+import { handleUnlink } from "../../../worker/routes/account/oauth";
+import { handle as handleSettings } from "../../../worker/routes/account/settings";
+import {
+  handleCallback,
+  handleComplete,
+  handleProviders,
+  handleStart,
+  OAUTH_PENDING_COOKIE,
+  OAUTH_STATE_COOKIE,
+} from "../../../worker/routes/auth/oauth";
+import { server } from "../server";
+
+const ORIGIN = "https://coloradostartups.org";
+const STATE_SECRET = "test-oauth-state-secret-32-bytes-minimum";
+const PEPPER = "test-password-pepper-32-bytes-minimum";
+
+let ipSeq = 1;
+const nextIp = () => `203.0.113.${(ipSeq++ % 240) + 1}`;
+
+function base64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]!);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+function b64uJson(value: unknown): string {
+  return base64Url(new TextEncoder().encode(JSON.stringify(value)));
+}
+
+function arrayBufferToPem(buf: ArrayBuffer, label: string): string {
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]!);
+  const b64 = btoa(binary).match(/.{1,64}/g)?.join("\n") ?? "";
+  return `-----BEGIN ${label}-----\n${b64}\n-----END ${label}-----`;
+}
+
+async function generateTestApplePkcs8(): Promise<string> {
+  const pair = (await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const pkcs8 = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+  return arrayBufferToPem(pkcs8, "PRIVATE KEY");
+}
+
+async function generateTestRsaJwtSigner(kid: string) {
+  const pair = (await crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const pubJwk = (await crypto.subtle.exportKey("jwk", pair.publicKey)) as JsonWebKey & {
+    kid?: string;
+    alg?: string;
+    use?: string;
+  };
+  pubJwk.kid = kid;
+  pubJwk.alg = "RS256";
+  pubJwk.use = "sig";
+
+  const signJwt = async (claims: Record<string, unknown>): Promise<string> => {
+    const header = b64uJson({ alg: "RS256", kid, typ: "JWT" });
+    const payload = b64uJson(claims);
+    const input = `${header}.${payload}`;
+    const sig = new Uint8Array(
+      await crypto.subtle.sign(
+        { name: "RSASSA-PKCS1-v1_5" },
+        pair.privateKey,
+        new TextEncoder().encode(input),
+      ),
+    );
+    return `${input}.${base64Url(sig)}`;
+  };
+  return { jwks: { keys: [pubJwk] }, signJwt };
+}
+
+function getSetCookies(res: Response): string[] {
+  const h = res.headers as Headers & { getSetCookie?: () => string[] };
+  if (typeof h.getSetCookie === "function") return h.getSetCookie();
+  const single = res.headers.get("Set-Cookie");
+  return single ? [single] : [];
+}
+
+function extractCookiePair(res: Response, name: string): string | null {
+  for (const c of getSetCookies(res)) {
+    const first = c.split(";")[0]?.trim() ?? "";
+    if (first.startsWith(`${name}=`) && first.length > name.length + 1) return first;
+  }
+  return null;
+}
+
+function testEnv(overrides: Partial<Env> = {}): Env {
+  return {
+    ...env,
+    OAUTH_STATE_SECRET: STATE_SECRET,
+    PASSWORD_PEPPER: PEPPER,
+    HUGGINGFACE_CLIENT_ID: "hf-id",
+    HUGGINGFACE_CLIENT_SECRET: "hf-secret",
+    GITHUB_OAUTH_CLIENT_ID: "gh-id",
+    GITHUB_OAUTH_CLIENT_SECRET: "gh-secret",
+    CLAUDE_CLIENT_ID: "claude-id",
+    CLAUDE_CLIENT_SECRET: "claude-secret",
+    OPENAI_CLIENT_ID: "oaiapp_test",
+    OPENAI_CLIENT_SECRET: "oai-secret",
+    GOOGLE_OAUTH_CLIENT_ID: "google-id",
+    GOOGLE_OAUTH_CLIENT_SECRET: "google-secret",
+    MICROSOFT_OAUTH_CLIENT_ID: "ms-id",
+    MICROSOFT_OAUTH_CLIENT_SECRET: "ms-secret",
+    X_OAUTH_CLIENT_ID: "x-id",
+    X_OAUTH_CLIENT_SECRET: "x-secret",
+    CIVITAI_CLIENT_ID: "civitai-id",
+    CIVITAI_CLIENT_SECRET: "civitai-secret",
+    DISCORD_CLIENT_ID: "discord-id",
+    DISCORD_CLIENT_SECRET: "discord-secret",
+    GITLAB_CLIENT_ID: "gitlab-id",
+    GITLAB_CLIENT_SECRET: "gitlab-secret",
+    KAGGLE_CLIENT_ID: "kaggle-id",
+    LINKEDIN_OAUTH_CLIENT_ID: "li-id",
+    LINKEDIN_OAUTH_CLIENT_SECRET: "li-secret",
+    SLACK_OAUTH_CLIENT_ID: "slack-id",
+    SLACK_OAUTH_CLIENT_SECRET: "slack-secret",
+    ORCID_CLIENT_ID: "orcid-id",
+    ORCID_CLIENT_SECRET: "orcid-secret",
+    ...overrides,
+  };
+}
+
+async function runWithCtx(fn: (ctx: ExecutionContext) => Promise<Response>): Promise<Response> {
+  const ctx = createExecutionContext();
+  const res = await fn(ctx);
+  await waitOnExecutionContext(ctx);
+  return res;
+}
+
+async function startOAuth(provider: OAuthProviderId, e: Env, query = "", cookie = "") {
+  const headers = new Headers({ "CF-Connecting-IP": nextIp() });
+  if (cookie) headers.set("Cookie", cookie);
+  const req = new Request(`${ORIGIN}/api/auth/oauth/${provider}/start${query}`, { headers });
+  const res = await handleStart(provider, req, e);
+  const location = res.headers.get("Location") ?? "";
+  const stateCookie = extractCookiePair(res, OAUTH_STATE_COOKIE);
+  const authUrl = location.startsWith("http") ? new URL(location) : null;
+  return { res, location, authUrl, stateCookie, rawCookies: getSetCookies(res) };
+}
+
+afterEach(async () => {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM member_oauth_identities"),
+    env.DB.prepare("DELETE FROM member_sessions"),
+    env.DB.prepare("DELETE FROM member_auth_tokens"),
+    env.DB.prepare("DELETE FROM member_preferences"),
+    env.DB.prepare("DELETE FROM member_sources"),
+    env.DB.prepare("DELETE FROM member_quests"),
+    env.DB.prepare("DELETE FROM community_members"),
+  ]);
+});
+
+describe("OAuth 2.0 / OIDC routes", () => {
+  it("lists configured status for all 15 providers and routes parameterized paths", async () => {
+    const emptyEnv = { ...env, OAUTH_STATE_SECRET: undefined, PASSWORD_PEPPER: undefined };
+    const res = await handleProviders(new Request(`${ORIGIN}/api/auth/oauth/providers`), emptyEnv);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { providers: Record<string, boolean> };
+    expect(Object.keys(body.providers).sort()).toEqual([...OAUTH_PROVIDER_IDS].sort());
+    for (const id of OAUTH_PROVIDER_IDS) {
+      expect(body.providers[id]).toBe(false);
+    }
+
+    expect(findRoute("/api/auth/oauth/huggingface/start")?.methods).toEqual(["GET"]);
+    expect(findRoute("/api/auth/oauth/apple/callback")?.methods).toEqual(["GET", "POST"]);
+    expect(findRoute("/api/auth/oauth/github/callback")?.methods).toEqual(["GET"]);
+    expect(findRoute("/api/auth/oauth/unknown-provider/start")).toBeUndefined();
+  });
+
+  it("redirects cleanly when unconfigured or when intent=link lacks a session", async () => {
+    const emptyEnv = { ...env, OAUTH_STATE_SECRET: undefined, PASSWORD_PEPPER: undefined };
+    const unconf = await startOAuth("huggingface", emptyEnv);
+    expect(unconf.res.status).toBe(303);
+    expect(unconf.location).toBe("/login/?oauth_error=provider_unavailable&provider=huggingface");
+
+    const linkUnauth = await startOAuth("github", testEnv(), "?intent=link");
+    expect(linkUnauth.res.status).toBe(303);
+    expect(linkUnauth.location).toBe("/login/?oauth_error=session_required&provider=github");
+  });
+
+  it("completes Hugging Face, GitHub, CivitAI, Claude, Google, Microsoft, GitLab, LinkedIn, Slack, and Discord verified sign-in", async () => {
+    const e = testEnv();
+    const cases: Array<{
+      provider: OAuthProviderId;
+      email: string;
+      sub: string;
+      aiClient?: string;
+      setup: (nonce: string) => void | Promise<void>;
+    }> = [
+      {
+        provider: "huggingface",
+        email: "hf-user@example.org",
+        sub: "hf-123",
+        setup: () => {
+          server.use(
+            http.post("https://huggingface.co/oauth/token", () =>
+              HttpResponse.json({ access_token: "hf-tok-secret" }),
+            ),
+            http.get("https://huggingface.co/oauth/userinfo", () =>
+              HttpResponse.json({
+                sub: "hf-123",
+                preferred_username: "hf_builder",
+                name: "HF Builder",
+                email: "hf-user@example.org",
+                email_verified: true,
+              }),
+            ),
+          );
+        },
+      },
+      {
+        provider: "github",
+        email: "gh-user@example.org",
+        sub: "424242",
+        aiClient: "zed",
+        setup: () => {
+          server.use(
+            http.post("https://github.com/login/oauth/access_token", () =>
+              HttpResponse.json({ access_token: "gh-tok-secret" }),
+            ),
+            http.get("https://api.github.com/user", () =>
+              HttpResponse.json({ id: 424242, login: "co-coder", name: "CO Coder" }),
+            ),
+            http.get("https://api.github.com/user/emails", () =>
+              HttpResponse.json([
+                { email: "secondary@example.org", primary: false, verified: true },
+                { email: "gh-user@example.org", primary: true, verified: true },
+              ]),
+            ),
+          );
+        },
+      },
+      {
+        provider: "civitai",
+        email: "civitai-user@example.org",
+        sub: "civ-99",
+        setup: () => {
+          server.use(
+            http.post("https://auth.civitai.com/api/auth/oauth/token", async ({ request }) => {
+              const text = await request.text();
+              expect(text).toContain("code_verifier=");
+              return HttpResponse.json({ access_token: "civ-tok" });
+            }),
+            http.get("https://auth.civitai.com/api/auth/oauth/userinfo", () =>
+              HttpResponse.json({
+                sub: "civ-99",
+                username: "lora_maker",
+                email: "civitai-user@example.org",
+                email_verified: true,
+              }),
+            ),
+          );
+        },
+      },
+      {
+        provider: "claude",
+        email: "claude-user@example.org",
+        sub: "anthropic-pairwise-1",
+        aiClient: "claude-code",
+        setup: () => {
+          server.use(
+            http.post("https://auth.claude.com/v1/oauth/token", async ({ request }) => {
+              const text = await request.text();
+              expect(text).toContain("client_secret=claude-secret");
+              return HttpResponse.json({ access_token: "cl-tok" });
+            }),
+            http.get("https://auth.claude.com/v1/oauth/userinfo", () =>
+              HttpResponse.json({
+                sub: "anthropic-pairwise-1",
+                email: "claude-user@example.org",
+                email_verified: true,
+                name: "Claude Builder",
+              }),
+            ),
+          );
+        },
+      },
+      {
+        provider: "google",
+        email: "google-user@example.org",
+        sub: "g-101",
+        aiClient: "antigravity",
+        setup: () => {
+          server.use(
+            http.post("https://oauth2.googleapis.com/token", () =>
+              HttpResponse.json({ access_token: "g-tok" }),
+            ),
+            http.get("https://openidconnect.googleapis.com/v1/userinfo", () =>
+              HttpResponse.json({
+                sub: "g-101",
+                email: "google-user@example.org",
+                email_verified: true,
+                name: "Google Dev",
+              }),
+            ),
+          );
+        },
+      },
+      {
+        provider: "microsoft",
+        email: "ms-user@example.org",
+        sub: "ms-202",
+        aiClient: "copilot",
+        setup: async (nonce: string) => {
+          const { jwks, signJwt } = await generateTestRsaJwtSigner("ms-kid-1");
+          const idToken = await signJwt({
+            iss: "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+            tid: "9188040d-6c67-4c5b-b112-36a304b66dad",
+            aud: "ms-id",
+            sub: "ms-oidc-202",
+            nonce,
+            email: "ms-user@example.org",
+            xms_edov: true,
+            exp: Math.floor(Date.now() / 1000) + 600,
+          });
+          server.use(
+            http.post("https://login.microsoftonline.com/common/oauth2/v2.0/token", () =>
+              HttpResponse.json({ access_token: "ms-tok", id_token: idToken }),
+            ),
+            http.get("https://login.microsoftonline.com/common/discovery/v2.0/keys", () =>
+              HttpResponse.json(jwks),
+            ),
+            http.get("https://graph.microsoft.com/v1.0/me", () =>
+              HttpResponse.json({
+                id: "ms-202",
+                displayName: "MS Dev",
+                mail: "ms-user@example.org",
+                userPrincipalName: "ms-user@example.org",
+              }),
+            ),
+          );
+        },
+      },
+      {
+        provider: "discord",
+        email: "discord-user@example.org",
+        sub: "disc-303",
+        setup: () => {
+          server.use(
+            http.post("https://discord.com/api/oauth2/token", () =>
+              HttpResponse.json({ access_token: "d-tok" }),
+            ),
+            http.get("https://discord.com/api/users/@me", () =>
+              HttpResponse.json({
+                id: "disc-303",
+                username: "builder_d",
+                email: "discord-user@example.org",
+                verified: true,
+              }),
+            ),
+          );
+        },
+      },
+      {
+        provider: "gitlab",
+        email: "gitlab-user@example.org",
+        sub: "gl-404",
+        setup: () => {
+          server.use(
+            http.post("https://gitlab.com/oauth/token", () =>
+              HttpResponse.json({ access_token: "gl-tok" }),
+            ),
+            http.get("https://gitlab.com/oauth/userinfo", () =>
+              HttpResponse.json({
+                sub: "gl-404",
+                email: "gitlab-user@example.org",
+                email_verified: true,
+                preferred_username: "gl_dev",
+              }),
+            ),
+          );
+        },
+      },
+      {
+        provider: "linkedin",
+        email: "li-user@example.org",
+        sub: "li-505",
+        setup: () => {
+          server.use(
+            http.post("https://www.linkedin.com/oauth/v2/accessToken", () =>
+              HttpResponse.json({ access_token: "li-tok" }),
+            ),
+            http.get("https://api.linkedin.com/v2/userinfo", () =>
+              HttpResponse.json({
+                sub: "li-505",
+                email: "li-user@example.org",
+                email_verified: true,
+                name: "LinkedIn Founder",
+              }),
+            ),
+          );
+        },
+      },
+      {
+        provider: "slack",
+        email: "slack-user@example.org",
+        sub: "sl-606",
+        setup: () => {
+          server.use(
+            http.post("https://slack.com/api/openid.connect.token", () =>
+              HttpResponse.json({ ok: true, access_token: "sl-tok" }),
+            ),
+            http.get("https://slack.com/api/openid.connect.userInfo", () =>
+              HttpResponse.json({
+                sub: "sl-606",
+                email: "slack-user@example.org",
+                email_verified: true,
+                name: "Slack Member",
+              }),
+            ),
+          );
+        },
+      },
+    ];
+
+    for (const c of cases) {
+      const start = await startOAuth(c.provider, e, c.aiClient ? `?client=${c.aiClient}` : "");
+      expect(start.res.status, c.provider).toBe(302);
+      expect(start.stateCookie, c.provider).toBeTruthy();
+      const state = start.authUrl!.searchParams.get("state")!;
+      const nonce = start.authUrl!.searchParams.get("nonce") ?? "";
+      await c.setup(nonce);
+      if (c.provider === "civitai") {
+        expect(start.authUrl!.searchParams.get("scope")).toBe("UserRead");
+        expect(start.authUrl!.searchParams.get("code_challenge_method")).toBe("S256");
+      }
+
+      const cbReq = new Request(
+        `${ORIGIN}/api/auth/oauth/${c.provider}/callback?code=auth-code&state=${encodeURIComponent(state)}`,
+        {
+          headers: {
+            "CF-Connecting-IP": nextIp(),
+            Cookie: start.stateCookie!,
+          },
+        },
+      );
+      const cbRes = await runWithCtx((ctx) => handleCallback(c.provider, cbReq, e, ctx));
+      expect(cbRes.status, c.provider).toBe(303);
+      const loc = cbRes.headers.get("Location") ?? "";
+      expect(loc, c.provider).toContain("/account/?welcome=oauth");
+      if (c.aiClient) expect(loc, c.provider).toContain(`ai_client=${c.aiClient}`);
+      expect(extractCookiePair(cbRes, SESSION_COOKIE_NAME), c.provider).toBeTruthy();
+      expect(extractCookiePair(cbRes, LOGGED_IN_COOKIE_NAME), c.provider).toBe(`${LOGGED_IN_COOKIE_NAME}=1`);
+
+      const row = await env.DB.prepare(
+        "SELECT provider, provider_subject, ai_client_id FROM member_oauth_identities WHERE provider = ? AND provider_subject = ?",
+      )
+        .bind(c.provider, c.sub)
+        .first<{ provider: string; provider_subject: string; ai_client_id: string | null }>();
+      expect(row, c.provider).toEqual({
+        provider: c.provider,
+        provider_subject: c.sub,
+        ai_client_id: c.aiClient ?? null,
+      });
+    }
+  });
+
+  it("handles Apple form_post callback with SameSite=None, ES256 client_secret, and verified RS256 id_token", async () => {
+    const appleKey = await generateTestApplePkcs8();
+    const { jwks, signJwt } = await generateTestRsaJwtSigner("apple-kid-1");
+    const e = testEnv({
+      APPLE_CLIENT_ID: "org.coloradostartups.web",
+      APPLE_TEAM_ID: "TEAM123456",
+      APPLE_KEY_ID: "KEY1234567",
+      APPLE_PRIVATE_KEY: appleKey,
+    });
+
+    const start = await startOAuth("apple", e, "?intent=login");
+    expect(start.res.status).toBe(302);
+    expect(start.authUrl!.searchParams.get("response_mode")).toBe("form_post");
+    expect(start.rawCookies.some((c) => c.includes("SameSite=None"))).toBe(true);
+    const state = start.authUrl!.searchParams.get("state")!;
+    const nonce = start.authUrl!.searchParams.get("nonce")!;
+
+    const idToken = await signJwt({
+      iss: "https://appleid.apple.com",
+      aud: "org.coloradostartups.web",
+      sub: "apple-sub-001",
+      nonce,
+      email: "apple-user@example.org",
+      email_verified: "true",
+      exp: Math.floor(Date.now() / 1000) + 600,
+    });
+
+    server.use(
+      http.post("https://appleid.apple.com/auth/token", async ({ request }) => {
+        const text = await request.text();
+        const params = new URLSearchParams(text);
+        const clientSecret = params.get("client_secret") ?? "";
+        expect(clientSecret.split(".")).toHaveLength(3);
+        return HttpResponse.json({ access_token: "apple-tok", id_token: idToken });
+      }),
+      http.get("https://appleid.apple.com/auth/keys", () => HttpResponse.json(jwks)),
+    );
+
+    const formBody = new URLSearchParams({
+      code: "apple-code",
+      state,
+      user: JSON.stringify({ name: { firstName: "Ada", lastName: "Lovelace" } }),
+    });
+    const cbReq = new Request(`${ORIGIN}/api/auth/oauth/apple/callback`, {
+      method: "POST",
+      headers: {
+        "CF-Connecting-IP": nextIp(),
+        Origin: "https://appleid.apple.com",
+        "Content-Type": "application/x-www-form-urlencoded",
+        Cookie: start.stateCookie!,
+      },
+      body: formBody.toString(),
+    });
+    const cbRes = await runWithCtx((ctx) => handleCallback("apple", cbReq, e, ctx));
+    expect(cbRes.status).toBe(303);
+    expect(cbRes.headers.get("Location")).toBe("/account/?welcome=oauth&provider=apple");
+
+    const member = await env.DB.prepare(
+      "SELECT display_name, email FROM community_members WHERE email = 'apple-user@example.org'",
+    ).first<{ display_name: string; email: string }>();
+    expect(member).toEqual({ display_name: "Ada Lovelace", email: "apple-user@example.org" });
+  });
+
+  it("verifies ChatGPT OIDC id_token via JWKS", async () => {
+    const { jwks, signJwt } = await generateTestRsaJwtSigner("oai-kid-1");
+    const e = testEnv();
+    const start = await startOAuth("chatgpt", e, "?client=chatgpt");
+    const state = start.authUrl!.searchParams.get("state")!;
+    const nonce = start.authUrl!.searchParams.get("nonce")!;
+
+    const idToken = await signJwt({
+      iss: "https://auth.openai.com",
+      aud: "oaiapp_test",
+      sub: "openai-sub-9",
+      nonce,
+      email: "chatgpt-user@example.org",
+      email_verified: true,
+      name: "ChatGPT User",
+      exp: Math.floor(Date.now() / 1000) + 600,
+    });
+
+    server.use(
+      http.post("https://auth.openai.com/api/accounts/oauth/token", () =>
+        HttpResponse.json({ access_token: "oai-tok", id_token: idToken }),
+      ),
+      http.get("https://auth.openai.com/.well-known/jwks.json", () => HttpResponse.json(jwks)),
+    );
+
+    const cbReq = new Request(
+      `${ORIGIN}/api/auth/oauth/chatgpt/callback?code=oai-code&state=${encodeURIComponent(state)}`,
+      { headers: { "CF-Connecting-IP": nextIp(), Cookie: start.stateCookie! } },
+    );
+    const cbRes = await runWithCtx((ctx) => handleCallback("chatgpt", cbReq, e, ctx));
+    expect(cbRes.status).toBe(303);
+    expect(cbRes.headers.get("Location")).toBe("/account/?welcome=oauth&provider=chatgpt&ai_client=chatgpt");
+  });
+
+  it("routes email-less (X, Kaggle, ORCID) and unverified (Discord) providers to oauth-complete and handles completion + conflict", async () => {
+    const e = testEnv();
+
+    // Test X -> pending -> POST /complete -> 201
+    server.use(
+      http.post("https://api.x.com/2/oauth2/token", () => HttpResponse.json({ access_token: "x-tok" })),
+      http.get("https://api.x.com/2/users/me", () =>
+        HttpResponse.json({ data: { id: "x-777", name: "X Builder", username: "xbuilder" } }),
+      ),
+      http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "email-test-1" })),
+    );
+    const xStart = await startOAuth("x", e, "?client=grok-build");
+    const xState = xStart.authUrl!.searchParams.get("state")!;
+    const xCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "x",
+        new Request(`${ORIGIN}/api/auth/oauth/x/callback?code=xc&state=${encodeURIComponent(xState)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: xStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(xCb.status).toBe(303);
+    expect(xCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=x");
+    const pendingCookie = extractCookiePair(xCb, OAUTH_PENDING_COOKIE);
+    expect(pendingCookie).toBeTruthy();
+
+    const completeRes = await runWithCtx((ctx) =>
+      handleComplete(
+        new Request(`${ORIGIN}/api/auth/oauth/complete`, {
+          method: "POST",
+          headers: {
+            "CF-Connecting-IP": nextIp(),
+            Origin: ORIGIN,
+            "Content-Type": "application/json",
+            Cookie: pendingCookie!,
+          },
+          body: JSON.stringify({
+            email: "x-new@example.org",
+            consent_terms: true,
+            consent_privacy: true,
+          }),
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(completeRes.status).toBe(201);
+    const completeJson = (await completeRes.json()) as { ok: boolean; ai_client?: string };
+    expect(completeJson.ok).toBe(true);
+    expect(completeJson.ai_client).toBe("grok-build");
+
+    // Kaggle, ORCID, and unverified Discord all redirect to oauth-complete.
+    server.use(
+      http.post("https://www.kaggle.com/api/v1/oauth2/token", () =>
+        HttpResponse.json({ access_token: "KGAT_x", user_id: 55, username: "kaggler" }),
+      ),
+      http.post("https://orcid.org/oauth/token", () =>
+        HttpResponse.json({ access_token: "orc-tok", orcid: "0000-0002-1825-0097", name: "Dr. AI" }),
+      ),
+      http.get("https://orcid.org/oauth/userinfo", () =>
+        HttpResponse.json({ sub: "0000-0002-1825-0097", name: "Dr. AI" }),
+      ),
+      http.post("https://discord.com/api/oauth2/token", () =>
+        HttpResponse.json({ access_token: "d-unver" }),
+      ),
+      http.get("https://discord.com/api/users/@me", () =>
+        HttpResponse.json({ id: "disc-unver", username: "unver", email: "unver@example.org", verified: false }),
+      ),
+    );
+
+    for (const p of ["kaggle", "orcid", "discord"] as const) {
+      const s = await startOAuth(p, e);
+      const st = s.authUrl!.searchParams.get("state")!;
+      const cb = await runWithCtx((ctx) =>
+        handleCallback(
+          p,
+          new Request(`${ORIGIN}/api/auth/oauth/${p}/callback?code=c1&state=${encodeURIComponent(st)}`, {
+            headers: { "CF-Connecting-IP": nextIp(), Cookie: s.stateCookie! },
+          }),
+          e,
+          ctx,
+        ),
+      );
+      expect(cb.status, p).toBe(303);
+      expect(cb.headers.get("Location"), p).toBe(`/login/?mode=oauth-complete&provider=${p}`);
+    }
+
+    // Microsoft multi-tenant token without MSA tid or xms_edov=true also routes to oauth-complete.
+    const { jwks: msJwks, signJwt: signMsJwt } = await generateTestRsaJwtSigner("ms-unver-kid");
+    const msStart = await startOAuth("microsoft", e, "?client=copilot");
+    const msState = msStart.authUrl!.searchParams.get("state")!;
+    const msNonce = msStart.authUrl!.searchParams.get("nonce")!;
+    const msUnverIdToken = await signMsJwt({
+      iss: "https://login.microsoftonline.com/untrusted-tenant-id/v2.0",
+      tid: "untrusted-tenant-id",
+      aud: "ms-id",
+      sub: "ms-unver-sub",
+      nonce: msNonce,
+      email: "spoofed@example.org",
+      xms_edov: false,
+      exp: Math.floor(Date.now() / 1000) + 600,
+    });
+    server.use(
+      http.post("https://login.microsoftonline.com/common/oauth2/v2.0/token", () =>
+        HttpResponse.json({ access_token: "ms-unver-tok", id_token: msUnverIdToken }),
+      ),
+      http.get("https://login.microsoftonline.com/common/discovery/v2.0/keys", () =>
+        HttpResponse.json(msJwks),
+      ),
+      http.get("https://graph.microsoft.com/v1.0/me", () =>
+        HttpResponse.json({ id: "ms-unver-1", mail: "spoofed@example.org" }),
+      ),
+    );
+    const msCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "microsoft",
+        new Request(`${ORIGIN}/api/auth/oauth/microsoft/callback?code=ms-c&state=${encodeURIComponent(msState)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: msStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(msCb.status).toBe(303);
+    expect(msCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=microsoft");
+
+    // Microsoft nOAuth defense: Graph mail/UPN mismatch with id_token claims.email
+    // must never treat the spoofed Graph address as verified.
+    const msMismatchStart = await startOAuth("microsoft", e, "?client=copilot");
+    const msMismatchState = msMismatchStart.authUrl!.searchParams.get("state")!;
+    const msMismatchNonce = msMismatchStart.authUrl!.searchParams.get("nonce")!;
+    const msMismatchIdToken = await signMsJwt({
+      iss: "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+      tid: "9188040d-6c67-4c5b-b112-36a304b66dad",
+      aud: "ms-id",
+      sub: "ms-mismatch-sub",
+      nonce: msMismatchNonce,
+      xms_edov: true,
+      exp: Math.floor(Date.now() / 1000) + 600,
+    });
+    server.use(
+      http.post("https://login.microsoftonline.com/common/oauth2/v2.0/token", () =>
+        HttpResponse.json({ access_token: "ms-mismatch-tok", id_token: msMismatchIdToken }),
+      ),
+      http.get("https://login.microsoftonline.com/common/discovery/v2.0/keys", () =>
+        HttpResponse.json(msJwks),
+      ),
+      http.get("https://graph.microsoft.com/v1.0/me", () =>
+        HttpResponse.json({ id: "ms-mismatch-1", mail: "victim-spoof@example.org", userPrincipalName: "victim-spoof@example.org" }),
+      ),
+    );
+    const msMismatchCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "microsoft",
+        new Request(`${ORIGIN}/api/auth/oauth/microsoft/callback?code=ms-m&state=${encodeURIComponent(msMismatchState)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: msMismatchStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(msMismatchCb.status).toBe(303);
+    expect(msMismatchCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=microsoft");
+
+    // CivitAI missing email_verified fails closed to oauth-complete.
+    server.use(
+      http.post("https://auth.civitai.com/api/auth/oauth/token", () =>
+        HttpResponse.json({ access_token: "civ-unver-tok" }),
+      ),
+      http.get("https://auth.civitai.com/api/auth/oauth/userinfo", () =>
+        HttpResponse.json({ sub: "civ-unver", username: "civ_unver", email: "civ-unver@example.org" }),
+      ),
+    );
+    const civStart = await startOAuth("civitai", e);
+    const civState = civStart.authUrl!.searchParams.get("state")!;
+    const civCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "civitai",
+        new Request(`${ORIGIN}/api/auth/oauth/civitai/callback?code=civ-c&state=${encodeURIComponent(civState)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: civStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(civCb.status).toBe(303);
+    expect(civCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=civitai");
+  });
+
+  it("blocks state tampering, pre-hijacking of unverified password accounts, and lockout on unlink", async () => {
+    const e = testEnv();
+
+    // Tampered state rejected.
+    const badStart = await startOAuth("github", e);
+    const badCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c&state=tampered`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: badStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(badCb.status).toBe(303);
+    expect(badCb.headers.get("Location")).toBe("/login/?oauth_error=state_invalid&provider=github");
+
+    // Pre-existing unverified password account cannot be silently hijacked.
+    const pwHash = await hashPassword("Password12345!", PEPPER);
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, NULL, 'pending', ?, ?)",
+    )
+      .bind("victim-id", "victim@example.org", pwHash, nowIso, nowIso)
+      .run();
+
+    server.use(
+      http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-t" })),
+      http.get("https://huggingface.co/oauth/userinfo", () =>
+        HttpResponse.json({
+          sub: "attacker-sub",
+          email: "victim@example.org",
+          email_verified: true,
+        }),
+      ),
+    );
+    const hijackStart = await startOAuth("huggingface", e);
+    const hijackState = hijackStart.authUrl!.searchParams.get("state")!;
+    const hijackCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "huggingface",
+        new Request(`${ORIGIN}/api/auth/oauth/huggingface/callback?code=c&state=${encodeURIComponent(hijackState)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: hijackStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(hijackCb.status).toBe(303);
+    expect(hijackCb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
+
+    // Unverified passwordless account (e.g., oauth-complete) also blocks silent auto-linking.
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
+    )
+      .bind("unver-oauth-id", "unver-oauth@example.org", nowIso, nowIso)
+      .run();
+    server.use(
+      http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-t2" })),
+      http.get("https://huggingface.co/oauth/userinfo", () =>
+        HttpResponse.json({
+          sub: "attacker-sub-2",
+          email: "unver-oauth@example.org",
+          email_verified: true,
+        }),
+      ),
+    );
+    const hijack2Start = await startOAuth("huggingface", e);
+    const hijack2State = hijack2Start.authUrl!.searchParams.get("state")!;
+    const hijack2Cb = await runWithCtx((ctx) =>
+      handleCallback(
+        "huggingface",
+        new Request(`${ORIGIN}/api/auth/oauth/huggingface/callback?code=c2&state=${encodeURIComponent(hijack2State)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: hijack2Start.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(hijack2Cb.status).toBe(303);
+    expect(hijack2Cb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
+
+    // Lockout guard on unlink: member with no password, unverified email, and only 1 OAuth identity.
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
+      ).bind("solo-id", "solo@example.org", nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_oauth_identities (id, member_id, provider, provider_subject, email_verified, created_at, updated_at) VALUES (?, ?, 'x', 'x-solo', 0, ?, ?)",
+      ).bind("solo-link-id", "solo-id", nowIso, nowIso),
+    ]);
+    const session = await createMemberSession(env.DB, "solo-id");
+    const cookie = `${SESSION_COOKIE_NAME}=${session.token}`;
+
+    const unlinkBlocked = await handleUnlink(
+      new Request(`${ORIGIN}/api/account/oauth/unlink`, {
+        method: "POST",
+        headers: {
+          "CF-Connecting-IP": nextIp(),
+          Origin: ORIGIN,
+          "Content-Type": "application/json",
+          Cookie: cookie,
+        },
+        body: JSON.stringify({ identity_id: "solo-link-id" }),
+      }),
+      e,
+    );
+    expect(unlinkBlocked.status).toBe(409);
+    expect(await unlinkBlocked.json()).toEqual({ error: "last_login_method" });
+
+    // Settings exposes linked_providers; export includes oauth_identities without tokens.
+    const settingsRes = await handleSettings(
+      new Request(`${ORIGIN}/api/account/settings`, { headers: { Cookie: cookie } }),
+      e,
+    );
+    expect(settingsRes.status).toBe(200);
+    const settingsData = (await settingsRes.json()) as { linked_providers: Array<{ id: string; provider: string }> };
+    expect(settingsData.linked_providers).toHaveLength(1);
+    expect(settingsData.linked_providers[0]?.provider).toBe("x");
+
+    const exportRes = await handleExport(
+      new Request(`${ORIGIN}/api/account/export`, { headers: { Cookie: cookie } }),
+      e,
+    );
+    expect(exportRes.status).toBe(200);
+    const exportText = await exportRes.text();
+    expect(exportText).toContain("oauth_identities");
+    expect(exportText).not.toContain("access_token");
+
+    // Account deletion cascades member_oauth_identities.
+    const delRes = await handleDelete(
+      new Request(`${ORIGIN}/api/account/delete`, {
+        method: "POST",
+        headers: {
+          "CF-Connecting-IP": nextIp(),
+          Origin: ORIGIN,
+          "Content-Type": "application/json",
+          Cookie: cookie,
+        },
+        body: "{}",
+      }),
+      e,
+    );
+    expect(delRes.status).toBe(200);
+    const leftover = await env.DB.prepare("SELECT COUNT(*) AS count FROM member_oauth_identities WHERE member_id = 'solo-id'").first<{
+      count: number;
+    }>();
+    expect(leftover?.count).toBe(0);
+  });
+});

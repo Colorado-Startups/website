@@ -1,11 +1,58 @@
 ---
+import { parse } from "yaml";
+import { z } from "zod";
+
+import clientsRaw from "../../../data/ai-clients.yaml?raw";
+import { CLIENT_MASK_ICONS, OAUTH_SVG_PATHS } from "../components/account/oauth-icons";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  AI_COMMUNITY_PROVIDER_IDS,
+  AI_DESKTOP_CLIENT_AUTH,
+  AI_DESKTOP_CLIENT_IDS,
+  FEATURED_PROVIDER_IDS,
+  OAUTH_PROVIDERS,
+  type AiDesktopClientId,
+} from "../lib/auth/oauth-catalog";
 import { joinAttrs } from "../lib/track-attrs";
+
+const ClientSchema = z.object({
+  id: z.enum(AI_DESKTOP_CLIENT_IDS),
+  group: z.enum(["open", "desktop"]),
+  name: z.string().min(1),
+});
+
+const aiClients = z.array(ClientSchema).min(1).parse(parse(clientsRaw));
+
+const featuredProviders = FEATURED_PROVIDER_IDS.map((id) => OAUTH_PROVIDERS[id]);
+const communityProviders = AI_COMMUNITY_PROVIDER_IDS.map((id) => OAUTH_PROVIDERS[id]);
+
+const SHORT_AI_NAME: Partial<Record<AiDesktopClientId, string>> = {
+  claude: "Claude",
+  chatgpt: "ChatGPT & Codex",
+  gemini: "Gemini",
+};
+
+const mcpGuidedClientMeta = Object.fromEntries(
+  aiClients
+    .filter((c) => AI_DESKTOP_CLIENT_AUTH[c.id].mode === "mcp-guided")
+    .map((c) => {
+      const mapping = AI_DESKTOP_CLIENT_AUTH[c.id];
+      return [
+        c.id,
+        {
+          id: c.id,
+          name: c.name,
+          guidance: mapping.mode === "mcp-guided" ? mapping.guidance : "",
+          fallbackProviders: mapping.mode === "mcp-guided" ? mapping.fallbackProviders : [],
+        },
+      ];
+    }),
+);
 ---
 
 <BaseLayout
   title="Log in"
-  description="Sign in to your Colorado Startups community member account with a password or one-time email link."
+  description="Sign in to your Colorado Startups community member account with Hugging Face, Apple, GitHub, supported AI desktop apps, AI communities, a password, or a one-time email link."
   noindex={true}
 >
   <section class="section section--lit">
@@ -19,7 +66,191 @@ import { joinAttrs } from "../lib/track-attrs";
       <p class="login-banner" data-login-banner role="status" aria-live="polite" hidden></p>
 
       <div class="panel panel--lg login-card">
-        <div class="login-modes" role="group" aria-label="Sign-in options">
+        <div class="oauth-hub" aria-label="Sign in with a connected account">
+          <div class="oauth-section" role="group" aria-labelledby="oauth-featured-heading" data-oauth-group="featured">
+            <h2 id="oauth-featured-heading" class="oauth-heading">Featured sign-in</h2>
+            <ul class="oauth-featured-grid" role="list">
+              {
+                featuredProviders.map((provider) => (
+                  <li>
+                    <a
+                      class="oauth-featured-btn"
+                      href={`/api/auth/oauth/${provider.id}/start?intent=login`}
+                      data-oauth-link
+                      data-provider={provider.id}
+                    >
+                      <svg
+                        class="oauth-icon oauth-icon--lg"
+                        viewBox="0 0 24 24"
+                        width="22"
+                        height="22"
+                        aria-hidden="true"
+                      >
+                        <path fill="currentColor" d={OAUTH_SVG_PATHS[provider.iconId]} />
+                      </svg>
+                      <span class="oauth-featured-btn__text">
+                        <strong>{provider.label}</strong>
+                        <span class="oauth-featured-btn__note">{provider.shortNote}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          <div class="oauth-section" role="group" aria-labelledby="oauth-ai-apps-heading" data-oauth-group="ai-apps">
+            <h2 id="oauth-ai-apps-heading" class="oauth-heading">AI Desktop Apps (MCP)</h2>
+            <p class="oauth-subnote">
+              Every MCP app we support on <a href="/connect/">/connect/</a>. Direct sign-in links open that provider;
+              local apps save your MCP preference and let you pick a sign-in method.
+            </p>
+            <ul class="oauth-tile-grid" role="list">
+              {
+                aiClients.map((client) => {
+                  const mapping = AI_DESKTOP_CLIENT_AUTH[client.id];
+                  const label = SHORT_AI_NAME[client.id] ?? client.name;
+                  const maskUrl = CLIENT_MASK_ICONS[client.id];
+                  const svgPath =
+                    client.id === "goose"
+                      ? OAUTH_SVG_PATHS.goose
+                      : mapping.mode === "oauth"
+                        ? OAUTH_SVG_PATHS[mapping.provider]
+                        : null;
+                  return (
+                    <li>
+                      {mapping.mode === "oauth" ? (
+                        <a
+                          class="oauth-tile"
+                          href={`/api/auth/oauth/${mapping.provider}/start?client=${client.id}&intent=login`}
+                          data-oauth-link
+                          data-provider={mapping.provider}
+                          data-ai-client={client.id}
+                        >
+                          {maskUrl ? (
+                            <span
+                              class="oauth-mask-icon"
+                              style={`--oauth-mask: url("${maskUrl}")`}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                              <path fill="currentColor" d={svgPath ?? OAUTH_SVG_PATHS.github} />
+                            </svg>
+                          )}
+                          <span class="oauth-tile__text">
+                            <span class="oauth-tile__label">{label}</span>
+                            {mapping.viaLabel && <span class="oauth-tile__via">{mapping.viaLabel}</span>}
+                          </span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          class="oauth-tile oauth-tile--guided"
+                          data-mcp-app-btn={client.id}
+                          aria-expanded="false"
+                          aria-controls="mcp-app-panel"
+                        >
+                          {maskUrl ? (
+                            <span
+                              class="oauth-mask-icon"
+                              style={`--oauth-mask: url("${maskUrl}")`}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                              <path fill="currentColor" d={svgPath ?? OAUTH_SVG_PATHS.goose} />
+                            </svg>
+                          )}
+                          <span class="oauth-tile__text">
+                            <span class="oauth-tile__label">{label}</span>
+                            <span class="oauth-tile__via">MCP quick sign-in</span>
+                          </span>
+                        </button>
+                      )}
+                    </li>
+                  );
+                })
+              }
+            </ul>
+
+            <div
+              id="mcp-app-panel"
+              class="mcp-app-panel"
+              data-mcp-app-panel
+              data-mcp-app-meta={JSON.stringify(mcpGuidedClientMeta)}
+              hidden
+            >
+              <div class="mcp-app-panel__head">
+                <h3 tabindex="-1" data-mcp-app-title>Sign in with your MCP app</h3>
+                <button type="button" class="btn btn--quiet mcp-app-panel__close" data-mcp-app-close>
+                  Close
+                </button>
+              </div>
+              <p class="meta" data-mcp-app-guidance></p>
+              <div class="mcp-app-panel__actions" data-mcp-app-actions>
+                <a class="btn btn--stone" href="/api/auth/oauth/github/start?intent=login" data-mcp-fallback="github">
+                  Continue with GitHub
+                </a>
+                <a
+                  class="btn btn--stone"
+                  href="/api/auth/oauth/huggingface/start?intent=login"
+                  data-mcp-fallback="huggingface"
+                >
+                  Continue with Hugging Face
+                </a>
+                <a class="btn btn--stone" href="/api/auth/oauth/google/start?intent=login" data-mcp-fallback="google">
+                  Continue with Google
+                </a>
+                <button type="button" class="btn btn--gold" data-mcp-email-btn>
+                  1-click email link
+                </button>
+              </div>
+              <p class="meta mcp-app-panel__foot">
+                <a href="/connect/" data-mcp-connect-link>Open MCP setup instructions</a>
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="oauth-section"
+            role="group"
+            aria-labelledby="oauth-communities-heading"
+            data-oauth-group="communities"
+          >
+            <h2 id="oauth-communities-heading" class="oauth-heading">AI Communities</h2>
+            <ul class="oauth-pill-grid" role="list">
+              {
+                communityProviders.map((provider) => (
+                  <li>
+                    <a
+                      class="oauth-pill"
+                      href={`/api/auth/oauth/${provider.id}/start?intent=login`}
+                      data-oauth-link
+                      data-provider={provider.id}
+                    >
+                      <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path fill="currentColor" d={OAUTH_SVG_PATHS[provider.iconId]} />
+                      </svg>
+                      <span>{provider.label}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          <p class="oauth-legal meta">
+            By continuing with a sign-in provider, you agree to our <a href="/terms/">Terms of Use</a> and{" "}
+            <a href="/privacy/">Privacy Policy</a>. We verify your identity only and never store provider access tokens.
+          </p>
+        </div>
+
+        <div class="login-divider" role="separator" aria-label="Or continue with email">
+          <span>Or continue with email</span>
+        </div>
+
+        <div class="login-modes" role="group" aria-label="Email sign-in options">
           <button type="button" class="btn btn--stone login-mode-btn" data-mode-btn="password" aria-pressed="true">
             Password
           </button>
@@ -33,7 +264,7 @@ import { joinAttrs } from "../lib/track-attrs";
 
         <noscript>
           <p class="login-status" data-kind="error">
-            JavaScript is required to sign in securely. If you are new, you can still use{" "}
+            JavaScript is required for email/password sign-in, or use one of the provider links above. New here? Use{" "}
             <a href="/join/slack/" {...joinAttrs("login-noscript")}>/join/slack/</a> or email info@coloradostartups.org.
           </p>
         </noscript>
@@ -211,6 +442,54 @@ import { joinAttrs } from "../lib/track-attrs";
             <button type="submit" class="btn btn--gold">Create account</button>
           </form>
         </section>
+
+        <section data-mode-panel="oauth-complete" aria-labelledby="login-oauth-complete-heading" hidden>
+          <h2 id="login-oauth-complete-heading" tabindex="-1">Finish creating your account</h2>
+          <p class="meta" data-oauth-complete-note>
+            Your sign-in provider did not share a verified email address. Add an email below to finish setting up your
+            community account.
+          </p>
+          <form class="login-form" method="post" data-form="oauth-complete">
+            <p class="login-status" data-form-status role="alert" tabindex="-1" hidden></p>
+            <div class="field">
+              <label for="oauth-complete-name">Name</label>
+              <input id="oauth-complete-name" name="display_name" type="text" autocomplete="name" enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="oauth-complete-email">Email</label>
+              <input
+                id="oauth-complete-email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+                enterkeyhint="done"
+                required
+              />
+            </div>
+            <div class="check">
+              <input id="oauth-complete-newsletter" name="newsletter_opt_in" type="checkbox" value="true" />
+              <label for="oauth-complete-newsletter">
+                Send me the Startupers newsletter and Colorado community updates.
+              </label>
+            </div>
+            <div class="check">
+              <input id="oauth-complete-terms" name="consent_terms" type="checkbox" value="true" required />
+              <label for="oauth-complete-terms">
+                I agree to the <a href="/terms/">Terms of Use</a>.
+              </label>
+            </div>
+            <div class="check">
+              <input id="oauth-complete-privacy" name="consent_privacy" type="checkbox" value="true" required />
+              <label for="oauth-complete-privacy">
+                I have read the <a href="/privacy/">Privacy Policy</a>.
+              </label>
+            </div>
+            <button type="submit" class="btn btn--gold">Complete sign-up</button>
+          </form>
+        </section>
       </div>
 
       <p class="login-footnote meta">
@@ -229,10 +508,213 @@ import { joinAttrs } from "../lib/track-attrs";
 
 <style>
   .login-wrap {
-    max-width: 38rem;
+    max-width: 46rem;
   }
   .login-card {
     margin-top: var(--s-5);
+  }
+  .oauth-hub {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+    min-width: 0;
+  }
+  .oauth-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .oauth-heading {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .oauth-subnote {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .oauth-featured-grid,
+  .oauth-tile-grid,
+  .oauth-pill-grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--s-2);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .oauth-featured-grid > li,
+  .oauth-tile-grid > li,
+  .oauth-pill-grid > li {
+    min-width: 0;
+  }
+  .oauth-featured-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 40rem) {
+    .oauth-featured-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .oauth-tile-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  }
+  .oauth-pill-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .oauth-featured-btn,
+  .oauth-tile,
+  .oauth-pill {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 48px;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    text-decoration: none;
+    font: inherit;
+    font-size: var(--t-step--1);
+    cursor: pointer;
+    box-sizing: border-box;
+    width: 100%;
+    text-align: left;
+  }
+  .oauth-featured-btn {
+    border-color: var(--c-accent);
+    box-shadow: inset 0 2px 0 color-mix(in oklab, var(--c-accent) 70%, transparent);
+    padding: var(--s-3);
+  }
+  .oauth-featured-btn:hover,
+  .oauth-tile:hover,
+  .oauth-pill:hover {
+    background: var(--c-surface);
+    border-color: var(--c-text);
+  }
+  .oauth-featured-btn:focus-visible,
+  .oauth-tile:focus-visible,
+  .oauth-pill:focus-visible {
+    outline: 3px solid var(--c-accent-deep);
+    outline-offset: 2px;
+  }
+  .oauth-featured-btn__text,
+  .oauth-tile__text {
+    display: grid;
+    min-width: 0;
+  }
+  .oauth-featured-btn__text strong {
+    font-size: var(--t-step-0);
+    line-height: 1.2;
+  }
+  .oauth-featured-btn__note,
+  .oauth-tile__via {
+    font-size: 0.78rem;
+    line-height: 1.25;
+    color: var(--c-text-dim);
+  }
+  .oauth-tile__label {
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .oauth-tile--guided[aria-expanded="true"] {
+    border-color: var(--c-accent);
+    background: var(--c-surface);
+  }
+  .oauth-pill {
+    width: auto;
+    border-radius: 999px;
+    padding-inline: var(--s-3);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .oauth-icon {
+    flex: none;
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+  }
+  .oauth-icon--lg {
+    inline-size: 1.4rem;
+    block-size: 1.4rem;
+  }
+  .oauth-mask-icon {
+    display: inline-block;
+    flex: none;
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    background-color: currentColor;
+    -webkit-mask: var(--oauth-mask) no-repeat center / contain;
+    mask: var(--oauth-mask) no-repeat center / contain;
+    pointer-events: none;
+    forced-color-adjust: none;
+  }
+  .mcp-app-panel {
+    margin-top: var(--s-2);
+    padding: var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    display: grid;
+    gap: var(--s-3);
+  }
+  .mcp-app-panel[hidden] {
+    display: none;
+  }
+  .mcp-app-panel__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .mcp-app-panel__head h3 {
+    margin: 0;
+    font-size: var(--t-step-0);
+  }
+  .mcp-app-panel__close {
+    min-height: 44px;
+    padding-inline: var(--s-2);
+  }
+  .mcp-app-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .mcp-app-panel__actions .btn {
+    min-height: 44px;
+    font-size: var(--t-step--1);
+  }
+  .mcp-app-panel__foot {
+    margin: 0;
+  }
+  .oauth-legal {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+  .login-divider {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin: var(--s-5) 0;
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
+  .login-divider::before,
+  .login-divider::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--c-border);
   }
   .login-modes {
     display: flex;

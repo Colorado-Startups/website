@@ -78,6 +78,17 @@ describe(CREDITS_GUIDE.path, () => {
     expect(callout?.querySelector(`a[href='${PYLON_REPO_URL}']`)).not.toBeNull();
   });
 
+  it("renders view filter pills and tags every perk card as perks or programs", () => {
+    expect(main.querySelector('[data-view-filter="all"]')).not.toBeNull();
+    expect(main.querySelector('[data-view-filter="perks"]')).not.toBeNull();
+    expect(main.querySelector('[data-view-filter="programs"]')).not.toBeNull();
+    const perksCards = cards.filter((c) => c.dataset.view === "perks");
+    const programCards = cards.filter((c) => c.dataset.view === "programs");
+    expect(perksCards).toHaveLength(12);
+    expect(programCards).toHaveLength(35);
+    expect(perksCards.length + programCards.length).toBe(cards.length);
+  });
+
   it("passes axe structure and ARIA checks", { timeout: 30_000 }, async () => {
     document.documentElement.innerHTML = page.documentElement.innerHTML;
     for (const { name, value } of page.documentElement.attributes) document.documentElement.setAttribute(name, value);

@@ -33,13 +33,13 @@ const EXPECTED_BANDS = [
     questId: "explore_perks",
     sectionId: "perks-quest",
     slug: "perkules",
-    instanceId: "home-perkules",
+    instanceId: "home-perkules-perks",
     modelUrl: "/art/quests/perkules.glb",
     posterSrc: "/art/avatars/perkules-256.webp",
     prop: "coin",
     surface: "section--lit",
     flip: true,
-    primaryHref: "/perks/",
+    primaryHref: "/perks/?view=perks",
     secondaryHref: "/perkules-app/",
     external: false,
     disclosureName: "Perkules",
@@ -75,6 +75,21 @@ const EXPECTED_BANDS = [
     disclosureName: "Linken",
   },
   {
+    questId: "explore_credit_programs",
+    sectionId: "credit-programs-quest",
+    slug: "perkules",
+    instanceId: "home-perkules-programs",
+    modelUrl: "/art/quests/perkules.glb",
+    posterSrc: "/art/avatars/perkules-256.webp",
+    prop: "coin",
+    surface: "section--band",
+    flip: false,
+    primaryHref: "/perks/?view=programs",
+    secondaryHref: "/perkules-app/",
+    external: false,
+    disclosureName: "Perkules",
+  },
+  {
     questId: "connect_mcp",
     sectionId: "mcp-quest",
     slug: "gameia",
@@ -82,8 +97,8 @@ const EXPECTED_BANDS = [
     modelUrl: "/art/quests/gameia.glb",
     posterSrc: "/art/avatars/gameia-256.webp",
     prop: "prism",
-    surface: "section--band",
-    flip: false,
+    surface: "section--lit",
+    flip: true,
     primaryHref: "/connect/",
     secondaryHref: "/gameia-app/",
     external: false,
@@ -91,18 +106,22 @@ const EXPECTED_BANDS = [
   },
 ] as const;
 
-describe("Homepage Quest Bands: Resourzeus, Perkules, Calendriel, Linken & Gameia MCP", () => {
+describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendriel, Linken & Gameia MCP", () => {
   const sections = [...main.children].filter((el) => el.matches("section"));
   const explore = main.querySelector<HTMLElement>("section:has(> .wrap > ul.explore-grid)")!;
   const ask = main.querySelector<HTMLElement>("section[aria-labelledby='ask']")!;
   const keepers = main.querySelector<HTMLElement>("section.keepers")!;
   const bands = [...main.querySelectorAll<HTMLElement>("section[data-home-quest-band]")];
 
-  it("renders all 5 bands in order after Explore and directly before Ask/Keepers with alternating surfaces and no ColympusQuestBanner", () => {
-    expect(bands).toHaveLength(5);
+  it("renders all 6 bands in order with Perkules spaced apart, alternating surfaces, and no ColympusQuestBanner", () => {
+    expect(bands).toHaveLength(6);
     expect(bands.map((b) => b.dataset.homeQuestBand)).toEqual(EXPECTED_BANDS.map((e) => e.questId));
     expect(main.querySelectorAll("[data-colympus-quest]")).toHaveLength(0);
     expect(main.querySelector(".home-quest")).toBeNull();
+
+    const perksIdx = bands.findIndex((b) => b.dataset.homeQuestBand === "explore_perks");
+    const programsIdx = bands.findIndex((b) => b.dataset.homeQuestBand === "explore_credit_programs");
+    expect(programsIdx - perksIdx).toBeGreaterThanOrEqual(3);
 
     const exploreIdx = sections.indexOf(explore);
     expect(exploreIdx).toBeGreaterThanOrEqual(0);
@@ -115,7 +134,7 @@ describe("Homepage Quest Bands: Resourzeus, Perkules, Calendriel, Linken & Gamei
       expect(band.classList.contains("hq-band--flip"), spec.slug).toBe(spec.flip);
     }
 
-    expect(sections[exploreIdx + 6]).toBe(ask);
+    expect(sections[exploreIdx + 7]).toBe(ask);
     expect(sections.indexOf(keepers)).toBeGreaterThan(sections.indexOf(ask));
   });
 

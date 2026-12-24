@@ -2,9 +2,11 @@
 // for it. /download/ is the one page path: the Worker fills it in. Each route lives in its own file and exports `handle`; the owning
 // lane is named beside it.
 
+import { isOAuthProviderId } from "../../src/lib/auth/oauth-catalog";
 import * as accountActivity from "./account/activity"; // unified community karma & activity
 import * as accountDelete from "./account/delete"; // unified community account deletion
 import * as accountExport from "./account/export"; // unified community account data export
+import * as accountOauth from "./account/oauth"; // unified community OAuth unlink
 import * as accountPreferences from "./account/preferences"; // unified community communication prefs
 import * as accountProfile from "./account/profile"; // unified community member profile
 import * as accountSessions from "./account/sessions"; // unified community active sessions
@@ -14,6 +16,7 @@ import * as ask from "./ask"; // L4 Resourcus
 import * as authLogin from "./auth/login"; // unified community password & magic login
 import * as authLogout from "./auth/logout"; // unified community logout
 import * as authMe from "./auth/me"; // unified community current session
+import * as authOauth from "./auth/oauth"; // unified community OAuth 2.0 / OIDC sign-in
 import * as authReset from "./auth/reset"; // unified community password reset
 import * as authSignup from "./auth/signup"; // unified community signup
 import * as authVerify from "./auth/verify"; // unified community verify & magic claim
@@ -90,9 +93,12 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/auth/me": { methods: ["GET"], handle: authMe.handle },
   "/api/auth/verify": { methods: ["POST"], handle: authVerify.handle },
   "/api/auth/reset": { methods: ["POST"], handle: authReset.handle },
+  "/api/auth/oauth/providers": { methods: ["GET"], handle: authOauth.handleProviders },
+  "/api/auth/oauth/complete": { methods: ["POST"], handle: authOauth.handleComplete },
   "/api/community/join": { methods: ["POST"], handle: communityJoin.handle },
   "/api/account/profile": { methods: ["GET", "PATCH"], handle: accountProfile.handle },
   "/api/account/settings": { methods: ["GET", "PATCH"], handle: accountSettings.handle },
+  "/api/account/oauth/unlink": { methods: ["POST"], handle: accountOauth.handleUnlink },
   "/api/account/preferences": { methods: ["GET", "PATCH"], handle: accountPreferences.handle },
   "/api/account/activity": { methods: ["GET"], handle: accountActivity.handle },
   "/api/account/sessions": { methods: ["GET", "POST"], handle: accountSessions.handle },
@@ -110,8 +116,29 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/download": { methods: ["GET"], handle: downloadPage.handle },
 };
 
-// Exact match, with or without a trailing slash.
+const OAUTH_ROUTE_RE = /^\/api\/auth\/oauth\/([a-z0-9-]+)\/(start|callback)$/;
+
+// Exact match (with or without a trailing slash), plus parameterized OAuth routes.
 export function findRoute(pathname: string): Route | undefined {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  return ROUTES[path];
+  const direct = ROUTES[path];
+  if (direct) return direct;
+
+  const match = OAUTH_ROUTE_RE.exec(path);
+  if (!match) return undefined;
+  const [, provider, action] = match;
+  if (!provider || !isOAuthProviderId(provider)) return undefined;
+  if (action === "start") {
+    return {
+      methods: ["GET"],
+      handle: (request, env) => authOauth.handleStart(provider, request, env),
+    };
+  }
+  if (action === "callback") {
+    return {
+      methods: provider === "apple" ? ["GET", "POST"] : ["GET"],
+      handle: (request, env, ctx) => authOauth.handleCallback(provider, request, env, ctx),
+    };
+  }
+  return undefined;
 }
