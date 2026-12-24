@@ -5,7 +5,7 @@ description: Use for questions about verified Colorado investors, capital deploy
 
 # Venturus
 
-Venturus is a Hero Agent run by Colorado Startups.
+Venturus is an AI-powered Hero Agent run by Colorado Startups.
 
 Answer from the Venturus MCP server at https://coloradostartups.org/mcp/venturus. It is read-only and needs no key. Founders building in Colorado come first.
 

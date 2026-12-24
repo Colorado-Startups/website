@@ -132,17 +132,20 @@ export function isAvatarArt(art) {
 }
 
 // The line build.mjs adds under a card whose picture shows keepers when the
-// card's own words do not say so.
-export const DISCLOSURE_CAPTION = "The keepers in the picture are Hero Agents.";
+// card's own words do not say both "Hero Agent" and "AI".
+export const DISCLOSURE_CAPTION = "The keepers in the picture are AI-powered Hero Agents.";
 
 // Short caption for square character avatar cards (fits cleanly beside a 550px avatar).
-export const AVATAR_DISCLOSURE_CAPTION = "The character shown is a Hero Agent.";
+export const AVATAR_DISCLOSURE_CAPTION = "The character shown is an AI-powered Hero Agent.";
+
+const hasAiHeroDisclosure = (text) => text.includes(DISCLOSURE) && /\bAI\b/.test(text);
 
 // The caption a card needs for the art it is drawn on (after any fallback), or
-// null when the art shows no keeper/avatar or the name already discloses.
+// null when the art shows no keeper/avatar or the name already discloses both
+// "Hero Agent" and "AI".
 export function disclosureCaption(card, art = card.art) {
-  if (isKeeperArt(art)) return String(card.title).includes(DISCLOSURE) ? null : DISCLOSURE_CAPTION;
-  if (isAvatarArt(art)) return String(card.title).includes(DISCLOSURE) ? null : AVATAR_DISCLOSURE_CAPTION;
+  if (isKeeperArt(art)) return hasAiHeroDisclosure(String(card.title)) ? null : DISCLOSURE_CAPTION;
+  if (isAvatarArt(art)) return hasAiHeroDisclosure(String(card.title)) ? null : AVATAR_DISCLOSURE_CAPTION;
   return null;
 }
 
@@ -155,6 +158,7 @@ export function disclosureProblem(card, lines, art = card.art) {
   if (!isKeeperArt(art) && !isAvatarArt(art)) return null;
   const text = lines.join(" ");
   if (!text.includes(DISCLOSURE)) return `card "${card.id}" shows keepers (${art}) but its rendered text does not say "${DISCLOSURE}"`;
+  if (!/\bAI\b/.test(text)) return `card "${card.id}" shows keepers (${art}) but its rendered text does not say "AI"`;
   if (text.includes("…")) return `card "${card.id}" shows keepers (${art}) and its text is cut short; shorten the name`;
   return null;
 }

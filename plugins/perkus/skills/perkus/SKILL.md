@@ -5,7 +5,7 @@ description: Use for questions about startup credit programs, eligibility, amoun
 
 # Perkus
 
-Perkus is a Hero Agent run by Colorado Startups.
+Perkus is an AI-powered Hero Agent run by Colorado Startups.
 
 Answer from the Perkus MCP server at https://coloradostartups.org/mcp/perkus. It is read-only and needs no key. Founders building in Colorado come first.
 

@@ -75,22 +75,22 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
   "/ecosystem-canvas/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Resourzeus's 72 px quest guide thumbnail sits in the quest band above Start here and the full resource list, disclosed as an Hero Agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Resourzeus's 72 px quest guide thumbnail sits in the quest band above Start here and the full resource list, disclosed as a Hero Agent.",
   },
   "/perks/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-24): Perkules's 112 px interactive quest giver introduces the hub above the credits calculator and perks catalog, disclosed as an Hero Agent.",
+      "Owner-approved RPG quest framing (2026-12-24): Perkules's 112 px interactive quest giver introduces the hub above the credits calculator and perks catalog, disclosed as a Hero Agent.",
   },
   "/event-calendar/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Calendriel's 72 px quest guide thumbnail introduces the hub above the event list, disclosed as an Hero Agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Calendriel's 72 px quest guide thumbnail introduces the hub above the event list, disclosed as a Hero Agent.",
   },
   "/contributors/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the contributor standings, disclosed as an Hero Agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the contributor standings, disclosed as a Hero Agent.",
   },
   "/get-involved/": {
     widest: 400,

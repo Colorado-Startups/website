@@ -5,7 +5,7 @@ description: Use for questions about Colorado startup mentor programs, verified 
 
 # Mentorus
 
-Mentorus is a Hero Agent run by Colorado Startups.
+Mentorus is an AI-powered Hero Agent run by Colorado Startups.
 
 Answer from the Mentorus MCP server at https://coloradostartups.org/mcp/mentorus. It is read-only and needs no key. Founders building in Colorado come first.
 

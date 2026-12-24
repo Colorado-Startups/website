@@ -175,17 +175,24 @@ describe("avatar art disclosure", () => {
     }
     expect(isAvatarArt("brand/link")).toBe(false);
     expect(AVATAR_DISCLOSURE_CAPTION).toContain(DISCLOSURE);
+    expect(AVATAR_DISCLOSURE_CAPTION).toMatch(/\bAI\b/);
+    expect(disclosureProblem({ id: "linken-app", title: "Linken App · Hero Agent", art: "avatars/linken" }, ["Linken App · Hero Agent"])).toMatch(/does not say "AI"/);
   });
 });
 
 describe("keeper disclosure on cards (L17, hard constraint 10)", () => {
-  it("says Hero Agent on every card whose art shows a keeper, in its name or its caption", () => {
+  it("says Hero Agent and AI on every card whose art shows a keeper, in its name or its caption", () => {
     const keeperCards = parseCards(CARDS, REGIONS).filter((c: { art?: string }) => isKeeperArt(c.art));
     expect(keeperCards.length).toBeGreaterThan(0);
     for (const card of keeperCards) {
       const caption = disclosureCaption(card) ?? "";
       expect(`${card.title} ${caption}`, card.id).toContain(DISCLOSURE);
+      expect(`${card.title} ${caption}`, card.id).toMatch(/\bAI\b/);
     }
+    // The Hero Agents directory card uses Guildalf's portrait and must still emit an AI-powered caption.
+    const agentsCard = parseCards(CARDS, REGIONS).find((c: { id: string }) => c.id === "agents");
+    expect(agentsCard).toBeDefined();
+    expect(disclosureCaption(agentsCard!)).toBe(DISCLOSURE_CAPTION);
   });
 
   // Only the brand keeper portraits show a keeper; every other brand picture
@@ -203,7 +210,8 @@ describe("keeper disclosure on cards (L17, hard constraint 10)", () => {
     }
     const card = { id: "x", title: "Startup Resources", art: "brand/resourcus" };
     expect(disclosureCaption(card)).toBe(DISCLOSURE_CAPTION);
-    expect(disclosureCaption({ ...card, title: "Our Hero Agents" })).toBeNull();
+    expect(disclosureCaption({ ...card, title: "Our Hero Agents" })).toBe(DISCLOSURE_CAPTION);
+    expect(disclosureCaption({ ...card, title: "Our AI-powered Hero Agents" })).toBeNull();
     expect(disclosureCaption({ ...card, art: "brand/golden" })).toBeNull();
     // The check reads the art a card was drawn on, after any fallback.
     const guides = { id: "g", title: "Guides", art: "brand/guides" };
@@ -233,7 +241,7 @@ describe("keeper disclosure on cards (L17, hard constraint 10)", () => {
   it("flags a keeper card that lacks the disclosure or whose text wrapping cut short", () => {
     const card = { id: "x", art: "brand/publicus" };
     expect(disclosureProblem(card, ["Dispatches"])).toMatch(/does not say "Hero Agent"/);
-    expect(disclosureProblem(card, ["Dispatches by our Hero Agent and…"])).toMatch(/cut short/);
+    expect(disclosureProblem(card, ["Dispatches by our AI-powered Hero Agent and…"])).toMatch(/cut short/);
   });
 });
 
