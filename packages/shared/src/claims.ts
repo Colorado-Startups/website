@@ -195,7 +195,10 @@ const MULTI_PART_TLDS = new Set([
 ]);
 
 function normalizeHost(rawHost: string): string {
-  return rawHost.trim().toLowerCase().replace(/\.+$/, "").replace(/^www\./, "");
+  let host = rawHost.trim().toLowerCase();
+  while (host.endsWith(".")) host = host.slice(0, -1);
+  if (host.startsWith("www.")) host = host.slice(4);
+  return host;
 }
 
 /**
