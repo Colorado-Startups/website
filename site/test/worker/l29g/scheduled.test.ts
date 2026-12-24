@@ -1,4 +1,4 @@
-// L29g: the Worker's weekly scheduled() handler runs all fourteen retention jobs,
+// L29g: the Worker's weekly scheduled() handler runs all fifteen retention jobs,
 // each logs a count only, and one failing job never stops the others.
 // Real D1 with every migration applied; a failure is simulated by a DB wrapper
 // that refuses statements for one table. Fixtures use example.org only.
@@ -111,6 +111,28 @@ const JOBS: Job[] = [
     kept: async () =>
       (await count(
         "SELECT COUNT(*) AS n FROM sponsor_nominations WHERE json_extract(payload,'$.sponsor_name') = 'Recent' AND json_extract(payload,'$.past_year_sponsored_usd') = 5000 AND json_extract(payload,'$.contact_email') = 'sweep@example.org' AND financials_deleted_at IS NULL",
+      )) === 1,
+  },
+  {
+    name: "econ_dev_nominations sweep",
+    table: "econ_dev_nominations",
+    log: /^econ_dev_nominations sweep: \d+ cleared$/,
+    seed: () =>
+      env.DB.prepare("INSERT INTO econ_dev_nominations (created_at, status, payload) VALUES (?, 'new', ?), (?, 'new', ?)")
+        .bind(
+          OLD,
+          '{"org_name":"Old","past_year_capital_facilitated_usd":50000,"businesses_assisted_count":10,"jobs_supported_count":5,"contact_name":"Old Name","contact_email":"sweep@example.org"}',
+          RECENT,
+          '{"org_name":"Recent","past_year_capital_facilitated_usd":50000,"businesses_assisted_count":10,"jobs_supported_count":5,"contact_name":"Recent Name","contact_email":"sweep@example.org"}',
+        )
+        .run(),
+    done: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM econ_dev_nominations WHERE json_extract(payload,'$.org_name') = 'Old' AND json_extract(payload,'$.past_year_capital_facilitated_usd') IS NULL AND json_extract(payload,'$.businesses_assisted_count') IS NULL AND json_extract(payload,'$.jobs_supported_count') IS NULL AND json_extract(payload,'$.contact_email') IS NULL AND financials_deleted_at IS NOT NULL",
+      )) === 1,
+    kept: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM econ_dev_nominations WHERE json_extract(payload,'$.org_name') = 'Recent' AND json_extract(payload,'$.past_year_capital_facilitated_usd') = 50000 AND json_extract(payload,'$.contact_email') = 'sweep@example.org' AND financials_deleted_at IS NULL",
       )) === 1,
   },
   {
@@ -271,6 +293,7 @@ describe("the weekly scheduled() handler", () => {
       "investor_nominations",
       "sponsor_nominations",
       "mentor_nominations",
+      "econ_dev_nominations",
       "fan_rating_tokens",
       "event_submissions",
       "csp_reports",
@@ -290,7 +313,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all fourteen jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all fifteen jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);

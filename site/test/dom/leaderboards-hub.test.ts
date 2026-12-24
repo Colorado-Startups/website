@@ -8,17 +8,17 @@ import { readDist, sitemapPaths } from "./pages";
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
 const mainText = (file: string) => (doc(file).querySelector("main")?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-const BOARD_LINKS = ["/startups/", "/investors/", "/sponsors/", "/mentors/", "/contributors/"] as const;
+const BOARD_LINKS = ["/startups/", "/investors/", "/sponsors/", "/mentors/", "/economic-development/", "/contributors/"] as const;
 
 describe("/leaderboards/ unified hub", () => {
   const html = readDist("leaderboards/index.html");
   const page = doc("leaderboards/index.html");
   const main = page.querySelector("main")!;
 
-  it("compares all 5 dual-pillar boards with links, actions, and Core-register UI (zero keeper art)", () => {
+  it("compares all 6 dual-pillar boards with links, actions, and Core-register UI (zero keeper art)", () => {
     expect(main.querySelectorAll("[data-portrait], [data-art], .hall-seal, img[src*='/art/brand/']")).toHaveLength(0);
-    expect(page.querySelectorAll("tr[data-board]")).toHaveLength(5);
-    expect(page.querySelectorAll("article[data-board-card]")).toHaveLength(5);
+    expect(page.querySelectorAll("tr[data-board]")).toHaveLength(6);
+    expect(page.querySelectorAll("article[data-board-card]")).toHaveLength(6);
     for (const href of BOARD_LINKS) {
       expect(main.querySelector(`a[href="${href}"]`), href).not.toBeNull();
     }
@@ -39,7 +39,7 @@ describe("/leaderboards/ unified hub", () => {
     expect(sitemapPaths()).toContain("/leaderboards/");
     const jsonLd = JSON.parse(page.querySelector('script[type="application/ld+json"]')?.textContent ?? "{}");
     expect(jsonLd["@type"]).toBe("CollectionPage");
-    expect(jsonLd.mainEntity?.numberOfItems).toBe(5);
+    expect(jsonLd.mainEntity?.numberOfItems).toBe(6);
   });
 
   it("has zero em dashes, spaced en dashes, or forbidden election words", () => {
