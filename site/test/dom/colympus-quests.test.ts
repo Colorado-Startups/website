@@ -51,7 +51,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(img!.getAttribute("fetchpriority")).not.toBe("high");
     expect(img!.getAttribute("width")).toBe("112");
     expect(img!.getAttribute("height")).toBe("112");
-    expect(img!.getAttribute("alt")).toContain("AI agent");
+    expect(img!.getAttribute("alt")).toContain("Hero Agent");
 
     const src = img!.getAttribute("src") ?? "";
     expect(existsSync(path.join(DIST_DIR, src.replace(/^\//, ""))), src).toBe(true);
@@ -69,7 +69,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(dialogText).toContain("Reward");
     expect(dialogText).toContain(quest.reward);
     expect(dialogText).toContain(quest.whyDoIt);
-    expect(dialogText).toContain("is an AI agent in Colympus.");
+    expect(dialogText).toContain("is a Hero Agent in Colympus.");
     expect(dialog!.querySelector(`a[href="${quest.ctaHref}"]`)).not.toBeNull();
     expect(dialog!.querySelector("[data-quest-close]")).not.toBeNull();
 
@@ -79,7 +79,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(existsSync(path.join(DIST_DIR, quest.model3d!.replace(/^\//, ""))), quest.model3d).toBe(true);
 
     const bannerText = text(banner);
-    expect(bannerText).toContain("is an AI agent in Colympus.");
+    expect(bannerText).toContain("is a Hero Agent in Colympus.");
     expect(bannerText).toContain(quest.questTitle);
     expect(banner.querySelector(".btn--stone")).toBeNull();
     expect(banner.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
@@ -107,7 +107,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(dialog!.querySelector('a[href="#waitlist"]')).not.toBeNull();
     expect(dialog!.querySelector("[data-npc-close]")).not.toBeNull();
     const visibleDisclosure = [...main.querySelectorAll("[data-disclosure]")].find((el) => !el.closest("dialog, [hidden]"));
-    expect(text(visibleDisclosure)).toContain("Guildalf is an AI agent.");
+    expect(text(visibleDisclosure)).toContain("Guildalf is a Hero Agent.");
   });
 
   it("keeps external startup, investor, sponsor, and mentor marks clean", () => {

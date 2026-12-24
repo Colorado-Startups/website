@@ -3,7 +3,7 @@
 // composition: the art covers the card, a State-red rule sits near the top left,
 // and the card's name sits under it in white Aileron. Nothing else: brand cards
 // show only their name (brand decision 46). A card whose art shows a keeper adds
-// its AI-agent caption under the name (.claude/rules/ai-disclosure.md).
+// its Hero Agent caption under the name (.claude/rules/ai-disclosure.md).
 //
 //   node scripts/og/build.mjs                  every card in art/og/cards.txt
 //   node scripts/og/build.mjs --only home,team  some cards
@@ -24,7 +24,7 @@
 // and carry their art's XMP, so the AI-made label survives (brand decision 46).
 // BaseLayout.astro links /og/<id>.jpg.
 // Exit codes: 0 built, 1 a card is over the size goal or a keeper card's text
-// lost its AI-agent disclosure, 2 usage error, 3 could not build (a font,
+// lost its Hero Agent disclosure, 2 usage error, 3 could not build (a font,
 // package or input is missing).
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -169,7 +169,7 @@ async function background(card) {
 }
 
 // The text layer as SVG, plus the lines it renders (for the disclosure check).
-// `caption` is the AI-agent line for a picture with keepers. A soft navy fade
+// `caption` is the Hero Agent line for a picture with keepers. A soft navy fade
 // from the top left keeps the white name readable on any wide art; a portrait
 // card's ground is already the State Blue, so it needs none.
 function overlay(card, font, portraitLeft, caption) {

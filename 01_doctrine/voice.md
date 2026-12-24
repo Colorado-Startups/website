@@ -9,7 +9,7 @@ Plain-English, non-blocking guidance for `coloradostartups.org`. Write like a sh
 3. **Colorado as the Open State.** Lead AI tool copy with spinning up your own open-weight model on Cloudflare paired with the character's built-in docs, then connecting the AI apps you already use (like Hermes, OpenCode, and Devin).
 4. **Simple privacy.** Say it plainly: "No one but you sees your data." Detailed privacy and compliance notes live in `/privacy/` and engineering docs, not on product pages.
 5. **One clear action.** Character pages point to one primary CTA ("Unlock inside Colympus" -> `/colympus/app/`) and a quiet GitHub link. Pricing lives on `/colympus/app/` and the app stores.
-6. **AI transparency.** Disclose AI agents wherever they appear.
+6. **AI transparency.** Disclose Hero Agents (powered by AI) wherever they appear.
 7. **Real places first.** Seven regions: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera, and Helios Mesa.
 
 ## Automated checks vs. guidance
@@ -18,5 +18,5 @@ Plain-English, non-blocking guidance for `coloradostartups.org`. Write like a sh
 | --- | --- | --- |
 | Technical & security hygiene | [`04_tools/cs_site_rules.json`](../04_tools/cs_site_rules.json) | Local machine paths (`internal-path`), unresolved `[TBD]` placeholders, raw URLs or prompt injection in resource YAML |
 | Accessibility & quality | Vitest + `axe-core` | Accessibility, heading order, broken links, OG cards, sitemap, Store URL formats, `75 KB` home JS budget |
-| AI disclosure & legal clarity | `site/test/dom/l38/seats.test.ts`, `site/test/unit/l29/keeper-disclosure.test.ts`, `site/test/dom/credits/credits.test.ts` | AI agent disclosure, unpaid volunteer role wording, perks no-advice notice |
+| AI disclosure & legal clarity | `site/test/dom/l38/seats.test.ts`, `site/test/unit/l29/keeper-disclosure.test.ts`, `site/test/dom/credits/credits.test.ts` | Hero Agent disclosure, unpaid volunteer role wording, perks no-advice notice |
 | Prose style | This guide (not CI-blocked) | Tone, clarity, punctuation, word choice |

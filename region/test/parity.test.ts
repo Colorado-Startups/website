@@ -72,14 +72,14 @@ test("buildRegionNav produces 5 centered top-level slots with all 10 contract su
   );
 });
 
-test("regionQuestEntry covers all 9 regional hub surfaces with portraits and AI agent disclosures", () => {
+test("regionQuestEntry covers all 9 regional hub surfaces with portraits and Hero Agent disclosures", () => {
   assert.equal(REGION_QUEST_HUBS.length, 9);
   for (const hub of REGION_QUEST_HUBS) {
     const entry = regionQuestEntry(hub, "Photon Mountain");
     assert.match(entry.portraitSrc, /^https:\/\/coloradostartups\.org\/art\/brand\/[a-z0-9-]+-720\.webp$/);
     assert.match(entry.portraitSrcset, /720w.*1280w/);
-    assert.match(entry.portraitAlt, /AI agent in Colympus/);
-    assert.match(entry.disclosure, /is an AI agent in Colympus\.$/);
+    assert.match(entry.portraitAlt, /Hero Agent in Colympus/);
+    assert.match(entry.disclosure, /is a Hero Agent in Colympus\.$/);
     assert.match(entry.ctaHref, /^https:\/\/coloradostartups\.org\/[a-z0-9-]+\/$/);
     assert.equal(entry.questLine.includes("Founder Game"), false);
     assert.equal(entry.questTitle.includes("\u2014"), false);

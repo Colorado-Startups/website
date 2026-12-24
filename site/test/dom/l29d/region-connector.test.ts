@@ -70,7 +70,7 @@ describe("the regional seats are Connector seats", () => {
 
     it("says how the Connector seats work", () => {
       const how = text(index.getElementById("how-title")?.parentElement);
-      expect(how).toContain("1 Connector per region. A person, never an AI keeper.");
+      expect(how).toContain("1 Connector per region. A person, never a Hero Agent.");
       expect(how).not.toMatch(/organizer/i);
     });
   });

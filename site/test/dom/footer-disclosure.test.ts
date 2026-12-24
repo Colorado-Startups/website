@@ -10,11 +10,11 @@ import { contentPages, SITE_DIR } from "./pages";
 // constraint 10; .claude/rules/ai-disclosure.md). SiteFooter.astro
 // builds its list of names from data/team/dwarves.yaml. This test checks every
 // built page against that file, so a dropped note, a missing keeper or a lost
-// "AI agents" line fails the build. Run `npm run build` first.
+// "Hero Agents" line fails the build. Run `npm run build` first.
 
 const keepers = parse(readFileSync(path.join(SITE_DIR, "..", "data/team/dwarves.yaml"), "utf8")) as { name: string }[];
 const NAMES = keepers.map((k) => k.name);
-const REQUIRED = ["are AI agents run by Colorado Startups", "The art is AI-generated"];
+const REQUIRED = ["are Hero Agents powered by AI and run by Colorado Startups", "The art is AI-generated"];
 
 /** What is wrong with a page's footer disclosure; empty when it is whole. */
 export function footerDisclosureProblems(html: string, names: readonly string[]): string[] {
@@ -31,7 +31,7 @@ describe("footerDisclosureProblems", () => {
   const footer = (note: string) => `<footer class="site-footer"><p class="ai-note">${note}</p></footer>`;
 
   it("passes a whole note (known clean)", () => {
-    const note = "Ann and Bo are AI agents run by Colorado Startups. The art is AI-generated.";
+    const note = "Ann and Bo are Hero Agents powered by AI and run by Colorado Startups. The art is AI-generated.";
     expect(footerDisclosureProblems(footer(note), ["Ann", "Bo"])).toEqual([]);
   });
 
@@ -41,12 +41,12 @@ describe("footerDisclosureProblems", () => {
     ]);
     expect(footerDisclosureProblems(footer("Ann is a helper. The art is AI-generated."), ["Ann", "Bo"])).toEqual([
       "does not name Bo",
-      'missing "are AI agents run by Colorado Startups"',
+      'missing "are Hero Agents powered by AI and run by Colorado Startups"',
     ]);
   });
 
   it("flags the old label, which covered only the characters (known bad)", () => {
-    const note = "Ann and Bo are AI agents run by Colorado Startups. Character art is AI-assisted.";
+    const note = "Ann and Bo are Hero Agents powered by AI and run by Colorado Startups. Character art is AI-assisted.";
     expect(footerDisclosureProblems(footer(note), ["Ann", "Bo"])).toEqual([
       'missing "The art is AI-generated"',
     ]);
@@ -59,7 +59,7 @@ describe("the footer AI note on every built page", () => {
   });
 
   for (const page of contentPages()) {
-    it(`${page.route} discloses every keeper as an AI agent`, () => {
+    it(`${page.route} discloses every keeper as a Hero Agent`, () => {
       expect(footerDisclosureProblems(page.html, NAMES)).toEqual([]);
     });
   }

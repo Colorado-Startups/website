@@ -86,7 +86,7 @@ describe("/team/", () => {
         expect(text(card)).toContain(keeper.role);
         expect(text(card)).toContain(keeper.bio.replace(/\s+/g, " ").trim());
         for (const item of keeper.can_help_with) expect(text(card)).toContain(item);
-        expect(text(card)).toContain("AI agent");
+        expect(text(card)).toContain("Hero Agent");
       });
 
       it("has a portrait or a labelled placeholder", () => {

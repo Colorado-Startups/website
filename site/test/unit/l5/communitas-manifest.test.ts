@@ -59,10 +59,10 @@ describe("Communitas Slack app manifest", () => {
     expect(manifest.features.app_home.home_tab_enabled).toBe(false);
   });
 
-  it("discloses the AI agent and says it is not connected to any Claude account", () => {
+  it("discloses the Hero Agent and says it is not connected to any Claude account", () => {
     const { description, long_description } = manifest.display_information;
-    expect(description).toMatch(/AI agent run by Colorado Startups/);
-    expect(long_description).toMatch(/AI agent run by Colorado Startups/);
+    expect(description).toMatch(/Hero Agent powered by AI and run by Colorado Startups/);
+    expect(long_description).toMatch(/Hero Agent powered by AI and run by Colorado Startups/);
     expect(long_description).toMatch(/not connected to any Claude account/);
     expect(long_description).toMatch(/own Slack app with its own bot token/);
   });

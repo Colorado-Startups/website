@@ -49,7 +49,7 @@ const RIVE_KEEPERS: { id: KeeperId; scene: RiveSceneId; name: string; title: str
     <div class="sg-row sg-tiles">
       <StatTile value="7" label="Colorado startup regions" source="Colorado Startups regions data" />
       <ExploreTile href="/styleguide/" count={7} label="Regions" icon="compass" />
-      <ExploreTile href="/styleguide/" count={3} label="AI keepers" icon="calendar" />
+      <ExploreTile href="/styleguide/" count={3} label="Hero Agents" icon="calendar" />
     </div>
 
     <h3 id="sg-rive-keepers">Rive keepers</h3>
@@ -66,13 +66,13 @@ const RIVE_KEEPERS: { id: KeeperId; scene: RiveSceneId; name: string; title: str
             />
             <p class="sg-keeper-card__name">
               <strong>{k.name}</strong>
-              <span class="meta">AI agent</span>
+              <span class="meta">Hero Agent</span>
             </p>
           </li>
         ))
       }
     </ul>
-    <p class="ai-note">Guildalf, Resourcus, and Publicus are AI agents run by Colorado Startups. People run the community.</p>
+    <p class="ai-note">Guildalf, Resourcus, and Publicus are Hero Agents powered by AI and run by Colorado Startups. People run the community.</p>
 
     <Panel>
       <AskAi id="sg-ask-ai" subject="the Colorado Startups style guide" path="/styleguide/" where="styleguide" />

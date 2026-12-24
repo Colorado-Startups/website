@@ -31,7 +31,7 @@ describe("P3 hubs", () => {
       "https://github.com/Colorado-Startups/events/issues",
       "https://github.com/orgs/Colorado-Startups/projects/20",
     ]) expect(page.querySelector(`a[href="${href}"]`), href).not.toBeNull();
-    expect(page.body.textContent).toContain("Eventus is an AI agent run by Colorado Startups");
+    expect(page.body.textContent).toContain("Eventus is a Hero Agent powered by AI and run by Colorado Startups");
   });
 
   it("/event-calendar/submit/ posts the backend fields with Turnstile, honeypot and dynamic regions", () => {
@@ -61,7 +61,7 @@ describe("P3 hubs", () => {
     expect(page.querySelectorAll("[data-category-filter]")).toHaveLength(6);
     expect(page.querySelectorAll("[data-bucket-filter]")).toHaveLength(3);
     expect(page.body.textContent).toContain("card required");
-    expect(page.body.textContent).toContain("Perkus is an AI agent run by Colorado Startups");
+    expect(page.body.textContent).toContain("Perkus is a Hero Agent powered by AI and run by Colorado Startups");
     expect(jsonLd(page, "OfferCatalog")).toBeTruthy();
   });
 
@@ -69,7 +69,7 @@ describe("P3 hubs", () => {
     const page = doc("investors/index.html");
     expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(93);
     expect(page.body.textContent).toContain("Submissions and World Impact Karma ratings are open now: submit past-year verified Amount Invested ($) or rate firms below.");
-    expect(page.body.textContent).toContain("Venturus is an AI agent run by Colorado Startups");
+    expect(page.body.textContent).toContain("Venturus is a Hero Agent powered by AI and run by Colorado Startups");
     expect(page.querySelector('a[href="/investors/nominate/"]')).not.toBeNull();
     expect(page.querySelector('a[href="/investors/rate/"]')).not.toBeNull();
     expect(jsonLd(page, "ItemList")).toBeTruthy();
@@ -140,7 +140,7 @@ describe("P3 hubs", () => {
     expect(page.body.textContent).toContain("m = 10");
     expect(page.body.textContent).toContain("World Impact Karma ratings are open now");
     expect(page.body.textContent).not.toContain("fastest-growing companies in Colorado");
-    expect(page.body.textContent).toContain("Ascendus is an AI agent run by Colorado Startups");
+    expect(page.body.textContent).toContain("Ascendus is a Hero Agent powered by AI and run by Colorado Startups");
   });
 
   it("/connect/ exposes the selector anchors while keeping all fourteen app cards and config blocks", () => {
@@ -174,7 +174,7 @@ describe("P3 hubs", () => {
   it("/agents/ discloses all keeper MCP agents", () => {
     const page = doc("agents/index.html");
     for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus", "Mentorus"]) {
-      expect(page.body.textContent).toContain(`${keeper} is an AI agent run by Colorado Startups`);
+      expect(page.body.textContent).toContain(`${keeper} is a Hero Agent run by Colorado Startups`);
       expect(page.querySelector(`a[href="/connect/#${keeper.toLowerCase()}"]`), keeper).not.toBeNull();
     }
   });

@@ -23,7 +23,7 @@ describe("team_join: one welcome DM from the approved template", () => {
     for (const link of LIBRARY.slack.welcome.links) expect(text).toContain(`<${SITE}${link.path}|${link.label}>`);
   });
 
-  it("discloses that Communitas is an AI agent", async () => {
+  it("discloses that Guildalf is a Hero Agent", async () => {
     const { deps, rec } = fakeDeps();
     await handleTeamJoin(member, deps);
     expect(rec.posts[0].text).toContain(LIBRARY.disclosure.communitas);

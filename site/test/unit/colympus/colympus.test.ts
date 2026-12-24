@@ -80,7 +80,7 @@ describe("/colympus/ config", () => {
 
     for (const t of TEAMMATES) {
       const pic = teammatePortrait(t);
-      expect(pic.alt).toContain("AI agent");
+      expect(pic.alt).toContain("Hero Agent");
       expect(pic.src).toBe(`/art/avatars/${t.slug}.png`);
       expect(pic.srcset).toBe(`/art/avatars/${t.slug}-128.webp 128w, /art/avatars/${t.slug}-256.webp 256w, /art/avatars/${t.slug}.png 512w`);
       expect(existsSync(path.join(repo, "site/public/art/avatars", `${t.slug}.png`)), `${t.slug}.png`).toBe(true);

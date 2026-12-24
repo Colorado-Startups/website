@@ -42,7 +42,7 @@ describe("NAV", () => {
       ["Contributors", "/contributors/"],
       ["Founders Guild", "/founders/"],
       ["Contribute", "/contribute/"],
-      ["AI Agents", "/agents/"],
+      ["Hero Agents", "/agents/"],
     ]) {
       expect(pairs).toContainEqual(extra);
     }
@@ -129,7 +129,7 @@ describe("the built header", () => {
     ["ask/index.html", ["Search"]],
     ["connect/index.html", ["Connect your AI"]],
     ["contribute/index.html", ["Contribute"]],
-    ["agents/index.html", ["AI Agents"]],
+    ["agents/index.html", ["Hero Agents"]],
   ];
   it.each(cases)("%s marks %j as the current page", (file, expected) => {
     expect(current(parse(readDist(file)))).toEqual(expected);

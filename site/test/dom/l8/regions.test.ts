@@ -105,9 +105,9 @@ describe("/regions/", () => {
     expect(hrefs.sort()).toEqual(THEME_REGION_IDS.map((id) => `/regions/${id}/`).sort());
   });
 
-  it("says a person holds each Connector seat, never an AI keeper", () => {
+  it("says a person holds each Connector seat, never a Hero Agent", () => {
     const how = text(index.getElementById("how-title")?.parentElement);
-    expect(how).toContain("1 Connector per region. A person, never an AI keeper.");
+    expect(how).toContain("1 Connector per region. A person, never a Hero Agent.");
   });
 
   it("has a line for founders elsewhere in Colorado", () => {
@@ -436,7 +436,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     expect(card?.dataset.status).toBe(position.status);
     expect(text(card?.querySelector("h3"))).toBe(position.title);
     expect(card?.querySelector(`a[href='/regions/${id}/']`), "no link to the page it sits on").toBeNull();
-    expect(text(seat)).toMatch(/keepers are AI agents, and they never take this seat/);
+    expect(text(seat)).toMatch(/keepers are Hero Agents, and they never take this seat/);
     if (position.status === "open" && position.apply?.open) {
       expect(text(card)).toContain("Open seat");
       expect(card?.querySelector("a[data-apply]")?.getAttribute("href")).toBe(`/get-involved/apply/?role=${position.id}`);

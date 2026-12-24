@@ -58,7 +58,7 @@ export function storeProblem(s: Store): string | null {
 export const CALENDRIEL_REPO_SLUG = "Colorado-Startups/calendriel";
 export const CALENDRIEL_REPO = `https://github.com/${CALENDRIEL_REPO_SLUG}`;
 export const CALENDRIEL_WIKI = `${CALENDRIEL_REPO}/wiki`;
-export const CALENDRIEL_DISCLOSURE = "Calendriel is an open-source AI agent project from Colorado Startups.";
+export const CALENDRIEL_DISCLOSURE = "Calendriel is an open-source Hero Agent from Colorado Startups.";
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {

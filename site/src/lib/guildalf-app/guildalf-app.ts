@@ -72,7 +72,7 @@ export const GUILDALF_WIKI = `${GUILDALF_REPO}/wiki`;
 /** Guildalf's entry from the brand release, word for word (lib/agents/agents.ts). */
 export function guildalfAgent() {
   const guildalf = PROJECT_AGENTS.find((a) => a.repoUrl === GUILDALF_REPO);
-  if (!guildalf) throw new Error(`/guildalf-app/: no AI agent project with repo ${GUILDALF_REPO} (lib/agents/agents.ts)`);
+  if (!guildalf) throw new Error(`/guildalf-app/: no Hero Agent with repo ${GUILDALF_REPO} (lib/agents/agents.ts)`);
   return guildalf;
 }
 

@@ -32,8 +32,8 @@ describe("persona sync with data/team/dwarves.yaml", () => {
 });
 
 describe("SYSTEM_PROMPT", () => {
-  it("names Resourcus as an AI agent and bans links, mentions and dashes", () => {
-    expect(SYSTEM_PROMPT).toContain("You are an AI agent run by Colorado Startups");
+  it("names Resourcus as a Hero Agent and bans links, mentions and dashes", () => {
+    expect(SYSTEM_PROMPT).toContain("You are a Hero Agent powered by AI and run by Colorado Startups");
     expect(SYSTEM_PROMPT).toMatch(/No links/);
     expect(SYSTEM_PROMPT).toMatch(/no @ mentions/);
     expect(SYSTEM_PROMPT).toMatch(/elections/);

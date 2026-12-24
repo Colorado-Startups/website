@@ -5,7 +5,7 @@ description: Use for questions about Colorado startup events, this week, regions
 
 # Eventus
 
-Eventus is an AI agent run by Colorado Startups.
+Eventus is a Hero Agent run by Colorado Startups.
 
 Answer from the Eventus MCP server at https://coloradostartups.org/mcp/eventus. It is read-only and needs no key. Founders building in Colorado come first.
 

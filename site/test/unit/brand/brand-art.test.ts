@@ -33,11 +33,11 @@ describe("brand art", () => {
     expect(PLACE_CREDITS[name].credit).toMatch(/photo/i);
   });
 
-  it("credits every pulled picture on /credits/, and says AI agent beside each keeper", () => {
+  it("credits every pulled picture on /credits/, and says Hero Agent beside each keeper", () => {
     const credited = new Set([...Object.keys(PLACE_CREDITS), ...WEBSITE_ART_CREDITS.flatMap((w) => w.names)]);
     expect(BRAND_NAMES.filter((n) => !credited.has(n))).toEqual([]);
     for (const w of WEBSITE_ART_CREDITS.filter((c) => /^(communitas|resourcus|publicus)$/.test(c.names[0]!))) {
-      expect(w.picture, w.names[0]).toContain("AI agent");
+      expect(w.picture, w.names[0]).toContain("Hero Agent");
     }
   });
 

@@ -5,23 +5,23 @@ const KEEPER_NAMES = ["Guildalf", "Resourcus", "Publicus"] as const;
 const SENTENCE_END = /(?<=[.!?])\s+/;
 
 /**
- * Every keeper is disclosed as an AI agent where it appears (BRIEF hard
+ * Every keeper is disclosed as a Hero Agent where it appears (BRIEF hard
  * constraint 10). The kit's roles.json is copied as written, and one of its
  * lines names Communitas without saying so in that sentence. This adds ", an
- * AI agent," after the first keeper name in any sentence that lacks the
+ * Hero Agent," after the first keeper name in any sentence that lacks the
  * words, and leaves every other sentence as it was.
  */
 export function withKeeperDisclosure(text: string): string {
   return text
     .split(SENTENCE_END)
     .map((sentence) => {
-      if (/\bAI agent\b/i.test(sentence)) return sentence;
+      if (/\bHero Agent\b/i.test(sentence)) return sentence;
       for (const name of KEEPER_NAMES) {
         const at = new RegExp(`\\b${name}\\b(,?)`).exec(sentence);
         if (!at) continue;
         const end = at.index + at[0].length;
         const next = sentence[end];
-        const insert = next === undefined || /[.!?]/.test(next) ? `${name}, an AI agent` : `${name}, an AI agent,`;
+        const insert = next === undefined || /[.!?]/.test(next) ? `${name}, a Hero Agent` : `${name}, a Hero Agent,`;
         return sentence.slice(0, at.index) + insert + sentence.slice(end);
       }
       return sentence;
