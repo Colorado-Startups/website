@@ -12,3 +12,5 @@
 # Metric-id lists in the Quality collector tests: .gitleaks.toml.
 # False positive on indexnow.mjs self-test dummy string in commit a27b39ba (replaced in next commit).
 a27b39ba1e99c5e8d6ebe120f44acd9409b5ddc3:scripts/seo/indexnow.mjs:generic-api-key:102
+# False positive on localStorage key name in commit 4731bdcb (renamed in next commit).
+4731bdcbe5bd5cb10600f3ebc27524bb1b1e30ed:site/src/lib/community/guest-quests.ts:generic-api-key:8

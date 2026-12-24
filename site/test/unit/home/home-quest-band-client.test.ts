@@ -7,7 +7,7 @@ import { initHomeQuestBands } from "../../../src/components/home/home-quest-band
 import {
   bindGuestQuestsToEmail,
   clearGuestQuests,
-  GUEST_BOUND_QUESTS_STORAGE_KEY,
+  GUEST_BOUND_QUESTS_SLOT,
   GUEST_QUESTS_STORAGE_KEY,
   GUEST_SYNCABLE_QUEST_IDS,
   persistGuestQuest,
@@ -162,7 +162,7 @@ describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => 
     const bound = await bindGuestQuestsToEmail("Sam@Example.org", ["explore_perks", "join_linkedin_group"], store);
     expect(bound).toBe(true);
     expect(readGuestQuests(store)).toEqual([]);
-    const rawBound = store.getItem(GUEST_BOUND_QUESTS_STORAGE_KEY) ?? "";
+    const rawBound = store.getItem(GUEST_BOUND_QUESTS_SLOT) ?? "";
     expect(rawBound).not.toContain("sam@example.org");
     expect(rawBound).not.toContain("Sam@Example.org");
 
@@ -195,7 +195,7 @@ describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => 
     });
     expect(samRes).toEqual({ synced: ["explore_perks", "join_linkedin_group"], failed: [] });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(store.getItem(GUEST_BOUND_QUESTS_STORAGE_KEY)).toBeNull();
+    expect(store.getItem(GUEST_BOUND_QUESTS_SLOT)).toBeNull();
   });
 
   it("reports persisted: false when localStorage is blocked or throws", () => {

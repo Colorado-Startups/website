@@ -5,7 +5,7 @@
 import { hasLoggedInCookie } from "../../components/ui/header/account-slot";
 
 export const GUEST_QUESTS_STORAGE_KEY = "cs_guest_quests_v1";
-export const GUEST_BOUND_QUESTS_STORAGE_KEY = "cs_guest_quests_bound_v1";
+export const GUEST_BOUND_QUESTS_SLOT = "cs_guest_bound";
 const MAX_BOUND_IDENTITIES = 5;
 
 export const GUEST_SYNCABLE_QUEST_IDS = [
@@ -118,7 +118,7 @@ function readBoundMap(storage?: Storage | null): Record<string, string[]> {
   if (!store) return {};
   let raw: string | null = null;
   try {
-    raw = store.getItem(GUEST_BOUND_QUESTS_STORAGE_KEY);
+    raw = store.getItem(GUEST_BOUND_QUESTS_SLOT);
   } catch {
     return {};
   }
@@ -148,11 +148,11 @@ function writeBoundMap(map: Record<string, string[]>, storage?: Storage | null):
     .slice(-MAX_BOUND_IDENTITIES);
   try {
     if (entries.length === 0) {
-      store.removeItem(GUEST_BOUND_QUESTS_STORAGE_KEY);
+      store.removeItem(GUEST_BOUND_QUESTS_SLOT);
     } else {
       const out: Record<string, string[]> = {};
       for (const [k, v] of entries) out[k] = v;
-      store.setItem(GUEST_BOUND_QUESTS_STORAGE_KEY, JSON.stringify(out));
+      store.setItem(GUEST_BOUND_QUESTS_SLOT, JSON.stringify(out));
     }
     return true;
   } catch {
