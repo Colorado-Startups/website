@@ -185,12 +185,17 @@ export interface GuardedResendContactInput {
   firstName?: string;
   lastName?: string;
   optedIn: boolean;
+  allowVerifiedReoptIn?: boolean;
 }
 
 export type GuardedResendSyncStatus = "synced" | "cap_deferred" | "suppressed" | "skipped" | "error" | "failed";
 
+function normalizeContactEmail(email: string): string {
+  return email.replace(/[\r\n]+/g, " ").trim().toLowerCase();
+}
+
 async function emailSha256Hex(email: string): Promise<string> {
-  const normalized = email.replace(/[\r\n]+/g, " ").trim().toLowerCase();
+  const normalized = normalizeContactEmail(email);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -198,10 +203,11 @@ async function emailSha256Hex(email: string): Promise<string> {
 /**
  * Syncs a live opted-in community member to Resend Contacts behind the
  * $0 free-tier guard (RESEND_FREE_CONTACT_CAP = 950). Respects the
- * append-only email_suppressions table, atomically reserves a cap slot in D1
- * before calling Resend, rolls back only newly reserved slots on failure,
- * preserves already-synced slots on error, and logs counts or HTTP statuses
- * only (never PII or response bodies).
+ * append-only email_suppressions table (unless allowVerifiedReoptIn is true
+ * for a verified member explicitly re-opting in), atomically reserves a cap
+ * slot in D1 before calling Resend, rolls back only newly reserved slots on
+ * failure, preserves existing slots and prior statuses on error, and logs
+ * counts or HTTP statuses only (never PII or response bodies).
  */
 export async function syncResendContactGuarded(
   db: D1Database,
@@ -214,17 +220,19 @@ export async function syncResendContactGuarded(
     return "skipped";
   }
 
-  const hash = await emailSha256Hex(input.email);
-  const suppressed = await db
-    .prepare("SELECT 1 AS hit FROM email_suppressions WHERE email_sha256 = ?")
-    .bind(hash)
-    .first<{ hit: number }>();
-  if (suppressed) {
-    await db
-      .prepare("UPDATE community_members SET resend_sync_status = 'suppressed', updated_at = ? WHERE id = ?")
-      .bind(nowIso, input.memberId)
-      .run();
-    return "suppressed";
+  if (!input.allowVerifiedReoptIn) {
+    const hash = await emailSha256Hex(input.email);
+    const suppressed = await db
+      .prepare("SELECT 1 AS hit FROM email_suppressions WHERE email_sha256 = ?")
+      .bind(hash)
+      .first<{ hit: number }>();
+    if (suppressed) {
+      await db
+        .prepare("UPDATE community_members SET resend_sync_status = 'suppressed', updated_at = ? WHERE id = ?")
+        .bind(nowIso, input.memberId)
+        .run();
+      return "suppressed";
+    }
   }
 
   if (!env.RESEND_API_KEY || !env.RESEND_AUDIENCE_ID) {
@@ -240,10 +248,11 @@ export async function syncResendContactGuarded(
     // Do not treat it as synced or issue a duplicate Resend request.
     return "cap_deferred";
   }
-  const alreadySynced = current?.resend_sync_status === "synced";
+  const hasSlot = current?.resend_synced === 1;
+  const previousStatus = current?.resend_sync_status ?? "synced";
   let reservedByUs = false;
 
-  if (!alreadySynced) {
+  if (!hasSlot) {
     const reserve = await db
       .prepare(
         `UPDATE community_members
@@ -278,7 +287,7 @@ export async function syncResendContactGuarded(
   }
 
   const body: Record<string, string | boolean | { id: string }[]> = {
-    email: input.email.replace(/[\r\n]+/g, " ").trim().toLowerCase(),
+    email: normalizeContactEmail(input.email),
     unsubscribed: false,
     segments: [{ id: env.RESEND_AUDIENCE_ID }],
   };
@@ -293,10 +302,10 @@ export async function syncResendContactGuarded(
         .run();
       return "failed";
     }
-    // Preserve already-synced slot and status on transient refresh error.
+    // Preserve already-allocated slot and prior status (e.g., 'synced' or 'suppressed').
     await db
-      .prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced', updated_at = ? WHERE id = ?")
-      .bind(nowIso, input.memberId)
+      .prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = ?, updated_at = ? WHERE id = ?")
+      .bind(previousStatus, nowIso, input.memberId)
       .run();
     return "error";
   };
@@ -333,6 +342,48 @@ export async function syncResendContactGuarded(
   } catch (err) {
     console.error("resend contacts unreachable:", err instanceof Error ? err.name : "error");
     return await handleFailure();
+  }
+}
+
+/**
+ * Unsubscribes a community member in Resend Global Contacts. Uses the stored
+ * resend_contact_id when available, falling back to normalized email. Treats
+ * HTTP 404 as idempotent success. Logs only HTTP status or error name (no PII).
+ */
+export async function unsubscribeResendContact(
+  db: D1Database,
+  env: Pick<Env, "RESEND_API_KEY">,
+  input: { memberId: string; email: string },
+): Promise<ResendOutcome | "skipped"> {
+  if (!env.RESEND_API_KEY) {
+    return "skipped";
+  }
+
+  const row = await db
+    .prepare("SELECT resend_contact_id FROM community_members WHERE id = ?")
+    .bind(input.memberId)
+    .first<{ resend_contact_id: string | null }>();
+  const target = row?.resend_contact_id || normalizeContactEmail(input.email);
+
+  try {
+    const res = await fetch(`${RESEND_API}/contacts/${encodeURIComponent(target)}`, {
+      method: "PATCH",
+      headers: resendHeaders(env.RESEND_API_KEY),
+      body: JSON.stringify({ unsubscribed: true }),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+    if (res.status === 404) {
+      return "ok";
+    }
+    const outcome = resendStatusOutcome(res.status);
+    if (outcome !== "ok") {
+      // Status only: never log email, contact ID, or response body.
+      console.error(`resend contact unsubscribe failed: HTTP ${res.status}`);
+    }
+    return outcome;
+  } catch (err) {
+    console.error("resend contact unsubscribe unreachable:", err instanceof Error ? err.name : "error");
+    return "delivery";
   }
 }
 

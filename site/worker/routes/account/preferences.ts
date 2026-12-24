@@ -15,6 +15,7 @@ import {
 } from "../../lib/auth";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
+import { syncResendContactGuarded, unsubscribeResendContact } from "../../lib/resend";
 
 const ROUTE_PATH = "/api/account/preferences";
 
@@ -130,6 +131,17 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       nowIso,
     )
     .run();
+
+  if (parsed.data.newsletter_opt_in === false) {
+    await unsubscribeResendContact(env.DB, env, { memberId: member.id, email: member.email });
+  } else if (parsed.data.newsletter_opt_in === true && member.email_verified_at) {
+    await syncResendContactGuarded(
+      env.DB,
+      env,
+      { memberId: member.id, email: member.email, optedIn: true, allowVerifiedReoptIn: true },
+      now,
+    );
+  }
 
   return json(
     {
