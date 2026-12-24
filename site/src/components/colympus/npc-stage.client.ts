@@ -39,7 +39,10 @@ function defaultHasWebGL(): boolean {
   if (typeof document === "undefined") return false;
   try {
     const probe = document.createElement("canvas");
-    return Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
+    const ctx = probe.getContext("webgl2") || probe.getContext("webgl");
+    if (!ctx) return false;
+    ctx.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
   } catch {
     return false;
   }
@@ -84,6 +87,7 @@ export function initCharacterNpcs(
   const motionQuery = mm("(prefers-reduced-motion: reduce)");
   let reduceMotion = motionQuery.matches;
   const hasWebGL = deps.hasWebGL ?? defaultHasWebGL;
+  const webglAvailable = hasWebGL();
   const maxActiveContexts = Math.max(
     1,
     Math.floor(deps.maxActiveContexts ?? MAX_ACTIVE_WEBGL_CONTEXTS),
@@ -224,7 +228,7 @@ export function initCharacterNpcs(
       disposed ||
       reduceMotion ||
       pausedStages.has(stage) ||
-      !hasWebGL() ||
+      !webglAvailable ||
       stage.dataset.npc3dError === "true" ||
       !stage.dataset.npcModel
     ) {
@@ -241,7 +245,7 @@ export function initCharacterNpcs(
   };
 
   const observer =
-    !reduceMotion && createObserver && hasWebGL()
+    !reduceMotion && createObserver && webglAvailable
       ? createObserver((entries) => {
           if (reduceMotion) return;
           for (const entry of entries) {
@@ -318,7 +322,7 @@ export function initCharacterNpcs(
             if (ctrl) {
               touchStage(stage);
               ctrl.setVisible(true);
-            } else if (observer && stage.dataset.npcModel) {
+            } else if (observer && stage.dataset.npcModel && stage.dataset.npcDefer !== "interaction") {
               void bootStage(stage);
             }
           }

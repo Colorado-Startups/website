@@ -905,9 +905,10 @@ describe("initCharacterNpcs", () => {
         return ev;
       };
 
+      const hasWebGL = vi.fn(() => true);
       const dispose = initCharacterNpcs(document, {
         matchMedia: () => ({ matches: false }),
-        hasWebGL: () => true,
+        hasWebGL,
         createObserver: (cb) => {
           observerCb = cb;
           return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
@@ -977,10 +978,47 @@ describe("initCharacterNpcs", () => {
       expect(active.size).toBe(2);
       expect(peakActive).toBe(2);
 
+      // WebGL availability probe is cached once per init (no context leaks on repeated hover/focus/click/promote).
+      expect(hasWebGL).toHaveBeenCalledTimes(1);
+
       dispose();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("does not boot an intersecting deferred stage when unpausing via npc-stage:set-paused", async () => {
+    const { document, stages } = makeMultiDom([{ slug: "deferred", instanceId: "deferred" }]);
+    stages[0]!.dataset.npcDefer = "interaction";
+    const npc = document.querySelector<HTMLElement>("[data-character-npc]")!;
+    const mountNpcStage3D = vi.fn(async () => ({
+      setPointer: vi.fn(),
+      celebrate: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    }));
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const dispose = initCharacterNpcs(document, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D: vi.fn(async () => ({ mountNpcStage3D })),
+    });
+
+    observerCb!([{ target: stages[0]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    expect(mountNpcStage3D).not.toHaveBeenCalled();
+
+    npc.dispatchEvent(new CustomEvent("npc-stage:set-paused", { detail: { paused: true } }));
+    npc.dispatchEvent(new CustomEvent("npc-stage:set-paused", { detail: { paused: false } }));
+    await flushMicrotasks();
+    expect(mountNpcStage3D).not.toHaveBeenCalled();
+
+    dispose();
   });
 
   it("syncs dialog.hidden = true on native close events (closedby=any light dismiss)", () => {
