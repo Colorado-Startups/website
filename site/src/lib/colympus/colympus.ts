@@ -1,5 +1,7 @@
 import type { RegionId } from "@cs/shared";
 
+import { brandArtUrl } from "../../components/art/art-assets";
+
 // Public facts for /colympus/, grounded in Colorado-Startups/colympus and
 // public store metadata.
 
@@ -447,7 +449,7 @@ export const COLYMPUS_REGION_LORE: readonly RegionLore[] = [
     id: "photon-mountain",
     name: "Photon Mountain",
     href: "/regions/photon-mountain/",
-    crest: "/art/brand/photon-mountain-512-512.webp",
+    crest: brandArtUrl("brand/photon-mountain-512", 512),
     accentVar: "--c-region-photon-mountain",
     corridor: "Boulder, Golden, Arvada, and Denver",
   },
@@ -455,7 +457,7 @@ export const COLYMPUS_REGION_LORE: readonly RegionLore[] = [
     id: "space-peak",
     name: "Space Peak",
     href: "/regions/space-peak/",
-    crest: "/art/brand/space-peak-512-512.webp",
+    crest: brandArtUrl("brand/space-peak-512", 512),
     accentVar: "--c-region-space-peak",
     corridor: "Colorado Springs and Fountain",
   },
@@ -463,7 +465,7 @@ export const COLYMPUS_REGION_LORE: readonly RegionLore[] = [
     id: "fusion-canyon",
     name: "Fusion Canyon",
     href: "/regions/fusion-canyon/",
-    crest: "/art/brand/fusion-canyon-512-512.webp",
+    crest: brandArtUrl("brand/fusion-canyon-512", 512),
     accentVar: "--c-region-fusion-canyon",
     corridor: "Fort Collins, Loveland, Windsor, and Greeley",
   },
@@ -471,7 +473,7 @@ export const COLYMPUS_REGION_LORE: readonly RegionLore[] = [
     id: "genome-basin",
     name: "Genome Basin",
     href: "/regions/genome-basin/",
-    crest: "/art/brand/genome-basin-512-512.webp",
+    crest: brandArtUrl("brand/genome-basin-512", 512),
     accentVar: "--c-region-genome-basin",
     corridor: "Aurora, Glendale, and Cherry Hills Village",
   },
@@ -479,7 +481,7 @@ export const COLYMPUS_REGION_LORE: readonly RegionLore[] = [
     id: "aero-plateau",
     name: "Aero Plateau",
     href: "/regions/aero-plateau/",
-    crest: "/art/brand/aero-plateau-512-512.webp",
+    crest: brandArtUrl("brand/aero-plateau-512", 512),
     accentVar: "--c-region-aero-plateau",
     corridor: "Centennial, Lone Tree, and Greenwood Village",
   },
@@ -487,7 +489,7 @@ export const COLYMPUS_REGION_LORE: readonly RegionLore[] = [
     id: "therma-caldera",
     name: "Therma Caldera",
     href: "/regions/therma-caldera/",
-    crest: "/art/brand/therma-caldera-512-512.webp",
+    crest: brandArtUrl("brand/therma-caldera-512", 512),
     accentVar: "--c-region-therma-caldera",
     corridor: "Durango, Bayfield, and Ignacio",
   },
@@ -495,7 +497,7 @@ export const COLYMPUS_REGION_LORE: readonly RegionLore[] = [
     id: "helios-mesa",
     name: "Helios Mesa",
     href: "/regions/helios-mesa/",
-    crest: "/art/brand/helios-mesa-512-512.webp",
+    crest: brandArtUrl("brand/helios-mesa-512", 512),
     accentVar: "--c-region-helios-mesa",
     corridor: "Grand Junction, Fruita, and Palisade",
   },

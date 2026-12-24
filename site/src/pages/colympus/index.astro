@@ -4,6 +4,7 @@
 // Indexable and included in the sitemap.
 import { WAYS_IN } from "@cs/shared";
 
+import { brandArtUrl } from "../../components/art/art-assets";
 import ColympusEquationSvg from "../../components/colympus/ColympusEquationSvg.astro";
 import ColympusSwitcher from "../../components/colympus/ColympusSwitcher.astro";
 import AmbientClip from "../../components/media/AmbientClip.astro";
@@ -23,6 +24,8 @@ import {
 } from "../../lib/colympus/colympus";
 
 const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
+const heroPosterLg = brandArtUrl("brand/boulder", 1440);
+const heroPosterSm = brandArtUrl("brand/boulder", 720);
 ---
 
 <BaseLayout
@@ -34,10 +37,10 @@ const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
 
   <section class="section section--lit colympus-hero" aria-labelledby="colympus-title">
     <div class="wrap">
-      <div class="colympus-hero__stage">
+      <div class="colympus-hero__stage" style={`--colympus-poster-sm: url("${heroPosterSm}")`}>
         <AmbientClip
           clip="photonics"
-          poster="/art/brand/boulder-1440.webp"
+          poster={heroPosterLg}
           posterMode="css"
           decorative
           showToggle
@@ -634,7 +637,7 @@ const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
     }
     .colympus-hero__stage > :global(.colympus-hero__backdrop) {
       display: block;
-      background-image: url("/art/brand/boulder-720.webp");
+      background-image: var(--colympus-poster-sm);
     }
     @media (min-width: 64rem) {
       .colympus-hero__stage > :global(.colympus-hero__backdrop) {
