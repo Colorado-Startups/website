@@ -1,13 +1,13 @@
 id: great-sky
-name: "Great Sky"
-website: "https://greatsky.ai"
-hq_city: "Boulder"
-sector: "Quantum and photonics"
-description: "Develops hardware for AI computing. It pairs superconducting circuits with optical links to run models."
+name: Great Sky
+website: https://greatsky.ai
+hq_city: Boulder
+sector: Quantum and photonics
+description: Develops hardware for AI computing. It pairs superconducting circuits with optical links to run models.
 sources:
-  - "https://greatsky.ai"
+  - https://greatsky.ai
 corridor: photon-mountain
-address: "5755 Central Ave, Suite 100, Boulder, Colorado 80301"
+address: 5755 Central Ave, Suite 100, Boulder, Colorado 80301
 lat: 40.022194
 lon: -105.218074
-geo_source: "https://www.sec.gov/Archives/edgar/data/2041183/000204118326000002/primary_doc.xml"
+geo_source: https://www.sec.gov/Archives/edgar/data/2041183/000204118326000002/primary_doc.xml

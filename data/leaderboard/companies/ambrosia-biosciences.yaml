@@ -1,13 +1,13 @@
 id: ambrosia-biosciences
-name: "Ambrosia Biosciences"
-website: "https://ambrosiabiosciences.com"
-hq_city: "Boulder"
-sector: "Life sciences"
-description: "Develops oral small-molecule drugs. Its drugs are for obesity and other metabolic disorders."
+name: Ambrosia Biosciences
+website: https://ambrosiabiosciences.com
+hq_city: Boulder
+sector: Life sciences
+description: Develops oral small-molecule drugs. Its drugs are for obesity and other metabolic disorders.
 sources:
-  - "https://ambrosiabiosciences.com"
+  - https://ambrosiabiosciences.com
 corridor: photon-mountain
-address: "1885 33rd St, Boulder, Colorado 80301"
+address: 1885 33rd St, Boulder, Colorado 80301
 lat: 40.019554
 lon: -105.249784
-geo_source: "https://ambrosiabiosciences.com/"
+geo_source: https://ambrosiabiosciences.com/

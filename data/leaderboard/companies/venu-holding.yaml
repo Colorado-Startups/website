@@ -1,14 +1,14 @@
 id: venu-holding
-name: "Venu Holding"
-website: "https://venu.live"
-hq_city: "Colorado Springs"
+name: Venu Holding
+website: https://venu.live
+hq_city: Colorado Springs
 founded_year: 2017
-sector: "Travel, hospitality and events"
-description: "Owns and runs music venues, amphitheaters, restaurants and bars. They are for live entertainment audiences."
+sector: Travel, hospitality and events
+description: Owns and runs music venues, amphitheaters, restaurants and bars. They are for live entertainment audiences.
 sources:
-  - "https://www.sec.gov/Archives/edgar/data/1770501/000149315226014137/form10-k.htm"
+  - https://www.sec.gov/Archives/edgar/data/1770501/000149315226014137/form10-k.htm
 corridor: space-peak
-address: "1755 Telstar Drive, Suite 501, Colorado Springs, Colorado 80920"
+address: 1755 Telstar Drive, Suite 501, Colorado Springs, Colorado 80920
 lat: 38.959269
 lon: -104.796287
-geo_source: "https://venu.live/privacy/"
+geo_source: https://venu.live/privacy/

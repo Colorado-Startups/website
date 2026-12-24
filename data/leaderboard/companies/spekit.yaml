@@ -1,15 +1,15 @@
 id: spekit
-name: "Spekit"
-website: "https://www.spekit.com/"
-hq_city: "Denver"
+name: Spekit
+website: https://www.spekit.com/
+hq_city: Denver
 founded_year: 2018
-sector: "Software"
-description: "Sells software for sales and revenue teams. The software puts training, answers and guidance inside the tools those teams already use."
+sector: Software
+description: Sells software for sales and revenue teams. The software puts training, answers and guidance inside the tools those teams already use.
 sources:
-  - "https://www.spekit.com/about"
-  - "https://spekit.com/"
+  - https://www.spekit.com/about
+  - https://spekit.com/
 corridor: genome-basin
 address: "3301 Lawrence St Suite #1, Denver, Colorado 80205"
 lat: 39.764493
 lon: -104.976023
-geo_source: "https://www.spekit.com/contact"
+geo_source: https://www.spekit.com/contact

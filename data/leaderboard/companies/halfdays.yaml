@@ -1,14 +1,14 @@
 id: halfdays
-name: "Halfdays"
-website: "https://www.halfdays.com/"
-hq_city: "Denver"
-sector: "Consumer and retail"
-description: "Designs technical ski and snow apparel cut for women. It sells online and through a Denver flagship store."
+name: Halfdays
+website: https://www.halfdays.com/
+hq_city: Denver
+sector: Consumer and retail
+description: Designs technical ski and snow apparel cut for women. It sells online and through a Denver flagship store.
 sources:
-  - "https://www.halfdays.com/policies/terms-of-service"
-  - "https://www.halfdays.com/pages/about-us"
+  - https://www.halfdays.com/policies/terms-of-service
+  - https://www.halfdays.com/pages/about-us
 corridor: photon-mountain
-address: "1500 Wynkoop Street, Suite 500, Denver, Colorado 80202"
+address: 1500 Wynkoop Street, Suite 500, Denver, Colorado 80202
 lat: 39.750955
 lon: -105.002011
-geo_source: "https://www.halfdays.com/policies/terms-of-service"
+geo_source: https://www.halfdays.com/policies/terms-of-service

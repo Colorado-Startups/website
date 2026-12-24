@@ -1,10 +1,10 @@
 id: safe-space-colorado
-name: "Safe Space Colorado"
-website: "https://www.safespacecolorado.org/"
-hq_city: "Crested Butte"
-sector: "Health care"
-description: "Hosts retreats, sound events and integration sessions in Crested Butte."
+name: Safe Space Colorado
+website: https://www.safespacecolorado.org/
+hq_city: Crested Butte
+sector: Health care
+description: Hosts retreats, sound events and integration sessions in Crested Butte.
 sources:
-  - "https://www.safespacecolorado.org/about"
-  - "https://www.safespacecolorado.org/"
+  - https://www.safespacecolorado.org/about
+  - https://www.safespacecolorado.org/
 corridor: elsewhere

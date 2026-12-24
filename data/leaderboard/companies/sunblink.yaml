@@ -1,15 +1,15 @@
 id: sunblink
-name: "Sunblink"
-website: "https://www.sunblink.com/"
-hq_city: "Boulder"
-sector: "Media and entertainment"
-description: "Makes and publishes video games for players on consoles and PC. Its games include a cozy life-sim adventure."
+name: Sunblink
+website: https://www.sunblink.com/
+hq_city: Boulder
+sector: Media and entertainment
+description: Makes and publishes video games for players on consoles and PC. Its games include a cozy life-sim adventure.
 sources:
-  - "https://www.sunblink.com/privacy-policy-hellokittyislandadventure"
-  - "https://www.sunblink.com/tos"
-  - "https://www.sunblink.com/"
+  - https://www.sunblink.com/privacy-policy-hellokittyislandadventure
+  - https://www.sunblink.com/tos
+  - https://www.sunblink.com/
 corridor: photon-mountain
-address: "1300 Walnut St., Suite 101, Boulder, Colorado 80302"
+address: 1300 Walnut St., Suite 101, Boulder, Colorado 80302
 lat: 40.017094
 lon: -105.278229
-geo_source: "https://www.sunblink.com/privacy"
+geo_source: https://www.sunblink.com/privacy

@@ -1,14 +1,14 @@
 id: lunar-outpost
-name: "Lunar Outpost"
-website: "https://www.lunaroutpost.com/"
-hq_city: "Golden"
+name: Lunar Outpost
+website: https://www.lunaroutpost.com/
+hq_city: Golden
 founded_year: 2017
-sector: "Space and aerospace"
-description: "Builds lunar rovers and robotic systems that carry payloads and crews. It builds them for space agencies and commercial customers."
+sector: Space and aerospace
+description: Builds lunar rovers and robotic systems that carry payloads and crews. It builds them for space agencies and commercial customers.
 sources:
-  - "https://www.lunaroutpost.com/"
+  - https://www.lunaroutpost.com/
 corridor: photon-mountain
-address: "12555 West 52nd Avenue, Arvada, Colorado 80002-1803"
+address: 12555 West 52nd Avenue, Arvada, Colorado 80002-1803
 lat: 39.790999
 lon: -105.139803
-geo_source: "https://www.lunaroutpost.com/"
+geo_source: https://www.lunaroutpost.com/

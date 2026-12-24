@@ -1,14 +1,14 @@
 id: micro-healing-center
-name: "Micro Healing Center"
-website: "https://www.microhealingcenter.com/"
-hq_city: "Westminster"
-sector: "Health care"
-description: "Runs a licensed Colorado healing center. Its therapy uses psilocybin and ketamine. It works with trained facilitators."
+name: Micro Healing Center
+website: https://www.microhealingcenter.com/
+hq_city: Westminster
+sector: Health care
+description: Runs a licensed Colorado healing center. Its therapy uses psilocybin and ketamine. It works with trained facilitators.
 sources:
-  - "https://www.microhealingcenter.com/contact"
-  - "https://www.microhealingcenter.com/"
+  - https://www.microhealingcenter.com/contact
+  - https://www.microhealingcenter.com/
 corridor: photon-mountain
-address: "8461 Turnpike Drive, Suite 110, Westminster, Colorado 80031"
+address: 8461 Turnpike Drive, Suite 110, Westminster, Colorado 80031
 lat: 39.849954
 lon: -105.04917
-geo_source: "https://www.microhealingcenter.com/resources/amenities-and-services"
+geo_source: https://www.microhealingcenter.com/resources/amenities-and-services

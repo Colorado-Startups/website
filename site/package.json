@@ -9,7 +9,9 @@
   "scripts": {
     "predev": "CS_PEOPLE_FIXTURES=1 node ../scripts/people/overlay.mjs && node scripts/sync-brand.mjs",
     "dev": "astro dev",
-    "prebuild": "node ../scripts/people/overlay.mjs && node scripts/sync-brand.mjs && node ../scripts/og/build.mjs && (node ../scripts/events/fetch-ics.mjs --prebuild || true) && (node ../scripts/events/sync-hub.mjs --prebuild || true)",
+    "prebuild": "node ../scripts/people/overlay.mjs && node scripts/sync-brand.mjs && node ../scripts/og/build.mjs && (node ../scripts/events/fetch-ics.mjs --prebuild || true) && (node ../scripts/events/sync-hub.mjs --prebuild || true) && (node ../scripts/leaderboard/sync-startups.mjs --prebuild || true)",
+    "leaderboard:sync": "node ../scripts/leaderboard/sync-startups.mjs",
+    "leaderboard:check": "node ../scripts/leaderboard/sync-startups.mjs --check",
     "build": "astro build && pagefind --site dist",
     "astro": "astro",
     "precheck": "CS_PEOPLE_FIXTURES=1 node ../scripts/people/overlay.mjs",

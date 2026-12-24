@@ -1,14 +1,14 @@
 id: biota
-name: "Biota"
-website: "https://biota-labs.com"
-hq_city: "Longmont"
-sector: "Energy and climate"
-description: "Makes rapid PFAS testing tools and sample prep. They are for testing labs and water treatment companies."
+name: Biota
+website: https://biota-labs.com
+hq_city: Longmont
+sector: Energy and climate
+description: Makes rapid PFAS testing tools and sample prep. They are for testing labs and water treatment companies.
 sources:
-  - "https://biota-labs.com"
-  - "https://www.prnewswire.com/news-releases/biota-closes-3-million-seed-round-led-by-burnt-island-ventures-to-scale-commercial-deployment-of-pfas-testing-technologies-302837115.html"
+  - https://biota-labs.com
+  - https://www.prnewswire.com/news-releases/biota-closes-3-million-seed-round-led-by-burnt-island-ventures-to-scale-commercial-deployment-of-pfas-testing-technologies-302837115.html
 corridor: photon-mountain
-address: "1880 Industrial Cir., Suite A, Longmont, Colorado 80501"
+address: 1880 Industrial Cir., Suite A, Longmont, Colorado 80501
 lat: 40.14674
 lon: -105.125236
-geo_source: "https://biota-labs.com/contact"
+geo_source: https://biota-labs.com/contact

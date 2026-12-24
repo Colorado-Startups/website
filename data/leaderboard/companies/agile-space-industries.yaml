@@ -1,15 +1,15 @@
 id: agile-space-industries
-name: "Agile Space Industries"
-website: "https://agilespaceindustries.com"
-hq_city: "Durango"
+name: Agile Space Industries
+website: https://agilespaceindustries.com
+hq_city: Durango
 founded_year: 2009
-sector: "Space and aerospace"
-description: "Designs, additively manufactures and hot-fire tests rocket engines and thrusters. Its customers work on spacecraft and in-space propulsion."
+sector: Space and aerospace
+description: Designs, additively manufactures and hot-fire tests rocket engines and thrusters. Its customers work on spacecraft and in-space propulsion.
 sources:
-  - "https://agilespaceindustries.com/press/agile-space-tec-contract"
-  - "https://agilespaceindustries.com/contact"
+  - https://agilespaceindustries.com/press/agile-space-tec-contract
+  - https://agilespaceindustries.com/contact
 corridor: therma-caldera
-address: "820 AIRPORT RD, DURANGO, Colorado 81303"
+address: 820 AIRPORT RD, DURANGO, Colorado 81303
 lat: 37.164651
 lon: -107.750396
-geo_source: "https://agilespaceindustries.com/contact"
+geo_source: https://agilespaceindustries.com/contact

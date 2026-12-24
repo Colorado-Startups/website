@@ -1,15 +1,15 @@
 id: slingshot-aerospace
-name: "Slingshot Aerospace"
-website: "https://www.slingshot.space/"
-hq_city: "Windsor"
+name: Slingshot Aerospace
+website: https://www.slingshot.space/
+hq_city: Windsor
 founded_year: 2017
-sector: "Space and aerospace"
-description: "Sells software and training tools for space domain awareness. Government and commercial satellite operators buy them."
+sector: Space and aerospace
+description: Sells software and training tools for space domain awareness. Government and commercial satellite operators buy them.
 sources:
-  - "https://www.slingshot.space/contact-sales"
-  - "https://www.slingshot.space/about"
+  - https://www.slingshot.space/contact-sales
+  - https://www.slingshot.space/about
 corridor: fusion-canyon
-address: "7292 Greenridge Rd, Suite 108, Windsor, Colorado 80550"
+address: 7292 Greenridge Rd, Suite 108, Windsor, Colorado 80550
 lat: 40.438921
 lon: -104.968574
-geo_source: "https://www.slingshot.space/contact-sales"
+geo_source: https://www.slingshot.space/contact-sales

@@ -1,13 +1,13 @@
 id: sholder
-name: "Sholder"
-website: "https://sholder.com"
-hq_city: "Boulder"
-sector: "Health care"
-description: "Offers a private app and trained human supporters. They are for people who want to work through personal and emotional concerns."
+name: Sholder
+website: https://sholder.com
+hq_city: Boulder
+sector: Health care
+description: Offers a private app and trained human supporters. They are for people who want to work through personal and emotional concerns.
 sources:
-  - "https://sholder.com/terms/"
+  - https://sholder.com/terms/
 corridor: photon-mountain
-address: "885 Arapahoe Ave, Suite 30 Boulder, Colorado 80302"
+address: 885 Arapahoe Ave, Suite 30 Boulder, Colorado 80302
 lat: 40.013121
 lon: -105.283887
-geo_source: "https://sholder.com/terms/"
+geo_source: https://sholder.com/terms/

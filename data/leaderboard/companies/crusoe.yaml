@@ -1,15 +1,15 @@
 id: crusoe
-name: "Crusoe"
-website: "https://crusoe.ai"
-hq_city: "Denver"
+name: Crusoe
+website: https://crusoe.ai
+hq_city: Denver
 founded_year: 2018
-sector: "Cloud and infrastructure"
-description: "Builds and runs AI data centers and GPU cloud capacity. It is for companies that train and serve AI models."
+sector: Cloud and infrastructure
+description: Builds and runs AI data centers and GPU cloud capacity. It is for companies that train and serve AI models.
 sources:
-  - "https://www.crusoe.ai/resources/newsroom/crusoe-expands-denver-hq"
-  - "https://crusoe.ai"
+  - https://www.crusoe.ai/resources/newsroom/crusoe-expands-denver-hq
+  - https://crusoe.ai
 corridor: genome-basin
 address: "255 Fillmore Street, #400, Denver, Colorado 80206"
 lat: 39.720267
 lon: -104.953493
-geo_source: "https://www.sec.gov/Archives/edgar/data/1802958/000180295824000001/xslFormDX01/primary_doc.xml"
+geo_source: https://www.sec.gov/Archives/edgar/data/1802958/000180295824000001/xslFormDX01/primary_doc.xml

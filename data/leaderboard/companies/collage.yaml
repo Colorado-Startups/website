@@ -1,15 +1,15 @@
 id: collage
-name: "Collage"
-website: "https://www.collage.inc"
-hq_city: "Denver"
+name: Collage
+website: https://www.collage.inc
+hq_city: Denver
 founded_year: 2024
-sector: "Software"
-description: "Provides a digital asset management platform. Growing brands use it to store, organize and share images, video and other content."
+sector: Software
+description: Provides a digital asset management platform. Growing brands use it to store, organize and share images, video and other content.
 sources:
-  - "https://collage.inc/about"
-  - "https://collage.inc"
+  - https://collage.inc/about
+  - https://collage.inc
 corridor: genome-basin
-address: "8149 W Virginia Ave, Lakewood, Colorado 80226"
+address: 8149 W Virginia Ave, Lakewood, Colorado 80226
 lat: 39.707214
 lon: -105.088523
-geo_source: "https://www.collage.inc/privacy-policy"
+geo_source: https://www.collage.inc/privacy-policy

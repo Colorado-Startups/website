@@ -38,7 +38,9 @@
     "brand:pull": "node scripts/brand/pull.mjs",
     "brand:check": "node scripts/brand/pull.mjs --self-test && node scripts/brand/pull.mjs --check",
     "resources:sync": "node scripts/canvas/sync-from-resources.mjs",
-    "resources:check": "node scripts/canvas/sync-from-resources.mjs --check"
+    "resources:check": "node scripts/canvas/sync-from-resources.mjs --check",
+    "leaderboard:sync": "node scripts/leaderboard/sync-startups.mjs",
+    "leaderboard:check": "node scripts/leaderboard/sync-startups.mjs --check"
   },
   "devDependencies": {
     "@fontsource/aileron": "5.3.1",

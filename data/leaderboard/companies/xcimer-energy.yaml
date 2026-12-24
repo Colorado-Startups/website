@@ -1,15 +1,15 @@
 id: xcimer-energy
-name: "Xcimer Energy"
-website: "https://xcimer.energy/"
-hq_city: "Denver"
+name: Xcimer Energy
+website: https://xcimer.energy/
+hq_city: Denver
 founded_year: 2022
-sector: "Energy and climate"
-description: "Develops laser-driven inertial fusion to make clean power. It also develops lasers for defense uses."
+sector: Energy and climate
+description: Develops laser-driven inertial fusion to make clean power. It also develops lasers for defense uses.
 sources:
-  - "https://xcimer.energy/faq/"
-  - "https://xcimer.energy/"
+  - https://xcimer.energy/faq/
+  - https://xcimer.energy/
 corridor: genome-basin
-address: "10325 East 47th Ave., Denver, Colorado 80238"
+address: 10325 East 47th Ave., Denver, Colorado 80238
 lat: 39.782574
 lon: -104.868434
-geo_source: "https://xcimer.energy/"
+geo_source: https://xcimer.energy/

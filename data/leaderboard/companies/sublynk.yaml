@@ -1,14 +1,14 @@
 id: sublynk
-name: "Sublynk"
-website: "https://www.sublynk.com/"
-hq_city: "Arvada"
-sector: "Software"
-description: "Provides a networking and onboarding platform. Trade professionals and contractors use it to connect and manage compliance."
+name: Sublynk
+website: https://www.sublynk.com/
+hq_city: Arvada
+sector: Software
+description: Provides a networking and onboarding platform. Trade professionals and contractors use it to connect and manage compliance.
 sources:
-  - "https://www.sublynk.com/about/"
-  - "https://www.sublynk.com/contact/"
+  - https://www.sublynk.com/about/
+  - https://www.sublynk.com/contact/
 corridor: photon-mountain
-address: "5610 Ward Rd, STE 300, Arvada, Colorado 80002"
+address: 5610 Ward Rd, STE 300, Arvada, Colorado 80002
 lat: 39.797158
 lon: -105.137907
-geo_source: "https://www.sublynk.com/"
+geo_source: https://www.sublynk.com/
