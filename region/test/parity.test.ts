@@ -87,7 +87,7 @@ test("regionQuestEntry covers all 9 regional hub surfaces with portraits and AI 
   }
 });
 
-test("regional Connect AI matches all 10 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
+test("regional Connect AI matches all 13 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
   const yamlRaw = readFileSync(join(ROOT, "data/ai-clients.yaml"), "utf8");
   const yamlIds = [...yamlRaw.matchAll(/^- id:\s*([a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
   assert.deepEqual([...CONNECT_CLIENT_IDS], yamlIds);
@@ -113,10 +113,8 @@ test("regional Connect AI matches all 10 approved clients from data/ai-clients.y
       const entry = servers?.["photon-mountain"];
       assert.equal(entry?.url ?? entry?.httpUrl ?? entry?.serverUrl, expectedEndpoint, `${card.id} config missing endpoint`);
     }
-    if (card.antigravity) {
-      assert.equal(card.antigravity.command.split(/\s+/).at(-1), expectedEndpoint, `${card.id} antigravity command missing endpoint`);
-      const agyCfg = JSON.parse(card.antigravity.configJson) as { mcpServers: Record<string, { serverUrl?: string }> };
-      assert.equal(agyCfg.mcpServers["photon-mountain"]?.serverUrl, expectedEndpoint, `${card.id} antigravity config missing endpoint`);
+    if (card.configYaml) {
+      assert.ok(card.configYaml.includes(`url: ${expectedEndpoint}`), `${card.id} YAML config missing endpoint`);
     }
   }
 

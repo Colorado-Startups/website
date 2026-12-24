@@ -93,7 +93,7 @@ describe("/connect/", () => {
     expect(opencode.mcp.servers.coloradostartups).toEqual({ type: "remote", url: MCP_URL, oauth: false });
 
     const openhands = JSON.parse(page.getElementById("cfg-openhands")!.textContent!);
-    expect(openhands.mcpServers.coloradostartups).toEqual({ url: MCP_URL, transport: "shttp" });
+    expect(openhands.mcpServers.coloradostartups).toEqual({ url: MCP_URL, transport: "http" });
 
     const devin = JSON.parse(page.getElementById("cfg-devin")!.textContent!);
     expect(devin.mcpServers.coloradostartups).toEqual({ url: MCP_URL, transport: "http" });

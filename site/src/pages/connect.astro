@@ -75,7 +75,7 @@ function formatConfig(id: ConfigId): string {
       $schema: "https://opencode.ai/config.json",
       mcp: { servers: { [SERVER_ID]: { type: "remote", url: mcpUrl, oauth: false } } },
     },
-    openhands: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "shttp" } } },
+    openhands: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
     devin: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
     antigravity: { mcpServers: { [SERVER_ID]: { serverUrl: mcpUrl } } },
     "claude-code": { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl } } },
@@ -352,12 +352,12 @@ const facts = [
           <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
         </div>
         <p class="meta">
-          All 10 public read-only <code>/mcp</code> servers stay open and keyless. Signing in to a free Colorado
-          Startups Community Account is optional and lets you save this quest on your profile.
+          All 10 public read-only <code>/mcp</code> servers stay open and keyless. Community Account sign-in is
+          coming soon; once signed in, members can record this quest on their profile.
         </p>
 
         <div class="connect-quest-card__actions" data-quest-guest>
-          <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>Join the community</Button>
+          <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>Join the Slack</Button>
           <a href="/community/">Explore community</a>
         </div>
 

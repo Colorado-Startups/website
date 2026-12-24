@@ -77,24 +77,12 @@ const facts = [
                 ))}
               </ol>
             )}
-            {c.configJson && (
+            {(c.configJson || c.configYaml) && (
               <details>
                 <summary>Or edit the config file</summary>
                 <div class="code-stack">
-                  <pre class="connect-code"><code id={`cfg-${c.id}`}>{c.configJson}</code></pre>
+                  <pre class="connect-code"><code id={`cfg-${c.id}`}>{c.configYaml ?? c.configJson}</code></pre>
                   <button type="button" class="copy-btn" data-copy={`cfg-${c.id}`}>Copy config</button>
-                </div>
-              </details>
-            )}
-            {c.antigravity && (
-              <details>
-                <summary>Or connect Antigravity</summary>
-                <div class="code-stack">
-                  <pre class="connect-code"><code id="cmd-antigravity">{c.antigravity.command}</code></pre>
-                  <button type="button" class="copy-btn" data-copy="cmd-antigravity">Copy command</button>
-                  <pre class="connect-code"><code id="cfg-antigravity">{c.antigravity.configJson}</code></pre>
-                  <button type="button" class="copy-btn" data-copy="cfg-antigravity">Copy config</button>
-                  <p class="meta">Antigravity reads <code>~/.gemini/config/mcp_config.json</code>.</p>
                 </div>
               </details>
             )}
