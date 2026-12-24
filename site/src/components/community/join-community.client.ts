@@ -201,6 +201,72 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     cleanups.push(() => cta.removeEventListener("click", onCtaClick));
   }
 
+  let joinHashRaf = 0;
+  const openFromJoinHash = () => {
+    if (window.location.hash !== "#join") return;
+    const npc = document.querySelector<HTMLElement>('[data-npc-instance="home-hero"]');
+    const npcTrigger = npc?.querySelector<HTMLElement>("[data-npc-open]");
+    const dialog = document.getElementById("npc-quest-dialog-home-hero") as HTMLDialogElement | null;
+    if (!npc || !npcTrigger) return;
+
+    const clearHash = () => {
+      try {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      } catch {
+        // Ignore history restrictions.
+      }
+    };
+
+    const openDirect = () => {
+      if (dialog) {
+        dialog.hidden = false;
+        if (typeof dialog.showModal === "function") {
+          if (!dialog.open) dialog.showModal();
+        } else {
+          dialog.setAttribute("open", "");
+        }
+      }
+      clearHash();
+    };
+
+    if (joinHashRaf) {
+      window.cancelAnimationFrame(joinHashRaf);
+      joinHashRaf = 0;
+    }
+
+    let attempts = 0;
+    const tryOpen = () => {
+      joinHashRaf = 0;
+      if (npc.dataset.npcInit === "true") {
+        if (!dialog?.open) npcTrigger.click();
+        clearHash();
+        return;
+      }
+      attempts += 1;
+      if (attempts >= 10) {
+        openDirect();
+        return;
+      }
+      if (typeof window.requestAnimationFrame === "function") {
+        joinHashRaf = window.requestAnimationFrame(tryOpen);
+      } else {
+        openDirect();
+      }
+    };
+
+    tryOpen();
+  };
+
+  openFromJoinHash();
+  window.addEventListener("hashchange", openFromJoinHash);
+  cleanups.push(() => {
+    window.removeEventListener("hashchange", openFromJoinHash);
+    if (joinHashRaf) {
+      window.cancelAnimationFrame(joinHashRaf);
+      joinHashRaf = 0;
+    }
+  });
+
   for (const formNode of root.querySelectorAll("[data-community-join-form]")) {
     if (!(formNode instanceof HTMLFormElement)) continue;
     const form = formNode;

@@ -1,6 +1,6 @@
 // Every "Join the Slack" button in main carries the shared SLACK_JOIN.note
-// explaining on-site onboarding. The header's primary gold CTA links to
-// /colympus/ (Board #13 Card #1) with no Slack note.
+// explaining on-site onboarding. The header's primary gold CTA is "Join"
+// (/community/ fallback, Gameia quest dialog via JS) with no Slack note.
 import { describe, expect, it } from "vitest";
 
 import { SLACK_JOIN } from "../../../src/lib/communitas/join";
@@ -22,12 +22,12 @@ describe("Join the Slack uses the shared onboarding note", () => {
     expect(noteFor(good, good.querySelector("a"))).toBe(SLACK_JOIN.note);
   });
 
-  it.each(contentPages().map((p) => [p.route, p] as const))("%s: the header button leads to /colympus/ with no Slack note", (_route, page) => {
+  it.each(contentPages().map((p) => [p.route, p] as const))("%s: the header Join button leads to /community/ with no Slack note", (_route, page) => {
     const doc = parse(page.html);
     const cta = doc.querySelector("header #site-nav .cta");
     if (!cta) return;
-    expect(cta.getAttribute("href")).toBe("/colympus/");
-    expect(cta.textContent?.trim()).toBe("Download Colympus");
+    expect(cta.getAttribute("href")).toBe("/community/");
+    expect(cta.textContent?.trim()).toBe("Join");
     expect(cta.getAttribute("aria-describedby")).toBeNull();
   });
 

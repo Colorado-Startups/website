@@ -13,7 +13,7 @@ import JoinCommunityForm from "../../community/JoinCommunityForm.astro";
 import AmbientClip from "../../media/AmbientClip.astro";
 ---
 
-<section class="hero" aria-labelledby="home-title">
+<section class="hero" id="join" aria-labelledby="home-title">
   <div class="wrap">
     <div class="hero__stage">
       <AmbientClip
@@ -41,7 +41,7 @@ import AmbientClip from "../../media/AmbientClip.astro";
       <div class="hero__layout">
         <div class="hero__content">
           <h1 id="home-title">Colorado Startups</h1>
-          <p class="lede">Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.</p>
+          <p class="lede">Connect with the startup community in Colorado</p>
           <div class="hero__actions">
             <a
               class="btn btn--gold btn--lg"
@@ -51,12 +51,9 @@ import AmbientClip from "../../media/AmbientClip.astro";
               aria-controls="npc-quest-dialog-home-hero"
               {...joinAttrs("home-hero")}
             >
-              Join Colorado Startups Community
+              Join Colorado Startups
             </a>
           </div>
-          <p class="meta hero__disclosure" data-disclosure>
-            Gameia is an AI agent. People moderate the Colorado Startups community.
-          </p>
           <p class="hero__join-banner" data-hero-join-status role="status" hidden></p>
         </div>
 
@@ -65,24 +62,24 @@ import AmbientClip from "../../media/AmbientClip.astro";
             slug="gameia"
             instanceId="home-hero"
             name="Gameia"
-            title="Community Quest Guide"
+            title="Hero Agent"
             prop="prism"
             modelUrl="/art/quests/gameia.glb"
             posterSrc="/art/avatars/gameia-256.webp"
             posterStyle="medallion"
             posterMode="css"
             dialogAvatarSrc="/art/avatars/gameia-256.webp"
-            dialogAvatarAlt="Gameia, an open-source AI agent in a sunlit crest frame."
+            dialogAvatarAlt="Gameia, a Hero Agent in a sunlit crest frame."
             questTitle="Join the Colorado Startups Community"
             questBadge="Colorado Startups Quest"
             questTask="Join the Colorado Startups community, pick your region, and opt in to email or Slack."
             questWhy="Connect with founders, operators, investors, and builders across Colorado."
             questReward="Community Member + Email & Slack Options"
             ctaHref="/join/slack/"
-            ctaLabel="Join Colorado Startups Community"
+            ctaLabel="Join Colorado Startups"
             actorAttrs={joinAttrs("home-hero")}
-            plateHint="Quest: Join the Community"
-            disclosure="Gameia is an AI agent. People moderate the Colorado Startups community."
+            plateHint="Quest: Join Colorado Startups"
+            disclosure="Gameia is a Hero Agent. People moderate the Colorado Startups community."
             hideDefaultActions
             dialogWide
           >
@@ -231,11 +228,6 @@ import AmbientClip from "../../media/AmbientClip.astro";
     padding-inline: var(--s-3);
     min-height: var(--size-tap);
   }
-  .hero__disclosure {
-    margin: 0;
-    font-size: 0.8125rem;
-    color: var(--c-text-dim);
-  }
   .hero__join-banner {
     margin: 0;
     padding: var(--s-2) var(--s-3);
@@ -281,6 +273,14 @@ import AmbientClip from "../../media/AmbientClip.astro";
     width: 1.5rem;
     height: 2.1rem;
   }
+  .hero__npc :global(.npc-stage__plate) {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    border-radius: var(--r-card);
+    padding: 0.35rem var(--s-3);
+  }
   .hero__npc :global(.npc-stage__pause) {
     margin-top: 0.25rem;
   }
@@ -319,9 +319,6 @@ import AmbientClip from "../../media/AmbientClip.astro";
       font-size: var(--t-step--1);
       line-height: 1.38;
     }
-    .hero__disclosure {
-      font-size: 0.8125rem;
-    }
     .hero__npc :global(.npc-stage__viewport) {
       block-size: clamp(13rem, 16.5vw, 14.5rem);
     }
@@ -337,7 +334,7 @@ import AmbientClip from "../../media/AmbientClip.astro";
     .hero__npc :global(.npc-stage__plate) {
       margin-top: -0.5rem;
       font-size: 0.8125rem;
-      padding: 0.2rem var(--s-2);
+      padding: 0.3rem var(--s-3);
     }
     .hero__npc :global(.npc-stage__pause) {
       position: absolute;

@@ -79,4 +79,41 @@ export function initSiteNav(header: HTMLElement): void {
   };
 
   toggle.addEventListener("click", () => setOpen(!isOpen()));
+
+  const joinBtn = header.querySelector<HTMLAnchorElement>("[data-header-join]");
+  if (joinBtn) {
+    joinBtn.addEventListener("click", (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const npc = document.querySelector<HTMLElement>('[data-npc-instance="home-hero"]');
+      const npcTrigger = npc?.querySelector<HTMLElement>("[data-npc-open]");
+      event.preventDefault();
+      if (npc && npcTrigger) {
+        if (isOpen()) setOpen(false);
+        if (!joinBtn.id) joinBtn.id = "header-join-cta";
+        const dialog = document.getElementById("npc-quest-dialog-home-hero") as HTMLDialogElement | null;
+        if (dialog) dialog.dataset.npcReturnFocus = joinBtn.id;
+        if (npc.dataset.npcInit === "true") {
+          npcTrigger.click();
+        } else if (dialog) {
+          dialog.hidden = false;
+          if (typeof dialog.showModal === "function") {
+            if (!dialog.open) dialog.showModal();
+          } else {
+            dialog.setAttribute("open", "");
+          }
+        }
+      } else {
+        window.location.assign("/#join");
+      }
+    });
+  }
 }

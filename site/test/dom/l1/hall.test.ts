@@ -75,19 +75,17 @@ describe("home page", () => {
 
   it("leads with the name; the descriptor opens only the meta description (brand decision 46)", () => {
     expect(text(home.querySelector("h1"))).toBe("Colorado Startups");
-    expect(text(home.querySelector(".hero .lede"))).toBe(
-      "Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.",
-    );
+    expect(text(home.querySelector(".hero .lede"))).toBe("Connect with the startup community in Colorado");
     expect(text(home.querySelector(".hero .lede"))).not.toContain(DESCRIPTOR);
     expect(home.querySelector('meta[name="description"]')?.getAttribute("content")?.startsWith(DESCRIPTOR)).toBe(true);
   });
 
-  // Board #13 Card C2: Gameia's full-size 3D Join Colorado Startups Community
+  // Board #13 Card C2: Gameia's full-size 3D Join Colorado Startups
   // quest replaces the legacy Hero buttons/links.
-  it("offers Gameia's Join Colorado Startups Community quest form in the hero", () => {
+  it("offers Gameia's Join Colorado Startups quest form in the hero", () => {
     expect(main.querySelector('.hero [data-character-npc="gameia"][data-npc-instance="home-hero"]')).not.toBeNull();
     const cta = main.querySelector(".hero [data-hero-quest-open]");
-    expect(text(cta)).toBe("Join Colorado Startups Community");
+    expect(text(cta)).toBe("Join Colorado Startups");
     const form = main.querySelector('.hero form[data-community-join-form][action="/api/community/join"]');
     expect(form).not.toBeNull();
   });

@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 const PAGES = [
   // Home's name and Gameia community quest button stay in the first screen above the map.
-  { route: "/", action: { role: "link", name: "Join Colorado Startups Community" } },
+  { route: "/", action: { role: "link", name: "Join Colorado Startups" } },
   // Step F1: the Founders Guild application link is the main action; the Slack stays beside it.
   { route: "/founders/", action: { role: "link", name: "Apply to join the Guild" } },
   { route: "/founders/", action: { role: "link", name: "Join the Slack" } },

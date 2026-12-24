@@ -34,14 +34,21 @@ describe("sunlit panoramic homepage hero", () => {
     expect(video?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("renders the full-size 3D Gameia Join Community Quest with zero old hero buttons/links", () => {
+  it("renders the full-size 3D Gameia Join Community Quest with Hero Agent nameplate and no disclaimer under the CTA", () => {
+    expect(hero.id).toBe("join");
     const npc = hero.querySelector('[data-character-npc="gameia"][data-npc-instance="home-hero"]');
     expect(npc).not.toBeNull();
     const trigger = npc?.querySelector("[data-npc-open]");
     expect(trigger?.getAttribute("data-npc-model")).toBe("/art/quests/gameia.glb");
     expect(trigger?.getAttribute("data-npc-prop")).toBe("prism");
     expect(npc?.querySelector(".npc-stage__fallback--css")).not.toBeNull();
-    expect(hero.querySelector("[data-disclosure]")?.textContent).toContain("AI agent");
+    expect(hero.querySelector(".hero__disclosure")).toBeNull();
+    expect(hero.querySelector("[data-disclosure]")).toBeNull();
+    expect(npc?.querySelector(".npc-stage__name")?.textContent?.trim()).toBe("Gameia");
+    expect(npc?.querySelector(".npc-stage__hint")?.textContent?.trim()).toBe("Quest: Join Colorado Startups");
+    const dialogDisclosure = npc?.querySelector(".npc-parchment__disclosure")?.textContent ?? "";
+    expect(dialogDisclosure).toContain("Hero Agent");
+    expect(dialogDisclosure).not.toContain("AI agent");
 
     const form = hero.querySelector<HTMLFormElement>("form[data-community-join-form]");
     expect(form).not.toBeNull();
@@ -69,9 +76,7 @@ describe("sunlit panoramic homepage hero", () => {
     }
 
     expect(hero.querySelector("h1")?.textContent?.trim()).toBe("Colorado Startups");
-    expect(hero.querySelector(".lede")?.textContent?.trim()).toBe(
-      "Connect with founders building companies in Colorado. Download the Colympus app and join the Colorado Startups Founders Guild to build with other founders in the state.",
-    );
+    expect(hero.querySelector(".lede")?.textContent?.trim()).toBe("Connect with the startup community in Colorado");
 
     const actions = hero.querySelector(".hero__actions");
     expect(actions).not.toBeNull();
@@ -80,11 +85,11 @@ describe("sunlit panoramic homepage hero", () => {
     expect(gold).toHaveLength(2);
     expect(actions?.contains(gold[0]!)).toBe(true);
     expect(gold[0]?.hasAttribute("data-hero-quest-open")).toBe(true);
-    expect(gold[0]?.textContent?.trim()).toBe("Join Colorado Startups Community");
+    expect(gold[0]?.textContent?.trim()).toBe("Join Colorado Startups");
     expect(form?.contains(gold[1]!)).toBe(true);
 
     const linkTexts = [...hero.querySelectorAll(".hero__actions a")].map((a) => a.textContent?.trim());
-    expect(linkTexts).toEqual(["Join Colorado Startups Community"]);
+    expect(linkTexts).toEqual(["Join Colorado Startups"]);
     expect(hero.textContent).not.toContain("Join the LinkedIn Group");
     expect(hero.querySelector('.hero__actions a[href="/colympus/"]')).toBeNull();
   });

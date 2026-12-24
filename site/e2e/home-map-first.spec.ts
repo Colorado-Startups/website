@@ -40,8 +40,8 @@ test.describe("home at 1280 px", () => {
   test("the full-width map and Region Games scoreboard render cleanly after the hero quest CTA", async ({ page }) => {
     await page.goto("/");
     const map = await box(page, MAP);
-    const cta = await joinBox(page, "Join Colorado Startups Community");
-    expect(cta.y + cta.height, "Join Colorado Startups Community in the first screen").toBeLessThanOrEqual(800);
+    const cta = await joinBox(page, "Join Colorado Startups");
+    expect(cta.y + cta.height, "Join Colorado Startups in the first screen").toBeLessThanOrEqual(800);
     expect(map.width, "map spans full width").toBeGreaterThanOrEqual(1000);
     expect(map.y, "the map follows the hero CTA").toBeGreaterThanOrEqual(cta.y + cta.height);
     const rows = page.locator(ROWS);
@@ -128,7 +128,7 @@ test.describe("home at 375 px", () => {
   test("the map comes right under the hero quest CTA, before Region Games", async ({ page }) => {
     await page.goto("/");
     const map = await box(page, MAP);
-    const cta = await joinBox(page, "Join Colorado Startups Community");
+    const cta = await joinBox(page, "Join Colorado Startups");
     const title = await box(page, "#where");
     expect(map.y, "the map follows the hero CTA").toBeGreaterThanOrEqual(cta.y + cta.height);
     expect(title.y, "only the map's heading between them").toBeGreaterThanOrEqual(cta.y + cta.height);
