@@ -38,7 +38,10 @@ CREATE TABLE IF NOT EXISTS profile_claims (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_profile_claims_unique_target
   ON profile_claims(member_id, directory_type, target_id)
-  WHERE target_id IS NOT NULL;
+  WHERE target_id IS NOT NULL AND status IN ('pending', 'verified', 'disputed');
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profile_claims_one_verified_target
+  ON profile_claims(directory_type, target_id)
+  WHERE target_id IS NOT NULL AND status = 'verified';
 CREATE INDEX IF NOT EXISTS idx_profile_claims_member
   ON profile_claims(member_id);
 CREATE INDEX IF NOT EXISTS idx_profile_claims_lookup
