@@ -1,0 +1,17 @@
+id: prairie-development-corporation
+name: "Prairie Development Corporation"
+website: "https://www.prairiedevelopment.com/"
+hq_city: "Stratton"
+region: elsewhere
+org_type: regional-edd
+focus_areas:
+  - "grants-and-incentives"
+  - "regional-growth"
+  - "site-and-relocation"
+address: "128 Colorado Ave, Stratton, Colorado 80836"
+lat: 39.305689
+lon: -102.605042
+geo_source: "https://www.prairiedevelopment.com/"
+description: "Regional development corporation based in Stratton, Colorado providing business loan funds and economic development across the Central Plains."
+sources:
+  - "https://www.prairiedevelopment.com/"

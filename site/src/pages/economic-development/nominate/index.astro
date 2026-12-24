@@ -1,0 +1,60 @@
+---
+import { ECON_DEV_ORG_TYPES } from "@cs/shared";
+
+import Turnstile from "../../../components/forms/Turnstile.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { COLORADO_COUNTIES } from "../../../lib/leaderboard/counties";
+import { ECON_DEV_NOMINATE_PATH, ECON_DEV_NOMINATION_FIELDS as F } from "../../../lib/leaderboard/econ-dev-nomination";
+import { NOMINATION_PATTERNS } from "../../../lib/leaderboard/org-nomination";
+
+const errors = {
+  invalid: "Some answers need a fix. Check the required fields and number formats, then send the form again.",
+  verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
+  ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
+  delivery: "We could not save your submission, so nothing was sent. Try again later.",
+  unavailable: "Submissions are paused for a moment on our side. Nothing was sent.",
+};
+const thisYear = new Date().getUTCFullYear();
+---
+
+<BaseLayout title="Submit past-year economic development impact" description="Submit verified Colorado capital facilitated and businesses assisted metrics." noindex>
+  <section class="section section--lit"><div class="wrap stack narrow">
+    <h1>Submit past-year economic development impact</h1>
+    <p class="lede">Rolling private submissions are open now. Raw dollar totals, counts, and contacts stay in D1 for verification only.</p>
+    {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
+    <form method="post" action="/api/econ-dev-nominate" class="panel form-grid">
+      <input type="hidden" name="return_to" value={ECON_DEV_NOMINATE_PATH} /><input type="hidden" name="ts" value="" data-load-stamp /><input type="hidden" name="loaded_at" value="" data-loaded-at />
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+      <fieldset><legend>Organization</legend>
+        <div class="field"><label for="ed-name">Organization name</label><input id="ed-name" name={F.orgName} required maxlength="160" /></div>
+        <div class="field"><label for="ed-website">Official website</label><input id="ed-website" name={F.website} type="text" inputmode="url" required pattern={NOMINATION_PATTERNS.website} /></div>
+        <div class="field"><label for="ed-city">Headquarters city</label><input id="ed-city" name={F.hqCity} required maxlength="80" /></div>
+        <div class="field"><label for="ed-county">Headquarters county</label><select id="ed-county" name={F.hqCounty} required><option value="">Choose a Colorado county</option>{COLORADO_COUNTIES.map((c) => <option value={c}>{c}</option>)}</select></div>
+        <div class="field"><label for="ed-type">Organization type</label><select id="ed-type" name={F.orgType} required><option value="">Choose one</option>{ECON_DEV_ORG_TYPES.map((t) => <option value={t}>{t.replaceAll("-", " ")}</option>)}</select></div>
+      </fieldset>
+      <fieldset><legend>Impact metrics (past year)</legend>
+        <div class="field"><label for="ed-base-year">Reporting year</label><input id="ed-base-year" name={F.baseYear} type="number" required min="2000" max={thisYear} step="1" /></div>
+        <div class="field"><label for="ed-capital">Capital and grants facilitated in Colorado ($)</label><input id="ed-capital" name={F.pastYearCapitalFacilitatedUsd} inputmode="decimal" required pattern={NOMINATION_PATTERNS.hours} /></div>
+        <div class="field"><label for="ed-biz">Businesses assisted (optional)</label><input id="ed-biz" name={F.businessesAssistedCount} type="number" min="0" step="1" /></div>
+        <div class="field"><label for="ed-jobs">Jobs created or retained (optional)</label><input id="ed-jobs" name={F.jobsSupportedCount} type="number" min="0" step="1" /></div>
+      </fieldset>
+      <fieldset><legend>Contact and attestations</legend>
+        <div class="field"><label for="ed-contact-name">Your name</label><input id="ed-contact-name" name={F.contactName} required maxlength="120" autocomplete="name" /></div>
+        <div class="field"><label for="ed-contact-email">Your email</label><input id="ed-contact-email" name={F.contactEmail} type="email" required autocomplete="email" /></div>
+        <div class="check"><input id="ed-co-only" name={F.coloradoOnlyAttestation} type="checkbox" required /><label for="ed-co-only">These figures reflect Colorado small businesses and startups only.</label></div>
+        <div class="check"><input id="ed-consent" name={F.consentToPublish} type="checkbox" required /><label for="ed-consent">Colorado Startups may publish verified results as tiers or ranges after review.</label></div>
+        <div class="check"><input id="ed-attest" name={F.attestation} type="checkbox" required /><label for="ed-attest">I am authorized to submit for this organization and these figures are accurate.</label></div>
+      </fieldset>
+      <Turnstile action="econ-dev-nominate" /><button class="btn btn--gold" type="submit">Submit impact figures</button>
+    </form>
+  </div></section>
+</BaseLayout>
+<script>
+  import { showErrorMessage, stampLoadTime } from "../../../components/forms/form-status";
+  stampLoadTime(document);
+  for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
+  showErrorMessage(document, new URLSearchParams(location.search).get("error"));
+</script>
+<style>
+  .narrow { max-width: 48rem; } .form-grid, fieldset { display: grid; gap: var(--s-4); } .form-grid { padding: var(--s-5); } fieldset { border: 0; padding: 0; margin: 0; } legend { font-weight: 800; } .field { display: grid; gap: var(--s-1); } .field input, .field select { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); } .check { display: flex; gap: var(--s-2); align-items: flex-start; } .check input { width: 1.25rem; height: 1.25rem; } .hp { position: absolute; left: -100vw; }
+</style>

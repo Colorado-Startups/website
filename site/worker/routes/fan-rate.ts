@@ -29,6 +29,7 @@ export const KARMA_QUEST_BY_TARGET: Readonly<Record<FanRatingTargetType, QuestId
   investor: "karma_investors",
   sponsor: "karma_sponsors",
   mentor: "karma_mentors",
+  "economic-development": "karma_economic_development",
   contributor: "karma_contributors",
 };
 

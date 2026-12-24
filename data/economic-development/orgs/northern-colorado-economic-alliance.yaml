@@ -1,0 +1,16 @@
+id: northern-colorado-economic-alliance
+name: "Northern Colorado Economic Alliance"
+website: "https://www.northerncolorado.co/"
+hq_city: "Loveland"
+region: fusion-canyon
+org_type: regional-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "1615 Foxtrail Drive, Suite 130, Loveland, Colorado 80538"
+lat: 40.409274
+lon: -105.001863
+geo_source: "https://www.northerncolorado.co/contact-us/"
+description: "Regional economic development alliance promoting business growth, site selection, and primary employer attraction across Larimer and Weld counties in Northern Colorado."
+sources:
+  - "https://www.northerncolorado.co/"

@@ -1,0 +1,16 @@
+id: loveland-economic-development
+name: "Loveland Economic Development"
+website: "https://lovelandeconomicdevelopment.org/"
+hq_city: "Loveland"
+region: fusion-canyon
+org_type: municipal-county-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "500 East 3rd Street, Suite 310, Loveland, Colorado 80537"
+lat: 40.394312
+lon: -105.070544
+geo_source: "https://lovelandeconomicdevelopment.org/"
+description: "City of Loveland economic development office supporting business attraction, retention, expansion, and site selection in Northern Colorado."
+sources:
+  - "https://lovelandeconomicdevelopment.org/"

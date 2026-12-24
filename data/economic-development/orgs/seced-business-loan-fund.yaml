@@ -1,0 +1,17 @@
+id: seced-business-loan-fund
+name: "Southeast Colorado Enterprise Development"
+website: "https://www.seced.net/"
+hq_city: "Lamar"
+region: elsewhere
+org_type: regional-edd
+focus_areas:
+  - "grants-and-incentives"
+  - "regional-growth"
+  - "site-and-relocation"
+address: "112 West Elm Street, Lamar, Colorado 81052"
+lat: 38.0872
+lon: -102.619421
+geo_source: "https://www.seced.net/contact.html"
+description: "Economic development organization and business loan fund in Lamar serving Southeast Colorado counties with microloans and facade financing."
+sources:
+  - "https://www.seced.net/"

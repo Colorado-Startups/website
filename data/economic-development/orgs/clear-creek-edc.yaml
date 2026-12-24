@@ -1,0 +1,17 @@
+id: clear-creek-edc
+name: "Clear Creek Economic Development Corporation"
+website: "https://www.clearcreekedc.org/our-programs"
+hq_city: "Idaho Springs"
+region: photon-mountain
+org_type: regional-edo
+focus_areas:
+  - "grants-and-incentives"
+  - "regional-growth"
+  - "site-and-relocation"
+address: "1443 Colorado Blvd, Suite B, Idaho Springs, Colorado 80452"
+lat: 39.742648
+lon: -105.517417
+geo_source: "https://www.clearcreekedc.org/our-programs"
+description: "Economic development corporation with an office in Idaho Springs, Colorado offering regional business loan and grant programs for Clear Creek and Gilpin counties."
+sources:
+  - "https://www.clearcreekedc.org/our-programs"

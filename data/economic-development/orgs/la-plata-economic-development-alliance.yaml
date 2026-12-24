@@ -1,0 +1,17 @@
+id: la-plata-economic-development-alliance
+name: "La Plata Economic Development Alliance"
+website: "https://yeslpc.com/"
+hq_city: "Durango"
+region: therma-caldera
+org_type: regional-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+  - "workforce-talent"
+address: "2301 Main Ave, Durango, Colorado 81301"
+lat: 37.288513
+lon: -107.875812
+geo_source: "https://yeslpc.com/contact-us/"
+description: "Public-private economic development organization supporting business relocation, expansion, and workforce growth across Durango and La Plata County."
+sources:
+  - "https://yeslpc.com/"

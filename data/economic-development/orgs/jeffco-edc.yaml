@@ -1,0 +1,16 @@
+id: jeffco-edc
+name: "Jeffco Economic Development Corporation and Chamber of Commerce"
+website: "https://jeffcoedc.org/"
+hq_city: "Lakewood"
+region: photon-mountain
+org_type: chamber-edc
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "1667 Cole Blvd, Suite 400, Lakewood, Colorado 80401"
+lat: 39.740005
+lon: -105.153943
+geo_source: "https://jeffcoedc.org/"
+description: "Combined economic development corporation and chamber of commerce supporting industry clusters, business retention, and expansion across Jefferson County."
+sources:
+  - "https://jeffcoedc.org/"

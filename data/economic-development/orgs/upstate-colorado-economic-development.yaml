@@ -1,0 +1,16 @@
+id: upstate-colorado-economic-development
+name: "Upstate Colorado Economic Development"
+website: "https://upstatecolorado.org/"
+hq_city: "Greeley"
+region: fusion-canyon
+org_type: regional-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "822 7th Street, Suite 550, Greeley, Colorado 80631"
+lat: 40.425785
+lon: -104.691249
+geo_source: "https://upstatecolorado.org/contact/"
+description: "Public-private economic development corporation serving Greeley and Weld County with site selection, primary employer retention, and expansion support."
+sources:
+  - "https://upstatecolorado.org/"

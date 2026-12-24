@@ -1,0 +1,16 @@
+id: central-mountain-sbdc
+name: "Central Mountain SBDC"
+website: "https://sbdc.colorado.gov/centralmountain"
+hq_city: "Salida"
+region: therma-caldera
+org_type: sbdc-office
+focus_areas:
+  - "business-advising"
+  - "capital-readiness"
+address: "123 G Street, Suite 107, Salida, Colorado 81201"
+lat: 38.53622
+lon: -105.993474
+geo_source: "https://sbdc.colorado.gov/center-locations"
+description: "Regional Colorado Small Business Development Center hosted by Chaffee County serving Chaffee, Lake, and Park counties with confidential business advising and training."
+sources:
+  - "https://sbdc.colorado.gov/centralmountain"

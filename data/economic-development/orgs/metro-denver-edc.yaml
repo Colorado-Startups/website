@@ -1,0 +1,16 @@
+id: metro-denver-edc
+name: "Metro Denver EDC"
+website: "https://www.metrodenver.org/"
+hq_city: "Denver"
+region: photon-mountain
+org_type: regional-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "1445 Market Street, Ste. 400, Denver, Colorado 80202"
+lat: 39.748457
+lon: -105.000203
+geo_source: "https://www.metrodenver.org/about/staff/"
+description: "Regional economic development organization representing cities, counties, and private partners across the Denver metro region on site selection, industry clusters, and expansion."
+sources:
+  - "https://www.metrodenver.org/"

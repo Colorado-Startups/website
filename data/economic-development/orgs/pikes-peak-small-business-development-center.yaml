@@ -1,0 +1,16 @@
+id: pikes-peak-small-business-development-center
+name: "Pikes Peak Small Business Development Center"
+website: "https://sbdc.colorado.gov/pikespeak"
+hq_city: "Colorado Springs"
+region: space-peak
+org_type: sbdc-office
+focus_areas:
+  - "business-advising"
+  - "capital-readiness"
+address: "559 East Pikes Peak Avenue, Suite 101, Colorado Springs, Colorado 80903"
+lat: 38.833389
+lon: -104.813845
+geo_source: "https://sbdc.colorado.gov/pikespeak"
+description: "Program for idea validation, team formation and company formation in Colorado Springs. Listed in the Ecosystem Canvas for founders at the launch stage."
+sources:
+  - "https://sbdc.colorado.gov/pikespeak"

@@ -1,0 +1,13 @@
+id: colorado-rural-jump-start-program
+name: "Colorado Rural Jump-Start Program"
+website: "https://oedit.colorado.gov/rural-jump-start-program"
+hq_city: "Statewide"
+region: elsewhere
+org_type: state-agency-program
+focus_areas:
+  - "grants-and-incentives"
+  - "rural-development"
+  - "statewide-programs"
+description: "Tax relief and grant program from the Colorado Office of Economic Development and International Trade helping economically distressed rural Colorado communities attract and launch new businesses."
+sources:
+  - "https://oedit.colorado.gov/rural-jump-start-program"

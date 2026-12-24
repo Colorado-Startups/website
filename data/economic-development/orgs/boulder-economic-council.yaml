@@ -1,0 +1,16 @@
+id: boulder-economic-council
+name: "Boulder Economic Council"
+website: "https://bouldereconomiccouncil.org/"
+hq_city: "Boulder"
+region: photon-mountain
+org_type: regional-edo
+focus_areas:
+  - "regional-growth"
+  - "site-and-relocation"
+address: "2440 Pearl St., Boulder, Colorado 80302"
+lat: 40.02113
+lon: -105.263885
+geo_source: "https://bouldereconomiccouncil.org/"
+description: "Economic development arm of the Boulder Chamber producing market profiles, innovation reports, and business growth support for Boulder and Boulder County."
+sources:
+  - "https://bouldereconomiccouncil.org/"
