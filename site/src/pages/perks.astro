@@ -113,8 +113,17 @@ const jsonLd = {
   };
   const syncUrl = () => {
     const url = new URL(window.location.href);
-    if (view === "all") url.searchParams.delete("view");
-    else url.searchParams.set("view", view);
+    if (view === "all") {
+      url.searchParams.delete("view");
+    } else {
+      url.searchParams.set("view", view);
+      if (url.hash.startsWith("#p-")) {
+        const target = document.getElementById(url.hash.slice(1));
+        if (target?.classList.contains("perk-card") && target.dataset.view !== view) {
+          url.hash = "";
+        }
+      }
+    }
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   };
   const countLabel = (shown: number): string => {
