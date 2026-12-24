@@ -13,12 +13,14 @@ nearby: [Sheridan, Commerce City]
 art: brand/genome-basin
 # Hotspots on brand/genome-basin (dist/regions/genome-basin.jpg, paired with
 # dist/clips/region-genome-basin.{webm,mp4} in brand v5.9.0). x and y are
-# the painting from its top left, spaced at least 12 points apart and clear of
-# the outer 6 percent. No place hotspot until a source shows the landmark is
-# not a place that matters to the Ute or other tribes.
+# percent of the painting from its top left. Each sits on a painted feature:
+# the healers tending the glowing garden bed, the sunlit prairie meadow, the
+# curved glass greenhouses, and the dawn unicorn with its spiral horn. No place
+# hotspot until a source shows the landmark is not a place that matters to the
+# Ute or other tribes.
 hotspots:
-  - { x: 20, y: 40, kind: companies, label: Who builds here }
-  - { x: 50, y: 72, kind: event, label: Next event }
-  - { x: 80, y: 45, kind: resources, label: Where to get help }
-  - { x: 52, y: 26, kind: seat, label: The organizer seat }
+  - { x: 77, y: 68, kind: companies, label: Who builds here }
+  - { x: 53, y: 73, kind: event, label: Next event }
+  - { x: 86, y: 46, kind: resources, label: Where to get help }
+  - { x: 31, y: 49, kind: seat, label: The organizer seat }
 order: 4

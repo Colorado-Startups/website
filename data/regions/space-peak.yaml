@@ -17,18 +17,14 @@ nearby: [Security-Widefield, Manitou Springs, Monument, Woodland Park, Cascade, 
 art: brand/space-peak
 # Hotspots on brand/space-peak (dist/regions/space-peak.jpg, paired with
 # dist/clips/region-space-peak.{webm,mp4} in brand v5.9.0). x and y are percent
-# the painting from its top left. Each sits on a painted feature: the lit
-# balcony of the middle tower, the lit door of the right tower, the left
-# spire's lit window, and the middle tower's lookout. W3b checked each by eye
-# on the 1440 px painting and on the clip's first, middle and last frames. The
-# lookout point moved down from the bare peak to the top of the tower wall,
-# since y 15 sat in the strip a 21:9 desktop crop hides, and the clip draws
-# the tower a little larger than the still. The
-# left spire point moved onto its lit window. No place hotspot: Pikes Peak is
-# Tava, sacred to the Ute, and never decoration; its note is the owner's call.
+# of the painting from its top left. Each sits on a painted feature: the left
+# flying machine, the dwarves around the brass telescope on the stone platform,
+# the lower flying machine in the center, and the right flying machine. No
+# place hotspot: Pikes Peak is Tava, sacred to the Ute, and never decoration;
+# its note is the owner's call.
 hotspots:
-  - { x: 39, y: 49, kind: companies, label: Who builds here }
-  - { x: 61, y: 74, kind: event, label: Next event }
-  - { x: 12, y: 48, kind: resources, label: Where to get help }
-  - { x: 36, y: 29, kind: seat, label: The organizer seat }
+  - { x: 27, y: 26, kind: companies, label: Who builds here }
+  - { x: 51, y: 79, kind: event, label: Next event }
+  - { x: 56, y: 49, kind: resources, label: Where to get help }
+  - { x: 68, y: 27, kind: seat, label: The organizer seat }
 order: 2
