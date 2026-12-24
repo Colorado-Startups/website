@@ -3,9 +3,9 @@
 // quest completions save locally in localStorage and sync idempotently to
 // /api/quests/complete when signed in. Zero third-party imports.
 import {
+  persistGuestQuest,
   readGuestQuests,
   removeGuestQuests,
-  saveGuestQuest,
   syncGuestQuestsToAccount,
 } from "../../lib/community/guest-quests";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
@@ -117,15 +117,17 @@ export async function initHomeQuestBands(
         if (btn.disabled) return;
         const loggedIn = hasLoggedInCookie(deps.cookie);
 
-        if (!loggedIn) {
-          saveGuestQuest(questId, deps.storage);
-          applyBandState(band, "saved-local");
-          return;
-        }
-
-        if (!fetchFn) {
-          saveGuestQuest(questId, deps.storage);
-          applyBandState(band, "saved-local");
+        if (!loggedIn || !fetchFn) {
+          const saved = persistGuestQuest(questId, deps.storage);
+          if (saved.persisted) {
+            applyBandState(band, "saved-local");
+          } else {
+            applyBandState(
+              band,
+              "pending",
+              "Browser storage is unavailable, so this quest was not saved on this device.",
+            );
+          }
           return;
         }
 
@@ -161,8 +163,16 @@ export async function initHomeQuestBands(
 
         if (res.status === 401) {
           if (deps.cookie === undefined) clearLoggedInCookie();
-          saveGuestQuest(questId, deps.storage);
-          applyBandState(band, "saved-local", "Session expired. Saved on this device; sign in to sync.");
+          const saved = persistGuestQuest(questId, deps.storage);
+          if (saved.persisted) {
+            applyBandState(band, "saved-local", "Session expired. Saved on this device; sign in to sync.");
+          } else {
+            applyBandState(
+              band,
+              "pending",
+              "Session expired and browser storage is unavailable, so this quest was not saved.",
+            );
+          }
           return;
         }
 

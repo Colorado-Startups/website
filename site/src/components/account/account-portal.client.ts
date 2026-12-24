@@ -647,7 +647,7 @@ export function initAccountPortal(): void {
     if (shell) shell.hidden = false;
     updateHeaderSummary(member);
     applyProfileUi(member);
-    await syncGuestQuestsToAccount({ ignoreCookieHint: true });
+    await syncGuestQuestsToAccount({ email: member.email, ignoreCookieHint: true });
     await hydrateAllTabs();
   };
 

@@ -14,7 +14,7 @@
 // instanceof narrowing so `astro check` stays clean alongside
 // @cloudflare/workers-types global Element declarations.
 
-import { readGuestQuests } from "../../lib/community/guest-quests";
+import { bindGuestQuestsToEmail, readGuestQuests } from "../../lib/community/guest-quests";
 import {
   COMMUNITY_URL_MAX,
   normalizeLinkedInUrl,
@@ -502,6 +502,9 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         });
 
         if (res.ok) {
+          if (guestQuests.length > 0) {
+            await bindGuestQuestsToEmail(raw("email"), guestQuests);
+          }
           form.hidden = true;
           if (successPanel) {
             successPanel.hidden = false;

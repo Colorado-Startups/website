@@ -193,7 +193,7 @@ export function initLoginPage(): void {
         { email, password, mode: "password" },
         statusEl instanceof HTMLElement ? statusEl : null,
         async () => {
-          await syncGuestQuestsToAccount({ ignoreCookieHint: true });
+          await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           window.location.assign("/account/");
         },
         "Signing in...",
@@ -281,7 +281,7 @@ export function initLoginPage(): void {
         },
         statusEl instanceof HTMLElement ? statusEl : null,
         async () => {
-          await syncGuestQuestsToAccount({ ignoreCookieHint: true });
+          await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           window.location.assign("/account/");
         },
         "Creating account...",

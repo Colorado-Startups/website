@@ -5,9 +5,12 @@ import { initCharacterNpcs } from "../../../src/components/colympus/npc-stage.cl
 import { initQuestGivers } from "../../../src/components/colympus/quest-giver.client";
 import { initHomeQuestBands } from "../../../src/components/home/home-quest-band.client";
 import {
+  bindGuestQuestsToEmail,
   clearGuestQuests,
+  GUEST_BOUND_QUESTS_STORAGE_KEY,
   GUEST_QUESTS_STORAGE_KEY,
   GUEST_SYNCABLE_QUEST_IDS,
+  persistGuestQuest,
   readGuestQuests,
   saveGuestQuest,
   syncGuestQuestsToAccount,
@@ -150,6 +153,62 @@ describe("guest-quests localStorage helper and syncGuestQuestsToAccount", () => 
     expect(res500).toEqual({ synced: ["explore_resources"], failed: ["explore_perks"] });
     expect(readGuestQuests(store500)).toEqual(["explore_perks"]);
   });
+
+  it("binds submitted guest quests to email SHA-256 hash so another account never replays them", async () => {
+    const store = makeMemoryStorage();
+    saveGuestQuest("explore_perks", store);
+    saveGuestQuest("join_linkedin_group", store);
+
+    const bound = await bindGuestQuestsToEmail("Sam@Example.org", ["explore_perks", "join_linkedin_group"], store);
+    expect(bound).toBe(true);
+    expect(readGuestQuests(store)).toEqual([]);
+    const rawBound = store.getItem(GUEST_BOUND_QUESTS_STORAGE_KEY) ?? "";
+    expect(rawBound).not.toContain("sam@example.org");
+    expect(rawBound).not.toContain("Sam@Example.org");
+
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    // Different user signs in -> 0 network calls, Sam's quests untouched.
+    const alexRes = await syncGuestQuestsToAccount({
+      storage: store,
+      email: "alex@example.org",
+      ignoreCookieHint: true,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    expect(alexRes).toEqual({ synced: [], failed: [] });
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    // Unspecified email -> 0 network calls, Sam's quests untouched.
+    const anonEmailRes = await syncGuestQuestsToAccount({
+      storage: store,
+      ignoreCookieHint: true,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    expect(anonEmailRes).toEqual({ synced: [], failed: [] });
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    // Sam signs in -> both quests sync and bound storage is cleared.
+    const samRes = await syncGuestQuestsToAccount({
+      storage: store,
+      email: "sam@example.org",
+      ignoreCookieHint: true,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    expect(samRes).toEqual({ synced: ["explore_perks", "join_linkedin_group"], failed: [] });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(store.getItem(GUEST_BOUND_QUESTS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("reports persisted: false when localStorage is blocked or throws", () => {
+    const throwingStore: Storage = {
+      ...makeMemoryStorage(),
+      setItem() {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    expect(persistGuestQuest("explore_perks", null)).toEqual({ quests: ["explore_perks"], persisted: false });
+    expect(persistGuestQuest("explore_perks", throwingStore)).toEqual({ quests: ["explore_perks"], persisted: false });
+    expect(persistGuestQuest("invalid_id", makeMemoryStorage()).persisted).toBe(false);
+  });
 });
 
 describe("initHomeQuestBands", () => {
@@ -242,6 +301,47 @@ describe("initHomeQuestBands", () => {
     expect(doc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
 
     cleanup();
+  });
+
+  it("keeps band pending and button enabled when browser storage is blocked on guest click or 401 fallback", async () => {
+    const blockedStore: Storage = {
+      ...makeMemoryStorage(),
+      setItem() {
+        throw new Error("SecurityError");
+      },
+    };
+
+    const guestDoc = makeBandsDom();
+    const guestCleanup = await initHomeQuestBands(guestDoc, {
+      cookie: "",
+      storage: blockedStore,
+      fetchImpl: vi.fn() as typeof fetch,
+    });
+    const eventsBtn = guestDoc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_events"]')!;
+    eventsBtn.click();
+    await Promise.resolve();
+    expect(guestDoc.querySelector('[data-home-quest-band="explore_events"]')?.getAttribute("data-quest-state")).toBe("pending");
+    expect(guestDoc.querySelector('[data-home-quest-status="explore_events"]')?.textContent).toBe("Pending");
+    expect(eventsBtn.disabled).toBe(false);
+    expect(guestDoc.querySelector('[data-home-quest-note="explore_events"]')?.textContent).toContain("not saved");
+    guestCleanup();
+
+    const expiredDoc = makeBandsDom();
+    const expiredCleanup = await initHomeQuestBands(expiredDoc, {
+      cookie: "cs_logged_in=1",
+      storage: blockedStore,
+      fetchImpl: (async (url: string) =>
+        url === "/api/quests/list"
+          ? new Response(JSON.stringify({ quests: [] }), { status: 200 })
+          : new Response("{}", { status: 401 })) as typeof fetch,
+    });
+    const perksBtn = expiredDoc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_perks"]')!;
+    perksBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(expiredDoc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("pending");
+    expect(perksBtn.disabled).toBe(false);
+    expect(expiredDoc.querySelector('[data-home-quest-note="explore_perks"]')?.textContent).toContain("not saved");
+    expiredCleanup();
   });
 });
 
