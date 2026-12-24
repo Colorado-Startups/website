@@ -1,6 +1,6 @@
 // /gameia-app/: the facts the Gameia App page shows, and its store sale switch.
 //
-// Gameia is the free, open-source 3D game-forge AI agent studio (Colorado-Startups/gameia).
+// Gameia is the free, open-source 3D game-forge Hero Agent studio (Colorado-Startups/gameia).
 // Gameia App is the desktop store app for Mac and Windows (unlock inside Colympus
 // on Mac App Store and Microsoft Store). Zero Stripe checkout and zero Flathub.
 import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
@@ -69,7 +69,7 @@ export const GAMEIA_WIKI = `${GAMEIA_REPO}/wiki`;
 /** Gameia's entry from the brand release, word for word (lib/agents/agents.ts). */
 export function gameiaAgent() {
   const gameia = PROJECT_AGENTS.find((a) => a.repoUrl === GAMEIA_REPO);
-  if (!gameia) throw new Error(`/gameia-app/: no AI agent project with repo ${GAMEIA_REPO} (lib/agents/agents.ts)`);
+  if (!gameia) throw new Error(`/gameia-app/: no Hero Agent with repo ${GAMEIA_REPO} (lib/agents/agents.ts)`);
   return gameia;
 }
 

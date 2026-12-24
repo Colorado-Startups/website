@@ -1,7 +1,7 @@
 ---
-// /agents/ (step A6a): Colorado Startups' AI agents in two groups. "On this
+// /agents/ (step A6a): Colorado Startups' Hero Agents in two groups. "On this
 // site" holds the keepers, which run here; "In your own AI tool" holds the
-// open-source AI agent projects the brand flags for this page. Few words, and
+// open-source Hero Agents the brand flags for this page. Few words, and
 // the words lead (Paul, 2026-11-16: "they're supposed to be getting info").
 // Each card shows a small picture beside the name, then what the agent does,
 // how to use it, and its disclosure, word for word from its source, as the
@@ -18,16 +18,16 @@ import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
 ---
 
 <BaseLayout
-  title="AI agents"
-  description="Colorado Startups' AI agents: the keepers that run on this site, and the open-source AI agent projects you run in your own AI tool, each with its disclosure."
+  title="Hero Agents"
+  description="Colorado Startups' Hero Agents: the keepers that run on this site, and the open-source Hero Agents you run in your own AI tool, each with its disclosure."
   ogImage="agents"
 >
   <section class="section section--band agents-head" aria-labelledby="agents-title">
     <div class="wrap stack">
-      <h1 id="agents-title">AI agents</h1>
+      <h1 id="agents-title">Hero Agents</h1>
       <p class="lede">
-        Colorado Startups runs AI agents on this site and shares open-source ones for your own AI tool. Each one says it
-        is an AI agent.
+        Colorado Startups runs Hero Agents on this site and shares open-source ones for your own AI tool. Each one says
+        it is a Hero Agent powered by AI.
       </p>
     </div>
   </section>
@@ -70,7 +70,7 @@ import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
               ["Mentorus", "mentorus", "https://github.com/Colorado-Startups/mentor-leaderboard", "https://github.com/orgs/Colorado-Startups/projects/44"],
             ].map(([name, id, repo, board]) => (
               <tr>
-                <th scope="row">{name}<span class="keeper-disclosure">{name} is an AI agent run by Colorado Startups.</span></th>
+                <th scope="row">{name}<span class="keeper-disclosure">{name} is a Hero Agent run by Colorado Startups.</span></th>
                 <td><code>https://coloradostartups.org/mcp/{id}</code></td>
                 <td><a href={`/connect/#${id}`}>Connect {name}</a></td>
                 <td><a href={repo}>GitHub</a> · <a href={board}>Project board</a></td>
@@ -115,7 +115,7 @@ import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
         }
       </ul>
       <p class="btn-row">
-        <Button variant="primary" href="/colympus/">Meet all 10 Colympus AI teammates in one desktop app</Button>
+        <Button variant="primary" href="/colympus/">Meet all 10 Colympus Hero Agents in one desktop app</Button>
       </p>
     </div>
   </section>

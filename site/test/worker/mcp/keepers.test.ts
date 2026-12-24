@@ -62,13 +62,13 @@ const KEEPERS = {
 
 describe("/mcp/<keeper>", () => {
   for (const [keeper, spec] of Object.entries(KEEPERS)) {
-    it(`${keeper} initializes with its name, title and AI agent disclosure`, async () => {
+    it(`${keeper} initializes with its name, title and Hero Agent disclosure`, async () => {
       const res = await post(`/mcp/${keeper}`, "initialize", INIT);
       expect(res.status).toBe(200);
       const body = await rpcBody(res);
       expect(body.result.serverInfo.name).toBe(keeper);
       expect(body.result.serverInfo.title).toBe(`${spec.title} by Colorado Startups`);
-      expect(body.result.instructions).toContain(`${spec.title} is an AI agent run by Colorado Startups.`);
+      expect(body.result.instructions).toContain(`${spec.title} is an AI-powered Hero Agent run by Colorado Startups.`);
       expect(body.result.instructions).toContain("read-only");
     });
 
@@ -265,7 +265,7 @@ describe("/mcp/<keeper>", () => {
     ] as const) {
       const init = await rpcBody(await post(endpoint, "initialize", INIT));
       expect(init.result.serverInfo.name).toBe(expectedName);
-      expect(init.result.instructions).toContain("AI agent run by Colorado Startups");
+      expect(init.result.instructions).toContain("AI-powered Hero Agent run by Colorado Startups");
     }
   });
 
@@ -274,7 +274,7 @@ describe("/mcp/<keeper>", () => {
     expect(init.result.serverInfo.name).toBe("leaderbeard");
     expect(init.result.serverInfo.title).toBe("Leaderbeard by Colorado Startups");
     expect(init.result.serverInfo.version).toBe("1.0.1");
-    expect(init.result.instructions).toContain("Leaderbeard is an AI agent run by Colorado Startups.");
+    expect(init.result.instructions).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.");
 
     const listed = await rpcBody(await post("/mcp/leaderbeard", "tools/list"));
     expect(listed.result.tools.map((t: { name: string }) => t.name).sort()).toEqual([

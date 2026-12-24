@@ -1,7 +1,7 @@
 // The five named keeper MCP servers. Each is keyless, read-only and stateless,
 // serves only its own five tools, and reads the same open-data files as the
 // umbrella /mcp server. Each instruction string carries the required disclosure
-// that the keeper is an AI agent run by Colorado Startups.
+// that the keeper is a Hero Agent run by Colorado Startups.
 import {
   BAYESIAN_MIN_RATINGS,
   CHECK_SIZES,
@@ -250,7 +250,7 @@ function serverFor(id: string, instructions: string): McpServer {
 
 function disclosure(name: string, scope: string): string {
   return [
-    `${name} is an AI agent run by Colorado Startups.`,
+    `${name} is an AI-powered Hero Agent run by Colorado Startups.`,
     `This server is read-only, needs no key, and answers only from Colorado Startups open data about ${scope}.`,
     "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, and tell people to check each organization's own site because listings change.",
   ].join(" ");
@@ -1053,7 +1053,7 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 }
 
 const LEADERBEARD_INSTRUCTIONS = [
-  "Leaderbeard is an AI agent run by Colorado Startups.",
+  "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
   "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, Community Sponsor, Mentor, and Open-Source Contributor directories, Proof ($ / #) standings, and Bayesian World Impact Karma.",
   "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");

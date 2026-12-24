@@ -10,7 +10,7 @@ Colorado Startups, Ltd. runs `coloradostartups.org` and our companion regional w
 ## The short version
 
 - Our public datasets and open-source code are free to use under their published licenses.
-- Our AI keepers are AI agents whose answers can be incomplete or wrong; verify important decisions yourself.
+- Our Hero Agents (keepers) are powered by AI and their answers can be incomplete or wrong; verify important decisions yourself.
 - Participation in our community spaces follows our [Code of Conduct](/code-of-conduct/) and [Privacy Policy](/privacy/).
 - Everything is provided as-is without warranties, to the extent allowed by Colorado law.
 
@@ -28,7 +28,7 @@ These public licenses do not grant rights to Colorado Startups trademarks, wordm
 
 ## AI connectors and keepers
 
-Our keepers (including Resourcus, Leaderbeard, Venturus, Sponsorus, Calendriel, Guildalf, Webseidon, Perkules, Legallas, Assistwen, and Linken) are AI agents run by Colorado Startups. Keepers can make mistakes, and people review their work.
+Our keepers (including Resourcus, Leaderbeard, Venturus, Sponsorus, Calendriel, Guildalf, Webseidon, Perkules, Legallas, Assistwen, and Linken) are Hero Agents powered by AI and run by Colorado Startups. Keepers can make mistakes, and people review their work.
 
 Responses from `/ask/`, `/mcp`, and keeper tools are for informational purposes only and are not legal, tax, financial, or investment advice. Do not use automated tools to bypass rate limits or scrape private data.
 

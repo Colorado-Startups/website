@@ -1,7 +1,7 @@
 // The sources /agents/ copies from, read straight off disk so the tests never
 // trust lib/agents/agents.ts to read them: data/team/dwarves.yaml for the
 // keepers, and the pulled data/brand/brand.json `characters` for the
-// open-source AI agent projects. test/unit/agents/ and test/dom/agents.test.ts
+// open-source Hero Agents. test/unit/agents/ and test/dom/agents.test.ts
 // share these, and disclosureProblems() below, so both hold the page to the
 // same sources.
 import { readFileSync } from "node:fs";

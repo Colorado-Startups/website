@@ -1,7 +1,7 @@
 // One definition of the llms.txt keeper check (hard constraint 10), with two
 // call sites: test/unit/l29/keeper-disclosure.test.ts reads site/public/llms.txt
 // and runs the self-test, and test/dom/l13/info-pages.test.ts reads the built
-// dist/llms.txt. Every sentence that names a keeper must say "AI agent".
+// dist/llms.txt. Every sentence that names a keeper must say "Hero Agent".
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,11 +26,11 @@ export function sentences(text: string): string[] {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * The sentences that name a keeper but do not say "AI agent". An empty list
+ * The sentences that name a keeper but do not say "Hero Agent". An empty list
  * means every mention is disclosed. Pure: no file access, so the real file
  * and the self-test samples run through the same code.
  */
 export function undisclosedKeeperSentences(text: string, keepers: readonly string[]): string[] {
   const names = keepers.map((k) => new RegExp(`\\b${escapeRe(k)}\\b`));
-  return sentences(text).filter((s) => names.some((re) => re.test(s)) && !s.includes("AI agent"));
+  return sentences(text).filter((s) => names.some((re) => re.test(s)) && !s.includes("Hero Agent"));
 }

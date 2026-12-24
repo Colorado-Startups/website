@@ -105,7 +105,7 @@ describe("/linken-app/", () => {
     expect(approval?.querySelector("svg[role='img']")).not.toBeNull();
     const img = approval?.querySelector("img");
     expect(img?.getAttribute("src")).toBe("/art/avatars/linken.png");
-    expect(img?.getAttribute("alt")).toContain("AI agent");
+    expect(img?.getAttribute("alt")).toContain("Hero Agent");
     expect(text(approval)).toContain("Publish");
     expect(text(approval)).toContain("Cancel");
   });

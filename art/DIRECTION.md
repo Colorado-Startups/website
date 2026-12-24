@@ -12,7 +12,7 @@ flowchart LR
 
 | Rule | Enforced by | Status, 2026-11-14 |
 | --- | --- | --- |
-| Every keeper (Guildalf, internal slug: `communitas`; Resourcus, Publicus, Ascendus, Venturus, Sponsorus, Mentorus, Eventus, Perkus) is disclosed as an AI agent wherever it appears, in words or a picture. | The surfaces in [`ai-disclosure.md`](../.claude/rules/ai-disclosure.md); PR review. | In force |
+| Every keeper (Guildalf, internal slug: `communitas`; Resourcus, Publicus, Ascendus, Venturus, Sponsorus, Mentorus, Eventus, Perkus) is disclosed as a Hero Agent powered by AI wherever it appears, in words or a picture. | The surfaces in [`ai-disclosure.md`](../.claude/rules/ai-disclosure.md); PR review. | In force |
 | Image credits and the AI-made label live in each image's metadata, plus a `/credits/` page. | Brand writes the metadata ([decision 45](https://github.com/Colorado-Startups/brand/blob/main/decisions.md)); the site's [duties](licenses/duties.md). | No `/credits/` page on `main` at `2879a77` |
 | Art comes only from brand releases, pinned in `brand.lock.json`. | `npm run brand:check` (`scripts/brand/pull.mjs --check`) in `check:push` ([brand decision 10](https://github.com/Colorado-Startups/brand/blob/main/decisions.md)). | Live |
 | Canonical avatars (`site/public/art/avatars/*.png`) match `Colorado-Startups/character-kit/avatars/*-512.png` byte-for-byte. | `avatars/manifest.json` SHA-256 verification (Brand decision 141). | Live |

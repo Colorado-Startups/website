@@ -7,7 +7,7 @@ interface Keeper {
   id: "communitas";
   name: string;
   title: string;
-  /** dwarves.yaml's own disclosure line: "Communitas is an AI agent run by Colorado Startups. ..." */
+  /** dwarves.yaml's own disclosure line: "Guildalf is a Hero Agent run by Colorado Startups. ..." */
   disclosure: string;
 }
 

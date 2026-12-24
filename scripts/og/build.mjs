@@ -3,7 +3,7 @@
 // composition: the art covers the card, a State-red rule sits near the top left,
 // and the card's name sits under it in white Aileron. Nothing else: brand cards
 // show only their name (brand decision 46). A card whose art shows a keeper adds
-// its AI-agent caption under the name (.claude/rules/ai-disclosure.md).
+// its Hero Agent caption under the name (.claude/rules/ai-disclosure.md).
 //
 //   node scripts/og/build.mjs                  every card in art/og/cards.txt
 //   node scripts/og/build.mjs --only home,team  some cards
@@ -24,7 +24,7 @@
 // and carry their art's XMP, so the AI-made label survives (brand decision 46).
 // BaseLayout.astro links /og/<id>.jpg.
 // Exit codes: 0 built, 1 a card is over the size goal or a keeper card's text
-// lost its AI-agent disclosure, 2 usage error, 3 could not build (a font,
+// lost its Hero Agent disclosure, 2 usage error, 3 could not build (a font,
 // package or input is missing).
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -169,7 +169,7 @@ async function background(card) {
 }
 
 // The text layer as SVG, plus the lines it renders (for the disclosure check).
-// `caption` is the AI-agent line for a picture with keepers. A soft navy fade
+// `caption` is the Hero Agent line for a picture with keepers. A soft navy fade
 // from the top left keeps the white name readable on any wide art; a portrait
 // card's ground is already the State Blue, so it needs none.
 function overlay(card, font, portraitLeft, caption) {
@@ -177,9 +177,12 @@ function overlay(card, font, portraitLeft, caption) {
   const T = CARD_TEXT;
   const maxWidth = (portraitLeft ?? CARD.width) - left - 48;
   const titleLines = wrapText(card.title, maxWidth, measure(font, T.title), 2);
-  const at = textLayout(titleLines.length, Boolean(caption));
+  const captionLines = caption ? wrapText(caption, maxWidth, measure(font, T.small), 2) : [];
+  const at = textLayout(titleLines.length, captionLines.length > 0);
   const title = titleLines.map((line, i) => textPath(font, line, T.title, left, at.title[i])).join("");
-  const note = caption ? textPath(font, caption, T.small, left, at.caption) : "";
+  const note = captionLines
+    .map((line, i) => textPath(font, line, T.small, left, at.caption + i * Math.round(T.small * 1.35)))
+    .join("");
   // The fade is an ellipse centered on the text block, so every glyph sits on
   // a navy veil that keeps white text legible on bright sky (nothing darker than navy, #147).
   const fade =
@@ -195,7 +198,7 @@ function overlay(card, font, portraitLeft, caption) {
   ${textEl(font, title, T.title, BRAND.white)}
   ${note ? textEl(font, note, T.small, BRAND.white) : ""}
 </svg>`;
-  return { svg, lines: [...titleLines, ...(caption ? [caption] : [])] };
+  return { svg, lines: [...titleLines, ...captionLines] };
 }
 
 async function buildCard(card, font) {

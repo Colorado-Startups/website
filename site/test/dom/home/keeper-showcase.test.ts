@@ -19,7 +19,7 @@ const EXPECTED_SCENES: Record<string, string> = {
 };
 
 describe("Animated Rive keeper showcase on home", () => {
-  it("renders all 3 keeper cards with lazy Rive overlays, small Portrait fallbacks, and AI agent disclosures", () => {
+  it("renders all 3 keeper cards with lazy Rive overlays, small Portrait fallbacks, and Hero Agent disclosures", () => {
     expect(keepersBand).not.toBeNull();
     const cards = [...keepersBand.querySelectorAll<HTMLElement>("[data-keeper-card]")];
     expect(cards.map((c) => c.dataset.keeperCard)).toEqual(["communitas", "resourcus", "publicus"]);
@@ -36,15 +36,15 @@ describe("Animated Rive keeper showcase on home", () => {
       const portrait = card.querySelector<HTMLElement>(`[data-portrait="${id}"].portrait--small`);
       expect(portrait, id).not.toBeNull();
       const img = portrait?.querySelector("img");
-      expect(img?.getAttribute("alt"), id).toContain("AI agent");
+      expect(img?.getAttribute("alt"), id).toContain("Hero Agent");
       expect(img?.getAttribute("loading"), id).toBe("lazy");
-      expect(text(card.querySelector(".keeper-card__badge")), id).toBe("AI agent");
+      expect(text(card.querySelector(".keeper-card__badge")), id).toBe("Hero Agent");
       const greetBtn = card.querySelector<HTMLButtonElement>(`[data-keeper-greet="${id}"]`);
       expect(greetBtn, id).not.toBeNull();
       expect(greetBtn?.hidden, `${id} greet hidden until JS runs`).toBe(true);
     }
 
-    expect(text(keepersBand.querySelector(".keeper-strip__disclosure"))).toContain("are AI agents.");
+    expect(text(keepersBand.querySelector(".keeper-strip__disclosure"))).toContain("are Hero Agents powered by AI.");
     const links = [...keepersBand.querySelectorAll("[data-keeper-strip] a")].map((a) => a.getAttribute("href"));
     expect(links).toEqual(["/team/", "/agents/", "/colympus/", "/contribute/"]);
   });
@@ -59,7 +59,7 @@ describe("Animated Rive keeper showcase on home", () => {
     const img = npc.querySelector("img.npc-stage__fallback");
     expect(img?.getAttribute("loading")).toBe("lazy");
     expect(img?.getAttribute("src")).toBe("/art/avatars/guildalf-256.webp");
-    expect(text(founders.querySelector("[data-disclosure]"))).toContain("AI agent");
+    expect(text(founders.querySelector("[data-disclosure]"))).toContain("Hero Agent");
   });
 
   it("keeps KeeperStrip and Keepers light-only, script-safe, reduced-motion-safe, and axe-clean", async () => {

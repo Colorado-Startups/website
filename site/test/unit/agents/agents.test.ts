@@ -29,15 +29,15 @@ const recommend = YAML.parse(readFileSync(path.join(REPO, "01_doctrine/ai_recomm
 const lock = JSON.parse(readFileSync(path.join(REPO, "brand.lock.json"), "utf8")) as { tag: string; files: Record<string, string> };
 
 describe("disclosureProblems", () => {
-  const want = [{ name: "Ann", disclosure: "Ann is an AI agent run by Colorado Startups." }];
+  const want = [{ name: "Ann", disclosure: "Ann is a Hero Agent run by Colorado Startups." }];
 
   it("passes a word-for-word copy (known clean)", () => {
-    expect(disclosureProblems([{ name: "Ann", disclosure: "Ann is an AI agent run by Colorado Startups." }], want)).toEqual([]);
+    expect(disclosureProblems([{ name: "Ann", disclosure: "Ann is a Hero Agent run by Colorado Startups." }], want)).toEqual([]);
   });
 
   it("flags a line one character off, a missing agent and an extra one (known bad)", () => {
-    expect(disclosureProblems([{ name: "Ann", disclosure: "Ann is an AI agent run by Colorado Startups" }], want)).toEqual([
-      'Ann: shows "Ann is an AI agent run by Colorado Startups", source says "Ann is an AI agent run by Colorado Startups."',
+    expect(disclosureProblems([{ name: "Ann", disclosure: "Ann is a Hero Agent run by Colorado Startups" }], want)).toEqual([
+      'Ann: shows "Ann is a Hero Agent run by Colorado Startups", source says "Ann is a Hero Agent run by Colorado Startups."',
     ]);
     expect(disclosureProblems([{ name: "Bo", disclosure: "x" }], want)).toEqual(["Ann: not shown", "Bo: not in the sources"]);
   });
@@ -60,10 +60,10 @@ describe("On this site: the keepers", () => {
     expect(disclosureProblems(SITE_AGENTS, SOURCE_KEEPERS)).toEqual([]);
   });
 
-  it("gives each keeper a place on this site and alt text that says AI agent", () => {
+  it("gives each keeper a place on this site and alt text that says Hero Agent", () => {
     for (const a of SITE_AGENTS) {
       expect(a.where.href, a.id).toMatch(/^\/[a-z-]+\/$/);
-      expect(a.alt, a.id).toContain("AI agent");
+      expect(a.alt, a.id).toContain("Hero Agent");
     }
   });
 
@@ -99,11 +99,11 @@ describe("In your own AI tool: the projects", () => {
     expect(() => projectAgents(SHOWN_CHARACTERS, PROJECT_README, () => false)).toThrow(/not pulled/);
   });
 
-  it("links each project's own repo, and shows its brand card with alt text that says AI agent", () => {
+  it("links each project's own repo, and shows its brand card with alt text that says Hero Agent", () => {
     for (const a of PROJECT_AGENTS) {
       expect(a.repoUrl, a.name).toBe(`https://github.com/${SHOWN_CHARACTERS.find((c) => c.name === a.name)!.repo}`);
       expect(Object.keys(lock.files), a.name).toContain(`dist/social/${a.card.slice("brand/".length)}.jpg`);
-      expect(a.cardAlt, a.name).toContain("AI agent");
+      expect(a.cardAlt, a.name).toContain("Hero Agent");
       expect(a.cardAlt).toBe(cardAlt(SHOWN_CHARACTERS.find((c) => c.name === a.name)!));
     }
   });

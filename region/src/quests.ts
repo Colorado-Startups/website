@@ -1,6 +1,6 @@
 // Colympus character quest guides for all 9 regional hub surfaces,
 // mirroring site/src/lib/colympus/quests.ts and colympus.ts (#358, #360).
-// Every character is disclosed as an AI agent in Colympus.
+// Every character is disclosed as a Hero Agent in Colympus.
 import { MAIN_SITE_URL } from "./nav.ts";
 
 export type RegionQuestHubId =
@@ -168,7 +168,7 @@ export function regionQuestEntry(hub: RegionQuestHubId, siteName: string): Regio
     teammate,
     portraitSrc: `${base}-720.webp`,
     portraitSrcset: `${base}-720.webp 720w, ${base}-1280.webp 1280w`,
-    portraitAlt: `${teammate.name}, an AI agent in Colympus (${teammate.title}).`,
-    disclosure: `${teammate.name} is an AI agent in Colympus.`,
+    portraitAlt: `${teammate.name}, a Hero Agent in Colympus (${teammate.title}).`,
+    disclosure: `${teammate.name} is a Hero Agent in Colympus.`,
   };
 }
