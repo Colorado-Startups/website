@@ -7,8 +7,11 @@
 import * as z from "zod";
 
 import {
+  AUTH_TOKEN_TTL_SECONDS,
   checkSameOriginCsrf,
   createAuthToken,
+  EMAIL_CHANGE_TOKEN_PREFIX,
+  generateToken,
   hashPassword,
   isValidEmail,
   MAX_PASSWORD_LENGTH,
@@ -196,12 +199,25 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
       )
         .bind(member.id)
         .run();
-      const verify = await createAuthToken(env.DB, member.id, "verify_email", undefined, now);
-      let verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
+      let rawToken: string;
+      let verifyUrl: string;
       if (bindNewEmail && env.PASSWORD_PEPPER) {
-        const tokenHash = await sha256Hex(verify.token);
+        // Domain-separate email-change token hashes so stripping new_email/sig
+        // can never redeem the token as a plain verify_email confirmation.
+        rawToken = generateToken(32);
+        const tokenHash = await sha256Hex(`${EMAIL_CHANGE_TOKEN_PREFIX}${rawToken}`);
+        const expiresAt = new Date(now.getTime() + AUTH_TOKEN_TTL_SECONDS * 1000).toISOString();
+        await env.DB.prepare(
+          "INSERT INTO member_auth_tokens (token_hash, member_id, purpose, expires_at, created_at) VALUES (?, ?, 'verify_email', ?, ?)",
+        )
+          .bind(tokenHash, member.id, expiresAt, nowIso)
+          .run();
         const sig = await signEmailChange(env.PASSWORD_PEPPER, member.id, targetEmail, tokenHash);
-        verifyUrl += `&new_email=${encodeURIComponent(targetEmail)}&sig=${encodeURIComponent(sig)}`;
+        verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(rawToken)}&new_email=${encodeURIComponent(targetEmail)}&sig=${encodeURIComponent(sig)}`;
+      } else {
+        const verify = await createAuthToken(env.DB, member.id, "verify_email", undefined, now);
+        rawToken = verify.token;
+        verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(rawToken)}`;
       }
       const msg = buildVerifyEmail(verifyUrl, targetName ?? undefined);
       const work = sendResendEmail(env.RESEND_API_KEY, {

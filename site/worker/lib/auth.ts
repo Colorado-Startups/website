@@ -486,6 +486,8 @@ export async function recordEmailSuppression(
   return (res.meta.changes ?? 0) > 0;
 }
 
+export const EMAIL_CHANGE_TOKEN_PREFIX = "email-change:";
+
 /**
  * Computes an HMAC-SHA256 signature binding a deferred email change to the
  * member ID, target email, and single-use verification token hash.

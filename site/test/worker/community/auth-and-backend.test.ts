@@ -1319,6 +1319,19 @@ describe("unified community member backend", () => {
     const [, verifyTok, encodedNewEmail, emailSig] = linkMatch!;
     expect(decodeURIComponent(encodedNewEmail!)).toBe("settings-new@example.org");
 
+    // Stripping new_email/sig MUST NOT downgrade an email-change token to plain verify_email.
+    const stripped = await handleVerify(
+      makeReq("/api/auth/verify", "POST", {
+        body: { token: verifyTok, purpose: "verify_email" },
+      }),
+      env,
+    );
+    expect(stripped.status).toBe(400);
+    const stillUnverified = await env.DB.prepare(
+      "SELECT email, email_verified_at FROM community_members WHERE email = 'settings-a@example.org'",
+    ).first<{ email: string; email_verified_at: string | null }>();
+    expect(stillUnverified).toEqual({ email: "settings-a@example.org", email_verified_at: null });
+
     // Tampered new_email or sig MUST fail without burning the token.
     const tampered = await handleVerify(
       makeReq("/api/auth/verify", "POST", {

@@ -10,6 +10,7 @@ import {
   checkSameOriginCsrf,
   consumeAuthToken,
   createMemberSession,
+  EMAIL_CHANGE_TOKEN_PREFIX,
   isEmailSuppressed,
   isValidEmail,
   jsonWithCookies,
@@ -66,8 +67,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const now = new Date();
   const nowIso = now.toISOString();
 
+  let consumed: { memberId: string } | null = null;
+  let matchedPurpose: "verify_email" | "magic_login" | null = null;
+
   if (hasNewEmail && targetEmail && parsed.data.sig && env.PASSWORD_PEPPER) {
-    const tokenHash = await sha256Hex(parsed.data.token);
+    // Domain-separated hash ensures email-change links cannot downgrade to plain verify_email.
+    const tokenHash = await sha256Hex(`${EMAIL_CHANGE_TOKEN_PREFIX}${parsed.data.token}`);
     const pending = await env.DB.prepare(
       `SELECT member_id FROM member_auth_tokens
        WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL AND expires_at > ?`,
@@ -96,21 +101,28 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     if (conflict) {
       return json({ error: "conflict" }, 409);
     }
-  }
-
-  const purposes = hasNewEmail
-    ? (["verify_email"] as const)
-    : parsed.data.purpose
+    const row = await env.DB.prepare(
+      `UPDATE member_auth_tokens
+       SET consumed_at = ?
+       WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL AND expires_at > ?
+       RETURNING member_id`,
+    )
+      .bind(nowIso, tokenHash, nowIso)
+      .first<{ member_id: string }>();
+    if (row) {
+      consumed = { memberId: row.member_id };
+      matchedPurpose = "verify_email";
+    }
+  } else {
+    const purposes = parsed.data.purpose
       ? [parsed.data.purpose]
       : (["verify_email", "magic_login"] as const);
-
-  let consumed: { memberId: string } | null = null;
-  let matchedPurpose: "verify_email" | "magic_login" | null = null;
-  for (const purpose of purposes) {
-    consumed = await consumeAuthToken(env.DB, parsed.data.token, purpose, now);
-    if (consumed) {
-      matchedPurpose = purpose;
-      break;
+    for (const purpose of purposes) {
+      consumed = await consumeAuthToken(env.DB, parsed.data.token, purpose, now);
+      if (consumed) {
+        matchedPurpose = purpose;
+        break;
+      }
     }
   }
 
