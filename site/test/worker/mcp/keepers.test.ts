@@ -161,23 +161,35 @@ describe("/mcp/<keeper>", () => {
       expect(body.status).toBe("qualified");
       expect(body.criteria).toHaveLength(7);
       expect(body.entries[0].target_id).toBe(id);
-      if (path === "/mcp/ascendus") {
-        expect(body.minimum_verified_ratings).toBe(10);
+      expect(body.minimum_public_ratings).toBe(5);
+      expect(body.bayesian_m).toBe(10);
+      if (path === "/mcp/ascendus" || path === "/mcp/venturus") {
+        expect(body.minimum_verified_ratings).toBe(5);
+      } else {
+        expect(body.minimum_verified_ratings).toBeUndefined();
       }
-      if (path === "/mcp/venturus" || path === "/mcp/sponsorus") {
-        expect(body.minimum_public_ratings).toBe(5);
-        expect(body.bayesian_m).toBe(10);
-        if (path === "/mcp/venturus") {
-          expect(body.minimum_verified_ratings).toBe(5);
-        } else {
-          expect(body.minimum_verified_ratings).toBeUndefined();
-        }
-        expect(body.decay_half_life_months).toBe(24);
-        expect(body.visibility_mode).toBe("top-public");
-        expect(body.tiers).toHaveLength(5);
-        expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: "Basecamp Ally" });
-      }
+      expect(body.decay_half_life_months).toBe(24);
+      expect(body.visibility_mode).toBe("top-public");
+      expect(body.tiers).toHaveLength(5);
+      expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: "Basecamp Ally" });
     }
+  });
+
+  it("returns unified N>=5 collecting quorum for Ascendus fan_favorites when empty", async () => {
+    const res = await SELF.fetch(`${BASE}/mcp/ascendus`, {
+      method: "POST",
+      headers: HEADERS,
+      body: rpc("tools/call", { name: "fan_favorites", arguments: {} }),
+    });
+    expect(res.status).toBe(200);
+    const { result } = await rpcBody(res);
+    const body = JSON.parse(result.content[0].text);
+    expect(body.minimum_public_ratings).toBe(5);
+    expect(body.minimum_verified_ratings).toBe(5);
+    expect(body.bayesian_m).toBe(10);
+    expect(body.decay_half_life_months).toBe(24);
+    expect(body.visibility_mode).toBe("top-public");
+    expect(body.tiers).toHaveLength(5);
   });
 
   it("supports region: elsewhere in Sponsorus search_sponsors for statewide sponsors", async () => {
