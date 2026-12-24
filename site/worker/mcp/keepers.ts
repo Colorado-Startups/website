@@ -26,7 +26,6 @@ import {
   SPONSOR_SUPPORT_TYPES,
   SPONSOR_TYPES,
   STAGES,
-  STARTUP_CRITERIA,
   investorTierForScore,
   type CheckSize,
   type ContributorEntry,
@@ -168,38 +167,20 @@ function formatTargetFavoritesResponse(
 }
 
 function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: string) {
-  if (targetType === "investor" || targetType === "sponsor" || targetType === "mentor" || targetType === "contributor") {
-    const raw =
-      targetType === "contributor"
-        ? filterPublicFanFavorites(data.fanFavorites, "full-public").filter(
-            (f) => f.target_type === "contributor" && f.ratings_count >= BAYESIAN_MIN_RATINGS,
-          )
-        : filterPublicFanFavorites(data.fanFavorites).filter((f) => f.target_type === targetType);
-    const entries = raw
-      .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
-      .slice(0, MAX_RESULTS)
-      .map((f) => {
-        const tier = investorTierForScore(f.bayesian_score);
-        return { ...f, tier: { id: tier.id, label: tier.label } };
-      });
-    return formatTargetFavoritesResponse(entries, targetType, origin);
-  }
-  const criteria = STARTUP_CRITERIA;
-  const entries = data.fanFavorites
-    .filter((f) => f.target_type === targetType && f.ratings_count >= BAYESIAN_MIN_RATINGS)
+  const raw =
+    targetType === "contributor"
+      ? filterPublicFanFavorites(data.fanFavorites, "full-public").filter(
+          (f) => f.target_type === "contributor" && f.ratings_count >= BAYESIAN_MIN_RATINGS,
+        )
+      : filterPublicFanFavorites(data.fanFavorites).filter((f) => f.target_type === targetType);
+  const entries = raw
     .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
     .slice(0, MAX_RESULTS)
-    .map((f) => ({
-      ...f,
-      link: abs(origin, targetLink(targetType, f.target_id)),
-    }));
-  return {
-    status: entries.length > 0 ? "qualified" : "collecting",
-    minimum_verified_ratings: BAYESIAN_MIN_RATINGS,
-    rating_scale: { min: 1, max: 5 },
-    criteria,
-    entries,
-  };
+    .map((f) => {
+      const tier = investorTierForScore(f.bayesian_score);
+      return { ...f, tier: { id: tier.id, label: tier.label } };
+    });
+  return formatTargetFavoritesResponse(entries, targetType, origin);
 }
 
 /** Reads qualified D1 contributor karma aggregates safely; returns empty map if D1 is unavailable or unseeded. */
