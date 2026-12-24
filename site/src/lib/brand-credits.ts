@@ -65,7 +65,7 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["therma-caldera-512"], picture: "Therma Caldera's crest: a sky brachiosaur on a Meadow shield.", made: CREST_EDIT },
   { names: ["therma-caldera"], picture: "Therma Caldera's region scene: Durango, Florida Mesa, and the San Juan Calderas with geothermal steam pools, solar arrays, sky brachiosaurs and gentle giants.", made: TEXT_TO_IMAGE },
   { names: ["helios-mesa-512"], picture: "Helios Mesa's crest: a golden solar falcon on a Bluebird shield.", made: CREST_EDIT },
-  { names: ["helios-mesa"], picture: "Helios Mesa's region scene: Colorado National Monument and the Grand Valley below Grand Mesa (public-domain photo by Victoria Stauffenberg, NPS, edited).", made: FIBO_PLACE },
+  { names: ["helios-mesa"], picture: "Helios Mesa's region scene: Grand Mesa, Colorado National Monument, and the sunlit Grand Valley along the Colorado River with solar arrays, thermal geo-exchange pavilions, golden solar falcons, and sunward builders.", made: TEXT_TO_IMAGE },
   { names: ["link"], picture: "Linken's card: a cobalt-tunic elf scout hero on a sunlit Colorado foothills trail, in the game style.", made: GEMINI_IMAGE },
   { names: ["legallas"], picture: "Legallas's card: an elf ranger, in the game style.", made: TEXT_TO_IMAGE },
   { names: ["webseidon"], picture: "Webseidon's card: a harbor warden, in the game style.", made: TEXT_TO_IMAGE },

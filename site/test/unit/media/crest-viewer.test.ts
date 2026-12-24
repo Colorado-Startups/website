@@ -53,9 +53,10 @@ describe("CREST_3D_MODELS Brand lock and disk integrity", () => {
     "genome-basin",
     "aero-plateau",
     "therma-caldera",
+    "helios-mesa",
   ];
 
-  it("pins and ships all 7 GLBs and posters outside sizes.json", () => {
+  it("pins and ships all 8 GLBs and posters outside sizes.json", () => {
     for (const id of glbIds) {
       const meta = CREST_3D_MODELS[id];
       expect(meta.glb, id).toBe(`/art/brand/3d/${id}.glb`);
@@ -70,13 +71,6 @@ describe("CREST_3D_MODELS Brand lock and disk integrity", () => {
       expect(key.includes("3d"), `unexpected 3d key in sizes.json: ${key}`).toBe(false);
       expect(key.endsWith("-poster"), `unexpected poster key in sizes.json: ${key}`).toBe(false);
     }
-  });
-
-  it("provides a clean 2D fallback for Helios Mesa until Brand ships its GLB", () => {
-    const helios = CREST_3D_MODELS["helios-mesa"];
-    expect(helios.glb).toBeUndefined();
-    expect(helios.poster).toBe("/art/brand/helios-mesa-512-512.webp");
-    expect(existsSync(path.join(REPO, "site/public", helios.poster))).toBe(true);
   });
 });
 

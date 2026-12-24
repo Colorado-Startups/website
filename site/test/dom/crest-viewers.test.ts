@@ -37,8 +37,6 @@ function jsOf(page: Document): { upFront: Set<string>; lazy: Set<string> } {
 
 const gz = (files: Iterable<string>) => [...files].filter(existsSync).reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0);
 
-const GLB_REGIONS = REGION_IDS.filter((id) => id !== "helios-mesa");
-
 describe("lazy 3D crest viewers over the built site", () => {
   it("never renders crest viewers or loads crest-stage-3d up front on /", () => {
     const home = doc("index.html");
@@ -50,7 +48,7 @@ describe("lazy 3D crest viewers over the built site", () => {
   });
 
   it.each([
-    ...GLB_REGIONS.map((id) => ({ file: `regions/${id}/index.html`, id })),
+    ...REGION_IDS.map((id) => ({ file: `regions/${id}/index.html`, id })),
     { file: "colympus/index.html", id: "colorado-startups" },
   ])("$file renders lazy 3D crest viewer for $id with GLB on disk and dynamic Three.js chunk", ({ file, id }) => {
     const html = readDist(file);
@@ -76,18 +74,6 @@ describe("lazy 3D crest viewers over the built site", () => {
     const { upFront, lazy } = jsOf(page);
     expect([...upFront].some((f) => /crest-stage-3d|stage-shared|three/i.test(path.basename(f))), "three up front").toBe(false);
     expect([...lazy].some((f) => /crest-stage-3d/i.test(path.basename(f))), "crest-stage-3d lazy").toBe(true);
-  });
-
-  it("/regions/helios-mesa/ renders the clean 2D fallback without broken GLB references", () => {
-    const page = doc("regions/helios-mesa/index.html");
-    const viewer = page.querySelector<HTMLElement>('[data-crest-viewer="helios-mesa"]');
-    expect(viewer).not.toBeNull();
-    expect(viewer!.hasAttribute("data-crest-model")).toBe(false);
-    expect(viewer!.querySelector("[data-crest-activate]")).toBeNull();
-    const img = viewer!.querySelector<HTMLImageElement>("img.crest-viewer__poster");
-    expect(img?.getAttribute("src")).toBe("/art/brand/helios-mesa-512-512.webp");
-    expect(img?.getAttribute("loading")).toBe("lazy");
-    expect(existsSync(path.join(DIST_DIR, "art/brand/helios-mesa-512-512.webp"))).toBe(true);
   });
 
   it("passes axe-core checks across /, /regions/, /regions/photon-mountain/, /regions/helios-mesa/, /leaderboards/, and /colympus/", { timeout: 60_000 }, async () => {

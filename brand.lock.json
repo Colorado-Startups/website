@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v5.7.0 (47bb8c14, Decisions 131, 143, and 144). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v5.8.1 (38dabe25, Decisions 131, 143, 144, and 145). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "v5.7.0",
+  "tag": "v5.8.1",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -42,12 +42,12 @@
     "dist/social/assistwen.jpg": "cd592967791ea26923667fcbafc412ea103ff235dda31243635528986ab62781",
     "dist/social/perkules.jpg": "17b847dad21701ee4d672ee088e93dde20512f7c7eb5cd7f5e74d2a3331a6c3a",
     "dist/social/calendriel.jpg": "170dec13bb3b17be0711150990f547dd20f477c650bd61b97dde7aa9623e3c5a",
-    "dist/brand.json": "6f7fd4b986f207fba9b96b2f62aed8c03fcf7d6fe29829fef2d1c0fd0799a38f",
+    "dist/brand.json": "1a4f881dcca5862993bacbde77ffbbceff229bc570909f0cd34b133bb2eb452c",
     "dist/crests/genome-basin-512.png": "bc4fe36ddf52746c4799b864ffc8539c45cb50fd70e5f94b6e303e81ad3ebd44",
     "dist/crests/aero-plateau-512.png": "ec18292ab765d0f503cf4988d9a539330c1ad6375ad20b18fb5a9ce4fac75ba2",
     "dist/crests/therma-caldera-512.png": "5a3426cbe7e666dad3283a795178bf29bab4807addfeffb19ee23108ffbfde6e",
     "dist/crests/helios-mesa-512.png": "4c6dbf13fe759165be61747e4249a29c9ebba5a75b0b54a914e977a2afde7a90",
-    "dist/regions/helios-mesa.jpg": "d0e9d5fd84ba58dfbc39e341ff7c5c99e9d65f2bee3fed0fed041959e0460c0f",
+    "dist/regions/helios-mesa.jpg": "fdde20c9da30c26f4ea9a51a3ee9929b72136db62a74c19e4e48aed381f6f34f",
     "dist/regions/therma-caldera.jpg": "1c7d54c71eb1c915e21f5fa70fbafc4458529e11413db0230abcb34acf5089e4",
     "dist/regions/aero-plateau.jpg": "9835805029f5026a77f381e73161986a9c2387d362b21f335485c9564fb6bbd6",
     "dist/social/resourzeus.jpg": "0e535f611c3eb2ffe4e4d0811a9b480860b22985fecd136a815bdc89eaaa5d38",
@@ -150,6 +150,8 @@
     "dist/crests/ascent/l2-basecamp.svg": "c5b9921c32afbe20eb7f5ad5a56cb2e670894e4ac64f399bfedeb5b623069cd0",
     "dist/crests/ascent/l3-timberline.svg": "8fe140488400d99e6d151ceab0d8763574304fd3cda37a33cfe0c1dbcb8e0c36",
     "dist/crests/ascent/l4-alpine.svg": "32f1b023232c7c7a1cb7e91d940cc29b1dc2dc4067af242b04fb743ecd509a47",
-    "dist/crests/ascent/l5-14er.svg": "b6b2b5a1810f929d664afe369eb4b1d52c56b4d6a98687071d78ddce59e7dfbb"
+    "dist/crests/ascent/l5-14er.svg": "b6b2b5a1810f929d664afe369eb4b1d52c56b4d6a98687071d78ddce59e7dfbb",
+    "dist/3d/helios-mesa.glb": "53471e024ccfa55b5a1df247acf5386d1c7b4b3b017d3d21159f23fc4a5bb9b1",
+    "dist/3d/helios-mesa-poster.jpg": "941172a22339dc944ef517deae45b67ac004279df7dd3aa7748e222d84eb304d"
   }
 }

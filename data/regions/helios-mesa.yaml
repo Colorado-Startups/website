@@ -11,12 +11,13 @@ summary: >-
 cities: [Grand Junction, Fruita, Palisade]
 nearby: [Clifton, Orchard Mesa, Redlands, Loma, Rifle, Delta, Montrose, Glenwood Springs, Parachute, Silt]
 art: brand/helios-mesa
-# Hotspots on brand/helios-mesa (Colorado National Monument painting). x and y
+# Hotspots on brand/helios-mesa (Grand Mesa, Colorado National Monument, and
+# Grand Valley solar & thermal painting, Brand v5.8.1, Decision 145). x and y
 # are percent of the painting from its top left, spaced at least 12 points apart
 # and clear of the outer 6 percent.
 hotspots:
-  - { x: 20, y: 40, kind: companies, label: Who builds here }
-  - { x: 50, y: 72, kind: event, label: Next event }
-  - { x: 80, y: 45, kind: resources, label: Where to get help }
-  - { x: 52, y: 26, kind: seat, label: The organizer seat }
+  - { x: 47, y: 58, kind: companies, label: Who builds here }
+  - { x: 68, y: 74, kind: event, label: Next event }
+  - { x: 78, y: 30, kind: resources, label: Where to get help }
+  - { x: 30, y: 22, kind: seat, label: The organizer seat }
 order: 7
