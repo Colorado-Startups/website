@@ -18,7 +18,7 @@ flowchart LR
 | Single live host | `coloradostartups.org` (`coloradostartups-site` Worker + `coloradostartups` D1) |
 | Canonical source of truth | [`Colorado-Startups/startup-leaderboard`](https://github.com/Colorado-Startups/startup-leaderboard) (`dist/startups.json` synced via `npm run leaderboard:sync`) |
 | Authentication | Existing local Cloudflare/Wrangler OAuth (`npx wrangler whoami`); zero web admin login pages |
-| Nominations window | Open to new Colorado startups through **March 31, 2027** (`--before 2027-04-01`, `created_at < '2027-04-01T00:00:00Z'`) |
+| Nominations window | Open to new Colorado startups through **March 31, 2027** (`--before 2027-04-01`, `created_at < '2027-04-01T00:00:00'`) |
 | Purpose limit | Verification and ranking only; never investment sourcing and never shared with investors |
 | Raw data access | Paul Foley only, via local CLI against private D1 `nominations` |
 | Public display | Range buckets only (`under-1m`, `1m-5m`, `5m-20m`, `20m-100m`, `over-100m`), never exact figures |
@@ -74,7 +74,7 @@ npx wrangler d1 execute coloradostartups --remote --command "UPDATE nominations 
 
 ### Step 3: Assign the Edition Cutoff (After March 31, 2027)
 
-Keep nominations open to new Colorado startups through **March 31, 2027**. After midnight UTC on April 1, 2027, assign all unclaimed rows created before `2027-04-01T00:00:00Z` to `2027-verified` so Step 6 purges them together 90 days after publication. Rows arriving on or after `2027-04-01T00:00:00Z` stay unassigned for the next edition.
+Keep nominations open to new Colorado startups through **March 31, 2027**. After midnight UTC on April 1, 2027, assign all unclaimed rows created before `2027-04-01T00:00:00` (UTC; omitting `Z` avoids lexicographical `.` < `Z` matching millisecond timestamps) to `2027-verified` so Step 6 purges them together 90 days after publication. Rows arriving on or after `2027-04-01T00:00:00.000Z` stay unassigned for the next edition.
 
 ```bash
 node scripts/leaderboard/review-submissions.mjs assign-edition --edition 2027-verified --before 2027-04-01 --dry-run
@@ -84,7 +84,7 @@ node scripts/leaderboard/review-submissions.mjs assign-edition --edition 2027-ve
 Underlying assignment SQL:
 
 ```bash
-npx wrangler d1 execute coloradostartups --remote --command "UPDATE nominations SET edition_id = '2027-verified' WHERE edition_id IS NULL AND created_at < '2027-04-01T00:00:00Z'"
+npx wrangler d1 execute coloradostartups --remote --command "UPDATE nominations SET edition_id = '2027-verified' WHERE edition_id IS NULL AND created_at < '2027-04-01T00:00:00'"
 ```
 
 ### Step 4: Rank Locally in Memory and Export Range-Only Candidates

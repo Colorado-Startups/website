@@ -410,7 +410,7 @@ export function buildAssignEditionSql(
 ) {
   assertSlug(editionId, "edition");
   assertIsoDate(beforeDateIso, "--before");
-  return `UPDATE nominations SET edition_id = '${editionId}' WHERE edition_id IS NULL AND created_at < '${beforeDateIso}T00:00:00Z'`;
+  return `UPDATE nominations SET edition_id = '${editionId}' WHERE edition_id IS NULL AND created_at < '${beforeDateIso}T00:00:00'`;
 }
 
 /** Counts unclaimed rows created strictly before beforeDateIso UTC midnight. */
@@ -418,7 +418,7 @@ export function buildAssignEditionCountSql(
   beforeDateIso = DEFAULT_NOMINATIONS_CUTOFF,
 ) {
   assertIsoDate(beforeDateIso, "--before");
-  return `SELECT COUNT(*) AS count FROM nominations WHERE edition_id IS NULL AND created_at < '${beforeDateIso}T00:00:00Z'`;
+  return `SELECT COUNT(*) AS count FROM nominations WHERE edition_id IS NULL AND created_at < '${beforeDateIso}T00:00:00'`;
 }
 
 /** Updates one row status; declining immediately clears all 11 sensitive fields. */
@@ -466,7 +466,9 @@ function slugifyCompanyName(name) {
     .replace(/\b(inc|llc|ltd|corp|corporation|co|company)\b\.?/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .replace(/-{2,}/g, "-");
+    .replace(/-{2,}/g, "-")
+    .slice(0, 80)
+    .replace(/-+$/, "");
   return slug || "unknown-company";
 }
 
@@ -736,12 +738,12 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
       const countRows = await queryD1(countSql, queryOpts);
       const matching = Number(countRows[0]?.count ?? 0);
       if (!execute) {
-        log(`DRY RUN: ${matching} unassigned row(s) created before ${before}T00:00:00Z would be assigned to ${flags.edition}.`);
+        log(`DRY RUN: ${matching} unassigned row(s) created before ${before}T00:00:00 (UTC) would be assigned to ${flags.edition}.`);
         log(`SQL: ${updateSql}`);
         return EXIT.OK;
       }
       await queryD1(updateSql, queryOpts);
-      log(`Assigned ${matching} row(s) created before ${before}T00:00:00Z to ${flags.edition}.`);
+      log(`Assigned ${matching} row(s) created before ${before}T00:00:00 (UTC) to ${flags.edition}.`);
       return EXIT.OK;
     }
 

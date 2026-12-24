@@ -230,6 +230,20 @@ describe("zero-PII redaction and range-only output", () => {
       funding_range: "1m-5m",
       track: "revenue",
     });
+
+    const longYaml = renderRangeExportYaml("2027-verified", [
+      {
+        ...rawRow,
+        payload: JSON.stringify({
+          ...SYNTHETIC_PAYLOAD,
+          legal_name: `Colorado ${"Autonomous ".repeat(12)}Systems, Inc.`,
+        }),
+      },
+    ]);
+    const longParsed = parse(longYaml) as { entries: Array<{ company: string }> };
+    const longEntry = EditionEntrySchema.parse(longParsed.entries[0]);
+    expect(longEntry.company.length).toBeLessThanOrEqual(80);
+    expect(longEntry.company.endsWith("-")).toBe(false);
   });
 });
 
@@ -281,16 +295,20 @@ describe("SQL builders executed against real SQLite schema", () => {
     db.close();
   });
 
-  it("keeps nominations open through March 31, 2027 and excludes April 1+ from 2027-verified", () => {
+  it("keeps nominations open through March 31, 2027 and excludes April 1+ millisecond timestamps from 2027-verified", () => {
     expect(DEFAULT_NOMINATIONS_CUTOFF).toBe("2027-04-01");
     const db = createTestDb();
     const marchId = insertNomination(db, {
-      createdAt: "2027-03-31T23:59:59Z",
+      createdAt: "2027-03-31T23:59:59.999Z",
       payload: SYNTHETIC_PAYLOAD,
     });
     const aprilId = insertNomination(db, {
-      createdAt: "2027-04-01T00:00:00Z",
+      createdAt: "2027-04-01T00:00:00.000Z",
       payload: { ...SYNTHETIC_PAYLOAD, legal_name: "Next Year Co" },
+    });
+    const aprilMsId = insertNomination(db, {
+      createdAt: "2027-04-01T00:00:00.123Z",
+      payload: { ...SYNTHETIC_PAYLOAD, legal_name: "Next Year Millisecond Co" },
     });
 
     const countBefore = db.prepare(buildAssignEditionCountSql()).get() as { count: number };
@@ -303,6 +321,7 @@ describe("SQL builders executed against real SQLite schema", () => {
     expect(rows).toEqual([
       { id: marchId, edition_id: "2027-verified" },
       { id: aprilId, edition_id: null },
+      { id: aprilMsId, edition_id: null },
     ]);
     db.close();
   });
