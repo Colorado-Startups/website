@@ -1,6 +1,6 @@
 // Registry of Meshy 3D crest statues pulled from Colorado-Startups/brand
-// dist/3d/ (pinned in brand.lock.json). Helios Mesa falls back cleanly to its
-// 2D crest until Brand ships dist/3d/helios-mesa.glb.
+// dist/3d/ (pinned in brand.lock.json). All 7 regions and the master crest
+// ship 3D statues.
 import { REGION_CREST_ALT, type RegionArtId } from "../art/keepers";
 
 export type Crest3DId = "colorado-startups" | RegionArtId;
@@ -93,10 +93,11 @@ export const CREST_3D_MODELS: Readonly<Record<Crest3DId, CrestModelMeta>> = {
   "helios-mesa": {
     id: "helios-mesa",
     name: "Helios Mesa",
-    poster: "/art/brand/helios-mesa-512-512.webp",
+    glb: "/art/brand/3d/helios-mesa.glb",
+    poster: "/art/brand/3d/helios-mesa-poster.jpg",
     posterWidth: 512,
     posterHeight: 512,
     alt: REGION_CREST_ALT["helios-mesa"],
-    badge: "2D crest · 3D statue coming soon",
+    badge: "3D crest statue",
   },
 };

@@ -57,7 +57,7 @@ export const REGION_ART_ALT = {
   "genome-basin": PLACE_ART_ALT.denver,
   "aero-plateau": "Aero Plateau: Colorado High Plains aviation plateau with horizontal-launch hangars, red sandstone outcrops, pegasi launching and Valkyries signaling with gold horns.",
   "therma-caldera": "Therma Caldera: Durango, Florida Mesa, and the San Juan Calderas with geothermal steam pools, solar arrays, sky brachiosaurs and gentle giants.",
-  "helios-mesa": "The red sandstone canyons of Colorado National Monument below Grand Mesa in bright morning light.",
+  "helios-mesa": "Helios Mesa: Grand Mesa, Colorado National Monument, and the sunlit Grand Valley along the Colorado River with solar arrays, thermal geo-exchange pavilions, golden solar falcons, and sunward builders.",
 } as const;
 
 export type RegionArtId = keyof typeof REGION_ART_ALT;
