@@ -1426,6 +1426,21 @@ describe("unified community member backend", () => {
     );
     expect(setInitPw.status).toBe(200);
     expect(((await setInitPw.json()) as { settings: { has_password: boolean } }).settings.has_password).toBe(true);
+
+    // 4. Reports verification_sent: false when Resend rejects delivery.
+    server.use(...resendHandlers({ emailStatus: 500 }).handlers);
+    const failedSend = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: mlCookie,
+          body: { new_email: "fail-delivery@example.org", current_password: "FirstTimePassword123!" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(failedSend.status).toBe(200);
+    expect(((await failedSend.json()) as { verification_sent: boolean }).verification_sent).toBe(false);
   });
 
   it("lists opaque sessions and revokes individual or other sessions via /api/account/sessions", async () => {

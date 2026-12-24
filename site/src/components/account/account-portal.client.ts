@@ -281,6 +281,7 @@ export function initAccountPortal(): void {
 
   let currentMember: SafeMember | null = null;
   let currentHasPassword = false;
+  let loadedPrefs: PreferencesPayload | null = null;
 
   const updateHeaderSummary = (member: {
     display_name: string | null;
@@ -325,6 +326,8 @@ export function initAccountPortal(): void {
 
     const nameInput = asInput(document.getElementById("acct-settings-name"));
     if (nameInput) nameInput.value = s.display_name ?? "";
+    const profNameInput = asInput(document.getElementById("prof-name"));
+    if (profNameInput) profNameInput.value = s.display_name ?? "";
     const visSelect = asSelect(document.getElementById("acct-settings-visibility"));
     if (visSelect) visSelect.value = s.profile_visibility || "private";
 
@@ -345,6 +348,7 @@ export function initAccountPortal(): void {
   };
 
   const applyPrefsUi = (p: PreferencesPayload) => {
+    loadedPrefs = p;
     const newsletter = asInput(document.getElementById("pref-newsletter"));
     const product = asInput(document.getElementById("pref-product"));
     const events = asInput(document.getElementById("pref-events"));
@@ -368,6 +372,8 @@ export function initAccountPortal(): void {
     const intlInput = asInput(root.querySelector("[data-prof-place-intl]"));
 
     if (nameInput && m.display_name !== undefined) nameInput.value = m.display_name ?? "";
+    const settingsNameInput = asInput(document.getElementById("acct-settings-name"));
+    if (settingsNameInput && m.display_name !== undefined) settingsNameInput.value = m.display_name ?? "";
     if (roleSelect && m.role !== undefined) roleSelect.value = m.role ?? "";
     if (companyInput && m.company !== undefined) companyInput.value = m.company ?? "";
     if (websiteInput && m.website_url !== undefined) websiteInput.value = m.website_url ?? "";
@@ -780,38 +786,48 @@ export function initAccountPortal(): void {
 
   const settingsEmailForm = root.querySelector("[data-form='settings-email']");
   if (settingsEmailForm instanceof HTMLFormElement) {
+    const emailSubmit = asButton(settingsEmailForm.querySelector('button[type="submit"]'));
+    let emailSubmitting = false;
     settingsEmailForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const fd = new FormData(settingsEmailForm);
-      const payload: Record<string, unknown> = { new_email: String(fd.get("new_email") ?? "").trim() };
-      const curPw = String(fd.get("current_password") ?? "");
-      if (currentHasPassword && curPw) payload.current_password = curPw;
-      const res = await apiJson<{
-        settings: SettingsPayload;
-        verification_sent?: boolean;
-        pending_email?: string;
-      }>("/api/account/settings", {
-        method: "PATCH",
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        showFeedback(settingsStatus, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
-        return;
-      }
-      settingsEmailForm.reset();
-      if (res.data.settings) applySettingsUi(res.data.settings);
-      if (res.data.verification_sent) {
-        showFeedback(
-          settingsStatus,
-          `Verification link sent to ${res.data.pending_email ?? "your new email"}. Your current email stays active until you confirm it.`,
-          "ok",
-        );
-      } else {
-        showFeedback(
-          settingsStatus,
-          "Could not send the verification email right now. Your current email has not been changed.",
-          "error",
-        );
+      if (emailSubmitting) return;
+      emailSubmitting = true;
+      if (emailSubmit) emailSubmit.disabled = true;
+      try {
+        const fd = new FormData(settingsEmailForm);
+        const payload: Record<string, unknown> = { new_email: String(fd.get("new_email") ?? "").trim() };
+        const curPw = String(fd.get("current_password") ?? "");
+        if (currentHasPassword && curPw) payload.current_password = curPw;
+        const res = await apiJson<{
+          settings: SettingsPayload;
+          verification_sent?: boolean;
+          pending_email?: string;
+        }>("/api/account/settings", {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          showFeedback(settingsStatus, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
+          return;
+        }
+        settingsEmailForm.reset();
+        if (res.data.settings) applySettingsUi(res.data.settings);
+        if (res.data.verification_sent) {
+          showFeedback(
+            settingsStatus,
+            `Verification link sent to ${res.data.pending_email ?? "your new email"}. Your current email stays active until you confirm it.`,
+            "ok",
+          );
+        } else {
+          showFeedback(
+            settingsStatus,
+            "Could not send the verification email right now. Your current email has not been changed.",
+            "error",
+          );
+        }
+      } finally {
+        emailSubmitting = false;
+        if (emailSubmit) emailSubmit.disabled = false;
       }
     });
   }
@@ -851,16 +867,24 @@ export function initAccountPortal(): void {
   if (prefsForm instanceof HTMLFormElement) {
     prefsForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (!loadedPrefs) {
+        showFeedback(prefsStatus, "Preferences are still loading. Try again in a moment.", "error");
+        return;
+      }
       const newsletter = asInput(document.getElementById("pref-newsletter"))?.checked ?? false;
       const product = asInput(document.getElementById("pref-product"))?.checked ?? false;
       const events = asInput(document.getElementById("pref-events"))?.checked ?? false;
+      const payload: Record<string, boolean> = {
+        product_updates_opt_in: product,
+        events_opt_in: events,
+      };
+      // Only send newsletter_opt_in when changed so unrelated saves never trigger suppression.
+      if (newsletter !== loadedPrefs.newsletter_opt_in) {
+        payload.newsletter_opt_in = newsletter;
+      }
       const res = await apiJson<{ preferences: PreferencesPayload }>("/api/account/preferences", {
         method: "PATCH",
-        body: JSON.stringify({
-          newsletter_opt_in: newsletter,
-          product_updates_opt_in: product,
-          events_opt_in: events,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         showFeedback(prefsStatus, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");

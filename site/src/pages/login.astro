@@ -40,7 +40,7 @@ import { joinAttrs } from "../lib/track-attrs";
 
         <section data-mode-panel="password" aria-labelledby="login-pw-heading">
           <h2 id="login-pw-heading" tabindex="-1">Sign in with password</h2>
-          <form class="login-form" data-form="password">
+          <form class="login-form" method="post" data-form="password">
             <p class="login-status" data-form-status role="alert" tabindex="-1" hidden></p>
             <div class="field">
               <label for="login-email">Email</label>
@@ -92,7 +92,7 @@ import { joinAttrs } from "../lib/track-attrs";
           <p class="meta">
             No password needed. Works for returning members and imported contacts claiming an account.
           </p>
-          <form class="login-form" data-form="magic">
+          <form class="login-form" method="post" data-form="magic">
             <p class="login-status" data-form-status role="status" aria-live="polite" tabindex="-1" hidden></p>
             <div class="field">
               <label for="magic-email">Email</label>
@@ -115,7 +115,7 @@ import { joinAttrs } from "../lib/track-attrs";
         <section data-mode-panel="reset" aria-labelledby="login-reset-heading" hidden>
           <h2 id="login-reset-heading" tabindex="-1">Reset your password</h2>
           <p class="meta">We will email a one-time link to set a new password and sign out old sessions.</p>
-          <form class="login-form" data-form="reset">
+          <form class="login-form" method="post" data-form="reset">
             <p class="login-status" data-form-status role="status" aria-live="polite" tabindex="-1" hidden></p>
             <div class="field">
               <label for="reset-email">Email</label>
@@ -146,7 +146,7 @@ import { joinAttrs } from "../lib/track-attrs";
             Want to add your region, Slack invite, and LinkedIn profile at the same time?{" "}
             <a href="/">Start Gameia's quest on the home page</a>.
           </p>
-          <form class="login-form" data-form="signup">
+          <form class="login-form" method="post" data-form="signup">
             <p class="login-status" data-form-status role="alert" tabindex="-1" hidden></p>
             <div class="field">
               <label for="signup-name">Name</label>

@@ -40,7 +40,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
       {/* One-time email link flow (?verify=, ?magic=, ?reset=). */}
       <div class="panel panel--lg acct-token" data-account-token-flow hidden>
         <p class="acct-feedback" data-token-status role="status" aria-live="polite" hidden></p>
-        <form class="acct-form" data-form="token-reset" hidden>
+        <form class="acct-form" method="post" data-form="token-reset" hidden>
           <h2>Set a new password</h2>
           <p class="acct-feedback" data-reset-status role="alert" hidden></p>
           <div class="field">
@@ -285,6 +285,9 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     border: var(--line-hair) solid var(--c-rule);
     border-radius: var(--r-chisel);
     min-width: 0;
+  }
+  .acct-form[hidden] {
+    display: none;
   }
   .acct-status-card h3,
   .acct-form h3 {

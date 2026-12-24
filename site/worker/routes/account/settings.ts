@@ -9,7 +9,6 @@ import * as z from "zod";
 import {
   AUTH_TOKEN_TTL_SECONDS,
   checkSameOriginCsrf,
-  createAuthToken,
   EMAIL_CHANGE_TOKEN_PREFIX,
   generateToken,
   hashPassword,
@@ -74,7 +73,7 @@ function formatSettings(opts: {
   };
 }
 
-export async function handle(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+export async function handle(request: Request, env: Env, _ctx?: ExecutionContext): Promise<Response> {
   const member = await readSessionMember(env.DB, request);
   if (!member) {
     return json({ error: "unauthorized" }, 401);
@@ -194,40 +193,38 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     if (!env.RESEND_API_KEY) return;
     if (bindNewEmail && !env.PASSWORD_PEPPER) return;
     try {
-      await env.DB.prepare(
-        "DELETE FROM member_auth_tokens WHERE member_id = ? AND purpose = 'verify_email' AND consumed_at IS NULL",
-      )
-        .bind(member.id)
-        .run();
-      let rawToken: string;
+      const rawToken = generateToken(32);
+      const expiresAt = new Date(now.getTime() + AUTH_TOKEN_TTL_SECONDS * 1000).toISOString();
+      // Domain-separate email-change token hashes so stripping new_email/sig
+      // can never redeem the token as a plain verify_email confirmation.
+      const tokenHash = bindNewEmail
+        ? await sha256Hex(`${EMAIL_CHANGE_TOKEN_PREFIX}${rawToken}`)
+        : await sha256Hex(rawToken);
+
+      // Atomically supersede any prior pending verification token for this member.
+      await env.DB.batch([
+        env.DB.prepare(
+          "DELETE FROM member_auth_tokens WHERE member_id = ? AND purpose = 'verify_email' AND consumed_at IS NULL",
+        ).bind(member.id),
+        env.DB.prepare(
+          "INSERT INTO member_auth_tokens (token_hash, member_id, purpose, expires_at, created_at) VALUES (?, ?, 'verify_email', ?, ?)",
+        ).bind(tokenHash, member.id, expiresAt, nowIso),
+      ]);
+
       let verifyUrl: string;
       if (bindNewEmail && env.PASSWORD_PEPPER) {
-        // Domain-separate email-change token hashes so stripping new_email/sig
-        // can never redeem the token as a plain verify_email confirmation.
-        rawToken = generateToken(32);
-        const tokenHash = await sha256Hex(`${EMAIL_CHANGE_TOKEN_PREFIX}${rawToken}`);
-        const expiresAt = new Date(now.getTime() + AUTH_TOKEN_TTL_SECONDS * 1000).toISOString();
-        await env.DB.prepare(
-          "INSERT INTO member_auth_tokens (token_hash, member_id, purpose, expires_at, created_at) VALUES (?, ?, 'verify_email', ?, ?)",
-        )
-          .bind(tokenHash, member.id, expiresAt, nowIso)
-          .run();
         const sig = await signEmailChange(env.PASSWORD_PEPPER, member.id, targetEmail, tokenHash);
         verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(rawToken)}&new_email=${encodeURIComponent(targetEmail)}&sig=${encodeURIComponent(sig)}`;
       } else {
-        const verify = await createAuthToken(env.DB, member.id, "verify_email", undefined, now);
-        rawToken = verify.token;
         verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(rawToken)}`;
       }
       const msg = buildVerifyEmail(verifyUrl, targetName ?? undefined);
-      const work = sendResendEmail(env.RESEND_API_KEY, {
+      const outcome = await sendResendEmail(env.RESEND_API_KEY, {
         from: env.RESEND_FROM,
         to: targetEmail,
         ...msg,
       });
-      if (ctx) ctx.waitUntil(work);
-      else await work;
-      verificationSent = true;
+      verificationSent = outcome === "ok";
     } catch (err) {
       console.error("account settings verify email failed:", errText(err));
     }
