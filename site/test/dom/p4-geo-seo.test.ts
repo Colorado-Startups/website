@@ -66,7 +66,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).toContain("/startups/");
     expect(full).toContain("/investors/");
     for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus", "Mentorus"]) {
-      expect(full).toContain(`${keeper} is an AI agent run by Colorado Startups`);
+      expect(full).toContain(`${keeper} is a Hero Agent powered by AI and run by Colorado Startups`);
     }
     expect(full).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
   });
@@ -120,10 +120,10 @@ describe("P4 GEO and programmatic SEO", () => {
 
   it("renders sample startup, investor, perk and resource entity pages", () => {
     const samples = [
-      ["leaderboard/acudocx/index.html", "/leaderboard/rate/", "/connect/#ascendus", "Ascendus is an AI agent run by Colorado Startups"],
-      ["investors/access-venture-partners/index.html", "/investors/rate/", "/connect/#venturus", "Venturus is an AI agent run by Colorado Startups"],
-      ["perks/aws-activate/index.html", "/perks/#p-aws-activate", "/connect/#perkus", "Perkus is an AI agent run by Colorado Startups"],
-      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourcus", "Resourcus is an AI agent run by Colorado Startups"],
+      ["leaderboard/acudocx/index.html", "/leaderboard/rate/", "/connect/#ascendus", "Ascendus is a Hero Agent powered by AI and run by Colorado Startups"],
+      ["investors/access-venture-partners/index.html", "/investors/rate/", "/connect/#venturus", "Venturus is a Hero Agent powered by AI and run by Colorado Startups"],
+      ["perks/aws-activate/index.html", "/perks/#p-aws-activate", "/connect/#perkus", "Perkus is a Hero Agent powered by AI and run by Colorado Startups"],
+      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourcus", "Resourcus is a Hero Agent powered by AI and run by Colorado Startups"],
     ] as const;
     for (const [file, action, connect, disclosure] of samples) {
       const page = doc(file);

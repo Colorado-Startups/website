@@ -2,7 +2,7 @@
   "name": "sponsorus",
   "displayName": "Sponsorus by Colorado Startups",
   "version": "1.0.0",
-  "description": "Sponsorus is an AI agent run by Colorado Startups. Read-only MCP tools for Colorado community sponsors, verified sponsor dollar editions and Impact Karma.",
+  "description": "Sponsorus is an AI-powered Hero Agent run by Colorado Startups. Read-only MCP tools for Colorado community sponsors, verified sponsor dollar editions and Impact Karma.",
   "author": {
     "name": "Colorado Startups",
     "url": "https://coloradostartups.org"

@@ -23,7 +23,7 @@ const PHASE2_ROUTES = [
   { href: "/join/slack/", label: "On-site Slack join" },
   { href: "/founders/", label: "Founders waitlist" },
   { href: "/ecosystem-canvas/", label: "Startup Resources picks" },
-  { href: "/agents/", label: "AI agents directory" },
+  { href: "/agents/", label: "Hero Agents directory" },
   { href: "/ask/", label: "Site search" },
 ] as const;
 ---
@@ -32,7 +32,7 @@ const PHASE2_ROUTES = [
   <div class="wrap stack">
     <h2 id="phase-2">Phase 2 components</h2>
     <p>
-      Sourced region tallies, the Guildalf welcome desk, AI agent cards, and interactive entry points for Slack join,
+      Sourced region tallies, the Guildalf welcome desk, Hero Agent cards, and interactive entry points for Slack join,
       the founders waitlist, Startup Resources picks, and site search. Every control works on a 375 px phone screen and
       by keyboard.
     </p>
@@ -44,8 +44,8 @@ const PHASE2_ROUTES = [
     <h3 id="sg-welcome-desk">Welcome desk</h3>
     <WelcomeDesk />
 
-    <h3 id="sg-agent-cards">AI agent cards</h3>
-    <ul class="hall-grid sg-agents" role="list" aria-label="Sample AI agent cards">
+    <h3 id="sg-agent-cards">Hero Agent cards</h3>
+    <ul class="hall-grid sg-agents" role="list" aria-label="Sample Hero Agent cards">
       {
         sampleAgents.map((agent) => (
           <AgentCard agent={agent}>

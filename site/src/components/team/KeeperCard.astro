@@ -1,5 +1,5 @@
 ---
-// One AI keeper on the Team page (decision 43). Owner: L9.
+// One Hero Agent (keeper) on the Team page (decision 43). Owner: L9.
 // Built on L12's primitives: a gilded row Card with the portrait in an arched
 // Frame, as the style guide shows for a keeper. The portrait is L7's Portrait
 // in its framed mode (lane/L7-wiring): one lookup, one placeholder and the
@@ -8,11 +8,11 @@
 // kind, role, bio, what it can help with, and the disclosure line in full.
 // On 2026-11-15 (Paul: few words) "Where it works" left the card, since the
 // bio says where each keeper helps, and "What it can help with" folded into
-// a closed <details>. The disclosure stays outside it, always shown. Hard constraint 10: a keeper is disclosed as an AI agent
+// a closed <details>. The disclosure stays outside it, always shown. Hard constraint 10: a keeper is disclosed as a Hero Agent
 // wherever it appears, so the disclosure is never trimmed or hidden, and a
 // DOM test checks it on every card.
 //
-// Badges are stone: "AI agent" and the kind are types, and gold is for one
+// Badges are stone: "Hero Agent" and the kind are types, and gold is for one
 // featured item per view (Badge.astro), which three keepers side by side are not.
 import type { Dwarf } from "@cs/shared";
 
@@ -50,7 +50,7 @@ const { keeper, element = "article" } = Astro.props;
       sizes="(max-width: 720px) 60vw, 240px"
     />
   </Frame>
-  <Badge slot="badges">AI agent</Badge>
+  <Badge slot="badges">Hero Agent</Badge>
   <Badge slot="badges" data-kind-label>{KIND_LABELS[keeper.kind]}</Badge>
   <div class="keeper__text">
     <div class="keeper__main" data-keeper-main>

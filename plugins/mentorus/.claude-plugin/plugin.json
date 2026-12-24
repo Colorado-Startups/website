@@ -2,7 +2,7 @@
   "name": "mentorus",
   "displayName": "Mentorus by Colorado Startups",
   "version": "1.0.0",
-  "description": "Mentorus is an AI agent run by Colorado Startups. Read-only MCP tools for Colorado startup mentor programs, verified time mentored editions and World Impact Karma.",
+  "description": "Mentorus is an AI-powered Hero Agent run by Colorado Startups. Read-only MCP tools for Colorado startup mentor programs, verified time mentored editions and World Impact Karma.",
   "author": {
     "name": "Colorado Startups",
     "url": "https://coloradostartups.org"

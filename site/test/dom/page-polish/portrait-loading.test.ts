@@ -16,7 +16,7 @@ describe("keeper portrait loading (#428)", () => {
     expect(img).not.toBeNull();
     expect(img?.getAttribute("loading")).toBe("lazy");
     expect(img?.getAttribute("fetchpriority")).not.toBe("high");
-    expect(img?.getAttribute("alt")).toContain("AI agent");
+    expect(img?.getAttribute("alt")).toContain("Hero Agent");
     const log = page.querySelector("main ol.log")!;
     expect(log).not.toBeNull();
     expect(log.compareDocumentPosition(img!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

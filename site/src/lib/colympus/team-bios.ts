@@ -166,11 +166,11 @@ export const COLYMPUS_TEAM_ROSTER: readonly ColympusTeamMember[] = TEAMMATES.map
     modelUrl: seed.modelUrl,
     posterSrc: `/art/avatars/${t.slug}-256.webp`,
     dialogAvatarSrc: `/art/avatars/${t.slug}.png`,
-    dialogAvatarAlt: `${t.name}, an AI agent in Colympus (${t.title}).`,
+    dialogAvatarAlt: `${t.name}, a Hero Agent in Colympus (${t.title}).`,
     plateHint: "Click to talk",
     catchphrase: seed.catchphrase,
     intro: seed.intro,
     askMeAbout: seed.askMeAbout,
-    disclosure: `${t.name} is an AI agent in Colympus. It can make mistakes, and you review and approve its work.${seed.disclosureExtra ?? ""}`,
+    disclosure: `${t.name} is a Hero Agent in Colympus. It can make mistakes, and you review and approve its work.${seed.disclosureExtra ?? ""}`,
   };
 });

@@ -27,7 +27,7 @@ export const PLACE_CREDITS: Record<"boulder" | "golden" | "denver" | "springs" |
  * The brand's website art, also on the site (brand dist/website/ and dist/logo/
  * README, at the tag in brand.lock.json, read 2026-11-15; crests/ and social/
  * added at v4.3.0). None starts from a
- * photo, so none owes a photo credit. Each keeper row says it is an AI agent
+ * photo, so none owes a photo credit. Each keeper row says it is a Hero Agent
  * (.claude/rules/ai-disclosure.md). `names` are the pulled file names.
  */
 export interface WebsiteArtCredit {
@@ -42,9 +42,9 @@ const SHIELD_EDIT = "AI-made with FIBO 2.0, an edit of the 2014 Colorado Startup
 const CREST_EDIT = "AI-made with FIBO 2.0, an edit of the master crest, itself an edit of the 2014 shield.";
 
 export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
-  { names: ["communitas", "communitas-small"], picture: "Guildalf, an AI agent, painted as a mountain wizard with a glowing brass lantern staff.", made: GEMINI_IMAGE },
-  { names: ["resourcus", "resourcus-small"], picture: "Resourcus, an AI agent, painted as a gnome mapkeeper.", made: TEXT_TO_IMAGE },
-  { names: ["publicus", "publicus-small"], picture: "Publicus, an AI agent, painted as a dwarf herald.", made: TEXT_TO_IMAGE },
+  { names: ["communitas", "communitas-small"], picture: "Guildalf, a Hero Agent, painted as a mountain wizard with a glowing brass lantern staff.", made: GEMINI_IMAGE },
+  { names: ["resourcus", "resourcus-small"], picture: "Resourcus, a Hero Agent, painted as a gnome mapkeeper.", made: TEXT_TO_IMAGE },
+  { names: ["publicus", "publicus-small"], picture: "Publicus, a Hero Agent, painted as a dwarf herald.", made: TEXT_TO_IMAGE },
   { names: ["passage"], picture: "The 404 scene: a cog railway in a pink-granite passage ends at a blank wall.", made: TEXT_TO_IMAGE },
   { names: ["founders"], picture: "Founders build a glowing fusion core in a red sandstone workshop.", made: TEXT_TO_IMAGE },
   { names: ["guides"], picture: "Two founders plan a route on a picture map, in a study above Denver and the Front Range.", made: TEXT_TO_IMAGE },

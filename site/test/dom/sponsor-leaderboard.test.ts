@@ -35,7 +35,7 @@ describe("/sponsor-leaderboard/", () => {
     const text = mainText("sponsor-leaderboard/index.html");
     expect(text).toContain("Past-Year Verified Amount Sponsored ($)");
     expect(text).toContain("Impact Karma");
-    expect(text).toContain("Sponsorus is an AI agent run by Colorado Startups.");
+    expect(text).toContain("Sponsorus is a Hero Agent powered by AI and run by Colorado Startups.");
     for (const criterion of SPONSOR_CRITERIA) {
       expect(text).toContain(criterion.label);
     }

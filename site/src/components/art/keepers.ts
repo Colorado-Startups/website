@@ -1,7 +1,7 @@
 // Look anchors for the three keepers, from art/DIRECTION.md ("The keepers").
 // Who each keeper is lives in data/team/dwarves.yaml; this file holds only what
 // the art needs: the kind of folk, the color anchor, and where the light sits.
-// All three are AI agents run by Colorado Startups.
+// All three are Hero Agents powered by AI and run by Colorado Startups.
 import type { AmbientClipId } from "../media/rive-scenes";
 
 export type KeeperId = "communitas" | "resourcus" | "publicus";
@@ -26,16 +26,16 @@ export const KEEPERS: Record<KeeperId, KeeperArt> = {
   publicus: { kind: "dwarf", anchor: "var(--c-fire)", glow: null },
 };
 
-/** Alt text that names the keeper and says it is an AI agent. */
+/** Alt text that names the keeper and says it is a Hero Agent. */
 export function portraitAlt(id: KeeperId, name: string, title: string): string {
-  return `${name}, ${title}: an AI agent, painted as a ${KEEPERS[id].kind}.`;
+  return `${name}, ${title}: a Hero Agent, painted as a ${KEEPERS[id].kind}.`;
 }
 
 /**
  * Alt text for brand v3's place paintings, from the brand's own plain captions
  * (Colorado-Startups/brand data/world.yaml place_art, read 2026-11-14), so no
  * franchise word reaches the page. The crowds in them are community folk, not
- * the keepers, so these alts carry no AI-agent line; keeper portraits do
+ * the keepers, so these alts carry no Hero Agent line; keeper portraits do
  * (portraitAlt above). One constant per picture, so the alts never drift apart.
  */
 export const PLACE_ART_ALT = {

@@ -51,7 +51,7 @@ describe("/calendriel-app/ config", () => {
     expect(INSTALL_STEPS.at(-1)?.title).toBe("Launch & Share");
     expect(OWN_ACCOUNT.title).toContain("yours");
     expect(CALENDRIEL_REPO_SLUG).toBe("Colorado-Startups/calendriel");
-    expect(CALENDRIEL_DISCLOSURE).toContain("AI agent");
+    expect(CALENDRIEL_DISCLOSURE).toContain("Hero Agent");
   });
 
   it("blocks live sales when any placeholder remains, and accepts valid store URLs", () => {

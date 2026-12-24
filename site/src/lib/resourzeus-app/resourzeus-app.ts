@@ -61,7 +61,7 @@ export const RESOURZEUS_REPO_SLUG = "Colorado-Startups/resourzeus";
 export const RESOURZEUS_REPO = `https://github.com/${RESOURZEUS_REPO_SLUG}`;
 export const RESOURZEUS_RELEASE_LINUX = `${RESOURZEUS_REPO}/releases/tag/v1.0.0`;
 export const RESOURZEUS_WIKI = `${RESOURZEUS_REPO}/wiki`;
-export const RESOURZEUS_DISCLOSURE = "Resourzeus is an open-source AI agent project from Colorado Startups.";
+export const RESOURZEUS_DISCLOSURE = "Resourzeus is an open-source Hero Agent from Colorado Startups.";
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {

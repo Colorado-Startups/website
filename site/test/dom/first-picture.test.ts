@@ -50,47 +50,47 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
   "/agents/": {
     widest: 128,
     reason:
-      "Each AI agent's portrait is a small identifying thumbnail, 128 px at most, beside its name, its job, its link and its disclosure line.",
+      "Each Hero Agent's portrait is a small identifying thumbnail, 128 px at most, beside its name, its job, its link and its disclosure line.",
   },
   "/startups/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21, upgraded 2026-12-22): Leaderbeard's 112 px interactive quest giver introduces the hub above the startup directory, keeping company marks clean and disclosing it as an AI agent.",
+      "Owner-approved RPG quest framing (2026-12-21, upgraded 2026-12-22): Leaderbeard's 112 px interactive quest giver introduces the hub above the startup directory, keeping company marks clean and disclosing it as a Hero Agent.",
   },
   "/investors/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the investor directory, keeping firm marks clean and disclosing it as an AI agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the investor directory, keeping firm marks clean and disclosing it as a Hero Agent.",
   },
   "/sponsors/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Linken's 72 px quest guide thumbnail introduces the hub above the sponsor directory and logo wall, keeping sponsor marks clean and disclosing it as an AI agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Linken's 72 px quest guide thumbnail introduces the hub above the sponsor directory and logo wall, keeping sponsor marks clean and disclosing it as a Hero Agent.",
   },
   "/mentors/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Assistwen's 72 px quest guide thumbnail introduces the hub above the mentor directory, keeping mentor marks clean and disclosing it as an AI agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Assistwen's 72 px quest guide thumbnail introduces the hub above the mentor directory, keeping mentor marks clean and disclosing it as a Hero Agent.",
   },
   "/ecosystem-canvas/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Resourzeus's 72 px quest guide thumbnail sits in the quest band above Start here and the full resource list, disclosed as an AI agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Resourzeus's 72 px quest guide thumbnail sits in the quest band above Start here and the full resource list, disclosed as a Hero Agent.",
   },
   "/perks/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-24): Perkules's 112 px interactive quest giver introduces the hub above the credits calculator and perks catalog, disclosed as an AI agent.",
+      "Owner-approved RPG quest framing (2026-12-24): Perkules's 112 px interactive quest giver introduces the hub above the credits calculator and perks catalog, disclosed as a Hero Agent.",
   },
   "/event-calendar/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Calendriel's 72 px quest guide thumbnail introduces the hub above the event list, disclosed as an AI agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Calendriel's 72 px quest guide thumbnail introduces the hub above the event list, disclosed as a Hero Agent.",
   },
   "/contributors/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the contributor standings, disclosed as an AI agent.",
+      "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the contributor standings, disclosed as a Hero Agent.",
   },
   "/get-involved/": {
     widest: 400,
@@ -329,10 +329,10 @@ describe("first picture: the rule on known samples", () => {
   it("holds an exempt page's leading art to its exemption: no raised priority, no wider than allowed", () => {
     const exempt = (body: string, widest: number) => exemptProblem(mainOf(`<main>${body}</main>`)!, widest);
     const thumb = '<figure data-portrait="communitas"><img src="/art/brand/communitas-small-320.webp" sizes="7rem" width="112" height="112" loading="lazy"></figure>';
-    expect(exempt(`<h1>AI agents</h1><ul><li>${thumb}<h3>Communitas</h3></li></ul>`, 128)).toBeNull();
+    expect(exempt(`<h1>Hero Agents</h1><ul><li>${thumb}<h3>Communitas</h3></li></ul>`, 128)).toBeNull();
     // A hero added above the thumbnails leads now, and fails, lazy or not.
-    expect(exempt(`<h1>AI agents</h1><figure data-art="brand/golden"><img sizes="100vw" width="1440" height="720" loading="lazy"></figure>${thumb}`, 128)).toMatch(/1280 px wide/);
-    expect(exempt(`<h1>AI agents</h1><figure data-portrait="communitas"><img sizes="(max-width: 40rem) 90vw, 30rem" width="960" height="1200" loading="eager" fetchpriority="high"></figure>`, 128)).toMatch(/fetchpriority="high".*480 px wide/);
+    expect(exempt(`<h1>Hero Agents</h1><figure data-art="brand/golden"><img sizes="100vw" width="1440" height="720" loading="lazy"></figure>${thumb}`, 128)).toMatch(/1280 px wide/);
+    expect(exempt(`<h1>Hero Agents</h1><figure data-portrait="communitas"><img sizes="(max-width: 40rem) 90vw, 30rem" width="960" height="1200" loading="eager" fetchpriority="high"></figure>`, 128)).toMatch(/fetchpriority="high".*480 px wide/);
     // So does a thumbnail with a raised priority, or one with no sizes from a 320 px file.
     expect(exempt(`<h1>T</h1><figure data-portrait="communitas"><img sizes="7rem" width="112" loading="eager" fetchpriority="high"></figure>`, 128)).toMatch(/fetchpriority/);
     expect(exempt(`<h1>T</h1><figure data-portrait="communitas"><img width="320" height="320" loading="lazy"></figure>`, 128)).toMatch(/320 px wide/);
@@ -372,7 +372,7 @@ describe("first picture: the rule on known samples", () => {
       expect(drawn(`sizes="${sizes}" width="112" height="112"`), sizes).toBe(Number.POSITIVE_INFINITY);
     }
     const thumb = (sizes: string) =>
-      `<h1>AI agents</h1><figure data-portrait="communitas"><img sizes="${sizes}" width="112" height="112" loading="lazy"></figure>`;
+      `<h1>Hero Agents</h1><figure data-portrait="communitas"><img sizes="${sizes}" width="112" height="112" loading="lazy"></figure>`;
     expect(exemptProblem(mainOf(`<main>${thumb("calc(7rem + 2px)")}</main>`)!, 128)).toMatch(/sizes do not bound/);
     expect(exemptProblem(mainOf(`<main>${thumb("(min-width: 60rem) 6rem, 7rem")}</main>`)!, 128)).toMatch(/sizes do not bound/);
   });

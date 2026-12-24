@@ -128,7 +128,7 @@ describe("Homepage Quest Bands: Resourzeus, Perkules, Calendriel & Linken", () =
       expect(img?.getAttribute("fetchpriority"), spec.slug).not.toBe("high");
       expect(existsSync(path.join(DIST_DIR, spec.posterSrc.replace(/^\//, ""))), spec.posterSrc).toBe(true);
 
-      expect(text(band.querySelector("[data-disclosure]"))).toContain(`${spec.disclosureName} is an AI agent.`);
+      expect(text(band.querySelector("[data-disclosure]"))).toContain(`${spec.disclosureName} is a Hero Agent powered by AI.`);
       expect(band.querySelector(".btn--stone"), spec.slug).toBeNull();
 
       const btn = band.querySelector<HTMLButtonElement>(`[data-home-quest-complete="${spec.questId}"]`);

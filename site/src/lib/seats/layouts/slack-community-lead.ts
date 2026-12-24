@@ -12,7 +12,7 @@ export const SLACK_COMMUNITY_LEAD: SeatLayout = {
   },
   sections: {
     what: {
-      heading: "An AI agent greets, you lead",
+      heading: "A Hero Agent greets, you lead",
       blocks: [
         {
           kind: "keeperFlow",
@@ -33,7 +33,7 @@ export const SLACK_COMMUNITY_LEAD: SeatLayout = {
             { name: "Thursday", icon: "chat", label: "Open channels" },
             { name: "Friday", icon: "star", thread: "Colorado Wins", label: "Cheer launches and first customers" },
           ],
-          caption: "Guildalf, an AI agent, opens each thread. You keep it going.",
+          caption: "Guildalf, a Hero Agent, opens each thread. You keep it going.",
         },
         { kind: "bring", heading: "What you bring" },
       ],
