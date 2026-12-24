@@ -18,6 +18,7 @@ import { comparePositions } from "@cs/shared";
 import { getCollection } from "astro:content";
 
 import { organizationRef, orgId, personId, websiteId } from "../../components/hall/org";
+import ColympusTeamGrid from "../../components/team/ColympusTeamGrid.astro";
 import KeeperCard from "../../components/team/KeeperCard.astro";
 import { inFileOrder } from "../../components/team/order";
 import PersonCard from "../../components/team/PersonCard.astro";
@@ -112,11 +113,19 @@ const jsonLd = {
 
   <section class="section section--band" id="keepers" aria-labelledby="keepers-title">
     <div class="wrap stack">
-      <h2 id="keepers-title">The keepers</h2>
-      <p>Each keeper is an AI agent. A person reviews its work, and no keeper moderates.</p>
-      <ul class="hall-grid team-grid team-grid--wide" aria-label="The keepers">
-        {keepers.map((keeper) => <KeeperCard keeper={keeper} element="li" />)}
-      </ul>
+      <h2 id="keepers-title">The AI team</h2>
+      <p>
+        Click any of the 10 Colympus AI teammates to meet their 3D avatar and hear what they do. Every teammate and
+        keeper is an AI agent reviewed by people, and none moderates.
+      </p>
+      <ColympusTeamGrid />
+      <div class="site-keepers stack">
+        <h3>Site keepers</h3>
+        <p>Each keeper is an AI agent. A person reviews its work, and no keeper moderates.</p>
+        <ul class="hall-grid team-grid team-grid--wide" aria-label="The keepers">
+          {keepers.map((keeper) => <KeeperCard keeper={keeper} element="li" />)}
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -203,5 +212,10 @@ const jsonLd = {
   }
   .team-grid--alumni {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  }
+  .site-keepers {
+    margin-top: var(--s-6);
+    padding-top: var(--s-5);
+    border-top: var(--line-hair) solid var(--c-rule);
   }
 </style>

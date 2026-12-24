@@ -39,7 +39,10 @@ function defaultHasWebGL(): boolean {
   if (typeof document === "undefined") return false;
   try {
     const probe = document.createElement("canvas");
-    return Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
+    const ctx = probe.getContext("webgl2") || probe.getContext("webgl");
+    if (!ctx) return false;
+    ctx.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
   } catch {
     return false;
   }
@@ -84,6 +87,7 @@ export function initCharacterNpcs(
   const motionQuery = mm("(prefers-reduced-motion: reduce)");
   let reduceMotion = motionQuery.matches;
   const hasWebGL = deps.hasWebGL ?? defaultHasWebGL;
+  const webglAvailable = hasWebGL();
   const maxActiveContexts = Math.max(
     1,
     Math.floor(deps.maxActiveContexts ?? MAX_ACTIVE_WEBGL_CONTEXTS),
@@ -137,9 +141,17 @@ export function initCharacterNpcs(
     while (controllers.size >= maxActiveContexts) {
       let victim: HTMLElement | null = null;
       for (const active of controllers.keys()) {
-        if (active !== incomingStage && !visibleStages.has(active)) {
+        if (active !== incomingStage && active.closest("[hidden]")) {
           victim = active;
           break;
+        }
+      }
+      if (!victim) {
+        for (const active of controllers.keys()) {
+          if (active !== incomingStage && !visibleStages.has(active)) {
+            victim = active;
+            break;
+          }
         }
       }
       if (!victim) {
@@ -163,7 +175,7 @@ export function initCharacterNpcs(
     visibleStages.clear();
   };
 
-  const bootStage = async (stage: HTMLElement) => {
+  const bootStage = async (stage: HTMLElement, forceMount = false) => {
     if (disposed || reduceMotion || loadingStages.has(stage) || controllers.has(stage)) return;
     const modelUrl = stage.dataset.npcModel;
     if (!modelUrl) return;
@@ -180,8 +192,9 @@ export function initCharacterNpcs(
 
       const task = mountQueue.then(async () => {
         if (disposed || reduceMotion || controllers.has(stage)) return;
+        const isVisible = !observer || visibleStages.has(stage);
         const skippedBeforeMount =
-          (!visibleStages.has(stage) || pausedStages.has(stage)) &&
+          ((!forceMount && !isVisible) || pausedStages.has(stage)) &&
           controllers.size >= maxActiveContexts;
         if (skippedBeforeMount) return;
 
@@ -192,8 +205,9 @@ export function initCharacterNpcs(
 
         enforcePoolCap(stage);
         const ctrl = await mod.mountNpcStage3D(stage, canvas, modelUrl);
+        const isVisibleAfterMount = !observer || visibleStages.has(stage);
         const superseded =
-          (!visibleStages.has(stage) || pausedStages.has(stage)) &&
+          ((!forceMount && !isVisibleAfterMount) || pausedStages.has(stage)) &&
           controllers.size >= maxActiveContexts;
         if (disposed || reduceMotion || superseded) {
           ctrl.dispose();
@@ -202,7 +216,7 @@ export function initCharacterNpcs(
           return;
         }
         enforcePoolCap(stage);
-        ctrl.setVisible(visibleStages.has(stage) && !pausedStages.has(stage));
+        ctrl.setVisible(isVisibleAfterMount && !pausedStages.has(stage));
         controllers.set(stage, ctrl);
       });
       mountQueue = task.catch(() => undefined);
@@ -218,8 +232,30 @@ export function initCharacterNpcs(
     }
   };
 
+  const promoteStage = (stage: HTMLElement | null) => {
+    if (
+      !stage ||
+      disposed ||
+      reduceMotion ||
+      pausedStages.has(stage) ||
+      !webglAvailable ||
+      stage.dataset.npc3dError === "true" ||
+      !stage.dataset.npcModel
+    ) {
+      return;
+    }
+    const existing = controllers.get(stage);
+    const isVisible = !observer || visibleStages.has(stage);
+    if (existing) {
+      touchStage(stage);
+      existing.setVisible(isVisible);
+    } else {
+      void bootStage(stage, true);
+    }
+  };
+
   const observer =
-    !reduceMotion && createObserver && hasWebGL()
+    !reduceMotion && createObserver && webglAvailable
       ? createObserver((entries) => {
           if (reduceMotion) return;
           for (const entry of entries) {
@@ -230,7 +266,7 @@ export function initCharacterNpcs(
               if (controllers.has(stage)) {
                 touchStage(stage);
                 controllers.get(stage)?.setVisible(!pausedStages.has(stage));
-              } else if (!pausedStages.has(stage)) {
+              } else if (!pausedStages.has(stage) && stage.dataset.npcDefer !== "interaction") {
                 void bootStage(stage);
               }
             } else {
@@ -247,6 +283,10 @@ export function initCharacterNpcs(
     if (reduceMotion) {
       observer?.disconnect();
       stopAll3D();
+    } else if (observer) {
+      for (const target of stageToContainer.keys()) {
+        observer.observe(target);
+      }
     }
   };
   motionQuery.addEventListener?.("change", handleMotionChange);
@@ -261,6 +301,7 @@ export function initCharacterNpcs(
     const trackTarget = npc.closest<HTMLElement>(".lp-hero") ?? npc;
     let lastTrigger: HTMLElement | null = null;
     let celebrateTimeout = 0;
+    let hoverTimer = 0;
     let userPaused = npc.dataset.npcPaused === "true";
     if (userPaused && stage) pausedStages.add(stage);
 
@@ -295,7 +336,7 @@ export function initCharacterNpcs(
             if (ctrl) {
               touchStage(stage);
               ctrl.setVisible(true);
-            } else if (observer && stage.dataset.npcModel) {
+            } else if (observer && stage.dataset.npcModel && stage.dataset.npcDefer !== "interaction") {
               void bootStage(stage);
             }
           }
@@ -344,6 +385,7 @@ export function initCharacterNpcs(
           : event.currentTarget instanceof HTMLElement
             ? event.currentTarget
             : null;
+      promoteStage(stage);
       triggerCelebrate();
       openDialog(dialog);
     };
@@ -354,9 +396,13 @@ export function initCharacterNpcs(
       lastTrigger?.focus();
     };
 
+    const handleDialogClose = () => {
+      if (dialog && !dialog.open) dialog.hidden = true;
+    };
+
     const handleDialogClick = (event: MouseEvent) => {
-      if (event.target === dialog) {
-        handleClose();
+      if (dialog && event.target === dialog) {
+        if (dialog.open || !dialog.hidden) handleClose();
         return;
       }
       if (
@@ -399,22 +445,56 @@ export function initCharacterNpcs(
       controllers.get(stage)?.setPointer(nx, ny);
     };
 
+    const clearHoverTimer = () => {
+      if (hoverTimer) {
+        window.clearTimeout(hoverTimer);
+        hoverTimer = 0;
+      }
+    };
+
+    const handlePointerEnter = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || !stage) return;
+      clearHoverTimer();
+      hoverTimer = window.setTimeout(() => {
+        hoverTimer = 0;
+        promoteStage(stage);
+      }, 120);
+    };
+
+    const handleFocusIn = () => {
+      promoteStage(stage);
+    };
+
+    const handlePromoteEvent = () => {
+      promoteStage(stage);
+    };
+
     const handlePointerLeave = () => {
+      clearHoverTimer();
       if (!stage) return;
       controllers.get(stage)?.setPointer(0, 0);
     };
 
-    for (const btn of openButtons) btn.addEventListener("click", handleOpen);
+    for (const btn of openButtons) {
+      btn.addEventListener("click", handleOpen);
+      btn.addEventListener("focusin", handleFocusIn);
+    }
     for (const btn of closeButtons) btn.addEventListener("click", handleClose);
     pauseBtn?.addEventListener("click", handleTogglePause);
     npc.addEventListener("npc-stage:set-paused", handleExternalPause);
+    npc.addEventListener("npc-stage:promote", handlePromoteEvent);
+    npc.addEventListener("pointerenter", handlePointerEnter);
     if (dialog) {
+      dialog.addEventListener("close", handleDialogClose);
       dialog.addEventListener("click", handleDialogClick);
       dialog.addEventListener("cancel", handleDialogCancel);
       dialog.addEventListener("keydown", handleDialogKeydown);
     }
     trackTarget.addEventListener("pointermove", handlePointerMove);
     trackTarget.addEventListener("pointerleave", handlePointerLeave);
+    if (trackTarget !== npc) {
+      npc.addEventListener("pointerleave", clearHoverTimer);
+    }
 
     if (observer && stage?.dataset.npcModel) {
       stageToContainer.set(stage, stage);
@@ -423,17 +503,27 @@ export function initCharacterNpcs(
 
     cleanups.push(() => {
       if (celebrateTimeout) window.clearTimeout(celebrateTimeout);
-      for (const btn of openButtons) btn.removeEventListener("click", handleOpen);
+      clearHoverTimer();
+      for (const btn of openButtons) {
+        btn.removeEventListener("click", handleOpen);
+        btn.removeEventListener("focusin", handleFocusIn);
+      }
       for (const btn of closeButtons) btn.removeEventListener("click", handleClose);
       pauseBtn?.removeEventListener("click", handleTogglePause);
       npc.removeEventListener("npc-stage:set-paused", handleExternalPause);
+      npc.removeEventListener("npc-stage:promote", handlePromoteEvent);
+      npc.removeEventListener("pointerenter", handlePointerEnter);
       if (dialog) {
+        dialog.removeEventListener("close", handleDialogClose);
         dialog.removeEventListener("click", handleDialogClick);
         dialog.removeEventListener("cancel", handleDialogCancel);
         dialog.removeEventListener("keydown", handleDialogKeydown);
       }
       trackTarget.removeEventListener("pointermove", handlePointerMove);
       trackTarget.removeEventListener("pointerleave", handlePointerLeave);
+      if (trackTarget !== npc) {
+        npc.removeEventListener("pointerleave", clearHoverTimer);
+      }
       if (pauseBtn) {
         pauseBtn.setAttribute("aria-pressed", "false");
         pauseBtn.textContent = "Pause motion";

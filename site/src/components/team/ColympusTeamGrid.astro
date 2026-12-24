@@ -1,0 +1,337 @@
+---
+import {
+  COLYMPUS_TEAM_ROSTER,
+  TEAMMATE_TRACKS,
+} from "../../lib/colympus/team-bios";
+import CharacterNpcStage from "../colympus/CharacterNpcStage.astro";
+import Badge from "../ui/Badge.astro";
+---
+
+<div id="colympus-team" class="colympus-team stack" data-colympus-team-grid>
+  <div class="colympus-team__toolbar">
+    <div class="colympus-team__filters" role="group" aria-label="Filter AI teammates by track">
+      {
+        TEAMMATE_TRACKS.map((track) => (
+          <button
+            type="button"
+            class="colympus-team__filter-btn"
+            data-team-track={track.id}
+            aria-pressed={track.id === "all" ? "true" : "false"}
+          >
+            {track.label}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="colympus-team__meta">
+      <p class="meta colympus-team__count" data-team-cast-count aria-live="polite">
+        Showing all {COLYMPUS_TEAM_ROSTER.length} AI teammates
+      </p>
+      <button
+        type="button"
+        class="colympus-team__motion-btn"
+        data-team-motion-toggle
+        aria-pressed="false"
+      >
+        Pause 3D motion
+      </button>
+    </div>
+  </div>
+
+  <ul class="colympus-team__grid" role="list">
+    {
+      COLYMPUS_TEAM_ROSTER.map((member, index) => {
+        const trackMeta = TEAMMATE_TRACKS.find((tr) => tr.id === member.track);
+        return (
+          <li
+            class="panel colympus-team__card"
+            id={`teammate-${member.slug}`}
+            data-colympus-teammate={member.slug}
+            data-team-track={member.track}
+          >
+            <div class="colympus-team__head">
+              <div class="colympus-team__badges">
+                {trackMeta && <Badge tone="stone">{trackMeta.label}</Badge>}
+                <Badge tone="stone">AI agent</Badge>
+              </div>
+              <h3 class="colympus-team__name">{member.name}</h3>
+              <p class="colympus-team__title">{member.title}</p>
+            </div>
+
+            <div class="colympus-team__stage">
+              <CharacterNpcStage
+                slug={member.slug}
+                instanceId={`team-${member.slug}`}
+                name={member.name}
+                title={member.title}
+                modelUrl={member.modelUrl}
+                posterSrc={member.posterSrc}
+                posterStyle="medallion"
+                dialogAvatarSrc={member.dialogAvatarSrc}
+                dialogAvatarAlt={member.dialogAvatarAlt}
+                giverLabel={`${member.name}, ${member.title} (AI agent)`}
+                questDialogue={member.catchphrase}
+                questTitle={`Meet ${member.name}`}
+                questBadge="Colympus AI Teammate"
+                questTask=""
+                questWhy=""
+                questReward=""
+                ctaHref={member.appPage ?? "/colympus/"}
+                ctaLabel={`Open ${member.name} page`}
+                plateHint={member.plateHint}
+                disclosure={member.disclosure}
+                prop={member.prop}
+                hidePauseButton
+                compact
+                defer3D={index >= 2}
+                disclosureAttr
+                closeLabel="Close"
+              >
+                <div slot="quest-body" class="colympus-talk">
+                  <div class="colympus-talk__block">
+                    <p class="colympus-talk__label">About me</p>
+                    <p class="colympus-talk__text">{member.intro}</p>
+                  </div>
+                  <div class="colympus-talk__block">
+                    <p class="colympus-talk__label">Ask me about</p>
+                    <ul class="colympus-talk__list">
+                      {member.askMeAbout.map((item) => (
+                        <li>{item}</li>
+                      ))}
+                    </ul>
+                    <p class="colympus-talk__links">
+                      <a href="/colympus/">Explore Colympus</a>
+                      <a href={member.repoUrl}>Source on GitHub</a>
+                    </p>
+                  </div>
+                </div>
+              </CharacterNpcStage>
+            </div>
+
+            <p class="colympus-team__focus">{member.focus}</p>
+            {member.appPage && (
+              <p class="colympus-team__app-link">
+                <a href={member.appPage}>{member.name} details</a>
+              </p>
+            )}
+            <p class="ai-note colympus-team__disclosure" data-disclosure>{member.disclosure}</p>
+          </li>
+        );
+      })
+    }
+  </ul>
+</div>
+
+<script>
+  import { initColympusTeamGrid } from "./colympus-team-grid.client";
+  initColympusTeamGrid();
+</script>
+
+<style>
+  .colympus-team {
+    display: grid;
+    gap: var(--s-5);
+  }
+
+  .colympus-team__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+
+  .colympus-team__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+
+  .colympus-team__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .colympus-team__count {
+    margin: 0;
+  }
+
+  .colympus-team__filter-btn,
+  .colympus-team__motion-btn {
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .colympus-team__filter-btn:hover,
+  .colympus-team__motion-btn:hover {
+    border-color: var(--c-text);
+  }
+
+  .colympus-team__filter-btn[aria-pressed="true"] {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    border: var(--line-edge) solid var(--c-text);
+    font-weight: 800;
+  }
+
+  .colympus-team__motion-btn[aria-pressed="true"] {
+    background: var(--c-surface-2);
+    border-color: var(--c-link);
+  }
+
+  .colympus-team__filter-btn:focus-visible,
+  .colympus-team__motion-btn:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .colympus-team__motion-btn {
+      display: none;
+    }
+  }
+
+  .colympus-team__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--s-4);
+  }
+
+  .colympus-team__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    min-inline-size: 0;
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    border-top: var(--size-ledge) solid var(--c-accent);
+  }
+
+  .colympus-team__card[hidden] {
+    display: none;
+  }
+
+  .colympus-team__head {
+    display: grid;
+    gap: var(--s-1);
+  }
+
+  .colympus-team__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+
+  .colympus-team__name {
+    margin: var(--s-1) 0 0;
+    font-size: var(--t-step-1);
+  }
+
+  .colympus-team__title {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+
+  .colympus-team__stage {
+    min-inline-size: 0;
+  }
+
+  .colympus-team__focus {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text);
+  }
+
+  .colympus-team__app-link {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
+
+  .colympus-team__app-link a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+  }
+
+  .colympus-team__disclosure {
+    margin: auto 0 0;
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+
+  .colympus-talk {
+    display: grid;
+    gap: var(--s-3);
+    text-align: left;
+  }
+
+  .colympus-talk__block {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 55%, transparent);
+    border-left: var(--size-ledge) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 88%, transparent);
+  }
+
+  .colympus-talk__label {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-link);
+  }
+
+  .colympus-talk__text {
+    margin: 0;
+    color: var(--c-text);
+    line-height: 1.45;
+  }
+
+  .colympus-talk__list {
+    margin: 0;
+    padding-left: 1.25em;
+    display: grid;
+    gap: var(--s-1);
+    color: var(--c-text);
+    line-height: 1.4;
+  }
+
+  .colympus-talk__links {
+    margin: var(--s-1) 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
+
+  .colympus-talk__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+  }
+</style>
