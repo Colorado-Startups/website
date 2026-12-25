@@ -8,7 +8,9 @@ import {
   LOGGED_IN_COOKIE_NAME,
   normalizeEmail,
   PBKDF2_ITERATIONS,
+  readSessionMember,
   SESSION_COOKIE_NAME,
+  SESSION_LAST_SEEN_TOUCH_MS,
   sha256Hex,
   VALID_QUEST_IDS,
   verifyPassword,
@@ -1896,6 +1898,47 @@ describe("unified community member backend", () => {
     expect(revOthers.status).toBe(200);
     expect(await revOthers.json()).toEqual({ ok: true, revoked_count: 1 });
     expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: s3 }), env)).status).toBe(401);
+  });
+
+  it("refreshes member_sessions.last_seen_at on session reads after the throttle interval (#544)", async () => {
+    server.use(...resendHandlers().handlers);
+    const { cookie } = await signupMember("seen@example.org", "StrongPassword123!");
+    const row0 = await env.DB.prepare(
+      "SELECT created_at, last_seen_at FROM member_sessions LIMIT 1",
+    ).first<{ created_at: string; last_seen_at: string }>();
+    expect(row0).not.toBeNull();
+    expect(row0!.last_seen_at).toBe(row0!.created_at);
+
+    const baseMs = Date.parse(row0!.created_at);
+    const req = makeReq("/api/auth/me", "GET", { cookie: cookie! });
+
+    // Within throttle window: read succeeds, last_seen_at stays unchanged.
+    const within = new Date(baseMs + SESSION_LAST_SEEN_TOUCH_MS - 60_000);
+    const mWithin = await readSessionMember(env.DB, req, within);
+    expect(mWithin).not.toBeNull();
+    const row1 = await env.DB.prepare("SELECT last_seen_at FROM member_sessions LIMIT 1").first<{
+      last_seen_at: string;
+    }>();
+    expect(row1!.last_seen_at).toBe(row0!.created_at);
+
+    // At/after throttle window: read succeeds and refreshes last_seen_at.
+    const after = new Date(baseMs + SESSION_LAST_SEEN_TOUCH_MS + 1_000);
+    const mAfter = await readSessionMember(env.DB, req, after);
+    expect(mAfter).not.toBeNull();
+    expect(mAfter!.session_last_seen_at).toBe(after.toISOString());
+    const row2 = await env.DB.prepare("SELECT last_seen_at FROM member_sessions LIMIT 1").first<{
+      last_seen_at: string;
+    }>();
+    expect(row2!.last_seen_at).toBe(after.toISOString());
+
+    // /api/account/sessions reflects the refreshed timestamp after backdating past the throttle window.
+    const staleIso = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    await env.DB.prepare("UPDATE member_sessions SET last_seen_at = ?").bind(staleIso).run();
+    const sessRes = await handleSessions(makeReq("/api/account/sessions", "GET", { cookie: cookie! }), env);
+    expect(sessRes.status).toBe(200);
+    const sessData = (await sessRes.json()) as { sessions: Array<{ last_seen_at: string }> };
+    expect(sessData.sessions).toHaveLength(1);
+    expect(Date.parse(sessData.sessions[0]!.last_seen_at)).toBeGreaterThan(Date.parse(staleIso));
   });
 
   it("returns member ratings, events, suggestions, and sources from /api/account/activity", async () => {

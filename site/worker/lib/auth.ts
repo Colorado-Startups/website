@@ -27,6 +27,7 @@ export const MAX_AUTH_JSON_BYTES = 16 * 1024;
 export const SESSION_COOKIE_NAME = "cs_session";
 export const LOGGED_IN_COOKIE_NAME = "cs_logged_in";
 export const SESSION_TTL_SECONDS = 2_592_000; // 30 days
+export const SESSION_LAST_SEEN_TOUCH_MS = 10 * 60 * 1000; // 10 minutes
 export const AUTH_TOKEN_TTL_SECONDS = 3_600; // 1 hour
 
 export const COMMUNITY_CONSENT_VERSION = "2026-12-23";
@@ -108,6 +109,7 @@ export interface SafeMember {
 export interface SessionMember extends MemberRow {
   token_hash: string;
   session_expires_at: string;
+  session_last_seen_at?: string;
 }
 
 export function toSafeMember(row: MemberRow): SafeMember {
@@ -392,14 +394,37 @@ export async function readSessionMember(
   try {
     const row = await db
       .prepare(
-        `SELECT m.*, s.token_hash AS token_hash, s.expires_at AS session_expires_at
+        `SELECT m.*, s.token_hash AS token_hash, s.expires_at AS session_expires_at, s.last_seen_at AS session_last_seen_at
          FROM member_sessions s
          INNER JOIN community_members m ON m.id = s.member_id
          WHERE s.token_hash = ? AND s.expires_at > ?`,
       )
       .bind(tokenHash, nowIso)
       .first<SessionMember>();
-    return row ?? null;
+    if (!row) return null;
+
+    const lastSeenMs = row.session_last_seen_at ? Date.parse(row.session_last_seen_at) : Number.NaN;
+    if (Number.isNaN(lastSeenMs) || now.getTime() - lastSeenMs >= SESSION_LAST_SEEN_TOUCH_MS) {
+      try {
+        if (Number.isNaN(lastSeenMs)) {
+          await db
+            .prepare("UPDATE member_sessions SET last_seen_at = ? WHERE token_hash = ?")
+            .bind(nowIso, tokenHash)
+            .run();
+        } else {
+          const cutoffIso = new Date(now.getTime() - SESSION_LAST_SEEN_TOUCH_MS).toISOString();
+          await db
+            .prepare("UPDATE member_sessions SET last_seen_at = ? WHERE token_hash = ? AND last_seen_at <= ?")
+            .bind(nowIso, tokenHash, cutoffIso)
+            .run();
+        }
+        row.session_last_seen_at = nowIso;
+      } catch (touchErr) {
+        console.error("member session last_seen_at update failed:", errText(touchErr));
+      }
+    }
+
+    return row;
   } catch (err) {
     console.error("member session lookup failed:", errText(err));
     return null;
