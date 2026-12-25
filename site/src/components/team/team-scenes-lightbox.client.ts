@@ -71,6 +71,8 @@ function isOutsideRect(e: PointerEvent, dialog: HTMLDialogElement): boolean {
   return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
 }
 
+const SCENE_ART_DIR = "/art/brand";
+const SCENE_ART_EXT = ".webp";
 const SAFE_SLUG_RE = /^[a-z0-9-]+$/;
 const SAFE_SCENE_SRC_RE = /^\/art\/brand\/scene-([a-z0-9-]+)-(\d+)\.webp(?:\?v=([0-9a-f]{8}))?$/;
 const SAFE_SRCSET_ENTRY_RE =
@@ -83,8 +85,8 @@ function safeSceneSrc(value: unknown): string | null {
   if (!m) return null;
   const [, slug, width, hash] = m;
   return hash
-    ? `/art/brand/scene-${slug}-${width}.webp?v=${hash}`
-    : `/art/brand/scene-${slug}-${width}.webp`;
+    ? `${SCENE_ART_DIR}/scene-${slug}-${width}${SCENE_ART_EXT}?v=${hash}`
+    : `${SCENE_ART_DIR}/scene-${slug}-${width}${SCENE_ART_EXT}`;
 }
 
 function safeSceneSrcset(value: unknown): string {
@@ -95,8 +97,8 @@ function safeSceneSrcset(value: unknown): string {
     if (!m) continue;
     const [, slug, width, hash, descriptor] = m;
     const url = hash
-      ? `/art/brand/scene-${slug}-${width}.webp?v=${hash}`
-      : `/art/brand/scene-${slug}-${width}.webp`;
+      ? `${SCENE_ART_DIR}/scene-${slug}-${width}${SCENE_ART_EXT}?v=${hash}`
+      : `${SCENE_ART_DIR}/scene-${slug}-${width}${SCENE_ART_EXT}`;
     valid.push(`${url} ${descriptor}w`);
   }
   return valid.join(", ");
