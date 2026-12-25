@@ -13,6 +13,7 @@ import {
   loginHrefFromAccountLocation,
   sanitizeAccountTab,
   sanitizeClaimDirectory,
+  sanitizeReturnPath,
 } from "./account-tabs";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
@@ -1622,6 +1623,7 @@ export function initAccountPortal(): void {
   const resetToken = params.get("reset");
   const pendingNewEmail = params.get("new_email");
   const pendingEmailSig = params.get("sig");
+  const nextAfterVerify = sanitizeReturnPath(params.get("next"));
 
   if (verifyToken || magicToken || resetToken) {
     try {
@@ -1699,6 +1701,11 @@ export function initAccountPortal(): void {
           ? "Email verified! Welcome to your Colorado Startups account."
           : "Signed in with your one-time link.";
       showFeedback(tokenStatus, note, "ok");
+      if (nextAfterVerify && !nextAfterVerify.startsWith("/account/") && res.data.member.email_verified) {
+        await syncGuestQuestsToAccount({ email: res.data.member.email, ignoreCookieHint: true });
+        window.location.assign(nextAfterVerify);
+        return;
+      }
       const hasRequestedDestination = Boolean(
         sanitizeClaimDirectory(prefillClaim) || sanitizeAccountTab(window.location.hash),
       );

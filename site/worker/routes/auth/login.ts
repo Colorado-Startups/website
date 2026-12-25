@@ -9,6 +9,7 @@ import {
   buildAccountUrl,
   sanitizeAccountDestination,
 } from "../../../src/components/account/account-tabs";
+import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 import {
   buildSessionCookieHeaders,
   checkSameOriginCsrf,
@@ -44,6 +45,7 @@ const LoginSchema = z.object({
   tab: z.string().max(32).optional(),
   claim: z.string().max(40).optional(),
   target: z.string().max(80).optional(),
+  next: z.string().max(512).optional(),
 });
 
 export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -78,7 +80,12 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     if (member && env.RESEND_API_KEY) {
       try {
         const token = await createAuthToken(env.DB, member.id, "magic_login");
-        const loginUrl = buildAccountUrl(sanitizeAccountDestination(parsed.data), { magic: token.token }, SITE_ORIGIN);
+        const safeNext = sanitizeReturnPath(parsed.data.next);
+        const loginUrl = buildAccountUrl(
+          sanitizeAccountDestination(parsed.data),
+          { magic: token.token, ...(safeNext ? { next: safeNext } : {}) },
+          SITE_ORIGIN,
+        );
         const msg = buildMagicLoginEmail(loginUrl, member.display_name ?? undefined);
         ctx.waitUntil(
           sendResendEmail(env.RESEND_API_KEY, {
