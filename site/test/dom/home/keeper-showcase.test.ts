@@ -1,52 +1,63 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
+import { PROJECT_AGENTS, SITE_AGENTS } from "../../../src/lib/agents/agents";
 import { SITE_DIR, readDist } from "../pages";
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const founders = new DOMParser().parseFromString(readDist("founders/index.html"), "text/html");
-const keepersBand = home.querySelector<HTMLElement>("section.keepers")!;
+const main = home.querySelector("main")!;
+const exploreBottom = main.querySelector<HTMLElement>("section.explore-team-agents[data-explore-team-agents]")!;
 const readSource = (rel: string) => readFileSync(path.join(SITE_DIR, rel), "utf8");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-const EXPECTED_SCENES: Record<string, string> = {
-  communitas: "keeper-communitas",
-  resourcus: "keeper-resourcus",
-  publicus: "keeper-publicus",
-};
+describe("Closing 2-box Explore row on home (HQ2)", () => {
+  it("renders Meet the Team (no count) and Meet the Hero Agents (live count) last on /", () => {
+    expect(exploreBottom).not.toBeNull();
+    expect(main.lastElementChild).toBe(exploreBottom);
 
-describe("Animated Rive keeper showcase on home", () => {
-  it("renders all 3 keeper cards with lazy Rive overlays, small Portrait fallbacks, and Hero Agent disclosures", () => {
-    expect(keepersBand).not.toBeNull();
-    const cards = [...keepersBand.querySelectorAll<HTMLElement>("[data-keeper-card]")];
-    expect(cards.map((c) => c.dataset.keeperCard)).toEqual(["communitas", "resourcus", "publicus"]);
+    const tiles = [...exploreBottom.querySelectorAll<HTMLAnchorElement>("ul.explore-team-agents__grid a.explore.explore--detailed")];
+    expect(tiles).toHaveLength(2);
 
-    for (const card of cards) {
-      const id = card.dataset.keeperCard!;
-      const rive = card.querySelector<HTMLElement>("[data-rive-canvas]");
-      expect(rive, id).not.toBeNull();
-      expect(rive?.dataset.riveScene, id).toBe(EXPECTED_SCENES[id]);
-      expect(rive?.classList.contains("rive-canvas--overlay"), id).toBe(true);
-      expect(rive?.getAttribute("aria-hidden"), id).toBe("true");
-      expect(rive?.querySelector("img"), `${id} overlay omits duplicate poster`).toBeNull();
+    const [team, agents] = tiles;
+    expect(team!.getAttribute("href")).toBe("/team/");
+    expect(text(team!.querySelector(".explore__label"))).toBe("Meet the Team");
+    expect(text(team!.querySelector(".explore__detail"))).toBe(
+      "The people who run Colorado Startups and open community seats.",
+    );
+    expect(team!.querySelector(".explore__count")).toBeNull();
+    expect(team!.querySelector("svg")).not.toBeNull();
 
-      const portrait = card.querySelector<HTMLElement>(`[data-portrait="${id}"].portrait--small`);
-      expect(portrait, id).not.toBeNull();
-      const img = portrait?.querySelector("img");
-      expect(img?.getAttribute("alt"), id).toContain("Hero Agent");
-      expect(img?.getAttribute("loading"), id).toBe("lazy");
-      expect(text(card.querySelector(".keeper-card__badge")), id).toBe("Hero Agent");
-      const greetBtn = card.querySelector<HTMLButtonElement>(`[data-keeper-greet="${id}"]`);
-      expect(greetBtn, id).not.toBeNull();
-      expect(greetBtn?.hidden, `${id} greet hidden until JS runs`).toBe(true);
+    const expectedCount = SITE_AGENTS.length + PROJECT_AGENTS.length;
+    expect(agents!.getAttribute("href")).toBe("/agents/");
+    expect(text(agents!.querySelector(".explore__label"))).toBe("Meet the Hero Agents");
+    expect(text(agents!.querySelector(".explore__detail"))).toBe(
+      "Every Hero Agent on this site and in your own AI tool.",
+    );
+    expect(text(agents!.querySelector(".explore__count .count__text"))).toBe(String(expectedCount));
+    expect(agents!.querySelector("svg")).not.toBeNull();
+  });
+
+  it("removes all circular Rive/portrait keeper cards and redundant disclaimers from /", () => {
+    expect(home.querySelectorAll("main [data-rive-canvas]")).toHaveLength(0);
+    expect(home.querySelectorAll("main [data-keeper-card]")).toHaveLength(0);
+    expect(home.querySelectorAll("main [data-keeper-strip]")).toHaveLength(0);
+    expect(exploreBottom.querySelectorAll("[data-disclosure]")).toHaveLength(0);
+    expect(text(exploreBottom)).not.toContain("powered by AI");
+    expect(text(exploreBottom)).not.toContain("People run the community");
+  });
+
+  it("deletes orphaned Ask.astro, Keepers.astro, and KeeperStrip.astro (website#513)", () => {
+    for (const rel of [
+      "src/components/home/sections/Ask.astro",
+      "src/components/home/sections/Keepers.astro",
+      "src/components/home/KeeperStrip.astro",
+    ]) {
+      expect(existsSync(path.join(SITE_DIR, rel)), rel).toBe(false);
     }
-
-    expect(text(keepersBand.querySelector(".keeper-strip__disclosure"))).toContain("are Hero Agents powered by AI.");
-    const links = [...keepersBand.querySelectorAll("[data-keeper-strip] a")].map((a) => a.getAttribute("href"));
-    expect(links).toEqual(["/team/", "/agents/", "/colympus/", "/contribute/"]);
   });
 
   it("renders Guildalf's interactive 3D quest giver with lazy poster fallback on /founders/", () => {
@@ -62,20 +73,21 @@ describe("Animated Rive keeper showcase on home", () => {
     expect(text(founders.querySelector("[data-disclosure]"))).toContain("Hero Agent");
   });
 
-  it("keeps KeeperStrip and Keepers light-only, script-safe, reduced-motion-safe, and axe-clean", async () => {
-    for (const file of ["src/components/home/KeeperStrip.astro", "src/components/home/sections/Keepers.astro"]) {
+  it("keeps ExploreTeamAgents and ExploreTile light-only, script-safe, and axe-clean", async () => {
+    for (const file of [
+      "src/components/home/sections/ExploreTeamAgents.astro",
+      "src/components/home/ExploreTile.astro",
+    ]) {
       const src = readSource(file);
       expect(src, file).not.toContain("prefers-color-scheme: dark");
       expect(src, file).not.toContain('[data-theme="dark"]');
       expect(src.toUpperCase(), file).not.toContain("#000A33");
       expect(src, file).not.toContain("is:inline");
     }
-    const stripSrc = readSource("src/components/home/KeeperStrip.astro");
-    expect(stripSrc).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.keeper-card__greet\s*\{\s*display:\s*none;/);
 
-    for (const s of keepersBand.querySelectorAll("script")) expect(s.getAttribute("src"), "inline script").toBeTruthy();
-    expect(keepersBand.outerHTML).not.toMatch(/\son[a-z]+=/i);
-    const results = await axe.run(keepersBand, { rules: { "color-contrast": { enabled: false } } });
+    for (const s of exploreBottom.querySelectorAll("script")) expect(s.getAttribute("src"), "inline script").toBeTruthy();
+    expect(exploreBottom.outerHTML).not.toMatch(/\son[a-z]+=/i);
+    const results = await axe.run(exploreBottom, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 });

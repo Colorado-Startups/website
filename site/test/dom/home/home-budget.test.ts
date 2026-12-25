@@ -108,7 +108,7 @@ describe("home budget", () => {
       "H2 Connect Your AI via MCP",
       "H2 Quest Givers",
     ]);
-    expect(main.lastElementChild?.matches("section.keepers"), "the keepers last").toBe(true);
+    expect(main.lastElementChild?.matches("section.explore-team-agents[data-explore-team-agents]"), "ExploreTeamAgents last").toBe(true);
   });
 });
 
@@ -150,5 +150,12 @@ describe("home JS budget", () => {
     console.info(`index.html: up front ${kb(gz(upFront))} gzipped, on demand ${kb(gz(lazy))} gzipped`);
     expect(gz(upFront)).toBeLessThanOrEqual(75 * 1024);
     expect([...upFront].some((f) => /maplibre/i.test(path.basename(f))), "MapLibre in the up-front JavaScript").toBe(false);
+    expect([...upFront].some((f) => /rive-loader/i.test(path.basename(f))), "rive-loader in the up-front JavaScript").toBe(false);
+    expect([...upFront].some((f) => /quest-giver/i.test(path.basename(f))), "quest-giver in the up-front JavaScript").toBe(false);
+    for (const f of upFront) {
+      const code = readFileSync(f, "utf8");
+      expect(code, `initRiveCanvases in ${path.basename(f)}`).not.toContain("initRiveCanvases");
+      expect(code, `initQuestGivers in ${path.basename(f)}`).not.toContain("initQuestGivers");
+    }
   });
 });

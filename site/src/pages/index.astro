@@ -6,7 +6,7 @@
 // 3. LeaderbeardKarma (5-quest World Impact Karma guide)
 // 4. Explore (single 5-box row matching Leaderbeard's karma hubs)
 // 5. 6 full-size 3D quest bands (Resourzeus, Perkules for Perks, Calendriel, Linken, Perkules for Credit Programs, Gameia MCP)
-// 6. 5 full-body 3D Quest Givers (Connect your AI, Contribute, Search, Ask Resourcus, Join Colympus) + Keepers footer strip
+// 6. 5 full-body 3D Quest Givers (Connect your AI, Contribute, Search, Ask Resourcus, Join Colympus) + closing 2-box Explore row (Meet the Team, Meet the Hero Agents)
 //
 // FounderLevels is hosted on /founders/ until Founders Guild readiness gates
 // pass (one-line mount to restore here).
@@ -21,7 +21,7 @@ import HomeQuestGivers from "../components/home/sections/HomeQuestGivers.astro";
 import Explore from "../components/home/sections/Explore.astro";
 import Hero from "../components/home/sections/Hero.astro";
 import HomeQuestBand from "../components/home/sections/HomeQuestBand.astro";
-import Keepers from "../components/home/sections/Keepers.astro";
+import ExploreTeamAgents from "../components/home/sections/ExploreTeamAgents.astro";
 import LeaderbeardKarma from "../components/home/sections/LeaderbeardKarma.astro";
 import Where from "../components/home/sections/Where.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -39,5 +39,5 @@ const questBands = buildHomeQuestBands(await homeCounts());
   <Explore />
   {questBands.map((band) => <HomeQuestBand band={band} />)}
   <HomeQuestGivers />
-  <Keepers />
+  <ExploreTeamAgents />
 </BaseLayout>
