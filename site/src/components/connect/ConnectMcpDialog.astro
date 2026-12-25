@@ -3,7 +3,7 @@
 // Ships inside a <template> and is copied onto <body> on first open
 // (connect-mcp-dialog.ts), matching AskDialog.astro and YourRegion.astro.
 // Keeps 5 focused pills on one desktop row (Hermes #1, Boulder's Zed #2,
-// OpenCode, OpenHands, Devin). Everything else lives in /connect/.
+// OpenCode, OpenHands, Goose). Everything else lives in /connect/.
 // Uses data-mcp-copy / data-mcp-copy-status so it never collides with /connect/'s
 // data-copy / data-copy-status selectors.
 import { trackAttrs } from "../../lib/track-attrs";
@@ -15,6 +15,7 @@ type ClientItem =
   | {
       id: string;
       name: string;
+      icon: string;
       kind: "snippet";
       code: string;
       target: string;
@@ -23,9 +24,11 @@ type ClientItem =
   | {
       id: string;
       name: string;
+      icon: string;
       kind: "steps-and-snippet";
       steps: readonly string[];
       code: string;
+      codeLabel: string;
       target: string;
       copyLabel: string;
     };
@@ -34,6 +37,7 @@ const clients: readonly ClientItem[] = [
   {
     id: "hermes",
     name: "Hermes",
+    icon: "/art/clients/hermes.svg",
     kind: "snippet",
     code: `hermes mcp add coloradostartups --url ${mcpUrl}`,
     target: "hermes",
@@ -42,6 +46,7 @@ const clients: readonly ClientItem[] = [
   {
     id: "zed",
     name: "Zed",
+    icon: "/art/clients/zed.svg",
     kind: "steps-and-snippet",
     steps: [
       "Settings › AI › MCP Servers",
@@ -49,12 +54,14 @@ const clients: readonly ClientItem[] = [
       "Name it and paste the URL, then save",
     ],
     code: JSON.stringify({ context_servers: { coloradostartups: { url: mcpUrl } } }, null, 2),
+    codeLabel: "Zed settings.json config",
     target: "zed-config",
     copyLabel: "Copy config",
   },
   {
     id: "opencode",
     name: "OpenCode",
+    icon: "/art/clients/opencode.svg",
     kind: "snippet",
     code: `opencode mcp add coloradostartups --url ${mcpUrl}`,
     target: "opencode",
@@ -63,18 +70,33 @@ const clients: readonly ClientItem[] = [
   {
     id: "openhands",
     name: "OpenHands",
+    icon: "/art/clients/openhands.svg",
     kind: "snippet",
     code: `openhands mcp add coloradostartups --transport http ${mcpUrl}`,
     target: "openhands",
     copyLabel: "Copy command",
   },
   {
-    id: "devin",
-    name: "Devin",
-    kind: "snippet",
-    code: `devin mcp add -s user coloradostartups ${mcpUrl}`,
-    target: "devin",
-    copyLabel: "Copy command",
+    id: "goose",
+    name: "Goose",
+    icon: "/art/clients/goose.svg",
+    kind: "steps-and-snippet",
+    steps: [
+      "Open the sidebar and select Extensions",
+      "Click Add custom extension and choose Streamable HTTP",
+      "Name it, paste the URL with no auth headers, then click Add",
+    ],
+    code: [
+      "extensions:",
+      "  coloradostartups:",
+      "    name: Colorado Startups",
+      "    type: streamable_http",
+      `    uri: ${mcpUrl}`,
+      "    enabled: true",
+    ].join("\n"),
+    codeLabel: "Goose config.yaml config",
+    target: "goose-config",
+    copyLabel: "Copy config",
   },
 ];
 ---
@@ -116,7 +138,12 @@ const clients: readonly ClientItem[] = [
               data-mcp-client={item.id}
               aria-pressed={i === 0 ? "true" : "false"}
             >
-              {item.name}
+              <span
+                class="connect-mcp-dialog__pill-icon"
+                style={`--client-icon: url("${item.icon}")`}
+                aria-hidden="true"
+              />
+              <span>{item.name}</span>
             </button>
           ))
         }
@@ -144,7 +171,7 @@ const clients: readonly ClientItem[] = [
                     <li>{step}</li>
                   ))}
                 </ol>
-                <pre class="connect-mcp-dialog__code" role="region" tabindex="0" aria-label={`${item.name} settings.json config`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
+                <pre class="connect-mcp-dialog__code" role="region" tabindex="0" aria-label={item.codeLabel}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
                 <button
                   type="button"
                   class="btn btn--stone connect-mcp-dialog__copy"
@@ -163,7 +190,7 @@ const clients: readonly ClientItem[] = [
 
     <p class="visually-hidden" role="status" data-mcp-copy-status></p>
     <p class="connect-mcp-dialog__foot">
-      Need Goose, Antigravity, Claude, ChatGPT, Gemini, Copilot, raw JSON, or individual keeper servers?{" "}
+      Need Devin, Antigravity, Claude, ChatGPT, Gemini, Copilot, raw JSON, or individual keeper servers?{" "}
       <a href="/connect/" {...trackAttrs("connect_click", { where, target: "connect-page" })}>Full setup guide</a>.
     </p>
   </dialog>
@@ -260,6 +287,7 @@ const clients: readonly ClientItem[] = [
   .connect-mcp-dialog__pill {
     display: inline-flex;
     align-items: center;
+    gap: 0.4rem;
     min-height: var(--size-tap);
     padding: var(--s-1) var(--s-3);
     border: var(--line-hair) solid var(--c-border);
@@ -271,6 +299,17 @@ const clients: readonly ClientItem[] = [
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
+  }
+  .connect-mcp-dialog__pill-icon {
+    display: inline-block;
+    inline-size: 1.15em;
+    block-size: 1.15em;
+    flex: none;
+    background-color: currentColor;
+    -webkit-mask: var(--client-icon) no-repeat center / contain;
+    mask: var(--client-icon) no-repeat center / contain;
+    pointer-events: none;
+    forced-color-adjust: none;
   }
   .connect-mcp-dialog__pill:hover {
     background: var(--c-surface);

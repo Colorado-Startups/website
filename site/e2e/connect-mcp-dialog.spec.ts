@@ -18,7 +18,19 @@ test("opens the Connect MCP popup with 5 focused pills, switches clients, copies
   await expect(dialog(page).getByRole("link", { name: "Full setup guide" })).toHaveAttribute("href", "/connect/");
 
   const pillLabels = await dialog(page).locator("[data-mcp-client]").allTextContents();
-  expect(pillLabels.map((s) => s.trim())).toEqual(["Hermes", "Zed", "OpenCode", "OpenHands", "Devin"]);
+  const expectedClients = [
+    { id: "hermes", name: "Hermes" },
+    { id: "zed", name: "Zed" },
+    { id: "opencode", name: "OpenCode" },
+    { id: "openhands", name: "OpenHands" },
+    { id: "goose", name: "Goose" },
+  ];
+  expect(pillLabels.map((s) => s.trim())).toEqual(expectedClients.map((c) => c.name));
+  for (const client of expectedClients) {
+    const icon = dialog(page).locator(`[data-mcp-client='${client.id}'] .connect-mcp-dialog__pill-icon`);
+    await expect(icon).toHaveAttribute("style", new RegExp(`/art/clients/${client.id}\\.svg`));
+  }
+  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText("Need Devin, Antigravity,");
 
   // Hermes is selected by default.
   await expect(dialog(page).locator("#connect-mcp-code-hermes")).toBeVisible();
@@ -40,9 +52,11 @@ test("opens the Connect MCP popup with 5 focused pills, switches clients, copies
   await expect(dialog(page).locator("#connect-mcp-code-openhands")).toBeVisible();
   await expect(dialog(page).locator("#connect-mcp-code-openhands")).toContainText("openhands mcp add coloradostartups --transport http");
 
-  await dialog(page).getByRole("button", { name: "Devin", exact: true }).click();
-  await expect(dialog(page).locator("#connect-mcp-code-devin")).toBeVisible();
-  await expect(dialog(page).locator("#connect-mcp-code-devin")).toContainText("devin mcp add -s user coloradostartups");
+  await dialog(page).getByRole("button", { name: "Goose", exact: true }).click();
+  await expect(dialog(page).locator("[data-mcp-panel='goose']")).toBeVisible();
+  await expect(dialog(page).locator("[data-mcp-panel='goose']")).toContainText("Open the sidebar and select Extensions");
+  await expect(dialog(page).locator("#connect-mcp-code-goose")).toContainText("type: streamable_http");
+  await expect(dialog(page).locator("#connect-mcp-code-goose")).toContainText("uri: https://coloradostartups.org/mcp");
 
   const copyBtn = dialog(page).getByRole("button", { name: "Copy URL" });
   await copyBtn.click();

@@ -19,8 +19,14 @@ const SLOT = `
       <pre><code id="connect-mcp-url">${MCP_URL}</code></pre>
       <button type="button" command="--copy" commandfor="connect-mcp-url" data-mcp-copy="connect-mcp-url">Copy URL</button>
       <div role="group">
-        <button type="button" data-mcp-client="hermes" aria-pressed="true">Hermes</button>
-        <button type="button" data-mcp-client="zed" aria-pressed="false">Zed</button>
+        <button type="button" data-mcp-client="hermes" aria-pressed="true">
+          <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
+          <span>Hermes</span>
+        </button>
+        <button type="button" data-mcp-client="zed" aria-pressed="false">
+          <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
+          <span>Zed</span>
+        </button>
       </div>
       <div data-mcp-panel="hermes">
         <pre><code id="connect-mcp-code-hermes">hermes mcp add coloradostartups --url ${MCP_URL}</code></pre>
@@ -102,7 +108,7 @@ describe("Connect MCP dialog", () => {
     expect(hermesPanel.hidden).toBe(false);
     expect(zedPanel.hidden).toBe(true);
 
-    zedPill.click();
+    zedPill.querySelector<HTMLSpanElement>("span:last-child")!.click();
     expect(hermesPill.getAttribute("aria-pressed")).toBe("false");
     expect(zedPill.getAttribute("aria-pressed")).toBe("true");
     expect(hermesPanel.hidden).toBe(true);
