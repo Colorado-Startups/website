@@ -30,7 +30,7 @@ Every keeper (the dwarves and the gnome) is labeled cleanly as a **Hero Agent** 
 
 | Surface | Where |
 | --- | --- |
-| `disclosure` field (the schema requires it), rendered on the Team page (`KeeperCard`), in `ResourcusPanel` and in `WelcomeDesk` | `data/team/dwarves.yaml` |
+| `disclosure` field (the schema requires it), rendered in `ResourcusPanel` and in `WelcomeDesk` | `data/team/dwarves.yaml` |
 | Keeper portraits: alt text from `portraitAlt()`, which says "Hero Agent" | `site/src/components/art/keepers.ts` |
 | The `/ask/` line on Resourcus, the Team page (`site/src/pages/team/index.astro`), `/community/`, `/dispatches/`, `/agents/` | Those pages and their components |
 | `/agents/`: each keeper's disclosure from `dwarves.yaml`, and each open-source Hero Agent's from the brand's `characters` (only those with `agents_page: true`), word for word beside it; every picture's alt says "Hero Agent" | `site/src/lib/agents/agents.ts`, `data/brand/brand.json` (pulled by `scripts/brand/pull.mjs`) |

@@ -56,8 +56,10 @@ import { parse } from "yaml";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const IMAGE = /\.(webp|png|jpg)$/;
-// A photo name in the R2 bundle: no folder, no leading dot.
+const MEDIA = /\.(webp|png|jpg|webm|mp4)$/;
+// A photo or video name in the R2 bundle: no folder, no leading dot.
 const PHOTO_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webp|png|jpg)$/;
+const VIDEO_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webm|mp4)$/;
 // An R2 bucket name, then a plain key: never a path or a flag.
 const OBJECT = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const DEFAULT_OBJECT = "cs-people/people.json";
@@ -90,6 +92,14 @@ export function imageKind(bytes) {
   return null;
 }
 
+/** The video type the bytes start with, or null: WebM and MP4 only. */
+export function videoKind(bytes) {
+  const b = Buffer.from(bytes);
+  if (b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "webm";
+  if (b.length >= 8 && b.subarray(4, 8).toString("latin1") === "ftyp") return "mp4";
+  return null;
+}
+
 /** The people.yaml text as records, or a Refused error that says what is wrong. */
 function checkPeople(text, photoNames) {
   const people = parse(text);
@@ -106,7 +116,7 @@ function wrangler(args, input) {
   return execFileSync("npx", ["--no-install", "wrangler", "r2", "object", ...args, "--remote"], {
     cwd: path.join(ROOT, "site"),
     input,
-    maxBuffer: 32 * 1024 * 1024,
+    maxBuffer: 64 * 1024 * 1024,
     stdio: ["pipe", "pipe", "pipe"],
   });
 }
@@ -137,16 +147,35 @@ export function unbundle(raw) {
     if (imageKind(bytes) !== want) throw new Refused(`photos/${name} is not a ${want.toUpperCase()} image`);
     photos.set(name, bytes);
   }
-  return { people: bundle.people, photos };
+  const videos = new Map();
+  if (bundle.videos !== undefined) {
+    if (!bundle.videos || typeof bundle.videos !== "object" || Array.isArray(bundle.videos)) {
+      throw new Refused("the R2 object videos field must be an object");
+    }
+    for (const [name, b64] of Object.entries(bundle.videos)) {
+      if (!VIDEO_NAME.test(name)) throw new Refused(`videos/${name}: not a plain video name`);
+      const bytes = Buffer.from(String(b64), "base64");
+      const want = name.split(".").pop().toLowerCase();
+      if (videoKind(bytes) !== want) throw new Refused(`videos/${name} is not a ${want.toUpperCase()} video`);
+      videos.set(name, bytes);
+    }
+  }
+  return { people: bundle.people, photos, videos };
 }
 
 /** The archive's committed data as a bundle. */
 function bundle(root) {
   const dir = path.join(root, PATHS.photos);
+  const files = readdirSync(dir);
   const photos = Object.fromEntries(
-    readdirSync(dir).filter((f) => PHOTO_NAME.test(f)).map((f) => [f, readFileSync(path.join(dir, f)).toString("base64")]),
+    files.filter((f) => PHOTO_NAME.test(f)).map((f) => [f, readFileSync(path.join(dir, f)).toString("base64")]),
   );
-  return JSON.stringify({ people: readFileSync(path.join(root, PATHS.people), "utf8"), photos });
+  const videos = Object.fromEntries(
+    files.filter((f) => VIDEO_NAME.test(f)).map((f) => [f, readFileSync(path.join(dir, f)).toString("base64")]),
+  );
+  const payload = { people: readFileSync(path.join(root, PATHS.people), "utf8"), photos };
+  if (Object.keys(videos).length > 0) payload.videos = videos;
+  return JSON.stringify(payload);
 }
 
 /** Reads the R2 object; a failed read is refused, never fixtures. */
@@ -205,7 +234,7 @@ function insideRoot(root, dir) {
   }
 }
 
-function write(root, source, { people, photos }, hadMarker) {
+function write(root, source, { people, photos, videos = new Map() }, hadMarker) {
   const names = new Set([...photos.keys()].map((f) => f.replace(IMAGE, "")));
   checkPeople(people, names);
   // The marker goes first: a run cut short after this leaves files the next
@@ -215,9 +244,10 @@ function write(root, source, { people, photos }, hadMarker) {
   if (existsSync(photoDir) && lstatSync(photoDir).isSymbolicLink()) throw new Refused(`${PATHS.photos} is a symlink`);
   insideRoot(root, photoDir);
   mkdirSync(photoDir, { recursive: true });
-  // Only clear photos this script wrote before; a committed photo stays.
-  if (hadMarker) for (const f of readdirSync(photoDir).filter((n) => IMAGE.test(n))) rmSync(path.join(photoDir, f));
+  // Only clear media this script wrote before; committed media stays.
+  if (hadMarker) for (const f of readdirSync(photoDir).filter((n) => MEDIA.test(n))) rmSync(path.join(photoDir, f));
   for (const [name, bytes] of photos) writeFresh(root, path.join(photoDir, name), bytes);
+  for (const [name, bytes] of videos) writeFresh(root, path.join(photoDir, name), bytes);
   writeFresh(root, path.join(root, PATHS.people), people);
 }
 

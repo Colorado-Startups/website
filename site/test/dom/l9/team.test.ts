@@ -1,12 +1,12 @@
 // L9 over the built site (run `npm run build` first; test:content does):
-// /team/ and /get-involved/ render from data/team/*.yaml, every keeper card
-// carries its disclosure in full, and every open seat has a working
-// "Email us about this seat" email, or an "Apply for this seat" link for a seat that
-// takes applications (L19).
+// /team/ and /get-involved/ render from data/team/*.yaml, /team/ shows the
+// 10 Hero Agents ordered by startup usefulness (with no Site keepers section),
+// and every open seat has a working "Email us about this seat" email, or an
+// "Apply for this seat" link for a seat that takes applications (L19).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { comparePositions, DwarfSchema, PersonSchema, PositionSchema } from "@cs/shared";
+import { comparePositions, PersonSchema, PositionSchema } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -17,7 +17,6 @@ import { axeViolations } from "./axe";
 
 const TEAM_DATA = path.resolve(SITE_DIR, "..", "data", "team");
 const read = (file: string) => parse(readFileSync(path.join(TEAM_DATA, file), "utf8")) as unknown[];
-const keepers = read("dwarves.yaml").map((d) => DwarfSchema.parse(d));
 const people = read("people.yaml").map((p) => PersonSchema.parse(p));
 const positions = read("positions.yaml").map((p) => PositionSchema.parse(p));
 
@@ -62,39 +61,24 @@ describe("/team/", () => {
     expect(text(card)).not.toMatch(/invest/i);
   });
 
-  it("renders one card per keeper, in file order", () => {
-    const cards = [...page.querySelectorAll<HTMLElement>("#keepers [data-keeper]")];
-    expect(cards.map((c) => c.dataset.keeper)).toEqual(keepers.map((k) => k.id));
+  it("names #keepers as Hero Agents, omits the Site keepers section, and orders Hero Agents by startup usefulness", () => {
+    expect(text(page.querySelector("#keepers-title"))).toBe("Hero Agents");
+    expect(page.querySelector("#keepers .site-keepers")).toBeNull();
+    expect(page.querySelectorAll("#keepers [data-keeper]")).toHaveLength(0);
+    const teammates = [...page.querySelectorAll<HTMLElement>("#colympus-team [data-colympus-teammate]")];
+    expect(teammates.map((c) => c.dataset.colympusTeammate)).toEqual([
+      "webseidon",
+      "perkules",
+      "resourzeus",
+      "linken",
+      "assistwen",
+      "legallas",
+      "gameia",
+      "guildalf",
+      "calendriel",
+      "leaderbeard",
+    ]);
   });
-
-  for (const keeper of keepers) {
-    describe(`keeper card: ${keeper.name}`, () => {
-      const card = page.querySelector(`[data-keeper='${keeper.id}']`);
-
-      it("shows its disclosure line in full (hard constraint 10)", () => {
-        const disclosure = card?.querySelector("[data-disclosure]");
-        expect(disclosure).not.toBeNull();
-        expect(text(disclosure)).toBe(keeper.disclosure);
-        expect(disclosure?.closest("[hidden], [aria-hidden='true'], .visually-hidden")).toBeNull();
-      });
-
-      it("shows name, title, kind, role, bio and what it can help with", () => {
-        expect(text(card?.querySelector("h3"))).toBe(keeper.name);
-        expect(text(card)).toContain(keeper.title);
-        expect(text(card?.querySelector("[data-kind-label]")).toLowerCase()).toBe(keeper.kind);
-        expect(card?.getAttribute("data-kind")).toBe(keeper.kind);
-        expect(text(card)).toContain(keeper.role);
-        expect(text(card)).toContain(keeper.bio.replace(/\s+/g, " ").trim());
-        for (const item of keeper.can_help_with) expect(text(card)).toContain(item);
-        expect(text(card)).toContain("Hero Agent");
-      });
-
-      it("has a portrait or a labelled placeholder", () => {
-        const art = card?.querySelector("img[alt], [role='img'][aria-label]");
-        expect(art).not.toBeNull();
-      });
-    });
-  }
 
   it("shows the people in filled seats, and links to the open positions", () => {
     const filled = positions.filter((p) => p.status === "filled").map((p) => p.holder);

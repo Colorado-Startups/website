@@ -7,7 +7,7 @@ import type { Person } from "@cs/shared";
 import { Image } from "astro:assets";
 
 import Card from "../ui/Card.astro";
-import { personPhoto } from "./images";
+import { personPhoto, personPortraitVideo } from "./images";
 import { photoCropStyle, photoWidths } from "./photo-crops";
 
 interface Props {
@@ -19,10 +19,13 @@ interface Props {
   loading?: "eager" | "lazy";
   /** Compact alumni card (smaller round headshot, name, title, tenure, links; no bio). */
   compact?: boolean;
+  /** Enable optional looping living-portrait video over the still photo. */
+  livingPortrait?: boolean;
 }
 
-const { person, seat, element = "article", loading = "lazy", compact = false } = Astro.props;
+const { person, seat, element = "article", loading = "lazy", compact = false, livingPortrait = false } = Astro.props;
 const photo = personPhoto(person.photo);
+const portraitVideo = livingPortrait ? personPortraitVideo(person.photo) : undefined;
 const initials = person.name
   .split(/\s+/)
   .map((part) => part.charAt(0))
@@ -34,6 +37,7 @@ const cropStyle = photo ? photoCropStyle(person.photo) : undefined;
 const baseWidths = compact ? [96, 192] : [176, 352];
 const widths = photo ? photoWidths(person.photo, baseWidths, photo.width) : [];
 const imageSizes = compact ? "96px" : "176px";
+const videoSize = compact ? 96 : 176;
 ---
 
 <Card
@@ -47,7 +51,7 @@ const imageSizes = compact ? "96px" : "176px";
   data-group={person.group}
   data-compact={compact ? "true" : undefined}
 >
-  <div slot="media" class="person__frame" style={cropStyle}>
+  <div slot="media" class="person__frame" style={cropStyle} data-living-portrait={portraitVideo ? "true" : undefined}>
     {
       photo ? (
         <Image
@@ -62,6 +66,25 @@ const imageSizes = compact ? "96px" : "176px";
         <div class="person__photo person__initials" aria-hidden="true">
           {initials}
         </div>
+      )
+    }
+    {
+      portraitVideo && (
+        <video
+          class="person__video"
+          data-portrait-video
+          muted
+          loop
+          playsinline
+          preload="none"
+          loading="lazy"
+          width={videoSize}
+          height={videoSize}
+          aria-hidden="true"
+        >
+          {portraitVideo.webm && <source src={portraitVideo.webm} type="video/webm" />}
+          {portraitVideo.mp4 && <source src={portraitVideo.mp4} type="video/mp4" />}
+        </video>
       )
     }
   </div>
@@ -89,6 +112,7 @@ const imageSizes = compact ? "96px" : "176px";
   /* The ring is a frame around the photo, so a cropped photo can zoom inside
      it and stay round (#256). */
   .person__frame {
+    position: relative;
     display: block;
     width: min(100%, 11rem);
     aspect-ratio: 1;
@@ -97,6 +121,24 @@ const imageSizes = compact ? "96px" : "176px";
     isolation: isolate;
     border: var(--line-bold) solid var(--c-accent);
     box-shadow: var(--sh-glow);
+  }
+  .person__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .person__frame[data-portrait-playing="true"] .person__video {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .person__video {
+      display: none;
+    }
   }
   /* :global because <Image> renders the img inside Card's media slot. */
   .person__photo,

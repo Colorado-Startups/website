@@ -67,7 +67,7 @@ describe("/dispatches/ intro", () => {
   it("shows Publicus beside the lines that name it, with the disclosure in full", () => {
     const herald = main.querySelector(".herald")!;
     expectSmallPortrait(herald, "publicus");
-    expect(herald.querySelector('a[href="/team/#publicus"]')).not.toBeNull();
+    expect(herald.querySelector('a[href="/agents/#publicus"]')).not.toBeNull();
     expect(text(herald.querySelector("[data-disclosure]"))).toBe(keeper("publicus").disclosure);
   });
 });

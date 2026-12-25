@@ -7,7 +7,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ARCHIVE_MARKER, ARCHIVE_REPO, imageKind, isDeploy, PATHS, r2Object, Refused, resolvePeople, unbundle } from "../../../../scripts/people/overlay.mjs";
+import { ARCHIVE_MARKER, ARCHIVE_REPO, imageKind, isDeploy, PATHS, r2Object, Refused, resolvePeople, unbundle, videoKind } from "../../../../scripts/people/overlay.mjs";
 import { tempDirs } from "../temp-dirs";
 
 const REPO = path.resolve(import.meta.dirname, "../../../..");
@@ -24,6 +24,9 @@ function bareRepo(): string {
 
 // The first bytes of a real WebP file: "RIFF", a size, "WEBP".
 const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+// The first bytes of a WebM (EBML) and MP4 (ftyp) file.
+const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00, 0x00, 0x00]);
+const MP4 = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
 
 const REAL_YAML = "- id: real-one\n  name: Real One\n  title: T\n  group: leadership\n  bio: b\n  photo: real-one\n";
 const b64 = (bytes: Uint8Array | string) => Buffer.from(bytes).toString("base64");
@@ -285,6 +288,36 @@ describe("people overlay: known-clean", () => {
     expect(imageKind(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe("png");
     expect(imageKind(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe("jpg");
     expect(imageKind(Buffer.from("<html>"))).toBeNull();
+  });
+
+  it("knows WebM and MP4 by their first bytes, and extracts optional videos from the R2 bundle", async () => {
+    expect(videoKind(WEBM)).toBe("webm");
+    expect(videoKind(MP4)).toBe("mp4");
+    expect(videoKind(Buffer.from("<html>"))).toBeNull();
+
+    const root = bareRepo();
+    const r2 = fakeR2({
+      bundle: {
+        people: REAL_YAML,
+        photos: { "real-one.webp": b64(WEBP) },
+        videos: { "real-one.webm": b64(WEBM), "real-one.mp4": b64(MP4) },
+      },
+    });
+    expect(await resolvePeople({ root, env: { WORKERS_CI: "1" }, r2 })).toBe("r2");
+    expect(photos(root)).toEqual(["real-one.mp4", "real-one.webm", "real-one.webp"]);
+  });
+
+  it("refuses odd video names or mismatched video bytes in the R2 bundle", async () => {
+    const run = (videos: unknown) =>
+      resolvePeople({
+        root: bareRepo(),
+        env: { WORKERS_CI: "1" },
+        r2: fakeR2({ bundle: { people: REAL_YAML, photos: { "real-one.webp": b64(WEBP) }, videos } }),
+      });
+    await expect(run({ "../bad.webm": b64(WEBM) })).rejects.toThrow(/plain video name/);
+    await expect(run({ "real-one.webm": b64(MP4) })).rejects.toThrow(/not a WEBM video/);
+    await expect(run({ "real-one.mp4": b64("<html>") })).rejects.toThrow(/not a MP4 video/);
+    await expect(run([])).rejects.toThrow(/videos field must be an object/);
   });
 });
 
