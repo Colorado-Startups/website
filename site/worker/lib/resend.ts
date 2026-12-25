@@ -220,6 +220,8 @@ export async function syncResendContactGuarded(
     return "skipped";
   }
 
+  const normalizedInput = normalizeContactEmail(input.email);
+
   if (!input.allowVerifiedReoptIn) {
     const hash = await emailSha256Hex(input.email);
     const suppressed = await db
@@ -286,8 +288,33 @@ export async function syncResendContactGuarded(
     reservedByUs = true;
   }
 
+  if (hasSlot && input.allowVerifiedReoptIn && previousStatus === "suppressed") {
+    const claim = await db
+      .prepare(
+        `UPDATE community_members
+         SET resend_sync_status = 'reserving', updated_at = ?
+         WHERE id = ? AND resend_synced = 1 AND resend_sync_status = 'suppressed'
+           AND LOWER(TRIM(email)) = ?
+           AND EXISTS (
+             SELECT 1 FROM member_preferences
+             WHERE member_id = ? AND newsletter_opt_in = 1
+           )`,
+      )
+      .bind(nowIso, input.memberId, normalizedInput, input.memberId)
+      .run();
+    if ((claim.meta.changes ?? 0) === 0) {
+      const after = await db
+        .prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+        .bind(input.memberId)
+        .first<{ resend_sync_status: string }>();
+      if (after?.resend_sync_status === "synced") return "synced";
+      if (after?.resend_sync_status === "reserving") return "cap_deferred";
+      return "suppressed";
+    }
+  }
+
   const body: Record<string, string | boolean | { id: string }[]> = {
-    email: normalizeContactEmail(input.email),
+    email: normalizedInput,
     unsubscribed: false,
     segments: [{ id: env.RESEND_AUDIENCE_ID }],
   };
@@ -297,16 +324,20 @@ export async function syncResendContactGuarded(
   const handleFailure = async (): Promise<GuardedResendSyncStatus> => {
     if (reservedByUs) {
       await db
-        .prepare("UPDATE community_members SET resend_synced = 0, resend_sync_status = 'failed', updated_at = ? WHERE id = ?")
-        .bind(nowIso, input.memberId)
+        .prepare(
+          "UPDATE community_members SET resend_synced = 0, resend_sync_status = 'failed', updated_at = ? WHERE id = ? AND LOWER(TRIM(email)) = ? AND resend_sync_status = 'reserving'",
+        )
+        .bind(nowIso, input.memberId, normalizedInput)
         .run();
       return "failed";
     }
     // Preserve already-allocated slot; keep 'synced' on refresh errors, else mark 'error' for retry.
     const nextStatus = previousStatus === "synced" ? "synced" : "error";
     await db
-      .prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = ?, updated_at = ? WHERE id = ?")
-      .bind(nextStatus, nowIso, input.memberId)
+      .prepare(
+        "UPDATE community_members SET resend_synced = 1, resend_sync_status = ?, updated_at = ? WHERE id = ? AND LOWER(TRIM(email)) = ? AND resend_sync_status != 'suppressed'",
+      )
+      .bind(nextStatus, nowIso, input.memberId, normalizedInput)
       .run();
     return "error";
   };
@@ -346,7 +377,6 @@ export async function syncResendContactGuarded(
       )
       .bind(input.memberId)
       .first<{ email: string; resend_sync_status: string; newsletter_opt_in: number | null }>();
-    const normalizedInput = normalizeContactEmail(input.email);
     const latestSuppressed = !input.allowVerifiedReoptIn
       ? Boolean(
           await db

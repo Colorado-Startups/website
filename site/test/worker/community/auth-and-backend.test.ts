@@ -1956,6 +1956,27 @@ describe("unified community member backend", () => {
       .first<{ resend_sync_status: string }>();
     expect(optedOut?.resend_sync_status).toBe("suppressed");
 
+    // 1a. Direct verified re-opt-in after successful opt-out (no error in between)
+    //     reuses the existing slot and stays 'synced' without compensating unsubscribe.
+    const directReoptMock = resendHandlers();
+    server.use(...directReoptMock.handlers);
+    const directReoptRes = await handlePreferences(
+      makeReq("/api/account/preferences", "PATCH", { cookie: newCookie, body: { newsletter_opt_in: true } }),
+      resendEnv,
+    );
+    expect(directReoptRes.status).toBe(200);
+    expect(directReoptMock.contacts).toHaveLength(1);
+    expect(directReoptMock.contacts[0]?.body).toEqual({
+      email: newEmail,
+      unsubscribed: false,
+      segments: [{ id: "aud_test_1234" }],
+    });
+    expect(directReoptMock.unsubscribes).toHaveLength(0);
+    const directReopted = await env.DB.prepare("SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?")
+      .bind(member!.id)
+      .first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(directReopted).toEqual({ resend_synced: 1, resend_sync_status: "synced" });
+
     // 1b. Non-opted-in member deletes old contact, clears resend_contact_id, leaves pending.
     const noOptOld = "noopt-old@example.org";
     const noOptNew = "noopt-new@example.org";
