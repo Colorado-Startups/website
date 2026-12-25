@@ -105,9 +105,15 @@ export function videoKind(bytes) {
     if (idx !== -1 && header.subarray(idx, Math.min(idx + 12, header.length)).includes("webm")) return "webm";
     return null;
   }
-  if (b.length >= 12 && b.subarray(4, 8).toString("latin1") === "ftyp") {
-    const brand = b.subarray(8, 12).toString("latin1");
-    if (MP4_BRANDS.has(brand)) return "mp4";
+  if (b.length >= 16 && b.subarray(4, 8).toString("latin1") === "ftyp") {
+    const boxSize = b.readUInt32BE(0);
+    const end = Math.min(boxSize >= 16 ? boxSize : b.length, b.length, 64);
+    const major = b.subarray(8, 12).toString("latin1");
+    if (MP4_BRANDS.has(major)) return "mp4";
+    // Compatible brands follow the 4-byte minor_version at offset 12..16.
+    for (let off = 16; off + 4 <= end; off += 4) {
+      if (MP4_BRANDS.has(b.subarray(off, off + 4).toString("latin1"))) return "mp4";
+    }
     return null;
   }
   return null;
@@ -184,7 +190,7 @@ export function unbundle(raw) {
   return { people: bundle.people, photos, videos };
 }
 
-/** The archive's committed data as a bundle. */
+/** The archive's committed data as a bundle, enforcing the same media size caps as unbundle(). */
 function bundle(root) {
   const dir = path.join(root, PATHS.photos);
   const isRegularFile = (name) => {
@@ -192,12 +198,22 @@ function bundle(root) {
     return !stat.isSymbolicLink() && stat.isFile();
   };
   const files = readdirSync(dir).filter(isRegularFile);
-  const photos = Object.fromEntries(
-    files.filter((f) => PHOTO_NAME.test(f)).map((f) => [f, readFileSync(path.join(dir, f)).toString("base64")]),
-  );
-  const videos = Object.fromEntries(
-    files.filter((f) => VIDEO_NAME.test(f)).map((f) => [f, readFileSync(path.join(dir, f)).toString("base64")]),
-  );
+  let totalBytes = 0;
+  const photos = {};
+  for (const f of files.filter((n) => PHOTO_NAME.test(n))) {
+    const bytes = readFileSync(path.join(dir, f));
+    totalBytes += bytes.length;
+    if (totalBytes > MAX_BUNDLE_MEDIA_BYTES) throw new Refused("the R2 object media exceeds the 32 MiB limit");
+    photos[f] = bytes.toString("base64");
+  }
+  const videos = {};
+  for (const f of files.filter((n) => VIDEO_NAME.test(n))) {
+    const bytes = readFileSync(path.join(dir, f));
+    if (bytes.length > MAX_VIDEO_BYTES) throw new Refused(`videos/${f} exceeds the 5 MiB limit`);
+    totalBytes += bytes.length;
+    if (totalBytes > MAX_BUNDLE_MEDIA_BYTES) throw new Refused("the R2 object media exceeds the 32 MiB limit");
+    videos[f] = bytes.toString("base64");
+  }
   const payload = { people: readFileSync(path.join(root, PATHS.people), "utf8"), photos };
   if (Object.keys(videos).length > 0) payload.videos = videos;
   return JSON.stringify(payload);
@@ -221,6 +237,7 @@ function seedR2(root, object, r2) {
     writeFileSync(file, bundle(root));
     r2(["put", object, "--file", file, "--content-type", "application/json"]);
   } catch (err) {
+    if (err instanceof Refused) throw err;
     throw new Refused(`could not write R2 ${object}: wrangler exited ${err.status ?? "?"}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -269,8 +286,10 @@ function write(root, source, { people, photos, videos = new Map() }, hadMarker) 
   if (existsSync(photoDir) && lstatSync(photoDir).isSymbolicLink()) throw new Refused(`${PATHS.photos} is a symlink`);
   insideRoot(root, photoDir);
   mkdirSync(photoDir, { recursive: true });
-  // Only clear media this script wrote before; committed media stays.
-  if (hadMarker) for (const f of readdirSync(photoDir).filter((n) => MEDIA.test(n))) rmSync(path.join(photoDir, f));
+  // Only clear media this script wrote before. In fixture mode keep local
+  // hand-added portrait clips; in R2 mode replace all media authoritatively.
+  const clearPattern = source === "r2" ? MEDIA : IMAGE;
+  if (hadMarker) for (const f of readdirSync(photoDir).filter((n) => clearPattern.test(n))) rmSync(path.join(photoDir, f));
   for (const [name, bytes] of photos) writeFresh(root, path.join(photoDir, name), bytes);
   for (const [name, bytes] of videos) writeFresh(root, path.join(photoDir, name), bytes);
   writeFresh(root, path.join(root, PATHS.people), people);

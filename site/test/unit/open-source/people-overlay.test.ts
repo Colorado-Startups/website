@@ -27,8 +27,16 @@ const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x4
 // The first bytes of a WebM (EBML + DocType "webm") and MP4 (ftyp + "isom") file.
 const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6d]);
 const MKV = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x42, 0x82, 0x88, 0x6d, 0x61, 0x74, 0x72, 0x6f, 0x73, 0x6b, 0x61]);
-const MP4 = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
-const HEIC = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]);
+const MP4 = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0x00, 0x00, 0x02, 0x00]);
+const MP4_COMPAT = new Uint8Array([
+  0x00, 0x00, 0x00, 0x1c, 0x66, 0x74, 0x79, 0x70, // size 28, "ftyp"
+  0x69, 0x73, 0x6f, 0x35, // major brand "iso5"
+  0x00, 0x00, 0x00, 0x00, // minor version
+  0x69, 0x73, 0x6f, 0x35, // compat "iso5"
+  0x69, 0x73, 0x6f, 0x36, // compat "iso6"
+  0x6d, 0x70, 0x34, 0x31, // compat "mp41"
+]);
+const HEIC = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63, 0x00, 0x00, 0x00, 0x00]);
 
 const REAL_YAML = "- id: real-one\n  name: Real One\n  title: T\n  group: leadership\n  bio: b\n  photo: real-one\n";
 const b64 = (bytes: Uint8Array | string) => Buffer.from(bytes).toString("base64");
@@ -295,6 +303,7 @@ describe("people overlay: known-clean", () => {
   it("knows WebM and MP4 by their first bytes, and extracts optional videos from the R2 bundle", async () => {
     expect(videoKind(WEBM)).toBe("webm");
     expect(videoKind(MP4)).toBe("mp4");
+    expect(videoKind(MP4_COMPAT)).toBe("mp4");
     expect(videoKind(MKV)).toBeNull();
     expect(videoKind(HEIC)).toBeNull();
     expect(videoKind(Buffer.from("<html>"))).toBeNull();
@@ -309,6 +318,28 @@ describe("people overlay: known-clean", () => {
     });
     expect(await resolvePeople({ root, env: { WORKERS_CI: "1" }, r2 })).toBe("r2");
     expect(photos(root)).toEqual(["real-one.mp4", "real-one.webm", "real-one.webp"]);
+  });
+
+  it("preserves locally added portrait clips across fixture runs and clears stale ones on R2 runs", async () => {
+    const root = bareRepo();
+    await resolvePeople({ root, env: DEV });
+    writeFileSync(path.join(root, PATHS.photos, "pat-placeholder.webm"), WEBM);
+    await resolvePeople({ root, env: DEV });
+    expect(photos(root)).toContain("pat-placeholder.webm");
+    await resolvePeople({ root, env: { WORKERS_CI: "1" }, r2: fakeR2() });
+    expect(photos(root)).toEqual(["real-one.webp"]);
+  });
+
+  it("refuses seeding R2 when a committed video exceeds 5 MiB without calling wrangler", async () => {
+    const root = bareRepo();
+    commit(root);
+    markArchive(root);
+    const oversized = Buffer.alloc(5 * 1024 * 1024 + 1);
+    oversized.set(MP4, 0);
+    writeFileSync(path.join(root, PATHS.photos, "kept.mp4"), oversized);
+    const r2 = fakeR2();
+    await expect(resolvePeople({ root, env: { WORKERS_CI: "1", CS_PEOPLE_R2_SEED: "1" }, r2 })).rejects.toThrow(/5 MiB/);
+    expect(r2.calls).toEqual([]);
   });
 
   it("refuses odd video names, non-string payloads, oversized videos, or mismatched bytes in the R2 bundle", async () => {
