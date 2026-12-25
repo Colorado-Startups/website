@@ -160,7 +160,7 @@ describe("P3 hubs", () => {
 
   it("/connect/ exposes the selector anchors while keeping all fourteen app cards and config blocks", () => {
     const page = doc("connect/index.html");
-    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus", "calendriel"]) {
+    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus", "calendriel", "leaderbeard"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
     expect(page.querySelectorAll("[data-client]")).toHaveLength(14);
@@ -188,7 +188,7 @@ describe("P3 hubs", () => {
 
   it("/agents/ discloses all keeper MCP agents", () => {
     const page = doc("agents/index.html");
-    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus", "Mentorus"]) {
+    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus", "Mentorus", "Calendriel", "Leaderbeard"]) {
       expect(page.body.textContent).toContain(`${keeper} is a Hero Agent run by Colorado Startups`);
       expect(page.querySelector(`a[href="/connect/#${keeper.toLowerCase()}"]`), keeper).not.toBeNull();
     }

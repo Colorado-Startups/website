@@ -1,4 +1,4 @@
-// Canonical metadata for the 9 MCP servers featured in the /connect/ Keeper Armory.
+// Canonical metadata for the 10 MCP servers featured in the /connect/ Keeper Armory.
 // Each keeper keeps its exact Hero Agent disclosure wording and a safe /art/avatars/
 // portrait path rendered as a CSS medallion. The root server keeps the 5 default asks.
 
@@ -12,6 +12,7 @@ export const KEEPER_IDS = [
   "sponsorus",
   "mentorus",
   "calendriel",
+  "leaderbeard",
 ] as const;
 
 export type ConnectKeeperId = (typeof KEEPER_IDS)[number];
@@ -190,6 +191,25 @@ export const KEEPERS: readonly ConnectKeeper[] = [
       "Find upcoming founder events in Colorado Springs.",
       "List events scheduled in Fort Collins or Grand Junction this month.",
       "Give me a day-by-day summary of upcoming startup events.",
+    ],
+  },
+  {
+    id: "leaderbeard",
+    name: "Leaderbeard",
+    role: "Unified Leaderboard Keeper",
+    path: "/mcp/leaderbeard",
+    repo: "https://github.com/Colorado-Startups/leaderbeard",
+    board: "https://github.com/orgs/Colorado-Startups/projects/38",
+    avatar: "/art/avatars/leaderbeard-256.webp",
+    disclosure: "Leaderbeard is a Hero Agent run by Colorado Startups.",
+    summary:
+      "Search startups, investors, sponsors, mentors, economic development orgs, and open-source contributors across every Colorado Startups leaderboard.",
+    asks: [
+      "Show the top open-source contributors across Colorado Startups repositories over the past year.",
+      "Search Colorado startups, investors, and sponsors active in Photon Mountain.",
+      "Compare leaderboard ecosystem counts across Colorado regions.",
+      "Check the current Proof and Community Karma standing status across all leaderboards.",
+      "Look up an economic development or SBDC organization in Colorado with its public profile link.",
     ],
   },
 ];

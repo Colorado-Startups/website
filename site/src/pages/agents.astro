@@ -12,9 +12,12 @@
 // here types a name or a disclosure. Install paths name only Claude and
 // OpenCode (01_doctrine/ai_recommend.yaml).
 import AgentCard from "../components/agents/AgentCard.astro";
+import { KEEPERS } from "../components/connect/keepers-data";
 import Button from "../components/ui/Button.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
+
+const KEEPER_MCPS = KEEPERS.filter((k) => k.id !== "coloradostartups");
 ---
 
 <BaseLayout
@@ -60,20 +63,12 @@ import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
         <table class="keeper-table" data-keeper-mcps>
           <thead><tr><th>Keeper</th><th>Endpoint</th><th>Connect</th><th>Source</th></tr></thead>
           <tbody>
-            {[
-              ["Eventus", "eventus", "https://github.com/Colorado-Startups/events", "https://github.com/orgs/Colorado-Startups/projects/20"],
-              ["Resourcus", "resourcus", "https://github.com/Colorado-Startups/resources", "https://github.com/orgs/Colorado-Startups/projects/21"],
-              ["Perkus", "perkus", "https://github.com/Colorado-Startups/perks", "https://github.com/orgs/Colorado-Startups/projects/16"],
-              ["Ascendus", "ascendus", "https://github.com/Colorado-Startups/startup-leaderboard", "https://github.com/orgs/Colorado-Startups/projects/22"],
-              ["Venturus", "venturus", "https://github.com/Colorado-Startups/investor-leaderboard", "https://github.com/orgs/Colorado-Startups/projects/23"],
-              ["Sponsorus", "sponsorus", "https://github.com/Colorado-Startups/sponsor-leaderboard", "https://github.com/orgs/Colorado-Startups/projects/40"],
-              ["Mentorus", "mentorus", "https://github.com/Colorado-Startups/mentor-leaderboard", "https://github.com/orgs/Colorado-Startups/projects/44"],
-            ].map(([name, id, repo, board]) => (
+            {KEEPER_MCPS.map((keeper) => (
               <tr>
-                <th scope="row">{name}<span class="keeper-disclosure">{name} is a Hero Agent run by Colorado Startups.</span></th>
-                <td><code>https://coloradostartups.org/mcp/{id}</code></td>
-                <td><a href={`/connect/#${id}`}>Connect {name}</a></td>
-                <td><a href={repo}>GitHub</a> · <a href={board}>Project board</a></td>
+                <th scope="row">{keeper.name}<span class="keeper-disclosure">{keeper.disclosure}</span></th>
+                <td><code>https://coloradostartups.org{keeper.path}</code></td>
+                <td><a href={`/connect/#${keeper.id}`}>Connect {keeper.name}</a></td>
+                <td><a href={keeper.repo}>GitHub</a> · <a href={keeper.board}>Project board</a></td>
               </tr>
             ))}
           </tbody>
