@@ -26,7 +26,7 @@ paths:
 
 Canonical copy, moved out of `CLAUDE.md` on 2026-11-03 so it loads only when Claude opens a surface.
 
-Every keeper (the dwarves and the gnome) is disclosed as a Hero Agent powered by AI wherever it appears, in words or in a picture. Checked in PR review and automated DOM tests (`site/test/dom/l38/seats.test.ts`). The disclosure surfaces:
+Every keeper (the dwarves and the gnome) is labeled cleanly as a **Hero Agent** wherever it appears, in words or in a picture (owner directive, 2026-12-24: drop redundant `"powered by AI. People run the community."` boilerplate lines from UI surfaces while keeping legal accuracy on `data/legal/privacy.md` and `data/legal/terms.md`, `"Not a lawyer or law firm."` on Legallas, `"People moderate; Guildalf never does."` on Guildalf, and `"The art is AI-generated."` in the footer). Checked in PR review and automated DOM tests (`site/test/dom/l38/seats.test.ts`). The Hero Agent surfaces:
 
 | Surface | Where |
 | --- | --- |

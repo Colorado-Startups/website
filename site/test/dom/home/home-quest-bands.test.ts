@@ -202,7 +202,9 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
       expect(img?.getAttribute("fetchpriority"), spec.slug).not.toBe("high");
       expect(existsSync(path.join(DIST_DIR, spec.posterSrc.replace(/^\//, ""))), spec.posterSrc).toBe(true);
 
-      expect(text(band.querySelector("[data-disclosure]"))).toContain(`${spec.disclosureName} is a Hero Agent powered by AI.`);
+      expect(band.querySelectorAll("[data-disclosure]"), spec.slug).toHaveLength(0);
+      expect(text(band.querySelector(".npc-parchment__giver")), spec.slug).toBe(`${spec.disclosureName} · Hero Agent`);
+      expect(text(band), spec.slug).not.toContain("powered by AI");
       expect(band.querySelector(".btn--stone"), spec.slug).toBeNull();
 
       const btn = band.querySelector<HTMLButtonElement>(`[data-home-quest-complete="${spec.questId}"]`);

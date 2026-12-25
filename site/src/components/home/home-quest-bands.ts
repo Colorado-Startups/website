@@ -53,7 +53,6 @@ export interface HomeQuestBandItem {
   codeLabel?: string;
   extraLinkHref?: string;
   extraLinkLabel?: string;
-  disclosure: string;
 }
 
 export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
@@ -91,7 +90,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       primaryLabel: "Explore Startup Resources",
       secondaryHref: "/resourzeus-app/",
       secondaryLabel: "Meet Resourzeus",
-      disclosure: "Resourzeus is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
     },
     {
       questId: "explore_perks",
@@ -126,7 +124,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       primaryLabel: "Browse Startup Perks",
       secondaryHref: "/perkules-app/",
       secondaryLabel: "Meet Perkules",
-      disclosure: "Perkules is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
     },
     {
       questId: "explore_events",
@@ -161,7 +158,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       primaryLabel: "View Event Calendar",
       secondaryHref: "/calendriel-app/",
       secondaryLabel: "Meet Calendriel",
-      disclosure: "Calendriel is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
     },
     {
       questId: "join_linkedin_group",
@@ -198,7 +194,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       primaryLabel: "Join the LinkedIn Group",
       secondaryHref: "/linken-app/",
       secondaryLabel: "Meet Linken",
-      disclosure: "Linken is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
     },
     {
       questId: "explore_credit_programs",
@@ -233,7 +228,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       primaryLabel: "Browse Credit Programs",
       secondaryHref: "/perkules-app/",
       secondaryLabel: "Meet Perkules",
-      disclosure: "Perkules is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
     },
     {
       questId: "connect_mcp",
@@ -272,7 +266,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       secondaryLabel: "Meet Gameia",
       extraLinkHref: "/account/#preferences",
       extraLinkLabel: "Manage MCP preference",
-      disclosure: "Gameia is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.",
     },
   ];
 }
