@@ -2,6 +2,10 @@
 // Implements roving tabindex, ArrowLeft/ArrowRight wrapping, Home/End,
 // Enter/Space activation, selection-follows-focus, and URL hash sync.
 
+import { SAFE_RETURN_PATH_PREFIXES, sanitizeReturnPath } from "../../lib/auth/return-path";
+
+export { SAFE_RETURN_PATH_PREFIXES, sanitizeReturnPath };
+
 export const ACCOUNT_TAB_IDS = [
   "settings",
   "preferences",
@@ -89,6 +93,8 @@ export function accountDestinationForTab(raw: string | null | undefined): string
 }
 
 export function accountDestinationFromParams(params: URLSearchParams): string {
+  const safeNext = sanitizeReturnPath(params.get("next"));
+  if (safeNext) return safeNext;
   return buildAccountUrl(
     sanitizeAccountDestination({
       tab: params.get("tab"),

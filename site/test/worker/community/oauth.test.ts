@@ -1013,4 +1013,102 @@ describe("OAuth 2.0 / OIDC routes", () => {
     expect(verifyEmailText).toMatch(/verify=[A-Za-z0-9_-]+/);
     expect(verifyEmailText).toContain("&claim=economic-development&target=boulder-economic-council#claims");
   });
+
+  it("preserves safe same-origin ?next= to /leaderboard/rate/?target=jumpcloud and rejects open redirects", async () => {
+    const e = testEnv();
+    server.use(
+      http.post("https://github.com/login/oauth/access_token", () =>
+        HttpResponse.json({ access_token: "gh-tok-next" }),
+      ),
+      http.get("https://api.github.com/user", () =>
+        HttpResponse.json({ id: 515151, login: "next-rater", name: "Next Rater" }),
+      ),
+      http.get("https://api.github.com/user/emails", () =>
+        HttpResponse.json([{ email: "next-rater@example.org", primary: true, verified: true }]),
+      ),
+      http.post("https://api.x.com/2/oauth2/token", () =>
+        HttpResponse.json({ access_token: "x-tok-next" }),
+      ),
+      http.get("https://api.x.com/2/users/me", () =>
+        HttpResponse.json({ data: { id: "x-next-1", name: "X Next", username: "xnext" } }),
+      ),
+    );
+
+    const nextTarget = "/leaderboard/rate/?target=jumpcloud";
+    const ghStart = await startOAuth("github", e, `?intent=login&next=${encodeURIComponent(nextTarget)}`);
+    const ghState = ghStart.authUrl?.searchParams.get("state") ?? "";
+    const ghCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c-next&state=${ghState}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: ghStart.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(ghCb.headers.get("Location")).toBe(nextTarget);
+
+    // Malicious open redirect is dropped and falls back to /account/.
+    const evilStart = await startOAuth("github", e, "?intent=login&next=https://evil.test/phish");
+    const evilState = evilStart.authUrl?.searchParams.get("state") ?? "";
+    const evilCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c-evil&state=${evilState}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: evilStart.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(evilCb.headers.get("Location")).toBe("/account/");
+
+    // Provider without verified email preserves ?next= through oauth-complete and verification email.
+    const xStart = await startOAuth("x", e, `?intent=login&next=${encodeURIComponent(nextTarget)}`);
+    const xState = xStart.authUrl?.searchParams.get("state") ?? "";
+    const xCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "x",
+        new Request(`${ORIGIN}/api/auth/oauth/x/callback?code=c-xnext&state=${xState}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: xStart.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(xCb.headers.get("Location")).toBe(
+      `/login/?mode=oauth-complete&provider=x&next=${encodeURIComponent(nextTarget)}`,
+    );
+
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const xPendingCookie = extractCookiePair(xCb, OAUTH_PENDING_COOKIE) ?? "";
+    const completeRes = await runWithCtx((ctx) =>
+      handleComplete(
+        new Request(`${ORIGIN}/api/auth/oauth/complete`, {
+          method: "POST",
+          headers: {
+            "CF-Connecting-IP": nextIp(),
+            Origin: ORIGIN,
+            "Content-Type": "application/json",
+            Cookie: xPendingCookie,
+          },
+          body: JSON.stringify({
+            email: "x-next-verify@example.org",
+            display_name: "X Next",
+            consent_terms: true,
+            consent_privacy: true,
+          }),
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(completeRes.status).toBe(201);
+    const completeJson = (await completeRes.json()) as { next?: string };
+    expect(completeJson.next).toBe(nextTarget);
+    const verifyEmailText = String(resend.emails[0]?.body.text ?? "");
+    expect(verifyEmailText).toContain(`next=${encodeURIComponent(nextTarget)}`);
+  });
 });
