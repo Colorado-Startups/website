@@ -1716,6 +1716,82 @@ describe("unified community member backend", () => {
     expect(bothRatings.map((r) => r.target_id).sort()).toEqual(["acme-co", "jumpcloud"]);
   });
 
+  it("includes member fan_ratings in /api/account/export without exposing rater_hash or leaking unverified legacy rows (#524)", async () => {
+    server.use(...resendHandlers().handlers);
+    const email = "export-ratings@example.org";
+    const { cookie } = await signupMember(email, "StrongPassword123!");
+    const memberRow = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(email)
+      .first<{ id: string }>();
+    const salt = "test-export-salt";
+    const envWithSalt = { ...env, ANON_ID_SALT: salt } as Env;
+    const legacyHash = await sha256Hex(`${salt}:${email}`);
+    const nowIso = new Date().toISOString();
+
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, member_id, scores_json, weighted_score, note)
+         VALUES (?, ?, '2026', 'startup', 'jumpcloud', 'member-hash-secret', ?, ?, 5, 'Updated vote note')`,
+      ).bind(nowIso, nowIso, memberRow!.id, JSON.stringify({ product_innovation: 5, momentum: 5 })),
+      env.DB.prepare(
+        `INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, member_id, scores_json, weighted_score, note)
+         VALUES (?, ?, '2025', 'startup', 'legacy-co', ?, NULL, ?, 4, 'Legacy note')`,
+      ).bind(nowIso, nowIso, legacyHash, JSON.stringify({ product_innovation: 4, momentum: 4 })),
+    ]);
+
+    // Unverified member export must include own member_id row ONLY, never legacy email-hash row.
+    const unvRes = await handleExport(makeReq("/api/account/export", "GET", { cookie: cookie! }), envWithSalt);
+    expect(unvRes.status).toBe(200);
+    const unvText = await unvRes.text();
+    expect(unvText).not.toContain("rater_hash");
+    expect(unvText).not.toContain(legacyHash);
+    expect(unvText).not.toContain("member-hash-secret");
+    const unvJson = JSON.parse(unvText) as { fan_ratings: Array<{ target_id: string }> };
+    expect(unvJson.fan_ratings.map((r) => r.target_id)).toEqual(["jumpcloud"]);
+
+    // Verify member email: export includes both member_id and legacy rows, with parsed scores, note, and timestamps, zero hashes.
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE id = ?")
+      .bind(nowIso, memberRow!.id)
+      .run();
+    const verRes = await handleExport(makeReq("/api/account/export", "GET", { cookie: cookie! }), envWithSalt);
+    expect(verRes.status).toBe(200);
+    const verText = await verRes.text();
+    expect(verText).not.toContain("rater_hash");
+    expect(verText).not.toContain(legacyHash);
+    expect(verText).not.toContain("member-hash-secret");
+    const verJson = JSON.parse(verText) as {
+      fan_ratings: Array<{
+        edition: string;
+        target_type: string;
+        target_id: string;
+        scores: Record<string, number>;
+        weighted_score: number;
+        note: string | null;
+        created_at: string;
+        updated_at: string;
+      }>;
+    };
+    expect(verJson.fan_ratings).toHaveLength(2);
+    const jc = verJson.fan_ratings.find((r) => r.target_id === "jumpcloud");
+    expect(jc).toMatchObject({
+      edition: "2026",
+      target_type: "startup",
+      target_id: "jumpcloud",
+      scores: { product_innovation: 5, momentum: 5 },
+      weighted_score: 5,
+      note: "Updated vote note",
+    });
+    const leg = verJson.fan_ratings.find((r) => r.target_id === "legacy-co");
+    expect(leg).toMatchObject({
+      edition: "2025",
+      target_type: "startup",
+      target_id: "legacy-co",
+      scores: { product_innovation: 4, momentum: 4 },
+      weighted_score: 4,
+      note: "Legacy note",
+    });
+  });
+
   it("propagates /api/account/preferences newsletter opt-out and verified re-opt-in to Resend Contacts (#483)", async () => {
     server.use(...resendHandlers().handlers);
     const email = "pref-sync@example.org";
