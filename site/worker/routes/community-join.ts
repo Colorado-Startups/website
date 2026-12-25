@@ -252,7 +252,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     );
   }
 
-  if (!suppressed && env.RESEND_API_KEY) {
+  if (env.RESEND_API_KEY) {
     try {
       if (hasPassword) {
         const verify = await createAuthToken(env.DB, memberId, "verify_email", undefined, now);
@@ -278,7 +278,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     }
   }
 
-  if (data.join_slack === true && !suppressed && env.RESEND_API_KEY && isSafeSlackInviteUrl(env.SLACK_INVITE_URL)) {
+  if (data.join_slack === true && env.RESEND_API_KEY && isSafeSlackInviteUrl(env.SLACK_INVITE_URL)) {
     const inviteEmail = buildSlackInviteEmail(firstName, env.SLACK_INVITE_URL.trim());
     await sendResendEmail(env.RESEND_API_KEY, {
       from: env.RESEND_FROM,
