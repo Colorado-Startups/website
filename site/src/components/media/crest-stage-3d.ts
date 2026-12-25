@@ -193,7 +193,11 @@ export async function mountCrestStage3D(
     activePointerId = event.pointerId;
     lastPointerX = event.clientX;
     lastPointerY = event.clientY;
-    canvas.setPointerCapture?.(event.pointerId);
+    try {
+      canvas.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Ignore if pointer capture is unavailable or the pointer already ended.
+    }
     container.dataset.crestDragging = "true";
     lifecycle.syncLoop();
   };
