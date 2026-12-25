@@ -192,10 +192,11 @@ function provenanceBytes(webp: Buffer): number | null {
 // picture is loaded, so the byte count is the whole page's. The theme panels
 // (home/ThemePanel.astro) carry maps, not paintings, since 2026-11-15, so
 // /regions/ has no art left; a region page's hero painting stands in for it.
+// / dropped its KeeperStrip .art-frame portraits in HQ2; /community/ stands in for it.
 const ART = ".art-frame img";
 
 test.describe("served art carries its provenance", () => {
-  for (const path of ["/", "/regions/photon-mountain/", "/team/"]) {
+  for (const path of ["/community/", "/regions/photon-mountain/", "/team/"]) {
     test(`${path} art images carry their XMP record`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: LAB.viewport, deviceScaleFactor: LAB.deviceScaleFactor, isMobile: true, hasTouch: true });
       try {
