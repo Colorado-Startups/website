@@ -14,6 +14,7 @@ import { initLoginPage } from "../../../src/components/account/login.client";
 
 afterEach(() => {
   document.body.innerHTML = "";
+  window.localStorage.clear();
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -310,5 +311,52 @@ describe("initLoginPage tab preservation", () => {
     completeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(3));
     expect(navigate).toHaveBeenLastCalledWith(nextUrl);
+  });
+
+  it("saves valid cs_mcp_ai_choice on direct OAuth tile click and ignores invalid IDs (#551)", () => {
+    document.body.innerHTML = `<div data-login-page>
+      <div data-login-banner hidden></div>
+      <a data-oauth-link data-provider="github" data-ai-client="zed" href="/api/auth/oauth/github/start?client=zed&intent=login">Zed</a>
+      <a data-oauth-link data-provider="github" data-ai-client="bogus" href="/api/auth/oauth/github/start">Bogus</a>
+    </div>`;
+
+    initLoginPage();
+
+    const zed = document.querySelector<HTMLAnchorElement>('[data-ai-client="zed"]')!;
+    const bogus = document.querySelector<HTMLAnchorElement>('[data-ai-client="bogus"]')!;
+    zed.addEventListener("click", (e) => e.preventDefault());
+    bogus.addEventListener("click", (e) => e.preventDefault());
+
+    zed.click();
+    expect(window.localStorage.getItem("cs_mcp_ai_choice")).toBe("zed");
+
+    bogus.click();
+    expect(window.localStorage.getItem("cs_mcp_ai_choice")).toBe("zed");
+  });
+
+  it("preserves ai_client on oauth-complete when server next targets /account/ (#551)", async () => {
+    window.history.replaceState(null, "", "/login/?mode=oauth-complete&provider=x");
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ ok: true, ai_client: "zed", next: "/account/#preferences" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const navigate = vi.fn();
+
+    document.body.innerHTML = `<div data-login-page>
+      <div data-login-banner hidden></div>
+      <form data-form="oauth-complete">
+        <input name="email" type="email" value="oauth@example.com" />
+        <input name="consent_terms" type="checkbox" checked />
+        <input name="consent_privacy" type="checkbox" checked />
+        <p data-form-status hidden></p>
+        <button type="submit">Complete</button>
+      </form>
+    </div>`;
+
+    initLoginPage({ navigate });
+    const completeForm = document.querySelector<HTMLFormElement>('form[data-form="oauth-complete"]')!;
+    completeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/account/?ai_client=zed#preferences");
   });
 });

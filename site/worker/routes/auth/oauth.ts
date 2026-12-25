@@ -90,7 +90,16 @@ function buildOAuthAccountRedirect(
   extra: Record<string, string | null | undefined> = {},
 ): string {
   const safeNext = sanitizeReturnPath(statePayload.next);
-  if (safeNext) return safeNext;
+  if (safeNext) {
+    if (extra.ai_client) {
+      const parsed = new URL(safeNext, SITE_ORIGIN);
+      if (parsed.pathname.startsWith("/account/")) {
+        parsed.searchParams.set("ai_client", extra.ai_client);
+        return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+    }
+    return safeNext;
+  }
   return buildAccountUrl(sanitizeAccountDestination(statePayload), extra);
 }
 
@@ -341,17 +350,17 @@ export async function handleCallback(
         return oauthErrorRedirect(provider, "already_linked", "link", [clearState]);
       }
       await env.DB.prepare(
-        "UPDATE member_oauth_identities SET provider_username = COALESCE(?, provider_username), provider_email = COALESCE(?, provider_email), email_verified = ?, updated_at = ?, last_used_at = ? WHERE id = ?",
+        "UPDATE member_oauth_identities SET provider_username = COALESCE(?, provider_username), provider_email = COALESCE(?, provider_email), email_verified = ?, ai_client_id = COALESCE(?, ai_client_id), updated_at = ?, last_used_at = ? WHERE id = ?",
       )
-        .bind(profile.username, profile.email, profile.emailVerified ? 1 : 0, nowIso, nowIso, existingLink.id)
+        .bind(profile.username, profile.email, profile.emailVerified ? 1 : 0, aiClient, nowIso, nowIso, existingLink.id)
         .run();
       return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
     }
 
     await env.DB.batch([
       env.DB.prepare(
-        "UPDATE member_oauth_identities SET provider_username = COALESCE(?, provider_username), provider_email = COALESCE(?, provider_email), email_verified = ?, updated_at = ?, last_used_at = ? WHERE id = ?",
-      ).bind(profile.username, profile.email, profile.emailVerified ? 1 : 0, nowIso, nowIso, existingLink.id),
+        "UPDATE member_oauth_identities SET provider_username = COALESCE(?, provider_username), provider_email = COALESCE(?, provider_email), email_verified = ?, ai_client_id = COALESCE(?, ai_client_id), updated_at = ?, last_used_at = ? WHERE id = ?",
+      ).bind(profile.username, profile.email, profile.emailVerified ? 1 : 0, aiClient, nowIso, nowIso, existingLink.id),
       env.DB.prepare("UPDATE community_members SET last_login_at = ?, updated_at = ? WHERE id = ?").bind(
         nowIso,
         nowIso,

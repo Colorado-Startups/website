@@ -1111,4 +1111,91 @@ describe("OAuth 2.0 / OIDC routes", () => {
     const verifyEmailText = String(resend.emails[0]?.body.text ?? "");
     expect(verifyEmailText).toContain(`next=${encodeURIComponent(nextTarget)}`);
   });
+
+  it("persists ai_client_id on existing identity links and preserves ?ai_client= on /account/ redirects (#551)", async () => {
+    const e = testEnv();
+    const nowIso = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, ?, 'pending', ?, ?)",
+      ).bind("link-ai-id", "link-ai@example.org", nowIso, nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_oauth_identities (id, member_id, provider, provider_subject, email_verified, ai_client_id, created_at, updated_at) VALUES (?, ?, 'github', 'gh-link-ai-1', 1, NULL, ?, ?)",
+      ).bind("ident-ai-1", "link-ai-id", nowIso, nowIso),
+    ]);
+
+    server.use(
+      http.post("https://github.com/login/oauth/access_token", () =>
+        HttpResponse.json({ access_token: "gh-tok-ai" }),
+      ),
+      http.get("https://api.github.com/user", () =>
+        HttpResponse.json({ id: "gh-link-ai-1", login: "ai-builder", name: "AI Builder" }),
+      ),
+      http.get("https://api.github.com/user/emails", () =>
+        HttpResponse.json([{ email: "link-ai@example.org", primary: true, verified: true }]),
+      ),
+    );
+
+    // 1. Existing link with NULL ai_client_id signs in with client=zed and next=/account/#preferences.
+    const acctNext = "/account/#preferences";
+    const s1 = await startOAuth(
+      "github",
+      e,
+      `?intent=login&client=zed&next=${encodeURIComponent(acctNext)}`,
+    );
+    const st1 = s1.authUrl?.searchParams.get("state") ?? "";
+    const cb1 = await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c1&state=${st1}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: s1.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(cb1.headers.get("Location")).toBe("/account/?ai_client=zed#preferences");
+    const row1 = await env.DB.prepare(
+      "SELECT ai_client_id FROM member_oauth_identities WHERE id = 'ident-ai-1'",
+    ).first<{ ai_client_id: string | null }>();
+    expect(row1?.ai_client_id).toBe("zed");
+
+    // 2. Subsequent sign-in without ?client= preserves ai_client_id='zed'.
+    const s2 = await startOAuth("github", e, "?intent=login");
+    const st2 = s2.authUrl?.searchParams.get("state") ?? "";
+    await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c2&state=${st2}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: s2.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    const row2 = await env.DB.prepare(
+      "SELECT ai_client_id FROM member_oauth_identities WHERE id = 'ident-ai-1'",
+    ).first<{ ai_client_id: string | null }>();
+    expect(row2?.ai_client_id).toBe("zed");
+
+    // 3. Non-/account/ safe return path is returned unchanged even when client=zed.
+    const rateNext = "/leaderboard/rate/?target=jumpcloud";
+    const s3 = await startOAuth(
+      "github",
+      e,
+      `?intent=login&client=zed&next=${encodeURIComponent(rateNext)}`,
+    );
+    const st3 = s3.authUrl?.searchParams.get("state") ?? "";
+    const cb3 = await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c3&state=${st3}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: s3.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(cb3.headers.get("Location")).toBe(rateNext);
+  });
 });
