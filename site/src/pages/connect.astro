@@ -310,7 +310,7 @@ const HERO_PLATFORMS = [
                     </ol>
                   )}
                   {c.plugin && (
-                    <details>
+                    <details data-plugin-row>
                       <summary>Or install the plugin</summary>
                       <pre class="connect-code"><code id={`plugin-${c.id}`}>{c.plugin.join("\n")}</code></pre>
                       <Button variant="secondary" data-copy={`plugin-${c.id}`} {...copied(`${c.id}-plugin`)}>

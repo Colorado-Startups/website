@@ -150,10 +150,17 @@ describe("applyKeeperSelection", () => {
       <code id="mcp-url">https://coloradostartups.org/mcp</code>
       <code id="cmd-hermes">hermes mcp add coloradostartups --url https://coloradostartups.org/mcp</code>
       <code id="cfg-hermes">mcp_servers:\n  coloradostartups:\n    url: https://coloradostartups.org/mcp</code>
+      <details data-plugin-row><code id="plugin-claude-code">claude plugin install colorado-startups@colorado-startups</code></details>
       <ol data-asks>
         ${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}
       </ol>
     `;
+
+    applyKeeperSelection(document, "calendriel");
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(false);
+    expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
+      "claude plugin install calendriel@colorado-startups",
+    );
 
     applyKeeperSelection(document, "leaderbeard");
     expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/leaderbeard");
@@ -161,6 +168,10 @@ describe("applyKeeperSelection", () => {
       "hermes mcp add leaderbeard --url https://coloradostartups.org/mcp/leaderbeard",
     );
     expect(document.getElementById("cfg-hermes")?.textContent).toContain("  leaderbeard:");
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(true);
+    expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
+      "claude plugin install calendriel@colorado-startups",
+    );
     expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Leaderbeard MCP");
     expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
       "Leaderbeard is a Hero Agent run by Colorado Startups.",
@@ -171,6 +182,12 @@ describe("applyKeeperSelection", () => {
     expect(document.querySelector("[data-asks] h3")?.textContent).toBe(KEEPER_BY_ID.leaderbeard!.asks[0]);
     expect(document.querySelector<HTMLTextAreaElement>("[data-asks] textarea")?.value).toContain(
       "https://coloradostartups.org/mcp/leaderbeard",
+    );
+
+    applyKeeperSelection(document, "eventus");
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(false);
+    expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
+      "claude plugin install eventus@colorado-startups",
     );
   });
 

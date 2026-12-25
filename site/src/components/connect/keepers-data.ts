@@ -27,6 +27,7 @@ export interface ConnectKeeper {
   avatar: string;
   disclosure: string;
   summary: string;
+  hasPlugin?: boolean;
   asks: readonly [string, string, string, string, string];
 }
 
@@ -202,6 +203,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     board: "https://github.com/orgs/Colorado-Startups/projects/38",
     avatar: "/art/avatars/leaderbeard-256.webp",
     disclosure: "Leaderbeard is a Hero Agent run by Colorado Startups.",
+    hasPlugin: false,
     summary:
       "Search startups, investors, sponsors, mentors, economic development orgs, and open-source contributors across every Colorado Startups leaderboard.",
     asks: [
