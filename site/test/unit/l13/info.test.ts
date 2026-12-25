@@ -61,6 +61,10 @@ describe("privacy draft switch", () => {
     expect(stripHtmlComments(html)).toBe("<p>Hello</p><p>Bye</p>");
   });
 
+  it("strips nested or split HTML comment fragments in repeated passes", () => {
+    expect(stripHtmlComments("<!<!--inner-->-- outer -->\n<p>Clean</p>")).toBe("<p>Clean</p>");
+  });
+
   it("formats the updated date without a time zone shift", () => {
     expect(formatUpdated(new Date("2026-10-08"))).toBe("October 8, 2026");
   });

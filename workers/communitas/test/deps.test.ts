@@ -28,8 +28,14 @@ describe("depsFromEnv", () => {
     expect(await deps.allowAsk("k")).toBe(true);
   });
 
-  it("drops a trailing slash from SITE_ORIGIN so links never double it", () => {
+  it("drops trailing slashes from SITE_ORIGIN so links never double them", () => {
     expect(depsFromEnv(envWith(async () => ({ success: true }))).siteOrigin).toBe("https://coloradostartups.org");
+    expect(depsFromEnv(envWith(async () => ({ success: true }), { SITE_ORIGIN: "https://coloradostartups.org///" })).siteOrigin).toBe(
+      "https://coloradostartups.org",
+    );
+    expect(depsFromEnv(envWith(async () => ({ success: true }), { SITE_ORIGIN: "https://coloradostartups.org" })).siteOrigin).toBe(
+      "https://coloradostartups.org",
+    );
   });
 
   it("treats an empty threads channel as unset", () => {

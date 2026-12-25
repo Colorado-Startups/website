@@ -20,7 +20,13 @@ export function isDraftPolicy(status: PolicyStatus | undefined): boolean {
  * the page source.
  */
 export function stripHtmlComments(html: string): string {
-  return html.replace(/<!--[\s\S]*?-->\s*/g, "");
+  let out = html;
+  let prev: string;
+  do {
+    prev = out;
+    out = out.replace(/<!--[\s\S]*?-->\s*/g, "");
+  } while (out !== prev);
+  return out;
 }
 
 export const DRAFT_NOTICE = {

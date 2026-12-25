@@ -44,7 +44,7 @@ export const APPLY_THANKS_PATH = "/get-involved/apply/thanks/";
 // a profile typed without https:// passes, and parseHttpsLink adds it. The
 // form asks for each badge's whole verification link, so those fields stay
 // type="url".
-const escapeHost = (host: string) => host.replace(/[.-]/g, "\\$&");
+const escapeHost = (host: string) => host.replace(/[\\.-]/g, "\\$&");
 export const BADGE_PATTERN = `https://(${LINK_HOSTS.badge.map(escapeHost).join("|")})/.+`;
 export const LINKEDIN_PATTERN = `(https://)?([a-z0-9\\-]+\\.)*(${LINK_HOSTS.linkedin.map(escapeHost).join("|")})/.+`;
 

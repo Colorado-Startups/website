@@ -107,7 +107,8 @@ describe.skipIf(!IN_ARCHIVE)("ops/artifacts/brand.html", () => {
     const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       if (!m[1].split(",").map((s) => s.trim()).includes(selector)) continue;
-      const decl = new RegExp(`(?:^|;)\\s*${property.replace(/-/g, "\\-")}\\s*:\\s*([^;]+);`).exec(m[2]);
+      const escapedProperty = property.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");
+      const decl = new RegExp(`(?:^|;)\\s*${escapedProperty}\\s*:\\s*([^;]+);`).exec(m[2]);
       if (decl) return decl[1].replace(/\s+/g, " ").trim();
     }
     return undefined;
