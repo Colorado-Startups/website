@@ -514,15 +514,19 @@ function walkFiles(dir: string, out: string[] = []): string[] {
 
 function hasRuntimeImport(source: string, specifier: string): boolean {
   const esc = specifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`^\\s*import\\s+(?!type\\b)([\\s\\S]*?)\\s+from\\s+["']${esc}["']`, "gm");
+  const mod = `${esc}(?:/[^"']*)?`;
+  const re = new RegExp(
+    `^\\s*(?:import|export)(?:\\s+(?!type\\b)([^{};\\n]+?)|\\s*(\\{[^}]*\\}))\\s*from\\s*["']${mod}["']`,
+    "gm",
+  );
   for (const m of source.matchAll(re)) {
-    const clause = m[1].trim();
+    const clause = (m[1] ?? m[2] ?? "").trim();
     const braces = /^\{([\s\S]*)\}$/.exec(clause);
     if (!braces) return true;
     const specifiers = braces[1].split(",").map((s) => s.trim()).filter(Boolean);
     if (specifiers.some((s) => !s.startsWith("type "))) return true;
   }
-  return new RegExp(`^\\s*import\\s+["']${esc}["']`, "m").test(source);
+  return new RegExp(`(?:^\\s*import\\s+|\\bimport\\s*\\(\\s*)["']${mod}["']`, "m").test(source);
 }
 
 describe("canvas client bundle stays free of @cs/shared runtime and zod", () => {

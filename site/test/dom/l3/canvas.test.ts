@@ -176,7 +176,7 @@ describe("/ecosystem-canvas/", () => {
       expect(code, `${rel} contains $Zod`).not.toContain("$Zod");
       expect(code, `${rel} contains Function("")`).not.toMatch(/\bFunction\(\s*["']{2}\s*\)/);
       expect(code, `${rel} contains new Function(`).not.toMatch(/\bnew\s+Function\s*\(/);
-      for (const m of code.matchAll(/(?:from|import)\s*["'](\.\/[^"']+\.js)["']/g)) {
+      for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["'](\.\/[^"']+\.js)["']/g)) {
         queue.push(path.resolve(path.dirname(file), m[1]));
       }
     }
