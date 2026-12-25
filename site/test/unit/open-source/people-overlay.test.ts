@@ -320,14 +320,21 @@ describe("people overlay: known-clean", () => {
     expect(photos(root)).toEqual(["real-one.mp4", "real-one.webm", "real-one.webp"]);
   });
 
-  it("preserves locally added portrait clips across fixture runs and clears stale ones on R2 runs", async () => {
+  it("preserves locally added portrait clips across fixture runs and clears R2 videos on R2/reset runs", async () => {
     const root = bareRepo();
     await resolvePeople({ root, env: DEV });
     writeFileSync(path.join(root, PATHS.photos, "pat-placeholder.webm"), WEBM);
     await resolvePeople({ root, env: DEV });
     expect(photos(root)).toContain("pat-placeholder.webm");
-    await resolvePeople({ root, env: { WORKERS_CI: "1" }, r2: fakeR2() });
-    expect(photos(root)).toEqual(["real-one.webp"]);
+    const r2 = fakeR2({
+      bundle: { people: REAL_YAML, photos: { "real-one.webp": b64(WEBP) }, videos: { "real-one.webm": b64(WEBM) } },
+    });
+    await resolvePeople({ root, env: { WORKERS_CI: "1" }, r2 });
+    expect(photos(root)).toEqual(["real-one.webm", "real-one.webp"]);
+    // Switching back from R2 to fixtures removes R2-downloaded portrait clips.
+    await resolvePeople({ root, env: DEV });
+    expect(photos(root)).not.toContain("real-one.webm");
+    expect(photos(root)).toContain("ada-example.png");
   });
 
   it("refuses seeding R2 when a committed video exceeds 5 MiB without calling wrangler", async () => {

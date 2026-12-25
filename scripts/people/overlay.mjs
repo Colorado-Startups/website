@@ -107,7 +107,8 @@ export function videoKind(bytes) {
   }
   if (b.length >= 16 && b.subarray(4, 8).toString("latin1") === "ftyp") {
     const boxSize = b.readUInt32BE(0);
-    const end = Math.min(boxSize >= 16 ? boxSize : b.length, b.length, 64);
+    if (boxSize !== 0 && boxSize < 16) return null;
+    const end = Math.min(boxSize === 0 ? b.length : boxSize, b.length, 64);
     const major = b.subarray(8, 12).toString("latin1");
     if (MP4_BRANDS.has(major)) return "mp4";
     // Compatible brands follow the 4-byte minor_version at offset 12..16.
@@ -279,16 +280,18 @@ function insideRoot(root, dir) {
 function write(root, source, { people, photos, videos = new Map() }, hadMarker) {
   const names = new Set([...photos.keys()].map((f) => f.replace(IMAGE, "")));
   checkPeople(people, names);
+  const markerPath = path.join(root, PATHS.marker);
+  const prevSource = hadMarker && !lstatSync(markerPath).isSymbolicLink() ? readFileSync(markerPath, "utf8").trim() : null;
   // The marker goes first: a run cut short after this leaves files the next
   // run knows are its own, never ones it would take for committed.
-  writeFresh(root, path.join(root, PATHS.marker), `${source}\n`);
+  writeFresh(root, markerPath, `${source}\n`);
   const photoDir = path.join(root, PATHS.photos);
   if (existsSync(photoDir) && lstatSync(photoDir).isSymbolicLink()) throw new Refused(`${PATHS.photos} is a symlink`);
   insideRoot(root, photoDir);
   mkdirSync(photoDir, { recursive: true });
-  // Only clear media this script wrote before. In fixture mode keep local
-  // hand-added portrait clips; in R2 mode replace all media authoritatively.
-  const clearPattern = source === "r2" ? MEDIA : IMAGE;
+  // Only clear media this script wrote before. Preserve hand-added local clips
+  // on fixture-to-fixture runs, but clear all media on R2 runs or R2 -> fixtures resets.
+  const clearPattern = source === "r2" || prevSource === "r2" ? MEDIA : IMAGE;
   if (hadMarker) for (const f of readdirSync(photoDir).filter((n) => clearPattern.test(n))) rmSync(path.join(photoDir, f));
   for (const [name, bytes] of photos) writeFresh(root, path.join(photoDir, name), bytes);
   for (const [name, bytes] of videos) writeFresh(root, path.join(photoDir, name), bytes);
