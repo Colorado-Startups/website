@@ -132,6 +132,14 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
 
   wirePasswordToggles(root);
 
+  for (const node of root.querySelectorAll("[data-oauth-link][data-ai-client]")) {
+    if (!(node instanceof HTMLAnchorElement)) continue;
+    node.addEventListener("click", () => {
+      const clientId = node.dataset.aiClient;
+      if (clientId) saveMcpPreference(clientId);
+    });
+  }
+
   const bannerNode = root.querySelector("[data-login-banner]");
   const banner = bannerNode instanceof HTMLElement ? bannerNode : null;
   const params = new URLSearchParams(window.location.search);
@@ -534,7 +542,11 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           const serverNext = sanitizeReturnPath(typeof data.next === "string" ? data.next : null);
           if (serverNext) {
-            navigate(serverNext);
+            const nextUrl = new URL(serverNext, window.location.origin);
+            if (aiClient && nextUrl.pathname.startsWith("/account/")) {
+              nextUrl.searchParams.set("ai_client", aiClient);
+            }
+            navigate(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
             return;
           }
           const nextUrl = new URL(accountDestination, window.location.origin);
