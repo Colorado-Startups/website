@@ -119,7 +119,13 @@ a {
   text-underline-offset: 0.18em;
 }
 a:hover {
+  text-decoration-color: var(--ink-link-hover, var(--c-text));
   text-decoration-thickness: var(--line-edge);
+}
+/* Zero-specificity :where(:hover) shifts unclassed link ink to --c-text
+   without overriding .btn--bronze or .skip-link colors. */
+a:where(:hover) {
+  color: var(--ink-link-hover, var(--c-text));
 }
 a.community {
   color: var(--ink-community, var(--c-community));
@@ -302,6 +308,12 @@ textarea {
    reads as part of the field rather than a box around it. */
 :is(input, select, textarea):focus-visible {
   border-color: var(--focus-ring, var(--c-focus));
+  outline-offset: var(--line-hair);
+}
+input[type="date"]:focus-within,
+input[type="datetime-local"]:focus-within {
+  border-color: var(--focus-ring, var(--c-focus));
+  outline: var(--line-bold) solid var(--focus-ring, var(--c-focus));
   outline-offset: var(--line-hair);
 }
 /* rem, not em: a control's em is the browser's 13.3 px control font, which
