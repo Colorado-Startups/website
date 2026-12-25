@@ -655,6 +655,7 @@ export async function syncResendContactGuarded(
       if ((update.meta.changes ?? 0) === 0) {
         return "cap_deferred";
       }
+      await db.prepare("DELETE FROM resend_contact_slots WHERE email_sha256 = ?").bind(emailHash).run();
       return nextStatus;
     };
 
@@ -806,6 +807,45 @@ export async function syncLegacyResendContactGuarded(
     return { status: "suppressed", outcome: null };
   }
 
+  const refreshSyncedMember = async (): Promise<LegacyResendContactResult> => {
+    const outcome = await addResendContact(apiKey, audienceId, {
+      email: normalized,
+      firstName: input.firstName,
+      lastName: input.lastName,
+    });
+    if (outcome !== "ok") {
+      return { status: "failed", outcome };
+    }
+    const latestMember = await db
+      .prepare(
+        `SELECT m.resend_sync_status, mp.newsletter_opt_in
+         FROM community_members m
+         LEFT JOIN member_preferences mp ON mp.member_id = m.id
+         WHERE LOWER(TRIM(m.email)) = ?`,
+      )
+      .bind(normalized)
+      .first<{ resend_sync_status: string; newsletter_opt_in: number | null }>();
+    if (
+      (await isSuppressed()) ||
+      latestMember?.resend_sync_status === "suppressed" ||
+      latestMember?.newsletter_opt_in === 0
+    ) {
+      const unsub = await unsubscribeResendEmail(env, normalized);
+      if (unsub !== "ok" && unsub !== "skipped") {
+        await db
+          .prepare(
+            `UPDATE community_members
+             SET resend_sync_status = 'error', updated_at = ?
+             WHERE LOWER(TRIM(email)) = ? AND resend_sync_status != 'synced'`,
+          )
+          .bind(nowIso, normalized)
+          .run();
+      }
+      return { status: "suppressed", outcome: null };
+    }
+    return { status: "synced", outcome: "ok" };
+  };
+
   const member = await db
     .prepare(
       `SELECT m.resend_synced, m.resend_sync_status, mp.newsletter_opt_in
@@ -826,32 +866,7 @@ export async function syncLegacyResendContactGuarded(
       if (member.resend_sync_status === "reserving") {
         return { status: "cap_deferred", outcome: null };
       }
-      const outcome = await addResendContact(apiKey, audienceId, {
-        email: normalized,
-        firstName: input.firstName,
-        lastName: input.lastName,
-      });
-      if (outcome !== "ok") {
-        return { status: "failed", outcome };
-      }
-      const latestMember = await db
-        .prepare(
-          `SELECT m.resend_sync_status, mp.newsletter_opt_in
-           FROM community_members m
-           LEFT JOIN member_preferences mp ON mp.member_id = m.id
-           WHERE LOWER(TRIM(m.email)) = ?`,
-        )
-        .bind(normalized)
-        .first<{ resend_sync_status: string; newsletter_opt_in: number | null }>();
-      if (
-        (await isSuppressed()) ||
-        latestMember?.resend_sync_status === "suppressed" ||
-        latestMember?.newsletter_opt_in === 0
-      ) {
-        await unsubscribeResendEmail(env, normalized);
-        return { status: "suppressed", outcome: null };
-      }
-      return { status: "synced", outcome: "ok" };
+      return await refreshSyncedMember();
     }
   }
 
@@ -903,6 +918,9 @@ export async function syncLegacyResendContactGuarded(
          AND NOT EXISTS (
            SELECT 1 FROM email_suppressions WHERE email_sha256 = ?
          )
+         AND NOT EXISTS (
+           SELECT 1 FROM community_members WHERE LOWER(TRIM(email)) = ? AND resend_synced = 1
+         )
          AND (
            (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) +
            (SELECT COUNT(*) FROM resend_contact_slots)
@@ -916,6 +934,7 @@ export async function syncLegacyResendContactGuarded(
       nowIso,
       emailHash,
       emailHash,
+      normalized,
       RESEND_FREE_CONTACT_CAP,
     )
     .run();
@@ -933,6 +952,27 @@ export async function syncLegacyResendContactGuarded(
         return { status: "cap_deferred", outcome: null };
       }
       return await refreshExistingSlot();
+    }
+    const recheckMember = await db
+      .prepare(
+        `SELECT m.resend_synced, m.resend_sync_status, mp.newsletter_opt_in
+         FROM community_members m
+         LEFT JOIN member_preferences mp ON mp.member_id = m.id
+         WHERE LOWER(TRIM(m.email)) = ?`,
+      )
+      .bind(normalized)
+      .first<{ resend_synced: number; resend_sync_status: string; newsletter_opt_in: number | null }>();
+    if (recheckMember?.resend_sync_status === "suppressed") {
+      return { status: "suppressed", outcome: null };
+    }
+    if (recheckMember?.resend_synced === 1) {
+      if (recheckMember.newsletter_opt_in === 0) {
+        return { status: "suppressed", outcome: null };
+      }
+      if (recheckMember.resend_sync_status === "reserving") {
+        return { status: "cap_deferred", outcome: null };
+      }
+      return await refreshSyncedMember();
     }
     const countRow = await db
       .prepare(

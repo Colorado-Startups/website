@@ -17,6 +17,7 @@ import {
   reconcilePendingResendPreferences,
   RESEND_CLAIM_LEASE_MS,
   RESEND_FREE_CONTACT_CAP,
+  syncLegacyResendContactGuarded,
   syncResendContactGuarded,
 } from "../../../worker/lib/resend";
 import { handle as handleActivity } from "../../../worker/routes/account/activity";
@@ -831,6 +832,111 @@ describe("unified community member backend", () => {
       .bind(promotedHash)
       .first();
     expect(dupRow).toBeNull();
+  });
+
+  it("marks member status 'error' when legacy refresh unsubscribe fails after concurrent opt-out and clears legacy slot on compensateUnsubscribe (#547)", async () => {
+    const nowIso = new Date().toISOString();
+    const raceEmail = "legacy-race-unsub@example.org";
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('race-unsub', ?, 1, 'synced', ?, ?)",
+      ).bind(raceEmail, nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_preferences (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at) VALUES ('race-unsub', 1, 0, 0, 'private', ?)",
+      ).bind(nowIso),
+    ]);
+
+    const realPrepare = env.DB.prepare.bind(env.DB);
+    let flipped = false;
+    const racingDb = {
+      prepare(sql: string) {
+        if (sql.includes("SELECT m.resend_sync_status, mp.newsletter_opt_in") && !flipped) {
+          flipped = true;
+          const stmt = realPrepare(sql);
+          const origBind = stmt.bind.bind(stmt);
+          return {
+            bind(...args: unknown[]) {
+              const bound = origBind(...args);
+              return {
+                first: async () => {
+                  await realPrepare("UPDATE community_members SET resend_sync_status = 'suppressed' WHERE id = 'race-unsub'").run();
+                  return { resend_sync_status: "suppressed", newsletter_opt_in: 0 };
+                },
+                run: bound.run.bind(bound),
+                all: bound.all.bind(bound),
+              };
+            },
+          };
+        }
+        return realPrepare(sql);
+      },
+    } as unknown as D1Database;
+
+    const resendFailUnsub = resendHandlers({ contactStatus: 201, unsubscribeStatus: 500 });
+    server.use(...resendFailUnsub.handlers);
+    const legacyRes = await syncLegacyResendContactGuarded(
+      racingDb,
+      { RESEND_API_KEY: "test-resend-key", RESEND_AUDIENCE_ID: "aud_test_1234" },
+      { email: raceEmail },
+    );
+    expect(legacyRes).toEqual({ status: "suppressed", outcome: null });
+    const afterRace = await env.DB.prepare(
+      "SELECT resend_sync_status FROM community_members WHERE id = 'race-unsub'",
+    ).first<{ resend_sync_status: string }>();
+    expect(afterRace?.resend_sync_status).toBe("error");
+
+    // Promote + concurrent opt-out inside syncResendContactGuarded must delete the legacy slot.
+    const compEmail = "comp-slot-del@example.org";
+    const compHash = await sha256Hex(normalizeEmail(compEmail));
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('comp-slot', ?, 0, 'pending', ?, ?)",
+      ).bind(compEmail, nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_preferences (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at) VALUES ('comp-slot', 1, 0, 0, 'private', ?)",
+      ).bind(nowIso),
+      env.DB.prepare(
+        "INSERT INTO resend_contact_slots (email_sha256, status, created_at, updated_at) VALUES (?, 'synced', ?, ?)",
+      ).bind(compHash, nowIso, nowIso),
+    ]);
+
+    let compFlipped = false;
+    const compDb = {
+      prepare(sql: string) {
+        if (sql.includes("SELECT m.email, m.resend_sync_status, mp.newsletter_opt_in") && !compFlipped) {
+          compFlipped = true;
+          const stmt = realPrepare(sql);
+          const origBind = stmt.bind.bind(stmt);
+          return {
+            bind(...args: unknown[]) {
+              const bound = origBind(...args);
+              return {
+                first: async () => {
+                  await realPrepare("UPDATE member_preferences SET newsletter_opt_in = 0 WHERE member_id = 'comp-slot'").run();
+                  return { email: compEmail, resend_sync_status: "reserving", newsletter_opt_in: 0 };
+                },
+                run: bound.run.bind(bound),
+                all: bound.all.bind(bound),
+              };
+            },
+          };
+        }
+        return realPrepare(sql);
+      },
+    } as unknown as D1Database;
+
+    const resendOk = resendHandlers({ contactStatus: 201, unsubscribeStatus: 200 });
+    server.use(...resendOk.handlers);
+    const compStatus = await syncResendContactGuarded(
+      compDb,
+      { RESEND_API_KEY: "test-resend-key", RESEND_AUDIENCE_ID: "aud_test_1234" },
+      { memberId: "comp-slot", email: compEmail, optedIn: true },
+    );
+    expect(compStatus).toBe("suppressed");
+    const leftoverSlot = await env.DB.prepare("SELECT 1 AS hit FROM resend_contact_slots WHERE email_sha256 = ?")
+      .bind(compHash)
+      .first();
+    expect(leftoverSlot).toBeNull();
   });
 
   it("defers overlapping 'reserving' status instead of treating it as already synced", async () => {
