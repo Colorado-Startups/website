@@ -1,0 +1,58 @@
+---
+// Closing 2-box Explore row on the homepage: Meet the Team (/team/, no count)
+// and Meet the Hero Agents (/agents/, live build-time count). Replaces the
+// retired circular keeper strip with zero Rive/portrait cards and zero
+// redundant disclaimer strip.
+import { PROJECT_AGENTS, SITE_AGENTS } from "../../../lib/agents/agents";
+import ExploreTile from "../ExploreTile.astro";
+
+const heroAgentsCount = SITE_AGENTS.length + PROJECT_AGENTS.length;
+---
+
+<section
+  class="section section--lit explore-team-agents"
+  aria-label="Meet the team and Hero Agents"
+  data-explore-team-agents
+>
+  <div class="wrap">
+    <ul class="explore-team-agents__grid" role="list">
+      <li>
+        <ExploreTile
+          href="/team/"
+          label="Meet the Team"
+          detail="The people who run Colorado Startups and open community seats."
+          icon="users"
+        />
+      </li>
+      <li>
+        <ExploreTile
+          href="/agents/"
+          count={heroAgentsCount}
+          label="Meet the Hero Agents"
+          detail="Every Hero Agent on this site and in your own AI tool."
+          icon="spark"
+        />
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+  .explore-team-agents {
+    padding-block: var(--s-6) var(--s-9);
+  }
+  .explore-team-agents__grid {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 40rem) {
+    .explore-team-agents__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -229,13 +229,11 @@ describe("links to /agents/", () => {
     }
   });
 
-  it("from the home page's keeper strip, beside Meet the team", () => {
-    const strip = doc("index.html").querySelector("main [data-keeper-strip]")!;
-    expect([...strip.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+  it("from the home page's closing Explore row, beside Meet the Team", () => {
+    const row = doc("index.html").querySelector("main [data-explore-team-agents]")!;
+    expect([...row.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/team/",
       "/agents/",
-      "/colympus/",
-      "/contribute/",
     ]);
   });
 

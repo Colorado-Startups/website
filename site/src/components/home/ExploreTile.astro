@@ -3,15 +3,16 @@
 // The icons are 24 px line drawings in the link color; they mark, not decorate.
 interface Props {
   href: string;
-  count: number;
+  count?: number;
   label: string;
+  detail?: string;
   icon: "book" | "trophy" | "calendar" | "compass" | "users" | "star" | "code" | "gift" | "map" | "spark";
 }
 import { countUp, countUpAttrs } from "./count-up";
 
-const { href, count, label, icon } = Astro.props;
+const { href, count, label, detail, icon } = Astro.props;
 // The count stays as text; global.css may count up over it as it scrolls in.
-const counting = countUp(count);
+const counting = count !== undefined ? countUp(count) : null;
 
 const PATHS: Record<Props["icon"], string[]> = {
   book: ["M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z", "M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"],
@@ -27,14 +28,17 @@ const PATHS: Record<Props["icon"], string[]> = {
 };
 ---
 
-<a class="explore panel" href={href} data-reveal>
+<a class:list={["explore", "panel", detail && "explore--detailed"]} href={href} data-reveal>
   <span class="explore__icon" aria-hidden="true">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       {PATHS[icon].map((d) => <path d={d} />)}
     </svg>
   </span>
-  <span class="explore__count" {...(counting ? countUpAttrs(counting) : {})}><span class="count__text">{count}</span></span>
+  {count !== undefined && (
+    <span class="explore__count" {...(counting ? countUpAttrs(counting) : {})}><span class="count__text">{count}</span></span>
+  )}
   <span class="explore__label">{label}</span>
+  {detail && <span class="explore__detail">{detail}</span>}
 </a>
 
 <style>
@@ -104,5 +108,35 @@ const PATHS: Record<Props["icon"], string[]> = {
     .explore {
       transition: none;
     }
+  }
+  .explore--detailed {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    row-gap: var(--s-2);
+    column-gap: var(--s-3);
+    padding: var(--s-5);
+  }
+  .explore--detailed .explore__icon {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .explore--detailed .explore__count {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    margin-top: 0;
+    font-size: var(--t-step-3);
+  }
+  .explore--detailed .explore__label {
+    grid-column: 1 / -1;
+    font-size: var(--t-step-1);
+    line-height: 1.25;
+    margin-top: var(--s-1);
+  }
+  .explore--detailed .explore__detail {
+    grid-column: 1 / -1;
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
   }
 </style>
