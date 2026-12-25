@@ -1,5 +1,5 @@
 // P2.2 private intake: event submissions, investor nominations, March funding
-// growth fields and email-verified fan ratings. Runs against real D1 with the
+// growth fields and account-gated fan ratings. Runs against real D1 with the
 // migrations applied, and uses fixed example.com contact data only.
 
 import { EmailMessage } from "cloudflare:email";
@@ -33,7 +33,6 @@ import {
   handle as sponsorNominate,
   sweepSponsorNominations,
 } from "../../worker/routes/sponsor-nominate";
-import { handle as verifyRating, purgeExpiredRatingTokens } from "../../worker/routes/verify-rating";
 import { emailInternals } from "../../worker/lib/notify";
 import { server } from "./server";
 import { turnstilePasses } from "./l2/handlers";
@@ -174,7 +173,6 @@ async function clearTables() {
     "investor_nominations",
     "sponsor_nominations",
     "mentor_nominations",
-    "fan_rating_tokens",
     "fan_ratings",
     "event_submissions",
     "member_quests",
@@ -183,16 +181,6 @@ async function clearTables() {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-}
-
-function mailToken(mail: SentMail): string {
-  const token = mail.text.match(/\/api\/verify-rating\?token=([0-9a-f]{64})/)?.[1];
-  expect(token, "verification email carries a raw token").toBeTruthy();
-  return token!;
-}
-
-async function verify(token: string): Promise<Response> {
-  return SELF.fetch(`${ORIGIN}/api/verify-rating?token=${token}`, { redirect: "manual" });
 }
 
 describe("pure P2.2 parsers", () => {
@@ -482,140 +470,41 @@ function ratingCriteriaFields(
   return fields;
 }
 
-async function seedPendingRatingToken(opts: {
+async function seedLegacyFanRating(opts: {
   targetType?: string;
   targetId?: string;
   email?: string;
   score?: number;
   note?: string | null;
-  expiresAt?: string;
-} = {}): Promise<{ rawToken: string; tokenHash: string; raterHash: string }> {
-  const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32)))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-  const tokenHash = await sha256Hex(rawToken);
+} = {}): Promise<{ raterHash: string }> {
   const salt = env.ANON_ID_SALT ?? "test-salt";
   const raterHash = await sha256Hex(`${salt}:${(opts.email ?? "legacy@example.com").toLowerCase()}`);
   const nowIso = new Date().toISOString();
-  const expiresAt = opts.expiresAt ?? new Date(Date.now() + 24 * 3_600_000).toISOString();
   const scores: Record<string, number> = {};
   for (const c of STARTUP_CRITERIA) scores[c.id] = opts.score ?? 4;
   await env.DB.prepare(
-    `INSERT INTO fan_rating_tokens
-     (token_hash, created_at, expires_at, edition, target_type, target_id, rater_hash, payload)
-     VALUES (?, ?, ?, '2026', ?, ?, ?, ?)`,
+    `INSERT INTO fan_ratings
+     (created_at, updated_at, edition, target_type, target_id, rater_hash, member_id, scores_json, weighted_score, note)
+     VALUES (?, ?, '2026', ?, ?, ?, NULL, ?, ?, ?)`,
   )
     .bind(
-      tokenHash,
       nowIso,
-      expiresAt,
+      nowIso,
       opts.targetType ?? "startup",
       opts.targetId ?? "example-startup",
       raterHash,
-      JSON.stringify({
-        scores,
-        weighted_score: opts.score ?? 4,
-        note: opts.note ?? "A careful rating.",
-      }),
+      JSON.stringify(scores),
+      opts.score ?? 4,
+      opts.note ?? "A careful rating.",
     )
     .run();
-  return { rawToken, tokenHash, raterHash };
+  return { raterHash };
 }
-
-describe("verify-rating 24h drain compatibility", () => {
-  beforeEach(clearTables);
-
-  it("verifies a pre-existing token once, wipes its payload, and rejects replay", async () => {
-    const { rawToken, raterHash } = await seedPendingRatingToken({ email: "drain@example.com" });
-
-    const verified = await verify(rawToken);
-    expect(verified.status).toBe(303);
-    expect(verified.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/thanks/`);
-
-    const rating = await env.DB.prepare("SELECT * FROM fan_ratings").first<Record<string, unknown>>();
-    expect(rating).toMatchObject({
-      target_type: "startup",
-      target_id: "example-startup",
-      rater_hash: raterHash,
-      weighted_score: 4,
-      member_id: null,
-    });
-    expect(JSON.parse(String(rating!.scores_json)).momentum).toBe(4);
-    expect(JSON.stringify(rating)).not.toContain("drain@example.com");
-
-    const used = await env.DB.prepare("SELECT used_at, payload FROM fan_rating_tokens").first<{
-      used_at: string | null;
-      payload: string;
-    }>();
-    expect(used!.used_at).toBeTruthy();
-    expect(used!.payload).toBe("{}");
-
-    const again = await verify(rawToken);
-    expect(again.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=invalid`);
-    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(1);
-  });
-
-  it("keeps the token intact if the rating insert fails so retrying the link succeeds", async () => {
-    const { rawToken } = await seedPendingRatingToken();
-    await env.DB.prepare(
-      "CREATE TRIGGER fail_rating_insert BEFORE INSERT ON fan_ratings BEGIN SELECT RAISE(ABORT, 'forced'); END",
-    ).run();
-    const failed = await verify(rawToken);
-    expect(failed.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=invalid`);
-    const intact = await env.DB.prepare("SELECT used_at, payload FROM fan_rating_tokens").first<{
-      used_at: string | null;
-      payload: string;
-    }>();
-    expect(intact!.used_at).toBeNull();
-    expect(intact!.payload).not.toBe("{}");
-    await env.DB.prepare("DROP TRIGGER fail_rating_insert").run();
-
-    const retried = await verify(rawToken);
-    expect(retried.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/thanks/`);
-    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(1);
-  });
-
-  it("rejects a bad token and reports an expired token distinctly", async () => {
-    const bad = await verify("0".repeat(64));
-    expect(bad.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=invalid`);
-
-    const { rawToken } = await seedPendingRatingToken({
-      expiresAt: new Date(Date.now() - 1000).toISOString(),
-    });
-    const expired = await verify(rawToken);
-    expect(expired.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/?error=expired`);
-    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
-  });
-
-  it("purges only expired or used tokens older than seven days", async () => {
-    const insert = (hash: string, createdAt: string, expiresAt: string, usedAt: string | null) =>
-      env.DB.prepare(
-        `INSERT INTO fan_rating_tokens
-         (token_hash, created_at, expires_at, used_at, edition, target_type, target_id, rater_hash, payload)
-         VALUES (?, ?, ?, ?, '2026', 'startup', 'x', 'h', '{}')`,
-      )
-        .bind(hash, createdAt, expiresAt, usedAt)
-        .run();
-    const old = new Date(Date.now() - 8 * DAY).toISOString();
-    const recent = new Date(Date.now() - 2 * DAY).toISOString();
-    const past = new Date(Date.now() - DAY).toISOString();
-    const future = new Date(Date.now() + DAY).toISOString();
-    await insert("a".repeat(64), old, past, null);
-    await insert("b".repeat(64), old, future, new Date(Date.now() - 7 * DAY).toISOString());
-    await insert("c".repeat(64), recent, past, null);
-    await insert("d".repeat(64), old, future, null);
-    expect(await purgeExpiredRatingTokens(env.DB)).toBe(2);
-    const rows = await env.DB.prepare("SELECT token_hash FROM fan_rating_tokens ORDER BY token_hash").all<{
-      token_hash: string;
-    }>();
-    expect(rows.results.map((r) => r.token_hash[0])).toEqual(["c", "d"]);
-  });
-});
 
 describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
   beforeEach(clearTables);
 
-  it("rejects guest, expired-session, and unverified submissions without writing ratings or tokens", async () => {
+  it("rejects guest, expired-session, and unverified submissions without writing ratings", async () => {
     server.use(turnstilePasses());
     const email = fakeEmail();
 
@@ -649,7 +538,6 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
 
     expect(email.sent).toHaveLength(0);
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
-    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_rating_tokens").first<{ n: number }>())!.n).toBe(0);
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM member_quests").first<{ n: number }>())!.n).toBe(0);
   });
 
@@ -742,7 +630,6 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
       expect(JSON.stringify(rating)).not.toContain("spoofed@example.com");
     }
 
-    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_rating_tokens").first<{ n: number }>())!.n).toBe(0);
     const quests = await env.DB.prepare("SELECT quest_id FROM member_quests WHERE member_id = ? ORDER BY quest_id")
       .bind(member.id)
       .all<{ quest_id: string }>();
@@ -829,14 +716,13 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
   });
 
   it("adopts a legacy email-hash row on upsert without creating a duplicate", async () => {
-    const { rawToken } = await seedPendingRatingToken({
+    await seedLegacyFanRating({
       targetType: "startup",
       targetId: "jumpcloud",
       email: "legacy-adopt@example.com",
       score: 3,
       note: "Legacy note.",
     });
-    await verify(rawToken);
 
     const member = await seedFanRatingMember("legacy-adopt@example.com", true);
     server.use(turnstilePasses());
@@ -909,14 +795,13 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
     expect(emptyRes.headers.get("Vary")).toBe("Cookie");
     expect(await emptyRes.json()).toEqual({ rating: null });
 
-    const legacy = await seedPendingRatingToken({
+    const legacy = await seedLegacyFanRating({
       targetType: "startup",
       targetId: "jumpcloud",
       email: "mine@example.com",
       score: 4,
       note: "Legacy note",
     });
-    await verify(legacy.rawToken);
 
     const mineRes = await fanRateMine(
       new Request(`${ORIGIN}/api/fan-rate/mine?target_type=startup&target_id=jumpcloud`, {

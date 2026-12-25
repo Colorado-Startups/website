@@ -48,7 +48,6 @@ import * as spotlight from "./spotlight"; // orchestrator, "Get featured" for ho
 import * as startupRatings from "./startup-ratings"; // live D1 startup ratings
 import * as stripeWebhook from "./stripe-webhook"; // website#181 delivery, Stripe's paid-checkout events
 import * as subscribe from "./subscribe"; // L6 Comms
-import * as verifyRating from "./verify-rating"; // P2.2 fan rating confirmation
 import * as suggestResource from "./suggest-resource"; // L3 Canvas
 import * as waitlist from "./waitlist"; // L1, the founders forum waitlist (F1)
 
@@ -76,7 +75,6 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/contributor-ratings": { methods: ["GET"], handle: contributorRatings.handle },
   "/api/fan-rate": { methods: ["POST"], handle: fanRate.handle },
   "/api/fan-rate/mine": { methods: ["GET"], handle: fanRate.handleMine },
-  "/api/verify-rating": { methods: ["GET"], handle: verifyRating.handle },
   "/api/suggest-resource": { methods: ["POST"], handle: suggestResource.handle },
   "/api/apply": { methods: ["POST"], handle: apply.handle },
   "/api/join": { methods: ["POST"], handle: join.handle },

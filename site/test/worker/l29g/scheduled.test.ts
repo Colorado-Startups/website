@@ -1,4 +1,4 @@
-// L29g: the Worker's weekly scheduled() handler runs all fifteen retention jobs,
+// L29g: the Worker's weekly scheduled() handler runs all fourteen retention jobs,
 // each logs a count only, and one failing job never stops the others.
 // Real D1 with every migration applied; a failure is simulated by a DB wrapper
 // that refuses statements for one table. Fixtures use example.org only.
@@ -153,21 +153,6 @@ const JOBS: Job[] = [
       )) === 1,
   },
   {
-    name: "fan_rating_tokens purge",
-    table: "fan_rating_tokens",
-    log: /^fan_rating_tokens purge: \d+ deleted$/,
-    seed: () =>
-      env.DB.prepare(
-        `INSERT INTO fan_rating_tokens
-         (token_hash, created_at, expires_at, edition, target_type, target_id, rater_hash, payload)
-         VALUES ('old-token', ?, ?, '2026', 'startup', 'x', 'old-hash', '{}'), ('recent-token', ?, ?, '2026', 'startup', 'x', 'recent-hash', '{}')`,
-      )
-        .bind(OLD, OLD, RECENT, new Date(Date.now() + HOUR).toISOString())
-        .run(),
-    done: async () => (await count("SELECT COUNT(*) AS n FROM fan_rating_tokens WHERE token_hash = 'old-token'")) === 0,
-    kept: async () => (await count("SELECT COUNT(*) AS n FROM fan_rating_tokens WHERE token_hash = 'recent-token'")) === 1,
-  },
-  {
     name: "event_submissions purge",
     table: "event_submissions",
     log: /^event_submissions purge: \d+ deleted$/,
@@ -294,7 +279,6 @@ describe("the weekly scheduled() handler", () => {
       "sponsor_nominations",
       "mentor_nominations",
       "econ_dev_nominations",
-      "fan_rating_tokens",
       "event_submissions",
       "csp_reports",
       "slack_join_requests",
@@ -313,7 +297,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all fifteen jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all fourteen jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);
