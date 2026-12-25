@@ -102,6 +102,7 @@ async function clearCommunityTables() {
     "member_sessions",
     "community_members",
     "email_suppressions",
+    "resend_contact_slots",
   ]) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
@@ -570,7 +571,8 @@ describe("unified community member backend", () => {
       consent_terms_at: joinerRow!.consent_terms_at,
     });
 
-    // Suppressed email is never synced to Resend and never receives marketing/invite.
+    // Suppressed email skips Resend contact sync but still receives requested
+    // transactional magic-link and Slack invite emails (website#542).
     const suppressedEmail = "suppressed@example.org";
     const suppressedHash = await sha256Hex(normalizeEmail(suppressedEmail));
     await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', ?)")
@@ -596,13 +598,17 @@ describe("unified community member backend", () => {
     expect(supRes.status).toBe(200);
     expect(await supRes.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1); // unchanged
-    expect(resend.emails).toHaveLength(2); // unchanged
+    expect(resend.emails).toHaveLength(4); // + magic_login + requested Slack invite
+    const supEmails = resend.emails.slice(2);
+    expect(supEmails.map((e) => e.body.to)).toEqual([[suppressedEmail], [suppressedEmail]]);
+    expect(supEmails.some((e) => String(e.body.text).includes("/account/?magic="))).toBe(true);
+    expect(supEmails.some((e) => String(e.body.subject).includes("Slack invite"))).toBe(true);
     const supRow = await env.DB.prepare(
-      "SELECT resend_synced, resend_sync_status FROM community_members WHERE email = ?",
+      "SELECT m.resend_synced, m.resend_sync_status, p.newsletter_opt_in FROM community_members m JOIN member_preferences p ON p.member_id = m.id WHERE m.email = ?",
     )
       .bind(suppressedEmail)
-      .first<{ resend_synced: number; resend_sync_status: string }>();
-    expect(supRow).toEqual({ resend_synced: 0, resend_sync_status: "suppressed" });
+      .first<{ resend_synced: number; resend_sync_status: string; newsletter_opt_in: number }>();
+    expect(supRow).toEqual({ resend_synced: 0, resend_sync_status: "suppressed", newsletter_opt_in: 0 });
 
     // Seed up to RESEND_FREE_CONTACT_CAP (950) synced members.
     const nowIso = new Date().toISOString();
@@ -720,6 +726,111 @@ describe("unified community member backend", () => {
     expect(resend.emails).toHaveLength(0);
     const row = await env.DB.prepare("SELECT id FROM community_members WHERE email = 'nococ@example.org'").first();
     expect(row).toBeNull();
+  });
+
+  it("sends verify_email and requested Slack invite for suppressed password signup while skipping contact sync (#542)", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+    const suppressedEmail = "suppressed-pw@example.org";
+    const suppressedHash = await sha256Hex(normalizeEmail(suppressedEmail));
+    await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', ?)")
+      .bind(suppressedHash, new Date().toISOString())
+      .run();
+
+    const res = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        body: {
+          email: suppressedEmail,
+          first_name: "SuppressedPw",
+          password: "StrongPassword123!",
+          newsletter_opt_in: true,
+          join_slack: true,
+          linkedin_url: "https://www.linkedin.com/in/suppressed-pw",
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, status: "accepted" });
+    expect(resend.contacts).toHaveLength(0);
+    expect(resend.emails).toHaveLength(2);
+    expect(resend.emails.map((e) => e.body.to)).toEqual([[suppressedEmail], [suppressedEmail]]);
+    expect(resend.emails.some((e) => String(e.body.text).includes("/account/?verify="))).toBe(true);
+    expect(resend.emails.some((e) => String(e.body.subject).includes("Slack invite"))).toBe(true);
+
+    const row = await env.DB.prepare(
+      "SELECT m.resend_synced, m.resend_sync_status, p.newsletter_opt_in FROM community_members m JOIN member_preferences p ON p.member_id = m.id WHERE m.email = ?",
+    )
+      .bind(suppressedEmail)
+      .first<{ resend_synced: number; resend_sync_status: string; newsletter_opt_in: number }>();
+    expect(row).toEqual({ resend_synced: 0, resend_sync_status: "suppressed", newsletter_opt_in: 0 });
+  });
+
+  it("shares the 950-contact cap with resend_contact_slots and deduplicates promoted slots (#543)", async () => {
+    const resend = resendHandlers({ contactStatus: 201 });
+    server.use(...resend.handlers);
+    const nowIso = new Date().toISOString();
+    const promotedEmail = "promoted-slot@example.org";
+    const promotedHash = await sha256Hex(normalizeEmail(promotedEmail));
+
+    const batch: D1PreparedStatement[] = [];
+    for (let i = 0; i < RESEND_FREE_CONTACT_CAP - 1; i++) {
+      batch.push(
+        env.DB.prepare(
+          "INSERT INTO resend_contact_slots (email_sha256, status, created_at, updated_at) VALUES (?, 'synced', ?, ?)",
+        ).bind(await sha256Hex(`legacy-cap-${i}@example.org`), nowIso, nowIso),
+      );
+      if (batch.length === 100) await env.DB.batch(batch.splice(0));
+    }
+    if (batch.length > 0) await env.DB.batch(batch);
+    await env.DB.prepare(
+      "INSERT INTO resend_contact_slots (email_sha256, status, created_at, updated_at) VALUES (?, 'synced', ?, ?)",
+    )
+      .bind(promotedHash, nowIso, nowIso)
+      .run();
+
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('new-cap-member', 'new-cap-member@example.org', 0, 'pending', ?, ?)",
+      ).bind(nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('promoted-member', ?, 0, 'pending', ?, ?)",
+      ).bind(promotedEmail, nowIso, nowIso),
+    ]);
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const deferredStatus = await syncResendContactGuarded(
+      env.DB,
+      { RESEND_API_KEY: "test-resend-key", RESEND_AUDIENCE_ID: "aud_test_1234" },
+      { memberId: "new-cap-member", email: "new-cap-member@example.org", optedIn: true },
+    );
+    expect(deferredStatus).toBe("cap_deferred");
+    expect(resend.contacts).toHaveLength(0);
+    expect(warnSpy.mock.calls.map((c) => c.join(" ")).join("\n")).toContain(`synced=${RESEND_FREE_CONTACT_CAP}`);
+
+    const promotedStatus = await syncResendContactGuarded(
+      env.DB,
+      { RESEND_API_KEY: "test-resend-key", RESEND_AUDIENCE_ID: "aud_test_1234" },
+      { memberId: "promoted-member", email: promotedEmail, optedIn: true },
+    );
+    expect(promotedStatus).toBe("synced");
+    expect(resend.contacts).toHaveLength(1);
+
+    const memberRow = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE id = 'promoted-member'",
+    ).first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(memberRow).toEqual({ resend_synced: 1, resend_sync_status: "synced" });
+
+    const legacyLeft = await env.DB.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots").first<{ n: number }>();
+    expect(legacyLeft?.n).toBe(RESEND_FREE_CONTACT_CAP - 1);
+    const dupRow = await env.DB.prepare("SELECT 1 AS hit FROM resend_contact_slots WHERE email_sha256 = ?")
+      .bind(promotedHash)
+      .first();
+    expect(dupRow).toBeNull();
   });
 
   it("defers overlapping 'reserving' status instead of treating it as already synced", async () => {

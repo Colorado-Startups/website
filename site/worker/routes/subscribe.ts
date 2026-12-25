@@ -3,14 +3,17 @@
 // Pipeline (worker/lib/forms.ts order): formIntake (rate limit, form content
 // type, parse, honeypot, speed check), Resend and Turnstile configured?,
 // validate, turnstileError, Resend Contacts, 303 to /newsletter/thanks/.
-// The site never stores the address in D1. Resend holds the list.
+// The site never stores the raw address in D1. Resend holds the list, while
+// email_suppressions and the hash-only resend_contact_slots ledger enforce
+// opt-out suppressions and the shared 950-contact free-tier cap.
 //
 // A new address and an address already on the list get the same answer, so
 // the form never reveals who is subscribed.
 
 import { FIELD_LIMITS } from "../lib/config";
+import { errText } from "../lib/errors";
 import { formIntake, json, makeSafeReturnTo, redirect, turnstileError } from "../lib/forms";
-import { addResendContact, type ResendOutcome, resendStatusOutcome } from "../lib/resend";
+import { type ResendOutcome, resendStatusOutcome, syncLegacyResendContactGuarded } from "../lib/resend";
 import { isPlausibleEmail, singleLine } from "../lib/validate";
 
 export { resendStatusOutcome, type ResendOutcome };
@@ -57,6 +60,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const botCheck = await turnstileError(form, request, env);
   if (botCheck) return redirect(url, returnTo, botCheck);
 
-  const outcome = await addResendContact(env.RESEND_API_KEY, env.RESEND_AUDIENCE_ID, { email });
-  return outcome === "ok" ? redirect(url, THANKS) : redirect(url, returnTo, outcome);
+  let result;
+  try {
+    result = await syncLegacyResendContactGuarded(env.DB, env, { email });
+  } catch (err) {
+    console.error("subscribe: guard failed:", errText(err));
+    return redirect(url, returnTo, "delivery");
+  }
+  if (result.status === "synced" || result.status === "suppressed") {
+    return redirect(url, THANKS);
+  }
+  if (result.status === "cap_deferred" || result.status === "skipped") {
+    return redirect(url, returnTo, "unavailable");
+  }
+  return redirect(url, returnTo, result.outcome && result.outcome !== "ok" ? result.outcome : "delivery");
 }

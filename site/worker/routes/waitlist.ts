@@ -22,8 +22,9 @@ import {
   WAITLIST_THANKS_PATH,
   waitlistPathWithInvalidFields,
 } from "../../src/components/founders/waitlist-fields";
+import { errText } from "../lib/errors";
 import { formIntake, redirect, turnstileError } from "../lib/forms";
-import { addResendContact } from "../lib/resend";
+import { syncLegacyResendContactGuarded } from "../lib/resend";
 
 const ROUTE_PATH = "/api/waitlist";
 
@@ -91,10 +92,12 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
 
   if (r.newsletter && env.RESEND_API_KEY && env.RESEND_AUDIENCE_ID) {
     ctx.waitUntil(
-      addResendContact(env.RESEND_API_KEY, env.RESEND_AUDIENCE_ID, {
+      syncLegacyResendContactGuarded(env.DB, env, {
         email: r.email,
         firstName: r.first_name,
         lastName: r.last_name,
+      }).catch((err) => {
+        console.error("waitlist: newsletter sync failed:", errText(err));
       }),
     );
   } else if (r.newsletter) {
