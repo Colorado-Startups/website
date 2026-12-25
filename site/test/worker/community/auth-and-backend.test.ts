@@ -1647,13 +1647,28 @@ describe("unified community member backend", () => {
     expect(body.activity.resource_suggestions[0]?.name).toBe("CO Grant DB");
     expect(body.activity.sources[0]?.source_channel).toBe("web_signup");
 
-    // Without ANON_ID_SALT, ratings safely returns empty rather than querying un-salted hash.
+    // Without ANON_ID_SALT, legacy email-hash ratings return empty, while member_id-linked ratings still appear even after email change.
+    const memberRowForActivity = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(email)
+      .first<{ id: string }>();
+    await env.DB.prepare(
+      "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, member_id, scores_json, weighted_score) VALUES (?, ?, '2026', 'startup', 'jumpcloud', 'different-old-hash', ?, '{}', 5)",
+    )
+      .bind(nowIso, nowIso, memberRowForActivity!.id)
+      .run();
+
     const noSaltRes = await handleActivity(
       makeReq("/api/account/activity", "GET", { cookie: cookie! }),
       { ...env, ANON_ID_SALT: undefined } as Env,
     );
     expect(noSaltRes.status).toBe(200);
-    expect(((await noSaltRes.json()) as { activity: { ratings: unknown[] } }).activity.ratings).toEqual([]);
+    const noSaltRatings = ((await noSaltRes.json()) as { activity: { ratings: Array<{ target_id: string }> } }).activity.ratings;
+    expect(noSaltRatings.map((r) => r.target_id)).toEqual(["jumpcloud"]);
+
+    const bothRes = await handleActivity(makeReq("/api/account/activity", "GET", { cookie: cookie! }), envWithSalt);
+    expect(bothRes.status).toBe(200);
+    const bothRatings = ((await bothRes.json()) as { activity: { ratings: Array<{ target_id: string }> } }).activity.ratings;
+    expect(bothRatings.map((r) => r.target_id).sort()).toEqual(["acme-co", "jumpcloud"]);
   });
 
   it("propagates /api/account/preferences newsletter opt-out and verified re-opt-in to Resend Contacts (#483)", async () => {
