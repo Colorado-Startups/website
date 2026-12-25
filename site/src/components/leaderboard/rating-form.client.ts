@@ -1,47 +1,182 @@
-// Progressive enhancement for RatingForm.astro: hides the email input and
-// updates the submit button only when cs_logged_in=1 is set and /api/auth/me
-// confirms an email-verified community member session. Anonymous visitors make
-// zero Worker requests.
+// Account-gated UX controller for RatingForm.astro.
+// Guests see the Sign in / Create account gate with 0 Worker calls when
+// cs_logged_in=1 is absent. Verified members load and pre-fill their existing
+// rating via GET /api/fan-rate/mine and can update it anytime.
+
+import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
+
+export type RatingFormAuthState = "guest" | "unverified" | "verified";
 
 export interface RatingFormAuthDeps {
   cookie?: string;
+  search?: string;
   fetchFn?: typeof fetch;
+  clearCookieFn?: () => void;
 }
 
-function hasLoggedInHint(cookie: string): boolean {
-  return cookie.split(";").some((part) => part.trim() === "cs_logged_in=1");
+interface MineRatingResponse {
+  rating?: {
+    target_type: string;
+    target_id: string;
+    scores: Record<string, number>;
+    weighted_score: number;
+    note: string | null;
+    updated_at: string;
+  } | null;
+}
+
+const DEFAULT_VERIFIED_BANNER =
+  "Signed in as a verified Colorado Startups member. One active rating per organization; update anytime.";
+const LOADED_VERIFIED_BANNER =
+  "Loaded your previous rating. Update your scores anytime.";
+
+function clearRadioSelections(form: HTMLFormElement): void {
+  for (const input of form.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+    input.checked = false;
+  }
 }
 
 export async function initRatingFormAuth(
   doc: Document = document,
   deps: RatingFormAuthDeps = {},
-): Promise<boolean> {
-  const cookie = deps.cookie ?? doc.cookie ?? "";
-  if (!hasLoggedInHint(cookie)) return false;
-
-  const emailField = doc.querySelector<HTMLElement>("[data-rater-email-field]");
-  const emailInput = doc.querySelector<HTMLInputElement>('input[name="rater_email"]');
+): Promise<RatingFormAuthState> {
+  const shell = doc.querySelector<HTMLElement>("[data-rating-shell]");
+  const guestGate = doc.querySelector<HTMLElement>("[data-rating-guest-gate]");
+  const unverifiedGate = doc.querySelector<HTMLElement>("[data-rating-unverified-gate]");
+  const form = doc.querySelector<HTMLFormElement>("[data-rating-form]");
+  const loginLink = doc.querySelector<HTMLAnchorElement>("[data-rating-login-link]");
+  const signupLink = doc.querySelector<HTMLAnchorElement>("[data-rating-signup-link]");
   const verifiedBanner = doc.querySelector<HTMLElement>("[data-verified-rater]");
   const submitBtn = doc.querySelector<HTMLButtonElement>("[data-rating-submit]");
-  if (!emailField || !emailInput || !verifiedBanner || !submitBtn) return false;
+  const select = doc.getElementById("rate-target");
+  const noteInput = doc.getElementById("rate-note");
+
+  if (!shell || !guestGate || !unverifiedGate || !form || !submitBtn) return "guest";
+
+  const targetType = shell.dataset.targetType ?? "";
+  const returnTo = shell.dataset.returnTo ?? "/leaderboard/rate/";
+  const search = deps.search ?? doc.defaultView?.location.search ?? "";
+  const params = new URLSearchParams(search);
+  const preTarget = params.get("target")?.trim() ?? "";
+  const hasValidTarget =
+    preTarget.length > 0 &&
+    select instanceof HTMLSelectElement &&
+    [...select.options].some((opt) => opt.value === preTarget);
+
+  const nextPath = hasValidTarget ? `${returnTo}?target=${encodeURIComponent(preTarget)}` : returnTo;
+  if (loginLink) loginLink.setAttribute("href", `/login/?next=${encodeURIComponent(nextPath)}`);
+  if (signupLink) signupLink.setAttribute("href", `/login/?mode=signup&next=${encodeURIComponent(nextPath)}`);
+  if (hasValidTarget && select instanceof HTMLSelectElement) {
+    select.value = preTarget;
+  }
+
+  const cookie = deps.cookie ?? doc.cookie ?? "";
+  if (!hasLoggedInCookie(cookie)) {
+    return "guest";
+  }
 
   const fetchImpl = deps.fetchFn ?? fetch;
+  const clearCookie = deps.clearCookieFn ?? clearLoggedInCookie;
+
   try {
     const res = await fetchImpl("/api/auth/me", {
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
-    if (!res.ok) return false;
+    if (res.status === 401) {
+      clearCookie();
+      return "guest";
+    }
+    if (!res.ok) return "guest";
     const data = (await res.json()) as { member?: { email_verified?: boolean } };
-    if (data?.member?.email_verified !== true) return false;
-
-    emailField.hidden = true;
-    emailInput.required = false;
-    emailInput.disabled = true;
-    verifiedBanner.hidden = false;
-    submitBtn.textContent = "Submit verified rating";
-    return true;
+    if (data?.member?.email_verified !== true) {
+      guestGate.hidden = true;
+      unverifiedGate.hidden = false;
+      form.hidden = true;
+      return "unverified";
+    }
   } catch {
-    return false;
+    return "guest";
   }
+
+  guestGate.hidden = true;
+  unverifiedGate.hidden = true;
+  form.hidden = false;
+
+  let loadSeq = 0;
+
+  const resetFormState = () => {
+    clearRadioSelections(form);
+    if (noteInput instanceof HTMLTextAreaElement) noteInput.value = "";
+    if (verifiedBanner) verifiedBanner.textContent = DEFAULT_VERIFIED_BANNER;
+    submitBtn.textContent = "Submit rating";
+  };
+
+  const loadExistingRating = async (targetId: string): Promise<void> => {
+    const seq = ++loadSeq;
+    resetFormState();
+    if (!targetId || !targetType) {
+      submitBtn.disabled = false;
+      return;
+    }
+    submitBtn.disabled = true;
+    try {
+      const url = `/api/fan-rate/mine?target_type=${encodeURIComponent(targetType)}&target_id=${encodeURIComponent(targetId)}`;
+      const res = await fetchImpl(url, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+      if (seq !== loadSeq) return;
+      if (res.status === 401) {
+        clearCookie();
+        guestGate.hidden = false;
+        unverifiedGate.hidden = true;
+        form.hidden = true;
+        return;
+      }
+      if (res.status === 403) {
+        guestGate.hidden = true;
+        unverifiedGate.hidden = false;
+        form.hidden = true;
+        return;
+      }
+      if (!res.ok) {
+        return;
+      }
+      const data = (await res.json()) as MineRatingResponse;
+      if (seq !== loadSeq) return;
+      if (!data.rating) {
+        return;
+      }
+      clearRadioSelections(form);
+      for (const [criterionId, score] of Object.entries(data.rating.scores ?? {})) {
+        const value = String(score);
+        for (const radio of form.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+          if (radio.name === criterionId && radio.value === value) {
+            radio.checked = true;
+          }
+        }
+      }
+      if (noteInput instanceof HTMLTextAreaElement) {
+        noteInput.value = data.rating.note ?? "";
+      }
+      if (verifiedBanner) verifiedBanner.textContent = LOADED_VERIFIED_BANNER;
+      submitBtn.textContent = "Update rating";
+    } catch {
+      if (seq === loadSeq) resetFormState();
+    } finally {
+      if (seq === loadSeq && !form.hidden) submitBtn.disabled = false;
+    }
+  };
+
+  if (select instanceof HTMLSelectElement) {
+    select.addEventListener("change", () => {
+      void loadExistingRating(select.value);
+    });
+    if (select.value) {
+      await loadExistingRating(select.value);
+    }
+  }
+
+  return "verified";
 }

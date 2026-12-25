@@ -21,70 +21,90 @@ const QUEST_HOOK_BY_TARGET: Readonly<Record<FanRatingTargetType, { key: string; 
   contributor: { key: "karma-contributors", id: "karma_contributors" },
 };
 const questHook = QUEST_HOOK_BY_TARGET[targetType];
+const loginHref = `/login/?next=${encodeURIComponent(returnTo)}`;
+const signupHref = `/login/?mode=signup&next=${encodeURIComponent(returnTo)}`;
 const errors = {
-  invalid: "Some answers need a fix. Choose a target, every criterion score and a valid email, then send the form again.",
-  verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
-  ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
-  delivery: "We could not send your verification email, so nothing was saved. Try again later.",
-  unavailable: "Ratings are closed for a moment on our side. Nothing was sent.",
-  expired: "That verification link expired. Send your rating again for a fresh link.",
+  invalid: "Some answers need a fix. Choose an organization and every criterion score from 1 to 5, then submit again.",
+  verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then submit again.",
+  ratelimit: "Too many rating attempts right now. Wait a minute, then submit again.",
+  delivery: "We could not save your rating right now. Nothing was changed. Try again later.",
+  unavailable: "Ratings are closed for a moment on our side. Nothing was saved.",
+  expired: "Your session expired. Sign in again to save your rating.",
 };
 ---
-{Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
-<form
+<div
   id="rate-karma"
-  method="post"
-  action="/api/fan-rate"
-  class="panel rating-form"
-  data-quest-key={questHook.key}
-  data-quest-id={questHook.id}
-  data-fast-path="verified-member"
+  class="rating-shell"
+  data-rating-shell
+  data-target-type={targetType}
+  data-return-to={returnTo}
 >
-  <input type="hidden" name={F.targetType} value={targetType} />
-  <input type="hidden" name="return_to" value={returnTo} />
-  <input type="hidden" name="ts" value="" data-load-stamp />
-  <input type="hidden" name="loaded_at" value="" data-loaded-at />
-  <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
-  <div class="field">
-    <label for="rate-target">{targetLabel}</label>
-    <select id="rate-target" name={F.targetId} required><option value="">Choose one</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
+  {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
+
+  <div class="panel rating-gate" data-rating-guest-gate>
+    <h2>Sign in to rate</h2>
+    <p>
+      Rating requires a verified Colorado Startups account. Each account holds one active rating per organization and
+      can update it anytime.
+    </p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href={loginHref} data-rating-login-link>Sign in to rate</a>
+      <a class="btn btn--stone" href={signupHref} data-rating-signup-link>Create account</a>
+    </p>
   </div>
-  {criteria.map((criterion) => {
-    const label = criterion.label ?? criterion.id.replaceAll("_", " ");
-    return (
-      <fieldset class="criterion">
-        <legend>{label} <span>{Math.round(criterion.weight * 100)}%</span></legend>
-        <div class="scores" role="radiogroup" aria-label={`${label} score`}>
-          {[1, 2, 3, 4, 5].map((score) => <label><input type="radio" name={criterion.id} value={score} required /> <span>{score}</span></label>)}
-        </div>
-      </fieldset>
-    );
-  })}
-  <div class="field">
-    <label for="rate-note">Note (optional)</label>
-    <textarea id="rate-note" name={F.note} rows="3" maxlength="500"></textarea>
+
+  <div class="panel rating-gate" data-rating-unverified-gate role="status" hidden>
+    <h2>Verify your email to rate</h2>
+    <p>
+      Your account is signed in, but your email address is not verified yet. Verify your email in Account Settings to
+      submit or update ratings.
+    </p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href="/account/#settings">Verify email in Account Settings</a>
+    </p>
   </div>
-  <div class="field" data-rater-email-field>
-    <label for="rate-email">Your email for the one-time verification link</label>
-    <input
-      id="rate-email"
-      name={F.raterEmail}
-      type="email"
-      required
-      autocomplete="email"
-      autocorrect="off"
-      autocapitalize="none"
-      spellcheck="false"
-      aria-describedby="rate-email-hint"
-    />
-    <span class="hint" id="rate-email-hint">Your email sends the verification link, then only a salted hash is stored. Colorado Startups never stores the raw email in the ratings tables.</span>
-  </div>
-  <p class="verified-banner" role="status" data-verified-rater hidden>
-    Signed in as a verified community member. Your rating will count right away with no extra verification email.
-  </p>
-  <Turnstile action="fan-rate" />
-  <button class="btn btn--gold" type="submit" data-rating-submit>Send verification email</button>
-</form>
+
+  <form
+    method="post"
+    action="/api/fan-rate"
+    class="panel rating-form"
+    data-rating-form
+    data-quest-key={questHook.key}
+    data-quest-id={questHook.id}
+    data-fast-path="verified-member"
+    hidden
+  >
+    <input type="hidden" name={F.targetType} value={targetType} />
+    <input type="hidden" name="return_to" value={returnTo} />
+    <input type="hidden" name="ts" value="" data-load-stamp />
+    <input type="hidden" name="loaded_at" value="" data-loaded-at />
+    <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+    <p class="verified-banner" role="status" aria-live="polite" data-verified-rater>
+      Signed in as a verified Colorado Startups member. One active rating per organization; update anytime.
+    </p>
+    <div class="field">
+      <label for="rate-target">{targetLabel}</label>
+      <select id="rate-target" name={F.targetId} required><option value="">Choose one</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
+    </div>
+    {criteria.map((criterion) => {
+      const label = criterion.label ?? criterion.id.replaceAll("_", " ");
+      return (
+        <fieldset class="criterion">
+          <legend>{label} <span>{Math.round(criterion.weight * 100)}%</span></legend>
+          <div class="scores" role="radiogroup" aria-label={`${label} score`}>
+            {[1, 2, 3, 4, 5].map((score) => <label><input type="radio" name={criterion.id} value={score} required /> <span>{score}</span></label>)}
+          </div>
+        </fieldset>
+      );
+    })}
+    <div class="field">
+      <label for="rate-note">Note (optional)</label>
+      <textarea id="rate-note" name={F.note} rows="3" maxlength="500"></textarea>
+    </div>
+    <Turnstile action="fan-rate" />
+    <button class="btn btn--gold" type="submit" data-rating-submit>Submit rating</button>
+  </form>
+</div>
 
 <script>
   import { showErrorMessage, stampLoadTime } from "../forms/form-status";
@@ -104,8 +124,10 @@ const errors = {
 </script>
 
 <style>
-  .rating-form, .criterion { display: grid; gap: var(--s-4); }
-  .rating-form { padding: var(--s-5); }
+  .rating-shell, .rating-gate, .rating-form, .criterion { display: grid; gap: var(--s-4); }
+  .rating-gate, .rating-form { padding: var(--s-5); }
+  .rating-gate h2, .rating-gate p { margin: 0; }
+  .rating-gate[hidden], .rating-form[hidden] { display: none; }
   .criterion { margin: 0; padding: var(--s-3); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-card); }
   .criterion legend { font-weight: 800; text-transform: capitalize; }
   .criterion legend span { color: var(--c-text-dim); font-size: var(--t-step--1); }
@@ -114,8 +136,6 @@ const errors = {
   .scores input { width: 1.1rem; height: 1.1rem; }
   .field { display: grid; gap: var(--s-1); }
   .field input, .field select, .field textarea { min-height: var(--size-tap); padding: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); }
-  .field[hidden], .verified-banner[hidden] { display: none; }
   .verified-banner { margin: 0; padding: var(--s-3); border: var(--line-hair) solid var(--c-border); border-left: var(--size-ledge) solid var(--c-accent); border-radius: var(--r-chisel); background: var(--c-surface-2); font-weight: 700; }
-  .hint { color: var(--c-text-dim); font-size: var(--t-step--1); }
   .hp { position: absolute; left: -100vw; }
 </style>

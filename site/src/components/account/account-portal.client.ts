@@ -7,6 +7,7 @@ import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalo
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
+import { fanRatePathFor } from "../../lib/leaderboard/fan-rating";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import {
   initAccountTabs,
@@ -91,6 +92,7 @@ interface ActivityPayload {
     target_id: string;
     weighted_score: number;
     created_at: string;
+    updated_at?: string;
   }>;
   event_submissions: Array<{
     title: string;
@@ -571,19 +573,28 @@ export function initAccountPortal(): void {
       if (unverifiedHint) {
         renderEmpty(ratingsWrap, unverifiedHint);
       } else if (activity.ratings.length === 0) {
-        renderEmpty(ratingsWrap, "No verified ratings recorded for this email yet.");
+        renderEmpty(ratingsWrap, "No verified ratings recorded for your account yet.");
       } else {
         const ul = document.createElement("ul");
         ul.className = "acct-list";
         for (const r of activity.ratings) {
           const li = document.createElement("li");
+          li.className = "acct-session-row";
+          const info = document.createElement("div");
+          info.className = "acct-session-info";
           const strong = document.createElement("strong");
           strong.textContent = `${r.target_type}: ${r.target_id}`;
           const meta = document.createElement("span");
           meta.className = "meta";
-          meta.textContent = `Score ${r.weighted_score.toFixed(1)} · ${r.edition} · ${formatDate(r.created_at)}`;
-          li.appendChild(strong);
-          li.appendChild(meta);
+          meta.textContent = `Score ${r.weighted_score.toFixed(1)} · ${r.edition} · ${formatDate(r.updated_at ?? r.created_at)}`;
+          info.appendChild(strong);
+          info.appendChild(meta);
+          const editLink = document.createElement("a");
+          editLink.className = "btn btn--stone";
+          editLink.href = `${fanRatePathFor(r.target_type)}?target=${encodeURIComponent(r.target_id)}#rate-karma`;
+          editLink.textContent = "Edit rating";
+          li.appendChild(info);
+          li.appendChild(editLink);
           ul.appendChild(li);
         }
         ratingsWrap.replaceChildren(ul);
