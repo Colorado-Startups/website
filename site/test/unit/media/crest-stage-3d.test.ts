@@ -135,6 +135,7 @@ describe("mountCrestStage3D lifecycle guards", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    document.body.innerHTML = "";
     Object.defineProperty(document, "hidden", {
       configurable: true,
       get: () => false,
@@ -147,6 +148,7 @@ describe("mountCrestStage3D lifecycle guards", () => {
     Object.defineProperty(canvas, "clientWidth", { value: 320 });
     Object.defineProperty(canvas, "clientHeight", { value: 320 });
     container.appendChild(canvas);
+    document.body.appendChild(container);
     return { container, canvas };
   }
 
