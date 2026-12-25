@@ -60,6 +60,9 @@ const MEDIA = /\.(webp|png|jpg|webm|mp4)$/;
 // A photo or video name in the R2 bundle: no folder, no leading dot.
 const PHOTO_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webp|png|jpg)$/;
 const VIDEO_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webm|mp4)$/;
+const MP4_BRANDS = new Set(["isom", "iso2", "avc1", "mp41", "mp42", "M4V "]);
+const MAX_VIDEO_BYTES = 5 * 1024 * 1024;
+const MAX_BUNDLE_MEDIA_BYTES = 32 * 1024 * 1024;
 // An R2 bucket name, then a plain key: never a path or a flag.
 const OBJECT = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const DEFAULT_OBJECT = "cs-people/people.json";
@@ -95,8 +98,18 @@ export function imageKind(bytes) {
 /** The video type the bytes start with, or null: WebM and MP4 only. */
 export function videoKind(bytes) {
   const b = Buffer.from(bytes);
-  if (b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "webm";
-  if (b.length >= 8 && b.subarray(4, 8).toString("latin1") === "ftyp") return "mp4";
+  if (b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) {
+    // EBML DocType element (0x42 0x82) followed by "webm" inside the header (not mkv/mka).
+    const header = b.subarray(0, 64);
+    const idx = header.indexOf(Buffer.from([0x42, 0x82]));
+    if (idx !== -1 && header.subarray(idx, Math.min(idx + 12, header.length)).includes("webm")) return "webm";
+    return null;
+  }
+  if (b.length >= 12 && b.subarray(4, 8).toString("latin1") === "ftyp") {
+    const brand = b.subarray(8, 12).toString("latin1");
+    if (MP4_BRANDS.has(brand)) return "mp4";
+    return null;
+  }
   return null;
 }
 
@@ -139,12 +152,16 @@ export function unbundle(raw) {
   if (typeof bundle?.people !== "string" || !bundle.photos || typeof bundle.photos !== "object") {
     throw new Refused("the R2 object is not a people bundle: it needs people and photos");
   }
+  let totalBytes = 0;
   const photos = new Map();
   for (const [name, b64] of Object.entries(bundle.photos)) {
     if (!PHOTO_NAME.test(name)) throw new Refused(`photos/${name}: not a plain photo name`);
-    const bytes = Buffer.from(String(b64), "base64");
+    if (typeof b64 !== "string") throw new Refused(`photos/${name}: photo data must be a base64 string`);
+    const bytes = Buffer.from(b64, "base64");
     const want = name.split(".").pop().toLowerCase();
     if (imageKind(bytes) !== want) throw new Refused(`photos/${name} is not a ${want.toUpperCase()} image`);
+    totalBytes += bytes.length;
+    if (totalBytes > MAX_BUNDLE_MEDIA_BYTES) throw new Refused("the R2 object media exceeds the 32 MiB limit");
     photos.set(name, bytes);
   }
   const videos = new Map();
@@ -154,9 +171,13 @@ export function unbundle(raw) {
     }
     for (const [name, b64] of Object.entries(bundle.videos)) {
       if (!VIDEO_NAME.test(name)) throw new Refused(`videos/${name}: not a plain video name`);
-      const bytes = Buffer.from(String(b64), "base64");
+      if (typeof b64 !== "string") throw new Refused(`videos/${name}: video data must be a base64 string`);
+      const bytes = Buffer.from(b64, "base64");
+      if (bytes.length > MAX_VIDEO_BYTES) throw new Refused(`videos/${name} exceeds the 5 MiB limit`);
       const want = name.split(".").pop().toLowerCase();
       if (videoKind(bytes) !== want) throw new Refused(`videos/${name} is not a ${want.toUpperCase()} video`);
+      totalBytes += bytes.length;
+      if (totalBytes > MAX_BUNDLE_MEDIA_BYTES) throw new Refused("the R2 object media exceeds the 32 MiB limit");
       videos.set(name, bytes);
     }
   }
@@ -166,7 +187,11 @@ export function unbundle(raw) {
 /** The archive's committed data as a bundle. */
 function bundle(root) {
   const dir = path.join(root, PATHS.photos);
-  const files = readdirSync(dir);
+  const isRegularFile = (name) => {
+    const stat = lstatSync(path.join(dir, name));
+    return !stat.isSymbolicLink() && stat.isFile();
+  };
+  const files = readdirSync(dir).filter(isRegularFile);
   const photos = Object.fromEntries(
     files.filter((f) => PHOTO_NAME.test(f)).map((f) => [f, readFileSync(path.join(dir, f)).toString("base64")]),
   );

@@ -76,6 +76,9 @@ export function initPortraitMotion(
         .catch(() => {
           delete frameOf(video)?.dataset.portraitPlaying;
         });
+    } else {
+      const frame = frameOf(video);
+      if (frame) frame.dataset.portraitPlaying = "true";
     }
   };
 

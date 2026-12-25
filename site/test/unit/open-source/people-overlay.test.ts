@@ -24,9 +24,11 @@ function bareRepo(): string {
 
 // The first bytes of a real WebP file: "RIFF", a size, "WEBP".
 const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
-// The first bytes of a WebM (EBML) and MP4 (ftyp) file.
-const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00, 0x00, 0x00]);
+// The first bytes of a WebM (EBML + DocType "webm") and MP4 (ftyp + "isom") file.
+const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6d]);
+const MKV = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x42, 0x82, 0x88, 0x6d, 0x61, 0x74, 0x72, 0x6f, 0x73, 0x6b, 0x61]);
 const MP4 = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+const HEIC = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]);
 
 const REAL_YAML = "- id: real-one\n  name: Real One\n  title: T\n  group: leadership\n  bio: b\n  photo: real-one\n";
 const b64 = (bytes: Uint8Array | string) => Buffer.from(bytes).toString("base64");
@@ -293,6 +295,8 @@ describe("people overlay: known-clean", () => {
   it("knows WebM and MP4 by their first bytes, and extracts optional videos from the R2 bundle", async () => {
     expect(videoKind(WEBM)).toBe("webm");
     expect(videoKind(MP4)).toBe("mp4");
+    expect(videoKind(MKV)).toBeNull();
+    expect(videoKind(HEIC)).toBeNull();
     expect(videoKind(Buffer.from("<html>"))).toBeNull();
 
     const root = bareRepo();
@@ -307,15 +311,21 @@ describe("people overlay: known-clean", () => {
     expect(photos(root)).toEqual(["real-one.mp4", "real-one.webm", "real-one.webp"]);
   });
 
-  it("refuses odd video names or mismatched video bytes in the R2 bundle", async () => {
+  it("refuses odd video names, non-string payloads, oversized videos, or mismatched bytes in the R2 bundle", async () => {
     const run = (videos: unknown) =>
       resolvePeople({
         root: bareRepo(),
         env: { WORKERS_CI: "1" },
         r2: fakeR2({ bundle: { people: REAL_YAML, photos: { "real-one.webp": b64(WEBP) }, videos } }),
       });
+    const oversized = Buffer.alloc(5 * 1024 * 1024 + 1);
+    oversized.set(MP4, 0);
     await expect(run({ "../bad.webm": b64(WEBM) })).rejects.toThrow(/plain video name/);
+    await expect(run({ "real-one.webm": [b64(WEBM)] })).rejects.toThrow(/base64 string/);
+    await expect(run({ "real-one.mp4": oversized.toString("base64") })).rejects.toThrow(/5 MiB/);
     await expect(run({ "real-one.webm": b64(MP4) })).rejects.toThrow(/not a WEBM video/);
+    await expect(run({ "real-one.webm": b64(MKV) })).rejects.toThrow(/not a WEBM video/);
+    await expect(run({ "real-one.mp4": b64(HEIC) })).rejects.toThrow(/not a MP4 video/);
     await expect(run({ "real-one.mp4": b64("<html>") })).rejects.toThrow(/not a MP4 video/);
     await expect(run([])).rejects.toThrow(/videos field must be an object/);
   });
