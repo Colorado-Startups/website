@@ -304,6 +304,15 @@ describe("people overlay: known-clean", () => {
     expect(videoKind(WEBM)).toBe("webm");
     expect(videoKind(MP4)).toBe("mp4");
     expect(videoKind(MP4_COMPAT)).toBe("mp4");
+    const mp4ZeroSize = new Uint8Array(MP4_COMPAT);
+    mp4ZeroSize.set([0, 0, 0, 0], 0);
+    expect(videoKind(mp4ZeroSize)).toBe("mp4");
+    const mp4BadSize1 = new Uint8Array(MP4_COMPAT);
+    mp4BadSize1.set([0, 0, 0, 1], 0);
+    expect(videoKind(mp4BadSize1)).toBeNull();
+    const mp4BadSize8 = new Uint8Array(MP4_COMPAT);
+    mp4BadSize8.set([0, 0, 0, 8], 0);
+    expect(videoKind(mp4BadSize8)).toBeNull();
     expect(videoKind(MKV)).toBeNull();
     expect(videoKind(HEIC)).toBeNull();
     expect(videoKind(Buffer.from("<html>"))).toBeNull();

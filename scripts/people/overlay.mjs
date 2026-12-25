@@ -281,7 +281,12 @@ function write(root, source, { people, photos, videos = new Map() }, hadMarker) 
   const names = new Set([...photos.keys()].map((f) => f.replace(IMAGE, "")));
   checkPeople(people, names);
   const markerPath = path.join(root, PATHS.marker);
-  const prevSource = hadMarker && !lstatSync(markerPath).isSymbolicLink() ? readFileSync(markerPath, "utf8").trim() : null;
+  insideRoot(root, path.dirname(markerPath));
+  const markerStat = hadMarker ? lstatSync(markerPath) : null;
+  const prevSource =
+    markerStat && !markerStat.isSymbolicLink() && markerStat.isFile()
+      ? readFileSync(markerPath, "utf8").trim()
+      : null;
   // The marker goes first: a run cut short after this leaves files the next
   // run knows are its own, never ones it would take for committed.
   writeFresh(root, markerPath, `${source}\n`);
