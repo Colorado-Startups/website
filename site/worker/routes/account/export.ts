@@ -1,9 +1,29 @@
 // GET /api/account/export: returns a downloadable JSON export of the
-// authenticated member's data. Strictly omits password_hash and all session
-// or auth token hashes.
+// authenticated member's data. Strictly omits password_hash, rater_hash,
+// member_id, and all session or auth token hashes.
 
-import { isEmailSuppressed, readSessionMember, toSafeMember } from "../../lib/auth";
+import { FAN_RATING_TARGET_TYPES, type FanRatingTargetType } from "@cs/shared";
+
+import {
+  isEmailSuppressed,
+  normalizeEmail,
+  readSessionMember,
+  sha256Hex,
+  toSafeMember,
+} from "../../lib/auth";
 import { json } from "../../lib/forms";
+import { parseCriterionScores } from "../../lib/investor-ratings";
+
+interface ExportFanRatingRow {
+  edition: string;
+  target_type: string;
+  target_id: string;
+  scores_json: string;
+  weighted_score: number;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
 
 export async function handle(request: Request, env: Env): Promise<Response> {
   const member = await readSessionMember(env.DB, request);
@@ -11,7 +31,13 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return json({ error: "unauthorized" }, 401);
   }
 
-  const [prefs, sources, quests, sessions, tokens, oauthIdentities, suppressed, certifications, claims, claimEdits] = await Promise.all([
+  const emailVerified = member.email_verified_at !== null;
+  const raterHash =
+    emailVerified && env.ANON_ID_SALT
+      ? await sha256Hex(`${env.ANON_ID_SALT}:${normalizeEmail(member.email)}`)
+      : null;
+
+  const [prefs, sources, quests, sessions, tokens, oauthIdentities, suppressed, certifications, claims, claimEdits, fanRatingsRaw] = await Promise.all([
     env.DB.prepare(
       "SELECT newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at FROM member_preferences WHERE member_id = ?",
     )
@@ -66,7 +92,41 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     )
       .bind(member.id)
       .all(),
+    raterHash
+      ? env.DB.prepare(
+          `SELECT edition, target_type, target_id, scores_json, weighted_score, note, created_at, updated_at
+           FROM fan_ratings
+           WHERE member_id = ? OR (member_id IS NULL AND rater_hash = ?)
+           ORDER BY updated_at DESC, created_at DESC`,
+        )
+          .bind(member.id, raterHash)
+          .all<ExportFanRatingRow>()
+      : env.DB.prepare(
+          `SELECT edition, target_type, target_id, scores_json, weighted_score, note, created_at, updated_at
+           FROM fan_ratings
+           WHERE member_id = ?
+           ORDER BY updated_at DESC, created_at DESC`,
+        )
+          .bind(member.id)
+          .all<ExportFanRatingRow>(),
   ]);
+
+  const fanRatings = (fanRatingsRaw.results ?? []).map((row) => {
+    const validType = (FAN_RATING_TARGET_TYPES as readonly string[]).includes(row.target_type);
+    const scores = validType
+      ? parseCriterionScores(row.scores_json, row.target_type as FanRatingTargetType)
+      : {};
+    return {
+      edition: row.edition,
+      target_type: row.target_type,
+      target_id: row.target_id,
+      scores,
+      weighted_score: row.weighted_score,
+      note: row.note,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
+  });
 
   const payload = {
     exported_at: new Date().toISOString(),
@@ -81,6 +141,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     preferences: prefs ?? null,
     sources: sources.results ?? [],
     quests: quests.results ?? [],
+    fan_ratings: fanRatings,
     certifications: certifications.results ?? [],
     profile_claims: claims.results ?? [],
     profile_claim_edits: claimEdits.results ?? [],
