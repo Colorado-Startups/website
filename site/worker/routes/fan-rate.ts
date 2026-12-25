@@ -5,9 +5,6 @@
 // rating for a given target_type and target_id without exposing internal hashes.
 
 import {
-  criteriaFor,
-  FAN_RATING_MAX,
-  FAN_RATING_MIN,
   FAN_RATING_TARGET_TYPES,
   type FanRatingTargetType,
   SlugSchema,
@@ -35,6 +32,7 @@ import {
   submittedTooFast,
   turnstileError,
 } from "../lib/forms";
+import { parseCriterionScores } from "../lib/investor-ratings";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 
 const ROUTE_PATH = "/api/fan-rate";
@@ -65,23 +63,6 @@ interface MineRatingRow {
   note: string | null;
   created_at: string;
   updated_at: string;
-}
-
-function parseCriterionScores(scoresJson: string, targetType: FanRatingTargetType): Record<string, number> {
-  try {
-    const parsed = JSON.parse(scoresJson) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const out: Record<string, number> = {};
-    for (const criterion of criteriaFor(targetType)) {
-      const value = (parsed as Record<string, unknown>)[criterion.id];
-      if (typeof value === "number" && Number.isFinite(value) && value >= FAN_RATING_MIN && value <= FAN_RATING_MAX) {
-        out[criterion.id] = value;
-      }
-    }
-    return out;
-  } catch {
-    return {};
-  }
 }
 
 export async function handleMine(request: Request, env: Env): Promise<Response> {
@@ -219,18 +200,26 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
       .all<{ id: number }>();
     const legacyRows = legacyRowsResult.results ?? [];
 
-    const statements: D1PreparedStatement[] = [];
+    const statements: D1PreparedStatement[] = [
+      // If another member previously rated under this email hash before changing
+      // their email, move their rater_hash to an immutable member-scoped key so
+      // UNIQUE(edition, target_type, target_id, rater_hash) never blocks this member.
+      env.DB.prepare(
+        `UPDATE fan_ratings
+         SET rater_hash = 'member:' || member_id
+         WHERE edition = ? AND target_type = ? AND target_id = ?
+           AND rater_hash = ? AND member_id IS NOT NULL AND member_id != ?`,
+      ).bind(FAN_RATINGS_EDITION, submission.target_type, submission.target_id, raterHash, sessionMember.id),
+    ];
     if (existingMemberRow) {
-      if (legacyRows.length > 0) {
-        // Drop any orphaned legacy rows for the same email hash so updating
-        // rater_hash/edition cannot collide with UNIQUE(edition, target_type, target_id, rater_hash).
-        statements.push(
-          env.DB.prepare(
-            `DELETE FROM fan_ratings
-             WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ?`,
-          ).bind(submission.target_type, submission.target_id, raterHash),
-        );
-      }
+      // Always drop any legacy rows for the same email hash inside the batch
+      // to avoid racing /api/verify-rating or hitting dual-unique collisions.
+      statements.push(
+        env.DB.prepare(
+          `DELETE FROM fan_ratings
+           WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ?`,
+        ).bind(submission.target_type, submission.target_id, raterHash),
+      );
       statements.push(
         env.DB.prepare(
           `UPDATE fan_ratings
@@ -240,14 +229,12 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
       );
     } else if (legacyRows.length > 0) {
       const adoptId = legacyRows[0]!.id;
-      if (legacyRows.length > 1) {
-        statements.push(
-          env.DB.prepare(
-            `DELETE FROM fan_ratings
-             WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ? AND id != ?`,
-          ).bind(submission.target_type, submission.target_id, raterHash, adoptId),
-        );
-      }
+      statements.push(
+        env.DB.prepare(
+          `DELETE FROM fan_ratings
+           WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ? AND id != ?`,
+        ).bind(submission.target_type, submission.target_id, raterHash, adoptId),
+      );
       statements.push(
         env.DB.prepare(
           `UPDATE fan_ratings
@@ -256,6 +243,12 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
         ).bind(sessionMember.id, FAN_RATINGS_EDITION, scoresJson, weightedScore, note, nowIso, adoptId),
       );
     } else {
+      statements.push(
+        env.DB.prepare(
+          `DELETE FROM fan_ratings
+           WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ?`,
+        ).bind(submission.target_type, submission.target_id, raterHash),
+      );
       statements.push(
         env.DB.prepare(
           `INSERT INTO fan_ratings

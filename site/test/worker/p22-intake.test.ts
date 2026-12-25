@@ -932,6 +932,45 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
     expect(parsed.rating.note).toBe("Legacy note");
     expect(parsed.rating.scores.momentum).toBe(4);
   });
+
+  it("handles recycled email after Member A changes email without blocking Member B", async () => {
+    const memberA = await seedFanRatingMember("recycled@example.com", true);
+    server.use(turnstilePasses());
+    const resA = await callPost(
+      fanRate,
+      "/api/fan-rate",
+      ratingCriteriaFields("startup", "jumpcloud", "3", "Member A"),
+      fakeEmail().binding,
+      { Cookie: memberA.cookie, Origin: ORIGIN },
+    );
+    expect(resA.status).toBe(303);
+    expect(resA.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/thanks/`);
+
+    // Member A changes email; stale rater_hash still equals hash(recycled@example.com).
+    await env.DB.prepare("UPDATE community_members SET email = 'moved@example.com' WHERE id = ?")
+      .bind(memberA.id)
+      .run();
+
+    // Member B verifies recycled@example.com and rates the same startup.
+    const memberB = await seedFanRatingMember("recycled@example.com", true);
+    server.use(turnstilePasses());
+    const resB = await callPost(
+      fanRate,
+      "/api/fan-rate",
+      ratingCriteriaFields("startup", "jumpcloud", "5", "Member B"),
+      fakeEmail().binding,
+      { Cookie: memberB.cookie, Origin: ORIGIN },
+    );
+    expect(resB.status).toBe(303);
+    expect(resB.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/rate/thanks/`);
+
+    const rows = await env.DB.prepare(
+      "SELECT member_id, rater_hash, weighted_score FROM fan_ratings WHERE target_type = 'startup' AND target_id = 'jumpcloud' ORDER BY weighted_score ASC",
+    ).all<{ member_id: string; rater_hash: string; weighted_score: number }>();
+    expect(rows.results).toHaveLength(2);
+    expect(rows.results[0]).toMatchObject({ member_id: memberA.id, rater_hash: `member:${memberA.id}`, weighted_score: 3 });
+    expect(rows.results[1]).toMatchObject({ member_id: memberB.id, weighted_score: 5 });
+  });
 });
 
 
