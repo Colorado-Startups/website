@@ -159,6 +159,29 @@ describe("/ecosystem-canvas/", () => {
     const levels = [...canvas.querySelectorAll("main h1, main h2, main h3, main h4")].map((h) => Number(h.tagName[1]));
     for (let i = 1; i < levels.length; i += 1) expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
   });
+
+  it("ships zero Zod runtime or eval probe in its client module chunks", () => {
+    const distDir = path.join(SITE_DIR, "dist");
+    const seen = new Set<string>();
+    const queue = [...canvas.querySelectorAll<HTMLScriptElement>('script[type="module"][src^="/_astro/"]')]
+      .map((s) => s.getAttribute("src")!)
+      .map((src) => path.join(distDir, src.slice(1)));
+    while (queue.length > 0) {
+      const file = queue.pop()!;
+      if (seen.has(file)) continue;
+      seen.add(file);
+      const code = readFileSync(file, "utf8");
+      const rel = path.relative(distDir, file);
+      expect(code, `${rel} contains ZodError`).not.toContain("ZodError");
+      expect(code, `${rel} contains $Zod`).not.toContain("$Zod");
+      expect(code, `${rel} contains Function("")`).not.toMatch(/\bFunction\(\s*["']{2}\s*\)/);
+      expect(code, `${rel} contains new Function(`).not.toMatch(/\bnew\s+Function\s*\(/);
+      for (const m of code.matchAll(/(?:from|import)\s*["'](\.\/[^"']+\.js)["']/g)) {
+        queue.push(path.resolve(path.dirname(file), m[1]));
+      }
+    }
+    expect(seen.size).toBeGreaterThan(0);
+  });
 });
 
 // Step L1b: the page opens on "Start here", up to 3 picks a stage from

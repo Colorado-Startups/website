@@ -22,7 +22,7 @@
 // Each settled search sends search_used with its match count, never its words
 // (lib/search-used.ts, step M1c).
 
-import { REGION_IDS, type RegionId } from "@cs/shared";
+import type { RegionId } from "@cs/shared";
 
 import { loadPagefind, type Pagefind } from "../../lib/pagefind";
 import { searchReporter } from "../../lib/search-used";
@@ -158,7 +158,7 @@ export function initCanvasFilters(
     substage: new Set(cards.map((c) => c.facts.substage).filter(Boolean) as string[]),
     type: typeOptions,
     city: optionsOf("city"),
-    region: new Set<string>(REGION_IDS),
+    region: new Set<string>(Object.keys(REGION_LABELS)),
     exclude: typeOptions,
   };
   const pagePath = window.location.pathname;
