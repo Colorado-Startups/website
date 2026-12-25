@@ -80,6 +80,9 @@ export interface MemberRow {
   resend_contact_id: string | null;
   resend_sync_status: string;
   resend_synced_at: string | null;
+  resend_claim_token: string | null;
+  resend_claim_expires_at: string | null;
+  resend_slot_owner: string | null;
   created_at: string;
   updated_at: string;
   last_login_at: string | null;

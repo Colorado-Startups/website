@@ -15,6 +15,7 @@ import {
 } from "../../../worker/lib/auth";
 import {
   reconcilePendingResendPreferences,
+  RESEND_CLAIM_LEASE_MS,
   RESEND_FREE_CONTACT_CAP,
   syncResendContactGuarded,
 } from "../../../worker/lib/resend";
@@ -2279,5 +2280,354 @@ describe("unified community member backend", () => {
     const finalSyncedCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1")
       .first<{ n: number }>();
     expect(finalSyncedCount?.n).toBe(RESEND_FREE_CONTACT_CAP);
+  });
+
+  it("handles expiring reservation leases, ctx.waitUntil, and slot ownership tracking for syncResendContactGuarded (#527)", async () => {
+    const resendEnv: Env = {
+      ...env,
+      RESEND_API_KEY: "test-resend-key",
+      RESEND_AUDIENCE_ID: "aud_test_1234",
+    };
+
+    const requestEmailChange = async (cookie: string, newEmail: string) => {
+      const mock = resendHandlers();
+      server.use(...mock.handlers);
+      const res = await handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie,
+          body: { new_email: newEmail, current_password: "ChangePassphrase123!" },
+        }),
+        resendEnv,
+      );
+      expect(res.status).toBe(200);
+      const text = String(mock.emails[0]?.body.text ?? "");
+      const urlMatch = text.match(/https:\/\/[^\s]+/);
+      expect(urlMatch?.[0]).toBeTruthy();
+      const parsedUrl = new URL(urlMatch![0]);
+      return {
+        token: parsedUrl.searchParams.get("verify")!,
+        new_email: parsedUrl.searchParams.get("new_email")!,
+        sig: parsedUrl.searchParams.get("sig")!,
+      };
+    };
+
+    // 1. ctx.waitUntil registers in-flight Resend updates on verified opt-out and re-opt-in.
+    const waitEmail = "waituntil-527@example.org";
+    server.use(...resendHandlers().handlers);
+    const { cookie: waitCookie } = await signupMember(waitEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const waitMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(waitEmail)
+      .first<{ id: string }>();
+    await env.DB.prepare(
+      "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE id = ?",
+    )
+      .bind(new Date().toISOString(), waitMember!.id)
+      .run();
+
+    const optOutCtx = createExecutionContext();
+    const optOutSpy = vi.spyOn(optOutCtx, "waitUntil");
+    const optOutMock = resendHandlers();
+    server.use(...optOutMock.handlers);
+    const optOutRes = await handlePreferences(
+      makeReq("/api/account/preferences", "PATCH", { cookie: waitCookie!, body: { newsletter_opt_in: false } }),
+      resendEnv,
+      optOutCtx,
+    );
+    expect(optOutRes.status).toBe(200);
+    expect(optOutSpy).toHaveBeenCalledTimes(1);
+    await waitOnExecutionContext(optOutCtx);
+    expect(optOutMock.unsubscribes).toHaveLength(1);
+
+    const reoptCtx = createExecutionContext();
+    const reoptSpy = vi.spyOn(reoptCtx, "waitUntil");
+    const reoptMock = resendHandlers();
+    server.use(...reoptMock.handlers);
+    const reoptRes = await handlePreferences(
+      makeReq("/api/account/preferences", "PATCH", { cookie: waitCookie!, body: { newsletter_opt_in: true } }),
+      resendEnv,
+      reoptCtx,
+    );
+    expect(reoptRes.status).toBe(200);
+    expect(reoptSpy).toHaveBeenCalledTimes(1);
+    await waitOnExecutionContext(reoptCtx);
+    expect(reoptMock.contacts).toHaveLength(1);
+
+    // 2. First-sync HTTP 422 racing concurrent opt-out releases the unconfirmed slot
+    //    while preserving the newer 'suppressed' status.
+    const race422Email = "race-422-527@example.org";
+    server.use(...resendHandlers().handlers);
+    await signupMember(race422Email, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const race422Login = await handleLogin(
+      makeReq("/api/auth/login", "POST", { body: { email: race422Email, password: "ChangePassphrase123!" } }),
+      resendEnv,
+    );
+    const race422Cookie = extractCookiePair(race422Login, SESSION_COOKIE_NAME)!;
+    const race422Member = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(race422Email)
+      .first<{ id: string }>();
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET email_verified_at = ?,
+           resend_synced = 0,
+           resend_sync_status = 'pending',
+           resend_claim_token = NULL,
+           resend_claim_expires_at = NULL,
+           resend_slot_owner = NULL
+       WHERE id = ?`,
+    )
+      .bind(new Date().toISOString(), race422Member!.id)
+      .run();
+
+    const { http, HttpResponse } = await import("msw");
+    let release422!: () => void;
+    let started422!: () => void;
+    const started422Promise = new Promise<void>((resolve) => { started422 = resolve; });
+    const release422Promise = new Promise<void>((resolve) => { release422 = resolve; });
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      server.use(
+        http.post("https://api.resend.com/contacts", async () => {
+          started422();
+          await release422Promise;
+          return HttpResponse.json({ name: "validation_error" }, { status: 422 });
+        }),
+        http.patch("https://api.resend.com/contacts/:target", () =>
+          HttpResponse.json({ name: "not_found" }, { status: 404 }),
+        ),
+      );
+
+      const sync422Promise = syncResendContactGuarded(env.DB, resendEnv, {
+        memberId: race422Member!.id,
+        email: race422Email,
+        optedIn: true,
+      });
+      await started422Promise;
+
+      const reservedRow = await env.DB.prepare(
+        "SELECT resend_synced, resend_sync_status, resend_claim_token, resend_claim_expires_at, resend_slot_owner FROM community_members WHERE id = ?",
+      )
+        .bind(race422Member!.id)
+        .first<{
+          resend_synced: number;
+          resend_sync_status: string;
+          resend_claim_token: string | null;
+          resend_claim_expires_at: string | null;
+          resend_slot_owner: string | null;
+        }>();
+      expect(reservedRow?.resend_synced).toBe(1);
+      expect(reservedRow?.resend_sync_status).toBe("reserving");
+      expect(reservedRow?.resend_claim_token).toBeTruthy();
+      expect(reservedRow?.resend_claim_expires_at).toBeTruthy();
+      expect(reservedRow?.resend_slot_owner).toBe(reservedRow?.resend_claim_token);
+
+      const raceOptOutRes = await handlePreferences(
+        makeReq("/api/account/preferences", "PATCH", { cookie: race422Cookie, body: { newsletter_opt_in: false } }),
+        resendEnv,
+      );
+      expect(raceOptOutRes.status).toBe(200);
+
+      release422();
+      const sync422Status = await sync422Promise;
+      expect(sync422Status).toBe("failed");
+
+      const after422 = await env.DB.prepare(
+        "SELECT resend_synced, resend_sync_status, resend_claim_token, resend_claim_expires_at, resend_slot_owner FROM community_members WHERE id = ?",
+      )
+        .bind(race422Member!.id)
+        .first<{
+          resend_synced: number;
+          resend_sync_status: string;
+          resend_claim_token: string | null;
+          resend_claim_expires_at: string | null;
+          resend_slot_owner: string | null;
+        }>();
+      expect(after422).toEqual({
+        resend_synced: 0,
+        resend_sync_status: "suppressed",
+        resend_claim_token: null,
+        resend_claim_expires_at: null,
+        resend_slot_owner: null,
+      });
+    } finally {
+      errSpy.mockRestore();
+    }
+
+    // 3. Email change replacing original reservation prevents stale first-sync 422 from
+    //    releasing the newly synced email's slot.
+    const swapOld = "swap-old-527@example.org";
+    const swapNew = "swap-new-527@example.org";
+    server.use(...resendHandlers().handlers);
+    const { cookie: swapCookie } = await signupMember(swapOld, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const swapMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(swapOld)
+      .first<{ id: string }>();
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET email_verified_at = ?,
+           resend_synced = 0,
+           resend_sync_status = 'pending',
+           resend_claim_token = NULL,
+           resend_claim_expires_at = NULL,
+           resend_slot_owner = NULL
+       WHERE id = ?`,
+    )
+      .bind(new Date().toISOString(), swapMember!.id)
+      .run();
+    const swapLink = await requestEmailChange(swapCookie!, swapNew);
+
+    let releaseSwapStale!: () => void;
+    let startedSwapStale!: () => void;
+    const startedSwapPromise = new Promise<void>((resolve) => { startedSwapStale = resolve; });
+    const releaseSwapPromise = new Promise<void>((resolve) => { releaseSwapStale = resolve; });
+    const swapErrSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      server.use(
+        http.post("https://api.resend.com/contacts", async ({ request }) => {
+          const body = (await request.json()) as { email?: string };
+          if (body.email === swapOld) {
+            startedSwapStale();
+            await releaseSwapPromise;
+            return HttpResponse.json({ name: "validation_error" }, { status: 422 });
+          }
+          return HttpResponse.json({ object: "contact", id: "cnt_swap_new" }, { status: 201 });
+        }),
+        http.delete("https://api.resend.com/contacts/:target", () =>
+          HttpResponse.json({ object: "contact", deleted: true }, { status: 200 }),
+        ),
+      );
+
+      const staleSyncPromise = syncResendContactGuarded(env.DB, resendEnv, {
+        memberId: swapMember!.id,
+        email: swapOld,
+        optedIn: true,
+      });
+      await startedSwapPromise;
+
+      const swapVerifyRes = await handleVerify(
+        makeReq("/api/auth/verify", "POST", { body: swapLink }),
+        resendEnv,
+      );
+      expect(swapVerifyRes.status).toBe(200);
+
+      releaseSwapStale();
+      await staleSyncPromise;
+
+      const afterSwap = await env.DB.prepare(
+        "SELECT email, resend_synced, resend_sync_status, resend_slot_owner FROM community_members WHERE id = ?",
+      )
+        .bind(swapMember!.id)
+        .first<{ email: string; resend_synced: number; resend_sync_status: string; resend_slot_owner: string | null }>();
+      expect(afterSwap).toEqual({
+        email: swapNew,
+        resend_synced: 1,
+        resend_sync_status: "synced",
+        resend_slot_owner: null,
+      });
+    } finally {
+      swapErrSpy.mockRestore();
+    }
+
+    // 4. reconcilePendingResendPreferences skips active 'reserving' leases and reclaims
+    //    expired leases without releasing the existing slot (even at RESEND_FREE_CONTACT_CAP = 950).
+    const now = new Date();
+    const activeLeaseEmail = "active-lease-527@example.org";
+    const expiredOptInEmail = "expired-optin-527@example.org";
+    const expiredOptOutEmail = "expired-optout-527@example.org";
+    server.use(...resendHandlers().handlers);
+    await signupMember(activeLeaseEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    await signupMember(expiredOptInEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    await signupMember(expiredOptOutEmail, "ChangePassphrase123!", { newsletter_opt_in: false });
+
+    const activeId = (await env.DB.prepare("SELECT id FROM community_members WHERE email = ?").bind(activeLeaseEmail).first<{ id: string }>())!.id;
+    const expInId = (await env.DB.prepare("SELECT id FROM community_members WHERE email = ?").bind(expiredOptInEmail).first<{ id: string }>())!.id;
+    const expOutId = (await env.DB.prepare("SELECT id FROM community_members WHERE email = ?").bind(expiredOptOutEmail).first<{ id: string }>())!.id;
+
+    const futureIso = new Date(now.getTime() + RESEND_CLAIM_LEASE_MS).toISOString();
+    const pastIso = new Date(now.getTime() - 1000).toISOString();
+
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE community_members
+         SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'reserving',
+             resend_claim_token = 'tok-active', resend_claim_expires_at = ?, resend_slot_owner = NULL
+         WHERE id = ?`,
+      ).bind(now.toISOString(), futureIso, activeId),
+      env.DB.prepare(
+        `UPDATE community_members
+         SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'reserving',
+             resend_claim_token = 'tok-exp-in', resend_claim_expires_at = ?, resend_slot_owner = NULL
+         WHERE id = ?`,
+      ).bind(now.toISOString(), pastIso, expInId),
+      env.DB.prepare(
+        `UPDATE community_members
+         SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'reserving',
+             resend_claim_token = 'tok-exp-out', resend_claim_expires_at = ?, resend_slot_owner = NULL
+         WHERE id = ?`,
+      ).bind(now.toISOString(), pastIso, expOutId),
+    ]);
+
+    // Fill to exact RESEND_FREE_CONTACT_CAP = 950 so expired opt-in must reuse its slot.
+    const existingSynced = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1")
+      .first<{ n: number }>();
+    const fillerNeeded = RESEND_FREE_CONTACT_CAP - (existingSynced?.n ?? 0);
+    const fillerStmts: D1PreparedStatement[] = [];
+    for (let i = 0; i < fillerNeeded; i++) {
+      fillerStmts.push(
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, 1, 'synced', ?, ?)",
+        ).bind(`lease-filler-${i}`, `lf-${i}@example.org`, now.toISOString(), now.toISOString()),
+      );
+      if (fillerStmts.length === 100) await env.DB.batch(fillerStmts.splice(0));
+    }
+    if (fillerStmts.length > 0) await env.DB.batch(fillerStmts);
+
+    const reconcileMock = resendHandlers();
+    server.use(...reconcileMock.handlers);
+    const counts = await reconcilePendingResendPreferences(env.DB, resendEnv, now);
+    expect(counts).toEqual({ synced: 1, unsubscribed: 1, deferred: 0, failed: 0 });
+    expect(reconcileMock.contacts.map((c) => c.body.email)).toEqual([expiredOptInEmail]);
+    expect(reconcileMock.unsubscribes.map((u) => u.path)).toEqual([`/contacts/${encodeURIComponent(expiredOptOutEmail)}`]);
+
+    const activeAfter = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status, resend_claim_token, resend_claim_expires_at FROM community_members WHERE id = ?",
+    ).bind(activeId).first();
+    expect(activeAfter).toEqual({
+      resend_synced: 1,
+      resend_sync_status: "reserving",
+      resend_claim_token: "tok-active",
+      resend_claim_expires_at: futureIso,
+    });
+
+    const expInAfter = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status, resend_claim_token, resend_claim_expires_at FROM community_members WHERE id = ?",
+    ).bind(expInId).first();
+    expect(expInAfter).toEqual({
+      resend_synced: 1,
+      resend_sync_status: "synced",
+      resend_claim_token: null,
+      resend_claim_expires_at: null,
+    });
+
+    const expOutAfter = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status, resend_claim_token, resend_claim_expires_at FROM community_members WHERE id = ?",
+    ).bind(expOutId).first();
+    expect(expOutAfter).toEqual({
+      resend_synced: 1,
+      resend_sync_status: "suppressed",
+      resend_claim_token: null,
+      resend_claim_expires_at: null,
+    });
+
+    // 5. Internal lease/ownership columns are never exposed by /api/auth/me or /api/account/export.
+    const meRes = await handleMe(makeReq("/api/auth/me", "GET", { cookie: waitCookie! }), resendEnv);
+    expect(meRes.status).toBe(200);
+    const meText = await meRes.text();
+    const expRes = await handleExport(makeReq("/api/account/export", "GET", { cookie: waitCookie! }), resendEnv);
+    expect(expRes.status).toBe(200);
+    const expText = await expRes.text();
+    for (const col of ["resend_claim_token", "resend_claim_expires_at", "resend_slot_owner"]) {
+      expect(meText).not.toContain(col);
+      expect(expText).not.toContain(col);
+    }
   });
 });

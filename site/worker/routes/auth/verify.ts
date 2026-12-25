@@ -152,6 +152,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
              resend_contact_id = NULL,
              resend_synced = ?,
              resend_sync_status = ?,
+             resend_claim_token = NULL,
+             resend_claim_expires_at = NULL,
+             resend_slot_owner = NULL,
              last_login_at = ?,
              updated_at = ?
          WHERE id = ?`,

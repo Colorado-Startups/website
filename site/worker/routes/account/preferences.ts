@@ -13,9 +13,10 @@ import {
   readSessionMember,
   recordEmailSuppression,
 } from "../../lib/auth";
+import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
-import { syncResendContactGuarded, unsubscribeResendContact } from "../../lib/resend";
+import { RESEND_CLAIM_LEASE_MS, syncResendContactGuarded, unsubscribeResendContact } from "../../lib/resend";
 
 const ROUTE_PATH = "/api/account/preferences";
 
@@ -34,7 +35,7 @@ interface PrefRow {
   updated_at: string;
 }
 
-export async function handle(request: Request, env: Env): Promise<Response> {
+export async function handle(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const member = await readSessionMember(env.DB, request);
   if (!member) {
     return json({ error: "unauthorized" }, 401);
@@ -91,7 +92,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     await recordEmailSuppression(env.DB, member.email, "user_opt_out", now);
     nowSuppressed = true;
     await env.DB.prepare(
-      "UPDATE community_members SET resend_sync_status = 'suppressed', updated_at = ? WHERE id = ?",
+      `UPDATE community_members
+       SET resend_sync_status = 'suppressed',
+           resend_claim_token = NULL,
+           resend_claim_expires_at = NULL,
+           updated_at = ?
+       WHERE id = ?`,
     )
       .bind(nowIso, member.id)
       .run();
@@ -132,23 +138,36 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     )
     .run();
 
-  const needsRetry = member.resend_sync_status === "error" || member.resend_sync_status === "failed";
+  const staleCutoffIso = new Date(now.getTime() - RESEND_CLAIM_LEASE_MS).toISOString();
+  const hasExpiredLease =
+    member.resend_sync_status === "reserving" &&
+    (member.resend_claim_expires_at !== null
+      ? member.resend_claim_expires_at <= nowIso
+      : member.updated_at <= staleCutoffIso);
+  const needsRetry =
+    member.resend_sync_status === "error" || member.resend_sync_status === "failed" || hasExpiredLease;
   if (member.email_verified_at) {
-    if (
+    const resendWork =
       parsed.data.newsletter_opt_in === false ||
       (parsed.data.newsletter_opt_in === undefined && needsRetry && !newsletterOptIn)
-    ) {
-      await unsubscribeResendContact(env.DB, env, { memberId: member.id, email: member.email }, now);
-    } else if (
-      parsed.data.newsletter_opt_in === true ||
-      (parsed.data.newsletter_opt_in === undefined && needsRetry && newsletterOptIn)
-    ) {
-      await syncResendContactGuarded(
-        env.DB,
-        env,
-        { memberId: member.id, email: member.email, optedIn: true, allowVerifiedReoptIn: true },
-        now,
-      );
+        ? unsubscribeResendContact(env.DB, env, { memberId: member.id, email: member.email }, now)
+        : parsed.data.newsletter_opt_in === true ||
+            (parsed.data.newsletter_opt_in === undefined && needsRetry && newsletterOptIn)
+          ? syncResendContactGuarded(
+              env.DB,
+              env,
+              { memberId: member.id, email: member.email, optedIn: true, allowVerifiedReoptIn: true },
+              now,
+            )
+          : null;
+    if (resendWork) {
+      const trackedWork = resendWork.catch((err) => {
+        console.error("account preferences resend sync failed:", errText(err));
+      });
+      if (ctx) {
+        ctx.waitUntil(trackedWork);
+      }
+      await trackedWork;
     }
   }
 
