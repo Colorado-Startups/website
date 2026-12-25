@@ -7,6 +7,7 @@ import {
   isAggregatorProfile,
   isPersonProfile,
   isReferralUrl,
+  matchesDomain,
   siteOf,
   unwrapGoogleRedirect,
 } from "../../../../scripts/canvas/lib/url.mjs";
@@ -60,9 +61,27 @@ describe("url helpers", () => {
 
   it("knows a person's profile and a Crunchbase page", () => {
     expect(isPersonProfile("https://www.linkedin.com/in/someone/")).toBe(true);
+    expect(isPersonProfile("https://linkedin.com/in/someone")).toBe(true);
+    expect(isPersonProfile("https://uk.linkedin.com/in/someone")).toBe(true);
+    expect(isPersonProfile("https://crunchbase.com/person/someone")).toBe(true);
+    expect(isPersonProfile("https://sub.crunchbase.com/person/someone")).toBe(true);
     expect(isPersonProfile("https://angel.co/p/someone")).toBe(true);
     expect(isPersonProfile("https://www.linkedin.com/company/acme/")).toBe(false);
     expect(isAggregatorProfile("https://www.crunchbase.com/organization/acme")).toBe(true);
+    expect(isAggregatorProfile("https://crunchbase.com/organization/acme")).toBe(true);
+    expect(isAggregatorProfile("https://sub.crunchbase.com/organization/acme")).toBe(true);
+    expect(isAggregatorProfile("https://pitchbook.com/profiles/company/1")).toBe(true);
+    expect(isAggregatorProfile("https://app.pitchbook.com/profiles/company/1")).toBe(true);
     expect(isAggregatorProfile("https://acme.example/")).toBe(false);
+  });
+
+  it("rejects spoofed suffix domains that are not exact or subdomain matches", () => {
+    expect(matchesDomain("linkedin.com", "linkedin.com")).toBe(true);
+    expect(matchesDomain("www.linkedin.com", "linkedin.com")).toBe(true);
+    expect(matchesDomain("evillinkedin.com", "linkedin.com")).toBe(false);
+    expect(isPersonProfile("https://evillinkedin.com/in/someone")).toBe(false);
+    expect(isPersonProfile("https://notcrunchbase.com/person/someone")).toBe(false);
+    expect(isAggregatorProfile("https://notcrunchbase.com/organization/acme")).toBe(false);
+    expect(isAggregatorProfile("https://mypitchbook.com/profiles/company/1")).toBe(false);
   });
 });

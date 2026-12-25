@@ -88,6 +88,10 @@ export function hostOf(url) {
   }
 }
 
+export function matchesDomain(host, domain) {
+  return host === domain || host.endsWith("." + domain);
+}
+
 // A profile page about one person, not an organization's own site.
 export function isPersonProfile(url) {
   const host = hostOf(url);
@@ -98,8 +102,8 @@ export function isPersonProfile(url) {
       return "";
     }
   })();
-  if (host.endsWith("linkedin.com") && path.startsWith("/in/")) return true;
-  if (host.endsWith("crunchbase.com") && path.startsWith("/person/")) return true;
+  if (matchesDomain(host, "linkedin.com") && path.startsWith("/in/")) return true;
+  if (matchesDomain(host, "crunchbase.com") && path.startsWith("/person/")) return true;
   if (host === "angel.co" || host === "wellfound.com") return path.startsWith("/u/") || path.startsWith("/p/");
   return false;
 }
@@ -109,7 +113,7 @@ export function isPersonProfile(url) {
 // resource URL; the row goes to the review report instead.
 export function isAggregatorProfile(url) {
   const host = hostOf(url);
-  return host.endsWith("crunchbase.com") || host.endsWith("pitchbook.com");
+  return matchesDomain(host, "crunchbase.com") || matchesDomain(host, "pitchbook.com");
 }
 
 // Query parameters and paths that credit someone's account when a visitor
