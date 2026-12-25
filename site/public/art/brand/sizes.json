@@ -403,5 +403,65 @@
       1440
     ],
     "v": "cc1da1bb"
+  },
+  "scene-incubator-standup": {
+    "file": "scene-incubator-standup.jpg",
+    "width": 1200,
+    "height": 800,
+    "widths": [
+      800,
+      1200
+    ],
+    "v": "371e6717"
+  },
+  "scene-demo-day-pitch": {
+    "file": "scene-demo-day-pitch.jpg",
+    "width": 1200,
+    "height": 800,
+    "widths": [
+      800,
+      1200
+    ],
+    "v": "4db8d5f0"
+  },
+  "scene-whiteboard-algorithm": {
+    "file": "scene-whiteboard-algorithm.jpg",
+    "width": 1200,
+    "height": 800,
+    "widths": [
+      800,
+      1200
+    ],
+    "v": "a50ad97f"
+  },
+  "scene-pearl-street-vc-room": {
+    "file": "scene-pearl-street-vc-room.jpg",
+    "width": 1200,
+    "height": 800,
+    "widths": [
+      800,
+      1200
+    ],
+    "v": "4900b4a6"
+  },
+  "scene-garage-server-crunch": {
+    "file": "scene-garage-server-crunch.jpg",
+    "width": 1200,
+    "height": 800,
+    "widths": [
+      800,
+      1200
+    ],
+    "v": "840195e9"
+  },
+  "scene-incubator-couch-group": {
+    "file": "scene-incubator-couch-group.jpg",
+    "width": 1200,
+    "height": 800,
+    "widths": [
+      800,
+      1200
+    ],
+    "v": "d7118694"
   }
 }

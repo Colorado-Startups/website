@@ -6,13 +6,14 @@
 // Order is a contract (lane file L9):
 //   1. Paul (leadership)
 //   2. The keepers, each with its disclosure in full (hard constraint 10)
-//   3. The community team: people in filled positions, then a line to /get-involved/
-//   4. Community volunteers (rendered only when volunteers.length > 0)
-//   5. Previous Community Directors (id="with-thanks"): Micah and Lindsey, in the Oct 6 wording (people.yaml)
-//   6. Previous Community Managers (rendered only when previousManagers.length > 0)
+//   3. Behind the scenes at the incubator (#team-scenes parody gallery)
+//   4. The community team: people in filled positions, then a line to /get-involved/
+//   5. Community volunteers (rendered only when volunteers.length > 0)
+//   6. Previous Community Directors (id="with-thanks"): Micah and Lindsey, in the Oct 6 wording (people.yaml)
+//   7. Previous Community Managers (rendered only when previousManagers.length > 0)
 //
 // Every name and line comes from data/team/*.yaml. Section ids are stable
-// anchors: leadership, keepers, community-team, volunteers, with-thanks,
+// anchors: leadership, keepers, team-scenes, community-team, volunteers, with-thanks,
 // previous-community-managers.
 import { comparePositions } from "@cs/shared";
 import { getCollection } from "astro:content";
@@ -22,6 +23,7 @@ import ColympusTeamGrid from "../../components/team/ColympusTeamGrid.astro";
 import KeeperCard from "../../components/team/KeeperCard.astro";
 import { inFileOrder } from "../../components/team/order";
 import PersonCard from "../../components/team/PersonCard.astro";
+import TeamScenesGallery from "../../components/team/TeamScenesGallery.astro";
 import Button from "../../components/ui/Button.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { REGIONS } from "../../lib/regions/match";
@@ -36,8 +38,8 @@ const leaders = inGroup("leadership");
 const volunteers = inGroup("volunteers");
 const withThanks = inGroup("with-thanks");
 const previousManagers = inGroup("previous-community-managers");
-const withThanksTone = volunteers.length > 0 ? "section--lit" : "section--band";
-const previousManagersTone = volunteers.length > 0 ? "section--band" : "section--lit";
+const withThanksTone = volunteers.length > 0 ? "section--band" : "section--lit";
+const previousManagersTone = volunteers.length > 0 ? "section--lit" : "section--band";
 
 // The community team follows its seats in comparePositions() order, the same
 // order /get-involved/ lists them in. Anyone in the community group without a
@@ -129,7 +131,18 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="section section--lit" id="community-team" aria-labelledby="community-team-title">
+  <section class="section section--lit" id="team-scenes" aria-labelledby="team-scenes-title">
+    <div class="wrap stack">
+      <h2 id="team-scenes-title">Behind the scenes at the incubator</h2>
+      <p>
+        Six original startup-comedy illustrations starring the 10 Colympus Hero Agents. Select any scene to open it full
+        size.
+      </p>
+      <TeamScenesGallery />
+    </div>
+  </section>
+
+  <section class="section section--band" id="community-team" aria-labelledby="community-team-title">
     <div class="wrap stack">
       <h2 id="community-team-title">The community team</h2>
       {
@@ -160,7 +173,7 @@ const jsonLd = {
 
   {
     volunteers.length > 0 && (
-      <section class="section section--band" id="volunteers" aria-labelledby="volunteers-title">
+      <section class="section section--lit" id="volunteers" aria-labelledby="volunteers-title">
         <div class="wrap stack">
           <h2 id="volunteers-title">Community volunteers</h2>
           <ul class="hall-grid team-grid" aria-label="Community volunteers">
