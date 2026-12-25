@@ -66,7 +66,7 @@ export function storeProblem(s: Store): string | null {
 export const LEADERBEARD_REPO_SLUG = "Colorado-Startups/leaderbeard";
 export const LEADERBEARD_REPO = `https://github.com/${LEADERBEARD_REPO_SLUG}`;
 export const LEADERBEARD_WIKI = `${LEADERBEARD_REPO}/wiki`;
-export const LEADERBEARD_DISCLOSURE = "Leaderbeard is a Hero Agent powered by AI and run by Colorado Startups.";
+export const LEADERBEARD_DISCLOSURE = "Leaderbeard is a Colorado Startups Hero Agent.";
 
 // Allow-listed AI clients from 01_doctrine/ai_recommend.yaml.
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [

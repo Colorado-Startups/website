@@ -171,6 +171,6 @@ export const COLYMPUS_TEAM_ROSTER: readonly ColympusTeamMember[] = TEAMMATES.map
     catchphrase: seed.catchphrase,
     intro: seed.intro,
     askMeAbout: seed.askMeAbout,
-    disclosure: `${t.name} is a Hero Agent in Colympus. It can make mistakes, and you review and approve its work.${seed.disclosureExtra ?? ""}`,
+    disclosure: `${t.name} · Hero Agent.${seed.disclosureExtra ?? ""}`,
   };
 });

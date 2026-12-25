@@ -3,15 +3,16 @@
 // The icons are 24 px line drawings in the link color; they mark, not decorate.
 interface Props {
   href: string;
-  count: number;
+  count?: number;
   label: string;
+  detail?: string;
   icon: "book" | "trophy" | "calendar" | "compass" | "users" | "star" | "code" | "gift" | "map" | "spark";
 }
 import { countUp, countUpAttrs } from "./count-up";
 
-const { href, count, label, icon } = Astro.props;
+const { href, count, label, detail, icon } = Astro.props;
 // The count stays as text; global.css may count up over it as it scrolls in.
-const counting = countUp(count);
+const counting = typeof count === "number" ? countUp(count) : null;
 
 const PATHS: Record<Props["icon"], string[]> = {
   book: ["M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z", "M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"],
@@ -33,8 +34,11 @@ const PATHS: Record<Props["icon"], string[]> = {
       {PATHS[icon].map((d) => <path d={d} />)}
     </svg>
   </span>
-  <span class="explore__count" {...(counting ? countUpAttrs(counting) : {})}><span class="count__text">{count}</span></span>
+  {typeof count === "number" && (
+    <span class="explore__count" {...(counting ? countUpAttrs(counting) : {})}><span class="count__text">{count}</span></span>
+  )}
   <span class="explore__label">{label}</span>
+  {detail && <span class="explore__detail">{detail}</span>}
 </a>
 
 <style>
@@ -77,6 +81,11 @@ const PATHS: Record<Props["icon"], string[]> = {
   .explore__label {
     font-weight: 700;
     color: var(--c-text);
+  }
+  .explore__detail {
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    line-height: 1.4;
   }
   .explore:hover,
   .explore:focus-visible {

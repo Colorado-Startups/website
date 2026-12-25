@@ -34,15 +34,15 @@ function expectSmallPortrait(scope: Element, id: KeeperId) {
   expect(img?.getAttribute("alt"), id).toMatch(/a Hero Agent/);
 }
 
-describe("home keeper strip", () => {
-  const strip = doc("index.html").querySelector("main [data-keeper-strip]")!;
+describe("home closing Team & Hero Agents row", () => {
+  const main = doc("index.html").querySelector("main")!;
 
-  it("shows every keeper's small portrait, and names each one a Hero Agent", () => {
-    for (const k of dwarves) {
-      expectSmallPortrait(strip.querySelector(`[data-face="${k.id}"]`)!, k.id);
-      expect(text(strip)).toContain(k.name);
-    }
-    expect(text(strip)).toContain("are Hero Agents");
+  it("removes the circular KeeperStrip portraits in favor of the 2-box Explore row", () => {
+    expect(main.querySelector("[data-keeper-strip]")).toBeNull();
+    const row = main.querySelector("section.explore-team-agents")!;
+    expect(row).not.toBeNull();
+    expect([...row.querySelectorAll("a.explore")].map((a) => a.getAttribute("href"))).toEqual(["/team/", "/agents/"]);
+    expect(row.querySelectorAll("img")).toHaveLength(0);
   });
 });
 

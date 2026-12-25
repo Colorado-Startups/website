@@ -110,7 +110,7 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
   const sections = [...main.children].filter((el) => el.matches("section"));
   const explore = main.querySelector<HTMLElement>("section:has(> .wrap > ul.explore-grid)")!;
   const ask = main.querySelector<HTMLElement>("section[aria-labelledby='ask']")!;
-  const keepers = main.querySelector<HTMLElement>("section.keepers")!;
+  const closingBand = main.querySelector<HTMLElement>("section.explore-team-agents")!;
   const bands = [...main.querySelectorAll<HTMLElement>("section[data-home-quest-band]")];
 
   it("renders all 6 bands in order with Perkules spaced apart, alternating surfaces, and no ColympusQuestBanner", () => {
@@ -135,7 +135,7 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     }
 
     expect(sections[exploreIdx + 7]).toBe(ask);
-    expect(sections.indexOf(keepers)).toBeGreaterThan(sections.indexOf(ask));
+    expect(sections.indexOf(closingBand)).toBeGreaterThan(sections.indexOf(ask));
   });
 
   it("uses unique DOM and SVG IDs across both home-hero and home-mcp Gameia instances", () => {
@@ -202,7 +202,9 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
       expect(img?.getAttribute("fetchpriority"), spec.slug).not.toBe("high");
       expect(existsSync(path.join(DIST_DIR, spec.posterSrc.replace(/^\//, ""))), spec.posterSrc).toBe(true);
 
-      expect(text(band.querySelector("[data-disclosure]"))).toContain(`${spec.disclosureName} is a Hero Agent powered by AI.`);
+      expect(band.querySelectorAll("[data-disclosure]"), spec.slug).toHaveLength(0);
+      expect(text(band.querySelector(".npc-parchment__giver")), spec.slug).toBe(`${spec.disclosureName} · Hero Agent`);
+      expect(text(band), spec.slug).not.toContain("powered by AI");
       expect(band.querySelector(".btn--stone"), spec.slug).toBeNull();
 
       const btn = band.querySelector<HTMLButtonElement>(`[data-home-quest-complete="${spec.questId}"]`);

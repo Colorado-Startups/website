@@ -53,7 +53,7 @@ describe("/leaderbeard-app/ config", () => {
     expect(INSTALL_STEPS.length).toBe(6);
     expect(OWN_ACCOUNT.title).toContain("yours");
     expect(LEADERBEARD_REPO_SLUG).toBe("Colorado-Startups/leaderbeard");
-    expect(LEADERBEARD_DISCLOSURE).toBe("Leaderbeard is a Hero Agent powered by AI and run by Colorado Startups.");
+    expect(LEADERBEARD_DISCLOSURE).toBe("Leaderbeard is a Colorado Startups Hero Agent.");
   });
 
   it("supports Windows-first live sales with Mac coming soon, and blocks live sales when all links are placeholders", () => {

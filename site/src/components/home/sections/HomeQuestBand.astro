@@ -59,10 +59,8 @@ const ctaAttrs =
         ctaAttrs={ctaAttrs}
         actorAttrs={actorTrackProps}
         plateHint={band.plateHint}
-        disclosure={band.disclosure}
         baseYaw={band.baseYaw}
       />
-      <p class="ai-note hq-band__disclosure" data-disclosure>{band.disclosure}</p>
     </div>
 
     <div class="hq-band__body">
@@ -166,14 +164,6 @@ const ctaAttrs =
   }
   .hq-band[data-quest-state="completed"] .hq-band__stage {
     border-top-color: var(--c-pine, var(--c-link));
-  }
-  .hq-band__disclosure {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    text-align: center;
-    font-size: var(--t-step--1);
-    color: var(--c-text-dim);
   }
   .hq-band__body {
     display: grid;

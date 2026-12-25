@@ -68,7 +68,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(dialogText).toContain("Reward");
     expect(dialogText).toContain(quest.reward);
     expect(dialogText).toContain(quest.whyDoIt);
-    expect(dialogText).toContain("is a Hero Agent in Colympus.");
+    expect(dialogText).toContain("· Hero Agent");
     expect(dialog!.querySelector(`a[href="${quest.ctaHref}"]`)).not.toBeNull();
     expect(dialog!.querySelector("[data-quest-close]")).not.toBeNull();
 
@@ -78,7 +78,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(existsSync(path.join(DIST_DIR, quest.model3d!.replace(/^\//, ""))), quest.model3d).toBe(true);
 
     const bannerText = text(banner);
-    expect(bannerText).toContain("is a Hero Agent in Colympus.");
+    expect(bannerText).toContain("· Hero Agent");
     expect(bannerText).toContain(quest.questTitle);
     expect(banner.querySelector(".btn--stone")).toBeNull();
     expect(banner.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
@@ -108,8 +108,8 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(dialog!.querySelector("[data-npc-close]")).not.toBeNull();
     expect(main.querySelector("#npc-quest-dialog-home-hero")).not.toBe(dialog);
     const section = npc.closest("section")!;
-    const visibleDisclosure = [...section.querySelectorAll("[data-disclosure]")].find((el) => !el.closest("dialog, [hidden]"));
-    expect(text(visibleDisclosure)).toContain("Gameia is a Hero Agent powered by AI.");
+    expect(section.querySelectorAll("[data-disclosure]")).toHaveLength(0);
+    expect(text(dialog!.querySelector(".npc-parchment__giver"))).toBe("Gameia · Hero Agent");
   });
 
   it("renders /founders/ with full-size 3D Guildalf CharacterNpcStage instead of ColympusQuestBanner", () => {

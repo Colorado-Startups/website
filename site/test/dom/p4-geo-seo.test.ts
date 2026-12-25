@@ -120,10 +120,10 @@ describe("P4 GEO and programmatic SEO", () => {
 
   it("renders sample startup, investor, perk and resource entity pages", () => {
     const samples = [
-      ["leaderboard/acudocx/index.html", "/leaderboard/rate/", "/connect/#ascendus", "Ascendus is a Hero Agent powered by AI and run by Colorado Startups"],
-      ["investors/access-venture-partners/index.html", "/investors/rate/", "/connect/#venturus", "Venturus is a Hero Agent powered by AI and run by Colorado Startups"],
-      ["perks/aws-activate/index.html", "/perks/#p-aws-activate", "/connect/#perkus", "Perkus is a Hero Agent powered by AI and run by Colorado Startups"],
-      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourcus", "Resourcus is a Hero Agent powered by AI and run by Colorado Startups"],
+      ["leaderboard/acudocx/index.html", "/leaderboard/rate/", "/connect/#ascendus", "Ascendus is a Colorado Startups Hero Agent"],
+      ["investors/access-venture-partners/index.html", "/investors/rate/", "/connect/#venturus", "Venturus is a Colorado Startups Hero Agent"],
+      ["perks/aws-activate/index.html", "/perks/#p-aws-activate", "/connect/#perkus", "Perkus is a Colorado Startups Hero Agent"],
+      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourcus", "Resourcus is a Colorado Startups Hero Agent"],
     ] as const;
     for (const [file, action, connect, disclosure] of samples) {
       const page = doc(file);

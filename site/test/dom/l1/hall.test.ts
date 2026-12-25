@@ -111,7 +111,7 @@ describe("home page", () => {
   });
 
   it("counts the five Explore hub tiles matching Leaderbeard's karma hubs", () => {
-    const tiles = [...main.querySelectorAll(".explore")];
+    const tiles = [...main.querySelectorAll("ul.explore-grid .explore")];
     expect(tiles.map((t) => t.getAttribute("href"))).toEqual([
       "/startups/",
       "/investors/",
@@ -133,14 +133,11 @@ describe("home page", () => {
     expect(text(main.querySelector('[data-home-quest-giver="home-connect"] code'))).toMatch(/\/mcp$/);
   });
 
-  it("names every keeper as a Hero Agent, in words and in each portrait's alt text", () => {
-    const keepers = yamlFile<{ id: string; name: string }[]>("data/team/dwarves.yaml");
-    const strip = main.querySelector("[data-keeper-strip]")!;
-    expect(text(strip)).toContain("are Hero Agents");
-    for (const keeper of keepers) {
-      expect(text(strip), keeper.id).toContain(keeper.name);
-      expect(strip.querySelector(`[data-face="${keeper.id}"] img`)?.getAttribute("alt"), keeper.id).toContain("Hero Agent");
-    }
+  it("links to Team and Hero Agents in the closing 2-box Explore row with zero KeeperStrip portraits", () => {
+    expect(main.querySelector("[data-keeper-strip]")).toBeNull();
+    const closingLinks = [...main.querySelectorAll("section.explore-team-agents a.explore")].map((a) => a.getAttribute("href"));
+    expect(closingLinks).toEqual(["/team/", "/agents/"]);
+    expect(main.querySelectorAll("section.explore-team-agents img")).toHaveLength(0);
   });
 });
 
