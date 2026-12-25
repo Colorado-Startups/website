@@ -1,0 +1,350 @@
+---
+// Homepage bottom band: 5 full-body 3D Hero Agent quest givers replacing
+// Ask.astro (Connect your AI, Contribute, Search the website, Ask Resourcus,
+// and Join Colympus). Reuses CharacterNpcStage with compact medallion fallback,
+// interaction-deferred boot for cards 2..4, shared <= 2 active WebGL LRU pool,
+// and one section Pause 3D motion toggle.
+import { trackAttrs } from "../../../lib/track-attrs";
+import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
+import Button from "../../ui/Button.astro";
+import { HOME_QUEST_GIVERS } from "../home-quest-givers";
+
+const where = "home-ask";
+const mcpUrl = new URL("/mcp", Astro.site!).toString();
+---
+
+<section
+  class="section section--band home-quest-givers"
+  id="quest-givers"
+  aria-labelledby="ask"
+  data-home-quest-givers
+>
+  <div class="wrap hqg__wrap">
+    <div class="hqg__header">
+      <div class="hqg__intro">
+        <p class="kicker">More Ways In</p>
+        <h2 id="ask">Quest Givers</h2>
+        <p class="hqg__lede">
+          Pick a Hero Agent to connect your AI app, contribute, search the site, ask Resourcus, or join Colympus.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="hqg__motion-btn"
+        data-hqg-motion-toggle
+        aria-pressed="false"
+      >
+        Pause 3D motion
+      </button>
+    </div>
+
+    <ul class="hqg__grid" role="list">
+      {
+        HOME_QUEST_GIVERS.map((giver, index) => {
+          const ctaAttrs =
+            giver.kind === "connect"
+              ? trackAttrs("connect_click", { where, target: "connect-page" })
+              : giver.kind === "resourcus"
+                ? trackAttrs("ask_used", { where, kind: "resourcus" })
+                : undefined;
+
+          return (
+            <li class="panel hqg__card" data-home-quest-giver={giver.instanceId}>
+              <div class="hqg__card-head">
+                <p class="hqg__role">{giver.giverLabel}</p>
+                <h3 class="hqg__title">{giver.questTitle}</h3>
+              </div>
+
+              <div class="hqg__stage">
+                <CharacterNpcStage
+                  slug={giver.slug}
+                  instanceId={giver.instanceId}
+                  name={giver.name}
+                  title={giver.title}
+                  prop={giver.prop}
+                  modelUrl={giver.modelUrl}
+                  posterSrc={giver.posterSrc}
+                  posterStyle="medallion"
+                  dialogAvatarSrc={giver.posterSrc}
+                  dialogAvatarAlt={giver.dialogAvatarAlt}
+                  giverLabel={giver.giverLabel}
+                  questBadge={giver.questBadge}
+                  questTitle={giver.questTitle}
+                  questDialogue={giver.questDialogue}
+                  questTask=""
+                  questWhy=""
+                  questReward=""
+                  ctaHref={giver.ctaHref}
+                  ctaLabel={giver.ctaLabel}
+                  ctaAttrs={ctaAttrs}
+                  plateHint={giver.plateHint}
+                  compact
+                  defer3D={index >= 2}
+                  hidePauseButton
+                  hideDefaultActions={giver.kind === "search"}
+                  closeLabel="Close"
+                >
+                  {giver.kind === "connect" && (
+                    <div slot="quest-body" class="hqg-dialog__block">
+                      <p class="hqg-dialog__label">MCP Endpoint</p>
+                      <p class="hqg-dialog__text">
+                        Add this keyless endpoint to any MCP-compatible AI app to query live Colorado startup data.
+                      </p>
+                      <code class="hqg-dialog__code">{mcpUrl}</code>
+                      <p class="hqg-dialog__meta">
+                        Manage saved client settings in <a href="/account/#preferences">MCP preferences</a>.
+                      </p>
+                    </div>
+                  )}
+
+                  {giver.kind === "contribute" && (
+                    <div slot="quest-body" class="hqg-dialog__block">
+                      <p class="hqg-dialog__label">Ways to Help</p>
+                      <ul class="hqg-dialog__list">
+                        <li>Pick up a good first issue across Colorado Startups repos</li>
+                        <li>Share feedback or ideas in GitHub Discussions</li>
+                        <li>Open pull requests for data fixes, docs, or site improvements</li>
+                      </ul>
+                    </div>
+                  )}
+
+                  {giver.kind === "search" && (
+                    <div slot="quest-body" class="hqg-dialog__block">
+                      <form class="hqg-search__form" action="/ask/" method="get" role="search">
+                        <label for="home-q">Search resources, companies, guides and events</label>
+                        <div class="hqg-search__row">
+                          <input
+                            id="home-q"
+                            name="q"
+                            type="search"
+                            autocomplete="off"
+                            autocorrect="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            enterkeyhint="search"
+                            required
+                          />
+                          <Button type="submit" {...trackAttrs("ask_used", { where, kind: "search" })}>
+                            Search
+                          </Button>
+                        </div>
+                      </form>
+                    </div>
+                  )}
+
+                  {giver.kind === "resourcus" && (
+                    <div slot="quest-body" class="hqg-dialog__block">
+                      <p class="hqg-dialog__label">Ask Resourcus</p>
+                      <p class="hqg-dialog__text">
+                        Jump straight to Resourcus on the Ask page for Q&amp;A over Colorado startup programs,
+                        workspaces, grants, and topic guides.
+                      </p>
+                    </div>
+                  )}
+
+                  {giver.kind === "colympus" && (
+                    <div slot="quest-body" class="hqg-dialog__block">
+                      <p class="hqg-dialog__label">Inside Colympus</p>
+                      <p class="hqg-dialog__text">
+                        Explore the $0 desktop coworking space, connect with the Founders Guild, and meet all 10
+                        open-source Hero Agents.
+                      </p>
+                    </div>
+                  )}
+                </CharacterNpcStage>
+              </div>
+
+              <p class="meta hqg__summary">{giver.summary}</p>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { autoInitHomeQuestGivers } from "../home-quest-givers.client";
+  autoInitHomeQuestGivers();
+</script>
+
+<style>
+  .home-quest-givers {
+    padding-block: var(--s-6);
+  }
+  .hqg__wrap {
+    display: grid;
+    gap: var(--s-5);
+  }
+  .hqg__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .hqg__intro {
+    display: grid;
+    gap: var(--s-1);
+    max-width: 48rem;
+  }
+  .hqg__intro .kicker,
+  .hqg__intro h2,
+  .hqg__lede {
+    margin: 0;
+  }
+  .hqg__lede {
+    color: var(--c-text-dim);
+  }
+  .hqg__motion-btn {
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+  .hqg__motion-btn:hover {
+    border-color: var(--c-text);
+  }
+  .hqg__motion-btn[aria-pressed="true"] {
+    background: var(--c-surface-2);
+    border-color: var(--c-link);
+  }
+  .hqg__motion-btn:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hqg__motion-btn {
+      display: none;
+    }
+  }
+  .hqg__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--s-4);
+  }
+  .hqg__card {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--s-2);
+    min-inline-size: 0;
+    padding: var(--s-4);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-stone-edge) 72%, var(--c-rule));
+    border-top: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-card);
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-surface) 58%, var(--c-molten)) 100%);
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+  }
+  .hqg__card-head {
+    display: grid;
+    gap: 0.15rem;
+  }
+  .hqg__role {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--c-link);
+  }
+  .hqg__title {
+    margin: 0;
+    font-size: var(--t-step-1);
+    line-height: 1.2;
+    color: var(--c-text);
+  }
+  .hqg__stage {
+    display: grid;
+    align-items: center;
+    min-inline-size: 0;
+  }
+  .hqg__summary {
+    margin: 0;
+    text-align: center;
+    color: var(--c-text-dim);
+  }
+  .hqg-dialog__block {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 55%, transparent);
+    border-left: var(--size-ledge) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 90%, transparent);
+  }
+  .hqg-dialog__label {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-link);
+  }
+  .hqg-dialog__text,
+  .hqg-dialog__meta {
+    margin: 0;
+    color: var(--c-text);
+    line-height: 1.45;
+  }
+  .hqg-dialog__meta {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .hqg-dialog__list {
+    margin: 0;
+    padding-inline-start: var(--s-4);
+    display: grid;
+    gap: var(--s-1);
+    color: var(--c-text);
+    line-height: 1.45;
+  }
+  .hqg-dialog__code {
+    display: block;
+    overflow-wrap: anywhere;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 60%, transparent);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+  }
+  .hqg-search__form {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .hqg-search__form label {
+    font-weight: 700;
+    color: var(--c-text);
+  }
+  .hqg-search__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .hqg-search__row input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    min-height: 48px;
+    padding-inline: var(--s-3);
+    border: var(--line-edge) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: max(1rem, 1em);
+  }
+  .hqg-search__row input:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+</style>

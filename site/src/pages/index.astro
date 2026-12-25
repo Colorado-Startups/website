@@ -6,7 +6,7 @@
 // 3. LeaderbeardKarma (5-quest World Impact Karma guide)
 // 4. Explore (single 5-box row matching Leaderbeard's karma hubs)
 // 5. 6 full-size 3D quest bands (Resourzeus, Perkules for Perks, Calendriel, Linken, Perkules for Credit Programs, Gameia MCP)
-// 6. Ask + Keepers footer strip
+// 6. 5 full-body 3D Quest Givers (Connect your AI, Contribute, Search, Ask Resourcus, Join Colympus) + Keepers footer strip
 //
 // FounderLevels is hosted on /founders/ until Founders Guild readiness gates
 // pass (one-line mount to restore here).
@@ -17,7 +17,7 @@
 import { DESCRIPTOR, homeJsonLd } from "../components/hall/org";
 import { homeCounts } from "../components/home/home-data";
 import { buildHomeQuestBands } from "../components/home/home-quest-bands";
-import Ask from "../components/home/sections/Ask.astro";
+import HomeQuestGivers from "../components/home/sections/HomeQuestGivers.astro";
 import Explore from "../components/home/sections/Explore.astro";
 import Hero from "../components/home/sections/Hero.astro";
 import HomeQuestBand from "../components/home/sections/HomeQuestBand.astro";
@@ -38,6 +38,6 @@ const questBands = buildHomeQuestBands(await homeCounts());
   <LeaderbeardKarma />
   <Explore />
   {questBands.map((band) => <HomeQuestBand band={band} />)}
-  <Ask />
+  <HomeQuestGivers />
   <Keepers />
 </BaseLayout>

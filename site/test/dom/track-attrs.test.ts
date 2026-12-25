@@ -101,8 +101,8 @@ describe("every click mark on every built page", () => {
 type Need = { route: string; selector: string; want: Record<string, string> };
 const NEEDS: Need[] = [
   { route: "/", selector: `.hero [data-hero-quest-open]`, want: { event: "join_click", where: "home-hero" } },
-  { route: "/", selector: `.ask__form button[type="submit"]`, want: { event: "ask_used", where: "home-ask", kind: "search" } },
-  { route: "/", selector: `.ask a[href="/ask/"]`, want: { event: "ask_used", where: "home-ask", kind: "resourcus" } },
+  { route: "/", selector: `[data-home-quest-giver="home-search"] form[role="search"] button[type="submit"]`, want: { event: "ask_used", where: "home-ask", kind: "search" } },
+  { route: "/", selector: `[data-home-quest-giver="home-resourcus"] a.npc-parchment__accept[href="/ask/#resourcus"]`, want: { event: "ask_used", where: "home-ask", kind: "resourcus" } },
   {
     route: "/",
     selector: `#mcp-quest .hq-band__actions a[href="/connect/"]`,
@@ -110,7 +110,7 @@ const NEEDS: Need[] = [
   },
   {
     route: "/",
-    selector: `.ask a[href="/connect/"]`,
+    selector: `[data-home-quest-giver="home-connect"] a.npc-parchment__accept[href="/connect/"]`,
     want: { event: "connect_click", where: "home-ask", target: "connect-page" },
   },
   { route: "/connect/", selector: `button[data-copy="mcp-url"]`, want: { event: "connect_copy", where: "connect", target: "mcp-url" } },
@@ -274,6 +274,16 @@ describe("the required controls", () => {
     expect(dialog!.querySelector(".ask-dialog__resourcus")).toBeNull();
     expect(dialog!.querySelector(".ask-dialog__connect")).toBeNull();
     expect(dialog!.querySelector("[data-ask-ai]")).toBeNull();
+  });
+
+  it("enforces required and enterkeyhint='search' on the homepage Search quest input", () => {
+    const doc = page("/");
+    const input = doc.querySelector<HTMLInputElement>(
+      '[data-home-quest-giver="home-search"] form[role="search"] input#home-q[name="q"]',
+    );
+    expect(input).not.toBeNull();
+    expect(input?.required).toBe(true);
+    expect(input?.getAttribute("enterkeyhint")).toBe("search");
   });
 
   it("marks the Connect MCP dialog's copy buttons and full setup guide link", () => {

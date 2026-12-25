@@ -5,9 +5,6 @@
 // Zero Worker calls for anonymous visitors (gated on cs_logged_in=1).
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
 import { KARMA_QUESTS } from "../leaderbeard-karma";
-
-const DISCLOSURE =
-  "Leaderbeard is a Hero Agent powered by AI. People verify submissions and moderate Colorado Startups.";
 ---
 
 <section
@@ -39,7 +36,6 @@ const DISCLOSURE =
         ctaHref="/leaderboards/"
         ctaLabel="View All Leaderboards"
         plateHint="5 Karma Quests"
-        disclosure={DISCLOSURE}
         dialogWide
       >
         <div slot="quest-body" class="leaderbeard-karma__dialog-list">
@@ -61,7 +57,6 @@ const DISCLOSURE =
           </ul>
         </div>
       </CharacterNpcStage>
-      <p class="ai-note leaderbeard-karma__disclosure" data-disclosure>{DISCLOSURE}</p>
     </div>
 
     <div class="leaderbeard-karma__body">
@@ -141,14 +136,6 @@ const DISCLOSURE =
     border-radius: var(--r-card);
     background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-surface) 60%, var(--c-molten)) 100%);
     box-shadow: var(--sh-edge), var(--sh-ledge);
-  }
-  .leaderbeard-karma__disclosure {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    text-align: center;
-    font-size: var(--t-step--1);
-    color: var(--c-text-dim);
   }
   .leaderbeard-karma__body {
     display: grid;

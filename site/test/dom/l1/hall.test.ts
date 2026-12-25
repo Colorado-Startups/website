@@ -130,7 +130,7 @@ describe("home page", () => {
     const form = main.querySelector("form[role='search']");
     expect(form?.getAttribute("action")).toBe("/ask/");
     expect(form?.querySelector("input[name='q']")).not.toBeNull();
-    expect(text(main.querySelector(".connect code"))).toMatch(/\/mcp$/);
+    expect(text(main.querySelector('[data-home-quest-giver="home-connect"] code'))).toMatch(/\/mcp$/);
   });
 
   it("names every keeper as a Hero Agent, in words and in each portrait's alt text", () => {
