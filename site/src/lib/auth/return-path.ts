@@ -8,6 +8,7 @@ export const SAFE_RETURN_PATH_PREFIXES = [
   "/sponsor-leaderboard/rate/",
   "/mentors/rate/",
   "/economic-development/rate/",
+  "/connect/",
   "/account/",
 ] as const;
 
