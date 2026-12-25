@@ -25,6 +25,7 @@ import { FIELD_LIMITS } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
+import { deleteResendEmail, syncResendContactGuarded, unsubscribeResendEmail } from "../../lib/resend";
 
 const ROUTE_PATH = "/api/auth/verify";
 
@@ -131,6 +132,16 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if (hasNewEmail && targetEmail) {
+    const previous = await env.DB.prepare(
+      "SELECT email, email_verified_at, resend_synced FROM community_members WHERE id = ?",
+    )
+      .bind(consumed.memberId)
+      .first<{ email: string; email_verified_at: string | null; resend_synced: number }>();
+    const hadVerifiedOldEmail = Boolean(
+      previous?.email_verified_at && normalizeEmail(previous.email) !== targetEmail,
+    );
+    const keepSlotUntilRemoved =
+      hadVerifiedOldEmail && previous?.resend_synced === 1 && Boolean(env.RESEND_API_KEY);
     const suppressed = await isEmailSuppressed(env.DB, targetEmail);
     const syncStatus = suppressed ? "suppressed" : "pending";
     try {
@@ -138,13 +149,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         `UPDATE community_members
          SET email = ?,
              email_verified_at = ?,
-             resend_synced = 0,
+             resend_contact_id = NULL,
+             resend_synced = ?,
              resend_sync_status = ?,
              last_login_at = ?,
              updated_at = ?
          WHERE id = ?`,
       )
-        .bind(targetEmail, nowIso, syncStatus, nowIso, nowIso, consumed.memberId)
+        .bind(targetEmail, nowIso, keepSlotUntilRemoved ? 1 : 0, syncStatus, nowIso, nowIso, consumed.memberId)
         .run();
     } catch (err) {
       if (/UNIQUE constraint/i.test(errText(err))) {
@@ -152,6 +164,42 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       }
       console.error("auth verify email change failed:", errText(err));
       return json({ error: "unavailable" }, 503);
+    }
+
+    let removeOutcome: "ok" | "invalid" | "unavailable" | "delivery" | "skipped" = "skipped";
+    if (hadVerifiedOldEmail && previous) {
+      removeOutcome = await deleteResendEmail(env, previous.email);
+      if (removeOutcome === "delivery") {
+        removeOutcome = await deleteResendEmail(env, previous.email);
+      }
+      if (removeOutcome === "ok") {
+        if (keepSlotUntilRemoved) {
+          await env.DB.prepare(
+            "UPDATE community_members SET resend_synced = 0, updated_at = ? WHERE id = ? AND LOWER(TRIM(email)) = ? AND resend_sync_status != 'synced'",
+          )
+            .bind(nowIso, consumed.memberId, targetEmail)
+            .run();
+        }
+      } else if (removeOutcome !== "skipped") {
+        await unsubscribeResendEmail(env, previous.email);
+        console.warn(`auth verify previous email resend removal incomplete: outcome=${removeOutcome}`);
+      }
+    }
+
+    if (!suppressed && (!hadVerifiedOldEmail || removeOutcome === "ok" || removeOutcome === "skipped")) {
+      const prefs = await env.DB.prepare(
+        "SELECT newsletter_opt_in FROM member_preferences WHERE member_id = ?",
+      )
+        .bind(consumed.memberId)
+        .first<{ newsletter_opt_in: number }>();
+      if (prefs?.newsletter_opt_in === 1) {
+        await syncResendContactGuarded(
+          env.DB,
+          env,
+          { memberId: consumed.memberId, email: targetEmail, optedIn: true },
+          now,
+        );
+      }
     }
   } else {
     await env.DB.prepare(
