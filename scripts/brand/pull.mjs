@@ -60,6 +60,7 @@ export const stem = (path) => basename(path).replace(/\.[a-z]+$/i, "");
 export const sizeName = (path, w) => `${stem(path)}-${w}.webp`;
 export const LOGO_WIDTHS = [48, 96, 144];
 export const CREST_WIDTHS = [72, 144, 512];
+export const SCENE_WIDTHS = [800, 1200];
 
 // The webp widths a pulled file gets, or null to copy it as it is. Place and
 // website pictures get widthsFor(); the header crest gets 1x to 3x of its 48 px
@@ -79,6 +80,7 @@ export function sizesFor(path, width) {
   if (!/\.(png|jpe?g|webp)$/i.test(path)) return null;
   if (path.startsWith("dist/logo/")) return path.endsWith("/emblem-512.png") ? LOGO_WIDTHS : null;
   if (path.startsWith("dist/crests/")) return path.endsWith("-512.png") ? CREST_WIDTHS : null;
+  if (path.startsWith("dist/scenes/")) return SCENE_WIDTHS;
   return widthsFor(width);
 }
 const asIs = (path) => sizesFor(path, Infinity) === null;
@@ -166,6 +168,7 @@ function selfTest() {
       JSON.stringify([widthsFor(1440), widthsFor(960), widthsFor(320)]) === "[[720,1440],[720,960],[320]]" &&
       sizesFor("dist/logo/emblem-512.png", 512) === LOGO_WIDTHS &&
       sizesFor("dist/crests/photon-mountain-512.png", 512) === CREST_WIDTHS &&
+      sizesFor("dist/scenes/scene-incubator-standup.jpg", 1200) === SCENE_WIDTHS &&
       sizesFor("dist/favicons/photon-mountain/favicon.ico", 48) === null &&
       sizesFor("dist/logo/favicon.ico", 48) === null &&
       sizesFor("dist/logo/icon-192.png", 192) === null;

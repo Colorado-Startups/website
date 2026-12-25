@@ -14,7 +14,8 @@ import {
   JOIN_CONSENT_VERSION,
 } from "../../src/components/join/fields";
 import worker from "../../worker/index";
-import { RESEND_USER_AGENT } from "../../worker/lib/resend";
+import { normalizeEmail, sha256Hex } from "../../worker/lib/auth";
+import { RESEND_FREE_CONTACT_CAP, RESEND_USER_AGENT } from "../../worker/lib/resend";
 import { handle, JOIN_REQUEST_RETENTION_DAYS, purgeJoinRequests } from "../../worker/routes/join";
 import { expectLimitedBeforeRead, sendBrokenUploads } from "./broken-upload";
 import { turnstileAccepting, turnstileDown } from "./l3/turnstile-handlers";
@@ -193,6 +194,64 @@ describe("POST /api/join", () => {
     const logged = log.mock.calls.map((c) => c.map(String).join(" ")).join("\n");
     expect(logged).toContain("join: newsletter skipped: Resend not configured");
     expect(logged).not.toContain(fields.email);
+  });
+
+  it("skips Resend contact sync for a suppressed email while still emailing the Slack invite (#543)", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
+    const suppressedEmail = "join-suppressed@example.org";
+    const hash = await sha256Hex(normalizeEmail(suppressedEmail));
+    await env.DB.prepare("INSERT OR IGNORE INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', ?)")
+      .bind(hash, new Date().toISOString())
+      .run();
+    try {
+      const fields = valid({ email: suppressedEmail, newsletter: "on" });
+      const res = await call(fields);
+      expect(res.headers.get("Location")).toBe(THANKS);
+      expect(await rowFor(fields.last_name)).toMatchObject({ status: "invited" });
+      expect(resend.emails).toHaveLength(1);
+      expect(resend.contacts).toHaveLength(0);
+    } finally {
+      await env.DB.prepare("DELETE FROM email_suppressions WHERE email_sha256 = ?").bind(hash).run();
+    }
+  });
+
+  it("defers Resend contact sync at the 950-contact cap while still emailing the Slack invite (#543)", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileAccepting(GOOD), ...resend.handlers);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const nowIso = new Date().toISOString();
+    const ids: string[] = [];
+    const existing = await env.DB.prepare(
+      "SELECT (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
+    ).first<{ n: number }>();
+    const needed = RESEND_FREE_CONTACT_CAP - (existing?.n ?? 0);
+    const batch: D1PreparedStatement[] = [];
+    for (let i = 0; i < needed; i++) {
+      const id = `join-cap-${i}`;
+      ids.push(id);
+      batch.push(
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, 1, 'synced', ?, ?)",
+        ).bind(id, `${id}@example.org`, nowIso, nowIso),
+      );
+      if (batch.length === 100) await env.DB.batch(batch.splice(0));
+    }
+    if (batch.length > 0) await env.DB.batch(batch);
+    try {
+      const fields = valid({ email: "join-over-cap@example.org", newsletter: "on" });
+      const res = await call(fields);
+      expect(res.headers.get("Location")).toBe(THANKS);
+      expect(await rowFor(fields.last_name)).toMatchObject({ status: "invited" });
+      expect(resend.emails).toHaveLength(1);
+      expect(resend.contacts).toHaveLength(0);
+      const warns = warn.mock.calls.map((c) => c.join(" ")).join("\n");
+      expect(warns).toContain(`synced=${RESEND_FREE_CONTACT_CAP}`);
+      expect(warns).toContain(`cap=${RESEND_FREE_CONTACT_CAP}`);
+      expect(warns).not.toContain(fields.email);
+    } finally {
+      await env.DB.prepare("DELETE FROM community_members WHERE id LIKE 'join-cap-%'").run();
+    }
   });
 
   it("still delivers the Slack invite and redirects to thanks if optional newsletter signup fails", async () => {

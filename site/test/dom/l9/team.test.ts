@@ -39,13 +39,14 @@ describe("/team/", () => {
   const page = doc(source);
   const main = page.querySelector("main")!;
 
-  it("shows leadership, keepers, community team, optional volunteers, with thanks, and optional previous community managers in order", () => {
+  it("shows leadership, keepers, team scenes, community team, optional volunteers, with thanks, and optional previous community managers in order", () => {
     const order = [...main.querySelectorAll(":scope > section[id]")].map((s) => s.id);
     const hasVolunteers = people.some((p) => p.group === "volunteers");
     const hasPreviousManagers = people.some((p) => p.group === "previous-community-managers");
     expect(order).toEqual([
       "leadership",
       "keepers",
+      "team-scenes",
       "community-team",
       ...(hasVolunteers ? ["volunteers"] : []),
       "with-thanks",

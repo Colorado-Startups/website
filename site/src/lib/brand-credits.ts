@@ -80,4 +80,10 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["resourzeus"], picture: "Resourzeus's card: an armored alpine atlas resource keeper with a lightning staff, in the game style.", made: GEMINI_IMAGE },
   { names: ["gameia"], picture: "Gameia's card: a primordial game-forge creator, in the game style.", made: GEMINI_IMAGE },
   { names: ["leaderbeard"], picture: "Leaderbeard's card: a mountain blacksmith and leaderboard keeper in a sunlit forge, in the game style.", made: GEMINI_IMAGE },
+  { names: ["scene-incubator-standup"], picture: "Behind-the-scenes Hero Agents tableau: Guildalf, Gameia, Webseidon, and Resourzeus in a sunlit Colorado foothills standup meeting.", made: TEXT_TO_IMAGE },
+  { names: ["scene-demo-day-pitch"], picture: "Behind-the-scenes Hero Agents tableau: Linken presenting on a sunlit demo day stage while Perkules watches the runway hourglass backstage.", made: TEXT_TO_IMAGE },
+  { names: ["scene-whiteboard-algorithm"], picture: "Behind-the-scenes Hero Agents tableau: Resourzeus, Leaderbeard, and Legallas debating a spiral flowchart on a sunlit Boulder glass whiteboard.", made: TEXT_TO_IMAGE },
+  { names: ["scene-pearl-street-vc-room"], picture: "Behind-the-scenes Hero Agents tableau: Assistwen, Legallas, and Perkules redlining a giant term-sheet scroll in a sunlit Boulder boardroom.", made: TEXT_TO_IMAGE },
+  { names: ["scene-garage-server-crunch"], picture: "Behind-the-scenes Hero Agents tableau: Webseidon, Gameia, and Calendriel finishing a sunrise edge-server launch sprint in a Colorado mountain garage.", made: TEXT_TO_IMAGE },
+  { names: ["scene-incubator-couch-group"], picture: "Behind-the-scenes Hero Agents tableau: all ten Colympus Hero Agents crammed onto one cozy incubator couch in a sunlit Colorado living room.", made: TEXT_TO_IMAGE },
 ];

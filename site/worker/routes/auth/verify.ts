@@ -176,6 +176,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         removeOutcome = await deleteResendEmail(env, previous.email);
       }
       if (removeOutcome === "ok") {
+        await env.DB.prepare("DELETE FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(await sha256Hex(normalizeEmail(previous.email)))
+          .run();
         if (keepSlotUntilRemoved) {
           await env.DB.prepare(
             `UPDATE community_members
