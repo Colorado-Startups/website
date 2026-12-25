@@ -84,3 +84,15 @@
 /colympus/app /colympus/app/ 301
 /hero-agents /agents/ 301
 /hero-agents/ /agents/ 301
+/leaderboard/rate/check-email /leaderboard/rate/ 301
+/leaderboard/rate/check-email/ /leaderboard/rate/ 301
+/investors/rate/check-email /investors/rate/ 301
+/investors/rate/check-email/ /investors/rate/ 301
+/sponsor-leaderboard/rate/check-email /sponsor-leaderboard/rate/ 301
+/sponsor-leaderboard/rate/check-email/ /sponsor-leaderboard/rate/ 301
+/mentors/rate/check-email /mentors/rate/ 301
+/mentors/rate/check-email/ /mentors/rate/ 301
+/economic-development/rate/check-email /economic-development/rate/ 301
+/economic-development/rate/check-email/ /economic-development/rate/ 301
+/contributors/rate/check-email /contributors/rate/ 301
+/contributors/rate/check-email/ /contributors/rate/ 301
