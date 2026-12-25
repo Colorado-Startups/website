@@ -316,7 +316,8 @@ const safeJson = JSON.stringify(payload).replace(/</g, "\\u003c");
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .team-scenes__dialog {
+    .team-scenes__dialog,
+    .team-scenes__dialog::backdrop {
       transition-duration: 80ms;
     }
   }

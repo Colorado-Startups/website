@@ -168,4 +168,75 @@ describe("initTeamScenesLightbox", () => {
       }
     }
   });
+
+  it("drops unsafe src, srcset, and cast href values from JSON payload", () => {
+    const dialog = mountFixture();
+    const payload = document.querySelector<HTMLScriptElement>("[data-scenes-payload]")!;
+    payload.textContent = JSON.stringify([
+      {
+        ...SAMPLE_SCENES[0]!,
+        src: "javascript:alert(1)",
+      },
+      {
+        ...SAMPLE_SCENES[1]!,
+        srcset: "https://evil.example/a.webp 800w, /art/brand/scene-demo-day-pitch-1200.webp?v=22222222 1200w",
+        cast: [
+          { slug: "evil", name: "Evil", title: "Bad", href: "javascript:alert(2)" },
+          { slug: "ext", name: "Ext", title: "Bad", href: "https://evil.example/#teammate-x" },
+          { slug: "linken", name: "Linken", title: "Herald of Signal", href: "#teammate-linken" },
+        ],
+      },
+    ]);
+
+    const dispose = initTeamScenesLightbox(document);
+    document.querySelector<HTMLButtonElement>('[data-scene-open="0"]')!.click();
+
+    expect(dialog.querySelector("[data-lightbox-counter]")?.textContent).toBe("Scene 1 of 1");
+    expect(dialog.querySelector<HTMLImageElement>("[data-lightbox-img]")?.getAttribute("srcset")).toBe(
+      "/art/brand/scene-demo-day-pitch-1200.webp?v=22222222 1200w",
+    );
+    const links = [...dialog.querySelectorAll<HTMLAnchorElement>("[data-lightbox-cast] a")];
+    expect(links).toHaveLength(1);
+    expect(links[0]!.getAttribute("href")).toBe("#teammate-linken");
+    dispose();
+  });
+
+  it("does not restore focus to the gallery trigger when following a cast link", async () => {
+    const dialog = mountFixture();
+    const dispose = initTeamScenesLightbox(document);
+    const openBtn = document.querySelector<HTMLButtonElement>('[data-scene-open="1"]')!;
+    openBtn.click();
+
+    const castLink = dialog.querySelector<HTMLAnchorElement>("[data-lightbox-cast] a")!;
+    castLink.focus();
+    castLink.click();
+    await Promise.resolve();
+
+    expect(dialog.close).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).not.toBe(openBtn);
+    dispose();
+  });
+
+  it("keeps keyboard focus inside the dialog when arrowing from a focused cast link", () => {
+    const dialog = mountFixture();
+    const dispose = initTeamScenesLightbox(document);
+    document.querySelector<HTMLButtonElement>('[data-scene-open="0"]')!.click();
+
+    const firstCastLink = dialog.querySelector<HTMLAnchorElement>("[data-lightbox-cast] a")!;
+    firstCastLink.focus();
+    expect(document.activeElement).toBe(firstCastLink);
+
+    // Dispatch from activeElement so the event bubbles through the dialog as in browsers.
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    expect(dialog.querySelector("[data-lightbox-counter]")?.textContent).toBe("Scene 2 of 3");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    expect(dialog.querySelector("[data-lightbox-counter]")?.textContent).toBe("Scene 3 of 3");
+    dispose();
+  });
 });

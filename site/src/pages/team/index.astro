@@ -6,13 +6,14 @@
 // Order is a contract (lane file L9):
 //   1. Paul (leadership)
 //   2. The keepers, each with its disclosure in full (hard constraint 10)
-//   3. The community team: people in filled positions, then a line to /get-involved/
-//   4. Community volunteers (rendered only when volunteers.length > 0)
-//   5. Previous Community Directors (id="with-thanks"): Micah and Lindsey, in the Oct 6 wording (people.yaml)
-//   6. Previous Community Managers (rendered only when previousManagers.length > 0)
+//   3. Behind the scenes at the incubator (#team-scenes parody gallery)
+//   4. The community team: people in filled positions, then a line to /get-involved/
+//   5. Community volunteers (rendered only when volunteers.length > 0)
+//   6. Previous Community Directors (id="with-thanks"): Micah and Lindsey, in the Oct 6 wording (people.yaml)
+//   7. Previous Community Managers (rendered only when previousManagers.length > 0)
 //
 // Every name and line comes from data/team/*.yaml. Section ids are stable
-// anchors: leadership, keepers, community-team, volunteers, with-thanks,
+// anchors: leadership, keepers, team-scenes, community-team, volunteers, with-thanks,
 // previous-community-managers.
 import { comparePositions } from "@cs/shared";
 import { getCollection } from "astro:content";
