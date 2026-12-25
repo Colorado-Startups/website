@@ -65,7 +65,7 @@ function normalizeIsoTimestamp(raw: string): { ms: number; iso: string } {
   return { ms: Number.NaN, iso: new Date(0).toISOString() };
 }
 
-function parseCriterionScores(scoresJson: string, targetType: FanRatingTargetType): Record<string, number> {
+export function parseCriterionScores(scoresJson: string, targetType: FanRatingTargetType): Record<string, number> {
   try {
     const parsed = JSON.parse(scoresJson) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};

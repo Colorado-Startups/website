@@ -21,16 +21,26 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       : null;
 
   const [ratings, eventSubmissions, resourceSuggestions, sources] = await Promise.all([
-    raterHash
-      ? env.DB.prepare(
-          `SELECT edition, target_type, target_id, weighted_score, created_at
-           FROM fan_ratings
-           WHERE rater_hash = ?
-           ORDER BY created_at DESC
-           LIMIT 50`,
-        )
-          .bind(raterHash)
-          .all()
+    emailVerified
+      ? raterHash
+        ? env.DB.prepare(
+            `SELECT edition, target_type, target_id, weighted_score, created_at, updated_at
+             FROM fan_ratings
+             WHERE member_id = ? OR (member_id IS NULL AND rater_hash = ?)
+             ORDER BY updated_at DESC, created_at DESC
+             LIMIT 50`,
+          )
+            .bind(member.id, raterHash)
+            .all()
+        : env.DB.prepare(
+            `SELECT edition, target_type, target_id, weighted_score, created_at, updated_at
+             FROM fan_ratings
+             WHERE member_id = ?
+             ORDER BY updated_at DESC, created_at DESC
+             LIMIT 50`,
+          )
+            .bind(member.id)
+            .all()
       : Promise.resolve({ results: [] }),
     emailVerified
       ? env.DB.prepare(

@@ -1,8 +1,14 @@
-// POST /api/fan-rate: verified community members upsert ratings directly and
-// complete the matching Leaderbeard karma quest; anonymous or unverified voters
-// confirm via a single-use email token. Only a salted hash of the email enters D1.
+// POST /api/fan-rate: account-gated ratings for email-verified community
+// members only. Each account holds at most one active rating per entity across
+// email changes and editions, adopting any matching legacy email-hash row.
+// GET /api/fan-rate/mine: returns the signed-in verified member's existing
+// rating for a given target_type and target_id without exposing internal hashes.
 
-import type { FanRatingTargetType } from "@cs/shared";
+import {
+  FAN_RATING_TARGET_TYPES,
+  type FanRatingTargetType,
+  SlugSchema,
+} from "@cs/shared";
 
 import {
   FAN_RATE_FIELDS,
@@ -18,11 +24,18 @@ import {
   readSessionMember,
   sha256Hex,
 } from "../lib/auth";
-import { formIntake, json, redirect, turnstileError } from "../lib/forms";
-import { sendTransactionalEmail } from "../lib/notify";
+import {
+  honeypotTripped,
+  json,
+  readFormCapped,
+  redirect,
+  submittedTooFast,
+  turnstileError,
+} from "../lib/forms";
+import { parseCriterionScores } from "../lib/investor-ratings";
+import { isRateLimited, webKey } from "../lib/ratelimit";
 
 const ROUTE_PATH = "/api/fan-rate";
-export const FAN_RATING_TOKEN_HOURS = 24;
 
 export const KARMA_QUEST_BY_TARGET: Readonly<Record<FanRatingTargetType, QuestId>> = {
   startup: "karma_startups",
@@ -37,37 +50,123 @@ export function fanRatePath(targetType: unknown): string {
   return fanRatePathFor(targetType);
 }
 
-function checkEmailPath(targetType: string): string {
-  return `${fanRatePathFor(targetType)}check-email/`;
-}
-
-function thanksPath(targetType: string): string {
+function thanksPath(targetType: unknown): string {
   return `${fanRatePathFor(targetType)}thanks/`;
 }
 
-function randomToken(): string {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+interface MineRatingRow {
+  edition: string;
+  target_type: FanRatingTargetType;
+  target_id: string;
+  scores_json: string;
+  weighted_score: number;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function handleMine(request: Request, env: Env): Promise<Response> {
+  const sessionMember = await readSessionMember(env.DB, request);
+  if (!sessionMember) {
+    return json({ error: "auth_required" }, 401);
+  }
+  if (sessionMember.email_verified_at === null) {
+    return json({ error: "verification_required" }, 403);
+  }
+
+  const url = new URL(request.url);
+  const targetTypeRaw = url.searchParams.get("target_type")?.trim() ?? "";
+  const targetIdRaw = url.searchParams.get("target_id")?.trim() ?? "";
+  if (!(FAN_RATING_TARGET_TYPES as readonly string[]).includes(targetTypeRaw)) {
+    return json({ error: "invalid" }, 400);
+  }
+  const targetIdParsed = SlugSchema.safeParse(targetIdRaw);
+  if (!targetIdParsed.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const targetType = targetTypeRaw as FanRatingTargetType;
+  const targetId = targetIdParsed.data;
+
+  const raterHash = env.ANON_ID_SALT
+    ? await sha256Hex(`${env.ANON_ID_SALT}:${normalizeEmail(sessionMember.email)}`)
+    : null;
+
+  const row = raterHash
+    ? await env.DB.prepare(
+        `SELECT edition, target_type, target_id, scores_json, weighted_score, note, created_at, updated_at
+         FROM fan_ratings
+         WHERE target_type = ? AND target_id = ? AND (member_id = ? OR (member_id IS NULL AND rater_hash = ?))
+         ORDER BY CASE WHEN member_id = ? THEN 0 ELSE 1 END, updated_at DESC, id DESC
+         LIMIT 1`,
+      )
+        .bind(targetType, targetId, sessionMember.id, raterHash, sessionMember.id)
+        .first<MineRatingRow>()
+    : await env.DB.prepare(
+        `SELECT edition, target_type, target_id, scores_json, weighted_score, note, created_at, updated_at
+         FROM fan_ratings
+         WHERE target_type = ? AND target_id = ? AND member_id = ?
+         ORDER BY updated_at DESC, id DESC
+         LIMIT 1`,
+      )
+        .bind(targetType, targetId, sessionMember.id)
+        .first<MineRatingRow>();
+
+  if (!row) {
+    return json({ rating: null }, 200);
+  }
+
+  return json(
+    {
+      rating: {
+        edition: row.edition,
+        target_type: row.target_type,
+        target_id: row.target_id,
+        scores: parseCriterionScores(row.scores_json, targetType),
+        weighted_score: row.weighted_score,
+        note: row.note,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+      },
+    },
+    200,
+  );
 }
 
 export async function handle(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
-  const intake = await formIntake(request, env, {
-    path: ROUTE_PATH,
-    formPath: FAN_RATE_STARTUP_PATH,
-    thanksPath: `${FAN_RATE_STARTUP_PATH}check-email/`,
-    returnTo: (form) => fanRatePath(form.get(FAN_RATE_FIELDS.targetType)),
-  });
-  if (intake instanceof Response) return intake;
-  const { url, form, returnTo } = intake;
-
-  const sessionMember = await readSessionMember(env.DB, request);
-  const verifiedMember = sessionMember && sessionMember.email_verified_at !== null ? sessionMember : null;
-  if (verifiedMember && !checkSameOriginCsrf(request)) {
+  if (!checkSameOriginCsrf(request)) {
     return json({ error: "forbidden" }, 403);
   }
 
-  const parsed = parseFanRatingForm(form, { requireEmail: verifiedMember === null });
+  const url = new URL(request.url);
+  if (await isRateLimited(env.FORM_RATE_LIMIT, webKey(request, ROUTE_PATH))) {
+    return redirect(url, FAN_RATE_STARTUP_PATH, "ratelimit");
+  }
+
+  const sessionMember = await readSessionMember(env.DB, request);
+  if (!sessionMember) {
+    return json({ error: "auth_required" }, 401);
+  }
+  if (sessionMember.email_verified_at === null) {
+    return json({ error: "verification_required" }, 403);
+  }
+
+  if (await isRateLimited(env.FORM_RATE_LIMIT, `member:${sessionMember.id}:${ROUTE_PATH}`)) {
+    return redirect(url, FAN_RATE_STARTUP_PATH, "ratelimit");
+  }
+
+  const form = await readFormCapped(request);
+  if (!form) {
+    return redirect(url, FAN_RATE_STARTUP_PATH, "invalid");
+  }
+  const returnTo = fanRatePath(form.get(FAN_RATE_FIELDS.targetType));
+  if (honeypotTripped(form)) {
+    return redirect(url, thanksPath(form.get(FAN_RATE_FIELDS.targetType)));
+  }
+  if (submittedTooFast(form)) {
+    return redirect(url, returnTo, "verification");
+  }
+
+  const parsed = parseFanRatingForm(form, { requireEmail: false });
   if (!parsed.ok) {
     console.log(`fan-rate: invalid fields ${parsed.fields.join(",")}`);
     return redirect(url, returnTo, "invalid");
@@ -76,77 +175,115 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
   if (botCheck) return redirect(url, returnTo, botCheck);
   if (!env.ANON_ID_SALT) return redirect(url, returnTo, "unavailable");
 
-  const { submission, raterEmail, weightedScore } = parsed.data;
-  const now = new Date();
-  const nowIso = now.toISOString();
-
-  if (verifiedMember) {
-    const raterHash = await sha256Hex(`${env.ANON_ID_SALT}:${normalizeEmail(verifiedMember.email)}`);
-    const scoresJson = JSON.stringify(submission.ratings);
-    const note = submission.comment ?? null;
-    const questId = KARMA_QUEST_BY_TARGET[submission.target_type];
-    try {
-      await env.DB.batch([
-        env.DB.prepare(
-          `INSERT INTO fan_ratings
-           (created_at, updated_at, edition, target_type, target_id, rater_hash, scores_json, weighted_score, note)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(edition, target_type, target_id, rater_hash)
-           DO UPDATE SET scores_json=excluded.scores_json, weighted_score=excluded.weighted_score,
-             note=excluded.note, updated_at=excluded.updated_at`,
-        ).bind(nowIso, nowIso, FAN_RATINGS_EDITION, submission.target_type, submission.target_id, raterHash, scoresJson, weightedScore, note),
-        env.DB.prepare(
-          "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)",
-        ).bind(verifiedMember.id, questId, nowIso),
-      ]);
-    } catch (err) {
-      console.error("fan-rate: verified insert failed:", err instanceof Error ? err.message : err);
-      return redirect(url, returnTo, "delivery");
-    }
-    return redirect(url, thanksPath(submission.target_type));
-  }
-
-  const rawToken = randomToken();
-  const tokenHash = await sha256Hex(rawToken);
-  const raterHash = await sha256Hex(`${env.ANON_ID_SALT}:${raterEmail}`);
-  const expires = new Date(now.getTime() + FAN_RATING_TOKEN_HOURS * 3_600_000);
-  const payload = JSON.stringify({
-    scores: submission.ratings,
-    weighted_score: weightedScore,
-    note: submission.comment ?? null,
-  });
+  const { submission, weightedScore } = parsed.data;
+  const nowIso = new Date().toISOString();
+  const raterHash = await sha256Hex(`${env.ANON_ID_SALT}:${normalizeEmail(sessionMember.email)}`);
+  const scoresJson = JSON.stringify(submission.ratings);
+  const note = submission.comment ?? null;
+  const questId = KARMA_QUEST_BY_TARGET[submission.target_type];
 
   try {
-    await env.DB.prepare(
-      `INSERT INTO fan_rating_tokens
-       (token_hash, created_at, expires_at, edition, target_type, target_id, rater_hash, payload)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    const existingMemberRow = await env.DB.prepare(
+      `SELECT id FROM fan_ratings
+       WHERE target_type = ? AND target_id = ? AND member_id = ?
+       LIMIT 1`,
     )
-      .bind(tokenHash, nowIso, expires.toISOString(), FAN_RATINGS_EDITION, submission.target_type, submission.target_id, raterHash, payload)
-      .run();
+      .bind(submission.target_type, submission.target_id, sessionMember.id)
+      .first<{ id: number }>();
+
+    const legacyRowsResult = await env.DB.prepare(
+      `SELECT id FROM fan_ratings
+       WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ?
+       ORDER BY updated_at DESC, id DESC`,
+    )
+      .bind(submission.target_type, submission.target_id, raterHash)
+      .all<{ id: number }>();
+    const legacyRows = legacyRowsResult.results ?? [];
+
+    const statements: D1PreparedStatement[] = [
+      // If another member previously rated under this email hash before changing
+      // their email, move their rater_hash to an immutable member-scoped key so
+      // UNIQUE(edition, target_type, target_id, rater_hash) never blocks this member.
+      env.DB.prepare(
+        `UPDATE fan_ratings
+         SET rater_hash = 'member:' || member_id
+         WHERE edition = ? AND target_type = ? AND target_id = ?
+           AND rater_hash = ? AND member_id IS NOT NULL AND member_id != ?`,
+      ).bind(FAN_RATINGS_EDITION, submission.target_type, submission.target_id, raterHash, sessionMember.id),
+    ];
+    if (existingMemberRow) {
+      // Always drop any legacy rows for the same email hash inside the batch
+      // to avoid racing /api/verify-rating or hitting dual-unique collisions.
+      statements.push(
+        env.DB.prepare(
+          `DELETE FROM fan_ratings
+           WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ?`,
+        ).bind(submission.target_type, submission.target_id, raterHash),
+      );
+      statements.push(
+        env.DB.prepare(
+          `UPDATE fan_ratings
+           SET edition = ?, rater_hash = ?, scores_json = ?, weighted_score = ?, note = ?, updated_at = ?
+           WHERE id = ?`,
+        ).bind(FAN_RATINGS_EDITION, raterHash, scoresJson, weightedScore, note, nowIso, existingMemberRow.id),
+      );
+    } else if (legacyRows.length > 0) {
+      const adoptId = legacyRows[0]!.id;
+      statements.push(
+        env.DB.prepare(
+          `DELETE FROM fan_ratings
+           WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ? AND id != ?`,
+        ).bind(submission.target_type, submission.target_id, raterHash, adoptId),
+      );
+      statements.push(
+        env.DB.prepare(
+          `UPDATE fan_ratings
+           SET member_id = ?, edition = ?, scores_json = ?, weighted_score = ?, note = ?, updated_at = ?
+           WHERE id = ?`,
+        ).bind(sessionMember.id, FAN_RATINGS_EDITION, scoresJson, weightedScore, note, nowIso, adoptId),
+      );
+    } else {
+      statements.push(
+        env.DB.prepare(
+          `DELETE FROM fan_ratings
+           WHERE target_type = ? AND target_id = ? AND member_id IS NULL AND rater_hash = ?`,
+        ).bind(submission.target_type, submission.target_id, raterHash),
+      );
+      statements.push(
+        env.DB.prepare(
+          `INSERT INTO fan_ratings
+           (created_at, updated_at, edition, target_type, target_id, rater_hash, member_id, scores_json, weighted_score, note)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(target_type, target_id, member_id) WHERE member_id IS NOT NULL
+           DO UPDATE SET edition = excluded.edition, rater_hash = excluded.rater_hash,
+             scores_json = excluded.scores_json, weighted_score = excluded.weighted_score,
+             note = excluded.note, updated_at = excluded.updated_at`,
+        ).bind(
+          nowIso,
+          nowIso,
+          FAN_RATINGS_EDITION,
+          submission.target_type,
+          submission.target_id,
+          raterHash,
+          sessionMember.id,
+          scoresJson,
+          weightedScore,
+          note,
+        ),
+      );
+    }
+
+    statements.push(
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)",
+      ).bind(sessionMember.id, questId, nowIso),
+    );
+
+    await env.DB.batch(statements);
   } catch (err) {
-    console.error("fan-rate: insert failed:", err instanceof Error ? err.message : err);
+    console.error("fan-rate: verified upsert failed:", err instanceof Error ? err.message : err);
     return redirect(url, returnTo, "delivery");
   }
 
-  const verifyUrl = `${url.origin}/api/verify-rating?token=${rawToken}`;
-  const sent = await sendTransactionalEmail(
-    env.FORM_EMAIL,
-    raterEmail,
-    "Confirm your Colorado Startups rating",
-    [
-      "Confirm your fan favorite rating with this one-time link:",
-      "",
-      verifyUrl,
-      "",
-      `The link expires in ${FAN_RATING_TOKEN_HOURS} hours.`,
-      "If you did not submit this rating, ignore this email.",
-    ].join("\n"),
-  );
-  if (!sent) {
-    await env.DB.prepare("DELETE FROM fan_rating_tokens WHERE token_hash = ?").bind(tokenHash).run();
-    return redirect(url, returnTo, "delivery");
-  }
-
-  return redirect(url, checkEmailPath(submission.target_type));
+  return redirect(url, thanksPath(submission.target_type));
 }
