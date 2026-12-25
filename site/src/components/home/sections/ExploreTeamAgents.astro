@@ -3,8 +3,10 @@
 // portraits and Rive canvases with direct paths to Meet the Team (/team/) and
 // Meet the Hero Agents (/agents/). Team omits a count to avoid fixture (6) vs
 // R2 production (16) drift.
-import { TEAMMATES } from "../../../lib/colympus/colympus";
+import { PROJECT_AGENTS, SITE_AGENTS } from "../../../lib/agents/agents";
 import ExploreTile from "../ExploreTile.astro";
+
+const uniqueHeroAgentCount = new Set([...SITE_AGENTS, ...PROJECT_AGENTS].map((a) => a.name)).size;
 ---
 
 <section
@@ -26,7 +28,7 @@ import ExploreTile from "../ExploreTile.astro";
       <li>
         <ExploreTile
           href="/agents/"
-          count={TEAMMATES.length}
+          count={uniqueHeroAgentCount}
           label="Meet the Hero Agents"
           detail="Every Hero Agent on this site and in your own AI tool."
           icon="spark"

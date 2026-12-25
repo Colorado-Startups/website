@@ -4,8 +4,10 @@ import path from "node:path";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
-import { TEAMMATES } from "../../../src/lib/colympus/colympus";
+import { PROJECT_AGENTS, SITE_AGENTS } from "../../../src/lib/agents/agents";
 import { SITE_DIR, readDist } from "../pages";
+
+const UNIQUE_HERO_AGENTS = new Set([...SITE_AGENTS, ...PROJECT_AGENTS].map((a) => a.name)).size;
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const founders = new DOMParser().parseFromString(readDist("founders/index.html"), "text/html");
@@ -35,7 +37,7 @@ describe("Closing Team & Hero Agents 2-box Explore row on home", () => {
     const agentsTile = tiles[1]!;
     expect(agentsTile.getAttribute("href")).toBe("/agents/");
     expect(text(agentsTile.querySelector(".explore__label"))).toBe("Meet the Hero Agents");
-    expect(text(agentsTile.querySelector(".explore__count"))).toBe(String(TEAMMATES.length));
+    expect(text(agentsTile.querySelector(".explore__count"))).toBe(String(UNIQUE_HERO_AGENTS));
     expect(text(agentsTile.querySelector(".explore__detail"))).toBe(
       "Every Hero Agent on this site and in your own AI tool.",
     );
