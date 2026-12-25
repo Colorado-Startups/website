@@ -277,12 +277,16 @@ describe("initRatingFormAuth", () => {
     expect(note.value).toBe("");
     expect(submitBtn.textContent).toBe("Submit rating");
     expect(submitBtn.disabled).toBe(true);
+    expect(note.disabled).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>(`input[name="${STARTUP_CRITERIA[0]!.id}"][value="5"]`)!.disabled).toBe(true);
     expect(doc.querySelector<HTMLInputElement>(`input[name="${STARTUP_CRITERIA[0]!.id}"][value="5"]`)!.checked).toBe(false);
 
     resolveNext(new Response(JSON.stringify({ rating: null }), { status: 200 }));
     await vi.waitFor(() => {
       expect(submitBtn.disabled).toBe(false);
     });
+    expect(note.disabled).toBe(false);
+    expect(doc.querySelector<HTMLInputElement>(`input[name="${STARTUP_CRITERIA[0]!.id}"][value="5"]`)!.disabled).toBe(false);
   });
 
   it("re-gates on 401 and 403 from /api/fan-rate/mine", async () => {
@@ -311,7 +315,7 @@ describe("initRatingFormAuth", () => {
   });
 
   it("keeps submit disabled and shows retry alert on /api/fan-rate/mine failure, then restores on retry", async () => {
-    for (const mode of ["http500", "network", "invalid"] as const) {
+    for (const mode of ["http500", "network", "invalid", "false", "zero", "string", "array"] as const) {
       const doc = makeFormDom();
       let mineAttempts = 0;
       const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
@@ -322,6 +326,10 @@ describe("initRatingFormAuth", () => {
         if (mineAttempts === 1) {
           if (mode === "network") throw new Error("network down");
           if (mode === "invalid") return new Response(JSON.stringify({ unexpected: true }), { status: 200 });
+          if (mode === "false") return new Response(JSON.stringify({ rating: false }), { status: 200 });
+          if (mode === "zero") return new Response(JSON.stringify({ rating: 0 }), { status: 200 });
+          if (mode === "string") return new Response(JSON.stringify({ rating: "x" }), { status: 200 });
+          if (mode === "array") return new Response(JSON.stringify({ rating: [] }), { status: 200 });
           return new Response(JSON.stringify({ error: "unavailable" }), { status: 500 });
         }
         return new Response(
@@ -349,14 +357,22 @@ describe("initRatingFormAuth", () => {
       const lookupError = doc.querySelector<HTMLElement>("[data-rating-lookup-error]")!;
       const retryBtn = doc.querySelector<HTMLButtonElement>("[data-rating-retry]")!;
       const note = doc.querySelector<HTMLTextAreaElement>("#rate-note")!;
+      const select = doc.querySelector<HTMLSelectElement>("#rate-target")!;
+      const firstRadio = doc.querySelector<HTMLInputElement>(`input[name="${STARTUP_CRITERIA[0]!.id}"][value="5"]`)!;
 
       expect(submitBtn.disabled, mode).toBe(true);
+      expect(note.disabled, mode).toBe(true);
+      expect(firstRadio.disabled, mode).toBe(true);
+      expect(select.disabled, mode).toBe(false);
+      expect(retryBtn.disabled, mode).toBe(false);
       expect(lookupError.hidden, mode).toBe(false);
 
       retryBtn.click();
       await vi.waitFor(() => {
         expect(submitBtn.disabled, mode).toBe(false);
       });
+      expect(note.disabled, mode).toBe(false);
+      expect(firstRadio.disabled, mode).toBe(false);
       expect(lookupError.hidden, mode).toBe(true);
       expect(note.value, mode).toBe("Preserved note");
       expect(submitBtn.textContent, mode).toBe("Update rating");

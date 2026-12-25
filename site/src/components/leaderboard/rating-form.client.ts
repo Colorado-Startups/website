@@ -109,6 +109,13 @@ export async function initRatingFormAuth(
 
   let loadSeq = 0;
 
+  const setScoreInputsDisabled = (disabled: boolean) => {
+    for (const radio of form.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+      radio.disabled = disabled;
+    }
+    if (noteInput instanceof HTMLTextAreaElement) noteInput.disabled = disabled;
+  };
+
   const resetFormState = () => {
     clearRadioSelections(form);
     if (noteInput instanceof HTMLTextAreaElement) noteInput.value = "";
@@ -121,10 +128,12 @@ export async function initRatingFormAuth(
     const seq = ++loadSeq;
     resetFormState();
     if (!targetId || !targetType) {
+      setScoreInputsDisabled(false);
       submitBtn.disabled = false;
       return;
     }
     let lookupSucceeded = false;
+    setScoreInputsDisabled(true);
     submitBtn.disabled = true;
     try {
       const url = `/api/fan-rate/mine?target_type=${encodeURIComponent(targetType)}&target_id=${encodeURIComponent(targetId)}`;
@@ -152,7 +161,12 @@ export async function initRatingFormAuth(
       }
       const data = (await res.json()) as MineRatingResponse;
       if (seq !== loadSeq) return;
-      if (!data || typeof data !== "object" || !("rating" in data)) {
+      const isValidPayload =
+        data !== null &&
+        typeof data === "object" &&
+        "rating" in data &&
+        (data.rating === null || (typeof data.rating === "object" && !Array.isArray(data.rating)));
+      if (!isValidPayload) {
         if (lookupError) lookupError.hidden = false;
         return;
       }
@@ -181,7 +195,10 @@ export async function initRatingFormAuth(
         if (lookupError) lookupError.hidden = false;
       }
     } finally {
-      if (seq === loadSeq && !form.hidden) submitBtn.disabled = !lookupSucceeded;
+      if (seq === loadSeq && !form.hidden) {
+        setScoreInputsDisabled(!lookupSucceeded);
+        submitBtn.disabled = !lookupSucceeded;
+      }
     }
   };
 
