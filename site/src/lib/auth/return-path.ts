@@ -1,0 +1,42 @@
+// Pure same-origin return-path validator shared between /login/, /account/,
+// RatingForm, and OAuth/auth Worker routes. Zero DOM dependencies.
+
+export const SAFE_RETURN_PATH_PREFIXES = [
+  "/leaderboard/rate/",
+  "/investors/rate/",
+  "/contributors/rate/",
+  "/sponsor-leaderboard/rate/",
+  "/mentors/rate/",
+  "/economic-development/rate/",
+  "/account/",
+] as const;
+
+const CANONICAL_ORIGIN = "https://coloradostartups.org";
+
+export function sanitizeReturnPath(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > 512 ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(trimmed)
+  ) {
+    return null;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed, CANONICAL_ORIGIN);
+  } catch {
+    return null;
+  }
+  if (parsed.origin !== CANONICAL_ORIGIN) return null;
+  if (!SAFE_RETURN_PATH_PREFIXES.some((prefix) => parsed.pathname.startsWith(prefix))) {
+    return null;
+  }
+
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+}

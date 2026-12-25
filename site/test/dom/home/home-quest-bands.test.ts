@@ -110,7 +110,7 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
   const sections = [...main.children].filter((el) => el.matches("section"));
   const explore = main.querySelector<HTMLElement>("section:has(> .wrap > ul.explore-grid)")!;
   const ask = main.querySelector<HTMLElement>("section[aria-labelledby='ask']")!;
-  const closingBand = main.querySelector<HTMLElement>("section.explore-team-agents")!;
+  const exploreBottom = main.querySelector<HTMLElement>("section.explore-team-agents[data-explore-team-agents]")!;
   const bands = [...main.querySelectorAll<HTMLElement>("section[data-home-quest-band]")];
 
   it("renders all 6 bands in order with Perkules spaced apart, alternating surfaces, and no ColympusQuestBanner", () => {
@@ -135,7 +135,7 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     }
 
     expect(sections[exploreIdx + 7]).toBe(ask);
-    expect(sections.indexOf(closingBand)).toBeGreaterThan(sections.indexOf(ask));
+    expect(sections.indexOf(exploreBottom)).toBeGreaterThan(sections.indexOf(ask));
   });
 
   it("uses unique DOM and SVG IDs across both home-hero and home-mcp Gameia instances", () => {

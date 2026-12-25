@@ -8,6 +8,7 @@ import {
   initAccountTabs,
   loginHrefFromAccountLocation,
   sanitizeAccountTab,
+  sanitizeReturnPath,
 } from "../../../src/components/account/account-tabs";
 import { initLoginPage } from "../../../src/components/account/login.client";
 
@@ -202,5 +203,110 @@ describe("initLoginPage tab preservation", () => {
     expect(navigate).toHaveBeenCalledWith(
       "/account/?claim=economic-development&target=boulder-economic-council&ai_client=claude#claims",
     );
+  });
+
+  it("validates safe same-origin ?next= return paths and rejects open redirects", () => {
+    for (const valid of [
+      "/leaderboard/rate/",
+      "/leaderboard/rate/?target=jumpcloud",
+      "/leaderboard/rate/?target=jumpcloud#rate-karma",
+      "/investors/rate/?target=peak-ventures",
+      "/contributors/rate/?target=soul-craft",
+      "/sponsor-leaderboard/rate/?target=example-sponsor",
+      "/mentors/rate/?target=example-mentor",
+      "/economic-development/rate/?target=boulder-economic-council",
+      "/account/#karma",
+    ]) {
+      expect(sanitizeReturnPath(valid), valid).toBe(valid);
+    }
+
+    for (const bad of [
+      "https://evil.test/leaderboard/rate/",
+      "http://evil.test",
+      "//evil.test/leaderboard/rate/",
+      "/\\evil.test",
+      "javascript:alert(1)",
+      "/leaderboard/rate/../../evil",
+      "/login/",
+      "/other/",
+      "",
+      null,
+      undefined,
+    ]) {
+      expect(sanitizeReturnPath(bad), String(bad)).toBeNull();
+    }
+  });
+
+  it("propagates ?next=/leaderboard/rate/?target=jumpcloud across login, signup, magic link, OAuth links, and oauth-complete", async () => {
+    const nextUrl = "/leaderboard/rate/?target=jumpcloud";
+    window.history.replaceState(
+      null,
+      "",
+      `/login/?mode=password&next=${encodeURIComponent(nextUrl)}`,
+    );
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const navigate = vi.fn();
+
+    document.body.innerHTML = `<div data-login-page>
+      <div data-login-banner hidden></div>
+      <a data-oauth-link href="/api/auth/oauth/github/start?intent=login">GitHub</a>
+      <form data-form="password">
+        <input name="email" type="email" value="founder@example.com" />
+        <input name="password" type="password" value="long-secret-password" />
+        <p data-form-status hidden></p>
+        <button type="submit">Log in</button>
+      </form>
+      <form data-form="magic">
+        <input name="email" type="email" value="founder@example.com" />
+        <p data-form-status hidden></p>
+        <button type="submit">Send link</button>
+      </form>
+      <form data-form="signup">
+        <input name="email" type="email" value="new@example.com" />
+        <input name="password" type="password" value="long-secret-password" />
+        <input name="consent_terms" type="checkbox" checked />
+        <input name="consent_privacy" type="checkbox" checked />
+        <p data-form-status hidden></p>
+        <button type="submit">Sign up</button>
+      </form>
+      <form data-form="oauth-complete">
+        <input name="email" type="email" value="oauth@example.com" />
+        <input name="consent_terms" type="checkbox" checked />
+        <input name="consent_privacy" type="checkbox" checked />
+        <p data-form-status hidden></p>
+        <button type="submit">Complete</button>
+      </form>
+    </div>`;
+
+    initLoginPage({ navigate });
+
+    const oauthHref = document.querySelector<HTMLAnchorElement>("[data-oauth-link]")?.getAttribute("href");
+    const parsedOAuth = new URL(oauthHref!, "https://coloradostartups.org");
+    expect(parsedOAuth.pathname).toBe("/api/auth/oauth/github/start");
+    expect(parsedOAuth.searchParams.get("next")).toBe(nextUrl);
+
+    const pwForm = document.querySelector<HTMLFormElement>('form[data-form="password"]')!;
+    pwForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(nextUrl));
+
+    const magicForm = document.querySelector<HTMLFormElement>('form[data-form="magic"]')!;
+    magicForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const magicBody = JSON.parse(String(((fetchMock.mock.calls as unknown[][])[1]![1] as RequestInit).body));
+    expect(magicBody.next).toBe(nextUrl);
+
+    const signupForm = document.querySelector<HTMLFormElement>('form[data-form="signup"]')!;
+    signupForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    const signupBody = JSON.parse(String(((fetchMock.mock.calls as unknown[][])[2]![1] as RequestInit).body));
+    expect(signupBody.next).toBe(nextUrl);
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
+    expect(navigate).toHaveBeenLastCalledWith(nextUrl);
+
+    const completeForm = document.querySelector<HTMLFormElement>('form[data-form="oauth-complete"]')!;
+    completeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(3));
+    expect(navigate).toHaveBeenLastCalledWith(nextUrl);
   });
 });

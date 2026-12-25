@@ -192,7 +192,8 @@ function provenanceBytes(webp: Buffer): number | null {
 // picture is loaded, so the byte count is the whole page's. The theme panels
 // (home/ThemePanel.astro) carry maps, not paintings, since 2026-11-15, so
 // /regions/ has no art left; a region page's hero painting stands in for it.
-// / dropped its KeeperStrip .art-frame portraits in HQ2; /community/ stands in for it.
+// Similarly, / no longer renders .art-frame portraits after HQ2 removed
+// KeeperStrip, so /community/ stands in for the home page's keeper art check.
 const ART = ".art-frame img";
 
 test.describe("served art carries its provenance", () => {

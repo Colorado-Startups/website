@@ -229,9 +229,9 @@ describe("links to /agents/", () => {
     }
   });
 
-  it("from the home page's closing Team & Hero Agents row, beside Meet the Team", () => {
-    const row = doc("index.html").querySelector("main section.explore-team-agents")!;
-    expect([...row.querySelectorAll("a.explore")].map((a) => a.getAttribute("href"))).toEqual([
+  it("from the home page's closing Explore row, beside Meet the Team", () => {
+    const row = doc("index.html").querySelector("main [data-explore-team-agents]")!;
+    expect([...row.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/team/",
       "/agents/",
     ]);

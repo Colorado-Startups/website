@@ -75,6 +75,7 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/startup-ratings": { methods: ["GET"], handle: startupRatings.handle },
   "/api/contributor-ratings": { methods: ["GET"], handle: contributorRatings.handle },
   "/api/fan-rate": { methods: ["POST"], handle: fanRate.handle },
+  "/api/fan-rate/mine": { methods: ["GET"], handle: fanRate.handleMine },
   "/api/verify-rating": { methods: ["GET"], handle: verifyRating.handle },
   "/api/suggest-resource": { methods: ["POST"], handle: suggestResource.handle },
   "/api/apply": { methods: ["POST"], handle: apply.handle },

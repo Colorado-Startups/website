@@ -1,21 +1,20 @@
 ---
-// Closing 2-box Explore row on /: replaces the 3 circular KeeperStrip
-// portraits and Rive canvases with direct paths to Meet the Team (/team/) and
-// Meet the Hero Agents (/agents/). Team omits a count to avoid fixture (6) vs
-// R2 production (16) drift.
+// Closing 2-box Explore row on the homepage: Meet the Team (/team/, no count)
+// and Meet the Hero Agents (/agents/, live build-time count). Replaces the
+// retired circular keeper strip with zero Rive/portrait cards and zero
+// redundant disclaimer strip.
 import { PROJECT_AGENTS, SITE_AGENTS } from "../../../lib/agents/agents";
 import ExploreTile from "../ExploreTile.astro";
 
-const uniqueHeroAgentCount = new Set([...SITE_AGENTS, ...PROJECT_AGENTS].map((a) => a.name)).size;
+const heroAgentsCount = SITE_AGENTS.length + PROJECT_AGENTS.length;
 ---
 
 <section
   class="section section--lit explore-team-agents"
-  id="people-and-agents"
-  aria-labelledby="people-and-agents-title"
+  aria-label="Meet the team and Hero Agents"
+  data-explore-team-agents
 >
   <div class="wrap">
-    <h2 id="people-and-agents-title">Team &amp; Hero Agents</h2>
     <ul class="explore-team-agents__grid" role="list">
       <li>
         <ExploreTile
@@ -28,7 +27,7 @@ const uniqueHeroAgentCount = new Set([...SITE_AGENTS, ...PROJECT_AGENTS].map((a)
       <li>
         <ExploreTile
           href="/agents/"
-          count={uniqueHeroAgentCount}
+          count={heroAgentsCount}
           label="Meet the Hero Agents"
           detail="Every Hero Agent on this site and in your own AI tool."
           icon="spark"
@@ -39,17 +38,19 @@ const uniqueHeroAgentCount = new Set([...SITE_AGENTS, ...PROJECT_AGENTS].map((a)
 </section>
 
 <style>
+  .explore-team-agents {
+    padding-block: var(--s-6) var(--s-9);
+  }
   .explore-team-agents__grid {
     max-width: none;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-4);
-    margin: var(--s-5) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
-
-  @media (max-width: 640px) {
+  @media (max-width: 40rem) {
     .explore-team-agents__grid {
       grid-template-columns: minmax(0, 1fr);
     }

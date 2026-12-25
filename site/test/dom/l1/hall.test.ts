@@ -133,11 +133,14 @@ describe("home page", () => {
     expect(text(main.querySelector('[data-home-quest-giver="home-connect"] code'))).toMatch(/\/mcp$/);
   });
 
-  it("links to Team and Hero Agents in the closing 2-box Explore row with zero KeeperStrip portraits", () => {
+  it("closes with the 2-box Explore row for Team and Hero Agents, with zero keeper strip or Rive canvases", () => {
     expect(main.querySelector("[data-keeper-strip]")).toBeNull();
-    const closingLinks = [...main.querySelectorAll("section.explore-team-agents a.explore")].map((a) => a.getAttribute("href"));
-    expect(closingLinks).toEqual(["/team/", "/agents/"]);
-    expect(main.querySelectorAll("section.explore-team-agents img")).toHaveLength(0);
+    expect(main.querySelector("[data-rive-canvas]")).toBeNull();
+    const row = main.querySelector("[data-explore-team-agents]")!;
+    const team = row.querySelector('a[href="/team/"]')!;
+    const agents = row.querySelector('a[href="/agents/"]')!;
+    expect(team.querySelector(".explore__count")).toBeNull();
+    expect(Number(text(agents.querySelector(".explore__count")))).toBeGreaterThan(0);
   });
 });
 

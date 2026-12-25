@@ -8,6 +8,7 @@ import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slo
 import {
   buildAccountUrl,
   sanitizeAccountDestination,
+  sanitizeReturnPath,
 } from "./account-tabs";
 
 type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete";
@@ -92,7 +93,7 @@ export interface InitLoginPageDeps {
 function syncOAuthIntentLinks(
   root: HTMLElement,
   intent: "login" | "signup",
-  destination: { tab?: string | null; claim?: string | null; target?: string | null } = {},
+  destination: { tab?: string | null; claim?: string | null; target?: string | null; next?: string | null } = {},
 ): void {
   for (const node of root.querySelectorAll("[data-oauth-link], [data-mcp-fallback]")) {
     if (!(node instanceof HTMLAnchorElement)) continue;
@@ -104,6 +105,8 @@ function syncOAuthIntentLinks(
         url.searchParams.set("claim", destination.claim);
         if (destination.target) url.searchParams.set("target", destination.target);
       }
+      if (destination.next) url.searchParams.set("next", destination.next);
+      else url.searchParams.delete("next");
       node.href = `${url.pathname}${url.search}`;
     } catch {
       // Leave link intact if malformed.
@@ -132,13 +135,14 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   const bannerNode = root.querySelector("[data-login-banner]");
   const banner = bannerNode instanceof HTMLElement ? bannerNode : null;
   const params = new URLSearchParams(window.location.search);
+  const safeNext = sanitizeReturnPath(params.get("next"));
   const destinationParams = sanitizeAccountDestination({
     tab: params.get("tab"),
     claim: params.get("claim"),
     target: params.get("target"),
   });
   const { tab: tabParam, claim: claimParam, target: targetParam } = destinationParams;
-  const accountDestination = buildAccountUrl(destinationParams);
+  const accountDestination = safeNext ?? buildAccountUrl(destinationParams);
 
   const oauthError = params.get("oauth_error");
   const oauthProvider = params.get("provider");
@@ -191,7 +195,10 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
       panel.hidden = !active;
       if (active) activePanel = panel;
     }
-    syncOAuthIntentLinks(root, mode === "signup" ? "signup" : "login", destinationParams);
+    syncOAuthIntentLinks(root, mode === "signup" ? "signup" : "login", {
+      ...destinationParams,
+      next: safeNext,
+    });
     if (focusHeading && activePanel) {
       const heading = activePanel.querySelector("h2");
       if (heading instanceof HTMLElement) heading.focus();
@@ -291,6 +298,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         q.set("claim", claimParam);
         if (targetParam) q.set("target", targetParam);
       }
+      if (safeNext) q.set("next", safeNext);
       node.href = `/api/auth/oauth/${provider}/start?${q.toString()}`;
     }
     if (mcpConnectLink instanceof HTMLAnchorElement) {
@@ -418,6 +426,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           ...(tabParam ? { tab: tabParam } : {}),
           ...(claimParam ? { claim: claimParam } : {}),
           ...(targetParam ? { target: targetParam } : {}),
+          ...(safeNext ? { next: safeNext } : {}),
         },
         statusEl instanceof HTMLElement ? statusEl : null,
         () => {
@@ -488,6 +497,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           ...(tabParam ? { tab: tabParam } : {}),
           ...(claimParam ? { claim: claimParam } : {}),
           ...(targetParam ? { target: targetParam } : {}),
+          ...(safeNext ? { next: safeNext } : {}),
         },
         statusEl instanceof HTMLElement ? statusEl : null,
         async () => {
@@ -522,8 +532,13 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           const aiClient = typeof data.ai_client === "string" ? data.ai_client : null;
           if (aiClient) saveMcpPreference(aiClient);
           if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
+          const serverNext = sanitizeReturnPath(typeof data.next === "string" ? data.next : null);
+          if (serverNext) {
+            navigate(serverNext);
+            return;
+          }
           const nextUrl = new URL(accountDestination, window.location.origin);
-          if (aiClient) nextUrl.searchParams.set("ai_client", aiClient);
+          if (aiClient && nextUrl.pathname.startsWith("/account/")) nextUrl.searchParams.set("ai_client", aiClient);
           navigate(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
         },
         "Completing sign-up...",

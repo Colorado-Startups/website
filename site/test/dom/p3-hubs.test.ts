@@ -106,12 +106,13 @@ describe("P3 hubs", () => {
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
   });
 
-  it("startup, investor, sponsor, mentor, and contributor rating forms post exact target types and seven criteria", () => {
+  it("all 6 rating forms post exact target types and seven criteria with a unique #rate-karma id", () => {
     for (const [file, target, questKey, questId] of [
       ["leaderboard/rate/index.html", "startup", "karma-startups", "karma_startups"],
       ["investors/rate/index.html", "investor", "karma-investors", "karma_investors"],
       ["sponsor-leaderboard/rate/index.html", "sponsor", "karma-sponsors", "karma_sponsors"],
       ["mentors/rate/index.html", "mentor", "karma-mentors", "karma_mentors"],
+      ["economic-development/rate/index.html", "economic-development", "karma-economic-development", "karma_economic_development"],
       ["contributors/rate/index.html", "contributor", "karma-contributors", "karma_contributors"],
     ] as const) {
       const page = doc(file);

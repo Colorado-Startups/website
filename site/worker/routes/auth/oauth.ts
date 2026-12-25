@@ -22,6 +22,7 @@ import {
   type AccountTabId,
   type ClaimDirectoryId,
 } from "../../../src/components/account/account-tabs";
+import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 import { isValidAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import {
   buildSessionCookieHeaders,
@@ -80,6 +81,7 @@ interface OAuthStatePayload {
   tab?: AccountTabId | null;
   claim?: ClaimDirectoryId | null;
   target?: string | null;
+  next?: string | null;
   exp: number;
 }
 
@@ -87,6 +89,8 @@ function buildOAuthAccountRedirect(
   statePayload: OAuthStatePayload,
   extra: Record<string, string | null | undefined> = {},
 ): string {
+  const safeNext = sanitizeReturnPath(statePayload.next);
+  if (safeNext) return safeNext;
   return buildAccountUrl(sanitizeAccountDestination(statePayload), extra);
 }
 
@@ -101,6 +105,7 @@ interface OAuthPendingPayload {
   tab?: AccountTabId | null;
   claim?: ClaimDirectoryId | null;
   target?: string | null;
+  next?: string | null;
   exp: number;
 }
 
@@ -142,9 +147,11 @@ function oauthErrorRedirect(
   errorCode: string,
   intent: OAuthIntent = "login",
   clearCookies: readonly string[] = [],
+  next: string | null = null,
 ): Response {
   const base = intent === "link" ? "/account/" : "/login/";
   const params = new URLSearchParams({ oauth_error: errorCode, provider });
+  if (intent !== "link" && next) params.set("next", next);
   return redirectWithCookies(`${base}?${params.toString()}`, 303, clearCookies);
 }
 
@@ -171,6 +178,7 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
     target: url.searchParams.get("target"),
   });
   const { tab, claim, target } = dest;
+  const next = intent === "link" ? null : sanitizeReturnPath(url.searchParams.get("next"));
 
   let linkMemberId: string | null = null;
   if (intent === "link") {
@@ -183,7 +191,7 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
 
   const signingSecret = getOAuthSigningSecret(env);
   if (!signingSecret || !isProviderConfigured(provider, env)) {
-    return oauthErrorRedirect(provider, "provider_unavailable", intent);
+    return oauthErrorRedirect(provider, "provider_unavailable", intent, [], next);
   }
 
   const state = generateToken(24);
@@ -203,6 +211,7 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
     tab,
     claim,
     target,
+    next,
     exp: nowSec + OAUTH_STATE_TTL_SECONDS,
   };
   const signedState = await signPayload(signingSecret, statePayload);
@@ -287,18 +296,19 @@ export async function handleCallback(
     statePayload.exp > nowSec;
 
   const intent: OAuthIntent = stateValid ? statePayload.intent : "login";
+  const safeNext = stateValid ? sanitizeReturnPath(statePayload.next) : null;
 
   const params = await readCallbackParams(provider, request);
   if (!params) {
-    return oauthErrorRedirect(provider, "state_invalid", intent, [clearState]);
+    return oauthErrorRedirect(provider, "state_invalid", intent, [clearState], safeNext);
   }
 
   if (params.error) {
-    return oauthErrorRedirect(provider, "access_denied", intent, [clearState]);
+    return oauthErrorRedirect(provider, "access_denied", intent, [clearState], safeNext);
   }
 
   if (!stateValid || !params.state || !params.code || !timingSafeStringEqual(statePayload.state, params.state)) {
-    return oauthErrorRedirect(provider, "state_invalid", intent, [clearState]);
+    return oauthErrorRedirect(provider, "state_invalid", intent, [clearState], safeNext);
   }
 
   let profile;
@@ -521,6 +531,7 @@ export async function handleCallback(
     tab: completeDest.tab,
     claim: completeDest.claim,
     target: completeDest.target,
+    next: safeNext,
     exp: nowSec + OAUTH_PENDING_TTL_SECONDS,
   };
   const signedPending = await signPayload(signingSecret, pendingPayload);
@@ -530,6 +541,7 @@ export async function handleCallback(
     completeParams.set("claim", completeDest.claim);
     if (completeDest.target) completeParams.set("target", completeDest.target);
   }
+  if (safeNext) completeParams.set("next", safeNext);
   return redirectWithCookies(`/login/?${completeParams.toString()}`, 303, [
     clearState,
     buildOAuthCookie(OAUTH_PENDING_COOKIE, signedPending, OAUTH_PENDING_TTL_SECONDS, "Lax"),
@@ -602,6 +614,7 @@ export async function handleComplete(request: Request, env: Env, ctx: ExecutionC
   const memberId = crypto.randomUUID();
   const identityId = crypto.randomUUID();
   const aiClient = pending.aiClient && isValidAiClientId(pending.aiClient) ? pending.aiClient : null;
+  const safeNext = sanitizeReturnPath(pending.next);
 
   try {
     await env.DB.batch([
@@ -647,7 +660,11 @@ export async function handleComplete(request: Request, env: Env, ctx: ExecutionC
   if (env.RESEND_API_KEY) {
     try {
       const verify = await createAuthToken(env.DB, memberId, "verify_email", undefined, now);
-      const verifyUrl = buildAccountUrl(sanitizeAccountDestination(pending), { verify: verify.token }, SITE_ORIGIN);
+      const verifyUrl = buildAccountUrl(
+        sanitizeAccountDestination(pending),
+        { verify: verify.token, ...(safeNext ? { next: safeNext } : {}) },
+        SITE_ORIGIN,
+      );
       const msg = buildVerifyEmail(verifyUrl, displayName ?? undefined);
       ctx.waitUntil(
         sendResendEmail(env.RESEND_API_KEY, {
@@ -687,6 +704,7 @@ export async function handleComplete(request: Request, env: Env, ctx: ExecutionC
       ok: true,
       member: member ? toSafeMember(member) : { id: memberId, email, display_name: displayName, email_verified: false },
       ...(aiClient ? { ai_client: aiClient } : {}),
+      ...(safeNext ? { next: safeNext } : {}),
     },
     201,
     [clearPendingCookie(), ...buildSessionCookieHeaders(session.token)],

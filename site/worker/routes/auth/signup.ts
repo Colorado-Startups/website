@@ -10,6 +10,7 @@ import {
   buildAccountUrl,
   sanitizeAccountDestination,
 } from "../../../src/components/account/account-tabs";
+import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 import {
   buildSessionCookieHeaders,
   checkSameOriginCsrf,
@@ -46,6 +47,7 @@ const SignupSchema = z.object({
   tab: z.string().max(32).optional(),
   claim: z.string().max(40).optional(),
   target: z.string().max(80).optional(),
+  next: z.string().max(512).optional(),
 });
 
 export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -120,7 +122,12 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   if (env.RESEND_API_KEY) {
     try {
       const verify = await createAuthToken(env.DB, id, "verify_email", undefined, now);
-      const verifyUrl = buildAccountUrl(sanitizeAccountDestination(parsed.data), { verify: verify.token }, SITE_ORIGIN);
+      const safeNext = sanitizeReturnPath(parsed.data.next);
+      const verifyUrl = buildAccountUrl(
+        sanitizeAccountDestination(parsed.data),
+        { verify: verify.token, ...(safeNext ? { next: safeNext } : {}) },
+        SITE_ORIGIN,
+      );
       const msg = buildVerifyEmail(verifyUrl, displayName ?? undefined);
       ctx.waitUntil(
         sendResendEmail(env.RESEND_API_KEY, {

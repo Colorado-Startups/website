@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import axe from "axe-core";
@@ -7,44 +7,57 @@ import { describe, expect, it } from "vitest";
 import { PROJECT_AGENTS, SITE_AGENTS } from "../../../src/lib/agents/agents";
 import { SITE_DIR, readDist } from "../pages";
 
-const UNIQUE_HERO_AGENTS = new Set([...SITE_AGENTS, ...PROJECT_AGENTS].map((a) => a.name)).size;
-
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
 const founders = new DOMParser().parseFromString(readDist("founders/index.html"), "text/html");
-const closingBand = home.querySelector<HTMLElement>("section.explore-team-agents")!;
+const main = home.querySelector("main")!;
+const exploreBottom = main.querySelector<HTMLElement>("section.explore-team-agents[data-explore-team-agents]")!;
 const readSource = (rel: string) => readFileSync(path.join(SITE_DIR, rel), "utf8");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-describe("Closing Team & Hero Agents 2-box Explore row on home", () => {
-  it("replaces KeeperStrip portraits/Rive canvases with Meet the Team and Meet the Hero Agents tiles", () => {
-    expect(home.querySelector("section.keepers")).toBeNull();
-    expect(home.querySelector("[data-keeper-strip]")).toBeNull();
-    expect(home.querySelectorAll("main [data-rive-canvas]")).toHaveLength(0);
-    expect(closingBand).not.toBeNull();
-    expect(home.querySelector("main")!.lastElementChild).toBe(closingBand);
+describe("Closing 2-box Explore row on home (HQ2)", () => {
+  it("renders Meet the Team (no count) and Meet the Hero Agents (live count) last on /", () => {
+    expect(exploreBottom).not.toBeNull();
+    expect(main.lastElementChild).toBe(exploreBottom);
 
-    const tiles = [...closingBand.querySelectorAll<HTMLAnchorElement>("a.explore")];
+    const tiles = [...exploreBottom.querySelectorAll<HTMLAnchorElement>("ul.explore-team-agents__grid a.explore.explore--detailed")];
     expect(tiles).toHaveLength(2);
 
-    const teamTile = tiles[0]!;
-    expect(teamTile.getAttribute("href")).toBe("/team/");
-    expect(text(teamTile.querySelector(".explore__label"))).toBe("Meet the Team");
-    expect(teamTile.querySelector(".explore__count")).toBeNull();
-    expect(text(teamTile.querySelector(".explore__detail"))).toBe(
+    const [team, agents] = tiles;
+    expect(team!.getAttribute("href")).toBe("/team/");
+    expect(text(team!.querySelector(".explore__label"))).toBe("Meet the Team");
+    expect(text(team!.querySelector(".explore__detail"))).toBe(
       "The people who run Colorado Startups and open community seats.",
     );
+    expect(team!.querySelector(".explore__count")).toBeNull();
+    expect(team!.querySelector("svg")).not.toBeNull();
 
-    const agentsTile = tiles[1]!;
-    expect(agentsTile.getAttribute("href")).toBe("/agents/");
-    expect(text(agentsTile.querySelector(".explore__label"))).toBe("Meet the Hero Agents");
-    expect(text(agentsTile.querySelector(".explore__count"))).toBe(String(UNIQUE_HERO_AGENTS));
-    expect(text(agentsTile.querySelector(".explore__detail"))).toBe(
+    const expectedCount = SITE_AGENTS.length + PROJECT_AGENTS.length;
+    expect(agents!.getAttribute("href")).toBe("/agents/");
+    expect(text(agents!.querySelector(".explore__label"))).toBe("Meet the Hero Agents");
+    expect(text(agents!.querySelector(".explore__detail"))).toBe(
       "Every Hero Agent on this site and in your own AI tool.",
     );
+    expect(text(agents!.querySelector(".explore__count .count__text"))).toBe(String(expectedCount));
+    expect(agents!.querySelector("svg")).not.toBeNull();
+  });
 
-    expect(closingBand.querySelectorAll("img")).toHaveLength(0);
-    expect(closingBand.querySelectorAll("[data-disclosure]")).toHaveLength(0);
-    expect(text(closingBand)).not.toContain("powered by AI");
+  it("removes all circular Rive/portrait keeper cards and redundant disclaimers from /", () => {
+    expect(home.querySelectorAll("main [data-rive-canvas]")).toHaveLength(0);
+    expect(home.querySelectorAll("main [data-keeper-card]")).toHaveLength(0);
+    expect(home.querySelectorAll("main [data-keeper-strip]")).toHaveLength(0);
+    expect(exploreBottom.querySelectorAll("[data-disclosure]")).toHaveLength(0);
+    expect(text(exploreBottom)).not.toContain("powered by AI");
+    expect(text(exploreBottom)).not.toContain("People run the community");
+  });
+
+  it("deletes orphaned Ask.astro, Keepers.astro, and KeeperStrip.astro (website#513)", () => {
+    for (const rel of [
+      "src/components/home/sections/Ask.astro",
+      "src/components/home/sections/Keepers.astro",
+      "src/components/home/KeeperStrip.astro",
+    ]) {
+      expect(existsSync(path.join(SITE_DIR, rel)), rel).toBe(false);
+    }
   });
 
   it("renders Guildalf's interactive 3D quest giver with lazy poster fallback on /founders/", () => {
@@ -72,9 +85,9 @@ describe("Closing Team & Hero Agents 2-box Explore row on home", () => {
       expect(src, file).not.toContain("is:inline");
     }
 
-    for (const s of closingBand.querySelectorAll("script")) expect(s.getAttribute("src"), "inline script").toBeTruthy();
-    expect(closingBand.outerHTML).not.toMatch(/\son[a-z]+=/i);
-    const results = await axe.run(closingBand, { rules: { "color-contrast": { enabled: false } } });
+    for (const s of exploreBottom.querySelectorAll("script")) expect(s.getAttribute("src"), "inline script").toBeTruthy();
+    expect(exploreBottom.outerHTML).not.toMatch(/\son[a-z]+=/i);
+    const results = await axe.run(exploreBottom, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 });

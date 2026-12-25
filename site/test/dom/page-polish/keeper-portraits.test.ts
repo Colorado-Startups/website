@@ -8,9 +8,10 @@ import { type KeeperId, portraitAlt } from "../../../src/components/art/keepers"
 import { readDist, SITE_DIR } from "../pages";
 
 // Page polish (#209): the small keeper portrait beside each keeper's name on
-// the home page's keeper strip, the welcome desk (/community/) and the Publicus intro
-// on /dispatches/. Each portrait's alt text says the keeper is a Hero Agent,
-// and each visible disclosure line stays.
+// the welcome desk (/community/) and the Publicus intro on /dispatches/. Each
+// portrait's alt text says the keeper is a Hero Agent, and each visible
+// disclosure line stays. On the home page (HQ2, #513), the circular keeper
+// strip and portraits are removed.
 
 const dwarves = parse(readFileSync(path.join(SITE_DIR, "../data/team/dwarves.yaml"), "utf8")) as {
   id: KeeperId;
@@ -34,15 +35,12 @@ function expectSmallPortrait(scope: Element, id: KeeperId) {
   expect(img?.getAttribute("alt"), id).toMatch(/a Hero Agent/);
 }
 
-describe("home closing Team & Hero Agents row", () => {
+describe("home page omits retired keeper strip and portraits", () => {
   const main = doc("index.html").querySelector("main")!;
 
-  it("removes the circular KeeperStrip portraits in favor of the 2-box Explore row", () => {
+  it("renders zero keeper strips and zero circular portraits on /", () => {
     expect(main.querySelector("[data-keeper-strip]")).toBeNull();
-    const row = main.querySelector("section.explore-team-agents")!;
-    expect(row).not.toBeNull();
-    expect([...row.querySelectorAll("a.explore")].map((a) => a.getAttribute("href"))).toEqual(["/team/", "/agents/"]);
-    expect(row.querySelectorAll("img")).toHaveLength(0);
+    expect(main.querySelector("[data-portrait]")).toBeNull();
   });
 });
 
