@@ -46,7 +46,10 @@ export async function initRatingFormAuth(
   const form = doc.querySelector<HTMLFormElement>("[data-rating-form]");
   const loginLink = doc.querySelector<HTMLAnchorElement>("[data-rating-login-link]");
   const signupLink = doc.querySelector<HTMLAnchorElement>("[data-rating-signup-link]");
+  const verifyLink = doc.querySelector<HTMLAnchorElement>("[data-rating-verify-link]");
   const verifiedBanner = doc.querySelector<HTMLElement>("[data-verified-rater]");
+  const lookupError = doc.querySelector<HTMLElement>("[data-rating-lookup-error]");
+  const retryBtn = doc.querySelector<HTMLButtonElement>("[data-rating-retry]");
   const submitBtn = doc.querySelector<HTMLButtonElement>("[data-rating-submit]");
   const select = doc.getElementById("rate-target");
   const noteInput = doc.getElementById("rate-note");
@@ -66,6 +69,7 @@ export async function initRatingFormAuth(
   const nextPath = hasValidTarget ? `${returnTo}?target=${encodeURIComponent(preTarget)}` : returnTo;
   if (loginLink) loginLink.setAttribute("href", `/login/?next=${encodeURIComponent(nextPath)}`);
   if (signupLink) signupLink.setAttribute("href", `/login/?mode=signup&next=${encodeURIComponent(nextPath)}`);
+  if (verifyLink) verifyLink.setAttribute("href", `/account/?next=${encodeURIComponent(nextPath)}#settings`);
   if (hasValidTarget && select instanceof HTMLSelectElement) {
     select.value = preTarget;
   }
@@ -105,10 +109,18 @@ export async function initRatingFormAuth(
 
   let loadSeq = 0;
 
+  const setScoreInputsDisabled = (disabled: boolean) => {
+    for (const radio of form.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+      radio.disabled = disabled;
+    }
+    if (noteInput instanceof HTMLTextAreaElement) noteInput.disabled = disabled;
+  };
+
   const resetFormState = () => {
     clearRadioSelections(form);
     if (noteInput instanceof HTMLTextAreaElement) noteInput.value = "";
     if (verifiedBanner) verifiedBanner.textContent = DEFAULT_VERIFIED_BANNER;
+    if (lookupError) lookupError.hidden = true;
     submitBtn.textContent = "Submit rating";
   };
 
@@ -116,9 +128,12 @@ export async function initRatingFormAuth(
     const seq = ++loadSeq;
     resetFormState();
     if (!targetId || !targetType) {
+      setScoreInputsDisabled(false);
       submitBtn.disabled = false;
       return;
     }
+    let lookupSucceeded = false;
+    setScoreInputsDisabled(true);
     submitBtn.disabled = true;
     try {
       const url = `/api/fan-rate/mine?target_type=${encodeURIComponent(targetType)}&target_id=${encodeURIComponent(targetId)}`;
@@ -141,11 +156,22 @@ export async function initRatingFormAuth(
         return;
       }
       if (!res.ok) {
+        if (lookupError) lookupError.hidden = false;
         return;
       }
       const data = (await res.json()) as MineRatingResponse;
       if (seq !== loadSeq) return;
+      const isValidPayload =
+        data !== null &&
+        typeof data === "object" &&
+        "rating" in data &&
+        (data.rating === null || (typeof data.rating === "object" && !Array.isArray(data.rating)));
+      if (!isValidPayload) {
+        if (lookupError) lookupError.hidden = false;
+        return;
+      }
       if (!data.rating) {
+        lookupSucceeded = true;
         return;
       }
       clearRadioSelections(form);
@@ -162,12 +188,25 @@ export async function initRatingFormAuth(
       }
       if (verifiedBanner) verifiedBanner.textContent = LOADED_VERIFIED_BANNER;
       submitBtn.textContent = "Update rating";
+      lookupSucceeded = true;
     } catch {
-      if (seq === loadSeq) resetFormState();
+      if (seq === loadSeq) {
+        resetFormState();
+        if (lookupError) lookupError.hidden = false;
+      }
     } finally {
-      if (seq === loadSeq && !form.hidden) submitBtn.disabled = false;
+      if (seq === loadSeq && !form.hidden) {
+        setScoreInputsDisabled(!lookupSucceeded);
+        submitBtn.disabled = !lookupSucceeded;
+      }
     }
   };
+
+  retryBtn?.addEventListener("click", () => {
+    if (select instanceof HTMLSelectElement && select.value) {
+      void loadExistingRating(select.value);
+    }
+  });
 
   if (select instanceof HTMLSelectElement) {
     select.addEventListener("change", () => {

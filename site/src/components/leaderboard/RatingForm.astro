@@ -23,6 +23,7 @@ const QUEST_HOOK_BY_TARGET: Readonly<Record<FanRatingTargetType, { key: string; 
 const questHook = QUEST_HOOK_BY_TARGET[targetType];
 const loginHref = `/login/?next=${encodeURIComponent(returnTo)}`;
 const signupHref = `/login/?mode=signup&next=${encodeURIComponent(returnTo)}`;
+const settingsVerifyHref = `/account/?next=${encodeURIComponent(returnTo)}#settings`;
 const errors = {
   invalid: "Some answers need a fix. Choose an organization and every criterion score from 1 to 5, then submit again.",
   verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then submit again.",
@@ -60,7 +61,7 @@ const errors = {
       submit or update ratings.
     </p>
     <p class="btn-row">
-      <a class="btn btn--gold" href="/account/#settings">Verify email in Account Settings</a>
+      <a class="btn btn--gold" href={settingsVerifyHref} data-rating-verify-link>Verify email in Account Settings</a>
     </p>
   </div>
 
@@ -82,6 +83,10 @@ const errors = {
     <p class="verified-banner" role="status" aria-live="polite" data-verified-rater>
       Signed in as a verified Colorado Startups member. One active rating per organization; update anytime.
     </p>
+    <div class="form-error rating-lookup-error" role="alert" data-rating-lookup-error hidden>
+      <p>We could not load your previous rating. Retry before submitting so saved notes are not overwritten.</p>
+      <button class="btn btn--stone" type="button" data-rating-retry>Retry</button>
+    </div>
     <div class="field">
       <label for="rate-target">{targetLabel}</label>
       <select id="rate-target" name={F.targetId} required><option value="">Choose one</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
@@ -127,7 +132,9 @@ const errors = {
   .rating-shell, .rating-gate, .rating-form, .criterion { display: grid; gap: var(--s-4); }
   .rating-gate, .rating-form { padding: var(--s-5); }
   .rating-gate h2, .rating-gate p { margin: 0; }
-  .rating-gate[hidden], .rating-form[hidden] { display: none; }
+  .rating-gate[hidden], .rating-form[hidden], [data-rating-lookup-error][hidden] { display: none; }
+  .rating-lookup-error { display: grid; gap: var(--s-2); justify-items: start; }
+  .rating-lookup-error p { margin: 0; }
   .criterion { margin: 0; padding: var(--s-3); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-card); }
   .criterion legend { font-weight: 800; text-transform: capitalize; }
   .criterion legend span { color: var(--c-text-dim); font-size: var(--t-step--1); }

@@ -25,17 +25,33 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       ? raterHash
         ? env.DB.prepare(
             `SELECT edition, target_type, target_id, weighted_score, created_at, updated_at
-             FROM fan_ratings
-             WHERE member_id = ? OR (member_id IS NULL AND rater_hash = ?)
+             FROM (
+               SELECT edition, target_type, target_id, weighted_score, created_at, updated_at,
+                 ROW_NUMBER() OVER (
+                   PARTITION BY target_type, target_id
+                   ORDER BY CASE WHEN member_id = ? THEN 0 ELSE 1 END, updated_at DESC, id DESC
+                 ) AS rn
+               FROM fan_ratings
+               WHERE member_id = ? OR (member_id IS NULL AND rater_hash = ?)
+             )
+             WHERE rn = 1
              ORDER BY updated_at DESC, created_at DESC
              LIMIT 50`,
           )
-            .bind(member.id, raterHash)
+            .bind(member.id, member.id, raterHash)
             .all()
         : env.DB.prepare(
             `SELECT edition, target_type, target_id, weighted_score, created_at, updated_at
-             FROM fan_ratings
-             WHERE member_id = ?
+             FROM (
+               SELECT edition, target_type, target_id, weighted_score, created_at, updated_at,
+                 ROW_NUMBER() OVER (
+                   PARTITION BY target_type, target_id
+                   ORDER BY updated_at DESC, id DESC
+                 ) AS rn
+               FROM fan_ratings
+               WHERE member_id = ?
+             )
+             WHERE rn = 1
              ORDER BY updated_at DESC, created_at DESC
              LIMIT 50`,
           )

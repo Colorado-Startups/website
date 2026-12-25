@@ -66,23 +66,24 @@ interface MineRatingRow {
 }
 
 export async function handleMine(request: Request, env: Env): Promise<Response> {
+  const varyHeaders = { Vary: "Cookie" };
   const sessionMember = await readSessionMember(env.DB, request);
   if (!sessionMember) {
-    return json({ error: "auth_required" }, 401);
+    return json({ error: "auth_required" }, 401, varyHeaders);
   }
   if (sessionMember.email_verified_at === null) {
-    return json({ error: "verification_required" }, 403);
+    return json({ error: "verification_required" }, 403, varyHeaders);
   }
 
   const url = new URL(request.url);
   const targetTypeRaw = url.searchParams.get("target_type")?.trim() ?? "";
   const targetIdRaw = url.searchParams.get("target_id")?.trim() ?? "";
   if (!(FAN_RATING_TARGET_TYPES as readonly string[]).includes(targetTypeRaw)) {
-    return json({ error: "invalid" }, 400);
+    return json({ error: "invalid" }, 400, varyHeaders);
   }
   const targetIdParsed = SlugSchema.safeParse(targetIdRaw);
   if (!targetIdParsed.success) {
-    return json({ error: "invalid" }, 400);
+    return json({ error: "invalid" }, 400, varyHeaders);
   }
   const targetType = targetTypeRaw as FanRatingTargetType;
   const targetId = targetIdParsed.data;
@@ -112,7 +113,7 @@ export async function handleMine(request: Request, env: Env): Promise<Response> 
         .first<MineRatingRow>();
 
   if (!row) {
-    return json({ rating: null }, 200);
+    return json({ rating: null }, 200, varyHeaders);
   }
 
   return json(
@@ -129,6 +130,7 @@ export async function handleMine(request: Request, env: Env): Promise<Response> 
       },
     },
     200,
+    varyHeaders,
   );
 }
 

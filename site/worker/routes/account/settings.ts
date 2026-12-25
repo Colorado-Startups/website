@@ -6,6 +6,7 @@
 
 import * as z from "zod";
 
+import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 import {
   AUTH_TOKEN_TTL_SECONDS,
   checkSameOriginCsrf,
@@ -39,6 +40,7 @@ const SettingsPatchSchema = z
     new_password: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH).optional(),
     current_password: z.string().max(MAX_PASSWORD_LENGTH).optional(),
     resend_verification: z.boolean().optional(),
+    next: z.string().max(512).optional(),
   })
   .refine(
     (data) =>
@@ -150,6 +152,7 @@ export async function handle(request: Request, env: Env, _ctx?: ExecutionContext
   if (!parsed.success) return json({ error: "invalid" }, 400);
 
   const data = parsed.data;
+  const safeNext = sanitizeReturnPath(data.next);
   const now = new Date();
   const nowIso = now.toISOString();
 
@@ -245,7 +248,7 @@ export async function handle(request: Request, env: Env, _ctx?: ExecutionContext
         const sig = await signEmailChange(env.PASSWORD_PEPPER, member.id, targetEmail, tokenHash);
         verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(rawToken)}&new_email=${encodeURIComponent(targetEmail)}&sig=${encodeURIComponent(sig)}`;
       } else {
-        verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(rawToken)}`;
+        verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(rawToken)}${safeNext ? `&next=${encodeURIComponent(safeNext)}` : ""}`;
       }
       const msg = buildVerifyEmail(verifyUrl, targetName ?? undefined);
       const outcome = await sendResendEmail(env.RESEND_API_KEY, {
