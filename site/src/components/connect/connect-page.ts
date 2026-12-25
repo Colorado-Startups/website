@@ -94,8 +94,12 @@ export function applyKeeperSelection(
   for (const el of root.querySelectorAll<HTMLElement>('[id^="cfg-"]')) {
     if (el.textContent) el.textContent = replaceKeeperInConfig(el.textContent, picked);
   }
+  const hasPlugin = picked.hasPlugin !== false;
   for (const el of root.querySelectorAll<HTMLElement>('[id^="plugin-"]')) {
-    if (el.textContent) el.textContent = replaceKeeperInPlugin(el.textContent, pluginId);
+    if (hasPlugin && el.textContent) el.textContent = replaceKeeperInPlugin(el.textContent, pluginId);
+  }
+  for (const row of root.querySelectorAll<HTMLElement>("[data-plugin-row]")) {
+    row.hidden = !hasPlugin;
   }
   for (const row of root.querySelectorAll<HTMLElement>("[data-skill-row]")) {
     row.hidden = picked.id !== "coloradostartups";

@@ -113,6 +113,8 @@ const CARDS: Readonly<Record<ServerCardTarget, ServerCardDocument>> = {
   },
 };
 
+export const SERVER_CARD_TARGETS = Object.keys(CARDS) as readonly ServerCardTarget[];
+
 function fnv1aHex(input: string, seed: number): string {
   let hash = seed >>> 0;
   for (let i = 0; i < input.length; i += 1) {

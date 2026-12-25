@@ -15,6 +15,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { SERVER_CARD_TARGETS } from "../../worker/mcp/server-cards";
 import { disclosureProblems, SHOWN_CHARACTERS, SOURCE_CHARACTERS, SOURCE_KEEPERS } from "../agents-source";
 import { DIST_DIR, readDist, SITE_DIR, sitemapPaths } from "./pages";
 
@@ -206,6 +207,20 @@ describe("/agents/", () => {
 
   it("is in the sitemap", () => {
     expect(sitemapPaths()).toContain("/agents/");
+  });
+
+  it("lists all 9 individual keeper MCP rows synced with server-cards.ts", () => {
+    const expectedIds = SERVER_CARD_TARGETS.filter((id) => id !== "coloradostartups");
+    const rows = [...main.querySelectorAll("table[data-keeper-mcps] tbody tr")];
+    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(expectedIds.length);
+    for (let i = 0; i < expectedIds.length; i += 1) {
+      const id = expectedIds[i]!;
+      const row = rows[i]!;
+      expect(row.querySelector("code")?.textContent).toBe(`https://coloradostartups.org/mcp/${id}`);
+      expect(row.querySelector(`a[href="/connect/#${id}"]`)).not.toBeNull();
+      expect(row.querySelector(".keeper-disclosure")?.textContent).toContain("Hero Agent");
+    }
   });
 
   it("has its own Open Graph card, built", () => {

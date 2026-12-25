@@ -8,6 +8,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { SERVER_CARD_TARGETS } from "../../worker/mcp/server-cards";
 import { readDist, SITE_DIR } from "./pages";
 
 const page = new DOMParser().parseFromString(readDist("connect/index.html"), "text/html");
@@ -111,6 +112,20 @@ describe("/connect/", () => {
     expect(page.querySelector('button[data-copy="mcp-url"]')).not.toBeNull();
     expect(page.body.textContent).toContain("io.github.Colorado-Startups/coloradostartups");
     expect(page.body.textContent).toContain("in apps that support MCP Apps");
+  });
+
+  it("lists all 10 served MCP targets in the Keeper Armory and direct endpoints", () => {
+    const pickerIds = [...page.querySelectorAll<HTMLElement>("[data-keeper]")].map((el) => el.dataset.keeper);
+    expect(pickerIds).toEqual(SERVER_CARD_TARGETS);
+    expect(pickerIds).toHaveLength(10);
+
+    const directHrefs = [...page.querySelectorAll<HTMLAnchorElement>(".direct-endpoints a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    const expectedHrefs = SERVER_CARD_TARGETS.map((id) => (id === "coloradostartups" ? "/mcp" : `/mcp/${id}`));
+    expect(directHrefs).toEqual(expectedHrefs);
+    expect(directHrefs).toContain("/mcp/calendriel");
+    expect(directHrefs).toContain("/mcp/leaderbeard");
   });
 
   it("gives each one-command client its command, with exact config shapes", () => {

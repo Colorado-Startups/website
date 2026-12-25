@@ -12,7 +12,15 @@ import {
   replaceKeeperInConfig,
   replaceKeeperInPlugin,
 } from "../../../src/components/connect/connect-page";
-import { KEEPER_BY_ID } from "../../../src/components/connect/keepers-data";
+import { KEEPER_BY_ID, KEEPER_IDS } from "../../../src/components/connect/keepers-data";
+import { SERVER_CARD_TARGETS } from "../../../worker/mcp/server-cards";
+
+describe("keeper list parity", () => {
+  it("matches all 10 served MCP targets from server-cards.ts", () => {
+    expect(KEEPER_IDS).toEqual(SERVER_CARD_TARGETS);
+    expect(KEEPER_IDS).toHaveLength(10);
+  });
+});
 
 describe("connect-page command and config rewriting", () => {
   const perkus = KEEPER_BY_ID.perkus!;
@@ -122,6 +130,65 @@ describe("applyKeeperSelection", () => {
     expect(firstAskTitle).toBe(KEEPER_BY_ID.eventus!.asks[0]);
     expect(firstAskPrompt).toContain("https://coloradostartups.org/mcp/eventus");
     expect(firstAskPrompt).toContain(KEEPER_BY_ID.eventus!.asks[0]);
+  });
+
+  it("switches cleanly to leaderbeard with its endpoint, disclosure, avatar, and asks", () => {
+    document.body.innerHTML = `
+      <nav>
+        <a data-keeper="coloradostartups" aria-current="true">CS</a>
+        <a data-keeper="leaderbeard">Leaderbeard</a>
+      </nav>
+      <div data-keeper-panel>
+        <span data-keeper-avatar style='--keeper-avatar-url: url("/art/avatars/resourzeus-256.webp")'></span>
+        <p data-keeper-role>All Colorado Startups Tools</p>
+        <h2>Colorado Startups MCP</h2>
+        <p data-keeper-summary></p>
+        <p data-keeper-disclosure></p>
+        <a data-keeper-repo href="#">Repo</a>
+        <a data-keeper-board href="#">Board</a>
+      </div>
+      <code id="mcp-url">https://coloradostartups.org/mcp</code>
+      <code id="cmd-hermes">hermes mcp add coloradostartups --url https://coloradostartups.org/mcp</code>
+      <code id="cfg-hermes">mcp_servers:\n  coloradostartups:\n    url: https://coloradostartups.org/mcp</code>
+      <details data-plugin-row><code id="plugin-claude-code">claude plugin install colorado-startups@colorado-startups</code></details>
+      <ol data-asks>
+        ${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}
+      </ol>
+    `;
+
+    applyKeeperSelection(document, "calendriel");
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(false);
+    expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
+      "claude plugin install calendriel@colorado-startups",
+    );
+
+    applyKeeperSelection(document, "leaderbeard");
+    expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/leaderbeard");
+    expect(document.getElementById("cmd-hermes")?.textContent).toBe(
+      "hermes mcp add leaderbeard --url https://coloradostartups.org/mcp/leaderbeard",
+    );
+    expect(document.getElementById("cfg-hermes")?.textContent).toContain("  leaderbeard:");
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(true);
+    expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
+      "claude plugin install calendriel@colorado-startups",
+    );
+    expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Leaderbeard MCP");
+    expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
+      "Leaderbeard is a Hero Agent run by Colorado Startups.",
+    );
+    expect(document.querySelector<HTMLElement>("[data-keeper-avatar]")?.style.getPropertyValue("--keeper-avatar-url")).toBe(
+      'url("/art/avatars/leaderbeard-256.webp")',
+    );
+    expect(document.querySelector("[data-asks] h3")?.textContent).toBe(KEEPER_BY_ID.leaderbeard!.asks[0]);
+    expect(document.querySelector<HTMLTextAreaElement>("[data-asks] textarea")?.value).toContain(
+      "https://coloradostartups.org/mcp/leaderbeard",
+    );
+
+    applyKeeperSelection(document, "eventus");
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(false);
+    expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
+      "claude plugin install eventus@colorado-startups",
+    );
   });
 
   it("falls back safely to coloradostartups for prototype keys and unknown hashes", () => {
