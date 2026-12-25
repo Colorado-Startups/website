@@ -114,10 +114,12 @@ export async function initRatingFormAuth(
 
   const loadExistingRating = async (targetId: string): Promise<void> => {
     const seq = ++loadSeq;
+    resetFormState();
     if (!targetId || !targetType) {
-      resetFormState();
+      submitBtn.disabled = false;
       return;
     }
+    submitBtn.disabled = true;
     try {
       const url = `/api/fan-rate/mine?target_type=${encodeURIComponent(targetType)}&target_id=${encodeURIComponent(targetId)}`;
       const res = await fetchImpl(url, {
@@ -125,14 +127,25 @@ export async function initRatingFormAuth(
         headers: { Accept: "application/json" },
       });
       if (seq !== loadSeq) return;
+      if (res.status === 401) {
+        clearCookie();
+        guestGate.hidden = false;
+        unverifiedGate.hidden = true;
+        form.hidden = true;
+        return;
+      }
+      if (res.status === 403) {
+        guestGate.hidden = true;
+        unverifiedGate.hidden = false;
+        form.hidden = true;
+        return;
+      }
       if (!res.ok) {
-        resetFormState();
         return;
       }
       const data = (await res.json()) as MineRatingResponse;
       if (seq !== loadSeq) return;
       if (!data.rating) {
-        resetFormState();
         return;
       }
       clearRadioSelections(form);
@@ -151,6 +164,8 @@ export async function initRatingFormAuth(
       submitBtn.textContent = "Update rating";
     } catch {
       if (seq === loadSeq) resetFormState();
+    } finally {
+      if (seq === loadSeq && !form.hidden) submitBtn.disabled = false;
     }
   };
 
