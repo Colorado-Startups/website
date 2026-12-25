@@ -152,6 +152,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
              resend_contact_id = NULL,
              resend_synced = ?,
              resend_sync_status = ?,
+             resend_claim_token = NULL,
+             resend_claim_expires_at = NULL,
+             resend_slot_owner = NULL,
              last_login_at = ?,
              updated_at = ?
          WHERE id = ?`,
@@ -175,7 +178,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       if (removeOutcome === "ok") {
         if (keepSlotUntilRemoved) {
           await env.DB.prepare(
-            "UPDATE community_members SET resend_synced = 0, updated_at = ? WHERE id = ? AND LOWER(TRIM(email)) = ? AND resend_sync_status != 'synced'",
+            `UPDATE community_members
+             SET resend_synced = 0, updated_at = ?
+             WHERE id = ?
+               AND LOWER(TRIM(email)) = ?
+               AND resend_sync_status NOT IN ('synced', 'reserving')
+               AND resend_claim_token IS NULL`,
           )
             .bind(nowIso, consumed.memberId, targetEmail)
             .run();
