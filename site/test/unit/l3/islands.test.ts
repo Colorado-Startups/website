@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 // L3's two islands in jsdom: the directory filter and the suggest-form helper.
 // Pagefind is replaced by a fake, so these run without a build.
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { REGION_IDS } from "@cs/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { idsForTerm, initCanvasFilters } from "../../../src/components/canvas/canvas-filters";
+import { REGION_LABELS } from "../../../src/components/canvas/labels";
 import {
   countText,
   groupCountText,
@@ -495,5 +500,52 @@ describe("initSuggestForm", () => {
     initSuggestForm(form(), "?error=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E");
     expect(box().hidden).toBe(true);
     expect(box().innerHTML).toBe("");
+  });
+});
+
+function walkFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+function hasRuntimeImport(source: string, specifier: string): boolean {
+  const esc = specifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const mod = `${esc}(?:/[^"']*)?`;
+  const re = new RegExp(
+    `^\\s*(?:import|export)(?:\\s+(?!type\\b)([^{};\\n]+?)|\\s*(\\{[^}]*\\}))\\s*from\\s*["']${mod}["']`,
+    "gm",
+  );
+  for (const m of source.matchAll(re)) {
+    const clause = (m[1] ?? m[2] ?? "").trim();
+    const braces = /^\{([\s\S]*)\}$/.exec(clause);
+    if (!braces) return true;
+    const specifiers = braces[1].split(",").map((s) => s.trim()).filter(Boolean);
+    if (specifiers.some((s) => !s.startsWith("type "))) return true;
+  }
+  return new RegExp(`(?:^\\s*import\\s+|\\bimport\\s*\\(\\s*)["']${mod}["']`, "m").test(source);
+}
+
+describe("canvas client bundle stays free of @cs/shared runtime and zod", () => {
+  it("keeps REGION_LABELS keys equal to @cs/shared REGION_IDS", () => {
+    expect(Object.keys(REGION_LABELS).sort()).toEqual([...REGION_IDS].sort());
+  });
+
+  it("blocks non-type @cs/shared and zod imports in canvas and *.client.ts files", () => {
+    const srcRoot = path.resolve(import.meta.dirname, "../../../src");
+    const files = [
+      path.join(srcRoot, "components/canvas/canvas-filters.ts"),
+      path.join(srcRoot, "components/canvas/labels.ts"),
+      ...walkFiles(srcRoot).filter((f) => f.endsWith(".client.ts")),
+    ];
+    for (const file of files) {
+      const code = readFileSync(file, "utf8");
+      const rel = path.relative(srcRoot, file);
+      expect(hasRuntimeImport(code, "@cs/shared"), `${rel} imports @cs/shared at runtime`).toBe(false);
+      expect(hasRuntimeImport(code, "zod"), `${rel} imports zod at runtime`).toBe(false);
+    }
   });
 });
