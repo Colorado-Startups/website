@@ -513,7 +513,7 @@ export async function syncResendContactGuarded(
     if (outcome !== "ok") {
       // Status only: Resend error bodies can echo the email address.
       console.error(`resend contacts failed: HTTP ${res.status}`);
-      return await handleFailure(res.status >= 400 && res.status < 500);
+      return await handleFailure(outcome === "invalid" || outcome === "unavailable");
     }
     let contactId: string | null = null;
     try {
@@ -530,7 +530,7 @@ export async function syncResendContactGuarded(
     // delete never leaves the just-created contact subscribed.
     const latest = await db
       .prepare(
-        `SELECT m.email, m.resend_sync_status, m.resend_claim_token, mp.newsletter_opt_in
+        `SELECT m.email, m.resend_sync_status, mp.newsletter_opt_in
          FROM community_members m
          LEFT JOIN member_preferences mp ON mp.member_id = m.id
          WHERE m.id = ?`,
@@ -539,7 +539,6 @@ export async function syncResendContactGuarded(
       .first<{
         email: string;
         resend_sync_status: string;
-        resend_claim_token: string | null;
         newsletter_opt_in: number | null;
       }>();
     const latestSuppressed = !input.allowVerifiedReoptIn
@@ -561,7 +560,8 @@ export async function syncResendContactGuarded(
     const compensateUnsubscribe = async (): Promise<GuardedResendSyncStatus> => {
       const comp = await unsubscribeResendEmail(env, input.email);
       const nextStatus = comp === "ok" ? "suppressed" : "error";
-      await db
+      const claimGuard = heldClaimToken ?? "";
+      const update = await db
         .prepare(
           `UPDATE community_members
            SET resend_synced = 1,
@@ -570,10 +570,16 @@ export async function syncResendContactGuarded(
                resend_claim_expires_at = CASE WHEN resend_claim_token = ? THEN NULL ELSE resend_claim_expires_at END,
                resend_slot_owner = NULL,
                updated_at = ?
-           WHERE id = ? AND LOWER(TRIM(email)) = ?`,
+           WHERE id = ?
+             AND LOWER(TRIM(email)) = ?
+             AND (resend_claim_token IS NULL OR resend_claim_token = ?)
+             AND resend_sync_status != 'synced'`,
         )
-        .bind(nextStatus, heldClaimToken ?? "", heldClaimToken ?? "", nowIso, input.memberId, normalizedInput)
+        .bind(nextStatus, claimGuard, claimGuard, nowIso, input.memberId, normalizedInput, claimGuard)
         .run();
+      if ((update.meta.changes ?? 0) === 0) {
+        return "cap_deferred";
+      }
       return nextStatus;
     };
 

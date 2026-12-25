@@ -2618,7 +2618,152 @@ describe("unified community member backend", () => {
       resend_claim_expires_at: null,
     });
 
-    // 5. Internal lease/ownership columns are never exposed by /api/auth/me or /api/account/export.
+    // 5. Retryable HTTP 409 racing concurrent opt-out preserves the slot instead of releasing it.
+    await env.DB.prepare("DELETE FROM community_members WHERE id LIKE 'lease-filler-%'").run();
+    const conflictEmail = "race-409-527@example.org";
+    server.use(...resendHandlers().handlers);
+    await signupMember(conflictEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const conflictLogin = await handleLogin(
+      makeReq("/api/auth/login", "POST", { body: { email: conflictEmail, password: "ChangePassphrase123!" } }),
+      resendEnv,
+    );
+    const conflictCookie = extractCookiePair(conflictLogin, SESSION_COOKIE_NAME)!;
+    const conflictMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(conflictEmail)
+      .first<{ id: string }>();
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET email_verified_at = ?, resend_synced = 0, resend_sync_status = 'pending',
+           resend_claim_token = NULL, resend_claim_expires_at = NULL, resend_slot_owner = NULL
+       WHERE id = ?`,
+    )
+      .bind(new Date().toISOString(), conflictMember!.id)
+      .run();
+    let release409!: () => void;
+    let started409!: () => void;
+    const started409Promise = new Promise<void>((resolve) => { started409 = resolve; });
+    const release409Promise = new Promise<void>((resolve) => { release409 = resolve; });
+    const err409Spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      server.use(
+        http.post("https://api.resend.com/contacts", async () => {
+          started409();
+          await release409Promise;
+          return HttpResponse.json({ name: "conflict" }, { status: 409 });
+        }),
+        http.patch("https://api.resend.com/contacts/:target", () =>
+          HttpResponse.json({ name: "not_found" }, { status: 404 }),
+        ),
+      );
+      const sync409Promise = syncResendContactGuarded(env.DB, resendEnv, {
+        memberId: conflictMember!.id,
+        email: conflictEmail,
+        optedIn: true,
+      });
+      await started409Promise;
+      await handlePreferences(
+        makeReq("/api/account/preferences", "PATCH", { cookie: conflictCookie, body: { newsletter_opt_in: false } }),
+        resendEnv,
+      );
+      release409();
+      await sync409Promise;
+      const after409 = await env.DB.prepare(
+        "SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+      )
+        .bind(conflictMember!.id)
+        .first<{ resend_synced: number; resend_sync_status: string }>();
+      expect(after409).toEqual({ resend_synced: 1, resend_sync_status: "suppressed" });
+    } finally {
+      err409Spy.mockRestore();
+    }
+
+    // 6. Pre-migration NULL resend_claim_expires_at with stale updated_at is reclaimed.
+    const legacyStaleEmail = "legacy-stale-527@example.org";
+    server.use(...resendHandlers().handlers);
+    await signupMember(legacyStaleEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const legacyStaleId = (await env.DB.prepare("SELECT id FROM community_members WHERE email = ?").bind(legacyStaleEmail).first<{ id: string }>())!.id;
+    const staleUpdatedIso = new Date(now.getTime() - RESEND_CLAIM_LEASE_MS - 1000).toISOString();
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'reserving',
+           resend_claim_token = NULL, resend_claim_expires_at = NULL, resend_slot_owner = NULL, updated_at = ?
+       WHERE id = ?`,
+    )
+      .bind(now.toISOString(), staleUpdatedIso, legacyStaleId)
+      .run();
+    const legacyMock = resendHandlers();
+    server.use(...legacyMock.handlers);
+    const legacyCounts = await reconcilePendingResendPreferences(env.DB, resendEnv, now);
+    expect(legacyCounts).toEqual({ synced: 1, unsubscribed: 0, deferred: 0, failed: 0 });
+    expect(legacyMock.contacts.map((c) => c.body.email)).toEqual([legacyStaleEmail]);
+    const legacyAfter = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(legacyStaleId)
+      .first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(legacyAfter).toEqual({ resend_synced: 1, resend_sync_status: "synced" });
+
+    // 7. compensateUnsubscribe does not clobber a newer claim token acquired during unsubscribe.
+    const compRaceEmail = "comp-race-527@example.org";
+    server.use(...resendHandlers().handlers);
+    await signupMember(compRaceEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const compRaceId = (await env.DB.prepare("SELECT id FROM community_members WHERE email = ?").bind(compRaceEmail).first<{ id: string }>())!.id;
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET email_verified_at = ?, resend_synced = 0, resend_sync_status = 'pending',
+           resend_claim_token = NULL, resend_claim_expires_at = NULL, resend_slot_owner = NULL
+       WHERE id = ?`,
+    )
+      .bind(now.toISOString(), compRaceId)
+      .run();
+    let releaseCompPatch!: () => void;
+    let startedCompPatch!: () => void;
+    const startedCompPatchPromise = new Promise<void>((resolve) => { startedCompPatch = resolve; });
+    const releaseCompPatchPromise = new Promise<void>((resolve) => { releaseCompPatch = resolve; });
+    server.use(
+      http.post("https://api.resend.com/contacts", () =>
+        HttpResponse.json({ object: "contact", id: "cnt_comp_race" }, { status: 201 }),
+      ),
+      http.patch("https://api.resend.com/contacts/:target", async () => {
+        startedCompPatch();
+        await releaseCompPatchPromise;
+        return HttpResponse.json({ object: "contact", id: "cnt_comp_race" }, { status: 200 });
+      }),
+    );
+    // Simulate opt-out status before Attempt A's POST completes; Attempt B takes over tokenB during PATCH.
+    await env.DB.prepare(
+      "UPDATE member_preferences SET newsletter_opt_in = 0 WHERE member_id = ?",
+    )
+      .bind(compRaceId)
+      .run();
+    const compAttemptA = syncResendContactGuarded(env.DB, resendEnv, {
+      memberId: compRaceId,
+      email: compRaceEmail,
+      optedIn: true,
+    });
+    await startedCompPatchPromise;
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET resend_sync_status = 'reserving', resend_claim_token = 'tok-attempt-b',
+           resend_claim_expires_at = ?, resend_slot_owner = 'tok-attempt-b'
+       WHERE id = ?`,
+    )
+      .bind(futureIso, compRaceId)
+      .run();
+    releaseCompPatch();
+    expect(await compAttemptA).toBe("cap_deferred");
+    const afterCompRace = await env.DB.prepare(
+      "SELECT resend_sync_status, resend_claim_token, resend_slot_owner FROM community_members WHERE id = ?",
+    )
+      .bind(compRaceId)
+      .first<{ resend_sync_status: string; resend_claim_token: string | null; resend_slot_owner: string | null }>();
+    expect(afterCompRace).toEqual({
+      resend_sync_status: "reserving",
+      resend_claim_token: "tok-attempt-b",
+      resend_slot_owner: "tok-attempt-b",
+    });
+
+    // 8. Internal lease/ownership columns are never exposed by /api/auth/me or /api/account/export.
     const meRes = await handleMe(makeReq("/api/auth/me", "GET", { cookie: waitCookie! }), resendEnv);
     expect(meRes.status).toBe(200);
     const meText = await meRes.text();
