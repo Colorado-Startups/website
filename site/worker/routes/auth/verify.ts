@@ -178,7 +178,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       if (removeOutcome === "ok") {
         if (keepSlotUntilRemoved) {
           await env.DB.prepare(
-            "UPDATE community_members SET resend_synced = 0, updated_at = ? WHERE id = ? AND LOWER(TRIM(email)) = ? AND resend_sync_status != 'synced'",
+            `UPDATE community_members
+             SET resend_synced = 0, updated_at = ?
+             WHERE id = ?
+               AND LOWER(TRIM(email)) = ?
+               AND resend_sync_status NOT IN ('synced', 'reserving')
+               AND resend_claim_token IS NULL`,
           )
             .bind(nowIso, consumed.memberId, targetEmail)
             .run();

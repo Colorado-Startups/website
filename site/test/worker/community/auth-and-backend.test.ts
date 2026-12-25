@@ -2763,7 +2763,174 @@ describe("unified community member backend", () => {
       resend_slot_owner: "tok-attempt-b",
     });
 
-    // 8. Internal lease/ownership columns are never exposed by /api/auth/me or /api/account/export.
+    // 8. Inherited expired-lease retry failures (429 and 422) preserve the slot and mark 'error'.
+    for (const statusCode of [429, 422]) {
+      const inhEmail = `inherited-${statusCode}-527@example.org`;
+      server.use(...resendHandlers().handlers);
+      await signupMember(inhEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+      const inhId = (await env.DB.prepare("SELECT id FROM community_members WHERE email = ?").bind(inhEmail).first<{ id: string }>())!.id;
+      await env.DB.prepare(
+        `UPDATE community_members
+         SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'reserving',
+             resend_claim_token = 'tok-dead', resend_claim_expires_at = ?, resend_slot_owner = 'tok-dead'
+         WHERE id = ?`,
+      )
+        .bind(now.toISOString(), pastIso, inhId)
+        .run();
+      const inhErrSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        server.use(
+          http.post("https://api.resend.com/contacts", () =>
+            HttpResponse.json({ name: "retry_fail" }, { status: statusCode }),
+          ),
+        );
+        const inhCounts = await reconcilePendingResendPreferences(env.DB, resendEnv, now);
+        expect(inhCounts.failed).toBe(1);
+        const inhAfter = await env.DB.prepare(
+          "SELECT resend_synced, resend_sync_status, resend_claim_token, resend_claim_expires_at, resend_slot_owner FROM community_members WHERE id = ?",
+        )
+          .bind(inhId)
+          .first<{
+            resend_synced: number;
+            resend_sync_status: string;
+            resend_claim_token: string | null;
+            resend_claim_expires_at: string | null;
+            resend_slot_owner: string | null;
+          }>();
+        expect(inhAfter).toEqual({
+          resend_synced: 1,
+          resend_sync_status: "error",
+          resend_claim_token: null,
+          resend_claim_expires_at: null,
+          resend_slot_owner: null,
+        });
+      } finally {
+        inhErrSpy.mockRestore();
+      }
+      // Clear status so next loop iteration doesn't re-pick this row.
+      await env.DB.prepare("UPDATE community_members SET resend_sync_status = 'synced' WHERE id = ?").bind(inhId).run();
+    }
+
+    // 9. Re-opt-in claim miss after concurrent first-sync 422 rollback reserves a fresh slot.
+    const rollbackEmail = "reopt-rollback-527@example.org";
+    server.use(...resendHandlers().handlers);
+    await signupMember(rollbackEmail, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const rollbackId = (await env.DB.prepare("SELECT id FROM community_members WHERE email = ?").bind(rollbackEmail).first<{ id: string }>())!.id;
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'suppressed',
+           resend_claim_token = NULL, resend_claim_expires_at = NULL, resend_slot_owner = 'tok-old'
+       WHERE id = ?`,
+    )
+      .bind(now.toISOString(), rollbackId)
+      .run();
+    const realPrepare = env.DB.prepare.bind(env.DB);
+    let injectedRollback = false;
+    const racingDb = {
+      prepare(sql: string) {
+        const stmt = realPrepare(sql);
+        if (!injectedRollback && sql.includes("AND resend_sync_status = 'suppressed'")) {
+          const origBind = stmt.bind.bind(stmt);
+          return {
+            bind(...args: unknown[]) {
+              const bound = origBind(...args);
+              return {
+                async run() {
+                  injectedRollback = true;
+                  await realPrepare(
+                    "UPDATE community_members SET resend_synced = 0, resend_slot_owner = NULL WHERE id = ?",
+                  )
+                    .bind(rollbackId)
+                    .run();
+                  return bound.run();
+                },
+              };
+            },
+          } as unknown as D1PreparedStatement;
+        }
+        return stmt;
+      },
+    } as unknown as D1Database;
+    const rollbackMock = resendHandlers();
+    server.use(...rollbackMock.handlers);
+    const rollbackStatus = await syncResendContactGuarded(
+      racingDb,
+      resendEnv,
+      { memberId: rollbackId, email: rollbackEmail, optedIn: true, allowVerifiedReoptIn: true },
+      now,
+    );
+    expect(injectedRollback).toBe(true);
+    expect(rollbackStatus).toBe("synced");
+    expect(rollbackMock.contacts.map((c) => c.body.email)).toEqual([rollbackEmail]);
+    const rollbackAfter = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(rollbackId)
+      .first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(rollbackAfter).toEqual({ resend_synced: 1, resend_sync_status: "synced" });
+
+    // 10. Preference save during email-change old-contact deletion keeps the active claimed slot counted.
+    const delOld = "del-race-old-527@example.org";
+    const delNew = "del-race-new-527@example.org";
+    server.use(...resendHandlers().handlers);
+    const { cookie: delCookie } = await signupMember(delOld, "ChangePassphrase123!", { newsletter_opt_in: true });
+    const delId = (await env.DB.prepare("SELECT id FROM community_members WHERE email = ?").bind(delOld).first<{ id: string }>())!.id;
+    await env.DB.prepare(
+      `UPDATE community_members
+       SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced',
+           resend_claim_token = NULL, resend_claim_expires_at = NULL, resend_slot_owner = NULL
+       WHERE id = ?`,
+    )
+      .bind(now.toISOString(), delId)
+      .run();
+    const delLink = await requestEmailChange(delCookie!, delNew);
+    let startedDel!: () => void;
+    let releaseDel!: () => void;
+    let startedNewPost!: () => void;
+    let releaseNewPost!: () => void;
+    const startedDelP = new Promise<void>((r) => { startedDel = r; });
+    const releaseDelP = new Promise<void>((r) => { releaseDel = r; });
+    const startedNewPostP = new Promise<void>((r) => { startedNewPost = r; });
+    const releaseNewPostP = new Promise<void>((r) => { releaseNewPost = r; });
+    server.use(
+      http.delete("https://api.resend.com/contacts/:target", async () => {
+        startedDel();
+        await releaseDelP;
+        return HttpResponse.json({ object: "contact", deleted: true }, { status: 200 });
+      }),
+      http.post("https://api.resend.com/contacts", async () => {
+        startedNewPost();
+        await releaseNewPostP;
+        return HttpResponse.json({ object: "contact", id: "cnt_del_new" }, { status: 201 });
+      }),
+    );
+    const verifyPromise = handleVerify(makeReq("/api/auth/verify", "POST", { body: delLink }), resendEnv);
+    await startedDelP;
+    const prefPromise = handlePreferences(
+      makeReq("/api/account/preferences", "PATCH", { cookie: delCookie!, body: { newsletter_opt_in: true } }),
+      resendEnv,
+    );
+    await startedNewPostP;
+    releaseDel();
+    const delVerifyRes = await verifyPromise;
+    expect(delVerifyRes.status).toBe(200);
+    const midDelRow = await env.DB.prepare(
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(delId)
+      .first<{ resend_synced: number; resend_sync_status: string }>();
+    expect(midDelRow).toEqual({ resend_synced: 1, resend_sync_status: "reserving" });
+    releaseNewPost();
+    const delPrefRes = await prefPromise;
+    expect(delPrefRes.status).toBe(200);
+    const finalDelRow = await env.DB.prepare(
+      "SELECT email, resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(delId)
+      .first<{ email: string; resend_synced: number; resend_sync_status: string }>();
+    expect(finalDelRow).toEqual({ email: delNew, resend_synced: 1, resend_sync_status: "synced" });
+
+    // 11. Internal lease/ownership columns are never exposed by /api/auth/me or /api/account/export.
     const meRes = await handleMe(makeReq("/api/auth/me", "GET", { cookie: waitCookie! }), resendEnv);
     expect(meRes.status).toBe(200);
     const meText = await meRes.text();

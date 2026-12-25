@@ -272,30 +272,69 @@ export async function syncResendContactGuarded(
   let heldClaimToken: string | null = null;
   let ownsNewSlot = false;
 
-  if (!hasSlot) {
-    const reserve = await db
-      .prepare(
-        `UPDATE community_members
-         SET resend_synced = 1,
-             resend_sync_status = 'reserving',
-             resend_claim_token = ?,
-             resend_claim_expires_at = ?,
-             resend_slot_owner = ?,
-             updated_at = ?
-         WHERE id = ?
-           AND resend_synced = 0
-           AND LOWER(TRIM(email)) = ?
-           AND (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) < ?`,
-      )
-      .bind(claimToken, leaseExpiresIso, claimToken, nowIso, input.memberId, normalizedInput, RESEND_FREE_CONTACT_CAP)
-      .run();
+  const tryReserveFreshSlot = async (requireOptIn: boolean): Promise<GuardedResendSyncStatus | "reserved"> => {
+    const reserve = requireOptIn
+      ? await db
+          .prepare(
+            `UPDATE community_members
+             SET resend_synced = 1,
+                 resend_sync_status = 'reserving',
+                 resend_claim_token = ?,
+                 resend_claim_expires_at = ?,
+                 resend_slot_owner = ?,
+                 updated_at = ?
+             WHERE id = ?
+               AND resend_synced = 0
+               AND LOWER(TRIM(email)) = ?
+               AND (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) < ?
+               AND EXISTS (
+                 SELECT 1 FROM member_preferences
+                 WHERE member_id = ? AND newsletter_opt_in = 1
+               )`,
+          )
+          .bind(
+            claimToken,
+            leaseExpiresIso,
+            claimToken,
+            nowIso,
+            input.memberId,
+            normalizedInput,
+            RESEND_FREE_CONTACT_CAP,
+            input.memberId,
+          )
+          .run()
+      : await db
+          .prepare(
+            `UPDATE community_members
+             SET resend_synced = 1,
+                 resend_sync_status = 'reserving',
+                 resend_claim_token = ?,
+                 resend_claim_expires_at = ?,
+                 resend_slot_owner = ?,
+                 updated_at = ?
+             WHERE id = ?
+               AND resend_synced = 0
+               AND LOWER(TRIM(email)) = ?
+               AND (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) < ?`,
+          )
+          .bind(claimToken, leaseExpiresIso, claimToken, nowIso, input.memberId, normalizedInput, RESEND_FREE_CONTACT_CAP)
+          .run();
 
     if ((reserve.meta.changes ?? 0) === 0) {
       const recheck = await db
-        .prepare("SELECT email, resend_synced, resend_sync_status FROM community_members WHERE id = ?")
+        .prepare(
+          `SELECT m.email, m.resend_synced, m.resend_sync_status, mp.newsletter_opt_in
+           FROM community_members m
+           LEFT JOIN member_preferences mp ON mp.member_id = m.id
+           WHERE m.id = ?`,
+        )
         .bind(input.memberId)
-        .first<{ email: string; resend_synced: number; resend_sync_status: string }>();
-      if (!recheck || normalizeContactEmail(recheck.email) !== normalizedInput) {
+        .first<{ email: string; resend_synced: number; resend_sync_status: string; newsletter_opt_in: number | null }>();
+      if (
+        !recheck ||
+        normalizeContactEmail(recheck.email) !== normalizedInput ||
+        (requireOptIn && recheck.newsletter_opt_in !== 1)
+      ) {
         return "suppressed";
       }
       if (recheck.resend_synced === 1) {
@@ -317,6 +356,36 @@ export async function syncResendContactGuarded(
     }
     heldClaimToken = claimToken;
     ownsNewSlot = true;
+    return "reserved";
+  };
+
+  const handleClaimMiss = async (requireOptIn: boolean): Promise<GuardedResendSyncStatus | "reserved"> => {
+    const after = await db
+      .prepare(
+        `SELECT m.email, m.resend_synced, m.resend_sync_status, mp.newsletter_opt_in
+         FROM community_members m
+         LEFT JOIN member_preferences mp ON mp.member_id = m.id
+         WHERE m.id = ?`,
+      )
+      .bind(input.memberId)
+      .first<{ email: string; resend_synced: number; resend_sync_status: string; newsletter_opt_in: number | null }>();
+    if (!after || normalizeContactEmail(after.email) !== normalizedInput) {
+      return "suppressed";
+    }
+    if (after.resend_sync_status === "synced") return "synced";
+    if (after.resend_sync_status === "reserving") return "cap_deferred";
+    if (
+      after.resend_synced === 0 &&
+      (requireOptIn ? after.newsletter_opt_in === 1 : after.newsletter_opt_in !== 0)
+    ) {
+      return await tryReserveFreshSlot(requireOptIn);
+    }
+    return "suppressed";
+  };
+
+  if (!hasSlot) {
+    const reserved = await tryReserveFreshSlot(false);
+    if (reserved !== "reserved") return reserved;
   } else if (previousStatus === "reserving") {
     const reclaim = await db
       .prepare(
@@ -324,7 +393,7 @@ export async function syncResendContactGuarded(
          SET resend_sync_status = 'reserving',
              resend_claim_token = ?,
              resend_claim_expires_at = ?,
-             resend_slot_owner = CASE WHEN resend_slot_owner IS NOT NULL THEN ? ELSE NULL END,
+             resend_slot_owner = NULL,
              updated_at = ?
          WHERE id = ?
            AND resend_synced = 1
@@ -342,7 +411,6 @@ export async function syncResendContactGuarded(
       .bind(
         claimToken,
         leaseExpiresIso,
-        claimToken,
         nowIso,
         input.memberId,
         nowIso,
@@ -352,16 +420,12 @@ export async function syncResendContactGuarded(
       )
       .run();
     if ((reclaim.meta.changes ?? 0) === 0) {
-      const after = await db
-        .prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
-        .bind(input.memberId)
-        .first<{ resend_sync_status: string }>();
-      if (after?.resend_sync_status === "synced") return "synced";
-      if (after?.resend_sync_status === "reserving") return "cap_deferred";
-      return "suppressed";
+      const recovered = await handleClaimMiss(false);
+      if (recovered !== "reserved") return recovered;
+    } else {
+      heldClaimToken = claimToken;
+      ownsNewSlot = false;
     }
-    heldClaimToken = claimToken;
-    ownsNewSlot = current.resend_slot_owner !== null;
   } else if (input.allowVerifiedReoptIn && previousStatus === "suppressed") {
     const claim = await db
       .prepare(
@@ -369,7 +433,7 @@ export async function syncResendContactGuarded(
          SET resend_sync_status = 'reserving',
              resend_claim_token = ?,
              resend_claim_expires_at = ?,
-             resend_slot_owner = CASE WHEN resend_slot_owner IS NOT NULL THEN ? ELSE NULL END,
+             resend_slot_owner = NULL,
              updated_at = ?
          WHERE id = ?
            AND resend_synced = 1
@@ -380,19 +444,15 @@ export async function syncResendContactGuarded(
              WHERE member_id = ? AND newsletter_opt_in = 1
            )`,
       )
-      .bind(claimToken, leaseExpiresIso, claimToken, nowIso, input.memberId, normalizedInput, input.memberId)
+      .bind(claimToken, leaseExpiresIso, nowIso, input.memberId, normalizedInput, input.memberId)
       .run();
     if ((claim.meta.changes ?? 0) === 0) {
-      const after = await db
-        .prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
-        .bind(input.memberId)
-        .first<{ resend_sync_status: string }>();
-      if (after?.resend_sync_status === "synced") return "synced";
-      if (after?.resend_sync_status === "reserving") return "cap_deferred";
-      return "suppressed";
+      const recovered = await handleClaimMiss(true);
+      if (recovered !== "reserved") return recovered;
+    } else {
+      heldClaimToken = claimToken;
+      ownsNewSlot = false;
     }
-    heldClaimToken = claimToken;
-    ownsNewSlot = current.resend_slot_owner !== null;
   } else if (previousStatus === "error" || previousStatus === "failed" || previousStatus === "pending") {
     const claim = await db
       .prepare(
@@ -400,7 +460,7 @@ export async function syncResendContactGuarded(
          SET resend_sync_status = 'reserving',
              resend_claim_token = ?,
              resend_claim_expires_at = ?,
-             resend_slot_owner = CASE WHEN resend_slot_owner IS NOT NULL THEN ? ELSE NULL END,
+             resend_slot_owner = NULL,
              updated_at = ?
          WHERE id = ?
            AND resend_synced = 1
@@ -411,19 +471,15 @@ export async function syncResendContactGuarded(
              WHERE member_id = ? AND newsletter_opt_in = 0
            )`,
       )
-      .bind(claimToken, leaseExpiresIso, claimToken, nowIso, input.memberId, previousStatus, normalizedInput, input.memberId)
+      .bind(claimToken, leaseExpiresIso, nowIso, input.memberId, previousStatus, normalizedInput, input.memberId)
       .run();
     if ((claim.meta.changes ?? 0) === 0) {
-      const after = await db
-        .prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
-        .bind(input.memberId)
-        .first<{ resend_sync_status: string }>();
-      if (after?.resend_sync_status === "synced") return "synced";
-      if (after?.resend_sync_status === "reserving") return "cap_deferred";
-      return "suppressed";
+      const recovered = await handleClaimMiss(false);
+      if (recovered !== "reserved") return recovered;
+    } else {
+      heldClaimToken = claimToken;
+      ownsNewSlot = false;
     }
-    heldClaimToken = claimToken;
-    ownsNewSlot = current.resend_slot_owner !== null;
   }
 
   const body: Record<string, string | boolean | { id: string }[]> = {
