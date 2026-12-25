@@ -23,6 +23,7 @@ import {
   OAUTH_PENDING_COOKIE,
   OAUTH_STATE_COOKIE,
 } from "../../../worker/routes/auth/oauth";
+import { resendHandlers } from "../l6/resend-handlers";
 import { server } from "../server";
 
 const ORIGIN = "https://coloradostartups.org";
@@ -980,5 +981,36 @@ describe("OAuth 2.0 / OIDC routes", () => {
     expect(xCb.headers.get("Location")).toBe(
       "/login/?mode=oauth-complete&provider=x&tab=claims&claim=economic-development&target=boulder-economic-council",
     );
+
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const xPendingCookie = extractCookiePair(xCb, OAUTH_PENDING_COOKIE) ?? "";
+    expect(xPendingCookie).toBeTruthy();
+    const completeRes = await runWithCtx((ctx) =>
+      handleComplete(
+        new Request(`${ORIGIN}/api/auth/oauth/complete`, {
+          method: "POST",
+          headers: {
+            "CF-Connecting-IP": nextIp(),
+            Origin: ORIGIN,
+            "Content-Type": "application/json",
+            Cookie: xPendingCookie,
+          },
+          body: JSON.stringify({
+            email: "x-claim-verify@example.org",
+            display_name: "X Claim",
+            consent_terms: true,
+            consent_privacy: true,
+          }),
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(completeRes.status).toBe(201);
+    expect(resend.emails).toHaveLength(1);
+    const verifyEmailText = String(resend.emails[0]?.body.text ?? "");
+    expect(verifyEmailText).toMatch(/verify=[A-Za-z0-9_-]+/);
+    expect(verifyEmailText).toContain("&claim=economic-development&target=boulder-economic-council#claims");
   });
 });

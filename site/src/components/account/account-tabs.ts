@@ -48,23 +48,54 @@ export function sanitizeClaimTarget(raw: string | null | undefined): string | nu
   return CLAIM_TARGET_RE.test(cleaned) ? cleaned : null;
 }
 
+export interface SanitizedAccountDestination {
+  tab: AccountTabId | null;
+  claim: ClaimDirectoryId | null;
+  target: string | null;
+}
+
+export function sanitizeAccountDestination(input: {
+  tab?: string | null;
+  claim?: string | null;
+  target?: string | null;
+}): SanitizedAccountDestination {
+  const claim = sanitizeClaimDirectory(input.claim);
+  const target = claim && claim !== "startuper" ? sanitizeClaimTarget(input.target) : null;
+  const tab = sanitizeAccountTab(input.tab) ?? (claim ? "claims" : null);
+  return { tab, claim, target };
+}
+
+export function buildAccountUrl(
+  dest: SanitizedAccountDestination,
+  extraParams: Record<string, string | null | undefined> = {},
+  origin = "",
+): string {
+  const next = new URLSearchParams();
+  for (const [k, v] of Object.entries(extraParams)) {
+    if (v) next.set(k, v);
+  }
+  if (dest.claim) {
+    next.set("claim", dest.claim);
+    if (dest.target) next.set("target", dest.target);
+  }
+  const qs = next.toString();
+  const hash = dest.tab ? `#${dest.tab}` : "";
+  return `${origin}/account/${qs ? `?${qs}` : ""}${hash}`;
+}
+
 export function accountDestinationForTab(raw: string | null | undefined): string {
   const tab = sanitizeAccountTab(raw);
   return tab ? `/account/#${tab}` : "/account/";
 }
 
 export function accountDestinationFromParams(params: URLSearchParams): string {
-  const claim = sanitizeClaimDirectory(params.get("claim"));
-  const target = claim && claim !== "startuper" ? sanitizeClaimTarget(params.get("target")) : null;
-  const tab = sanitizeAccountTab(params.get("tab")) ?? (claim ? "claims" : null);
-  const next = new URLSearchParams();
-  if (claim) {
-    next.set("claim", claim);
-    if (target) next.set("target", target);
-  }
-  const qs = next.toString();
-  const hash = tab ? `#${tab}` : "";
-  return `/account/${qs ? `?${qs}` : ""}${hash}`;
+  return buildAccountUrl(
+    sanitizeAccountDestination({
+      tab: params.get("tab"),
+      claim: params.get("claim"),
+      target: params.get("target"),
+    }),
+  );
 }
 
 export function loginHrefFromAccountLocation(

@@ -210,6 +210,20 @@ describe("unified community member backend", () => {
     expect(resend.emails).toHaveLength(1);
     expect(resend.emails[0]?.body.to).toEqual(["founder@example.org"]);
 
+    // Signup with claim destination embeds sanitized claim/target/#claims in verification email.
+    const claimSignupRes = await signupMember("claim-signup@example.org", "StrongPassword123!", {
+      tab: "claims",
+      claim: "economic-development",
+      target: "boulder-economic-council",
+    });
+    expect(claimSignupRes.res.status).toBe(201);
+    const claimVerifyEmail = resend.emails.find((e) =>
+      Array.isArray(e.body.to) && e.body.to.includes("claim-signup@example.org"),
+    );
+    expect(String(claimVerifyEmail?.body.text ?? "")).toContain(
+      "&claim=economic-development&target=boulder-economic-council#claims",
+    );
+
     const meRes = await handleMe(makeReq("/api/auth/me", "GET", { cookie: cookie! }), env);
     expect(meRes.status).toBe(200);
     const meData = (await meRes.json()) as { member: Record<string, unknown> };

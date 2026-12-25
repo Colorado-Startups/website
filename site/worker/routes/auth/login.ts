@@ -6,9 +6,8 @@
 import * as z from "zod";
 
 import {
-  sanitizeAccountTab,
-  sanitizeClaimDirectory,
-  sanitizeClaimTarget,
+  buildAccountUrl,
+  sanitizeAccountDestination,
 } from "../../../src/components/account/account-tabs";
 import {
   buildSessionCookieHeaders,
@@ -79,15 +78,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     if (member && env.RESEND_API_KEY) {
       try {
         const token = await createAuthToken(env.DB, member.id, "magic_login");
-        const claim = sanitizeClaimDirectory(parsed.data.claim);
-        const target = claim && claim !== "startuper" ? sanitizeClaimTarget(parsed.data.target) : null;
-        const tab = sanitizeAccountTab(parsed.data.tab) ?? (claim ? "claims" : null);
-        const loginParams = new URLSearchParams({ magic: token.token });
-        if (claim) {
-          loginParams.set("claim", claim);
-          if (target) loginParams.set("target", target);
-        }
-        const loginUrl = `${SITE_ORIGIN}/account/?${loginParams.toString()}${tab ? `#${tab}` : ""}`;
+        const loginUrl = buildAccountUrl(sanitizeAccountDestination(parsed.data), { magic: token.token }, SITE_ORIGIN);
         const msg = buildMagicLoginEmail(loginUrl, member.display_name ?? undefined);
         ctx.waitUntil(
           sendResendEmail(env.RESEND_API_KEY, {

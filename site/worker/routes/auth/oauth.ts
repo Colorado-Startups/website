@@ -17,9 +17,8 @@
 import * as z from "zod";
 
 import {
-  sanitizeAccountTab,
-  sanitizeClaimDirectory,
-  sanitizeClaimTarget,
+  buildAccountUrl,
+  sanitizeAccountDestination,
   type AccountTabId,
   type ClaimDirectoryId,
 } from "../../../src/components/account/account-tabs";
@@ -88,20 +87,7 @@ function buildOAuthAccountRedirect(
   statePayload: OAuthStatePayload,
   extra: Record<string, string | null | undefined> = {},
 ): string {
-  const claim = sanitizeClaimDirectory(statePayload.claim);
-  const target = claim && claim !== "startuper" ? sanitizeClaimTarget(statePayload.target) : null;
-  const tab = sanitizeAccountTab(statePayload.tab) ?? (claim ? "claims" : null);
-  const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(extra)) {
-    if (v) params.set(k, v);
-  }
-  if (claim) {
-    params.set("claim", claim);
-    if (target) params.set("target", target);
-  }
-  const qs = params.toString();
-  const hash = tab ? `#${tab}` : "";
-  return `/account/${qs ? `?${qs}` : ""}${hash}`;
+  return buildAccountUrl(sanitizeAccountDestination(statePayload), extra);
 }
 
 interface OAuthPendingPayload {
@@ -112,6 +98,9 @@ interface OAuthPendingPayload {
   displayName: string | null;
   email: string | null;
   aiClient: string | null;
+  tab?: AccountTabId | null;
+  claim?: ClaimDirectoryId | null;
+  target?: string | null;
   exp: number;
 }
 
@@ -176,9 +165,12 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
   const intent = parseIntent(url.searchParams.get("intent"));
   const rawClient = url.searchParams.get("client")?.trim() ?? "";
   const aiClient = rawClient && isValidAiClientId(rawClient) ? rawClient : null;
-  const claim = sanitizeClaimDirectory(url.searchParams.get("claim"));
-  const target = claim && claim !== "startuper" ? sanitizeClaimTarget(url.searchParams.get("target")) : null;
-  const tab = sanitizeAccountTab(url.searchParams.get("tab")) ?? (claim ? "claims" : null);
+  const dest = sanitizeAccountDestination({
+    tab: url.searchParams.get("tab"),
+    claim: url.searchParams.get("claim"),
+    target: url.searchParams.get("target"),
+  });
+  const { tab, claim, target } = dest;
 
   let linkMemberId: string | null = null;
   if (intent === "link") {
@@ -517,6 +509,7 @@ export async function handleCallback(
 
   // 4. Provider omitted email or returned an unverified email: require explicit
   // email + consent completion on /login/?mode=oauth-complete.
+  const completeDest = sanitizeAccountDestination(statePayload);
   const pendingPayload: OAuthPendingPayload = {
     v: 1,
     provider,
@@ -525,18 +518,17 @@ export async function handleCallback(
     displayName: profile.displayName,
     email: profile.email,
     aiClient,
+    tab: completeDest.tab,
+    claim: completeDest.claim,
+    target: completeDest.target,
     exp: nowSec + OAUTH_PENDING_TTL_SECONDS,
   };
   const signedPending = await signPayload(signingSecret, pendingPayload);
   const completeParams = new URLSearchParams({ mode: "oauth-complete", provider });
-  const completeClaim = sanitizeClaimDirectory(statePayload.claim);
-  const completeTarget =
-    completeClaim && completeClaim !== "startuper" ? sanitizeClaimTarget(statePayload.target) : null;
-  const completeTab = sanitizeAccountTab(statePayload.tab) ?? (completeClaim ? "claims" : null);
-  if (completeTab) completeParams.set("tab", completeTab);
-  if (completeClaim) {
-    completeParams.set("claim", completeClaim);
-    if (completeTarget) completeParams.set("target", completeTarget);
+  if (completeDest.tab) completeParams.set("tab", completeDest.tab);
+  if (completeDest.claim) {
+    completeParams.set("claim", completeDest.claim);
+    if (completeDest.target) completeParams.set("target", completeDest.target);
   }
   return redirectWithCookies(`/login/?${completeParams.toString()}`, 303, [
     clearState,
@@ -655,7 +647,7 @@ export async function handleComplete(request: Request, env: Env, ctx: ExecutionC
   if (env.RESEND_API_KEY) {
     try {
       const verify = await createAuthToken(env.DB, memberId, "verify_email", undefined, now);
-      const verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
+      const verifyUrl = buildAccountUrl(sanitizeAccountDestination(pending), { verify: verify.token }, SITE_ORIGIN);
       const msg = buildVerifyEmail(verifyUrl, displayName ?? undefined);
       ctx.waitUntil(
         sendResendEmail(env.RESEND_API_KEY, {

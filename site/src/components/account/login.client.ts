@@ -6,10 +6,8 @@ import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalo
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import {
-  accountDestinationFromParams,
-  sanitizeAccountTab,
-  sanitizeClaimDirectory,
-  sanitizeClaimTarget,
+  buildAccountUrl,
+  sanitizeAccountDestination,
 } from "./account-tabs";
 
 type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete";
@@ -134,12 +132,13 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   const bannerNode = root.querySelector("[data-login-banner]");
   const banner = bannerNode instanceof HTMLElement ? bannerNode : null;
   const params = new URLSearchParams(window.location.search);
-  const claimParam = sanitizeClaimDirectory(params.get("claim"));
-  const targetParam =
-    claimParam && claimParam !== "startuper" ? sanitizeClaimTarget(params.get("target")) : null;
-  const tabParam = sanitizeAccountTab(params.get("tab")) ?? (claimParam ? "claims" : null);
-  const destinationParams = { tab: tabParam, claim: claimParam, target: targetParam };
-  const accountDestination = accountDestinationFromParams(params);
+  const destinationParams = sanitizeAccountDestination({
+    tab: params.get("tab"),
+    claim: params.get("claim"),
+    target: params.get("target"),
+  });
+  const { tab: tabParam, claim: claimParam, target: targetParam } = destinationParams;
+  const accountDestination = buildAccountUrl(destinationParams);
 
   const oauthError = params.get("oauth_error");
   const oauthProvider = params.get("provider");
@@ -486,6 +485,9 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           newsletter_opt_in: fd.has("newsletter_opt_in"),
           consent_terms: fd.has("consent_terms"),
           consent_privacy: fd.has("consent_privacy"),
+          ...(tabParam ? { tab: tabParam } : {}),
+          ...(claimParam ? { claim: claimParam } : {}),
+          ...(targetParam ? { target: targetParam } : {}),
         },
         statusEl instanceof HTMLElement ? statusEl : null,
         async () => {
