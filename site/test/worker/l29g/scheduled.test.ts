@@ -246,6 +246,25 @@ const JOBS: Job[] = [
     done: async () => (await count("SELECT COUNT(*) AS n FROM member_sessions WHERE token_hash = 'old-session'")) === 0,
     kept: async () => (await count("SELECT COUNT(*) AS n FROM member_sessions WHERE token_hash = 'recent-session'")) === 1,
   },
+  {
+    name: "member_webauthn_challenges purge",
+    table: "member_webauthn_challenges",
+    log: /^member_webauthn_challenges purge: \d+ deleted$/,
+    seed: () =>
+      env.DB.prepare(
+        `INSERT INTO member_webauthn_challenges
+           (challenge_hash, member_id, ceremony, rp_id, expected_origin, require_post_quantum, expires_at, created_at)
+         VALUES
+           ('old-challenge', NULL, 'authentication', 'coloradostartups.org', 'https://coloradostartups.org', 0, ?1, ?1),
+           ('recent-challenge', NULL, 'authentication', 'coloradostartups.org', 'https://coloradostartups.org', 0, ?3, ?2)`,
+      )
+        .bind(OLD, RECENT, new Date(Date.now() + HOUR).toISOString())
+        .run(),
+    done: async () =>
+      (await count("SELECT COUNT(*) AS n FROM member_webauthn_challenges WHERE challenge_hash = 'old-challenge'")) === 0,
+    kept: async () =>
+      (await count("SELECT COUNT(*) AS n FROM member_webauthn_challenges WHERE challenge_hash = 'recent-challenge'")) === 1,
+  },
 ];
 
 /** env.DB, except that any statement naming `table` throws, the way a D1 outage would. */
@@ -286,6 +305,7 @@ describe("the weekly scheduled() handler", () => {
       "spotlight_requests",
       "delivery_checkouts",
       "member_sessions",
+      "member_webauthn_challenges",
       "community_members",
     ]) {
       await env.DB.prepare(`DELETE FROM ${table}`).run();
@@ -297,7 +317,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all fourteen jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all fifteen jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);
