@@ -51,6 +51,27 @@ describe("POST /api/subscribe with Resend Contacts single opt-in", () => {
     expect(resend.contacts[0]?.body).not.toHaveProperty("last_name");
   });
 
+  it("returns neutral thanks for an in-flight reserving slot below cap without calling Resend (#547)", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+    const email = "reserving-sub@example.org";
+    const hash = await sha256Hex(normalizeEmail(email));
+    const now = new Date();
+    const expires = new Date(now.getTime() + 60_000).toISOString();
+    await env.DB.prepare(
+      "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, created_at, updated_at) VALUES (?, 'reserving', 'tok-1', ?, ?, ?)",
+    )
+      .bind(hash, expires, now.toISOString(), now.toISOString())
+      .run();
+    try {
+      const res = await handle(post(valid({ email })), configured());
+      expect(location(res)).toBe(`${ORIGIN}/newsletter/thanks/`);
+      expect(resend.contacts).toEqual([]);
+    } finally {
+      await env.DB.prepare("DELETE FROM resend_contact_slots WHERE email_sha256 = ?").bind(hash).run();
+    }
+  });
+
   it("returns neutral thanks for a suppressed email without calling Resend or reserving a slot (#543)", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);

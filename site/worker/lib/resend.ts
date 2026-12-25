@@ -747,7 +747,7 @@ export interface GuardedLegacyResendContactInput {
 }
 
 export interface LegacyResendContactResult {
-  status: "synced" | "suppressed" | "cap_deferred" | "skipped" | "failed";
+  status: "synced" | "suppressed" | "in_progress" | "cap_deferred" | "skipped" | "failed";
   outcome: ResendOutcome | null;
 }
 
@@ -864,7 +864,7 @@ export async function syncLegacyResendContactGuarded(
         return { status: "suppressed", outcome: null };
       }
       if (member.resend_sync_status === "reserving") {
-        return { status: "cap_deferred", outcome: null };
+        return { status: "in_progress", outcome: null };
       }
       return await refreshSyncedMember();
     }
@@ -901,7 +901,7 @@ export async function syncLegacyResendContactGuarded(
     .first<{ status: string }>();
   if (existingSlot) {
     if (existingSlot.status === "reserving") {
-      return { status: "cap_deferred", outcome: null };
+      return { status: "in_progress", outcome: null };
     }
     return await refreshExistingSlot();
   }
@@ -949,7 +949,7 @@ export async function syncLegacyResendContactGuarded(
       .first<{ status: string }>();
     if (recheckSlot) {
       if (recheckSlot.status === "reserving") {
-        return { status: "cap_deferred", outcome: null };
+        return { status: "in_progress", outcome: null };
       }
       return await refreshExistingSlot();
     }
@@ -970,7 +970,7 @@ export async function syncLegacyResendContactGuarded(
         return { status: "suppressed", outcome: null };
       }
       if (recheckMember.resend_sync_status === "reserving") {
-        return { status: "cap_deferred", outcome: null };
+        return { status: "in_progress", outcome: null };
       }
       return await refreshSyncedMember();
     }

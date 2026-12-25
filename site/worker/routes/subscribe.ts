@@ -67,7 +67,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     console.error("subscribe: guard failed:", errText(err));
     return redirect(url, returnTo, "delivery");
   }
-  if (result.status === "synced" || result.status === "suppressed") {
+  if (result.status === "synced" || result.status === "suppressed" || result.status === "in_progress") {
     return redirect(url, THANKS);
   }
   if (result.status === "cap_deferred" || result.status === "skipped") {
