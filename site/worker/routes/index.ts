@@ -17,6 +17,7 @@ import * as authLogin from "./auth/login"; // unified community password & magic
 import * as authLogout from "./auth/logout"; // unified community logout
 import * as authMe from "./auth/me"; // unified community current session
 import * as authOauth from "./auth/oauth"; // unified community OAuth 2.0 / OIDC sign-in
+import * as authPasskey from "./auth/passkey"; // WebAuthn L3 post-quantum passkeys (WEB-1A)
 import * as authReset from "./auth/reset"; // unified community password reset
 import * as authSignup from "./auth/signup"; // unified community signup
 import * as authVerify from "./auth/verify"; // unified community verify & magic claim
@@ -94,6 +95,13 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/auth/reset": { methods: ["POST"], handle: authReset.handle },
   "/api/auth/oauth/providers": { methods: ["GET"], handle: authOauth.handleProviders },
   "/api/auth/oauth/complete": { methods: ["POST"], handle: authOauth.handleComplete },
+  "/api/auth/passkey/register/options": { methods: ["POST"], handle: authPasskey.handleRegisterOptions },
+  "/api/auth/passkey/register/verify": { methods: ["POST"], handle: authPasskey.handleRegisterVerify },
+  "/api/auth/passkey/authenticate/options": { methods: ["POST"], handle: authPasskey.handleAuthenticateOptions },
+  "/api/auth/passkey/authenticate/verify": { methods: ["POST"], handle: authPasskey.handleAuthenticateVerify },
+  "/api/auth/passkey/list": { methods: ["GET"], handle: authPasskey.handleList },
+  "/api/auth/passkey/rename": { methods: ["PATCH"], handle: authPasskey.handleRename },
+  "/api/auth/passkey/delete": { methods: ["POST"], handle: authPasskey.handleDelete },
   "/api/community/join": { methods: ["POST"], handle: communityJoin.handle },
   "/api/account/profile": { methods: ["GET", "PATCH"], handle: accountProfile.handle },
   "/api/account/settings": { methods: ["GET", "PATCH"], handle: accountSettings.handle },

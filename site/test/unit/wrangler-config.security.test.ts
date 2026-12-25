@@ -15,6 +15,10 @@ describe("wrangler.jsonc", () => {
     expect(cfg.minify).toBe(true);
   });
 
+  it("enables webcrypto_modern_algorithms for native ML-KEM-768 and ML-DSA-65", () => {
+    expect(cfg.compatibility_flags).toContain("webcrypto_modern_algorithms");
+  });
+
   it("keeps production off workers.dev and preview URLs", () => {
     expect(cfg.workers_dev).toBe(false);
     expect(cfg.preview_urls).toBe(false);
@@ -61,6 +65,9 @@ describe("wrangler.jsonc", () => {
       "DOWNLOAD_LINK_SECRET",
       "PASSWORD_PEPPER",
       "OAUTH_STATE_SECRET",
+      "PQ_KEM_PRIVATE_SEED_V1",
+      "PQ_KEM_PRIVATE_SEED_V2",
+      "PQ_KEM_ACTIVE_KID",
       "HUGGINGFACE_CLIENT_ID",
       "HUGGINGFACE_CLIENT_SECRET",
       "APPLE_CLIENT_ID",
