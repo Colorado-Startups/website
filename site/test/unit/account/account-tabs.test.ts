@@ -218,6 +218,8 @@ describe("initLoginPage tab preservation", () => {
       "/economic-development/rate/?target=boulder-economic-council",
       "/connect/",
       "/connect/#claim-quest",
+      "/directory/",
+      "/directory/?q=founder",
       "/account/#karma",
     ]) {
       expect(sanitizeReturnPath(valid), valid).toBe(valid);
