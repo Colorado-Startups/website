@@ -104,12 +104,16 @@ describe("redirect map", () => {
     expect(to["/join"]).toBe("/join/slack/");
     expect(redirectsFile.split("\n").filter((l) => l.endsWith(" 302"))).toEqual([]);
   });
-  it("never sends another path to the Leaderboard (it stays apart from investing) but /nominate", () => {
+  it("never sends another path to the Leaderboard (it stays apart from investing) except /nominate and retired /leaderboard/rate/check-email", () => {
     // The kept /leaderboard row only adds the trailing slash to its own page.
-    // /nominate is a short link to the nomination form, not an investing page
+    // /nominate is a short link to the nomination form, and /leaderboard/rate/check-email
+    // is a retired /leaderboard/rate/ subpath (#525), neither an investing page
     // (decision 17 keeps visitors who invest away from the Leaderboard).
     const toLeaderboard = rows.filter((r) => !isKept(r) && r.to.startsWith("/leaderboard"));
-    expect(toLeaderboard.map((r) => [r.old, r.to])).toEqual([["/nominate", "/leaderboard/nominate/"]]);
+    expect(toLeaderboard.map((r) => [r.old, r.to])).toEqual([
+      ["/nominate", "/leaderboard/nominate/"],
+      ["/leaderboard/rate/check-email", "/leaderboard/rate/"],
+    ]);
   });
   it("stays far under the 2,000 static rule limit (Cloudflare static-assets redirects doc)", () => {
     const rules = redirectsFile.split("\n").filter((l) => l && !l.startsWith("#"));

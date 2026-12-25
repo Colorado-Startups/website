@@ -44,3 +44,9 @@ old_path,new_path,reason
 /colympus,/colympus/,Kept path; one 301 to the slash form instead of html_handling's 307
 /colympus/app,/colympus/app/,Kept path; one 301 to the slash form instead of html_handling's 307
 /hero-agents,/agents/,Short link for the Hero Agents directory (brand decision 147)
+/leaderboard/rate/check-email,/leaderboard/rate/,Retired anonymous rating email-check page (#525)
+/investors/rate/check-email,/investors/rate/,Retired anonymous rating email-check page (#525)
+/sponsor-leaderboard/rate/check-email,/sponsor-leaderboard/rate/,Retired anonymous rating email-check page (#525)
+/mentors/rate/check-email,/mentors/rate/,Retired anonymous rating email-check page (#525)
+/economic-development/rate/check-email,/economic-development/rate/,Retired anonymous rating email-check page (#525)
+/contributors/rate/check-email,/contributors/rate/,Retired anonymous rating email-check page (#525)
