@@ -21,10 +21,14 @@ function makeFormDom(): Document {
         <a data-rating-signup-link href="/login/?mode=signup&next=%2Fleaderboard%2Frate%2F">Create account</a>
       </div>
       <div data-rating-unverified-gate hidden>
-        <a href="/account/#settings">Verify email in Account Settings</a>
+        <a data-rating-verify-link href="/account/?next=%2Fleaderboard%2Frate%2F#settings">Verify email in Account Settings</a>
       </div>
       <form method="post" action="/api/fan-rate" data-rating-form hidden>
         <p data-verified-rater>Signed in as a verified Colorado Startups member.</p>
+        <div role="alert" data-rating-lookup-error hidden>
+          <p>We could not load your previous rating.</p>
+          <button type="button" data-rating-retry>Retry</button>
+        </div>
         <select id="rate-target" name="target_id" required>
           <option value="">Choose one</option>
           <option value="jumpcloud">JumpCloud</option>
@@ -100,13 +104,14 @@ describe("initRatingFormAuth", () => {
     expect(doc.querySelector<HTMLFormElement>("[data-rating-form]")!.hidden).toBe(true);
   });
 
-  it("shows unverified gate linking to /account/#settings when email_verified is false", async () => {
+  it("shows unverified gate linking to /account/#settings and preserves ?target= in ?next=", async () => {
     const doc = makeFormDom();
     const fetchFn = vi.fn(
       async () => new Response(JSON.stringify({ member: { email_verified: false } }), { status: 200 }),
     );
     const state = await initRatingFormAuth(doc, {
       cookie: "cs_logged_in=1",
+      search: "?target=jumpcloud",
       fetchFn: fetchFn as unknown as typeof fetch,
     });
     expect(state).toBe("unverified");
@@ -114,6 +119,9 @@ describe("initRatingFormAuth", () => {
     expect(doc.querySelector<HTMLElement>("[data-rating-guest-gate]")!.hidden).toBe(true);
     expect(doc.querySelector<HTMLElement>("[data-rating-unverified-gate]")!.hidden).toBe(false);
     expect(doc.querySelector<HTMLFormElement>("[data-rating-form]")!.hidden).toBe(true);
+    expect(doc.querySelector<HTMLAnchorElement>("[data-rating-verify-link]")!.getAttribute("href")).toBe(
+      `/account/?next=${encodeURIComponent("/leaderboard/rate/?target=jumpcloud")}#settings`,
+    );
   });
 
   it("pre-fills 7 criteria + note from GET /api/fan-rate/mine, switches to Update rating, and resets on unrated target", async () => {
@@ -300,5 +308,78 @@ describe("initRatingFormAuth", () => {
       expect(doc.querySelector<HTMLFormElement>("[data-rating-form]")!.hidden).toBe(true);
       expect(clearCookieFn).toHaveBeenCalledTimes(status === 401 ? 1 : 0);
     }
+  });
+
+  it("keeps submit disabled and shows retry alert on /api/fan-rate/mine failure, then restores on retry", async () => {
+    for (const mode of ["http500", "network", "invalid"] as const) {
+      const doc = makeFormDom();
+      let mineAttempts = 0;
+      const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === "/api/auth/me") {
+          return new Response(JSON.stringify({ member: { email_verified: true } }), { status: 200 });
+        }
+        mineAttempts += 1;
+        if (mineAttempts === 1) {
+          if (mode === "network") throw new Error("network down");
+          if (mode === "invalid") return new Response(JSON.stringify({ unexpected: true }), { status: 200 });
+          return new Response(JSON.stringify({ error: "unavailable" }), { status: 500 });
+        }
+        return new Response(
+          JSON.stringify({
+            rating: {
+              target_type: "startup",
+              target_id: "jumpcloud",
+              scores: { [STARTUP_CRITERIA[0]!.id]: 5 },
+              weighted_score: 5,
+              note: "Preserved note",
+              updated_at: "2026-12-24T00:00:00Z",
+            },
+          }),
+          { status: 200 },
+        );
+      });
+
+      await initRatingFormAuth(doc, {
+        cookie: "cs_logged_in=1",
+        search: "?target=jumpcloud",
+        fetchFn: fetchFn as unknown as typeof fetch,
+      });
+
+      const submitBtn = doc.querySelector<HTMLButtonElement>("[data-rating-submit]")!;
+      const lookupError = doc.querySelector<HTMLElement>("[data-rating-lookup-error]")!;
+      const retryBtn = doc.querySelector<HTMLButtonElement>("[data-rating-retry]")!;
+      const note = doc.querySelector<HTMLTextAreaElement>("#rate-note")!;
+
+      expect(submitBtn.disabled, mode).toBe(true);
+      expect(lookupError.hidden, mode).toBe(false);
+
+      retryBtn.click();
+      await vi.waitFor(() => {
+        expect(submitBtn.disabled, mode).toBe(false);
+      });
+      expect(lookupError.hidden, mode).toBe(true);
+      expect(note.value, mode).toBe("Preserved note");
+      expect(submitBtn.textContent, mode).toBe("Update rating");
+    }
+  });
+
+  it("hides lookup error and enables submit on confirmed rating: null", async () => {
+    const doc = makeFormDom();
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === "/api/auth/me") {
+        return new Response(JSON.stringify({ member: { email_verified: true } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ rating: null }), { status: 200 });
+    });
+
+    await initRatingFormAuth(doc, {
+      cookie: "cs_logged_in=1",
+      search: "?target=jumpcloud",
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+
+    expect(doc.querySelector<HTMLElement>("[data-rating-lookup-error]")!.hidden).toBe(true);
+    expect(doc.querySelector<HTMLButtonElement>("[data-rating-submit]")!.disabled).toBe(false);
+    expect(doc.querySelector<HTMLButtonElement>("[data-rating-submit]")!.textContent).toBe("Submit rating");
   });
 });

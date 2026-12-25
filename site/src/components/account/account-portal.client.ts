@@ -344,6 +344,7 @@ export function initAccountPortal(): void {
   const root = asHtml(document.querySelector("[data-account-portal]"));
   if (!root) return;
 
+  const initialNextPath = sanitizeReturnPath(new URLSearchParams(window.location.search).get("next"));
   const tabsCtrl = initAccountTabs(root);
   wirePasswordToggles(root);
 
@@ -1164,7 +1165,10 @@ export function initAccountPortal(): void {
     resendBtn.disabled = true;
     const res = await apiJson<{ settings: SettingsPayload; verification_sent?: boolean }>("/api/account/settings", {
       method: "PATCH",
-      body: JSON.stringify({ resend_verification: true }),
+      body: JSON.stringify({
+        resend_verification: true,
+        ...(initialNextPath ? { next: initialNextPath } : {}),
+      }),
     });
     resendBtn.disabled = false;
     if (!res.ok) {
@@ -1634,7 +1638,7 @@ export function initAccountPortal(): void {
   const resetToken = params.get("reset");
   const pendingNewEmail = params.get("new_email");
   const pendingEmailSig = params.get("sig");
-  const nextAfterVerify = sanitizeReturnPath(params.get("next"));
+  const nextAfterVerify = initialNextPath;
 
   if (verifyToken || magicToken || resetToken) {
     try {

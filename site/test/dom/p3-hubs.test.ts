@@ -123,9 +123,17 @@ describe("P3 hubs", () => {
       expect(guestGate!.querySelector<HTMLAnchorElement>("[data-rating-login-link]")?.getAttribute("href"), file).toContain(
         "/login/?next=",
       );
+      const unverifiedGate = page.querySelector<HTMLElement>("[data-rating-unverified-gate]");
+      expect(unverifiedGate, file).not.toBeNull();
+      const verifyHref = unverifiedGate!.querySelector<HTMLAnchorElement>("[data-rating-verify-link]")?.getAttribute("href");
+      expect(verifyHref, file).toMatch(/^\/account\/\?next=.*#settings$/);
       const form = page.querySelector<HTMLFormElement>('form[data-rating-form][action="/api/fan-rate"]');
       expect(form, file).not.toBeNull();
       expect(form!.hidden, file).toBe(true);
+      const lookupError = form!.querySelector<HTMLElement>("[data-rating-lookup-error]");
+      expect(lookupError, file).not.toBeNull();
+      expect(lookupError!.hidden, file).toBe(true);
+      expect(lookupError!.querySelector("[data-rating-retry]"), file).not.toBeNull();
       expect(form!.getAttribute("data-quest-key")).toBe(questKey);
       expect(form!.getAttribute("data-quest-id")).toBe(questId);
       expect(form!.getAttribute("data-fast-path")).toBe("verified-member");

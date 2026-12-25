@@ -863,6 +863,8 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
   it("serves GET /api/fan-rate/mine with auth gates, validation, legacy lookup, and zero hash leaks", async () => {
     const guest = await fanRateMine(new Request(`${ORIGIN}/api/fan-rate/mine?target_type=startup&target_id=jumpcloud`), env);
     expect(guest.status).toBe(401);
+    expect(guest.headers.get("Cache-Control")).toBe("no-store");
+    expect(guest.headers.get("Vary")).toBe("Cookie");
     expect(await guest.json()).toEqual({ error: "auth_required" });
 
     const unverified = await seedFanRatingMember("mine-unv@example.com", false);
@@ -873,6 +875,8 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
       env,
     );
     expect(unvRes.status).toBe(403);
+    expect(unvRes.headers.get("Cache-Control")).toBe("no-store");
+    expect(unvRes.headers.get("Vary")).toBe("Cookie");
     expect(await unvRes.json()).toEqual({ error: "verification_required" });
 
     const member = await seedFanRatingMember("mine@example.com", true);
@@ -901,6 +905,8 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
       envWithSalt,
     );
     expect(emptyRes.status).toBe(200);
+    expect(emptyRes.headers.get("Cache-Control")).toBe("no-store");
+    expect(emptyRes.headers.get("Vary")).toBe("Cookie");
     expect(await emptyRes.json()).toEqual({ rating: null });
 
     const legacy = await seedPendingRatingToken({
@@ -919,6 +925,8 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
       envWithSalt,
     );
     expect(mineRes.status).toBe(200);
+    expect(mineRes.headers.get("Cache-Control")).toBe("no-store");
+    expect(mineRes.headers.get("Vary")).toBe("Cookie");
     const text = await mineRes.text();
     expect(text).not.toContain("rater_hash");
     expect(text).not.toContain("member_id");

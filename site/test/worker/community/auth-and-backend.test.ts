@@ -1570,6 +1570,59 @@ describe("unified community member backend", () => {
     expect(((await failedSend.json()) as { verification_sent: boolean }).verification_sent).toBe(false);
   });
 
+  it("preserves safe next path on resend_verification and rejects unsafe or lone next", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const { cookie } = await signupMember("resend-next@example.org", "StrongPassword123!");
+    expect(cookie).toBeTruthy();
+
+    const loneNext = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: cookie!,
+          body: { next: "/leaderboard/rate/" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(loneNext.status).toBe(400);
+
+    const safeNext = "/leaderboard/rate/?target=jumpcloud";
+    const beforeSafe = resend.emails.length;
+    const safeRes = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: cookie!,
+          body: { resend_verification: true, next: safeNext },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(safeRes.status).toBe(200);
+    expect(((await safeRes.json()) as { verification_sent: boolean }).verification_sent).toBe(true);
+    const safeBody = String(resend.emails[beforeSafe]?.body.text ?? "");
+    expect(safeBody).toContain(`next=${encodeURIComponent(safeNext)}`);
+
+    const beforeUnsafe = resend.emails.length;
+    const unsafeRes = await runWithCtx((ctx) =>
+      handleSettings(
+        makeReq("/api/account/settings", "PATCH", {
+          cookie: cookie!,
+          body: { resend_verification: true, next: "https://evil.example/steal" },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(unsafeRes.status).toBe(200);
+    expect(((await unsafeRes.json()) as { verification_sent: boolean }).verification_sent).toBe(true);
+    const unsafeBody = String(resend.emails[beforeUnsafe]?.body.text ?? "");
+    expect(unsafeBody).not.toContain("next=");
+    expect(unsafeBody).not.toContain("evil.example");
+  });
+
   it("lists opaque sessions and revokes individual or other sessions via /api/account/sessions", async () => {
     server.use(...resendHandlers().handlers);
     const { cookie: s1 } = await signupMember("sess@example.org", "StrongPassword123!");
@@ -1715,6 +1768,24 @@ describe("unified community member backend", () => {
     expect(bothRes.status).toBe(200);
     const bothRatings = ((await bothRes.json()) as { activity: { ratings: Array<{ target_id: string }> } }).activity.ratings;
     expect(bothRatings.map((r) => r.target_id).sort()).toEqual(["acme-co", "jumpcloud"]);
+
+    // When both a member-owned rating and a legacy unclaimed email-hash rating exist for the same target,
+    // /api/account/activity returns only the canonical member-owned row to match GET /api/fan-rate/mine.
+    const newerLegacyIso = new Date(Date.now() + 60_000).toISOString();
+    await env.DB.prepare(
+      "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, member_id, scores_json, weighted_score) VALUES (?, ?, '2026-q4', 'startup', 'jumpcloud', ?, NULL, '{}', 1)",
+    )
+      .bind(newerLegacyIso, newerLegacyIso, raterHash)
+      .run();
+
+    const dedupRes = await handleActivity(makeReq("/api/account/activity", "GET", { cookie: cookie! }), envWithSalt);
+    expect(dedupRes.status).toBe(200);
+    const dedupRatings = ((await dedupRes.json()) as {
+      activity: { ratings: Array<{ target_id: string; weighted_score: number }> };
+    }).activity.ratings;
+    const jumpcloudRows = dedupRatings.filter((r) => r.target_id === "jumpcloud");
+    expect(jumpcloudRows).toHaveLength(1);
+    expect(jumpcloudRows[0]?.weighted_score).toBe(5);
   });
 
   it("includes member fan_ratings in /api/account/export without exposing rater_hash or leaking unverified legacy rows (#524)", async () => {
