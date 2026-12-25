@@ -5,7 +5,7 @@
 //
 // Order is a contract (lane file L9):
 //   1. Paul (leadership)
-//   2. The keepers, each with its disclosure in full (hard constraint 10)
+//   2. Hero Agents (the 10 Colympus Hero Agents, ordered by startup usefulness)
 //   3. Behind the scenes at the incubator (#team-scenes parody gallery)
 //   4. The community team: people in filled positions, then a line to /get-involved/
 //   5. Community volunteers (rendered only when volunteers.length > 0)
@@ -20,7 +20,6 @@ import { getCollection } from "astro:content";
 
 import { organizationRef, orgId, personId, websiteId } from "../../components/hall/org";
 import ColympusTeamGrid from "../../components/team/ColympusTeamGrid.astro";
-import KeeperCard from "../../components/team/KeeperCard.astro";
 import { inFileOrder } from "../../components/team/order";
 import PersonCard from "../../components/team/PersonCard.astro";
 import TeamScenesGallery from "../../components/team/TeamScenesGallery.astro";
@@ -29,7 +28,6 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { REGIONS } from "../../lib/regions/match";
 
 const people = inFileOrder("people", (await getCollection("people")).map((e) => e.data));
-const keepers = inFileOrder("dwarves", (await getCollection("dwarves")).map((e) => e.data));
 const regions = [...REGIONS];
 const positions = (await getCollection("positions")).map((e) => e.data).sort(comparePositions(regions));
 
@@ -84,14 +82,17 @@ const jsonLd = {
 
 <BaseLayout
   title="Team"
-  description="The people who run Colorado Startups, the Hero Agents who help them, and the open seats where you can step in."
+  description="Meet the people building Colorado Startups, the 10 Hero Agents built to help founders ship faster, and the open community seats where you can jump in."
   ogImage="team"
   jsonLd={jsonLd}
 >
   <section class="section section--band" aria-labelledby="team-title">
     <div class="wrap stack">
       <h1 id="team-title">Team</h1>
-      <p class="lede">People run Colorado Startups. Hero Agents help, and each one says it is a Hero Agent.</p>
+      <p class="lede">
+        Founders and community builders run Colorado Startups. Our 10 Hero Agents help you ship faster, stretch your
+        runway, and find your next room across the state.
+      </p>
       {
         anyOpen && (
           <p class="btn-row">
@@ -115,19 +116,12 @@ const jsonLd = {
 
   <section class="section section--band" id="keepers" aria-labelledby="keepers-title">
     <div class="wrap stack">
-      <h2 id="keepers-title">The AI team</h2>
+      <h2 id="keepers-title">Hero Agents</h2>
       <p>
-        Click any of the 10 Colympus Hero Agents to meet their 3D avatar and hear what they do. Every teammate and
-        keeper is a Hero Agent reviewed by people, and none moderates.
+        Meet the 10 Colympus Hero Agents, ordered from day-one startup builders to community specialists. Click any
+        avatar to hear what they build, see what they handle, or jump straight into their tools.
       </p>
       <ColympusTeamGrid />
-      <div class="site-keepers stack">
-        <h3>Site keepers</h3>
-        <p>Each keeper is a Hero Agent. A person reviews its work, and no keeper moderates.</p>
-        <ul class="hall-grid team-grid team-grid--wide" aria-label="The keepers">
-          {keepers.map((keeper) => <KeeperCard keeper={keeper} element="li" />)}
-        </ul>
-      </div>
     </div>
   </section>
 
@@ -161,7 +155,9 @@ const jsonLd = {
           </>
         ) : (
           <>
-            <p data-get-involved>Every seat on the community team is open right now.</p>
+            <p data-get-involved>
+              Every seat on the community team is open right now. Step in and help shape Colorado's founder ecosystem.
+            </p>
             <p class="btn-row">
               <Button href="/get-involved/">See the open positions</Button>
             </p>
@@ -186,10 +182,23 @@ const jsonLd = {
 
   <section class={`section ${withThanksTone}`} id="with-thanks" aria-labelledby="with-thanks-title">
     <div class="wrap stack">
-      <h2 id="with-thanks-title">Previous Community Directors</h2>
-      <p>Thank you, Micah and Lindsey, for leading Colorado Startups these past years.</p>
+      <div class="team-section-head">
+        <div class="stack">
+          <h2 id="with-thanks-title">Previous Community Directors</h2>
+          <p>Thank you, Micah and Lindsey, for leading Colorado Startups these past years.</p>
+        </div>
+        <button
+          type="button"
+          class="portrait-motion-btn"
+          data-portrait-motion-toggle
+          aria-pressed="false"
+          hidden
+        >
+          Pause portrait motion
+        </button>
+      </div>
       <ul class="hall-grid team-grid" aria-label="Previous Community Directors">
-        {withThanks.map((person) => <PersonCard person={person} element="li" />)}
+        {withThanks.map((person) => <PersonCard person={person} element="li" livingPortrait />)}
       </ul>
     </div>
   </section>
@@ -203,10 +212,10 @@ const jsonLd = {
       >
         <div class="wrap stack">
           <h2 id="previous-community-managers-title">Previous Community Managers</h2>
-          <p>Community managers who helped run events, welcome founders, and grow Colorado Startups.</p>
+          <p>The community managers who hosted events, welcomed new founders, and kept Colorado Startups humming.</p>
           <ul class="hall-grid team-grid--alumni" aria-label="Previous Community Managers">
             {previousManagers.map((person) => (
-              <PersonCard person={person} element="li" compact />
+              <PersonCard person={person} element="li" compact livingPortrait />
             ))}
           </ul>
         </div>
@@ -215,8 +224,13 @@ const jsonLd = {
   }
 </BaseLayout>
 
+<script>
+  import { initPortraitMotion } from "../../components/team/portrait-motion.client";
+  initPortraitMotion();
+</script>
+
 <style>
-  /* L12's .hall-grid, with wider tracks: people and keepers lay out in rows. */
+  /* L12's .hall-grid, with wider tracks: people lay out in rows. */
   .team-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
   }
@@ -226,9 +240,40 @@ const jsonLd = {
   .team-grid--alumni {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
   }
-  .site-keepers {
-    margin-top: var(--s-6);
-    padding-top: var(--s-5);
-    border-top: var(--line-hair) solid var(--c-rule);
+  .team-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .portrait-motion-btn {
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+  .portrait-motion-btn:hover {
+    border-color: var(--c-text);
+  }
+  .portrait-motion-btn[aria-pressed="true"] {
+    background: var(--c-surface-2);
+    border-color: var(--c-link);
+  }
+  .portrait-motion-btn:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .portrait-motion-btn {
+      display: none;
+    }
   }
 </style>

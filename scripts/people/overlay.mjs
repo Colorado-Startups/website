@@ -56,8 +56,13 @@ import { parse } from "yaml";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const IMAGE = /\.(webp|png|jpg)$/;
-// A photo name in the R2 bundle: no folder, no leading dot.
+const MEDIA = /\.(webp|png|jpg|webm|mp4)$/;
+// A photo or video name in the R2 bundle: no folder, no leading dot.
 const PHOTO_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webp|png|jpg)$/;
+const VIDEO_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webm|mp4)$/;
+const MP4_BRANDS = new Set(["isom", "iso2", "avc1", "mp41", "mp42", "M4V "]);
+const MAX_VIDEO_BYTES = 5 * 1024 * 1024;
+const MAX_BUNDLE_MEDIA_BYTES = 32 * 1024 * 1024;
 // An R2 bucket name, then a plain key: never a path or a flag.
 const OBJECT = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const DEFAULT_OBJECT = "cs-people/people.json";
@@ -90,6 +95,31 @@ export function imageKind(bytes) {
   return null;
 }
 
+/** The video type the bytes start with, or null: WebM and MP4 only. */
+export function videoKind(bytes) {
+  const b = Buffer.from(bytes);
+  if (b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) {
+    // EBML DocType element (0x42 0x82) followed by "webm" inside the header (not mkv/mka).
+    const header = b.subarray(0, 64);
+    const idx = header.indexOf(Buffer.from([0x42, 0x82]));
+    if (idx !== -1 && header.subarray(idx, Math.min(idx + 12, header.length)).includes("webm")) return "webm";
+    return null;
+  }
+  if (b.length >= 16 && b.subarray(4, 8).toString("latin1") === "ftyp") {
+    const boxSize = b.readUInt32BE(0);
+    if (boxSize !== 0 && boxSize < 16) return null;
+    const end = Math.min(boxSize === 0 ? b.length : boxSize, b.length, 64);
+    const major = b.subarray(8, 12).toString("latin1");
+    if (MP4_BRANDS.has(major)) return "mp4";
+    // Compatible brands follow the 4-byte minor_version at offset 12..16.
+    for (let off = 16; off + 4 <= end; off += 4) {
+      if (MP4_BRANDS.has(b.subarray(off, off + 4).toString("latin1"))) return "mp4";
+    }
+    return null;
+  }
+  return null;
+}
+
 /** The people.yaml text as records, or a Refused error that says what is wrong. */
 function checkPeople(text, photoNames) {
   const people = parse(text);
@@ -106,7 +136,7 @@ function wrangler(args, input) {
   return execFileSync("npx", ["--no-install", "wrangler", "r2", "object", ...args, "--remote"], {
     cwd: path.join(ROOT, "site"),
     input,
-    maxBuffer: 32 * 1024 * 1024,
+    maxBuffer: 64 * 1024 * 1024,
     stdio: ["pipe", "pipe", "pipe"],
   });
 }
@@ -129,24 +159,65 @@ export function unbundle(raw) {
   if (typeof bundle?.people !== "string" || !bundle.photos || typeof bundle.photos !== "object") {
     throw new Refused("the R2 object is not a people bundle: it needs people and photos");
   }
+  let totalBytes = 0;
   const photos = new Map();
   for (const [name, b64] of Object.entries(bundle.photos)) {
     if (!PHOTO_NAME.test(name)) throw new Refused(`photos/${name}: not a plain photo name`);
-    const bytes = Buffer.from(String(b64), "base64");
+    if (typeof b64 !== "string") throw new Refused(`photos/${name}: photo data must be a base64 string`);
+    const bytes = Buffer.from(b64, "base64");
     const want = name.split(".").pop().toLowerCase();
     if (imageKind(bytes) !== want) throw new Refused(`photos/${name} is not a ${want.toUpperCase()} image`);
+    totalBytes += bytes.length;
+    if (totalBytes > MAX_BUNDLE_MEDIA_BYTES) throw new Refused("the R2 object media exceeds the 32 MiB limit");
     photos.set(name, bytes);
   }
-  return { people: bundle.people, photos };
+  const videos = new Map();
+  if (bundle.videos !== undefined) {
+    if (!bundle.videos || typeof bundle.videos !== "object" || Array.isArray(bundle.videos)) {
+      throw new Refused("the R2 object videos field must be an object");
+    }
+    for (const [name, b64] of Object.entries(bundle.videos)) {
+      if (!VIDEO_NAME.test(name)) throw new Refused(`videos/${name}: not a plain video name`);
+      if (typeof b64 !== "string") throw new Refused(`videos/${name}: video data must be a base64 string`);
+      const bytes = Buffer.from(b64, "base64");
+      if (bytes.length > MAX_VIDEO_BYTES) throw new Refused(`videos/${name} exceeds the 5 MiB limit`);
+      const want = name.split(".").pop().toLowerCase();
+      if (videoKind(bytes) !== want) throw new Refused(`videos/${name} is not a ${want.toUpperCase()} video`);
+      totalBytes += bytes.length;
+      if (totalBytes > MAX_BUNDLE_MEDIA_BYTES) throw new Refused("the R2 object media exceeds the 32 MiB limit");
+      videos.set(name, bytes);
+    }
+  }
+  return { people: bundle.people, photos, videos };
 }
 
-/** The archive's committed data as a bundle. */
+/** The archive's committed data as a bundle, enforcing the same media size caps as unbundle(). */
 function bundle(root) {
   const dir = path.join(root, PATHS.photos);
-  const photos = Object.fromEntries(
-    readdirSync(dir).filter((f) => PHOTO_NAME.test(f)).map((f) => [f, readFileSync(path.join(dir, f)).toString("base64")]),
-  );
-  return JSON.stringify({ people: readFileSync(path.join(root, PATHS.people), "utf8"), photos });
+  const isRegularFile = (name) => {
+    const stat = lstatSync(path.join(dir, name));
+    return !stat.isSymbolicLink() && stat.isFile();
+  };
+  const files = readdirSync(dir).filter(isRegularFile);
+  let totalBytes = 0;
+  const photos = {};
+  for (const f of files.filter((n) => PHOTO_NAME.test(n))) {
+    const bytes = readFileSync(path.join(dir, f));
+    totalBytes += bytes.length;
+    if (totalBytes > MAX_BUNDLE_MEDIA_BYTES) throw new Refused("the R2 object media exceeds the 32 MiB limit");
+    photos[f] = bytes.toString("base64");
+  }
+  const videos = {};
+  for (const f of files.filter((n) => VIDEO_NAME.test(n))) {
+    const bytes = readFileSync(path.join(dir, f));
+    if (bytes.length > MAX_VIDEO_BYTES) throw new Refused(`videos/${f} exceeds the 5 MiB limit`);
+    totalBytes += bytes.length;
+    if (totalBytes > MAX_BUNDLE_MEDIA_BYTES) throw new Refused("the R2 object media exceeds the 32 MiB limit");
+    videos[f] = bytes.toString("base64");
+  }
+  const payload = { people: readFileSync(path.join(root, PATHS.people), "utf8"), photos };
+  if (Object.keys(videos).length > 0) payload.videos = videos;
+  return JSON.stringify(payload);
 }
 
 /** Reads the R2 object; a failed read is refused, never fixtures. */
@@ -167,6 +238,7 @@ function seedR2(root, object, r2) {
     writeFileSync(file, bundle(root));
     r2(["put", object, "--file", file, "--content-type", "application/json"]);
   } catch (err) {
+    if (err instanceof Refused) throw err;
     throw new Refused(`could not write R2 ${object}: wrangler exited ${err.status ?? "?"}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -205,19 +277,29 @@ function insideRoot(root, dir) {
   }
 }
 
-function write(root, source, { people, photos }, hadMarker) {
+function write(root, source, { people, photos, videos = new Map() }, hadMarker) {
   const names = new Set([...photos.keys()].map((f) => f.replace(IMAGE, "")));
   checkPeople(people, names);
+  const markerPath = path.join(root, PATHS.marker);
+  insideRoot(root, path.dirname(markerPath));
+  const markerStat = hadMarker ? lstatSync(markerPath) : null;
+  const prevSource =
+    markerStat && !markerStat.isSymbolicLink() && markerStat.isFile()
+      ? readFileSync(markerPath, "utf8").trim()
+      : null;
   // The marker goes first: a run cut short after this leaves files the next
   // run knows are its own, never ones it would take for committed.
-  writeFresh(root, path.join(root, PATHS.marker), `${source}\n`);
+  writeFresh(root, markerPath, `${source}\n`);
   const photoDir = path.join(root, PATHS.photos);
   if (existsSync(photoDir) && lstatSync(photoDir).isSymbolicLink()) throw new Refused(`${PATHS.photos} is a symlink`);
   insideRoot(root, photoDir);
   mkdirSync(photoDir, { recursive: true });
-  // Only clear photos this script wrote before; a committed photo stays.
-  if (hadMarker) for (const f of readdirSync(photoDir).filter((n) => IMAGE.test(n))) rmSync(path.join(photoDir, f));
+  // Only clear media this script wrote before. Preserve hand-added local clips
+  // on fixture-to-fixture runs, but clear all media on R2 runs or R2 -> fixtures resets.
+  const clearPattern = source === "r2" || prevSource === "r2" ? MEDIA : IMAGE;
+  if (hadMarker) for (const f of readdirSync(photoDir).filter((n) => clearPattern.test(n))) rmSync(path.join(photoDir, f));
   for (const [name, bytes] of photos) writeFresh(root, path.join(photoDir, name), bytes);
+  for (const [name, bytes] of videos) writeFresh(root, path.join(photoDir, name), bytes);
   writeFresh(root, path.join(root, PATHS.people), people);
 }
 

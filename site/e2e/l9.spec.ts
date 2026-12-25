@@ -50,9 +50,9 @@ test.describe("/team/", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("shows every keeper with its disclosure", async ({ page }) => {
-    await page.goto("/team/");
-    const cards = page.locator("[data-keeper]");
+  test("shows every site keeper with its disclosure on /agents/", async ({ page }) => {
+    await page.goto("/agents/");
+    const cards = page.locator('[data-group="site"] [data-agent]');
     await expect(cards).toHaveCount(3);
     for (const card of await cards.all()) {
       await expect(card.locator("[data-disclosure]")).toBeVisible();
