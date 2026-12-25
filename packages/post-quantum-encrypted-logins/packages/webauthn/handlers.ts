@@ -58,8 +58,14 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return end === value.length ? value : value.slice(0, end);
+}
+
 export function createWebAuthnHandlers(options: WebAuthnHandlerOptions) {
-  const prefix = (options.routePrefix ?? "/api/auth/passkey").replace(/\/+$/, "");
+  const prefix = stripTrailingSlashes(options.routePrefix ?? "/api/auth/passkey");
   const challengeTtl = options.challengeTtlSeconds ?? DEFAULT_CHALLENGE_TTL_SECONDS;
   const sessionTtl = options.sessionTtlSeconds ?? SESSION_TTL_SECONDS;
   const sessionCookieName = options.sessionCookieName ?? HOST_ONLY_COOKIES.session;

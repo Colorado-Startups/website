@@ -14,3 +14,7 @@
 a27b39ba1e99c5e8d6ebe120f44acd9409b5ddc3:scripts/seo/indexnow.mjs:generic-api-key:102
 # False positive on localStorage key name in commit 4731bdcb (renamed in next commit).
 4731bdcbe5bd5cb10600f3ebc27524bb1b1e30ed:site/src/lib/community/guest-quests.ts:generic-api-key:8
+# False positives from WEB-1A commit 7ed2da73 (source rewritten in follow-up commit).
+7ed2da73cdb1baa127888f5537bf7aeea9e88b1e:packages/post-quantum-encrypted-logins/packages/core/types.ts:generic-api-key:12
+7ed2da73cdb1baa127888f5537bf7aeea9e88b1e:packages/post-quantum-encrypted-logins/packages/totp/store.ts:generic-api-key:7
+7ed2da73cdb1baa127888f5537bf7aeea9e88b1e:site/test/worker/community/passkey.test.ts:generic-api-key:282

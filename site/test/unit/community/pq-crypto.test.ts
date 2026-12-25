@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
+  bytesToBase64Url,
   exportMlKem768PrivateSeed,
   generateMlKem768KeyPair,
 } from "@colorado-startups/post-quantum-encrypted-logins/core";
@@ -83,7 +84,7 @@ describe("pq-crypto helper (Node unit)", () => {
     const rotateEnv = { PQ_KEM_PRIVATE_SEED_V1: seed1, PQ_KEM_PRIVATE_SEED_V2: seed2 };
     const v2OnlyEnv = { PQ_KEM_PRIVATE_SEED_V2: seed2 };
 
-    const plaintext = "JBSWY3DPEHPK3PXP";
+    const plaintext = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(20)));
     const env1 = await encryptMemberSecret(v1Env, "m_1", "totp_seed", plaintext);
     expect(parseEnvelopeHeader(env1)).toEqual({ version: "pqe1", kid: PQ_KEM_KID_V1 });
     expect(await decryptMemberSecret(v1Env, "m_1", "totp_seed", env1)).toBe(plaintext);

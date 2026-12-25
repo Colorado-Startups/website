@@ -31,8 +31,8 @@ import { purgeWaitlist } from "./routes/waitlist";
 
 export { ResourcusRPC } from "./rpc";
 
-// Weekly retention (wrangler.jsonc triggers). Eight jobs, each a deletion the
-// privacy policy promises:
+// Weekly retention (wrangler.jsonc triggers). Jobs implementing the deletions
+// promised by the privacy policy:
 //   - ask_logs past 90 days and ask_sessions past one day (decision 38)
 //   - seat applications still undecided after 180 days (L19)
 //   - nominations no edition claimed, cleared at 180 days (L29g)

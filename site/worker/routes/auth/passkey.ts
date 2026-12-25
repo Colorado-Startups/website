@@ -19,6 +19,10 @@
 //   - Passkey list/export omits public_key_cose and sign_count.
 
 import {
+  base64UrlToBytes,
+  constantTimeEqual,
+} from "@colorado-startups/post-quantum-encrypted-logins/core";
+import {
   consumeWebAuthnChallenge,
   createAuthenticationOptions,
   createRegistrationOptions,
@@ -210,6 +214,20 @@ async function readOptionalOptionsBody(
   }
 }
 
+const textEncoder = new TextEncoder();
+
+function isUniqueConstraintError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.includes("UNIQUE constraint failed") || msg.includes("PRIMARY KEY");
+}
+
+function matchesUserHandle(userHandleB64: string | null | undefined, memberId: string): boolean {
+  if (!userHandleB64) return true;
+  const decoded = base64UrlToBytes(userHandleB64);
+  if (!decoded) return false;
+  return constantTimeEqual(decoded, textEncoder.encode(memberId));
+}
+
 export async function handleRegisterOptions(request: Request, env: Env): Promise<Response> {
   const blocked = await guardMutation(request, env, ROUTE_REGISTER_OPTIONS);
   if (blocked) return blocked;
@@ -219,11 +237,15 @@ export async function handleRegisterOptions(request: Request, env: Env): Promise
 
   const member = await readSessionMember(env.DB, request);
   if (!member) return json({ error: "unauthorized" }, 401);
+  if (!member.email_verified_at) return json({ error: "email_unverified" }, 403);
 
   const body = await readOptionalOptionsBody(request);
   if (!body.ok) return json({ error: "invalid" }, 400);
 
   const existing = await listMemberPasskeys(env.DB, member.id);
+  // residentKey "required" ensures enrolled passkeys work with discoverable
+  // authentication (handleAuthenticateOptions sends no allowCredentials).
+  // userVerification stays "preferred" pending WEB-1C UX confirmation.
   const options = createRegistrationOptions({
     rpId: rp.rpId,
     rpName: SITE_NAME,
@@ -231,6 +253,7 @@ export async function handleRegisterOptions(request: Request, env: Env): Promise
     userName: member.email,
     userDisplayName: member.display_name ?? member.email,
     requirePostQuantum: body.requirePostQuantum,
+    residentKey: "required",
     userVerification: "preferred",
     excludeCredentialIds: existing.map((k) => k.credential_id),
   });
@@ -256,6 +279,7 @@ export async function handleRegisterVerify(request: Request, env: Env): Promise<
 
   const member = await readSessionMember(env.DB, request);
   if (!member) return json({ error: "unauthorized" }, 401);
+  if (!member.email_verified_at) return json({ error: "email_unverified" }, 403);
 
   const body = await readJsonCapped(request);
   if (!body.ok) return json({ error: "invalid" }, 400);
@@ -271,7 +295,11 @@ export async function handleRegisterVerify(request: Request, env: Env): Promise<
     now,
     member.id,
   );
-  if (!challengeRow) {
+  if (
+    !challengeRow ||
+    challengeRow.rp_id !== rp.rpId ||
+    challengeRow.expected_origin !== rp.expectedOrigin
+  ) {
     return json({ error: "invalid_challenge" }, 400);
   }
 
@@ -305,8 +333,11 @@ export async function handleRegisterVerify(request: Request, env: Env): Promise<
       nickname,
       now,
     });
-  } catch {
-    return json({ error: "conflict" }, 409);
+  } catch (err) {
+    if (isUniqueConstraintError(err)) {
+      return json({ error: "conflict" }, 409);
+    }
+    throw err;
   }
 
   return json(
@@ -369,7 +400,11 @@ export async function handleAuthenticateVerify(request: Request, env: Env): Prom
     "authentication",
     now,
   );
-  if (!challengeRow) {
+  if (
+    !challengeRow ||
+    challengeRow.rp_id !== rp.rpId ||
+    challengeRow.expected_origin !== rp.expectedOrigin
+  ) {
     return json({ error: "invalid_challenge" }, 400);
   }
 
@@ -378,8 +413,8 @@ export async function handleAuthenticateVerify(request: Request, env: Env): Prom
     return json({ error: "invalid_credentials" }, 401);
   }
 
-  if (challengeRow.require_post_quantum === 1 && !isPostQuantumCoseAlg(passkey.cose_alg)) {
-    return json({ error: "POST_QUANTUM_REQUIRED" }, 401);
+  if (!matchesUserHandle(parsed.data.response.response.userHandle, passkey.member_id)) {
+    return json({ error: "invalid_credentials" }, 401);
   }
 
   const verified = await verifyAuthenticationResponse({
@@ -392,6 +427,10 @@ export async function handleAuthenticateVerify(request: Request, env: Env): Prom
   });
   if (!verified.ok) {
     return json({ error: verified.code }, 401);
+  }
+
+  if (challengeRow.require_post_quantum === 1 && !isPostQuantumCoseAlg(passkey.cose_alg)) {
+    return json({ error: "POST_QUANTUM_REQUIRED" }, 401);
   }
 
   const updated = await updatePasskeySignCountAtomic(

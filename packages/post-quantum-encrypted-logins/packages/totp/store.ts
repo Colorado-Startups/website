@@ -4,7 +4,10 @@
  */
 
 import type { D1LikeDatabase } from "../cloudflare-d1/index.js";
-import type { MlKem768DecryptionKey, MlKem768Recipient } from "../core/pq-crypto.js";
+import type {
+  MlKem768DecryptionKey,
+  MlKem768Recipient,
+} from "../core/pq-crypto.js";
 import { enrollEncryptedTotp, rotateEncryptedTotp, verifyEncryptedTotp } from "./encrypted-totp.js";
 import { generateRecoveryCodes, hashRecoveryCode, normalizeRecoveryCode } from "./recovery-codes.js";
 import type { TotpAlgorithm } from "./totp.js";

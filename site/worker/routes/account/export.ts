@@ -13,6 +13,8 @@ import {
 } from "../../lib/auth";
 import { json } from "../../lib/forms";
 import { parseCriterionScores } from "../../lib/investor-ratings";
+import { toSafePasskey } from "../auth/passkey";
+import type { PasskeyRow } from "@colorado-startups/post-quantum-encrypted-logins/webauthn";
 
 interface ExportFanRatingRow {
   edition: string;
@@ -69,10 +71,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       .bind(member.id)
       .all(),
     env.DB.prepare(
-      "SELECT credential_id, cose_alg, aaguid, transports, backup_eligible, backup_state, nickname, created_at, updated_at, last_used_at FROM member_passkeys WHERE member_id = ? ORDER BY created_at DESC",
+      `SELECT credential_id, member_id, cose_alg, '' AS public_key_cose, 0 AS sign_count,
+              aaguid, transports, backup_eligible, backup_state, nickname, created_at, updated_at, last_used_at
+       FROM member_passkeys
+       WHERE member_id = ?
+       ORDER BY created_at DESC`,
     )
       .bind(member.id)
-      .all(),
+      .all<PasskeyRow>(),
     isEmailSuppressed(env.DB, member.email),
     env.DB.prepare(
       "SELECT cert_version, score, passed, attested_at, created_at FROM member_certifications WHERE member_id = ? ORDER BY created_at DESC",
@@ -153,7 +159,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     sessions: sessions.results ?? [],
     auth_tokens: tokens.results ?? [],
     oauth_identities: oauthIdentities.results ?? [],
-    passkeys: passkeys.results ?? [],
+    passkeys: (passkeys.results ?? []).map(toSafePasskey),
     email_suppressed: suppressed,
   };
 

@@ -70,8 +70,14 @@ function dispatchEmail(
   }
 }
 
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return end === value.length ? value : value.slice(0, end);
+}
+
 export function createD1AuthHandlers(options: D1AuthHandlerOptions = {}) {
-  const prefix = (options.routePrefix ?? "/api/auth").replace(/\/+$/, "");
+  const prefix = stripTrailingSlashes(options.routePrefix ?? "/api/auth");
   const sessionTtl = options.sessionTtlSeconds ?? SESSION_TTL_SECONDS;
   const tokenTtl = options.tokenTtlSeconds ?? AUTH_TOKEN_TTL_SECONDS;
   const consentVersion = options.consentVersion ?? DEFAULT_CONSENT_VERSION;

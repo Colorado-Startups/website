@@ -196,7 +196,7 @@ async function generateFixtureAuthenticator(alg: typeof COSE_ALG_ML_DSA_65 | typ
     };
   }
 
-  async function buildAssertionResponse(challenge: string, signCount: number) {
+  async function buildAssertionResponse(challenge: string, signCount: number, userHandle?: string) {
     const clientDataBytes = textEncoder.encode(
       JSON.stringify({
         type: "webauthn.get",
@@ -224,6 +224,7 @@ async function generateFixtureAuthenticator(alg: typeof COSE_ALG_ML_DSA_65 | typ
         clientDataJSON: bytesToBase64Url(clientDataBytes),
         authenticatorData: bytesToBase64Url(authData),
         signature: bytesToBase64Url(signature),
+        ...(userHandle !== undefined ? { userHandle } : {}),
       },
     };
   }
@@ -250,13 +251,22 @@ async function clearTables() {
   }
 }
 
-async function signupMember(email: string, password = "CorrectHorseBattery123!") {
+async function signupMember(
+  email: string,
+  password = "CorrectHorseBattery123!",
+  opts: { verifyEmail?: boolean } = {},
+) {
   const res = await runWithCtx((ctx) =>
     handleSignup(makeReq("/api/auth/signup", "POST", { body: { email, password } }), env, ctx),
   );
   expect(res.status).toBe(201);
   const cookie = extractCookiePair(res, SESSION_COOKIE_NAME)!;
   const body = (await res.json()) as { member: { id: string; email: string } };
+  if (opts.verifyEmail !== false) {
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE id = ?")
+      .bind(new Date().toISOString(), body.member.id)
+      .run();
+  }
   return { cookie, member: body.member };
 }
 
@@ -279,7 +289,7 @@ describe("WEB-1A post-quantum WebCrypto & passkey APIs (workerd)", () => {
     const bothEnv = { PQ_KEM_PRIVATE_SEED_V1: seed1, PQ_KEM_PRIVATE_SEED_V2: seed2 };
     const v2Env = { PQ_KEM_PRIVATE_SEED_V2: seed2 };
 
-    const secret = "KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TFOQ";
+    const secret = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(20)));
     const sealed = await encryptMemberSecret(v1Env, "mem_1", "totp_seed", secret);
     expect(parseEnvelopeHeader(sealed)).toEqual({ version: "pqe1", kid: PQ_KEM_KID_V1 });
     expect(await decryptMemberSecret(v1Env, "mem_1", "totp_seed", sealed)).toBe(secret);
@@ -299,10 +309,17 @@ describe("WEB-1A post-quantum WebCrypto & passkey APIs (workerd)", () => {
     );
     expect(regOptsRes.status).toBe(200);
     const { options: regOpts } = (await regOptsRes.json()) as {
-      options: { challenge: string; rp: { id: string }; pubKeyCredParams: Array<{ alg: number }> };
+      options: {
+        challenge: string;
+        rp: { id: string };
+        pubKeyCredParams: Array<{ alg: number }>;
+        authenticatorSelection: { residentKey: string; requireResidentKey: boolean };
+      };
     };
     expect(regOpts.rp.id).toBe(RP_ID);
     expect(regOpts.pubKeyCredParams.map((p) => p.alg)).toEqual([-49, -48, -50, -8, -7]);
+    expect(regOpts.authenticatorSelection.residentKey).toBe("required");
+    expect(regOpts.authenticatorSelection.requireResidentKey).toBe(true);
 
     const authn = await generateFixtureAuthenticator(COSE_ALG_ML_DSA_65);
     const regPayload = await authn.buildRegistrationResponse(regOpts.challenge, 1);
@@ -375,7 +392,50 @@ describe("WEB-1A post-quantum WebCrypto & passkey APIs (workerd)", () => {
       nickname: "Primary Passkey",
     });
 
-    // Authenticate (no session cookie).
+    // Authenticate rejects mismatched userHandle when present.
+    const wrongHandleOpts = (await (
+      await handleAuthenticateOptions(makeReq("/api/auth/passkey/authenticate/options", "POST", {}), env)
+    ).json()) as { options: { challenge: string } };
+    const wrongHandleRes = await handleAuthenticateVerify(
+      makeReq("/api/auth/passkey/authenticate/verify", "POST", {
+        body: {
+          challenge: wrongHandleOpts.options.challenge,
+          response: await authn.buildAssertionResponse(
+            wrongHandleOpts.options.challenge,
+            2,
+            bytesToBase64Url(textEncoder.encode("different-member-id")),
+          ),
+        },
+      }),
+      env,
+    );
+    expect(wrongHandleRes.status).toBe(401);
+    expect(await wrongHandleRes.json()).toEqual({ error: "invalid_credentials" });
+
+    // Authenticate rejects a challenge issued on a different allowed origin (www vs apex).
+    const wwwOpts = (await (
+      await handleAuthenticateOptions(
+        makeReq("/api/auth/passkey/authenticate/options", "POST", {
+          base: "https://www.coloradostartups.org",
+          origin: "https://www.coloradostartups.org",
+          body: {},
+        }),
+        env,
+      )
+    ).json()) as { options: { challenge: string } };
+    const crossHostRes = await handleAuthenticateVerify(
+      makeReq("/api/auth/passkey/authenticate/verify", "POST", {
+        body: {
+          challenge: wwwOpts.options.challenge,
+          response: await authn.buildAssertionResponse(wwwOpts.options.challenge, 2),
+        },
+      }),
+      env,
+    );
+    expect(crossHostRes.status).toBe(400);
+    expect(await crossHostRes.json()).toEqual({ error: "invalid_challenge" });
+
+    // Authenticate (no session cookie) with matching userHandle.
     const authOptsRes = await handleAuthenticateOptions(
       makeReq("/api/auth/passkey/authenticate/options", "POST", {}),
       env,
@@ -386,7 +446,11 @@ describe("WEB-1A post-quantum WebCrypto & passkey APIs (workerd)", () => {
       makeReq("/api/auth/passkey/authenticate/verify", "POST", {
         body: {
           challenge: authOpts.challenge,
-          response: await authn.buildAssertionResponse(authOpts.challenge, 2),
+          response: await authn.buildAssertionResponse(
+            authOpts.challenge,
+            2,
+            bytesToBase64Url(textEncoder.encode(member.id)),
+          ),
         },
       }),
       env,
@@ -428,9 +492,23 @@ describe("WEB-1A post-quantum WebCrypto & passkey APIs (workerd)", () => {
     const exportText = await exportRes.text();
     expect(exportText).not.toContain("public_key_cose");
     expect(exportText).not.toContain("sign_count");
-    const exportJson = JSON.parse(exportText) as { passkeys: Array<{ nickname: string }> };
+    const exportJson = JSON.parse(exportText) as {
+      passkeys: Array<{
+        nickname: string;
+        post_quantum: boolean;
+        transports: string[];
+        backup_eligible: boolean;
+        backup_state: boolean;
+      }>;
+    };
     expect(exportJson.passkeys).toHaveLength(1);
-    expect(exportJson.passkeys[0]?.nickname).toBe("Primary Passkey");
+    expect(exportJson.passkeys[0]).toMatchObject({
+      nickname: "Primary Passkey",
+      post_quantum: true,
+      transports: ["internal"],
+      backup_eligible: false,
+      backup_state: false,
+    });
 
     // Existing password login continues to work untouched.
     const pwLogin = await runWithCtx((ctx) =>
@@ -460,7 +538,24 @@ describe("WEB-1A post-quantum WebCrypto & passkey APIs (workerd)", () => {
     expect(remainingChallenges?.n).toBe(0);
   });
 
-  it("prevents cross-member challenge burn, enforces require_post_quantum, and guards last login method", async () => {
+  it("prevents cross-member challenge burn, enforces require_post_quantum, blocks unverified enrollment, and guards last login method", async () => {
+    const unverified = await signupMember("unverified@example.org", "CorrectHorseBattery123!", {
+      verifyEmail: false,
+    });
+    const unvOpts = await handleRegisterOptions(
+      makeReq("/api/auth/passkey/register/options", "POST", { body: {}, cookie: unverified.cookie }),
+      env,
+    );
+    expect(unvOpts.status).toBe(403);
+    expect(await unvOpts.json()).toEqual({ error: "email_unverified" });
+
+    const unvVerify = await handleRegisterVerify(
+      makeReq("/api/auth/passkey/register/verify", "POST", { body: {}, cookie: unverified.cookie }),
+      env,
+    );
+    expect(unvVerify.status).toBe(403);
+    expect(await unvVerify.json()).toEqual({ error: "email_unverified" });
+
     const owner = await signupMember("owner@example.org");
     const other = await signupMember("other@example.org");
 
