@@ -28,6 +28,12 @@ export interface Deps {
   log(event: string, data?: Record<string, unknown>): void;
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end -= 1;
+  return end === value.length ? value : value.slice(0, end);
+}
+
 // Builds the live Deps from the Worker's bindings and secrets. Tests build
 // their own Deps from fakes instead.
 export function depsFromEnv(env: Env): Deps {
@@ -43,7 +49,7 @@ export function depsFromEnv(env: Env): Deps {
       }
     },
     library: LIBRARY,
-    siteOrigin: env.SITE_ORIGIN.replace(/\/+$/, ""),
+    siteOrigin: trimTrailingSlashes(env.SITE_ORIGIN),
     userKeySalt: env.USER_KEY_SALT ?? "",
     threadsChannel: env.COMMUNITAS_THREADS_CHANNEL || undefined,
     log(event, data) {

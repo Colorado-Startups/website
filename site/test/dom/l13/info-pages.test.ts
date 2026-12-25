@@ -169,7 +169,9 @@ describe("/contact/", () => {
 
   it("gives the postal address, the same one the footer prints", () => {
     const address = main(d).querySelector("address")!;
-    const lines = address.innerHTML.split(/<br\b[^>]*>/).map((l) => l.replace(/<[^>]+>/g, "").trim());
+    const lines = address.innerHTML
+      .split(/<br\b[^>]*>/i)
+      .map((l) => (new DOMParser().parseFromString(l, "text/html").body.textContent ?? "").trim());
     expect(lines).toEqual([...POSTAL_ADDRESS]);
     const footer = text(d.querySelector(".site-footer"));
     for (const line of POSTAL_ADDRESS) expect(footer).toContain(line);
