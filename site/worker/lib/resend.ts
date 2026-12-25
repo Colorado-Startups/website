@@ -356,11 +356,15 @@ export async function syncResendContactGuarded(
         )
       : false;
 
-    if (!latest || normalizeContactEmail(latest.email) !== normalizedInput) {
+    const removeStaleContact = async (): Promise<void> => {
       const delOut = await deleteResendEmail(env, input.email);
       if (delOut !== "ok" && delOut !== "skipped") {
         await unsubscribeResendEmail(env, input.email);
       }
+    };
+
+    if (!latest || normalizeContactEmail(latest.email) !== normalizedInput) {
+      await removeStaleContact();
       return "suppressed";
     }
 
@@ -368,8 +372,10 @@ export async function syncResendContactGuarded(
       const comp = await unsubscribeResendEmail(env, input.email);
       const nextStatus = comp === "ok" ? "suppressed" : "error";
       await db
-        .prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = ?, updated_at = ? WHERE id = ?")
-        .bind(nextStatus, nowIso, input.memberId)
+        .prepare(
+          "UPDATE community_members SET resend_synced = 1, resend_sync_status = ?, updated_at = ? WHERE id = ? AND LOWER(TRIM(email)) = ?",
+        )
+        .bind(nextStatus, nowIso, input.memberId, normalizedInput)
         .run();
       return nextStatus;
     }
@@ -384,11 +390,21 @@ export async function syncResendContactGuarded(
       .bind(nowIso, contactId, nowIso, input.memberId, normalizedInput)
       .run();
     if ((finalUpdate.meta.changes ?? 0) === 0) {
+      const afterMiss = await db
+        .prepare("SELECT email FROM community_members WHERE id = ?")
+        .bind(input.memberId)
+        .first<{ email: string }>();
+      if (!afterMiss || normalizeContactEmail(afterMiss.email) !== normalizedInput) {
+        await removeStaleContact();
+        return "suppressed";
+      }
       const comp = await unsubscribeResendEmail(env, input.email);
       const nextStatus = comp === "ok" ? "suppressed" : "error";
       await db
-        .prepare("UPDATE community_members SET resend_sync_status = ?, updated_at = ? WHERE id = ?")
-        .bind(nextStatus, nowIso, input.memberId)
+        .prepare(
+          "UPDATE community_members SET resend_sync_status = ?, updated_at = ? WHERE id = ? AND LOWER(TRIM(email)) = ?",
+        )
+        .bind(nextStatus, nowIso, input.memberId, normalizedInput)
         .run();
       return nextStatus;
     }
