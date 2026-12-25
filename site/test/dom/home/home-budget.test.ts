@@ -144,16 +144,21 @@ function jsOf(page: Document): { upFront: Set<string>; lazy: Set<string> } {
 const gz = (files: Iterable<string>) => [...files].filter(existsSync).reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0);
 
 describe("home JS budget", () => {
-  it("ships 75 KB of gzipped JavaScript or less up front, with no MapLibre", () => {
+  it("ships 75 KB of gzipped JavaScript or less up front, with no static three, MapLibre, rive-loader, or quest-giver", () => {
     const { upFront, lazy } = jsOf(home);
     const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
     console.info(`index.html: up front ${kb(gz(upFront))} gzipped, on demand ${kb(gz(lazy))} gzipped`);
     expect(gz(upFront)).toBeLessThanOrEqual(75 * 1024);
+    expect(
+      [...upFront].some((f) => /npc-stage-3d|npc-props|stage-shared|three/i.test(path.basename(f))),
+      "Three.js / 3D stage chunk in the up-front JavaScript",
+    ).toBe(false);
     expect([...upFront].some((f) => /maplibre/i.test(path.basename(f))), "MapLibre in the up-front JavaScript").toBe(false);
     expect([...upFront].some((f) => /rive-loader/i.test(path.basename(f))), "rive-loader in the up-front JavaScript").toBe(false);
     expect([...upFront].some((f) => /quest-giver/i.test(path.basename(f))), "quest-giver in the up-front JavaScript").toBe(false);
     for (const f of upFront) {
       const code = readFileSync(f, "utf8");
+      expect(code, `static three import in ${path.basename(f)}`).not.toMatch(/\bfrom\s*["']three(?:\/|["'])/);
       expect(code, `initRiveCanvases in ${path.basename(f)}`).not.toContain("initRiveCanvases");
       expect(code, `initQuestGivers in ${path.basename(f)}`).not.toContain("initQuestGivers");
     }

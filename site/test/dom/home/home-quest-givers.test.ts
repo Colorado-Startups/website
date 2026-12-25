@@ -123,7 +123,25 @@ describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
     expect(text(section)).not.toContain("People verify submissions");
   });
 
-  it("keeps 0 duplicate DOM/SVG IDs across the entire homepage, including repeated Gameia and Resourzeus instances", () => {
+  it("keeps 0 duplicate DOM/SVG IDs across the entire homepage, including all 13 CharacterNpcStage instances", () => {
+    const allStages = [...main.querySelectorAll<HTMLElement>("[data-character-npc]")];
+    expect(allStages).toHaveLength(13);
+    expect(allStages.map((el) => el.dataset.npcInstance)).toEqual([
+      "home-hero",
+      "home-leaderbeard",
+      "home-resourzeus",
+      "home-perkules-perks",
+      "home-calendriel",
+      "home-linken",
+      "home-perkules-programs",
+      "home-mcp",
+      "home-connect",
+      "home-contribute",
+      "home-search",
+      "home-resourcus",
+      "home-colympus",
+    ]);
+
     const allIds = [...home.querySelectorAll("[id]")].map((el) => el.id);
     const duplicates = allIds.filter((id, i) => allIds.indexOf(id) !== i);
     expect(duplicates).toEqual([]);
@@ -136,6 +154,10 @@ describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
       const resourzeusIds = ["home-resourzeus", "home-resourcus"].map((inst) => `${prefix}-${inst}`);
       expect(new Set(resourzeusIds).size).toBe(2);
       for (const id of resourzeusIds) expect(home.getElementById(id), id).not.toBeNull();
+
+      const perkulesIds = ["home-perkules-perks", "home-perkules-programs"].map((inst) => `${prefix}-${inst}`);
+      expect(new Set(perkulesIds).size).toBe(2);
+      for (const id of perkulesIds) expect(home.getElementById(id), id).not.toBeNull();
     }
   });
 
