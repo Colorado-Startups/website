@@ -106,7 +106,7 @@ describe("P3 hubs", () => {
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
   });
 
-  it("all 6 rating forms post exact target types and seven criteria with a unique #rate-karma id", () => {
+  it("all 6 rating forms show sign-in gate, omit rater_email, post exact target types, and have a unique #rate-karma id", () => {
     for (const [file, target, questKey, questId] of [
       ["leaderboard/rate/index.html", "startup", "karma-startups", "karma_startups"],
       ["investors/rate/index.html", "investor", "karma-investors", "karma_investors"],
@@ -117,16 +117,22 @@ describe("P3 hubs", () => {
     ] as const) {
       const page = doc(file);
       expect(page.querySelectorAll("#rate-karma"), file).toHaveLength(1);
-      const form = page.querySelector<HTMLFormElement>('form#rate-karma[action="/api/fan-rate"]');
+      const guestGate = page.querySelector<HTMLElement>("[data-rating-guest-gate]");
+      expect(guestGate, file).not.toBeNull();
+      expect(guestGate!.hidden, file).toBe(false);
+      expect(guestGate!.querySelector<HTMLAnchorElement>("[data-rating-login-link]")?.getAttribute("href"), file).toContain(
+        "/login/?next=",
+      );
+      const form = page.querySelector<HTMLFormElement>('form[data-rating-form][action="/api/fan-rate"]');
       expect(form, file).not.toBeNull();
+      expect(form!.hidden, file).toBe(true);
       expect(form!.getAttribute("data-quest-key")).toBe(questKey);
       expect(form!.getAttribute("data-quest-id")).toBe(questId);
       expect(form!.getAttribute("data-fast-path")).toBe("verified-member");
       expect(form!.querySelector<HTMLInputElement>('input[name="target_type"]')?.value).toBe(target);
       expect(form!.querySelectorAll("fieldset.criterion")).toHaveLength(7);
       expect(form!.querySelectorAll('input[type="radio"]')).toHaveLength(35);
-      expect(form!.querySelector('input[name="rater_email"]')).not.toBeNull();
-      expect(form!.textContent).toContain("only a salted hash is stored");
+      expect(form!.querySelector('input[name="rater_email"]')).toBeNull();
       expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
     }
   });
