@@ -16,6 +16,12 @@
 
 import * as z from "zod";
 
+import {
+  buildAccountUrl,
+  sanitizeAccountDestination,
+  type AccountTabId,
+  type ClaimDirectoryId,
+} from "../../../src/components/account/account-tabs";
 import { isValidAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import {
   buildSessionCookieHeaders,
@@ -71,7 +77,17 @@ interface OAuthStatePayload {
   intent: OAuthIntent;
   aiClient: string | null;
   linkMemberId: string | null;
+  tab?: AccountTabId | null;
+  claim?: ClaimDirectoryId | null;
+  target?: string | null;
   exp: number;
+}
+
+function buildOAuthAccountRedirect(
+  statePayload: OAuthStatePayload,
+  extra: Record<string, string | null | undefined> = {},
+): string {
+  return buildAccountUrl(sanitizeAccountDestination(statePayload), extra);
 }
 
 interface OAuthPendingPayload {
@@ -82,6 +98,9 @@ interface OAuthPendingPayload {
   displayName: string | null;
   email: string | null;
   aiClient: string | null;
+  tab?: AccountTabId | null;
+  claim?: ClaimDirectoryId | null;
+  target?: string | null;
   exp: number;
 }
 
@@ -146,6 +165,12 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
   const intent = parseIntent(url.searchParams.get("intent"));
   const rawClient = url.searchParams.get("client")?.trim() ?? "";
   const aiClient = rawClient && isValidAiClientId(rawClient) ? rawClient : null;
+  const dest = sanitizeAccountDestination({
+    tab: url.searchParams.get("tab"),
+    claim: url.searchParams.get("claim"),
+    target: url.searchParams.get("target"),
+  });
+  const { tab, claim, target } = dest;
 
   let linkMemberId: string | null = null;
   if (intent === "link") {
@@ -175,6 +200,9 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
     intent,
     aiClient,
     linkMemberId,
+    tab,
+    claim,
+    target,
     exp: nowSec + OAUTH_STATE_TTL_SECONDS,
   };
   const signedState = await signPayload(signingSecret, statePayload);
@@ -321,7 +349,7 @@ export async function handleCallback(
       ),
     ]);
     const session = await createMemberSession(env.DB, existingLink.member_id, now);
-    const dest = aiClient ? `/account/?ai_client=${encodeURIComponent(aiClient)}` : "/account/";
+    const dest = buildOAuthAccountRedirect(statePayload, { ai_client: aiClient });
     return redirectWithCookies(dest, 303, [clearState, ...buildSessionCookieHeaders(session.token)]);
   }
 
@@ -420,7 +448,7 @@ export async function handleCallback(
       }
 
       const session = await createMemberSession(env.DB, existingMember.id, now);
-      const dest = aiClient ? `/account/?ai_client=${encodeURIComponent(aiClient)}` : "/account/";
+      const dest = buildOAuthAccountRedirect(statePayload, { ai_client: aiClient });
       return redirectWithCookies(dest, 303, [clearState, ...buildSessionCookieHeaders(session.token)]);
     }
 
@@ -468,9 +496,12 @@ export async function handleCallback(
     }
 
     const session = await createMemberSession(env.DB, memberId, now);
-    const paramsOut = new URLSearchParams({ welcome: "oauth", provider });
-    if (aiClient) paramsOut.set("ai_client", aiClient);
-    return redirectWithCookies(`/account/?${paramsOut.toString()}`, 303, [
+    const dest = buildOAuthAccountRedirect(statePayload, {
+      welcome: "oauth",
+      provider,
+      ai_client: aiClient,
+    });
+    return redirectWithCookies(dest, 303, [
       clearState,
       ...buildSessionCookieHeaders(session.token),
     ]);
@@ -478,6 +509,7 @@ export async function handleCallback(
 
   // 4. Provider omitted email or returned an unverified email: require explicit
   // email + consent completion on /login/?mode=oauth-complete.
+  const completeDest = sanitizeAccountDestination(statePayload);
   const pendingPayload: OAuthPendingPayload = {
     v: 1,
     provider,
@@ -486,10 +518,18 @@ export async function handleCallback(
     displayName: profile.displayName,
     email: profile.email,
     aiClient,
+    tab: completeDest.tab,
+    claim: completeDest.claim,
+    target: completeDest.target,
     exp: nowSec + OAUTH_PENDING_TTL_SECONDS,
   };
   const signedPending = await signPayload(signingSecret, pendingPayload);
   const completeParams = new URLSearchParams({ mode: "oauth-complete", provider });
+  if (completeDest.tab) completeParams.set("tab", completeDest.tab);
+  if (completeDest.claim) {
+    completeParams.set("claim", completeDest.claim);
+    if (completeDest.target) completeParams.set("target", completeDest.target);
+  }
   return redirectWithCookies(`/login/?${completeParams.toString()}`, 303, [
     clearState,
     buildOAuthCookie(OAUTH_PENDING_COOKIE, signedPending, OAUTH_PENDING_TTL_SECONDS, "Lax"),
@@ -607,7 +647,7 @@ export async function handleComplete(request: Request, env: Env, ctx: ExecutionC
   if (env.RESEND_API_KEY) {
     try {
       const verify = await createAuthToken(env.DB, memberId, "verify_email", undefined, now);
-      const verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
+      const verifyUrl = buildAccountUrl(sanitizeAccountDestination(pending), { verify: verify.token }, SITE_ORIGIN);
       const msg = buildVerifyEmail(verifyUrl, displayName ?? undefined);
       ctx.waitUntil(
         sendResendEmail(env.RESEND_API_KEY, {

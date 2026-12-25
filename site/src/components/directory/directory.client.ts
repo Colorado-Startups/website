@@ -13,7 +13,6 @@ interface DirectoryBadge {
 }
 
 interface DirectoryMember {
-  id: string;
   display_name: string;
   company: string | null;
   role: string | null;
@@ -34,7 +33,7 @@ const BADGE_LABELS: Record<string, string> = {
   "economic-development": "Econ Dev / SBDC Steward",
 };
 
-function parseRegionLabels(raw: string | undefined): Record<string, string> {
+function parseLabelMap(raw: string | undefined): Record<string, string> {
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -45,6 +44,11 @@ function parseRegionLabels(raw: string | undefined): Record<string, string> {
     // Fall back to raw slug display.
   }
   return {};
+}
+
+function formatRole(role: string | null, labels: Record<string, string>): string {
+  if (!role) return "";
+  return Object.hasOwn(labels, role) ? labels[role]! : role;
 }
 
 function asHtml(node: unknown): HTMLElement | null {
@@ -71,7 +75,7 @@ function safeHref(raw: string | null): string | null {
 
 function formatRegion(region: string | null, labels: Record<string, string>): string {
   if (!region) return "";
-  if (labels[region]) return labels[region];
+  if (Object.hasOwn(labels, region)) return labels[region]!;
   if (region.startsWith("us:")) return region.slice(3);
   if (region.startsWith("intl:")) return region.slice(5);
   return region;
@@ -80,7 +84,8 @@ function formatRegion(region: string | null, labels: Record<string, string>): st
 export function initStartupersDirectory(): void {
   const root = asHtml(document.querySelector("[data-directory-page]"));
   if (!root) return;
-  const regionLabels = parseRegionLabels(root.dataset.regionLabels);
+  const regionLabels = parseLabelMap(root.dataset.regionLabels);
+  const roleLabels = parseLabelMap(root.dataset.roleLabels);
 
   const guestView = asHtml(root.querySelector("[data-dir-guest]"));
   const unverifiedView = asHtml(root.querySelector("[data-dir-unverified]"));
@@ -123,7 +128,7 @@ export function initStartupersDirectory(): void {
       card.appendChild(title);
 
       const metaParts: string[] = [];
-      if (m.role) metaParts.push(m.role);
+      if (m.role) metaParts.push(formatRole(m.role, roleLabels));
       if (m.company) metaParts.push(m.company);
       if (m.region) metaParts.push(formatRegion(m.region, regionLabels));
       if (metaParts.length > 0) {
@@ -196,6 +201,7 @@ export function initStartupersDirectory(): void {
           m.display_name,
           m.company ?? "",
           m.role ?? "",
+          formatRole(m.role, roleLabels),
           m.bio ?? "",
           ...m.badges.map((b) => `${b.directory_type} ${b.display_name}`),
         ]

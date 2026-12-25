@@ -6,6 +6,10 @@
 import * as z from "zod";
 
 import {
+  buildAccountUrl,
+  sanitizeAccountDestination,
+} from "../../../src/components/account/account-tabs";
+import {
   buildSessionCookieHeaders,
   checkSameOriginCsrf,
   createAuthToken,
@@ -37,6 +41,9 @@ const LoginSchema = z.object({
   email: z.string().min(1).max(FIELD_LIMITS.email),
   password: z.string().max(MAX_PASSWORD_LENGTH).optional(),
   mode: z.enum(["password", "magic"]).optional(),
+  tab: z.string().max(32).optional(),
+  claim: z.string().max(40).optional(),
+  target: z.string().max(80).optional(),
 });
 
 export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -71,7 +78,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     if (member && env.RESEND_API_KEY) {
       try {
         const token = await createAuthToken(env.DB, member.id, "magic_login");
-        const loginUrl = `${SITE_ORIGIN}/account/?magic=${encodeURIComponent(token.token)}`;
+        const loginUrl = buildAccountUrl(sanitizeAccountDestination(parsed.data), { magic: token.token }, SITE_ORIGIN);
         const msg = buildMagicLoginEmail(loginUrl, member.display_name ?? undefined);
         ctx.waitUntil(
           sendResendEmail(env.RESEND_API_KEY, {

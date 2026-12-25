@@ -197,6 +197,8 @@ const MULTI_PART_TLDS = new Set([
   "k12.co.us",
 ]);
 
+const SHARED_GOV_ROOTS = new Set(["colorado.gov", "co.us"]);
+
 const SHARED_TENANT_SUFFIXES = [
   ".edu",
   ".github.io",
@@ -271,8 +273,9 @@ export function matchesOrgEmailDomain(memberEmail: string, entityWebsiteUrl: str
     return false;
   }
 
-  // Never auto-verify shared academic/multi-tenant hosts or path-scoped program listings
-  // (for example colorado.edu/dcvf/ vs colorado.edu/catalyzecu/).
+  // Never auto-verify shared academic/multi-tenant hosts, bare state roots, or
+  // path-scoped program listings (for example colorado.edu/dcvf/ vs colorado.edu/catalyzecu/).
+  if (SHARED_GOV_ROOTS.has(siteHost) || SHARED_GOV_ROOTS.has(emailDomain)) return false;
   if (isSharedTenantHost(siteHost) || isSharedTenantHost(emailDomain)) return false;
   if (sitePathname.length > 0) return false;
 

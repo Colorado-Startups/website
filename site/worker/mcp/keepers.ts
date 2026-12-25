@@ -31,6 +31,7 @@ import {
   type ContributorEntry,
   type InvestorStage,
   type OpenCompany,
+  type OpenEconDev,
   type OpenEvent,
   type OpenInvestor,
   type OpenMentor,
@@ -116,6 +117,10 @@ function sponsorCard(sponsor: OpenSponsor, origin: string) {
 
 function mentorCard(mentor: OpenMentor, origin: string) {
   return { ...mentor, link: abs(origin, targetLink("mentor", mentor.id)) };
+}
+
+function econDevCard(org: OpenEconDev, origin: string) {
+  return { ...org, link: abs(origin, targetLink("economic-development", org.id)) };
 }
 
 function contributorCard(
@@ -1057,7 +1062,7 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 
 const LEADERBEARD_INSTRUCTIONS = [
   "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
-  "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, Community Sponsor, Mentor, and Open-Source Contributor directories, Proof ($ / #) standings, and Bayesian World Impact Karma.",
+  "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, Community Sponsor, Mentor, Economic Development & SBDC, and Open-Source Contributor directories, Proof ($ / #) standings, and Bayesian World Impact Karma.",
   "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");
 
@@ -1075,11 +1080,11 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "search_directory",
     {
       title: "Search Colorado Startups leaderboards",
-      description: `Search Startup, Investor, Community Sponsor, Mentor, and Open-Source Contributor directories by words, category, and region. Up to ${MAX_RESULTS}.`,
+      description: `Search Startup, Investor, Community Sponsor, Mentor, Economic Development & SBDC, and Open-Source Contributor directories by words, category, and region. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
-        kind: z.enum(["all", "startups", "investors", "sponsors", "mentors", "contributors"]).default("all"),
+        kind: z.enum(["all", "startups", "investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
         q: z.string().max(200).optional(),
-        category: z.string().max(60).describe("Sector, investor type/stage, sponsor/support, mentor focus, or contributor repository filter").optional(),
+        category: z.string().max(60).describe("Sector, investor type/stage, sponsor/support, mentor focus, economic development/SBDC org type or focus, or contributor repository filter").optional(),
         region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
         limit,
       }),
@@ -1091,11 +1096,11 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       const catSlug = rawCat.replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
       const hasEnumCat = (values: readonly string[]) =>
         catSlug.length > 0 && values.some((v) => v.trim().toLowerCase().replace(/[\s_-]+/g, "-") === catSlug);
-      const want = (k: "startups" | "investors" | "sponsors" | "mentors" | "contributors") => input.kind === "all" || input.kind === k;
+      const want = (k: "startups" | "investors" | "sponsors" | "mentors" | "economic-development" | "contributors") => input.kind === "all" || input.kind === k;
       const matches: Array<{
         rank: number;
         item: {
-          kind: "startup" | "investor" | "sponsor" | "mentor" | "contributor";
+          kind: "startup" | "investor" | "sponsor" | "mentor" | "economic-development" | "contributor";
           id: string;
           name: string;
           hq_city: string;
@@ -1205,6 +1210,30 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           }
         }
       }
+      if (want("economic-development")) {
+        for (const org of data.economicDevelopment ?? []) {
+          if (input.region && org.region !== input.region) continue;
+          if (rawCat && !hasEnumCat([org.org_type, ...org.focus_areas])) {
+            continue;
+          }
+          const rank = score(wordsList, org.name, `${org.description} ${org.hq_city} ${org.org_type} ${org.focus_areas.join(" ")}`);
+          if (rank > 0) {
+            matches.push({
+              rank,
+              item: {
+                kind: "economic-development",
+                id: org.id,
+                name: org.name,
+                hq_city: org.hq_city,
+                region: org.region,
+                website: org.website,
+                link: abs(origin, targetLink("economic-development", org.id)),
+                summary: `${org.org_type} (${org.focus_areas.join(", ")}). ${org.description}`,
+              },
+            });
+          }
+        }
+      }
       if (want("contributors") && !input.region) {
         for (const c of data.contributors?.contributors ?? []) {
           const repos = contributorRepos(c);
@@ -1243,9 +1272,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "entity_profile",
     {
       title: "One leaderboard entity profile",
-      description: "One Colorado Startups startup, investor, community sponsor, mentor program, or open-source contributor public record by kind and id.",
+      description: "One Colorado Startups startup, investor, community sponsor, mentor program, economic development/SBDC organization, or open-source contributor public record by kind and id.",
       inputSchema: z.object({
-        kind: z.enum(["startup", "investor", "sponsor", "mentor", "contributor"]),
+        kind: z.enum(["startup", "investor", "sponsor", "mentor", "economic-development", "contributor"]),
         id: SlugSchema,
       }),
       annotations: READ_ONLY,
@@ -1262,6 +1291,12 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (kind === "mentor") {
         const mentor = (data.mentors ?? []).find((m) => m.id === id);
         return mentor ? result(mentorCard(mentor, origin)) : errorResult({ error: `No mentor program with id ${id}. Use search_directory to find one.` });
+      }
+      if (kind === "economic-development") {
+        const org = (data.economicDevelopment ?? []).find((e) => e.id === id);
+        return org
+          ? result(econDevCard(org, origin))
+          : errorResult({ error: `No economic development organization with id ${id}. Use search_directory to find one.` });
       }
       if (kind === "contributor") {
         const contributor = (data.contributors?.contributors ?? []).find((c) => c.id === id || c.login.toLowerCase() === id);
@@ -1280,9 +1315,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "proof_leaderboard_status",
     {
       title: "Proof ($ / #) leaderboard standing status",
-      description: "Status of verified Proof standings across Startups, Investors, Sponsors, Mentors, and Open-Source Contributors.",
+      description: "Status of verified Proof standings across Startups, Investors, Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors.",
       inputSchema: z.object({
-        kind: z.enum(["all", "startups", "investors", "sponsors", "mentors", "contributors"]).default("all"),
+        kind: z.enum(["all", "startups", "investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
       }),
       annotations: READ_ONLY,
     },
@@ -1322,6 +1357,14 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           url: abs(origin, "/mentors/"),
         },
         {
+          kind: "economic-development",
+          keeper: "Leaderbeard",
+          metric: "Past-year verified Capital & Grants Facilitated ($)",
+          status: "not_published",
+          notice: "The April verified edition will rank past-year verified Capital & Grants Facilitated ($) after private figures are verified. No capital facilitated ranking is published yet.",
+          url: abs(origin, "/economic-development/"),
+        },
+        {
           kind: "contributors",
           keeper: "Leaderbeard",
           metric: "Past-year public open-source code volume (|additions| + |deletions|)",
@@ -1348,9 +1391,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "karma_leaderboard",
     {
       title: "Community Karma leaderboard",
-      description: "Qualified Bayesian Community Karma standings and seven-criterion rubric for startups, investors, sponsors, mentors, or contributors.",
+      description: "Qualified Bayesian Community Karma standings and seven-criterion rubric for startups, investors, sponsors, mentors, economic development/SBDC organizations, or contributors.",
       inputSchema: z.object({
-        kind: z.enum(["startup", "investor", "sponsor", "mentor", "contributor"]),
+        kind: z.enum(["startup", "investor", "sponsor", "mentor", "economic-development", "contributor"]),
       }),
       annotations: READ_ONLY,
     },
@@ -1469,14 +1512,14 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "leaderboard_stats",
     {
       title: "Leaderboard ecosystem counts",
-      description: "Counts of listed Colorado startups, investors, community sponsors, mentor programs, and open-source contributors, plus links to Leaderbeard App.",
+      description: "Counts of listed Colorado startups, investors, community sponsors, mentor programs, economic development/SBDC organizations, and open-source contributors, plus links to Leaderbeard App.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     async () => {
-      const regionCounts = new Map<string, { startups: number; investors: number; sponsors: number; mentors: number }>();
-      const bump = (region: string, field: "startups" | "investors" | "sponsors" | "mentors") => {
-        const entry = regionCounts.get(region) ?? { startups: 0, investors: 0, sponsors: 0, mentors: 0 };
+      const regionCounts = new Map<string, { startups: number; investors: number; sponsors: number; mentors: number; economic_development: number }>();
+      const bump = (region: string, field: "startups" | "investors" | "sponsors" | "mentors" | "economic_development") => {
+        const entry = regionCounts.get(region) ?? { startups: 0, investors: 0, sponsors: 0, mentors: 0, economic_development: 0 };
         entry[field] += 1;
         regionCounts.set(region, entry);
       };
@@ -1484,6 +1527,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       for (const inv of data.investors) bump(inv.region, "investors");
       for (const sp of data.sponsors) bump(sp.region, "sponsors");
       for (const m of data.mentors ?? []) bump(m.region, "mentors");
+      for (const e of data.economicDevelopment ?? []) bump(e.region, "economic_development");
       const byRegion = [...regionCounts.entries()]
         .sort(([a], [b]) => a.localeCompare(b, "en"))
         .map(([region, counts]) => ({ region, ...counts }));
@@ -1493,6 +1537,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           investors: data.investors.length,
           sponsors: data.sponsors.length,
           mentors: (data.mentors ?? []).length,
+          economic_development: (data.economicDevelopment ?? []).length,
           contributors: (data.contributors?.contributors ?? []).length,
         },
         by_region: byRegion,
@@ -1523,7 +1568,7 @@ export function calendrielMcpHandler(data: OpenData, origin: string, now?: () =>
   });
 }
 
-/** Leaderbeard unified dual-pillar leaderboard MCP handler across startups, investors, sponsors, and mentors. */
+/** Leaderbeard unified dual-pillar leaderboard MCP handler across startups, investors, sponsors, mentors, economic development/SBDC, and contributors. */
 export function leaderbeardMcpHandler(data: OpenData, origin: string, now?: () => Date, db?: D1Database): McpHttpHandler {
   return createMcpHandler(() => buildLeaderbeard(data, origin, now ?? (() => new Date()), db), {
     legacy: "stateless",

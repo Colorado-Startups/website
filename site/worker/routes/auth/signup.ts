@@ -7,6 +7,10 @@
 import * as z from "zod";
 
 import {
+  buildAccountUrl,
+  sanitizeAccountDestination,
+} from "../../../src/components/account/account-tabs";
+import {
   buildSessionCookieHeaders,
   checkSameOriginCsrf,
   COMMUNITY_CONSENT_VERSION,
@@ -39,6 +43,9 @@ const SignupSchema = z.object({
   newsletter_opt_in: z.boolean().optional(),
   consent_terms: z.boolean().optional(),
   consent_privacy: z.boolean().optional(),
+  tab: z.string().max(32).optional(),
+  claim: z.string().max(40).optional(),
+  target: z.string().max(80).optional(),
 });
 
 export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -113,7 +120,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   if (env.RESEND_API_KEY) {
     try {
       const verify = await createAuthToken(env.DB, id, "verify_email", undefined, now);
-      const verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
+      const verifyUrl = buildAccountUrl(sanitizeAccountDestination(parsed.data), { verify: verify.token }, SITE_ORIGIN);
       const msg = buildVerifyEmail(verifyUrl, displayName ?? undefined);
       ctx.waitUntil(
         sendResendEmail(env.RESEND_API_KEY, {

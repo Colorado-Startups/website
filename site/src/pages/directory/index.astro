@@ -11,6 +11,7 @@ const regionLabelsJson = JSON.stringify({
   ...Object.fromEntries(REGIONS.map((r) => [r.id, r.name])),
   "elsewhere-co": "Elsewhere in Colorado",
 });
+const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
 ---
 
 <BaseLayout
@@ -19,7 +20,12 @@ const regionLabelsJson = JSON.stringify({
   noindex={true}
 >
   <section class="section section--lit">
-    <div class="wrap stack" data-directory-page data-region-labels={regionLabelsJson}>
+    <div
+      class="wrap stack"
+      data-directory-page
+      data-region-labels={regionLabelsJson}
+      data-role-labels={roleLabelsJson}
+    >
       <p class="kicker">Community Members</p>
       <h1>Startupers Directory</h1>
       <p class="lede">

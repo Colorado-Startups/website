@@ -1,0 +1,19 @@
+[
+  {
+    "id": "example-sbdc",
+    "name": "Example SBDC",
+    "website": "https://example.org/example-sbdc",
+    "hq_city": "Boulder",
+    "region": "photon-mountain",
+    "org_type": "sbdc-office",
+    "focus_areas": ["advising", "capital-access"],
+    "description": "Example economic development and SBDC fixture for MCP tests.",
+    "sources": [
+      "https://example.org/example-sbdc"
+    ],
+    "groups": [
+      "2026-directory"
+    ],
+    "placement": "inside"
+  }
+]

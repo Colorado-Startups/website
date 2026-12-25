@@ -8,7 +8,12 @@ import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
-import { initAccountTabs, sanitizeAccountTab } from "./account-tabs";
+import {
+  initAccountTabs,
+  loginHrefFromAccountLocation,
+  sanitizeAccountTab,
+  sanitizeClaimDirectory,
+} from "./account-tabs";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
 const GENERAL_QUEST_TOTAL = GENERAL_QUESTS.length;
@@ -342,10 +347,16 @@ export function initAccountPortal(): void {
   const guestView = asHtml(root.querySelector("[data-account-guest]"));
   const syncGuestLoginHref = () => {
     if (!guestView) return;
-    const requestedTab = sanitizeAccountTab(window.location.hash);
-    const loginLink = guestView.querySelector('a[href="/login/"], a[href^="/login/?tab="]');
+    const loginLink = guestView.querySelector("[data-guest-login-link]");
     if (loginLink instanceof HTMLAnchorElement) {
-      loginLink.setAttribute("href", requestedTab ? `/login/?tab=${requestedTab}` : "/login/");
+      loginLink.setAttribute("href", loginHrefFromAccountLocation(window.location.search, window.location.hash));
+    }
+    const magicLink = guestView.querySelector("[data-guest-magic-link]");
+    if (magicLink instanceof HTMLAnchorElement) {
+      magicLink.setAttribute(
+        "href",
+        loginHrefFromAccountLocation(window.location.search, window.location.hash, { mode: "magic" }),
+      );
     }
   };
   syncGuestLoginHref();
@@ -1688,7 +1699,10 @@ export function initAccountPortal(): void {
           ? "Email verified! Welcome to your Colorado Startups account."
           : "Signed in with your one-time link.";
       showFeedback(tokenStatus, note, "ok");
-      if (!res.data.member.has_password) {
+      const hasRequestedDestination = Boolean(
+        sanitizeClaimDirectory(prefillClaim) || sanitizeAccountTab(window.location.hash),
+      );
+      if (!res.data.member.has_password && !hasRequestedDestination) {
         tabsCtrl?.selectTab("settings", { focus: false, updateHash: false });
       }
       await revealPortal(res.data.member);

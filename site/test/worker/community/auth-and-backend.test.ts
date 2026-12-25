@@ -210,6 +210,20 @@ describe("unified community member backend", () => {
     expect(resend.emails).toHaveLength(1);
     expect(resend.emails[0]?.body.to).toEqual(["founder@example.org"]);
 
+    // Signup with claim destination embeds sanitized claim/target/#claims in verification email.
+    const claimSignupRes = await signupMember("claim-signup@example.org", "StrongPassword123!", {
+      tab: "claims",
+      claim: "economic-development",
+      target: "boulder-economic-council",
+    });
+    expect(claimSignupRes.res.status).toBe(201);
+    const claimVerifyEmail = resend.emails.find((e) =>
+      Array.isArray(e.body.to) && e.body.to.includes("claim-signup@example.org"),
+    );
+    expect(String(claimVerifyEmail?.body.text ?? "")).toContain(
+      "&claim=economic-development&target=boulder-economic-council#claims",
+    );
+
     const meRes = await handleMe(makeReq("/api/auth/me", "GET", { cookie: cookie! }), env);
     expect(meRes.status).toBe(200);
     const meData = (await meRes.json()) as { member: Record<string, unknown> };
@@ -278,10 +292,18 @@ describe("unified community member backend", () => {
     );
     expect(pwRes.status).toBe(401);
 
-    // Magic-link login sends link and returns generic 202.
+    // Magic-link login sends link with sanitized claim destination and returns generic 202.
     const magicRes = await runWithCtx((ctx) =>
       handleLogin(
-        makeReq("/api/auth/login", "POST", { body: { email: "imported@example.org", mode: "magic" } }),
+        makeReq("/api/auth/login", "POST", {
+          body: {
+            email: "imported@example.org",
+            mode: "magic",
+            tab: "claims",
+            claim: "economic-development",
+            target: "boulder-economic-council",
+          },
+        }),
         env,
         ctx,
       ),
@@ -291,6 +313,29 @@ describe("unified community member backend", () => {
     const emailText = String(resend.emails[0]?.body.text ?? "");
     const match = emailText.match(/magic=([A-Za-z0-9_-]+)/);
     expect(match?.[1]).toBeTruthy();
+    expect(emailText).toContain("&claim=economic-development&target=boulder-economic-council#claims");
+
+    // Untrusted claim/target values are stripped from the outgoing email link.
+    const badMagicRes = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", {
+          body: {
+            email: "imported@example.org",
+            mode: "magic",
+            tab: "https://evil.example",
+            claim: "bogus",
+            target: "../evil",
+          },
+        }),
+        env,
+        ctx,
+      ),
+    );
+    expect(badMagicRes.status).toBe(202);
+    const badEmailText = String(resend.emails[1]?.body.text ?? "");
+    expect(badEmailText).not.toContain("claim=");
+    expect(badEmailText).not.toContain("target=");
+    expect(badEmailText).not.toContain("evil.example");
 
     // Redeem magic link -> marks email verified and sets dual session cookies.
     const verifyRes = await handleVerify(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { openCompanies, openEvents, openInvestors, openRegions, placementForRecord } from "../../../src/lib/data/open-data";
+import { openCompanies, openEconDev, openEvents, openInvestors, openRegions, placementForRecord } from "../../../src/lib/data/open-data";
 import { buildMapPayload } from "@cs/webseidon/map";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -181,5 +181,38 @@ describe("coordinate-based region placement and breakdowns", () => {
     );
     expect(mapPayload.pins[0]?.regionId).toBe("space-peak");
     expect(mapPayload.pins[0]?.placement).toBe("surrounding");
+  });
+
+  it("preserves placement: statewide for Statewide economic development records in openEconDev", () => {
+    const shaped = openEconDev(
+      [
+        {
+          id: "state-program",
+          name: "State Program",
+          website: "https://example.org/state",
+          hq_city: "Statewide",
+          region: "elsewhere",
+          org_type: "state-agency-program",
+          focus_areas: ["statewide-programs"],
+          description: "Statewide test org.",
+          sources: ["https://example.org/state"],
+        },
+        {
+          id: "rural-org",
+          name: "Rural Org",
+          website: "https://example.org/rural",
+          hq_city: "Lamar",
+          region: "elsewhere",
+          org_type: "regional-edd",
+          focus_areas: ["rural"],
+          description: "Non-statewide elsewhere test org.",
+          sources: ["https://example.org/rural"],
+        },
+      ],
+      [],
+      REGIONS,
+    );
+    expect(shaped.find((e) => e.id === "state-program")).toMatchObject({ region: "elsewhere", placement: "statewide" });
+    expect(shaped.find((e) => e.id === "rural-org")).toMatchObject({ region: "elsewhere", placement: "elsewhere" });
   });
 });

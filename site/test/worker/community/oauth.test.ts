@@ -23,6 +23,7 @@ import {
   OAUTH_PENDING_COOKIE,
   OAUTH_STATE_COOKIE,
 } from "../../../worker/routes/auth/oauth";
+import { resendHandlers } from "../l6/resend-handlers";
 import { server } from "../server";
 
 const ORIGIN = "https://coloradostartups.org";
@@ -919,5 +920,97 @@ describe("OAuth 2.0 / OIDC routes", () => {
       count: number;
     }>();
     expect(leftover?.count).toBe(0);
+  });
+
+  it("preserves sanitized claim/target/#claims through OAuth direct sign-in and oauth-complete redirects", async () => {
+    const e = testEnv();
+    server.use(
+      http.post("https://github.com/login/oauth/access_token", () =>
+        HttpResponse.json({ access_token: "gh-tok-claim" }),
+      ),
+      http.get("https://api.github.com/user", () =>
+        HttpResponse.json({ id: 424242, login: "claim-founder", name: "Claim Founder" }),
+      ),
+      http.get("https://api.github.com/user/emails", () =>
+        HttpResponse.json([{ email: "claim-founder@example.org", primary: true, verified: true }]),
+      ),
+      http.post("https://api.x.com/2/oauth2/token", () =>
+        HttpResponse.json({ access_token: "x-tok-claim" }),
+      ),
+      http.get("https://api.x.com/2/users/me", () =>
+        HttpResponse.json({ data: { id: "x-claim-1", name: "X Claim", username: "xclaim" } }),
+      ),
+    );
+
+    const ghStart = await startOAuth(
+      "github",
+      e,
+      "?intent=login&tab=claims&claim=economic-development&target=boulder-economic-council",
+    );
+    const ghState = ghStart.authUrl?.searchParams.get("state") ?? "";
+    const ghCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c1&state=${ghState}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: ghStart.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(ghCb.headers.get("Location")).toBe(
+      "/account/?welcome=oauth&provider=github&claim=economic-development&target=boulder-economic-council#claims",
+    );
+
+    const xStart = await startOAuth(
+      "x",
+      e,
+      "?intent=login&tab=claims&claim=economic-development&target=boulder-economic-council",
+    );
+    const xState = xStart.authUrl?.searchParams.get("state") ?? "";
+    const xCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "x",
+        new Request(`${ORIGIN}/api/auth/oauth/x/callback?code=c2&state=${xState}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: xStart.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(xCb.headers.get("Location")).toBe(
+      "/login/?mode=oauth-complete&provider=x&tab=claims&claim=economic-development&target=boulder-economic-council",
+    );
+
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const xPendingCookie = extractCookiePair(xCb, OAUTH_PENDING_COOKIE) ?? "";
+    expect(xPendingCookie).toBeTruthy();
+    const completeRes = await runWithCtx((ctx) =>
+      handleComplete(
+        new Request(`${ORIGIN}/api/auth/oauth/complete`, {
+          method: "POST",
+          headers: {
+            "CF-Connecting-IP": nextIp(),
+            Origin: ORIGIN,
+            "Content-Type": "application/json",
+            Cookie: xPendingCookie,
+          },
+          body: JSON.stringify({
+            email: "x-claim-verify@example.org",
+            display_name: "X Claim",
+            consent_terms: true,
+            consent_privacy: true,
+          }),
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(completeRes.status).toBe(201);
+    expect(resend.emails).toHaveLength(1);
+    const verifyEmailText = String(resend.emails[0]?.body.text ?? "");
+    expect(verifyEmailText).toMatch(/verify=[A-Za-z0-9_-]+/);
+    expect(verifyEmailText).toContain("&claim=economic-development&target=boulder-economic-council#claims");
   });
 });
