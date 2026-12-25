@@ -28,7 +28,7 @@ describe("Homepage Band 3: Leaderbeard 5-Quest Karma Guide + 5-Box Explore Row",
     expect(sections[whereIdx + 2]).toBe(explore);
   });
 
-  it("renders full-size 3D Leaderbeard with spyglass prop, reduced-motion fallback, and AI disclosure", () => {
+  it("renders full-size 3D Leaderbeard with spyglass prop, reduced-motion fallback, and clean Hero Agent label", () => {
     const npc = band3.querySelector<HTMLElement>(
       '[data-character-npc="leaderbeard"][data-npc-instance="home-leaderbeard"]',
     );
