@@ -25,9 +25,10 @@
   // ai_search needs 2026-03-27 or later.
   "compatibility_date": "2026-08-15",
   // No Worker code imports a Node builtin: worker/lib/notify.ts writes its own
-  // MIME message. The flag stays while worker-configuration.d.ts is generated
-  // with it (wrangler types).
-  "compatibility_flags": ["nodejs_compat"],
+  // MIME message. nodejs_compat stays while worker-configuration.d.ts is
+  // generated with it (wrangler types); webcrypto_modern_algorithms enables
+  // native ML-KEM-768 and ML-DSA-65 WebCrypto primitives.
+  "compatibility_flags": ["nodejs_compat", "webcrypto_modern_algorithms"],
   // Minified: zod's classic schemas keep their methods whole, so the gzipped
   // Worker is smaller minified (the Code tab's code.worker_bundle_kb).
   "minify": true,

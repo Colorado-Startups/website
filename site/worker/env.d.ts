@@ -27,6 +27,12 @@ interface Env {
   PASSWORD_PEPPER?: string;
   // HMAC secret for signing OAuth state/pending cookies (falls back to PASSWORD_PEPPER).
   OAUTH_STATE_SECRET?: string;
+  // Post-quantum ML-KEM-768 private seeds (64-byte base64url) for encrypting
+  // member MFA secrets in D1. Set via `wrangler secret put`; never in wrangler.jsonc.
+  PQ_KEM_PRIVATE_SEED_V1?: string;
+  PQ_KEM_PRIVATE_SEED_V2?: string;
+  // Active ML-KEM-768 encryption key id ("kem-v1" or "kem-v2"). Optional.
+  PQ_KEM_ACTIVE_KID?: string;
   // External OAuth 2.0 / OIDC providers for /login/ and /account/ linking.
   // Never committed or placed in wrangler.jsonc; set via `wrangler secret put`.
   HUGGINGFACE_CLIENT_ID?: string;

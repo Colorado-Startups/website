@@ -17,6 +17,7 @@ import { handleMcp, MCP_PATH } from "./mcp";
 import { purgeResourcusData } from "./resourcus/logs";
 import { findRoute } from "./routes";
 import { sweepApplications } from "./routes/apply";
+import { purgeExpiredWebAuthnChallenges } from "./routes/auth/passkey";
 import { purgeEventSubmissions } from "./routes/event-submit";
 import { purgeCspReports } from "./routes/csp-report";
 import { sweepEconDevNominations } from "./routes/econ-dev-nominate";
@@ -30,8 +31,8 @@ import { purgeWaitlist } from "./routes/waitlist";
 
 export { ResourcusRPC } from "./rpc";
 
-// Weekly retention (wrangler.jsonc triggers). Eight jobs, each a deletion the
-// privacy policy promises:
+// Weekly retention (wrangler.jsonc triggers). Jobs implementing the deletions
+// promised by the privacy policy:
 //   - ask_logs past 90 days and ask_sessions past one day (decision 38)
 //   - seat applications still undecided after 180 days (L19)
 //   - nominations no edition claimed, cleared at 180 days (L29g)
@@ -62,6 +63,7 @@ const RETENTION: ReadonlyArray<readonly [label: string, job: (db: D1Database) =>
   ["spotlight_requests purge", async (db) => `${await purgeSpotlightRequests(db)} deleted`],
   ["delivery_checkouts purge", async (db) => `${await purgeDeliveryCheckouts(db)} deleted`],
   ["member_sessions purge", async (db) => `${await purgeExpiredMemberSessions(db)} deleted`],
+  ["member_webauthn_challenges purge", async (db) => `${await purgeExpiredWebAuthnChallenges(db)} deleted`],
 ];
 
 function withSecurityHeaders(response: Response): Response {

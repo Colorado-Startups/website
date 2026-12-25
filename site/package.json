@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.7",
+    "@colorado-startups/post-quantum-encrypted-logins": "*",
     "@cs/guildalf": "*",
     "@cs/shared": "*",
     "@cs/webseidon": "*",
