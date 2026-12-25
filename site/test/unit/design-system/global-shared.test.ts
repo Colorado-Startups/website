@@ -90,4 +90,21 @@ describe("global.css shared classes", () => {
     // A copy of the look fails the margins-only check above.
     expect(crumbsRules(".crumbs ol { display: flex; margin: 0; }")[0]).not.toMatch(/^(\s*margin(-[a-z]+)?:[^;]+;)*\s*$/);
   });
+
+  it("distinguishes hovered links with color and underline-color without overriding button ink (#559)", () => {
+    const hover = body(CSS, "a:hover");
+    expect(hover).toMatch(/text-decoration-thickness:\s*var\(--line-edge\)/);
+    expect(hover).toMatch(/text-decoration-color:\s*var\(--ink-link-hover, var\(--c-text\)\)/);
+    expect(hover).not.toMatch(/(?:^|;)\s*color\s*:/);
+    const hoverInk = body(CSS, "a:where(:hover)");
+    expect(hoverInk).toMatch(/color:\s*var\(--ink-link-hover, var\(--c-text\)\)/);
+  });
+
+  it("draws a focus-within outline ring on date and datetime-local inputs (#559)", () => {
+    for (const sel of ['input[type="date"]:focus-within', 'input[type="datetime-local"]:focus-within']) {
+      const rule = body(CSS, sel);
+      expect(rule, sel).toMatch(/outline:\s*var\(--line-bold\) solid var\(--focus-ring, var\(--c-focus\)\)/);
+      expect(rule, sel).toMatch(/border-color:\s*var\(--focus-ring, var\(--c-focus\)\)/);
+    }
+  });
 });
