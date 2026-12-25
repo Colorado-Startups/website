@@ -46,10 +46,6 @@ export const KARMA_QUEST_BY_TARGET: Readonly<Record<FanRatingTargetType, QuestId
   contributor: "karma_contributors",
 };
 
-export function fanRatePath(targetType: unknown): string {
-  return fanRatePathFor(targetType);
-}
-
 function thanksPath(targetType: unknown): string {
   return `${fanRatePathFor(targetType)}thanks/`;
 }
@@ -160,7 +156,7 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
   if (!form) {
     return redirect(url, FAN_RATE_STARTUP_PATH, "invalid");
   }
-  const returnTo = fanRatePath(form.get(FAN_RATE_FIELDS.targetType));
+  const returnTo = fanRatePathFor(form.get(FAN_RATE_FIELDS.targetType));
   if (honeypotTripped(form)) {
     return redirect(url, thanksPath(form.get(FAN_RATE_FIELDS.targetType)));
   }
@@ -215,7 +211,7 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
     ];
     if (existingMemberRow) {
       // Always drop any legacy rows for the same email hash inside the batch
-      // to avoid racing /api/verify-rating or hitting dual-unique collisions.
+      // to avoid hitting dual-unique collisions.
       statements.push(
         env.DB.prepare(
           `DELETE FROM fan_ratings

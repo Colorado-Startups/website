@@ -1,5 +1,4 @@
-// Fan favorite rating form parsing. The email address is used only to send
-// the verification link; the Worker stores a salted hash and never the text.
+// Fan favorite rating form parsing for account-gated Karma ratings.
 
 import {
   criteriaFor,
