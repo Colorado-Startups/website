@@ -1,0 +1,450 @@
+---
+import { TEAM_SCENES, TEAM_SCENES_DISCLOSURE } from "../../lib/colympus/team-scenes";
+import type { TeamScenePayload } from "./team-scenes-lightbox.client";
+
+const firstScene = TEAM_SCENES[0]!;
+const payload: TeamScenePayload[] = TEAM_SCENES.map((scene) => ({
+  slug: scene.slug,
+  title: scene.title,
+  caption: scene.caption,
+  alt: scene.alt,
+  src: scene.art.src,
+  srcset: scene.art.srcset,
+  width: scene.art.width,
+  height: scene.art.height,
+  cast: scene.cast.map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    title: c.title,
+    href: c.href,
+  })),
+}));
+const safeJson = JSON.stringify(payload).replace(/</g, "\\u003c");
+---
+
+<div class="team-scenes stack" data-team-scenes>
+  <ul class="team-scenes__grid" role="list" aria-label="Behind-the-scenes Hero Agents tableaux">
+    {
+      TEAM_SCENES.map((scene, index) => (
+        <li class="panel team-scenes__card" data-team-scene={scene.slug}>
+          <figure class="team-scenes__figure">
+            <button
+              type="button"
+              class="team-scenes__trigger"
+              data-scene-open={index}
+              aria-haspopup="dialog"
+              aria-controls="team-scenes-lightbox"
+              aria-label={`Inspect scene: ${scene.title}`}
+            >
+              <img
+                class="team-scenes__img"
+                src={scene.art.src}
+                srcset={scene.art.srcset}
+                sizes="(min-width: 68rem) 31vw, (min-width: 42rem) 46vw, 94vw"
+                width={scene.art.width}
+                height={scene.art.height}
+                alt={scene.alt}
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="team-scenes__zoom" aria-hidden="true">View full scene</span>
+            </button>
+
+            <figcaption class="team-scenes__caption-wrap">
+              <h3 class="team-scenes__title">{scene.title}</h3>
+              <p class="team-scenes__caption">{scene.caption}</p>
+              <ul class="team-scenes__cast" role="list" aria-label={`Cast in ${scene.title}`}>
+                {scene.cast.map((member) => (
+                  <li>
+                    <a class="team-scenes__cast-link" href={member.href}>
+                      {member.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </figcaption>
+          </figure>
+        </li>
+      ))
+    }
+  </ul>
+
+  <p class="ai-note team-scenes__disclosure" data-disclosure>{TEAM_SCENES_DISCLOSURE}</p>
+
+  <script type="application/json" data-scenes-payload set:html={safeJson} />
+
+  <dialog
+    id="team-scenes-lightbox"
+    class="team-scenes__dialog"
+    data-scenes-dialog
+    aria-labelledby="team-scenes-lightbox-title"
+    {...({ closedby: "any" } as Record<string, string>)}
+  >
+    <div class="team-scenes__dialog-frame">
+      <div class="team-scenes__dialog-head">
+        <p class="meta team-scenes__counter" data-lightbox-counter aria-live="polite">
+          Scene 1 of {TEAM_SCENES.length}
+        </p>
+        <button
+          type="button"
+          class="btn btn--quiet team-scenes__close"
+          data-lightbox-close
+          autofocus
+        >
+          Close
+        </button>
+      </div>
+
+      <div class="team-scenes__dialog-media">
+        <img
+          class="team-scenes__dialog-img"
+          data-lightbox-img
+          src={firstScene.art.src}
+          srcset={firstScene.art.srcset}
+          sizes="(min-width: 72rem) 1120px, 92vw"
+          width={firstScene.art.width}
+          height={firstScene.art.height}
+          alt={firstScene.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+
+      <div class="team-scenes__dialog-body">
+        <h3 id="team-scenes-lightbox-title" class="team-scenes__dialog-title" data-lightbox-title>
+          {firstScene.title}
+        </h3>
+        <p class="team-scenes__dialog-caption" data-lightbox-caption>{firstScene.caption}</p>
+        <ul class="team-scenes__cast" data-lightbox-cast role="list" aria-label="Featured Hero Agents">
+          {firstScene.cast.map((member) => (
+            <li>
+              <a class="team-scenes__cast-link" href={member.href}>
+                {member.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="ai-note team-scenes__dialog-disclosure" data-disclosure>{TEAM_SCENES_DISCLOSURE}</p>
+      </div>
+
+      <div class="team-scenes__dialog-nav">
+        <button type="button" class="btn btn--quiet team-scenes__nav-btn" data-lightbox-prev>
+          Prev
+        </button>
+        <button type="button" class="btn btn--gold team-scenes__nav-btn" data-lightbox-next>
+          Next
+        </button>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import { initTeamScenesLightbox } from "./team-scenes-lightbox.client";
+  initTeamScenesLightbox();
+</script>
+
+<style>
+  .team-scenes {
+    display: grid;
+    gap: var(--s-5);
+  }
+
+  .team-scenes__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+
+  .team-scenes__card {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    min-inline-size: 0;
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    border-top: var(--size-ledge) solid var(--c-accent);
+  }
+
+  .team-scenes__figure {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0;
+  }
+
+  .team-scenes__trigger {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: var(--c-surface-2);
+    color: var(--c-text);
+    cursor: pointer;
+    overflow: hidden;
+    text-align: left;
+    aspect-ratio: 3 / 2;
+  }
+
+  .team-scenes__trigger:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: calc(-1 * var(--line-bold));
+  }
+
+  .team-scenes__img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .team-scenes__img {
+      transition: transform 220ms ease-out;
+    }
+
+    .team-scenes__trigger:hover .team-scenes__img {
+      transform: scale(1.03);
+    }
+  }
+
+  .team-scenes__zoom {
+    position: absolute;
+    right: var(--s-2);
+    bottom: var(--s-2);
+    padding: 0.25rem var(--s-3);
+    border: var(--line-hair) solid var(--c-text);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--c-ground) 92%, transparent);
+    color: var(--c-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    pointer-events: none;
+  }
+
+  .team-scenes__caption-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    flex: 1;
+    padding: var(--s-4);
+  }
+
+  .team-scenes__title {
+    margin: 0;
+    font-size: var(--t-step-1);
+    line-height: 1.25;
+  }
+
+  .team-scenes__caption {
+    margin: 0;
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+    line-height: 1.5;
+  }
+
+  .team-scenes__cast {
+    list-style: none;
+    margin: auto 0 0;
+    padding: var(--s-2) 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-2);
+  }
+
+  .team-scenes__cast-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: 0 var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-link);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .team-scenes__cast-link:hover {
+    border-color: var(--c-text);
+    color: var(--c-text);
+  }
+
+  .team-scenes__cast-link:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+
+  .team-scenes__disclosure {
+    margin: 0;
+    padding-top: var(--s-3);
+    border-top: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+
+  /* Native modal <dialog> lightbox following Modern Web Guidance */
+  .team-scenes__dialog {
+    inline-size: min(70rem, calc(100vw - 1.5rem));
+    max-inline-size: min(70rem, calc(100vw - 1.5rem));
+    max-block-size: calc(100dvh - 1.5rem);
+    margin: auto;
+    padding: 0;
+    border: var(--line-bold) solid var(--c-accent);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    color: var(--c-text);
+    box-shadow: 0 24px 60px color-mix(in oklab, var(--c-text) 28%, transparent);
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 240ms;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .team-scenes__dialog {
+      transform: scale(0.96);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .team-scenes__dialog {
+      transition-duration: 80ms;
+    }
+  }
+
+  .team-scenes__dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  .team-scenes__dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: color-mix(in oklab, var(--c-text) 0%, transparent);
+    backdrop-filter: blur(4px);
+    transition-property: background-color, display, overlay;
+    transition-duration: 240ms;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  :is(.team-scenes__dialog[open]):where(:not([data-closing])) {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scale(1);
+
+      @starting-style {
+        transform: scale(0.96);
+      }
+    }
+
+    &::backdrop {
+      background-color: color-mix(in oklab, var(--c-text) 62%, transparent);
+
+      @starting-style {
+        background-color: color-mix(in oklab, var(--c-text) 0%, transparent);
+      }
+    }
+  }
+
+  .team-scenes__dialog-frame {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+
+  .team-scenes__dialog-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+
+  .team-scenes__counter {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .team-scenes__dialog-media {
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    overflow: hidden;
+  }
+
+  .team-scenes__dialog-img {
+    display: block;
+    inline-size: 100%;
+    max-block-size: min(62dvh, 42rem);
+    block-size: auto;
+    object-fit: contain;
+  }
+
+  .team-scenes__dialog-body {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .team-scenes__dialog-title {
+    margin: 0;
+    font-size: var(--t-step-2);
+  }
+
+  .team-scenes__dialog-caption {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .team-scenes__dialog-disclosure {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+
+  .team-scenes__dialog-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+
+  .team-scenes__nav-btn,
+  .team-scenes__close {
+    min-height: var(--size-tap);
+    min-width: 5.5rem;
+  }
+
+  @media (max-width: 40rem) {
+    .team-scenes__dialog {
+      inline-size: calc(100vw - 0.75rem);
+      max-inline-size: calc(100vw - 0.75rem);
+      max-block-size: calc(100dvh - 0.75rem);
+    }
+
+    .team-scenes__dialog-frame {
+      padding: var(--s-3);
+    }
+
+    .team-scenes__dialog-title {
+      font-size: var(--t-step-1);
+    }
+  }
+</style>

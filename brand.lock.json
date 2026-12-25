@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v5.10.0 (dfb2244, Decisions 131, 143, 144, 145, 146, and 147). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v5.11.0 (36b5d3c, Decisions 131, 143, 144, 145, 146, 147, and 148). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "v5.10.0",
+  "tag": "v5.11.0",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -42,7 +42,7 @@
     "dist/social/assistwen.jpg": "cd592967791ea26923667fcbafc412ea103ff235dda31243635528986ab62781",
     "dist/social/perkules.jpg": "17b847dad21701ee4d672ee088e93dde20512f7c7eb5cd7f5e74d2a3331a6c3a",
     "dist/social/calendriel.jpg": "170dec13bb3b17be0711150990f547dd20f477c650bd61b97dde7aa9623e3c5a",
-    "dist/brand.json": "aa0dec0fe7972fcd926b1c41bd700466b9e25ddca1a8f093bbf73cd5868bf744",
+    "dist/brand.json": "80360af4fb5e9d2e53364ca3cc41c7eb7d85b808fc3050405cbffda67ab9e3c5",
     "dist/crests/genome-basin-512.png": "bc4fe36ddf52746c4799b864ffc8539c45cb50fd70e5f94b6e303e81ad3ebd44",
     "dist/crests/aero-plateau-512.png": "ec18292ab765d0f503cf4988d9a539330c1ad6375ad20b18fb5a9ce4fac75ba2",
     "dist/crests/therma-caldera-512.png": "5a3426cbe7e666dad3283a795178bf29bab4807addfeffb19ee23108ffbfde6e",
@@ -177,6 +177,12 @@
     "dist/clips/region-aero-plateau.json": "d216da975b762fe5e52693932a191eb888338cc8d37cd9a5eeb7a19dbdf570ed",
     "dist/clips/region-genome-basin.webm": "ba23ce18e7e7d54d1716bcc583dd23d7047f58df1cab378bba0d4f905f04c9cc",
     "dist/clips/region-genome-basin.mp4": "5d23b99424ee5834b80ed9ac24e080228e74ef0f6de2e41aaa7b449cae583c86",
-    "dist/clips/region-genome-basin.json": "7f53ac61759c7d634fa601e86b30565687a9ffa0d41737c7d8b0a981b58f9b2c"
+    "dist/clips/region-genome-basin.json": "7f53ac61759c7d634fa601e86b30565687a9ffa0d41737c7d8b0a981b58f9b2c",
+    "dist/scenes/scene-incubator-standup.jpg": "371e6717e9b3feaa7e6bee753864157d5c4b0e16f932ec2da74722400000cee9",
+    "dist/scenes/scene-demo-day-pitch.jpg": "4db8d5f0d170d7a3999ba1a40956d4575dbd4e136d8ec2655fb2579b5e0cb35a",
+    "dist/scenes/scene-whiteboard-algorithm.jpg": "a50ad97f7c8707d5a701fa2c8dd4652f8a62a8908e5b080a1ffc9db72cc1c09c",
+    "dist/scenes/scene-pearl-street-vc-room.jpg": "4900b4a6889b28ac0b89ac16ee09ad91b793a214eb4cbbad6ea3c077fbaaaff4",
+    "dist/scenes/scene-garage-server-crunch.jpg": "840195e9dbd2e6a1dfe814a56e3752b2513cedc147d3578ba67b9e566016dbdb",
+    "dist/scenes/scene-incubator-couch-group.jpg": "d7118694d1145fb1995b56b7fca4340fbea8a434a8897670d67b0069fd0daa96"
   }
 }
