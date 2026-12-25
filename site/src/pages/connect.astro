@@ -390,11 +390,12 @@ const HERO_PLATFORMS = [
           <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
         </div>
         <p class="meta">
-          All 10 public read-only <code>/mcp</code> servers stay open and keyless. Community Account sign-in is
-          coming soon; once signed in, members can record this quest on their profile.
+          All 10 public read-only <code>/mcp</code> servers stay open and keyless. Sign in with your{" "}
+          <a href="/account/">Community Account</a> to record this quest on your profile.
         </p>
 
         <div class="connect-quest-card__actions" data-quest-guest>
+          <Button href="/login/?next=%2Fconnect%2F">Sign in to claim</Button>
           <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>Join the Slack</Button>
           <a href="/community/">Explore community</a>
         </div>

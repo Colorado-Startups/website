@@ -94,6 +94,13 @@ describe("/connect/", () => {
     expect(page.querySelector("[data-keeper-avatar]")).not.toBeNull();
   });
 
+  it("links guests to /login/?next=%2Fconnect%2F and /account/ without stale coming-soon copy", () => {
+    const quest = page.querySelector<HTMLElement>("[data-connect-quest]")!;
+    expect(quest.textContent).not.toMatch(/coming soon/i);
+    expect(quest.querySelector('[data-quest-guest] a[href="/login/?next=%2Fconnect%2F"]')).not.toBeNull();
+    expect(quest.querySelector('a[href="/account/"]')).not.toBeNull();
+  });
+
   it("announces a copy in one status line, and its buttons wait for the script", () => {
     expect(page.querySelectorAll("[data-copy-status][role='status']").length).toBe(1);
     for (const button of page.querySelectorAll("button[data-copy]")) expect(button.hasAttribute("data-ready")).toBe(false);

@@ -215,6 +215,8 @@ describe("initLoginPage tab preservation", () => {
       "/sponsor-leaderboard/rate/?target=example-sponsor",
       "/mentors/rate/?target=example-mentor",
       "/economic-development/rate/?target=boulder-economic-council",
+      "/connect/",
+      "/connect/#claim-quest",
       "/account/#karma",
     ]) {
       expect(sanitizeReturnPath(valid), valid).toBe(valid);
