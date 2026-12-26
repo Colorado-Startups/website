@@ -1,0 +1,12 @@
+id: bank-of-colorado
+name: "Bank of Colorado"
+website: "https://www.bankofcolorado.com/"
+hq_city: "Fort Collins"
+region: fusion-canyon
+sponsor_type: corporate-partner
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Colorado community bank headquartered in Fort Collins serving regional founders and local businesses statewide."
+sources:
+  - "https://www.bankofcolorado.com/"

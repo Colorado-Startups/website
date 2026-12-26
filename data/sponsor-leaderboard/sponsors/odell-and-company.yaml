@@ -1,0 +1,14 @@
+id: odell-and-company
+name: "O'Dell & Company"
+website: "https://odellandco.com/"
+hq_city: "Fort Collins"
+region: fusion-canyon
+sponsor_type: accounting-firm
+support_types:
+  - "ecosystem-ops"
+  - "mentorship"
+description: "Fort Collins certified public accounting and advisory firm supporting Colorado businesses with tax and finance."
+sources:
+  - "https://odellandco.com/"
+address: "4025 Automation Way Suite E-2, Fort Collins, Colorado 80525"
+geo_source: "https://odellandco.com/contact/"

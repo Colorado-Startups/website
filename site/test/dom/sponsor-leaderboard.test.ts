@@ -19,14 +19,14 @@ describe("/sponsor-leaderboard/", () => {
 
   it("renders Core-register UI with zero keeper art beside sponsor listings", () => {
     expect(main.querySelectorAll("[data-portrait], [data-art], .hall-seal, img[src*='/art/brand/']")).toHaveLength(0);
-    expect(page.querySelectorAll('article[id^="sponsor-"]')).toHaveLength(14);
+    expect(page.querySelectorAll('article[id^="sponsor-"]')).toHaveLength(27);
   });
 
-  it("lists all 14 sponsors alphabetically and unranked", () => {
+  it("lists all 27 sponsors alphabetically and unranked", () => {
     const names = [...page.querySelectorAll<HTMLElement>('article[id^="sponsor-"] h3 a')].map((a) =>
       (a.textContent ?? "").trim(),
     );
-    expect(names).toHaveLength(14);
+    expect(names).toHaveLength(27);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })));
     expect(mainText("sponsor-leaderboard/index.html")).toContain("Unranked, alphabetical directory");
   });
@@ -79,6 +79,6 @@ describe("/sponsor-leaderboard/", () => {
   it("emits valid OpenSponsor[] JSON at /data/sponsor-leaderboard.json", () => {
     const raw = JSON.parse(readDist("data/sponsor-leaderboard.json")) as unknown;
     const sponsors = z.array(OpenSponsorSchema).parse(raw);
-    expect(sponsors).toHaveLength(14);
+    expect(sponsors).toHaveLength(27);
   });
 });

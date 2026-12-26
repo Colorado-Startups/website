@@ -1,0 +1,12 @@
+id: vectra-bank-colorado
+name: "Vectra Bank Colorado"
+website: "https://www.vectrabank.com/"
+hq_city: "Denver"
+region: photon-mountain
+sponsor_type: corporate-partner
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Denver headquartered commercial bank supporting Colorado entrepreneurs, growing enterprises, and community programs."
+sources:
+  - "https://www.vectrabank.com/"

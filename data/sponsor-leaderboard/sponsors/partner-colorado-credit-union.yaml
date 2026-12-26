@@ -1,0 +1,12 @@
+id: partner-colorado-credit-union
+name: "Partner Colorado Credit Union"
+website: "https://www.partnercoloradocu.org/"
+hq_city: "Arvada"
+region: photon-mountain
+sponsor_type: corporate-partner
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Arvada headquartered credit union supporting Colorado communities, small businesses, and regional financial literacy."
+sources:
+  - "https://www.partnercoloradocu.org/"

@@ -5,10 +5,16 @@ published: "2026-12-11"
 summary: "Unranked directory of community sponsors backing Colorado startup programs and events."
 method: "Names appear alphabetically; zero sponsorship dollar totals or community ratings are inferred."
 entries:
+  - sponsor: accountingprose
+    name: "Accountingprose"
+  - sponsor: anzen-legal-group
+    name: "Anzen Legal Group"
   - sponsor: arrow
     name: "Arrow Electronics"
   - sponsor: aurora-economic-development-council
     name: "Aurora Economic Development Council"
+  - sponsor: bank-of-colorado
+    name: "Bank of Colorado"
   - sponsor: boulder-chamber
     name: "Boulder Chamber"
   - sponsor: bowtie
@@ -19,6 +25,8 @@ entries:
     name: "ClearPivot"
   - sponsor: cochran-freund-and-young
     name: "Cochran Freund & Young"
+  - sponsor: cohere-coworking
+    name: "Cohere Coworking"
   - sponsor: colorado-bioscience-association
     name: "Colorado BioScience Association"
   - sponsor: colorado-cleantech-association
@@ -31,5 +39,23 @@ entries:
     name: "Downtown Denver Partnership"
   - sponsor: durango-chamber-of-commerce
     name: "Durango Chamber of Commerce"
+  - sponsor: enterprise-coworking
+    name: "Enterprise Coworking"
+  - sponsor: epicentral-coworking
+    name: "Epicentral Coworking"
+  - sponsor: fast-enterprises
+    name: "Fast Enterprises"
   - sponsor: fort-collins-area-chamber
     name: "Fort Collins Area Chamber of Commerce"
+  - sponsor: ko-law-firm
+    name: "KO Law Firm"
+  - sponsor: odell-and-company
+    name: "O'Dell & Company"
+  - sponsor: partner-colorado-credit-union
+    name: "Partner Colorado Credit Union"
+  - sponsor: shift-workspaces
+    name: "Shift Workspaces"
+  - sponsor: vectra-bank-colorado
+    name: "Vectra Bank Colorado"
+  - sponsor: zayo
+    name: "Zayo"

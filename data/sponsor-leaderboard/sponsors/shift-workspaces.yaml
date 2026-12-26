@@ -1,0 +1,14 @@
+id: shift-workspaces
+name: "Shift Workspaces"
+website: "https://shiftworkspaces.com/"
+hq_city: "Denver"
+region: photon-mountain
+sponsor_type: service-provider
+support_types:
+  - "venue-hosting"
+  - "event-backing"
+description: "Denver workspace operator running coworking offices and event venues across the central metro community."
+sources:
+  - "https://shiftworkspaces.com/"
+address: "1001 Bannock Street, Denver, Colorado 80204"
+geo_source: "https://shiftworkspaces.com/locations/bannock/"

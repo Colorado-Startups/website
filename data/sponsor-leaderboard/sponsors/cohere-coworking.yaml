@@ -1,0 +1,12 @@
+id: cohere-coworking
+name: "Cohere Coworking"
+website: "https://coherecommunity.com/"
+hq_city: "Fort Collins"
+region: fusion-canyon
+sponsor_type: service-provider
+support_types:
+  - "venue-hosting"
+  - "event-backing"
+description: "Fort Collins independent coworking community offering shared workspace and gathering space for founders."
+sources:
+  - "https://coherecommunity.com/"
