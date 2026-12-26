@@ -110,7 +110,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Jan Desktop chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to mcp_config.json inside my active Jan data folder under "mcpServers" as "${serverId}": { "type": "http", "url": "${endpoint}", "active": true }, preserving my existing servers. If you cannot locate the active data folder or edit files directly, guide me through Settings > MCP Servers and confirm once connected.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to mcp_config.json inside my active Jan data folder under "mcpServers" as "${serverId}": { "type": "http", "url": "${endpoint}", "active": true }, preserving my existing servers. After saving, tell me to quit and relaunch Jan Desktop so it loads, then verify the server tools are available. If you cannot locate the active data folder or edit files directly, guide me through Settings > MCP Servers and confirm once connected.`,
       note: "Open-source local-first desktop app by Menlo Research (Apache-2.0). Stores servers in mcp_config.json inside Jan's active data folder.",
     },
     {

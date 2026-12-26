@@ -68,7 +68,7 @@
   name: Jan Desktop
   effort: one-prompt
   prompt_hint: Paste into Jan Desktop chat
-  prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to mcp_config.json inside my active Jan data folder under "mcpServers" as "{id}": { "type": "http", "url": "{url}", "active": true }, preserving my existing servers. If you cannot locate the active data folder or edit files directly, guide me through Settings > MCP Servers and confirm once connected.'
+  prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to mcp_config.json inside my active Jan data folder under "mcpServers" as "{id}": { "type": "http", "url": "{url}", "active": true }, preserving my existing servers. After saving, tell me to quit and relaunch Jan Desktop so it loads, then verify the server tools are available. If you cannot locate the active data folder or edit files directly, guide me through Settings > MCP Servers and confirm once connected.'
   note: Open-source local-first desktop app by Menlo Research (Apache-2.0). Stores servers in mcp_config.json inside Jan's active data folder.
   docs: https://jan.ai/docs
   read: 2026-12-26
