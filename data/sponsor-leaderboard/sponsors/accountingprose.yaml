@@ -1,0 +1,14 @@
+id: accountingprose
+name: "Accountingprose"
+website: "https://accountingprose.com/"
+hq_city: "Denver"
+region: photon-mountain
+sponsor_type: accounting-firm
+support_types:
+  - "founder-perks"
+  - "ecosystem-ops"
+description: "Denver outsourced accounting and bookkeeping firm serving growing Colorado startups and small businesses."
+sources:
+  - "https://accountingprose.com/"
+address: "1580 N. Logan St, Ste 660 PMB 32789, Denver, Colorado 80203"
+geo_source: "https://accountingprose.com/terms-of-service"

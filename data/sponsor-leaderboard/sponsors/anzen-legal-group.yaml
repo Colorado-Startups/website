@@ -1,0 +1,13 @@
+id: anzen-legal-group
+name: "Anzen Legal Group"
+website: "https://anzenlegal.com/"
+hq_city: "Fort Collins"
+region: fusion-canyon
+sponsor_type: legal-firm
+support_types:
+  - "mentorship"
+  - "ecosystem-ops"
+description: "Fort Collins intellectual property and business law firm advising Colorado founders and technology companies."
+sources:
+  - "https://anzenlegal.com/"
+  - "https://anzenlegal.com/contact/"

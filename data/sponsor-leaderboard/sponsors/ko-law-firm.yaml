@@ -1,0 +1,12 @@
+id: ko-law-firm
+name: "KO Law Firm"
+website: "https://kofirm.com/"
+hq_city: "Denver"
+region: photon-mountain
+sponsor_type: legal-firm
+support_types:
+  - "mentorship"
+  - "event-backing"
+description: "Colorado corporate and technology law firm with offices in Denver and Boulder advising startups and growing technology companies."
+sources:
+  - "https://kofirm.com/"

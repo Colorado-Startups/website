@@ -1,0 +1,14 @@
+id: fast-enterprises
+name: "Fast Enterprises"
+website: "https://www.fastenterprises.com/"
+hq_city: "Centennial"
+region: aero-plateau
+sponsor_type: corporate-partner
+support_types:
+  - "event-backing"
+  - "ecosystem-ops"
+description: "Centennial software company delivering government modernization platforms and anchoring engineering talent in Colorado."
+sources:
+  - "https://www.fastenterprises.com/"
+address: "7229 South Alton Way, Centennial, Colorado 80112"
+geo_source: "https://www.fastenterprises.com/contact/"

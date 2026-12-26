@@ -81,12 +81,13 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
   it("/investors/ region KPI sums match verified firms plus deduped ecosystem investor listings", () => {
     const page = doc("investors/index.html");
     const cards = [...page.querySelectorAll<HTMLElement>('article[id^="investor-"].investor-card')];
-    expect(cards).toHaveLength(93);
+    expect(cards).toHaveLength(107);
     const extraRows = [...page.querySelectorAll<HTMLElement>("#ecosystem-investors .ecosystem-investor-row")];
     expect(extraRows.length).toBeGreaterThan(0);
-    const pioneerFund = extraRows.find((r) => text(r.querySelector("h3")) === "Pioneer Fund");
+    const pioneerFund = cards.find((r) => text(r.querySelector("h3")) === "Pioneer Fund");
     expect(pioneerFund?.dataset.region).toBe("space-peak");
     expect(pioneerFund?.dataset.city).toBe("Colorado Springs");
+    expect(extraRows.some((r) => text(r.querySelector("h3")) === "Pioneer Fund")).toBe(false);
     expect(page.querySelector('[data-investor-city] option[value="Colorado Springs"]')).not.toBeNull();
     expect(extraRows.some((r) => text(r.querySelector("h3")) === "Yellow Duck Capital")).toBe(false);
     expect(extraRows.some((r) => text(r.querySelector("h3")) === "Boulder Food Group Partners")).toBe(false);
