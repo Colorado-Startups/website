@@ -4,8 +4,19 @@
 // Email-matched queries are strictly gated on member.email_verified_at so an
 // unverified signup cannot read another person's ratings or submissions.
 
+import { ANGEL_INVESTORS_JSON_PATH } from "@cs/shared";
+
 import { readSessionMember, sha256Hex } from "../../lib/auth";
 import { json } from "../../lib/forms";
+
+interface ActivityRatingRow {
+  edition: string;
+  target_type: string;
+  target_id: string;
+  weighted_score: number;
+  created_at: string;
+  updated_at?: string;
+}
 
 export async function handle(request: Request, env: Env): Promise<Response> {
   const member = await readSessionMember(env.DB, request);
@@ -90,11 +101,40 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       .all(),
   ]);
 
+  const rawRatings = (ratings.results ?? []) as ActivityRatingRow[];
+  let activeAngelIds: Set<string> | null = null;
+  if (env.ASSETS && rawRatings.some((r) => r.target_type === "angel-investor")) {
+    try {
+      const assetRes = await env.ASSETS.fetch(new Request(`https://assets.invalid${ANGEL_INVESTORS_JSON_PATH}`));
+      if (assetRes.ok) {
+        const list = (await assetRes.json()) as unknown;
+        if (Array.isArray(list) && list.length > 0) {
+          const ids = list
+            .map((item) =>
+              item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string"
+                ? (item as { id: string }).id
+                : "",
+            )
+            .filter(Boolean);
+          if (ids.length > 0) activeAngelIds = new Set(ids);
+        }
+      }
+    } catch {
+      // Fail open to non-archived when asset directory is unavailable.
+    }
+  }
+
+  const annotatedRatings = rawRatings.map((r) =>
+    r.target_type === "angel-investor" && activeAngelIds !== null && !activeAngelIds.has(r.target_id)
+      ? { ...r, archived: true }
+      : r,
+  );
+
   return json(
     {
       activity: {
         email_verified: emailVerified,
-        ratings: ratings.results ?? [],
+        ratings: annotatedRatings,
         event_submissions: eventSubmissions.results ?? [],
         resource_suggestions: resourceSuggestions.results ?? [],
         sources: sources.results ?? [],
