@@ -12,6 +12,7 @@
 
 import { constantTimeEqual } from "@colorado-startups/post-quantum-encrypted-logins/core";
 import {
+  generateRecoveryCodes,
   hashRecoveryCode,
   normalizeRecoveryCode,
   verifyEncryptedTotp,
@@ -21,12 +22,15 @@ import {
 import {
   checkSameOriginCsrf,
   generateToken,
+  jsonWithCookies,
+  MAX_AUTH_JSON_BYTES,
   readCookie,
+  readSessionMember,
   SESSION_TTL_SECONDS,
   sha256Hex,
   type MemberRow,
 } from "./auth";
-import { json } from "./forms";
+import { json, readBodyCapped } from "./forms";
 import { getOAuthSigningSecret, signPayload, verifySignedPayload } from "./oauth";
 import { loadMlKem768Keyring, type MlKem768Keyring, type PqKemEnv } from "./pq-crypto";
 import { isRateLimited, webKey } from "./ratelimit";
@@ -36,7 +40,6 @@ export const MFA_COOKIE_PATH = "/api/auth/";
 export const MFA_PENDING_TTL_SECONDS = 300; // 5 minutes
 export const TOTP_WINDOW_SKEW = 1; // +/- 1 30-second step tolerance
 export const DEFAULT_RECOVERY_CODE_COUNT = 10;
-export const TOTP_SECRET_PURPOSE = "totp_seed";
 
 const textEncoder = new TextEncoder();
 
@@ -294,6 +297,80 @@ export async function redeemRecoveryCodeConstantTime(
     .bind(now.toISOString(), matchedId, memberId)
     .first<{ id: string }>();
   return consumed !== null;
+}
+
+export async function readOptionalEmptyObject(request: Request): Promise<boolean> {
+  const bytes = await readBodyCapped(request, MAX_AUTH_JSON_BYTES);
+  if (!bytes) return false;
+  const text = new TextDecoder().decode(bytes).trim();
+  if (!text) return true;
+  try {
+    const raw: unknown = JSON.parse(text);
+    return typeof raw === "object" && raw !== null && !Array.isArray(raw);
+  } catch {
+    return false;
+  }
+}
+
+export async function resolveMfaVerifyActor(
+  env: Env,
+  request: Request,
+  now: Date = new Date(),
+): Promise<
+  | { ok: true; memberId: string; pending: { member: MemberRow; passwordHash: string } | null }
+  | { ok: false; response: Response }
+> {
+  const rawPending = readCookie(request, MFA_PENDING_COOKIE);
+  if (rawPending !== null) {
+    const pending = await readMfaPendingMember(env, request, now);
+    if (!pending) {
+      return {
+        ok: false,
+        response: jsonWithCookies({ error: "unauthorized" }, 401, [
+          buildClearMfaPendingCookie(),
+        ]),
+      };
+    }
+    return { ok: true, memberId: pending.member.id, pending };
+  }
+  const sessionMember = await readSessionMember(env.DB, request, now);
+  if (!sessionMember) {
+    return { ok: false, response: json({ error: "unauthorized" }, 401) };
+  }
+  return { ok: true, memberId: sessionMember.id, pending: null };
+}
+
+export async function prepareRecoveryCodeInsert(
+  db: D1Database,
+  memberId: string,
+  pepper: string,
+  count: number,
+  nowIso: string,
+  requireEmpty: boolean,
+): Promise<{ codes: string[]; statement: D1PreparedStatement }> {
+  const codes = generateRecoveryCodes(count);
+  const hashes = await Promise.all(
+    codes.map((code) => hashRecoveryCode(memberId, code, pepper)),
+  );
+  const valuePlaceholders = hashes.map(() => "(?, ?)").join(", ");
+  const bindings: unknown[] = [memberId, nowIso];
+  for (const hash of hashes) {
+    bindings.push(crypto.randomUUID(), hash);
+  }
+  bindings.push(memberId);
+  const emptyClause = requireEmpty
+    ? "\n     AND NOT EXISTS (SELECT 1 FROM member_recovery_codes WHERE member_id = ?)"
+    : "";
+  if (requireEmpty) bindings.push(memberId);
+  const statement = db
+    .prepare(
+      `INSERT INTO member_recovery_codes (id, member_id, code_hash, created_at)
+       SELECT v.column1, ?, v.column2, ?
+       FROM (VALUES ${valuePlaceholders}) AS v
+       WHERE EXISTS (SELECT 1 FROM member_totp_factors WHERE member_id = ? AND verified_at IS NOT NULL)${emptyClause}`,
+    )
+    .bind(...bindings);
+  return { codes, statement };
 }
 
 export async function guardAuthMutation(

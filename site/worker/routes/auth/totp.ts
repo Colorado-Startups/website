@@ -26,7 +26,6 @@ import {
   buildSessionCookieHeaders,
   jsonWithCookies,
   MAX_AUTH_JSON_BYTES,
-  readCookie,
   readJsonCapped,
   readSessionMember,
   toSafeMember,
@@ -41,9 +40,9 @@ import {
   guardAuthMutation,
   guardMemberRateLimit,
   hasConfirmedTotp,
-  MFA_PENDING_COOKIE,
-  readMfaPendingMember,
+  readOptionalEmptyObject,
   redeemRecoveryCodeConstantTime,
+  resolveMfaVerifyActor,
   TOTP_WINDOW_SKEW,
   tryLoadTotpKeyring,
   verifyAndAdvanceTotpStep,
@@ -62,19 +61,6 @@ const DisableSchema = z.object({
   code: z.string().trim().min(1).max(32).optional(),
   recovery_code: z.string().trim().min(1).max(64).optional(),
 });
-
-async function readOptionalEmptyObject(request: Request): Promise<boolean> {
-  const bytes = await readBodyCapped(request, MAX_AUTH_JSON_BYTES);
-  if (!bytes) return false;
-  const text = new TextDecoder().decode(bytes).trim();
-  if (!text) return true;
-  try {
-    const raw: unknown = JSON.parse(text);
-    return typeof raw === "object" && raw !== null && !Array.isArray(raw);
-  } catch {
-    return false;
-  }
-}
 
 export async function handleStatus(request: Request, env: Env): Promise<Response> {
   const member = await readSessionMember(env.DB, request);
@@ -267,19 +253,9 @@ export async function handleVerify(request: Request, env: Env): Promise<Response
   if (!parsed.success) return json({ error: "invalid" }, 400);
 
   const now = new Date();
-  const rawPending = readCookie(request, MFA_PENDING_COOKIE);
-  let pending: Awaited<ReturnType<typeof readMfaPendingMember>> = null;
-  let memberId: string;
-
-  if (rawPending !== null) {
-    pending = await readMfaPendingMember(env, request, now);
-    if (!pending) return json({ error: "unauthorized" }, 401);
-    memberId = pending.member.id;
-  } else {
-    const sessionMember = await readSessionMember(env.DB, request, now);
-    if (!sessionMember) return json({ error: "unauthorized" }, 401);
-    memberId = sessionMember.id;
-  }
+  const actor = await resolveMfaVerifyActor(env, request, now);
+  if (!actor.ok) return actor.response;
+  const { memberId, pending } = actor;
 
   const memberBlocked = await guardMemberRateLimit(env, memberId, ROUTE_VERIFY);
   if (memberBlocked) return memberBlocked;
@@ -353,7 +329,19 @@ export async function handleDisable(request: Request, env: Env): Promise<Respons
   if (!row) return json({ error: "not_enrolled" }, 404);
 
   if (row.verified_at === null) {
-    await disableMemberTotp(env.DB, member.id);
+    // Guard DELETE with verified_at IS NULL so a concurrent /confirm cannot
+    // be wiped without step-up verification (TOCTOU safe).
+    const deleted = await env.DB.prepare(
+      "DELETE FROM member_totp_factors WHERE member_id = ? AND verified_at IS NULL",
+    )
+      .bind(member.id)
+      .run();
+    if ((deleted.meta.changes ?? 0) === 0) {
+      if (await hasConfirmedTotp(env.DB, member.id)) {
+        return json({ error: "verification_required" }, 400);
+      }
+      return json({ error: "not_enrolled" }, 404);
+    }
     return json({ ok: true, enabled: false }, 200);
   }
 

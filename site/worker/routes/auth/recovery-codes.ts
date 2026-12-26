@@ -14,23 +14,16 @@
 //   - Plaintext recovery codes are returned only at generate/regenerate time
 //     (Cache-Control: no-store) and are never logged or exported.
 
-import {
-  generateRecoveryCodes,
-  hashRecoveryCode,
-  replaceMemberRecoveryCodes,
-} from "@colorado-startups/post-quantum-encrypted-logins/totp";
 import * as z from "zod";
 
 import {
   buildSessionCookieHeaders,
   jsonWithCookies,
-  MAX_AUTH_JSON_BYTES,
-  readCookie,
   readJsonCapped,
   readSessionMember,
   toSafeMember,
 } from "../../lib/auth";
-import { json, readBodyCapped } from "../../lib/forms";
+import { json } from "../../lib/forms";
 import {
   buildClearMfaPendingCookie,
   completeMfaLoginSession,
@@ -39,9 +32,10 @@ import {
   guardAuthMutation,
   guardMemberRateLimit,
   hasConfirmedTotp,
-  MFA_PENDING_COOKIE,
-  readMfaPendingMember,
+  prepareRecoveryCodeInsert,
+  readOptionalEmptyObject,
   redeemRecoveryCodeConstantTime,
+  resolveMfaVerifyActor,
   verifyAndAdvanceTotpStep,
 } from "../../lib/mfa";
 
@@ -56,19 +50,6 @@ const VerifySchema = z.object({
 const RegenerateSchema = z.object({
   code: z.string().trim().min(1).max(32),
 });
-
-async function readOptionalEmptyObject(request: Request): Promise<boolean> {
-  const bytes = await readBodyCapped(request, MAX_AUTH_JSON_BYTES);
-  if (!bytes) return false;
-  const text = new TextDecoder().decode(bytes).trim();
-  if (!text) return true;
-  try {
-    const raw: unknown = JSON.parse(text);
-    return typeof raw === "object" && raw !== null && !Array.isArray(raw);
-  } catch {
-    return false;
-  }
-}
 
 export async function handleStatus(request: Request, env: Env): Promise<Response> {
   const member = await readSessionMember(env.DB, request);
@@ -114,30 +95,18 @@ export async function handleGenerate(request: Request, env: Env): Promise<Respon
     return json({ error: "already_generated" }, 409);
   }
 
-  const codes = generateRecoveryCodes(DEFAULT_RECOVERY_CODE_COUNT);
-  const hashes = await Promise.all(
-    codes.map((code) => hashRecoveryCode(member.id, code, env.PASSWORD_PEPPER!)),
+  const { codes, statement } = await prepareRecoveryCodeInsert(
+    env.DB,
+    member.id,
+    env.PASSWORD_PEPPER,
+    DEFAULT_RECOVERY_CODE_COUNT,
+    new Date().toISOString(),
+    true,
   );
-  const nowIso = new Date().toISOString();
-
-  const valuePlaceholders = hashes.map(() => "(?, ?)").join(", ");
-  const bindings: unknown[] = [member.id, nowIso];
-  for (const hash of hashes) {
-    bindings.push(crypto.randomUUID(), hash);
-  }
-  bindings.push(member.id, member.id);
 
   // Atomic multi-row insert guarded against concurrent /generate calls and
   // concurrent TOTP disablement (TOCTOU safe without schema changes).
-  const insertRes = await env.DB.prepare(
-    `INSERT INTO member_recovery_codes (id, member_id, code_hash, created_at)
-     SELECT v.column1, ?, v.column2, ?
-     FROM (VALUES ${valuePlaceholders}) AS v
-     WHERE NOT EXISTS (SELECT 1 FROM member_recovery_codes WHERE member_id = ?)
-       AND EXISTS (SELECT 1 FROM member_totp_factors WHERE member_id = ? AND verified_at IS NOT NULL)`,
-  )
-    .bind(...bindings)
-    .run();
+  const insertRes = await statement.run();
 
   if ((insertRes.meta.changes ?? 0) !== DEFAULT_RECOVERY_CODE_COUNT) {
     if (!(await hasConfirmedTotp(env.DB, member.id))) {
@@ -167,19 +136,9 @@ export async function handleVerify(request: Request, env: Env): Promise<Response
   if (!parsed.success) return json({ error: "invalid" }, 400);
 
   const now = new Date();
-  const rawPending = readCookie(request, MFA_PENDING_COOKIE);
-  let pending: Awaited<ReturnType<typeof readMfaPendingMember>> = null;
-  let memberId: string;
-
-  if (rawPending !== null) {
-    pending = await readMfaPendingMember(env, request, now);
-    if (!pending) return json({ error: "unauthorized" }, 401);
-    memberId = pending.member.id;
-  } else {
-    const sessionMember = await readSessionMember(env.DB, request, now);
-    if (!sessionMember) return json({ error: "unauthorized" }, 401);
-    memberId = sessionMember.id;
-  }
+  const actor = await resolveMfaVerifyActor(env, request, now);
+  if (!actor.ok) return actor.response;
+  const { memberId, pending } = actor;
 
   const memberBlocked = await guardMemberRateLimit(env, memberId, ROUTE_VERIFY);
   if (memberBlocked) return memberBlocked;
@@ -262,10 +221,23 @@ export async function handleRegenerate(request: Request, env: Env): Promise<Resp
   if (result.status === "not_enrolled") return json({ error: "totp_required" }, 409);
   if (result.status === "invalid") return json({ error: "invalid_code" }, 401);
 
-  const codes = await replaceMemberRecoveryCodes(env.DB, member.id, env.PASSWORD_PEPPER, {
-    count: DEFAULT_RECOVERY_CODE_COUNT,
-    now,
-  });
+  const { codes, statement } = await prepareRecoveryCodeInsert(
+    env.DB,
+    member.id,
+    env.PASSWORD_PEPPER,
+    DEFAULT_RECOVERY_CODE_COUNT,
+    now.toISOString(),
+    false,
+  );
+  // Batch delete + guarded insert so a concurrent /totp/disable cannot leave
+  // orphaned recovery codes without a confirmed TOTP factor (TOCTOU safe).
+  const results = await env.DB.batch([
+    env.DB.prepare("DELETE FROM member_recovery_codes WHERE member_id = ?").bind(member.id),
+    statement,
+  ]);
+  if ((results[1]?.meta.changes ?? 0) !== DEFAULT_RECOVERY_CODE_COUNT) {
+    return json({ error: "totp_required" }, 409);
+  }
 
   return json(
     {

@@ -742,6 +742,27 @@ describe("WEB-1B TOTP & recovery-codes Worker APIs (workerd)", () => {
     );
     expect(stalePending.status).toBe(401);
     expect(await stalePending.json()).toEqual({ error: "unauthorized" });
+    expect(
+      getSetCookies(stalePending).some(
+        (c) => c.startsWith(`${MFA_PENDING_COOKIE}=;`) && c.includes("Max-Age=0"),
+      ),
+    ).toBe(true);
+
+    // Invalid cs_mfa_pending on /recovery-codes/verify also clears the stale cookie.
+    const staleRecPending = await handleRecoveryVerify(
+      makeReq("/api/auth/recovery-codes/verify", "POST", {
+        cookie: pendingCookie3,
+        body: { code: codes[1]! },
+      }),
+      testEnv,
+    );
+    expect(staleRecPending.status).toBe(401);
+    expect(await staleRecPending.json()).toEqual({ error: "unauthorized" });
+    expect(
+      getSetCookies(staleRecPending).some(
+        (c) => c.startsWith(`${MFA_PENDING_COOKIE}=;`) && c.includes("Max-Age=0"),
+      ),
+    ).toBe(true);
   });
 
   it("supports canceling pending enrollment and disabling confirmed TOTP with step-up proof", async () => {
@@ -914,7 +935,7 @@ describe("WEB-1B TOTP & recovery-codes Worker APIs (workerd)", () => {
       (await handleTotpEnroll(makeReq("/api/auth/totp/enroll", "POST", { cookie, body: {} }), badKidEnv)).status,
     ).toBe(503);
 
-    // 503 degradation when PASSWORD_PEPPER is missing on recovery routes.
+    // 503 degradation when PASSWORD_PEPPER is missing on recovery-code routes and disable.
     const noPepperEnv = makeEnv({ PASSWORD_PEPPER: undefined });
     expect(
       (
@@ -924,9 +945,42 @@ describe("WEB-1B TOTP & recovery-codes Worker APIs (workerd)", () => {
         )
       ).status,
     ).toBe(503);
+    expect(
+      (
+        await handleRecoveryVerify(
+          makeReq("/api/auth/recovery-codes/verify", "POST", {
+            cookie,
+            body: { code: "AAAA-BBBB-CCCC" },
+          }),
+          noPepperEnv,
+        )
+      ).status,
+    ).toBe(503);
+    expect(
+      (
+        await handleRecoveryRegenerate(
+          makeReq("/api/auth/recovery-codes/regenerate", "POST", {
+            cookie,
+            body: { code: "123456" },
+          }),
+          noPepperEnv,
+        )
+      ).status,
+    ).toBe(503);
 
     // Enroll + confirm + generate to capture secrets for log assertions.
     const totp = await enrollAndConfirmTotp(cookie, testEnv);
+    expect(
+      (
+        await handleTotpDisable(
+          makeReq("/api/auth/totp/disable", "POST", {
+            cookie,
+            body: { recovery_code: "AAAA-BBBB-CCCC" },
+          }),
+          noPepperEnv,
+        )
+      ).status,
+    ).toBe(503);
     const genRes = await handleRecoveryGenerate(
       makeReq("/api/auth/recovery-codes/generate", "POST", { cookie, body: {} }),
       testEnv,
@@ -980,5 +1034,126 @@ describe("WEB-1B TOTP & recovery-codes Worker APIs (workerd)", () => {
     for (const c of codes) {
       expect(logged).not.toContain(c);
     }
+  });
+
+  it("prevents TOCTOU races on concurrent TOTP verify, recovery generate/verify, confirm vs disable, and regenerate vs disable", async () => {
+    vi.useFakeTimers();
+    const baseMs = Date.parse("2026-12-25T17:00:15Z");
+    vi.setSystemTime(baseMs);
+
+    const testEnv = makeEnv();
+    const { cookie, member } = await signupMember("totp-race@example.org");
+
+    // 1. Concurrent confirm vs empty-body pending disable never leaves a confirmed factor wiped.
+    const enrollRes = await handleTotpEnroll(
+      makeReq("/api/auth/totp/enroll", "POST", { cookie, body: {} }),
+      testEnv,
+    );
+    const { secret } = (await enrollRes.json()) as { secret: string };
+    const confirmCode = (await generateTotpCode(secret)).code;
+    const [confirmRes, cancelRes] = await Promise.all([
+      handleTotpConfirm(makeReq("/api/auth/totp/confirm", "POST", { cookie, body: { code: confirmCode } }), testEnv),
+      handleTotpDisable(makeReq("/api/auth/totp/disable", "POST", { cookie, body: {} }), testEnv),
+    ]);
+    if (confirmRes.status === 200) {
+      // If confirm won, empty-body disable must fail with 400 verification_required (or 404 if cancel won first).
+      expect(cancelRes.status).toBe(400);
+      const stillThere = await env.DB.prepare(
+        "SELECT verified_at FROM member_totp_factors WHERE member_id = ?",
+      )
+        .bind(member.id)
+        .first<{ verified_at: string | null }>();
+      expect(stillThere?.verified_at).not.toBeNull();
+    } else {
+      expect(cancelRes.status).toBe(200);
+      expect(confirmRes.status).toBe(404);
+      await enrollAndConfirmTotp(cookie, testEnv);
+    }
+
+    // Re-read active secret for deterministic subsequent assertions.
+    await env.DB.prepare("DELETE FROM member_totp_factors WHERE member_id = ?").bind(member.id).run();
+    const active = await enrollAndConfirmTotp(cookie, testEnv);
+
+    // 2. Concurrent /totp/verify with identical live code allows strictly one winner.
+    vi.setSystemTime(baseMs + 30_000);
+    const liveCode = (await generateTotpCode(active.secret)).code;
+    const [v1, v2] = await Promise.all([
+      handleTotpVerify(makeReq("/api/auth/totp/verify", "POST", { cookie, body: { code: liveCode } }), testEnv),
+      handleTotpVerify(makeReq("/api/auth/totp/verify", "POST", { cookie, body: { code: liveCode } }), testEnv),
+    ]);
+    expect([v1.status, v2.status].sort()).toEqual([200, 401]);
+
+    // 3. Concurrent /recovery-codes/generate allows strictly one winner (10 rows total).
+    const [g1, g2] = await Promise.all([
+      handleRecoveryGenerate(makeReq("/api/auth/recovery-codes/generate", "POST", { cookie, body: {} }), testEnv),
+      handleRecoveryGenerate(makeReq("/api/auth/recovery-codes/generate", "POST", { cookie, body: {} }), testEnv),
+    ]);
+    expect([g1.status, g2.status].sort()).toEqual([201, 409]);
+    const winnerBody = (await (g1.status === 201 ? g1 : g2).json()) as { codes: string[] };
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM member_recovery_codes WHERE member_id = ?")
+        .bind(member.id)
+        .first<{ n: number }>(),
+    ).toEqual({ n: 10 });
+
+    // 4. Concurrent /recovery-codes/verify with identical code allows strictly one winner.
+    const [r1, r2] = await Promise.all([
+      handleRecoveryVerify(
+        makeReq("/api/auth/recovery-codes/verify", "POST", { cookie, body: { code: winnerBody.codes[0]! } }),
+        testEnv,
+      ),
+      handleRecoveryVerify(
+        makeReq("/api/auth/recovery-codes/verify", "POST", { cookie, body: { code: winnerBody.codes[0]! } }),
+        testEnv,
+      ),
+    ]);
+    expect([r1.status, r2.status].sort()).toEqual([200, 401]);
+
+    // 5. Concurrent /recovery-codes/regenerate vs /totp/disable never leaves orphan recovery codes.
+    vi.setSystemTime(baseMs + 60_000);
+    const regenCode = (await generateTotpCode(active.secret)).code;
+    const [regenRace, disableRace] = await Promise.all([
+      handleRecoveryRegenerate(
+        makeReq("/api/auth/recovery-codes/regenerate", "POST", { cookie, body: { code: regenCode } }),
+        testEnv,
+      ),
+      handleTotpDisable(
+        makeReq("/api/auth/totp/disable", "POST", { cookie, body: { recovery_code: winnerBody.codes[1]! } }),
+        testEnv,
+      ),
+    ]);
+    const factorAfter = await env.DB.prepare(
+      "SELECT verified_at FROM member_totp_factors WHERE member_id = ?",
+    )
+      .bind(member.id)
+      .first<{ verified_at: string | null }>();
+    const codesAfter = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM member_recovery_codes WHERE member_id = ?",
+    )
+      .bind(member.id)
+      .first<{ n: number }>();
+    if (!factorAfter) {
+      expect(disableRace.status).toBe(200);
+      expect(codesAfter).toEqual({ n: 0 });
+    } else {
+      expect(regenRace.status).toBe(200);
+      expect(codesAfter).toEqual({ n: 10 });
+    }
+
+    // 6. Regenerate against a missing factor returns 409 and leaves zero orphan recovery codes.
+    await env.DB.prepare("DELETE FROM member_totp_factors WHERE member_id = ?").bind(member.id).run();
+    await env.DB.prepare("DELETE FROM member_recovery_codes WHERE member_id = ?").bind(member.id).run();
+    vi.setSystemTime(baseMs + 90_000);
+    const orphanCode = (await generateTotpCode(active.secret)).code;
+    const regenNoFactor = await handleRecoveryRegenerate(
+      makeReq("/api/auth/recovery-codes/regenerate", "POST", { cookie, body: { code: orphanCode } }),
+      testEnv,
+    );
+    expect(regenNoFactor.status).toBe(409);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM member_recovery_codes WHERE member_id = ?")
+        .bind(member.id)
+        .first<{ n: number }>(),
+    ).toEqual({ n: 0 });
   });
 });
