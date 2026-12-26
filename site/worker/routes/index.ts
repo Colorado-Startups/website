@@ -25,6 +25,7 @@ import * as authRecoveryCodes from "./auth/recovery-codes"; // Single-use MFA re
 import * as authReset from "./auth/reset"; // unified community password reset
 import * as authSignup from "./auth/signup"; // unified community signup
 import * as authTotp from "./auth/totp"; // ML-KEM-768 encrypted TOTP MFA (WEB-1B)
+import * as authVerifiedMemberToken from "./auth/verified-member-token"; // ML-DSA-65 v2 verified-member tokens & JWKS (WEB-3B)
 import * as authVerify from "./auth/verify"; // unified community verify & magic claim
 import * as claims from "./claims/index"; // unified profile claims across all 6 directories
 import * as claimsCertification from "./claims/certification"; // Steward Certification 5-question quiz
@@ -125,6 +126,8 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/auth/ai-apps/token/refresh": { methods: ["POST"], handle: authAiApps.handleRefreshToken },
   "/api/auth/ai-apps/grants/revoke": { methods: ["POST"], handle: authAiApps.handleRevokeGrant },
   "/api/auth/ai-apps/token/revoke": { methods: ["POST"], handle: authAiApps.handleRevokeToken },
+  "/api/auth/verified-member-token": { methods: ["POST"], handle: authVerifiedMemberToken.handleIssue },
+  "/.well-known/jwks.json": { methods: ["GET"], handle: authVerifiedMemberToken.handleJwks },
   "/api/community/join": { methods: ["POST"], handle: communityJoin.handle },
   "/api/account/profile": { methods: ["GET", "PATCH"], handle: accountProfile.handle },
   "/api/account/settings": { methods: ["GET", "PATCH"], handle: accountSettings.handle },

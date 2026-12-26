@@ -99,7 +99,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     )
       .bind(member.id)
       .first<{ cnt: number }>(),
-    listMemberAiGrants(env.DB, member.id, { includeRevoked: true }),
+    listMemberAiGrants(env.DB, member.id, { includeRevoked: true, includeExpired: true }),
     isEmailSuppressed(env.DB, member.email),
     env.DB.prepare(
       "SELECT cert_version, score, passed, attested_at, created_at FROM member_certifications WHERE member_id = ? ORDER BY created_at DESC",

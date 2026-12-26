@@ -33,6 +33,16 @@ interface Env {
   PQ_KEM_PRIVATE_SEED_V2?: string;
   // Active ML-KEM-768 encryption key id ("kem-v1" or "kem-v2"). Optional.
   PQ_KEM_ACTIVE_KID?: string;
+  // Post-quantum ML-DSA-65 private seeds (32-byte base64url raw-seed) for signing
+  // audience-scoped v2 verified-member assertions (WEB-3B). Set via `wrangler secret put`.
+  PQ_DSA_PRIVATE_SEED_V1?: string;
+  PQ_DSA_PRIVATE_SEED_V2?: string;
+  // Active ML-DSA-65 signing key id ("dsa-v1" or "dsa-v2"). Optional.
+  PQ_DSA_ACTIVE_KID?: string;
+  // Dedicated HMAC-SHA256 secrets for legacy v1 verified-member token dual-issuance
+  // and dual-verification during migration. Never falls back to PASSWORD_PEPPER.
+  VERIFIED_SESSION_HMAC_SECRET_V1?: string;
+  VERIFIED_SESSION_HMAC_SECRET_V2?: string;
   // External OAuth 2.0 / OIDC providers for /login/ and /account/ linking.
   // Never committed or placed in wrangler.jsonc; set via `wrangler secret put`.
   HUGGINGFACE_CLIENT_ID?: string;

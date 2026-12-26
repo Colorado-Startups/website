@@ -9,9 +9,44 @@
 //   - Email suppressions are append-only (INSERT OR IGNORE) keyed by SHA-256.
 //   - Never log raw emails, passwords, tokens, cookies, or invite URLs.
 
+import {
+  issueVerifiedMemberAssertionV1Legacy,
+  issueVerifiedMemberAssertionV2,
+  toDualVerifyKeyring,
+  VERIFIED_SESSION_HEADER,
+  verifyVerifiedMemberAssertion,
+  type VerifyAssertionResult,
+} from "@colorado-startups/post-quantum-encrypted-logins/federation";
+
 import { errText } from "./errors";
 import { readBodyCapped } from "./forms";
+import {
+  loadHmacV1Keys,
+  loadMlDsa65Keyring,
+  VERIFIED_SESSION_HMAC_KID_V2,
+  type PqDsaEnv,
+} from "./pq-crypto";
 import { isPlausibleEmail, singleLine } from "./validate";
+
+export { VERIFIED_SESSION_HEADER };
+
+export const VERIFIED_MEMBER_ISSUER = "https://coloradostartups.org";
+export const VERIFIED_MEMBER_AUDIENCES = ["leaderbeard", "perkules", "guildalf"] as const;
+export type VerifiedMemberAudience = (typeof VERIFIED_MEMBER_AUDIENCES)[number];
+const VERIFIED_MEMBER_AUDIENCE_SET: ReadonlySet<string> = new Set(VERIFIED_MEMBER_AUDIENCES);
+
+export const VERIFIED_MEMBER_SCOPES = [
+  "openid",
+  "profile",
+  "email",
+  "karma:write",
+  "perks:claim",
+  "guild:verify",
+] as const;
+export type VerifiedMemberScope = (typeof VERIFIED_MEMBER_SCOPES)[number];
+const VERIFIED_MEMBER_SCOPE_SET: ReadonlySet<string> = new Set(VERIFIED_MEMBER_SCOPES);
+
+export const VERIFIED_MEMBER_TOKEN_TTL_SECONDS = 300;
 
 export const PBKDF2_ITERATIONS = 100_000;
 const PBKDF2_SALT_BYTES = 16;
@@ -564,4 +599,223 @@ export async function verifyEmailChangeSignature(
     timingSafeEqual(a: ArrayBuffer | ArrayBufferView, b: ArrayBuffer | ArrayBufferView): boolean;
   };
   return subtle.timingSafeEqual(actual, expected);
+}
+
+export function isVerifiedMemberAudience(value: string): value is VerifiedMemberAudience {
+  return VERIFIED_MEMBER_AUDIENCE_SET.has(value);
+}
+
+/**
+ * Resolves the verified-member token issuer strictly from `request.url`.
+ * Maps production hosts (`coloradostartups.org` / `www.coloradostartups.org`)
+ * to the canonical issuer and explicitly excludes `guild.coloradostartups.org`.
+ */
+export function resolveVerifiedMemberIssuer(request: Request): string | null {
+  let url: URL;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return null;
+  }
+
+  const host = url.hostname.toLowerCase();
+  const isHttps = url.protocol === "https:";
+  const isHttp = url.protocol === "http:";
+
+  if (isHttps && (host === "coloradostartups.org" || host === "www.coloradostartups.org")) {
+    return VERIFIED_MEMBER_ISSUER;
+  }
+  if (
+    isHttps &&
+    host.startsWith("coloradostartups-site-staging.") &&
+    host.endsWith(".workers.dev")
+  ) {
+    return url.origin;
+  }
+  if ((isHttp || isHttps) && (host === "localhost" || host === "127.0.0.1")) {
+    return url.origin;
+  }
+  return null;
+}
+
+export type IssueVerifiedMemberTokensResult =
+  | {
+      ok: true;
+      token: string;
+      tokenV2: string | null;
+      tokenV1: string | null;
+      version: "v2" | "v1";
+      algorithm: "ML-DSA-65" | "HMAC-SHA256";
+      kid: string;
+      header: typeof VERIFIED_SESSION_HEADER;
+      iss: string;
+      aud: VerifiedMemberAudience;
+      sub: string;
+      emailVerified: true;
+      expiresIn: number;
+    }
+  | {
+      ok: false;
+      error: "audience_not_allowed" | "email_unverified" | "invalid_scope" | "unavailable";
+    };
+
+/**
+ * Dual-issues an audience-scoped ML-DSA-65 (`v2`) verified-member assertion
+ * alongside a legacy `v1` HMAC-SHA256 token (when a dedicated HMAC secret is
+ * configured) for Leaderbeard, Perkules, and Guildalf transitions.
+ */
+export async function issueVerifiedMemberTokens(
+  env: PqDsaEnv,
+  member: Pick<MemberRow, "id" | "email" | "display_name" | "email_verified_at">,
+  opts: {
+    audience: string;
+    issuer?: string;
+    ttlSeconds?: number;
+    nowSeconds?: number;
+    includeEmail?: boolean;
+    includeProfile?: boolean;
+    scopes?: readonly string[];
+  },
+): Promise<IssueVerifiedMemberTokensResult> {
+  if (!isVerifiedMemberAudience(opts.audience)) {
+    return { ok: false, error: "audience_not_allowed" };
+  }
+  if (member.email_verified_at === null) {
+    return { ok: false, error: "email_unverified" };
+  }
+
+  let validatedScopes: string[] | undefined;
+  if (opts.scopes !== undefined) {
+    if (opts.scopes.length === 0 || opts.scopes.length > VERIFIED_MEMBER_SCOPES.length) {
+      return { ok: false, error: "invalid_scope" };
+    }
+    const seen = new Set<string>();
+    validatedScopes = [];
+    for (const rawScope of opts.scopes) {
+      const scope = rawScope.trim();
+      if (!VERIFIED_MEMBER_SCOPE_SET.has(scope)) {
+        return { ok: false, error: "invalid_scope" };
+      }
+      if (!seen.has(scope)) {
+        seen.add(scope);
+        validatedScopes.push(scope);
+      }
+    }
+  }
+
+  let dsaKeyring: Awaited<ReturnType<typeof loadMlDsa65Keyring>> = null;
+  try {
+    dsaKeyring = await loadMlDsa65Keyring(env);
+  } catch {
+    console.error("dsa keyring unavailable");
+    return { ok: false, error: "unavailable" };
+  }
+
+  const hmacKeys = loadHmacV1Keys(env);
+  const activeHmacKey =
+    hmacKeys.find((entry) => entry.kid === VERIFIED_SESSION_HMAC_KID_V2) ?? hmacKeys[0] ?? null;
+
+  if (!dsaKeyring && !activeHmacKey) {
+    return { ok: false, error: "unavailable" };
+  }
+
+  const iss = opts.issuer ?? VERIFIED_MEMBER_ISSUER;
+  const ttlSeconds = opts.ttlSeconds ?? VERIFIED_MEMBER_TOKEN_TTL_SECONDS;
+  const jti = generateToken(16);
+  const claimsInput = {
+    sub: member.id,
+    iss,
+    aud: opts.audience,
+    emailVerified: true,
+    jti,
+    ...(opts.includeEmail ? { email: member.email } : {}),
+    ...(opts.includeProfile && member.display_name ? { displayName: member.display_name } : {}),
+    ...(validatedScopes && validatedScopes.length > 0 ? { scopes: validatedScopes } : {}),
+  };
+  const issueOpts = {
+    ttlSeconds,
+    requireEmailVerified: true,
+    ...(opts.nowSeconds !== undefined ? { nowSeconds: opts.nowSeconds } : {}),
+  };
+
+  const tokenV2 = dsaKeyring
+    ? await issueVerifiedMemberAssertionV2(
+        claimsInput,
+        { kid: dsaKeyring.active.kid, privateKey: dsaKeyring.active.privateKey },
+        issueOpts,
+      )
+    : null;
+  const tokenV1 = activeHmacKey
+    ? await issueVerifiedMemberAssertionV1Legacy(claimsInput, activeHmacKey, issueOpts)
+    : null;
+
+  const primaryToken = tokenV2 ?? tokenV1!;
+  const version: "v2" | "v1" = tokenV2 ? "v2" : "v1";
+  const algorithm: "ML-DSA-65" | "HMAC-SHA256" = tokenV2 ? "ML-DSA-65" : "HMAC-SHA256";
+  const kid = tokenV2 ? dsaKeyring!.active.kid : activeHmacKey!.kid;
+
+  return {
+    ok: true,
+    token: primaryToken,
+    tokenV2,
+    tokenV1,
+    version,
+    algorithm,
+    kid,
+    header: VERIFIED_SESSION_HEADER,
+    iss,
+    aud: opts.audience,
+    sub: member.id,
+    emailVerified: true,
+    expiresIn: ttlSeconds,
+  };
+}
+
+/**
+ * Verifies a `v2` (`ML-DSA-65`) or legacy `v1` (`HMAC-SHA256`) verified-member
+ * assertion using configured ML-DSA-65 and dedicated HMAC keyrings.
+ */
+export async function verifyVerifiedMemberToken(
+  env: PqDsaEnv,
+  token: string,
+  opts: {
+    expectedAud: VerifiedMemberAudience | readonly VerifiedMemberAudience[];
+    expectedIss?: string;
+    expectedSub?: string;
+    expectedScopes?: readonly string[];
+    allowV1?: boolean;
+    nowSeconds?: number;
+    clockSkewSeconds?: number;
+    maxLifetimeSeconds?: number;
+  },
+): Promise<VerifyAssertionResult> {
+  let dsaKeyring: Awaited<ReturnType<typeof loadMlDsa65Keyring>> = null;
+  try {
+    dsaKeyring = await loadMlDsa65Keyring(env);
+  } catch {
+    console.error("dsa keyring unavailable");
+    return {
+      ok: false,
+      code: "UNKNOWN_KID",
+      message: "ML-DSA-65 verification keyring is misconfigured",
+    };
+  }
+  const hmacV1Keys = loadHmacV1Keys(env);
+  const dualKeyring = dsaKeyring
+    ? toDualVerifyKeyring(dsaKeyring)
+    : { mlDsa65Keys: [], ...(hmacV1Keys.length > 0 ? { hmacV1Keys } : {}) };
+
+  return await verifyVerifiedMemberAssertion(token, dualKeyring, {
+    expectedIss: opts.expectedIss ?? VERIFIED_MEMBER_ISSUER,
+    expectedAud: opts.expectedAud,
+    expectedSub: opts.expectedSub,
+    expectedScopes: opts.expectedScopes,
+    requireEmailVerified: true,
+    allowV1: opts.allowV1 ?? true,
+    ...(opts.nowSeconds !== undefined ? { nowSeconds: opts.nowSeconds } : {}),
+    ...(opts.clockSkewSeconds !== undefined ? { clockSkewSeconds: opts.clockSkewSeconds } : {}),
+    ...(opts.maxLifetimeSeconds !== undefined
+      ? { maxLifetimeSeconds: opts.maxLifetimeSeconds }
+      : {}),
+  });
 }
