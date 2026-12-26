@@ -23,6 +23,7 @@ afterEach(() => {
 describe("account tab allowlist helpers", () => {
   it("accepts only allowlisted tab IDs with optional leading hash", () => {
     expect(ACCOUNT_TAB_IDS).toContain("security");
+    expect(ACCOUNT_TAB_IDS).toContain("ai-apps");
     for (const id of ACCOUNT_TAB_IDS) {
       expect(sanitizeAccountTab(id)).toBe(id);
       expect(sanitizeAccountTab(`#${id}`)).toBe(id);
@@ -32,6 +33,10 @@ describe("account tab allowlist helpers", () => {
     expect(loginHrefFromAccountLocation("", "#security")).toBe("/login/?tab=security");
     expect(accountDestinationFromParams(new URLSearchParams("tab=security"))).toBe(
       "/account/#security",
+    );
+    expect(loginHrefFromAccountLocation("", "#ai-apps")).toBe("/login/?tab=ai-apps");
+    expect(accountDestinationFromParams(new URLSearchParams("tab=ai-apps"))).toBe(
+      "/account/#ai-apps",
     );
   });
 

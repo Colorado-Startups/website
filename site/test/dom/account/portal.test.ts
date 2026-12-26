@@ -19,7 +19,7 @@ describe("/login/ and /account/ built pages", () => {
     }
   });
 
-  it("renders all 8 accessible tabs and panels on /account/ with private shell hidden by default", async () => {
+  it("renders all 9 accessible tabs and panels on /account/ with private shell hidden by default", async () => {
     const doc = parse(readDist("account/index.html"));
     const shell = doc.querySelector("[data-account-shell]");
     const guest = doc.querySelector("[data-account-guest]");
@@ -28,11 +28,12 @@ describe("/login/ and /account/ built pages", () => {
 
     const tabs = [...doc.querySelectorAll('[role="tab"]')];
     const panels = [...doc.querySelectorAll('[role="tabpanel"]')];
-    expect(tabs).toHaveLength(8);
-    expect(panels).toHaveLength(8);
+    expect(tabs).toHaveLength(9);
+    expect(panels).toHaveLength(9);
     expect(tabs.map((t) => t.getAttribute("data-tab"))).toEqual([
       "settings",
       "security",
+      "ai-apps",
       "preferences",
       "quests",
       "profile",
@@ -55,12 +56,25 @@ describe("/login/ and /account/ built pages", () => {
       "delete-passkey-dialog",
       "disable-totp-dialog",
       "regen-recovery-dialog",
+      "ai-app-pair-dialog",
+      "ai-app-revoke-all-dialog",
     ]) {
       const dlg = doc.getElementById(dialogId);
       expect(dlg?.tagName, dialogId).toBe("DIALOG");
       expect(dlg?.hasAttribute("role"), dialogId).toBe(false);
       expect(dlg?.hasAttribute("aria-modal"), dialogId).toBe(false);
     }
+
+    // Connected AI Apps panel renders all 20 AI apps open-source first.
+    const aiAppsPanel = doc.getElementById("panel-ai-apps");
+    expect(aiAppsPanel).not.toBeNull();
+    const aiAppCards = [...aiAppsPanel!.querySelectorAll("[data-ai-app-card]")];
+    expect(aiAppCards).toHaveLength(20);
+    expect(aiAppCards.slice(0, 10).every((c) => c.getAttribute("data-ai-app-group") === "open")).toBe(true);
+    expect(aiAppCards.slice(10).every((c) => c.getAttribute("data-ai-app-group") === "desktop")).toBe(true);
+    expect(aiAppsPanel?.querySelector('[data-ai-app-pair="hermes"]')).not.toBeNull();
+    expect(aiAppsPanel?.querySelector('[data-ai-app-pair="windsurf"]')).not.toBeNull();
+    expect(aiAppsPanel?.querySelector("#ai-app-revoke-all-dialog [data-ai-revoke-all-cancel]")?.hasAttribute("autofocus")).toBe(true);
 
     // Security panel includes passkey, TOTP, and recovery code controls.
     const securityPanel = doc.getElementById("panel-security");
