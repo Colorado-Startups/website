@@ -7,7 +7,8 @@ import { loadSite } from "../../site.ts";
 const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
 const feeds = [
   { label: "Startups", path: "/data/companies.json" },
-  { label: "Investors", path: "/data/investors.json" },
+  { label: "Investment Firms", path: "/data/investors.json" },
+  { label: "Angel Investors", path: "/data/angel-investors.json" },
   { label: "Sponsors", path: "/data/sponsor-leaderboard.json" },
   { label: "Mentors", path: "/data/mentor-leaderboard.json" },
   { label: "Resources", path: "/data/resources.json" },

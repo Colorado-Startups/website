@@ -30,14 +30,15 @@ test("the layout's nav is the contract: ten labels at their first paths", () => 
   );
 });
 
-test("loadData maps the pulled files to the six tabs and names a missing file", (t) => {
+test("loadData maps the pulled files to the seven tabs and names a missing file", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "region-data-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const name of ["companies", "investors", "sponsor-leaderboard", "mentor-leaderboard", "resources", "events"]) {
+  for (const name of ["companies", "investors", "angel-investors", "sponsor-leaderboard", "mentor-leaderboard", "resources", "events"]) {
     writeFileSync(join(dir, `${name}.json`), JSON.stringify([{ id: name }]));
   }
   const data = loadData(dir);
   assert.equal(data.startups[0].id, "companies");
+  assert.equal(data["angel-investors"][0].id, "angel-investors");
   assert.equal(data.sponsors[0].id, "sponsor-leaderboard");
   assert.equal(data.mentors[0].id, "mentor-leaderboard");
   assert.throws(() => loadData(join(dir, "nowhere")), /pull\.mjs/);

@@ -7,6 +7,7 @@ export type RegionQuestHubId =
   | "home"
   | "startups"
   | "investors"
+  | "angel-investors"
   | "sponsors"
   | "mentors"
   | "resources"
@@ -50,6 +51,7 @@ export const REGION_QUEST_HUBS: readonly RegionQuestHubId[] = [
   "home",
   "startups",
   "investors",
+  "angel-investors",
   "sponsors",
   "mentors",
   "resources",
@@ -88,10 +90,19 @@ const QUEST_TEMPLATES: Readonly<Record<RegionQuestHubId, QuestTemplate>> = {
   },
   investors: {
     teammateSlug: "leaderbeard",
-    badge: "Investors Quest",
-    questTitle: () => "Leaderbeard's Investors Quest",
+    badge: "Investment Firms Quest",
+    questTitle: () => "Leaderbeard's Investment Firms Quest",
     questLine: (siteName) =>
-      `Explore verified investors active in ${siteName}, score World Impact Karma, or nominate a firm.`,
+      `Explore verified investment firms active in ${siteName}, score World Impact Karma, or nominate a firm.`,
+    ctaLabel: "Meet Leaderbeard in Colympus",
+    ctaPath: "/leaderbeard-app/",
+  },
+  "angel-investors": {
+    teammateSlug: "leaderbeard",
+    badge: "Angel Investors Quest",
+    questTitle: () => "Leaderbeard's Angel Investors Quest",
+    questLine: (siteName) =>
+      `Explore publicly self-disclosed individual angel investors active in ${siteName}, rate World Impact Karma, or nominate an angel.`,
     ctaLabel: "Meet Leaderbeard in Colympus",
     ctaPath: "/leaderbeard-app/",
   },
@@ -136,7 +147,7 @@ const QUEST_TEMPLATES: Readonly<Record<RegionQuestHubId, QuestTemplate>> = {
     badge: "Region Quest",
     questTitle: () => "Webseidon's 7-Region Map Quest",
     questLine: (siteName) =>
-      `Compare all seven Colorado regions in the 7-metric Region Games and explore ${siteName} in 3D.`,
+      `Compare all seven Colorado regions in the 8-metric Region Games and explore ${siteName} in 3D.`,
     ctaLabel: "Meet Webseidon in Colympus",
     ctaPath: "/webseidon-app/",
   },

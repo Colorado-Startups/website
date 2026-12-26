@@ -23,9 +23,16 @@ const companies = (await getCollection("companies")).map((e) => e.data);
 const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
 const board = edition ? buildBoard(edition, companies).map((row) => row.company) : [];
 const investors = (await getCollection("investors")).map((e) => e.data);
+const angelInvestors = (await getCollection("angelInvestors")).map((e) => e.data);
 const sponsors = (await getCollection("sponsorLeaderboard")).map((e) => e.data);
 const mentors = (await getCollection("mentorLeaderboard")).map((e) => e.data);
-const extra = { sponsors, mentors, contributors: CONTRIBUTORS_SNAPSHOT.contributors, contributorRegions: CONTRIBUTOR_REGION_MAP };
+const extra = {
+  angelInvestors,
+  sponsors,
+  mentors,
+  contributors: CONTRIBUTORS_SNAPSHOT.contributors,
+  contributorRegions: CONTRIBUTOR_REGION_MAP,
+};
 const cards = await activeGeoCards();
 const events = upcomingEvents(SNAPSHOT, new Date());
 
@@ -49,7 +56,8 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
         <th scope="col">Region</th>
         <th scope="col">Score</th>
         <th scope="col">Startups</th>
-        <th scope="col">Investors</th>
+        <th scope="col">Investment Firms</th>
+        <th scope="col">Angel Investors</th>
         <th scope="col">Sponsors</th>
         <th scope="col">Mentors</th>
         <th scope="col">Contributors</th>
@@ -81,8 +89,11 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
               <td data-label="Startups">
                 <a href={`/startups/?region=${row.id}`}>{row.startups}</a>
               </td>
-              <td data-label="Investors">
+              <td data-label="Investment Firms">
                 <a href={`/investors/?region=${row.id}`}>{row.investors}</a>
+              </td>
+              <td data-label="Angel Investors">
+                <a href={`/angel-investors/?region=${row.id}`}>{row.angelInvestors}</a>
               </td>
               <td data-label="Sponsors">
                 <a href={`/sponsors/?region=${row.id}`}>{row.sponsors}</a>

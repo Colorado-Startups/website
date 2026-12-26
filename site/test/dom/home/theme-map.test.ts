@@ -28,7 +28,7 @@ describe("home maps", () => {
   });
 });
 
-const COUNTS = ["companies", "investors", "events", "resources"] as const;
+const COUNTS = ["companies", "investors", "angelInvestors", "sponsors", "mentors", "contributors", "events", "resources"] as const;
 const nums = (root: Element, sel: (key: string) => string) => COUNTS.map((k) => text(root.querySelector(sel(k))));
 const table = home.querySelector<HTMLTableElement>("table[data-zone-counts]")!;
 const cardOf = (id: string) => home.querySelector(`#home-map .colorado-map__card[data-zone='${id}']`)!;
@@ -55,7 +55,7 @@ describe("Region Games scoreboard on home", () => {
     for (const s of home.querySelectorAll("script:not([src])")) expect(s.textContent ?? "").not.toMatch(/maplibre/i);
   });
 
-  it.each(REGION_IDS)("gives the %s zone a focus card with crest, name, and 4 counts", (id) => {
+  it.each(REGION_IDS)("gives the %s zone a focus card with crest, name, and 8 counts", (id) => {
     const card = cardOf(id);
     expect(card, id).not.toBeNull();
     expect(card.previousElementSibling?.matches(`a.colorado-map__hit[data-zone='${id}']`), "the card follows its zone").toBe(true);
@@ -76,6 +76,7 @@ describe("Region Games scoreboard on home", () => {
       counts: {
         startups: number;
         investors: number;
+        angelInvestors: number;
         sponsors: number;
         mentors: number;
         contributors: number;
@@ -94,6 +95,7 @@ describe("Region Games scoreboard on home", () => {
       expect(Number(text(row.querySelector("td[data-count='score']"))), id).toBe(apiRow.activity.score);
       expect(Number(text(row.querySelector("td[data-count='companies']"))), id).toBe(apiRow.counts.startups);
       expect(Number(text(row.querySelector("td[data-count='investors']"))), id).toBe(apiRow.counts.investors);
+      expect(Number(text(row.querySelector("td[data-count='angel-investors']"))), id).toBe(apiRow.counts.angelInvestors);
       expect(Number(text(row.querySelector("td[data-count='sponsors']"))), id).toBe(apiRow.counts.sponsors);
       expect(Number(text(row.querySelector("td[data-count='mentors']"))), id).toBe(apiRow.counts.mentors);
       expect(Number(text(row.querySelector("td[data-count='contributors']"))), id).toBe(apiRow.counts.contributors);
@@ -106,7 +108,8 @@ describe("Region Games scoreboard on home", () => {
       "Region",
       "Score",
       "Startups",
-      "Investors",
+      "Investment Firms",
+      "Angel Investors",
       "Sponsors",
       "Mentors",
       "Contributors",
@@ -123,7 +126,7 @@ describe("Region Games scoreboard on home", () => {
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: CALENDAR_TIMEZONE }).format(asOf);
     expect(note.querySelector("time")?.getAttribute("datetime")).toBe(day);
     expect(text(note)).toContain(
-      "Score = Startups + Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources.",
+      "Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources.",
     );
     expect(text(note)).toContain("Built jointly by Colorado Startups and Colorado Compute.");
     expect(text(note)).toMatch(/As of \w{3} \d{1,2}, \d{4}, Denver time\.$/);

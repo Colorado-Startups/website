@@ -22,10 +22,18 @@
     },
     {
       "id": "investors",
-      "label": "Investors",
+      "label": "Investment Firms",
       "kind": "tab",
       "paths": [
         "/investors/"
+      ]
+    },
+    {
+      "id": "angel-investors",
+      "label": "Angel Investors",
+      "kind": "tab",
+      "paths": [
+        "/angel-investors/"
       ]
     },
     {

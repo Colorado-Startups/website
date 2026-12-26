@@ -3,18 +3,20 @@
 // No Astro imports: the pages load collections and pass data in, and
 // test/unit/l8/activity.test.ts runs this in plain Node.
 //
-// Seven counts per region, each read from the canonical collection the matching
+// Eight counts per region, each read from the canonical collection the matching
 // general page shows, so a count never double-counts:
-//   startups     Leaderboard honorees by headquarters city
-//   investors    data/investors/firms plus investor-type resource cards, deduped
-//   sponsors     data/sponsor-leaderboard/sponsors by city
-//   mentors      data/mentor-leaderboard/mentors by city
-//   contributors opted-in public-repo contributors (data/contributor-leaderboard/regions.yaml),
-//                scored by |additions| + |deletions| (deletions count equally with additions)
-//   events       upcoming calendar events by venue city
-//   resources    active non-investor Startup Resources cards by city
+//   startups        Leaderboard honorees by headquarters city
+//   investors       data/investors/firms plus investor-type resource cards, deduped
+//   angelInvestors  data/angel-investors/angels by headquarters city
+//   sponsors        data/sponsor-leaderboard/sponsors by city
+//   mentors         data/mentor-leaderboard/mentors by city
+//   contributors    opted-in public-repo contributors (data/contributor-leaderboard/regions.yaml),
+//                   scored by |additions| + |deletions| (deletions count equally with additions)
+//   events          upcoming calendar events by venue city
+//   resources       active non-investor Startup Resources cards by city
 import {
   REGION_META,
+  type AngelInvestorEntry,
   type Company,
   type ContributorEntry,
   type ContributorRegionOptIn,
@@ -34,6 +36,7 @@ import { buildContributorRegionMap, scoreRegionContributors } from "../leaderboa
 export interface RegionCounts {
   startups: number;
   investors: number;
+  angelInvestors: number;
   sponsors: number;
   mentors: number;
   contributors: number;
@@ -42,6 +45,7 @@ export interface RegionCounts {
 }
 
 export interface RegionExtraCollections {
+  angelInvestors?: readonly AngelInvestorEntry[];
   sponsors?: readonly SponsorEntry[];
   mentors?: readonly MentorEntry[];
   contributors?: readonly ContributorEntry[];
@@ -62,7 +66,7 @@ export interface RegionActivity extends RegionCounts {
 }
 
 export const ACTIVITY_FORMULA =
-  "Score = Startups + Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources";
+  "Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources";
 
 function resolveContributorRegionMap(
   input?: ReadonlyMap<string, RegionId> | readonly ContributorRegionOptIn[],
@@ -168,6 +172,9 @@ export function regionCounts(
 ): RegionCounts {
   const startups = board.filter((c) => placementForRecord({ id: c.id, region: c.corridor, city: c.hq_city, lat: c.lat, lon: c.lon }, regions).region === region).length;
   const investorCount = countRegionInvestors(region, investors, cards, regions);
+  const angelInvestorCount = (extra?.angelInvestors ?? []).filter(
+    (a) => placementForRecord({ id: a.id, region: a.region, city: a.hq_city, lat: a.lat, lon: a.lon }, regions).region === region,
+  ).length;
   const sponsorCount = (extra?.sponsors ?? []).filter(
     (s) => placementForRecord({ id: s.id, region: s.region, city: s.hq_city, lat: s.lat, lon: s.lon }, regions).region === region,
   ).length;
@@ -185,6 +192,7 @@ export function regionCounts(
   return {
     startups,
     investors: investorCount,
+    angelInvestors: angelInvestorCount,
     sponsors: sponsorCount,
     mentors: mentorCount,
     contributors: contributorCount,
@@ -203,8 +211,8 @@ export function regionPlacementBreakdown(
   regions?: readonly Region[],
   extra?: RegionExtraCollections,
 ): { inBoundary: RegionCounts; surrounding: RegionCounts } {
-  const inBoundary: RegionCounts = { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 };
-  const surrounding: RegionCounts = { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 };
+  const inBoundary: RegionCounts = { startups: 0, investors: 0, angelInvestors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 };
+  const surrounding: RegionCounts = { startups: 0, investors: 0, angelInvestors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 };
   const add = (bucket: keyof RegionCounts, res: { region: PlaceRegion; placement?: string }) => {
     if (res.region !== region) return;
     if (res.placement === "surrounding") surrounding[bucket] += 1;
@@ -214,6 +222,7 @@ export function regionPlacementBreakdown(
   const dedupedInv = dedupeRegionInvestors(region, investors, cards, regions);
   for (const f of dedupedInv.firms) add("investors", placementForRecord({ id: f.id, region: f.region, city: f.hq_city, lat: f.lat, lon: f.lon }, regions));
   for (const c of dedupedInv.extraCards) add("investors", placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions));
+  for (const a of extra?.angelInvestors ?? []) add("angelInvestors", placementForRecord({ id: a.id, region: a.region, city: a.hq_city, lat: a.lat, lon: a.lon }, regions));
   for (const s of extra?.sponsors ?? []) add("sponsors", placementForRecord({ id: s.id, region: s.region, city: s.hq_city, lat: s.lat, lon: s.lon }, regions));
   for (const m of extra?.mentors ?? []) add("mentors", placementForRecord({ id: m.id, region: m.region, city: m.hq_city, lat: m.lat, lon: m.lon }, regions));
   // Contributors opt into a Region Games team without supplying physical coordinates or
@@ -242,6 +251,7 @@ export function rankRegions(
     const score =
       counts.startups +
       counts.investors +
+      counts.angelInvestors +
       counts.sponsors +
       counts.mentors +
       counts.contributors +
@@ -268,6 +278,7 @@ export function rankRegions(
       b.score - a.score ||
       b.startups - a.startups ||
       b.investors - a.investors ||
+      b.angelInvestors - a.angelInvestors ||
       b.sponsors - a.sponsors ||
       b.mentors - a.mentors ||
       b.contributors - a.contributors ||

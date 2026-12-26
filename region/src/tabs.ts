@@ -20,6 +20,7 @@ interface Listed {
 export interface Data {
   startups: (Listed & { sector: string })[];
   investors: (Listed & { investor_type: string; stages: string[] })[];
+  "angel-investors": (Listed & { stages: string[]; check_size?: string; role_headline?: string; firm_affiliation?: string })[];
   sponsors: (Listed & { sponsor_type: string })[];
   mentors: (Listed & { mentor_type: string; focus_areas?: string[] })[];
   resources: {
@@ -99,7 +100,8 @@ const tab = (
 
 export const TABS: readonly Tab[] = [
   tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Submit or nominate a startup", "/leaderboard/nominate/", "/leaderboard/rate/"),
-  tab("investors", "Investors", "investors", "The Colorado investor directory", "/investors/", "Submit or nominate an investor", "/investors/nominate/", "/investors/rate/"),
+  tab("investors", "Investment Firms", "investment firms", "The Colorado investment firms directory", "/investors/", "Submit or nominate a firm", "/investors/nominate/", "/investors/rate/"),
+  tab("angel-investors", "Angel Investors", "angel investors", "The Colorado angel investors directory", "/angel-investors/", "Submit or nominate an angel investor", "/angel-investors/nominate/", "/angel-investors/rate/"),
   tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Submit sponsor $", "/sponsor-leaderboard/nominate/", "/sponsor-leaderboard/rate/"),
   tab("mentors", "Mentors", "community mentors", "The Colorado mentor directory", "/mentors/", "Submit mentoring hours", "/mentors/nominate/", "/mentors/rate/"),
   tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "/ecosystem-canvas/", "Suggest a resource", "/ecosystem-canvas/suggest/"),
@@ -167,6 +169,11 @@ export function tabRows(id: TabId, data: Data): Row[] {
   });
   if (id === "startups") return data.startups.map((c) => listed(c, c.sector));
   if (id === "investors") return data.investors.map((i) => listed(i, words(i.investor_type), i.stages.map(words).join(", ")));
+  if (id === "angel-investors") {
+    return data["angel-investors"].map((a) =>
+      listed(a, a.role_headline ?? a.firm_affiliation ?? "Angel investor", a.stages.map(words).join(", ")),
+    );
+  }
   if (id === "mentors") return data.mentors.map((m) => listed(m, words(m.mentor_type)));
   return data.sponsors.map((s) => listed(s, words(s.sponsor_type)));
 }

@@ -1,6 +1,6 @@
 ---
 // The region home: summary, primary actions (Colympus, Founders Guild, Slack, 3D Map),
-// live counts for the six data tabs, 7-metric Region Games context, and Gameia quest banner.
+// live counts for the seven data tabs, 8-metric Region Games context, and Gameia quest banner.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -27,7 +27,7 @@ const regionSummary = regions.find((r) => r.id === site.region)?.summary ?? `${s
 const cards = TABS.map((tab) => ({ tab, own: tabGroups(tabRows(tab.id, data), site.region).own.length }));
 ---
 
-<RegionLayout title={site.name} description={`${site.name}: startups, investors, sponsors, mentors, resources, events, and Founders Guild community.`}>
+<RegionLayout title={site.name} description={`${site.name}: startups, investment firms, angel investors, sponsors, mentors, resources, events, and Founders Guild community.`}>
   <section class="hero">
     <p class="kicker">Colorado Startups Region</p>
     <h1>{site.name}</h1>
@@ -55,13 +55,13 @@ const cards = TABS.map((tab) => ({ tab, own: tabGroups(tabRows(tab.id, data), si
   </ul>
 
   <section class="region-games" aria-labelledby="region-games-title">
-    <h2 id="region-games-title">7-Metric Region Games</h2>
+    <h2 id="region-games-title">8-Metric Region Games</h2>
     <p>
-      {site.name} competes across all seven Colorado regions in open-data standings combining Startups, Investors, Sponsors, Mentors, non-investor resources, upcoming events, and opted-in open-source contributors (<code>|additions| + |deletions|</code>).
+      {site.name} competes across all seven Colorado regions in open-data standings combining Startups, Investment Firms, Angel Investors, Sponsors, Mentors, non-investor resources, upcoming events, and opted-in open-source contributors (<code>|additions| + |deletions|</code>).
     </p>
     <div class="hero-actions">
       <a class="btn btn--gold" href={REGION_GAMES_URL} rel="noopener">View Region Games</a>
-      <a class="btn" href={LEADERBOARDS_URL} rel="noopener">All 5 Leaderboards</a>
+      <a class="btn" href={LEADERBOARDS_URL} rel="noopener">All 7 Leaderboards</a>
     </div>
   </section>
 

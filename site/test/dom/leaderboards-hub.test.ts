@@ -36,7 +36,7 @@ describe("/leaderboards/ unified hub", () => {
     expect(text).toContain("World Impact Karma");
     expect(text).toContain("April");
     expect(text).toContain("|additions| + |deletions|");
-    expect(text).toContain("Score = Startups + Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
+    expect(text).toContain("Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
   });
 
   it("keeps canonical URL, light-only mode, sitemap indexing, and JSON-LD CollectionPage", () => {

@@ -1,6 +1,6 @@
 // The region site a build serves, and the pulled data shaped for its tabs.
 // Pure apart from the file reads, so region/test/site.test.ts runs it in Node.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { regionFirst } from "@cs/webseidon/records";
@@ -49,9 +49,19 @@ export function loadData(dir: string): Data {
       throw new Error(`${join(dir, `${name}.json`)} is missing or not JSON; run node scripts/sources/pull.mjs (${(err as Error).message})`);
     }
   };
+  const optionalFile = (name: string) => {
+    const filePath = join(dir, `${name}.json`);
+    if (!existsSync(filePath)) return [] as never;
+    try {
+      return read(filePath) as never;
+    } catch (err) {
+      throw new Error(`${filePath} is not JSON; run node scripts/sources/pull.mjs (${(err as Error).message})`);
+    }
+  };
   return {
     startups: file("companies"),
     investors: file("investors"),
+    "angel-investors": optionalFile("angel-investors"),
     sponsors: file("sponsor-leaderboard"),
     mentors: file("mentor-leaderboard"),
     resources: file("resources"),

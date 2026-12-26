@@ -226,12 +226,21 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     }
   });
 
-  it("shows what is here beside the map: its four counts, each linked and dated, as the home map counts them", () => {
+  it("shows what is here beside the map: its eight counts, each linked and dated, as the home map counts them", () => {
     const here = page.getElementById("where")!.parentElement!;
     expect(here.closest("section")).toBe(page.querySelector("main section"));
     const list = here.querySelector<HTMLElement>("[data-region-counts]")!;
     const items = [...list.querySelectorAll<HTMLElement>("li[data-count]")];
-    expect(items.map((li) => li.dataset.count)).toEqual(["companies", "investors", "events", "resources"]);
+    expect(items.map((li) => li.dataset.count)).toEqual([
+      "companies",
+      "investors",
+      "angelInvestors",
+      "sponsors",
+      "mentors",
+      "contributors",
+      "events",
+      "resources",
+    ]);
     const n = (key: string) => text(list.querySelector(`li[data-count='${key}'] .here__n`));
     for (const li of items) {
       expect(n(li.dataset.count!), li.dataset.count).toMatch(/^\d+$/);
@@ -241,6 +250,10 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     }
     expect(list.querySelector("li[data-count='companies'] a")?.getAttribute("href")).toBe(`/leaderboard/?region=${id}`);
     expect(list.querySelector("li[data-count='investors'] a")?.getAttribute("href")).toBe(`/investors/?region=${id}`);
+    expect(list.querySelector("li[data-count='angelInvestors'] a")?.getAttribute("href")).toBe(`/angel-investors/?region=${id}`);
+    expect(list.querySelector("li[data-count='sponsors'] a")?.getAttribute("href")).toBe(`/sponsors/?region=${id}`);
+    expect(list.querySelector("li[data-count='mentors'] a")?.getAttribute("href")).toBe(`/mentors/?region=${id}`);
+    expect(list.querySelector("li[data-count='contributors'] a")?.getAttribute("href")).toBe(`/contributors/?region=${id}`);
     expect(list.querySelector("li[data-count='events'] a")?.getAttribute("href")).toBe(
       `${WAYS_IN.events}?region=${id}&when=${NEXT_7_DAYS}#all-events`,
     );
@@ -249,7 +262,9 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     expect(n("companies")).toBe(text(page.querySelector("[data-region-honorees] .tally__n")));
     expect(n("resources")).toBe(text(page.querySelector("[data-region-resources] .tally__n")));
     const card = doc(readDist("index.html")).querySelector(`#home-map .colorado-map__card[data-zone='${id}']`)!;
-    for (const key of ["companies", "investors", "events", "resources"]) expect(n(key), key).toBe(text(card.querySelector(`[data-count='${key}'] dd`)));
+    for (const key of ["companies", "investors", "angelInvestors", "sponsors", "mentors", "contributors", "events", "resources"]) {
+      expect(n(key), key).toBe(text(card.querySelector(`[data-count='${key}'] dd`)));
+    }
     // Events: the next seven days from the build, as /data/events.json places them.
     const asOf = Date.parse(list.dataset.asOf!);
     const events = JSON.parse(readDist("data/events.json")) as (CalendarEvent & { region: string })[];

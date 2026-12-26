@@ -399,7 +399,7 @@ export function regionsRanking(data: OpenData, origin: string) {
   }));
   rows.sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || b.score - a.score);
   return {
-    formula: "Score = Startups + Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources",
+    formula: "Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources",
     totalRegions: rows.length,
     note: "Activity reflects current open-data listings across coloradostartups.org, not intrinsic regional worth.",
     regions: rows,
