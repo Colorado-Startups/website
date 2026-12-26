@@ -4,6 +4,8 @@
 // in, and test/unit/mcp/open-data.test.ts runs these in plain Node. The /mcp
 // Worker reads the files back (worker/mcp/data.ts).
 import type {
+  AngelInvestorEdition,
+  AngelInvestorEntry,
   Company,
   ContributorEntry,
   ContributorRegionOptIn,
@@ -13,6 +15,7 @@ import type {
   InvestorEdition,
   MentorEdition,
   MentorEntry,
+  OpenAngelInvestor,
   OpenCompany,
   OpenEconDev,
   OpenEvent,
@@ -121,6 +124,34 @@ export function openInvestors(
       ...geoFields(investor),
       groups: groups.get(investor.id) ?? [],
       ...placementForRecord({ id: investor.id, region: investor.region, city: investor.hq_city, lat: investor.lat, lon: investor.lon }, regions),
+    }))
+    .sort(byId);
+}
+
+/** The listed individual Colorado angel investors, sorted by id. */
+export function openAngelInvestors(
+  angels: readonly AngelInvestorEntry[],
+  editions: readonly AngelInvestorEdition[],
+  regions?: readonly Region[],
+): OpenAngelInvestor[] {
+  const groups = new Map<string, string[]>();
+  for (const edition of editions) {
+    for (const entry of edition.entries) {
+      const group = entry.group ?? edition.title;
+      const list = groups.get(entry.angel) ?? [];
+      if (!list.includes(group)) list.push(group);
+      groups.set(entry.angel, list);
+    }
+  }
+  return angels
+    .map((angel) => ({
+      ...angel,
+      ...geoFields(angel),
+      groups: groups.get(angel.id) ?? [],
+      ...placementForRecord(
+        { id: angel.id, region: angel.region, city: angel.hq_city, lat: angel.lat, lon: angel.lon },
+        regions,
+      ),
     }))
     .sort(byId);
 }

@@ -116,7 +116,19 @@ describe("/connect/", () => {
 
   it("lists all 10 served MCP targets in the Keeper Armory and direct endpoints", () => {
     const pickerIds = [...page.querySelectorAll<HTMLElement>("[data-keeper]")].map((el) => el.dataset.keeper);
-    expect(pickerIds).toEqual(SERVER_CARD_TARGETS);
+    expect(pickerIds).toEqual([
+      "coloradostartups",
+      "leaderbeard",
+      "resourcus",
+      "eventus",
+      "perkus",
+      "calendriel",
+      "ascendus",
+      "venturus",
+      "sponsorus",
+      "mentorus",
+    ]);
+    expect([...pickerIds].sort()).toEqual([...SERVER_CARD_TARGETS].sort());
     expect(pickerIds).toHaveLength(10);
 
     const directHrefs = [...page.querySelectorAll<HTMLAnchorElement>(".direct-endpoints a")].map((a) =>

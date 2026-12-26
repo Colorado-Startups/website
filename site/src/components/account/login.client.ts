@@ -106,7 +106,13 @@ export interface InitLoginPageDeps {
 function syncOAuthIntentLinks(
   root: HTMLElement,
   intent: "login" | "signup",
-  destination: { tab?: string | null; claim?: string | null; target?: string | null; next?: string | null } = {},
+  destination: {
+    tab?: string | null;
+    claim?: string | null;
+    target?: string | null;
+    entity_kind?: string | null;
+    next?: string | null;
+  } = {},
 ): void {
   for (const node of root.querySelectorAll("[data-oauth-link], [data-mcp-fallback]")) {
     if (!(node instanceof HTMLAnchorElement)) continue;
@@ -117,6 +123,7 @@ function syncOAuthIntentLinks(
       if (destination.claim) {
         url.searchParams.set("claim", destination.claim);
         if (destination.target) url.searchParams.set("target", destination.target);
+        if (destination.entity_kind) url.searchParams.set("entity_kind", destination.entity_kind);
       }
       if (destination.next) url.searchParams.set("next", destination.next);
       else url.searchParams.delete("next");
@@ -161,8 +168,14 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     tab: params.get("tab"),
     claim: params.get("claim"),
     target: params.get("target"),
+    entity_kind: params.get("entity_kind"),
   });
-  const { tab: tabParam, claim: claimParam, target: targetParam } = destinationParams;
+  const {
+    tab: tabParam,
+    claim: claimParam,
+    target: targetParam,
+    entity_kind: entityKindParam,
+  } = destinationParams;
   const accountDestination = safeNext ?? buildAccountUrl(destinationParams);
 
   const oauthError = params.get("oauth_error");
@@ -331,6 +344,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
       if (claimParam) {
         q.set("claim", claimParam);
         if (targetParam) q.set("target", targetParam);
+        if (entityKindParam) q.set("entity_kind", entityKindParam);
       }
       if (safeNext) q.set("next", safeNext);
       node.href = `/api/auth/oauth/${provider}/start?${q.toString()}`;
@@ -650,6 +664,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           ...(tabParam ? { tab: tabParam } : {}),
           ...(claimParam ? { claim: claimParam } : {}),
           ...(targetParam ? { target: targetParam } : {}),
+          ...(entityKindParam ? { entity_kind: entityKindParam } : {}),
           ...(safeNext ? { next: safeNext } : {}),
         },
         statusEl instanceof HTMLElement ? statusEl : null,
@@ -721,6 +736,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           ...(tabParam ? { tab: tabParam } : {}),
           ...(claimParam ? { claim: claimParam } : {}),
           ...(targetParam ? { target: targetParam } : {}),
+          ...(entityKindParam ? { entity_kind: entityKindParam } : {}),
           ...(safeNext ? { next: safeNext } : {}),
         },
         statusEl instanceof HTMLElement ? statusEl : null,

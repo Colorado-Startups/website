@@ -31,6 +31,11 @@ export const CLAIM_DIRECTORY_IDS = [
 
 export type ClaimDirectoryId = (typeof CLAIM_DIRECTORY_IDS)[number];
 const CLAIM_DIRECTORY_SET: ReadonlySet<string> = new Set(CLAIM_DIRECTORY_IDS);
+
+export const CLAIM_ENTITY_KINDS = ["organization", "individual"] as const;
+export type ClaimEntityKind = (typeof CLAIM_ENTITY_KINDS)[number];
+const CLAIM_ENTITY_KIND_SET: ReadonlySet<string> = new Set(CLAIM_ENTITY_KINDS);
+
 // Matches SlugSchema in packages/shared/src/resource.ts without importing zod.
 const CLAIM_TARGET_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -46,6 +51,12 @@ export function sanitizeClaimDirectory(raw: string | null | undefined): ClaimDir
   return CLAIM_DIRECTORY_SET.has(cleaned) ? (cleaned as ClaimDirectoryId) : null;
 }
 
+export function sanitizeClaimEntityKind(raw: string | null | undefined): ClaimEntityKind | null {
+  if (!raw) return null;
+  const cleaned = raw.trim();
+  return CLAIM_ENTITY_KIND_SET.has(cleaned) ? (cleaned as ClaimEntityKind) : null;
+}
+
 export function sanitizeClaimTarget(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const cleaned = raw.trim();
@@ -57,17 +68,20 @@ export interface SanitizedAccountDestination {
   tab: AccountTabId | null;
   claim: ClaimDirectoryId | null;
   target: string | null;
+  entity_kind?: ClaimEntityKind | null;
 }
 
 export function sanitizeAccountDestination(input: {
   tab?: string | null;
   claim?: string | null;
   target?: string | null;
+  entity_kind?: string | null;
 }): SanitizedAccountDestination {
   const claim = sanitizeClaimDirectory(input.claim);
   const target = claim && claim !== "startuper" ? sanitizeClaimTarget(input.target) : null;
+  const entity_kind = claim ? sanitizeClaimEntityKind(input.entity_kind) : null;
   const tab = sanitizeAccountTab(input.tab) ?? (claim ? "claims" : null);
-  return { tab, claim, target };
+  return { tab, claim, target, entity_kind };
 }
 
 export function buildAccountUrl(
@@ -82,6 +96,7 @@ export function buildAccountUrl(
   if (dest.claim) {
     next.set("claim", dest.claim);
     if (dest.target) next.set("target", dest.target);
+    if (dest.entity_kind) next.set("entity_kind", dest.entity_kind);
   }
   const qs = next.toString();
   const hash = dest.tab ? `#${dest.tab}` : "";
@@ -101,6 +116,7 @@ export function accountDestinationFromParams(params: URLSearchParams): string {
       tab: params.get("tab"),
       claim: params.get("claim"),
       target: params.get("target"),
+      entity_kind: params.get("entity_kind"),
     }),
   );
 }
@@ -113,6 +129,7 @@ export function loginHrefFromAccountLocation(
   const src = new URLSearchParams(search);
   const claim = sanitizeClaimDirectory(src.get("claim"));
   const target = claim && claim !== "startuper" ? sanitizeClaimTarget(src.get("target")) : null;
+  const entityKind = claim ? sanitizeClaimEntityKind(src.get("entity_kind")) : null;
   const tab = sanitizeAccountTab(hash) ?? (claim ? "claims" : null);
   const next = new URLSearchParams();
   if (extra) {
@@ -124,6 +141,7 @@ export function loginHrefFromAccountLocation(
   if (claim) {
     next.set("claim", claim);
     if (target) next.set("target", target);
+    if (entityKind) next.set("entity_kind", entityKind);
   }
   const qs = next.toString();
   return qs ? `/login/?${qs}` : "/login/";

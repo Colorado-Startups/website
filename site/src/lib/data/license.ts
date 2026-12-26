@@ -5,6 +5,7 @@
 // One source for the license words. The /data/ page, its Dataset JSON-LD and
 // the optional attribution text people copy all read from here, so they cannot drift.
 import {
+  ANGEL_INVESTORS_JSON_PATH,
   COMPANIES_JSON_PATH,
   CONTRIBUTOR_LEADERBOARD_JSON_PATH,
   EVENTS_JSON_PATH,
@@ -39,7 +40,8 @@ export const DATA_FILES = [
   { path: EVENTS_JSON_PATH, what: "upcoming calendar events, with time, place and region" },
   { path: GUIDES_JSON_PATH, what: "the guides for founders, each answer as plain text" },
   { path: REGIONS_JSON_PATH, what: "the seven regions, their cities and their listings" },
-  { path: INVESTORS_JSON_PATH, what: "verified investor firms, with type, stage, city and region" },
+  { path: INVESTORS_JSON_PATH, what: "verified investment firms, with type, stage, city and region" },
+  { path: ANGEL_INVESTORS_JSON_PATH, what: "publicly self-disclosed individual Colorado angel investors writing personal checks, with stages, sectors, city and region" },
   { path: MENTOR_LEADERBOARD_JSON_PATH, what: "verified mentor programs, with focus areas, city, region and methodology" },
   { path: CONTRIBUTOR_LEADERBOARD_JSON_PATH, what: "open-source contributors across public Colorado Startups repos, ranked by absolute lines changed" },
   { path: PERKS_JSON_PATH, what: "startup credit and perk programs, with requirements and traps" },

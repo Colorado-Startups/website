@@ -21,6 +21,7 @@ import {
   sanitizeAccountDestination,
   type AccountTabId,
   type ClaimDirectoryId,
+  type ClaimEntityKind,
 } from "../../../src/components/account/account-tabs";
 import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 import { isValidAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
@@ -81,6 +82,7 @@ interface OAuthStatePayload {
   tab?: AccountTabId | null;
   claim?: ClaimDirectoryId | null;
   target?: string | null;
+  entity_kind?: ClaimEntityKind | null;
   next?: string | null;
   exp: number;
 }
@@ -114,6 +116,7 @@ interface OAuthPendingPayload {
   tab?: AccountTabId | null;
   claim?: ClaimDirectoryId | null;
   target?: string | null;
+  entity_kind?: ClaimEntityKind | null;
   next?: string | null;
   exp: number;
 }
@@ -185,8 +188,9 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
     tab: url.searchParams.get("tab"),
     claim: url.searchParams.get("claim"),
     target: url.searchParams.get("target"),
+    entity_kind: url.searchParams.get("entity_kind"),
   });
-  const { tab, claim, target } = dest;
+  const { tab, claim, target, entity_kind } = dest;
   const next = intent === "link" ? null : sanitizeReturnPath(url.searchParams.get("next"));
 
   let linkMemberId: string | null = null;
@@ -220,6 +224,7 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
     tab,
     claim,
     target,
+    entity_kind,
     next,
     exp: nowSec + OAUTH_STATE_TTL_SECONDS,
   };
@@ -540,6 +545,7 @@ export async function handleCallback(
     tab: completeDest.tab,
     claim: completeDest.claim,
     target: completeDest.target,
+    entity_kind: completeDest.entity_kind,
     next: safeNext,
     exp: nowSec + OAUTH_PENDING_TTL_SECONDS,
   };
@@ -549,6 +555,7 @@ export async function handleCallback(
   if (completeDest.claim) {
     completeParams.set("claim", completeDest.claim);
     if (completeDest.target) completeParams.set("target", completeDest.target);
+    if (completeDest.entity_kind) completeParams.set("entity_kind", completeDest.entity_kind);
   }
   if (safeNext) completeParams.set("next", safeNext);
   return redirectWithCookies(`/login/?${completeParams.toString()}`, 303, [

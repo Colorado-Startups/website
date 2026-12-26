@@ -39,7 +39,7 @@ describe("/sponsor-leaderboard/", () => {
     for (const criterion of SPONSOR_CRITERIA) {
       expect(text).toContain(criterion.label);
     }
-    expect(page.querySelector('a[href="/connect/#sponsorus"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/connect/#leaderbeard"]')).not.toBeNull();
     expect(page.querySelector('a[href="/sponsor-leaderboard/rate/"]')).not.toBeNull();
     expect(page.querySelector('a[href="/data/sponsor-leaderboard.json"]')).not.toBeNull();
   });

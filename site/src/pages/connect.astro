@@ -21,6 +21,16 @@ import { trackAttrs } from "../lib/track-attrs";
 const SERVER_ID = "coloradostartups";
 const mcpUrl = new URL("/mcp", Astro.site!).toString();
 const rootKeeper = KEEPERS[0]!;
+const PRIMARY_KEEPER_IDS = new Set(["coloradostartups", "leaderbeard", "resourcus", "eventus", "perkus", "calendriel"]);
+const PRIMARY_KEEPERS = [
+  KEEPERS.find((k) => k.id === "coloradostartups")!,
+  KEEPERS.find((k) => k.id === "leaderbeard")!,
+  KEEPERS.find((k) => k.id === "resourcus")!,
+  KEEPERS.find((k) => k.id === "eventus")!,
+  KEEPERS.find((k) => k.id === "perkus")!,
+  KEEPERS.find((k) => k.id === "calendriel")!,
+];
+const ALIAS_KEEPERS = KEEPERS.filter((k) => !PRIMARY_KEEPER_IDS.has(k.id));
 
 // The server's counts, read from worker/mcp/server.ts by the DOM test.
 const TOOLS = 8;
@@ -192,22 +202,43 @@ const HERO_PLATFORMS = [
         <h2 id="armory-title">Keeper Armory: choose an MCP server</h2>
       </div>
       <nav class="keeper-picker" aria-label="MCP server selector">
-        {
-          KEEPERS.map((keeper) => (
-            <a
-              id={keeper.id}
-              href={`#${keeper.id}`}
-              data-keeper={keeper.id}
-              data-path={keeper.path}
-              data-name={keeper.name}
-              data-repo={keeper.repo}
-              data-board={keeper.board}
-              aria-current={keeper.id === "coloradostartups" ? "true" : undefined}
-            >
-              {keeper.name}
-            </a>
-          ))
-        }
+        <div class="keeper-picker__group" role="group" aria-label="Primary MCP servers">
+          {
+            PRIMARY_KEEPERS.map((keeper) => (
+              <a
+                id={keeper.id}
+                href={`#${keeper.id}`}
+                data-keeper={keeper.id}
+                data-path={keeper.path}
+                data-name={keeper.name}
+                data-repo={keeper.repo}
+                data-board={keeper.board}
+                aria-current={keeper.id === "coloradostartups" ? "true" : undefined}
+              >
+                {keeper.name}
+              </a>
+            ))
+          }
+        </div>
+        <div class="keeper-picker__group keeper-picker__group--aliases" role="group" aria-label="Single-board compatibility aliases covered by Leaderbeard">
+          <span class="meta keeper-picker__label">Single-board compatibility aliases (covered by Leaderbeard):</span>
+          {
+            ALIAS_KEEPERS.map((keeper) => (
+              <a
+                id={keeper.id}
+                class="keeper-picker__alias"
+                href={`#${keeper.id}`}
+                data-keeper={keeper.id}
+                data-path={keeper.path}
+                data-name={keeper.name}
+                data-repo={keeper.repo}
+                data-board={keeper.board}
+              >
+                {keeper.name}
+              </a>
+            ))
+          }
+        </div>
       </nav>
 
       <div class="panel keeper-panel" data-keeper-panel>
@@ -238,8 +269,10 @@ const HERO_PLATFORMS = [
       </div>
 
       <p class="meta">
-        Eventus, Resourcus, Perkus, Ascendus, Venturus, Sponsorus, Mentorus, Calendriel and Leaderbeard are Hero Agents
-        run by Colorado Startups.
+        Primary servers: Colorado Startups, Leaderbeard (all 7 leaderboards including Investment Firms and Angel
+        Investors), Resourcus, Eventus, Perkus, and Calendriel. Ascendus, Venturus, Sponsorus, and Mentorus remain
+        available as single-board compatibility aliases covered by Leaderbeard. All are Hero Agents run by Colorado
+        Startups.
       </p>
       <p class="meta">
         Build your own resource directory and MCP endpoint with <a href="/resourzeus-app/">Resourzeus App</a>, or launch
@@ -531,9 +564,17 @@ const HERO_PLATFORMS = [
     max-width: 62ch;
   }
   .keeper-picker {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .keeper-picker__group {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--s-2);
+  }
+  .keeper-picker__label {
+    margin: 0;
   }
   .keeper-picker a {
     min-height: var(--size-tap);
@@ -545,6 +586,11 @@ const HERO_PLATFORMS = [
     background: var(--c-ground);
     font-weight: 800;
     text-decoration: none;
+  }
+  .keeper-picker a.keeper-picker__alias {
+    font-weight: 600;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
   }
   .keeper-picker a[aria-current="true"] {
     background: var(--c-text);

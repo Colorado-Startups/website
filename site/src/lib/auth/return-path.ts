@@ -4,6 +4,7 @@
 export const SAFE_RETURN_PATH_PREFIXES = [
   "/leaderboard/rate/",
   "/investors/rate/",
+  "/angel-investors/rate/",
   "/contributors/rate/",
   "/sponsor-leaderboard/rate/",
   "/mentors/rate/",

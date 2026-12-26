@@ -44,7 +44,7 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     title: "Explore Colorado Leaderboards",
     keeper: "Leaderbeard",
     href: "/leaderboards/",
-    description: "Review startups, investors, sponsors, mentors, and contributors across Colorado.",
+    description: "Review startups, investment firms, angel investors, sponsors, mentors, economic dev orgs, and contributors across Colorado.",
     group: "general",
   },
   {
@@ -121,10 +121,10 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
   },
   {
     id: "karma_investors",
-    title: "Rate a Colorado Investor",
+    title: "Rate an Investment Firm",
     keeper: "Leaderbeard",
     href: "/investors/#rate-karma",
-    description: "Share founder feedback on an active Colorado investor.",
+    description: "Share founder feedback on an active Colorado investment firm.",
     group: "general",
   },
   {

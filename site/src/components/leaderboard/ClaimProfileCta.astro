@@ -11,6 +11,7 @@ interface Props {
     | "mentor"
     | "sponsor"
     | "economic-development";
+  entityKind?: "organization" | "individual";
   targetId?: string;
   label?: string;
   variant?: "link" | "button" | "stone";
@@ -18,6 +19,7 @@ interface Props {
 
 const {
   directoryType,
+  entityKind,
   targetId,
   label = targetId ? "Claim" : "Claim your profile",
   variant = targetId ? "link" : "stone",
@@ -25,6 +27,7 @@ const {
 
 const params = new URLSearchParams({ claim: directoryType });
 if (targetId) params.set("target", targetId);
+if (entityKind) params.set("entity_kind", entityKind);
 const href = `/account/?${params.toString()}#claims`;
 const cls =
   variant === "button" ? "btn btn--gold" : variant === "stone" ? "btn btn--stone" : "claim-link";

@@ -18,10 +18,10 @@ const thisYear = new Date().getUTCFullYear();
 const REPORTING_YEAR = thisYear - 1;
 ---
 
-<BaseLayout title="Nominate your firm" description="Submit past-year Colorado-only capital deployed and deal counts for verification." noindex>
+<BaseLayout title="Nominate your investment firm" description="Submit past-year Colorado-only capital deployed and deal counts for verification." noindex>
   <section class="section section--lit"><div class="wrap stack narrow">
-    <h1>Nominate your firm</h1>
-    <p class="lede">Rolling private submissions are open now for past-year Colorado capital deployed and deals. Raw dollar figures stay in D1 for verification, never appear in notification email, and publish as ranges only.</p>
+    <h1>Nominate your investment firm</h1>
+    <p class="lede">Rolling private submissions are open now for past-year Colorado capital deployed and deals by venture capital firms and funds. Individual angels writing personal checks can submit on <a href="/angel-investors/nominate/">Angel Investors</a>. Raw dollar figures stay in D1 for verification, never appear in notification email, and publish as ranges only.</p>
     {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
     <form method="post" action="/api/investor-nominate" class="panel form-grid">
       <input type="hidden" name="return_to" value={INVESTOR_NOMINATE_PATH} /><input type="hidden" name="ts" value="" data-load-stamp /><input type="hidden" name="loaded_at" value="" data-loaded-at />

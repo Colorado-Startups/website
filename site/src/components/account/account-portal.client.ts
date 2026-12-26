@@ -14,6 +14,7 @@ import {
   loginHrefFromAccountLocation,
   sanitizeAccountTab,
   sanitizeClaimDirectory,
+  sanitizeClaimEntityKind,
   sanitizeReturnPath,
 } from "./account-tabs";
 import { initSecurityTab } from "./security-tab.client";
@@ -1491,13 +1492,19 @@ export function initAccountPortal(): void {
   const initialParams = new URLSearchParams(window.location.search);
   const prefillClaim = initialParams.get("claim");
   const prefillTarget = initialParams.get("target");
+  const prefillEntityKind = initialParams.get("entity_kind");
   if (prefillClaim && claimDirSelect && [...claimDirSelect.options].some((o) => o.value === prefillClaim)) {
     claimDirSelect.value = prefillClaim;
     if (claimTargetInput && prefillTarget && prefillClaim !== "startuper") {
       claimTargetInput.value = prefillTarget;
     }
-    if (prefillClaim === "startuper" && claimKindSelect) {
-      claimKindSelect.value = "individual";
+    if (claimKindSelect) {
+      const safeKind = sanitizeClaimEntityKind(prefillEntityKind);
+      if (prefillClaim === "startuper") {
+        claimKindSelect.value = "individual";
+      } else if (safeKind) {
+        claimKindSelect.value = safeKind;
+      }
     }
     tabsCtrl?.selectTab("claims", { focus: false, updateHash: false });
   }

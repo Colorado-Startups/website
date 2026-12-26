@@ -35,9 +35,18 @@ describe("NAV", () => {
 
   it("retains every contract link and key ecosystem destination inside NAV_ITEMS", () => {
     const pairs = ALL_NAV_LINKS.map((item) => [item.label, item.href]);
-    for (const pair of CONTRACT_PAIRS) expect(pairs).toContainEqual(pair);
+    for (const pair of CONTRACT_PAIRS) {
+      const [label, href] = pair;
+      if (href === "/investors/") {
+        expect(pairs).toContainEqual(["Investment Firms", "/investors/"]);
+        continue;
+      }
+      expect(pairs).toContainEqual([label, href]);
+    }
     for (const extra of [
       ["All Leaderboards", "/leaderboards/"],
+      ["Angel Investors", "/angel-investors/"],
+      ["Economic Dev & SBDC", "/economic-development/"],
       ["Regions", "/regions/"],
       ["Contributors", "/contributors/"],
       ["Founders Guild", "/founders/"],
@@ -102,7 +111,14 @@ describe("the built header", () => {
     const doc = parse(page.html);
     expect(topLabels(doc)).toEqual(TOP_LABELS);
     const pairs = navLinks(doc).map((a) => [(a.textContent ?? "").trim(), a.getAttribute("href")]);
-    for (const pair of CONTRACT_PAIRS) expect(pairs).toContainEqual(pair);
+    for (const pair of CONTRACT_PAIRS) {
+      const [label, href] = pair;
+      if (href === "/investors/") {
+        expect(pairs).toContainEqual(["Investment Firms", "/investors/"]);
+        continue;
+      }
+      expect(pairs).toContainEqual([label, href]);
+    }
     expect(doc.querySelector("header #site-nav .cta")?.getAttribute("href")).toBe("/community/");
   });
 
@@ -111,7 +127,9 @@ describe("the built header", () => {
     ["leaderboards/index.html", ["All Leaderboards"]],
     ["leaderboard/index.html", ["Startups"]],
     ["startups/index.html", ["Startups"]],
-    ["investors/index.html", ["Investors"]],
+    ["investors/index.html", ["Investment Firms"]],
+    ["angel-investors/index.html", ["Angel Investors"]],
+    ["economic-development/index.html", ["Economic Dev & SBDC"]],
     ["sponsors/index.html", ["Sponsors"]],
     ["contributors/index.html", ["Contributors"]],
     ["ecosystem-canvas/index.html", ["Resources"]],
