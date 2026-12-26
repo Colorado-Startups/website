@@ -9,8 +9,11 @@
 #         one-prompt (paste one prompt into the AI app so it sets everything up for you).
 # install:
 #   command:     {url} is replaced with the /mcp URL (as the final token).
-#   prompt:      {name}, {id}, and {url} are replaced with the active server.
-#   prompt_hint: short label showing where to paste the prompt.
+#   prompt:              {name}, {id}, and {url} are replaced with the active server.
+#   prompt_hint:         short label showing where to paste the prompt.
+#   desktop_prompt:      optional AI Desktop chat setup prompt for the header quick-setup dialog
+#                        (used instead of command on one-command clients).
+#   desktop_prompt_hint: optional short hint paired with desktop_prompt (or prompt) in the dialog.
 #   note:        one plain line under the card.
 #   plugin:      commands that install this repo's Claude Code plugin instead
 #                (plugins/colorado-startups/README.md).
@@ -22,6 +25,8 @@
   name: Hermes Desktop
   effort: one-command
   command: hermes mcp add coloradostartups --url {url}
+  desktop_prompt_hint: Paste into Hermes Desktop chat
+  desktop_prompt: 'Connect the {name} remote MCP server ({url}, no auth required) to my Hermes setup (~/.hermes/config.yaml under "mcp_servers" as "{id}" with url "{url}", or run hermes mcp add {id} --url {url}), preserving my existing servers. Then reload MCP (/reload-mcp) and confirm the tools are available.'
   note: Open-source self-improving agent by Nous Research (MIT). Works with open-weight models; run in terminal or paste into Hermes.
   docs: https://hermes-agent.org/docs
   read: 2026-12-26
@@ -31,6 +36,7 @@
   name: Goose
   effort: one-prompt
   prompt_hint: Paste into Goose Desktop or CLI chat
+  desktop_prompt_hint: Paste into Goose Desktop chat
   prompt: 'Add the {name} remote MCP extension ({url}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "{id}" with name "{name}", type "streamable_http", uri "{url}", and enabled: true, preserving my existing extensions. After saving, tell me to restart Goose or start a new session so it loads, then verify the extension tools are available.'
   note: Open-source agent by Block / AAIF (Apache-2.0) that runs open-weight models. Goose updates config.yaml automatically, or launch a session with goose session --with-streamable-http-extension.
   docs: https://goose-docs.ai
@@ -50,6 +56,8 @@
   name: OpenHands Desktop (Agent Canvas)
   effort: one-command
   command: openhands mcp add coloradostartups --transport http {url}
+  desktop_prompt_hint: Paste into OpenHands Desktop chat
+  desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to my OpenHands MCP config (~/.openhands/mcp.json under "mcpServers" as "{id}" with url "{url}", or run openhands mcp add {id} --transport http {url}), preserving my existing servers. If you cannot edit the config directly, walk me through Customize > MCP Servers > Add custom server (SHTTP) and confirm once connected.'
   note: Open-source software engineering agent (MIT). Updates ~/.openhands/mcp.json automatically.
   docs: https://docs.openhands.dev
   read: 2026-12-26
@@ -59,6 +67,8 @@
   name: OpenCode
   effort: one-command
   command: opencode mcp add coloradostartups --url {url}
+  desktop_prompt_hint: Paste into OpenCode Desktop chat
+  desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to my OpenCode config (~/.config/opencode/opencode.json) with type "remote", url "{url}", and oauth: false under "{id}" (matching my OpenCode config schema and preserving existing servers), or run opencode mcp add {id} --url {url}. Then verify the connection.'
   note: Open-source coding agent (MIT) that runs open-weight models. Updates ~/.config/opencode/opencode.json automatically.
   docs: https://opencode.ai/docs/mcp-servers
   read: 2026-12-26

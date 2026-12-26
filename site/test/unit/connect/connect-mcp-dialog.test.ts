@@ -8,6 +8,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { initConnectMcpDialog } from "../../../src/components/connect/connect-mcp-dialog";
 
 const MCP_URL = "https://coloradostartups.org/mcp";
+const HERMES_PROMPT = `Connect the Colorado Startups remote MCP server (${MCP_URL}, no auth required) to my Hermes setup (~/.hermes/config.yaml under "mcp_servers" as "coloradostartups").`;
+const ZED_PROMPT = `Add the Colorado Startups remote MCP server (${MCP_URL}, no auth required) to my Zed settings.json under "context_servers" as "coloradostartups".`;
 
 const SLOT = `
 <div data-connect-mcp-slot>
@@ -16,8 +18,6 @@ const SLOT = `
   <template data-connect-mcp-template>
     <dialog class="connect-mcp-dialog" aria-labelledby="connect-mcp-dialog-title" closedby="any">
       <h2 id="connect-mcp-dialog-title">Connect MCP</h2>
-      <pre><code id="connect-mcp-url">${MCP_URL}</code></pre>
-      <button type="button" command="--copy" commandfor="connect-mcp-url" data-mcp-copy="connect-mcp-url">Copy URL</button>
       <div role="group">
         <button type="button" data-mcp-client="hermes" aria-pressed="true">
           <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
@@ -29,12 +29,13 @@ const SLOT = `
         </button>
       </div>
       <div data-mcp-panel="hermes">
-        <pre><code id="connect-mcp-code-hermes">hermes mcp add coloradostartups --url ${MCP_URL}</code></pre>
-        <button type="button" command="--copy" commandfor="connect-mcp-code-hermes" data-mcp-copy="connect-mcp-code-hermes">Copy command</button>
+        <p>Paste into Hermes Desktop chat so Hermes sets it up for you:</p>
+        <pre><code id="connect-mcp-code-hermes">${HERMES_PROMPT}</code></pre>
+        <button type="button" command="--copy" commandfor="connect-mcp-code-hermes" data-mcp-copy="connect-mcp-code-hermes">Copy prompt</button>
       </div>
       <div data-mcp-panel="zed" hidden>
         <p>Paste into Zed Agent Panel so Zed sets it up for you:</p>
-        <pre><code id="connect-mcp-code-zed">Add the Colorado Startups remote MCP server (${MCP_URL}, no auth required) to my Zed settings.json under "context_servers" as "coloradostartups".</code></pre>
+        <pre><code id="connect-mcp-code-zed">${ZED_PROMPT}</code></pre>
         <button type="button" command="--copy" commandfor="connect-mcp-code-zed" data-mcp-copy="connect-mcp-code-zed">Copy prompt</button>
       </div>
       <p role="status" data-mcp-copy-status></p>
@@ -68,7 +69,7 @@ describe("Connect MCP dialog", () => {
     return slot;
   };
 
-  it("swaps the fallback link for the button and builds the dialog on first click", () => {
+  it("swaps the fallback link for the button, focuses the active panel Copy prompt button, and remembers selection on reopen", () => {
     const slot = setUp({ writeText: vi.fn().mockResolvedValue(undefined) });
     const link = slot.querySelector<HTMLAnchorElement>("[data-connect-mcp-link]")!;
     const open = slot.querySelector<HTMLButtonElement>("[data-connect-mcp-open]")!;
@@ -84,13 +85,20 @@ describe("Connect MCP dialog", () => {
     open.click();
     const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
     expect(dialog.open).toBe(true);
-    expect(document.activeElement).toBe(dialog.querySelector("[data-mcp-copy='connect-mcp-url']"));
+    expect(document.activeElement).toBe(dialog.querySelector("[data-mcp-copy='connect-mcp-code-hermes']"));
 
     // Focus returns to the opener if closing leaves focus on body.
-    dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-url']")!.blur();
+    dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-code-hermes']")!.blur();
     expect(document.activeElement).toBe(document.body);
     dialog.close();
     expect(document.activeElement).toBe(open);
+
+    // Switching to Zed and reopening focuses Zed's visible Copy prompt button.
+    open.click();
+    dialog.querySelector<HTMLButtonElement>("[data-mcp-client='zed']")!.click();
+    dialog.close();
+    open.click();
+    expect(document.activeElement).toBe(dialog.querySelector("[data-mcp-copy='connect-mcp-code-zed']"));
   });
 
   it("switches client pills and toggles panel visibility", () => {
@@ -115,22 +123,22 @@ describe("Connect MCP dialog", () => {
     expect(zedPanel.hidden).toBe(false);
   });
 
-  it("copies text, appends a no-break space on repeat announcement, and restores the label", async () => {
+  it("copies prompt text, appends a no-break space on repeat announcement, and restores the label", async () => {
     vi.useFakeTimers();
     const writeText = vi.fn().mockResolvedValue(undefined);
     const slot = setUp({ writeText });
     slot.querySelector<HTMLButtonElement>("[data-connect-mcp-open]")!.click();
     const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
-    const copyBtn = dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-url']")!;
+    const copyBtn = dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-code-hermes']")!;
     const status = dialog.querySelector<HTMLElement>("[data-mcp-copy-status]")!;
 
     copyBtn.click();
     await vi.waitFor(() => expect(copyBtn.textContent).toBe("Copied"));
-    expect(writeText).toHaveBeenCalledWith(MCP_URL);
+    expect(writeText).toHaveBeenCalledWith(HERMES_PROMPT);
     expect(status.textContent).toBe("Copied.");
 
     vi.advanceTimersByTime(2000);
-    expect(copyBtn.textContent).toBe("Copy URL");
+    expect(copyBtn.textContent).toBe("Copy prompt");
     expect(status.textContent).toBe("");
 
     copyBtn.click();
@@ -138,18 +146,18 @@ describe("Connect MCP dialog", () => {
     expect(status.textContent).toBe("Copied.\u00A0");
   });
 
-  it("selects the target text and reports Copy blocked when clipboard rejects", async () => {
+  it("selects the target prompt text and reports Copy blocked when clipboard rejects", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("denied"));
     const slot = setUp({ writeText });
     slot.querySelector<HTMLButtonElement>("[data-connect-mcp-open]")!.click();
     const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
-    const copyBtn = dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-url']")!;
+    const copyBtn = dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-code-hermes']")!;
     const status = dialog.querySelector<HTMLElement>("[data-mcp-copy-status]")!;
 
     copyBtn.click();
     await vi.waitFor(() => expect(copyBtn.textContent).toBe("Copy blocked"));
     expect(status.textContent).toBe("Copy blocked. Text selected.");
-    expect(window.getSelection()?.toString()).toBe(MCP_URL);
+    expect(window.getSelection()?.toString()).toBe(HERMES_PROMPT);
   });
 
   it("stops Escape from bubbling to document", () => {
