@@ -121,7 +121,11 @@ test("regional Connect AI matches all 20 approved clients from data/ai-clients.y
       assert.equal(card.command.split(/\s+/).at(-1), expectedEndpoint, `${card.id} missing endpoint`);
     } else {
       assert.ok(card.prompt, `${card.id} missing prompt`);
-      assert.ok(card.prompt.includes(expectedEndpoint), `${card.id} prompt missing endpoint`);
+      const promptUrls = card.prompt.match(/https:\/\/[^\s),"]+/g) ?? [];
+      assert.ok(
+        promptUrls.length > 0 && promptUrls.every((u) => new URL(u).href === expectedEndpoint),
+        `${card.id} prompt endpoint mismatch`,
+      );
       assert.ok(card.prompt.includes("Photon Mountain"), `${card.id} prompt missing site name`);
       if (card.id !== "boodlebox" && card.id !== "m365-copilot") {
         assert.ok(card.prompt.includes("photon-mountain"), `${card.id} prompt missing server id`);

@@ -73,7 +73,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Goose Desktop or CLI chat",
-      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with type "streamable_http", uri "${endpoint}", and enabled: true, preserving my existing extensions. Then confirm it is enabled.`,
+      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with name "${serverName}", type "streamable_http", uri "${endpoint}", and enabled: true, preserving my existing extensions. Then confirm it is enabled.`,
       note: "Open-source agent by Block / AAIF (Apache-2.0) that runs open-weight models. Goose updates config.yaml automatically, or launch a session with goose session --with-streamable-http-extension.",
     },
     {

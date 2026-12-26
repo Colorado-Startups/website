@@ -31,7 +31,7 @@
   name: Goose
   effort: one-prompt
   prompt_hint: Paste into Goose Desktop or CLI chat
-  prompt: 'Add the {name} remote MCP extension ({url}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "{id}" with type "streamable_http", uri "{url}", and enabled: true, preserving my existing extensions. Then confirm it is enabled.'
+  prompt: 'Add the {name} remote MCP extension ({url}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "{id}" with name "{name}", type "streamable_http", uri "{url}", and enabled: true, preserving my existing extensions. Then confirm it is enabled.'
   note: Open-source agent by Block / AAIF (Apache-2.0) that runs open-weight models. Goose updates config.yaml automatically, or launch a session with goose session --with-streamable-http-extension.
   docs: https://goose-docs.ai
   read: 2026-12-26
