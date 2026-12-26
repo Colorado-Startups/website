@@ -4,9 +4,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  applyConnectorSelection,
   applyKeeperSelection,
+  applySurfaceFilter,
+  applyVariantSelection,
   buildKeeperPrompt,
   hasLoggedInCookie,
+  initConnectorSwitcher,
   initConnectQuest,
   renderKeeperPrompt,
   replaceKeeperInCommand,
@@ -363,5 +367,118 @@ describe("initConnectQuest", () => {
     await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
     expect(root.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(false);
     expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(true);
+  });
+});
+
+describe("connector pill switcher and Desktop/CLI variants", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    window.history.replaceState(null, "", "/");
+  });
+
+  const makeSwitcherDom = () => {
+    document.body.innerHTML = `
+      <div class="connector-hub">
+        <button type="button" data-connector-pill="hermes" data-connector-client="hermes" aria-pressed="true">Hermes</button>
+        <button type="button" data-connector-pill="claude-desktop" data-connector-client="claude" data-connector-mode="desktop" aria-pressed="false">Claude</button>
+        <button type="button" data-connector-pill="claude-code" data-connector-client="claude" data-connector-mode="cli" aria-pressed="false">Claude Code</button>
+        <button type="button" data-connector-pill="gemini-cli" data-connector-client="antigravity" data-connector-mode="cli" aria-pressed="false">Gemini CLI</button>
+        <button type="button" data-show-all-clients aria-expanded="false">Show all 20 setup cards</button>
+        <ul data-connector-stage data-show-all="false">
+          <li data-client="hermes">
+            <div data-variant-panel="cli"><code id="cmd-hermes">hermes mcp add coloradostartups --url https://coloradostartups.org/mcp</code></div>
+          </li>
+          <li data-client="claude" hidden>
+            <button type="button" data-variant-btn="cli" aria-pressed="true">Claude Code CLI</button>
+            <button type="button" data-variant-btn="desktop" aria-pressed="false">Claude Desktop / Web</button>
+            <div data-variant-panel="cli"><code id="cmd-claude">claude mcp add --transport http coloradostartups https://coloradostartups.org/mcp</code></div>
+            <div data-variant-panel="desktop" hidden><code id="alt-claude-desktop" data-variant-template="{url}">https://coloradostartups.org/mcp</code></div>
+          </li>
+          <li data-client="antigravity" hidden>
+            <button type="button" data-variant-btn="desktop" aria-pressed="true">Antigravity (agy)</button>
+            <button type="button" data-variant-btn="cli" aria-pressed="false">Gemini CLI</button>
+            <div data-variant-panel="desktop"><code id="cmd-antigravity">agy mcp add --type http coloradostartups https://coloradostartups.org/mcp</code></div>
+            <div data-variant-panel="cli" hidden><code id="alt-antigravity-cli" data-variant-template="gemini mcp add -t http {id} {url}">gemini mcp add -t http coloradostartups https://coloradostartups.org/mcp</code></div>
+          </li>
+        </ul>
+      </div>
+    `;
+  };
+
+  it("switches pills, toggles Desktop/CLI variants, and rewrites variant templates on Keeper change", () => {
+    makeSwitcherDom();
+    initConnectorSwitcher(document);
+
+    const claudeDesktopPill = document.querySelector<HTMLButtonElement>('[data-connector-pill="claude-desktop"]')!;
+    claudeDesktopPill.click();
+    expect(document.querySelector<HTMLElement>('[data-client="hermes"]')?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>('[data-client="claude"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('[data-client="claude"] [data-variant-panel="desktop"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('[data-client="claude"] [data-variant-panel="cli"]')?.hidden).toBe(true);
+    expect(claudeDesktopPill.getAttribute("aria-pressed")).toBe("true");
+
+    // Switching Keeper rewrites both primary and secondary Desktop/CLI commands/prompts.
+    applyKeeperSelection(document, "eventus");
+    expect(document.getElementById("alt-claude-desktop")?.textContent).toBe("https://coloradostartups.org/mcp/eventus");
+    expect(document.getElementById("alt-antigravity-cli")?.textContent).toBe(
+      "gemini mcp add -t http eventus https://coloradostartups.org/mcp/eventus",
+    );
+
+    // Direct variant toggle updates pill aria-pressed.
+    applyVariantSelection(document.querySelector<HTMLElement>('[data-client="claude"]')!, "cli");
+    expect(document.querySelector<HTMLElement>('[data-client="claude"] [data-variant-panel="cli"]')?.hidden).toBe(false);
+    document.querySelector<HTMLButtonElement>('[data-client="claude"] [data-variant-btn="desktop"]')?.click();
+    expect(claudeDesktopPill.getAttribute("aria-pressed")).toBe("true");
+
+    // Show all toggle reveals every card.
+    const showAll = document.querySelector<HTMLButtonElement>("[data-show-all-clients]")!;
+    showAll.click();
+    expect(showAll.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelector<HTMLElement>('[data-client="hermes"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('[data-client="antigravity"]')?.hidden).toBe(false);
+
+    // Explicit selection resets Show all mode.
+    applyConnectorSelection(document, "antigravity", { mode: "cli" });
+    expect(document.querySelector<HTMLElement>('[data-client="hermes"]')?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>('[data-client="antigravity"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('[data-client="antigravity"] [data-variant-panel="cli"]')?.hidden).toBe(false);
+  });
+
+  it("deep-links to ?client=gemini-cli on init", () => {
+    window.history.replaceState(null, "", "/connect/?client=gemini-cli");
+    makeSwitcherDom();
+    initConnectorSwitcher(document);
+
+    expect(document.querySelector<HTMLElement>('[data-client="antigravity"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('[data-client="antigravity"] [data-variant-panel="cli"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLButtonElement>('[data-connector-pill="gemini-cli"]')?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("filters Desktop vs CLI pills cleanly and auto-opens alias <details> when selected", () => {
+    document.body.innerHTML = `
+      <div class="connector-hub">
+        <button type="button" data-surface-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-surface-filter="desktop" aria-pressed="false">Desktop</button>
+        <button type="button" data-surface-filter="cli" aria-pressed="false">CLI</button>
+        <button type="button" data-connector-pill="hermes-desktop" data-connector-client="hermes" data-connector-mode="desktop" data-surface-kind="desktop" aria-pressed="false">Hermes Desktop</button>
+        <button type="button" data-connector-pill="hermes-cli" data-connector-client="hermes" data-connector-mode="cli" data-surface-kind="cli" aria-pressed="true">Hermes CLI</button>
+        <ul data-connector-stage data-show-all="false">
+          <li data-client="hermes">
+            <div data-variant-panel="cli"></div>
+            <div data-variant-panel="desktop" hidden></div>
+          </li>
+        </ul>
+      </div>
+      <details id="adv"><a data-keeper="ascendus">Ascendus</a></details>
+    `;
+    applySurfaceFilter(document, "desktop");
+    expect(document.querySelector<HTMLButtonElement>('[data-connector-pill="hermes-cli"]')?.hidden).toBe(true);
+    expect(document.querySelector<HTMLButtonElement>('[data-connector-pill="hermes-desktop"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLButtonElement>('[data-connector-pill="hermes-desktop"]')?.getAttribute("aria-pressed")).toBe("true");
+
+    const details = document.getElementById("adv") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    applyKeeperSelection(document, "ascendus");
+    expect(details.open).toBe(true);
   });
 });
