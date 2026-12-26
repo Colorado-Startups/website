@@ -1,15 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-// Board #13 Card C4: anonymous visitors on /, /login/, and /account/ must make
-// 0 /api/auth/me calls, and unauthenticated /account/ must show the guest
-// sign-in prompt without flashing private UI.
+// Board #13 Card C4 & WEB-1C: anonymous visitors on /, /login/, /account/, and
+// /account/#security must make 0 /api/auth/* or /api/account/* calls, and
+// unauthenticated /account/ must show the guest sign-in prompt without flashing
+// private UI.
 
-for (const route of ["/", "/login/", "/account/"]) {
-  test(`${route} makes zero /api/auth/me requests for anonymous visitors`, async ({ page }) => {
+for (const route of ["/", "/login/", "/account/", "/account/#security"]) {
+  test(`${route} makes zero /api/auth/* or /api/account/* requests for anonymous visitors`, async ({ page }) => {
     const authCalls: string[] = [];
     page.on("request", (req) => {
       const p = new URL(req.url()).pathname;
-      if (p === "/api/auth/me" || p.startsWith("/api/account/")) {
+      if (p.startsWith("/api/auth/") || p.startsWith("/api/account/")) {
         authCalls.push(p);
       }
     });
@@ -18,6 +19,13 @@ for (const route of ["/", "/login/", "/account/"]) {
     expect(authCalls).toEqual([]);
   });
 }
+
+test("/account/#security guest login link preserves ?tab=security", async ({ page }) => {
+  await page.goto("/account/#security");
+  await expect(page.locator("[data-account-guest]")).toBeVisible();
+  await expect(page.locator("[data-account-shell]")).toBeHidden();
+  await expect(page.locator("[data-guest-login-link]")).toHaveAttribute("href", "/login/?tab=security");
+});
 
 test("/account/ shows guest prompt without private UI for unauthenticated visitors", async ({ page }) => {
   await page.goto("/account/");

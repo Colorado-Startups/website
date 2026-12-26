@@ -3,6 +3,12 @@
 // Uses instanceof narrowing for clean astro check alongside workers-types.
 
 import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalog";
+import {
+  isWebAuthnSupported,
+  parseRequestOptions,
+  serializeAuthenticationCredential,
+  signalUnknownCredentialSafe,
+} from "../../lib/auth/webauthn-client";
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import {
@@ -11,14 +17,21 @@ import {
   sanitizeReturnPath,
 } from "./account-tabs";
 
-type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete";
+type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete" | "mfa";
 
-const MODE_SET = new Set<LoginMode>(["password", "magic", "signup", "reset", "oauth-complete"]);
+// Keep "mfa" out of URL-addressable modes: it requires a live cs_mfa_pending cookie.
+const URL_MODE_SET = new Set<LoginMode>(["password", "magic", "signup", "reset", "oauth-complete"]);
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
 
 const ERROR_TEXT: Record<string, string> = {
   invalid: "Please check your entries and try again.",
   invalid_credentials: "That email or password did not match an account with password sign-in.",
+  invalid_code: "That code did not match. Try again or use a recovery code.",
+  invalid_challenge: "Your passkey sign-in request expired. Please try again.",
+  not_enrolled: "Two-factor authentication is not active for this account.",
+  SIGN_COUNT_REPLAY: "This passkey could not be verified. Sign in with another method and check your security settings.",
+  POST_QUANTUM_REQUIRED: "A post-quantum passkey is required for this sign-in.",
+  unauthorized: "Your verification session expired. Sign in with your password again.",
   invalid_token: "Your sign-in session expired. Please start again with your provider.",
   conflict: "An account with this email already exists. Try signing in or request a 1-click email link.",
   "rate-limit": "Too many attempts right now. Wait a minute and try again.",
@@ -190,6 +203,12 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   }
 
   let currentMode: LoginMode = "password";
+  let mfaPendingEmail = "";
+  const mfaTotpFormNode = root.querySelector("[data-form='mfa-totp']");
+  const mfaTotpForm = mfaTotpFormNode instanceof HTMLFormElement ? mfaTotpFormNode : null;
+  const mfaRecoveryFormNode = root.querySelector("[data-form='mfa-recovery']");
+  const mfaRecoveryForm = mfaRecoveryFormNode instanceof HTMLFormElement ? mfaRecoveryFormNode : null;
+  const mfaSubtitle = root.querySelector("[data-mfa-subtitle]");
 
   const setMode = (mode: LoginMode, focusHeading = false) => {
     currentMode = mode;
@@ -214,7 +233,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   };
 
   const requestedMode = params.get("mode") as LoginMode | null;
-  if (requestedMode && MODE_SET.has(requestedMode)) {
+  if (requestedMode && URL_MODE_SET.has(requestedMode)) {
     setMode(requestedMode, requestedMode === "oauth-complete");
   } else {
     setMode("password", false);
@@ -228,7 +247,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   for (const btn of modeButtons) {
     btn.addEventListener("click", () => {
       const mode = btn.dataset.modeBtn as LoginMode | undefined;
-      if (mode && MODE_SET.has(mode)) setMode(mode, false);
+      if (mode && URL_MODE_SET.has(mode)) setMode(mode, false);
     });
   }
 
@@ -236,7 +255,14 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     if (!(node instanceof HTMLButtonElement)) continue;
     node.addEventListener("click", () => {
       const mode = node.dataset.switchMode as LoginMode | undefined;
-      if (mode && MODE_SET.has(mode)) setMode(mode, true);
+      if (mode && URL_MODE_SET.has(mode)) {
+        if (currentMode === "mfa") {
+          mfaPendingEmail = "";
+          mfaTotpForm?.reset();
+          mfaRecoveryForm?.reset();
+        }
+        setMode(mode, true);
+      }
     });
   }
 
@@ -396,6 +422,144 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     }
   };
 
+  // Wire Passkey sign-in button strictly on user click (0 anonymous requests on load).
+  const passkeyWrapNode = root.querySelector("[data-passkey-login-wrap]");
+  const passkeyWrap = passkeyWrapNode instanceof HTMLElement ? passkeyWrapNode : null;
+  const passkeyBtnNode = root.querySelector("[data-passkey-login-btn]");
+  const passkeyBtn = passkeyBtnNode instanceof HTMLButtonElement ? passkeyBtnNode : null;
+  const passkeyStatusNode = root.querySelector("[data-passkey-login-status]");
+  const passkeyStatus = passkeyStatusNode instanceof HTMLElement ? passkeyStatusNode : null;
+
+  if (passkeyWrap && !isWebAuthnSupported()) {
+    passkeyWrap.hidden = true;
+  } else if (passkeyBtn) {
+    const passkeyLabelNode = passkeyBtn.querySelector("span");
+    const defaultLabel = passkeyLabelNode?.textContent ?? "Sign in with a passkey";
+    passkeyBtn.addEventListener("click", async () => {
+      showStatus(passkeyStatus, null);
+      passkeyBtn.disabled = true;
+      passkeyBtn.setAttribute("aria-busy", "true");
+      if (passkeyLabelNode) passkeyLabelNode.textContent = "Waiting for passkey...";
+      try {
+        const optRes = await fetch("/api/auth/passkey/authenticate/options", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({}),
+        });
+        let optData: { options?: Record<string, unknown>; error?: string } = {};
+        try {
+          optData = (await optRes.json()) as { options?: Record<string, unknown>; error?: string };
+        } catch {
+          optData = {};
+        }
+        if (!optRes.ok || !optData.options) {
+          showStatus(passkeyStatus, ERROR_TEXT[optData.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
+          passkeyStatus?.focus();
+          return;
+        }
+
+        const rawOptions = optData.options;
+        const challenge = typeof rawOptions.challenge === "string" ? rawOptions.challenge : "";
+        const optRpId = typeof rawOptions.rpId === "string" ? rawOptions.rpId : null;
+        const publicKey = parseRequestOptions(rawOptions);
+
+        let cred: Credential | null = null;
+        try {
+          cred = await navigator.credentials.get({ publicKey });
+        } catch (err) {
+          const name = err instanceof Error ? err.name : "";
+          if (name === "NotAllowedError" || name === "AbortError") {
+            return;
+          }
+          if (name === "SecurityError") {
+            showStatus(passkeyStatus, "Passkey sign-in requires a matching HTTPS origin.", "error");
+          } else {
+            showStatus(passkeyStatus, "Could not read a passkey from this device.", "error");
+          }
+          passkeyStatus?.focus();
+          return;
+        }
+
+        if (!cred || typeof (cred as PublicKeyCredential).response === "undefined") {
+          showStatus(passkeyStatus, "No passkey response was returned.", "error");
+          passkeyStatus?.focus();
+          return;
+        }
+
+        const encoded = serializeAuthenticationCredential(cred as PublicKeyCredential);
+        const verifyRes = await fetch("/api/auth/passkey/authenticate/verify", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ challenge, response: encoded }),
+        });
+        let verifyData: { ok?: boolean; error?: string; member?: { email?: string } } = {};
+        try {
+          verifyData = (await verifyRes.json()) as { ok?: boolean; error?: string; member?: { email?: string } };
+        } catch {
+          verifyData = {};
+        }
+        if (!verifyRes.ok) {
+          // Worker returns 401 on unknown passkeys to avoid credential enumeration.
+          // Keep Signal API sync for explicit 404 responses if ever returned.
+          if (verifyRes.status === 404) {
+            await signalUnknownCredentialSafe(optRpId, encoded.id);
+          }
+          const code = typeof verifyData.error === "string" ? verifyData.error : "unavailable";
+          showStatus(passkeyStatus, ERROR_TEXT[code] ?? ERROR_TEXT.unavailable, "error");
+          passkeyStatus?.focus();
+          return;
+        }
+
+        const memberEmail = verifyData.member?.email;
+        if (memberEmail) {
+          await syncGuestQuestsToAccount({ email: memberEmail, ignoreCookieHint: true });
+        }
+        navigate(accountDestination);
+      } catch {
+        showStatus(passkeyStatus, ERROR_TEXT.network, "error");
+        passkeyStatus?.focus();
+      } finally {
+        passkeyBtn.disabled = false;
+        passkeyBtn.removeAttribute("aria-busy");
+        if (passkeyLabelNode) passkeyLabelNode.textContent = defaultLabel;
+      }
+    });
+  }
+
+  // Wire MFA step-up panel (TOTP authenticator code & single-use recovery code).
+  const setMfaSubmode = (method: "totp" | "recovery") => {
+    const useRecovery = method === "recovery";
+    if (mfaTotpForm) {
+      mfaTotpForm.hidden = useRecovery;
+      const st = mfaTotpForm.querySelector("[data-form-status]");
+      if (st instanceof HTMLElement) showStatus(st, null);
+    }
+    if (mfaRecoveryForm) {
+      mfaRecoveryForm.hidden = !useRecovery;
+      const st = mfaRecoveryForm.querySelector("[data-form-status]");
+      if (st instanceof HTMLElement) showStatus(st, null);
+    }
+    if (mfaSubtitle instanceof HTMLElement) {
+      mfaSubtitle.textContent = useRecovery
+        ? "Enter one of your single-use recovery codes to finish signing in."
+        : "Enter the 6-digit code from your authenticator app to finish signing in.";
+    }
+    const targetInput = useRecovery
+      ? mfaRecoveryForm?.querySelector('input[name="code"]')
+      : mfaTotpForm?.querySelector('input[name="code"]');
+    if (targetInput instanceof HTMLInputElement) targetInput.focus();
+  };
+
+  for (const node of root.querySelectorAll("[data-mfa-switch]")) {
+    if (!(node instanceof HTMLButtonElement)) continue;
+    node.addEventListener("click", () => {
+      const next = node.dataset.mfaSwitch === "recovery" ? "recovery" : "totp";
+      setMfaSubmode(next);
+    });
+  }
+
   const pwForm = root.querySelector("[data-form='password']");
   if (pwForm instanceof HTMLFormElement) {
     const statusEl = pwForm.querySelector("[data-form-status]");
@@ -409,11 +573,63 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         "/api/auth/login",
         { email, password, mode: "password" },
         statusEl instanceof HTMLElement ? statusEl : null,
-        async () => {
+        async (data) => {
+          if (data.mode === "mfa_required" || data.mfa_required === true) {
+            mfaPendingEmail = email;
+            mfaTotpForm?.reset();
+            mfaRecoveryForm?.reset();
+            setMode("mfa", false);
+            setMfaSubmode("totp");
+            return;
+          }
           await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           navigate(accountDestination);
         },
         "Signing in...",
+      );
+    });
+  }
+
+  if (mfaTotpForm) {
+    const statusEl = mfaTotpForm.querySelector("[data-form-status]");
+    mfaTotpForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const fd = new FormData(mfaTotpForm);
+      const code = String(fd.get("code") ?? "").trim();
+      void postAuthJson(
+        mfaTotpForm,
+        "/api/auth/totp/verify",
+        { code },
+        statusEl instanceof HTMLElement ? statusEl : null,
+        async (data) => {
+          const member = data.member as { email?: string } | undefined;
+          const email = member?.email ?? mfaPendingEmail;
+          if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
+          navigate(accountDestination);
+        },
+        "Verifying...",
+      );
+    });
+  }
+
+  if (mfaRecoveryForm) {
+    const statusEl = mfaRecoveryForm.querySelector("[data-form-status]");
+    mfaRecoveryForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const fd = new FormData(mfaRecoveryForm);
+      const code = String(fd.get("code") ?? "").trim();
+      void postAuthJson(
+        mfaRecoveryForm,
+        "/api/auth/recovery-codes/verify",
+        { code },
+        statusEl instanceof HTMLElement ? statusEl : null,
+        async (data) => {
+          const member = data.member as { email?: string } | undefined;
+          const email = member?.email ?? mfaPendingEmail;
+          if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
+          navigate(accountDestination);
+        },
+        "Verifying...",
       );
     });
   }

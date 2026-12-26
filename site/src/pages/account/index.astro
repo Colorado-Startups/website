@@ -5,6 +5,7 @@ import AccountPreferencesTab from "../../components/account/AccountPreferencesTa
 import AccountPrivacyTab from "../../components/account/AccountPrivacyTab.astro";
 import AccountProfileTab from "../../components/account/AccountProfileTab.astro";
 import AccountQuestsTab from "../../components/account/AccountQuestsTab.astro";
+import AccountSecurityTab from "../../components/account/AccountSecurityTab.astro";
 import AccountSettingsTab from "../../components/account/AccountSettingsTab.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 ---
@@ -75,7 +76,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
         </div>
       </div>
 
-      {/* Authenticated 7-tab shell: hidden until /api/auth/me or /api/auth/verify confirms a session. */}
+      {/* Authenticated 8-tab shell: hidden until /api/auth/me or /api/auth/verify confirms a session. */}
       <div class="acct-shell" data-account-shell hidden>
         <div class="panel acct-member-bar">
           <div class="acct-member-info">
@@ -97,6 +98,16 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
               data-tab="settings"
             >
               Account Settings
+            </button>
+            <button
+              type="button"
+              id="tab-security"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-tab="security"
+            >
+              Security
             </button>
             <button
               type="button"
@@ -162,6 +173,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 
           <div class="acct-panels">
             <AccountSettingsTab />
+            <AccountSecurityTab />
             <AccountPreferencesTab />
             <AccountQuestsTab />
             <AccountProfileTab />
@@ -582,6 +594,140 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     border-top: var(--line-hair) solid var(--c-rule);
   }
   .acct-claim-edit-form[hidden] {
+    display: none;
+  }
+  .acct-security-inline-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+  .acct-passkey-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+  @media (min-width: 40rem) {
+    .acct-passkey-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+  }
+  .acct-passkey-rename {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    align-items: center;
+  }
+  .acct-passkey-rename[hidden] {
+    display: none;
+  }
+  .acct-passkey-rename input {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  .acct-totp-pending,
+  .acct-totp-enroll,
+  .acct-totp-enabled,
+  .acct-recovery-controls,
+  .acct-recovery-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+  .acct-totp-pending[hidden],
+  .acct-totp-enroll[hidden],
+  .acct-totp-enabled[hidden],
+  .acct-recovery-controls[hidden],
+  .acct-recovery-box[hidden] {
+    display: none;
+  }
+  .acct-totp-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+    align-items: start;
+  }
+  @media (min-width: 40rem) {
+    .acct-totp-grid {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+  }
+  .acct-qr-box {
+    display: inline-grid;
+    place-items: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: var(--s-2);
+    background: #ffffff;
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+  }
+  .acct-qr-box svg {
+    display: block;
+    width: min(13rem, 100%);
+    height: auto;
+  }
+  .acct-totp-manual {
+    display: grid;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .acct-secret-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .acct-secret-code {
+    padding: var(--s-2) var(--s-3);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    font-size: var(--t-step--1);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .acct-otp-input {
+    max-width: 14rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.14em;
+  }
+  .acct-recovery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: var(--s-2);
+    list-style: none;
+    margin: 0;
+    padding: var(--s-3);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+  }
+  .acct-recovery-grid code {
+    display: block;
+    padding: var(--s-1) var(--s-2);
+    font-size: var(--t-step--1);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .acct-radio-row {
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    padding: var(--s-3);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-4);
+    margin: 0;
+  }
+  .acct-radio-row legend {
+    font-weight: 700;
+    padding-inline: var(--s-1);
+  }
+  /* Beat .btn { display: inline-flex } so hidden action buttons never render. */
+  .acct-panels .btn[hidden] {
     display: none;
   }
 </style>

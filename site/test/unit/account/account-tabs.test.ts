@@ -22,12 +22,17 @@ afterEach(() => {
 
 describe("account tab allowlist helpers", () => {
   it("accepts only allowlisted tab IDs with optional leading hash", () => {
+    expect(ACCOUNT_TAB_IDS).toContain("security");
     for (const id of ACCOUNT_TAB_IDS) {
       expect(sanitizeAccountTab(id)).toBe(id);
       expect(sanitizeAccountTab(`#${id}`)).toBe(id);
       expect(accountDestinationForTab(id)).toBe(`/account/#${id}`);
       expect(accountDestinationForTab(`#${id}`)).toBe(`/account/#${id}`);
     }
+    expect(loginHrefFromAccountLocation("", "#security")).toBe("/login/?tab=security");
+    expect(accountDestinationFromParams(new URLSearchParams("tab=security"))).toBe(
+      "/account/#security",
+    );
   });
 
   it("rejects invalid or untrusted tab inputs and falls back to /account/", () => {
@@ -360,5 +365,186 @@ describe("initLoginPage tab preservation", () => {
     completeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith("/account/?ai_client=zed#preferences");
+  });
+
+  it("makes 0 /api/auth/* calls on anonymous load", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    document.body.innerHTML = `<div data-login-page>
+      <div data-login-banner hidden></div>
+      <div data-passkey-login-wrap>
+        <p data-passkey-login-status hidden></p>
+        <button type="button" data-passkey-login-btn><span>Sign in with a passkey</span></button>
+      </div>
+      <section data-mode-panel="password"></section>
+      <section data-mode-panel="mfa" hidden></section>
+    </div>`;
+
+    initLoginPage();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("handles mode: mfa_required with TOTP and recovery-code verification", async () => {
+    window.history.replaceState(null, "", "/login/?tab=security");
+    const fetchMock = vi.fn(async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path === "/api/auth/login") {
+        return new Response(
+          JSON.stringify({ ok: true, mode: "mfa_required", mfa_required: true, methods: ["totp", "recovery_code"] }),
+          { status: 200 },
+        );
+      }
+      if (path === "/api/auth/totp/verify") {
+        return new Response(
+          JSON.stringify({ ok: true, verified: true, mode: "totp", member: { email: "mfa@example.com" } }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({ ok: true, verified: true, mode: "recovery_code", member: { email: "mfa@example.com" } }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const navigate = vi.fn();
+
+    document.body.innerHTML = `<div data-login-page>
+      <div data-login-banner hidden></div>
+      <section data-mode-panel="password">
+        <form data-form="password">
+          <input name="email" type="email" value="mfa@example.com" />
+          <input name="password" type="password" value="long-secret-password" />
+          <p data-form-status hidden></p>
+          <button type="submit">Sign in</button>
+        </form>
+      </section>
+      <section data-mode-panel="mfa" hidden>
+        <p data-mfa-subtitle></p>
+        <form data-form="mfa-totp">
+          <input name="code" type="text" value="123456" />
+          <p data-form-status hidden></p>
+          <button type="submit">Verify</button>
+          <button type="button" data-mfa-switch="recovery">Use recovery</button>
+        </form>
+        <form data-form="mfa-recovery" hidden>
+          <input name="code" type="text" value="AAAA-BBBB-CCCC" />
+          <p data-form-status hidden></p>
+          <button type="submit">Verify recovery</button>
+          <button type="button" data-mfa-switch="totp">Use totp</button>
+        </form>
+      </section>
+    </div>`;
+
+    initLoginPage({ navigate });
+    const pwForm = document.querySelector<HTMLFormElement>('form[data-form="password"]')!;
+    pwForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+    await vi.waitFor(() => {
+      expect(document.querySelector<HTMLElement>('[data-mode-panel="mfa"]')?.hidden).toBe(false);
+    });
+    expect(navigate).not.toHaveBeenCalled();
+
+    const totpForm = document.querySelector<HTMLFormElement>('form[data-form="mfa-totp"]')!;
+    const totpInput = totpForm.querySelector<HTMLInputElement>('input[name="code"]')!;
+    totpInput.value = "654321";
+    totpForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/account/#security"));
+
+    // Recovery code switch & submit.
+    document.querySelector<HTMLButtonElement>('[data-mfa-switch="recovery"]')!.click();
+    const recForm = document.querySelector<HTMLFormElement>('form[data-form="mfa-recovery"]')!;
+    expect(recForm.hidden).toBe(false);
+    expect(totpForm.hidden).toBe(true);
+    recForm.querySelector<HTMLInputElement>('input[name="code"]')!.value = "WXYZ-1234-5678";
+    recForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/auth/recovery-codes/verify",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ code: "WXYZ-1234-5678" }) }),
+    );
+  });
+
+  it("wires passkey sign-in button and handles NotAllowedError cleanly without calling verify", async () => {
+    const fetchMock = vi.fn(async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path === "/api/auth/passkey/authenticate/options") {
+        return new Response(
+          JSON.stringify({
+            options: {
+              challenge: "dGVzdC1jaGFsbGVuZ2UtMTIzNDU2Nzg5MDEyMzQ1Ng",
+              rpId: "coloradostartups.org",
+              timeout: 60000,
+              userVerification: "preferred",
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({ ok: true, mode: "passkey", member: { email: "pk@example.com" } }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const getCred = vi.fn();
+    function FakePkc() {}
+    Object.defineProperty(window, "PublicKeyCredential", { value: FakePkc, configurable: true });
+    Object.defineProperty(navigator, "credentials", {
+      value: { create: vi.fn(), get: getCred },
+      configurable: true,
+    });
+
+    const navigate = vi.fn();
+    document.body.innerHTML = `<div data-login-page>
+      <div data-login-banner hidden></div>
+      <div data-passkey-login-wrap>
+        <p data-passkey-login-status hidden></p>
+        <button type="button" data-passkey-login-btn><span>Sign in with a passkey</span></button>
+      </div>
+      <section data-mode-panel="password"></section>
+    </div>`;
+
+    initLoginPage({ navigate });
+    const btn = document.querySelector<HTMLButtonElement>("[data-passkey-login-btn]")!;
+
+    // Cancel path: NotAllowedError should never invoke verify.
+    const cancelErr = new Error("User canceled");
+    cancelErr.name = "NotAllowedError";
+    getCred.mockRejectedValueOnce(cancelErr);
+    btn.click();
+    await vi.waitFor(() => expect(getCred).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+
+    // Success path.
+    getCred.mockResolvedValueOnce({
+      id: "Y3JlZC0x",
+      rawId: new Uint8Array([1, 2, 3]).buffer,
+      type: "public-key",
+      response: {
+        clientDataJSON: new Uint8Array([4, 5]).buffer,
+        authenticatorData: new Uint8Array([6, 7]).buffer,
+        signature: new Uint8Array([8, 9]).buffer,
+        userHandle: new Uint8Array([10, 11]).buffer,
+      },
+      toJSON: () => ({
+        id: "Y3JlZC0x",
+        rawId: "AQID",
+        type: "public-key",
+        response: {
+          clientDataJSON: "BAU",
+          authenticatorData: "Bgc",
+          signature: "CAk",
+          userHandle: "Cgs",
+        },
+      }),
+    });
+    btn.click();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/account/"));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/auth/passkey/authenticate/verify",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 });

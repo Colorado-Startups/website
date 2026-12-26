@@ -1,4 +1,4 @@
-// Accessible WAI-ARIA tablist controller for the 7-tab /account/ portal.
+// Accessible WAI-ARIA tablist controller for the 8-tab /account/ portal.
 // Implements roving tabindex, ArrowLeft/ArrowRight wrapping, Home/End,
 // Enter/Space activation, selection-follows-focus, and URL hash sync.
 
@@ -8,6 +8,7 @@ export { SAFE_RETURN_PATH_PREFIXES, sanitizeReturnPath };
 
 export const ACCOUNT_TAB_IDS = [
   "settings",
+  "security",
   "preferences",
   "quests",
   "profile",
@@ -150,7 +151,14 @@ function getTabPanels(root: Element): HTMLElement[] {
   return panels;
 }
 
-export function initAccountTabs(root: Element): AccountTabsController | null {
+export interface AccountTabsOptions {
+  onChange?: (id: string, prevId: string | null) => void;
+}
+
+export function initAccountTabs(
+  root: Element,
+  options: AccountTabsOptions = {},
+): AccountTabsController | null {
   const tablist = root.querySelector('[role="tablist"]');
   if (!tablist) return null;
 
@@ -172,6 +180,7 @@ export function initAccountTabs(root: Element): AccountTabsController | null {
     opts: { focus?: boolean; updateHash?: boolean } = {},
   ): boolean => {
     if (!validIds.has(id)) return false;
+    const prevId = selectedId;
     selectedId = id;
 
     let activeTab: HTMLButtonElement | null = null;
@@ -206,6 +215,10 @@ export function initAccountTabs(root: Element): AccountTabsController | null {
       } catch {
         // Ignore history restrictions in sandboxed contexts.
       }
+    }
+
+    if (prevId !== id && options.onChange) {
+      options.onChange(id, prevId);
     }
 
     return true;

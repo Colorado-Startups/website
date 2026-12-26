@@ -32,3 +32,15 @@ paths = ['''^brand\.lock\.json$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']
 
+# webauthn-client.ts maps public FIDO MDS AAGUID UUIDs to provider labels
+# (UX hint only). generic-api-key flags the UUIDs adjacent to labels like
+# "Keychain", "Password", or "YubiKey". Only that rule, only that file, and
+# only lowercase 8-4-4-4-12 UUIDs: any real key in that file still fails.
+[[allowlists]]
+description = "webauthn-client.ts: public FIDO MDS AAGUID UUIDs, not keys"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^site/src/lib/auth/webauthn-client\.ts$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''']
+

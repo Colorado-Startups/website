@@ -1,0 +1,308 @@
+---
+// Tab 2: Security: WebAuthn Level 3 Passkeys (including post-quantum ML-DSA
+// readiness), ML-KEM-768 encrypted TOTP authenticator app enrollment, and
+// single-use recovery codes. All API calls run strictly inside the
+// authenticated account portal shell (0 anonymous /api/auth/* calls).
+---
+
+<section
+  id="panel-security"
+  role="tabpanel"
+  aria-labelledby="tab-security"
+  data-panel="security"
+  hidden
+>
+  <div class="acct-panel-body">
+    <div class="acct-panel-head">
+      <h2>Security</h2>
+      <p class="meta">
+        Protect your community account with phishing-resistant passkeys, an authenticator app (TOTP), and single-use
+        recovery codes. Password and 1-click email link sign-in stay available unless you turn on two-factor verification.
+      </p>
+    </div>
+
+    <div class="acct-status-card" data-security-summary>
+      <div class="acct-badges">
+        <span class="hall-badge" data-security-passkey-badge>Passkeys pending</span>
+        <span class="hall-badge" data-security-totp-badge>Authenticator app pending</span>
+        <span class="hall-badge" data-security-recovery-badge>Recovery codes pending</span>
+      </div>
+      <p class="acct-feedback" data-security-verify-note hidden>
+        Verify your email address on <a href="#settings">Account Settings</a> before enrolling passkeys, an authenticator
+        app, or recovery codes.
+      </p>
+    </div>
+
+    {/* Passkeys management card */}
+    <div class="acct-form" data-passkey-section>
+      <h3>Passkeys</h3>
+      <p class="meta">
+        Sign in with Face ID, Touch ID, Windows Hello, or a hardware security key. Passkeys use post-quantum ML-DSA when
+        your authenticator supports it, with EdDSA and ES256 fallbacks.
+      </p>
+      <p class="acct-feedback" data-passkey-status role="status" aria-live="polite" hidden></p>
+      <p class="meta" data-passkey-unsupported hidden>
+        This browser does not support WebAuthn passkeys. Use an authenticator app (TOTP) or a 1-click email link instead.
+      </p>
+      <form class="acct-security-inline-form" method="post" data-form="passkey-register">
+        <div class="field">
+          <label for="passkey-nickname">Passkey label (optional)</label>
+          <span class="hint" id="passkey-nickname-hint">Example: MacBook Touch ID or YubiKey.</span>
+          <input
+            id="passkey-nickname"
+            name="nickname"
+            type="text"
+            maxlength="64"
+            autocomplete="off"
+            aria-describedby="passkey-nickname-hint"
+            enterkeyhint="done"
+          />
+        </div>
+        <div>
+          <button type="submit" class="btn btn--gold" data-passkey-add>Add a passkey</button>
+        </div>
+      </form>
+      <div data-passkeys-list>
+        <p class="meta">Loading passkeys...</p>
+      </div>
+    </div>
+
+    {/* TOTP authenticator app card */}
+    <div class="acct-form" data-totp-section>
+      <h3>Authenticator app (TOTP)</h3>
+      <p class="meta">
+        Use a 6-digit code from 1Password, Authy, Google Authenticator, or another TOTP app during password sign-in.
+        Your secret is sealed with ML-KEM-768 post-quantum encryption.
+      </p>
+      <p class="acct-feedback" data-totp-status role="status" aria-live="polite" hidden></p>
+
+      <p class="meta" data-totp-unconfigured hidden>
+        Authenticator app enrollment is not configured on this environment yet. Check back soon or use passkeys or a
+        1-click email link.
+      </p>
+
+      <div data-totp-idle>
+        <button type="button" class="btn btn--gold" data-totp-start>Set up authenticator app</button>
+      </div>
+
+      <div class="acct-totp-pending" data-totp-pending-resume hidden>
+        <p class="meta">
+          You have an unfinished authenticator setup. For your security, the setup key is only shown once. Generate a
+          fresh QR code to finish, or cancel the pending setup.
+        </p>
+        <div class="btn-row">
+          <button type="button" class="btn btn--gold" data-totp-restart>Generate fresh QR code</button>
+          <button type="button" class="btn btn--stone" data-totp-cancel-pending>Cancel pending setup</button>
+        </div>
+      </div>
+
+      <div class="acct-totp-enroll" data-totp-enroll-box hidden>
+        <div class="acct-totp-grid">
+          <div class="acct-qr-box" data-totp-qr></div>
+          <div class="acct-totp-manual">
+            <p class="meta">
+              Scan this QR code with your authenticator app, or enter the setup key manually:
+            </p>
+            <div class="acct-secret-row">
+              <code class="acct-secret-code" data-totp-secret></code>
+              <button type="button" class="btn btn--stone" data-totp-copy-secret>Copy key</button>
+            </div>
+            <p class="meta">Account format: 6 digits, 30-second period, SHA-1.</p>
+          </div>
+        </div>
+
+        <form class="acct-security-inline-form" method="post" data-form="totp-confirm">
+          <div class="field">
+            <label for="totp-confirm-code">6-digit verification code</label>
+            <span class="hint" id="totp-confirm-hint">Enter the current code shown in your authenticator app.</span>
+            <input
+              id="totp-confirm-code"
+              class="acct-otp-input"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              pattern="[0-9\s\-]{6,12}"
+              maxlength="12"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="none"
+              aria-describedby="totp-confirm-hint"
+              enterkeyhint="done"
+              required
+            />
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn--gold">Verify and enable</button>
+            <button type="button" class="btn btn--stone" data-totp-cancel>Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="acct-totp-enabled" data-totp-enabled-box hidden>
+        <p class="meta" data-totp-meta>Authenticator app enabled.</p>
+        <div>
+          <button type="button" class="btn btn--stone acct-danger-btn" data-totp-disable-open>
+            Disable authenticator app
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {/* Recovery codes card */}
+    <div class="acct-form" data-recovery-section>
+      <h3>Recovery codes</h3>
+      <p class="meta">
+        Single-use backup codes let you sign in if you lose access to your authenticator app. Store them in a password
+        manager or print them safely.
+      </p>
+      <p class="acct-feedback" data-recovery-status role="status" aria-live="polite" hidden></p>
+
+      <p class="meta" data-recovery-requires-totp>
+        Enable an authenticator app above to generate single-use recovery codes.
+      </p>
+
+      <div class="acct-recovery-controls" data-recovery-controls hidden>
+        <p class="meta" data-recovery-count></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn--gold" data-recovery-generate hidden>
+            Generate recovery codes
+          </button>
+          <button type="button" class="btn btn--stone" data-recovery-regen-open hidden>
+            Regenerate recovery codes
+          </button>
+        </div>
+      </div>
+
+      <div class="acct-recovery-box" data-recovery-codes-box hidden>
+        <p class="meta">
+          <strong>Save these codes now.</strong> Each code works once and will not be shown again after you leave or
+          hide this panel.
+        </p>
+        <ol class="acct-recovery-grid" data-recovery-codes-list></ol>
+        <div class="btn-row">
+          <button type="button" class="btn btn--stone" data-recovery-copy>Copy all codes</button>
+          <button type="button" class="btn btn--stone" data-recovery-download>Download .txt</button>
+          <button type="button" class="btn btn--gold" data-recovery-dismiss>Done, hide codes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {/* Native modal dialog: confirm deleting a passkey */}
+  <dialog class="acct-dialog" id="delete-passkey-dialog" aria-labelledby="delete-passkey-title">
+    <div class="acct-dialog__box">
+      <h2 id="delete-passkey-title">Remove passkey?</h2>
+      <p>
+        Remove <strong data-delete-passkey-name>this passkey</strong> from your account? You will no longer be able to
+        sign in with it on this site.
+      </p>
+      <p class="acct-feedback" data-delete-passkey-status role="alert" hidden></p>
+      <div class="acct-dialog__actions">
+        <form method="dialog">
+          <button type="submit" value="cancel" class="btn btn--stone" autofocus>Cancel</button>
+        </form>
+        <button type="button" class="btn btn--stone acct-danger-btn" data-delete-passkey-confirm>
+          Remove passkey
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  {/* Native modal dialog: confirm disabling TOTP with step-up verification */}
+  <dialog class="acct-dialog" id="disable-totp-dialog" aria-labelledby="disable-totp-title">
+    <div class="acct-dialog__box">
+      <h2 id="disable-totp-title">Disable authenticator app?</h2>
+      <p>
+        Turning off your authenticator app also deletes your recovery codes. Enter a current 6-digit authenticator code
+        or a single-use recovery code to confirm.
+      </p>
+      <form class="acct-security-inline-form" method="post" data-form="totp-disable">
+        <fieldset class="acct-radio-row">
+          <legend>Verification method</legend>
+          <label class="check">
+            <input type="radio" name="disable_method" value="totp" checked data-disable-method="totp" />
+            <span>Authenticator code</span>
+          </label>
+          <label class="check">
+            <input type="radio" name="disable_method" value="recovery" data-disable-method="recovery" />
+            <span>Recovery code</span>
+          </label>
+        </fieldset>
+        <div class="field" data-disable-totp-wrap>
+          <label for="disable-totp-code">6-digit authenticator code</label>
+          <input
+            id="disable-totp-code"
+            class="acct-otp-input"
+            name="code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9\s\-]{6,12}"
+            maxlength="12"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="none"
+            required
+          />
+        </div>
+        <div class="field" data-disable-recovery-wrap hidden>
+          <label for="disable-recovery-code">Recovery code</label>
+          <input
+            id="disable-recovery-code"
+            name="recovery_code"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="characters"
+            disabled
+          />
+        </div>
+        <p class="acct-feedback" data-disable-totp-status role="alert" hidden></p>
+        <div class="acct-dialog__actions">
+          <button type="button" class="btn btn--stone" data-disable-totp-cancel autofocus>Cancel</button>
+          <button type="submit" class="btn btn--stone acct-danger-btn" data-disable-totp-submit>
+            Disable authenticator
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  {/* Native modal dialog: regenerate recovery codes with TOTP step-up */}
+  <dialog class="acct-dialog" id="regen-recovery-dialog" aria-labelledby="regen-recovery-title">
+    <div class="acct-dialog__box">
+      <h2 id="regen-recovery-title">Regenerate recovery codes?</h2>
+      <p>
+        This replaces all existing recovery codes with 10 new single-use codes. Old codes stop working immediately.
+      </p>
+      <form class="acct-security-inline-form" method="post" data-form="recovery-regen">
+        <div class="field">
+          <label for="regen-totp-code">6-digit authenticator code</label>
+          <input
+            id="regen-totp-code"
+            class="acct-otp-input"
+            name="code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9\s\-]{6,12}"
+            maxlength="12"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="none"
+            required
+          />
+        </div>
+        <p class="acct-feedback" data-regen-recovery-status role="alert" hidden></p>
+        <div class="acct-dialog__actions">
+          <button type="button" class="btn btn--stone" data-regen-recovery-cancel autofocus>Cancel</button>
+          <button type="submit" class="btn btn--gold" data-regen-recovery-submit>
+            Replace recovery codes
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</section>

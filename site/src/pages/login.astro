@@ -52,7 +52,7 @@ const mcpGuidedClientMeta = Object.fromEntries(
 
 <BaseLayout
   title="Log in"
-  description="Sign in to your Colorado Startups community member account with Hugging Face, Apple, GitHub, supported AI desktop apps, AI communities, a password, or a one-time email link."
+  description="Sign in to your Colorado Startups community member account with a passkey, Hugging Face, Apple, GitHub, supported AI desktop apps, AI communities, a password, or a one-time email link."
   noindex={true}
 >
   <section class="section section--lit">
@@ -246,8 +246,21 @@ const mcpGuidedClientMeta = Object.fromEntries(
           </p>
         </div>
 
-        <div class="login-divider" role="separator" aria-label="Or continue with email">
-          <span>Or continue with email</span>
+        <div class="login-divider" role="separator" aria-label="Or continue with passkey or email">
+          <span>Or continue with passkey or email</span>
+        </div>
+
+        <div class="passkey-login" data-passkey-login-wrap>
+          <p class="login-status" data-passkey-login-status role="alert" tabindex="-1" hidden></p>
+          <button type="button" class="btn btn--gold passkey-login-btn" data-passkey-login-btn>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12.65 10A6 6 0 1 0 7 18a6 6 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65ZM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"
+              />
+            </svg>
+            <span>Sign in with a passkey</span>
+          </button>
         </div>
 
         <div class="login-modes" role="group" aria-label="Email sign-in options">
@@ -279,7 +292,7 @@ const mcpGuidedClientMeta = Object.fromEntries(
                 id="login-email"
                 name="email"
                 type="email"
-                autocomplete="username"
+                autocomplete="username webauthn"
                 spellcheck="false"
                 autocorrect="off"
                 autocapitalize="none"
@@ -488,6 +501,77 @@ const mcpGuidedClientMeta = Object.fromEntries(
               </label>
             </div>
             <button type="submit" class="btn btn--gold">Complete sign-up</button>
+          </form>
+        </section>
+
+        <section data-mode-panel="mfa" aria-labelledby="login-mfa-heading" hidden>
+          <h2 id="login-mfa-heading" tabindex="-1">Two-factor verification</h2>
+          <p class="meta" data-mfa-subtitle>
+            Enter the 6-digit code from your authenticator app to finish signing in.
+          </p>
+
+          <form class="login-form" method="post" data-form="mfa-totp">
+            <p class="login-status" data-form-status role="alert" tabindex="-1" hidden></p>
+            <div class="field">
+              <label for="mfa-totp-code">Authenticator code</label>
+              <span class="hint" id="mfa-totp-hint">6-digit code from your authenticator app.</span>
+              <input
+                id="mfa-totp-code"
+                class="mfa-otp-input"
+                name="code"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9\s\-]{6,12}"
+                maxlength="12"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+                aria-describedby="mfa-totp-hint"
+                enterkeyhint="done"
+                required
+              />
+            </div>
+            <div class="login-actions">
+              <button type="submit" class="btn btn--gold">Verify and sign in</button>
+              <button type="button" class="btn btn--stone" data-mfa-switch="recovery">
+                Use a recovery code
+              </button>
+              <button type="button" class="btn btn--quiet" data-switch-mode="password">
+                Back to sign in
+              </button>
+            </div>
+          </form>
+
+          <form class="login-form" method="post" data-form="mfa-recovery" hidden>
+            <p class="login-status" data-form-status role="alert" tabindex="-1" hidden></p>
+            <div class="field">
+              <label for="mfa-recovery-code">Recovery code</label>
+              <span class="hint" id="mfa-recovery-hint">
+                Enter one of the single-use backup codes saved when you set up two-factor authentication.
+              </span>
+              <input
+                id="mfa-recovery-code"
+                name="code"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="characters"
+                aria-describedby="mfa-recovery-hint"
+                enterkeyhint="done"
+                required
+              />
+            </div>
+            <div class="login-actions">
+              <button type="submit" class="btn btn--gold">Verify recovery code</button>
+              <button type="button" class="btn btn--stone" data-mfa-switch="totp">
+                Use authenticator app
+              </button>
+              <button type="button" class="btn btn--quiet" data-switch-mode="password">
+                Back to sign in
+              </button>
+            </div>
           </form>
         </section>
       </div>
@@ -721,6 +805,30 @@ const mcpGuidedClientMeta = Object.fromEntries(
     flex-wrap: wrap;
     gap: var(--s-2);
     margin-bottom: var(--s-5);
+  }
+  .passkey-login {
+    display: grid;
+    gap: var(--s-2);
+    margin-bottom: var(--s-4);
+  }
+  .passkey-login[hidden] {
+    display: none;
+  }
+  .passkey-login-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    width: 100%;
+    min-height: var(--size-tap);
+  }
+  .mfa-otp-input {
+    max-width: 14rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.14em;
+  }
+  .login-form[hidden] {
+    display: none;
   }
   .login-mode-btn {
     min-height: var(--size-tap);
