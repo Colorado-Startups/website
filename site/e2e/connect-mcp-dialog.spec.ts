@@ -74,7 +74,7 @@ for (const width of [1200, 1280, 1440]) {
     await expect(page.locator(".site-header .menu-toggle")).toBeHidden();
     const middles = await page
       .locator(
-        ".site-header .brand, #site-nav > ul > li > a, #site-nav > ul > li > details > summary, .site-header [data-ask-open], .site-header [data-connect-mcp-open], .site-header [data-region-open], #site-nav .cta",
+        ".site-header .brand, #site-nav > ul > li > a, #site-nav > ul > li > details > summary, .site-header [data-ask-open], .site-header [data-connect-mcp-open], #site-nav [data-account-link], #site-nav .cta",
       )
       .evaluateAll((els) =>
         els.map((el) => {
