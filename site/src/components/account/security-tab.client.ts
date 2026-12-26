@@ -509,8 +509,11 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
         serverUserId,
         passkeys.map((pk) => pk.credential_id),
       );
-    } else {
-      renderPasskeys();
+    } else if (passkeysListWrap) {
+      const p = document.createElement("p");
+      p.className = "meta";
+      p.textContent = "Could not load passkeys right now.";
+      passkeysListWrap.replaceChildren(p);
     }
     latestTotp = totpRes.ok ? totpRes.data : {};
     latestRecovery = recRes.ok ? recRes.data : {};
@@ -580,7 +583,11 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
       );
 
       if (!verifyRes.ok) {
-        await signalUnknownCredentialSafe(optRpId, encoded.id);
+        // Only signal unknown on definitive registration verification rejection (400).
+        // Never signal on 409 conflict (already registered), 401/403, 429, or 5xx.
+        if (verifyRes.status === 400) {
+          await signalUnknownCredentialSafe(optRpId, encoded.id);
+        }
         showFeedback(passkeyStatus, errMsg(verifyRes.data.error), "error");
         return;
       }
@@ -642,7 +649,10 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
           renderQrSvgElement(res.data.otpauth_uri, "Scan to add Colorado Startups to your authenticator app"),
         );
       } catch {
-        totpQrBox.replaceChildren();
+        const note = document.createElement("p");
+        note.className = "meta";
+        note.textContent = "QR code is unavailable for this account name. Enter the setup key manually instead.";
+        totpQrBox.replaceChildren(note);
       }
     }
     if (totpIdle) totpIdle.hidden = true;
@@ -722,6 +732,12 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
       if (genRes.ok && Array.isArray(genRes.data.codes) && genRes.data.codes.length > 0) {
         showRecoveryCodes(genRes.data.codes);
         showFeedback(recoveryStatus, "Generated 10 single-use recovery codes. Save them somewhere safe.", "ok");
+      } else {
+        showFeedback(
+          recoveryStatus,
+          "Authenticator enabled, but recovery codes could not be generated automatically. Click Generate recovery codes below.",
+          "error",
+        );
       }
     }
     await refreshTotpAndRecovery();
@@ -757,6 +773,11 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
   });
   disableTotpCancel?.addEventListener("click", () => {
     disableTotpDialog?.close();
+  });
+  disableTotpDialog?.addEventListener("close", () => {
+    disableTotpForm?.reset();
+    syncDisableMethod();
+    showFeedback(disableTotpStatus, null);
   });
 
   disableTotpForm?.addEventListener("submit", async (event) => {
@@ -812,6 +833,10 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
   regenCancel?.addEventListener("click", () => {
     regenDialog?.close();
   });
+  regenDialog?.addEventListener("close", () => {
+    regenForm?.reset();
+    showFeedback(regenStatus, null);
+  });
 
   regenForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -861,7 +886,7 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   recoveryDismissBtn?.addEventListener("click", () => {

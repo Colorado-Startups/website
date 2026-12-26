@@ -203,6 +203,12 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   }
 
   let currentMode: LoginMode = "password";
+  let mfaPendingEmail = "";
+  const mfaTotpFormNode = root.querySelector("[data-form='mfa-totp']");
+  const mfaTotpForm = mfaTotpFormNode instanceof HTMLFormElement ? mfaTotpFormNode : null;
+  const mfaRecoveryFormNode = root.querySelector("[data-form='mfa-recovery']");
+  const mfaRecoveryForm = mfaRecoveryFormNode instanceof HTMLFormElement ? mfaRecoveryFormNode : null;
+  const mfaSubtitle = root.querySelector("[data-mfa-subtitle]");
 
   const setMode = (mode: LoginMode, focusHeading = false) => {
     currentMode = mode;
@@ -249,7 +255,14 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     if (!(node instanceof HTMLButtonElement)) continue;
     node.addEventListener("click", () => {
       const mode = node.dataset.switchMode as LoginMode | undefined;
-      if (mode && URL_MODE_SET.has(mode)) setMode(mode, true);
+      if (mode && URL_MODE_SET.has(mode)) {
+        if (currentMode === "mfa") {
+          mfaPendingEmail = "";
+          mfaTotpForm?.reset();
+          mfaRecoveryForm?.reset();
+        }
+        setMode(mode, true);
+      }
     });
   }
 
@@ -488,6 +501,8 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           verifyData = {};
         }
         if (!verifyRes.ok) {
+          // Worker returns 401 on unknown passkeys to avoid credential enumeration.
+          // Keep Signal API sync for explicit 404 responses if ever returned.
           if (verifyRes.status === 404) {
             await signalUnknownCredentialSafe(optRpId, encoded.id);
           }
@@ -514,13 +529,6 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   }
 
   // Wire MFA step-up panel (TOTP authenticator code & single-use recovery code).
-  let mfaPendingEmail = "";
-  const mfaTotpFormNode = root.querySelector("[data-form='mfa-totp']");
-  const mfaTotpForm = mfaTotpFormNode instanceof HTMLFormElement ? mfaTotpFormNode : null;
-  const mfaRecoveryFormNode = root.querySelector("[data-form='mfa-recovery']");
-  const mfaRecoveryForm = mfaRecoveryFormNode instanceof HTMLFormElement ? mfaRecoveryFormNode : null;
-  const mfaSubtitle = root.querySelector("[data-mfa-subtitle]");
-
   const setMfaSubmode = (method: "totp" | "recovery") => {
     const useRecovery = method === "recovery";
     if (mfaTotpForm) {

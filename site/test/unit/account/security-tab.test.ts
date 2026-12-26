@@ -285,4 +285,85 @@ describe("initSecurityTab", () => {
     expect(root.querySelector<HTMLElement>("[data-recovery-codes-box]")?.hidden).toBe(true);
     expect(root.querySelectorAll("[data-recovery-codes-list] li")).toHaveLength(0);
   });
+
+  it("calls signalUnknownCredential only on HTTP 400 registration verify errors, never on 409 conflict", async () => {
+    const signalUnknown = vi.fn(async () => undefined);
+    const fakeCred = {
+      id: "Y3JlZC1jb25mbGljdA",
+      rawId: new Uint8Array([1, 2]).buffer,
+      type: "public-key",
+      response: {
+        clientDataJSON: new Uint8Array([3, 4]).buffer,
+        attestationObject: new Uint8Array([5, 6]).buffer,
+        getTransports: () => ["internal"],
+      },
+      toJSON: () => ({
+        id: "Y3JlZC1jb25mbGljdA",
+        rawId: "AQI",
+        type: "public-key",
+        response: { clientDataJSON: "AwQ", attestationObject: "BQY", transports: ["internal"] },
+      }),
+    };
+    function FakePkc() {}
+    (FakePkc as unknown as Record<string, unknown>).signalUnknownCredential = signalUnknown;
+    (FakePkc as unknown as Record<string, unknown>).getClientCapabilities = async () => ({
+      passkeyPlatformAuthenticator: true,
+    });
+    Object.defineProperty(window, "PublicKeyCredential", { value: FakePkc, configurable: true });
+    Object.defineProperty(navigator, "credentials", {
+      value: { create: vi.fn(async () => fakeCred), get: vi.fn() },
+      configurable: true,
+    });
+
+    let verifyStatus = 409;
+    const apiJson: SecurityApiJsonFn = vi.fn(async (url: string) => {
+      if (url === "/api/auth/passkey/list") {
+        return { ok: true, status: 200, data: { passkeys: [], rp_id: "coloradostartups.org", user_id: "dGVzdA" } as never };
+      }
+      if (url === "/api/auth/totp/status") {
+        return { ok: true, status: 200, data: { configured: true, enabled: false, pending: false } as never };
+      }
+      if (url === "/api/auth/recovery-codes/status") {
+        return { ok: true, status: 200, data: { enabled: false, remaining: 0, total: 0 } as never };
+      }
+      if (url === "/api/auth/passkey/register/options") {
+        return {
+          ok: true,
+          status: 200,
+          data: {
+            options: {
+              challenge: "dGVzdC1jaGFsbGVuZ2UtMTIzNDU2Nzg5MDEyMzQ1Ng",
+              rp: { id: "coloradostartups.org", name: "Colorado Startups" },
+              user: { id: "dGVzdA", name: "a@b.org", displayName: "A" },
+            },
+          } as never,
+        };
+      }
+      return {
+        ok: false,
+        status: verifyStatus,
+        data: { error: verifyStatus === 409 ? "conflict" : "invalid_challenge" } as never,
+      };
+    });
+
+    const root = mountSecurityDom();
+    const ctrl = initSecurityTab(root, { apiJson, formatDate: () => "Dec 25, 2026", showFeedback });
+    await ctrl.hydrate({ email_verified: true });
+
+    const form = root.querySelector<HTMLFormElement>('form[data-form="passkey-register"]')!;
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => {
+      expect(root.querySelector("[data-passkey-status]")?.textContent).toContain("already registered");
+    });
+    expect(signalUnknown).not.toHaveBeenCalled();
+
+    verifyStatus = 400;
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => {
+      expect(signalUnknown).toHaveBeenCalledWith({
+        rpId: "coloradostartups.org",
+        credentialId: "Y3JlZC1jb25mbGljdA",
+      });
+    });
+  });
 });
