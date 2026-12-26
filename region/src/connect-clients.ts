@@ -73,7 +73,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Goose Desktop or CLI chat",
-      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with name "${serverName}", type "streamable_http", uri "${endpoint}", and enabled: true, preserving my existing extensions. Then confirm it is enabled.`,
+      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with name "${serverName}", type "streamable_http", uri "${endpoint}", and enabled: true, preserving my existing extensions. After saving, tell me to restart Goose or start a new session so it loads, then verify the extension tools are available.`,
       note: "Open-source agent by Block / AAIF (Apache-2.0) that runs open-weight models. Goose updates config.yaml automatically, or launch a session with goose session --with-streamable-http-extension.",
     },
     {
@@ -110,8 +110,8 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Jan Desktop chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my Jan Desktop config (~/jan/settings/mcp_config.json) under "mcpServers" as "${serverId}": { "url": "${endpoint}" }, preserving my existing servers, and enable it. If you cannot edit files directly, guide me step by step and confirm once connected.`,
-      note: "Open-source local-first desktop app by Menlo Research (Apache-2.0). Stores servers in ~/jan/settings/mcp_config.json.",
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to mcp_config.json inside my active Jan data folder under "mcpServers" as "${serverId}": { "type": "http", "url": "${endpoint}", "active": true }, preserving my existing servers. If you cannot locate the active data folder or edit files directly, guide me through Settings > MCP Servers and confirm once connected.`,
+      note: "Open-source local-first desktop app by Menlo Research (Apache-2.0). Stores servers in mcp_config.json inside Jan's active data folder.",
     },
     {
       id: "anythingllm",
@@ -169,7 +169,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-command",
       effortLabel: "One command",
       command: `claude mcp add --transport http ${serverId} ${endpoint}`,
-      note: "Works for Claude Code and desktop setups. For Claude on the web, ask Claude to guide you to add a custom connector with this URL and No sign in.",
+      note: "The command configures Claude Code. For Claude Desktop chat, Cowork, and Claude on the web, add a custom connector using this URL and choose No sign in (Customize > Connectors > + Add > Add custom connector).",
     },
     {
       id: "antigravity",
@@ -178,7 +178,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-command",
       effortLabel: "One command",
       command: `agy mcp add --type http ${serverId} ${endpoint}`,
-      note: `Updates ~/.gemini/config/mcp_config.json automatically. For Gemini CLI, run gemini mcp add -t http ${serverId} ${endpoint}.`,
+      note: `Updates ~/.gemini/config/mcp_config.json automatically. For Gemini CLI, run gemini mcp add -t http NAME URL, replacing URL with ${endpoint} and using a distinct NAME for each server.`,
     },
     {
       id: "openai",
