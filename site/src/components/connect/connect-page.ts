@@ -293,6 +293,9 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
           (p) => p.dataset.connectorClient === clientId && p.dataset.connectorMode === mode,
         );
         if (matchingPill) {
+          if (matchingPill.hidden) {
+            applySurfaceFilter(doc, "all");
+          }
           for (const pill of pills) {
             pill.setAttribute("aria-pressed", pill === matchingPill ? "true" : "false");
           }

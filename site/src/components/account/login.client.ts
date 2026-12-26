@@ -321,6 +321,13 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
       for (const item of pillItems) {
         item.hidden = filter !== "all" && item.dataset.surfaceKind !== filter;
       }
+      if (activeMcpPillId) {
+        const activeBtn = mcpButtons.find((b) => b.dataset.connectorPill === activeMcpPillId);
+        const activeItem = activeBtn?.closest("[data-login-pill-item]");
+        if (activeItem instanceof HTMLElement && activeItem.hidden) {
+          closeMcpPanel(false);
+        }
+      }
     });
   }
 
