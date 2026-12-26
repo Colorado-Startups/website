@@ -247,5 +247,6 @@ describe("initAiAppsTab (WEB-2B)", () => {
 
     expect(root.querySelector("[data-ai-pair-code]")?.textContent).toBe("");
     expect(root.querySelector<HTMLElement>("[data-ai-pair-result]")?.hidden).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>("[data-ai-pair-submit]")?.disabled).toBe(false);
   });
 });
