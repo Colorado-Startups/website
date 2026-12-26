@@ -208,4 +208,44 @@ describe("initAiAppsTab (WEB-2B)", () => {
       expect.objectContaining({ method: "POST", body: JSON.stringify({ ai_client_id: "hermes" }) }),
     );
   });
+
+  it("ignores stale in-flight pairing responses after hideSensitive() clears the dialog", async () => {
+    const root = mountAiAppsDom();
+    let resolvePairing!: (value: { ok: boolean; status: number; data: never }) => void;
+    const apiJson: SecurityApiJsonFn = vi.fn(async (url: string) => {
+      if (url === "/api/auth/ai-apps/grants") {
+        return { ok: true, status: 200, data: { grants: [] } as never };
+      }
+      return new Promise((resolve) => {
+        resolvePairing = resolve;
+      });
+    });
+
+    const ctrl = initAiAppsTab(root, { apiJson, formatDate: (v) => String(v ?? ""), showFeedback });
+    await ctrl.hydrate({ email_verified: true });
+
+    root.querySelector<HTMLButtonElement>('[data-ai-app-pair="jan"]')!.click();
+    root.querySelector<HTMLFormElement>('form[data-form="ai-app-pair"]')!.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(resolvePairing).toBeDefined());
+
+    // Leave tab / close dialog before the pairing response resolves.
+    ctrl.hideSensitive();
+    resolvePairing({
+      ok: true,
+      status: 201,
+      data: {
+        ok: true,
+        pairing_code: "STALE-CODE-9999",
+        ai_client_id: "jan",
+        scopes: ["mcp:read"],
+      } as never,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(root.querySelector("[data-ai-pair-code]")?.textContent).toBe("");
+    expect(root.querySelector<HTMLElement>("[data-ai-pair-result]")?.hidden).toBe(true);
+  });
 });

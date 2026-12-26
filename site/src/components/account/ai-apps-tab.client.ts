@@ -176,13 +176,16 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
   let currentGrants: SafeAiAppGrant[] = [];
   let activePairClientId: string | null = null;
   let activePairCode = "";
+  let pairReqId = 0;
 
   const clearPairingCode = () => {
+    pairReqId += 1;
     activePairCode = "";
     if (pairCodeEl) pairCodeEl.textContent = "";
     if (pairExpiresEl) pairExpiresEl.textContent = "";
     if (pairResult) pairResult.hidden = true;
     if (pairForm) pairForm.hidden = false;
+    if (pairSubmitBtn) pairSubmitBtn.disabled = false;
     if (pairCopyBtn) pairCopyBtn.textContent = "Copy code";
     showFeedback(pairStatus, null);
   };
@@ -398,6 +401,7 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
     if (!activePairClientId) return;
     if (pairSubmitBtn) pairSubmitBtn.disabled = true;
     showFeedback(pairStatus, null);
+    const reqId = ++pairReqId;
 
     try {
       const label = pairLabelInput?.value.trim() ?? "";
@@ -408,6 +412,7 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
         method: "POST",
         body: JSON.stringify(payload),
       });
+      if (reqId !== pairReqId) return;
       if (!res.ok || !res.data.pairing_code) {
         showFeedback(pairStatus, errMsg(res.data.error), "error");
         return;
@@ -424,7 +429,7 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
       if (pairResult) pairResult.hidden = false;
       showFeedback(pairStatus, "Pairing code created. Copy it now before closing.", "ok");
     } finally {
-      if (pairSubmitBtn) pairSubmitBtn.disabled = false;
+      if (pairSubmitBtn && reqId === pairReqId) pairSubmitBtn.disabled = false;
     }
   });
 
