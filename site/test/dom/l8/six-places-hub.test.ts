@@ -81,7 +81,7 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
   it("/investors/ region KPI sums match verified firms plus deduped ecosystem investor listings", () => {
     const page = doc("investors/index.html");
     const cards = [...page.querySelectorAll<HTMLElement>('article[id^="investor-"].investor-card')];
-    expect(cards).toHaveLength(108);
+    expect(cards).toHaveLength(107);
     const extraRows = [...page.querySelectorAll<HTMLElement>("#ecosystem-investors .ecosystem-investor-row")];
     expect(extraRows.length).toBeGreaterThan(0);
     const pioneerFund = cards.find((r) => text(r.querySelector("h3")) === "Pioneer Fund");

@@ -49,7 +49,7 @@ export const OPEN_SOURCE_REPOS: RepoGroup[] = [
     repos: [
       { name: "leaderbeard", repoUrl: "https://github.com/Colorado-Startups/leaderbeard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/38", role: "Dual-pillar leaderboard engine" },
       { name: "startup-leaderboard", repoUrl: "https://github.com/Colorado-Startups/startup-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/22", role: "115 Colorado startups and economic activity schema" },
-      { name: "investor-leaderboard", repoUrl: "https://github.com/Colorado-Startups/investor-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/23", role: "108 Colorado investor firms and rubric" },
+      { name: "investor-leaderboard", repoUrl: "https://github.com/Colorado-Startups/investor-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/23", role: "107 Colorado investor firms and rubric" },
       { name: "sponsor-leaderboard", repoUrl: "https://github.com/Colorado-Startups/sponsor-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/40", role: "27 Colorado community sponsors and rubric" },
       { name: "mentor-leaderboard", repoUrl: "https://github.com/Colorado-Startups/mentor-leaderboard", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/44", role: "14 Colorado mentor programs and hours schema" },
     ],
