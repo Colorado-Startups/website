@@ -65,7 +65,7 @@ describe("P3 hubs", () => {
     expect(jsonLd(page, "OfferCatalog")).toBeTruthy();
   });
 
-  it("/investors/ renders all 93 cards, Investment Firms label, Angel Investors cross-link, and structured data", () => {
+  it("/investors/ renders all 108 cards, Investment Firms label, Angel Investors cross-link, and structured data", () => {
     const page = doc("investors/index.html");
     expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(108);
     expect(page.body.textContent).toContain("Colorado Investment Firms");

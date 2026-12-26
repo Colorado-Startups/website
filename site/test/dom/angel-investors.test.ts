@@ -105,7 +105,7 @@ describe("/angel-investors/ directory and workflows", () => {
       .filter((f) => f.endsWith(".yaml"))
       .map((f) => f.replace(/\.yaml$/, ""));
     expect(angelSlugs).toHaveLength(31);
-    expect(firmSlugs.size).toBe(93);
+    expect(firmSlugs.size).toBe(108);
     const collisions = angelSlugs.filter((slug) => firmSlugs.has(slug));
     expect(collisions).toEqual([]);
   });
