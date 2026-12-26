@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-21",
+  "recorded": "2026-12-26",
   "sites": {
     "main": {
       "site": "main",
@@ -9,6 +9,9 @@
           "status": 200
         },
         "/investors/": {
+          "status": 200
+        },
+        "/angel-investors/": {
           "status": 200
         },
         "/sponsors/": {
@@ -70,8 +73,12 @@
             "href": "/startups/"
           },
           {
-            "label": "Investors",
+            "label": "Investment Firms",
             "href": "/investors/"
+          },
+          {
+            "label": "Angel Investors",
+            "href": "/angel-investors/"
           },
           {
             "label": "Sponsors",
@@ -80,6 +87,10 @@
           {
             "label": "Mentors",
             "href": "/mentors/"
+          },
+          {
+            "label": "Economic Dev & SBDC",
+            "href": "/economic-development/"
           },
           {
             "label": "Contributors",
@@ -134,7 +145,7 @@
             "href": "/connect/"
           },
           {
-            "label": "AI Agents",
+            "label": "Hero Agents",
             "href": "/agents/"
           },
           {
@@ -142,11 +153,11 @@
             "href": "/ask/"
           },
           {
-            "label": "Ask Resourcus, an AI agent",
-            "href": "/ask/"
+            "label": "Connect MCP",
+            "href": "/connect/"
           },
           {
-            "label": "Connect your AI",
+            "label": "Full setup guide",
             "href": "/connect/"
           },
           {
@@ -158,8 +169,12 @@
             "href": "/regions/"
           },
           {
-            "label": "Download Colympus",
-            "href": "/colympus/"
+            "label": "Log in",
+            "href": "/login/"
+          },
+          {
+            "label": "Join",
+            "href": "/community/"
           }
         ],
         "slack": true,
@@ -181,6 +196,9 @@
           "status": 200
         },
         "/investors/": {
+          "status": 200
+        },
+        "/angel-investors/": {
           "status": 200
         },
         "/sponsors/": {
@@ -233,7 +251,7 @@
             "href": "https://coloradostartups.org/regions/"
           },
           {
-            "label": "7-Metric Region Games",
+            "label": "8-Metric Region Games",
             "href": "https://coloradostartups.org/regions/#leaderboard-title"
           },
           {
@@ -241,8 +259,12 @@
             "href": "/startups/"
           },
           {
-            "label": "Investors",
+            "label": "Investment Firms",
             "href": "/investors/"
+          },
+          {
+            "label": "Angel Investors",
+            "href": "/angel-investors/"
           },
           {
             "label": "Sponsors",
@@ -305,7 +327,7 @@
             "href": "/connect/"
           },
           {
-            "label": "AI Agents",
+            "label": "Hero Agents",
             "href": "https://coloradostartups.org/agents/"
           },
           {
@@ -313,7 +335,7 @@
             "href": "/search/"
           },
           {
-            "label": "Ask Resourcus, an AI agent",
+            "label": "Ask Resourcus, a Hero Agent",
             "href": "https://coloradostartups.org/ask/"
           },
           {
@@ -346,6 +368,9 @@
         "/investors/": {
           "status": 200
         },
+        "/angel-investors/": {
+          "status": 200
+        },
         "/sponsors/": {
           "status": 200
         },
@@ -396,7 +421,7 @@
             "href": "https://coloradostartups.org/regions/"
           },
           {
-            "label": "7-Metric Region Games",
+            "label": "8-Metric Region Games",
             "href": "https://coloradostartups.org/regions/#leaderboard-title"
           },
           {
@@ -404,8 +429,12 @@
             "href": "/startups/"
           },
           {
-            "label": "Investors",
+            "label": "Investment Firms",
             "href": "/investors/"
+          },
+          {
+            "label": "Angel Investors",
+            "href": "/angel-investors/"
           },
           {
             "label": "Sponsors",
@@ -468,7 +497,7 @@
             "href": "/connect/"
           },
           {
-            "label": "AI Agents",
+            "label": "Hero Agents",
             "href": "https://coloradostartups.org/agents/"
           },
           {
@@ -476,7 +505,7 @@
             "href": "/search/"
           },
           {
-            "label": "Ask Resourcus, an AI agent",
+            "label": "Ask Resourcus, a Hero Agent",
             "href": "https://coloradostartups.org/ask/"
           },
           {
@@ -509,6 +538,9 @@
         "/investors/": {
           "status": 200
         },
+        "/angel-investors/": {
+          "status": 200
+        },
         "/sponsors/": {
           "status": 200
         },
@@ -559,7 +591,7 @@
             "href": "https://coloradostartups.org/regions/"
           },
           {
-            "label": "7-Metric Region Games",
+            "label": "8-Metric Region Games",
             "href": "https://coloradostartups.org/regions/#leaderboard-title"
           },
           {
@@ -567,8 +599,12 @@
             "href": "/startups/"
           },
           {
-            "label": "Investors",
+            "label": "Investment Firms",
             "href": "/investors/"
+          },
+          {
+            "label": "Angel Investors",
+            "href": "/angel-investors/"
           },
           {
             "label": "Sponsors",
@@ -631,7 +667,7 @@
             "href": "/connect/"
           },
           {
-            "label": "AI Agents",
+            "label": "Hero Agents",
             "href": "https://coloradostartups.org/agents/"
           },
           {
@@ -639,7 +675,7 @@
             "href": "/search/"
           },
           {
-            "label": "Ask Resourcus, an AI agent",
+            "label": "Ask Resourcus, a Hero Agent",
             "href": "https://coloradostartups.org/ask/"
           },
           {
@@ -672,6 +708,9 @@
         "/investors/": {
           "status": 200
         },
+        "/angel-investors/": {
+          "status": 200
+        },
         "/sponsors/": {
           "status": 200
         },
@@ -722,7 +761,7 @@
             "href": "https://coloradostartups.org/regions/"
           },
           {
-            "label": "7-Metric Region Games",
+            "label": "8-Metric Region Games",
             "href": "https://coloradostartups.org/regions/#leaderboard-title"
           },
           {
@@ -730,8 +769,12 @@
             "href": "/startups/"
           },
           {
-            "label": "Investors",
+            "label": "Investment Firms",
             "href": "/investors/"
+          },
+          {
+            "label": "Angel Investors",
+            "href": "/angel-investors/"
           },
           {
             "label": "Sponsors",
@@ -794,7 +837,7 @@
             "href": "/connect/"
           },
           {
-            "label": "AI Agents",
+            "label": "Hero Agents",
             "href": "https://coloradostartups.org/agents/"
           },
           {
@@ -802,7 +845,7 @@
             "href": "/search/"
           },
           {
-            "label": "Ask Resourcus, an AI agent",
+            "label": "Ask Resourcus, a Hero Agent",
             "href": "https://coloradostartups.org/ask/"
           },
           {
@@ -835,6 +878,9 @@
         "/investors/": {
           "status": 200
         },
+        "/angel-investors/": {
+          "status": 200
+        },
         "/sponsors/": {
           "status": 200
         },
@@ -885,7 +931,7 @@
             "href": "https://coloradostartups.org/regions/"
           },
           {
-            "label": "7-Metric Region Games",
+            "label": "8-Metric Region Games",
             "href": "https://coloradostartups.org/regions/#leaderboard-title"
           },
           {
@@ -893,8 +939,12 @@
             "href": "/startups/"
           },
           {
-            "label": "Investors",
+            "label": "Investment Firms",
             "href": "/investors/"
+          },
+          {
+            "label": "Angel Investors",
+            "href": "/angel-investors/"
           },
           {
             "label": "Sponsors",
@@ -957,7 +1007,7 @@
             "href": "/connect/"
           },
           {
-            "label": "AI Agents",
+            "label": "Hero Agents",
             "href": "https://coloradostartups.org/agents/"
           },
           {
@@ -965,7 +1015,7 @@
             "href": "/search/"
           },
           {
-            "label": "Ask Resourcus, an AI agent",
+            "label": "Ask Resourcus, a Hero Agent",
             "href": "https://coloradostartups.org/ask/"
           },
           {
@@ -998,6 +1048,9 @@
         "/investors/": {
           "status": 200
         },
+        "/angel-investors/": {
+          "status": 200
+        },
         "/sponsors/": {
           "status": 200
         },
@@ -1048,7 +1101,7 @@
             "href": "https://coloradostartups.org/regions/"
           },
           {
-            "label": "7-Metric Region Games",
+            "label": "8-Metric Region Games",
             "href": "https://coloradostartups.org/regions/#leaderboard-title"
           },
           {
@@ -1056,8 +1109,12 @@
             "href": "/startups/"
           },
           {
-            "label": "Investors",
+            "label": "Investment Firms",
             "href": "/investors/"
+          },
+          {
+            "label": "Angel Investors",
+            "href": "/angel-investors/"
           },
           {
             "label": "Sponsors",
@@ -1120,7 +1177,7 @@
             "href": "/connect/"
           },
           {
-            "label": "AI Agents",
+            "label": "Hero Agents",
             "href": "https://coloradostartups.org/agents/"
           },
           {
@@ -1128,7 +1185,7 @@
             "href": "/search/"
           },
           {
-            "label": "Ask Resourcus, an AI agent",
+            "label": "Ask Resourcus, a Hero Agent",
             "href": "https://coloradostartups.org/ask/"
           },
           {
@@ -1161,6 +1218,9 @@
         "/investors/": {
           "status": 200
         },
+        "/angel-investors/": {
+          "status": 200
+        },
         "/sponsors/": {
           "status": 200
         },
@@ -1211,7 +1271,7 @@
             "href": "https://coloradostartups.org/regions/"
           },
           {
-            "label": "7-Metric Region Games",
+            "label": "8-Metric Region Games",
             "href": "https://coloradostartups.org/regions/#leaderboard-title"
           },
           {
@@ -1219,8 +1279,12 @@
             "href": "/startups/"
           },
           {
-            "label": "Investors",
+            "label": "Investment Firms",
             "href": "/investors/"
+          },
+          {
+            "label": "Angel Investors",
+            "href": "/angel-investors/"
           },
           {
             "label": "Sponsors",
@@ -1283,7 +1347,7 @@
             "href": "/connect/"
           },
           {
-            "label": "AI Agents",
+            "label": "Hero Agents",
             "href": "https://coloradostartups.org/agents/"
           },
           {
@@ -1291,7 +1355,7 @@
             "href": "/search/"
           },
           {
-            "label": "Ask Resourcus, an AI agent",
+            "label": "Ask Resourcus, a Hero Agent",
             "href": "https://coloradostartups.org/ask/"
           },
           {

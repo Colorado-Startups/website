@@ -10,11 +10,11 @@
     }
   ],
   "baseline": {
-    "date": "2026-12-14",
+    "date": "2026-12-26",
     "grades": {
       "startups": "present",
-      "investors": "partial",
-      "angel-investors": "missing",
+      "investors": "present",
+      "angel-investors": "present",
       "sponsors": "present",
       "mentors": "present",
       "resources": "present",
