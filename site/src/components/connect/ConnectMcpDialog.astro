@@ -2,9 +2,9 @@
 // Quick-connect MCP popup opened from the header's Connect MCP button.
 // Ships inside a <template> and is copied onto <body> on first open
 // (connect-mcp-dialog.ts), matching AskDialog.astro.
-// Keeps 5 focused pills on one desktop row (Hermes #1, Boulder's Zed #2,
-// OpenCode, OpenHands, Goose). Pulls snippets directly from data/ai-clients.yaml
-// so every pill matches /connect/ with zero manual config editing.
+// Keeps 5 focused desktop pills on one row (Hermes #1, Boulder's Zed #2,
+// OpenCode, OpenHands, Goose). Pulls AI desktop setup prompts directly from
+// data/ai-clients.yaml so every pill connects with zero manual config editing.
 // Uses data-mcp-copy / data-mcp-copy-status so it never collides with /connect/'s
 // data-copy / data-copy-status selectors.
 import { parse } from "yaml";
@@ -19,10 +19,10 @@ const where = "connect-dialog";
 
 interface RawClient {
   id: string;
-  effort: "one-command" | "one-prompt";
-  command?: string;
   prompt?: string;
   prompt_hint?: string;
+  desktop_prompt?: string;
+  desktop_prompt_hint?: string;
 }
 
 const rawClients = parse(aiClientsRaw) as RawClient[];
@@ -36,26 +36,15 @@ const FEATURED = [
   { id: "goose", label: "Goose" },
 ] as const;
 
-type ClientItem =
-  | {
-      id: string;
-      name: string;
-      icon: string;
-      kind: "command";
-      code: string;
-      target: string;
-      copyLabel: "Copy command";
-    }
-  | {
-      id: string;
-      name: string;
-      icon: string;
-      kind: "prompt";
-      hint: string;
-      code: string;
-      target: string;
-      copyLabel: "Copy prompt";
-    };
+interface ClientItem {
+  id: string;
+  name: string;
+  icon: string;
+  hint: string;
+  code: string;
+  target: string;
+  copyLabel: "Copy prompt";
+}
 
 function renderPrompt(template: string): string {
   return template
@@ -67,30 +56,17 @@ function renderPrompt(template: string): string {
 const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
   const entry = rawById.get(id);
   if (!entry) throw new Error(`ConnectMcpDialog: missing client "${id}" in data/ai-clients.yaml`);
-  if (entry.effort === "one-command" && entry.command) {
-    return {
-      id,
-      name: label,
-      icon: `/art/clients/${id}.svg`,
-      kind: "command" as const,
-      code: entry.command.replaceAll("{url}", mcpUrl),
-      target: id,
-      copyLabel: "Copy command" as const,
-    };
-  }
-  if (entry.effort === "one-prompt" && entry.prompt) {
-    return {
-      id,
-      name: label,
-      icon: `/art/clients/${id}.svg`,
-      kind: "prompt" as const,
-      hint: entry.prompt_hint ?? `Paste into ${label}`,
-      code: renderPrompt(entry.prompt),
-      target: `${id}-prompt`,
-      copyLabel: "Copy prompt" as const,
-    };
-  }
-  throw new Error(`ConnectMcpDialog: client "${id}" missing command or prompt`);
+  const promptTemplate = entry.desktop_prompt ?? entry.prompt;
+  if (!promptTemplate) throw new Error(`ConnectMcpDialog: client "${id}" missing desktop_prompt or prompt`);
+  return {
+    id,
+    name: label,
+    icon: `/art/clients/${id}.svg`,
+    hint: entry.desktop_prompt_hint ?? entry.prompt_hint ?? `Paste into ${label}`,
+    code: renderPrompt(promptTemplate),
+    target: `${id}-prompt`,
+    copyLabel: "Copy prompt" as const,
+  };
 });
 ---
 
@@ -102,27 +78,17 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
         <button type="submit" class="btn btn--stone connect-mcp-dialog__close">Close</button>
       </form>
     </div>
-    <p class="connect-mcp-dialog__lede">Free, read-only, no key or sign in. Connect any MCP-compatible AI app.</p>
+    <p class="connect-mcp-dialog__lede">Give your AI desktop app live access to Colorado Startups. Free, read-only, no key or sign in.</p>
 
-    <div class="connect-mcp-dialog__section">
-      <p class="connect-mcp-dialog__label" id="connect-mcp-url-label">Remote MCP URL</p>
-      <div class="connect-mcp-dialog__copy-row">
-        <pre class="connect-mcp-dialog__code" role="region" tabindex="0" aria-labelledby="connect-mcp-url-label"><code id="connect-mcp-url">{mcpUrl}</code></pre>
-        <button
-          type="button"
-          class="btn btn--gold connect-mcp-dialog__copy"
-          {...({ command: "--copy", commandfor: "connect-mcp-url" } as Record<string, string>)}
-          data-mcp-copy="connect-mcp-url"
-          {...trackAttrs("connect_copy", { where, target: "mcp-url" })}
-        >
-          Copy URL
-        </button>
-      </div>
-    </div>
+    <ul class="connect-mcp-dialog__benefits">
+      <li><strong>Live Colorado data:</strong> Search startups, investment firms, angel investors, mentors, sponsors, resources, and upcoming events across all 7 regions.</li>
+      <li><strong>Perks &amp; founder guides:</strong> Find startup perks, cloud and AI credit programs, and local guides right inside your chat.</li>
+      <li><strong>Zero manual setup:</strong> Pick your AI desktop app below, copy one prompt, and paste it in. Your AI connects itself.</li>
+    </ul>
 
     <div class="connect-mcp-dialog__section">
       <p class="connect-mcp-dialog__label">Quick setup</p>
-      <div class="connect-mcp-dialog__pills" role="group" aria-label="Quick setup by AI app">
+      <div class="connect-mcp-dialog__pills" role="group" aria-label="Quick setup by AI desktop app">
         {
           clients.map((item, i) => (
             <button
@@ -144,44 +110,34 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
       {
         clients.map((item, i) => (
           <div class="connect-mcp-dialog__panel" data-mcp-panel={item.id} hidden={i !== 0}>
-            {item.kind === "command" ? (
-              <div class="connect-mcp-dialog__snippet">
-                <pre class="connect-mcp-dialog__code" role="region" tabindex="0" aria-label={`${item.name} setup command`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
-                <button
-                  type="button"
-                  class="btn btn--stone connect-mcp-dialog__copy"
-                  {...({ command: "--copy", commandfor: `connect-mcp-code-${item.id}` } as Record<string, string>)}
-                  data-mcp-copy={`connect-mcp-code-${item.id}`}
-                  {...trackAttrs("connect_copy", { where, target: item.target })}
-                >
-                  {item.copyLabel}
-                </button>
-              </div>
-            ) : (
-              <div class="connect-mcp-dialog__snippet">
-                <p class="connect-mcp-dialog__hint">{item.hint} so {item.name} sets it up for you:</p>
-                <pre class="connect-mcp-dialog__code connect-mcp-dialog__code--prompt" role="region" tabindex="0" aria-label={`${item.name} AI setup prompt`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
-                <button
-                  type="button"
-                  class="btn btn--stone connect-mcp-dialog__copy"
-                  {...({ command: "--copy", commandfor: `connect-mcp-code-${item.id}` } as Record<string, string>)}
-                  data-mcp-copy={`connect-mcp-code-${item.id}`}
-                  {...trackAttrs("connect_copy", { where, target: item.target })}
-                >
-                  {item.copyLabel}
-                </button>
-              </div>
-            )}
+            <div class="connect-mcp-dialog__snippet">
+              <p class="connect-mcp-dialog__hint">{item.hint} so {item.name} sets it up for you:</p>
+              <pre class="connect-mcp-dialog__code connect-mcp-dialog__code--prompt" role="region" tabindex="0" aria-label={`${item.name} AI setup prompt`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
+              <button
+                type="button"
+                class="btn btn--gold connect-mcp-dialog__copy"
+                {...({ command: "--copy", commandfor: `connect-mcp-code-${item.id}` } as Record<string, string>)}
+                data-mcp-copy={`connect-mcp-code-${item.id}`}
+                {...trackAttrs("connect_copy", { where, target: item.target })}
+              >
+                {item.copyLabel}
+              </button>
+            </div>
           </div>
         ))
       }
+      <p class="connect-mcp-dialog__open-state">
+        <strong>Colorado is the Open State.</strong> We work with all AI providers, but support Open Weight Models and Open Source Training Data.
+      </p>
     </div>
 
     <p class="visually-hidden" role="status" data-mcp-copy-status></p>
-    <p class="connect-mcp-dialog__foot">
-      Need Devin, Antigravity, Claude, ChatGPT, Copilot, Cursor, Windsurf, or individual keeper servers?{" "}
-      <a href="/connect/" {...trackAttrs("connect_click", { where, target: "connect-page" })}>Full setup guide</a>.
-    </p>
+    <div class="connect-mcp-dialog__foot">
+      <p class="connect-mcp-dialog__foot-copy">
+        Using another AI desktop app like Devin, Antigravity, Claude, ChatGPT, Copilot, Cursor, or Windsurf, or want individual Hero Agent servers?
+      </p>
+      <a href="/connect/" class="btn btn--stone connect-mcp-dialog__guide" {...trackAttrs("connect_click", { where, target: "connect-page" })}>Full setup guide</a>
+    </div>
   </dialog>
 </template>
 
@@ -189,10 +145,10 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
   /* Global, not scoped: the dialog is copied out of a <template> onto <body>.
      Same stone-tablet surface as .ask-dialog. */
   .connect-mcp-dialog {
-    width: min(100% - 2 * var(--s-4), 40rem);
-    max-height: min(100% - 2 * var(--s-5), 48rem);
-    margin: max(var(--s-5), 8vh) auto auto;
-    padding: var(--s-5);
+    width: min(100% - 2 * var(--s-4), 44rem);
+    max-height: min(100% - 2 * var(--s-4), 54rem);
+    margin: max(var(--s-4), 4vh) auto auto;
+    padding: var(--s-4) var(--s-5);
     color: var(--c-text);
     background:
       radial-gradient(60% 40% at 50% 0%, color-mix(in oklab, var(--c-accent) 10%, transparent), transparent 70%),
@@ -221,14 +177,23 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     margin: 0;
   }
   .connect-mcp-dialog__lede {
-    margin: var(--s-3) 0 0;
+    margin: var(--s-2) 0 0;
     color: var(--c-text-dim);
+  }
+  .connect-mcp-dialog__benefits {
+    display: grid;
+    gap: 0.2rem;
+    margin: var(--s-2) 0 0;
+    padding-inline-start: 1.25rem;
+    font-size: var(--t-step--1);
+    line-height: 1.35;
+    color: var(--c-text);
   }
   .connect-mcp-dialog__section {
     display: grid;
     gap: var(--s-2);
     min-width: 0;
-    margin-top: var(--s-5);
+    margin-top: var(--s-3);
   }
   .connect-mcp-dialog__label {
     margin: 0;
@@ -239,20 +204,9 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     font-size: var(--t-step--1);
     color: var(--c-text-dim);
   }
-  .connect-mcp-dialog__copy-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-3);
-    min-width: 0;
-  }
-  .connect-mcp-dialog__copy-row .connect-mcp-dialog__code {
-    flex: 1 1 16rem;
-    min-width: 0;
-  }
   .connect-mcp-dialog__snippet {
     display: grid;
-    gap: var(--s-3);
+    gap: var(--s-2);
     justify-items: start;
     min-width: 0;
   }
@@ -261,7 +215,7 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     max-width: 100%;
     min-width: 0;
     margin: 0;
-    padding: var(--s-3);
+    padding: var(--s-2) var(--s-3);
     overflow-x: auto;
     border: var(--line-hair) solid var(--c-border);
     border-radius: var(--r-chisel);
@@ -273,7 +227,7 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     white-space: pre-wrap;
     overflow-wrap: break-word;
     font-family: var(--font-body);
-    line-height: 1.45;
+    line-height: 1.4;
   }
   .connect-mcp-dialog__code--prompt code {
     font-family: inherit;
@@ -325,17 +279,40 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
   }
   .connect-mcp-dialog__panel {
     min-width: 0;
-    margin-top: var(--s-2);
+    margin-top: 0;
   }
   .connect-mcp-dialog__panel[hidden] {
     display: none;
   }
+  .connect-mcp-dialog__open-state {
+    margin: var(--s-1) 0 0;
+    padding: var(--s-2) var(--s-3);
+    border-inline-start: 3px solid var(--c-accent);
+    border-radius: 0 var(--r-chisel) var(--r-chisel) 0;
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    line-height: 1.35;
+    color: var(--c-text);
+  }
   .connect-mcp-dialog__foot {
-    margin: var(--s-5) 0 0;
-    padding-top: var(--s-4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin: var(--s-3) 0 0;
+    padding-top: var(--s-3);
     border-top: var(--line-hair) solid var(--c-rule);
     font-size: var(--t-step--1);
     color: var(--c-text-dim);
+  }
+  .connect-mcp-dialog__foot-copy {
+    flex: 1 1 16rem;
+    margin: 0;
+  }
+  .connect-mcp-dialog__guide {
+    flex: none;
+    white-space: nowrap;
   }
   @media (prefers-reduced-motion: no-preference) {
     .connect-mcp-dialog[open] {

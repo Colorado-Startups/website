@@ -291,7 +291,7 @@ describe("the required controls", () => {
     const [dialog] = all(doc, "dialog.connect-mcp-dialog");
     expect(dialog).toBeTruthy();
     const copies = [...dialog!.querySelectorAll("button[data-mcp-copy]")];
-    expect(copies.length).toBeGreaterThanOrEqual(6);
+    expect(copies).toHaveLength(5);
     for (const btn of copies) {
       expect(mark(btn)?.event, describe1(btn)).toBe("connect_copy");
       expect(mark(btn)?.where, describe1(btn)).toBe("connect-dialog");

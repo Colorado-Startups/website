@@ -163,7 +163,10 @@ export function initConnectMcpDialog(
     button.focus();
     returnTo = button;
     dialog.showModal();
-    dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-url']")?.focus();
+    (
+      dialog.querySelector<HTMLButtonElement>("[data-mcp-panel]:not([hidden]) [data-mcp-copy]") ??
+      dialog.querySelector<HTMLButtonElement>("button[data-mcp-copy]")
+    )?.focus();
   };
 
   link.hidden = true;
