@@ -163,7 +163,6 @@ describe("Your founder level band moved off home to /founders/", () => {
     expect(actor?.dataset.npcModel).toBe("/art/quests/guildalf.glb");
     expect(actor?.dataset.npcProp).toBe("staff");
     expect(text(npc)).toContain("Guildalf is a Hero Agent.");
-    expect(text(npc)).not.toContain("People moderate");
     const questSection = npc!.closest("section")!;
     const visibleDisclosure = [...questSection.querySelectorAll("[data-disclosure]")].find((el) => !el.closest("dialog, [hidden]"));
     expect(text(visibleDisclosure)).toBe("Guildalf is a Hero Agent.");

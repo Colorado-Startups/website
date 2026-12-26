@@ -81,7 +81,7 @@
         "Welcome to the Colorado Startups Slack, where Colorado founders help each other build. I'm Guildalf, the keeper of the doors.",
         "If you are building a company, say hello in this week's Monday Welcome thread and tell us what you are building.",
         "Bring your asks to the Wednesday Asks and Offers thread. It is also the one place for service providers to share offers.",
-        "Read the Code of Conduct before you post. People moderate this Slack. I never do.",
+        "Read the Code of Conduct before you post.",
         "Have a question about Colorado startup resources? Mention @Guildalf in a channel I am in, and I will answer in a thread.",
         "This is the only message I will send you unprompted."
       ],
@@ -106,8 +106,7 @@
         "To ask, mention @Guildalf in a channel I am in. I answer in a thread with matches from Startup Resources, which Resourcus finds for me.",
         "The weekly threads are Monday Welcome, Wednesday Asks and Offers, and Friday Colorado Wins.",
         "Founders bring asks on Wednesday. Service providers share offers in that same thread, the one place for offers.",
-        "I send one welcome message to each new member. I never message anyone else unprompted.",
-        "I never moderate. People moderate this Slack, under the Code of Conduct."
+        "I send one welcome message to each new member. I never message anyone else unprompted."
       ],
       "links": [
         {

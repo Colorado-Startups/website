@@ -82,7 +82,6 @@ export function buildLlmsTxt(
     [
       "Hero Agents (powered by AI) help on this site, and each one is disclosed as a Hero Agent wherever it appears.",
       ...keepers.map(keeperLines),
-      "Only people moderate the groups or hold Connector and organizer seats. The Hero Agents never do.",
     ].join(" "),
     "",
     "## For founders",

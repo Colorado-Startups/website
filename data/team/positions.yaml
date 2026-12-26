@@ -1,6 +1,6 @@
 # Open positions for people (decision 44). Seeded by the orchestrator in Wave 0b;
-# L9 owns this file. People fill every community, connector and host seat;
-# the Hero Agents never moderate. When someone says yes, add them to people.yaml
+# L9 owns this file. People fill every community, connector and host seat.
+# When someone says yes, add them to people.yaml
 # with group "community", set status: filled and holder: <their person id>.
 #
 # A seat with an `apply` block takes applications at

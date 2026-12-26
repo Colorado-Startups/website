@@ -14,7 +14,7 @@ describe("keepers", () => {
     expect(Object.keys(KEEPERS).sort()).toEqual(["communitas", "publicus", "resourcus"]);
   });
 
-  it("agrees with the kind in data/team/dwarves.yaml, which wins (decision 43)", () => {
+  it("agrees with the kind in data/team/dwarves.yaml, which wins", () => {
     const file = path.join(__dirname, "../../../../data/team/dwarves.yaml");
     const keepers = YAML.parse(readFileSync(file, "utf8")) as { id: keyof typeof KEEPERS; kind: string; portrait: string }[];
     for (const k of keepers) {
@@ -23,7 +23,7 @@ describe("keepers", () => {
     }
   });
 
-  it("paints Resourcus as a gnome and the other two as dwarves (decision 43)", () => {
+  it("paints Resourcus as a gnome and the other two as dwarves", () => {
     expect(KEEPERS.resourcus.kind).toBe("gnome");
     expect(KEEPERS.communitas.kind).toBe("dwarf");
     expect(KEEPERS.publicus.kind).toBe("dwarf");
