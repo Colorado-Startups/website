@@ -215,17 +215,23 @@ export async function handleConfirm(request: Request, env: Env): Promise<Respons
   }
 
   const nowIso = now.toISOString();
+  // Guard UPDATE on encrypted_secret so a concurrent /enroll replacing the
+  // pending factor cannot cause /confirm to activate an unverified secret.
   const res = await env.DB.prepare(
     `UPDATE member_totp_factors
      SET verified_at = ?, last_used_step = ?, updated_at = ?
-     WHERE member_id = ? AND verified_at IS NULL AND (last_used_step IS NULL OR last_used_step < ?)`,
+     WHERE member_id = ? AND verified_at IS NULL AND encrypted_secret = ?
+       AND (last_used_step IS NULL OR last_used_step < ?)`,
   )
-    .bind(nowIso, checked.matchedStep, nowIso, member.id, checked.matchedStep)
+    .bind(nowIso, checked.matchedStep, nowIso, member.id, row.encrypted_secret, checked.matchedStep)
     .run();
 
   if ((res.meta.changes ?? 0) === 0) {
-    if (await hasConfirmedTotp(env.DB, member.id)) {
-      return json({ error: "already_confirmed" }, 409);
+    const latest = await getMemberTotpFactor(env.DB, member.id);
+    if (!latest) return json({ error: "not_enrolled" }, 404);
+    if (latest.verified_at !== null) return json({ error: "already_confirmed" }, 409);
+    if (latest.encrypted_secret !== row.encrypted_secret) {
+      return json({ error: "enrollment_changed" }, 409);
     }
     return json({ error: "invalid_code" }, 401);
   }

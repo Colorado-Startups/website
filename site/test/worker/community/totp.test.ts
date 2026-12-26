@@ -1155,5 +1155,75 @@ describe("WEB-1B TOTP & recovery-codes Worker APIs (workerd)", () => {
         .bind(member.id)
         .first<{ n: number }>(),
     ).toEqual({ n: 0 });
+
+    // 7. Concurrent /totp/confirm vs /totp/enroll never confirms an overwritten pending secret.
+    const pendingA = await handleTotpEnroll(
+      makeReq("/api/auth/totp/enroll", "POST", { cookie, body: {} }),
+      testEnv,
+    );
+    const { secret: secretA } = (await pendingA.json()) as { secret: string };
+    const codeA = (await generateTotpCode(secretA)).code;
+    const [confirmRace, reenrollRace] = await Promise.all([
+      handleTotpConfirm(makeReq("/api/auth/totp/confirm", "POST", { cookie, body: { code: codeA } }), testEnv),
+      handleTotpEnroll(makeReq("/api/auth/totp/enroll", "POST", { cookie, body: {} }), testEnv),
+    ]);
+    if (confirmRace.status === 200) {
+      expect(reenrollRace.status).toBe(409);
+    } else {
+      expect(reenrollRace.status).toBe(200);
+      expect(confirmRace.status).toBe(409);
+      const stillPending = await env.DB.prepare(
+        "SELECT verified_at FROM member_totp_factors WHERE member_id = ?",
+      )
+        .bind(member.id)
+        .first<{ verified_at: string | null }>();
+      expect(stillPending?.verified_at).toBeNull();
+    }
+
+    // 8. Concurrent password /api/auth/login vs /totp/confirm never bypasses MFA.
+    const { cookie: raceCookie, member: raceMember, password: racePassword } = await signupMember(
+      "login-mfa-race@example.org",
+    );
+    const raceEnroll = await handleTotpEnroll(
+      makeReq("/api/auth/totp/enroll", "POST", { cookie: raceCookie, body: {} }),
+      testEnv,
+    );
+    const { secret: raceSecret } = (await raceEnroll.json()) as { secret: string };
+    const raceCode = (await generateTotpCode(raceSecret)).code;
+    const [loginRace, raceConfirm] = await Promise.all([
+      runWithCtx((ctx) =>
+        handleLogin(
+          makeReq("/api/auth/login", "POST", {
+            body: { email: raceMember.email, password: racePassword, mode: "password" },
+          }),
+          testEnv,
+          ctx,
+        ),
+      ),
+      handleTotpConfirm(
+        makeReq("/api/auth/totp/confirm", "POST", { cookie: raceCookie, body: { code: raceCode } }),
+        testEnv,
+      ),
+    ]);
+    expect(raceConfirm.status).toBe(200);
+    expect(loginRace.status).toBe(200);
+    const loginRaceBody = (await loginRace.json()) as { mode: string };
+    if (loginRaceBody.mode === "mfa_required") {
+      expect(extractCookiePair(loginRace, SESSION_COOKIE_NAME)).toBeNull();
+      expect(extractCookiePair(loginRace, MFA_PENDING_COOKIE)).toBeTruthy();
+    }
+    // Any subsequent password login after confirm must always challenge MFA.
+    const afterLogin = await runWithCtx((ctx) =>
+      handleLogin(
+        makeReq("/api/auth/login", "POST", {
+          body: { email: raceMember.email, password: racePassword, mode: "password" },
+        }),
+        testEnv,
+        ctx,
+      ),
+    );
+    expect(afterLogin.status).toBe(200);
+    expect(await afterLogin.json()).toMatchObject({ mode: "mfa_required", mfa_required: true });
+    expect(extractCookiePair(afterLogin, SESSION_COOKIE_NAME)).toBeNull();
   });
 });

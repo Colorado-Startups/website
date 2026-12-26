@@ -322,6 +322,9 @@ export async function resolveMfaVerifyActor(
 > {
   const rawPending = readCookie(request, MFA_PENDING_COOKIE);
   if (rawPending !== null) {
+    if (!getOAuthSigningSecret(env)) {
+      return { ok: false, response: json({ error: "unavailable" }, 503) };
+    }
     const pending = await readMfaPendingMember(env, request, now);
     if (!pending) {
       return {
