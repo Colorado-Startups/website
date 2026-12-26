@@ -505,4 +505,58 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
     expect(liveAuthCodes?.n).toBe(1);
     expect(liveGrants?.n).toBe(1);
   });
+
+  it("excludes expired grants from GET /api/auth/ai-apps/grants while keeping refreshable and export rows", async () => {
+    const member = await signupMember("expired-grants@example.org", { verified: true });
+    const now = Date.now();
+    const pastIso = new Date(now - 60_000).toISOString();
+    const futureIso = new Date(now + 3_600_000).toISOString();
+    const nowIso = new Date(now).toISOString();
+
+    await env.DB.prepare(
+      `INSERT INTO ai_client_grants
+         (id, member_id, ai_client_id, link_method, scopes, access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at, revoked_at, created_at, updated_at)
+       VALUES
+         ('grant-expired-both', ?, 'hermes', 'pairing_code', '["mcp:read"]', 'at-exp-1', 'rt-exp-1', ?, ?, NULL, ?, ?),
+         ('grant-expired-no-rt', ?, 'goose', 'pairing_code', '["mcp:read"]', 'at-exp-2', NULL, ?, NULL, NULL, ?, ?),
+         ('grant-refresh-live', ?, 'claude', 'pairing_code', '["mcp:read"]', 'at-exp-3', 'rt-exp-3', ?, ?, NULL, ?, ?)`,
+    )
+      .bind(
+        member.id,
+        pastIso,
+        pastIso,
+        nowIso,
+        nowIso,
+        member.id,
+        pastIso,
+        nowIso,
+        nowIso,
+        member.id,
+        pastIso,
+        futureIso,
+        nowIso,
+        nowIso,
+      )
+      .run();
+
+    const listRes = await handleListGrants(
+      makeReq("/api/auth/ai-apps/grants", "GET", { cookie: member.cookie }),
+      env,
+    );
+    expect(listRes.status).toBe(200);
+    const listed = (await listRes.json()) as { grants: Array<{ id: string }> };
+    expect(listed.grants.map((g) => g.id)).toEqual(["grant-refresh-live"]);
+
+    const expRes = await handleExport(
+      makeReq("/api/account/export", "GET", { cookie: member.cookie }),
+      env,
+    );
+    expect(expRes.status).toBe(200);
+    const exp = (await expRes.json()) as { ai_app_connections: Array<{ id: string }> };
+    expect(exp.ai_app_connections.map((g) => g.id).sort()).toEqual([
+      "grant-expired-both",
+      "grant-expired-no-rt",
+      "grant-refresh-live",
+    ]);
+  });
 });

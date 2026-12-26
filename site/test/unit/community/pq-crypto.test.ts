@@ -3,21 +3,30 @@ import path from "node:path";
 
 import {
   bytesToBase64Url,
+  exportMlDsa65PrivateSeed,
   exportMlKem768PrivateSeed,
+  generateMlDsa65KeyPair,
   generateMlKem768KeyPair,
 } from "@colorado-startups/post-quantum-encrypted-logins/core";
 import { describe, expect, it } from "vitest";
 
+import { resolveVerifiedMemberIssuer } from "../../../worker/lib/auth";
 import {
   buildMemberSecretAad,
   decryptMemberSecret,
   encryptMemberSecret,
   isPostQuantumWebCryptoSupported,
+  loadHmacV1Keys,
+  loadMlDsa65Keyring,
   loadMlKem768Keyring,
   parseEnvelopeHeader,
+  PQ_DSA_KID_V1,
+  PQ_DSA_KID_V2,
   PQ_KEM_KID_V1,
   PQ_KEM_KID_V2,
   rotateMemberSecret,
+  VERIFIED_SESSION_HMAC_KID_V1,
+  VERIFIED_SESSION_HMAC_KID_V2,
 } from "../../../worker/lib/pq-crypto";
 import { resolvePasskeyRp } from "../../../worker/routes/auth/passkey";
 
@@ -139,6 +148,103 @@ describe("resolvePasskeyRp allowlist", () => {
     expect(resolvePasskeyRp(new Request("http://coloradostartups.org/api/auth/passkey/register/options"))).toBeNull();
     expect(resolvePasskeyRp(new Request("https://evil.example/api/auth/passkey/register/options"))).toBeNull();
     expect(resolvePasskeyRp(new Request("https://other-worker.example.workers.dev/api/auth/passkey/register/options"))).toBeNull();
+  });
+});
+
+describe("ML-DSA-65 keyring & issuer allowlist (WEB-3B)", () => {
+  it("returns null when no DSA seeds are configured and rejects mismatched PQ_DSA_ACTIVE_KID", async () => {
+    expect(await loadMlDsa65Keyring({})).toBeNull();
+    const pair = await generateMlDsa65KeyPair(true);
+    const seed1 = await exportMlDsa65PrivateSeed(pair.privateKey);
+    await expect(
+      loadMlDsa65Keyring({ PQ_DSA_PRIVATE_SEED_V1: seed1, PQ_DSA_ACTIVE_KID: "dsa-v9" }),
+    ).rejects.toThrow(/PQ_DSA_ACTIVE_KID/);
+  });
+
+  it("defaults active kid to dsa-v2, respects override, and isolates HMAC keys from PASSWORD_PEPPER", async () => {
+    const k1 = await generateMlDsa65KeyPair(true);
+    const k2 = await generateMlDsa65KeyPair(true);
+    const seed1 = await exportMlDsa65PrivateSeed(k1.privateKey);
+    const seed2 = await exportMlDsa65PrivateSeed(k2.privateKey);
+
+    const onlyV1 = await loadMlDsa65Keyring({ PQ_DSA_PRIVATE_SEED_V1: seed1 });
+    expect(onlyV1?.active.kid).toBe(PQ_DSA_KID_V1);
+    expect(onlyV1?.verifyKeys.map((k) => k.kid)).toEqual([PQ_DSA_KID_V1]);
+    expect(onlyV1?.hmacV1Keys).toBeUndefined();
+
+    const both = await loadMlDsa65Keyring({
+      PQ_DSA_PRIVATE_SEED_V1: seed1,
+      PQ_DSA_PRIVATE_SEED_V2: seed2,
+      VERIFIED_SESSION_HMAC_SECRET_V1: "hmac-test-one",
+      VERIFIED_SESSION_HMAC_SECRET_V2: "hmac-test-two",
+    });
+    expect(both?.active.kid).toBe(PQ_DSA_KID_V2);
+    expect(both?.verifyKeys.map((k) => k.kid)).toEqual([PQ_DSA_KID_V2, PQ_DSA_KID_V1]);
+    expect(both?.hmacV1Keys?.map((k) => k.kid)).toEqual([
+      VERIFIED_SESSION_HMAC_KID_V1,
+      VERIFIED_SESSION_HMAC_KID_V2,
+    ]);
+
+    const override = await loadMlDsa65Keyring({
+      PQ_DSA_PRIVATE_SEED_V1: seed1,
+      PQ_DSA_PRIVATE_SEED_V2: seed2,
+      PQ_DSA_ACTIVE_KID: PQ_DSA_KID_V1,
+    });
+    expect(override?.active.kid).toBe(PQ_DSA_KID_V1);
+
+    expect(loadHmacV1Keys({})).toEqual([]);
+    expect(loadHmacV1Keys({ VERIFIED_SESSION_HMAC_SECRET_V1: "  " })).toEqual([]);
+    // Never falls back to PASSWORD_PEPPER even if passed via an untyped object.
+    expect(
+      loadHmacV1Keys({ PASSWORD_PEPPER: "should-never-be-read" } as Parameters<
+        typeof loadHmacV1Keys
+      >[0]),
+    ).toEqual([]);
+  });
+
+  it("allows production, staging workers.dev, and loopback issuers while blocking guild and untrusted hosts", () => {
+    expect(
+      resolveVerifiedMemberIssuer(
+        new Request("https://coloradostartups.org/api/auth/verified-member-token"),
+      ),
+    ).toBe("https://coloradostartups.org");
+    expect(
+      resolveVerifiedMemberIssuer(
+        new Request("https://www.coloradostartups.org/api/auth/verified-member-token"),
+      ),
+    ).toBe("https://coloradostartups.org");
+    expect(
+      resolveVerifiedMemberIssuer(
+        new Request("https://coloradostartups-site-staging.acct.workers.dev/api/auth/verified-member-token"),
+      ),
+    ).toBe("https://coloradostartups-site-staging.acct.workers.dev");
+    expect(
+      resolveVerifiedMemberIssuer(new Request("http://localhost:4321/api/auth/verified-member-token")),
+    ).toBe("http://localhost:4321");
+    expect(
+      resolveVerifiedMemberIssuer(new Request("http://127.0.0.1:8787/api/auth/verified-member-token")),
+    ).toBe("http://127.0.0.1:8787");
+
+    expect(
+      resolveVerifiedMemberIssuer(
+        new Request("https://guild.coloradostartups.org/api/auth/verified-member-token"),
+      ),
+    ).toBeNull();
+    expect(
+      resolveVerifiedMemberIssuer(
+        new Request("http://coloradostartups.org/api/auth/verified-member-token"),
+      ),
+    ).toBeNull();
+    expect(
+      resolveVerifiedMemberIssuer(
+        new Request("https://evil.example/api/auth/verified-member-token"),
+      ),
+    ).toBeNull();
+    expect(
+      resolveVerifiedMemberIssuer(
+        new Request("https://other-worker.acct.workers.dev/api/auth/verified-member-token"),
+      ),
+    ).toBeNull();
   });
 });
 

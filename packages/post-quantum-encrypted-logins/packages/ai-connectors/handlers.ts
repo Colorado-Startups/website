@@ -534,13 +534,14 @@ export function createAiConnectorHandlers(options: AiConnectorHandlerOptions) {
   }
 
   async function handleListGrants(request: Request, env: D1AuthEnv): Promise<Response> {
+    const now = getNow();
     const member = await readSessionMember(env.DB, request, {
-      now: getNow(),
+      now,
       cookieName: sessionCookieName,
     });
     if (!member) return jsonResponse({ error: "unauthorized" }, 401);
 
-    const grants = await listMemberAiGrants(env.DB, member.id);
+    const grants = await listMemberAiGrants(env.DB, member.id, { now });
     return jsonResponse({ grants }, 200, NO_STORE_HEADERS);
   }
 
