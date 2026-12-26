@@ -98,7 +98,6 @@ const jsonLd = {
       name: angel.name,
       url: angel.website,
       ...(angel.role_headline ? { jobTitle: angel.role_headline } : {}),
-      ...(angel.firm_affiliation ? { affiliation: { "@type": "Organization", name: angel.firm_affiliation } } : {}),
       homeLocation: {
         "@type": "Place",
         address: {

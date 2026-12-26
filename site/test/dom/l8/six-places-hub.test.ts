@@ -7,12 +7,13 @@ const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "t
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 describe("Wave 2 7-Place Hub, directories and open data", () => {
-  it("/data/regions.json exposes all seven places, 7-way counts and activity ranks", () => {
+  it("/data/regions.json exposes all seven places, 8-way counts and activity ranks", () => {
     const data = JSON.parse(readDist("data/regions.json")) as Array<{
       id: string;
       counts: {
         startups: number;
         investors: number;
+        angelInvestors?: number;
         sponsors: number;
         mentors: number;
         contributors: number;
@@ -29,6 +30,7 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
       const sum =
         r.counts.startups +
         r.counts.investors +
+        (r.counts.angelInvestors ?? 0) +
         r.counts.sponsors +
         r.counts.mentors +
         r.counts.contributors +
@@ -48,7 +50,8 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
       "Region",
       "Score",
       "Startups",
-      "Investors",
+      "Investment Firms",
+      "Angel Investors",
       "Sponsors",
       "Mentors",
       "Contributors",
@@ -102,7 +105,7 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
     expect(Number(text(page.querySelector('[data-region-kpi="fusion-canyon"] .region-kpis__n')))).toBeGreaterThanOrEqual(2);
     expect(Number(text(page.querySelector('[data-region-kpi="photon-mountain"] .region-kpis__n')))).toBeGreaterThanOrEqual(46);
     const md = readDist("investors/index.md");
-    expect(md).toContain("# Colorado startup investors");
+    expect(md).toContain("# Colorado Investment Firms");
     expect(md).toContain("Ecosystem investor listings");
   });
 
