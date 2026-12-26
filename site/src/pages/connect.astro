@@ -54,6 +54,8 @@ const Client = z
     command: z.string().includes("{url}").optional(),
     prompt: z.string().includes("{url}").optional(),
     prompt_hint: z.string().min(1).optional(),
+    desktop_prompt: z.string().includes("{url}").optional(),
+    desktop_prompt_hint: z.string().min(1).optional(),
     note: z.string().min(1).optional(),
     plugin: z.array(z.string().min(1)).min(1).optional(),
     skill: z.string().regex(/^\/downloads\/[a-z0-9-]+\.zip$/).optional(),
