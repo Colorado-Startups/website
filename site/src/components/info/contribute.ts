@@ -57,7 +57,7 @@ export const OPEN_SOURCE_REPOS: RepoGroup[] = [
   {
     group: "Resources, Events & Perks",
     repos: [
-      { name: "resources", repoUrl: "https://github.com/Colorado-Startups/resources", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/21", role: "Colorado Startup Resources catalog (760 active)" },
+      { name: "resources", repoUrl: "https://github.com/Colorado-Startups/resources", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/21", role: "Colorado Startup Resources catalog (758 active)" },
       { name: "events", repoUrl: "https://github.com/Colorado-Startups/events", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/20", role: "Colorado startup events aggregator & ICS feeds" },
       { name: "perks", repoUrl: "https://github.com/Colorado-Startups/perks", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/16", role: `${openPerks.length} open perks on /perks/ (from 52 total programs in Colorado-Startups/perks)` },
     ],

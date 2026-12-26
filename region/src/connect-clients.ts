@@ -220,7 +220,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effortLabel: "One command",
       command: `agy mcp add --type http ${serverId} ${endpoint}`,
       configJson: JSON.stringify({ mcpServers: { [serverId]: { serverUrl: endpoint } } }, null, 2),
-      note: "Antigravity reads ~/.gemini/config/mcp_config.json. For Gemini CLI, run gemini mcp add -t http with the same URL.",
+      note: `Antigravity reads ~/.gemini/config/mcp_config.json. For Gemini CLI, run gemini mcp add -t http ${serverId} ${endpoint}.`,
     },
     {
       id: "openai",
@@ -253,7 +253,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effortLabel: "One command",
       command: `grok mcp add --transport http ${serverId} ${endpoint}`,
       configToml: `[mcp_servers.${serverId}]\nurl = "${endpoint}"`,
-      note: "Stores remote servers under [mcp_servers] in ~/.grok/config.toml.",
+      note: "For the Grok Build Terminal UI, stores remote servers under mcp_servers in ~/.grok/config.toml. For the Agents Window, add mcpServers with url in mcp.json.",
     },
     {
       id: "devin",
