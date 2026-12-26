@@ -75,8 +75,4 @@ describe("the regional seats are Connector seats", () => {
     });
   });
 
-  it("llms.txt names the Connector seats beside the organizer seat", () => {
-    expect(readDist("llms.txt")).toContain("Only people moderate the groups or hold Connector and organizer seats.");
-  });
-
 });

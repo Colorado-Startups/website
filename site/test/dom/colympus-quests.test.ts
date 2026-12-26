@@ -132,7 +132,6 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     const visibleDisclosure = [...main.querySelectorAll("[data-disclosure]")].find((el) => !el.closest("dialog, [hidden]"));
     expect(text(visibleDisclosure)).toBe("Guildalf is a Hero Agent.");
     expect(text(dialog!.querySelector(".npc-parchment__disclosure"))).toBe("Guildalf is a Hero Agent.");
-    expect(text(npc)).not.toContain("People moderate");
   });
 
   it("keeps external startup, investor, sponsor, and mentor marks clean", () => {

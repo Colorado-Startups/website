@@ -35,7 +35,7 @@ describe("keeper disclosure check: self-test", () => {
   it("passes a known-clean sample", () => {
     const clean =
       "Guildalf, a Hero Agent, welcomes newcomers. Resourcus, a Hero Agent, answers questions. " +
-      "Publicus, a Hero Agent, drafts news, and a person publishes it. Only people moderate.";
+      "Publicus, a Hero Agent, drafts news, and a person publishes it.";
     expect(undisclosedKeeperSentences(clean, KEEPERS)).toEqual([]);
   });
 

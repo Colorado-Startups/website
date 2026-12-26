@@ -26,7 +26,7 @@ paths:
 
 Canonical copy, moved out of `CLAUDE.md` on 2026-11-03 so it loads only when Claude opens a surface.
 
-Every keeper (the dwarves and the gnome) is labeled cleanly as a **Hero Agent** wherever it appears, in words or in a picture (owner directives, 2026-12-24 and 2026-12-26: every Hero Agent UI subtitle or disclosure says only **`<Name> is a Hero Agent.`** or `<Name> · Hero Agent` in compact headers/badges. NEVER append `"People moderate the Colorado Startups community."`, `"People moderate; Guildalf never does."`, `"People review every application and moderate..."`, `"powered by AI. People run the community."`, or any `"People moderate..."` boilerplate to Hero Agent subtitles/disclosures. Keep legal accuracy on `data/legal/privacy.md` and `data/legal/terms.md`, `"Not a lawyer or law firm."` on Legallas, Code of Conduct / volunteer seat policy prose describing human community moderation, and `"The art is AI-generated."` in the footer). Checked in PR review and automated DOM tests (`site/test/dom/l38/seats.test.ts`). The Hero Agent surfaces:
+Every keeper (the dwarves and the gnome) is labeled cleanly as a **Hero Agent** wherever it appears, in words or in a picture. Hero Agent UI labels say `<Name> is a Hero Agent.` (or `<Name> · Hero Agent` in compact headers/badges). Keep legal accuracy on `data/legal/privacy.md` and `data/legal/terms.md`, `"Not a lawyer or law firm."` on Legallas, and `"The art is AI-generated."` in the footer. Checked in PR review and automated DOM tests (`site/test/dom/l38/seats.test.ts`). The Hero Agent surfaces:
 
 | Surface | Where |
 | --- | --- |
