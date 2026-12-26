@@ -346,9 +346,16 @@ export function initAccountPortal(): void {
   if (!root) return;
 
   const initialNextPath = sanitizeReturnPath(new URLSearchParams(window.location.search).get("next"));
-  const tabsCtrl = initAccountTabs(root);
+  let securityTab: ReturnType<typeof initSecurityTab> | null = null;
+  const tabsCtrl = initAccountTabs(root, {
+    onChange: (id, prevId) => {
+      if (prevId === "security" && id !== "security") {
+        securityTab?.hideSensitive();
+      }
+    },
+  });
   wirePasswordToggles(root);
-  const securityTab = initSecurityTab(root, { apiJson, formatDate, showFeedback });
+  securityTab = initSecurityTab(root, { apiJson, formatDate, showFeedback });
 
   const guestView = asHtml(root.querySelector("[data-account-guest]"));
   const syncGuestLoginHref = () => {

@@ -151,7 +151,14 @@ function getTabPanels(root: Element): HTMLElement[] {
   return panels;
 }
 
-export function initAccountTabs(root: Element): AccountTabsController | null {
+export interface AccountTabsOptions {
+  onChange?: (id: string, prevId: string | null) => void;
+}
+
+export function initAccountTabs(
+  root: Element,
+  options: AccountTabsOptions = {},
+): AccountTabsController | null {
   const tablist = root.querySelector('[role="tablist"]');
   if (!tablist) return null;
 
@@ -173,6 +180,7 @@ export function initAccountTabs(root: Element): AccountTabsController | null {
     opts: { focus?: boolean; updateHash?: boolean } = {},
   ): boolean => {
     if (!validIds.has(id)) return false;
+    const prevId = selectedId;
     selectedId = id;
 
     let activeTab: HTMLButtonElement | null = null;
@@ -207,6 +215,10 @@ export function initAccountTabs(root: Element): AccountTabsController | null {
       } catch {
         // Ignore history restrictions in sandboxed contexts.
       }
+    }
+
+    if (prevId !== id && options.onChange) {
+      options.onChange(id, prevId);
     }
 
     return true;

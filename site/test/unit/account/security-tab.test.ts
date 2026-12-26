@@ -366,4 +366,59 @@ describe("initSecurityTab", () => {
       });
     });
   });
+
+  it("renders a compact-label QR SVG for long emails exceeding 213 bytes and clears recovery codes via hideSensitive", async () => {
+    const longEmail = encodeURIComponent(
+      "alexandra.montgomery+colorado-startups-long-alias@entrepreneurship.innovation.department.example.org",
+    );
+    const longUri = `otpauth://totp/Colorado%20Startups:${longEmail}?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Colorado%20Startups&algorithm=SHA1&digits=6&period=30`;
+    expect(new TextEncoder().encode(longUri).length).toBeGreaterThan(213);
+
+    const apiJson: SecurityApiJsonFn = vi.fn(async (url: string) => {
+      if (url === "/api/auth/passkey/list") {
+        return { ok: true, status: 200, data: { passkeys: [], rp_id: "coloradostartups.org", user_id: "dGVzdA" } as never };
+      }
+      if (url === "/api/auth/totp/status") {
+        return { ok: true, status: 200, data: { configured: true, enabled: false, pending: false } as never };
+      }
+      if (url === "/api/auth/recovery-codes/status") {
+        return { ok: true, status: 200, data: { enabled: false, remaining: 0, total: 0 } as never };
+      }
+      if (url === "/api/auth/totp/enroll") {
+        return { ok: true, status: 200, data: { ok: true, secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", otpauth_uri: longUri } as never };
+      }
+      if (url === "/api/auth/totp/confirm") {
+        return { ok: true, status: 200, data: { ok: true, enabled: true, recovery_codes_remaining: 0 } as never };
+      }
+      if (url === "/api/auth/recovery-codes/generate") {
+        return {
+          ok: true,
+          status: 201,
+          data: { ok: true, codes: Array.from({ length: 10 }, (_, i) => `ABCD-EFGH-${i}000`), remaining: 10 } as never,
+        };
+      }
+      return { ok: true, status: 200, data: { ok: true } as never };
+    });
+
+    const root = mountSecurityDom();
+    const ctrl = initSecurityTab(root, { apiJson, formatDate: () => "Dec 25, 2026", showFeedback });
+    await ctrl.hydrate({ email_verified: true });
+
+    root.querySelector<HTMLButtonElement>("[data-totp-start]")!.click();
+    await vi.waitFor(() => {
+      expect(root.querySelector("[data-totp-qr] svg path")).not.toBeNull();
+    });
+
+    root.querySelector<HTMLInputElement>("#totp-confirm-code")!.value = "123456";
+    root.querySelector<HTMLFormElement>('form[data-form="totp-confirm"]')!.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => {
+      expect(root.querySelectorAll("[data-recovery-codes-list] li")).toHaveLength(10);
+    });
+
+    ctrl.hideSensitive();
+    expect(root.querySelector<HTMLElement>("[data-recovery-codes-box]")?.hidden).toBe(true);
+    expect(root.querySelectorAll("[data-recovery-codes-list] li")).toHaveLength(0);
+  });
 });

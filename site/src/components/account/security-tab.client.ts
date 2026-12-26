@@ -65,6 +65,7 @@ export interface SecurityTabDeps {
 export interface SecurityTabController {
   hydrate(member: { email_verified: boolean }): Promise<void>;
   syncUserDetails(name: string, displayName: string): Promise<void>;
+  hideSensitive(): void;
 }
 
 const SECURITY_ERRORS: Record<string, string> = {
@@ -644,10 +645,23 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
     activeEnrollmentSecret = res.data.secret;
     if (totpSecretEl) totpSecretEl.textContent = res.data.secret;
     if (totpQrBox) {
+      const renderQrWithFallback = (uri: string): SVGSVGElement => {
+        try {
+          return renderQrSvgElement(uri, "Scan to add Colorado Startups to your authenticator app");
+        } catch {
+          // Very long email addresses can push the otpauth URI past QR V10 (213 bytes).
+          // Shorten only the display label while preserving secret and TOTP parameters.
+          const qIdx = uri.indexOf("?");
+          if (qIdx > 0 && uri.startsWith("otpauth://totp/")) {
+            const issuerParam = new URLSearchParams(uri.slice(qIdx + 1)).get("issuer") ?? "Account";
+            const compactUri = `otpauth://totp/${encodeURIComponent(issuerParam)}:member${uri.slice(qIdx)}`;
+            return renderQrSvgElement(compactUri, "Scan to add Colorado Startups to your authenticator app");
+          }
+          throw new Error("QR payload exceeds capacity");
+        }
+      };
       try {
-        totpQrBox.replaceChildren(
-          renderQrSvgElement(res.data.otpauth_uri, "Scan to add Colorado Startups to your authenticator app"),
-        );
+        totpQrBox.replaceChildren(renderQrWithFallback(res.data.otpauth_uri));
       } catch {
         const note = document.createElement("p");
         note.className = "meta";
@@ -898,6 +912,9 @@ export function initSecurityTab(root: HTMLElement, deps: SecurityTabDeps): Secur
     hydrate,
     syncUserDetails: async (name: string, displayName: string) => {
       await signalCurrentUserDetailsSafe(serverRpId, serverUserId, name, displayName);
+    },
+    hideSensitive: () => {
+      clearRecoveryCodesDisplay();
     },
   };
 }
