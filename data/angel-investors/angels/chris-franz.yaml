@@ -1,18 +1,19 @@
 id: chris-franz
-name: Chris Franz
-website: https://socoangels.com/about
-hq_city: Colorado Springs
+name: "Chris Franz"
+website: "https://socoangels.com/about"
+hq_city: "Colorado Springs"
 region: space-peak
 stages:
-  - pre-seed
-  - seed
+  - "pre-seed"
+  - "seed"
 sectors:
-  - Enterprise software
-  - Data analytics
-  - Infrastructure
-role_headline: Cofounder of SoCo Angels and advisor to Pioneer Fund
-firm_affiliation: SoCo Angels
-description: Colorado Springs serial founder and SoCo Angels cofounder backing emerging software startups.
+  - "Enterprise software"
+  - "Data analytics"
+  - "Infrastructure"
+role_headline: "CEO of Paper Boat Systems and cofounder of SoCo Angels"
+firm_affiliation: "SoCo Angels"
+linkedin: "https://www.linkedin.com/in/chrisfranz1"
+description: "Colorado Springs serial founder and SoCo Angels cofounder backing emerging software startups."
 sources:
-  - https://socoangels.com/about
-  - https://pioneerfundcos.com/about-us
+  - "https://socoangels.com/about"
+  - "https://pioneerfundcos.com/about-us"

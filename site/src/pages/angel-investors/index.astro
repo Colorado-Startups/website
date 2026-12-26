@@ -97,6 +97,7 @@ const jsonLd = {
       "@id": `https://coloradostartups.org/angel-investors/#angel-${angel.id}`,
       name: angel.name,
       url: angel.website,
+      ...(angel.linkedin ? { sameAs: [angel.linkedin] } : {}),
       ...(angel.role_headline ? { jobTitle: angel.role_headline } : {}),
       homeLocation: {
         "@type": "Place",
@@ -128,7 +129,7 @@ const jsonLd = {
         <div class="panel"><dt>Listed angels</dt><dd>{rows.length}</dd></div>
         <div class="panel"><dt>Regions represented</dt><dd>{activeRegionCount}</dd></div>
         <div class="panel"><dt>Tracks</dt><dd>2</dd></div>
-        <div class="panel"><dt>Directory date</dt><dd>{edition?.published ?? "2026-12-25"}</dd></div>
+        <div class="panel"><dt>Directory date</dt><dd>{edition?.published ?? "2026-12-26"}</dd></div>
       </dl>
       <div class="notice panel">
         <h2>Past-Year Verified Personal Capital Invested ($)</h2>
@@ -260,10 +261,21 @@ const jsonLd = {
               <p class="btn-row">
                 <a class="profile-link" href={`/angel-investors/rate/?target=${angel.id}`}>Rate</a>
                 <ClaimProfileCta directoryType="investor" entityKind="individual" targetId={angel.id} />
+                {angel.linkedin && (
+                  <a
+                    class="profile-link"
+                    href={angel.linkedin}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                    aria-label={`${angel.name} on LinkedIn (opens in a new tab)`}
+                  >
+                    LinkedIn
+                  </a>
+                )}
               </p>
               <p class="meta">
                 <a href={angel.sources[0]}>First-party source</a> · directory checked{" "}
-                <time datetime={edition?.published ?? "2026-12-25"}>{edition?.published ?? "2026-12-25"}</time>
+                <time datetime={edition?.published ?? "2026-12-26"}>{edition?.published ?? "2026-12-26"}</time>
               </p>
             </article>
           );

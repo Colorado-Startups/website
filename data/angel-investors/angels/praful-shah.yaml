@@ -1,20 +1,21 @@
 id: praful-shah
-name: Praful Shah
-website: https://unreasonablegroup.com/people/praful-shah/
-hq_city: Boulder
+name: "Praful Shah"
+website: "https://unreasonablegroup.com/people/praful-shah/"
+hq_city: "Boulder"
 region: photon-mountain
 stages:
-  - pre-seed
-  - seed
+  - "pre-seed"
+  - "seed"
 sectors:
-  - Social impact
-  - Healthcare
-  - Biotech
-role_headline: Angel investor and Rockies Venture Club director
-firm_affiliation: Rockies Venture Club
+  - "Social impact"
+  - "Healthcare"
+  - "Biotech"
+role_headline: "Independent angel investor and Rockies Venture Club director"
+firm_affiliation: "Rockies Venture Club"
+linkedin: "https://www.linkedin.com/in/praful-shah-578bb5"
 colorado_portfolio:
-  - PharmaJet
-description: Boulder social impact angel investor and pharmaceutical veteran who has backed dozens of startups.
+  - "PharmaJet"
+description: "Boulder social impact angel investor and pharmaceutical veteran who has backed dozens of startups."
 sources:
-  - https://unreasonablegroup.com/people/praful-shah/
-  - https://www.rockiesventureclub.org/team
+  - "https://unreasonablegroup.com/people/praful-shah/"
+  - "https://www.rockiesventureclub.org/team"

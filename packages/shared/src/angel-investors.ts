@@ -30,6 +30,22 @@ export type AngelColoradoDeployedRange = (typeof ANGEL_CO_DEPLOYED_RANGES)[numbe
 
 const url = z.url({ protocol: /^https?$/ });
 
+const linkedinProfileUrl = z
+  .url({ protocol: /^https$/ })
+  .refine((raw) => {
+    try {
+      const u = new URL(raw);
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      if (u.protocol !== "https:" || u.username !== "" || u.password !== "") return false;
+      if (host !== "linkedin.com") return false;
+      if (u.search !== "" || u.hash !== "") return false;
+      if (/%20|%40|\s/i.test(u.pathname)) return false;
+      return /^\/in\/[^/?#\s]+\/?$/.test(u.pathname);
+    } catch {
+      return false;
+    }
+  }, "linkedin must be an https://www.linkedin.com/in/... profile URL");
+
 export const AngelInvestorEntrySchema = z.object({
   id: SlugSchema,
   name: z.string().min(1).max(160),
@@ -41,6 +57,7 @@ export const AngelInvestorEntrySchema = z.object({
   sectors: z.array(z.string().min(1).max(60)).min(1),
   role_headline: z.string().min(1).max(140).optional(),
   firm_affiliation: z.string().min(1).max(120).optional(),
+  linkedin: linkedinProfileUrl.optional(),
   colorado_portfolio: z.array(z.string().min(1).max(160)).optional(),
   address: z.string().min(1).max(200).optional(),
   lat: z.number().min(-90).max(90).optional(),

@@ -1,96 +1,54 @@
 id: 2026-directory
 title: 2026 Colorado Angel Investor Directory
 kind: honorees
-published: "2026-12-25"
-summary: Unranked alphabetical directory of publicly self-disclosed individual Colorado angel investors writing personal checks into Colorado startups.
-method: Individual entries are compiled from publicly self-disclosed first-party websites, firm team pages, and university or community profiles over HTTPS. The directory is unranked; verified past-year personal capital invested editions lock in April alongside live 7-criterion World Impact Karma ratings (N >= 5, Bayesian m = 10, 24-month half-life).
+published: "2026-12-26"
+summary: Unranked alphabetical directory of publicly self-disclosed individual Colorado angel investors writing personal checks into Colorado startups (active VC fund managers live on /investors/).
+method: Individual entries are compiled from publicly self-disclosed first-party websites, university or community bios, and angel-group pages over HTTPS, with optional LinkedIn profile links. Active institutional VC fund managers are excluded and listed on Investment Firms (/investors/). The directory is unranked; verified past-year personal capital invested editions lock in April alongside live 7-criterion World Impact Karma ratings (N >= 5, Bayesian m = 10, 24-month half-life).
 entries:
-  - angel: amy-brandenburg
-    name: Amy Brandenburg
-    group: 2026 Angel Investors
-  - angel: ari-newman
-    name: Ari Newman
-    group: 2026 Angel Investors
-  - angel: bart-lorang
-    name: Bart Lorang
-    group: 2026 Angel Investors
-  - angel: brad-feld
-    name: Brad Feld
+  - angel: carie-lemack
+    name: Carie Lemack
     group: 2026 Angel Investors
   - angel: chris-franz
     name: Chris Franz
     group: 2026 Angel Investors
-  - angel: cory-finney
-    name: Cory Finney
-    group: 2026 Angel Investors
-  - angel: david-gold
-    name: David Gold
-    group: 2026 Angel Investors
-  - angel: david-mandell
-    name: David Mandell
-    group: 2026 Angel Investors
-  - angel: david-prichard
-    name: David Prichard
+  - angel: edward-roberto
+    name: Edward Roberto
     group: 2026 Angel Investors
   - angel: elizabeth-kraus
     name: Elizabeth Kraus
     group: 2026 Angel Investors
-  - angel: elyse-kent
-    name: Elyse Kent
-    group: 2026 Angel Investors
-  - angel: jamie-finney
-    name: Jamie Finney
-    group: 2026 Angel Investors
   - angel: jason-mendelson
     name: Jason Mendelson
+    group: 2026 Angel Investors
+  - angel: jim-franklin
+    name: Jim Franklin
     group: 2026 Angel Investors
   - angel: jon-nordmark
     name: Jon Nordmark
     group: 2026 Angel Investors
-  - angel: kenneth-monfort
-    name: Kenneth Monfort
+  - angel: jon-rossi
+    name: Jon Rossi
     group: 2026 Angel Investors
-  - angel: kirk-holland
-    name: Kirk Holland
+  - angel: justin-darcy
+    name: Justin Darcy
     group: 2026 Angel Investors
-  - angel: marc-nager
-    name: Marc Nager
+  - angel: kalen-acquisto
+    name: Kalen Acquisto
     group: 2026 Angel Investors
-  - angel: marco-vienna
-    name: Marco Vienna
-    group: 2026 Angel Investors
-  - angel: natty-zola
-    name: Natty Zola
-    group: 2026 Angel Investors
-  - angel: nicole-glaros
-    name: Nicole Glaros
+  - angel: lance-mccollough
+    name: Lance McCollough
     group: 2026 Angel Investors
   - angel: paul-foley
     name: Paul Foley
     group: 2026 Angel Investors
-  - angel: peter-adams
-    name: Peter Adams
-    group: 2026 Angel Investors
   - angel: praful-shah
     name: Praful Shah
     group: 2026 Angel Investors
-  - angel: rich-maloy
-    name: Rich Maloy
-    group: 2026 Angel Investors
-  - angel: ryan-mcintyre
-    name: Ryan McIntyre
+  - angel: ryan-martens
+    name: Ryan Martens
     group: 2026 Angel Investors
   - angel: scott-brown
     name: Scott Brown
-    group: 2026 Angel Investors
-  - angel: seth-levine
-    name: Seth Levine
-    group: 2026 Angel Investors
-  - angel: shawn-bertini
-    name: Shawn Bertini
-    group: 2026 Angel Investors
-  - angel: stephanie-copeland
-    name: Stephanie Copeland
     group: 2026 Angel Investors
   - angel: sue-heilbronner
     name: Sue Heilbronner

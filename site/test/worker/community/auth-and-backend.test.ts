@@ -2048,6 +2048,52 @@ describe("unified community member backend", () => {
     expect(jumpcloudRows[0]?.weighted_score).toBe(5);
   });
 
+  it("marks saved ratings for delisted angels as archived in /api/account/activity", async () => {
+    server.use(...resendHandlers().handlers);
+    const email = "angel-rater@example.org";
+    const { cookie } = await signupMember(email, "StrongPassword123!");
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE email = ?")
+      .bind(nowIso, email)
+      .run();
+    const member = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind(email)
+      .first<{ id: string }>();
+
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, member_id, scores_json, weighted_score) VALUES (?, ?, '2026', 'angel-investor', 'paul-foley', 'h1', ?, '{}', 4)",
+      ).bind(nowIso, nowIso, member!.id),
+      env.DB.prepare(
+        "INSERT INTO fan_ratings (created_at, updated_at, edition, target_type, target_id, rater_hash, member_id, scores_json, weighted_score) VALUES (?, ?, '2026', 'angel-investor', 'bart-lorang', 'h2', ?, '{}', 5)",
+      ).bind(nowIso, nowIso, member!.id),
+    ]);
+
+    const envWithAssets = {
+      ...env,
+      ASSETS: {
+        fetch: async (req: Request) =>
+          new URL(req.url).pathname === "/data/angel-investors.json"
+            ? new Response(JSON.stringify([{ id: "paul-foley" }]), {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              })
+            : new Response("not found", { status: 404 }),
+      },
+    } as unknown as Env;
+
+    const res = await handleActivity(makeReq("/api/account/activity", "GET", { cookie: cookie! }), envWithAssets);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      activity: {
+        ratings: Array<{ target_id: string; archived?: boolean }>;
+      };
+    };
+    const byId = new Map(body.activity.ratings.map((r) => [r.target_id, r]));
+    expect(byId.get("paul-foley")?.archived).toBeFalsy();
+    expect(byId.get("bart-lorang")?.archived).toBe(true);
+  });
+
   it("includes member fan_ratings in /api/account/export without exposing rater_hash or leaking unverified legacy rows (#524)", async () => {
     server.use(...resendHandlers().handlers);
     const email = "export-ratings@example.org";

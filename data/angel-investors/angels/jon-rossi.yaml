@@ -1,0 +1,21 @@
+id: jon-rossi
+name: "Jon Rossi"
+website: "https://ventureattractor.org/our-mentors/"
+hq_city: "Denver"
+region: photon-mountain
+stages:
+  - "pre-seed"
+  - "seed"
+sectors:
+  - "Heavy equipment"
+  - "SaaS"
+  - "Construction tech"
+  - "Agriculture tech"
+role_headline: "Founder of Digital Iron Group and exited SaaS founder"
+firm_affiliation: "Digital Iron Group"
+linkedin: "https://www.linkedin.com/in/jonrrossi/"
+description: "Denver exited founder and accredited angel investor who leads Digital Iron Group and mentors startup founders."
+sources:
+  - "https://ventureattractor.org/our-mentors/"
+  - "https://digitalirongroup.com/"
+  - "https://builtoniron.transistor.fm/episodes/the-dealership-of-the-future-starts-with-customer-data-with-jon-rossi"

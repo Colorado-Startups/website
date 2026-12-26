@@ -96,6 +96,7 @@ interface ActivityPayload {
     weighted_score: number;
     created_at: string;
     updated_at?: string;
+    archived?: boolean;
   }>;
   event_submissions: Array<{
     title: string;
@@ -606,12 +607,19 @@ export function initAccountPortal(): void {
           meta.textContent = `Score ${r.weighted_score.toFixed(1)} · ${r.edition} · ${formatDate(r.updated_at ?? r.created_at)}`;
           info.appendChild(strong);
           info.appendChild(meta);
-          const editLink = document.createElement("a");
-          editLink.className = "btn btn--stone";
-          editLink.href = `${fanRatePathFor(r.target_type)}?target=${encodeURIComponent(r.target_id)}#rate-karma`;
-          editLink.textContent = "Edit rating";
           li.appendChild(info);
-          li.appendChild(editLink);
+          if (r.archived) {
+            const archivedNote = document.createElement("span");
+            archivedNote.className = "meta";
+            archivedNote.textContent = "Archived (no longer listed)";
+            li.appendChild(archivedNote);
+          } else {
+            const editLink = document.createElement("a");
+            editLink.className = "btn btn--stone";
+            editLink.href = `${fanRatePathFor(r.target_type)}?target=${encodeURIComponent(r.target_id)}#rate-karma`;
+            editLink.textContent = "Edit rating";
+            li.appendChild(editLink);
+          }
           ul.appendChild(li);
         }
         ratingsWrap.replaceChildren(ul);

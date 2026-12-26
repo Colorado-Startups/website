@@ -12,13 +12,23 @@ const REPO_ROOT = path.resolve(SITE_DIR, "..");
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
 const mainText = (file: string) => (doc(file).querySelector("main")?.textContent ?? "").replace(/\s+/g, " ").trim();
 
+const ANGEL_SLUGS = readdirSync(path.join(REPO_ROOT, "data", "angel-investors", "angels"))
+  .filter((f) => f.endsWith(".yaml"))
+  .map((f) => f.replace(/\.yaml$/, ""));
+
 describe("/angel-investors/ directory and workflows", () => {
   const html = readDist("angel-investors/index.html");
   const page = doc("angel-investors/index.html");
   const main = page.querySelector("main")!;
 
-  it("renders all 31 angel investor cards, Core-register UI (zero keeper art), and Investment Firms cross-link", () => {
-    expect(page.querySelectorAll('article.angel-card[id^="angel-"]')).toHaveLength(31);
+  it("renders all verified individual angel cards, LinkedIn links, Core-register UI (zero keeper art), and Investment Firms cross-link", () => {
+    expect(ANGEL_SLUGS.length).toBeGreaterThanOrEqual(16);
+    expect(page.querySelectorAll('article.angel-card[id^="angel-"]')).toHaveLength(ANGEL_SLUGS.length);
+    expect(main.querySelectorAll('article.angel-card a[href*="linkedin.com/in/"]').length).toBe(ANGEL_SLUGS.length);
+    for (const link of main.querySelectorAll<HTMLAnchorElement>('article.angel-card a[href*="linkedin.com/in/"]')) {
+      expect(link.getAttribute("href")).toMatch(/^https:\/\/(?:www\.)?linkedin\.com\/in\/[^/?#\s]+\/?$/);
+      expect(link.getAttribute("aria-label")).toMatch(/on LinkedIn \(opens in a new tab\)$/);
+    }
     expect(main.querySelectorAll("[data-portrait], [data-art], .hall-seal, img[src*='/art/brand/'], img[src*='/art/avatars/']")).toHaveLength(0);
     expect(main.querySelector('a[href="/investors/"]')).not.toBeNull();
     expect(main.querySelector('a[href="/connect/#leaderbeard"]')).not.toBeNull();
@@ -32,15 +42,21 @@ describe("/angel-investors/ directory and workflows", () => {
     expect(mainText("angel-investors/index.html")).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups");
   });
 
-  it("emits ItemList + Person JSON-LD with zero email addresses", () => {
+  it("emits ItemList + Person JSON-LD with LinkedIn sameAs and zero email addresses", () => {
     const raw = page.querySelector('script[type="application/ld+json"]')?.textContent ?? "{}";
     expect(raw).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
     const jsonLd = JSON.parse(raw);
     const graph = Array.isArray(jsonLd["@graph"]) ? jsonLd["@graph"] : [];
     const itemList = graph.find((item: { "@type"?: string }) => item["@type"] === "ItemList");
     const people = graph.filter((item: { "@type"?: string }) => item["@type"] === "Person");
-    expect(itemList?.numberOfItems).toBe(31);
-    expect(people).toHaveLength(31);
+    expect(itemList?.numberOfItems).toBe(ANGEL_SLUGS.length);
+    expect(people).toHaveLength(ANGEL_SLUGS.length);
+    expect(
+      people.every(
+        (p: { sameAs?: string[] }) =>
+          Array.isArray(p.sameAs) && /^https:\/\/(?:www\.)?linkedin\.com\/in\/[^/?#\s]+\/?$/.test(p.sameAs[0] ?? ""),
+      ),
+    ).toBe(true);
     expect(sitemapPaths()).toContain("/angel-investors/");
   });
 
@@ -101,21 +117,19 @@ describe("/angel-investors/ directory and workflows", () => {
         .filter((f) => f.endsWith(".yaml"))
         .map((f) => f.replace(/\.yaml$/, "")),
     );
-    const angelSlugs = readdirSync(path.join(REPO_ROOT, "data", "angel-investors", "angels"))
-      .filter((f) => f.endsWith(".yaml"))
-      .map((f) => f.replace(/\.yaml$/, ""));
-    expect(angelSlugs).toHaveLength(31);
+    expect(ANGEL_SLUGS.length).toBeGreaterThanOrEqual(16);
     expect(firmSlugs.size).toBe(107);
-    const collisions = angelSlugs.filter((slug) => firmSlugs.has(slug));
+    const collisions = ANGEL_SLUGS.filter((slug) => firmSlugs.has(slug));
     expect(collisions).toEqual([]);
   });
 
-  it("ships open-data JSON with all 31 angel investors and Markdown twin", () => {
+  it("ships open-data JSON with all individual angel investors and Markdown twin", () => {
     const json = JSON.parse(readDist("data/angel-investors.json")) as { id: string }[];
-    expect(json).toHaveLength(31);
+    expect(json).toHaveLength(ANGEL_SLUGS.length);
     const md = readDist("angel-investors/index.md");
     expect(md).toContain("# Colorado Angel Investors");
     expect(md).toContain("/investors/");
+    expect(md).toContain("LinkedIn");
     expect(md).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
   });
 });
