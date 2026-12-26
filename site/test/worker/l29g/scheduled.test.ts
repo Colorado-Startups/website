@@ -97,6 +97,28 @@ const JOBS: Job[] = [
       )) === 1,
   },
   {
+    name: "angel_nominations sweep",
+    table: "angel_nominations",
+    log: /^angel_nominations sweep: \d+ cleared$/,
+    seed: () =>
+      env.DB.prepare("INSERT INTO angel_nominations (created_at, status, payload) VALUES (?, 'new', ?), (?, 'new', ?)")
+        .bind(
+          OLD,
+          '{"angel_name":"Old","past_year_personal_capital_usd":150000,"past_year_colorado_checks_count":4,"contact_name":"Old Name","contact_email":"sweep@example.org"}',
+          RECENT,
+          '{"angel_name":"Recent","past_year_personal_capital_usd":150000,"past_year_colorado_checks_count":4,"contact_name":"Recent Name","contact_email":"sweep@example.org"}',
+        )
+        .run(),
+    done: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM angel_nominations WHERE json_extract(payload,'$.angel_name') = 'Old' AND json_extract(payload,'$.past_year_personal_capital_usd') IS NULL AND json_extract(payload,'$.past_year_colorado_checks_count') IS NULL AND json_extract(payload,'$.contact_name') IS NULL AND json_extract(payload,'$.contact_email') IS NULL AND financials_deleted_at IS NOT NULL",
+      )) === 1,
+    kept: async () =>
+      (await count(
+        "SELECT COUNT(*) AS n FROM angel_nominations WHERE json_extract(payload,'$.angel_name') = 'Recent' AND json_extract(payload,'$.past_year_personal_capital_usd') = 150000 AND json_extract(payload,'$.contact_email') = 'sweep@example.org' AND financials_deleted_at IS NULL",
+      )) === 1,
+  },
+  {
     name: "sponsor_nominations sweep",
     table: "sponsor_nominations",
     log: /^sponsor_nominations sweep: \d+ cleared$/,
@@ -295,6 +317,7 @@ describe("the weekly scheduled() handler", () => {
       "applications",
       "nominations",
       "investor_nominations",
+      "angel_nominations",
       "sponsor_nominations",
       "mentor_nominations",
       "econ_dev_nominations",
@@ -317,7 +340,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all fifteen jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all sixteen jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);

@@ -3,6 +3,7 @@
 // umbrella /mcp server. Each instruction string carries the required disclosure
 // that the keeper is a Hero Agent run by Colorado Startups.
 import {
+  ANGEL_CHECK_SIZES,
   BAYESIAN_MIN_RATINGS,
   CHECK_SIZES,
   criteriaFor,
@@ -27,9 +28,11 @@ import {
   SPONSOR_TYPES,
   STAGES,
   investorTierForScore,
+  type AngelCheckSize,
   type CheckSize,
   type ContributorEntry,
   type InvestorStage,
+  type OpenAngelInvestor,
   type OpenCompany,
   type OpenEconDev,
   type OpenEvent,
@@ -111,6 +114,10 @@ function investorCard(investor: OpenInvestor, origin: string) {
   return { ...investor, link: abs(origin, targetLink("investor", investor.id)) };
 }
 
+function angelInvestorCard(angel: OpenAngelInvestor, origin: string) {
+  return { ...angel, link: abs(origin, targetLink("angel-investor", angel.id)) };
+}
+
 function sponsorCard(sponsor: OpenSponsor, origin: string) {
   return { ...sponsor, link: abs(origin, targetLink("sponsor", sponsor.id)) };
 }
@@ -142,6 +149,7 @@ function resourceCard(resource: ResourceCard, data: OpenData, origin: string) {
 
 function targetLink(targetType: FanRatingTargetType, targetId: string): string {
   if (targetType === "investor") return `/investors/${targetId}/`;
+  if (targetType === "angel-investor") return `/angel-investors/#angel-${targetId}`;
   if (targetType === "sponsor") return `/sponsor-leaderboard/#sponsor-${targetId}`;
   if (targetType === "mentor") return `/mentors/#mentor-${targetId}`;
   if (targetType === "economic-development") return `/economic-development/#org-${targetId}`;
@@ -237,11 +245,13 @@ async function resolveKarmaFavorites(
         ? data.companies
         : targetType === "investor"
           ? data.investors
-          : targetType === "sponsor"
-            ? data.sponsors
-            : targetType === "economic-development"
-              ? (data.economicDevelopment ?? [])
-              : (data.mentors ?? []);
+          : targetType === "angel-investor"
+            ? (data.angelInvestors ?? [])
+            : targetType === "sponsor"
+              ? data.sponsors
+              : targetType === "economic-development"
+                ? (data.economicDevelopment ?? [])
+                : (data.mentors ?? []);
     const allowedIds = new Set(items.map((item) => item.id));
     const live = await computeTargetRatingAggregates(db, targetType, now(), DEFAULT_INVESTOR_VISIBILITY_MODE, allowedIds);
     if (live.entries.length > 0 || live.gatedTargetIds.length > 0) {
@@ -589,7 +599,10 @@ function buildPerkus(data: OpenData, _origin: string, _now: () => Date): McpServ
 }
 
 function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
-  const server = serverFor("ascendus", disclosure("Ascendus", "Colorado Leaderboard companies and fan favorites"));
+  const server = serverFor(
+    "ascendus",
+    `${disclosure("Ascendus", "Colorado Leaderboard companies and fan favorites")} For the canonical consolidated Leaderboard MCP across all 7 boards (Startups, Investment Firms, Angel Investors, Community Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors), connect to https://coloradostartups.org/mcp/leaderbeard.`,
+  );
 
   server.registerTool(
     "search_startups",
@@ -686,7 +699,9 @@ function buildAscendus(data: OpenData, origin: string, now: () => Date, db?: D1D
   return server;
 }
 
-function investorMatches(investor: OpenInvestor, input: { stage?: InvestorStage; check_size?: CheckSize; sector?: string; region?: RegionId }): boolean {
+const ALL_CHECK_SIZES = [...CHECK_SIZES, ...ANGEL_CHECK_SIZES] as const;
+
+function investorMatches(investor: OpenInvestor, input: { stage?: InvestorStage; check_size?: CheckSize | AngelCheckSize; sector?: string; region?: RegionId | "elsewhere" }): boolean {
   const sector = input.sector?.toLowerCase();
   return (
     (!input.stage || investor.stages.some((stage) => stage === input.stage)) &&
@@ -696,8 +711,21 @@ function investorMatches(investor: OpenInvestor, input: { stage?: InvestorStage;
   );
 }
 
+function angelMatches(angel: OpenAngelInvestor, input: { stage?: InvestorStage; check_size?: CheckSize | AngelCheckSize; sector?: string; region?: RegionId | "elsewhere" }): boolean {
+  const sector = input.sector?.toLowerCase();
+  return (
+    (!input.stage || angel.stages.some((stage) => stage === input.stage)) &&
+    (!input.check_size || angel.check_size === input.check_size) &&
+    (!sector || angel.sectors.some((s) => s.toLowerCase().includes(sector))) &&
+    (!input.region || angel.region === input.region)
+  );
+}
+
 function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
-  const server = serverFor("venturus", disclosure("Venturus", "verified Colorado investors and investor fan favorites"));
+  const server = serverFor(
+    "venturus",
+    `${disclosure("Venturus", "verified Colorado Investment Firms (firms, funds, and angel groups) and investor fan favorites")} Individual Angel Investors are listed separately from Investment Firms. For the canonical consolidated Leaderboard MCP across all 7 boards (including both Investment Firms and Angel Investors), connect to https://coloradostartups.org/mcp/leaderbeard.`,
+  );
 
   server.registerTool(
     "search_investors",
@@ -794,7 +822,10 @@ function buildVenturus(data: OpenData, origin: string, now: () => Date, db?: D1D
 }
 
 function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
-  const server = serverFor("sponsorus", disclosure("Sponsorus", "Colorado community sponsors and Impact Karma"));
+  const server = serverFor(
+    "sponsorus",
+    `${disclosure("Sponsorus", "Colorado community sponsors and Impact Karma")} For the canonical consolidated Leaderboard MCP across all 7 boards, connect to https://coloradostartups.org/mcp/leaderbeard.`,
+  );
 
   server.registerTool(
     "search_sponsors",
@@ -917,7 +948,10 @@ function buildSponsorus(data: OpenData, origin: string, now: () => Date, db?: D1
 }
 
 function buildMentorus(data: OpenData, origin: string, now: () => Date, db?: D1Database): McpServer {
-  const server = serverFor("mentorus", disclosure("Mentorus", "Colorado mentor programs, Time Mentored, and World Impact Karma"));
+  const server = serverFor(
+    "mentorus",
+    `${disclosure("Mentorus", "Colorado mentor programs, Time Mentored, and World Impact Karma")} For the canonical consolidated Leaderboard MCP across all 7 boards, connect to https://coloradostartups.org/mcp/leaderbeard.`,
+  );
   const mentors = data.mentors ?? [];
 
   server.registerTool(
@@ -1062,8 +1096,8 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 
 const LEADERBEARD_INSTRUCTIONS = [
   "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
-  "This open-source leaderboard server is read-only, needs no key, and answers across Colorado Startups' verified Startup, Investor, Community Sponsor, Mentor, Economic Development & SBDC, and Open-Source Contributor directories, Proof ($ / #) standings, and Bayesian World Impact Karma.",
-  "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
+  "This open-source leaderboard server is read-only, needs no key, and answers across all 7 Colorado Startups leaderboards: Startups, Investment Firms (firms, funds, and angel groups), Angel Investors (individuals writing personal checks), Community Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors, including Proof ($ / #) standings and Bayesian World Impact Karma.",
+  "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's or individual's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");
 
 function contributorRepos(c: ContributorEntry): string[] {
@@ -1080,11 +1114,14 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "search_directory",
     {
       title: "Search Colorado Startups leaderboards",
-      description: `Search Startup, Investor, Community Sponsor, Mentor, Economic Development & SBDC, and Open-Source Contributor directories by words, category, and region. Up to ${MAX_RESULTS}.`,
+      description: `Search all 7 leaderboards (Startups, Investment Firms, Angel Investors, Community Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors) by words, category, capital filters, and region. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
-        kind: z.enum(["all", "startups", "investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
+        kind: z.enum(["all", "startups", "investors", "angel-investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
         q: z.string().max(200).optional(),
         category: z.string().max(60).describe("Sector, investor type/stage, sponsor/support, mentor focus, economic development/SBDC org type or focus, or contributor repository filter").optional(),
+        stage: z.enum(INVESTOR_STAGES).describe("Optional capital stage filter for Investment Firms and Angel Investors").optional(),
+        check_size: z.enum(ALL_CHECK_SIZES).describe("Optional check size filter for Investment Firms and Angel Investors").optional(),
+        investor_type: z.enum(INVESTOR_TYPES).describe("Optional investor type filter for Investment Firms (or 'angel' to also include Angel Investors)").optional(),
         region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
         limit,
       }),
@@ -1096,11 +1133,12 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       const catSlug = rawCat.replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
       const hasEnumCat = (values: readonly string[]) =>
         catSlug.length > 0 && values.some((v) => v.trim().toLowerCase().replace(/[\s_-]+/g, "-") === catSlug);
-      const want = (k: "startups" | "investors" | "sponsors" | "mentors" | "economic-development" | "contributors") => input.kind === "all" || input.kind === k;
+      const hasCapitalFilter = Boolean(input.stage || input.check_size || input.investor_type);
+      const want = (k: "startups" | "investors" | "angel-investors" | "sponsors" | "mentors" | "economic-development" | "contributors") => input.kind === "all" || input.kind === k;
       const matches: Array<{
         rank: number;
         item: {
-          kind: "startup" | "investor" | "sponsor" | "mentor" | "economic-development" | "contributor";
+          kind: "startup" | "investor" | "angel-investor" | "sponsor" | "mentor" | "economic-development" | "contributor";
           id: string;
           name: string;
           hq_city: string;
@@ -1111,7 +1149,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
         };
       }> = [];
 
-      if (want("startups")) {
+      if (want("startups") && !hasCapitalFilter) {
         for (const c of data.companies) {
           if (input.region && c.region !== input.region) continue;
           if (rawCat && !c.sector.toLowerCase().includes(rawCat)) continue;
@@ -1136,6 +1174,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (want("investors")) {
         for (const inv of data.investors) {
           if (input.region && inv.region !== input.region) continue;
+          if (input.investor_type && inv.investor_type !== input.investor_type) continue;
+          if (input.stage && !inv.stages.includes(input.stage)) continue;
+          if (input.check_size && inv.check_size !== input.check_size) continue;
           if (rawCat && !hasEnumCat([inv.investor_type, ...inv.stages]) && !inv.sectors.some((s) => s.toLowerCase().includes(rawCat))) {
             continue;
           }
@@ -1162,7 +1203,43 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           }
         }
       }
-      if (want("sponsors")) {
+      if (want("angel-investors")) {
+        for (const angel of data.angelInvestors ?? []) {
+          if (input.region && angel.region !== input.region) continue;
+          if (input.investor_type && input.investor_type !== "angel") continue;
+          if (input.stage && !angel.stages.includes(input.stage)) continue;
+          if (input.check_size && angel.check_size !== input.check_size) continue;
+          if (
+            rawCat &&
+            !hasEnumCat([...angel.stages, ...(angel.check_size ? [angel.check_size] : [])]) &&
+            !angel.sectors.some((s) => s.toLowerCase().includes(rawCat))
+          ) {
+            continue;
+          }
+          const rank = score(
+            wordsList,
+            angel.name,
+            `${angel.description} ${angel.hq_city} ${angel.role_headline ?? ""} ${angel.firm_affiliation ?? ""} ${angel.stages.join(" ")} ${angel.sectors.join(" ")}`,
+          );
+          if (rank > 0) {
+            const angelDetail = angel.check_size ?? (angel.stages.length > 0 ? angel.stages.join(", ") : angel.hq_city);
+            matches.push({
+              rank,
+              item: {
+                kind: "angel-investor",
+                id: angel.id,
+                name: angel.name,
+                hq_city: angel.hq_city,
+                region: angel.region,
+                website: angel.website,
+                link: abs(origin, targetLink("angel-investor", angel.id)),
+                summary: `angel-investor (${angelDetail}). ${angel.description}`,
+              },
+            });
+          }
+        }
+      }
+      if (want("sponsors") && !hasCapitalFilter) {
         for (const sp of data.sponsors) {
           if (input.region && sp.region !== input.region) continue;
           if (rawCat && !hasEnumCat([sp.sponsor_type, ...sp.support_types])) {
@@ -1186,7 +1263,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           }
         }
       }
-      if (want("mentors")) {
+      if (want("mentors") && !hasCapitalFilter) {
         for (const mentor of data.mentors ?? []) {
           if (input.region && mentor.region !== input.region) continue;
           if (rawCat && !hasEnumCat([mentor.mentor_type, ...mentor.focus_areas])) {
@@ -1210,7 +1287,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           }
         }
       }
-      if (want("economic-development")) {
+      if (want("economic-development") && !hasCapitalFilter) {
         for (const org of data.economicDevelopment ?? []) {
           if (input.region && org.region !== input.region) continue;
           if (rawCat && !hasEnumCat([org.org_type, ...org.focus_areas])) {
@@ -1234,7 +1311,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           }
         }
       }
-      if (want("contributors") && !input.region) {
+      if (want("contributors") && !input.region && !hasCapitalFilter) {
         for (const c of data.contributors?.contributors ?? []) {
           const repos = contributorRepos(c);
           if (rawCat && !repos.some((r) => r.toLowerCase().includes(rawCat))) {
@@ -1269,12 +1346,51 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
   );
 
   server.registerTool(
+    "match_capital",
+    {
+      title: "Match Colorado Investment Firms and Angel Investors",
+      description: `Match Investment Firms (firms, funds, angel groups) and individual Angel Investors by stage, check size, sector, and region. Up to ${MAX_RESULTS}.`,
+      inputSchema: z.object({
+        kind: z.enum(["all", "firms", "angels"]).default("all"),
+        stage: z.enum(INVESTOR_STAGES).optional(),
+        check_size: z.enum(ALL_CHECK_SIZES).optional(),
+        sector: z.string().min(1).max(60).optional(),
+        region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const fit = {
+        stage: Boolean(input.stage),
+        check_size: Boolean(input.check_size),
+        sector: Boolean(input.sector),
+        region: Boolean(input.region),
+      };
+      const rows: Array<Record<string, unknown> & { name: string; kind: string }> = [];
+      if (input.kind === "all" || input.kind === "firms") {
+        for (const investor of data.investors) {
+          if (!investorMatches(investor, input)) continue;
+          rows.push({ kind: "investor", ...investorCard(investor, origin), fit });
+        }
+      }
+      if (input.kind === "all" || input.kind === "angels") {
+        for (const angel of data.angelInvestors ?? []) {
+          if (!angelMatches(angel, input)) continue;
+          rows.push({ kind: "angel-investor", ...angelInvestorCard(angel, origin), fit });
+        }
+      }
+      rows.sort((a, b) => a.name.localeCompare(b.name, "en") || a.kind.localeCompare(b.kind, "en"));
+      return result(rows.slice(0, MAX_RESULTS));
+    },
+  );
+
+  server.registerTool(
     "entity_profile",
     {
       title: "One leaderboard entity profile",
-      description: "One Colorado Startups startup, investor, community sponsor, mentor program, economic development/SBDC organization, or open-source contributor public record by kind and id.",
+      description: "One Colorado Startups startup, investment firm, angel investor, community sponsor, mentor program, economic development/SBDC organization, or open-source contributor public record by kind and id.",
       inputSchema: z.object({
-        kind: z.enum(["startup", "investor", "sponsor", "mentor", "economic-development", "contributor"]),
+        kind: z.enum(["startup", "investor", "angel-investor", "sponsor", "mentor", "economic-development", "contributor"]),
         id: SlugSchema,
       }),
       annotations: READ_ONLY,
@@ -1287,6 +1403,10 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
       if (kind === "investor") {
         const investor = data.investors.find((i) => i.id === id);
         return investor ? result(investorCard(investor, origin)) : errorResult({ error: `No investor with id ${id}. Use search_directory to find one.` });
+      }
+      if (kind === "angel-investor") {
+        const angel = (data.angelInvestors ?? []).find((a) => a.id === id);
+        return angel ? result(angelInvestorCard(angel, origin)) : errorResult({ error: `No angel investor with id ${id}. Use search_directory to find one.` });
       }
       if (kind === "mentor") {
         const mentor = (data.mentors ?? []).find((m) => m.id === id);
@@ -1315,9 +1435,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "proof_leaderboard_status",
     {
       title: "Proof ($ / #) leaderboard standing status",
-      description: "Status of verified Proof standings across Startups, Investors, Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors.",
+      description: "Status of verified Proof standings across all 7 leaderboards: Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors.",
       inputSchema: z.object({
-        kind: z.enum(["all", "startups", "investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
+        kind: z.enum(["all", "startups", "investors", "angel-investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
       }),
       annotations: READ_ONLY,
     },
@@ -1339,6 +1459,14 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
           status: "not_published",
           notice: "The April verified edition will rank past-year verified Amount Invested ($) after private figures are verified. No capital deployed ranking is published yet.",
           url: abs(origin, "/investors/"),
+        },
+        {
+          kind: "angel-investors",
+          keeper: "Leaderbeard",
+          metric: "Past-year verified Personal Capital Invested ($)",
+          status: "not_published",
+          notice: "The April verified edition will rank past-year verified Personal Capital Invested ($) after private figures are verified. No angel capital ranking is published yet.",
+          url: abs(origin, "/angel-investors/"),
         },
         {
           kind: "sponsors",
@@ -1391,9 +1519,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "karma_leaderboard",
     {
       title: "Community Karma leaderboard",
-      description: "Qualified Bayesian Community Karma standings and seven-criterion rubric for startups, investors, sponsors, mentors, economic development/SBDC organizations, or contributors.",
+      description: "Qualified Bayesian Community Karma standings and seven-criterion rubric for startups, investment firms, angel investors, sponsors, mentors, economic development/SBDC organizations, or contributors.",
       inputSchema: z.object({
-        kind: z.enum(["startup", "investor", "sponsor", "mentor", "economic-development", "contributor"]),
+        kind: z.enum(["startup", "investor", "angel-investor", "sponsor", "mentor", "economic-development", "contributor"]),
       }),
       annotations: READ_ONLY,
     },
@@ -1512,35 +1640,128 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "leaderboard_stats",
     {
       title: "Leaderboard ecosystem counts",
-      description: "Counts of listed Colorado startups, investors, community sponsors, mentor programs, economic development/SBDC organizations, and open-source contributors, plus links to Leaderbeard App.",
-      inputSchema: z.object({}),
+      description: "Counts of listed Colorado startups, investment firms, angel investors, community sponsors, mentor programs, economic development/SBDC organizations, and open-source contributors, with optional per-board breakdown and links to Leaderbeard App.",
+      inputSchema: z.object({
+        kind: z
+          .enum(["all", "startups", "investors", "angel-investors", "sponsors", "mentors", "economic-development", "contributors"])
+          .default("all"),
+      }),
       annotations: READ_ONLY,
     },
-    async () => {
-      const regionCounts = new Map<string, { startups: number; investors: number; sponsors: number; mentors: number; economic_development: number }>();
-      const bump = (region: string, field: "startups" | "investors" | "sponsors" | "mentors" | "economic_development") => {
-        const entry = regionCounts.get(region) ?? { startups: 0, investors: 0, sponsors: 0, mentors: 0, economic_development: 0 };
+    async ({ kind }) => {
+      const angels = data.angelInvestors ?? [];
+      const mentors = data.mentors ?? [];
+      const econDev = data.economicDevelopment ?? [];
+      const contributors = data.contributors?.contributors ?? [];
+      type RegionCounts = {
+        startups: number;
+        investors: number;
+        angel_investors: number;
+        sponsors: number;
+        mentors: number;
+        economic_development: number;
+      };
+      const regionCounts = new Map<string, RegionCounts>();
+      const bump = (region: string, field: keyof RegionCounts) => {
+        const entry = regionCounts.get(region) ?? {
+          startups: 0,
+          investors: 0,
+          angel_investors: 0,
+          sponsors: 0,
+          mentors: 0,
+          economic_development: 0,
+        };
         entry[field] += 1;
         regionCounts.set(region, entry);
       };
       for (const c of data.companies) bump(c.region, "startups");
       for (const inv of data.investors) bump(inv.region, "investors");
+      for (const a of angels) bump(a.region, "angel_investors");
       for (const sp of data.sponsors) bump(sp.region, "sponsors");
-      for (const m of data.mentors ?? []) bump(m.region, "mentors");
-      for (const e of data.economicDevelopment ?? []) bump(e.region, "economic_development");
+      for (const m of mentors) bump(m.region, "mentors");
+      for (const e of econDev) bump(e.region, "economic_development");
       const byRegion = [...regionCounts.entries()]
         .sort(([a], [b]) => a.localeCompare(b, "en"))
         .map(([region, counts]) => ({ region, ...counts }));
+
+      const countValues = <T,>(items: readonly T[], extract: (item: T) => readonly string[]) => {
+        const map = new Map<string, number>();
+        for (const item of items) {
+          for (const key of extract(item)) {
+            if (key) map.set(key, (map.get(key) ?? 0) + 1);
+          }
+        }
+        return [...map.entries()]
+          .map(([name, count]) => ({ name, count }))
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "en"));
+      };
+
+      const breakdown = (() => {
+        if (kind === "startups") {
+          return {
+            sectors: countValues(data.companies, (c) => [c.sector]).slice(0, MAX_RESULTS),
+            cities: countValues(data.companies, (c) => [c.hq_city]).slice(0, MAX_RESULTS),
+          };
+        }
+        if (kind === "investors") {
+          return {
+            investor_types: countValues(data.investors, (i) => [i.investor_type]),
+            stages: countValues(data.investors, (i) => i.stages),
+            check_sizes: countValues(data.investors, (i) => (i.check_size ? [i.check_size] : [])),
+            sectors: countValues(data.investors, (i) => i.sectors).slice(0, MAX_RESULTS),
+            cities: countValues(data.investors, (i) => [i.hq_city]).slice(0, MAX_RESULTS),
+          };
+        }
+        if (kind === "angel-investors") {
+          return {
+            stages: countValues(angels, (a) => a.stages),
+            check_sizes: countValues(angels, (a) => (a.check_size ? [a.check_size] : [])),
+            sectors: countValues(angels, (a) => a.sectors).slice(0, MAX_RESULTS),
+            cities: countValues(angels, (a) => [a.hq_city]).slice(0, MAX_RESULTS),
+          };
+        }
+        if (kind === "sponsors") {
+          return {
+            sponsor_types: countValues(data.sponsors, (s) => [s.sponsor_type]),
+            support_types: countValues(data.sponsors, (s) => s.support_types),
+            cities: countValues(data.sponsors, (s) => [s.hq_city]).slice(0, MAX_RESULTS),
+          };
+        }
+        if (kind === "mentors") {
+          return {
+            mentor_types: countValues(mentors, (m) => [m.mentor_type]),
+            focus_areas: countValues(mentors, (m) => m.focus_areas),
+            cities: countValues(mentors, (m) => [m.hq_city]).slice(0, MAX_RESULTS),
+          };
+        }
+        if (kind === "economic-development") {
+          return {
+            org_types: countValues(econDev, (e) => [e.org_type]),
+            focus_areas: countValues(econDev, (e) => e.focus_areas),
+            cities: countValues(econDev, (e) => [e.hq_city]).slice(0, MAX_RESULTS),
+          };
+        }
+        if (kind === "contributors") {
+          return {
+            repos: countValues(contributors, (c) => contributorRepos(c)).slice(0, MAX_RESULTS),
+            contributors_count: contributors.length,
+          };
+        }
+        return undefined;
+      })();
+
       return result({
         totals: {
           startups: data.companies.length,
           investors: data.investors.length,
+          angel_investors: angels.length,
           sponsors: data.sponsors.length,
-          mentors: (data.mentors ?? []).length,
-          economic_development: (data.economicDevelopment ?? []).length,
-          contributors: (data.contributors?.contributors ?? []).length,
+          mentors: mentors.length,
+          economic_development: econDev.length,
+          contributors: contributors.length,
         },
         by_region: byRegion,
+        ...(breakdown ? { kind, breakdown } : {}),
         contributor_snapshot: {
           org: data.contributors?.org ?? "Colorado-Startups",
           repos_scanned: data.contributors?.repos_scanned ?? 0,
@@ -1568,7 +1789,7 @@ export function calendrielMcpHandler(data: OpenData, origin: string, now?: () =>
   });
 }
 
-/** Leaderbeard unified dual-pillar leaderboard MCP handler across startups, investors, sponsors, mentors, economic development/SBDC, and contributors. */
+/** Leaderbeard unified dual-pillar leaderboard MCP handler across all 7 leaderboards: startups, investment firms, angel investors, sponsors, mentors, economic development/SBDC, and contributors. */
 export function leaderbeardMcpHandler(data: OpenData, origin: string, now?: () => Date, db?: D1Database): McpHttpHandler {
   return createMcpHandler(() => buildLeaderbeard(data, origin, now ?? (() => new Date()), db), {
     legacy: "stateless",

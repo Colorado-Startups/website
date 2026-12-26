@@ -92,6 +92,34 @@ function makeFakeAssets() {
         groups: ["directory"],
         region: "photon-mountain",
       },
+      {
+        id: "shared-slug",
+        name: "Shared Slug Capital",
+        website: "https://sharedslug.example",
+        hq_city: "Denver",
+        investor_type: "vc",
+        stages: ["seed"],
+        sectors: ["software"],
+        description: "Colorado firm with a shared slug.",
+        sources: ["https://sharedslug.example/about"],
+        groups: ["directory"],
+        region: "photon-mountain",
+      },
+    ],
+    "/data/angel-investors.json": [
+      {
+        id: "shared-slug",
+        name: "Shared Slug Angel",
+        website: "https://example.org/shared-slug-angel",
+        hq_city: "Boulder",
+        stages: ["pre-seed", "seed"],
+        check_size: "25k-50k",
+        sectors: ["software"],
+        description: "Individual angel investor sharing a slug with a firm.",
+        sources: ["https://example.org/shared-slug-angel"],
+        groups: ["2026-directory"],
+        region: "photon-mountain",
+      },
     ],
     "/data/sponsor-leaderboard.json": [],
     "/data/mentor-leaderboard.json": [],
@@ -345,6 +373,7 @@ describe("unified profile claims & Steward Certification", () => {
     expect(pubJson.verified_claims.length).toBe(1);
     expect(pubJson.verified_claims[0]).toMatchObject({
       directory_type: "startup",
+      entity_kind: "organization",
       target_id: "acme-colorado",
       verified: true,
     });
@@ -421,5 +450,75 @@ describe("unified profile claims & Steward Certification", () => {
       .bind(founder.id)
       .first<{ n: number }>();
     expect(remaining?.n).toBe(0);
+  });
+
+  it("disambiguates investor firm vs individual angel claims via entity_kind without false disputes", async () => {
+    const testEnv = { ...env, ASSETS: makeFakeAssets() };
+    const firmSteward = await seedMember("partner@sharedslug.example", true);
+    const angelSteward = await seedMember("angel@gmail.com", true);
+
+    for (const m of [firmSteward, angelSteward]) {
+      await handleCert(
+        makeReq("/api/claims/certification", "POST", {
+          cookie: m.cookie,
+          body: { cert_version: CLAIM_CERT_VERSION, answers: ALL_CORRECT_ANSWERS, attested: true },
+        }),
+        testEnv,
+      );
+    }
+
+    // 1. Firm domain-match claim verifies as organization
+    const firmRes = await handleClaims(
+      makeReq("/api/claims", "POST", {
+        cookie: firmSteward.cookie,
+        body: {
+          directory_type: "investor",
+          entity_kind: "organization",
+          target_id: "shared-slug",
+          display_name: "Shared Slug Capital",
+          role_title: "Partner",
+          attested: true,
+        },
+      }),
+      testEnv,
+    );
+    expect(firmRes.status).toBe(201);
+    const firmJson = (await firmRes.json()) as { status: string; verification_method: string };
+    expect(firmJson.status).toBe("verified");
+    expect(firmJson.verification_method).toBe("domain_match");
+
+    // 2. Individual angel with the same target_id goes to pending manual review (NOT disputed against the org)
+    const angelRes = await handleClaims(
+      makeReq("/api/claims", "POST", {
+        cookie: angelSteward.cookie,
+        body: {
+          directory_type: "investor",
+          entity_kind: "individual",
+          target_id: "shared-slug",
+          display_name: "Shared Slug Angel",
+          linkedin_url: "https://www.linkedin.com/in/shared-slug-angel",
+          role_title: "Angel Investor",
+          attested: true,
+        },
+      }),
+      testEnv,
+    );
+    expect(angelRes.status).toBe(202);
+    const angelJson = (await angelRes.json()) as { status: string; verification_method: string; claim: { website_url: string | null } };
+    expect(angelJson.status).toBe("pending");
+    expect(angelJson.verification_method).toBe("manual_review");
+    expect(angelJson.claim.website_url).toBe("https://example.org/shared-slug-angel");
+
+    // 3. Public verified claims feed returns entity_kind
+    const pubRes = await handlePublicClaims(makeReq("/api/claims/verified?directory_type=investor", "GET"), testEnv);
+    expect(pubRes.status).toBe(200);
+    const pubJson = (await pubRes.json()) as { verified_claims: Array<Record<string, unknown>> };
+    expect(pubJson.verified_claims).toHaveLength(1);
+    expect(pubJson.verified_claims[0]).toMatchObject({
+      directory_type: "investor",
+      entity_kind: "organization",
+      target_id: "shared-slug",
+      verified: true,
+    });
   });
 });

@@ -7,7 +7,7 @@ import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CONTRIBUTOR_CRITERIA, ECON_DEV_CRITERIA, MENTOR_CRITERIA, REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
+import { ANGEL_INVESTOR_CRITERIA, CONTRIBUTOR_CRITERIA, ECON_DEV_CRITERIA, MENTOR_CRITERIA, REGION_IDS, STARTUP_CRITERIA } from "@cs/shared";
 
 import { computeInvestorRatingAggregates, filterPublicFanFavorites } from "../../worker/lib/investor-ratings";
 
@@ -432,7 +432,7 @@ async function seedFanRatingMember(email: string, verified: boolean) {
 }
 
 function ratingCriteriaFields(
-  targetType: "startup" | "investor" | "sponsor" | "mentor" | "economic-development" | "contributor",
+  targetType: "startup" | "investor" | "angel-investor" | "sponsor" | "mentor" | "economic-development" | "contributor",
   targetId: string,
   score = "5",
   note = "Verified rating.",
@@ -448,6 +448,7 @@ function ratingCriteriaFields(
       "follow_on_network",
       "communication_trust",
     ],
+    "angel-investor": ANGEL_INVESTOR_CRITERIA.map((c) => c.id),
     sponsor: [
       "founder_value",
       "program_backing",
@@ -593,13 +594,14 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM fan_ratings").first<{ n: number }>())!.n).toBe(0);
   });
 
-  it("lets verified members submit all 6 target types, ignores spoofed rater_email, and unlocks contributors at m = 10", async () => {
+  it("lets verified members submit all 7 target types, ignores spoofed rater_email, and unlocks contributors at m = 10", async () => {
     const member = await seedFanRatingMember("Verified@Example.com", true);
     const salt = env.ANON_ID_SALT ?? "test-salt";
     const expectedHash = await sha256Hex(`${salt}:verified@example.com`);
-    const cases: Array<["startup" | "investor" | "sponsor" | "mentor" | "economic-development" | "contributor", string, string]> = [
+    const cases: Array<["startup" | "investor" | "angel-investor" | "sponsor" | "mentor" | "economic-development" | "contributor", string, string]> = [
       ["startup", "example-startup", "/leaderboard/rate/thanks/"],
       ["investor", "example-vc", "/investors/rate/thanks/"],
+      ["angel-investor", "example-angel", "/angel-investors/rate/thanks/"],
       ["sponsor", "example-sponsor", "/sponsor-leaderboard/rate/thanks/"],
       ["mentor", "example-mentor", "/mentors/rate/thanks/"],
       ["economic-development", "example-sbdc", "/economic-development/rate/thanks/"],

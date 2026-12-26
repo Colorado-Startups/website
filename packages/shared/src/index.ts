@@ -12,6 +12,7 @@ export * from "./apply";
 export * from "./open-data";
 export * from "./events";
 export * from "./investors";
+export * from "./angel-investors";
 export * from "./perks";
 export * from "./fan-ratings";
 export * from "./sponsor-leaderboard";

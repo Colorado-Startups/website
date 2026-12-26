@@ -26,6 +26,16 @@ export const INVESTOR_CRITERIA = [
   { id: "communication_trust", weight: 0.1 },
 ] as const;
 
+export const ANGEL_INVESTOR_CRITERIA = [
+  { id: "founder_friendliness", label: "Founder Friendliness & Fair Terms", weight: 0.2 },
+  { id: "decision_speed", label: "Speed & Clarity of Decisions", weight: 0.15 },
+  { id: "hands_on_help", label: "Hands-On Help & Warm Intros", weight: 0.15 },
+  { id: "world_impact", label: "World Impact, Goodwill & Ecosystem Benefit", weight: 0.15 },
+  { id: "domain_operator_insight", label: "Domain & Operator Insight", weight: 0.15 },
+  { id: "follow_on_network", label: "Co-Investor & Follow-On Network", weight: 0.1 },
+  { id: "communication_trust", label: "Communication, Candor & Trust", weight: 0.1 },
+] as const;
+
 export const SPONSOR_CRITERIA = [
   { id: "founder_value", label: "Direct Founder Value & Perks", weight: 0.2 },
   { id: "program_backing", label: "Year-Round Event & Program Backing", weight: 0.2 },
@@ -187,6 +197,7 @@ type Criterion = { readonly id: string; readonly weight: number };
 export const FAN_RATING_TARGET_TYPES = [
   "startup",
   "investor",
+  "angel-investor",
   "sponsor",
   "mentor",
   "economic-development",
@@ -216,6 +227,7 @@ const RatingsSchema = z.record(z.string(), RatingValueSchema);
 export function criteriaFor(targetType: FanRatingTargetType): readonly Criterion[] {
   if (targetType === "startup") return STARTUP_CRITERIA;
   if (targetType === "investor") return INVESTOR_CRITERIA;
+  if (targetType === "angel-investor") return ANGEL_INVESTOR_CRITERIA;
   if (targetType === "mentor") return MENTOR_CRITERIA;
   if (targetType === "economic-development") return ECON_DEV_CRITERIA;
   if (targetType === "contributor") return CONTRIBUTOR_CRITERIA;

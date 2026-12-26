@@ -15,6 +15,7 @@ const { targetType, options, criteria, returnTo, targetLabel } = Astro.props;
 const QUEST_HOOK_BY_TARGET: Readonly<Record<FanRatingTargetType, { key: string; id: string }>> = {
   startup: { key: "karma-startups", id: "karma_startups" },
   investor: { key: "karma-investors", id: "karma_investors" },
+  "angel-investor": { key: "karma-angel-investors", id: "karma_angel_investors" },
   sponsor: { key: "karma-sponsors", id: "karma_sponsors" },
   mentor: { key: "karma-mentors", id: "karma_mentors" },
   "economic-development": { key: "karma-economic-development", id: "karma_economic_development" },

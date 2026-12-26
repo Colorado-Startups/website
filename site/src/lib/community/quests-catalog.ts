@@ -1,5 +1,5 @@
 // Catalog metadata for every quest ID in worker/lib/auth.ts VALID_QUEST_IDS.
-// Separates the 18 general community quests from the optional Founders Guild
+// Separates the 19 general community quests from the optional Founders Guild
 // badge so general community members never confuse the two.
 import { WAYS_IN } from "@cs/shared";
 
@@ -157,6 +157,14 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     keeper: "Leaderbeard",
     href: "/economic-development/#rate-karma",
     description: "Recognize a Colorado SBDC center or economic development organization supporting founders.",
+    group: "general",
+  },
+  {
+    id: "karma_angel_investors",
+    title: "Rate a Colorado Angel Investor",
+    keeper: "Leaderbeard",
+    href: "/angel-investors/#rate-karma",
+    description: "Share founder feedback on an individual Colorado angel investor writing personal checks.",
     group: "general",
   },
   {

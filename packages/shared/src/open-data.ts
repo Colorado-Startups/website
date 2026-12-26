@@ -20,12 +20,15 @@ export { OpenMentorSchema } from "./mentor-leaderboard";
 export type { OpenMentor } from "./mentor-leaderboard";
 export { OpenEconDevSchema } from "./economic-development";
 export type { OpenEconDev } from "./economic-development";
+export { OpenAngelInvestorSchema } from "./angel-investors";
+export type { OpenAngelInvestor } from "./angel-investors";
 
 export const COMPANIES_JSON_PATH = "/data/companies.json";
 export const EVENTS_JSON_PATH = "/data/events.json";
 export const GUIDES_JSON_PATH = "/data/guides.json";
 export const REGIONS_JSON_PATH = "/data/regions.json";
 export const INVESTORS_JSON_PATH = "/data/investors.json";
+export const ANGEL_INVESTORS_JSON_PATH = "/data/angel-investors.json";
 export const PERKS_JSON_PATH = "/data/perks.json";
 export const FAN_FAVORITES_JSON_PATH = "/data/fan-favorites.json";
 export const SPONSOR_LEADERBOARD_JSON_PATH = "/data/sponsor-leaderboard.json";
