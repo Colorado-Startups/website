@@ -88,18 +88,19 @@ describe("/login/ and /account/ built pages", () => {
     );
     expect(featured).toEqual(["huggingface", "apple", "github"]);
 
-    // All 14 AI desktop apps from data/ai-clients.yaml render inside the AI Desktop Apps section.
+    // All 20 AI desktop apps from data/ai-clients.yaml render inside the AI Desktop Apps section.
     const aiAppGroup = doc.querySelector('[data-oauth-group="ai-apps"]');
     expect(aiAppGroup).not.toBeNull();
     const aiTiles = [...aiAppGroup!.querySelectorAll(".oauth-tile")];
-    expect(aiTiles).toHaveLength(14);
+    expect(aiTiles).toHaveLength(20);
     expect(aiAppGroup!.querySelector('[data-mcp-app-btn="hermes"]')).not.toBeNull();
     expect(aiAppGroup!.querySelector('[data-ai-client="zed"]')).not.toBeNull();
     expect(aiAppGroup!.querySelector('[data-ai-client="claude"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="chatgpt"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="openai"]')).not.toBeNull();
     expect(aiAppGroup!.querySelector('[data-ai-client="antigravity"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="copilot"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="grok-build"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="m365-copilot"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="grok"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-ai-client="github-copilot"]')).not.toBeNull();
 
     // AI communities include CivitAI.
     const communities = [...doc.querySelectorAll('[data-oauth-group="communities"] [data-provider]')].map((el) =>

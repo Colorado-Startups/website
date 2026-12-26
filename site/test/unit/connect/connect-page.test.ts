@@ -26,16 +26,25 @@ describe("connect-page command and config rewriting", () => {
   const perkus = KEEPER_BY_ID.perkus!;
   const root = KEEPER_BY_ID.coloradostartups!;
 
-  it("rewrites CLI commands across Hermes, OpenHands (--transport http), OpenCode, Devin, Claude Code, Antigravity, and Gemini", () => {
+  it("rewrites CLI commands across Hermes, OpenClaw, OpenHands, OpenCode, Ollama, Devin, Claude, Antigravity, OpenAI, and Grok", () => {
     expect(replaceKeeperInCommand("hermes mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
       "hermes mcp add perkus --url https://coloradostartups.org/mcp/perkus",
     );
+    expect(
+      replaceKeeperInCommand(
+        "openclaw mcp add coloradostartups --transport streamable-http --url https://coloradostartups.org/mcp",
+        perkus,
+      ),
+    ).toBe("openclaw mcp add perkus --transport streamable-http --url https://coloradostartups.org/mcp/perkus");
     expect(
       replaceKeeperInCommand("openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp", perkus),
     ).toBe("openhands mcp add perkus --transport http https://coloradostartups.org/mcp/perkus");
     expect(replaceKeeperInCommand("opencode mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
       "opencode mcp add perkus --url https://coloradostartups.org/mcp/perkus",
     );
+    expect(
+      replaceKeeperInCommand("ollmcp mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
+    ).toBe("ollmcp mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
     expect(replaceKeeperInCommand("devin mcp add -s user coloradostartups https://coloradostartups.org/mcp", perkus)).toBe(
       "devin mcp add -s user perkus https://coloradostartups.org/mcp/perkus",
     );
@@ -45,20 +54,32 @@ describe("connect-page command and config rewriting", () => {
     expect(
       replaceKeeperInCommand("agy mcp add --type http coloradostartups https://coloradostartups.org/mcp", perkus),
     ).toBe("agy mcp add --type http perkus https://coloradostartups.org/mcp/perkus");
-    expect(replaceKeeperInCommand("gemini mcp add -t http coloradostartups https://coloradostartups.org/mcp", perkus)).toBe(
-      "gemini mcp add -t http perkus https://coloradostartups.org/mcp/perkus",
+    expect(replaceKeeperInCommand("codex mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
+      "codex mcp add perkus --url https://coloradostartups.org/mcp/perkus",
     );
+    expect(
+      replaceKeeperInCommand("grok mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
+    ).toBe("grok mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
     // Switching back to root works too.
     expect(
       replaceKeeperInCommand("openhands mcp add perkus --transport http https://coloradostartups.org/mcp/perkus", root),
     ).toBe("openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp");
   });
 
-  it("rewrites Hermes YAML and JSON configs cleanly", () => {
+  it("rewrites Hermes YAML, Goose YAML, TOML, and JSON configs cleanly", () => {
     const hermesYaml = "mcp_servers:\n  coloradostartups:\n    url: https://coloradostartups.org/mcp";
     const switchedYaml = replaceKeeperInConfig(hermesYaml, perkus);
     expect(switchedYaml).toBe("mcp_servers:\n  perkus:\n    url: https://coloradostartups.org/mcp/perkus");
     expect(replaceKeeperInConfig(switchedYaml, root)).toBe(hermesYaml);
+
+    const gooseYaml =
+      "extensions:\n  coloradostartups:\n    name: coloradostartups\n    type: streamable_http\n    uri: https://coloradostartups.org/mcp\n    enabled: true";
+    expect(replaceKeeperInConfig(gooseYaml, perkus)).toBe(
+      "extensions:\n  perkus:\n    name: perkus\n    type: streamable_http\n    uri: https://coloradostartups.org/mcp/perkus\n    enabled: true",
+    );
+
+    const toml = '[mcp_servers.coloradostartups]\nurl = "https://coloradostartups.org/mcp"';
+    expect(replaceKeeperInConfig(toml, perkus)).toBe('[mcp_servers.perkus]\nurl = "https://coloradostartups.org/mcp/perkus"');
 
     const zedJson = JSON.stringify({ context_servers: { coloradostartups: { url: "https://coloradostartups.org/mcp" } } }, null, 2);
     const switchedJson = JSON.parse(replaceKeeperInConfig(zedJson, perkus));

@@ -4,11 +4,12 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "Workspace mirror of Colorado-Startups/post-quantum-encrypted-logins@67a5294 (Apache-2.0) until npm registry publish (PQ-14) meets the 14-day package_age floor.",
+  "description": "Workspace mirror of Colorado-Startups/post-quantum-encrypted-logins@e47e03d (Apache-2.0) until npm registry publish (PQ-14) meets the 14-day package_age floor.",
   "exports": {
     ".": "./packages/core/index.ts",
     "./core": "./packages/core/index.ts",
     "./cloudflare-d1": "./packages/cloudflare-d1/index.ts",
+    "./ai-connectors": "./packages/ai-connectors/index.ts",
     "./webauthn": "./packages/webauthn/index.ts",
     "./totp": "./packages/totp/index.ts"
   }

@@ -18,6 +18,7 @@ import { purgeResourcusData } from "./resourcus/logs";
 import { findRoute } from "./routes";
 import { sweepAngelNominations } from "./routes/angel-nominate";
 import { sweepApplications } from "./routes/apply";
+import { purgeExpiredAiPairingData } from "./routes/auth/ai-apps";
 import { purgeExpiredWebAuthnChallenges } from "./routes/auth/passkey";
 import { purgeEventSubmissions } from "./routes/event-submit";
 import { purgeCspReports } from "./routes/csp-report";
@@ -66,6 +67,13 @@ const RETENTION: ReadonlyArray<readonly [label: string, job: (db: D1Database) =>
   ["delivery_checkouts purge", async (db) => `${await purgeDeliveryCheckouts(db)} deleted`],
   ["member_sessions purge", async (db) => `${await purgeExpiredMemberSessions(db)} deleted`],
   ["member_webauthn_challenges purge", async (db) => `${await purgeExpiredWebAuthnChallenges(db)} deleted`],
+  [
+    "ai_pairing_codes purge",
+    async (db) => {
+      const r = await purgeExpiredAiPairingData(db);
+      return `${r.pairingCodes} ai_pairing_codes, ${r.authCodes} ai_oauth_auth_codes, ${r.grants} ai_client_grants`;
+    },
+  ],
 ];
 
 function withSecurityHeaders(response: Response): Response {

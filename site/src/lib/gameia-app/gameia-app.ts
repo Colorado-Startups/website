@@ -228,7 +228,7 @@ export interface InstallStep {
 export const INSTALL_STEPS: readonly InstallStep[] = [
   { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Gameia inside Colympus." },
   { title: "Pick an Archetype", text: "Choose directory, calendar, community, workflow, or custom to seed your 3D stage." },
-  { title: "Connect AI Desktop", text: "Select from 14 AI client connectors and pair your desktop tool cleanly." },
+  { title: "Connect AI Desktop", text: "Select from 20 AI client connectors and pair your desktop tool cleanly." },
   { title: "Connect GitHub", text: "Create and sync your forged game repository with blueprint validation." },
   { title: "Deploy Cloudflare Edge", text: "Launch your zero-cron Worker and test your Remote /mcp handshake.", code: "https://<your-game>.workers.dev/mcp" },
   { title: "Approve & Ship", text: "Inspect your GLB stage and SHA-256 Wax Seal before anything ships live." },

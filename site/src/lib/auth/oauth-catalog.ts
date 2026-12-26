@@ -160,27 +160,69 @@ export const AI_COMMUNITY_PROVIDER_IDS = [
 
 export const AI_DESKTOP_CLIENT_IDS = [
   "hermes",
-  "zed",
-  "opencode",
-  "openhands",
   "goose",
-  "devin",
+  "openclaw",
+  "openhands",
+  "opencode",
+  "jan",
+  "anythingllm",
+  "ollama",
+  "zed",
+  "lmstudio",
   "boodlebox",
-  "antigravity",
   "claude",
-  "claude-code",
-  "chatgpt",
-  "gemini",
-  "copilot",
-  "grok-build",
+  "antigravity",
+  "openai",
+  "m365-copilot",
+  "grok",
+  "devin",
+  "github-copilot",
+  "cursor",
+  "windsurf",
 ] as const;
 
 export type AiDesktopClientId = (typeof AI_DESKTOP_CLIENT_IDS)[number];
 
 const AI_DESKTOP_CLIENT_SET: ReadonlySet<string> = new Set(AI_DESKTOP_CLIENT_IDS);
 
+export const AI_DESKTOP_CLIENT_ALIASES: Readonly<Record<string, AiDesktopClientId>> = {
+  "hermes-agent": "hermes",
+  "hermes-desktop": "hermes",
+  "openclaw-desktop": "openclaw",
+  "agent-canvas": "openhands",
+  "jan-desktop": "jan",
+  "anythingllm-desktop": "anythingllm",
+  ollmcp: "ollama",
+  "claude-desktop": "claude",
+  "claude-code": "claude",
+  cowork: "claude",
+  gemini: "antigravity",
+  "gemini-cli": "antigravity",
+  agy: "antigravity",
+  chatgpt: "openai",
+  codex: "openai",
+  copilot: "m365-copilot",
+  "grok-build": "grok",
+  vscode: "github-copilot",
+  "copilot-vscode": "github-copilot",
+};
+
 export function isValidAiClientId(value: string): value is AiDesktopClientId {
   return AI_DESKTOP_CLIENT_SET.has(value);
+}
+
+/**
+ * Resolves a canonical 20-client ID or known legacy alias (case-insensitive,
+ * trimmed) to its canonical `AiDesktopClientId`, or returns `null`.
+ */
+export function resolveAiClientId(value: string | null | undefined): AiDesktopClientId | null {
+  if (!value) return null;
+  const normalized = value.trim().toLowerCase();
+  if (!normalized || normalized.length > 64) return null;
+  if (AI_DESKTOP_CLIENT_SET.has(normalized)) return normalized as AiDesktopClientId;
+  return Object.hasOwn(AI_DESKTOP_CLIENT_ALIASES, normalized)
+    ? AI_DESKTOP_CLIENT_ALIASES[normalized]!
+    : null;
 }
 
 export interface AiDesktopOAuthMapping {
@@ -197,29 +239,12 @@ export interface AiDesktopMcpGuidedMapping {
 
 export type AiDesktopAuthMapping = AiDesktopOAuthMapping | AiDesktopMcpGuidedMapping;
 
-// Exact 1:1 mapping for all 14 clients in data/ai-clients.yaml (open-source first).
+// Exact 1:1 mapping for all 20 clients in data/ai-clients.yaml (open-source first).
 export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDesktopAuthMapping>> = {
   hermes: {
     mode: "mcp-guided",
     guidance:
       "Hermes runs locally with open-weight models and does not publish a third-party OAuth identity server. Pick a sign-in method below and we will tag Hermes as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
-  },
-  zed: {
-    mode: "oauth",
-    provider: "github",
-    viaLabel: "via GitHub",
-  },
-  opencode: {
-    mode: "mcp-guided",
-    guidance:
-      "OpenCode runs locally with open-weight or BYOK models and does not offer a public third-party OAuth login. Sign in below and we will save OpenCode as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
-  },
-  openhands: {
-    mode: "mcp-guided",
-    guidance:
-      "OpenHands is an open-source engineering agent without a public third-party OAuth login. Sign in below and we will save OpenHands as your preferred MCP app.",
     fallbackProviders: ["github", "huggingface", "google"],
   },
   goose: {
@@ -228,10 +253,51 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
       "Goose runs locally as an open-source agent and does not expose a third-party OAuth identity server. Sign in below and we will save Goose as your preferred MCP app.",
     fallbackProviders: ["github", "huggingface", "google"],
   },
-  devin: {
+  openclaw: {
     mode: "mcp-guided",
     guidance:
-      "Devin uses enterprise SSO (SAML/OIDC) rather than a public third-party OAuth login. Sign in below and we will save Devin as your preferred MCP app.",
+      "OpenClaw Desktop runs open-weight models without a public third-party OAuth identity server. Sign in below and we will save OpenClaw as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  openhands: {
+    mode: "mcp-guided",
+    guidance:
+      "OpenHands is an open-source engineering agent without a public third-party OAuth login. Sign in below and we will save OpenHands as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  opencode: {
+    mode: "mcp-guided",
+    guidance:
+      "OpenCode runs locally with open-weight or BYOK models and does not offer a public third-party OAuth login. Sign in below and we will save OpenCode as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  jan: {
+    mode: "mcp-guided",
+    guidance:
+      "Jan Desktop runs offline-first local models and connects via a 1-time pairing code inside your account. Sign in below and we will save Jan as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  anythingllm: {
+    mode: "mcp-guided",
+    guidance:
+      "AnythingLLM runs locally and connects via a 1-time pairing code inside your account. Sign in below and we will save AnythingLLM as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  ollama: {
+    mode: "mcp-guided",
+    guidance:
+      "Ollama runs local open-weight models on localhost:11434 and pairs through any MCP host using a 1-time pairing code. Sign in below and we will save Ollama as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  zed: {
+    mode: "oauth",
+    provider: "github",
+    viaLabel: "via GitHub",
+  },
+  lmstudio: {
+    mode: "mcp-guided",
+    guidance:
+      "LM Studio runs open-weight models locally without a public third-party OAuth identity server. Sign in below and we will save LM Studio as your preferred MCP app.",
     fallbackProviders: ["github", "huggingface", "google"],
   },
   boodlebox: {
@@ -240,38 +306,51 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
       "BoodleBox (headquartered in Colorado Springs) uses institutional SSO rather than a public third-party OAuth login. Sign in below and we will save BoodleBox as your preferred MCP app.",
     fallbackProviders: ["github", "huggingface", "google"],
   },
+  claude: {
+    mode: "oauth",
+    provider: "claude",
+  },
   antigravity: {
     mode: "oauth",
     provider: "google",
     viaLabel: "via Google",
   },
-  claude: {
-    mode: "oauth",
-    provider: "claude",
-  },
-  "claude-code": {
-    mode: "oauth",
-    provider: "claude",
-    viaLabel: "via Claude",
-  },
-  chatgpt: {
+  openai: {
     mode: "oauth",
     provider: "chatgpt",
   },
-  gemini: {
-    mode: "oauth",
-    provider: "google",
-    viaLabel: "via Google",
-  },
-  copilot: {
+  "m365-copilot": {
     mode: "oauth",
     provider: "microsoft",
     viaLabel: "via Microsoft",
   },
-  "grok-build": {
+  grok: {
     mode: "oauth",
     provider: "x",
     viaLabel: "via X",
+  },
+  devin: {
+    mode: "mcp-guided",
+    guidance:
+      "Devin uses enterprise SSO (SAML/OIDC) rather than a public third-party OAuth login. Sign in below and we will save Devin as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  "github-copilot": {
+    mode: "oauth",
+    provider: "github",
+    viaLabel: "via GitHub",
+  },
+  cursor: {
+    mode: "mcp-guided",
+    guidance:
+      "Cursor does not publish a public third-party OAuth login for community portals. Sign in below and we will save Cursor as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  windsurf: {
+    mode: "mcp-guided",
+    guidance:
+      "Windsurf does not publish a public third-party OAuth login for community portals. Sign in below and we will save Windsurf as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
   },
 };
 

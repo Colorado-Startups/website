@@ -10,6 +10,7 @@ import {
   isOAuthProviderId,
   OAUTH_PROVIDER_IDS,
   OAUTH_PROVIDERS,
+  resolveAiClientId,
 } from "../../../src/lib/auth/oauth-catalog";
 
 const REPO_ROOT = new URL("../../../../", import.meta.url);
@@ -28,7 +29,16 @@ describe("oauth-catalog", () => {
     const yamlIds = parsed.map((entry) => entry.id);
 
     expect(yamlIds).toEqual([...AI_DESKTOP_CLIENT_IDS]);
+    expect(yamlIds).toHaveLength(20);
     expect(Object.keys(AI_DESKTOP_CLIENT_AUTH).sort()).toEqual([...yamlIds].sort());
+
+    // Legacy aliases resolve to canonical IDs.
+    expect(resolveAiClientId("claude-code")).toBe("claude");
+    expect(resolveAiClientId("chatgpt")).toBe("openai");
+    expect(resolveAiClientId("gemini")).toBe("antigravity");
+    expect(resolveAiClientId("copilot")).toBe("m365-copilot");
+    expect(resolveAiClientId("grok-build")).toBe("grok");
+    expect(resolveAiClientId("bogus-client")).toBeNull();
 
     for (const id of AI_DESKTOP_CLIENT_IDS) {
       const mapping = AI_DESKTOP_CLIENT_AUTH[id];

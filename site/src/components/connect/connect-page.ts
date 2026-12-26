@@ -20,8 +20,10 @@ const ENDPOINT_RE = new RegExp(
 );
 const JSON_KEY_RE = new RegExp(`"(?:${KEEPER_ID_ALTERNATION})":\\s*\\{`, "g");
 const YAML_KEY_RE = new RegExp(`^(\\s*)(?:${KEEPER_ID_ALTERNATION}):\\s*$`, "gm");
+const YAML_NAME_RE = new RegExp(`^(\\s*name:\\s*)(?:${KEEPER_ID_ALTERNATION})\\s*$`, "gm");
+const TOML_KEY_RE = new RegExp(`^\\[mcp_servers\\.(?:${KEEPER_ID_ALTERNATION})\\]$`, "gm");
 const CMD_KEY_RE = new RegExp(
-  `\\b(?:${KEEPER_ID_ALTERNATION})\\b(?=\\s+(?:(?:--url|--transport\\s+http)\\s+)?https://coloradostartups\\.org/mcp)`,
+  `\\b(?:${KEEPER_ID_ALTERNATION})\\b(?=\\s+(?:(?:--url|--transport\\s+(?:http|streamable-http)(?:\\s+--url)?)\\s+)?https://coloradostartups\\.org/mcp)`,
   "g",
 );
 const PLUGIN_RE = new RegExp(
@@ -43,7 +45,9 @@ export function replaceKeeperInConfig(config: string, keeper: Pick<ConnectKeeper
   return config
     .replace(ENDPOINT_RE, endpoint)
     .replace(JSON_KEY_RE, `"${keeper.id}": {`)
-    .replace(YAML_KEY_RE, `$1${keeper.id}:`);
+    .replace(YAML_KEY_RE, `$1${keeper.id}:`)
+    .replace(YAML_NAME_RE, `$1${keeper.id}`)
+    .replace(TOML_KEY_RE, `[mcp_servers.${keeper.id}]`);
 }
 
 export function replaceKeeperInPlugin(pluginText: string, keeperId: string): string {

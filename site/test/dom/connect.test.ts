@@ -54,22 +54,28 @@ describe("/connect/", () => {
     expect(existsSync(path.join(SITE_DIR, "public", "art", "clients", "crusoe.svg"))).toBe(true);
   });
 
-  it("names all fourteen clients, open-source first, in two groups", () => {
+  it("names all twenty clients, open-source first, in two groups", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
       "hermes",
-      "zed",
-      "opencode",
-      "openhands",
       "goose",
-      "devin",
+      "openclaw",
+      "openhands",
+      "opencode",
+      "jan",
+      "anythingllm",
+      "ollama",
+      "zed",
+      "lmstudio",
       "boodlebox",
-      "antigravity",
       "claude",
-      "claude-code",
-      "chatgpt",
-      "gemini",
-      "copilot",
-      "grok-build",
+      "antigravity",
+      "openai",
+      "m365-copilot",
+      "grok",
+      "devin",
+      "github-copilot",
+      "cursor",
+      "windsurf",
     ]);
     expect([...page.querySelectorAll<HTMLElement>("[data-group]")].map((g) => g.dataset.group)).toEqual([
       "open",
@@ -142,20 +148,30 @@ describe("/connect/", () => {
 
   it("gives each one-command client its command, with exact config shapes", () => {
     expect(page.getElementById("cmd-hermes")?.textContent).toBe(`hermes mcp add coloradostartups --url ${MCP_URL}`);
-    expect(page.getElementById("cmd-opencode")?.textContent).toBe(`opencode mcp add coloradostartups --url ${MCP_URL}`);
+    expect(page.getElementById("cmd-openclaw")?.textContent).toBe(
+      `openclaw mcp add coloradostartups --transport streamable-http --url ${MCP_URL}`,
+    );
     expect(page.getElementById("cmd-openhands")?.textContent).toBe(
       `openhands mcp add coloradostartups --transport http ${MCP_URL}`,
     );
-    expect(page.getElementById("cmd-devin")?.textContent).toBe(`devin mcp add -s user coloradostartups ${MCP_URL}`);
-    expect(page.getElementById("cmd-antigravity")?.textContent).toBe(`agy mcp add --type http coloradostartups ${MCP_URL}`);
-    expect(page.getElementById("cmd-claude-code")?.textContent).toBe(
+    expect(page.getElementById("cmd-opencode")?.textContent).toBe(`opencode mcp add coloradostartups --url ${MCP_URL}`);
+    expect(page.getElementById("cmd-ollama")?.textContent).toBe(
+      `ollmcp mcp add --transport http coloradostartups ${MCP_URL}`,
+    );
+    expect(page.getElementById("cmd-claude")?.textContent).toBe(
       `claude mcp add --transport http coloradostartups ${MCP_URL}`,
     );
-    expect(page.getElementById("cmd-gemini")?.textContent).toBe(`gemini mcp add -t http coloradostartups ${MCP_URL}`);
+    expect(page.getElementById("cmd-antigravity")?.textContent).toBe(`agy mcp add --type http coloradostartups ${MCP_URL}`);
+    expect(page.getElementById("cmd-openai")?.textContent).toBe(`codex mcp add coloradostartups --url ${MCP_URL}`);
+    expect(page.getElementById("cmd-grok")?.textContent).toBe(`grok mcp add --transport http coloradostartups ${MCP_URL}`);
+    expect(page.getElementById("cmd-devin")?.textContent).toBe(`devin mcp add -s user coloradostartups ${MCP_URL}`);
 
     expect(page.getElementById("cfg-hermes")?.textContent).toBe(
       `mcp_servers:\n  coloradostartups:\n    url: ${MCP_URL}`,
     );
+    expect(page.getElementById("cfg-goose")?.textContent).toContain(`uri: ${MCP_URL}`);
+    expect(page.getElementById("cfg-openai")?.textContent).toBe(`[mcp_servers.coloradostartups]\nurl = "${MCP_URL}"`);
+    expect(page.getElementById("cfg-grok")?.textContent).toBe(`[mcp_servers.coloradostartups]\nurl = "${MCP_URL}"`);
 
     const opencode = JSON.parse(page.getElementById("cfg-opencode")!.textContent!);
     expect(opencode.$schema).toBe("https://opencode.ai/config.json");
@@ -174,29 +190,37 @@ describe("/connect/", () => {
     expect(antigravity.mcpServers.coloradostartups).toEqual({ serverUrl: MCP_URL });
     expect(card("antigravity").textContent).toContain("~/.gemini/config/mcp_config.json");
 
-    const claudeCode = JSON.parse(page.getElementById("cfg-claude-code")!.textContent!);
-    expect(claudeCode.mcpServers.coloradostartups).toEqual({ type: "http", url: MCP_URL });
+    const claudeCfg = JSON.parse(page.getElementById("cfg-claude")!.textContent!);
+    expect(claudeCfg.mcpServers.coloradostartups).toEqual({ type: "http", url: MCP_URL });
 
-    const copilot = JSON.parse(page.getElementById("cfg-copilot")!.textContent!);
-    expect(copilot.mcpServers.coloradostartups).toEqual({ type: "http", url: MCP_URL, tools: ["*"] });
+    const ghCopilot = JSON.parse(page.getElementById("cfg-github-copilot")!.textContent!);
+    expect(ghCopilot.servers.coloradostartups).toEqual({ type: "http", url: MCP_URL });
 
-    const gemini = JSON.parse(page.getElementById("cfg-gemini")!.textContent!);
-    expect(gemini.mcpServers.coloradostartups).toEqual({ httpUrl: MCP_URL });
     expect(card("opencode").textContent).toContain("open-weight models");
   });
 
   it("gives claude.ai steps with no sign in, the skill and the Claude Code plugin", () => {
     expect(card("claude").textContent).toContain("No sign in");
-    expect(card("claude").querySelectorAll("ol li").length).toBeGreaterThan(0);
     expect(card("claude").querySelector('a[href="/downloads/colorado-startups-skill.zip"]')).not.toBeNull();
-    expect(page.getElementById("plugin-claude-code")?.textContent).toBe(
+    expect(page.getElementById("plugin-claude")?.textContent).toBe(
       "claude plugin marketplace add Colorado-Startups/website\n" +
         "claude plugin install colorado-startups@colorado-startups",
     );
   });
 
-  it("gives Zed, Goose, BoodleBox, Copilot, ChatGPT and Grok Build their guided steps", () => {
-    for (const id of ["zed", "goose", "boodlebox", "copilot", "chatgpt", "grok-build"]) {
+  it("gives guided clients their 3 setup steps", () => {
+    for (const id of [
+      "goose",
+      "jan",
+      "anythingllm",
+      "zed",
+      "lmstudio",
+      "boodlebox",
+      "m365-copilot",
+      "github-copilot",
+      "cursor",
+      "windsurf",
+    ]) {
       expect(card(id).dataset.effort).toBe("guided");
       expect(card(id).querySelectorAll("ol li")).toHaveLength(3);
     }
@@ -205,7 +229,7 @@ describe("/connect/", () => {
     expect(card("boodlebox").textContent).toContain("Colorado Springs, Colorado");
     expect(card("boodlebox").textContent).toContain("Connectors");
     expect(card("goose").textContent).toContain("Streamable HTTP");
-    expect(card("copilot").textContent).toContain("mcpServers");
+    expect(card("github-copilot").textContent).toContain(".vscode/mcp.json");
   });
 
   it("has one neutral block for any other MCP app, with the URL and a copy button", () => {

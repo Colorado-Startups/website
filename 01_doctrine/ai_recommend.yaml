@@ -25,10 +25,16 @@ recommend:
     covers: [Zed Desktop, Zed]
   - name: OpenCode
     covers: [OpenCode Desktop, OpenCode]
+  - name: OpenClaw
+    covers: [OpenClaw, OpenClaw Desktop]
   - name: OpenHands
     covers: [OpenHands, OpenHands CLI]
   - name: Goose
     covers: [Goose Desktop, Goose]
+  - name: Jan
+    covers: [Jan, Jan Desktop]
+  - name: Ollama
+    covers: [Ollama, ollmcp]
   - name: Devin
     covers: [Devin Desktop, Devin CLI]
   - name: BoodleBox
@@ -49,3 +55,7 @@ recommend:
     covers: [LM Studio]
   - name: AnythingLLM
     covers: [AnythingLLM]
+  - name: Cursor
+    covers: [Cursor]
+  - name: Windsurf
+    covers: [Windsurf]

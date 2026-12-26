@@ -15,6 +15,7 @@ import * as angelNominate from "./angel-nominate"; // rolling angel investor per
 import * as angelRatings from "./angel-ratings"; // live D1 angel investor karma ratings
 import * as apply from "./apply"; // L19 Seat applications
 import * as ask from "./ask"; // L4 Resourcus
+import * as authAiApps from "./auth/ai-apps"; // Opt-in MCP pairing & connected AI apps (WEB-2A)
 import * as authLogin from "./auth/login"; // unified community password & magic login
 import * as authLogout from "./auth/logout"; // unified community logout
 import * as authMe from "./auth/me"; // unified community current session
@@ -117,6 +118,13 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/auth/recovery-codes/generate": { methods: ["POST"], handle: authRecoveryCodes.handleGenerate },
   "/api/auth/recovery-codes/verify": { methods: ["POST"], handle: authRecoveryCodes.handleVerify },
   "/api/auth/recovery-codes/regenerate": { methods: ["POST"], handle: authRecoveryCodes.handleRegenerate },
+  "/api/auth/ai-apps/catalog": { methods: ["GET"], handle: authAiApps.handleCatalog },
+  "/api/auth/ai-apps/grants": { methods: ["GET"], handle: authAiApps.handleListGrants },
+  "/api/auth/ai-apps/pairing/create": { methods: ["POST"], handle: authAiApps.handleCreatePairing },
+  "/api/auth/ai-apps/pairing/redeem": { methods: ["POST"], handle: authAiApps.handleRedeemPairing },
+  "/api/auth/ai-apps/token/refresh": { methods: ["POST"], handle: authAiApps.handleRefreshToken },
+  "/api/auth/ai-apps/grants/revoke": { methods: ["POST"], handle: authAiApps.handleRevokeGrant },
+  "/api/auth/ai-apps/token/revoke": { methods: ["POST"], handle: authAiApps.handleRevokeToken },
   "/api/community/join": { methods: ["POST"], handle: communityJoin.handle },
   "/api/account/profile": { methods: ["GET", "PATCH"], handle: accountProfile.handle },
   "/api/account/settings": { methods: ["GET", "PATCH"], handle: accountSettings.handle },

@@ -2,6 +2,7 @@
 // authenticated member's data. Strictly omits password_hash, rater_hash,
 // member_id, and all session or auth token hashes.
 
+import { listMemberAiGrants } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { FAN_RATING_TARGET_TYPES, type FanRatingTargetType } from "@cs/shared";
 
 import {
@@ -39,7 +40,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       ? await sha256Hex(`${env.ANON_ID_SALT}:${normalizeEmail(member.email)}`)
       : null;
 
-  const [prefs, sources, quests, sessions, tokens, oauthIdentities, passkeys, totpRow, recoveryCount, suppressed, certifications, claims, claimEdits, fanRatingsRaw] = await Promise.all([
+  const [prefs, sources, quests, sessions, tokens, oauthIdentities, passkeys, totpRow, recoveryCount, aiAppConnections, suppressed, certifications, claims, claimEdits, fanRatingsRaw] = await Promise.all([
     env.DB.prepare(
       "SELECT newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at FROM member_preferences WHERE member_id = ?",
     )
@@ -98,6 +99,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     )
       .bind(member.id)
       .first<{ cnt: number }>(),
+    listMemberAiGrants(env.DB, member.id, { includeRevoked: true }),
     isEmailSuppressed(env.DB, member.email),
     env.DB.prepare(
       "SELECT cert_version, score, passed, attested_at, created_at FROM member_certifications WHERE member_id = ? ORDER BY created_at DESC",
@@ -191,6 +193,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         }
       : null,
     recovery_codes_remaining: recoveryCount?.cnt ?? 0,
+    ai_app_connections: aiAppConnections,
     email_suppressed: suppressed,
   };
 

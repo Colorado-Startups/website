@@ -44,7 +44,26 @@ const Client = z
     effort: z.enum(["one-command", "guided"]),
     command: z.string().includes("{url}").optional(),
     config: z
-      .enum(["hermes", "zed", "opencode", "openhands", "devin", "antigravity", "claude-code", "copilot", "gemini"])
+      .enum([
+        "hermes",
+        "goose",
+        "openclaw",
+        "openhands",
+        "opencode",
+        "jan",
+        "anythingllm",
+        "ollama",
+        "zed",
+        "lmstudio",
+        "claude",
+        "antigravity",
+        "openai",
+        "grok",
+        "devin",
+        "github-copilot",
+        "cursor",
+        "windsurf",
+      ])
       .optional(),
     steps: z.array(z.string().min(1)).min(1).optional(),
     note: z.string().min(1).optional(),
@@ -79,18 +98,37 @@ function formatConfig(id: ConfigId): string {
   if (id === "hermes") {
     return [`mcp_servers:`, `  ${SERVER_ID}:`, `    url: ${mcpUrl}`].join("\n");
   }
-  const configs: Record<Exclude<ConfigId, "hermes">, unknown> = {
-    zed: { context_servers: { [SERVER_ID]: { url: mcpUrl } } },
+  if (id === "goose") {
+    return [
+      `extensions:`,
+      `  ${SERVER_ID}:`,
+      `    name: ${SERVER_ID}`,
+      `    type: streamable_http`,
+      `    uri: ${mcpUrl}`,
+      `    enabled: true`,
+    ].join("\n");
+  }
+  if (id === "openai" || id === "grok") {
+    return [`[mcp_servers.${SERVER_ID}]`, `url = "${mcpUrl}"`].join("\n");
+  }
+  const configs: Record<Exclude<ConfigId, "hermes" | "goose" | "openai" | "grok">, unknown> = {
+    openclaw: { mcp: { servers: { [SERVER_ID]: { url: mcpUrl, transport: "streamable-http" } } } },
+    openhands: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
     opencode: {
       $schema: "https://opencode.ai/config.json",
       mcp: { servers: { [SERVER_ID]: { type: "remote", url: mcpUrl, oauth: false } } },
     },
-    openhands: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
-    devin: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
+    jan: { mcpServers: { [SERVER_ID]: { url: mcpUrl } } },
+    anythingllm: { mcpServers: { [SERVER_ID]: { type: "streamable", url: mcpUrl } } },
+    ollama: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
+    zed: { context_servers: { [SERVER_ID]: { url: mcpUrl } } },
+    lmstudio: { mcpServers: { [SERVER_ID]: { url: mcpUrl } } },
+    claude: { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl } } },
     antigravity: { mcpServers: { [SERVER_ID]: { serverUrl: mcpUrl } } },
-    "claude-code": { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl } } },
-    copilot: { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl, tools: ["*"] } } },
-    gemini: { mcpServers: { [SERVER_ID]: { httpUrl: mcpUrl } } },
+    devin: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
+    "github-copilot": { servers: { [SERVER_ID]: { type: "http", url: mcpUrl } } },
+    cursor: { mcpServers: { [SERVER_ID]: { url: mcpUrl } } },
+    windsurf: { mcpServers: { [SERVER_ID]: { serverUrl: mcpUrl } } },
   };
   return JSON.stringify(configs[id], null, 2);
 }
@@ -184,7 +222,7 @@ const HERO_PLATFORMS = [
           questTitle="Connect your AI"
           questBadge="MCP Quest"
           questTask="Link Hermes, Zed, OpenCode, OpenHands, or any MCP-compatible AI app to Colorado Startups open data."
-          questWhy="Search 761 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
+          questWhy="Search 758 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
           questReward="Live CO Data + Connect MCP Quest"
           ctaHref="#keeper-armory"
           ctaLabel="Start setup"

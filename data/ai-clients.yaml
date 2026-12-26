@@ -1,15 +1,15 @@
 # The named ways to connect to the keyless MCP server at /mcp, in page order.
-# site/src/pages/connect.astro renders one card per record. Only the AIs that
-# 01_doctrine/ai_recommend.yaml allows are named here (Paul, 2026-12-09);
-# every other app gets the page's neutral "Any other app that speaks MCP" block.
+# site/src/pages/connect.astro renders one card per record. Aligns 1:1 with the
+# canonical 20-client registry in ai-application-connectors/registry/ai-clients.json
+# and @colorado-startups/post-quantum-encrypted-logins/ai-connectors.
 # Open-source and open-weight AI apps come first (Paul, 2026-12-23).
 #
 # group:  open (open-source and open-weight) or desktop (other desktop and cloud apps).
 # effort: one-command (paste one line in a terminal) or guided (a few steps
 #         in the app's own settings).
 # install:
-#   command: {url} is replaced with the /mcp URL.
-#   config:  YAML or JSON the page fills with the /mcp URL.
+#   command: {url} is replaced with the /mcp URL (as the final token).
+#   config:  YAML, TOML, or JSON the page fills with the /mcp URL.
 #   steps:   the app's own menu names, in order.
 #   note:    one plain line under the card.
 #   plugin:  commands that install this repo's Claude Code plugin instead
@@ -19,46 +19,13 @@
 
 - id: hermes
   group: open
-  name: Hermes
+  name: Hermes Desktop
   effort: one-command
   command: hermes mcp add coloradostartups --url {url}
   config: hermes
-  note: Open-source self-improving agent by Nous Research. Works with open-weight models and stores servers under mcp_servers in ~/.hermes/config.yaml.
-  docs: https://github.com/NousResearch/hermes-agent
-  read: 2026-12-23
-
-- id: zed
-  group: open
-  name: Zed
-  effort: guided
-  steps:
-    - Settings › AI › MCP Servers
-    - Click Add Server › Add Remote Server
-    - Name it and paste the URL, then save
-  config: zed
-  note: Open-source editor built in Boulder, Colorado. Stores remote servers under context_servers in settings.json.
-  docs: https://zed.dev/docs/ai/mcp
-  read: 2026-12-23
-
-- id: opencode
-  group: open
-  name: OpenCode
-  effort: one-command
-  command: opencode mcp add coloradostartups --url {url}
-  config: opencode
-  note: OpenCode runs open-weight models, so the server works with them too.
-  docs: https://opencode.ai/docs/mcp-servers
-  read: 2026-11-16
-
-- id: openhands
-  group: open
-  name: OpenHands
-  effort: one-command
-  command: openhands mcp add coloradostartups --transport http {url}
-  config: openhands
-  note: Open-source software engineering agent. Stores remote servers in ~/.openhands/mcp.json.
-  docs: https://docs.openhands.dev
-  read: 2026-12-23
+  note: Open-source self-improving agent by Nous Research (MIT). Works with open-weight models and stores servers under mcp_servers in ~/.hermes/config.yaml.
+  docs: https://hermes-agent.org/docs
+  read: 2026-12-25
 
 - id: goose
   group: open
@@ -68,110 +35,216 @@
     - Open the sidebar and select Extensions
     - Click Add custom extension and choose Streamable HTTP
     - Name it, paste the URL with no auth headers, then click Add
-  note: Open-source agent that runs open-weight models. Or run goose configure in a terminal and pick Remote Extension (Streamable HTTP).
+  config: goose
+  note: Open-source agent by Block / AAIF (Apache-2.0) that runs open-weight models. Stores extensions in ~/.config/goose/config.yaml.
   docs: https://block.github.io/goose/docs/getting-started/using-extensions
-  read: 2026-12-09
+  read: 2026-12-25
 
-- id: devin
-  group: desktop
-  name: Devin
+- id: openclaw
+  group: open
+  name: OpenClaw Desktop
   effort: one-command
-  command: devin mcp add -s user coloradostartups {url}
-  config: devin
-  note: Works in Devin Desktop and Devin CLI.
-  docs: https://docs.devin.ai
-  read: 2026-12-09
+  command: openclaw mcp add coloradostartups --transport streamable-http --url {url}
+  config: openclaw
+  note: Open-source desktop agent (MIT) for open-weight and local models. Stores remote servers under mcp.servers in ~/.openclaw/openclaw.json.
+  docs: https://openclaw.ai/docs/mcp
+  read: 2026-12-25
+
+- id: openhands
+  group: open
+  name: OpenHands Desktop (Agent Canvas)
+  effort: one-command
+  command: openhands mcp add coloradostartups --transport http {url}
+  config: openhands
+  note: Open-source software engineering agent (MIT). Stores remote servers in ~/.openhands/mcp.json or Settings > MCP Servers.
+  docs: https://docs.openhands.dev
+  read: 2026-12-25
+
+- id: opencode
+  group: open
+  name: OpenCode
+  effort: one-command
+  command: opencode mcp add coloradostartups --url {url}
+  config: opencode
+  note: Open-source coding agent (MIT) that runs open-weight models. Stores remote servers in ~/.config/opencode/opencode.json.
+  docs: https://opencode.ai/docs/mcp-servers
+  read: 2026-12-25
+
+- id: jan
+  group: open
+  name: Jan Desktop
+  effort: guided
+  steps:
+    - Open Settings > MCP Servers in Jan Desktop
+    - Add a server named coloradostartups with the Remote MCP URL
+    - Save and enable it for offline-first local models
+  config: jan
+  note: Open-source local-first desktop app by Menlo Research (Apache-2.0). Stores servers in ~/jan/settings/mcp_config.json.
+  docs: https://jan.ai/docs
+  read: 2026-12-25
+
+- id: anythingllm
+  group: open
+  name: AnythingLLM
+  effort: guided
+  steps:
+    - Open Agent Skills > MCP Servers in AnythingLLM Desktop
+    - Add mcpServers.coloradostartups with type set to streamable
+    - Paste the Remote MCP URL and save
+  config: anythingllm
+  note: Open-source AI workspace by Mintplex Labs (MIT). Stores servers in anythingllm_mcp_servers.json.
+  docs: https://docs.anythingllm.com/mcp-compatibility/overview
+  read: 2026-12-25
+
+- id: ollama
+  group: open
+  name: Ollama
+  effort: one-command
+  command: ollmcp mcp add --transport http coloradostartups {url}
+  config: ollama
+  note: Open-source local model engine (MIT). Run models on localhost:11434 and pair via ollmcp, OpenCode, Goose, or LM Studio.
+  docs: https://ollama.com
+  read: 2026-12-25
+
+- id: zed
+  group: open
+  name: Zed
+  effort: guided
+  steps:
+    - Settings > AI > MCP Servers
+    - Click Add Server > Add Remote Server
+    - Name it and paste the URL, then save
+  config: zed
+  note: Open-source editor built in Boulder, Colorado. Stores remote servers under context_servers in ~/.config/zed/settings.json.
+  docs: https://zed.dev/docs/ai/mcp
+  read: 2026-12-25
+
+- id: lmstudio
+  group: open
+  name: LM Studio
+  effort: guided
+  steps:
+    - Open ~/.lmstudio/mcp.json in LM Studio
+    - Add a named entry under mcpServers with url set to the Remote MCP URL
+    - Save and enable the server for native Streamable HTTP
+  config: lmstudio
+  note: Local desktop runner for open-weight models. Stores remote servers in ~/.lmstudio/mcp.json.
+  docs: https://lmstudio.ai/docs/app/plugins/mcp
+  read: 2026-12-25
 
 - id: boodlebox
   group: desktop
   name: BoodleBox
   effort: guided
   steps:
-    - Open Banks › Connectors (requires Boodle Power)
+    - Open Banks > Connectors (requires Boodle Power)
     - Click Add connection, name it Colorado Startups, and paste the Server URL
     - "Authentication: None, then click Add connection"
   note: Multi-model AI workspace headquartered in Colorado Springs, Colorado. Read-only MCP tools run automatically in chat.
   docs: https://boodlebox.ai/kb/how-to-connect-an-mcp-server
   read: 2026-12-23
 
-- id: antigravity
-  group: desktop
-  name: Antigravity
-  effort: one-command
-  command: agy mcp add --type http coloradostartups {url}
-  config: antigravity
-  note: Antigravity reads ~/.gemini/config/mcp_config.json.
-  docs: https://antigravity.google/docs
-  read: 2026-12-23
-
 - id: claude
   group: desktop
-  name: Claude on the web and desktop
-  effort: guided
-  steps:
-    - Customize › Connectors › + Add › Add custom connector
-    - Name it, paste the URL, then Continue
-    - "Authentication: No sign in, then Add"
-  note: Custom connectors are set up in your Claude account and work in Claude Desktop too.
-  skill: /downloads/colorado-startups-skill.zip
-  docs: https://support.claude.com
-  read: 2026-11-15
-
-- id: claude-code
-  group: desktop
-  name: Claude Code
+  name: Claude Desktop / Cowork / Code
   effort: one-command
   command: claude mcp add --transport http coloradostartups {url}
-  config: claude-code
+  config: claude
   plugin:
     - claude plugin marketplace add Colorado-Startups/website
     - claude plugin install colorado-startups@colorado-startups
-  docs: https://code.claude.com/docs
-  read: 2026-11-15
+  skill: /downloads/colorado-startups-skill.zip
+  note: For Claude on the web and desktop, open Customize > Connectors > + Add > Add custom connector, paste the URL, and choose No sign in.
+  docs: https://support.claude.com
+  read: 2026-12-25
 
-- id: chatgpt
+- id: antigravity
   group: desktop
-  name: ChatGPT & Codex
-  effort: guided
-  steps:
-    - Open ChatGPT Plugins, choose Add custom MCP server, and paste the URL
-    - For Codex CLI, run codex mcp add with the Remote MCP URL above
-    - Or add a named mcp_servers url entry in ~/.codex/config.toml
-  note: ChatGPT Plugins and Codex CLI both support Streamable HTTP with no key.
-  docs: https://developers.openai.com/codex/mcp/
-  read: 2026-12-12
-
-- id: gemini
-  group: desktop
-  name: Gemini CLI & App
+  name: Antigravity / Gemini
   effort: one-command
-  command: gemini mcp add -t http coloradostartups {url}
-  config: gemini
-  note: Gemini CLI uses httpUrl in ~/.gemini/settings.json. In the Gemini app, add a custom app with this URL.
-  docs: https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md
-  read: 2026-12-09
+  command: agy mcp add --type http coloradostartups {url}
+  config: antigravity
+  note: Antigravity reads ~/.gemini/config/mcp_config.json. For Gemini CLI, run gemini mcp add -t http <name> <url> (use a distinct name for each Keeper); in the Gemini app, add a custom app with this URL.
+  docs: https://antigravity.google/docs
+  read: 2026-12-25
 
-- id: copilot
+- id: openai
   group: desktop
-  name: Copilot
+  name: OpenAI ChatGPT / Codex CLI
+  effort: one-command
+  command: codex mcp add coloradostartups --url {url}
+  config: openai
+  note: In ChatGPT Settings > Connectors, add a custom MCP server with the URL above. Codex CLI stores mcp_servers entries in ~/.codex/config.toml.
+  docs: https://developers.openai.com/codex/mcp
+  read: 2026-12-25
+
+- id: m365-copilot
+  group: desktop
+  name: Microsoft 365 Copilot
   effort: guided
   steps:
-    - Open Chat › Customizations › MCP Servers
+    - Open Teams Developer Portal and register a remote MCP connector
+    - Paste the Remote MCP URL and keep read-only access enabled
+    - Upload or enable the Microsoft 365 Copilot agent package
+  note: Enterprise assistant integration for Microsoft 365 and Teams.
+  docs: https://learn.microsoft.com/microsoft-365-copilot/extensibility/
+  read: 2026-12-25
+
+- id: grok
+  group: desktop
+  name: xAI Grok Build
+  effort: one-command
+  command: grok mcp add --transport http coloradostartups {url}
+  config: grok
+  note: For the Grok Build Terminal UI, stores remote servers under mcp_servers in ~/.grok/config.toml. For the Agents Window, add mcpServers with url in mcp.json.
+  docs: https://docs.x.ai
+  read: 2026-12-25
+
+- id: devin
+  group: desktop
+  name: Devin Desktop
+  effort: one-command
+  command: devin mcp add -s user coloradostartups {url}
+  config: devin
+  note: Works in Devin Desktop and Devin CLI. Stores user-scope config in ~/.config/devin/mcp_config.json.
+  docs: https://docs.devin.ai
+  read: 2026-12-25
+
+- id: github-copilot
+  group: desktop
+  name: GitHub Copilot
+  effort: guided
+  steps:
+    - Open Chat > Customizations > MCP Servers in VS Code
     - Click Add Server and choose HTTP (Streamable HTTP)
-    - Paste the URL and save to Global or workspace config
-  config: copilot
-  note: Native Copilot config uses mcpServers in ~/.copilot/mcp-config.json or workspace .mcp.json.
-  docs: https://code.visualstudio.com/docs/agents/reference/mcp-configuration
-  read: 2026-12-09
+    - Paste the URL and save to .vscode/mcp.json or Global config
+  config: github-copilot
+  note: VS Code and GitHub Copilot store HTTP servers under servers in .vscode/mcp.json.
+  docs: https://code.visualstudio.com/docs/copilot/chat/mcp-servers
+  read: 2026-12-25
 
-- id: grok-build
+- id: cursor
   group: desktop
-  name: Grok Build
+  name: Cursor
   effort: guided
   steps:
-    - Open Customize then MCPs in Grok Build, or edit ~/.cursor/mcp.json
-    - Add a named entry under mcpServers with url set to the URL
-    - Save ~/.cursor/mcp.json and restart Grok Build
-  note: Listed servers install in Customize and MCPs; custom remote URLs use mcpServers in mcp.json.
-  docs: https://docs.grok.com/build/agents-window/help/customization/mcp
-  read: 2026-12-12
+    - Open Cursor Settings > MCP
+    - Edit ~/.cursor/mcp.json and add a named entry under mcpServers
+    - Paste the Remote MCP URL and save
+  config: cursor
+  note: AI code editor storing remote MCP servers in ~/.cursor/mcp.json.
+  docs: https://docs.cursor.com/context/model-context-protocol
+  read: 2026-12-25
+
+- id: windsurf
+  group: desktop
+  name: Windsurf
+  effort: guided
+  steps:
+    - Open ~/.codeium/windsurf/mcp_config.json in Windsurf
+    - Add a named entry under mcpServers with serverUrl set to the URL
+    - Save and reload Windsurf MCP tools
+  config: windsurf
+  note: AI IDE storing remote MCP servers in ~/.codeium/windsurf/mcp_config.json.
+  docs: https://docs.windsurf.com/windsurf/mcp
+  read: 2026-12-25

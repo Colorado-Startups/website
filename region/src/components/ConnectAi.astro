@@ -77,11 +77,11 @@ const facts = [
                 ))}
               </ol>
             )}
-            {(c.configJson || c.configYaml) && (
+            {(c.configJson || c.configYaml || c.configToml) && (
               <details>
                 <summary>Or edit the config file</summary>
                 <div class="code-stack">
-                  <pre class="connect-code"><code id={`cfg-${c.id}`}>{c.configYaml ?? c.configJson}</code></pre>
+                  <pre class="connect-code"><code id={`cfg-${c.id}`}>{c.configYaml ?? c.configToml ?? c.configJson}</code></pre>
                   <button type="button" class="copy-btn" data-copy={`cfg-${c.id}`}>Copy config</button>
                 </div>
               </details>

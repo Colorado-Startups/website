@@ -1,0 +1,508 @@
+import { AI_CLIENT_IDS } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
+import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { SESSION_COOKIE_NAME } from "../../../worker/lib/auth";
+import { handle as handleDeleteAccount } from "../../../worker/routes/account/delete";
+import { handle as handleExport } from "../../../worker/routes/account/export";
+import {
+  AI_GRANT_RETENTION_DAYS,
+  handleCatalog,
+  handleCreatePairing,
+  handleListGrants,
+  handleRedeemPairing,
+  handleRefreshToken,
+  handleRevokeGrant,
+  handleRevokeToken,
+  purgeExpiredAiPairingData,
+} from "../../../worker/routes/auth/ai-apps";
+import { handle as handleSignup } from "../../../worker/routes/auth/signup";
+import { resendHandlers } from "../l6/resend-handlers";
+import { burstOver } from "../rate-limit";
+import { server } from "../server";
+
+const ORIGIN = "https://coloradostartups.org";
+const AUTH_LIMIT = 10;
+
+let ipSeq = 1;
+const nextIp = () => `203.0.113.${(ipSeq++ % 240) + 1}`;
+
+function makeReq(
+  path: string,
+  method: string,
+  opts: {
+    body?: unknown;
+    form?: Record<string, string>;
+    origin?: string | null;
+    secFetchSite?: string | null;
+    cookie?: string;
+    ip?: string;
+  } = {},
+): Request {
+  const headers = new Headers();
+  headers.set("CF-Connecting-IP", opts.ip ?? nextIp());
+  if (opts.origin !== null) headers.set("Origin", opts.origin ?? ORIGIN);
+  if (opts.secFetchSite !== undefined && opts.secFetchSite !== null) {
+    headers.set("Sec-Fetch-Site", opts.secFetchSite);
+  }
+  if (opts.cookie) headers.set("Cookie", opts.cookie);
+  let body: string | undefined;
+  if (opts.form) {
+    headers.set("Content-Type", "application/x-www-form-urlencoded");
+    body = new URLSearchParams(opts.form).toString();
+  } else if (opts.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(opts.body);
+  }
+  return new Request(`${ORIGIN}${path}`, { method, headers, body });
+}
+
+function getSetCookies(res: Response): string[] {
+  const h = res.headers as Headers & { getSetCookie?: () => string[] };
+  if (typeof h.getSetCookie === "function") return h.getSetCookie();
+  const single = res.headers.get("Set-Cookie");
+  return single ? [single] : [];
+}
+
+function extractCookiePair(res: Response, name: string): string | null {
+  for (const c of getSetCookies(res)) {
+    const first = c.split(";")[0]?.trim() ?? "";
+    if (first.startsWith(`${name}=`)) return first;
+  }
+  return null;
+}
+
+async function runWithCtx(fn: (ctx: ExecutionContext) => Promise<Response>): Promise<Response> {
+  const ctx = createExecutionContext();
+  const res = await fn(ctx);
+  await waitOnExecutionContext(ctx);
+  return res;
+}
+
+async function signupMember(
+  email: string,
+  opts: { verified?: boolean; password?: string } = {},
+): Promise<{ id: string; cookie: string; password: string }> {
+  const password = opts.password ?? "correct-horse-battery-staple";
+  const resend = resendHandlers();
+  server.use(...resend.handlers);
+  const res = await runWithCtx((ctx) =>
+    handleSignup(
+      makeReq("/api/auth/signup", "POST", {
+        body: {
+          email,
+          password,
+          display_name: "AI Builder",
+          consent_terms: true,
+          consent_privacy: true,
+        },
+      }),
+      env,
+      ctx,
+    ),
+  );
+  expect(res.status).toBe(201);
+  const cookie = extractCookiePair(res, SESSION_COOKIE_NAME);
+  expect(cookie).toBeTruthy();
+
+  const row = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+    .bind(email)
+    .first<{ id: string }>();
+  expect(row?.id).toBeTruthy();
+
+  if (opts.verified !== false) {
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE id = ?")
+      .bind(new Date().toISOString(), row!.id)
+      .run();
+  }
+  return { id: row!.id, cookie: cookie!, password };
+}
+
+beforeEach(async () => {
+  for (const table of [
+    "ai_client_grants",
+    "ai_pairing_codes",
+    "ai_oauth_auth_codes",
+    "ai_oauth_clients",
+    "member_sessions",
+    "member_auth_tokens",
+    "member_sources",
+    "member_preferences",
+    "member_quests",
+    "community_members",
+  ]) {
+    await env.DB.prepare(`DELETE FROM ${table}`).run();
+  }
+});
+
+describe("ai-apps pairing Worker API (WEB-2A)", () => {
+  it("serves all 20 canonical AI apps in open-source-first order", async () => {
+    const res = await handleCatalog();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toContain("public");
+    const data = (await res.json()) as { apps: Array<{ id: string; oss: boolean }> };
+    expect(data.apps).toHaveLength(20);
+    expect(data.apps.map((a) => a.id)).toEqual([...AI_CLIENT_IDS]);
+    expect(data.apps.slice(0, 9).every((a) => a.oss)).toBe(true);
+  });
+
+  it("enforces authentication, email verification, CSRF, and rate limiting", async () => {
+    // Unauthenticated requests return 401.
+    expect((await handleListGrants(makeReq("/api/auth/ai-apps/grants", "GET"), env)).status).toBe(401);
+    expect(
+      (
+        await handleCreatePairing(
+          makeReq("/api/auth/ai-apps/pairing/create", "POST", { body: { ai_client_id: "hermes" } }),
+          env,
+        )
+      ).status,
+    ).toBe(401);
+    expect(
+      (
+        await handleRevokeGrant(
+          makeReq("/api/auth/ai-apps/grants/revoke", "POST", { body: { revoke_all: true } }),
+          env,
+        )
+      ).status,
+    ).toBe(401);
+
+    // Cross-origin CSRF rejected with 403.
+    const verified = await signupMember("csrf@example.org", { verified: true });
+    expect(
+      (
+        await handleCreatePairing(
+          makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+            cookie: verified.cookie,
+            origin: "https://evil.example",
+            body: { ai_client_id: "hermes" },
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await handleRevokeGrant(
+          makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+            cookie: verified.cookie,
+            origin: "https://evil.example",
+            body: { revoke_all: true },
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+
+    // Unverified email blocked from creating pairing codes.
+    const unverified = await signupMember("unverified@example.org", { verified: false });
+    const unvRes = await handleCreatePairing(
+      makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+        cookie: unverified.cookie,
+        body: { ai_client_id: "hermes" },
+      }),
+      env,
+    );
+    expect(unvRes.status).toBe(403);
+    expect(await unvRes.json()).toEqual({ error: "email_unverified" });
+
+    // Per-IP rate limiting triggers 429 on burst.
+    const statuses: number[] = [];
+    for (let i = 0; i < burstOver(AUTH_LIMIT); i++) {
+      const r = await handleRedeemPairing(
+        makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+          ip: "203.0.113.250",
+          origin: null,
+          body: { pairing_code: `2345-6789-AA${String(i).padStart(2, "0")}` },
+        }),
+        env,
+      );
+      statuses.push(r.status);
+    }
+    expect(statuses).toContain(429);
+  });
+
+  it("runs the full pairing lifecycle across canonical IDs and legacy aliases, refresh rotation, and revokes", async () => {
+    const member = await signupMember("pair@example.org", { verified: true });
+
+    // 1. Create pairing code for legacy alias "claude-code" -> canonical "claude".
+    const createRes = await handleCreatePairing(
+      makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "claude-code", label: "Work laptop", scopes: ["mcp:read", "mcp:tools"] },
+      }),
+      env,
+    );
+    expect(createRes.status).toBe(201);
+    expect(createRes.headers.get("Cache-Control")).toContain("no-store");
+    const created = (await createRes.json()) as {
+      ok: boolean;
+      pairing_code: string;
+      ai_client_id: string;
+      scopes: string[];
+      expires_at: string;
+    };
+    expect(created.ok).toBe(true);
+    expect(created.ai_client_id).toBe("claude");
+    expect(created.pairing_code).toMatch(/^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+
+    // Pairing code is stored hashed only.
+    const rawStored = await env.DB.prepare("SELECT code_hash FROM ai_pairing_codes")
+      .first<{ code_hash: string }>();
+    expect(rawStored?.code_hash).not.toContain(created.pairing_code);
+
+    // 2. Redeem once via form-urlencoded body (no browser Origin/CSRF needed).
+    const redeemRes = await handleRedeemPairing(
+      makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+        origin: null,
+        form: { pairing_code: created.pairing_code, ai_client_id: "claude" },
+      }),
+      env,
+    );
+    expect(redeemRes.status).toBe(200);
+    expect(redeemRes.headers.get("Cache-Control")).toContain("no-store");
+    const tokens = (await redeemRes.json()) as {
+      access_token: string;
+      refresh_token: string;
+      token_type: string;
+      grant_id: string;
+      ai_client_id: string;
+    };
+    expect(tokens.token_type).toBe("Bearer");
+    expect(tokens.ai_client_id).toBe("claude");
+    expect(tokens.access_token).toMatch(/^pqat_/);
+    expect(tokens.refresh_token).toMatch(/^pqrt_/);
+
+    // 3. Replaying the consumed pairing code fails.
+    const replayRes = await handleRedeemPairing(
+      makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+        origin: null,
+        body: { pairing_code: created.pairing_code },
+      }),
+      env,
+    );
+    expect(replayRes.status).toBe(400);
+    expect(await replayRes.json()).toEqual({ error: "invalid_pairing_code" });
+
+    // 4. List grants exposes safe metadata only (no token hashes).
+    const listRes = await handleListGrants(
+      makeReq("/api/auth/ai-apps/grants", "GET", { cookie: member.cookie }),
+      env,
+    );
+    expect(listRes.status).toBe(200);
+    const listed = (await listRes.json()) as { grants: Array<Record<string, unknown>> };
+    expect(listed.grants).toHaveLength(1);
+    expect(listed.grants[0]?.ai_client_id).toBe("claude");
+    expect(listed.grants[0]?.label).toBe("Work laptop");
+    expect(listed.grants[0]).not.toHaveProperty("access_token_hash");
+    expect(listed.grants[0]).not.toHaveProperty("refresh_token_hash");
+
+    // 5. Refresh rotates tokens and invalidates the previous refresh token.
+    const refreshRes = await handleRefreshToken(
+      makeReq("/api/auth/ai-apps/token/refresh", "POST", {
+        origin: null,
+        body: { refresh_token: tokens.refresh_token },
+      }),
+      env,
+    );
+    expect(refreshRes.status).toBe(200);
+    const rotated = (await refreshRes.json()) as { access_token: string; refresh_token: string };
+    expect(rotated.access_token).not.toBe(tokens.access_token);
+    expect(rotated.refresh_token).not.toBe(tokens.refresh_token);
+
+    const oldRefreshRes = await handleRefreshToken(
+      makeReq("/api/auth/ai-apps/token/refresh", "POST", {
+        origin: null,
+        body: { refresh_token: tokens.refresh_token },
+      }),
+      env,
+    );
+    expect(oldRefreshRes.status).toBe(400);
+
+    // 6. Pair additional apps (hermes, openclaw, jan, grok-build -> grok) and test export/revoke modes.
+    for (const alias of ["hermes", "openclaw", "jan", "grok-build"]) {
+      const c = await handleCreatePairing(
+        makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+          cookie: member.cookie,
+          body: { ai_client_id: alias },
+        }),
+        env,
+      );
+      expect(c.status).toBe(201);
+      const cj = (await c.json()) as { pairing_code: string };
+      const r = await handleRedeemPairing(
+        makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+          origin: null,
+          body: { pairing_code: cj.pairing_code },
+        }),
+        env,
+      );
+      expect(r.status).toBe(200);
+    }
+
+    // Export exposes safe ai_app_connections without token hashes.
+    const expRes = await handleExport(
+      makeReq("/api/account/export", "GET", { cookie: member.cookie }),
+      env,
+    );
+    expect(expRes.status).toBe(200);
+    const expJson = (await expRes.json()) as { ai_app_connections: Array<Record<string, unknown>> };
+    expect(expJson.ai_app_connections).toHaveLength(5);
+    const expText = JSON.stringify(expJson);
+    expect(expText).not.toContain("access_token_hash");
+    expect(expText).not.toContain("refresh_token_hash");
+
+    // Cross-member isolation: another member cannot list or revoke member's grants.
+    const other = await signupMember("other@example.org", { verified: true });
+    const otherList = await handleListGrants(
+      makeReq("/api/auth/ai-apps/grants", "GET", { cookie: other.cookie }),
+      env,
+    );
+    expect(otherList.status).toBe(200);
+    expect(((await otherList.json()) as { grants: unknown[] }).grants).toEqual([]);
+    const otherRevoke = await handleRevokeGrant(
+      makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+        cookie: other.cookie,
+        body: { grant_id: tokens.grant_id },
+      }),
+      env,
+    );
+    expect(otherRevoke.status).toBe(200);
+    expect(await otherRevoke.json()).toEqual({ ok: true, revoked: 0 });
+
+    // Revoke by grant_id.
+    const revId = await handleRevokeGrant(
+      makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+        cookie: member.cookie,
+        body: { grant_id: tokens.grant_id },
+      }),
+      env,
+    );
+    expect(revId.status).toBe(200);
+    expect(await revId.json()).toEqual({ ok: true, revoked: 1 });
+
+    // Revoke by ai_client_id alias (grok-build -> grok).
+    const revClient = await handleRevokeGrant(
+      makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "grok-build" },
+      }),
+      env,
+    );
+    expect(revClient.status).toBe(200);
+    expect(await revClient.json()).toEqual({ ok: true, revoked: 1 });
+
+    // Revoke all remaining.
+    const revAll = await handleRevokeGrant(
+      makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+        cookie: member.cookie,
+        body: { revoke_all: true },
+      }),
+      env,
+    );
+    expect(revAll.status).toBe(200);
+    expect(await revAll.json()).toEqual({ ok: true, revoked: 3 });
+
+    // RFC 7009 token revoke always returns 200.
+    const rfcRev = await handleRevokeToken(
+      makeReq("/api/auth/ai-apps/token/revoke", "POST", {
+        origin: null,
+        body: { token: rotated.access_token },
+      }),
+      env,
+    );
+    expect(rfcRev.status).toBe(200);
+    expect(await rfcRev.json()).toEqual({ ok: true });
+
+    // Account deletion cascades cleanly across ai_client_grants and ai_pairing_codes.
+    const delRes = await handleDeleteAccount(
+      makeReq("/api/account/delete", "POST", {
+        cookie: member.cookie,
+        body: { confirm: "DELETE", password: member.password },
+      }),
+      env,
+    );
+    expect(delRes.status).toBe(200);
+    const remainingGrants = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_client_grants").first<{ n: number }>();
+    const remainingCodes = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_pairing_codes").first<{ n: number }>();
+    expect(remainingGrants?.n).toBe(0);
+    expect(remainingCodes?.n).toBe(0);
+  });
+
+  it("keeps /mcp keyless and anonymous", async () => {
+    const res = await SELF.fetch(`${ORIGIN}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-03-26",
+          capabilities: {},
+          clientInfo: { name: "test-client", version: "1.0.0" },
+        },
+      }),
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it("purgeExpiredAiPairingData deletes expired rows and preserves active ones", async () => {
+    const member = await signupMember("sweep-ai@example.org", { verified: true });
+    const now = new Date();
+    const oldIso = new Date(now.getTime() - (AI_GRANT_RETENTION_DAYS + 5) * 86_400_000).toISOString();
+    const expiredIso = new Date(now.getTime() - 60_000).toISOString();
+    const futureIso = new Date(now.getTime() + 3_600_000).toISOString();
+
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO ai_oauth_clients (client_id, client_name, ai_client_id, redirect_uris, allowed_scopes, created_at, last_used_at)
+         VALUES ('pqai_sweep', 'Sweep Client', 'hermes', '["https://example.org/cb"]', '["mcp:read"]', ?, ?)`,
+      ).bind(oldIso, oldIso),
+      env.DB.prepare(
+        `INSERT INTO ai_oauth_auth_codes (code_hash, member_id, client_id, ai_client_id, redirect_uri, code_challenge, code_challenge_method, scopes, expires_at, created_at)
+         VALUES ('old-ac', ?, 'pqai_sweep', 'hermes', 'https://example.org/cb', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'S256', '["mcp:read"]', ?, ?),
+                ('live-ac', ?, 'pqai_sweep', 'hermes', 'https://example.org/cb', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'S256', '["mcp:read"]', ?, ?)`,
+      ).bind(member.id, expiredIso, oldIso, member.id, futureIso, now.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO ai_pairing_codes (code_hash, member_id, ai_client_id, scopes, expires_at, created_at)
+         VALUES ('old-code', ?, 'hermes', '["mcp:read"]', ?, ?),
+                ('live-code', ?, 'hermes', '["mcp:read"]', ?, ?)`,
+      ).bind(member.id, expiredIso, oldIso, member.id, futureIso, now.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO ai_client_grants
+           (id, member_id, ai_client_id, link_method, scopes, access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at, revoked_at, created_at, updated_at)
+         VALUES
+           ('old-grant', ?, 'hermes', 'pairing_code', '["mcp:read"]', 'at-old', 'rt-old', ?, ?, ?, ?, ?),
+           ('live-grant', ?, 'hermes', 'pairing_code', '["mcp:read"]', 'at-live', 'rt-live', ?, ?, NULL, ?, ?)`,
+      ).bind(
+        member.id,
+        oldIso,
+        oldIso,
+        oldIso,
+        oldIso,
+        oldIso,
+        member.id,
+        futureIso,
+        futureIso,
+        now.toISOString(),
+        now.toISOString(),
+      ),
+    ]);
+
+    const purged = await purgeExpiredAiPairingData(env.DB, now);
+    expect(purged.pairingCodes).toBe(1);
+    expect(purged.authCodes).toBe(1);
+    expect(purged.grants).toBe(1);
+
+    const liveCodes = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_pairing_codes").first<{ n: number }>();
+    const liveAuthCodes = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_oauth_auth_codes").first<{ n: number }>();
+    const liveGrants = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_client_grants").first<{ n: number }>();
+    expect(liveCodes?.n).toBe(1);
+    expect(liveAuthCodes?.n).toBe(1);
+    expect(liveGrants?.n).toBe(1);
+  });
+});
