@@ -8,8 +8,8 @@ import {
   buildKeeperPrompt,
   hasLoggedInCookie,
   initConnectQuest,
+  renderKeeperPrompt,
   replaceKeeperInCommand,
-  replaceKeeperInConfig,
   replaceKeeperInPlugin,
 } from "../../../src/components/connect/connect-page";
 import { KEEPER_BY_ID, KEEPER_IDS } from "../../../src/components/connect/keepers-data";
@@ -26,7 +26,7 @@ describe("connect-page command and config rewriting", () => {
   const perkus = KEEPER_BY_ID.perkus!;
   const root = KEEPER_BY_ID.coloradostartups!;
 
-  it("rewrites CLI commands across Hermes, OpenClaw, OpenHands, OpenCode, Ollama, Devin, Claude, Antigravity, OpenAI, and Grok", () => {
+  it("rewrites CLI commands across all 11 one-command clients including GitHub Copilot", () => {
     expect(replaceKeeperInCommand("hermes mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
       "hermes mcp add perkus --url https://coloradostartups.org/mcp/perkus",
     );
@@ -60,30 +60,24 @@ describe("connect-page command and config rewriting", () => {
     expect(
       replaceKeeperInCommand("grok mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
     ).toBe("grok mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
+    expect(
+      replaceKeeperInCommand("copilot mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
+    ).toBe("copilot mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
     // Switching back to root works too.
     expect(
       replaceKeeperInCommand("openhands mcp add perkus --transport http https://coloradostartups.org/mcp/perkus", root),
     ).toBe("openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp");
   });
 
-  it("rewrites Hermes YAML, Goose YAML, TOML, and JSON configs cleanly", () => {
-    const hermesYaml = "mcp_servers:\n  coloradostartups:\n    url: https://coloradostartups.org/mcp";
-    const switchedYaml = replaceKeeperInConfig(hermesYaml, perkus);
-    expect(switchedYaml).toBe("mcp_servers:\n  perkus:\n    url: https://coloradostartups.org/mcp/perkus");
-    expect(replaceKeeperInConfig(switchedYaml, root)).toBe(hermesYaml);
-
-    const gooseYaml =
-      "extensions:\n  coloradostartups:\n    name: coloradostartups\n    type: streamable_http\n    uri: https://coloradostartups.org/mcp\n    enabled: true";
-    expect(replaceKeeperInConfig(gooseYaml, perkus)).toBe(
-      "extensions:\n  perkus:\n    name: perkus\n    type: streamable_http\n    uri: https://coloradostartups.org/mcp/perkus\n    enabled: true",
+  it("renders AI setup prompt templates with active keeper name, id, and URL", () => {
+    const zedTemplate =
+      'Add the {name} remote MCP server ({url}) under "context_servers" as "{id}": { "url": "{url}" }.';
+    expect(renderKeeperPrompt(zedTemplate, perkus)).toBe(
+      'Add the Perkus remote MCP server (https://coloradostartups.org/mcp/perkus) under "context_servers" as "perkus": { "url": "https://coloradostartups.org/mcp/perkus" }.',
     );
-
-    const toml = '[mcp_servers.coloradostartups]\nurl = "https://coloradostartups.org/mcp"';
-    expect(replaceKeeperInConfig(toml, perkus)).toBe('[mcp_servers.perkus]\nurl = "https://coloradostartups.org/mcp/perkus"');
-
-    const zedJson = JSON.stringify({ context_servers: { coloradostartups: { url: "https://coloradostartups.org/mcp" } } }, null, 2);
-    const switchedJson = JSON.parse(replaceKeeperInConfig(zedJson, perkus));
-    expect(switchedJson.context_servers.perkus).toEqual({ url: "https://coloradostartups.org/mcp/perkus" });
+    expect(renderKeeperPrompt(zedTemplate, root)).toBe(
+      'Add the Colorado Startups remote MCP server (https://coloradostartups.org/mcp) under "context_servers" as "coloradostartups": { "url": "https://coloradostartups.org/mcp" }.',
+    );
   });
 
   it("rewrites Claude Code plugin commands", () => {
@@ -122,7 +116,8 @@ describe("applyKeeperSelection", () => {
       <code id="mcp-url">https://coloradostartups.org/mcp</code>
       <code id="mcp-url-any">https://coloradostartups.org/mcp</code>
       <code id="cmd-openhands">openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp</code>
-      <code id="cfg-hermes">mcp_servers:\n  coloradostartups:\n    url: https://coloradostartups.org/mcp</code>
+      <code id="prompt-zed" data-prompt-template="Add {name} ({id}) at {url}">Add Colorado Startups (coloradostartups) at https://coloradostartups.org/mcp</code>
+      <code id="prompt-goose" data-prompt-template="Goose: {name} ({id}) {url}">Goose: Colorado Startups (coloradostartups) https://coloradostartups.org/mcp</code>
       <p data-skill-row>Skill</p>
       <ol data-asks>
         ${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}
@@ -136,7 +131,12 @@ describe("applyKeeperSelection", () => {
     expect(document.getElementById("cmd-openhands")?.textContent).toBe(
       "openhands mcp add eventus --transport http https://coloradostartups.org/mcp/eventus",
     );
-    expect(document.getElementById("cfg-hermes")?.textContent).toContain("  eventus:");
+    expect(document.getElementById("prompt-zed")?.textContent).toBe(
+      "Add Eventus (eventus) at https://coloradostartups.org/mcp/eventus",
+    );
+    expect(document.getElementById("prompt-goose")?.textContent).toBe(
+      "Goose: Eventus (eventus) https://coloradostartups.org/mcp/eventus",
+    );
     expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Eventus MCP");
     expect(document.querySelector<HTMLElement>("[data-keeper-role]")?.textContent).toBe("Events Keeper");
     expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
@@ -170,7 +170,7 @@ describe("applyKeeperSelection", () => {
       </div>
       <code id="mcp-url">https://coloradostartups.org/mcp</code>
       <code id="cmd-hermes">hermes mcp add coloradostartups --url https://coloradostartups.org/mcp</code>
-      <code id="cfg-hermes">mcp_servers:\n  coloradostartups:\n    url: https://coloradostartups.org/mcp</code>
+      <code id="prompt-zed" data-prompt-template="Add {name} ({id}) at {url}">Add Colorado Startups (coloradostartups) at https://coloradostartups.org/mcp</code>
       <details data-plugin-row><code id="plugin-claude-code">claude plugin install colorado-startups@colorado-startups</code></details>
       <ol data-asks>
         ${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}
@@ -188,7 +188,9 @@ describe("applyKeeperSelection", () => {
     expect(document.getElementById("cmd-hermes")?.textContent).toBe(
       "hermes mcp add leaderbeard --url https://coloradostartups.org/mcp/leaderbeard",
     );
-    expect(document.getElementById("cfg-hermes")?.textContent).toContain("  leaderbeard:");
+    expect(document.getElementById("prompt-zed")?.textContent).toBe(
+      "Add Leaderbeard (leaderbeard) at https://coloradostartups.org/mcp/leaderbeard",
+    );
     expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(true);
     expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
       "claude plugin install calendriel@colorado-startups",

@@ -1,8 +1,8 @@
 // Client-side logic for /connect/:
 // 1. Copy buttons with accessible status announcement and session-local progress hint.
-// 2. Dynamic Keeper Armory switching across URLs, CLI commands (including Hermes and
-//    OpenHands --transport http), YAML/JSON configs, plugin commands, spotlight card,
-//    and the 5 tailored starter prompts.
+// 2. Dynamic Keeper Armory switching across URLs, CLI commands (including Hermes,
+//    OpenHands, and Copilot --transport http), AI setup prompts, plugin commands,
+//    spotlight card, and the 5 tailored starter prompts.
 // 3. Optional Community Account connect_mcp quest status & claim bar. Guests make
 //    zero /api/quests/* requests (checked via cs_logged_in=1 cookie hint).
 import { copyText } from "../kit/copy";
@@ -18,10 +18,6 @@ const ENDPOINT_RE = new RegExp(
   `https://coloradostartups\\.org/mcp(?:/(?:${KEEPER_PATH_ALTERNATION}))?`,
   "g",
 );
-const JSON_KEY_RE = new RegExp(`"(?:${KEEPER_ID_ALTERNATION})":\\s*\\{`, "g");
-const YAML_KEY_RE = new RegExp(`^(\\s*)(?:${KEEPER_ID_ALTERNATION}):\\s*$`, "gm");
-const YAML_NAME_RE = new RegExp(`^(\\s*name:\\s*)(?:${KEEPER_ID_ALTERNATION})\\s*$`, "gm");
-const TOML_KEY_RE = new RegExp(`^\\[mcp_servers\\.(?:${KEEPER_ID_ALTERNATION})\\]$`, "gm");
 const CMD_KEY_RE = new RegExp(
   `\\b(?:${KEEPER_ID_ALTERNATION})\\b(?=\\s+(?:(?:--url|--transport\\s+(?:http|streamable-http)(?:\\s+--url)?)\\s+)?https://coloradostartups\\.org/mcp)`,
   "g",
@@ -40,14 +36,13 @@ export function replaceKeeperInCommand(command: string, keeper: Pick<ConnectKeep
   return command.replace(ENDPOINT_RE, endpoint).replace(CMD_KEY_RE, keeper.id);
 }
 
-export function replaceKeeperInConfig(config: string, keeper: Pick<ConnectKeeper, "id" | "path">): string {
+export function renderKeeperPrompt(
+  template: string,
+  keeper: Pick<ConnectKeeper, "id" | "name" | "path">,
+): string {
   const endpoint = keeperEndpoint(keeper);
-  return config
-    .replace(ENDPOINT_RE, endpoint)
-    .replace(JSON_KEY_RE, `"${keeper.id}": {`)
-    .replace(YAML_KEY_RE, `$1${keeper.id}:`)
-    .replace(YAML_NAME_RE, `$1${keeper.id}`)
-    .replace(TOML_KEY_RE, `[mcp_servers.${keeper.id}]`);
+  const serverLabel = keeper.id === "coloradostartups" ? "Colorado Startups" : keeper.name;
+  return template.replaceAll("{url}", endpoint).replaceAll("{id}", keeper.id).replaceAll("{name}", serverLabel);
 }
 
 export function replaceKeeperInPlugin(pluginText: string, keeperId: string): string {
@@ -95,8 +90,10 @@ export function applyKeeperSelection(
   for (const el of root.querySelectorAll<HTMLElement>('[id^="cmd-"]')) {
     if (el.textContent) el.textContent = replaceKeeperInCommand(el.textContent, picked);
   }
-  for (const el of root.querySelectorAll<HTMLElement>('[id^="cfg-"]')) {
-    if (el.textContent) el.textContent = replaceKeeperInConfig(el.textContent, picked);
+  for (const el of root.querySelectorAll<HTMLElement>('[id^="prompt-"]')) {
+    if (el.dataset.promptTemplate) {
+      el.textContent = renderKeeperPrompt(el.dataset.promptTemplate, picked);
+    }
   }
   const hasPlugin = picked.hasPlugin !== false;
   for (const el of root.querySelectorAll<HTMLElement>('[id^="plugin-"]')) {

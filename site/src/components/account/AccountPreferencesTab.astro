@@ -15,7 +15,8 @@ interface RawAiClient {
   name: string;
   effort: string;
   command?: string;
-  steps?: string[];
+  prompt?: string;
+  prompt_hint?: string;
   note?: string;
   docs?: string;
 }
@@ -25,7 +26,13 @@ const clients = (parse(aiClientsYaml) as RawAiClient[]).map((c) => ({
   group: c.group,
   name: c.name,
   command: c.command ? c.command.replaceAll("{url}", MCP_URL) : undefined,
-  steps: c.steps ?? [],
+  prompt: c.prompt
+    ? c.prompt
+        .replaceAll("{url}", MCP_URL)
+        .replaceAll("{id}", "coloradostartups")
+        .replaceAll("{name}", "Colorado Startups")
+    : undefined,
+  promptHint: c.prompt_hint,
   note: c.note ?? "",
 }));
 
@@ -85,7 +92,7 @@ const clientsJson = JSON.stringify(clients);
     <div class="acct-form" data-mcp-prefs data-mcp-url={MCP_URL} data-mcp-clients={clientsJson}>
       <h3>MCP AI-of-choice</h3>
       <p class="meta">
-        Pick the AI app you use most to copy a ready-to-run setup command for the keyless Colorado Startups MCP server.
+        Pick the AI app you use most to copy a ready-to-run setup command or AI setup prompt for the keyless Colorado Startups MCP server.
         Your choice is remembered in this browser only.
       </p>
       <div class="field">
@@ -108,14 +115,13 @@ const clientsJson = JSON.stringify(clients);
         </div>
 
         <div data-mcp-cmd-wrap hidden>
-          <p class="acct-mcp-label">Setup command</p>
+          <p class="acct-mcp-label" data-mcp-cmd-label>Setup command</p>
           <div class="acct-mcp-cmd-row">
             <code data-mcp-command></code>
             <button type="button" class="btn btn--stone" data-copy-command>Copy command</button>
           </div>
         </div>
 
-        <ol class="acct-mcp-steps" data-mcp-steps hidden></ol>
         <p class="meta" data-mcp-note></p>
       </div>
 

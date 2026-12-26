@@ -3,102 +3,95 @@
 // Ships inside a <template> and is copied onto <body> on first open
 // (connect-mcp-dialog.ts), matching AskDialog.astro.
 // Keeps 5 focused pills on one desktop row (Hermes #1, Boulder's Zed #2,
-// OpenCode, OpenHands, Goose). Everything else lives in /connect/.
+// OpenCode, OpenHands, Goose). Pulls snippets directly from data/ai-clients.yaml
+// so every pill matches /connect/ with zero manual config editing.
 // Uses data-mcp-copy / data-mcp-copy-status so it never collides with /connect/'s
 // data-copy / data-copy-status selectors.
+import { parse } from "yaml";
+
+import aiClientsRaw from "../../../../data/ai-clients.yaml?raw";
 import { trackAttrs } from "../../lib/track-attrs";
 
+const SERVER_ID = "coloradostartups";
+const SERVER_NAME = "Colorado Startups";
 const mcpUrl = new URL("/mcp", Astro.site!).toString();
 const where = "connect-dialog";
+
+interface RawClient {
+  id: string;
+  effort: "one-command" | "one-prompt";
+  command?: string;
+  prompt?: string;
+  prompt_hint?: string;
+}
+
+const rawClients = parse(aiClientsRaw) as RawClient[];
+const rawById = new Map(rawClients.map((c) => [c.id, c]));
+
+const FEATURED = [
+  { id: "hermes", label: "Hermes" },
+  { id: "zed", label: "Zed" },
+  { id: "opencode", label: "OpenCode" },
+  { id: "openhands", label: "OpenHands" },
+  { id: "goose", label: "Goose" },
+] as const;
 
 type ClientItem =
   | {
       id: string;
       name: string;
       icon: string;
-      kind: "snippet";
+      kind: "command";
       code: string;
       target: string;
-      copyLabel: string;
+      copyLabel: "Copy command";
     }
   | {
       id: string;
       name: string;
       icon: string;
-      kind: "steps-and-snippet";
-      steps: readonly string[];
+      kind: "prompt";
+      hint: string;
       code: string;
-      codeLabel: string;
       target: string;
-      copyLabel: string;
+      copyLabel: "Copy prompt";
     };
 
-const clients: readonly ClientItem[] = [
-  {
-    id: "hermes",
-    name: "Hermes",
-    icon: "/art/clients/hermes.svg",
-    kind: "snippet",
-    code: `hermes mcp add coloradostartups --url ${mcpUrl}`,
-    target: "hermes",
-    copyLabel: "Copy command",
-  },
-  {
-    id: "zed",
-    name: "Zed",
-    icon: "/art/clients/zed.svg",
-    kind: "steps-and-snippet",
-    steps: [
-      "Settings › AI › MCP Servers",
-      "Click Add Server › Add Remote Server",
-      "Name it and paste the URL, then save",
-    ],
-    code: JSON.stringify({ context_servers: { coloradostartups: { url: mcpUrl } } }, null, 2),
-    codeLabel: "Zed settings.json config",
-    target: "zed-config",
-    copyLabel: "Copy config",
-  },
-  {
-    id: "opencode",
-    name: "OpenCode",
-    icon: "/art/clients/opencode.svg",
-    kind: "snippet",
-    code: `opencode mcp add coloradostartups --url ${mcpUrl}`,
-    target: "opencode",
-    copyLabel: "Copy command",
-  },
-  {
-    id: "openhands",
-    name: "OpenHands",
-    icon: "/art/clients/openhands.svg",
-    kind: "snippet",
-    code: `openhands mcp add coloradostartups --transport http ${mcpUrl}`,
-    target: "openhands",
-    copyLabel: "Copy command",
-  },
-  {
-    id: "goose",
-    name: "Goose",
-    icon: "/art/clients/goose.svg",
-    kind: "steps-and-snippet",
-    steps: [
-      "Open the sidebar and select Extensions",
-      "Click Add custom extension and choose Streamable HTTP",
-      "Name it, paste the URL with no auth headers, then click Add",
-    ],
-    code: [
-      "extensions:",
-      "  coloradostartups:",
-      "    name: Colorado Startups",
-      "    type: streamable_http",
-      `    uri: ${mcpUrl}`,
-      "    enabled: true",
-    ].join("\n"),
-    codeLabel: "Goose config.yaml config",
-    target: "goose-config",
-    copyLabel: "Copy config",
-  },
-];
+function renderPrompt(template: string): string {
+  return template
+    .replaceAll("{url}", mcpUrl)
+    .replaceAll("{id}", SERVER_ID)
+    .replaceAll("{name}", SERVER_NAME);
+}
+
+const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
+  const entry = rawById.get(id);
+  if (!entry) throw new Error(`ConnectMcpDialog: missing client "${id}" in data/ai-clients.yaml`);
+  if (entry.effort === "one-command" && entry.command) {
+    return {
+      id,
+      name: label,
+      icon: `/art/clients/${id}.svg`,
+      kind: "command" as const,
+      code: entry.command.replaceAll("{url}", mcpUrl),
+      target: id,
+      copyLabel: "Copy command" as const,
+    };
+  }
+  if (entry.effort === "one-prompt" && entry.prompt) {
+    return {
+      id,
+      name: label,
+      icon: `/art/clients/${id}.svg`,
+      kind: "prompt" as const,
+      hint: entry.prompt_hint ?? `Paste into ${label}`,
+      code: renderPrompt(entry.prompt),
+      target: `${id}-prompt`,
+      copyLabel: "Copy prompt" as const,
+    };
+  }
+  throw new Error(`ConnectMcpDialog: client "${id}" missing command or prompt`);
+});
 ---
 
 <template data-connect-mcp-template>
@@ -151,9 +144,9 @@ const clients: readonly ClientItem[] = [
       {
         clients.map((item, i) => (
           <div class="connect-mcp-dialog__panel" data-mcp-panel={item.id} hidden={i !== 0}>
-            {item.kind === "snippet" ? (
+            {item.kind === "command" ? (
               <div class="connect-mcp-dialog__snippet">
-                <pre class="connect-mcp-dialog__code" role="region" tabindex="0" aria-label={`${item.name} setup`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
+                <pre class="connect-mcp-dialog__code" role="region" tabindex="0" aria-label={`${item.name} setup command`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
                 <button
                   type="button"
                   class="btn btn--stone connect-mcp-dialog__copy"
@@ -166,12 +159,8 @@ const clients: readonly ClientItem[] = [
               </div>
             ) : (
               <div class="connect-mcp-dialog__snippet">
-                <ol class="connect-mcp-dialog__steps">
-                  {item.steps.map((step) => (
-                    <li>{step}</li>
-                  ))}
-                </ol>
-                <pre class="connect-mcp-dialog__code" role="region" tabindex="0" aria-label={item.codeLabel}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
+                <p class="connect-mcp-dialog__hint">{item.hint} so {item.name} sets it up for you:</p>
+                <pre class="connect-mcp-dialog__code connect-mcp-dialog__code--prompt" role="region" tabindex="0" aria-label={`${item.name} AI setup prompt`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
                 <button
                   type="button"
                   class="btn btn--stone connect-mcp-dialog__copy"
@@ -190,7 +179,7 @@ const clients: readonly ClientItem[] = [
 
     <p class="visually-hidden" role="status" data-mcp-copy-status></p>
     <p class="connect-mcp-dialog__foot">
-      Need Devin, Antigravity, Claude, ChatGPT, Gemini, Copilot, raw JSON, or individual keeper servers?{" "}
+      Need Devin, Antigravity, Claude, ChatGPT, Copilot, Cursor, Windsurf, or individual keeper servers?{" "}
       <a href="/connect/" {...trackAttrs("connect_click", { where, target: "connect-page" })}>Full setup guide</a>.
     </p>
   </dialog>
@@ -245,6 +234,11 @@ const clients: readonly ClientItem[] = [
     margin: 0;
     font-weight: 700;
   }
+  .connect-mcp-dialog__hint {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
   .connect-mcp-dialog__copy-row {
     display: flex;
     flex-wrap: wrap;
@@ -274,6 +268,15 @@ const clients: readonly ClientItem[] = [
     background: var(--c-surface);
     color: var(--c-text);
     font-size: var(--t-step--1);
+  }
+  .connect-mcp-dialog__code--prompt {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    font-family: var(--font-body);
+    line-height: 1.45;
+  }
+  .connect-mcp-dialog__code--prompt code {
+    font-family: inherit;
   }
   .connect-mcp-dialog__copy {
     flex: none;
@@ -326,17 +329,6 @@ const clients: readonly ClientItem[] = [
   }
   .connect-mcp-dialog__panel[hidden] {
     display: none;
-  }
-  .connect-mcp-dialog__steps {
-    width: 100%;
-    margin: 0;
-    padding: var(--s-3) var(--s-4) var(--s-3) var(--s-6);
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: var(--r-chisel);
-    background: var(--c-surface);
-  }
-  .connect-mcp-dialog__steps li + li {
-    margin-top: var(--s-2);
   }
   .connect-mcp-dialog__foot {
     margin: var(--s-5) 0 0;

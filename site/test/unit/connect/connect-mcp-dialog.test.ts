@@ -33,9 +33,9 @@ const SLOT = `
         <button type="button" command="--copy" commandfor="connect-mcp-code-hermes" data-mcp-copy="connect-mcp-code-hermes">Copy command</button>
       </div>
       <div data-mcp-panel="zed" hidden>
-        <ol><li>Settings › AI › MCP Servers</li></ol>
-        <pre><code id="connect-mcp-code-zed">{"context_servers":{"coloradostartups":{"url":"${MCP_URL}"}}}</code></pre>
-        <button type="button" command="--copy" commandfor="connect-mcp-code-zed" data-mcp-copy="connect-mcp-code-zed">Copy config</button>
+        <p>Paste into Zed Agent Panel so Zed sets it up for you:</p>
+        <pre><code id="connect-mcp-code-zed">Add the Colorado Startups remote MCP server (${MCP_URL}, no auth required) to my Zed settings.json under "context_servers" as "coloradostartups".</code></pre>
+        <button type="button" command="--copy" commandfor="connect-mcp-code-zed" data-mcp-copy="connect-mcp-code-zed">Copy prompt</button>
       </div>
       <p role="status" data-mcp-copy-status></p>
     </dialog>

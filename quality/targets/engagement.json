@@ -119,17 +119,17 @@
     "kind": "quality",
     "group": "AI and MCP",
     "label": "AI clients with an install path",
-    "means": "Share of the AI clients the Connect page lists that come with a command, steps, a plugin or a skill.",
+    "means": "Share of the AI clients the Connect page lists that come with a command, prompt, plugin or skill.",
     "unit": "%",
     "goal": 100,
     "near": 80,
     "direction": "higher",
     "goal_source": "engagement plan goal, approved 2026-11-15 (step A1a), as the AI allow list stands since 2026-11-16: every client data/ai-clients.yaml lists; near band: this repo's choice",
-    "source": "state: the records of data/ai-clients.yaml: the share with a command, steps, config, plugin or skill",
+    "source": "state: the records of data/ai-clients.yaml: the share with a command, prompt, plugin or skill",
     "needs": "none",
     "chart": "table",
     "params": {
-      "measure": { "read": "records", "file": "data/ai-clients.yaml", "has_any": ["command", "steps", "config", "plugin", "skill"], "share": true }
+      "measure": { "read": "records", "file": "data/ai-clients.yaml", "has_any": ["command", "prompt", "plugin", "skill"], "share": true }
     }
   },
   {
