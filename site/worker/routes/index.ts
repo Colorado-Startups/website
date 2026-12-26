@@ -18,8 +18,10 @@ import * as authLogout from "./auth/logout"; // unified community logout
 import * as authMe from "./auth/me"; // unified community current session
 import * as authOauth from "./auth/oauth"; // unified community OAuth 2.0 / OIDC sign-in
 import * as authPasskey from "./auth/passkey"; // WebAuthn L3 post-quantum passkeys (WEB-1A)
+import * as authRecoveryCodes from "./auth/recovery-codes"; // Single-use MFA recovery codes (WEB-1B)
 import * as authReset from "./auth/reset"; // unified community password reset
 import * as authSignup from "./auth/signup"; // unified community signup
+import * as authTotp from "./auth/totp"; // ML-KEM-768 encrypted TOTP MFA (WEB-1B)
 import * as authVerify from "./auth/verify"; // unified community verify & magic claim
 import * as claims from "./claims/index"; // unified profile claims across all 6 directories
 import * as claimsCertification from "./claims/certification"; // Steward Certification 5-question quiz
@@ -102,6 +104,15 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/auth/passkey/list": { methods: ["GET"], handle: authPasskey.handleList },
   "/api/auth/passkey/rename": { methods: ["PATCH"], handle: authPasskey.handleRename },
   "/api/auth/passkey/delete": { methods: ["POST"], handle: authPasskey.handleDelete },
+  "/api/auth/totp/status": { methods: ["GET"], handle: authTotp.handleStatus },
+  "/api/auth/totp/enroll": { methods: ["POST"], handle: authTotp.handleEnroll },
+  "/api/auth/totp/confirm": { methods: ["POST"], handle: authTotp.handleConfirm },
+  "/api/auth/totp/verify": { methods: ["POST"], handle: authTotp.handleVerify },
+  "/api/auth/totp/disable": { methods: ["POST"], handle: authTotp.handleDisable },
+  "/api/auth/recovery-codes/status": { methods: ["GET"], handle: authRecoveryCodes.handleStatus },
+  "/api/auth/recovery-codes/generate": { methods: ["POST"], handle: authRecoveryCodes.handleGenerate },
+  "/api/auth/recovery-codes/verify": { methods: ["POST"], handle: authRecoveryCodes.handleVerify },
+  "/api/auth/recovery-codes/regenerate": { methods: ["POST"], handle: authRecoveryCodes.handleRegenerate },
   "/api/community/join": { methods: ["POST"], handle: communityJoin.handle },
   "/api/account/profile": { methods: ["GET", "PATCH"], handle: accountProfile.handle },
   "/api/account/settings": { methods: ["GET", "PATCH"], handle: accountSettings.handle },

@@ -39,7 +39,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       ? await sha256Hex(`${env.ANON_ID_SALT}:${normalizeEmail(member.email)}`)
       : null;
 
-  const [prefs, sources, quests, sessions, tokens, oauthIdentities, passkeys, suppressed, certifications, claims, claimEdits, fanRatingsRaw] = await Promise.all([
+  const [prefs, sources, quests, sessions, tokens, oauthIdentities, passkeys, totpRow, recoveryCount, suppressed, certifications, claims, claimEdits, fanRatingsRaw] = await Promise.all([
     env.DB.prepare(
       "SELECT newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at FROM member_preferences WHERE member_id = ?",
     )
@@ -79,6 +79,25 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     )
       .bind(member.id)
       .all<PasskeyRow>(),
+    env.DB.prepare(
+      `SELECT algorithm, digits, period, verified_at, created_at, updated_at
+       FROM member_totp_factors
+       WHERE member_id = ?`,
+    )
+      .bind(member.id)
+      .first<{
+        algorithm: string;
+        digits: number;
+        period: number;
+        verified_at: string | null;
+        created_at: string;
+        updated_at: string;
+      }>(),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS cnt FROM member_recovery_codes WHERE member_id = ? AND consumed_at IS NULL",
+    )
+      .bind(member.id)
+      .first<{ cnt: number }>(),
     isEmailSuppressed(env.DB, member.email),
     env.DB.prepare(
       "SELECT cert_version, score, passed, attested_at, created_at FROM member_certifications WHERE member_id = ? ORDER BY created_at DESC",
@@ -160,6 +179,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     auth_tokens: tokens.results ?? [],
     oauth_identities: oauthIdentities.results ?? [],
     passkeys: (passkeys.results ?? []).map(toSafePasskey),
+    totp: totpRow
+      ? {
+          enabled: totpRow.verified_at !== null,
+          algorithm: totpRow.algorithm,
+          digits: totpRow.digits,
+          period: totpRow.period,
+          verified_at: totpRow.verified_at,
+          created_at: totpRow.created_at,
+          updated_at: totpRow.updated_at,
+        }
+      : null,
+    recovery_codes_remaining: recoveryCount?.cnt ?? 0,
     email_suppressed: suppressed,
   };
 

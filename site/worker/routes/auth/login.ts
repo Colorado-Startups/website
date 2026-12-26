@@ -29,6 +29,7 @@ import {
 import { FIELD_LIMITS, SITE_ORIGIN } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
+import { createMfaPendingCookie, hasConfirmedTotp } from "../../lib/mfa";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { buildMagicLoginEmail, sendResendEmail } from "../../lib/resend";
 
@@ -126,6 +127,18 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   }
 
   const now = new Date();
+  if (await hasConfirmedTotp(env.DB, member.id)) {
+    const pendingCookie = await createMfaPendingCookie(env, member.id, member.password_hash, now);
+    if (!pendingCookie) {
+      return json({ error: "unavailable" }, 503);
+    }
+    return jsonWithCookies(
+      { ok: true, mode: "mfa_required", mfa_required: true, methods: ["totp", "recovery_code"] },
+      200,
+      [pendingCookie],
+    );
+  }
+
   const nowIso = now.toISOString();
   const token = generateToken(32);
   const tokenHash = await sha256Hex(token);
