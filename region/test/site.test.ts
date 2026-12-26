@@ -22,7 +22,7 @@ test("every region site in sites/ loads, and the main site is refused", () => {
   assert.throws(() => loadSite(root, "main"), /no region/);
 });
 
-test("the layout's nav is the contract: ten labels at their first paths", () => {
+test("the layout's nav is the contract: eleven labels at their first paths", () => {
   const nav = mainNav(contract.surfaces);
   assert.deepEqual(
     nav.map((l) => [l.label, l.href]),
