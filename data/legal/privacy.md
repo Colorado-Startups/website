@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-25
+updated: 2026-12-26
 summary: What Colorado Startups collects on this website and in Colympus, who helps us run it, how long we keep it, and how to delete your information.
 status: approved
 ---
@@ -143,7 +143,6 @@ How we use what you send:
 - **Security reports.** If your browser blocks something on our pages for security reasons, it may send us a report of what was blocked and on which page. We keep only the rule that was broken, the site or type of content it blocked, and the path of our page. We count repeats of the same report instead of storing each one. These records live in our database on Cloudflare (D1), with no IP address, and we use them to fix our site. A weekly job deletes each type of report that no browser has sent in the last 90 days (our commitment).
 - **Analytics.** We use Cloudflare Web Analytics, which counts visits without cookies and without tracking you across other sites.
 - **Strictly necessary auth cookies.** When you sign in to a community member account, we set two strictly necessary first-party cookies for up to 30 days: `cs_session` (an `HttpOnly`, `Secure`, `SameSite=Lax` random session token) and `cs_logged_in` (a non-sensitive `1` presence hint for the interface). Both clear immediately when you sign out or delete your account. Our site analytics remain cookieless.
-- **Your region.** If you pick your region, your browser keeps the pick on this device and never sends it to us.
 - **Click events.** Some buttons, such as a join button, can record a click as an anonymous event. When they do, we use these counts only to see which parts of the site help people.
   - An event holds a name from a fixed list and up to two short labels, such as which page the button is on. It never holds free text, an email address, a web address or anything you typed.
   - Your browser sends the event to our own server, which passes it on to PostHog, a product analytics service.

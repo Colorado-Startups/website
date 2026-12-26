@@ -11,7 +11,6 @@ import { brandArt } from "../art/art-assets";
 import AccountSlot from "./header/AccountSlot.astro";
 import AskButton from "./header/AskButton.astro";
 import ConnectMcpButton from "./header/ConnectMcpButton.astro";
-import YourRegion from "./header/YourRegion.astro";
 import { isCurrent, isEntryCurrent, isNavGroup, NAV_ITEMS } from "./nav";
 
 // Brand v3 logo tiers (brand decision 50): the emblem at 40 to 48 px beside the
@@ -62,10 +61,9 @@ const here = Astro.url.pathname;
           )
         }
       </ul>
-      {/* Slots for K1 (Ask anywhere: the Search button), Connect MCP, and W8 (your region: its crest, or Pick your region). */}
+      {/* Slots for K1 (Ask anywhere: the Search button), Connect MCP, and AccountSlot. */}
       <AskButton />
       <ConnectMcpButton />
-      <YourRegion />
       <AccountSlot />
       <a class="btn btn--gold cta" href="/community/" data-header-join {...joinAttrs("header")}>Join</a>
     </nav>

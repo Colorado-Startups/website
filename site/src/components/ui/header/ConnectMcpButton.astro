@@ -3,7 +3,7 @@
 // ConnectMcpDialog popup. The page ships a plain link to /connect/;
 // connect-mcp-dialog.ts swaps in the <button>, so without JavaScript the link
 // still goes to the full setup guide. From 1200 px it renders as a clean
-// square plug icon button matching Search and Pick your region.
+// square plug icon button matching Search.
 import ConnectMcpDialog from "../../connect/ConnectMcpDialog.astro";
 ---
 
@@ -45,7 +45,7 @@ import ConnectMcpDialog from "../../connect/ConnectMcpDialog.astro";
   .connect-mcp-trigger__icon {
     flex: none;
   }
-  /* The one-row header: square utility icon matching Search and Pick your region. */
+  /* The one-row header: square utility icon matching Search. */
   @media (min-width: 1200px) {
     .connect-mcp-slot .connect-mcp-trigger {
       min-width: var(--size-tap);

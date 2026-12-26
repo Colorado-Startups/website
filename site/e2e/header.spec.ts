@@ -23,6 +23,7 @@ for (const width of OPEN) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     await expect(page.locator(".site-header .menu-toggle")).toBeHidden();
+    await expect(page.locator(".site-header [data-your-region]")).toHaveCount(0);
     const middles = await page
       .locator(".site-header .brand, #site-nav > ul > li > a, #site-nav > ul > li > details > summary, #site-nav [data-account-link], #site-nav .cta")
       .evaluateAll((els) =>

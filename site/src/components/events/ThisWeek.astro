@@ -26,12 +26,6 @@
 // Both join links count as join_click (step M1c): "home-week" on home,
 // "regions-<id>-week" on a region page.
 //
-// Your region (step W8). On home, a region picked on this device puts its
-// events first, and a hidden line comes up to say so, with a Show all button
-// (initRegionFirst in this-week.ts). With no pick the build's order stands.
-// The hidden line keeps its row, so a restored pick moves nothing
-// (e2e/your-region.spec.ts).
-//
 import { WAYS_IN, type Region } from "@cs/shared";
 import { getCollection } from "astro:content";
 
@@ -74,8 +68,6 @@ const events = (region ? placed.filter((p) => p.place === region.id) : placed).s
 const where = region ? `regions-${region.id}-week` : "home-week";
 /** Where the titles go: the event calendar, or on a region page its list filtered to the region. */
 const eventsHref = region ? `${WAYS_IN.events}${filterQuery({ region: region.id, when: "", type: "" })}#all-events` : WAYS_IN.events;
-/** Each region's name by id, for home's "Showing <region> first" line. */
-const regionNames = JSON.stringify(Object.fromEntries(REGIONS.map((r) => [r.id, r.name])));
 
 const DAYS = [
   { day: "mon", label: "Mon" },
@@ -123,16 +115,6 @@ const rhythm = DAYS.flatMap(({ day, label }) => {
           {region ? "No events listed here yet." : <a href={WAYS_IN.events}>See the event calendar</a>}
         </p>
         {
-          !region && (
-            <p class="this-week__first" data-region-first data-region-names={regionNames} hidden>
-              <span data-region-first-text>Showing your region first.</span>{" "}
-              <button type="button" class="btn btn--quiet" data-region-first-toggle>
-                Show all
-              </button>
-            </p>
-          )
-        }
-        {
           region && (
             <p class="this-week__more" data-events-more hidden={events.length >= COUNT}>
               <a href={eventsHref} data-link="region-events">
@@ -163,12 +145,11 @@ const rhythm = DAYS.flatMap(({ day, label }) => {
 </section>
 
 <script>
-  import { initRegionFirst, refreshBand } from "./this-week";
+  import { refreshBand } from "./this-week";
 
   const now = Date.now();
   for (const root of document.querySelectorAll<HTMLElement>("[data-this-week]")) {
     refreshBand(root, now);
-    initRegionFirst(root);
   }
 </script>
 
@@ -208,12 +189,6 @@ const rhythm = DAYS.flatMap(({ day, label }) => {
   .this-week__more[hidden] {
     display: none;
   }
-  /* Hidden, the region line keeps its row, so a pick restored on load
-     moves nothing below it. visibility also takes it out of the tab order
-     and the accessibility tree. */
-  .this-week__first[hidden] {
-    visibility: hidden;
-  }
   .this-week__when {
     padding: var(--s-1) var(--s-2);
     border-radius: var(--r-chisel);
@@ -229,21 +204,7 @@ const rhythm = DAYS.flatMap(({ day, label }) => {
     font-weight: 700;
   }
   .this-week__ways,
-  .this-week__more,
-  .this-week__first {
+  .this-week__more {
     margin: var(--s-2) 0 0;
-  }
-  /* One row whatever the region's name: the words wrap beside the button,
-     never under it, and two lines of them fit the button's height. So the
-     row the hidden line keeps is the row it needs when it shows. */
-  .this-week__first {
-    display: grid;
-    grid-template-columns: minmax(0, max-content) auto;
-    justify-content: start;
-    align-items: center;
-    gap: 0 var(--s-2);
-    max-width: none;
-    font-size: var(--t-step--1);
-    line-height: 1.25;
   }
 </style>
