@@ -525,4 +525,36 @@ describe("WEB-3B verified-member ML-DSA-65 v2 & HMAC v1 dual-issuance (workerd)"
     expect(r1.ok && r1.kid === PQ_DSA_KID_V1).toBe(true);
     expect(r2.ok && r2.kid === PQ_DSA_KID_V2).toBe(true);
   });
+
+  it("sanitizes tabs, control characters, and over-length display_name when include_profile is true", async () => {
+    const keyedEnv = withKeys({
+      PQ_DSA_PRIVATE_SEED_V1: dsaSeedV1,
+      VERIFIED_SESSION_HMAC_SECRET_V1: TEST_HMAC_SECRET,
+    });
+    const member = await signupMember("ctrl-name@example.org", { verified: true });
+    const rawName = `Founder\tOne\u0007 ${"X".repeat(180)}`;
+    await env.DB.prepare("UPDATE community_members SET display_name = ? WHERE id = ?")
+      .bind(rawName, member.id)
+      .run();
+
+    const res = await handleIssue(
+      makeReq("/api/auth/verified-member-token", "POST", {
+        cookie: member.cookie,
+        body: { audience: "leaderbeard", include_profile: true },
+      }),
+      keyedEnv,
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { token_v2: string };
+    const checked = await verifyVerifiedMemberToken(keyedEnv, data.token_v2, {
+      expectedAud: "leaderbeard",
+    });
+    expect(checked.ok).toBe(true);
+    if (checked.ok) {
+      expect(checked.claims.displayName).toBeDefined();
+      expect(checked.claims.displayName!.length).toBeLessThanOrEqual(160);
+      expect(checked.claims.displayName).toMatch(/^Founder One X+$/);
+      expect(checked.claims.displayName).not.toMatch(/[\u0000-\u001f\u007f]/);
+    }
+  });
 });

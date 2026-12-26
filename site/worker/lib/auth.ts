@@ -722,6 +722,10 @@ export async function issueVerifiedMemberTokens(
   const iss = opts.issuer ?? VERIFIED_MEMBER_ISSUER;
   const ttlSeconds = opts.ttlSeconds ?? VERIFIED_MEMBER_TOKEN_TTL_SECONDS;
   const jti = generateToken(16);
+  const safeDisplayName =
+    opts.includeProfile && member.display_name
+      ? member.display_name.replace(/[\u0000-\u001f\u007f\s]+/g, " ").trim().slice(0, 160).trim()
+      : "";
   const claimsInput = {
     sub: member.id,
     iss,
@@ -729,7 +733,7 @@ export async function issueVerifiedMemberTokens(
     emailVerified: true,
     jti,
     ...(opts.includeEmail ? { email: member.email } : {}),
-    ...(opts.includeProfile && member.display_name ? { displayName: member.display_name } : {}),
+    ...(safeDisplayName ? { displayName: safeDisplayName } : {}),
     ...(validatedScopes && validatedScopes.length > 0 ? { scopes: validatedScopes } : {}),
   };
   const issueOpts = {
