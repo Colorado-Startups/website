@@ -16,6 +16,7 @@ import { applySecurityHeaders } from "./lib/security-headers";
 import { handleMcp, MCP_PATH } from "./mcp";
 import { purgeResourcusData } from "./resourcus/logs";
 import { findRoute } from "./routes";
+import { sweepAngelNominations } from "./routes/angel-nominate";
 import { sweepApplications } from "./routes/apply";
 import { purgeExpiredWebAuthnChallenges } from "./routes/auth/passkey";
 import { purgeEventSubmissions } from "./routes/event-submit";
@@ -53,6 +54,7 @@ const RETENTION: ReadonlyArray<readonly [label: string, job: (db: D1Database) =>
   ["applications sweep", async (db) => `${await sweepApplications(db)} declined and cleared`],
   ["nominations sweep", async (db) => `${await sweepNominations(db)} cleared`],
   ["investor_nominations sweep", async (db) => `${await sweepInvestorNominations(db)} cleared`],
+  ["angel_nominations sweep", async (db) => `${await sweepAngelNominations(db)} cleared`],
   ["sponsor_nominations sweep", async (db) => `${await sweepSponsorNominations(db)} cleared`],
   ["mentor_nominations sweep", async (db) => `${await sweepMentorNominations(db)} cleared`],
   ["econ_dev_nominations sweep", async (db) => `${await sweepEconDevNominations(db)} cleared`],

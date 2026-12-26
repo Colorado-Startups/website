@@ -70,5 +70,23 @@
     },
     "updated_at": "2026-12-24T12:00:00Z",
     "region": "photon-mountain"
+  },
+  {
+    "target_type": "angel-investor",
+    "target_id": "example-angel",
+    "ratings_count": 11,
+    "weighted_score": 4.4,
+    "bayesian_score": 4.2,
+    "criteria_averages": {
+      "founder_friendliness": 4.6,
+      "decision_speed": 4.3,
+      "hands_on_help": 4.4,
+      "world_impact": 4.5,
+      "domain_operator_insight": 4.2,
+      "follow_on_network": 4.1,
+      "communication_trust": 4.4
+    },
+    "updated_at": "2026-12-25T12:00:00Z",
+    "region": "photon-mountain"
   }
 ]

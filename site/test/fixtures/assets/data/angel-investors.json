@@ -1,0 +1,23 @@
+[
+  {
+    "id": "example-angel",
+    "name": "Example Angel",
+    "website": "https://example.org/example-angel",
+    "hq_city": "Boulder",
+    "region": "photon-mountain",
+    "stages": ["pre-seed", "seed"],
+    "check_size": "25k-50k",
+    "sectors": ["software", "climate"],
+    "role_headline": "Operator and individual angel investor",
+    "firm_affiliation": "Independent",
+    "colorado_portfolio": ["Example Colorado Startup"],
+    "description": "Example individual angel investor fixture for MCP tests.",
+    "sources": [
+      "https://example.org/example-angel"
+    ],
+    "groups": [
+      "2026-directory"
+    ],
+    "placement": "inside"
+  }
+]

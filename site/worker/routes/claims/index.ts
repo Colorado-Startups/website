@@ -177,16 +177,16 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     ? await loadOpenData(env.ASSETS)
     : null;
   const listedEntity =
-    openData && targetId ? findListedEntity(openData, data.directory_type, targetId) : null;
+    openData && targetId ? findListedEntity(openData, data.directory_type, targetId, data.entity_kind) : null;
 
   const existingVerifiedByOther =
     data.directory_type !== "startuper" && targetId
       ? (await env.DB.prepare(
           `SELECT 1 AS hit FROM profile_claims
-           WHERE directory_type = ? AND target_id = ? AND status = 'verified' AND member_id != ?
+           WHERE directory_type = ? AND entity_kind = ? AND target_id = ? AND status = 'verified' AND member_id != ?
            LIMIT 1`,
         )
-          .bind(data.directory_type, targetId, member.id)
+          .bind(data.directory_type, data.entity_kind, targetId, member.id)
           .first<{ hit: number }>()) !== null
       : false;
 
@@ -262,10 +262,10 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       // Downgrade to disputed without overwriting the verified steward.
       const racedWinner = await env.DB.prepare(
         `SELECT 1 AS hit FROM profile_claims
-         WHERE directory_type = ? AND target_id = ? AND status = 'verified' AND member_id != ?
+         WHERE directory_type = ? AND entity_kind = ? AND target_id = ? AND status = 'verified' AND member_id != ?
          LIMIT 1`,
       )
-        .bind(data.directory_type, targetId, member.id)
+        .bind(data.directory_type, data.entity_kind, targetId, member.id)
         .first<{ hit: number }>();
       if (racedWinner) {
         finalStatus = "disputed";

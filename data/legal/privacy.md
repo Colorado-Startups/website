@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-24
+updated: 2026-12-25
 summary: What Colorado Startups collects on this website and in Colympus, who helps us run it, how long we keep it, and how to delete your information.
 status: approved
 ---
@@ -131,6 +131,8 @@ How we use what you send:
 
 **Economic Development & SBDC nominations (`/economic-development/nominate/`).** Private impact nominations collect the organization name, website, city, county, reporting year, past-year capital and grants facilitated, optional businesses assisted and jobs supported counts, plus your name, email, consent, and attestation. Like our other leaderboards, nominations live in Cloudflare D1 with no IP address, raw intake details purge 90 days after publication (or 180 days if unclaimed, maximum 187 days before the weekly sweep), and public rankings publish ranges and aggregates only.
 
+**Angel Investors nominations (`/angel-investors/nominate/`).** Private personal capital nominations collect the angel investor's name, website, HQ city and county, reporting year, past-year personal capital invested in Colorado startups, optional Colorado checks count, plus your name, email, Colorado-only attestation, consent to publish, and signed attestation. Nominations live in Cloudflare D1 with no IP address, raw intake figures and contact details purge 90 days after the edition they feed is published (or 180 days if unclaimed, maximum 187 days before the weekly sweep), and public rankings publish ranges and aggregates only. The public Angel Investors directory lists only publicly self-disclosed individual angel investors sourced from first-party public pages, and listed individuals have instant self-claim, edit, and opt-out removal rights via `/account/#claims` or `info@coloradostartups.org`.
+
 **Messages to us.** When you write to info@coloradostartups.org, we keep the conversation so we can reply and follow up. At our monthly check, we delete each conversation whose last message is more than 12 months old (our commitment). The nomination, suggestion and application forms also email Paul a short notice of each new entry. A notice names the company, resource or seat and gives a record number. It never includes your name or contact details.
 
 ## What happens automatically
@@ -186,6 +188,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 25, 2026.** We added Angel Investors nominations (`/angel-investors/nominate/`, Decision 27): private personal capital figures and contact details live in Cloudflare D1 with no IP address, purge 90 days after publication (or 180 days if unclaimed, maximum 187 days before the weekly sweep), and publish ranges and aggregates only. Public directory listings cover publicly self-disclosed individual angel investors only, with instant self-claim, edit, and opt-out removal rights.
 
 **December 24, 2026.** We added the opt-in Startupers Directory (`/directory/` and `/api/directory`), unified profile claiming and Steward Certification (`/account/#claims`, `profile_claims`, and `member_certifications`) across all six directories and leaderboards, and Economic Development & SBDC private impact nominations (`/economic-development/nominate/`). All imported and new accounts default to `private` visibility with zero exposed raw emails.
 

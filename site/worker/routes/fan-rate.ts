@@ -40,6 +40,7 @@ const ROUTE_PATH = "/api/fan-rate";
 export const KARMA_QUEST_BY_TARGET: Readonly<Record<FanRatingTargetType, QuestId>> = {
   startup: "karma_startups",
   investor: "karma_investors",
+  "angel-investor": "karma_angel_investors",
   sponsor: "karma_sponsors",
   mentor: "karma_mentors",
   "economic-development": "karma_economic_development",

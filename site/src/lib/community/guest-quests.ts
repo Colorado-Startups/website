@@ -24,6 +24,7 @@ export const GUEST_SYNCABLE_QUEST_IDS = [
   "claim_profile",
   "karma_startups",
   "karma_investors",
+  "karma_angel_investors",
   "karma_sponsors",
   "karma_mentors",
   "karma_contributors",

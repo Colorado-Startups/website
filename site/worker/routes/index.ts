@@ -11,6 +11,8 @@ import * as accountPreferences from "./account/preferences"; // unified communit
 import * as accountProfile from "./account/profile"; // unified community member profile
 import * as accountSessions from "./account/sessions"; // unified community active sessions
 import * as accountSettings from "./account/settings"; // unified community account settings
+import * as angelNominate from "./angel-nominate"; // rolling angel investor personal capital intake
+import * as angelRatings from "./angel-ratings"; // live D1 angel investor karma ratings
 import * as apply from "./apply"; // L19 Seat applications
 import * as ask from "./ask"; // L4 Resourcus
 import * as authLogin from "./auth/login"; // unified community password & magic login
@@ -68,6 +70,8 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/event-submit": { methods: ["POST"], handle: eventSubmit.handle },
   "/api/investor-nominate": { methods: ["POST"], handle: investorNominate.handle },
   "/api/investor-ratings": { methods: ["GET"], handle: investorRatings.handle },
+  "/api/angel-nominate": { methods: ["POST"], handle: angelNominate.handle },
+  "/api/angel-ratings": { methods: ["GET"], handle: angelRatings.handle },
   "/api/sponsor-nominate": { methods: ["POST"], handle: sponsorNominate.handle },
   "/api/sponsor-ratings": { methods: ["GET"], handle: sponsorRatings.handle },
   "/api/mentor-nominate": { methods: ["POST"], handle: mentorNominate.handle },

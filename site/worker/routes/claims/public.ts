@@ -14,6 +14,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   let rows: D1Result<{
     directory_type: string;
+    entity_kind: string;
     target_id: string;
     verified_at: string | null;
   }>;
@@ -27,19 +28,19 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       return json({ verified_claims: [] }, 200, { "Cache-Control": "public, max-age=60" });
     }
     rows = await env.DB.prepare(
-      `SELECT directory_type, target_id, verified_at
+      `SELECT directory_type, entity_kind, target_id, verified_at
        FROM profile_claims
        WHERE status = 'verified' AND target_id IS NOT NULL AND directory_type = ?
-       ORDER BY directory_type ASC, target_id ASC`,
+       ORDER BY directory_type ASC, entity_kind ASC, target_id ASC`,
     )
       .bind(typeParam)
       .all();
   } else {
     rows = await env.DB.prepare(
-      `SELECT directory_type, target_id, verified_at
+      `SELECT directory_type, entity_kind, target_id, verified_at
        FROM profile_claims
        WHERE status = 'verified' AND target_id IS NOT NULL AND directory_type != 'startuper'
-       ORDER BY directory_type ASC, target_id ASC`,
+       ORDER BY directory_type ASC, entity_kind ASC, target_id ASC`,
     ).all();
   }
 
@@ -47,6 +48,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     {
       verified_claims: (rows.results ?? []).map((r) => ({
         directory_type: r.directory_type,
+        entity_kind: r.entity_kind,
         target_id: r.target_id,
         verified: true,
         claimed_at: r.verified_at,

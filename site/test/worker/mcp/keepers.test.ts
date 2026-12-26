@@ -269,12 +269,14 @@ describe("/mcp/<keeper>", () => {
     }
   });
 
-  it("serves unified /mcp/leaderbeard across startups, investors, sponsors, mentors, and contributors", async () => {
+  it("serves unified /mcp/leaderbeard across all 7 leaderboards including Angel Investors", async () => {
     const init = await rpcBody(await post("/mcp/leaderbeard", "initialize", INIT));
     expect(init.result.serverInfo.name).toBe("leaderbeard");
     expect(init.result.serverInfo.title).toBe("Leaderbeard by Colorado Startups");
     expect(init.result.serverInfo.version).toBe("1.0.1");
     expect(init.result.instructions).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.");
+    expect(init.result.instructions).toContain("Angel Investors");
+    expect(init.result.instructions).toContain("Investment Firms");
 
     const listed = await rpcBody(await post("/mcp/leaderbeard", "tools/list"));
     expect(listed.result.tools.map((t: { name: string }) => t.name).sort()).toEqual([
@@ -282,10 +284,21 @@ describe("/mcp/<keeper>", () => {
       "entity_profile",
       "karma_leaderboard",
       "leaderboard_stats",
+      "match_capital",
       "proof_leaderboard_status",
       "search_directory",
     ]);
     for (const tool of listed.result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
+
+    // Legacy single-board MCP instructions point to consolidated /mcp/leaderbeard
+    for (const legacyKeeper of ["ascendus", "venturus", "sponsorus", "mentorus"] as const) {
+      const legacyInit = await rpcBody(await post(`/mcp/${legacyKeeper}`, "initialize", INIT));
+      expect(legacyInit.result.instructions).toContain("https://coloradostartups.org/mcp/leaderbeard");
+      if (legacyKeeper === "venturus") {
+        expect(legacyInit.result.instructions).toContain("Investment Firms");
+        expect(legacyInit.result.instructions).toContain("Angel Investors");
+      }
+    }
 
     const searchRes = await rpcBody(await callTool("/mcp/leaderbeard", "search_directory", { kind: "all", q: "example" }));
     expect(searchRes.result.isError).not.toBe(true);
@@ -293,18 +306,45 @@ describe("/mcp/<keeper>", () => {
     expect(hits.map((h) => `${h.kind}:${h.id}`)).toEqual(
       expect.arrayContaining([
         "investor:example-vc",
+        "angel-investor:example-angel",
         "sponsor:example-sponsor",
         "economic-development:example-sbdc",
         "contributor:example-contributor",
       ]),
     );
     expect(hits.find((h) => h.kind === "investor" && h.id === "example-vc")?.link).toBe(`${BASE}/investors/example-vc/`);
+    expect(hits.find((h) => h.kind === "angel-investor" && h.id === "example-angel")?.link).toBe(
+      `${BASE}/angel-investors/#angel-example-angel`,
+    );
     expect(hits.find((h) => h.kind === "economic-development" && h.id === "example-sbdc")?.link).toBe(
       `${BASE}/economic-development/#org-example-sbdc`,
     );
     expect(hits.find((h) => h.kind === "contributor" && h.id === "example-contributor")?.link).toBe(
       `${BASE}/contributors/#contributor-example-contributor`,
     );
+
+    const angelSearchRes = await rpcBody(
+      await callTool("/mcp/leaderbeard", "search_directory", { kind: "angel-investors", stage: "seed", check_size: "25k-50k" }),
+    );
+    expect(angelSearchRes.result.isError).not.toBe(true);
+    const angelHits = JSON.parse(angelSearchRes.result.content[0].text) as Array<{ kind: string; id: string; link: string }>;
+    expect(angelHits.map((h) => `${h.kind}:${h.id}`)).toEqual(["angel-investor:example-angel"]);
+
+    const matchAllRes = await rpcBody(await callTool("/mcp/leaderbeard", "match_capital", { kind: "all", stage: "seed", sector: "software" }));
+    expect(matchAllRes.result.isError).not.toBe(true);
+    const matchAll = JSON.parse(matchAllRes.result.content[0].text) as Array<{ kind: string; id: string }>;
+    expect(matchAll.map((m) => `${m.kind}:${m.id}`)).toEqual(
+      expect.arrayContaining(["angel-investor:example-angel"]),
+    );
+
+    const matchAngelsRes = await rpcBody(await callTool("/mcp/leaderbeard", "match_capital", { kind: "angels", check_size: "25k-50k" }));
+    const matchAngels = JSON.parse(matchAngelsRes.result.content[0].text) as Array<{ kind: string; id: string; link: string }>;
+    expect(matchAngels.map((m) => `${m.kind}:${m.id}`)).toEqual(["angel-investor:example-angel"]);
+    expect(matchAngels[0]!.link).toBe(`${BASE}/angel-investors/#angel-example-angel`);
+
+    const matchFirmsRes = await rpcBody(await callTool("/mcp/leaderbeard", "match_capital", { kind: "firms" }));
+    const matchFirms = JSON.parse(matchFirmsRes.result.content[0].text) as Array<{ kind: string; id: string }>;
+    expect(matchFirms.map((m) => `${m.kind}:${m.id}`)).toEqual(["investor:example-vc"]);
 
     const econSearchRes = await rpcBody(
       await callTool("/mcp/leaderbeard", "search_directory", { kind: "economic-development", category: "sbdc-office" }),
@@ -321,6 +361,13 @@ describe("/mcp/<keeper>", () => {
     expect(invProfileRes.result.isError).not.toBe(true);
     expect(invProfileRes.result.content[0].text).toContain("example-vc");
     expect(JSON.parse(invProfileRes.result.content[0].text).link).toBe(`${BASE}/investors/example-vc/`);
+
+    const angelProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "angel-investor", id: "example-angel" }));
+    expect(angelProfileRes.result.isError).not.toBe(true);
+    expect(JSON.parse(angelProfileRes.result.content[0].text).link).toBe(`${BASE}/angel-investors/#angel-example-angel`);
+
+    const missingAngelRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "angel-investor", id: "missing-angel" }));
+    expect(missingAngelRes.result.isError).toBe(true);
 
     const spProfileRes = await rpcBody(await callTool("/mcp/leaderbeard", "entity_profile", { kind: "sponsor", id: "example-sponsor" }));
     expect(spProfileRes.result.isError).not.toBe(true);
@@ -354,6 +401,7 @@ describe("/mcp/<keeper>", () => {
     expect(proofBody.leaderboards.map((b: { url: string }) => b.url)).toEqual([
       `${BASE}/leaderboard/`,
       `${BASE}/investors/`,
+      `${BASE}/angel-investors/`,
       `${BASE}/sponsor-leaderboard/`,
       `${BASE}/mentors/`,
       `${BASE}/economic-development/`,
@@ -368,6 +416,7 @@ describe("/mcp/<keeper>", () => {
     for (const [kind, targetId] of [
       ["startup", "peak-robotics"],
       ["investor", "example-vc"],
+      ["angel-investor", "example-angel"],
       ["sponsor", "example-sponsor"],
       ["economic-development", "example-sbdc"],
     ] as const) {
@@ -376,6 +425,7 @@ describe("/mcp/<keeper>", () => {
       expect(karmaBody.status).toBe("qualified");
       expect(karmaBody.entries[0].target_id).toBe(targetId);
       if (kind === "investor") expect(karmaBody.entries[0].link).toBe(`${BASE}/investors/example-vc/`);
+      if (kind === "angel-investor") expect(karmaBody.entries[0].link).toBe(`${BASE}/angel-investors/#angel-example-angel`);
       if (kind === "economic-development") expect(karmaBody.entries[0].link).toBe(`${BASE}/economic-development/#org-example-sbdc`);
     }
 
@@ -399,14 +449,27 @@ describe("/mcp/<keeper>", () => {
     expect(statsBody.totals).toEqual({
       startups: 2,
       investors: 1,
+      angel_investors: 1,
       sponsors: 2,
       mentors: 0,
       economic_development: 1,
       contributors: 1,
     });
+    expect(statsBody.by_region.find((r: { region: string }) => r.region === "photon-mountain")?.angel_investors).toBe(1);
     expect(statsBody.by_region.find((r: { region: string }) => r.region === "photon-mountain")?.economic_development).toBe(1);
     expect(statsBody.contributor_snapshot.url).toBe(`${BASE}/contributors/`);
     expect(statsBody.app_url).toBe("https://coloradostartups.org/leaderbeard-app/");
+
+    const angelStatsRes = await rpcBody(
+      await callTool("/mcp/leaderbeard", "leaderboard_stats", { kind: "angel-investors" }),
+    );
+    const angelStatsBody = JSON.parse(angelStatsRes.result.content[0].text);
+    expect(angelStatsBody.kind).toBe("angel-investors");
+    expect(angelStatsBody.breakdown.check_sizes).toEqual([{ name: "25k-50k", count: 1 }]);
+    expect(angelStatsBody.breakdown.stages).toEqual([
+      { name: "pre-seed", count: 1 },
+      { name: "seed", count: 1 },
+    ]);
 
     const browser = await SELF.fetch(`${BASE}/mcp/leaderbeard`, { headers: { Accept: "text/html" }, redirect: "manual" });
     expect(browser.status).toBe(303);

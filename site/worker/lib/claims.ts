@@ -49,17 +49,22 @@ export interface ListedEntityMatch {
   readonly website: string;
 }
 
-/** Looks up an existing listed entity by (directory_type, target_id) from ASSETS open data. */
+/** Looks up an existing listed entity by (directory_type, target_id, entity_kind) from ASSETS open data. */
 export function findListedEntity(
   data: OpenData,
   directoryType: ClaimDirectoryType,
   targetId: string,
+  entityKind?: ClaimEntityKind,
 ): ListedEntityMatch | null {
   if (directoryType === "startup") {
     const found = data.companies.find((c) => c.id === targetId);
     return found ? { id: found.id, name: found.name, website: found.website } : null;
   }
   if (directoryType === "investor") {
+    if (entityKind === "individual") {
+      const found = (data.angelInvestors ?? []).find((a) => a.id === targetId);
+      return found ? { id: found.id, name: found.name, website: found.website } : null;
+    }
     const found = data.investors.find((i) => i.id === targetId);
     return found ? { id: found.id, name: found.name, website: found.website } : null;
   }
