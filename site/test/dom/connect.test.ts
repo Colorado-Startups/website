@@ -22,27 +22,20 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
-  it("shows the Open State hero copy, 6 platform logo pills, and Crusoe host", () => {
+  it("shows the Open State banner at the top, compact facts, MCP URL, and Crusoe host", () => {
     const hero = page.querySelector<HTMLElement>(".connect-hero__copy")!;
     const heroText = hero.textContent?.replace(/\s+/g, " ").trim() ?? "";
-    expect(heroText).toContain(
-      "Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data.",
-    );
-    expect(heroText).toContain(
-      "If you would like to use your current AI platform, you can connect this website to it so it can interact with the various agents we have running on the website.",
-    );
-    expect(heroText).toContain("and any MCP-compatible AI app.");
+    const banner = hero.querySelector<HTMLElement>("[data-open-state-banner]");
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent?.replace(/\s+/g, " ").trim()).toContain("Colorado is the Open State.");
+    expect(banner?.textContent).toContain("Open Weight Models");
+    expect(banner?.textContent).toContain("Open Source Training Data");
+    expect(heroText).toContain("Even though this connector can be connected with all AIs");
 
-    const platforms = [...hero.querySelectorAll<HTMLElement>("[data-hero-platform]")];
-    const expectedIds = ["hermes", "zed", "opencode", "openhands", "devin", "boodlebox"];
-    expect(platforms.map((p) => p.dataset.heroPlatform)).toEqual(expectedIds);
-    for (const el of platforms) {
-      const id = el.dataset.heroPlatform!;
-      expect(el.textContent?.trim().length).toBeGreaterThan(0);
-      const icon = el.querySelector<HTMLElement>(".connect-hero__platform-icon");
-      expect(icon?.getAttribute("style")).toContain(`--platform-icon: url("/art/clients/${id}.svg")`);
-      expect(existsSync(path.join(SITE_DIR, "public", "art", "clients", `${id}.svg`))).toBe(true);
-    }
+    // Setup section sits directly above the optional Keeper Armory section.
+    const setupEl = page.getElementById("setup")!;
+    const armoryEl = page.getElementById("keeper-armory")!;
+    expect(setupEl.compareDocumentPosition(armoryEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const crusoe = page.querySelector<HTMLElement>('[data-open-weight-host="crusoe"]');
     expect(crusoe).not.toBeNull();
@@ -228,6 +221,61 @@ describe("/connect/", () => {
     expect(card("boodlebox").textContent).toContain("Colorado Springs, Colorado");
     expect(card("boodlebox").textContent).toContain("Connectors");
     expect(card("goose").textContent).toContain("Streamable HTTP");
+  });
+
+  it("renders 30 separate, delineated Desktop & CLI connector pills with surface filters and zero missing logos", () => {
+    const pills = [...page.querySelectorAll<HTMLButtonElement>("[data-connector-pill]")];
+    expect(pills).toHaveLength(30);
+    expect(pills.filter((p) => p.dataset.surfaceKind === "desktop")).toHaveLength(18);
+    expect(pills.filter((p) => p.dataset.surfaceKind === "cli")).toHaveLength(12);
+
+    const pillIds = pills.map((b) => b.dataset.connectorPill);
+    for (const expected of [
+      "hermes-desktop",
+      "hermes-cli",
+      "goose-desktop",
+      "goose-cli",
+      "openclaw-desktop",
+      "openclaw-cli",
+      "openhands-desktop",
+      "openhands-cli",
+      "opencode-desktop",
+      "opencode-cli",
+      "claude-desktop",
+      "claude-code",
+      "antigravity",
+      "gemini-cli",
+      "chatgpt",
+      "codex",
+      "vscode",
+      "github-copilot",
+      "devin-desktop",
+      "devin-cli",
+    ]) {
+      expect(pillIds, expected).toContain(expected);
+    }
+
+    for (const pill of pills) {
+      const logo = pill.querySelector<HTMLElement>(".connector-pill__logo");
+      const style = logo?.getAttribute("style") ?? "";
+      expect(style, pill.dataset.connectorPill).toContain('--client-logo: url("/art/clients/');
+    }
+
+    // Surface filter buttons exist.
+    expect(page.querySelector('[data-surface-filter="all"]')).not.toBeNull();
+    expect(page.querySelector('[data-surface-filter="desktop"]')).not.toBeNull();
+    expect(page.querySelector('[data-surface-filter="cli"]')).not.toBeNull();
+
+    // Default active panel is Hermes; inactive panels start hidden until selected or "Show all 20".
+    expect(card("hermes").hasAttribute("hidden")).toBe(false);
+    expect(card("claude").hasAttribute("hidden")).toBe(true);
+    expect(page.querySelector("[data-connector-other]")).not.toBeNull();
+    expect(page.querySelector("[data-show-all-clients]")?.getAttribute("aria-expanded")).toBe("false");
+
+    // Dual-mode apps provide both Desktop App and CLI buttons.
+    for (const id of ["hermes", "goose", "openclaw", "openhands", "opencode", "claude", "antigravity", "openai", "devin", "github-copilot"]) {
+      expect(card(id).querySelectorAll("[data-variant-btn]").length, id).toBe(2);
+    }
   });
 
   it("has one neutral block for any other MCP app, with the URL, AI setup prompt, and copy buttons", () => {

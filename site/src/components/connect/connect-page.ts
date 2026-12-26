@@ -1,9 +1,11 @@
 // Client-side logic for /connect/:
 // 1. Copy buttons with accessible status announcement and session-local progress hint.
-// 2. Dynamic Keeper Armory switching across URLs, CLI commands (including Hermes,
-//    OpenHands, and Copilot --transport http), AI setup prompts, plugin commands,
-//    spotlight card, and the 5 tailored starter prompts.
-// 3. Optional Community Account connect_mcp quest status & claim bar. Guests make
+// 2. Hugging Face-style connector pill switcher + Desktop App / CLI mode toggles
+//    + optional "Show all 20 setup cards" toggle + ?client=<id> deep linking.
+// 3. Dynamic Keeper Armory switching across URLs, CLI commands (including Hermes,
+//    OpenHands, Copilot, Gemini CLI, VS Code, Goose CLI), AI setup prompts, plugin
+//    commands, spotlight card, and the 5 tailored starter prompts.
+// 4. Optional Community Account connect_mcp quest status & claim bar. Guests make
 //    zero /api/quests/* requests (checked via cs_logged_in=1 cookie hint).
 import { copyText } from "../kit/copy";
 import { KEEPER_BY_ID, KEEPERS, type ConnectKeeper } from "./keepers-data";
@@ -80,19 +82,33 @@ export function applyKeeperSelection(
   const pluginId = picked.id;
 
   for (const link of pickerLinks) {
-    if (link.dataset.keeper === picked.id) link.setAttribute("aria-current", "true");
-    else link.removeAttribute("aria-current");
+    if (link.dataset.keeper === picked.id) {
+      link.setAttribute("aria-current", "true");
+      const details = link.closest("details");
+      if (details) details.open = true;
+    } else {
+      link.removeAttribute("aria-current");
+    }
   }
 
   for (const el of root.querySelectorAll<HTMLElement>("#mcp-url, #mcp-url-any")) {
     el.textContent = endpoint;
   }
   for (const el of root.querySelectorAll<HTMLElement>('[id^="cmd-"]')) {
-    if (el.textContent) el.textContent = replaceKeeperInCommand(el.textContent, picked);
+    if (el.dataset.variantTemplate) {
+      el.textContent = renderKeeperPrompt(el.dataset.variantTemplate, picked);
+    } else if (el.textContent) {
+      el.textContent = replaceKeeperInCommand(el.textContent, picked);
+    }
   }
   for (const el of root.querySelectorAll<HTMLElement>('[id^="prompt-"]')) {
     if (el.dataset.promptTemplate) {
       el.textContent = renderKeeperPrompt(el.dataset.promptTemplate, picked);
+    }
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-variant-template]")) {
+    if (el.dataset.variantTemplate) {
+      el.textContent = renderKeeperPrompt(el.dataset.variantTemplate, picked);
     }
   }
   const hasPlugin = picked.hasPlugin !== false;
@@ -139,6 +155,201 @@ export function applyKeeperSelection(
   }
 
   return picked;
+}
+
+export function applyVariantSelection(card: HTMLElement, mode: string): void {
+  const buttons = [...card.querySelectorAll<HTMLButtonElement>("[data-variant-btn]")];
+  const panels = [...card.querySelectorAll<HTMLElement>("[data-variant-panel]")];
+  if (buttons.length === 0 || panels.length === 0) return;
+
+  const hasMatch = panels.some((p) => p.dataset.variantPanel === mode);
+  const resolved = hasMatch ? mode : (panels[0]?.dataset.variantPanel ?? "cli");
+
+  for (const btn of buttons) {
+    btn.setAttribute("aria-pressed", btn.dataset.variantBtn === resolved ? "true" : "false");
+  }
+  for (const panel of panels) {
+    panel.hidden = panel.dataset.variantPanel !== resolved;
+  }
+}
+
+export interface ConnectorSelectionOptions {
+  pillId?: string;
+  mode?: string;
+}
+
+export function applyConnectorSelection(
+  root: Document | HTMLElement,
+  clientId: string,
+  options: ConnectorSelectionOptions = {},
+): string | null {
+  const cards = [...root.querySelectorAll<HTMLElement>("[data-client]")];
+  const pills = [...root.querySelectorAll<HTMLButtonElement>("[data-connector-pill]")];
+  if (cards.length === 0) return null;
+
+  const stage = root.querySelector<HTMLElement>("[data-connector-stage]");
+  if (stage) {
+    stage.dataset.showAll = "false";
+  }
+  const showAllBtn = root.querySelector<HTMLButtonElement>("[data-show-all-clients]");
+  if (showAllBtn) {
+    showAllBtn.setAttribute("aria-expanded", "false");
+    showAllBtn.textContent = "Show all 20 setup cards";
+  }
+
+  const targetCard = cards.find((c) => c.dataset.client === clientId) ?? cards[0]!;
+  const resolvedClientId = targetCard.dataset.client ?? "hermes";
+
+  for (const card of cards) {
+    card.hidden = card !== targetCard;
+  }
+
+  const matchingPill =
+    (options.pillId
+      ? pills.find((p) => p.dataset.connectorPill === options.pillId)
+      : undefined) ??
+    (options.mode
+      ? pills.find((p) => p.dataset.connectorClient === resolvedClientId && p.dataset.connectorMode === options.mode)
+      : undefined) ??
+    pills.find((p) => p.dataset.connectorClient === resolvedClientId);
+
+  for (const pill of pills) {
+    const active = matchingPill ? pill === matchingPill : pill.dataset.connectorClient === resolvedClientId;
+    pill.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+
+  const requestedMode = options.mode ?? matchingPill?.dataset.connectorMode;
+  if (requestedMode) {
+    applyVariantSelection(targetCard, requestedMode);
+  }
+
+  return resolvedClientId;
+}
+
+export type SurfaceFilter = "all" | "desktop" | "cli";
+
+export function applySurfaceFilter(
+  root: Document | HTMLElement,
+  filter: SurfaceFilter,
+): void {
+  const filterBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-surface-filter]")];
+  const pills = [...root.querySelectorAll<HTMLButtonElement>("[data-connector-pill]")];
+  for (const btn of filterBtns) {
+    btn.setAttribute("aria-pressed", btn.dataset.surfaceFilter === filter ? "true" : "false");
+  }
+  let activeVisible = false;
+  let firstVisible: HTMLButtonElement | null = null;
+  for (const pill of pills) {
+    const show = filter === "all" || pill.dataset.surfaceKind === filter;
+    pill.hidden = !show;
+    if (show) {
+      if (!firstVisible) firstVisible = pill;
+      if (pill.getAttribute("aria-pressed") === "true") activeVisible = true;
+    }
+  }
+  if (!activeVisible && firstVisible) {
+    applyConnectorSelection(root, firstVisible.dataset.connectorClient ?? "hermes", {
+      pillId: firstVisible.dataset.connectorPill,
+      mode: firstVisible.dataset.connectorMode,
+    });
+  }
+}
+
+export function initConnectorSwitcher(doc: Document | HTMLElement = document): void {
+  const pills = [...doc.querySelectorAll<HTMLButtonElement>("[data-connector-pill]")];
+  const filterBtns = [...doc.querySelectorAll<HTMLButtonElement>("[data-surface-filter]")];
+  const stage = doc.querySelector<HTMLElement>("[data-connector-stage]");
+  const cards = [...doc.querySelectorAll<HTMLElement>("[data-client]")];
+  const showAllBtn = doc.querySelector<HTMLButtonElement>("[data-show-all-clients]");
+  const otherBtn = doc.querySelector<HTMLButtonElement>("[data-connector-other]");
+
+  if (cards.length === 0) return;
+
+  for (const btn of filterBtns) {
+    btn.addEventListener("click", () => {
+      const f = (btn.dataset.surfaceFilter as SurfaceFilter | undefined) ?? "all";
+      applySurfaceFilter(doc, f);
+    });
+  }
+
+  for (const pill of pills) {
+    pill.addEventListener("click", () => {
+      const clientId = pill.dataset.connectorClient ?? "hermes";
+      applyConnectorSelection(doc, clientId, {
+        pillId: pill.dataset.connectorPill,
+        mode: pill.dataset.connectorMode,
+      });
+    });
+  }
+
+  for (const card of cards) {
+    for (const btn of card.querySelectorAll<HTMLButtonElement>("[data-variant-btn]")) {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.variantBtn ?? "cli";
+        applyVariantSelection(card, mode);
+        const clientId = card.dataset.client;
+        if (!clientId) return;
+        const matchingPill = pills.find(
+          (p) => p.dataset.connectorClient === clientId && p.dataset.connectorMode === mode,
+        );
+        if (matchingPill) {
+          for (const pill of pills) {
+            pill.setAttribute("aria-pressed", pill === matchingPill ? "true" : "false");
+          }
+        }
+      });
+    }
+  }
+
+  if (showAllBtn && stage) {
+    showAllBtn.addEventListener("click", () => {
+      const showingAll = stage.dataset.showAll === "true";
+      const next = !showingAll;
+      stage.dataset.showAll = String(next);
+      showAllBtn.setAttribute("aria-expanded", String(next));
+      showAllBtn.textContent = next ? "Focus single setup card" : "Show all 20 setup cards";
+      if (next) {
+        for (const card of cards) card.hidden = false;
+      } else {
+        const activePill = pills.find((p) => p.getAttribute("aria-pressed") === "true");
+        applyConnectorSelection(doc, activePill?.dataset.connectorClient ?? "hermes", {
+          pillId: activePill?.dataset.connectorPill,
+          mode: activePill?.dataset.connectorMode,
+        });
+      }
+    });
+  }
+
+  if (otherBtn) {
+    otherBtn.addEventListener("click", () => {
+      const anySection =
+        doc instanceof Document ? doc.getElementById("any-title") : doc.querySelector("#any-title");
+      anySection?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (anySection instanceof HTMLElement) {
+        anySection.setAttribute("tabindex", "-1");
+        anySection.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  // Deep-link support: ?client=<canonical-or-pill-id>
+  if (typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("client")?.trim().toLowerCase() ?? "";
+    if (requested) {
+      const pillMatch = pills.find(
+        (p) => p.dataset.connectorPill === requested || p.dataset.connectorClient === requested,
+      );
+      if (pillMatch) {
+        applyConnectorSelection(doc, pillMatch.dataset.connectorClient ?? requested, {
+          pillId: pillMatch.dataset.connectorPill,
+          mode: pillMatch.dataset.connectorMode,
+        });
+      } else if (cards.some((c) => c.dataset.client === requested)) {
+        applyConnectorSelection(doc, requested);
+      }
+    }
+  }
 }
 
 export interface QuestDeps {
@@ -261,6 +472,8 @@ export function initConnectPage(doc: Document = document): void {
       }, 2000);
     });
   }
+
+  initConnectorSwitcher(doc);
 
   const pickerLinks = [...doc.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
   for (const link of pickerLinks) {

@@ -1,6 +1,13 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+
+import {
+  CLIENT_LOGO_URLS,
+  EXTRA_CLIENT_LOGO_URLS,
+  PROVIDER_LOGO_URLS,
+} from "../../../src/components/account/oauth-icons";
 
 import {
   AI_COMMUNITY_PROVIDER_IDS,
@@ -61,5 +68,34 @@ describe("oauth-catalog", () => {
       expect(isOAuthProviderId(id)).toBe(true);
     }
     expect(Object.keys(OAUTH_PROVIDERS).sort()).toEqual([...OAUTH_PROVIDER_IDS].sort());
+  });
+
+  it("maps every canonical AI client, companion client, and OAuth provider to an existing full-color SVG (no currentColor)", () => {
+    const publicDir = new URL("site/public", REPO_ROOT).pathname;
+
+    for (const id of AI_DESKTOP_CLIENT_IDS) {
+      const url = CLIENT_LOGO_URLS[id];
+      expect(url, id).toBe(`/art/clients/${id}.svg`);
+      const fullPath = path.join(publicDir, url);
+      expect(existsSync(fullPath), `${id} missing ${fullPath}`).toBe(true);
+      const svg = readFileSync(fullPath, "utf8");
+      expect(svg, `${id} should not rely on currentColor`).not.toContain("currentColor");
+    }
+
+    for (const [key, url] of Object.entries(EXTRA_CLIENT_LOGO_URLS)) {
+      const fullPath = path.join(publicDir, url);
+      expect(existsSync(fullPath), `${key} missing ${fullPath}`).toBe(true);
+      const svg = readFileSync(fullPath, "utf8");
+      expect(svg, `${key} should not rely on currentColor`).not.toContain("currentColor");
+    }
+
+    for (const id of OAUTH_PROVIDER_IDS) {
+      const url = PROVIDER_LOGO_URLS[id];
+      expect(url, id).toMatch(/^\/art\/(providers|clients)\/[a-z0-9-]+\.svg$/);
+      const fullPath = path.join(publicDir, url);
+      expect(existsSync(fullPath), `${id} missing ${fullPath}`).toBe(true);
+      const svg = readFileSync(fullPath, "utf8");
+      expect(svg, `${id} should not rely on currentColor`).not.toContain("currentColor");
+    }
   });
 });

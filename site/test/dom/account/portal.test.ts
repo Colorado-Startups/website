@@ -68,10 +68,21 @@ describe("/login/ and /account/ built pages", () => {
     // Connected AI Apps panel renders all 20 AI apps open-source first.
     const aiAppsPanel = doc.getElementById("panel-ai-apps");
     expect(aiAppsPanel).not.toBeNull();
+    // Open State banner at top of Connected AI Apps panel.
+    expect(aiAppsPanel!.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(aiAppsPanel!.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
+    expect(aiAppsPanel!.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+
     const aiAppCards = [...aiAppsPanel!.querySelectorAll("[data-ai-app-card]")];
     expect(aiAppCards).toHaveLength(20);
     expect(aiAppCards.slice(0, 10).every((c) => c.getAttribute("data-ai-app-group") === "open")).toBe(true);
     expect(aiAppCards.slice(10).every((c) => c.getAttribute("data-ai-app-group") === "desktop")).toBe(true);
+    expect(aiAppsPanel!.querySelectorAll(".acct-ai-logo")).toHaveLength(20);
+    expect(aiAppsPanel!.querySelectorAll(".acct-ai-app-card svg")).toHaveLength(0);
+    // Dual-surface apps expose separate Desktop and CLI setup links.
+    const hermesCard = aiAppsPanel!.querySelector('[data-ai-app-card="hermes"]')!;
+    expect(hermesCard.querySelector('a[href="/connect/?client=hermes-desktop#setup"]')).not.toBeNull();
+    expect(hermesCard.querySelector('a[href="/connect/?client=hermes-cli#setup"]')).not.toBeNull();
     expect(aiAppsPanel?.querySelector('[data-ai-app-pair="hermes"]')).not.toBeNull();
     expect(aiAppsPanel?.querySelector('[data-ai-app-pair="windsurf"]')).not.toBeNull();
     expect(aiAppsPanel?.querySelector("#ai-app-revoke-all-dialog [data-ai-revoke-all-cancel]")?.hasAttribute("autofocus")).toBe(true);
@@ -102,12 +113,29 @@ describe("/login/ and /account/ built pages", () => {
     );
     expect(featured).toEqual(["huggingface", "apple", "github"]);
 
-    // All 20 AI desktop apps from data/ai-clients.yaml render inside the AI Desktop Apps section.
+    // 30 separate, delineated Desktop & CLI pills inside the AI Desktop Apps & CLIs section.
     const aiAppGroup = doc.querySelector('[data-oauth-group="ai-apps"]');
     expect(aiAppGroup).not.toBeNull();
+    expect(aiAppGroup!.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(aiAppGroup!.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
+    expect(aiAppGroup!.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+
     const aiTiles = [...aiAppGroup!.querySelectorAll(".oauth-tile")];
-    expect(aiTiles).toHaveLength(20);
-    expect(aiAppGroup!.querySelector('[data-mcp-app-btn="hermes"]')).not.toBeNull();
+    expect(aiTiles).toHaveLength(30);
+    expect(aiTiles.filter((t) => t.getAttribute("data-surface-kind") === "desktop")).toHaveLength(18);
+    expect(aiTiles.filter((t) => t.getAttribute("data-surface-kind") === "cli")).toHaveLength(12);
+    // Surface filters exist.
+    expect(aiAppGroup!.querySelector('[data-login-surface-filter="all"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-login-surface-filter="desktop"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-login-surface-filter="cli"]')).not.toBeNull();
+    // Every AI app pill and featured/community button uses a dedicated full-color logo, zero inline fallback SVGs.
+    expect(aiAppGroup!.querySelectorAll(".oauth-tile .oauth-logo")).toHaveLength(30);
+    expect(aiAppGroup!.querySelectorAll(".mcp-fallback-btn .oauth-logo")).toHaveLength(3);
+    expect(aiAppGroup!.querySelectorAll(".oauth-tile svg")).toHaveLength(0);
+    expect(doc.querySelectorAll('[data-oauth-group="featured"] .oauth-logo')).toHaveLength(3);
+    expect(doc.querySelectorAll('[data-oauth-group="communities"] .oauth-logo')).toHaveLength(7);
+    expect(aiAppGroup!.querySelector('[data-mcp-app-btn="hermes"][data-connector-pill="hermes-desktop"]')).not.toBeNull();
+    expect(aiAppGroup!.querySelector('[data-mcp-app-btn="hermes"][data-connector-pill="hermes-cli"]')).not.toBeNull();
     expect(aiAppGroup!.querySelector('[data-ai-client="zed"]')).not.toBeNull();
     expect(aiAppGroup!.querySelector('[data-ai-client="claude"]')).not.toBeNull();
     expect(aiAppGroup!.querySelector('[data-ai-client="openai"]')).not.toBeNull();

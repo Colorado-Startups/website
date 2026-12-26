@@ -3,7 +3,12 @@ import { parse } from "yaml";
 import { z } from "zod";
 
 import clientsRaw from "../../../data/ai-clients.yaml?raw";
-import { CLIENT_MASK_ICONS, OAUTH_SVG_PATHS } from "../components/account/oauth-icons";
+import { PROVIDER_LOGO_URLS } from "../components/account/oauth-icons";
+import {
+  CLI_PILL_COUNT,
+  CONNECTOR_PILLS,
+  DESKTOP_PILL_COUNT,
+} from "../components/connect/client-variants";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   AI_COMMUNITY_PROVIDER_IDS,
@@ -11,7 +16,6 @@ import {
   AI_DESKTOP_CLIENT_IDS,
   FEATURED_PROVIDER_IDS,
   OAUTH_PROVIDERS,
-  type AiDesktopClientId,
 } from "../lib/auth/oauth-catalog";
 import { joinAttrs } from "../lib/track-attrs";
 
@@ -25,20 +29,8 @@ const aiClients = z.array(ClientSchema).min(1).parse(parse(clientsRaw));
 
 const featuredProviders = FEATURED_PROVIDER_IDS.map((id) => OAUTH_PROVIDERS[id]);
 const communityProviders = AI_COMMUNITY_PROVIDER_IDS.map((id) => OAUTH_PROVIDERS[id]);
-
-const SHORT_AI_NAME: Partial<Record<AiDesktopClientId, string>> = {
-  hermes: "Hermes",
-  openclaw: "OpenClaw",
-  openhands: "OpenHands",
-  jan: "Jan",
-  claude: "Claude",
-  antigravity: "Antigravity & Gemini",
-  openai: "ChatGPT & Codex",
-  "m365-copilot": "M365 Copilot",
-  grok: "Grok Build",
-  devin: "Devin",
-  "github-copilot": "GitHub Copilot",
-};
+const openConnectorPills = CONNECTOR_PILLS.filter((p) => p.group === "open");
+const desktopConnectorPills = CONNECTOR_PILLS.filter((p) => p.group === "desktop");
 
 const mcpGuidedClientMeta = Object.fromEntries(
   aiClients
@@ -87,15 +79,11 @@ const mcpGuidedClientMeta = Object.fromEntries(
                       data-oauth-link
                       data-provider={provider.id}
                     >
-                      <svg
-                        class="oauth-icon oauth-icon--lg"
-                        viewBox="0 0 24 24"
-                        width="22"
-                        height="22"
+                      <span
+                        class="oauth-logo oauth-logo--lg"
+                        style={`--oauth-logo: url("${PROVIDER_LOGO_URLS[provider.id]}")`}
                         aria-hidden="true"
-                      >
-                        <path fill="currentColor" d={OAUTH_SVG_PATHS[provider.iconId]} />
-                      </svg>
+                      />
                       <span class="oauth-featured-btn__text">
                         <strong>{provider.label}</strong>
                         <span class="oauth-featured-btn__note">{provider.shortNote}</span>
@@ -108,79 +96,164 @@ const mcpGuidedClientMeta = Object.fromEntries(
           </div>
 
           <div class="oauth-section" role="group" aria-labelledby="oauth-ai-apps-heading" data-oauth-group="ai-apps">
-            <h2 id="oauth-ai-apps-heading" class="oauth-heading">AI Desktop Apps (MCP)</h2>
+            <h2 id="oauth-ai-apps-heading" class="oauth-heading">AI Desktop Apps &amp; CLIs (MCP)</h2>
+
+            <aside class="login-open-state" data-open-state-banner aria-label="Open State commitment">
+              <p>
+                <strong>Colorado is the Open State.</strong> Even though this connector can be connected with all AIs,
+                we support <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>.
+              </p>
+            </aside>
+
             <p class="oauth-subnote">
-              Every MCP app we support on <a href="/connect/">/connect/</a>. Direct sign-in links open that provider;
-              local apps save your MCP preference and let you pick a sign-in method.
+              Every AI with both a Desktop App and a CLI is listed as a separate connector below. Direct sign-in pills
+              open that provider; local apps save your preference and show quick sign-in options.
             </p>
-            <ul class="oauth-tile-grid" role="list">
-              {
-                aiClients.map((client) => {
-                  const mapping = AI_DESKTOP_CLIENT_AUTH[client.id];
-                  const label = SHORT_AI_NAME[client.id] ?? client.name;
-                  const maskUrl = CLIENT_MASK_ICONS[client.id];
-                  const svgPath =
-                    client.id === "goose"
-                      ? OAUTH_SVG_PATHS.goose
-                      : mapping.mode === "oauth"
-                        ? OAUTH_SVG_PATHS[mapping.provider]
-                        : null;
-                  return (
-                    <li>
-                      {mapping.mode === "oauth" ? (
-                        <a
-                          class="oauth-tile"
-                          href={`/api/auth/oauth/${mapping.provider}/start?client=${client.id}&intent=login`}
-                          data-oauth-link
-                          data-provider={mapping.provider}
-                          data-ai-client={client.id}
-                        >
-                          {maskUrl ? (
+
+            <div class="login-filter-bar" role="group" aria-label="Filter connectors by Desktop App or CLI">
+              <button
+                type="button"
+                class="login-filter-btn"
+                data-login-surface-filter="all"
+                aria-pressed="true"
+              >
+                All ({CONNECTOR_PILLS.length})
+              </button>
+              <button
+                type="button"
+                class="login-filter-btn"
+                data-login-surface-filter="desktop"
+                aria-pressed="false"
+              >
+                Desktop Apps &amp; IDEs ({DESKTOP_PILL_COUNT})
+              </button>
+              <button
+                type="button"
+                class="login-filter-btn"
+                data-login-surface-filter="cli"
+                aria-pressed="false"
+              >
+                CLIs ({CLI_PILL_COUNT})
+              </button>
+            </div>
+
+            <div class="oauth-subrow">
+              <p class="oauth-subrow__label">Open-source &amp; open-weight ({openConnectorPills.length})</p>
+              <ul class="oauth-pill-bar" role="list">
+                {
+                  openConnectorPills.map((pill) => {
+                    const mapping = AI_DESKTOP_CLIENT_AUTH[pill.clientId];
+                    const fullTitle = `${pill.label} (${pill.modeTag})`;
+                    return (
+                      <li data-login-pill-item data-surface-kind={pill.surfaceKind}>
+                        {mapping.mode === "oauth" ? (
+                          <a
+                            class="oauth-tile"
+                            href={`/api/auth/oauth/${mapping.provider}/start?client=${pill.clientId}&intent=login`}
+                            data-oauth-link
+                            data-provider={mapping.provider}
+                            data-ai-client={pill.clientId}
+                            data-connector-pill={pill.pillId}
+                            data-surface-kind={pill.surfaceKind}
+                            title={mapping.viaLabel ? `${fullTitle} ${mapping.viaLabel}` : fullTitle}
+                          >
                             <span
-                              class="oauth-mask-icon"
-                              style={`--oauth-mask: url("${maskUrl}")`}
+                              class="oauth-logo"
+                              style={`--oauth-logo: url("${pill.logo}")`}
                               aria-hidden="true"
                             />
-                          ) : (
-                            <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                              <path fill="currentColor" d={svgPath ?? OAUTH_SVG_PATHS.github} />
-                            </svg>
-                          )}
-                          <span class="oauth-tile__text">
-                            <span class="oauth-tile__label">{label}</span>
-                            {mapping.viaLabel && <span class="oauth-tile__via">{mapping.viaLabel}</span>}
-                          </span>
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          class="oauth-tile oauth-tile--guided"
-                          data-mcp-app-btn={client.id}
-                          aria-expanded="false"
-                          aria-controls="mcp-app-panel"
-                        >
-                          {maskUrl ? (
+                            <span class="oauth-tile__label">{pill.label}</span>
+                            <span class:list={["oauth-tile__tag", `oauth-tile__tag--${pill.surfaceKind}`]}>
+                              {pill.modeTag}
+                            </span>
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            class="oauth-tile oauth-tile--guided"
+                            data-mcp-app-btn={pill.clientId}
+                            data-connector-pill={pill.pillId}
+                            data-connector-label={fullTitle}
+                            data-surface-kind={pill.surfaceKind}
+                            aria-expanded="false"
+                            aria-controls="mcp-app-panel"
+                          >
                             <span
-                              class="oauth-mask-icon"
-                              style={`--oauth-mask: url("${maskUrl}")`}
+                              class="oauth-logo"
+                              style={`--oauth-logo: url("${pill.logo}")`}
                               aria-hidden="true"
                             />
-                          ) : (
-                            <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                              <path fill="currentColor" d={svgPath ?? OAUTH_SVG_PATHS.mcp} />
-                            </svg>
-                          )}
-                          <span class="oauth-tile__text">
-                            <span class="oauth-tile__label">{label}</span>
-                            <span class="oauth-tile__via">MCP quick sign-in</span>
-                          </span>
-                        </button>
-                      )}
-                    </li>
-                  );
-                })
-              }
-            </ul>
+                            <span class="oauth-tile__label">{pill.label}</span>
+                            <span class:list={["oauth-tile__tag", `oauth-tile__tag--${pill.surfaceKind}`]}>
+                              {pill.modeTag}
+                            </span>
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })
+                }
+              </ul>
+            </div>
+
+            <div class="oauth-subrow">
+              <p class="oauth-subrow__label">Desktop apps, IDEs &amp; CLIs ({desktopConnectorPills.length})</p>
+              <ul class="oauth-pill-bar" role="list">
+                {
+                  desktopConnectorPills.map((pill) => {
+                    const mapping = AI_DESKTOP_CLIENT_AUTH[pill.clientId];
+                    const fullTitle = `${pill.label} (${pill.modeTag})`;
+                    return (
+                      <li data-login-pill-item data-surface-kind={pill.surfaceKind}>
+                        {mapping.mode === "oauth" ? (
+                          <a
+                            class="oauth-tile"
+                            href={`/api/auth/oauth/${mapping.provider}/start?client=${pill.clientId}&intent=login`}
+                            data-oauth-link
+                            data-provider={mapping.provider}
+                            data-ai-client={pill.clientId}
+                            data-connector-pill={pill.pillId}
+                            data-surface-kind={pill.surfaceKind}
+                            title={mapping.viaLabel ? `${fullTitle} ${mapping.viaLabel}` : fullTitle}
+                          >
+                            <span
+                              class="oauth-logo"
+                              style={`--oauth-logo: url("${pill.logo}")`}
+                              aria-hidden="true"
+                            />
+                            <span class="oauth-tile__label">{pill.label}</span>
+                            <span class:list={["oauth-tile__tag", `oauth-tile__tag--${pill.surfaceKind}`]}>
+                              {pill.modeTag}
+                            </span>
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            class="oauth-tile oauth-tile--guided"
+                            data-mcp-app-btn={pill.clientId}
+                            data-connector-pill={pill.pillId}
+                            data-connector-label={fullTitle}
+                            data-surface-kind={pill.surfaceKind}
+                            aria-expanded="false"
+                            aria-controls="mcp-app-panel"
+                          >
+                            <span
+                              class="oauth-logo"
+                              style={`--oauth-logo: url("${pill.logo}")`}
+                              aria-hidden="true"
+                            />
+                            <span class="oauth-tile__label">{pill.label}</span>
+                            <span class:list={["oauth-tile__tag", `oauth-tile__tag--${pill.surfaceKind}`]}>
+                              {pill.modeTag}
+                            </span>
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })
+                }
+              </ul>
+            </div>
 
             <div
               id="mcp-app-panel"
@@ -197,25 +270,28 @@ const mcpGuidedClientMeta = Object.fromEntries(
               </div>
               <p class="meta" data-mcp-app-guidance></p>
               <div class="mcp-app-panel__actions" data-mcp-app-actions>
-                <a class="btn btn--stone" href="/api/auth/oauth/github/start?intent=login" data-mcp-fallback="github">
-                  Continue with GitHub
+                <a class="btn btn--stone mcp-fallback-btn" href="/api/auth/oauth/github/start?intent=login" data-mcp-fallback="github">
+                  <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.github}")`} aria-hidden="true" />
+                  <span>Continue with GitHub</span>
                 </a>
                 <a
-                  class="btn btn--stone"
+                  class="btn btn--stone mcp-fallback-btn"
                   href="/api/auth/oauth/huggingface/start?intent=login"
                   data-mcp-fallback="huggingface"
                 >
-                  Continue with Hugging Face
+                  <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.huggingface}")`} aria-hidden="true" />
+                  <span>Continue with Hugging Face</span>
                 </a>
-                <a class="btn btn--stone" href="/api/auth/oauth/google/start?intent=login" data-mcp-fallback="google">
-                  Continue with Google
+                <a class="btn btn--stone mcp-fallback-btn" href="/api/auth/oauth/google/start?intent=login" data-mcp-fallback="google">
+                  <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.google}")`} aria-hidden="true" />
+                  <span>Continue with Google</span>
                 </a>
                 <button type="button" class="btn btn--gold" data-mcp-email-btn>
                   1-click email link
                 </button>
               </div>
               <p class="meta mcp-app-panel__foot">
-                <a href="/connect/" data-mcp-connect-link>Open MCP setup instructions</a>
+                <a href="/connect/" data-mcp-connect-link>Open Desktop &amp; CLI MCP setup instructions</a>
               </p>
             </div>
           </div>
@@ -237,9 +313,11 @@ const mcpGuidedClientMeta = Object.fromEntries(
                       data-oauth-link
                       data-provider={provider.id}
                     >
-                      <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                        <path fill="currentColor" d={OAUTH_SVG_PATHS[provider.iconId]} />
-                      </svg>
+                      <span
+                        class="oauth-logo"
+                        style={`--oauth-logo: url("${PROVIDER_LOGO_URLS[provider.id]}")`}
+                        aria-hidden="true"
+                      />
                       <span>{provider.label}</span>
                     </a>
                   </li>
@@ -631,32 +709,111 @@ const mcpGuidedClientMeta = Object.fromEntries(
     color: var(--c-text-dim);
   }
   .oauth-featured-grid,
-  .oauth-tile-grid,
+  .oauth-pill-bar,
   .oauth-pill-grid {
     margin: 0;
     padding: 0;
     list-style: none;
-    display: grid;
-    gap: var(--s-2);
     min-width: 0;
     max-width: 100%;
   }
+  .oauth-featured-grid {
+    display: grid;
+    gap: var(--s-2);
+    grid-template-columns: minmax(0, 1fr);
+  }
   .oauth-featured-grid > li,
-  .oauth-tile-grid > li,
+  .oauth-pill-bar > li,
   .oauth-pill-grid > li {
     min-width: 0;
-  }
-  .oauth-featured-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
   @media (min-width: 40rem) {
     .oauth-featured-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  .oauth-tile-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  .login-open-state {
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-inline-start-width: 5px;
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-molten);
+    color: var(--c-text);
   }
+  .login-open-state p {
+    margin: 0;
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
+  .login-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-top: var(--s-1);
+  }
+  .login-filter-btn {
+    position: relative;
+    min-height: 36px;
+    padding: 0.25rem 0.7rem;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: 999px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .login-filter-btn[aria-pressed="true"] {
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-ground);
+  }
+  .login-filter-btn[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 10px 0;
+    border-block-end: 2px solid var(--c-accent);
+  }
+  [data-login-pill-item][hidden] {
+    display: none;
+  }
+  .oauth-tile__tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 0.14rem 0.35rem;
+    border-radius: 4px;
+  }
+  .oauth-tile__tag--desktop {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .oauth-tile__tag--cli {
+    background: #ede9fe;
+    color: #4338ca;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .oauth-tile--guided[aria-expanded="true"] .oauth-tile__tag {
+    background: rgb(255 255 255 / 0.2);
+    color: var(--c-ground);
+  }
+  .oauth-subrow {
+    display: grid;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+  .oauth-subrow__label {
+    margin: 0.35rem 0 0;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .oauth-pill-bar,
   .oauth-pill-grid {
     display: flex;
     flex-wrap: wrap;
@@ -665,27 +822,37 @@ const mcpGuidedClientMeta = Object.fromEntries(
   .oauth-featured-btn,
   .oauth-tile,
   .oauth-pill {
-    display: flex;
+    position: relative;
+    display: inline-flex;
     align-items: center;
     gap: var(--s-2);
-    min-height: 48px;
-    padding: var(--s-2) var(--s-3);
-    border: var(--line-edge) solid var(--c-stone-edge);
-    border-radius: var(--r-chisel);
+    border: var(--line-hair) solid var(--c-stone-edge);
     background: var(--c-ground);
     color: var(--c-text);
     text-decoration: none;
     font: inherit;
-    font-size: var(--t-step--1);
+    font-size: 0.9rem;
     cursor: pointer;
     box-sizing: border-box;
-    width: 100%;
     text-align: left;
   }
   .oauth-featured-btn {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 56px;
+    border-width: var(--line-edge);
     border-color: var(--c-accent);
+    border-radius: 10px;
     box-shadow: inset 0 2px 0 color-mix(in oklab, var(--c-accent) 70%, transparent);
     padding: var(--s-3);
+  }
+  .oauth-tile {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border-radius: 8px;
+    white-space: nowrap;
   }
   .oauth-featured-btn:hover,
   .oauth-tile:hover,
@@ -699,8 +866,7 @@ const mcpGuidedClientMeta = Object.fromEntries(
     outline: 3px solid var(--c-accent-deep);
     outline-offset: 2px;
   }
-  .oauth-featured-btn__text,
-  .oauth-tile__text {
+  .oauth-featured-btn__text {
     display: grid;
     min-width: 0;
   }
@@ -708,46 +874,71 @@ const mcpGuidedClientMeta = Object.fromEntries(
     font-size: var(--t-step-0);
     line-height: 1.2;
   }
-  .oauth-featured-btn__note,
-  .oauth-tile__via {
+  .oauth-featured-btn__note {
     font-size: 0.78rem;
     line-height: 1.25;
     color: var(--c-text-dim);
+  }
+  .oauth-tile__via {
+    font-size: 0.74rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--c-text-dim);
+    padding: 0.15rem 0.35rem;
+    border-radius: 4px;
+    background: var(--c-surface);
   }
   .oauth-tile__label {
     font-weight: 700;
     line-height: 1.2;
   }
   .oauth-tile--guided[aria-expanded="true"] {
-    border-color: var(--c-accent);
-    background: var(--c-surface);
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-ground);
+  }
+  .oauth-tile--guided[aria-expanded="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--c-accent);
+    border-radius: 0 0 7px 7px;
+  }
+  .oauth-tile--guided[aria-expanded="true"] .oauth-logo {
+    background-color: #ffffff;
+    border-radius: 4px;
+    padding: 2px;
+    box-sizing: content-box;
+    background-origin: content-box;
   }
   .oauth-pill {
     width: auto;
+    height: 44px;
+    min-height: 44px;
     border-radius: 999px;
     padding-inline: var(--s-3);
     font-weight: 700;
     white-space: nowrap;
   }
-  .oauth-icon {
-    flex: none;
-    inline-size: 1.15rem;
-    block-size: 1.15rem;
-  }
-  .oauth-icon--lg {
-    inline-size: 1.4rem;
-    block-size: 1.4rem;
-  }
-  .oauth-mask-icon {
+  .oauth-logo {
     display: inline-block;
     flex: none;
-    inline-size: 1.15rem;
-    block-size: 1.15rem;
-    background-color: currentColor;
-    -webkit-mask: var(--oauth-mask) no-repeat center / contain;
-    mask: var(--oauth-mask) no-repeat center / contain;
+    inline-size: 18px;
+    block-size: 18px;
+    background-image: var(--oauth-logo);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
     pointer-events: none;
-    forced-color-adjust: none;
+  }
+  .oauth-logo--lg {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+  .mcp-fallback-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
   }
   .mcp-app-panel {
     margin-top: var(--s-2);

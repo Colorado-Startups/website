@@ -1,5 +1,5 @@
-// Self-contained SVG icon paths (24x24 viewBox, currentColor) and local CSS
-// mask paths for OAuth providers and AI desktop apps. Zero external requests.
+// Self-contained full-color SVG logo URLs and fallback path definitions for
+// OAuth providers and AI desktop/CLI apps. Zero external requests.
 
 import type { AiDesktopClientId, OAuthProviderId } from "../../lib/auth/oauth-catalog";
 
@@ -40,13 +40,56 @@ export const OAUTH_SVG_PATHS: Readonly<Record<OAuthProviderId | "goose" | "mcp",
     "M7 4v5H5a2 2 0 0 0-2 2v1a6 6 0 0 0 5 5.9V21h2v-3.1A6 6 0 0 0 15 12v-1a2 2 0 0 0-2-2h-2V4H9v5H7V4Zm1 7h4a1 1 0 0 1 1 1a4 4 0 0 1-8 0a1 1 0 0 1 1-1h2Zm7-2h2v3h3v2h-3v3h-2v-3h-3v-2h3V9Z",
 };
 
-// Reuses the existing static client logo SVGs via CSS mask-image.
-export const CLIENT_MASK_ICONS: Readonly<Partial<Record<AiDesktopClientId, string>>> = {
+// Full-color local SVG marks for all 20 canonical AI desktop & CLI apps.
+export const CLIENT_LOGO_URLS: Readonly<Record<AiDesktopClientId, string>> = {
   hermes: "/art/clients/hermes.svg",
   goose: "/art/clients/goose.svg",
-  zed: "/art/clients/zed.svg",
-  opencode: "/art/clients/opencode.svg",
+  openclaw: "/art/clients/openclaw.svg",
   openhands: "/art/clients/openhands.svg",
-  devin: "/art/clients/devin.svg",
+  opencode: "/art/clients/opencode.svg",
+  jan: "/art/clients/jan.svg",
+  anythingllm: "/art/clients/anythingllm.svg",
+  ollama: "/art/clients/ollama.svg",
+  zed: "/art/clients/zed.svg",
+  lmstudio: "/art/clients/lmstudio.svg",
   boodlebox: "/art/clients/boodlebox.svg",
+  claude: "/art/clients/claude.svg",
+  antigravity: "/art/clients/antigravity.svg",
+  openai: "/art/clients/openai.svg",
+  "m365-copilot": "/art/clients/m365-copilot.svg",
+  grok: "/art/clients/grok.svg",
+  devin: "/art/clients/devin.svg",
+  "github-copilot": "/art/clients/github-copilot.svg",
+  cursor: "/art/clients/cursor.svg",
+  windsurf: "/art/clients/windsurf.svg",
+};
+
+// Backwards-compatible alias for any callers importing CLIENT_MASK_ICONS.
+export const CLIENT_MASK_ICONS: Readonly<Record<AiDesktopClientId, string>> = CLIENT_LOGO_URLS;
+
+// Companion Desktop/CLI logos used on split Hugging Face-style connector pills.
+export const EXTRA_CLIENT_LOGO_URLS = {
+  "gemini-cli": "/art/clients/gemini-cli.svg",
+  codex: "/art/clients/codex.svg",
+  vscode: "/art/clients/vscode.svg",
+  other: "/art/clients/mcp.svg",
+} as const;
+
+// Full-color local SVG marks for all 15 OAuth / OIDC login providers.
+export const PROVIDER_LOGO_URLS: Readonly<Record<OAuthProviderId, string>> = {
+  huggingface: "/art/providers/huggingface.svg",
+  apple: "/art/providers/apple.svg",
+  github: "/art/providers/github.svg",
+  claude: "/art/clients/claude.svg",
+  chatgpt: "/art/clients/openai.svg",
+  google: "/art/providers/google.svg",
+  microsoft: "/art/providers/microsoft.svg",
+  x: "/art/providers/x.svg",
+  civitai: "/art/providers/civitai.svg",
+  discord: "/art/providers/discord.svg",
+  gitlab: "/art/providers/gitlab.svg",
+  kaggle: "/art/providers/kaggle.svg",
+  linkedin: "/art/providers/linkedin.svg",
+  slack: "/art/providers/slack.svg",
+  orcid: "/art/providers/orcid.svg",
 };

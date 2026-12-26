@@ -301,33 +301,61 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   }
 
   let activeMcpClient: string | null = null;
+  let activeMcpPillId: string | null = null;
+
+  // Wire Desktop App / CLI surface filter on /login/.
+  const surfaceFilterBtns: HTMLButtonElement[] = [];
+  for (const node of root.querySelectorAll("[data-login-surface-filter]")) {
+    if (node instanceof HTMLButtonElement) surfaceFilterBtns.push(node);
+  }
+  const pillItems: HTMLElement[] = [];
+  for (const node of root.querySelectorAll("[data-login-pill-item]")) {
+    if (node instanceof HTMLElement) pillItems.push(node);
+  }
+  for (const btn of surfaceFilterBtns) {
+    btn.addEventListener("click", () => {
+      const filter = btn.dataset.loginSurfaceFilter ?? "all";
+      for (const b of surfaceFilterBtns) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      }
+      for (const item of pillItems) {
+        item.hidden = filter !== "all" && item.dataset.surfaceKind !== filter;
+      }
+    });
+  }
 
   const closeMcpPanel = (returnFocus = false) => {
-    const prev = activeMcpClient;
+    const prevPill = activeMcpPillId;
     activeMcpClient = null;
+    activeMcpPillId = null;
     for (const btn of mcpButtons) {
       btn.setAttribute("aria-expanded", "false");
     }
     if (mcpPanel instanceof HTMLElement) {
       mcpPanel.hidden = true;
     }
-    if (returnFocus && prev) {
-      const prevBtn = mcpButtons.find((b) => b.dataset.mcpAppBtn === prev);
+    if (returnFocus && prevPill) {
+      const prevBtn = mcpButtons.find((b) => b.dataset.connectorPill === prevPill);
       prevBtn?.focus();
     }
   };
 
-  const openMcpPanel = (clientId: string, focusTitle = true) => {
+  const openMcpPanel = (clientId: string, focusTitle = true, pillId?: string, pillLabel?: string) => {
     const meta = mcpMeta[clientId];
     if (!meta || !(mcpPanel instanceof HTMLElement)) return;
+    const chosenPill =
+      pillId ?? mcpButtons.find((b) => b.dataset.mcpAppBtn === clientId)?.dataset.connectorPill ?? clientId;
+    const chosenLabel =
+      pillLabel ?? mcpButtons.find((b) => b.dataset.connectorPill === chosenPill)?.dataset.connectorLabel ?? meta.name;
     activeMcpClient = clientId;
+    activeMcpPillId = chosenPill;
     saveMcpPreference(clientId);
 
     for (const btn of mcpButtons) {
-      btn.setAttribute("aria-expanded", btn.dataset.mcpAppBtn === clientId ? "true" : "false");
+      btn.setAttribute("aria-expanded", btn.dataset.connectorPill === chosenPill ? "true" : "false");
     }
     if (mcpTitle instanceof HTMLElement) {
-      mcpTitle.textContent = `Sign in for ${meta.name}`;
+      mcpTitle.textContent = `Sign in for ${chosenLabel}`;
     }
     if (mcpGuidance instanceof HTMLElement) {
       mcpGuidance.textContent = meta.guidance;
@@ -350,7 +378,8 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
       node.href = `/api/auth/oauth/${provider}/start?${q.toString()}`;
     }
     if (mcpConnectLink instanceof HTMLAnchorElement) {
-      mcpConnectLink.href = `/connect/#${encodeURIComponent(clientId)}`;
+      mcpConnectLink.href = `/connect/?client=${encodeURIComponent(chosenPill)}#setup`;
+      mcpConnectLink.textContent = `Open ${chosenLabel} setup guide`;
     }
     mcpPanel.hidden = false;
     if (focusTitle && mcpTitle instanceof HTMLElement) {
@@ -361,12 +390,14 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   for (const btn of mcpButtons) {
     btn.addEventListener("click", () => {
       const clientId = btn.dataset.mcpAppBtn;
+      const pillId = btn.dataset.connectorPill;
+      const pillLabel = btn.dataset.connectorLabel;
       if (!clientId) return;
-      if (activeMcpClient === clientId) {
+      if (activeMcpPillId && pillId && activeMcpPillId === pillId) {
         closeMcpPanel(false);
         return;
       }
-      openMcpPanel(clientId, true);
+      openMcpPanel(clientId, true, pillId, pillLabel);
     });
   }
 

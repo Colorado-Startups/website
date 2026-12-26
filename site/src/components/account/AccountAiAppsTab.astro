@@ -9,8 +9,9 @@ import { parse } from "yaml";
 import { z } from "zod";
 
 import aiClientsRaw from "../../../../data/ai-clients.yaml?raw";
-import { AI_DESKTOP_CLIENT_AUTH, AI_DESKTOP_CLIENT_IDS } from "../../lib/auth/oauth-catalog";
-import { CLIENT_MASK_ICONS, OAUTH_SVG_PATHS } from "./oauth-icons";
+import { AI_DESKTOP_CLIENT_IDS } from "../../lib/auth/oauth-catalog";
+import { CLIENT_VARIANT_CONFIG, getClientSurfacePills } from "../connect/client-variants";
+import { CLIENT_LOGO_URLS } from "./oauth-icons";
 
 const AiClientSchema = z.object({
   id: z.enum(AI_DESKTOP_CLIENT_IDS),
@@ -63,10 +64,16 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
 >
   <div class="acct-panel-body" data-ai-apps-section data-ai-client-names={clientNamesJson}>
     <div class="acct-panel-head">
-      <h2>Connected AI Apps</h2>
+      <h2>Connected AI Apps &amp; CLIs</h2>
+      <aside class="acct-open-state" data-open-state-banner aria-label="Open State commitment">
+        <p>
+          <strong>Colorado is the Open State.</strong> Even though this connector can be connected with all AIs, we
+          support <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>.
+        </p>
+      </aside>
       <p class="meta">
-        Connect, inspect, and revoke optional member pairings across all 20 supported AI apps. All 10 public read-only{" "}
-        <code>/mcp</code> endpoints remain open and keyless.
+        Connect, inspect, and revoke optional member pairings across all 20 supported AI apps (with separate Desktop
+        App and CLI setup links). All 10 public read-only <code>/mcp</code> endpoints remain open and keyless.
       </p>
     </div>
 
@@ -131,10 +138,9 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
               {aiClients
                 .filter((client) => client.group === group.id)
                 .map((client) => {
-                  const mapping = AI_DESKTOP_CLIENT_AUTH[client.id];
-                  const maskUrl = CLIENT_MASK_ICONS[client.id];
-                  const svgPath =
-                    mapping.mode === "oauth" ? OAUTH_SVG_PATHS[mapping.provider] : OAUTH_SVG_PATHS.mcp;
+                  const logoUrl = CLIENT_LOGO_URLS[client.id];
+                  const surface = CLIENT_VARIANT_CONFIG[client.id].surface;
+                  const pills = getClientSurfacePills(client.id);
                   const locationBadge = LOCATION_BADGE[client.id];
                   return (
                     <li
@@ -145,20 +151,17 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
                     >
                       <div class="acct-ai-app-card__head">
                         <span class="acct-ai-app-card__title-row">
-                          {maskUrl ? (
-                            <span
-                              class="oauth-mask-icon"
-                              style={`--oauth-mask: url("${maskUrl}")`}
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                              <path fill="currentColor" d={svgPath} />
-                            </svg>
-                          )}
+                          <span
+                            class="acct-ai-logo"
+                            style={`--oauth-logo: url("${logoUrl}")`}
+                            aria-hidden="true"
+                          />
                           <strong>{client.name}</strong>
                         </span>
                         <div class="acct-badges">
+                          {pills.desktop && <span class="hall-badge hall-badge--sky">{pills.desktop.modeTag}</span>}
+                          {pills.cli && <span class="hall-badge hall-badge--cli">{pills.cli.modeTag}</span>}
+                          {!pills.desktop && !pills.cli && <span class="hall-badge hall-badge--sky">{surface}</span>}
                           {OSS_IDS.has(client.id) && <span class="hall-badge">Open source</span>}
                           {locationBadge && <span class="hall-badge hall-badge--gold">{locationBadge}</span>}
                           <span class="hall-badge hall-badge--pine" data-ai-app-connected-badge hidden>
@@ -184,9 +187,16 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
                         >
                           Revoke
                         </button>
-                        <a class="btn btn--quiet" href={`/connect/`}>
-                          Setup guide
-                        </a>
+                        {pills.desktop && (
+                          <a class="btn btn--quiet" href={`/connect/?client=${pills.desktop.pillId}#setup`}>
+                            {pills.desktop.modeTag} setup
+                          </a>
+                        )}
+                        {pills.cli && (
+                          <a class="btn btn--quiet" href={`/connect/?client=${pills.cli.pillId}#setup`}>
+                            CLI setup
+                          </a>
+                        )}
                       </div>
                     </li>
                   );

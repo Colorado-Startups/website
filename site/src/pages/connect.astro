@@ -1,21 +1,30 @@
 ---
-// /connect/: Sunlit Olympus 3D Quest Hub for connecting any AI app to the
-// keyless, read-only /mcp servers (worker/mcp/). Open-source and open-weight
-// AI apps come first (Paul, 2026-12-23), followed by other desktop/cloud apps,
-// then the neutral "Any other app that speaks MCP" block.
-// Community Accounts stay optional (split model): guests copy and connect
-// with zero sign-in, while signed-in members can claim the connect_mcp quest.
+// /connect/: Simplified, Hugging Face-style visual MCP connector hub.
+// Above the fold: H1, prominent Open State banner, compact facts strip,
+// Remote MCP URL bar, and Setup with your AI assistant (30 separate Desktop
+// App/IDE and CLI connectors, open-source first). Secondary sections below:
+// Any other MCP app, Optional single Hero Agent servers (with compatibility
+// aliases tucked into a collapsible <details>), 5 starter asks, and the
+// optional Resourzeus Connect MCP Quest.
 // Keeps posterMode="css" on CharacterNpcStage and a CSS medallion on the
 // Keeper Spotlight so first-picture.test.ts needs 0 new exemptions.
 import { parse } from "yaml";
 import { z } from "zod";
 
 import clientsRaw from "../../../data/ai-clients.yaml?raw";
+import { CLIENT_LOGO_URLS, EXTRA_CLIENT_LOGO_URLS } from "../components/account/oauth-icons";
 import AskAi from "../components/ai/AskAi.astro";
 import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
+import {
+  CLI_PILL_COUNT,
+  CLIENT_VARIANT_CONFIG,
+  CONNECTOR_PILLS,
+  DESKTOP_PILL_COUNT,
+} from "../components/connect/client-variants";
 import { KEEPERS } from "../components/connect/keepers-data";
 import Button from "../components/ui/Button.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { AI_DESKTOP_CLIENT_IDS } from "../lib/auth/oauth-catalog";
 import { trackAttrs } from "../lib/track-attrs";
 
 const SERVER_ID = "coloradostartups";
@@ -38,7 +47,7 @@ const PROMPTS = 2;
 
 const Client = z
   .object({
-    id: z.string().regex(/^[a-z0-9-]+$/),
+    id: z.enum(AI_DESKTOP_CLIENT_IDS),
     group: z.enum(["open", "desktop"]),
     name: z.string().min(1),
     effort: z.enum(["one-command", "one-prompt"]),
@@ -63,20 +72,8 @@ function renderPrompt(template: string, id: string, name: string, url: string): 
   return template.replaceAll("{url}", url).replaceAll("{id}", id).replaceAll("{name}", name);
 }
 
-const GROUPS = [
-  {
-    id: "open",
-    kicker: "Open-weight first",
-    title: "Open-source & open-weight AI apps",
-    lede: "Run open-weight models on Cloudflare Workers AI, Denver's Crusoe Managed Inference, or locally, then pair them with open-source clients starting with Hermes and Boulder's Zed.",
-  },
-  {
-    id: "desktop",
-    kicker: "More equipment",
-    title: "More AI desktop & cloud apps",
-    lede: "Connect commercial desktop editors, cloud agents, and assistants with the same open read-only MCP URL.",
-  },
-] as const;
+const openPills = CONNECTOR_PILLS.filter((p) => p.group === "open");
+const desktopPills = CONNECTOR_PILLS.filter((p) => p.group === "desktop");
 
 const EFFORT = { "one-command": "One command", "one-prompt": "One prompt" } as const;
 
@@ -93,56 +90,41 @@ const facts = [
   ["Prompts", String(PROMPTS)],
 ] as const;
 
-const HERO_PLATFORMS = [
-  { id: "hermes", name: "Hermes", icon: "/art/clients/hermes.svg" },
-  { id: "zed", name: "Zed", icon: "/art/clients/zed.svg" },
-  { id: "opencode", name: "OpenCode", icon: "/art/clients/opencode.svg" },
-  { id: "openhands", name: "OpenHands", icon: "/art/clients/openhands.svg" },
-  { id: "devin", name: "Devin", icon: "/art/clients/devin.svg" },
-  { id: "boodlebox", name: "BoodleBox", icon: "/art/clients/boodlebox.svg" },
-] as const;
+const DEFAULT_CLIENT_ID = "hermes";
+const DEFAULT_PILL_ID = "hermes-cli";
 ---
 
 <BaseLayout
   title="Connect your AI"
-  description="Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data. Connect Hermes, Zed, OpenCode, OpenHands, Devin, BoodleBox, or any MCP-compatible AI app to our website's agents."
+  description="Even though this connector can be connected with all AIs, Colorado is the Open State. We support Open Weight Models and Open Source Training Data. Connect Desktop Apps, IDEs, and CLIs via MCP."
   ogImage="connect"
 >
-  <section class="section section--band connect-hero" aria-labelledby="page-title">
-    <div class="wrap connect-hero__grid">
-      <div class="stack connect-hero__copy">
-        <p class="kicker">Open State Quest</p>
+  <section class="section section--lit connect-hero" aria-labelledby="page-title">
+    <div class="wrap stack connect-hero__copy">
+      <div class="connect-hero__top">
+        <p class="kicker">Open State MCP Connector</p>
         <h1 id="page-title">Connect your AI</h1>
-        <p class="lede">Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data.</p>
-        <p class="connect-hero__body">
-          If you would like to use your current AI platform, you can connect this website to it so it can interact with
-          the various agents we have running on the website.
+      </div>
+
+      <aside class="open-state-banner" data-open-state-banner aria-label="Open State commitment">
+        <p>
+          <strong>Colorado is the Open State.</strong> Even though this connector can be connected with all AIs, we
+          support <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>. Open-source
+          Desktop Apps and CLIs come first below.
         </p>
-        <div class="connect-hero__platforms-wrap" data-hero-platforms>
-          <ul class="connect-hero__platforms" role="list" aria-label="Featured AI platforms">
-            {
-              HERO_PLATFORMS.map((platform) => (
-                <li class="connect-hero__platform" data-hero-platform={platform.id}>
-                  <span
-                    class="connect-hero__platform-icon"
-                    style={`--platform-icon: url("${platform.icon}")`}
-                    aria-hidden="true"
-                  />
-                  <span>{platform.name}</span>
-                </li>
-              ))
-            }
-          </ul>
-          <p class="connect-hero__more">and any MCP-compatible AI app.</p>
+      </aside>
+
+      <div class="connect-top-bar">
+        <div class="connect-url connect-url--hero">
+          <span class="connect-url__label">Remote MCP URL</span>
+          <pre class="connect-code connect-code--url"><code id="mcp-url" data-mcp-url>{mcpUrl}</code></pre>
+          <Button variant="secondary" data-copy="mcp-url" {...copied("mcp-url")}>Copy URL</Button>
         </div>
-        <div class="btn-row">
-          <Button href="#keeper-armory">Start setup</Button>
-          <Button variant="secondary" href="#claim-quest">Claim quest</Button>
-        </div>
+
         <dl class="connect-facts" data-facts>
           {
             facts.map(([k, v]) => (
-              <div class="panel connect-fact">
+              <div class="connect-fact">
                 <dt class="meta">{k}</dt>
                 <dd>{v}</dd>
               </div>
@@ -150,40 +132,304 @@ const HERO_PLATFORMS = [
           }
         </dl>
       </div>
+    </div>
+  </section>
 
-      <div class="connect-hero__stage">
-        <CharacterNpcStage
-          slug="resourzeus"
-          instanceId="connect-resourzeus"
-          name="Resourzeus"
-          title="Open Data Keeper"
-          prop="scroll"
-          modelUrl="/art/quests/resourzeus.glb"
-          posterSrc="/art/avatars/resourzeus-256.webp"
-          posterStyle="medallion"
-          posterMode="css"
-          dialogAvatarSrc="/art/avatars/resourzeus.png"
-          dialogAvatarAlt="Resourzeus, an open-source open-data Hero Agent in a sunlit crest frame."
-          questTitle="Connect your AI"
-          questBadge="MCP Quest"
-          questTask="Link Hermes, Zed, OpenCode, OpenHands, or any MCP-compatible AI app to Colorado Startups open data."
-          questWhy="Search 758 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
-          questReward="Live CO Data + Connect MCP Quest"
-          ctaHref="#keeper-armory"
-          ctaLabel="Start setup"
-          giverLabel="Resourzeus · Hero Agent"
-          plateHint="Quest: Connect your AI"
-        />
+  <section class="section section--band connect-setup" id="setup" aria-labelledby="setup-title">
+    <div class="wrap stack">
+      <div class="connect-step-head connect-step-head--row">
+        <div>
+          <h2 id="setup-title">Setup with your AI assistant</h2>
+          <p class="meta connect-step-lede">
+            Each AI with both a Desktop App and a CLI has its own separate connector below. Pick yours to copy one
+            command or prompt.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn btn--stone connect-show-all-btn"
+          data-show-all-clients
+          aria-expanded="false"
+        >
+          Show all 20 setup cards
+        </button>
+      </div>
+
+      <div class="panel connector-hub">
+        <div class="connector-filter-bar" role="group" aria-label="Filter connectors by Desktop App or CLI">
+          <button
+            type="button"
+            class="connector-filter-btn"
+            data-surface-filter="all"
+            aria-pressed="true"
+          >
+            All ({CONNECTOR_PILLS.length})
+          </button>
+          <button
+            type="button"
+            class="connector-filter-btn"
+            data-surface-filter="desktop"
+            aria-pressed="false"
+          >
+            Desktop Apps &amp; IDEs ({DESKTOP_PILL_COUNT})
+          </button>
+          <button
+            type="button"
+            class="connector-filter-btn"
+            data-surface-filter="cli"
+            aria-pressed="false"
+          >
+            CLIs ({CLI_PILL_COUNT})
+          </button>
+        </div>
+
+        <div class="connector-pill-group" data-group="open" aria-labelledby="group-open">
+          <div class="connector-pill-group__head">
+            <h3 id="group-open" class="connector-pill-group__title">
+              Open-source &amp; open-weight ({openPills.length})
+            </h3>
+            <span class="connect-hero__platform connect-hero__platform--compact" data-open-weight-host="crusoe">
+              <span
+                class="connect-hero__platform-icon"
+                style='--platform-icon: url("/art/clients/crusoe.svg")'
+                aria-hidden="true"
+              />
+              <span>Crusoe Managed Inference</span>
+              <span class="connect-chip connect-chip--boulder">Denver, CO</span>
+            </span>
+          </div>
+          <div class="connector-pills" role="group" aria-label="Open-source and open-weight Desktop Apps and CLIs">
+            {
+              openPills.map((pill) => (
+                <button
+                  type="button"
+                  class="connector-pill"
+                  data-connector-pill={pill.pillId}
+                  data-connector-client={pill.clientId}
+                  data-connector-mode={pill.defaultVariant}
+                  data-surface-kind={pill.surfaceKind}
+                  aria-pressed={pill.pillId === DEFAULT_PILL_ID ? "true" : "false"}
+                >
+                  <span
+                    class="connector-pill__logo"
+                    style={`--client-logo: url("${pill.logo}")`}
+                    aria-hidden="true"
+                  />
+                  <span class="connector-pill__label">{pill.label}</span>
+                  <span class:list={["connector-pill__tag", `connector-pill__tag--${pill.surfaceKind}`]}>
+                    {pill.modeTag}
+                  </span>
+                </button>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="connector-pill-group" data-group="desktop" aria-labelledby="group-desktop">
+          <div class="connector-pill-group__head">
+            <h3 id="group-desktop" class="connector-pill-group__title">
+              Commercial Desktop Apps, IDEs &amp; CLIs ({desktopPills.length})
+            </h3>
+            <span class="meta connector-pill-group__sub">Desktop App &amp; CLI listed separately</span>
+          </div>
+          <div class="connector-pills" role="group" aria-label="Commercial Desktop Apps, IDEs, and CLIs">
+            {
+              desktopPills.map((pill) => (
+                <button
+                  type="button"
+                  class="connector-pill"
+                  data-connector-pill={pill.pillId}
+                  data-connector-client={pill.clientId}
+                  data-connector-mode={pill.defaultVariant}
+                  data-surface-kind={pill.surfaceKind}
+                  aria-pressed="false"
+                >
+                  <span
+                    class="connector-pill__logo"
+                    style={`--client-logo: url("${pill.logo}")`}
+                    aria-hidden="true"
+                  />
+                  <span class="connector-pill__label">{pill.label}</span>
+                  <span class:list={["connector-pill__tag", `connector-pill__tag--${pill.surfaceKind}`]}>
+                    {pill.modeTag}
+                  </span>
+                </button>
+              ))
+            }
+            <button type="button" class="connector-pill connector-pill--other" data-connector-other>
+              <span
+                class="connector-pill__logo"
+                style={`--client-logo: url("${EXTRA_CLIENT_LOGO_URLS.other}")`}
+                aria-hidden="true"
+              />
+              <span class="connector-pill__label">Other Client</span>
+            </button>
+          </div>
+        </div>
+
+        <ul class="connect-cards" data-connector-stage data-show-all="false" role="list">
+          {
+            clients.map((c) => {
+              const variant = CLIENT_VARIANT_CONFIG[c.id];
+              const secondary = variant.secondary;
+              const logo = CLIENT_LOGO_URLS[c.id];
+              const primaryKind = c.effort === "one-command" ? "command" : "prompt";
+              const isDefault = c.id === DEFAULT_CLIENT_ID;
+              return (
+                <li
+                  class="panel stack connect-card"
+                  data-client={c.id}
+                  data-effort={c.effort}
+                  hidden={!isDefault}
+                >
+                  <div class="connect-card__head">
+                    <div class="connect-card__title-wrap">
+                      <span
+                        class="connect-card__logo"
+                        style={`--client-logo: url("${logo}")`}
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <h3>{c.name}</h3>
+                        <p class="meta connect-card__surface">{variant.surface}</p>
+                      </div>
+                    </div>
+                    <div class="connect-card__badges">
+                      {c.id === "zed" && <span class="connect-chip connect-chip--boulder">Boulder, CO</span>}
+                      {c.id === "boodlebox" && (
+                        <span class="connect-chip connect-chip--boulder">Colorado Springs, CO</span>
+                      )}
+                      <span class="connect-chip">{EFFORT[c.effort]}</span>
+                      <a
+                        class="connect-card__docs"
+                        href={c.docs}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        View docs
+                      </a>
+                    </div>
+                  </div>
+
+                  {secondary && (
+                    <div class="connect-variant-bar" role="group" aria-label={`${c.name} setup mode`}>
+                      <button
+                        type="button"
+                        class="connect-variant-btn"
+                        data-variant-btn={variant.primaryMode}
+                        aria-pressed="true"
+                      >
+                        {variant.primaryLabel}
+                      </button>
+                      <button
+                        type="button"
+                        class="connect-variant-btn"
+                        data-variant-btn={secondary.mode}
+                        aria-pressed="false"
+                      >
+                        {secondary.label}
+                      </button>
+                    </div>
+                  )}
+
+                  <div class="connect-variant-panel" data-variant-panel={variant.primaryMode}>
+                    {primaryKind === "command" && c.command && (
+                      <>
+                        <pre class="connect-code"><code id={`cmd-${c.id}`}>{c.command.replace("{url}", mcpUrl)}</code></pre>
+                        <Button variant="secondary" data-copy={`cmd-${c.id}`} {...copied(c.id)}>
+                          Copy command
+                        </Button>
+                      </>
+                    )}
+                    {primaryKind === "prompt" && c.prompt && (
+                      <>
+                        {c.prompt_hint && <p class="meta connect-prompt-hint">{c.prompt_hint}</p>}
+                        <pre class="connect-code connect-code--prompt"><code id={`prompt-${c.id}`} data-prompt-template={c.prompt}>{renderPrompt(c.prompt, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
+                        <Button variant="secondary" data-copy={`prompt-${c.id}`} {...copied(`${c.id}-prompt`)}>
+                          Copy prompt
+                        </Button>
+                      </>
+                    )}
+                  </div>
+
+                  {secondary && (
+                    <div class="connect-variant-panel" data-variant-panel={secondary.mode} hidden>
+                      <p class="meta connect-prompt-hint">{secondary.hint}</p>
+                      <pre
+                        class:list={[
+                          "connect-code",
+                          { "connect-code--prompt": secondary.kind === "prompt" },
+                        ]}
+                      ><code
+                          id={`alt-${c.id}-${secondary.mode}`}
+                          data-variant-template={secondary.template}
+                        >{renderPrompt(secondary.template, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
+                      <Button
+                        variant="secondary"
+                        data-copy={`alt-${c.id}-${secondary.mode}`}
+                        {...copied(`${c.id}-${secondary.mode}`)}
+                      >
+                        {secondary.copyLabel}
+                      </Button>
+                      {secondary.note && <p class="meta">{secondary.note}</p>}
+                    </div>
+                  )}
+
+                  {c.plugin && (
+                    <details data-plugin-row>
+                      <summary>Or install the plugin</summary>
+                      <pre class="connect-code"><code id={`plugin-${c.id}`}>{c.plugin.join("\n")}</code></pre>
+                      <Button variant="secondary" data-copy={`plugin-${c.id}`} {...copied(`${c.id}-plugin`)}>
+                        Copy commands
+                      </Button>
+                    </details>
+                  )}
+                  {c.skill && (
+                    <p data-skill-row>
+                      Then <a href={c.skill} {...skillAttrs(c.id)}>download the skill</a> and add it as a skill.
+                    </p>
+                  )}
+                  {c.note && <p class="meta">{c.note}</p>}
+                </li>
+              );
+            })
+          }
+        </ul>
       </div>
     </div>
   </section>
 
-  <section class="section section--lit" id="keeper-armory" aria-labelledby="armory-title">
+  <section class="section section--lit" aria-labelledby="any-title" data-any-mcp>
     <div class="wrap stack">
       <div class="connect-step-head">
-        <p class="connect-step-badge">Step 1 of 3</p>
-        <h2 id="armory-title">Keeper Armory: choose an MCP server</h2>
+        <h2 id="any-title">Any other app that speaks MCP</h2>
+        <p class="meta connect-step-lede">
+          Add this remote MCP URL directly. It needs no key and no sign in, and works with any remote MCP client.
+        </p>
       </div>
+      <div class="connect-url">
+        <pre class="connect-code connect-code--url"><code id="mcp-url-any">{mcpUrl}</code></pre>
+        <Button variant="secondary" data-copy="mcp-url-any" {...copied("mcp-url", "connect-any")}>Copy URL</Button>
+      </div>
+      <p class="meta connect-prompt-hint">Or paste this prompt into your AI app so it sets it up for you:</p>
+      <div class="connect-url">
+        <pre class="connect-code connect-code--url connect-code--prompt"><code id="prompt-any" data-prompt-template={ANY_APP_PROMPT}>{renderPrompt(ANY_APP_PROMPT, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
+        <Button variant="secondary" data-copy="prompt-any" {...copied("any-prompt", "connect-any")}>Copy prompt</Button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="keeper-armory" aria-labelledby="armory-title">
+    <div class="wrap stack">
+      <div class="connect-step-head">
+        <p class="connect-step-badge">Optional · Advanced</p>
+        <h2 id="armory-title">Connect a single Hero Agent server</h2>
+        <p class="meta connect-step-lede">
+          The default URL above already includes every Colorado Startups tool. Only switch below if you want a
+          single-topic server.
+        </p>
+      </div>
+
       <nav class="keeper-picker" aria-label="MCP server selector">
         <div class="keeper-picker__group" role="group" aria-label="Primary MCP servers">
           {
@@ -203,25 +449,50 @@ const HERO_PLATFORMS = [
             ))
           }
         </div>
-        <div class="keeper-picker__group keeper-picker__group--aliases" role="group" aria-label="Single-board compatibility aliases covered by Leaderbeard">
-          <span class="meta keeper-picker__label">Single-board compatibility aliases (covered by Leaderbeard):</span>
-          {
-            ALIAS_KEEPERS.map((keeper) => (
-              <a
-                id={keeper.id}
-                class="keeper-picker__alias"
-                href={`#${keeper.id}`}
-                data-keeper={keeper.id}
-                data-path={keeper.path}
-                data-name={keeper.name}
-                data-repo={keeper.repo}
-                data-board={keeper.board}
-              >
-                {keeper.name}
-              </a>
-            ))
-          }
-        </div>
+
+        <details class="connect-advanced">
+          <summary>More servers, compatibility aliases &amp; direct URLs</summary>
+          <div class="connect-advanced__body">
+            <div
+              class="keeper-picker__group keeper-picker__group--aliases"
+              role="group"
+              aria-label="Single-board compatibility aliases covered by Leaderbeard"
+            >
+              <span class="meta keeper-picker__label">Single-board compatibility aliases (covered by Leaderbeard):</span>
+              {
+                ALIAS_KEEPERS.map((keeper) => (
+                  <a
+                    id={keeper.id}
+                    class="keeper-picker__alias"
+                    href={`#${keeper.id}`}
+                    data-keeper={keeper.id}
+                    data-path={keeper.path}
+                    data-name={keeper.name}
+                    data-repo={keeper.repo}
+                    data-board={keeper.board}
+                  >
+                    {keeper.name}
+                  </a>
+                ))
+              }
+            </div>
+            <p class="meta direct-endpoints">
+              Direct endpoints: <a href="/mcp">Colorado Startups MCP</a>, <a href="/mcp/eventus">Eventus</a>,{" "}
+              <a href="/mcp/resourcus">Resourcus</a>, <a href="/mcp/perkus">Perkus</a>,{" "}
+              <a href="/mcp/ascendus">Ascendus</a>, <a href="/mcp/venturus">Venturus</a>,{" "}
+              <a href="/mcp/sponsorus">Sponsorus</a>, <a href="/mcp/mentorus">Mentorus</a>,{" "}
+              <a href="/mcp/calendriel">Calendriel</a> and <a href="/mcp/leaderbeard">Leaderbeard</a>.
+            </p>
+            <p class="meta">
+              Listed in the MCP Registry as <code>io.github.Colorado-Startups/coloradostartups</code>. The this_week and
+              region tools also show a card in apps that support MCP Apps.
+            </p>
+            <p class="meta">
+              Build your own resource directory and MCP endpoint with <a href="/resourzeus-app/">Resourzeus App</a>, or
+              launch your own perks hub with <a href="/perkules-app/">Perkules App</a> (Powered by Perkules).
+            </p>
+          </div>
+        </details>
       </nav>
 
       <div class="panel keeper-panel" data-keeper-panel>
@@ -238,145 +509,21 @@ const HERO_PLATFORMS = [
             <p class="keeper-panel__summary" data-keeper-summary>{rootKeeper.summary}</p>
           </div>
         </div>
-
-        <div class="connect-url">
-          <pre class="connect-code connect-code--url"><code id="mcp-url" data-mcp-url>{mcpUrl}</code></pre>
-          <Button variant="secondary" data-copy="mcp-url" {...copied("mcp-url")}>Copy URL</Button>
-        </div>
-
         <p class="ai-note" data-keeper-disclosure>{rootKeeper.disclosure}</p>
         <p class="btn-row">
           <a data-keeper-repo href={rootKeeper.repo}>GitHub repo</a>
           <a data-keeper-board href={rootKeeper.board}>Project board</a>
         </p>
       </div>
-
-      <p class="meta">
-        Primary servers: Colorado Startups, Leaderbeard (all 7 leaderboards including Investment Firms and Angel
-        Investors), Resourcus, Eventus, Perkus, and Calendriel. Ascendus, Venturus, Sponsorus, and Mentorus remain
-        available as single-board compatibility aliases covered by Leaderbeard. All are Hero Agents run by Colorado
-        Startups.
-      </p>
-      <p class="meta">
-        Build your own resource directory and MCP endpoint with <a href="/resourzeus-app/">Resourzeus App</a>, or launch
-        your own perks hub with <a href="/perkules-app/">Perkules App</a> (Powered by Perkules).
-      </p>
-      <p class="meta direct-endpoints">
-        Direct endpoints: <a href="/mcp">Colorado Startups MCP</a>, <a href="/mcp/eventus">Eventus</a>,{" "}
-        <a href="/mcp/resourcus">Resourcus</a>, <a href="/mcp/perkus">Perkus</a>, <a href="/mcp/ascendus">Ascendus</a>,{" "}
-        <a href="/mcp/venturus">Venturus</a>, <a href="/mcp/sponsorus">Sponsorus</a>,{" "}
-        <a href="/mcp/mentorus">Mentorus</a>, <a href="/mcp/calendriel">Calendriel</a> and{" "}
-        <a href="/mcp/leaderbeard">Leaderbeard</a>.
-      </p>
-      <p class="meta">
-        The this_week and region tools also show a card in apps that support MCP Apps. Listed in the MCP Registry as{" "}
-        <code>io.github.Colorado-Startups/coloradostartups</code>.
-      </p>
     </div>
   </section>
 
-  {
-    GROUPS.map((g, groupIndex) => (
-      <section class="section section--band" aria-labelledby={`group-${g.id}`} data-group={g.id}>
-        <div class="wrap stack">
-          <div class="connect-step-head">
-            <p class="connect-step-badge">{groupIndex === 0 ? "Step 2 of 3" : g.kicker}</p>
-            <h2 id={`group-${g.id}`}>{g.title}</h2>
-            <p class="meta connect-step-lede">{g.lede}</p>
-            {g.id === "open" && (
-              <div class="connect-hero__platforms" data-open-weight-hosts>
-                <span class="connect-hero__platform connect-hero__platform--wrap" data-open-weight-host="crusoe">
-                  <span
-                    class="connect-hero__platform-icon"
-                    style='--platform-icon: url("/art/clients/crusoe.svg")'
-                    aria-hidden="true"
-                  />
-                  <span>Crusoe Managed Inference</span>
-                  <span class="connect-chip connect-chip--boulder">Denver, CO</span>
-                </span>
-              </div>
-            )}
-          </div>
-          <ul class="connect-cards" role="list">
-            {clients
-              .filter((c) => c.group === g.id)
-              .map((c) => (
-                <li class="panel stack connect-card" data-client={c.id} data-effort={c.effort}>
-                  <div class="connect-card__head">
-                    <h3>{c.name}</h3>
-                    <div class="connect-card__badges">
-                      {c.id === "zed" && <span class="connect-chip connect-chip--boulder">Boulder, CO</span>}
-                      {c.id === "boodlebox" && <span class="connect-chip connect-chip--boulder">Colorado Springs, CO</span>}
-                      <span class="connect-chip">{EFFORT[c.effort]}</span>
-                    </div>
-                  </div>
-                  {c.command && (
-                    <>
-                      <pre class="connect-code"><code id={`cmd-${c.id}`}>{c.command.replace("{url}", mcpUrl)}</code></pre>
-                      <Button variant="secondary" data-copy={`cmd-${c.id}`} {...copied(c.id)}>
-                        Copy command
-                      </Button>
-                    </>
-                  )}
-                  {c.prompt && (
-                    <>
-                      {c.prompt_hint && <p class="meta connect-prompt-hint">{c.prompt_hint}</p>}
-                      <pre class="connect-code connect-code--prompt"><code id={`prompt-${c.id}`} data-prompt-template={c.prompt}>{renderPrompt(c.prompt, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
-                      <Button variant="secondary" data-copy={`prompt-${c.id}`} {...copied(`${c.id}-prompt`)}>
-                        Copy prompt
-                      </Button>
-                    </>
-                  )}
-                  {c.plugin && (
-                    <details data-plugin-row>
-                      <summary>Or install the plugin</summary>
-                      <pre class="connect-code"><code id={`plugin-${c.id}`}>{c.plugin.join("\n")}</code></pre>
-                      <Button variant="secondary" data-copy={`plugin-${c.id}`} {...copied(`${c.id}-plugin`)}>
-                        Copy commands
-                      </Button>
-                    </details>
-                  )}
-                  {c.skill && (
-                    <p data-skill-row>
-                      Then <a href={c.skill} {...skillAttrs(c.id)}>download the skill</a> and add it as a skill.
-                    </p>
-                  )}
-                  {c.note && <p class="meta">{c.note}</p>}
-                </li>
-              ))}
-          </ul>
-        </div>
-      </section>
-    ))
-  }
-
-  <section class="section section--lit" aria-labelledby="any-title" data-any-mcp>
-    <div class="wrap stack">
-      <h2 id="any-title">Any other app that speaks MCP</h2>
-      <ul class="connect-any" role="list">
-        <li>Add a remote server with this URL.</li>
-        <li>It needs no key and no sign in.</li>
-        <li>Works with any app that supports remote MCP servers.</li>
-      </ul>
-      <div class="connect-url">
-        <pre class="connect-code connect-code--url"><code id="mcp-url-any">{mcpUrl}</code></pre>
-        <Button variant="secondary" data-copy="mcp-url-any" {...copied("mcp-url", "connect-any")}>Copy URL</Button>
-      </div>
-      <p class="meta connect-prompt-hint">Or paste this prompt into your AI app so it sets it up for you:</p>
-      <div class="connect-url">
-        <pre class="connect-code connect-code--url connect-code--prompt"><code id="prompt-any" data-prompt-template={ANY_APP_PROMPT}>{renderPrompt(ANY_APP_PROMPT, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
-        <Button variant="secondary" data-copy="prompt-any" {...copied("any-prompt", "connect-any")}>Copy prompt</Button>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--band" id="claim-quest" aria-labelledby="asks-title">
+  <section class="section section--lit" id="claim-quest" aria-labelledby="asks-title">
     <div class="wrap stack">
       <div class="connect-step-head">
-        <p class="connect-step-badge">Step 3 of 3</p>
         <h2 id="asks-title">5 things to ask</h2>
         <p class="meta connect-step-lede">
-          These starter prompts update automatically when you pick a different Keeper above.
+          Once connected, try one of these starter prompts. They update automatically when you switch servers above.
         </p>
       </div>
       <ol class="connect-asks" data-asks>
@@ -396,34 +543,63 @@ const HERO_PLATFORMS = [
         }
       </ol>
 
-      <div class="panel connect-quest-card" data-connect-quest>
-        <div class="connect-quest-card__head">
-          <div>
-            <p class="connect-step-badge">Optional Quest</p>
-            <h3>Claim the Connect MCP Quest</h3>
+      <div class="connect-quest-grid">
+        <div class="panel connect-quest-card" data-connect-quest>
+          <div class="connect-quest-card__head">
+            <div>
+              <p class="connect-step-badge">Optional Quest</p>
+              <h3>Claim the Connect MCP Quest</h3>
+            </div>
+            <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
           </div>
-          <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
-        </div>
-        <p class="meta">
-          All 10 public read-only <code>/mcp</code> servers stay open and keyless. Sign in with your{" "}
-          <a href="/account/">Community Account</a> to record this quest on your profile.
-        </p>
+          <p class="meta">
+            All 10 public read-only <code>/mcp</code> servers stay open and keyless. Sign in with your{" "}
+            <a href="/account/">Community Account</a> to record this quest on your profile.
+          </p>
 
-        <div class="connect-quest-card__actions" data-quest-guest>
-          <Button href="/login/?next=%2Fconnect%2F">Sign in to claim</Button>
-          <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>Join the Slack</Button>
-          <a href="/community/">Explore community</a>
+          <div class="connect-quest-card__actions" data-quest-guest>
+            <Button href="/login/?next=%2Fconnect%2F">Sign in to claim</Button>
+            <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>
+              Join the Slack
+            </Button>
+            <a href="/community/">Explore community</a>
+          </div>
+
+          <div class="connect-quest-card__actions" data-quest-member hidden>
+            <button type="button" class="btn btn--gold" data-quest-claim>Claim Connect MCP Quest</button>
+          </div>
+
+          <div class="connect-quest-card__actions" data-quest-complete hidden>
+            <p class="connect-quest-card__done">Quest complete: Connect your AI</p>
+          </div>
+
+          <p class="meta" role="status" data-quest-status></p>
         </div>
 
-        <div class="connect-quest-card__actions" data-quest-member hidden>
-          <button type="button" class="btn btn--gold" data-quest-claim>Claim Connect MCP Quest</button>
+        <div class="connect-hero__stage">
+          <CharacterNpcStage
+            slug="resourzeus"
+            instanceId="connect-resourzeus"
+            name="Resourzeus"
+            title="Open Data Keeper"
+            prop="scroll"
+            modelUrl="/art/quests/resourzeus.glb"
+            posterSrc="/art/avatars/resourzeus-256.webp"
+            posterStyle="medallion"
+            posterMode="css"
+            dialogAvatarSrc="/art/avatars/resourzeus.png"
+            dialogAvatarAlt="Resourzeus, an open-source open-data Hero Agent in a sunlit crest frame."
+            questTitle="Connect your AI"
+            questBadge="MCP Quest"
+            questTask="Link Hermes, Zed, OpenCode, OpenHands, or any MCP-compatible AI app to Colorado Startups open data."
+            questWhy="Search 758 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
+            questReward="Live CO Data + Connect MCP Quest"
+            ctaHref="#setup"
+            ctaLabel="Back to setup"
+            giverLabel="Resourzeus · Hero Agent"
+            plateHint="Quest: Connect your AI"
+          />
         </div>
-
-        <div class="connect-quest-card__actions" data-quest-complete hidden>
-          <p class="connect-quest-card__done">Quest complete: Connect your AI</p>
-        </div>
-
-        <p class="meta" role="status" data-quest-status></p>
       </div>
 
       <p class="meta"><a href="/data/">The open data</a> behind it is free under CC0 1.0.</p>
@@ -443,107 +619,492 @@ const HERO_PLATFORMS = [
   :global(button[data-copy]:not([data-ready])) {
     display: none;
   }
-  .connect-hero__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-5);
-    align-items: center;
+  .connect-hero {
+    padding-block: var(--s-5) var(--s-4);
+  }
+  .connect-setup {
+    padding-block: var(--s-5);
   }
   .connect-hero__copy,
   .connect-hero__stage {
     min-width: 0;
     max-width: 100%;
   }
-  .connect-hero__copy .btn-row {
-    flex-wrap: wrap;
-  }
-  .connect-hero__body {
-    margin: 0;
-    max-width: 58ch;
-    color: var(--c-text-dim);
-  }
-  .connect-hero__platforms-wrap {
+  .connect-hero__top {
     display: grid;
-    gap: var(--s-2);
+    gap: var(--s-1);
+  }
+  .connect-hero__top h1 {
+    margin: 0;
+  }
+  .open-state-banner {
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-inline-start-width: 5px;
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-molten);
+    color: var(--c-text);
+  }
+  .open-state-banner p {
+    margin: 0;
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
+  .connect-top-bar {
+    display: grid;
+    gap: var(--s-3);
     min-width: 0;
   }
-  .connect-hero__platforms {
+  @media (min-width: 60rem) {
+    .connect-top-bar {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+  .connect-url {
     display: flex;
     flex-wrap: wrap;
+    gap: var(--s-3);
     align-items: center;
-    gap: var(--s-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
     min-width: 0;
+  }
+  .connect-url--hero {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-surface);
+  }
+  .connect-url__label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+    white-space: nowrap;
+  }
+  .connect-code--url {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+  .connect-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+  }
+  .connect-fact {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+  }
+  .connect-facts dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .connect-facts dd {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    color: var(--c-text);
   }
   .connect-hero__platform {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.35rem 0.7rem;
+    padding: 0.25rem 0.65rem;
     border: var(--line-hair) solid var(--c-stone-edge);
     border-radius: 999px;
     background: var(--c-ground);
     color: var(--c-text);
-    font-weight: 800;
-    font-size: var(--t-step--1);
+    font-weight: 700;
+    font-size: 0.84rem;
     line-height: 1.2;
-    white-space: nowrap;
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--c-accent) 45%, transparent);
-  }
-  .connect-hero__platform--wrap {
-    flex-wrap: wrap;
     max-width: 100%;
-    white-space: normal;
-    border-radius: 1.25rem;
+    flex-wrap: wrap;
   }
   .connect-hero__platform-icon {
     display: inline-block;
     inline-size: 1.15em;
     block-size: 1.15em;
     flex: none;
-    background-color: currentColor;
-    -webkit-mask: var(--platform-icon) no-repeat center / contain;
-    mask: var(--platform-icon) no-repeat center / contain;
+    background-image: var(--platform-icon);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
     pointer-events: none;
-    forced-color-adjust: none;
-  }
-  .connect-hero__more {
-    margin: 0;
-    font-size: var(--t-step--1);
-    font-weight: 700;
-    color: var(--c-text-dim);
-  }
-  @media (min-width: 56rem) {
-    .connect-hero__grid {
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
-    }
-  }
-  .connect-hero__stage {
-    display: grid;
-    justify-items: center;
-    gap: var(--s-2);
   }
   .connect-step-head {
     display: grid;
     gap: var(--s-2);
+  }
+  .connect-step-head--row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+  }
+  @media (min-width: 48rem) {
+    .connect-step-head--row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
   }
   .connect-step-head h2 {
     margin: 0;
   }
   .connect-step-badge {
     margin: 0;
-    font-size: var(--t-step--1);
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--c-text-dim);
   }
   .connect-step-lede {
     margin: 0;
-    max-width: 62ch;
+    max-width: 66ch;
   }
+  .connect-show-all-btn {
+    justify-self: start;
+    min-height: var(--size-tap);
+    font-size: var(--t-step--1);
+    white-space: nowrap;
+  }
+
+  /* Hugging Face-style connector hub */
+  .connector-hub {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    box-shadow:
+      inset 0 3px 0 var(--c-accent),
+      var(--sh-ledge);
+    min-width: 0;
+  }
+  .connector-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .connector-filter-btn {
+    position: relative;
+    min-height: 36px;
+    padding: 0.3rem 0.75rem;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: 999px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .connector-filter-btn:hover {
+    border-color: var(--c-text);
+  }
+  .connector-filter-btn[aria-pressed="true"] {
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-ground);
+  }
+  .connector-filter-btn[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 10px 0;
+    border-block-end: 2px solid var(--c-accent);
+  }
+  .connector-pill-group {
+    display: grid;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .connector-pill-group__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .connector-pill-group__title {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .connector-pill-group__sub {
+    margin: 0;
+    font-size: 0.82rem;
+  }
+  .connector-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .connector-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 40px;
+    padding: 0.35rem 0.65rem;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: 8px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .connector-pill[hidden] {
+    display: none;
+  }
+  .connector-pill:hover {
+    background: var(--c-surface);
+    border-color: var(--c-text);
+  }
+  .connector-pill:focus-visible {
+    outline: 3px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+  .connector-pill[aria-pressed="true"] {
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-ground);
+  }
+  .connector-pill[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--c-accent);
+    border-radius: 0 0 7px 7px;
+  }
+  .connector-pill__logo {
+    display: inline-block;
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    background-image: var(--client-logo);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    pointer-events: none;
+  }
+  .connector-pill[aria-pressed="true"] .connector-pill__logo {
+    background-color: #ffffff;
+    border-radius: 4px;
+    padding: 2px;
+    box-sizing: content-box;
+    background-origin: content-box;
+  }
+  .connector-pill__tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 0.14rem 0.36rem;
+    border-radius: 4px;
+  }
+  .connector-pill__tag--desktop {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .connector-pill__tag--cli {
+    background: #ede9fe;
+    color: #4338ca;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .connector-pill[aria-pressed="true"] .connector-pill__tag {
+    background: rgb(255 255 255 / 0.2);
+    color: var(--c-ground);
+  }
+  .connector-pill--other {
+    border-style: dashed;
+  }
+
+  .connect-cards {
+    display: grid;
+    gap: var(--s-4);
+    margin: var(--s-2) 0 0;
+    padding: 0;
+    list-style: none;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .connect-cards[data-show-all="true"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  }
+  .connect-card {
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-bevel-sm);
+    padding: var(--s-4);
+    min-width: 0;
+  }
+  .connect-card[hidden] {
+    display: none;
+  }
+  .connect-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .connect-card__title-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+  }
+  .connect-card__logo {
+    display: inline-block;
+    flex: none;
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 4px;
+    border-radius: 8px;
+    background-color: #ffffff;
+    border: var(--line-hair) solid var(--c-rule);
+    background-image: var(--client-logo);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    background-origin: content-box;
+    pointer-events: none;
+  }
+  .connect-card__head h3 {
+    margin: 0;
+    font-size: var(--t-step-0);
+  }
+  .connect-card__surface {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .connect-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .connect-card__docs {
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .connect-variant-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    width: fit-content;
+    max-width: 100%;
+    padding: 3px;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: 8px;
+    background: var(--c-ground);
+  }
+  .connect-variant-btn {
+    position: relative;
+    min-height: 36px;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--c-text-dim);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .connect-variant-btn:hover {
+    color: var(--c-text);
+    background: var(--c-surface);
+  }
+  .connect-variant-btn[aria-pressed="true"] {
+    background: var(--c-text);
+    color: var(--c-ground);
+  }
+  .connect-variant-btn[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 6px 0;
+    border-block-end: 2px solid var(--c-accent);
+  }
+  .connect-variant-panel {
+    display: grid;
+    gap: var(--s-3);
+    justify-items: start;
+    min-width: 0;
+  }
+  .connect-variant-panel[hidden] {
+    display: none;
+  }
+  .connect-variant-panel .connect-code {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .connect-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem var(--s-2);
+    border-radius: 999px;
+    border: var(--line-hair) solid var(--c-border);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .connect-chip--boulder {
+    background: var(--c-accent);
+    border-color: var(--c-text);
+    color: var(--c-text);
+  }
+  .connect-card summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .connect-code {
+    margin: 0;
+    padding: var(--s-3);
+    overflow-x: auto;
+    border: var(--line-hair) solid var(--c-border);
+    background: var(--c-ground);
+    border-radius: var(--r-chisel);
+    font-size: var(--t-step--1);
+  }
+  .connect-code--prompt {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    font-family: var(--font-body);
+    line-height: 1.45;
+  }
+  .connect-code--prompt code {
+    font-family: inherit;
+  }
+  .connect-prompt-hint {
+    margin: 0;
+    font-weight: 600;
+  }
+
   .keeper-picker {
     display: grid;
     gap: var(--s-3);
@@ -578,14 +1139,33 @@ const HERO_PLATFORMS = [
     color: var(--c-ground);
     border-color: var(--c-text);
   }
+  .connect-advanced {
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+    padding: var(--s-2) var(--s-4);
+  }
+  .connect-advanced summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    color: var(--c-text);
+  }
+  .connect-advanced__body {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-2) 0 var(--s-3);
+  }
+  .connect-advanced__body p {
+    margin: 0;
+  }
   .keeper-panel {
     display: grid;
-    gap: var(--s-4);
-    padding: var(--s-5);
-    border: var(--line-edge) solid var(--c-stone-edge);
-    box-shadow:
-      inset 0 3px 0 var(--c-accent),
-      var(--sh-ledge);
+    gap: var(--s-3);
+    padding: var(--s-4);
+    border: var(--line-hair) solid var(--c-stone-edge);
   }
   .keeper-panel__top {
     display: flex;
@@ -595,8 +1175,8 @@ const HERO_PLATFORMS = [
   }
   .keeper-panel__avatar {
     flex: none;
-    inline-size: 4.5rem;
-    block-size: 4.5rem;
+    inline-size: 4rem;
+    block-size: 4rem;
     border-radius: 50%;
     border: 3px solid var(--c-accent);
     box-shadow: 0 0 0 2px var(--c-text);
@@ -623,109 +1203,28 @@ const HERO_PLATFORMS = [
     margin: var(--s-2) 0 0;
     color: var(--c-text-dim);
   }
-  .connect-facts {
-    display: grid;
-    gap: var(--s-3);
-    margin: 0;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
-  }
-  .connect-fact {
-    min-width: 0;
-    padding: var(--s-3);
-  }
-  .connect-facts dd {
-    margin: 0;
-    font-size: var(--t-step-1);
-    font-weight: 800;
-  }
-  .connect-url {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-3);
-    align-items: center;
-    min-width: 0;
-  }
-  .connect-code--url {
-    flex: 1 1 18rem;
-    min-width: 0;
-  }
-  .connect-cards,
   .connect-asks {
     display: grid;
-    gap: var(--s-4);
+    gap: var(--s-3);
     margin: 0;
     padding: 0;
     list-style: none;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
   }
-  .connect-card {
-    border: var(--line-edge) solid var(--c-stone-edge);
-    box-shadow: inset 0 2px 0 color-mix(in oklab, var(--c-accent) 65%, transparent);
-  }
-  .connect-card__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--s-2);
-  }
-  .connect-card__head h3 {
-    margin: 0;
-  }
-  .connect-card__badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-1);
-  }
-  .connect-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.15rem var(--s-2);
-    border-radius: 999px;
-    border: var(--line-hair) solid var(--c-border);
-    background: var(--c-surface);
-    color: var(--c-text);
-    font-size: var(--t-step--1);
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .connect-chip--boulder {
-    background: var(--c-accent);
-    border-color: var(--c-text);
-    color: var(--c-text);
-  }
-  .connect-card ol,
-  .connect-any {
-    margin: 0;
-    padding-left: var(--s-4);
-  }
-  .connect-card summary {
-    cursor: pointer;
-    min-height: 44px;
-    display: flex;
+  .connect-quest-grid {
+    display: grid;
+    gap: var(--s-5);
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
   }
-  .connect-code {
-    margin: 0;
-    padding: var(--s-3);
-    overflow-x: auto;
-    border: var(--line-hair) solid var(--c-border);
-    background: var(--c-surface);
-    border-radius: var(--r-chisel);
-    font-size: var(--t-step--1);
+  @media (min-width: 56rem) {
+    .connect-quest-grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+    }
   }
-  .connect-code--prompt {
-    white-space: pre-wrap;
-    overflow-wrap: break-word;
-    font-family: var(--font-body);
-    line-height: 1.45;
-  }
-  .connect-code--prompt code {
-    font-family: inherit;
-  }
-  .connect-prompt-hint {
-    margin: 0;
-    font-weight: 600;
+  .connect-hero__stage {
+    display: grid;
+    justify-items: center;
   }
   .connect-quest-card {
     display: grid;
