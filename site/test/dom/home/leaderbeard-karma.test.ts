@@ -87,7 +87,7 @@ describe("Homepage Band 3: Leaderbeard 5-Quest Karma Guide + 5-Box Explore Row",
     const tiles = [...explore.querySelectorAll<HTMLAnchorElement>("ul.explore-grid a.explore")];
     expect(tiles.map((t) => [text(t.querySelector(".explore__label")), t.getAttribute("href")])).toEqual([
       ["Startups", "/startups/"],
-      ["Investors", "/investors/"],
+      ["Investment Firms", "/investors/"],
       ["Sponsors", "/sponsors/"],
       ["Mentors", "/mentors/"],
       ["Contributors", "/contributors/"],

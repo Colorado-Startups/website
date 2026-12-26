@@ -1491,13 +1491,18 @@ export function initAccountPortal(): void {
   const initialParams = new URLSearchParams(window.location.search);
   const prefillClaim = initialParams.get("claim");
   const prefillTarget = initialParams.get("target");
+  const prefillEntityKind = initialParams.get("entity_kind");
   if (prefillClaim && claimDirSelect && [...claimDirSelect.options].some((o) => o.value === prefillClaim)) {
     claimDirSelect.value = prefillClaim;
     if (claimTargetInput && prefillTarget && prefillClaim !== "startuper") {
       claimTargetInput.value = prefillTarget;
     }
-    if (prefillClaim === "startuper" && claimKindSelect) {
-      claimKindSelect.value = "individual";
+    if (claimKindSelect) {
+      if (prefillClaim === "startuper") {
+        claimKindSelect.value = "individual";
+      } else if (prefillEntityKind === "individual" || prefillEntityKind === "organization") {
+        claimKindSelect.value = prefillEntityKind;
+      }
     }
     tabsCtrl?.selectTab("claims", { focus: false, updateHash: false });
   }

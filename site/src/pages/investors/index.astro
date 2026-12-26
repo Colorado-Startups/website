@@ -93,15 +93,15 @@ const jsonLd = {
 ---
 
 <BaseLayout
-  title="Colorado investors"
-  description={`${rows.length} verified investor firms active in Colorado, with stages, sectors, first-party sources and two community tracks.`}
+  title="Colorado Investment Firms"
+  description={`${rows.length} verified investment firms active in Colorado, with stages, sectors, first-party sources and two community tracks.`}
   ogImage="investors"
   jsonLd={jsonLd}
 >
   <section class="section section--band">
     <div class="wrap stack">
-      <h1>Colorado investors</h1>
-      <p class="lede">A verified directory of investment firms active in Colorado. No personal names, no exact private figures.</p>
+      <h1>Colorado Investment Firms</h1>
+      <p class="lede">A verified directory of venture capital firms and funds active in Colorado. Looking for individuals writing personal checks? Browse <a href="/angel-investors/">Angel Investors</a>.</p>
       <dl class="kpis">
         <div class="panel"><dt>Verified firms</dt><dd>{rows.length}</dd></div>
         <div class="panel"><dt>Ecosystem listings (deduped)</dt><dd>{extraInvestors.length}</dd></div>
@@ -115,21 +115,22 @@ const jsonLd = {
         <p class="btn-row"><a class="btn btn--gold" href="/investors/nominate/">Nominate Your Firm</a></p>
       </div>
       <p class="btn-row" id="rate-karma">
-        <a class="btn btn--gold" href="/investors/rate/">Rate an Investor</a>
-        <ClaimProfileCta directoryType="investor" label="Claim Firm or Angel Profile" />
-        <a class="btn btn--stone" href="/connect/#venturus">Connect Venturus MCP</a>
+        <a class="btn btn--gold" href="/investors/rate/">Rate an Investment Firm</a>
+        <ClaimProfileCta directoryType="investor" entityKind="organization" label="Claim Firm Profile" />
+        <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
+        <a class="btn btn--quiet" href="/angel-investors/">Angel Investors</a>
         <a class="btn btn--quiet" href="/contributors/">Contributors</a>
         <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/investor-leaderboard">GitHub</a>
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/23">Project Board #23</a>
       </p>
-      <p class="meta">Venturus is a Colorado Startups Hero Agent.</p>
+      <p class="meta">Leaderbeard is an AI-powered Hero Agent run by Colorado Startups. Venturus remains available as a single-board compatibility alias.</p>
       <ColympusQuestBanner hub="investors" />
     </div>
   </section>
 
   <section class="section section--lit" aria-labelledby="directory">
     <div class="wrap stack">
-      <h2 id="directory">Investor directory</h2>
+      <h2 id="directory">Investment Firms directory</h2>
 
       <ul class="region-kpis" role="list" aria-label="Unified investors by region (verified firms plus deduped ecosystem listings)">
         {
@@ -196,14 +197,14 @@ const jsonLd = {
                 )}
               </div>
               <p><strong>Sectors:</strong> {firm.sectors.join(", ")}</p>
-              <p class="btn-row"><a class="profile-link" href={`/investors/${firm.id}/`}>Profile</a> <ClaimProfileCta directoryType="investor" targetId={firm.id} /></p>
+              <p class="btn-row"><a class="profile-link" href={`/investors/${firm.id}/`}>Profile</a> <ClaimProfileCta directoryType="investor" entityKind="organization" targetId={firm.id} /></p>
               <p class="meta"><a href={firm.sources[0]}>First-party source</a> · directory checked <time datetime={edition?.published}>{edition?.published}</time></p>
             </article>
           );
         })}
       </div>
       <p class="meta">
-        Open data: <a href="/data/investors.json">investors.json</a>. Activity ranks: <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>.
+        Open data: <a href="/data/investors.json">investors.json</a>. Also see <a href="/angel-investors/">Angel Investors</a> and <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>.
       </p>
     </div>
   </section>
@@ -253,7 +254,7 @@ const jsonLd = {
           </tbody>
         </table>
       </div>
-      <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate an investor</a></p>
+      <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate an Investment Firm</a></p>
     </div>
   </section>
 </BaseLayout>

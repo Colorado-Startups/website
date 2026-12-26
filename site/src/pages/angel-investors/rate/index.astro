@@ -1,0 +1,27 @@
+---
+import { ANGEL_INVESTOR_CRITERIA } from "@cs/shared";
+import { getCollection } from "astro:content";
+
+import RatingForm from "../../../components/leaderboard/RatingForm.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const options = (await getCollection("angelInvestors"))
+  .map((e) => ({ id: e.data.id, name: e.data.name }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+---
+<BaseLayout title="Rate an Angel Investor (7 Criteria)" description="Rate a Colorado individual angel investor across seven weighted World Impact Karma criteria.">
+  <section class="section section--lit">
+    <div class="wrap stack narrow">
+      <h1>Rate an Angel Investor (7 Criteria)</h1>
+      <p class="lede">Score every criterion from 1 to 5 with a verified Colorado Startups account. Each account holds one active rating per angel investor and can update it anytime.</p>
+      <RatingForm
+        targetType="angel-investor"
+        options={options}
+        criteria={ANGEL_INVESTOR_CRITERIA}
+        returnTo="/angel-investors/rate/"
+        targetLabel="Angel investor"
+      />
+    </div>
+  </section>
+</BaseLayout>
+<style>.narrow { max-width: 52rem; }</style>

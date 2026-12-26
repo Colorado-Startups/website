@@ -43,9 +43,11 @@ export const NAV_ITEMS: readonly TopNavEntry[] = [
     items: [
       { href: "/leaderboards/", label: "All Leaderboards" },
       { href: "/startups/", label: "Startups", also: ["/leaderboard/"] },
-      { href: "/investors/", label: "Investors" },
+      { href: "/investors/", label: "Investment Firms" },
+      { href: "/angel-investors/", label: "Angel Investors" },
       { href: "/sponsors/", label: "Sponsors", also: ["/sponsor-leaderboard/"] },
       { href: "/mentors/", label: "Mentors" },
+      { href: "/economic-development/", label: "Economic Dev & SBDC" },
       { href: "/contributors/", label: "Contributors" },
     ],
   },

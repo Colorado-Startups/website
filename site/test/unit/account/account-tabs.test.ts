@@ -65,6 +65,17 @@ describe("account tab allowlist helpers", () => {
       accountDestinationFromParams(new URLSearchParams("claim=startup&target=INVALID_SLUG!")),
     ).toBe("/account/?claim=startup#claims");
     expect(
+      accountDestinationFromParams(
+        new URLSearchParams("claim=investor&target=bart-lorang&entity_kind=individual"),
+      ),
+    ).toBe("/account/?claim=investor&target=bart-lorang&entity_kind=individual#claims");
+    expect(
+      loginHrefFromAccountLocation("?claim=investor&target=bart-lorang&entity_kind=individual", "#claims"),
+    ).toBe("/login/?tab=claims&claim=investor&target=bart-lorang&entity_kind=individual");
+    expect(
+      accountDestinationFromParams(new URLSearchParams("claim=investor&entity_kind=bogus")),
+    ).toBe("/account/?claim=investor#claims");
+    expect(
       accountDestinationFromParams(new URLSearchParams("tab=https://evil.example&claim=evil")),
     ).toBe("/account/");
   });
@@ -217,6 +228,7 @@ describe("initLoginPage tab preservation", () => {
       "/leaderboard/rate/?target=jumpcloud",
       "/leaderboard/rate/?target=jumpcloud#rate-karma",
       "/investors/rate/?target=peak-ventures",
+      "/angel-investors/rate/?target=bart-lorang",
       "/contributors/rate/?target=soul-craft",
       "/sponsor-leaderboard/rate/?target=example-sponsor",
       "/mentors/rate/?target=example-mentor",

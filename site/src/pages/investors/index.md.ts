@@ -25,9 +25,9 @@ export async function GET({ site }: APIContext) {
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
   const lines = [
-    "# Colorado startup investors",
+    "# Colorado Investment Firms",
     "",
-    `Every verified investor firm Colorado Startups lists (${rows.length}), plus ${extraRows.length} additional ecosystem investor listings (${rows.length + extraRows.length} total after deduplication). The HTML directory filters by region: ${link("/investors/")}.`,
+    `Every verified investment firm Colorado Startups lists (${rows.length}), plus ${extraRows.length} additional ecosystem listings (${rows.length + extraRows.length} total after deduplication). Looking for individuals writing personal checks? See Angel Investors: ${link("/angel-investors/")}. The HTML directory filters by region: ${link("/investors/")}.`,
     "",
     "## Verified firms",
     "",

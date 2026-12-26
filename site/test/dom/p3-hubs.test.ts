@@ -65,11 +65,14 @@ describe("P3 hubs", () => {
     expect(jsonLd(page, "OfferCatalog")).toBeTruthy();
   });
 
-  it("/investors/ renders all 93 cards, open submission/karma copy and structured data", () => {
+  it("/investors/ renders all 93 cards, Investment Firms label, Angel Investors cross-link, and structured data", () => {
     const page = doc("investors/index.html");
     expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(93);
+    expect(page.body.textContent).toContain("Colorado Investment Firms");
     expect(page.body.textContent).toContain("Submissions and World Impact Karma ratings are open now: submit past-year verified Amount Invested ($) or rate firms below.");
-    expect(page.body.textContent).toContain("Venturus is a Colorado Startups Hero Agent");
+    expect(page.body.textContent).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups");
+    expect(page.querySelector('a[href="/connect/#leaderbeard"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/angel-investors/"]')).not.toBeNull();
     expect(page.querySelector('a[href="/investors/nominate/"]')).not.toBeNull();
     expect(page.querySelector('a[href="/investors/rate/"]')).not.toBeNull();
     expect(jsonLd(page, "ItemList")).toBeTruthy();
@@ -106,10 +109,11 @@ describe("P3 hubs", () => {
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
   });
 
-  it("all 6 rating forms show sign-in gate, omit rater_email, post exact target types, and have a unique #rate-karma id", () => {
+  it("all 7 rating forms show sign-in gate, omit rater_email, post exact target types, and have a unique #rate-karma id", () => {
     for (const [file, target, questKey, questId] of [
       ["leaderboard/rate/index.html", "startup", "karma-startups", "karma_startups"],
       ["investors/rate/index.html", "investor", "karma-investors", "karma_investors"],
+      ["angel-investors/rate/index.html", "angel-investor", "karma-angel-investors", "karma_angel_investors"],
       ["sponsor-leaderboard/rate/index.html", "sponsor", "karma-sponsors", "karma_sponsors"],
       ["mentors/rate/index.html", "mentor", "karma-mentors", "karma_mentors"],
       ["economic-development/rate/index.html", "economic-development", "karma-economic-development", "karma_economic_development"],
@@ -150,12 +154,12 @@ describe("P3 hubs", () => {
     expect(page.querySelectorAll("#rate-karma")).toHaveLength(1);
     expect(page.querySelector('a[href="/leaderboard/rate/"]')).not.toBeNull();
     expect(doc("sponsor-leaderboard/index.html").querySelectorAll("#rate-karma")).toHaveLength(1);
-    expect(page.querySelector('a[href="/connect/#ascendus"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/connect/#leaderbeard"]')).not.toBeNull();
     expect(page.body.textContent).toContain("Startup Fan Favorites (7 Criteria)");
     expect(page.body.textContent).toContain("m = 10");
     expect(page.body.textContent).toContain("World Impact Karma ratings are open now");
     expect(page.body.textContent).not.toContain("fastest-growing companies in Colorado");
-    expect(page.body.textContent).toContain("Ascendus is a Colorado Startups Hero Agent");
+    expect(page.body.textContent).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups");
   });
 
   it("/connect/ exposes the selector anchors while keeping all fourteen app cards and config blocks", () => {
@@ -163,6 +167,7 @@ describe("P3 hubs", () => {
     for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus", "calendriel", "leaderbeard"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
+    expect(page.body.textContent).toContain("Single-board compatibility aliases (covered by Leaderbeard)");
     expect(page.querySelectorAll("[data-client]")).toHaveLength(14);
     for (const id of [
       "cmd-hermes",

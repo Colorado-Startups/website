@@ -29,11 +29,11 @@ export const KARMA_QUESTS: readonly KarmaQuestItem[] = [
   },
   {
     id: "karma_investors",
-    label: "Investors",
-    title: "Rate an Investor",
+    label: "Investment Firms",
+    title: "Rate an Investment Firm",
     href: "/investors/#rate-karma",
     rateHref: "/investors/rate/",
-    summary: "Share founder karma feedback on an active Colorado investor firm across 7 weighted criteria.",
+    summary: "Share founder karma feedback on an active Colorado investment firm across 7 weighted criteria.",
   },
   {
     id: "karma_mentors",

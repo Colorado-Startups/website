@@ -23,6 +23,8 @@
 //   communitas/slack.yaml            workers/communitas/scripts/library.mjs
 
 import {
+  AngelInvestorEditionSchema,
+  AngelInvestorEntrySchema,
   CompanySchema,
   DwarfSchema,
   InvestorEditionSchema,
@@ -69,6 +71,16 @@ const investors = defineCollection({
 const investorEditions = defineCollection({
   loader: glob({ pattern: "*.yaml", base: `${DATA}/investors/editions` }),
   schema: InvestorEditionSchema,
+});
+
+const angelInvestors = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/angel-investors/angels` }),
+  schema: AngelInvestorEntrySchema,
+});
+
+const angelInvestorEditions = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: `${DATA}/angel-investors/editions` }),
+  schema: AngelInvestorEditionSchema,
 });
 
 const sponsorLeaderboard = defineCollection({
@@ -157,6 +169,8 @@ export const collections = {
   editions,
   investors,
   investorEditions,
+  angelInvestors,
+  angelInvestorEditions,
   sponsorLeaderboard,
   sponsorEditions,
   mentorLeaderboard,

@@ -46,6 +46,7 @@ const LoginSchema = z.object({
   tab: z.string().max(32).optional(),
   claim: z.string().max(40).optional(),
   target: z.string().max(80).optional(),
+  entity_kind: z.string().max(24).optional(),
   next: z.string().max(512).optional(),
 });
 
