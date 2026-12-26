@@ -25,11 +25,12 @@ export async function GET({ site }: APIContext) {
     "",
     `Alphabetical directory of ${rows.length} publicly self-disclosed individual Colorado angel investors writing personal checks. For venture capital firms and funds, see Investment Firms: ${link("/investors/")}. The HTML directory filters by region, stage, and check size: ${link("/angel-investors/")}.`,
     "",
-    "| Angel Investor | City | Affiliation | Stages | Region |",
-    "| --- | --- | --- | --- | --- |",
+    "| Angel Investor | City | Affiliation | Stages | Region | LinkedIn |",
+    "| --- | --- | --- | --- | --- | --- |",
     ...rows.map((angel) => {
       const region = REGIONS.find((r) => r.id === angel.region)?.name ?? "Statewide or elsewhere";
-      return `| [${angel.name}](${angel.website}) | ${angel.hq_city} | ${angel.firm_affiliation ?? "Independent"} | ${angel.stages.join(", ")} | ${region} |`;
+      const li = angel.linkedin ? `[LinkedIn](${angel.linkedin})` : "N/A";
+      return `| [${angel.name}](${angel.website}) | ${angel.hq_city} | ${angel.firm_affiliation ?? "Independent"} | ${angel.stages.join(", ")} | ${region} | ${li} |`;
     }),
     "",
     `Open data: ${link(ANGEL_INVESTORS_JSON_PATH)}.`,

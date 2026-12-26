@@ -1,0 +1,22 @@
+id: jim-franklin
+name: "Jim Franklin"
+website: "https://startupblogpost.com/jim-franklin-and-why-being-honest-hungry-humble-and-happy-are-the-keys-to-success/"
+hq_city: "Boulder"
+region: photon-mountain
+stages:
+  - "pre-seed"
+  - "seed"
+sectors:
+  - "Developer tools"
+  - "Enterprise software"
+  - "SaaS"
+  - "Data infrastructure"
+role_headline: "Former CEO of SendGrid; Board Member and Early-Stage Angel Investor"
+linkedin: "https://www.linkedin.com/in/jimfranklin08/"
+colorado_portfolio:
+  - "SendGrid"
+description: "Boulder software executive and angel investor supporting early stage developer tools and enterprise startups across Colorado."
+sources:
+  - "https://startupblogpost.com/jim-franklin-and-why-being-honest-hungry-humble-and-happy-are-the-keys-to-success/"
+  - "https://siliconflatirons.org/events/entrepreneurs-unplugged-jim-franklin-chief-executive-officer-sendgrid/"
+  - "https://www.youtube.com/watch?v=pVk7V49czpc"

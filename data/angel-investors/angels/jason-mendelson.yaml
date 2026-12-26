@@ -1,19 +1,20 @@
 id: jason-mendelson
-name: Jason Mendelson
-website: https://siliconflatirons.org/people/jason-mendelson/
-hq_city: Boulder
+name: "Jason Mendelson"
+website: "https://siliconflatirons.org/people/jason-mendelson/"
+hq_city: "Boulder"
 region: photon-mountain
 stages:
-  - seed
-  - series-a
+  - "seed"
+  - "series-a"
 sectors:
-  - Software
-  - Fintech
-  - Enterprise
-role_headline: Founding Partner Emeritus of Foundry Group
-firm_affiliation: Foundry
+  - "Software"
+  - "Fintech"
+  - "Enterprise"
+role_headline: "Founding Partner Emeritus of Foundry Group and SRS Acquiom cofounder"
+firm_affiliation: "Foundry (Emeritus)"
+linkedin: "https://www.linkedin.com/in/jasonmendelson"
 colorado_portfolio:
-  - SRS Acquiom
-description: Boulder investor, SRS Acquiom cofounder, and Silicon Flatirons fellow mentoring startup founders.
+  - "SRS Acquiom"
+description: "Boulder retired investor, SRS Acquiom cofounder, and Silicon Flatirons fellow mentoring startup founders."
 sources:
-  - https://siliconflatirons.org/people/jason-mendelson/
+  - "https://siliconflatirons.org/people/jason-mendelson/"
