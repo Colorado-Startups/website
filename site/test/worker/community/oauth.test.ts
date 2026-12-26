@@ -284,7 +284,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
         provider: "claude",
         email: "claude-user@example.org",
         sub: "anthropic-pairwise-1",
-        aiClient: "claude-code",
+        aiClient: "claude",
         setup: () => {
           server.use(
             http.post("https://auth.claude.com/v1/oauth/token", async ({ request }) => {
@@ -328,7 +328,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
         provider: "microsoft",
         email: "ms-user@example.org",
         sub: "ms-202",
-        aiClient: "copilot",
+        aiClient: "m365-copilot",
         setup: async (nonce: string) => {
           const { jwks, signJwt } = await generateTestRsaJwtSigner("ms-kid-1");
           const idToken = await signJwt({
@@ -577,7 +577,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
     );
     const cbRes = await runWithCtx((ctx) => handleCallback("chatgpt", cbReq, e, ctx));
     expect(cbRes.status).toBe(303);
-    expect(cbRes.headers.get("Location")).toBe("/account/?welcome=oauth&provider=chatgpt&ai_client=chatgpt");
+    expect(cbRes.headers.get("Location")).toBe("/account/?welcome=oauth&provider=chatgpt&ai_client=openai");
   });
 
   it("routes email-less (X, Kaggle, ORCID) and unverified (Discord) providers to oauth-complete and handles completion + conflict", async () => {
@@ -631,7 +631,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
     expect(completeRes.status).toBe(201);
     const completeJson = (await completeRes.json()) as { ok: boolean; ai_client?: string };
     expect(completeJson.ok).toBe(true);
-    expect(completeJson.ai_client).toBe("grok-build");
+    expect(completeJson.ai_client).toBe("grok");
 
     // Kaggle, ORCID, and unverified Discord all redirect to oauth-complete.
     server.use(

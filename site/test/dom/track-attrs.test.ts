@@ -121,13 +121,13 @@ const NEEDS: Need[] = [
   },
   {
     route: "/connect/",
-    selector: `button[data-copy="cmd-claude-code"]`,
-    want: { event: "connect_copy", where: "connect", target: "claude-code" },
+    selector: `button[data-copy="cmd-claude"]`,
+    want: { event: "connect_copy", where: "connect", target: "claude" },
   },
   {
     route: "/connect/",
-    selector: `button[data-copy="plugin-claude-code"]`,
-    want: { event: "connect_copy", where: "connect", target: "claude-code-plugin" },
+    selector: `button[data-copy="plugin-claude"]`,
+    want: { event: "connect_copy", where: "connect", target: "claude-plugin" },
   },
   { route: "/connect/", selector: `button[data-copy="cmd-opencode"]`, want: { event: "connect_copy", where: "connect", target: "opencode" } },
   {

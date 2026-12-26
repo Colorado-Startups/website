@@ -87,10 +87,11 @@ test("regionQuestEntry covers all 10 regional hub surfaces with portraits and He
   }
 });
 
-test("regional Connect AI matches all 14 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
+test("regional Connect AI matches all 20 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
   const yamlRaw = readFileSync(join(ROOT, "data/ai-clients.yaml"), "utf8");
   const yamlIds = [...yamlRaw.matchAll(/^- id:\s*([a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
   assert.deepEqual([...CONNECT_CLIENT_IDS], yamlIds);
+  assert.equal(yamlIds.length, 20);
 
   const cards = buildRegionConnectCards({ id: "photon-mountain", domain: "photonmountain.co" });
   assert.deepEqual(
@@ -107,14 +108,20 @@ test("regional Connect AI matches all 14 approved clients from data/ai-clients.y
     if (card.configJson) {
       const cfg = JSON.parse(card.configJson) as Record<string, unknown>;
       const mcp = cfg.mcp as { servers?: Record<string, { url?: string }> } | undefined;
-      const servers = (cfg.mcpServers ?? cfg.context_servers ?? mcp?.servers) as
+      const servers = (cfg.mcpServers ?? cfg.context_servers ?? cfg.servers ?? mcp?.servers) as
         | Record<string, { url?: string; httpUrl?: string; serverUrl?: string }>
         | undefined;
       const entry = servers?.["photon-mountain"];
       assert.equal(entry?.url ?? entry?.httpUrl ?? entry?.serverUrl, expectedEndpoint, `${card.id} config missing endpoint`);
     }
     if (card.configYaml) {
-      assert.ok(card.configYaml.includes(`url: ${expectedEndpoint}`), `${card.id} YAML config missing endpoint`);
+      assert.ok(
+        card.configYaml.includes(`url: ${expectedEndpoint}`) || card.configYaml.includes(`uri: ${expectedEndpoint}`),
+        `${card.id} YAML config missing endpoint`,
+      );
+    }
+    if (card.configToml) {
+      assert.ok(card.configToml.includes(`url = "${expectedEndpoint}"`), `${card.id} TOML config missing endpoint`);
     }
   }
 

@@ -27,9 +27,17 @@ const featuredProviders = FEATURED_PROVIDER_IDS.map((id) => OAUTH_PROVIDERS[id])
 const communityProviders = AI_COMMUNITY_PROVIDER_IDS.map((id) => OAUTH_PROVIDERS[id]);
 
 const SHORT_AI_NAME: Partial<Record<AiDesktopClientId, string>> = {
+  hermes: "Hermes",
+  openclaw: "OpenClaw",
+  openhands: "OpenHands",
+  jan: "Jan",
   claude: "Claude",
-  chatgpt: "ChatGPT & Codex",
-  gemini: "Gemini",
+  antigravity: "Antigravity & Gemini",
+  openai: "ChatGPT & Codex",
+  "m365-copilot": "M365 Copilot",
+  grok: "Grok Build",
+  devin: "Devin",
+  "github-copilot": "GitHub Copilot",
 };
 
 const mcpGuidedClientMeta = Object.fromEntries(
@@ -159,7 +167,7 @@ const mcpGuidedClientMeta = Object.fromEntries(
                             />
                           ) : (
                             <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                              <path fill="currentColor" d={svgPath ?? OAUTH_SVG_PATHS.goose} />
+                              <path fill="currentColor" d={svgPath ?? OAUTH_SVG_PATHS.mcp} />
                             </svg>
                           )}
                           <span class="oauth-tile__text">

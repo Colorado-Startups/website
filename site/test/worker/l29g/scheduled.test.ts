@@ -287,6 +287,35 @@ const JOBS: Job[] = [
     kept: async () =>
       (await count("SELECT COUNT(*) AS n FROM member_webauthn_challenges WHERE challenge_hash = 'recent-challenge'")) === 1,
   },
+  {
+    name: "ai_pairing_codes purge",
+    table: "ai_pairing_codes",
+    log: /^ai_pairing_codes purge: \d+ ai_pairing_codes, \d+ ai_oauth_auth_codes, \d+ ai_client_grants$/,
+    seed: () =>
+      env.DB.batch([
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO community_members (id, email, resend_sync_status, created_at, updated_at) VALUES ('member-sweep', 'member-sweep@example.org', 'skipped', ?, ?)",
+        ).bind(OLD, OLD),
+        env.DB.prepare(
+          `INSERT INTO ai_pairing_codes (code_hash, member_id, ai_client_id, scopes, expires_at, created_at)
+           VALUES ('old-pair', 'member-sweep', 'hermes', '["mcp:read"]', ?1, ?1),
+                  ('recent-pair', 'member-sweep', 'hermes', '["mcp:read"]', ?3, ?2)`,
+        ).bind(OLD, RECENT, new Date(Date.now() + HOUR).toISOString()),
+        env.DB.prepare(
+          `INSERT INTO ai_client_grants
+             (id, member_id, ai_client_id, link_method, scopes, access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at, revoked_at, created_at, updated_at)
+           VALUES
+             ('old-ai-grant', 'member-sweep', 'hermes', 'pairing_code', '["mcp:read"]', 'at-old-s', 'rt-old-s', ?1, ?1, ?1, ?1, ?1),
+             ('recent-ai-grant', 'member-sweep', 'hermes', 'pairing_code', '["mcp:read"]', 'at-new-s', 'rt-new-s', ?3, ?3, NULL, ?2, ?2)`,
+        ).bind(OLD, RECENT, new Date(Date.now() + HOUR).toISOString()),
+      ]),
+    done: async () =>
+      (await count("SELECT COUNT(*) AS n FROM ai_pairing_codes WHERE code_hash = 'old-pair'")) === 0 &&
+      (await count("SELECT COUNT(*) AS n FROM ai_client_grants WHERE id = 'old-ai-grant'")) === 0,
+    kept: async () =>
+      (await count("SELECT COUNT(*) AS n FROM ai_pairing_codes WHERE code_hash = 'recent-pair'")) === 1 &&
+      (await count("SELECT COUNT(*) AS n FROM ai_client_grants WHERE id = 'recent-ai-grant'")) === 1,
+  },
 ];
 
 /** env.DB, except that any statement naming `table` throws, the way a D1 outage would. */
@@ -329,6 +358,9 @@ describe("the weekly scheduled() handler", () => {
       "delivery_checkouts",
       "member_sessions",
       "member_webauthn_challenges",
+      "ai_client_grants",
+      "ai_pairing_codes",
+      "ai_oauth_auth_codes",
       "community_members",
     ]) {
       await env.DB.prepare(`DELETE FROM ${table}`).run();
@@ -340,7 +372,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all sixteen jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all seventeen jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);

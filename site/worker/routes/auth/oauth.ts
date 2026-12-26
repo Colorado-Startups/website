@@ -24,7 +24,7 @@ import {
   type ClaimEntityKind,
 } from "../../../src/components/account/account-tabs";
 import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
-import { isValidAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
+import { resolveAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import {
   buildSessionCookieHeaders,
   checkSameOriginCsrf,
@@ -183,7 +183,7 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
   const url = new URL(request.url);
   const intent = parseIntent(url.searchParams.get("intent"));
   const rawClient = url.searchParams.get("client")?.trim() ?? "";
-  const aiClient = rawClient && isValidAiClientId(rawClient) ? rawClient : null;
+  const aiClient = resolveAiClientId(rawClient);
   const dest = sanitizeAccountDestination({
     tab: url.searchParams.get("tab"),
     claim: url.searchParams.get("claim"),
@@ -340,7 +340,7 @@ export async function handleCallback(
     return oauthErrorRedirect(provider, "exchange_failed", intent, [clearState]);
   }
 
-  const aiClient = statePayload.aiClient && isValidAiClientId(statePayload.aiClient) ? statePayload.aiClient : null;
+  const aiClient = resolveAiClientId(statePayload.aiClient);
 
   // 1. Existing identity link for this (provider, subject).
   const existingLink = await env.DB.prepare(
@@ -629,7 +629,7 @@ export async function handleComplete(request: Request, env: Env, ctx: ExecutionC
   const nowIso = now.toISOString();
   const memberId = crypto.randomUUID();
   const identityId = crypto.randomUUID();
-  const aiClient = pending.aiClient && isValidAiClientId(pending.aiClient) ? pending.aiClient : null;
+  const aiClient = resolveAiClientId(pending.aiClient);
   const safeNext = sanitizeReturnPath(pending.next);
 
   try {

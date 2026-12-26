@@ -3,7 +3,7 @@
 
 import type { AiDesktopClientId, OAuthProviderId } from "../../lib/auth/oauth-catalog";
 
-export const OAUTH_SVG_PATHS: Readonly<Record<OAuthProviderId | "goose", string>> = {
+export const OAUTH_SVG_PATHS: Readonly<Record<OAuthProviderId | "goose" | "mcp", string>> = {
   huggingface:
     "M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6Zm-3.1 7.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm6.2 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm-6.6 5.1c.9 1.6 2.1 2.4 3.5 2.4s2.6-.8 3.5-2.4l1.4.8c-1.2 2.1-2.9 3.2-4.9 3.2s-3.7-1.1-4.9-3.2l1.4-.8Z",
   apple:
@@ -36,11 +36,14 @@ export const OAUTH_SVG_PATHS: Readonly<Record<OAuthProviderId | "goose", string>
     "M6.5 14.5a2 2 0 1 1-2-2h2v2Zm1 0a2 2 0 1 1 4 0v5a2 2 0 1 1-4 0v-5Zm2-8a2 2 0 1 1 2-2v2h-2Zm0 1a2 2 0 1 1 0 4h-5a2 2 0 1 1 0-4h5Zm8 2a2 2 0 1 1 2 2h-2v-2Zm-1 0a2 2 0 1 1-4 0v-5a2 2 0 1 1 4 0v5Zm-2 8a2 2 0 1 1-2 2v-2h2Zm0-1a2 2 0 1 1 0-4h5a2 2 0 1 1 0 4h-5Z",
   orcid:
     "M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6ZM8.3 7.1a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Zm-.9 3.3h1.8v6.5H7.4v-6.5Zm3.8 0h3c2.8 0 4.1 1.7 4.1 3.3 0 1.8-1.4 3.2-4 3.2h-3.1v-6.5Zm1.8 1.5v3.5h1.2c1.6 0 2.3-.7 2.3-1.8 0-1-.7-1.7-2.3-1.7H13Z",
+  mcp:
+    "M7 4v5H5a2 2 0 0 0-2 2v1a6 6 0 0 0 5 5.9V21h2v-3.1A6 6 0 0 0 15 12v-1a2 2 0 0 0-2-2h-2V4H9v5H7V4Zm1 7h4a1 1 0 0 1 1 1a4 4 0 0 1-8 0a1 1 0 0 1 1-1h2Zm7-2h2v3h3v2h-3v3h-2v-3h-3v-2h3V9Z",
 };
 
 // Reuses the existing static client logo SVGs via CSS mask-image.
 export const CLIENT_MASK_ICONS: Readonly<Partial<Record<AiDesktopClientId, string>>> = {
   hermes: "/art/clients/hermes.svg",
+  goose: "/art/clients/goose.svg",
   zed: "/art/clients/zed.svg",
   opencode: "/art/clients/opencode.svg",
   openhands: "/art/clients/openhands.svg",
