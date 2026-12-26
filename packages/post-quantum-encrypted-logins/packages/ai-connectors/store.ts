@@ -780,7 +780,10 @@ export async function createPairingCode(
     }
   }
 
-  const rawTtl = input.ttlSeconds ?? DEFAULT_PAIRING_CODE_TTL_SECONDS;
+  const rawTtl =
+    typeof input.ttlSeconds === "number" && Number.isFinite(input.ttlSeconds)
+      ? input.ttlSeconds
+      : DEFAULT_PAIRING_CODE_TTL_SECONDS;
   const ttlSeconds = Math.min(
     MAX_PAIRING_CODE_TTL_SECONDS,
     Math.max(MIN_PAIRING_CODE_TTL_SECONDS, Math.floor(rawTtl)),
@@ -1013,9 +1016,11 @@ export async function listMemberAiGrants(
   memberId: string,
   opts?: { includeRevoked?: boolean | undefined },
 ): Promise<SafeAiClientGrant[]> {
+  const cols = `id, member_id, client_id, ai_client_id, label, link_method, scopes, resource,
+                access_expires_at, refresh_expires_at, revoked_at, created_at, updated_at, last_used_at`;
   const query = opts?.includeRevoked
-    ? `SELECT * FROM ai_client_grants WHERE member_id = ? ORDER BY created_at DESC`
-    : `SELECT * FROM ai_client_grants WHERE member_id = ? AND revoked_at IS NULL ORDER BY created_at DESC`;
+    ? `SELECT ${cols} FROM ai_client_grants WHERE member_id = ? ORDER BY created_at DESC`
+    : `SELECT ${cols} FROM ai_client_grants WHERE member_id = ? AND revoked_at IS NULL ORDER BY created_at DESC`;
   const res = await db.prepare(query).bind(memberId).all<AiGrantRow>();
   return (res.results ?? []).map(mapGrantRowSafe);
 }

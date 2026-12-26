@@ -196,7 +196,7 @@
   effort: one-command
   command: grok mcp add --transport http coloradostartups {url}
   config: grok
-  note: Stores remote servers under [mcp_servers.coloradostartups] in ~/.grok/config.toml.
+  note: Stores remote servers under mcp_servers in ~/.grok/config.toml.
   docs: https://docs.x.ai
   read: 2026-12-25
 

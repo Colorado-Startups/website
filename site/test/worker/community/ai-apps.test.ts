@@ -352,6 +352,24 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
     expect(expText).not.toContain("access_token_hash");
     expect(expText).not.toContain("refresh_token_hash");
 
+    // Cross-member isolation: another member cannot list or revoke member's grants.
+    const other = await signupMember("other@example.org", { verified: true });
+    const otherList = await handleListGrants(
+      makeReq("/api/auth/ai-apps/grants", "GET", { cookie: other.cookie }),
+      env,
+    );
+    expect(otherList.status).toBe(200);
+    expect(((await otherList.json()) as { grants: unknown[] }).grants).toEqual([]);
+    const otherRevoke = await handleRevokeGrant(
+      makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+        cookie: other.cookie,
+        body: { grant_id: tokens.grant_id },
+      }),
+      env,
+    );
+    expect(otherRevoke.status).toBe(200);
+    expect(await otherRevoke.json()).toEqual({ ok: true, revoked: 0 });
+
     // Revoke by grant_id.
     const revId = await handleRevokeGrant(
       makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
@@ -441,6 +459,15 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
 
     await env.DB.batch([
       env.DB.prepare(
+        `INSERT INTO ai_oauth_clients (client_id, client_name, ai_client_id, redirect_uris, allowed_scopes, created_at, last_used_at)
+         VALUES ('pqai_sweep', 'Sweep Client', 'hermes', '["https://example.org/cb"]', '["mcp:read"]', ?, ?)`,
+      ).bind(oldIso, oldIso),
+      env.DB.prepare(
+        `INSERT INTO ai_oauth_auth_codes (code_hash, member_id, client_id, ai_client_id, redirect_uri, code_challenge, code_challenge_method, scopes, expires_at, created_at)
+         VALUES ('old-ac', ?, 'pqai_sweep', 'hermes', 'https://example.org/cb', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'S256', '["mcp:read"]', ?, ?),
+                ('live-ac', ?, 'pqai_sweep', 'hermes', 'https://example.org/cb', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'S256', '["mcp:read"]', ?, ?)`,
+      ).bind(member.id, expiredIso, oldIso, member.id, futureIso, now.toISOString()),
+      env.DB.prepare(
         `INSERT INTO ai_pairing_codes (code_hash, member_id, ai_client_id, scopes, expires_at, created_at)
          VALUES ('old-code', ?, 'hermes', '["mcp:read"]', ?, ?),
                 ('live-code', ?, 'hermes', '["mcp:read"]', ?, ?)`,
@@ -468,11 +495,14 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
 
     const purged = await purgeExpiredAiPairingData(env.DB, now);
     expect(purged.pairingCodes).toBe(1);
+    expect(purged.authCodes).toBe(1);
     expect(purged.grants).toBe(1);
 
     const liveCodes = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_pairing_codes").first<{ n: number }>();
+    const liveAuthCodes = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_oauth_auth_codes").first<{ n: number }>();
     const liveGrants = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_client_grants").first<{ n: number }>();
     expect(liveCodes?.n).toBe(1);
+    expect(liveAuthCodes?.n).toBe(1);
     expect(liveGrants?.n).toBe(1);
   });
 });
