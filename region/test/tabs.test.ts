@@ -7,6 +7,7 @@ import { splitOwnByPlacement } from "../src/site.ts";
 const data: Data = {
   startups: [{ id: "acme", name: "Acme", website: "https://acme.example", hq_city: "Aurora", sector: "Biotech", description: "Makes things.", region: "genome-basin" }],
   investors: [{ id: "fund", name: "Fund", website: "https://fund.example/", hq_city: "Denver", investor_type: "vc", stages: ["seed", "series-a"], description: "Invests.", region: "photon-mountain" }],
+  "angel-investors": [{ id: "angel", name: "Alex Angel", website: "https://angel.example/", hq_city: "Boulder", role_headline: "Operator angel", stages: ["pre-seed"], description: "Backs Colorado founders.", region: "photon-mountain" }],
   sponsors: [{ id: "edc", name: "EDC", website: "https://edc.example/", hq_city: "Aurora", sponsor_type: "economic-development", description: "Backs founders.", region: "genome-basin" }],
   mentors: [{ id: "sbdc", name: "Denver SBDC", website: "https://sbdc.example/", hq_city: "Denver", mentor_type: "sbdc-office", description: "Advises founders.", region: "photon-mountain" }],
   resources: [{ id: "lab", name: "Lab", url: "https://lab.example/", stage: "support", city: "Aurora", type: "nonprofit", description: "Bench space.", region: "genome-basin" }],
@@ -16,8 +17,8 @@ const data: Data = {
   ],
 };
 
-test("the six tabs are the contract's six, in its order, each linking to its main-site page and form", () => {
-  assert.deepEqual(TABS.map((t) => t.id), ["startups", "investors", "sponsors", "mentors", "resources", "events"]);
+test("the seven tabs are the contract's seven, in its order, each linking to its main-site page and form", () => {
+  assert.deepEqual(TABS.map((t) => t.id), ["startups", "investors", "angel-investors", "sponsors", "mentors", "resources", "events"]);
   for (const tab of TABS) {
     assert.match(tab.nominate.href, /^https:\/\/coloradostartups\.org\//);
     assert.match(tab.more.href, /^https:\/\/coloradostartups\.org\//);
@@ -36,6 +37,7 @@ test("each dataset becomes rows with a title, a link, a line of facts and its re
     { id: "acme", title: "Acme", href: "https://acme.example/", facts: ["Biotech", "Aurora"], text: "Makes things.", region: "genome-basin" },
   ]);
   assert.deepEqual(tabRows("investors", data)[0].facts, ["Venture capital", "Seed, Series A", "Denver"]);
+  assert.deepEqual(tabRows("angel-investors", data)[0].facts, ["Operator angel", "Pre-seed", "Boulder"]);
   assert.deepEqual(tabRows("sponsors", data)[0].facts, ["Economic development", "Aurora"]);
   assert.deepEqual(tabRows("mentors", data)[0].facts, ["SBDC Office", "Denver"]);
   assert.deepEqual(tabRows("resources", data)[0].facts, ["Nonprofit", "Aurora"]);
@@ -66,7 +68,9 @@ test("tabRows preserves placement metadata when present and splitOwnByPlacement 
       { ...data.startups[0], id: "sur-co", region: "genome-basin", placement: "surrounding", distance_km: 4.2, address: "24000 E Colfax Ave, Aurora, CO" },
     ],
     investors: [],
+    "angel-investors": [],
     sponsors: [],
+    mentors: [],
     resources: [],
     events: [],
   };

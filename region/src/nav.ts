@@ -78,7 +78,7 @@ export function buildRegionNav(
         { href: "/directory/", label: "Directory" },
         ...otherOwn,
         { href: `${MAIN_SITE_URL}/regions/`, label: "All 7 Regions", external: true },
-        { href: REGION_GAMES_URL, label: "7-Metric Region Games", external: true },
+        { href: REGION_GAMES_URL, label: "8-Metric Region Games", external: true },
       ],
     },
     {
@@ -87,6 +87,7 @@ export function buildRegionNav(
       items: [
         surfaceItem(surfaces, "startups"),
         surfaceItem(surfaces, "investors"),
+        surfaceItem(surfaces, "angel-investors"),
         surfaceItem(surfaces, "sponsors"),
         surfaceItem(surfaces, "mentors"),
         { href: `${MAIN_SITE_URL}/contributors/`, label: "Contributors", external: true },

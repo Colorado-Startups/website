@@ -10,7 +10,8 @@ const own = <T extends { region: string | null }>(rows: T[]) => rows.filter((r) 
 
 const sections = [
   { label: "Startups", href: "/startups/", count: own(data.startups).length },
-  { label: "Investors", href: "/investors/", count: own(data.investors).length },
+  { label: "Investment Firms", href: "/investors/", count: own(data.investors).length },
+  { label: "Angel Investors", href: "/angel-investors/", count: own(data["angel-investors"]).length },
   { label: "Sponsors", href: "/sponsors/", count: own(data.sponsors).length },
   { label: "Mentors", href: "/mentors/", count: own(data.mentors).length },
   { label: "Resources", href: "/resources/", count: own(data.resources).length },
@@ -18,7 +19,7 @@ const sections = [
 ] as const;
 ---
 
-<RegionLayout title="Directory" description={`Browse startups, investors, sponsors, mentors, resources, and events in ${site.name}.`}>
+<RegionLayout title="Directory" description={`Browse startups, investment firms, angel investors, sponsors, mentors, resources, and events in ${site.name}.`}>
   <h1>{site.name} Directory</h1>
   <p>Explore the regional ecosystem by category, or <a href="/search/">search across all pages</a>.</p>
   <ul class="dir-grid">

@@ -229,6 +229,6 @@ export function buildRegionPrompts(site: Pick<SiteFile, "name" | "region">): str
     `List startups in ${site.name} (region "${site.region}") with their sectors and cities.`,
     `Show upcoming startup events in ${site.name} and any statewide events worth watching.`,
     `Which verified ecosystem anchors sit inside ${site.name}?`,
-    `Find active investors, sponsors, and mentor programs supporting founders in ${site.name}.`,
+    `Find active investment firms, angel investors, sponsors, and mentor programs supporting founders in ${site.name}.`,
   ];
 }

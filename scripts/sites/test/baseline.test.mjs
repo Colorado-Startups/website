@@ -8,8 +8,8 @@ import { ROOT, SITES_DIR, load, problems } from "../lib/load.mjs";
 
 const { contract, sites } = load();
 
-test("sites/ holds ten surfaces and eight sites, main first", () => {
-  assert.equal(contract.surfaces.length, 10);
+test("sites/ holds eleven surfaces and eight sites, main first", () => {
+  assert.equal(contract.surfaces.length, 11);
   assert.deepEqual(sites.map((s) => s.id), contract.sites);
   assert.equal(sites.length, 8);
   assert.equal(sites[0].id, "main");

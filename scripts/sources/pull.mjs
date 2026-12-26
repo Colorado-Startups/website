@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { classifyAddressPlacement, normalizePlaceKey } from "../../packages/webseidon/src/map/placement.ts";
 
 export const SOURCE = "https://coloradostartups.org/data/";
-export const FILES = ["companies", "investors", "sponsor-leaderboard", "mentor-leaderboard", "resources", "events", "regions"];
+export const FILES = ["companies", "investors", "angel-investors", "sponsor-leaderboard", "mentor-leaderboard", "resources", "events", "regions"];
 const DEFAULT_OUT = join(dirname(fileURLToPath(import.meta.url)), "../../region/.data");
 const DEFAULT_GEO = join(dirname(fileURLToPath(import.meta.url)), "../../data/geo/regions.geojson");
 const AGENT = "region-build (+https://github.com/Colorado-Startups/website/tree/main/sites)";
@@ -77,7 +77,7 @@ export function tagResources(resources, regions, geoFeatures = []) {
   });
 }
 
-const OPTIONAL_ON_404 = new Set(["mentor-leaderboard"]);
+const OPTIONAL_ON_404 = new Set(["mentor-leaderboard", "angel-investors"]);
 
 async function one(name, source, fetchImpl) {
   const url = new URL(`${name}.json`, source).href;

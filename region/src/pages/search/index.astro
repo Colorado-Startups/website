@@ -15,7 +15,7 @@ const site = loadSite(root, siteId);
 const otherSites = otherSearchSites(site.id);
 ---
 
-<RegionLayout title="Search" description={`Search ${site.name} or all 8 Colorado Startups sites for startups, investors, sponsors, mentors, resources and events.`}>
+<RegionLayout title="Search" description={`Search ${site.name} or all 8 Colorado Startups sites for startups, investment firms, angel investors, sponsors, mentors, resources and events.`}>
   <section data-pagefind-ignore>
     <h1>Search</h1>
     <p class="search-intro">
@@ -32,7 +32,7 @@ const otherSites = otherSearchSites(site.id);
 
       <div class="local-search" data-local-search>
         <pagefind-config></pagefind-config>
-        <pagefind-input placeholder="Search startups, investors, sponsors, mentors, resources and events"></pagefind-input>
+        <pagefind-input placeholder="Search startups, investment firms, angel investors, sponsors, mentors, resources and events"></pagefind-input>
         <pagefind-filter-dropdown filter="type" label="Type"></pagefind-filter-dropdown>
         <pagefind-summary></pagefind-summary>
         <pagefind-results></pagefind-results>

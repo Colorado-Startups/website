@@ -317,6 +317,7 @@ export function openGuide(
 export interface RegionActivityInputs {
   board: readonly Company[];
   investors: readonly Investor[];
+  angelInvestors?: readonly AngelInvestorEntry[];
   sponsors?: readonly SponsorEntry[];
   mentors?: readonly MentorEntry[];
   contributors?: readonly ContributorEntry[];
@@ -336,6 +337,7 @@ export interface RegionActivityInputs {
  */
 export function openRegions(regions: readonly Region[], cards: readonly OpenResourceCard[], activity?: RegionActivityInputs): OpenRegion[] {
   const extra = {
+    angelInvestors: activity?.angelInvestors,
     sponsors: activity?.sponsors,
     mentors: activity?.mentors,
     contributors: activity?.contributors,
@@ -376,6 +378,7 @@ export function openRegions(regions: readonly Region[], cards: readonly OpenReso
       counts: {
         startups: row.startups,
         investors: row.investors,
+        angelInvestors: row.angelInvestors,
         sponsors: row.sponsors,
         mentors: row.mentors,
         contributors: row.contributors,

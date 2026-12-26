@@ -80,6 +80,7 @@ describe("activity math", () => {
     expect(counts).toEqual({
       startups: 1,
       investors: 1,
+      angelInvestors: 0,
       sponsors: 0,
       mentors: 0,
       contributors: 0,
@@ -264,6 +265,19 @@ describe("activity math", () => {
       },
     ];
     const extra = {
+      angelInvestors: [
+        {
+          id: "angel-1",
+          name: "Peak Angel",
+          website: "https://angel.example",
+          hq_city: "Colorado Springs",
+          region: "space-peak" as const,
+          stages: ["pre-seed" as const],
+          sectors: ["Software"],
+          description: "Angel investor in Colorado Springs.",
+          sources: ["https://angel.example"],
+        },
+      ],
       sponsors: [
         {
           id: "sp-1",
@@ -298,6 +312,7 @@ describe("activity math", () => {
     expect(peakCounts).toEqual({
       startups: 0,
       investors: 0,
+      angelInvestors: 1,
       sponsors: 1,
       mentors: 1,
       contributors: 1,
@@ -311,6 +326,7 @@ describe("activity math", () => {
     const breakdown = regionPlacementBreakdown("space-peak", [], [], [], [], REGIONS, extra);
     expect(breakdown.inBoundary.contributors).toBe(0);
     expect(breakdown.surrounding.contributors).toBe(0);
+    expect(breakdown.inBoundary.angelInvestors).toBe(1);
     expect(breakdown.inBoundary.sponsors).toBe(1);
     expect(breakdown.inBoundary.mentors).toBe(1);
   });
@@ -320,40 +336,41 @@ describe("activity math", () => {
       REGIONS,
       (id) =>
         id === "space-peak"
-          ? { startups: 5, investors: 2, sponsors: 2, mentors: 1, contributors: 1, events: 3, resources: 6 }
+          ? { startups: 5, investors: 2, angelInvestors: 1, sponsors: 2, mentors: 1, contributors: 1, events: 3, resources: 6 }
           : id === "photon-mountain"
-            ? { startups: 10, investors: 5, sponsors: 4, mentors: 3, contributors: 2, events: 5, resources: 21 }
-            : { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 },
+            ? { startups: 10, investors: 5, angelInvestors: 2, sponsors: 4, mentors: 3, contributors: 2, events: 5, resources: 21 }
+            : { startups: 0, investors: 0, angelInvestors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 },
       (id) => (id === "photon-mountain" ? 1000 : id === "space-peak" ? 250 : 0),
     );
     expect(ranked).toHaveLength(7);
     expect(ranked[0]!.id).toBe("photon-mountain");
     expect(ranked[0]!.rank).toBe(1);
-    expect(ranked[0]!.score).toBe(50);
+    expect(ranked[0]!.score).toBe(52);
     expect(ranked[0]!.contributorLinesChanged).toBe(1000);
     expect(ranked[0]!.shareOfLeader).toBe(1);
     expect(ranked[1]!.id).toBe("space-peak");
     expect(ranked[1]!.rank).toBe(2);
-    expect(ranked[1]!.score).toBe(20);
+    expect(ranked[1]!.score).toBe(21);
     expect(ranked[1]!.contributorLinesChanged).toBe(250);
-    expect(ranked[1]!.shareOfLeader).toBeCloseTo(0.4, 5);
+    expect(ranked[1]!.shareOfLeader).toBeCloseTo(21 / 52, 5);
 
     const tieRanked = rankRegions(
       REGIONS,
       (id) =>
         id === "fusion-canyon" || id === "genome-basin"
-          ? { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 1, events: 0, resources: 0 }
-          : { startups: 0, investors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 },
+          ? { startups: 0, investors: 0, angelInvestors: 0, sponsors: 0, mentors: 0, contributors: 1, events: 0, resources: 0 }
+          : { startups: 0, investors: 0, angelInvestors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 },
       (id) => (id === "genome-basin" ? 500 : id === "fusion-canyon" ? 100 : 0),
     );
     expect(tieRanked[0]!.id).toBe("genome-basin");
     expect(tieRanked[1]!.id).toBe("fusion-canyon");
   });
 
-  it("renders /regions/index.md and /regions/<id>/index.md with 7-metric formula and columns", () => {
+  it("renders /regions/index.md and /regions/<id>/index.md with 8-metric formula and columns", () => {
     const ranked = rankRegions(REGIONS, () => ({
       startups: 1,
       investors: 0,
+      angelInvestors: 2,
       sponsors: 1,
       mentors: 1,
       contributors: 0,
@@ -363,13 +380,13 @@ describe("activity math", () => {
     const link = (p: string) => `https://coloradostartups.org${p}`;
     const indexMd = regionsMarkdown(REGIONS, ranked, () => ({ area_sq_mi: 100, span_mi: 10, vs_silicon_valley: 0.5, roads: ["I-25"] }), link);
     expect(indexMd).toContain(ACTIVITY_FORMULA);
-    expect(indexMd).toContain("| Rank | Region | Score | Startups | Investors | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |");
+    expect(indexMd).toContain("| Rank | Region | Score | Startups | Investment Firms | Angel Investors | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |");
     expect(indexMd).toContain("Photon Mountain");
     expect(indexMd).toContain("Genome Basin");
     const singleMd = regionMarkdown(REGIONS[0]!, ranked[0]!, undefined, link);
     expect(singleMd).toContain(`# ${REGIONS[0]!.name}`);
     expect(singleMd).toContain("Activity rank: #1 of 7");
-    expect(singleMd).toContain("sponsors 1, mentors 1, contributors 0");
+    expect(singleMd).toContain("investment firms 0, angel investors 2, sponsors 1, mentors 1, contributors 0");
   });
 
   it("places west-slope-angels in helios-mesa so Region Games credits Helios Mesa", () => {

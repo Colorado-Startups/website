@@ -18,6 +18,7 @@ export async function GET() {
   const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
   const board = edition ? buildBoard(edition, companies).map(({ company }) => company) : [];
   const investors = (await getCollection("investors")).map((e) => e.data);
+  const angelInvestors = (await getCollection("angelInvestors")).map((e) => e.data);
   const sponsors = (await getCollection("sponsorLeaderboard")).map((e) => e.data);
   const mentors = (await getCollection("mentorLeaderboard")).map((e) => e.data);
   const events = upcomingEvents(SNAPSHOT, new Date());
@@ -25,6 +26,7 @@ export async function GET() {
     openRegions(REGIONS, cards, {
       board,
       investors,
+      angelInvestors,
       sponsors,
       mentors,
       contributors: CONTRIBUTORS_SNAPSHOT.contributors,

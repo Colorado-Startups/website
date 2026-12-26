@@ -43,7 +43,7 @@ const surroundingTotal = payload.counts
 <RegionLayout title={`3D Map - ${site.name}`} description={`Interactive 3D map and city activity across ${site.name}.`}>
   <section class="head">
     <h1>{site.name} 3D Map</h1>
-    <p>Descriptive road-loop guide, Mapterhorn 3D terrain, 3D buildings, street-address pins, and city density across core and nearby startups, investors, sponsors, mentors, resources, and events.</p>
+    <p>Descriptive road-loop guide, Mapterhorn 3D terrain, 3D buildings, street-address pins, and city density across core and nearby startups, investment firms, sponsors, mentors, resources, and events.</p>
     <div class="map-kpis" role="region" aria-label="Placement summary">
       <span class="kpi"><strong>{inBoundaryTotal}</strong> Core Area</span>
       <span class="kpi"><strong>{surroundingTotal}</strong> Nearby Area</span>
@@ -59,7 +59,7 @@ const surroundingTotal = payload.counts
       <div class="filters" data-map3d-filters hidden role="group" aria-label="Filter map layers">
         <button type="button" class="filter-btn" data-map3d-filter="all" aria-pressed="true">All</button>
         <button type="button" class="filter-btn" data-map3d-filter="startups" aria-pressed="false">Startups</button>
-        <button type="button" class="filter-btn" data-map3d-filter="investors" aria-pressed="false">Investors</button>
+        <button type="button" class="filter-btn" data-map3d-filter="investors" aria-pressed="false">Investment Firms</button>
         <button type="button" class="filter-btn" data-map3d-filter="sponsors" aria-pressed="false">Sponsors</button>
         <button type="button" class="filter-btn" data-map3d-filter="mentors" aria-pressed="false">Mentors</button>
         <button type="button" class="filter-btn" data-map3d-filter="resources" aria-pressed="false">Resources</button>
@@ -127,7 +127,7 @@ const surroundingTotal = payload.counts
         <tr>
           <th>City</th>
           <th>Startups</th>
-          <th>Investors</th>
+          <th>Investment Firms</th>
           <th>Sponsors</th>
           <th>Mentors</th>
           <th>Resources</th>

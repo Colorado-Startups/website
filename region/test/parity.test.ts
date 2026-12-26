@@ -37,7 +37,7 @@ function collectFiles(dir: string): string[] {
   return out;
 }
 
-test("buildRegionNav produces 5 centered top-level slots with all 10 contract surfaces intact", () => {
+test("buildRegionNav produces 5 centered top-level slots with all 11 contract surfaces intact", () => {
   const entries = buildRegionNav(contract.surfaces, [{ id: "about", label: "About", href: "/about/" }]);
   assert.deepEqual(
     entries.map((e) => e.label),
@@ -72,8 +72,8 @@ test("buildRegionNav produces 5 centered top-level slots with all 10 contract su
   );
 });
 
-test("regionQuestEntry covers all 9 regional hub surfaces with portraits and Hero Agent disclosures", () => {
-  assert.equal(REGION_QUEST_HUBS.length, 9);
+test("regionQuestEntry covers all 10 regional hub surfaces with portraits and Hero Agent disclosures", () => {
+  assert.equal(REGION_QUEST_HUBS.length, 10);
   for (const hub of REGION_QUEST_HUBS) {
     const entry = regionQuestEntry(hub, "Photon Mountain");
     assert.match(entry.portraitSrc, /^https:\/\/coloradostartups\.org\/art\/brand\/[a-z0-9-]+-720\.webp$/);
