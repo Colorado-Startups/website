@@ -171,6 +171,15 @@ export function applyVariantSelection(card: HTMLElement, mode: string): void {
   for (const panel of panels) {
     panel.hidden = panel.dataset.variantPanel !== resolved;
   }
+  const docsLink = card.querySelector<HTMLAnchorElement>("[data-docs-link]");
+  if (docsLink) {
+    const primaryMode = buttons[0]?.dataset.variantBtn ?? "cli";
+    const nextHref =
+      resolved === primaryMode
+        ? docsLink.dataset.primaryDocs
+        : (docsLink.dataset.secondaryDocs ?? docsLink.dataset.primaryDocs);
+    if (nextHref) docsLink.href = nextHref;
+  }
 }
 
 export interface ConnectorSelectionOptions {

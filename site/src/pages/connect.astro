@@ -304,7 +304,10 @@ const DEFAULT_PILL_ID = "hermes-cli";
                       <span class="connect-chip">{EFFORT[c.effort]}</span>
                       <a
                         class="connect-card__docs"
-                        href={c.docs}
+                        href={variant.primaryDocsUrl ?? c.docs}
+                        data-docs-link
+                        data-primary-docs={variant.primaryDocsUrl ?? c.docs}
+                        data-secondary-docs={secondary?.docsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -397,6 +400,13 @@ const DEFAULT_PILL_ID = "hermes-cli";
             })
           }
         </ul>
+        <noscript>
+          <style>
+            .connect-card[hidden] {
+              display: grid !important;
+            }
+          </style>
+        </noscript>
       </div>
     </div>
   </section>

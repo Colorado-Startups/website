@@ -24,10 +24,11 @@ export interface ConnectorPillDef {
 export interface SecondaryVariantDef {
   mode: ConnectorMode;
   label: string;
-  kind: "command" | "prompt";
+  kind: "command" | "prompt" | "url";
   hint: string;
   template: string;
-  copyLabel: "Copy command" | "Copy prompt";
+  copyLabel: "Copy command" | "Copy prompt" | "Copy URL";
+  docsUrl?: string;
   note?: string;
 }
 
@@ -35,6 +36,7 @@ export interface ClientVariantConfig {
   surface: ClientSurface;
   primaryMode: ConnectorMode;
   primaryLabel: string;
+  primaryDocsUrl?: string;
   secondary?: SecondaryVariantDef;
 }
 
@@ -145,10 +147,11 @@ export const CLIENT_VARIANT_CONFIG: Readonly<Record<AiDesktopClientId, ClientVar
     secondary: {
       mode: "desktop",
       label: "Claude Desktop / Web",
-      kind: "prompt",
-      hint: "In Claude Desktop, Cowork, or claude.ai, open Customize > Connectors > + Add > Add custom connector (No sign in) and paste:",
+      kind: "url",
+      hint: "In Claude Desktop, Cowork, or claude.ai, open Customize > Connectors > + Add > Add custom connector (No sign in) and paste this URL:",
       template: "{url}",
-      copyLabel: "Copy prompt",
+      copyLabel: "Copy URL",
+      docsUrl: "https://support.claude.com",
       note: "Choose No sign in when adding the custom connector URL. Or download the skill ZIP below.",
     },
   },
@@ -163,6 +166,7 @@ export const CLIENT_VARIANT_CONFIG: Readonly<Record<AiDesktopClientId, ClientVar
       hint: "Run in your terminal to add this Keeper server to Gemini CLI:",
       template: "gemini mcp add -t http {id} {url}",
       copyLabel: "Copy command",
+      docsUrl: "https://github.com/google-gemini/gemini-cli",
     },
   },
   openai: {
@@ -172,11 +176,11 @@ export const CLIENT_VARIANT_CONFIG: Readonly<Record<AiDesktopClientId, ClientVar
     secondary: {
       mode: "desktop",
       label: "ChatGPT Desktop / Web",
-      kind: "prompt",
-      hint: "In ChatGPT (Settings > Connectors / Developer mode), add a remote MCP server with Authentication: None:",
-      template:
-        'Add the {name} remote MCP server ({url}, Streamable HTTP, Authentication: None) under "{id}", preserving my existing connectors.',
-      copyLabel: "Copy prompt",
+      kind: "url",
+      hint: "In ChatGPT (Settings > Connectors / Developer mode), add a remote MCP server with Authentication: None and paste this server URL:",
+      template: "{url}",
+      copyLabel: "Copy URL",
+      docsUrl: "https://platform.openai.com/docs/mcp",
     },
   },
   "m365-copilot": {
@@ -207,6 +211,7 @@ export const CLIENT_VARIANT_CONFIG: Readonly<Record<AiDesktopClientId, ClientVar
     surface: "Desktop & CLI",
     primaryMode: "cli",
     primaryLabel: "Copilot CLI",
+    primaryDocsUrl: "https://docs.github.com/copilot",
     secondary: {
       mode: "desktop",
       label: "VS Code",
@@ -214,6 +219,7 @@ export const CLIENT_VARIANT_CONFIG: Readonly<Record<AiDesktopClientId, ClientVar
       hint: "Run in your terminal to add this MCP server directly to VS Code:",
       template: 'code --add-mcp \'{"name":"{id}","type":"http","url":"{url}"}\'',
       copyLabel: "Copy command",
+      docsUrl: "https://code.visualstudio.com/docs/copilot/chat/mcp-servers",
       note: "Works in VS Code with GitHub Copilot Agent mode (.vscode/mcp.json).",
     },
   },
