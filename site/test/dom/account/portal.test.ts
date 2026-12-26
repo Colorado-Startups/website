@@ -19,7 +19,7 @@ describe("/login/ and /account/ built pages", () => {
     }
   });
 
-  it("renders all 7 accessible tabs and panels on /account/ with private shell hidden by default", async () => {
+  it("renders all 8 accessible tabs and panels on /account/ with private shell hidden by default", async () => {
     const doc = parse(readDist("account/index.html"));
     const shell = doc.querySelector("[data-account-shell]");
     const guest = doc.querySelector("[data-account-guest]");
@@ -28,10 +28,11 @@ describe("/login/ and /account/ built pages", () => {
 
     const tabs = [...doc.querySelectorAll('[role="tab"]')];
     const panels = [...doc.querySelectorAll('[role="tabpanel"]')];
-    expect(tabs).toHaveLength(7);
-    expect(panels).toHaveLength(7);
+    expect(tabs).toHaveLength(8);
+    expect(panels).toHaveLength(8);
     expect(tabs.map((t) => t.getAttribute("data-tab"))).toEqual([
       "settings",
+      "security",
       "preferences",
       "quests",
       "profile",
@@ -48,11 +49,24 @@ describe("/login/ and /account/ built pages", () => {
     // Discloses Hero Agents in the Quests tab.
     expect(doc.getElementById("panel-quests")?.textContent).toContain("are Hero Agents");
 
-    // Native modal confirmation dialog has no redundant role/aria-modal.
-    const dlg = doc.getElementById("delete-account-dialog");
-    expect(dlg?.tagName).toBe("DIALOG");
-    expect(dlg?.hasAttribute("role")).toBe(false);
-    expect(dlg?.hasAttribute("aria-modal")).toBe(false);
+    // Native modal confirmation dialogs have no redundant role/aria-modal.
+    for (const dialogId of [
+      "delete-account-dialog",
+      "delete-passkey-dialog",
+      "disable-totp-dialog",
+      "regen-recovery-dialog",
+    ]) {
+      const dlg = doc.getElementById(dialogId);
+      expect(dlg?.tagName, dialogId).toBe("DIALOG");
+      expect(dlg?.hasAttribute("role"), dialogId).toBe(false);
+      expect(dlg?.hasAttribute("aria-modal"), dialogId).toBe(false);
+    }
+
+    // Security panel includes passkey, TOTP, and recovery code controls.
+    const securityPanel = doc.getElementById("panel-security");
+    expect(securityPanel?.querySelector('form[data-form="passkey-register"]')).not.toBeNull();
+    expect(securityPanel?.querySelector('form[data-form="totp-confirm"] input[autocomplete="one-time-code"]')).not.toBeNull();
+    expect(securityPanel?.querySelector("[data-recovery-codes-box]")).not.toBeNull();
 
     // Header includes Log in control and Join CTA (/community/ fallback).
     expect(doc.querySelector("header [data-account-link]")?.getAttribute("href")).toBe("/login/");
@@ -93,8 +107,12 @@ describe("/login/ and /account/ built pages", () => {
     );
     expect(communities).toContain("civitai");
 
-    // Existing email forms + OAuth completion form.
+    // Existing email forms + passkey button + MFA step-up + OAuth completion form.
+    expect(doc.querySelector("[data-passkey-login-btn]")).not.toBeNull();
+    expect(doc.querySelector('form[data-form="password"] input[autocomplete="username webauthn"]')).not.toBeNull();
     expect(doc.querySelector('form[data-form="password"] input[autocomplete="current-password"]')).not.toBeNull();
+    expect(doc.querySelector('[data-mode-panel="mfa"] form[data-form="mfa-totp"] input[autocomplete="one-time-code"]')).not.toBeNull();
+    expect(doc.querySelector('[data-mode-panel="mfa"] form[data-form="mfa-recovery"]')).not.toBeNull();
     expect(doc.querySelector('form[data-form="signup"] input[autocomplete="new-password"]')).not.toBeNull();
     expect(doc.querySelector('form[data-form="magic"] input[type="email"]')).not.toBeNull();
     expect(doc.querySelector('form[data-form="reset"] input[type="email"]')).not.toBeNull();

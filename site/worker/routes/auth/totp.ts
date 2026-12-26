@@ -84,8 +84,10 @@ export async function handleStatus(request: Request, env: Env): Promise<Response
 
   const enabled = factor !== null && factor.verified_at !== null;
   const pending = factor !== null && factor.verified_at === null;
+  const configured = Boolean(env.PQ_KEM_PRIVATE_SEED_V1 || env.PQ_KEM_PRIVATE_SEED_V2);
   return json(
     {
+      configured,
       enabled,
       pending,
       verified_at: factor?.verified_at ?? null,

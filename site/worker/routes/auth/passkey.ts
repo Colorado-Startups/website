@@ -20,6 +20,7 @@
 
 import {
   base64UrlToBytes,
+  bytesToBase64Url,
   constantTimeEqual,
 } from "@colorado-startups/post-quantum-encrypted-logins/core";
 import {
@@ -474,8 +475,16 @@ export async function handleList(request: Request, env: Env): Promise<Response> 
   const member = await readSessionMember(env.DB, request);
   if (!member) return json({ error: "unauthorized" }, 401);
 
+  const rp = resolvePasskeyRp(request);
   const rows = await listMemberPasskeys(env.DB, member.id);
-  return json({ passkeys: rows.map(toSafePasskey) }, 200);
+  return json(
+    {
+      passkeys: rows.map(toSafePasskey),
+      rp_id: rp?.rpId ?? null,
+      user_id: bytesToBase64Url(textEncoder.encode(member.id)),
+    },
+    200,
+  );
 }
 
 export async function handleRename(request: Request, env: Env): Promise<Response> {

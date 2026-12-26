@@ -373,9 +373,16 @@ describe("WEB-1A post-quantum WebCrypto & passkey APIs (workerd)", () => {
     const listText = await listRes.text();
     expect(listText).not.toContain("public_key_cose");
     expect(listText).not.toContain("sign_count");
-    const listJson = JSON.parse(listText) as { passkeys: Array<{ nickname: string; post_quantum: boolean }> };
+    const listJson = JSON.parse(listText) as {
+      passkeys: Array<{ nickname: string; post_quantum: boolean }>;
+      rp_id: string | null;
+      user_id: string;
+    };
     expect(listJson.passkeys).toHaveLength(1);
     expect(listJson.passkeys[0]).toMatchObject({ nickname: "MacBook Touch ID", post_quantum: true });
+    expect(listJson.rp_id).toBe("coloradostartups.org");
+    expect(listJson.user_id).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(listJson.user_id.length % 4).not.toBe(1);
 
     // Rename updates nickname.
     const renameRes = await handleRename(

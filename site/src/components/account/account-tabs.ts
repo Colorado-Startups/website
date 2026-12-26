@@ -1,4 +1,4 @@
-// Accessible WAI-ARIA tablist controller for the 7-tab /account/ portal.
+// Accessible WAI-ARIA tablist controller for the 8-tab /account/ portal.
 // Implements roving tabindex, ArrowLeft/ArrowRight wrapping, Home/End,
 // Enter/Space activation, selection-follows-focus, and URL hash sync.
 
@@ -8,6 +8,7 @@ export { SAFE_RETURN_PATH_PREFIXES, sanitizeReturnPath };
 
 export const ACCOUNT_TAB_IDS = [
   "settings",
+  "security",
   "preferences",
   "quests",
   "profile",

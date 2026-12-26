@@ -1,4 +1,4 @@
-// Client controller for the 7-tab /account/ portal.
+// Client controller for the 8-tab /account/ portal.
 // Gated strictly on cs_logged_in=1 (unless redeeming a one-time ?verify=,
 // ?magic=, or ?reset= email link), so anonymous visitors trigger 0 Worker calls.
 // Zero zod/three imports; uses instanceof narrowing for clean astro check.
@@ -16,6 +16,7 @@ import {
   sanitizeClaimDirectory,
   sanitizeReturnPath,
 } from "./account-tabs";
+import { initSecurityTab } from "./security-tab.client";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
 const GENERAL_QUEST_TOTAL = GENERAL_QUESTS.length;
@@ -347,6 +348,7 @@ export function initAccountPortal(): void {
   const initialNextPath = sanitizeReturnPath(new URLSearchParams(window.location.search).get("next"));
   const tabsCtrl = initAccountTabs(root);
   wirePasswordToggles(root);
+  const securityTab = initSecurityTab(root, { apiJson, formatDate, showFeedback });
 
   const guestView = asHtml(root.querySelector("[data-account-guest]"));
   const syncGuestLoginHref = () => {
@@ -1056,6 +1058,10 @@ export function initAccountPortal(): void {
     if (activityRes.ok && activityRes.data.activity) applyActivityUi(activityRes.data.activity);
     if (sessionsRes.ok && Array.isArray(sessionsRes.data.sessions)) applySessionsUi(sessionsRes.data.sessions);
     applyClaimsUi(certRes.ok ? certRes.data : null, claimsRes.ok ? claimsRes.data : null);
+    const verifiedForSecurity = settingsRes.ok && settingsRes.data.settings
+      ? settingsRes.data.settings.email_verified
+      : (currentMember?.email_verified ?? false);
+    await securityTab.hydrate({ email_verified: verifiedForSecurity });
   };
 
   const revealPortal = async (member: SafeMember) => {
@@ -1203,7 +1209,13 @@ export function initAccountPortal(): void {
         showFeedback(settingsStatus, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
         return;
       }
-      if (res.data.settings) applySettingsUi(res.data.settings);
+      if (res.data.settings) {
+        applySettingsUi(res.data.settings);
+        void securityTab.syncUserDetails(
+          res.data.settings.email,
+          res.data.settings.display_name ?? res.data.settings.email,
+        );
+      }
       showFeedback(settingsStatus, "Settings saved.", "ok");
     });
   }

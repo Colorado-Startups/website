@@ -215,6 +215,7 @@ describe("WEB-1B TOTP & recovery-codes Worker APIs (workerd)", () => {
     const status0 = await handleTotpStatus(makeReq("/api/auth/totp/status", "GET", { cookie }), testEnv);
     expect(status0.status).toBe(200);
     expect(await status0.json()).toEqual({
+      configured: true,
       enabled: false,
       pending: false,
       verified_at: null,
@@ -927,6 +928,12 @@ describe("WEB-1B TOTP & recovery-codes Worker APIs (workerd)", () => {
 
     // 503 degradation when KEM seeds are missing or active KID is invalid.
     const noKemEnv = makeEnv({ PQ_KEM_PRIVATE_SEED_V1: undefined, PQ_KEM_PRIVATE_SEED_V2: undefined });
+    const statusNoKem = await handleTotpStatus(
+      makeReq("/api/auth/totp/status", "GET", { cookie }),
+      noKemEnv,
+    );
+    expect(statusNoKem.status).toBe(200);
+    expect(await statusNoKem.json()).toMatchObject({ configured: false });
     expect(
       (await handleTotpEnroll(makeReq("/api/auth/totp/enroll", "POST", { cookie, body: {} }), noKemEnv)).status,
     ).toBe(503);
