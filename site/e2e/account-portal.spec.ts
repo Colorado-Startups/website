@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 // unauthenticated /account/ must show the guest sign-in prompt without flashing
 // private UI.
 
-for (const route of ["/", "/login/", "/account/", "/account/#security"]) {
+for (const route of ["/", "/login/", "/account/", "/account/#security", "/account/#ai-apps"]) {
   test(`${route} makes zero /api/auth/* or /api/account/* requests for anonymous visitors`, async ({ page }) => {
     const authCalls: string[] = [];
     page.on("request", (req) => {
@@ -19,6 +19,13 @@ for (const route of ["/", "/login/", "/account/", "/account/#security"]) {
     expect(authCalls).toEqual([]);
   });
 }
+
+test("/account/#ai-apps guest login link preserves ?tab=ai-apps", async ({ page }) => {
+  await page.goto("/account/#ai-apps");
+  await expect(page.locator("[data-account-guest]")).toBeVisible();
+  await expect(page.locator("[data-account-shell]")).toBeHidden();
+  await expect(page.locator("[data-guest-login-link]")).toHaveAttribute("href", "/login/?tab=ai-apps");
+});
 
 test("/account/#security guest login link preserves ?tab=security", async ({ page }) => {
   await page.goto("/account/#security");

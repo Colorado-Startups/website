@@ -1,9 +1,9 @@
-// Client controller for the 8-tab /account/ portal.
+// Client controller for the 9-tab /account/ portal.
 // Gated strictly on cs_logged_in=1 (unless redeeming a one-time ?verify=,
 // ?magic=, or ?reset= email link), so anonymous visitors trigger 0 Worker calls.
 // Zero zod/three imports; uses instanceof narrowing for clean astro check.
 
-import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalog";
+import { getProviderLabel, resolveAiClientId } from "../../lib/auth/oauth-catalog";
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
@@ -17,6 +17,7 @@ import {
   sanitizeClaimEntityKind,
   sanitizeReturnPath,
 } from "./account-tabs";
+import { initAiAppsTab } from "./ai-apps-tab.client";
 import { initSecurityTab } from "./security-tab.client";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
@@ -348,15 +349,20 @@ export function initAccountPortal(): void {
 
   const initialNextPath = sanitizeReturnPath(new URLSearchParams(window.location.search).get("next"));
   let securityTab: ReturnType<typeof initSecurityTab> | null = null;
+  let aiAppsTab: ReturnType<typeof initAiAppsTab> | null = null;
   const tabsCtrl = initAccountTabs(root, {
     onChange: (id, prevId) => {
       if (prevId === "security" && id !== "security") {
         securityTab?.hideSensitive();
       }
+      if (prevId === "ai-apps" && id !== "ai-apps") {
+        aiAppsTab?.hideSensitive();
+      }
     },
   });
   wirePasswordToggles(root);
   securityTab = initSecurityTab(root, { apiJson, formatDate, showFeedback });
+  aiAppsTab = initAiAppsTab(root, { apiJson, formatDate, showFeedback });
 
   const guestView = asHtml(root.querySelector("[data-account-guest]"));
   const syncGuestLoginHref = () => {
@@ -1069,7 +1075,10 @@ export function initAccountPortal(): void {
     const verifiedForSecurity = settingsRes.ok && settingsRes.data.settings
       ? settingsRes.data.settings.email_verified
       : (currentMember?.email_verified ?? false);
-    await securityTab.hydrate({ email_verified: verifiedForSecurity });
+    await Promise.all([
+      securityTab.hydrate({ email_verified: verifiedForSecurity }),
+      aiAppsTab.hydrate({ email_verified: verifiedForSecurity }),
+    ]);
   };
 
   const revealPortal = async (member: SafeMember) => {
@@ -1129,7 +1138,7 @@ export function initAccountPortal(): void {
     };
 
     try {
-      const saved = window.localStorage.getItem(MCP_PREF_KEY);
+      const saved = resolveAiClientId(window.localStorage.getItem(MCP_PREF_KEY));
       if (saved && select && clients.some((c) => c.id === saved)) {
         select.value = saved;
       }
@@ -1627,8 +1636,8 @@ export function initAccountPortal(): void {
 
   // Handle one-time email token and OAuth status query params (?verify=, ?magic=, ?reset=, ?new_email=, ?sig=).
   const params = new URLSearchParams(window.location.search);
-  const aiClientParam = params.get("ai_client");
-  if (aiClientParam && isValidAiClientId(aiClientParam)) {
+  const aiClientParam = resolveAiClientId(params.get("ai_client"));
+  if (aiClientParam) {
     try {
       window.localStorage.setItem(MCP_PREF_KEY, aiClientParam);
     } catch {

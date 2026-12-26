@@ -1,0 +1,270 @@
+---
+// Tab 3: Connected AI Apps (WEB-2B).
+// Displays all 20 supported AI desktop and CLI apps (open-source and
+// open-weight first) with opt-in 1-time pairing-code initiation, active grant
+// inspection, and one-click revocation backed by WEB-2A Worker APIs.
+// All API calls run strictly inside the authenticated account portal shell
+// (0 anonymous /api/auth/* calls).
+import { parse } from "yaml";
+import { z } from "zod";
+
+import aiClientsRaw from "../../../../data/ai-clients.yaml?raw";
+import { AI_DESKTOP_CLIENT_AUTH, AI_DESKTOP_CLIENT_IDS } from "../../lib/auth/oauth-catalog";
+import { CLIENT_MASK_ICONS, OAUTH_SVG_PATHS } from "./oauth-icons";
+
+const AiClientSchema = z.object({
+  id: z.enum(AI_DESKTOP_CLIENT_IDS),
+  group: z.enum(["open", "desktop"]),
+  name: z.string().min(1),
+  note: z.string().min(1).optional(),
+});
+
+const aiClients = z.array(AiClientSchema).length(20).parse(parse(aiClientsRaw));
+
+const GROUPS = [
+  {
+    id: "open",
+    title: "Open-source & open-weight AI apps",
+    lede: "Local and open-weight AI apps listed first. Use a 1-time pairing code to link an app to your account, or connect keyless via /mcp.",
+  },
+  {
+    id: "desktop",
+    title: "Desktop & cloud AI apps",
+    lede: "Commercial editors, cloud agents, and assistants supported by Colorado Startups MCP.",
+  },
+] as const;
+
+const OSS_IDS = new Set([
+  "hermes",
+  "goose",
+  "openclaw",
+  "openhands",
+  "opencode",
+  "jan",
+  "anythingllm",
+  "ollama",
+  "zed",
+]);
+
+const LOCATION_BADGE: Partial<Record<string, string>> = {
+  zed: "Boulder, CO",
+  boodlebox: "Colorado Springs, CO",
+};
+
+const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [c.id, c.name])));
+---
+
+<section
+  id="panel-ai-apps"
+  role="tabpanel"
+  aria-labelledby="tab-ai-apps"
+  data-panel="ai-apps"
+  hidden
+>
+  <div class="acct-panel-body" data-ai-apps-section data-ai-client-names={clientNamesJson}>
+    <div class="acct-panel-head">
+      <h2>Connected AI Apps</h2>
+      <p class="meta">
+        Connect, inspect, and revoke optional member pairings across all 20 supported AI apps. All 10 public read-only{" "}
+        <code>/mcp</code> endpoints remain open and keyless.
+      </p>
+    </div>
+
+    <div class="acct-status-card" data-ai-apps-summary>
+      <div class="acct-badges">
+        <span class="hall-badge" data-ai-apps-connected-badge>0 connected</span>
+        <span class="hall-badge hall-badge--sky">20 AI apps supported</span>
+        <span class="hall-badge hall-badge--pine">10 keyless /mcp endpoints</span>
+      </div>
+      <p class="acct-feedback" data-ai-apps-verify-note hidden>
+        Verify your email address on <a href="#settings">Account Settings</a> before creating pairing codes for AI apps.
+      </p>
+      <p class="acct-feedback" data-ai-apps-status role="status" aria-live="polite" hidden></p>
+      <div class="btn-row">
+        <button type="button" class="btn btn--stone acct-danger-btn" data-ai-apps-revoke-all-open hidden>
+          Revoke all connections
+        </button>
+        <a class="btn btn--quiet" href="/connect/">Open keyless /mcp setup guide</a>
+      </div>
+    </div>
+
+    <div class="acct-form" data-ai-apps-active-section>
+      <h3>Active connections</h3>
+      <p class="meta">
+        One-click revoke immediately invalidates the app's local access and refresh tokens. We never store third-party
+        OAuth access tokens.
+      </p>
+      <div data-ai-apps-grants-list>
+        <p class="meta">Loading connected apps...</p>
+      </div>
+    </div>
+
+    <div class="acct-form" data-ai-apps-catalog>
+      <div class="acct-ai-apps-head">
+        <h3>All 20 AI apps</h3>
+        <div class="acct-ai-apps-filters" role="group" aria-label="Filter AI apps">
+          <button type="button" class="btn btn--stone acct-ai-filter" data-ai-apps-filter="all" aria-pressed="true">
+            All (20)
+          </button>
+          <button type="button" class="btn btn--stone acct-ai-filter" data-ai-apps-filter="open" aria-pressed="false">
+            Open-source (10)
+          </button>
+          <button type="button" class="btn btn--stone acct-ai-filter" data-ai-apps-filter="desktop" aria-pressed="false">
+            Desktop &amp; cloud (10)
+          </button>
+          <button type="button" class="btn btn--stone acct-ai-filter" data-ai-apps-filter="connected" aria-pressed="false">
+            Connected (0)
+          </button>
+        </div>
+      </div>
+
+      <p class="meta" data-ai-apps-empty-filter hidden>No AI apps match this filter yet.</p>
+
+      {
+        GROUPS.map((group) => (
+          <div class="acct-ai-apps-group" data-ai-apps-group={group.id}>
+            <div class="acct-ai-apps-group__head">
+              <h4>{group.title}</h4>
+              <p class="meta">{group.lede}</p>
+            </div>
+            <ul class="acct-ai-apps-grid" role="list">
+              {aiClients
+                .filter((client) => client.group === group.id)
+                .map((client) => {
+                  const mapping = AI_DESKTOP_CLIENT_AUTH[client.id];
+                  const maskUrl = CLIENT_MASK_ICONS[client.id];
+                  const svgPath =
+                    mapping.mode === "oauth" ? OAUTH_SVG_PATHS[mapping.provider] : OAUTH_SVG_PATHS.mcp;
+                  const locationBadge = LOCATION_BADGE[client.id];
+                  return (
+                    <li
+                      class="acct-ai-app-card"
+                      data-ai-app-card={client.id}
+                      data-ai-app-group={client.group}
+                      data-ai-app-connected="false"
+                    >
+                      <div class="acct-ai-app-card__head">
+                        <span class="acct-ai-app-card__title-row">
+                          {maskUrl ? (
+                            <span
+                              class="oauth-mask-icon"
+                              style={`--oauth-mask: url("${maskUrl}")`}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <svg class="oauth-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                              <path fill="currentColor" d={svgPath} />
+                            </svg>
+                          )}
+                          <strong>{client.name}</strong>
+                        </span>
+                        <div class="acct-badges">
+                          {OSS_IDS.has(client.id) && <span class="hall-badge">Open source</span>}
+                          {locationBadge && <span class="hall-badge hall-badge--gold">{locationBadge}</span>}
+                          <span class="hall-badge hall-badge--pine" data-ai-app-connected-badge hidden>
+                            Connected
+                          </span>
+                        </div>
+                      </div>
+                      {client.note && <p class="meta">{client.note}</p>}
+                      <div class="btn-row acct-ai-app-card__actions">
+                        <button
+                          type="button"
+                          class="btn btn--gold"
+                          data-ai-app-pair={client.id}
+                          data-ai-app-name={client.name}
+                        >
+                          Pair app
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn--stone acct-danger-btn"
+                          data-ai-app-revoke={client.id}
+                          hidden
+                        >
+                          Revoke
+                        </button>
+                        <a class="btn btn--quiet" href={`/connect/`}>
+                          Setup guide
+                        </a>
+                      </div>
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+
+    {/* Native modal pairing-code dialog (no role="dialog" or aria-modal per Modern Web Guidance). */}
+    <dialog id="ai-app-pair-dialog" class="acct-dialog acct-ai-dialog" aria-labelledby="ai-pair-dialog-title">
+      <div class="acct-dialog__box">
+        <h2 id="ai-pair-dialog-title" data-ai-pair-title>Pair AI app</h2>
+        <p class="meta">
+          Generate a single-use pairing code for <strong data-ai-pair-app-name>this app</strong>. For your security, the
+          code is shown once and stored only as a SHA-256 digest.
+        </p>
+
+        <p class="acct-feedback" data-ai-pair-status role="status" aria-live="polite" hidden></p>
+
+        <form class="acct-security-inline-form" method="post" data-form="ai-app-pair">
+          <div class="field">
+            <label for="ai-pair-label">Device or workspace label (optional)</label>
+            <span class="hint" id="ai-pair-label-hint">Example: Work MacBook or Studio Linux box.</span>
+            <input
+              id="ai-pair-label"
+              name="label"
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+              aria-describedby="ai-pair-label-hint"
+              enterkeyhint="done"
+            />
+          </div>
+          <p class="meta">
+            Granted scopes: <code>mcp:read</code>, <code>mcp:tools</code>
+          </p>
+          <div class="acct-dialog__actions">
+            <button type="button" class="btn btn--stone" data-ai-pair-cancel>Cancel</button>
+            <button type="submit" class="btn btn--gold" data-ai-pair-submit>Generate pairing code</button>
+          </div>
+        </form>
+
+        <div class="acct-ai-pair-result" data-ai-pair-result hidden>
+          <p class="meta">Enter this 1-time code in your AI app:</p>
+          <div class="acct-secret-row">
+            <code class="acct-secret-code acct-ai-pair-code" data-ai-pair-code></code>
+            <button type="button" class="btn btn--stone" data-ai-pair-copy>Copy code</button>
+          </div>
+          <p class="meta" data-ai-pair-expires></p>
+          <p class="meta">
+            Redeem via <code>POST https://coloradostartups.org/api/auth/ai-apps/pairing/redeem</code> with JSON{" "}
+            <code>{"{ \"pairing_code\": \"...\" }"}</code>. Keyless read-only <code>/mcp</code> needs no pairing code.
+          </p>
+          <div class="acct-dialog__actions">
+            <button type="button" class="btn btn--gold" data-ai-pair-done>Done</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    {/* Native modal destructive revoke-all confirmation (autofocus on Cancel). */}
+    <dialog id="ai-app-revoke-all-dialog" class="acct-dialog" aria-labelledby="ai-revoke-all-title">
+      <div class="acct-dialog__box">
+        <h2 id="ai-revoke-all-title">Revoke all AI app connections?</h2>
+        <p>
+          This immediately disconnects every paired AI app and invalidates its local access and refresh tokens. Public
+          keyless <code>/mcp</code> endpoints keep working.
+        </p>
+        <p class="acct-feedback" data-ai-revoke-all-status role="status" aria-live="polite" hidden></p>
+        <div class="acct-dialog__actions">
+          <button type="button" class="btn btn--stone" data-ai-revoke-all-cancel autofocus>Cancel</button>
+          <button type="button" class="btn btn--stone acct-danger-btn" data-ai-revoke-all-confirm>
+            Revoke all
+          </button>
+        </div>
+      </div>
+    </dialog>
+  </div>
+</section>
