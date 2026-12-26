@@ -29,7 +29,7 @@ test("opens the Connect MCP popup with benefits, 5 desktop AI prompts, Open Stat
     { id: "hermes", name: "Hermes", snippet: ["~/.hermes/config.yaml", "mcp_servers"] },
     { id: "zed", name: "Zed", snippet: ["context_servers", "settings.json"] },
     { id: "opencode", name: "OpenCode", snippet: ["opencode.json", "oauth: false"] },
-    { id: "openhands", name: "OpenHands", snippet: ["~/.openhands/mcp.json", "mcpServers"] },
+    { id: "openhands", name: "OpenHands", snippet: ["Customize > MCP Servers > Add custom server", "Authentication: None"] },
     { id: "goose", name: "Goose", snippet: ["streamable_http", "config.yaml"] },
   ];
   expect(pillLabels.map((s) => s.trim())).toEqual(expectedClients.map((c) => c.name));

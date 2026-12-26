@@ -57,7 +57,7 @@
   effort: one-command
   command: openhands mcp add coloradostartups --transport http {url}
   desktop_prompt_hint: Paste into OpenHands Desktop chat
-  desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to my OpenHands MCP config (~/.openhands/mcp.json under "mcpServers" as "{id}" with url "{url}", or run openhands mcp add {id} --transport http {url}), preserving my existing servers. If you cannot edit the config directly, walk me through Customize > MCP Servers > Add custom server (SHTTP) and confirm once connected.'
+  desktop_prompt: 'Connect the {name} remote MCP server ({url}, Streamable HTTP / SHTTP, Authentication: None) in OpenHands Agent Canvas: guide me through Customize > MCP Servers > Add custom server (select SHTTP, paste {url}, choose Authentication: None), test and save the connection, and tell me to start a new conversation so the tools load. If I am using OpenHands CLI instead, run openhands mcp add {id} --transport http {url}.'
   note: Open-source software engineering agent (MIT). Updates ~/.openhands/mcp.json automatically.
   docs: https://docs.openhands.dev
   read: 2026-12-26
