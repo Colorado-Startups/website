@@ -93,35 +93,39 @@ test("regional Connect AI matches all 20 approved clients from data/ai-clients.y
   assert.deepEqual([...CONNECT_CLIENT_IDS], yamlIds);
   assert.equal(yamlIds.length, 20);
 
-  const cards = buildRegionConnectCards({ id: "photon-mountain", domain: "photonmountain.co" });
+  const cards = buildRegionConnectCards({
+    id: "photon-mountain",
+    name: "Photon Mountain",
+    domain: "photonmountain.co",
+  });
   assert.deepEqual(
     cards.map((c) => c.id),
     yamlIds,
   );
   const expectedEndpoint = "https://photonmountain.co/mcp";
+  const yamlEfforts = [...yamlRaw.matchAll(/^\s+effort:\s*(one-command|one-prompt)\s*$/gm)].map((m) => m[1]);
+  assert.deepEqual(
+    cards.map((c) => c.effort),
+    yamlEfforts,
+  );
+  assert.equal(cards.filter((c) => c.effort === "one-command").length, 11);
+  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 9);
+
   for (const card of cards) {
     const blob = JSON.stringify(card);
     assert.equal(/claude\.ai\/new|Open in Claude/i.test(blob), false, `${card.id} contains Claude-only launch link`);
-    if (card.command) {
+    assert.equal("steps" in card, false, `${card.id} must not ship manual steps`);
+    assert.equal("configJson" in card || "configYaml" in card || "configToml" in card, false, `${card.id} must not ship raw config`);
+    if (card.effort === "one-command") {
+      assert.ok(card.command, `${card.id} missing command`);
       assert.equal(card.command.split(/\s+/).at(-1), expectedEndpoint, `${card.id} missing endpoint`);
-    }
-    if (card.configJson) {
-      const cfg = JSON.parse(card.configJson) as Record<string, unknown>;
-      const mcp = cfg.mcp as { servers?: Record<string, { url?: string }> } | undefined;
-      const servers = (cfg.mcpServers ?? cfg.context_servers ?? cfg.servers ?? mcp?.servers) as
-        | Record<string, { url?: string; httpUrl?: string; serverUrl?: string }>
-        | undefined;
-      const entry = servers?.["photon-mountain"];
-      assert.equal(entry?.url ?? entry?.httpUrl ?? entry?.serverUrl, expectedEndpoint, `${card.id} config missing endpoint`);
-    }
-    if (card.configYaml) {
-      assert.ok(
-        card.configYaml.includes(`url: ${expectedEndpoint}`) || card.configYaml.includes(`uri: ${expectedEndpoint}`),
-        `${card.id} YAML config missing endpoint`,
-      );
-    }
-    if (card.configToml) {
-      assert.ok(card.configToml.includes(`url = "${expectedEndpoint}"`), `${card.id} TOML config missing endpoint`);
+    } else {
+      assert.ok(card.prompt, `${card.id} missing prompt`);
+      assert.ok(card.prompt.includes(expectedEndpoint), `${card.id} prompt missing endpoint`);
+      assert.ok(card.prompt.includes("Photon Mountain"), `${card.id} prompt missing site name`);
+      if (card.id !== "boodlebox" && card.id !== "m365-copilot") {
+        assert.ok(card.prompt.includes("photon-mountain"), `${card.id} prompt missing server id`);
+      }
     }
   }
 

@@ -425,14 +425,10 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     overflow-wrap: anywhere;
     font-size: var(--t-step--1);
   }
-  .acct-mcp-steps {
-    margin: 0;
-    padding-inline-start: var(--s-5);
-    display: grid;
-    gap: var(--s-1);
-  }
-  .acct-mcp-steps[hidden] {
-    display: none;
+  .acct-mcp-cmd-row code[data-prompt-mode="true"] {
+    font-family: var(--font-body);
+    white-space: pre-wrap;
+    line-height: 1.45;
   }
   .acct-progress-head {
     display: flex;

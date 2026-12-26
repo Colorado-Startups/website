@@ -41,31 +41,10 @@ const Client = z
     id: z.string().regex(/^[a-z0-9-]+$/),
     group: z.enum(["open", "desktop"]),
     name: z.string().min(1),
-    effort: z.enum(["one-command", "guided"]),
+    effort: z.enum(["one-command", "one-prompt"]),
     command: z.string().includes("{url}").optional(),
-    config: z
-      .enum([
-        "hermes",
-        "goose",
-        "openclaw",
-        "openhands",
-        "opencode",
-        "jan",
-        "anythingllm",
-        "ollama",
-        "zed",
-        "lmstudio",
-        "claude",
-        "antigravity",
-        "openai",
-        "grok",
-        "devin",
-        "github-copilot",
-        "cursor",
-        "windsurf",
-      ])
-      .optional(),
-    steps: z.array(z.string().min(1)).min(1).optional(),
+    prompt: z.string().includes("{url}").optional(),
+    prompt_hint: z.string().min(1).optional(),
     note: z.string().min(1).optional(),
     plugin: z.array(z.string().min(1)).min(1).optional(),
     skill: z.string().regex(/^\/downloads\/[a-z0-9-]+\.zip$/).optional(),
@@ -74,8 +53,15 @@ const Client = z
   })
   .strict()
   .refine((c) => (c.effort === "one-command") === Boolean(c.command), "one-command needs a command, and only it")
-  .refine((c) => (c.effort === "guided") === Boolean(c.steps), "guided needs steps, and only it");
+  .refine((c) => (c.effort === "one-prompt") === Boolean(c.prompt), "one-prompt needs a prompt, and only it");
 const clients = z.array(Client).min(1).parse(parse(clientsRaw));
+
+const ANY_APP_PROMPT =
+  'Add the {name} remote MCP server ({url}, Streamable HTTP, no key or sign-in required) under "{id}" in my MCP configuration, preserving existing servers. Then verify the connection.';
+
+function renderPrompt(template: string, id: string, name: string, url: string): string {
+  return template.replaceAll("{url}", url).replaceAll("{id}", id).replaceAll("{name}", name);
+}
 
 const GROUPS = [
   {
@@ -92,48 +78,7 @@ const GROUPS = [
   },
 ] as const;
 
-type ConfigId = NonNullable<z.infer<typeof Client>["config"]>;
-
-function formatConfig(id: ConfigId): string {
-  if (id === "hermes") {
-    return [`mcp_servers:`, `  ${SERVER_ID}:`, `    url: ${mcpUrl}`].join("\n");
-  }
-  if (id === "goose") {
-    return [
-      `extensions:`,
-      `  ${SERVER_ID}:`,
-      `    name: ${SERVER_ID}`,
-      `    type: streamable_http`,
-      `    uri: ${mcpUrl}`,
-      `    enabled: true`,
-    ].join("\n");
-  }
-  if (id === "openai" || id === "grok") {
-    return [`[mcp_servers.${SERVER_ID}]`, `url = "${mcpUrl}"`].join("\n");
-  }
-  const configs: Record<Exclude<ConfigId, "hermes" | "goose" | "openai" | "grok">, unknown> = {
-    openclaw: { mcp: { servers: { [SERVER_ID]: { url: mcpUrl, transport: "streamable-http" } } } },
-    openhands: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
-    opencode: {
-      $schema: "https://opencode.ai/config.json",
-      mcp: { servers: { [SERVER_ID]: { type: "remote", url: mcpUrl, oauth: false } } },
-    },
-    jan: { mcpServers: { [SERVER_ID]: { url: mcpUrl } } },
-    anythingllm: { mcpServers: { [SERVER_ID]: { type: "streamable", url: mcpUrl } } },
-    ollama: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
-    zed: { context_servers: { [SERVER_ID]: { url: mcpUrl } } },
-    lmstudio: { mcpServers: { [SERVER_ID]: { url: mcpUrl } } },
-    claude: { mcpServers: { [SERVER_ID]: { type: "http", url: mcpUrl } } },
-    antigravity: { mcpServers: { [SERVER_ID]: { serverUrl: mcpUrl } } },
-    devin: { mcpServers: { [SERVER_ID]: { url: mcpUrl, transport: "http" } } },
-    "github-copilot": { servers: { [SERVER_ID]: { type: "http", url: mcpUrl } } },
-    cursor: { mcpServers: { [SERVER_ID]: { url: mcpUrl } } },
-    windsurf: { mcpServers: { [SERVER_ID]: { serverUrl: mcpUrl } } },
-  };
-  return JSON.stringify(configs[id], null, 2);
-}
-
-const EFFORT = { "one-command": "One command", guided: "A few steps" } as const;
+const EFFORT = { "one-command": "One command", "one-prompt": "One prompt" } as const;
 
 /** A copy button's click mark. */
 const copied = (target: string, where = "connect") => trackAttrs("connect_copy", { where, target });
@@ -373,12 +318,14 @@ const HERO_PLATFORMS = [
                       </Button>
                     </>
                   )}
-                  {c.steps && (
-                    <ol>
-                      {c.steps.map((s) => (
-                        <li>{s}</li>
-                      ))}
-                    </ol>
+                  {c.prompt && (
+                    <>
+                      {c.prompt_hint && <p class="meta connect-prompt-hint">{c.prompt_hint}</p>}
+                      <pre class="connect-code connect-code--prompt"><code id={`prompt-${c.id}`} data-prompt-template={c.prompt}>{renderPrompt(c.prompt, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
+                      <Button variant="secondary" data-copy={`prompt-${c.id}`} {...copied(`${c.id}-prompt`)}>
+                        Copy prompt
+                      </Button>
+                    </>
                   )}
                   {c.plugin && (
                     <details data-plugin-row>
@@ -386,15 +333,6 @@ const HERO_PLATFORMS = [
                       <pre class="connect-code"><code id={`plugin-${c.id}`}>{c.plugin.join("\n")}</code></pre>
                       <Button variant="secondary" data-copy={`plugin-${c.id}`} {...copied(`${c.id}-plugin`)}>
                         Copy commands
-                      </Button>
-                    </details>
-                  )}
-                  {c.config && (
-                    <details>
-                      <summary>Or edit the config file</summary>
-                      <pre class="connect-code"><code id={`cfg-${c.id}`}>{formatConfig(c.config)}</code></pre>
-                      <Button variant="secondary" data-copy={`cfg-${c.id}`} {...copied(`${c.id}-config`)}>
-                        Copy config
                       </Button>
                     </details>
                   )}
@@ -423,6 +361,11 @@ const HERO_PLATFORMS = [
       <div class="connect-url">
         <pre class="connect-code connect-code--url"><code id="mcp-url-any">{mcpUrl}</code></pre>
         <Button variant="secondary" data-copy="mcp-url-any" {...copied("mcp-url", "connect-any")}>Copy URL</Button>
+      </div>
+      <p class="meta connect-prompt-hint">Or paste this prompt into your AI app so it sets it up for you:</p>
+      <div class="connect-url">
+        <pre class="connect-code connect-code--url connect-code--prompt"><code id="prompt-any" data-prompt-template={ANY_APP_PROMPT}>{renderPrompt(ANY_APP_PROMPT, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
+        <Button variant="secondary" data-copy="prompt-any" {...copied("any-prompt", "connect-any")}>Copy prompt</Button>
       </div>
     </div>
   </section>
@@ -770,6 +713,19 @@ const HERO_PLATFORMS = [
     background: var(--c-surface);
     border-radius: var(--r-chisel);
     font-size: var(--t-step--1);
+  }
+  .connect-code--prompt {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    font-family: var(--font-body);
+    line-height: 1.45;
+  }
+  .connect-code--prompt code {
+    font-family: inherit;
+  }
+  .connect-prompt-hint {
+    margin: 0;
+    font-weight: 600;
   }
   .connect-quest-card {
     display: grid;

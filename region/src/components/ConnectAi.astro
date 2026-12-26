@@ -13,6 +13,7 @@ const { site } = Astro.props;
 const endpoint = `https://${site.domain}/mcp`;
 const cards = buildRegionConnectCards(site);
 const prompts = buildRegionPrompts(site);
+const anyAppPrompt = `Add the ${site.name} remote MCP server (${endpoint}, Streamable HTTP, no key or sign-in required) under "${site.id}" in my MCP configuration, preserving existing servers. Then verify the connection.`;
 const tools = [
   "list_startups",
   "list_investors",
@@ -70,21 +71,12 @@ const facts = [
                 <button type="button" class="copy-btn" data-copy={`cmd-${c.id}`}>Copy command</button>
               </div>
             )}
-            {c.steps && (
-              <ol class="steps">
-                {c.steps.map((s) => (
-                  <li>{s}</li>
-                ))}
-              </ol>
-            )}
-            {(c.configJson || c.configYaml || c.configToml) && (
-              <details>
-                <summary>Or edit the config file</summary>
-                <div class="code-stack">
-                  <pre class="connect-code"><code id={`cfg-${c.id}`}>{c.configYaml ?? c.configToml ?? c.configJson}</code></pre>
-                  <button type="button" class="copy-btn" data-copy={`cfg-${c.id}`}>Copy config</button>
-                </div>
-              </details>
+            {c.prompt && (
+              <div class="code-stack">
+                {c.promptHint && <p class="meta prompt-hint">{c.promptHint}</p>}
+                <pre class="connect-code connect-code--prompt"><code id={`prompt-${c.id}`}>{c.prompt}</code></pre>
+                <button type="button" class="copy-btn" data-copy={`prompt-${c.id}`}>Copy prompt</button>
+              </div>
             )}
             {c.note && <p class="meta">{c.note}</p>}
           </li>
@@ -103,6 +95,11 @@ const facts = [
   <div class="connect-url">
     <pre class="connect-code"><code id="mcp-url-any">{endpoint}</code></pre>
     <button type="button" class="copy-btn" data-copy="mcp-url-any">Copy URL</button>
+  </div>
+  <p class="meta prompt-hint">Or paste this prompt into your AI app so it sets it up for you:</p>
+  <div class="connect-url">
+    <pre class="connect-code connect-code--prompt"><code id="prompt-any">{anyAppPrompt}</code></pre>
+    <button type="button" class="copy-btn" data-copy="prompt-any">Copy prompt</button>
   </div>
 </section>
 
@@ -265,6 +262,18 @@ const facts = [
     background: var(--c-ground);
     overflow-x: auto;
     font-size: 0.85rem;
+  }
+  .connect-code--prompt {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    font-family: var(--font-body);
+    line-height: 1.45;
+  }
+  .connect-code--prompt code {
+    font-family: inherit;
+  }
+  .prompt-hint {
+    font-weight: 600;
   }
   .copy-btn {
     min-height: var(--size-tap);

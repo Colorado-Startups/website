@@ -146,7 +146,7 @@ describe("/connect/", () => {
     expect(directHrefs).toContain("/mcp/leaderbeard");
   });
 
-  it("gives each one-command client its command, with exact config shapes", () => {
+  it("gives each of the 11 one-command clients its CLI command, with zero raw config blocks", () => {
     expect(page.getElementById("cmd-hermes")?.textContent).toBe(`hermes mcp add coloradostartups --url ${MCP_URL}`);
     expect(page.getElementById("cmd-openclaw")?.textContent).toBe(
       `openclaw mcp add coloradostartups --transport streamable-http --url ${MCP_URL}`,
@@ -165,41 +165,37 @@ describe("/connect/", () => {
     expect(page.getElementById("cmd-openai")?.textContent).toBe(`codex mcp add coloradostartups --url ${MCP_URL}`);
     expect(page.getElementById("cmd-grok")?.textContent).toBe(`grok mcp add --transport http coloradostartups ${MCP_URL}`);
     expect(page.getElementById("cmd-devin")?.textContent).toBe(`devin mcp add -s user coloradostartups ${MCP_URL}`);
-
-    expect(page.getElementById("cfg-hermes")?.textContent).toBe(
-      `mcp_servers:\n  coloradostartups:\n    url: ${MCP_URL}`,
+    expect(page.getElementById("cmd-github-copilot")?.textContent).toBe(
+      `copilot mcp add --transport http coloradostartups ${MCP_URL}`,
     );
-    expect(page.getElementById("cfg-goose")?.textContent).toContain(`uri: ${MCP_URL}`);
-    expect(page.getElementById("cfg-openai")?.textContent).toBe(`[mcp_servers.coloradostartups]\nurl = "${MCP_URL}"`);
-    expect(page.getElementById("cfg-grok")?.textContent).toBe(`[mcp_servers.coloradostartups]\nurl = "${MCP_URL}"`);
 
-    const opencode = JSON.parse(page.getElementById("cfg-opencode")!.textContent!);
-    expect(opencode.$schema).toBe("https://opencode.ai/config.json");
-    expect(opencode.mcp.servers.coloradostartups).toEqual({ type: "remote", url: MCP_URL, oauth: false });
+    const oneCommandIds = [
+      "hermes",
+      "openclaw",
+      "openhands",
+      "opencode",
+      "ollama",
+      "claude",
+      "antigravity",
+      "openai",
+      "grok",
+      "devin",
+      "github-copilot",
+    ];
+    for (const id of oneCommandIds) {
+      expect(card(id).dataset.effort).toBe("one-command");
+      expect(card(id).querySelector('button[data-copy^="cmd-"]')?.textContent?.trim()).toBe("Copy command");
+    }
 
-    const openhands = JSON.parse(page.getElementById("cfg-openhands")!.textContent!);
-    expect(openhands.mcpServers.coloradostartups).toEqual({ url: MCP_URL, transport: "http" });
-
-    const devin = JSON.parse(page.getElementById("cfg-devin")!.textContent!);
-    expect(devin.mcpServers.coloradostartups).toEqual({ url: MCP_URL, transport: "http" });
-
-    const zed = JSON.parse(page.getElementById("cfg-zed")!.textContent!);
-    expect(zed.context_servers.coloradostartups).toEqual({ url: MCP_URL });
-
-    const antigravity = JSON.parse(page.getElementById("cfg-antigravity")!.textContent!);
-    expect(antigravity.mcpServers.coloradostartups).toEqual({ serverUrl: MCP_URL });
+    expect(page.querySelectorAll('[id^="cfg-"]')).toHaveLength(0);
+    expect(page.body.textContent).not.toContain("Copy config");
+    expect(page.body.textContent).not.toContain("Or edit the config file");
     expect(card("antigravity").textContent).toContain("~/.gemini/config/mcp_config.json");
-
-    const claudeCfg = JSON.parse(page.getElementById("cfg-claude")!.textContent!);
-    expect(claudeCfg.mcpServers.coloradostartups).toEqual({ type: "http", url: MCP_URL });
-
-    const ghCopilot = JSON.parse(page.getElementById("cfg-github-copilot")!.textContent!);
-    expect(ghCopilot.servers.coloradostartups).toEqual({ type: "http", url: MCP_URL });
-
     expect(card("opencode").textContent).toContain("open-weight models");
+    expect(card("github-copilot").textContent).toContain(".vscode/mcp.json");
   });
 
-  it("gives claude.ai steps with no sign in, the skill and the Claude Code plugin", () => {
+  it("gives claude.ai note with no sign in, the skill and the Claude Code plugin", () => {
     expect(card("claude").textContent).toContain("No sign in");
     expect(card("claude").querySelector('a[href="/downloads/colorado-startups-skill.zip"]')).not.toBeNull();
     expect(page.getElementById("plugin-claude")?.textContent).toBe(
@@ -208,7 +204,7 @@ describe("/connect/", () => {
     );
   });
 
-  it("gives guided clients their 3 setup steps", () => {
+  it("gives all 9 prompt-based clients a copyable AI setup prompt with zero manual steps", () => {
     for (const id of [
       "goose",
       "jan",
@@ -217,26 +213,31 @@ describe("/connect/", () => {
       "lmstudio",
       "boodlebox",
       "m365-copilot",
-      "github-copilot",
       "cursor",
       "windsurf",
     ]) {
-      expect(card(id).dataset.effort).toBe("guided");
-      expect(card(id).querySelectorAll("ol li")).toHaveLength(3);
+      expect(card(id).dataset.effort).toBe("one-prompt");
+      expect(card(id).querySelectorAll("ol li")).toHaveLength(0);
+      const promptCode = page.getElementById(`prompt-${id}`);
+      expect(promptCode?.textContent, id).toContain(MCP_URL);
+      expect(promptCode?.hasAttribute("data-prompt-template"), id).toBe(true);
+      expect(card(id).querySelector(`button[data-copy="prompt-${id}"]`)?.textContent?.trim(), id).toBe("Copy prompt");
     }
     expect(card("zed").textContent).toContain("Boulder, Colorado");
     expect(card("zed").textContent).toContain("context_servers");
     expect(card("boodlebox").textContent).toContain("Colorado Springs, Colorado");
     expect(card("boodlebox").textContent).toContain("Connectors");
     expect(card("goose").textContent).toContain("Streamable HTTP");
-    expect(card("github-copilot").textContent).toContain(".vscode/mcp.json");
   });
 
-  it("has one neutral block for any other MCP app, with the URL and a copy button", () => {
+  it("has one neutral block for any other MCP app, with the URL, AI setup prompt, and copy buttons", () => {
     const any = page.querySelector<HTMLElement>("[data-any-mcp]")!;
     expect(any.querySelector("h2")?.textContent).toBe("Any other app that speaks MCP");
     expect(any.querySelector("code")?.textContent).toBe(MCP_URL);
-    expect(any.querySelector("button[data-copy]")).not.toBeNull();
+    expect(any.querySelector("#prompt-any")?.textContent).toContain(MCP_URL);
+    expect(any.querySelector("#prompt-any")?.hasAttribute("data-prompt-template")).toBe(true);
+    expect(any.querySelector('button[data-copy="mcp-url-any"]')).not.toBeNull();
+    expect(any.querySelector('button[data-copy="prompt-any"]')?.textContent?.trim()).toBe("Copy prompt");
     expect(any.textContent).toContain("no key and no sign in");
     expect(any.textContent).toContain("remote MCP");
     // It names no product: no links out, and only the generic words.

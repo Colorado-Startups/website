@@ -38,11 +38,12 @@ test("opens the Connect MCP popup with 5 focused pills, switches clients, copies
 
   await dialog(page).getByRole("button", { name: "Zed", exact: true }).click();
   await expect(dialog(page).locator("[data-mcp-panel='zed']")).toBeVisible();
-  await expect(dialog(page).locator("[data-mcp-panel='zed']")).toContainText("Settings › AI › MCP Servers");
-  const zedJson = JSON.parse((await dialog(page).locator("#connect-mcp-code-zed").textContent()) ?? "{}");
-  expect(zedJson.context_servers.coloradostartups).toEqual({
-    url: "https://coloradostartups.org/mcp",
-  });
+  await expect(dialog(page).locator("#connect-mcp-code-zed")).toContainText("https://coloradostartups.org/mcp");
+  await expect(dialog(page).locator("#connect-mcp-code-zed")).toContainText("context_servers");
+  await expect(dialog(page).locator("#connect-mcp-code-zed")).toContainText("settings.json");
+  await expect(dialog(page).locator("[data-mcp-panel='zed'] button[data-mcp-copy]")).toHaveText("Copy prompt");
+  await expect(dialog(page).locator("[data-mcp-panel='zed']")).not.toContainText("Settings › AI › MCP Servers");
+  await expect(dialog(page).locator("[data-mcp-panel='zed']")).not.toContainText("Copy config");
 
   await dialog(page).getByRole("button", { name: "OpenCode", exact: true }).click();
   await expect(dialog(page).locator("#connect-mcp-code-opencode")).toBeVisible();
@@ -54,9 +55,12 @@ test("opens the Connect MCP popup with 5 focused pills, switches clients, copies
 
   await dialog(page).getByRole("button", { name: "Goose", exact: true }).click();
   await expect(dialog(page).locator("[data-mcp-panel='goose']")).toBeVisible();
-  await expect(dialog(page).locator("[data-mcp-panel='goose']")).toContainText("Open the sidebar and select Extensions");
-  await expect(dialog(page).locator("#connect-mcp-code-goose")).toContainText("type: streamable_http");
-  await expect(dialog(page).locator("#connect-mcp-code-goose")).toContainText("uri: https://coloradostartups.org/mcp");
+  await expect(dialog(page).locator("#connect-mcp-code-goose")).toContainText("https://coloradostartups.org/mcp");
+  await expect(dialog(page).locator("#connect-mcp-code-goose")).toContainText("streamable_http");
+  await expect(dialog(page).locator("#connect-mcp-code-goose")).toContainText("config.yaml");
+  await expect(dialog(page).locator("[data-mcp-panel='goose'] button[data-mcp-copy]")).toHaveText("Copy prompt");
+  await expect(dialog(page).locator("[data-mcp-panel='goose']")).not.toContainText("Open the sidebar");
+  await expect(dialog(page).locator("[data-mcp-panel='goose']")).not.toContainText("Copy config");
 
   const copyBtn = dialog(page).getByRole("button", { name: "Copy URL" });
   await copyBtn.click();

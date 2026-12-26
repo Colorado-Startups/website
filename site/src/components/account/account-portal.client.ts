@@ -177,7 +177,8 @@ interface McpClientSpec {
   group: string;
   name: string;
   command?: string;
-  steps?: string[];
+  prompt?: string;
+  promptHint?: string;
   note?: string;
 }
 
@@ -1111,9 +1112,9 @@ export function initAccountPortal(): void {
     }
     const select = asSelect(mcpWrap.querySelector("[data-mcp-select]"));
     const cmdWrap = asHtml(mcpWrap.querySelector("[data-mcp-cmd-wrap]"));
+    const cmdLabel = asHtml(mcpWrap.querySelector("[data-mcp-cmd-label]"));
     const cmdEl = asHtml(mcpWrap.querySelector("[data-mcp-command]"));
     const copyCmdBtn = asButton(mcpWrap.querySelector("[data-copy-command]"));
-    const stepsEl = asHtml(mcpWrap.querySelector("[data-mcp-steps]"));
     const noteEl = asHtml(mcpWrap.querySelector("[data-mcp-note]"));
     const mcpStatus = asHtml(mcpWrap.querySelector("[data-mcp-status]"));
 
@@ -1122,24 +1123,21 @@ export function initAccountPortal(): void {
       if (!client) return;
       if (cmdWrap && cmdEl && copyCmdBtn) {
         if (client.command) {
+          if (cmdLabel) cmdLabel.textContent = "Setup command";
           cmdEl.textContent = client.command;
+          delete cmdEl.dataset.promptMode;
+          copyCmdBtn.textContent = "Copy command";
           copyCmdBtn.dataset.copyText = client.command;
+          cmdWrap.hidden = false;
+        } else if (client.prompt) {
+          if (cmdLabel) cmdLabel.textContent = client.promptHint || "AI setup prompt";
+          cmdEl.textContent = client.prompt;
+          cmdEl.dataset.promptMode = "true";
+          copyCmdBtn.textContent = "Copy prompt";
+          copyCmdBtn.dataset.copyText = client.prompt;
           cmdWrap.hidden = false;
         } else {
           cmdWrap.hidden = true;
-        }
-      }
-      if (stepsEl) {
-        stepsEl.replaceChildren();
-        if (client.steps && client.steps.length > 0) {
-          for (const step of client.steps) {
-            const li = document.createElement("li");
-            li.textContent = step;
-            stepsEl.appendChild(li);
-          }
-          stepsEl.hidden = false;
-        } else {
-          stepsEl.hidden = true;
         }
       }
       if (noteEl) noteEl.textContent = client.note ?? "";

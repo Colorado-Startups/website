@@ -15,13 +15,11 @@ export interface ConnectClientCard {
   id: string;
   group: ConnectClientGroupId;
   name: string;
-  effort: "one-command" | "guided";
-  effortLabel: string;
+  effort: "one-command" | "one-prompt";
+  effortLabel: "One command" | "One prompt";
   command?: string;
-  configJson?: string;
-  configYaml?: string;
-  configToml?: string;
-  steps?: readonly string[];
+  prompt?: string;
+  promptHint?: string;
   note?: string;
 }
 
@@ -53,8 +51,9 @@ export const CONNECT_CLIENT_IDS = [
   "windsurf",
 ] as const;
 
-export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): ConnectClientCard[] {
+export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "domain">): ConnectClientCard[] {
   const serverId = site.id;
+  const serverName = site.name;
   const endpoint = `https://${site.domain}/mcp`;
 
   return [
@@ -65,22 +64,17 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `hermes mcp add ${serverId} --url ${endpoint}`,
-      configYaml: `mcp_servers:\n  ${serverId}:\n    url: ${endpoint}`,
-      note: "Open-source self-improving agent by Nous Research (MIT). Works with open-weight models and stores servers under mcp_servers in ~/.hermes/config.yaml.",
+      note: "Open-source self-improving agent by Nous Research (MIT). Works with open-weight models; run in terminal or paste into Hermes.",
     },
     {
       id: "goose",
       group: "open",
       name: "Goose",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open the sidebar and select Extensions",
-        "Click Add custom extension and choose Streamable HTTP",
-        "Name it, paste the URL with no auth headers, then click Add",
-      ],
-      configYaml: `extensions:\n  ${serverId}:\n    name: ${serverId}\n    type: streamable_http\n    uri: ${endpoint}\n    enabled: true`,
-      note: "Open-source agent by Block / AAIF (Apache-2.0) that runs open-weight models. Stores extensions in ~/.config/goose/config.yaml.",
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into Goose Desktop or CLI chat",
+      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with type "streamable_http", uri "${endpoint}", and enabled: true, preserving my existing extensions. Then confirm it is enabled.`,
+      note: "Open-source agent by Block / AAIF (Apache-2.0) that runs open-weight models. Goose updates config.yaml automatically, or launch a session with goose session --with-streamable-http-extension.",
     },
     {
       id: "openclaw",
@@ -89,12 +83,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `openclaw mcp add ${serverId} --transport streamable-http --url ${endpoint}`,
-      configJson: JSON.stringify(
-        { mcp: { servers: { [serverId]: { url: endpoint, transport: "streamable-http" } } } },
-        null,
-        2,
-      ),
-      note: "Open-source desktop agent (MIT) for open-weight and local models. Stores remote servers under mcp.servers in ~/.openclaw/openclaw.json.",
+      note: "Open-source desktop agent (MIT) for open-weight and local models. Updates ~/.openclaw/openclaw.json automatically.",
     },
     {
       id: "openhands",
@@ -103,8 +92,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `openhands mcp add ${serverId} --transport http ${endpoint}`,
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { url: endpoint, transport: "http" } } }, null, 2),
-      note: "Open-source software engineering agent (MIT). Stores remote servers in ~/.openhands/mcp.json or Settings > MCP Servers.",
+      note: "Open-source software engineering agent (MIT). Updates ~/.openhands/mcp.json automatically.",
     },
     {
       id: "opencode",
@@ -113,42 +101,26 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `opencode mcp add ${serverId} --url ${endpoint}`,
-      configJson: JSON.stringify(
-        {
-          $schema: "https://opencode.ai/config.json",
-          mcp: { servers: { [serverId]: { type: "remote", url: endpoint, oauth: false } } },
-        },
-        null,
-        2,
-      ),
-      note: "Open-source coding agent (MIT) that runs open-weight models. Stores remote servers in ~/.config/opencode/opencode.json.",
+      note: "Open-source coding agent (MIT) that runs open-weight models. Updates ~/.config/opencode/opencode.json automatically.",
     },
     {
       id: "jan",
       group: "open",
       name: "Jan Desktop",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open Settings > MCP Servers in Jan Desktop",
-        `Add a server named ${serverId} with ${endpoint}`,
-        "Save and enable it for offline-first local models",
-      ],
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { url: endpoint } } }, null, 2),
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into Jan Desktop chat",
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my Jan Desktop config (~/jan/settings/mcp_config.json) under "mcpServers" as "${serverId}": { "url": "${endpoint}" }, preserving my existing servers, and enable it. If you cannot edit files directly, guide me step by step and confirm once connected.`,
       note: "Open-source local-first desktop app by Menlo Research (Apache-2.0). Stores servers in ~/jan/settings/mcp_config.json.",
     },
     {
       id: "anythingllm",
       group: "open",
       name: "AnythingLLM",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open Agent Skills > MCP Servers in AnythingLLM Desktop",
-        `Add mcpServers.${serverId} with type set to streamable`,
-        "Paste the Remote MCP URL and save",
-      ],
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { type: "streamable", url: endpoint } } }, null, 2),
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into AnythingLLM chat",
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my AnythingLLM MCP config (anythingllm_mcp_servers.json) under "mcpServers" as "${serverId}": { "type": "streamable", "url": "${endpoint}" }, preserving my existing servers. If you cannot edit files directly, guide me step by step and confirm once connected.`,
       note: "Open-source AI workspace by Mintplex Labs (MIT). Stores servers in anythingllm_mcp_servers.json.",
     },
     {
@@ -158,48 +130,36 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `ollmcp mcp add --transport http ${serverId} ${endpoint}`,
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { url: endpoint, transport: "http" } } }, null, 2),
       note: "Open-source local model engine (MIT). Run models on localhost:11434 and pair via ollmcp, OpenCode, Goose, or LM Studio.",
     },
     {
       id: "zed",
       group: "open",
       name: "Zed",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Settings > AI > MCP Servers",
-        "Click Add Server > Add Remote Server",
-        "Name it and paste the URL, then save",
-      ],
-      configJson: JSON.stringify({ context_servers: { [serverId]: { url: endpoint } } }, null, 2),
-      note: "Open-source editor built in Boulder, Colorado. Stores remote servers under context_servers in ~/.config/zed/settings.json.",
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into Zed Agent Panel",
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, no auth required) to my Zed settings.json (~/.config/zed/settings.json on macOS/Linux or %APPDATA%/Zed/settings.json on Windows) under "context_servers" as "${serverId}": { "url": "${endpoint}" }, preserving my existing settings. Then verify the connection.`,
+      note: "Open-source editor built in Boulder, Colorado. Zed's Agent Panel updates your settings.json automatically.",
     },
     {
       id: "lmstudio",
       group: "open",
       name: "LM Studio",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open ~/.lmstudio/mcp.json in LM Studio",
-        "Add a named entry under mcpServers with url set to the Remote MCP URL",
-        "Save and enable the server for native Streamable HTTP",
-      ],
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { url: endpoint } } }, null, 2),
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into LM Studio chat",
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my LM Studio config (~/.lmstudio/mcp.json) under "mcpServers" as "${serverId}": { "url": "${endpoint}" }, preserving my existing servers. If you cannot edit files directly, guide me step by step and confirm once connected.`,
       note: "Local desktop runner for open-weight models. Stores remote servers in ~/.lmstudio/mcp.json.",
     },
     {
       id: "boodlebox",
       group: "desktop",
       name: "BoodleBox",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open Banks > Connectors (requires Boodle Power)",
-        `Click Add connection, name it ${serverId}, and paste ${endpoint}`,
-        "Authentication: None, then click Add connection",
-      ],
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into BoodleBox chat",
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, Authentication: None) in BoodleBox (Banks > Connectors, requires Boodle Power). If you cannot add Connectors directly, guide me step by step and confirm once connected.`,
       note: "Multi-model AI workspace headquartered in Colorado Springs, Colorado. Read-only MCP tools run automatically in chat.",
     },
     {
@@ -209,8 +169,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `claude mcp add --transport http ${serverId} ${endpoint}`,
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { type: "http", url: endpoint } } }, null, 2),
-      note: "For Claude on the web and desktop, open Customize > Connectors > + Add > Add custom connector, paste the URL, and choose No sign in.",
+      note: "Works for Claude Code and desktop setups. For Claude on the web, ask Claude to guide you to add a custom connector with this URL and No sign in.",
     },
     {
       id: "antigravity",
@@ -219,8 +178,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `agy mcp add --type http ${serverId} ${endpoint}`,
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { serverUrl: endpoint } } }, null, 2),
-      note: `Antigravity reads ~/.gemini/config/mcp_config.json. For Gemini CLI, run gemini mcp add -t http ${serverId} ${endpoint}.`,
+      note: `Updates ~/.gemini/config/mcp_config.json automatically. For Gemini CLI, run gemini mcp add -t http ${serverId} ${endpoint}.`,
     },
     {
       id: "openai",
@@ -229,20 +187,16 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `codex mcp add ${serverId} --url ${endpoint}`,
-      configToml: `[mcp_servers.${serverId}]\nurl = "${endpoint}"`,
-      note: "In ChatGPT Settings > Connectors, add a custom MCP server with the URL above. Codex CLI stores mcp_servers entries in ~/.codex/config.toml.",
+      note: "Shared across Codex CLI, IDE extensions, and the Codex desktop app (~/.codex/config.toml). ChatGPT Plugins also accepts this URL with no auth.",
     },
     {
       id: "m365-copilot",
       group: "desktop",
       name: "Microsoft 365 Copilot",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open Teams Developer Portal and register a remote MCP connector",
-        "Paste the Remote MCP URL and keep read-only access enabled",
-        "Upload or enable the Microsoft 365 Copilot agent package",
-      ],
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into Microsoft 365 Copilot chat",
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, read-only, no auth required) for Microsoft 365 Copilot. If you cannot register remote MCP connectors directly, walk me through enabling it in Microsoft 365 and Teams and confirm once connected.`,
       note: "Enterprise assistant integration for Microsoft 365 and Teams.",
     },
     {
@@ -252,8 +206,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `grok mcp add --transport http ${serverId} ${endpoint}`,
-      configToml: `[mcp_servers.${serverId}]\nurl = "${endpoint}"`,
-      note: "For the Grok Build Terminal UI, stores remote servers under mcp_servers in ~/.grok/config.toml. For the Agents Window, add mcpServers with url in mcp.json.",
+      note: "Updates ~/.grok/config.toml automatically for Grok Build.",
     },
     {
       id: "devin",
@@ -262,50 +215,36 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "domain">): 
       effort: "one-command",
       effortLabel: "One command",
       command: `devin mcp add -s user ${serverId} ${endpoint}`,
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { url: endpoint, transport: "http" } } }, null, 2),
-      note: "Works in Devin Desktop and Devin CLI. Stores user-scope config in ~/.config/devin/mcp_config.json.",
+      note: "Works in Devin Desktop and Devin CLI. Updates ~/.config/devin/mcp_config.json automatically.",
     },
     {
       id: "github-copilot",
       group: "desktop",
       name: "GitHub Copilot",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open Chat > Customizations > MCP Servers in VS Code",
-        "Click Add Server and choose HTTP (Streamable HTTP)",
-        "Paste the URL and save to .vscode/mcp.json or Global config",
-      ],
-      configJson: JSON.stringify({ servers: { [serverId]: { type: "http", url: endpoint } } }, null, 2),
-      note: "VS Code and GitHub Copilot store HTTP servers under servers in .vscode/mcp.json.",
+      effort: "one-command",
+      effortLabel: "One command",
+      command: `copilot mcp add --transport http ${serverId} ${endpoint}`,
+      note: "Updates ~/.copilot/mcp-config.json automatically for GitHub Copilot CLI; in VS Code you can also run code --add-mcp or ask Copilot Chat to add it to .vscode/mcp.json.",
     },
     {
       id: "cursor",
       group: "desktop",
       name: "Cursor",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open Cursor Settings > MCP",
-        "Edit ~/.cursor/mcp.json and add a named entry under mcpServers",
-        "Paste the Remote MCP URL and save",
-      ],
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { url: endpoint } } }, null, 2),
-      note: "AI code editor storing remote MCP servers in ~/.cursor/mcp.json.",
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into Cursor Agent chat",
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my Cursor config (~/.cursor/mcp.json on macOS/Linux or %USERPROFILE%\\.cursor\\mcp.json on Windows) under "mcpServers" as "${serverId}": { "url": "${endpoint}" }, preserving my existing servers. Then verify the connection.`,
+      note: "AI code editor. Cursor's Agent updates ~/.cursor/mcp.json automatically.",
     },
     {
       id: "windsurf",
       group: "desktop",
       name: "Windsurf",
-      effort: "guided",
-      effortLabel: "A few steps",
-      steps: [
-        "Open ~/.codeium/windsurf/mcp_config.json in Windsurf",
-        "Add a named entry under mcpServers with serverUrl set to the URL",
-        "Save and reload Windsurf MCP tools",
-      ],
-      configJson: JSON.stringify({ mcpServers: { [serverId]: { serverUrl: endpoint } } }, null, 2),
-      note: "AI IDE storing remote MCP servers in ~/.codeium/windsurf/mcp_config.json.",
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into Windsurf Cascade chat",
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my Windsurf config (~/.codeium/windsurf/mcp_config.json on macOS/Linux or %USERPROFILE%\\.codeium\\windsurf\\mcp_config.json on Windows) under "mcpServers" as "${serverId}": { "serverUrl": "${endpoint}" }, preserving my existing servers. Then verify the connection.`,
+      note: "AI IDE. Windsurf Cascade updates ~/.codeium/windsurf/mcp_config.json automatically.",
     },
   ];
 }
