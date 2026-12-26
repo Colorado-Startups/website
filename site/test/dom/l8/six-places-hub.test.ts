@@ -102,7 +102,7 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
     expect(Number(text(page.querySelector('[data-region-kpi="fusion-canyon"] .region-kpis__n')))).toBeGreaterThanOrEqual(2);
     expect(Number(text(page.querySelector('[data-region-kpi="photon-mountain"] .region-kpis__n')))).toBeGreaterThanOrEqual(46);
     const md = readDist("investors/index.md");
-    expect(md).toContain("# Colorado startup investors");
+    expect(md).toContain("# Colorado Investment Firms");
     expect(md).toContain("Ecosystem investor listings");
   });
 
