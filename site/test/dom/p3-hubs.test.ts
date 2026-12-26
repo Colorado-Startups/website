@@ -67,7 +67,7 @@ describe("P3 hubs", () => {
 
   it("/investors/ renders all 93 cards, Investment Firms label, Angel Investors cross-link, and structured data", () => {
     const page = doc("investors/index.html");
-    expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(93);
+    expect(page.querySelectorAll('article[id^="investor-"]')).toHaveLength(108);
     expect(page.body.textContent).toContain("Colorado Investment Firms");
     expect(page.body.textContent).toContain("Submissions and World Impact Karma ratings are open now: submit past-year verified Amount Invested ($) or rate firms below.");
     expect(page.body.textContent).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups");
