@@ -162,13 +162,14 @@ describe("P3 hubs", () => {
     expect(page.body.textContent).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups");
   });
 
-  it("/connect/ exposes the selector anchors while keeping all twenty app cards and config blocks", () => {
+  it("/connect/ exposes the selector anchors while keeping all twenty app cards as commands or AI prompts", () => {
     const page = doc("connect/index.html");
     for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus", "calendriel", "leaderbeard"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
     expect(page.body.textContent).toContain("Single-board compatibility aliases (covered by Leaderbeard)");
     expect(page.querySelectorAll("[data-client]")).toHaveLength(20);
+    expect(page.querySelectorAll('[id^="cfg-"]')).toHaveLength(0);
     for (const id of [
       "cmd-hermes",
       "cmd-openclaw",
@@ -180,19 +181,17 @@ describe("P3 hubs", () => {
       "cmd-openai",
       "cmd-grok",
       "cmd-devin",
-      "cfg-hermes",
-      "cfg-goose",
-      "cfg-zed",
-      "cfg-opencode",
-      "cfg-openhands",
-      "cfg-devin",
-      "cfg-antigravity",
-      "cfg-claude",
-      "cfg-openai",
-      "cfg-grok",
-      "cfg-github-copilot",
-      "cfg-cursor",
-      "cfg-windsurf",
+      "cmd-github-copilot",
+      "prompt-goose",
+      "prompt-jan",
+      "prompt-anythingllm",
+      "prompt-zed",
+      "prompt-lmstudio",
+      "prompt-boodlebox",
+      "prompt-m365-copilot",
+      "prompt-cursor",
+      "prompt-windsurf",
+      "prompt-any",
     ]) {
       expect(page.getElementById(id), id).not.toBeNull();
     }

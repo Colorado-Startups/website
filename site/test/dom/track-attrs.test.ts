@@ -132,8 +132,8 @@ const NEEDS: Need[] = [
   { route: "/connect/", selector: `button[data-copy="cmd-opencode"]`, want: { event: "connect_copy", where: "connect", target: "opencode" } },
   {
     route: "/connect/",
-    selector: `button[data-copy="cfg-opencode"]`,
-    want: { event: "connect_copy", where: "connect", target: "opencode-config" },
+    selector: `button[data-copy="prompt-zed"]`,
+    want: { event: "connect_copy", where: "connect", target: "zed-prompt" },
   },
   {
     route: "/connect/",
