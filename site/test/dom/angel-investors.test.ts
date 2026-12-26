@@ -24,7 +24,11 @@ describe("/angel-investors/ directory and workflows", () => {
   it("renders all verified individual angel cards, LinkedIn links, Core-register UI (zero keeper art), and Investment Firms cross-link", () => {
     expect(ANGEL_SLUGS.length).toBeGreaterThanOrEqual(16);
     expect(page.querySelectorAll('article.angel-card[id^="angel-"]')).toHaveLength(ANGEL_SLUGS.length);
-    expect(main.querySelectorAll('article.angel-card a[href^="https://www.linkedin.com/in/"]').length).toBe(ANGEL_SLUGS.length);
+    expect(main.querySelectorAll('article.angel-card a[href*="linkedin.com/in/"]').length).toBe(ANGEL_SLUGS.length);
+    for (const link of main.querySelectorAll<HTMLAnchorElement>('article.angel-card a[href*="linkedin.com/in/"]')) {
+      expect(link.getAttribute("href")).toMatch(/^https:\/\/(?:www\.)?linkedin\.com\/in\/[^/?#\s]+\/?$/);
+      expect(link.getAttribute("aria-label")).toMatch(/on LinkedIn \(opens in a new tab\)$/);
+    }
     expect(main.querySelectorAll("[data-portrait], [data-art], .hall-seal, img[src*='/art/brand/'], img[src*='/art/avatars/']")).toHaveLength(0);
     expect(main.querySelector('a[href="/investors/"]')).not.toBeNull();
     expect(main.querySelector('a[href="/connect/#leaderbeard"]')).not.toBeNull();
@@ -47,7 +51,12 @@ describe("/angel-investors/ directory and workflows", () => {
     const people = graph.filter((item: { "@type"?: string }) => item["@type"] === "Person");
     expect(itemList?.numberOfItems).toBe(ANGEL_SLUGS.length);
     expect(people).toHaveLength(ANGEL_SLUGS.length);
-    expect(people.every((p: { sameAs?: string[] }) => Array.isArray(p.sameAs) && p.sameAs[0]?.startsWith("https://www.linkedin.com/in/"))).toBe(true);
+    expect(
+      people.every(
+        (p: { sameAs?: string[] }) =>
+          Array.isArray(p.sameAs) && /^https:\/\/(?:www\.)?linkedin\.com\/in\/[^/?#\s]+\/?$/.test(p.sameAs[0] ?? ""),
+      ),
+    ).toBe(true);
     expect(sitemapPaths()).toContain("/angel-investors/");
   });
 

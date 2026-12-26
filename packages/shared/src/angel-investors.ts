@@ -33,9 +33,17 @@ const url = z.url({ protocol: /^https?$/ });
 const linkedinProfileUrl = z
   .url({ protocol: /^https$/ })
   .refine((raw) => {
-    const u = new URL(raw);
-    const host = u.hostname.toLowerCase().replace(/^www\./, "");
-    return host === "linkedin.com" && /^\/in\/[^/?#]+/.test(u.pathname);
+    try {
+      const u = new URL(raw);
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      if (u.protocol !== "https:" || u.username !== "" || u.password !== "") return false;
+      if (host !== "linkedin.com") return false;
+      if (u.search !== "" || u.hash !== "") return false;
+      if (/%20|%40|\s/i.test(u.pathname)) return false;
+      return /^\/in\/[^/?#\s]+\/?$/.test(u.pathname);
+    } catch {
+      return false;
+    }
   }, "linkedin must be an https://www.linkedin.com/in/... profile URL");
 
 export const AngelInvestorEntrySchema = z.object({
