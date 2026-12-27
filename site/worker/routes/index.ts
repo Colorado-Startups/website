@@ -16,6 +16,7 @@ import * as angelRatings from "./angel-ratings"; // live D1 angel investor karma
 import * as apply from "./apply"; // L19 Seat applications
 import * as ask from "./ask"; // L4 Resourcus
 import * as authAiApps from "./auth/ai-apps"; // Opt-in MCP pairing & connected AI apps (WEB-2A)
+import * as authAiOauth from "./auth/ai-oauth"; // OAuth 2.1 + CIMD MCP authorization plane (Board #13)
 import * as authLogin from "./auth/login"; // unified community password & magic login
 import * as authLogout from "./auth/logout"; // unified community logout
 import * as authMe from "./auth/me"; // unified community current session
@@ -130,6 +131,18 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/auth/ai-apps/token/refresh": { methods: ["POST"], handle: authAiApps.handleRefreshToken },
   "/api/auth/ai-apps/grants/revoke": { methods: ["POST"], handle: authAiApps.handleRevokeGrant },
   "/api/auth/ai-apps/token/revoke": { methods: ["POST"], handle: authAiApps.handleRevokeToken },
+  "/.well-known/oauth-protected-resource": {
+    methods: ["GET", "HEAD"],
+    handle: (request, env) => authAiOauth.handleProtectedResourceMetadata(request, env),
+  },
+  "/.well-known/oauth-authorization-server": {
+    methods: ["GET", "HEAD"],
+    handle: authAiOauth.handleAuthorizationServerMetadata,
+  },
+  "/api/ai-oauth/register": { methods: ["POST"], handle: authAiOauth.handleRegister },
+  "/api/ai-oauth/authorize": { methods: ["GET", "POST"], handle: authAiOauth.handleAuthorize },
+  "/api/ai-oauth/token": { methods: ["POST"], handle: authAiOauth.handleToken },
+  "/api/ai-oauth/revoke": { methods: ["POST"], handle: authAiOauth.handleRevoke },
   "/api/auth/verified-member-token": { methods: ["POST"], handle: authVerifiedMemberToken.handleIssue },
   "/.well-known/jwks.json": { methods: ["GET"], handle: authVerifiedMemberToken.handleJwks },
   "/api/community/join": { methods: ["POST"], handle: communityJoin.handle },
@@ -154,12 +167,22 @@ export const ROUTES: Readonly<Record<string, Route>> = {
 };
 
 const OAUTH_ROUTE_RE = /^\/api\/auth\/oauth\/([a-z0-9-]+)\/(start|callback)$/;
+const PRM_SUBPATH_RE = /^\/\.well-known\/oauth-protected-resource\/(.+)$/;
 
-// Exact match (with or without a trailing slash), plus parameterized OAuth routes.
+// Exact match (with or without a trailing slash), plus parameterized OAuth and RFC 9728 PRM routes.
 export function findRoute(pathname: string): Route | undefined {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   const direct = ROUTES[path];
   if (direct) return direct;
+
+  const prmMatch = PRM_SUBPATH_RE.exec(path);
+  if (prmMatch && prmMatch[1]) {
+    const subpath = prmMatch[1];
+    return {
+      methods: ["GET", "HEAD"],
+      handle: (request, env) => authAiOauth.handleProtectedResourceMetadata(request, env, subpath),
+    };
+  }
 
   const match = OAUTH_ROUTE_RE.exec(path);
   if (!match) return undefined;

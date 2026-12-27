@@ -5,6 +5,10 @@
 // often send no Origin), then MCP_RATE_LIMIT per IP, which fails open like
 // every limiter here (lib/ratelimit.ts). No tool spends money: they read the
 // /data/*.json files through ASSETS (data.ts).
+import {
+  buildWwwAuthenticateHeader,
+  verifyAiConnectorAccessToken,
+} from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { originValidationResponse } from "@modelcontextprotocol/server";
 
 import { isRateLimited, webKey } from "../lib/ratelimit";
@@ -76,9 +80,81 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
       { status: 429, headers: { "Retry-After": "60" } },
     );
   }
+
+  // Split-auth: keep anonymous read-only /mcp* 100% keyless (0 D1 reads when no
+  // Authorization header is sent). When an Authorization header IS sent, validate
+  // it strictly and never downgrade an invalid/expired/revoked token to anonymous.
+  const authHeader = request.headers.get("Authorization");
+  const hasAuthHeader = authHeader !== null;
+  if (hasAuthHeader) {
+    const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${canonicalPath}`;
+    const trimmed = authHeader.trim();
+    const bearerToken = /^Bearer\s+/i.test(trimmed) ? trimmed.replace(/^Bearer\s+/i, "").trim() : "";
+    if (!bearerToken) {
+      return Response.json(
+        { error: "invalid_token" },
+        {
+          status: 401,
+          headers: {
+            "WWW-Authenticate": buildWwwAuthenticateHeader({
+              resourceMetadataUrl: prmUrl,
+              error: "invalid_token",
+              errorDescription: "Malformed Authorization Bearer header",
+            }),
+            "Cache-Control": "no-store",
+            Vary: "Authorization",
+          },
+        },
+      );
+    }
+
+    const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
+      expectedResource: `${url.origin}${canonicalPath}`,
+      requiredScopes: ["mcp:read"],
+    });
+    if (!verified.ok) {
+      if (verified.code === "insufficient_scope") {
+        return Response.json(
+          { error: "insufficient_scope" },
+          {
+            status: 403,
+            headers: {
+              "WWW-Authenticate": buildWwwAuthenticateHeader({
+                resourceMetadataUrl: prmUrl,
+                error: "insufficient_scope",
+                scope: "mcp:read",
+              }),
+              "Cache-Control": "no-store",
+              Vary: "Authorization",
+            },
+          },
+        );
+      }
+      return Response.json(
+        { error: "invalid_token" },
+        {
+          status: 401,
+          headers: {
+            "WWW-Authenticate": buildWwwAuthenticateHeader({
+              resourceMetadataUrl: prmUrl,
+              error: "invalid_token",
+              errorDescription: "Access token is invalid, expired, or revoked",
+            }),
+            "Cache-Control": "no-store",
+            Vary: "Authorization",
+          },
+        },
+      );
+    }
+  }
+
   const data = await loadOpenData(env.ASSETS);
   const handler = isRoot
     ? mcpHandler(data, url.origin)
     : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
-  return handler.fetch(request);
+  const res = await handler.fetch(request);
+  if (!hasAuthHeader) return res;
+  const headers = new Headers(res.headers);
+  headers.append("Vary", "Authorization");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }

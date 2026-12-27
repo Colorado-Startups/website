@@ -61,3 +61,19 @@ test("/login/ switches between password, magic-link, and signup modes cleanly", 
   await page.locator('[data-mode-btn="signup"]').click();
   await expect(page.locator('[data-mode-panel="signup"]')).toBeVisible();
 });
+
+test("anonymous /oauth/authorize/ redirects to /login/?next=... with zero auth API calls", async ({ page }) => {
+  const apiCalls: string[] = [];
+  page.on("request", (req) => {
+    const p = new URL(req.url()).pathname;
+    if (p.startsWith("/api/auth/") || p.startsWith("/api/ai-oauth/")) {
+      apiCalls.push(p);
+    }
+  });
+  const authzPath =
+    "/oauth/authorize/?response_type=code&client_id=https%3A%2F%2Fdemo-mcp.example%2Fmeta.json";
+  await page.goto(authzPath);
+  await page.waitForURL(/\/login\/\?next=/);
+  expect(new URL(page.url()).searchParams.get("next")).toBe(authzPath);
+  expect(apiCalls).toEqual([]);
+});

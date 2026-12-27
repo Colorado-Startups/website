@@ -1,0 +1,201 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Authorize AI app"
+  description="Review and approve an opt-in OAuth 2.1 connection between an AI desktop app or CLI and your Colorado Startups community account."
+  noindex={true}
+>
+  <section class="section section--lit">
+    <div class="wrap authz-wrap" data-oauth-authorize-page>
+      <p class="kicker">OAuth 2.1 Consent</p>
+      <h1>Authorize AI app</h1>
+      <p class="lede">
+        Approve or deny an opt-in connection to your Colorado Startups community account. Public read-only{" "}
+        <code>/mcp</code> endpoints remain keyless and never require this step.
+      </p>
+
+      <div class="panel panel--lg authz-card">
+        <p class="authz-status" data-authz-loading role="status" aria-live="polite">
+          Checking your session and validating the requested AI app...
+        </p>
+
+        <p class="authz-status" data-authz-error role="alert" tabindex="-1" hidden></p>
+
+        <div class="authz-notice" data-authz-unverified hidden>
+          <p>
+            <strong>Verify your email address first.</strong> Before authorizing an AI app, confirm your email in{" "}
+            <a href="/account/#settings">Account Settings</a>.
+          </p>
+        </div>
+
+        <div class="authz-body" data-authz-details hidden>
+          <div class="authz-app-head">
+            <h2 data-authz-client-name>AI Application</h2>
+            <span class="hall-badge hall-badge--pine" data-authz-trust-badge>Verified client metadata</span>
+          </div>
+
+          <dl class="authz-meta">
+            <div>
+              <dt>Signed in as</dt>
+              <dd data-authz-member></dd>
+            </div>
+            <div>
+              <dt>Client ID</dt>
+              <dd><code data-authz-client-id></code></dd>
+            </div>
+            <div data-authz-client-uri-row hidden>
+              <dt>Application website</dt>
+              <dd><a data-authz-client-uri href="#" rel="noopener noreferrer"></a></dd>
+            </div>
+            <div>
+              <dt>Callback redirect</dt>
+              <dd><code data-authz-redirect-uri></code></dd>
+            </div>
+            <div>
+              <dt>MCP resource</dt>
+              <dd><code data-authz-resource></code></dd>
+            </div>
+          </dl>
+
+          <div class="authz-scopes">
+            <h3>Requested permissions</h3>
+            <ul data-authz-scope-list role="list"></ul>
+          </div>
+
+          <p class="meta authz-reassure">
+            You can revoke this app at any time from <a href="/account/#ai-apps">/account/#ai-apps</a>. We never share
+            your password or third-party OAuth tokens with this app.
+          </p>
+
+          <div class="authz-actions">
+            <button type="button" class="btn btn--gold" data-authz-approve>Approve connection</button>
+            <button type="button" class="btn btn--stone" data-authz-deny>Deny</button>
+          </div>
+
+          <p class="authz-status" data-authz-redirecting role="status" aria-live="polite" hidden>
+            Connection approved. Redirecting back to your app...{" "}
+            <a data-authz-fallback-link href="#">Continue manually</a>
+          </p>
+        </div>
+      </div>
+
+      <p class="authz-foot meta">
+        Want keyless access instead? Browse copy-paste setup instructions on <a href="/connect/">/connect/</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initOAuthAuthorizePage } from "../../components/account/oauth-authorize.client";
+
+  initOAuthAuthorizePage();
+</script>
+
+<style>
+  .authz-wrap {
+    max-width: 44rem;
+  }
+  .authz-card {
+    margin-top: var(--s-5);
+    display: grid;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+  .authz-body {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .authz-body[hidden],
+  .authz-notice[hidden],
+  .authz-status[hidden],
+  [data-authz-client-uri-row][hidden] {
+    display: none;
+  }
+  .authz-app-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .authz-app-head h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .authz-meta {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+    display: grid;
+    gap: var(--s-2);
+  }
+  .authz-meta > div {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .authz-meta dt {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .authz-meta dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .authz-meta code {
+    font-size: 0.88em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .authz-scopes h3 {
+    margin: 0 0 var(--s-2);
+    font-size: var(--t-step-0);
+  }
+  .authz-scopes ul {
+    margin: 0;
+    padding-inline-start: var(--s-4);
+    display: grid;
+    gap: var(--s-1);
+  }
+  .authz-reassure {
+    margin: 0;
+  }
+  .authz-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+  .authz-actions .btn {
+    min-height: var(--size-tap);
+  }
+  .authz-status,
+  .authz-notice {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    font-weight: 700;
+  }
+  .authz-status[data-kind="error"] {
+    border-color: var(--c-danger);
+    color: var(--c-danger);
+  }
+  .authz-notice p {
+    margin: 0;
+    font-weight: 400;
+  }
+  .authz-foot {
+    margin-top: var(--s-5);
+  }
+</style>

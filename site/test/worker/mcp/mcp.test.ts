@@ -1,4 +1,10 @@
+import {
+  createPairingCode,
+  redeemPairingCode,
+  revokeMemberAiGrant,
+} from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { SELF } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 import type { OpenData } from "../../../worker/mcp/data";
@@ -98,6 +104,118 @@ describe("/mcp", () => {
     const res = await SELF.fetch(`${BASE}/mcp`, { headers: { Accept: "text/html" }, redirect: "manual" });
     expect(res.status).toBe(303);
     expect(res.headers.get("Location")).toBe("/connect/");
+  });
+
+  it("keeps anonymous /mcp and /mcp/leaderbeard keyless while strictly validating Bearer tokens when sent", async () => {
+    // 1. Anonymous requests stay 200 keyless.
+    const anonRoot = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: HEADERS,
+      body: rpc("initialize", INIT),
+    });
+    expect(anonRoot.status).toBe(200);
+    const anonKeeper = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {
+      method: "POST",
+      headers: HEADERS,
+      body: rpc("initialize", INIT),
+    });
+    expect(anonKeeper.status).toBe(200);
+
+    // 2. Malformed Bearer header returns 401 with RFC 9728 WWW-Authenticate (never downgrades).
+    const malformed = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: "Basic abc123" },
+      body: rpc("initialize", INIT),
+    });
+    expect(malformed.status).toBe(401);
+    expect(malformed.headers.get("WWW-Authenticate")).toContain(
+      `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    expect(malformed.headers.get("WWW-Authenticate")).toContain('error="invalid_token"');
+    expect(malformed.headers.get("Cache-Control")).toContain("no-store");
+
+    // 3. Unknown Bearer token returns 401.
+    const bogus = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: "Bearer pqat_not-a-real-token-value-123456" },
+      body: rpc("initialize", INIT),
+    });
+    expect(bogus.status).toBe(401);
+    expect(bogus.headers.get("WWW-Authenticate")).toContain(
+      `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp/leaderbeard"`,
+    );
+
+    // Seed member for real token tests.
+    const memberId = `mcp-split-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, display_name, created_at, updated_at, email_verified_at)
+       VALUES (?, ?, 'Split Auth Tester', ?, ?, ?)`,
+    )
+      .bind(memberId, `${memberId}@example.org`, nowIso, nowIso, nowIso)
+      .run();
+
+    // 4. Insufficient-scope token returns 403 insufficient_scope.
+    const scopedPair = await createPairingCode(env.DB, {
+      memberId,
+      aiClientId: "hermes",
+      scopes: ["profile:read"],
+      resource: `${BASE}/mcp`,
+    });
+    expect(scopedPair.ok).toBe(true);
+    if (!scopedPair.ok) return;
+    const scopedRedeemed = await redeemPairingCode(env.DB, { pairingCode: scopedPair.pairingCode });
+    expect(scopedRedeemed.ok).toBe(true);
+    if (!scopedRedeemed.ok) return;
+
+    const forbidden = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: `Bearer ${scopedRedeemed.accessToken}` },
+      body: rpc("initialize", INIT),
+    });
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.headers.get("WWW-Authenticate")).toContain('error="insufficient_scope"');
+
+    // 5. Valid mcp:read token succeeds on both /mcp and /mcp/leaderbeard with Vary: Authorization.
+    const okPair = await createPairingCode(env.DB, {
+      memberId,
+      aiClientId: "hermes",
+      scopes: ["mcp:read", "mcp:tools"],
+      resource: `${BASE}/mcp`,
+    });
+    expect(okPair.ok).toBe(true);
+    if (!okPair.ok) return;
+    const okRedeemed = await redeemPairingCode(env.DB, { pairingCode: okPair.pairingCode });
+    expect(okRedeemed.ok).toBe(true);
+    if (!okRedeemed.ok) return;
+
+    const okRoot = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: `Bearer ${okRedeemed.accessToken}` },
+      body: rpc("initialize", INIT),
+    });
+    expect(okRoot.status).toBe(200);
+    expect(okRoot.headers.get("Vary")).toContain("Authorization");
+
+    const okKeeper = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: `Bearer ${okRedeemed.accessToken}` },
+      body: rpc("initialize", INIT),
+    });
+    expect(okKeeper.status).toBe(200);
+    expect(okKeeper.headers.get("Vary")).toContain("Authorization");
+
+    // 6. Revoked token immediately returns 401.
+    await revokeMemberAiGrant(env.DB, memberId, { grantId: okRedeemed.grantId });
+    const revoked = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: `Bearer ${okRedeemed.accessToken}` },
+      body: rpc("initialize", INIT),
+    });
+    expect(revoked.status).toBe(401);
+
+    // Cleanup synthetic member (cascades grants/codes).
+    await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(memberId).run();
   });
 });
 

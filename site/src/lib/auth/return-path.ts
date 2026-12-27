@@ -14,18 +14,24 @@ export const SAFE_RETURN_PATH_PREFIXES = [
   "/connect/",
   "/directory/",
   "/account/",
+  "/oauth/authorize/",
 ] as const;
 
 export const SAFE_RETURN_EXACT_PATHS = ["/#join"] as const;
 
 const CANONICAL_ORIGIN = "https://coloradostartups.org";
+const DEFAULT_MAX_RETURN_PATH_LENGTH = 512;
+const OAUTH_AUTHORIZE_MAX_RETURN_PATH_LENGTH = 2048;
 
 export function sanitizeReturnPath(raw: string | null | undefined): string | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
+  const maxLen = trimmed.startsWith("/oauth/authorize/")
+    ? OAUTH_AUTHORIZE_MAX_RETURN_PATH_LENGTH
+    : DEFAULT_MAX_RETURN_PATH_LENGTH;
   if (
     trimmed.length === 0 ||
-    trimmed.length > 512 ||
+    trimmed.length > maxLen ||
     !trimmed.startsWith("/") ||
     trimmed.startsWith("//") ||
     trimmed.includes("\\") ||

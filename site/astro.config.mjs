@@ -16,7 +16,7 @@ const assetsInlineLimit = (/** @type {string} */ filePath) =>
 // /get-featured/ stays out until step P3b links it (noindex until then too).
 // All 10 Hero Agent /*-app/ pages are indexable and included in the sitemap
 // so search engines and AI crawlers can discover every Hero Agent.
-const SITEMAP_EXCLUDE = /\/(styleguide|thanks|get-featured|download|account|login)\//;
+const SITEMAP_EXCLUDE = /\/(styleguide|thanks|get-featured|download|account|login|oauth)\//;
 
 export default defineConfig({
   site: "https://coloradostartups.org",
