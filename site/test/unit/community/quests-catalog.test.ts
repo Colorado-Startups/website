@@ -1,3 +1,4 @@
+import { WAYS_IN } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
 import { QUEST_CATALOG } from "../../../src/lib/community/quests-catalog";
@@ -19,6 +20,7 @@ describe("QUEST_CATALOG canonical alignment (website#512)", () => {
     expect(byId.get("connect_mcp")?.href).toBe("/connect/");
     expect(byId.get("explore_resources")?.href).toBe("/ecosystem-canvas/");
     expect(byId.get("explore_events")?.href).toBe("/event-calendar/");
+    expect(byId.get("join_linkedin_group")?.href).toBe(WAYS_IN["linkedin-group"]);
   });
 
   it("lists only assigned Hero Agent keepers and excludes Assistwen (#545)", () => {

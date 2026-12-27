@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 // L3's two islands in jsdom: the directory filter and the suggest-form helper.
 // Pagefind is replaced by a fake, so these run without a build.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { REGION_IDS } from "@cs/shared";
+import { FAN_RATING_TARGET_TYPES, REGION_IDS } from "@cs/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { idsForTerm, initCanvasFilters } from "../../../src/components/canvas/canvas-filters";
 import { REGION_LABELS } from "../../../src/components/canvas/labels";
+import { FAN_RATE_PATHS } from "../../../src/lib/leaderboard/fan-rating-paths";
 import {
   countText,
   groupCountText,
@@ -512,40 +513,87 @@ function walkFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function hasRuntimeImport(source: string, specifier: string): boolean {
-  const esc = specifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const mod = `${esc}(?:/[^"']*)?`;
-  const re = new RegExp(
-    `^\\s*(?:import|export)(?:\\s+(?!type\\b)([^{};\\n]+?)|\\s*(\\{[^}]*\\}))\\s*from\\s*["']${mod}["']`,
-    "gm",
-  );
-  for (const m of source.matchAll(re)) {
-    const clause = (m[1] ?? m[2] ?? "").trim();
-    const braces = /^\{([\s\S]*)\}$/.exec(clause);
-    if (!braces) return true;
-    const specifiers = braces[1].split(",").map((s) => s.trim()).filter(Boolean);
-    if (specifiers.some((s) => !s.startsWith("type "))) return true;
-  }
-  return new RegExp(`(?:^\\s*import\\s+|\\bimport\\s*\\(\\s*)["']${mod}["']`, "m").test(source);
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
 }
 
-describe("canvas client bundle stays free of @cs/shared runtime and zod", () => {
+function runtimeImportSpecifiers(source: string): string[] {
+  const clean = stripComments(source);
+  const out: string[] = [];
+  const staticRe = /^\s*(?:import|export)(?:\s+(?!type\b)([^{};\n]+?)|\s*(\{[^}]*\}))\s*from\s*["']([^"']+)["']/gm;
+  for (const m of clean.matchAll(staticRe)) {
+    const clause = (m[1] ?? m[2] ?? "").trim();
+    const braces = /^\{([\s\S]*)\}$/.exec(clause);
+    if (!braces) {
+      out.push(m[3]);
+      continue;
+    }
+    const specifiers = braces[1].split(",").map((s) => s.trim()).filter(Boolean);
+    if (specifiers.some((s) => !s.startsWith("type "))) out.push(m[3]);
+  }
+  const sideEffectRe = /^\s*import\s+["']([^"']+)["']/gm;
+  for (const m of clean.matchAll(sideEffectRe)) out.push(m[1]);
+  const dynamicRe = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+  for (const m of clean.matchAll(dynamicRe)) out.push(m[1]);
+  return out;
+}
+
+function resolveRelativeModule(fromFile: string, specifier: string): string | null {
+  if (!specifier.startsWith(".")) return null;
+  const base = path.resolve(path.dirname(fromFile), specifier);
+  for (const ext of ["", ".ts", ".tsx", ".mjs", ".js", "/index.ts", "/index.mjs", "/index.js"]) {
+    const candidate = base + ext;
+    if (existsSync(candidate) && !candidate.endsWith(".d.ts")) return candidate;
+  }
+  return null;
+}
+
+function isForbiddenRuntimeImport(specifier: string): boolean {
+  return (
+    specifier === "@cs/shared" ||
+    specifier.startsWith("@cs/shared/") ||
+    specifier === "zod" ||
+    specifier.startsWith("zod/")
+  );
+}
+
+describe("canvas and client bundles stay free of @cs/shared runtime and zod", () => {
   it("keeps REGION_LABELS keys equal to @cs/shared REGION_IDS", () => {
     expect(Object.keys(REGION_LABELS).sort()).toEqual([...REGION_IDS].sort());
   });
 
-  it("blocks non-type @cs/shared and zod imports in canvas and *.client.ts files", () => {
+  it("keeps FAN_RATE_PATHS keys equal to @cs/shared FAN_RATING_TARGET_TYPES", () => {
+    expect(Object.keys(FAN_RATE_PATHS).sort()).toEqual([...FAN_RATING_TARGET_TYPES].sort());
+  });
+
+  it("blocks direct and transitive non-type @cs/shared and zod imports from canvas and *.client.ts files", () => {
     const srcRoot = path.resolve(import.meta.dirname, "../../../src");
-    const files = [
+    const entrypoints = [
       path.join(srcRoot, "components/canvas/canvas-filters.ts"),
       path.join(srcRoot, "components/canvas/labels.ts"),
       ...walkFiles(srcRoot).filter((f) => f.endsWith(".client.ts")),
     ];
-    for (const file of files) {
-      const code = readFileSync(file, "utf8");
-      const rel = path.relative(srcRoot, file);
-      expect(hasRuntimeImport(code, "@cs/shared"), `${rel} imports @cs/shared at runtime`).toBe(false);
-      expect(hasRuntimeImport(code, "zod"), `${rel} imports zod at runtime`).toBe(false);
+    for (const entry of entrypoints) {
+      const visited = new Set<string>();
+      const queue: Array<{ file: string; chain: string[] }> = [
+        { file: entry, chain: [path.relative(srcRoot, entry)] },
+      ];
+      while (queue.length > 0) {
+        const { file, chain } = queue.shift()!;
+        if (visited.has(file)) continue;
+        visited.add(file);
+        const specs = runtimeImportSpecifiers(readFileSync(file, "utf8"));
+        for (const spec of specs) {
+          expect(
+            isForbiddenRuntimeImport(spec),
+            `${chain.join(" -> ")} -> ${spec} imports forbidden runtime module`,
+          ).toBe(false);
+          const next = resolveRelativeModule(file, spec);
+          if (next && !visited.has(next)) {
+            queue.push({ file: next, chain: [...chain, path.relative(srcRoot, next)] });
+          }
+        }
+      }
     }
   });
 });

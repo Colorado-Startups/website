@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
 import { QUEST_CATALOG } from "../../../src/lib/community/quests-catalog";
-import { readDist, sitemapPaths } from "../pages";
+import { DIST_DIR, readDist, sitemapPaths } from "../pages";
 
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 
@@ -176,5 +179,30 @@ describe("/login/ and /account/ built pages", () => {
     document.documentElement.setAttribute("lang", doc.documentElement.getAttribute("lang") ?? "en");
     const results = await axe.run(document, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+
+  it("ships zero Zod runtime or eval probe in /account/ and /login/ client module chunks", () => {
+    for (const file of ["account/index.html", "login/index.html"] as const) {
+      const doc = parse(readDist(file));
+      const seen = new Set<string>();
+      const queue = [...doc.querySelectorAll<HTMLScriptElement>('script[type="module"][src^="/_astro/"]')]
+        .map((s) => s.getAttribute("src")!)
+        .map((src) => path.join(DIST_DIR, src.slice(1)));
+      while (queue.length > 0) {
+        const chunk = queue.pop()!;
+        if (seen.has(chunk)) continue;
+        seen.add(chunk);
+        const code = readFileSync(chunk, "utf8");
+        const rel = path.relative(DIST_DIR, chunk);
+        expect(code, `${file} -> ${rel} contains ZodError`).not.toContain("ZodError");
+        expect(code, `${file} -> ${rel} contains $Zod`).not.toContain("$Zod");
+        expect(code, `${file} -> ${rel} contains Function("")`).not.toMatch(/\bFunction\(\s*["'`]{2}\s*\)/);
+        expect(code, `${file} -> ${rel} contains new Function(`).not.toMatch(/\bnew\s+Function\s*\(/);
+        for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["'](\.\/[^"']+\.js)["']/g)) {
+          queue.push(path.resolve(path.dirname(chunk), m[1]));
+        }
+      }
+      expect(seen.size, file).toBeGreaterThan(0);
+    }
   });
 });

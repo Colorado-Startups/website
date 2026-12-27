@@ -1,7 +1,9 @@
 // Catalog metadata for every quest ID in worker/lib/auth.ts VALID_QUEST_IDS.
 // Separates the 19 general community quests from the optional Founders Guild
 // badge so general community members never confuse the two.
-import { WAYS_IN } from "@cs/shared";
+// Separate from @cs/shared so client bundles stay free of Zod;
+// test/unit/community/quests-catalog.test.ts asserts parity with WAYS_IN["linkedin-group"].
+const LINKEDIN_GROUP_URL = "https://www.linkedin.com/groups/6786402";
 
 export type QuestGroup = "general" | "founders_guild";
 
@@ -83,7 +85,7 @@ export const QUEST_CATALOG: readonly QuestCatalogItem[] = [
     id: "join_linkedin_group",
     title: "Join the Colorado Startups LinkedIn Group",
     keeper: "Linken",
-    href: WAYS_IN["linkedin-group"],
+    href: LINKEDIN_GROUP_URL,
     description: "Join Colorado founders and operators in the Colorado Startups LinkedIn Group.",
     group: "general",
   },

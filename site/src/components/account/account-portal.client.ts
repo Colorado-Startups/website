@@ -7,7 +7,7 @@ import { getProviderLabel, resolveAiClientId } from "../../lib/auth/oauth-catalo
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
-import { fanRatePathFor } from "../../lib/leaderboard/fan-rating";
+import { fanRatePathFor } from "../../lib/leaderboard/fan-rating-paths";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import {
   initAccountTabs,
