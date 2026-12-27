@@ -41,6 +41,7 @@ test("/account/ shows guest prompt without private UI for unauthenticated visito
 });
 
 test("/login/ renders Open Core 7 primary providers without the AI desktop grid", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/login/");
   const primary = await page.locator('[data-oauth-group="primary"] [data-provider]').evaluateAll((els) =>
     els.map((el) => el.getAttribute("data-provider")),
@@ -48,6 +49,8 @@ test("/login/ renders Open Core 7 primary providers without the AI desktop grid"
   expect(primary).toEqual(["huggingface", "github", "civitai", "gitlab", "orcid", "bluesky", "discord"]);
   await expect(page.locator('[data-oauth-group="ai-apps"]')).toHaveCount(0);
   await expect(page.locator("#mcp-app-panel")).toHaveCount(0);
+  const overflows = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflows).toBe(false);
 });
 
 test("/login/ switches between password, magic-link, and signup modes cleanly", async ({ page }) => {
