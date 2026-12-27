@@ -121,8 +121,13 @@ export async function initNewsletterAuth(
       headers: { Accept: "application/json" },
     });
     if (prefsRes.ok) {
-      const prefsData = (await prefsRes.json()) as { preferences?: { newsletter_opt_in?: boolean } };
-      alreadySubscribed = prefsData?.preferences?.newsletter_opt_in === true;
+      const prefsData = (await prefsRes.json()) as {
+        preferences?: { newsletter_opt_in?: boolean; resend_sync_status?: string };
+      };
+      // Only confirm subscription when Resend enrollment actually synced; cap_deferred/error/failed/pending stay retryable.
+      alreadySubscribed =
+        prefsData?.preferences?.newsletter_opt_in === true &&
+        prefsData?.preferences?.resend_sync_status === "synced";
     }
   } catch {
     // Default to showing the form if preferences check fails.

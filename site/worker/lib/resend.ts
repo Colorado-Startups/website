@@ -1296,3 +1296,49 @@ export function buildPasswordResetEmail(
   ].join("\n");
   return { subject, text, html };
 }
+
+/**
+ * Syncs a newly verified member's saved newsletter opt-in to Resend Contacts
+ * when resend_sync_status is not yet 'synced' and the email hash is not in
+ * email_suppressions. Shared by /api/auth/verify and /api/auth/reset so a
+ * password reset that verifies an email never strands a pending opt-in.
+ */
+export async function syncVerifiedNewsletterIfPending(
+  db: D1Database,
+  env: Pick<Env, "RESEND_API_KEY" | "RESEND_AUDIENCE_ID">,
+  memberId: string,
+  now: Date = new Date(),
+): Promise<GuardedResendSyncStatus> {
+  const member = await db
+    .prepare(
+      `SELECT m.email, m.display_name, m.resend_sync_status, p.newsletter_opt_in
+       FROM community_members m
+       LEFT JOIN member_preferences p ON p.member_id = m.id
+       WHERE m.id = ?`,
+    )
+    .bind(memberId)
+    .first<{
+      email: string;
+      display_name: string | null;
+      resend_sync_status: string;
+      newsletter_opt_in: number | null;
+    }>();
+  if (!member || member.newsletter_opt_in !== 1 || member.resend_sync_status === "synced") {
+    return "skipped";
+  }
+  const emailHash = await emailSha256Hex(member.email);
+  const suppressed = await db
+    .prepare("SELECT 1 AS hit FROM email_suppressions WHERE email_sha256 = ?")
+    .bind(emailHash)
+    .first<{ hit: number }>();
+  if (suppressed) {
+    return "suppressed";
+  }
+  const firstName = member.display_name?.trim().split(/\s+/)[0] || undefined;
+  return syncResendContactGuarded(
+    db,
+    env,
+    { memberId, email: normalizeContactEmail(member.email), firstName, optedIn: true },
+    now,
+  );
+}

@@ -737,6 +737,75 @@ describe("unified community member backend", () => {
     expect(resend.contacts[0]?.body).toMatchObject({ email, first_name: "Grace", unsubscribed: false });
   });
 
+  it("syncs pending newsletter opt-in when /api/auth/reset verifies an unverified signup", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const email = "reset-nl@example.org";
+    const { res } = await signupMember(email, "StrongPassword123!", {
+      display_name: "Alan Turing",
+      newsletter_opt_in: true,
+    });
+    expect(res.status).toBe(201);
+    expect(resend.contacts).toHaveLength(0);
+
+    const reqReset = await runWithCtx((ctx) =>
+      handleReset(makeReq("/api/auth/reset", "POST", { body: { email } }), env, ctx),
+    );
+    expect(reqReset.status).toBe(202);
+    const resetEmail = resend.emails.find((e) => String(e.body.text ?? "").includes("reset="));
+    const resetToken = String(resetEmail?.body.text ?? "").match(/reset=([A-Za-z0-9_-]+)/)?.[1];
+    expect(resetToken).toBeTruthy();
+
+    const confirmRes = await runWithCtx((ctx) =>
+      handleReset(
+        makeReq("/api/auth/reset", "POST", { body: { token: resetToken, password: "NewStrongPassword456!" } }),
+        env,
+        ctx,
+      ),
+    );
+    expect(confirmRes.status).toBe(200);
+    expect(resend.contacts).toHaveLength(1);
+    expect(resend.contacts[0]?.body).toMatchObject({ email, first_name: "Alan", unsubscribed: false });
+  });
+
+  it("clears optional company/website/linkedin in /api/community/join when explicitly sent as null", async () => {
+    const resend = resendHandlers();
+    server.use(turnstileHandler(true), ...resend.handlers);
+    const id = `cj-clear-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, email_verified_at, company, website_url, linkedin_url, resend_sync_status, created_at, updated_at)
+       VALUES (?, ?, ?, 'Old Co', 'https://old.example/', 'https://linkedin.com/in/old', 'pending', ?, ?)`,
+    )
+      .bind(id, "clear-fields@example.org", nowIso, nowIso, nowIso)
+      .run();
+    const s = await createMemberSession(env.DB, id);
+
+    const res = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        cookie: `${SESSION_COOKIE_NAME}=${s.token}`,
+        body: {
+          first_name: "Cleared",
+          company: null,
+          website_url: null,
+          linkedin_url: null,
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    const after = await env.DB.prepare(
+      "SELECT company, website_url, linkedin_url FROM community_members WHERE id = ?",
+    )
+      .bind(id)
+      .first<{ company: string | null; website_url: string | null; linkedin_url: string | null }>();
+    expect(after).toEqual({ company: null, website_url: null, linkedin_url: null });
+  });
+
   it("shares the 950-contact cap with resend_contact_slots and deduplicates promoted slots (#543)", async () => {
     const resend = resendHandlers({ contactStatus: 201 });
     server.use(...resend.handlers);

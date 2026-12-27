@@ -120,19 +120,40 @@ describe("initNewsletterAuth", () => {
     expect((doc.querySelector("[data-newsletter-unverified-gate]") as HTMLElement).hidden).toBe(false);
   });
 
-  it("shows already-subscribed notice when preferences.newsletter_opt_in is true", async () => {
+  it("shows already-subscribed notice ONLY when newsletter_opt_in is true AND resend_sync_status is synced", async () => {
     const doc = mountNewsletterShell();
     const fetchFn = vi.fn(async (url: string) => {
       if (url === "/api/auth/me") {
         return new Response(JSON.stringify({ member: { email: "v@example.org", email_verified: true } }), { status: 200 });
       }
-      return new Response(JSON.stringify({ preferences: { newsletter_opt_in: true } }), { status: 200 });
+      return new Response(
+        JSON.stringify({ preferences: { newsletter_opt_in: true, resend_sync_status: "synced" } }),
+        { status: 200 },
+      );
     });
     expect(
       await initNewsletterAuth(doc, { cookie: "cs_logged_in=1", fetchFn: fetchFn as unknown as typeof fetch }),
     ).toBe("subscribed");
     expect((doc.querySelector("[data-newsletter-subscribed]") as HTMLElement).hidden).toBe(false);
     expect((doc.querySelector("form[data-newsletter]") as HTMLElement).hidden).toBe(true);
+  });
+
+  it("keeps the retryable form visible when newsletter_opt_in is true but resend_sync_status is cap_deferred", async () => {
+    const doc = mountNewsletterShell();
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url === "/api/auth/me") {
+        return new Response(JSON.stringify({ member: { email: "cap@example.org", email_verified: true } }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({ preferences: { newsletter_opt_in: true, resend_sync_status: "cap_deferred" } }),
+        { status: 200 },
+      );
+    });
+    expect(
+      await initNewsletterAuth(doc, { cookie: "cs_logged_in=1", fetchFn: fetchFn as unknown as typeof fetch }),
+    ).toBe("ready");
+    expect((doc.querySelector("[data-newsletter-subscribed]") as HTMLElement).hidden).toBe(true);
+    expect((doc.querySelector("form[data-newsletter]") as HTMLElement).hidden).toBe(false);
   });
 
   it("shows form with readonly email when verified and not yet subscribed", async () => {

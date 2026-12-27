@@ -25,7 +25,12 @@ import { FIELD_LIMITS } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
-import { deleteResendEmail, syncResendContactGuarded, unsubscribeResendEmail } from "../../lib/resend";
+import {
+  deleteResendEmail,
+  syncResendContactGuarded,
+  syncVerifiedNewsletterIfPending,
+  unsubscribeResendEmail,
+} from "../../lib/resend";
 
 const ROUTE_PATH = "/api/auth/verify";
 
@@ -233,24 +238,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   if (!hasNewEmail) {
     try {
-      const prefs = await env.DB.prepare(
-        "SELECT newsletter_opt_in FROM member_preferences WHERE member_id = ?",
-      )
-        .bind(member.id)
-        .first<{ newsletter_opt_in: number }>();
-      if (
-        prefs?.newsletter_opt_in === 1 &&
-        member.resend_sync_status !== "synced" &&
-        !(await isEmailSuppressed(env.DB, member.email))
-      ) {
-        const firstName = member.display_name?.trim().split(/\s+/)[0] || undefined;
-        await syncResendContactGuarded(
-          env.DB,
-          env,
-          { memberId: member.id, email: member.email, firstName, optedIn: true },
-          now,
-        );
-      }
+      await syncVerifiedNewsletterIfPending(env.DB, env, member.id, now);
     } catch (err) {
       console.error("auth verify resend sync failed:", errText(err));
     }

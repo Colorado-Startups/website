@@ -142,11 +142,29 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const lastName = data.last_name ? singleLine(data.last_name) || "" : "";
   const displayName = lastName ? `${firstName} ${lastName}`.slice(0, FIELD_LIMITS.name) : firstName;
 
-  const company = data.company ? singleLine(data.company).slice(0, FIELD_LIMITS.name) || null : null;
+  const hasCompany = data.company !== undefined;
+  const company =
+    typeof data.company === "string"
+      ? singleLine(data.company).slice(0, FIELD_LIMITS.name) || null
+      : data.company === null
+        ? null
+        : undefined;
   const role = data.role ?? null;
   const region = resolveCanonicalRegion(data);
-  const linkedinUrl = data.linkedin_url ? normalizeLinkedInUrl(data.linkedin_url) : null;
-  const websiteUrl = data.website_url ? normalizeWebsiteUrl(data.website_url) : null;
+  const hasLinkedin = data.linkedin_url !== undefined;
+  const linkedinUrl =
+    typeof data.linkedin_url === "string"
+      ? normalizeLinkedInUrl(data.linkedin_url)
+      : data.linkedin_url === null
+        ? null
+        : undefined;
+  const hasWebsite = data.website_url !== undefined;
+  const websiteUrl =
+    typeof data.website_url === "string"
+      ? normalizeWebsiteUrl(data.website_url)
+      : data.website_url === null
+        ? null
+        : undefined;
 
   const sourceChannel = data.source_channel
     ? singleLine(data.source_channel).replace(/[^a-z0-9_-]/gi, "_").toLowerCase().slice(0, 64) || "community_join"
@@ -184,33 +202,40 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       ),
     ];
 
+    const memberSets: string[] = [
+      "display_name = ?",
+      "role = COALESCE(?, role)",
+      "region = COALESCE(?, region)",
+      "consent_terms_at = ?",
+      "consent_privacy_at = ?",
+      "consent_version = ?",
+      "updated_at = ?",
+    ];
+    const memberBinds: Array<string | null> = [
+      displayName,
+      role,
+      region,
+      nowIso,
+      nowIso,
+      COMMUNITY_CONSENT_VERSION,
+      nowIso,
+    ];
+    if (hasCompany) {
+      memberSets.push("company = ?");
+      memberBinds.push(company ?? null);
+    }
+    if (hasWebsite) {
+      memberSets.push("website_url = ?");
+      memberBinds.push(websiteUrl ?? null);
+    }
+    if (hasLinkedin) {
+      memberSets.push("linkedin_url = ?");
+      memberBinds.push(linkedinUrl ?? null);
+    }
+    memberBinds.push(memberId);
+
     const statements: D1PreparedStatement[] = [
-      env.DB.prepare(
-        `UPDATE community_members
-         SET display_name = ?,
-             company = COALESCE(?, company),
-             role = COALESCE(?, role),
-             region = COALESCE(?, region),
-             website_url = COALESCE(?, website_url),
-             linkedin_url = COALESCE(?, linkedin_url),
-             consent_terms_at = ?,
-             consent_privacy_at = ?,
-             consent_version = ?,
-             updated_at = ?
-         WHERE id = ?`,
-      ).bind(
-        displayName,
-        company,
-        role,
-        region,
-        websiteUrl,
-        linkedinUrl,
-        nowIso,
-        nowIso,
-        COMMUNITY_CONSENT_VERSION,
-        nowIso,
-        memberId,
-      ),
+      env.DB.prepare(`UPDATE community_members SET ${memberSets.join(", ")} WHERE id = ?`).bind(...memberBinds),
       wantNewsletter
         ? env.DB.prepare(
             `INSERT INTO member_preferences
@@ -249,19 +274,23 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if (wantNewsletter) {
-    await syncResendContactGuarded(
-      env.DB,
-      env,
-      {
-        memberId,
-        email,
-        firstName,
-        lastName: lastName || undefined,
-        optedIn: true,
-        allowVerifiedReoptIn: true,
-      },
-      now,
-    );
+    try {
+      await syncResendContactGuarded(
+        env.DB,
+        env,
+        {
+          memberId,
+          email,
+          firstName,
+          lastName: lastName || undefined,
+          optedIn: true,
+          allowVerifiedReoptIn: true,
+        },
+        now,
+      );
+    } catch (err) {
+      console.error("community join resend sync failed:", errText(err));
+    }
   }
 
   if (data.join_slack === true && env.RESEND_API_KEY && isSafeSlackInviteUrl(env.SLACK_INVITE_URL)) {
