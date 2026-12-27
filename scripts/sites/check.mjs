@@ -185,7 +185,7 @@ export async function run(
   let configIssues = [];
   let liveDrift = { issues: [], checkedSites: 0, checkedFeeds: 0 };
   if (args.drift) {
-    if (mainRefSite && !observed.main && !unread.includes("main")) {
+    if ((mainRefSite || (args.from && sites.some((s) => s.region !== null))) && !observed.main && !unread.includes("main")) {
       unread.push("main");
       lines.push("- NOT READ: main has no observations, so feed drift cannot be checked.");
     }

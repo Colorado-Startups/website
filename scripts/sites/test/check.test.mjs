@@ -349,7 +349,7 @@ test("--live --site photon-mountain --drift fetches main as live reference witho
   assert.ok(sites.some((s) => s.id === "main"));
 });
 
-test("--live --site photon-mountain --target --drift fails when main reference cannot be read", async () => {
+test("--live --site photon-mountain --drift handles unread main reference (exit 1 with --target, exit 3 without)", async () => {
   const { contract } = load();
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   const observe = async (c, site) => {
@@ -361,16 +361,30 @@ test("--live --site photon-mountain --target --drift fails when main reference c
     obs.feeds = Object.fromEntries(contract.dataFeeds.map((f) => [f, { status: 200, count: 5, idsHash: "deadbeef" }]));
     return obs;
   };
-  const { out, io } = quiet();
+  const strict = quiet();
   assert.equal(
     await run(["--live", "--site", "photon-mountain", "--target", "--drift"], {
-      ...io,
+      ...strict.io,
       observe,
       checkConfig: () => ({ ok: true, issues: [] }),
     }),
     1,
   );
-  const text = out.join("\n");
-  assert.match(text, /NOT READ: main/);
-  assert.match(text, /DRIFT: main feed\/\*: missing main open-data feed observations/);
+  const strictText = strict.out.join("\n");
+  assert.match(strictText, /NOT READ: main/);
+  assert.doesNotMatch(strictText, /DRIFT: main feed\/\*/);
+
+  const nonStrict = quiet();
+  assert.equal(
+    await run(["--live", "--site", "photon-mountain", "--drift"], {
+      ...nonStrict.io,
+      observe,
+      checkConfig: () => ({ ok: true, issues: [] }),
+    }),
+    3,
+  );
+  const nonStrictText = nonStrict.out.join("\n");
+  assert.match(nonStrictText, /NOT READ: main/);
+  assert.doesNotMatch(nonStrictText, /DRIFT: main feed\/\*/);
+  assert.doesNotMatch(nonStrictText, /Drift check: 0 config issues/);
 });

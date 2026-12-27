@@ -259,7 +259,7 @@ export function checkLiveDrift(contract, sites, observed) {
 
   let checkedFeeds = 0;
   const mainFeeds = observed.main?.feeds;
-  if (dataFeeds.length > 0) {
+  if (dataFeeds.length > 0 && observed.main) {
     if (!mainFeeds) {
       issues.push({
         site: "main",
