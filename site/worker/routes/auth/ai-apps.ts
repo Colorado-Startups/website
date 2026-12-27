@@ -14,7 +14,7 @@
 //   - Browser-session mutations (/pairing/create, /grants/revoke) enforce
 //     same-origin CSRF checks, per-IP and per-member AUTH_RATE_LIMIT, capped
 //     body reads, and strict Zod validation.
-//   - All 10 public read-only /mcp* endpoints stay completely open and keyless.
+//   - All 5 public read-only /mcp* endpoints stay completely open and keyless.
 //   - Pairing codes and local access/refresh tokens are stored exclusively as
 //     SHA-256 digests in D1. Raw third-party OAuth tokens and IPs are never stored.
 //   - Responses containing codes or tokens set Cache-Control: no-store.
@@ -72,7 +72,7 @@ const RedeemPairingSchema = z.object({
 
 const RefreshTokenSchema = z.object({
   refresh_token: z.string().trim().min(16).max(256),
-  client_id: z.string().trim().min(1).max(128).optional(),
+  client_id: z.string().trim().min(1).max(512).optional(),
   scope: z.string().trim().min(1).max(256).optional(),
 });
 
@@ -84,7 +84,7 @@ const RevokeGrantSchema = z.union([
 
 const RevokeTokenSchema = z.object({
   token: z.string().trim().min(1).max(256).optional(),
-  client_id: z.string().trim().min(1).max(128).optional(),
+  client_id: z.string().trim().min(1).max(512).optional(),
 });
 
 function jsonNoStore(body: unknown, status: number, extra: HeadersInit = {}): Response {

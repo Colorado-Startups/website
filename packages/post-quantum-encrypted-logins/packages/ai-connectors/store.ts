@@ -14,6 +14,14 @@ import {
 } from "../cloudflare-d1/index.js";
 import { verifyPkceS256 } from "../oauth/crypto.js";
 import {
+  DEFAULT_CIMD_CACHE_TTL_SECONDS,
+  fetchCimdClientMetadata,
+  isCimdClientId,
+  MAX_CIMD_URL_LENGTH,
+  resourceMatches,
+  type CimdClientMetadata,
+} from "./cimd.js";
+import {
   generatePairingCode,
   hashPairingCode,
   isValidOAuth21RedirectUri,
@@ -407,12 +415,174 @@ export async function getDcrClient(
   db: D1LikeDatabase,
   clientId: string,
 ): Promise<DcrClientRecord | null> {
-  if (!clientId || clientId.length > 128) return null;
+  if (!clientId || clientId.length > MAX_CIMD_URL_LENGTH) return null;
   const row = await db
     .prepare("SELECT * FROM ai_oauth_clients WHERE client_id = ?")
     .bind(clientId)
     .first<DcrClientRow>();
   return row ? mapDcrClientRow(row) : null;
+}
+
+export async function upsertCimdClient(
+  db: D1LikeDatabase,
+  metadata: CimdClientMetadata,
+  opts?: {
+    maxClients?: number | undefined;
+    now?: Date | undefined;
+  },
+): Promise<{ ok: true; client: DcrClientRecord } | { ok: false; code: "client_capacity_exceeded" }> {
+  const existing = await getDcrClient(db, metadata.clientId);
+  const nowIso = (opts?.now ?? new Date()).toISOString();
+
+  if (!existing) {
+    const maxClients = Math.max(1, opts?.maxClients ?? DEFAULT_MAX_DCR_CLIENTS);
+    const countRow = await db
+      .prepare("SELECT COUNT(*) AS cnt FROM ai_oauth_clients")
+      .first<{ cnt: number }>();
+    let currentCount = countRow?.cnt ?? 0;
+
+    if (currentCount >= maxClients) {
+      const excess = currentCount - maxClients + 1;
+      const evictedIdle = await db
+        .prepare(
+          `DELETE FROM ai_oauth_clients
+           WHERE client_id IN (
+             SELECT c.client_id
+             FROM ai_oauth_clients c
+             WHERE NOT EXISTS (
+               SELECT 1 FROM ai_client_grants g
+               WHERE g.client_id = c.client_id
+                 AND g.revoked_at IS NULL
+                 AND (
+                   g.access_expires_at > ?
+                   OR (g.refresh_expires_at IS NOT NULL AND g.refresh_expires_at > ?)
+                 )
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM ai_oauth_auth_codes a
+               WHERE a.client_id = c.client_id
+                 AND a.consumed_at IS NULL
+                 AND a.expires_at > ?
+             )
+             ORDER BY c.last_used_at ASC, c.created_at ASC
+             LIMIT ?
+           )`,
+        )
+        .bind(nowIso, nowIso, nowIso, excess)
+        .run();
+      currentCount -= evictedIdle.meta.changes ?? 0;
+      if (currentCount >= maxClients) {
+        return { ok: false, code: "client_capacity_exceeded" };
+      }
+    }
+  }
+
+  await db
+    .prepare(
+      `INSERT INTO ai_oauth_clients
+         (client_id, client_name, ai_client_id, redirect_uris, allowed_scopes, token_endpoint_auth_method, created_at, last_used_at)
+       VALUES (?, ?, NULL, ?, ?, 'none', ?, ?)
+       ON CONFLICT(client_id) DO UPDATE SET
+         client_name = excluded.client_name,
+         redirect_uris = excluded.redirect_uris,
+         allowed_scopes = excluded.allowed_scopes,
+         created_at = excluded.created_at,
+         last_used_at = excluded.last_used_at`,
+    )
+    .bind(
+      metadata.clientId,
+      metadata.clientName,
+      JSON.stringify(metadata.redirectUris),
+      JSON.stringify(metadata.allowedScopes),
+      nowIso,
+      nowIso,
+    )
+    .run();
+
+  return {
+    ok: true,
+    client: {
+      clientId: metadata.clientId,
+      clientName: metadata.clientName,
+      aiClientId: existing?.aiClientId ?? null,
+      redirectUris: [...metadata.redirectUris],
+      allowedScopes: [...metadata.allowedScopes],
+      tokenEndpointAuthMethod: "none",
+      createdAt: nowIso,
+      lastUsedAt: nowIso,
+    },
+  };
+}
+
+export async function resolveOAuthClient(
+  db: D1LikeDatabase,
+  clientId: string,
+  opts?: {
+    allowedScopes?: readonly string[] | undefined;
+    maxClients?: number | undefined;
+    cacheTtlSeconds?: number | undefined;
+    fetchFn?: typeof fetch | undefined;
+    now?: Date | undefined;
+  },
+): Promise<
+  | {
+      ok: true;
+      client: DcrClientRecord;
+      isCimd: boolean;
+      clientHost: string | null;
+      clientUri: string | null;
+    }
+  | {
+      ok: false;
+      code:
+        | "invalid_client"
+        | "invalid_client_metadata"
+        | "cimd_fetch_failed"
+        | "client_capacity_exceeded";
+    }
+> {
+  if (!clientId || clientId.length > MAX_CIMD_URL_LENGTH) {
+    return { ok: false, code: "invalid_client" };
+  }
+
+  if (!isCimdClientId(clientId)) {
+    const dcr = await getDcrClient(db, clientId);
+    if (!dcr) return { ok: false, code: "invalid_client" };
+    return { ok: true, client: dcr, isCimd: false, clientHost: null, clientUri: null };
+  }
+
+  const parsed = new URL(clientId);
+  const clientHost = parsed.hostname.toLowerCase();
+  const now = opts?.now ?? new Date();
+  const cacheTtlMs = (opts?.cacheTtlSeconds ?? DEFAULT_CIMD_CACHE_TTL_SECONDS) * 1000;
+
+  const existing = await getDcrClient(db, clientId);
+  if (existing) {
+    const ageMs = now.getTime() - Date.parse(existing.createdAt);
+    if (Number.isFinite(ageMs) && ageMs >= 0 && ageMs < cacheTtlMs) {
+      return { ok: true, client: existing, isCimd: true, clientHost, clientUri: null };
+    }
+  }
+
+  const fetched = await fetchCimdClientMetadata(clientId, {
+    fetchFn: opts?.fetchFn,
+    allowedScopes: opts?.allowedScopes,
+  });
+  if (!fetched.ok) return fetched;
+
+  const upserted = await upsertCimdClient(db, fetched.metadata, {
+    maxClients: opts?.maxClients,
+    now,
+  });
+  if (!upserted.ok) return upserted;
+
+  return {
+    ok: true,
+    client: upserted.client,
+    isCimd: true,
+    clientHost: fetched.metadata.clientHost,
+    clientUri: fetched.metadata.clientUri,
+  };
 }
 
 export async function createAuthorizationCode(
@@ -534,7 +704,7 @@ export async function exchangeAuthorizationCode(
     }
   | { ok: false; code: "invalid_grant" }
 > {
-  if (!input.code || input.code.length < 16 || input.code.length > 256 || !input.clientId) {
+  if (!input.code || input.code.length < 16 || input.code.length > 256 || !input.clientId || input.clientId.length > MAX_CIMD_URL_LENGTH) {
     return { ok: false, code: "invalid_grant" };
   }
   const now = input.now ?? new Date();
@@ -984,7 +1154,7 @@ export async function verifyAiConnectorAccessToken(
     return { ok: false, code: "invalid_token" };
   }
 
-  if (opts?.expectedResource && row.resource && row.resource !== opts.expectedResource) {
+  if (opts?.expectedResource && row.resource && !resourceMatches(row.resource, opts.expectedResource)) {
     return { ok: false, code: "invalid_token" };
   }
 

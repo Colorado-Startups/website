@@ -10,11 +10,12 @@ import { DIST_DIR, readDist, sitemapPaths } from "../pages";
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 
 describe("/login/ and /account/ built pages", () => {
-  it("both pages exist, are noindex with no canonical, and are excluded from the sitemap", () => {
+  it("all three portal/consent pages exist, are noindex with no canonical, and are excluded from the sitemap", () => {
     const sitemap = sitemapPaths();
     for (const [file, route] of [
       ["login/index.html", "/login/"],
       ["account/index.html", "/account/"],
+      ["oauth/authorize/index.html", "/oauth/authorize/"],
     ] as const) {
       const doc = parse(readDist(file));
       expect(doc.querySelector('meta[name="robots"]')?.getAttribute("content"), route).toBe("noindex");
@@ -208,8 +209,17 @@ describe("/login/ and /account/ built pages", () => {
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
-  it("ships zero Zod runtime or eval probe in /account/ and /login/ client module chunks", () => {
-    for (const file of ["account/index.html", "login/index.html"] as const) {
+  it("ships zero Zod runtime or eval probe in /account/, /login/, and /oauth/authorize/ client module chunks", async () => {
+    const authzDoc = parse(readDist("oauth/authorize/index.html"));
+    expect(authzDoc.querySelector("[data-oauth-authorize-page]")).not.toBeNull();
+    expect(authzDoc.querySelector("[data-authz-approve]")).not.toBeNull();
+    expect(authzDoc.querySelector("[data-authz-deny]")).not.toBeNull();
+    document.documentElement.innerHTML = authzDoc.documentElement.innerHTML;
+    document.documentElement.setAttribute("lang", authzDoc.documentElement.getAttribute("lang") ?? "en");
+    const authzAxe = await axe.run(document, { rules: { "color-contrast": { enabled: false } } });
+    expect(authzAxe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    for (const file of ["account/index.html", "login/index.html", "oauth/authorize/index.html"] as const) {
       const doc = parse(readDist(file));
       const seen = new Set<string>();
       const queue = [...doc.querySelectorAll<HTMLScriptElement>('script[type="module"][src^="/_astro/"]')]

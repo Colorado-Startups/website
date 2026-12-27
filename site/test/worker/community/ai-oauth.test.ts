@@ -1,0 +1,435 @@
+import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { SESSION_COOKIE_NAME } from "../../../worker/lib/auth";
+import { handleListGrants } from "../../../worker/routes/auth/ai-apps";
+import {
+  handleAuthorizationServerMetadata,
+  handleAuthorize,
+  handleProtectedResourceMetadata,
+  handleRegister,
+  handleRevoke,
+  handleToken,
+} from "../../../worker/routes/auth/ai-oauth";
+import { handle as handleSignup } from "../../../worker/routes/auth/signup";
+import { resendHandlers } from "../l6/resend-handlers";
+import { server } from "../server";
+
+const ORIGIN = "https://coloradostartups.org";
+
+let ipSeq = 1;
+const nextIp = () => `198.51.100.${(ipSeq++ % 240) + 1}`;
+
+function base64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]!);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+async function createPkcePair(): Promise<{ verifier: string; challenge: string }> {
+  const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return { verifier, challenge: base64Url(new Uint8Array(digest)) };
+}
+
+function makeReq(
+  path: string,
+  method: string,
+  opts: {
+    body?: unknown;
+    form?: Record<string, string>;
+    origin?: string | null;
+    cookie?: string;
+  } = {},
+): Request {
+  const headers = new Headers({ "CF-Connecting-IP": nextIp() });
+  if (opts.origin !== null) headers.set("Origin", opts.origin ?? ORIGIN);
+  if (opts.cookie) headers.set("Cookie", opts.cookie);
+  let body: string | undefined;
+  if (opts.form) {
+    headers.set("Content-Type", "application/x-www-form-urlencoded");
+    body = new URLSearchParams(opts.form).toString();
+  } else if (opts.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(opts.body);
+  }
+  return new Request(`${ORIGIN}${path}`, { method, headers, body });
+}
+
+function extractCookiePair(res: Response, name: string): string | null {
+  const h = res.headers as Headers & { getSetCookie?: () => string[] };
+  const cookies = typeof h.getSetCookie === "function" ? h.getSetCookie() : [];
+  for (const c of cookies) {
+    const first = c.split(";")[0]?.trim() ?? "";
+    if (first.startsWith(`${name}=`)) return first;
+  }
+  return null;
+}
+
+async function runWithCtx(fn: (ctx: ExecutionContext) => Promise<Response>): Promise<Response> {
+  const ctx = createExecutionContext();
+  const res = await fn(ctx);
+  await waitOnExecutionContext(ctx);
+  return res;
+}
+
+async function signupMember(email: string, verified = true): Promise<{ cookie: string }> {
+  const resend = resendHandlers();
+  server.use(...resend.handlers);
+  const res = await runWithCtx((ctx) =>
+    handleSignup(
+      makeReq("/api/auth/signup", "POST", {
+        body: {
+          email,
+          password: "correct-horse-battery-staple",
+          display_name: "OAuth Tester",
+          consent_terms: true,
+          consent_privacy: true,
+        },
+      }),
+      env,
+      ctx,
+    ),
+  );
+  expect(res.status).toBe(201);
+  const cookie = extractCookiePair(res, SESSION_COOKIE_NAME)!;
+  if (verified) {
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE email = ?")
+      .bind(new Date().toISOString(), email)
+      .run();
+  }
+  return { cookie };
+}
+
+beforeEach(async () => {
+  for (const table of [
+    "ai_client_grants",
+    "ai_pairing_codes",
+    "ai_oauth_auth_codes",
+    "ai_oauth_clients",
+    "member_sessions",
+    "member_auth_tokens",
+    "member_sources",
+    "member_preferences",
+    "member_quests",
+    "community_members",
+  ]) {
+    await env.DB.prepare(`DELETE FROM ${table}`).run();
+  }
+});
+
+describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
+  it("serves RFC 9728 protected resource metadata and RFC 8414 authorization server metadata", async () => {
+    const prmRoot = await SELF.fetch(`${ORIGIN}/.well-known/oauth-protected-resource`);
+    expect(prmRoot.status).toBe(200);
+    expect(await prmRoot.json()).toMatchObject({
+      resource: `${ORIGIN}/mcp`,
+      authorization_servers: [ORIGIN],
+      bearer_methods_supported: ["header"],
+    });
+
+    const prmMcp = await handleProtectedResourceMetadata(
+      makeReq("/.well-known/oauth-protected-resource/mcp", "GET"),
+      env,
+      "mcp",
+    );
+    expect(prmMcp.status).toBe(200);
+    expect(((await prmMcp.json()) as { resource: string }).resource).toBe(`${ORIGIN}/mcp`);
+
+    const prmKeeper = await SELF.fetch(`${ORIGIN}/.well-known/oauth-protected-resource/mcp/leaderbeard`);
+    expect(prmKeeper.status).toBe(200);
+    expect(((await prmKeeper.json()) as { resource: string }).resource).toBe(`${ORIGIN}/mcp/leaderbeard`);
+
+    const prmBad = await SELF.fetch(`${ORIGIN}/.well-known/oauth-protected-resource/mcp/nonexistent`);
+    expect(prmBad.status).toBe(404);
+
+    const asRes = await handleAuthorizationServerMetadata(
+      makeReq("/.well-known/oauth-authorization-server", "GET"),
+    );
+    expect(asRes.status).toBe(200);
+    expect(await asRes.json()).toMatchObject({
+      issuer: ORIGIN,
+      authorization_endpoint: `${ORIGIN}/oauth/authorize/`,
+      token_endpoint: `${ORIGIN}/api/ai-oauth/token`,
+      registration_endpoint: `${ORIGIN}/api/ai-oauth/register`,
+      revocation_endpoint: `${ORIGIN}/api/ai-oauth/revoke`,
+      client_id_metadata_document_supported: true,
+      code_challenge_methods_supported: ["S256"],
+      token_endpoint_auth_methods_supported: ["none"],
+    });
+  });
+
+  it("runs the full DCR PKCE S256 flow: register -> authorize GET/POST -> token -> refresh -> revoke", async () => {
+    const member = await signupMember("dcr@example.org", true);
+    const pkce = await createPkcePair();
+    const redirectUri = "http://127.0.0.1:43210/cb";
+
+    const regRes = await handleRegister(
+      makeReq("/api/ai-oauth/register", "POST", {
+        origin: null,
+        body: {
+          client_name: "Local CLI",
+          redirect_uris: [redirectUri],
+          ai_client_id: "hermes",
+          scope: "mcp:read mcp:tools",
+        },
+      }),
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const reg = (await regRes.json()) as { client_id: string };
+    expect(reg.client_id).toMatch(/^pqai_/);
+
+    const qs = new URLSearchParams({
+      response_type: "code",
+      client_id: reg.client_id,
+      redirect_uri: redirectUri,
+      code_challenge: pkce.challenge,
+      code_challenge_method: "S256",
+      scope: "mcp:read mcp:tools",
+      state: "xyz-state",
+    }).toString();
+
+    // Unauthenticated preview returns 401.
+    expect((await handleAuthorize(makeReq(`/api/ai-oauth/authorize?${qs}`, "GET"), env)).status).toBe(401);
+
+    // Authenticated preview returns metadata.
+    const prevRes = await handleAuthorize(
+      makeReq(`/api/ai-oauth/authorize?${qs}`, "GET", { cookie: member.cookie }),
+      env,
+    );
+    expect(prevRes.status).toBe(200);
+    expect(await prevRes.json()).toMatchObject({
+      ok: true,
+      client: { client_id: reg.client_id, client_name: "Local CLI", is_cimd: false },
+      redirect_uri: redirectUri,
+      scopes: ["mcp:read", "mcp:tools"],
+      resource: `${ORIGIN}/mcp`,
+      state: "xyz-state",
+    });
+
+    // Cross-origin CSRF blocked on POST approve.
+    const csrfRes = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        origin: "https://evil.example",
+        body: {
+          response_type: "code",
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scopes: ["mcp:read", "mcp:tools"],
+          state: "xyz-state",
+        },
+      }),
+      env,
+    );
+    expect(csrfRes.status).toBe(403);
+
+    // Approve issues auth code and validated callback_url.
+    const approveRes = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        body: {
+          response_type: "code",
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scopes: ["mcp:read", "mcp:tools"],
+          state: "xyz-state",
+        },
+      }),
+      env,
+    );
+    expect(approveRes.status).toBe(200);
+    const approved = (await approveRes.json()) as { code: string; callback_url: string };
+    expect(approved.callback_url).toContain(`code=${encodeURIComponent(approved.code)}`);
+    expect(approved.callback_url).toContain("state=xyz-state");
+
+    // Exchange auth code with PKCE verifier.
+    const tokenRes = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "authorization_code",
+          code: approved.code,
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_verifier: pkce.verifier,
+        },
+      }),
+      env,
+    );
+    expect(tokenRes.status).toBe(200);
+    const tokens = (await tokenRes.json()) as { access_token: string; refresh_token: string };
+    expect(tokens.access_token).toMatch(/^pqat_/);
+
+    // Refresh rotates tokens.
+    const refreshRes = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+          client_id: reg.client_id,
+        },
+      }),
+      env,
+    );
+    expect(refreshRes.status).toBe(200);
+    const rotated = (await refreshRes.json()) as { access_token: string };
+    expect(rotated.access_token).not.toBe(tokens.access_token);
+
+    // Revoke returns 200 (RFC 7009).
+    const revokeRes = await handleRevoke(
+      makeReq("/api/ai-oauth/revoke", "POST", {
+        origin: null,
+        form: { token: rotated.access_token, client_id: reg.client_id },
+      }),
+      env,
+    );
+    expect(revokeRes.status).toBe(200);
+    expect(await revokeRes.json()).toEqual({ ok: true });
+  });
+
+  it("supports SSRF-safe CIMD authorization, caches metadata, enforces email verification, and rejects bad docs", async () => {
+    const member = await signupMember("cimd@example.org", true);
+    const unverified = await signupMember("unv-cimd@example.org", false);
+    const cimdUrl = "https://demo-mcp.example/oauth/client-metadata.json";
+    const redirectUri = "https://demo-mcp.example/callback";
+    const pkce = await createPkcePair();
+    let fetchCount = 0;
+
+    server.use(
+      http.get(cimdUrl, () => {
+        fetchCount += 1;
+        return HttpResponse.json({
+          client_id: cimdUrl,
+          client_name: "Demo CIMD App",
+          client_uri: "https://demo-mcp.example",
+          redirect_uris: [redirectUri],
+          token_endpoint_auth_method: "none",
+          grant_types: ["authorization_code", "refresh_token"],
+          response_types: ["code"],
+          scope: "mcp:read mcp:tools",
+        });
+      }),
+      http.get("https://redir-mcp.example/meta.json", () =>
+        new HttpResponse(null, { status: 302, headers: { Location: "https://evil.example/meta.json" } }),
+      ),
+      http.get("https://mismatch-mcp.example/meta.json", () =>
+        HttpResponse.json({
+          client_id: "https://spoofed.example/meta.json",
+          redirect_uris: ["https://mismatch-mcp.example/cb"],
+        }),
+      ),
+    );
+
+    const qs = new URLSearchParams({
+      response_type: "code",
+      client_id: cimdUrl,
+      redirect_uri: redirectUri,
+      code_challenge: pkce.challenge,
+      code_challenge_method: "S256",
+      scope: "mcp:read",
+    }).toString();
+
+    // Unverified email rejected.
+    const unvRes = await handleAuthorize(
+      makeReq(`/api/ai-oauth/authorize?${qs}`, "GET", { cookie: unverified.cookie }),
+      env,
+    );
+    expect(unvRes.status).toBe(403);
+    expect(await unvRes.json()).toEqual({ error: "email_unverified" });
+
+    // Verified preview fetches CIMD once.
+    const prevRes = await handleAuthorize(
+      makeReq(`/api/ai-oauth/authorize?${qs}`, "GET", { cookie: member.cookie }),
+      env,
+    );
+    expect(prevRes.status).toBe(200);
+    expect(await prevRes.json()).toMatchObject({
+      ok: true,
+      client: {
+        client_id: cimdUrl,
+        client_name: "Demo CIMD App",
+        client_host: "demo-mcp.example",
+        client_uri: "https://demo-mcp.example/",
+        is_cimd: true,
+      },
+    });
+    expect(fetchCount).toBe(1);
+
+    // Approve reuses cached CIMD client without re-fetching.
+    const approveRes = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        body: {
+          response_type: "code",
+          client_id: cimdUrl,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scopes: ["mcp:read"],
+        },
+      }),
+      env,
+    );
+    expect(approveRes.status).toBe(200);
+    expect(fetchCount).toBe(1);
+    const approved = (await approveRes.json()) as { code: string };
+
+    // Token exchange succeeds and shows up in /api/auth/ai-apps/grants.
+    const tokenRes = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "authorization_code",
+          code: approved.code,
+          client_id: cimdUrl,
+          redirect_uri: redirectUri,
+          code_verifier: pkce.verifier,
+        },
+      }),
+      env,
+    );
+    expect(tokenRes.status).toBe(200);
+
+    const grantsRes = await handleListGrants(
+      makeReq("/api/auth/ai-apps/grants", "GET", { cookie: member.cookie }),
+      env,
+    );
+    const grants = (await grantsRes.json()) as { grants: Array<{ client_id: string }> };
+    expect(grants.grants).toHaveLength(1);
+    expect(grants.grants[0]?.client_id).toBe(cimdUrl);
+
+    // Redirect and client_id mismatch rejected.
+    const redirQs = new URLSearchParams({
+      response_type: "code",
+      client_id: "https://redir-mcp.example/meta.json",
+      redirect_uri: "https://redir-mcp.example/cb",
+      code_challenge: pkce.challenge,
+      code_challenge_method: "S256",
+    }).toString();
+    expect(
+      (await handleAuthorize(makeReq(`/api/ai-oauth/authorize?${redirQs}`, "GET", { cookie: member.cookie }), env))
+        .status,
+    ).toBe(502);
+
+    const mismatchQs = new URLSearchParams({
+      response_type: "code",
+      client_id: "https://mismatch-mcp.example/meta.json",
+      redirect_uri: "https://mismatch-mcp.example/cb",
+      code_challenge: pkce.challenge,
+      code_challenge_method: "S256",
+    }).toString();
+    expect(
+      (await handleAuthorize(makeReq(`/api/ai-oauth/authorize?${mismatchQs}`, "GET", { cookie: member.cookie }), env))
+        .status,
+    ).toBe(400);
+  });
+});

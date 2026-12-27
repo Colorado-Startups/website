@@ -57,6 +57,8 @@ export interface AiConnectorHandlerOptions {
   resourceName?: string | undefined;
   /** Optional docs URL in RFC 9728 metadata. */
   resourceDocumentation?: string | undefined;
+  /** Optional custom authorization endpoint URL (defaults to `${issuer}${prefix}/authorize`). */
+  authorizationEndpoint?: string | undefined;
   /** Route prefix for OAuth 2.1 endpoints. Defaults to `/api/ai-oauth`. */
   routePrefix?: string | undefined;
   /** Well-known path for RFC 9728 PRM. Defaults to `/.well-known/oauth-protected-resource`. */
@@ -184,7 +186,7 @@ export function createAiConnectorHandlers(options: AiConnectorHandlerOptions) {
   function handleAuthorizationServerMetadata(): Response {
     const doc = buildAuthorizationServerMetadata({
       issuer,
-      authorizationEndpoint: `${issuer}${prefix}/authorize`,
+      authorizationEndpoint: options.authorizationEndpoint ?? `${issuer}${prefix}/authorize`,
       tokenEndpoint: `${issuer}${prefix}/token`,
       registrationEndpoint: `${issuer}${prefix}/register`,
       revocationEndpoint: `${issuer}${prefix}/revoke`,
