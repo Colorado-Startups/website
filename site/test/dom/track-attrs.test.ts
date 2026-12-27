@@ -121,19 +121,24 @@ const NEEDS: Need[] = [
   },
   {
     route: "/connect/",
-    selector: `button[data-copy="cmd-claude"]`,
-    want: { event: "connect_copy", where: "connect", target: "claude" },
+    selector: `button[data-copy="alt-claude-cli"]`,
+    want: { event: "connect_copy", where: "connect", target: "claude-cli" },
+  },
+  {
+    route: "/connect/",
+    selector: `button[data-copy="prompt-claude"]`,
+    want: { event: "connect_copy", where: "connect", target: "claude-desktop" },
   },
   {
     route: "/connect/",
     selector: `button[data-copy="plugin-claude"]`,
     want: { event: "connect_copy", where: "connect", target: "claude-plugin" },
   },
-  { route: "/connect/", selector: `button[data-copy="cmd-opencode"]`, want: { event: "connect_copy", where: "connect", target: "opencode" } },
+  { route: "/connect/", selector: `button[data-copy="cmd-opencode"]`, want: { event: "connect_copy", where: "connect", target: "opencode-cli" } },
   {
     route: "/connect/",
     selector: `button[data-copy="prompt-zed"]`,
-    want: { event: "connect_copy", where: "connect", target: "zed-prompt" },
+    want: { event: "connect_copy", where: "connect", target: "zed-desktop" },
   },
   {
     route: "/connect/",

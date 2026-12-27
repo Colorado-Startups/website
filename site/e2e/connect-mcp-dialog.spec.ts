@@ -34,10 +34,10 @@ test("opens the Connect MCP popup with benefits, 5 desktop AI prompts, Open Stat
   ];
   expect(pillLabels.map((s) => s.trim())).toEqual(expectedClients.map((c) => c.name));
   for (const client of expectedClients) {
-    const icon = dialog(page).locator(`[data-mcp-client='${client.id}'] .connect-mcp-dialog__pill-icon`);
-    await expect(icon).toHaveAttribute("style", new RegExp(`/art/clients/${client.id}\\.svg`));
+    const img = dialog(page).locator(`[data-mcp-client='${client.id}'] .connect-mcp-dialog__pill-icon img`);
+    await expect(img).toHaveAttribute("src", `/art/clients/${client.id}.svg`);
   }
-  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText("Using another AI desktop app like Devin, Antigravity,");
+  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText("Using Grok Build, Antigravity, Devin, Claude, ChatGPT, or Copilot");
   await expect(dialog(page)).not.toContainText("Copy command");
   await expect(dialog(page)).not.toContainText("Copy config");
 

@@ -20,42 +20,48 @@ recommend:
   - name: Crusoe Managed Inference
     covers: [Crusoe, Crusoe Managed Inference]
   - name: Hermes
-    covers: [Hermes, Hermes Agent]
-  - name: Zed
-    covers: [Zed Desktop, Zed]
-  - name: OpenCode
-    covers: [OpenCode Desktop, OpenCode]
-  - name: OpenClaw
-    covers: [OpenClaw, OpenClaw Desktop]
-  - name: OpenHands
-    covers: [OpenHands, OpenHands CLI]
+    covers: [Hermes, Hermes Agent, Hermes Desktop, Hermes CLI]
   - name: Goose
-    covers: [Goose Desktop, Goose]
+    covers: [Goose, Goose Desktop, Goose CLI]
+  - name: OpenClaw
+    covers: [OpenClaw, OpenClaw Desktop, OpenClaw CLI]
+  - name: OpenHands
+    covers: [OpenHands, Agent Canvas, OpenHands CLI]
+  - name: OpenCode
+    covers: [OpenCode, OpenCode Desktop, OpenCode CLI]
+  - name: Mistral Vibe
+    covers: [Mistral Vibe, Vibe Desktop, vibe CLI, vibe-acp]
+  - name: Kilo Code
+    covers: [Kilo Code, Kilo Desktop, Kilo CLI]
+  - name: Cline
+    covers: [Cline, Cline Desktop, Cline CLI]
   - name: Jan
-    covers: [Jan, Jan Desktop]
-  - name: Ollama
-    covers: [Ollama, ollmcp]
-  - name: Devin
-    covers: [Devin Desktop, Devin CLI]
-  - name: BoodleBox
-    covers: [BoodleBox, BoodleBox Connectors]
-  - name: Antigravity
-    covers: [Antigravity]
-  - name: Claude
-    covers: [claude.ai, Claude Desktop, Claude Code]
-  - name: ChatGPT
-    covers: [ChatGPT Desktop, Codex]
-  - name: Gemini
-    covers: [Gemini Desktop, Gemini CLI, Gemini App]
-  - name: Copilot
-    covers: [Copilot Desktop, VS Code Copilot, Microsoft 365 Copilot, GitHub Copilot]
-  - name: Grok Build
-    covers: [Grok Build, Grok]
-  - name: LM Studio
-    covers: [LM Studio]
+    covers: [Jan, Jan Desktop, Jan CLI]
+  - name: Zed
+    covers: [Zed, Zed IDE]
   - name: AnythingLLM
     covers: [AnythingLLM]
-  - name: Cursor
-    covers: [Cursor]
-  - name: Windsurf
-    covers: [Windsurf]
+  - name: Ollama
+    covers: [Ollama, ollmcp, mcphost]
+  - name: LM Studio
+    covers: [LM Studio]
+  - name: BoodleBox
+    covers: [BoodleBox, BoodleBox Connectors]
+  - name: Claude
+    covers: [claude.ai, Claude Desktop, Cowork, Claude Code]
+  - name: Gemini
+    covers: [Gemini, Gemini Desktop, Gemini CLI]
+  - name: Antigravity
+    covers: [Antigravity, agy, Windsurf]
+  - name: ChatGPT & Codex
+    covers: [ChatGPT, Codex Desktop, Codex CLI]
+  - name: Grok Build
+    covers: [Grok Build, Grok, Cursor]
+  - name: Devin
+    covers: [Devin, Devin Desktop, Devin CLI, Windsurf]
+  - name: GitHub Copilot
+    covers: [GitHub Copilot, GitHub Copilot Desktop, VS Code, Copilot CLI]
+  - name: Microsoft Copilot
+    covers: [Microsoft Copilot, Microsoft 365 Copilot, Teams, wiqd]
+  - name: Kiro
+    covers: [Kiro, Kiro IDE, kiro-cli]

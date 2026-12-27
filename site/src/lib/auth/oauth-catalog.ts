@@ -78,7 +78,7 @@ export const OAUTH_PROVIDERS: Readonly<Record<OAuthProviderId, OAuthProviderMeta
     id: "google",
     label: "Google",
     tier: "ai-app",
-    shortNote: "Antigravity & Gemini",
+    shortNote: "Gemini, Antigravity & Google",
     iconId: "google",
   },
   microsoft: {
@@ -158,27 +158,31 @@ export const AI_COMMUNITY_PROVIDER_IDS = [
   "orcid",
 ] as const satisfies readonly OAuthProviderId[];
 
+// 23 canonical AI app families (13 open-source & open-weight first, 10 commercial & cloud).
 export const AI_DESKTOP_CLIENT_IDS = [
   "hermes",
   "goose",
   "openclaw",
   "openhands",
   "opencode",
+  "mistral-vibe",
+  "kilo",
+  "cline",
   "jan",
+  "zed",
   "anythingllm",
   "ollama",
-  "zed",
   "lmstudio",
   "boodlebox",
   "claude",
+  "gemini",
   "antigravity",
   "openai",
-  "m365-copilot",
   "grok",
   "devin",
   "github-copilot",
-  "cursor",
-  "windsurf",
+  "m365-copilot",
+  "kiro",
 ] as const;
 
 export type AiDesktopClientId = (typeof AI_DESKTOP_CLIENT_IDS)[number];
@@ -188,23 +192,60 @@ const AI_DESKTOP_CLIENT_SET: ReadonlySet<string> = new Set(AI_DESKTOP_CLIENT_IDS
 export const AI_DESKTOP_CLIENT_ALIASES: Readonly<Record<string, AiDesktopClientId>> = {
   "hermes-agent": "hermes",
   "hermes-desktop": "hermes",
+  "hermes-cli": "hermes",
+  "goose-desktop": "goose",
+  "goose-cli": "goose",
   "openclaw-desktop": "openclaw",
+  "openclaw-cli": "openclaw",
   "agent-canvas": "openhands",
+  "openhands-desktop": "openhands",
+  "openhands-cli": "openhands",
+  "opencode-desktop": "opencode",
+  "opencode-cli": "opencode",
+  vibe: "mistral-vibe",
+  mistral: "mistral-vibe",
+  "vibe-desktop": "mistral-vibe",
+  "vibe-cli": "mistral-vibe",
+  "vibe-acp": "mistral-vibe",
+  "kilo-code": "kilo",
+  kilocode: "kilo",
+  "kilo-desktop": "kilo",
+  "kilo-cli": "kilo",
+  "cline-desktop": "cline",
+  "cline-cli": "cline",
   "jan-desktop": "jan",
+  "jan-cli": "jan",
   "anythingllm-desktop": "anythingllm",
   ollmcp: "ollama",
+  mcphost: "ollama",
   "claude-desktop": "claude",
   "claude-code": "claude",
   cowork: "claude",
-  gemini: "antigravity",
-  "gemini-cli": "antigravity",
+  "gemini-desktop": "gemini",
+  "gemini-cli": "gemini",
+  windsurf: "antigravity",
   agy: "antigravity",
+  "antigravity-cli": "antigravity",
   chatgpt: "openai",
   codex: "openai",
-  copilot: "m365-copilot",
+  "codex-desktop": "openai",
+  "codex-cli": "openai",
+  cursor: "grok",
+  "cursor-ide": "grok",
   "grok-build": "grok",
+  "grok-desktop": "grok",
+  "grok-cli": "grok",
+  "devin-desktop": "devin",
+  "devin-cli": "devin",
+  copilot: "m365-copilot",
+  "microsoft-copilot": "m365-copilot",
+  wiqd: "m365-copilot",
   vscode: "github-copilot",
   "copilot-vscode": "github-copilot",
+  "copilot-cli": "github-copilot",
+  "github-copilot-desktop": "github-copilot",
+  "kiro-ide": "kiro",
+  "kiro-cli": "kiro",
 };
 
 export function isValidAiClientId(value: string): value is AiDesktopClientId {
@@ -212,7 +253,7 @@ export function isValidAiClientId(value: string): value is AiDesktopClientId {
 }
 
 /**
- * Resolves a canonical 20-client ID or known legacy alias (case-insensitive,
+ * Resolves a canonical 23-client ID or known legacy alias (case-insensitive,
  * trimmed) to its canonical `AiDesktopClientId`, or returns `null`.
  */
 export function resolveAiClientId(value: string | null | undefined): AiDesktopClientId | null {
@@ -239,7 +280,7 @@ export interface AiDesktopMcpGuidedMapping {
 
 export type AiDesktopAuthMapping = AiDesktopOAuthMapping | AiDesktopMcpGuidedMapping;
 
-// Exact 1:1 mapping for all 20 clients in data/ai-clients.yaml (open-source first).
+// Exact 1:1 mapping for all 23 canonical apps in data/ai-clients.yaml (open-source first).
 export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDesktopAuthMapping>> = {
   hermes: {
     mode: "mcp-guided",
@@ -256,7 +297,7 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
   openclaw: {
     mode: "mcp-guided",
     guidance:
-      "OpenClaw Desktop runs open-weight models without a public third-party OAuth identity server. Sign in below and we will save OpenClaw as your preferred MCP app.",
+      "OpenClaw runs open-weight models without a public third-party OAuth identity server. Sign in below and we will save OpenClaw as your preferred MCP app.",
     fallbackProviders: ["github", "huggingface", "google"],
   },
   openhands: {
@@ -271,11 +312,34 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
       "OpenCode runs locally with open-weight or BYOK models and does not offer a public third-party OAuth login. Sign in below and we will save OpenCode as your preferred MCP app.",
     fallbackProviders: ["github", "huggingface", "google"],
   },
+  "mistral-vibe": {
+    mode: "mcp-guided",
+    guidance:
+      "Mistral Vibe runs across Desktop, CLI, and vibe-acp with open-source Apache-2.0 tooling. Sign in below and we will save Mistral Vibe as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  kilo: {
+    mode: "mcp-guided",
+    guidance:
+      "Kilo Code runs open-source coding agents across Desktop, IDE extensions, and CLI. Sign in below and we will save Kilo Code as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
+  cline: {
+    mode: "mcp-guided",
+    guidance:
+      "Cline runs open-source coding agents across Desktop, IDE extensions, and CLI. Sign in below and we will save Cline as your preferred MCP app.",
+    fallbackProviders: ["github", "huggingface", "google"],
+  },
   jan: {
     mode: "mcp-guided",
     guidance:
-      "Jan Desktop runs offline-first local models and connects via a 1-time pairing code inside your account. Sign in below and we will save Jan as your preferred MCP app.",
+      "Jan runs offline-first local models across Desktop and CLI and connects via a 1-time pairing code inside your account. Sign in below and we will save Jan as your preferred MCP app.",
     fallbackProviders: ["github", "huggingface", "google"],
+  },
+  zed: {
+    mode: "oauth",
+    provider: "github",
+    viaLabel: "via GitHub",
   },
   anythingllm: {
     mode: "mcp-guided",
@@ -286,13 +350,8 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
   ollama: {
     mode: "mcp-guided",
     guidance:
-      "Ollama runs local open-weight models on localhost:11434 and pairs through any MCP host using a 1-time pairing code. Sign in below and we will save Ollama as your preferred MCP app.",
+      "Ollama runs local open-weight models on localhost:11434 and pairs through an MCP bridge (ollmcp, mcphost, Goose, or OpenCode). Sign in below and we will save Ollama as your preferred MCP app.",
     fallbackProviders: ["github", "huggingface", "google"],
-  },
-  zed: {
-    mode: "oauth",
-    provider: "github",
-    viaLabel: "via GitHub",
   },
   lmstudio: {
     mode: "mcp-guided",
@@ -310,6 +369,11 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
     mode: "oauth",
     provider: "claude",
   },
+  gemini: {
+    mode: "oauth",
+    provider: "google",
+    viaLabel: "via Google",
+  },
   antigravity: {
     mode: "oauth",
     provider: "google",
@@ -318,11 +382,6 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
   openai: {
     mode: "oauth",
     provider: "chatgpt",
-  },
-  "m365-copilot": {
-    mode: "oauth",
-    provider: "microsoft",
-    viaLabel: "via Microsoft",
   },
   grok: {
     mode: "oauth",
@@ -340,17 +399,16 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
     provider: "github",
     viaLabel: "via GitHub",
   },
-  cursor: {
-    mode: "mcp-guided",
-    guidance:
-      "Cursor does not publish a public third-party OAuth login for community portals. Sign in below and we will save Cursor as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+  "m365-copilot": {
+    mode: "oauth",
+    provider: "microsoft",
+    viaLabel: "via Microsoft",
   },
-  windsurf: {
+  kiro: {
     mode: "mcp-guided",
     guidance:
-      "Windsurf does not publish a public third-party OAuth login for community portals. Sign in below and we will save Windsurf as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+      "Kiro uses AWS Builder ID / IAM Identity Center rather than a public third-party OAuth login. Sign in below and we will save Kiro as your preferred MCP app.",
+    fallbackProviders: ["github", "google", "microsoft"],
   },
 };
 

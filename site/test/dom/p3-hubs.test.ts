@@ -162,35 +162,47 @@ describe("P3 hubs", () => {
     expect(page.body.textContent).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups");
   });
 
-  it("/connect/ exposes the selector anchors while keeping all twenty app cards as commands or AI prompts", () => {
+  it("/connect/ exposes the selector anchors while keeping all twenty-three app cards as commands, prompts, or URLs", () => {
     const page = doc("connect/index.html");
     for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus", "calendriel", "leaderbeard"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
     expect(page.body.textContent).toContain("Single-board compatibility aliases (covered by Leaderbeard)");
-    expect(page.querySelectorAll("[data-client]")).toHaveLength(20);
+    expect(page.querySelectorAll("[data-client]")).toHaveLength(23);
     expect(page.querySelectorAll('[id^="cfg-"]')).toHaveLength(0);
     for (const id of [
       "cmd-hermes",
       "cmd-openclaw",
       "cmd-openhands",
       "cmd-opencode",
+      "cmd-mistral-vibe",
+      "cmd-kilo",
       "cmd-ollama",
-      "cmd-claude",
-      "cmd-antigravity",
+      "cmd-gemini",
       "cmd-openai",
       "cmd-grok",
       "cmd-devin",
-      "cmd-github-copilot",
+      "prompt-cline",
+      "prompt-github-copilot",
+      "prompt-kiro",
       "prompt-goose",
       "prompt-jan",
-      "prompt-anythingllm",
       "prompt-zed",
+      "prompt-anythingllm",
       "prompt-lmstudio",
       "prompt-boodlebox",
+      "prompt-claude",
+      "prompt-antigravity",
       "prompt-m365-copilot",
-      "prompt-cursor",
-      "prompt-windsurf",
+      "alt-claude-cli",
+      "alt-antigravity-cli",
+      "alt-jan-cli",
+      "alt-gemini-desktop",
+      "alt-mistral-vibe-desktop",
+      "alt-kilo-desktop",
+      "alt-cline-cli",
+      "alt-kiro-cli",
+      "alt-github-copilot-cli",
       "prompt-any",
     ]) {
       expect(page.getElementById(id), id).not.toBeNull();
