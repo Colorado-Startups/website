@@ -11,6 +11,7 @@
 //      (Guildalf, Resourcus, Publicus), word-for-word from dwarves.yaml.
 import AgentCard from "../components/agents/AgentCard.astro";
 import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
+import { TOTAL_APP_COUNT } from "../components/connect/client-variants";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -330,28 +331,35 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
                     <div
                       class="agent-setup__panel"
                       data-agent-tab-panel={cliTab.id}
-                      data-install={cliTab.app}
                       hidden
                     >
-                      <p class="meta agent-setup__hint">{cliTab.hint}</p>
-                      <pre class="agent-setup__code"><code id={`agent-cmd-${agent.id}`}>{cliTab.code}</code></pre>
-                      <div class="agent-setup__actions">
-                        <button
-                          type="button"
-                          class="btn btn--stone agent-copy-btn"
-                          data-copy={`agent-cmd-${agent.id}`}
-                        >
-                          {cliTab.copyLabel ?? "Copy command"}
-                        </button>
-                        {cliTab.connectHref && (
-                          <a class="agent-setup__link" href={cliTab.connectHref}>Open in /connect/</a>
-                        )}
-                        {cliTab.stepsUrl && (
-                          <a class="agent-setup__link" href={cliTab.stepsUrl}>
-                            Install steps<span class="visually-hidden"> for {agent.name}</span>
-                          </a>
-                        )}
-                      </div>
+                      {(cliTab.installPaths ?? []).map((path, pathIndex) => (
+                        <div class="agent-setup__entry" data-install={path.app}>
+                          <p class="meta agent-setup__hint">
+                            {pathIndex === 0 && cliTab.connectHref
+                              ? `Connect live Colorado Startups data (${path.app}):`
+                              : `${path.app}:`}
+                          </p>
+                          <pre class="agent-setup__code"><code id={pathIndex === 0 ? `agent-cmd-${agent.id}` : `agent-cmd-${agent.id}-${pathIndex}`}>{path.commands.join("\n")}</code></pre>
+                          <div class="agent-setup__actions">
+                            <button
+                              type="button"
+                              class="btn btn--stone agent-copy-btn"
+                              data-copy={pathIndex === 0 ? `agent-cmd-${agent.id}` : `agent-cmd-${agent.id}-${pathIndex}`}
+                            >
+                              Copy command
+                            </button>
+                            {pathIndex === 0 && cliTab.connectHref && (
+                              <a class="agent-setup__link" href={cliTab.connectHref}>
+                                Setup in /connect/
+                              </a>
+                            )}
+                            <a class="agent-setup__link" href={path.steps}>
+                              Repo docs<span class="visually-hidden"> for {agent.name}</span>
+                            </a>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
@@ -415,6 +423,16 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
           }
         </div>
       </div>
+      <noscript>
+        <style>
+          .agent-setup__panel[hidden] {
+            display: grid !important;
+          }
+          .agent-setup__tabs {
+            display: none !important;
+          }
+        </style>
+      </noscript>
     </div>
   </section>
 
@@ -452,7 +470,7 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
           <button type="button" class="btn btn--stone agent-copy-btn" data-copy="agents-mcp-prompt">
             Copy AI prompt
           </button>
-          <Button variant="primary" href="/connect/">Connect your AI (23 apps)</Button>
+          <Button variant="primary" href="/connect/">Connect your AI ({TOTAL_APP_COUNT} apps)</Button>
         </div>
         <pre class="visually-hidden" aria-hidden="true"><code id="agents-mcp-prompt">{ALL_IN_ONE_MCP_PROMPT}</code></pre>
         <p class="ai-note mcp-featured__disclosure">{ROOT_MCP_KEEPER.disclosure}</p>
@@ -603,7 +621,8 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
 </script>
 
 <style>
-  :global(button[data-copy]:not([data-ready])) {
+  #in-your-ai-tool :global(button[data-copy]:not([data-ready])),
+  #mcp-servers :global(button[data-copy]:not([data-ready])) {
     display: none;
   }
 
@@ -999,6 +1018,10 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
     outline-offset: var(--size-ring-offset);
   }
   .agent-setup__panel {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .agent-setup__entry {
     display: grid;
     gap: var(--s-2);
   }

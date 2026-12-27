@@ -9,7 +9,7 @@ import { KEEPERS as MCP_KEEPERS, type ConnectKeeper, type ConnectKeeperId } from
 import type { NpcPropId } from "../../components/colympus/npc-props";
 import type { TeammateTrack } from "../colympus/colympus";
 import { COLYMPUS_TEAM_ROSTER, TEAMMATE_TRACKS } from "../colympus/team-bios";
-import { type InstallApp, PROJECT_AGENTS, type ProjectAgent } from "./agents";
+import { type InstallApp, type InstallPath, PROJECT_AGENTS, type ProjectAgent } from "./agents";
 
 export { TEAMMATE_TRACKS };
 
@@ -64,6 +64,7 @@ export interface AgentSetupTab {
   copyLabel?: "Copy command" | "Copy prompt";
   stepsUrl?: string;
   connectHref?: string;
+  installPaths?: readonly InstallPath[];
 }
 
 export interface HeroAgentCard {
@@ -200,6 +201,7 @@ function buildCliTab(agent: ProjectAgent, mcpServerId?: ConnectKeeperId): AgentS
     copyLabel: "Copy command",
     stepsUrl: primary.steps,
     ...(mcpServerId ? { connectHref: `/connect/#${mcpServerId}` } : {}),
+    installPaths: agent.install,
   };
 }
 

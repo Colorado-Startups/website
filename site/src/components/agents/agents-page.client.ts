@@ -105,6 +105,8 @@ export function initAgentsPage(
 
   const cleanups: Array<() => void> = [];
   const timers: number[] = [];
+  const copyTimers = new Map<HTMLButtonElement, number>();
+  let disposed = false;
 
   const schedule = (fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -275,20 +277,31 @@ export function initAgentsPage(
     if (!targetEl) continue;
     btn.dataset.ready = "true";
     const originalLabel = btn.textContent?.trim() ?? "Copy";
+    const nounLabel = originalLabel.replace(/^copy\s+/i, "").trim().toLowerCase() || "snippet";
+    const isHiddenSource = Boolean(targetEl.closest(".visually-hidden"));
     const handler = async () => {
       const text = targetEl.textContent ?? "";
       let ok = await copyText(text, resolvedClipboard);
-      if (!ok && targetEl.ownerDocument) {
+      if (disposed) return;
+      if (!ok && !isHiddenSource && targetEl.ownerDocument) {
         ok = selectAndCopy(targetEl.ownerDocument, targetEl);
       }
+      const prevTimer = copyTimers.get(btn);
+      if (prevTimer !== undefined) window.clearTimeout(prevTimer);
       if (ok) {
         btn.textContent = "Copied!";
-        if (copyStatus) copyStatus.textContent = `Copied ${originalLabel.toLowerCase()} to clipboard.`;
-        schedule(() => {
-          btn.textContent = originalLabel;
-        }, 1800);
+        if (copyStatus) copyStatus.textContent = `Copied ${nounLabel} to clipboard.`;
+        copyTimers.set(
+          btn,
+          schedule(() => {
+            copyTimers.delete(btn);
+            if (!disposed) btn.textContent = originalLabel;
+          }, 1800),
+        );
       } else if (copyStatus) {
-        copyStatus.textContent = "Copy was blocked. The snippet is selected; press Ctrl+C or Cmd+C.";
+        copyStatus.textContent = isHiddenSource
+          ? "Copy was blocked. Copy the visible endpoint URL or open /connect/ for setup steps."
+          : "Copy was blocked. The snippet is selected; press Ctrl+C or Cmd+C.";
       }
     };
     btn.addEventListener("click", handler);
@@ -334,6 +347,7 @@ export function initAgentsPage(
   }
 
   // Hydrate initial filter state from URL query params (without touching #hash).
+  let hasUrlFilter = false;
   const search = deps.search ?? (typeof window !== "undefined" ? window.location.search : "");
   if (search) {
     const params = new URLSearchParams(search);
@@ -343,20 +357,25 @@ export function initAgentsPage(
     if (paramGoal) {
       activeGoal = paramGoal;
       activeTrack = "all";
-    } else {
+      hasUrlFilter = true;
+    } else if (paramTrack !== "all") {
       activeTrack = paramTrack;
+      hasUrlFilter = true;
     }
     if (paramQuery) {
       activeQuery = paramQuery;
       if (searchInput) searchInput.value = paramQuery;
+      hasUrlFilter = true;
     }
   }
 
   syncMotionToggleUi();
-  applyFilters(false);
+  applyFilters(hasUrlFilter);
 
   return () => {
+    disposed = true;
     for (const id of timers) window.clearTimeout(id);
+    copyTimers.clear();
     for (const fn of cleanups) fn();
     delete marker.dataset.agentsPageReady;
   };

@@ -181,18 +181,19 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     ],
   },
   "Colorado-Startups/assistwen": {
-    // README & AI-Desktop-Setup: Worker deploy ($0 Free Edge + SQLite DO) + connect-ai CLI.
+    // README & AI-Desktop-Setup: separate self-host Worker deploy from Claude pairing CLI.
     what: "Runs Mirror Spire Inbox Zero, Chrono Calendar scheduling, and Scroll Vault Drive triage on $0 Cloudflare Workers with Remote /mcp.",
     note: "Apache-2.0 source on GitHub; Mac and Windows inside Colympus. Not affiliated with Google, Microsoft, or Apple.",
     appPage: { href: "/assistwen-app/", label: "Assistwen App" },
     install: [
       {
         app: "Open-weight models on Cloudflare",
-        // Worker deploy + docs/wiki/AI-Desktop-Setup.md connect-ai CLI.
-        commands: [
-          "cp worker/wrangler.example.jsonc worker/wrangler.jsonc && npx wrangler deploy --cwd worker",
-          "node tools/connect-ai.mjs --client claude --url https://your-worker.workers.dev/mcp",
-        ],
+        commands: ["cp worker/wrangler.example.jsonc worker/wrangler.jsonc && npx wrangler deploy --cwd worker"],
+        steps: "https://github.com/Colorado-Startups/assistwen#governance--links",
+      },
+      {
+        app: "Claude Code",
+        commands: ["node tools/connect-ai.mjs --client claude --url https://your-worker.workers.dev/mcp"],
         steps: "https://github.com/Colorado-Startups/assistwen#governance--links",
       },
     ],

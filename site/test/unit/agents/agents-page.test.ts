@@ -204,7 +204,7 @@ describe("initAgentsPage", () => {
       expect(copyBtn.textContent).toBe("Copied!");
     });
     expect(writeText).toHaveBeenCalledWith("plugin install webseidon");
-    expect(document.querySelector("[data-agents-copy-status]")?.textContent).toContain("Copied");
+    expect(document.querySelector("[data-agents-copy-status]")?.textContent).toBe("Copied command to clipboard.");
 
     dispose();
     expect(document.documentElement.dataset.agentsPageReady).toBeUndefined();
