@@ -40,6 +40,16 @@ test("/account/ shows guest prompt without private UI for unauthenticated visito
   await expect(page.locator("[data-account-shell]")).toBeHidden();
 });
 
+test("/login/ renders Open Core 7 primary providers without the AI desktop grid", async ({ page }) => {
+  await page.goto("/login/");
+  const primary = await page.locator('[data-oauth-group="primary"] [data-provider]').evaluateAll((els) =>
+    els.map((el) => el.getAttribute("data-provider")),
+  );
+  expect(primary).toEqual(["huggingface", "github", "civitai", "gitlab", "orcid", "bluesky", "discord"]);
+  await expect(page.locator('[data-oauth-group="ai-apps"]')).toHaveCount(0);
+  await expect(page.locator("#mcp-app-panel")).toHaveCount(0);
+});
+
 test("/login/ switches between password, magic-link, and signup modes cleanly", async ({ page }) => {
   await page.goto("/login/");
   await expect(page.locator('[data-mode-panel="password"]')).toBeVisible();

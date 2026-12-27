@@ -156,6 +156,12 @@ const jsonLd = {
           }
         </dl>
       </div>
+
+      <p class="mcp-modes-callout meta" data-mcp-modes-callout>
+        <strong>Keyless public MCP (default):</strong> All 5 served <code>/mcp*</code> endpoints work right away with
+        zero sign-in, zero API key, and zero pairing code. <strong>Optional paired member connection:</strong> Link or
+        revoke AI apps for your community account in <a href="/account/#ai-apps">/account/#ai-apps</a>.
+      </p>
     </div>
   </section>
 
@@ -758,6 +764,15 @@ const jsonLd = {
     font-size: var(--t-step--1);
     font-weight: 800;
     color: var(--c-text);
+  }
+  .mcp-modes-callout {
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
   }
   .connect-step-head {
     display: grid;

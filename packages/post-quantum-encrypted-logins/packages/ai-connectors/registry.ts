@@ -319,7 +319,7 @@ export const AI_CLIENTS: Readonly<Record<AiClientId, AiClientMeta>> = {
     oss: false,
     localOpenWeight: false,
     authModes: ["oauth21_dcr", "pairing_code"],
-    recommendedOAuthProvider: "x",
+    recommendedOAuthProvider: null,
     fallbackOAuthProviders: DEFAULT_FALLBACK_PROVIDERS,
     defaultScopes: DEFAULT_CLIENT_SCOPES,
     docUrl: "https://docs.x.ai",
