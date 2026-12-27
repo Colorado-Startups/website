@@ -223,4 +223,19 @@ test("observeSite with includeFeeds records counts, idsHash, 404s, and checks ma
     observeSite(feedContract, mainSite, { fetchImpl: brokenFeedFetch, retries: 0, includeFeeds: true }),
     CouldNotCheck,
   );
+
+  const stalledFeedFetch = async (url) => {
+    if (url !== "https://x.example/data/companies.json") return new Response(HOME, { status: 200 });
+    return {
+      status: 200,
+      headers: new Headers(),
+      text: async () => {
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      },
+    };
+  };
+  await assert.rejects(
+    observeSite(feedContract, mainSite, { fetchImpl: stalledFeedFetch, retries: 0, includeFeeds: true }),
+    CouldNotCheck,
+  );
 });

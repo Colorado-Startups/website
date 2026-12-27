@@ -125,9 +125,15 @@ export async function observeSite(contract, site, options = {}) {
       const url = `${origin}/data/${feed}.json`;
       const res = await get(url, "application/json", opts);
       if (res.status >= 200 && res.status < 300) {
+        let raw;
+        try {
+          raw = await res.text();
+        } catch (err) {
+          throw new CouldNotCheck(`${url}: the body could not be read. ${err?.message ?? err}`);
+        }
         let rows;
         try {
-          rows = JSON.parse(await res.text());
+          rows = JSON.parse(raw);
         } catch {
           feeds[feed] = { status: res.status, invalid: true };
           continue;

@@ -238,7 +238,7 @@ export function checkLiveDrift(contract, sites, observed) {
         });
       }
       if (site.region === null) {
-        if (!obs.paths || !(link.mainHref in obs.paths)) {
+        if (!obs.paths || !Object.hasOwn(obs.paths, link.mainHref)) {
           issues.push({
             site: site.id,
             kind: "nav",
@@ -297,7 +297,7 @@ export function checkLiveDrift(contract, sites, observed) {
               site: site.id,
               kind: "feed",
               id: feed,
-              detail: `/data/${feed}.json status ${regFeed?.status ?? "missing"} (main has ${mainFeed.count} records)`,
+              detail: `/data/${feed}.json status ${regFeed?.status ?? "missing"}${regFeed?.invalid ? " (invalid JSON array)" : ""} (main has ${mainFeed.count} records)`,
             });
           } else if (regFeed.count !== mainFeed.count) {
             issues.push({
