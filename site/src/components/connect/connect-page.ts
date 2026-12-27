@@ -24,7 +24,7 @@ const ENDPOINT_RE = new RegExp(
   "g",
 );
 const CMD_KEY_RE = new RegExp(
-  `\\b(?:${KEEPER_ID_ALTERNATION})\\b(?=\\s+(?:(?:--url|--type\\s+http|--transport\\s+(?:http|streamable-http)(?:\\s+--url)?)\\s+)?https://coloradostartups\\.org/mcp)`,
+  `\\b(?:${KEEPER_ID_ALTERNATION})\\b(?=\\s+(?:(?:--url|--type\\s+(?:http|remote)(?:\\s+--url)?|--transport\\s+(?:http|streamable-http)(?:\\s+--url)?)\\s+)?https://coloradostartups\\.org/mcp)`,
   "g",
 );
 const PLUGIN_RE = new RegExp(

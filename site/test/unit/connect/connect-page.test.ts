@@ -31,7 +31,7 @@ describe("connect-page command and template rewriting", () => {
   const perkus = KEEPER_BY_ID.perkus!;
   const root = KEEPER_BY_ID.coloradostartups!;
 
-  it("rewrites CLI commands across all one-command clients including agy and jan", () => {
+  it("rewrites CLI commands across all one-command clients including kilo, jan, and agy", () => {
     expect(replaceKeeperInCommand("hermes mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
       "hermes mcp add perkus --url https://coloradostartups.org/mcp/perkus",
     );
@@ -47,6 +47,18 @@ describe("connect-page command and template rewriting", () => {
     expect(replaceKeeperInCommand("opencode mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
       "opencode mcp add perkus --url https://coloradostartups.org/mcp/perkus",
     );
+    expect(
+      replaceKeeperInCommand(
+        "kilo mcp add --name coloradostartups --type remote --url https://coloradostartups.org/mcp",
+        perkus,
+      ),
+    ).toBe("kilo mcp add --name perkus --type remote --url https://coloradostartups.org/mcp/perkus");
+    expect(
+      replaceKeeperInCommand(
+        "jan cli mcp add coloradostartups --type http --url https://coloradostartups.org/mcp --active",
+        perkus,
+      ),
+    ).toBe("jan cli mcp add perkus --type http --url https://coloradostartups.org/mcp/perkus --active");
     expect(
       replaceKeeperInCommand("ollmcp mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
     ).toBe("ollmcp mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
@@ -133,6 +145,7 @@ describe("applyKeeperSelection", () => {
 
     applyKeeperSelection(document, "eventus");
     expect(document.querySelector('[data-keeper="eventus"]')?.getAttribute("aria-current")).toBe("true");
+    expect(document.querySelector('[data-keeper="coloradostartups"]')?.hasAttribute("aria-current")).toBe(false);
     expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/eventus");
     expect(document.getElementById("cmd-openhands")?.textContent).toBe(
       "openhands mcp add eventus --transport http https://coloradostartups.org/mcp/eventus",
@@ -143,9 +156,70 @@ describe("applyKeeperSelection", () => {
     expect(document.getElementById("prompt-zed")?.textContent).toBe(
       "Add Eventus (eventus) at https://coloradostartups.org/mcp/eventus",
     );
+    expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Eventus MCP");
+    expect(document.querySelector<HTMLElement>("[data-keeper-role]")?.textContent).toBe("Events Keeper");
+    expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
+      "Eventus is a Hero Agent run by Colorado Startups.",
+    );
+    expect(document.querySelector<HTMLElement>("[data-keeper-avatar]")?.style.getPropertyValue("--keeper-avatar-url")).toBe(
+      'url("/art/avatars/calendriel-256.webp")',
+    );
     expect(document.querySelector<HTMLElement>("[data-skill-row]")?.hidden).toBe(true);
+    expect(document.querySelector("[data-asks] h3")?.textContent).toBe(KEEPER_BY_ID.eventus!.asks[0]);
     expect(document.querySelector<HTMLTextAreaElement>("[data-asks] textarea")?.value).toContain(
       "https://coloradostartups.org/mcp/eventus",
+    );
+  });
+
+  it("switches cleanly to leaderbeard with its endpoint, disclosure, avatar, plugin visibility, and asks", () => {
+    document.body.innerHTML = `
+      <nav>
+        <a data-keeper="coloradostartups" aria-current="true">CS</a>
+        <a data-keeper="leaderbeard">Leaderbeard</a>
+      </nav>
+      <div data-keeper-panel>
+        <span data-keeper-avatar style='--keeper-avatar-url: url("/art/avatars/resourzeus-256.webp")'></span>
+        <p data-keeper-role>All Colorado Startups Tools</p>
+        <h2>Colorado Startups MCP</h2>
+        <p data-keeper-summary></p>
+        <p data-keeper-disclosure></p>
+        <a data-keeper-repo href="#">Repo</a>
+        <a data-keeper-board href="#">Board</a>
+      </div>
+      <code id="mcp-url">https://coloradostartups.org/mcp</code>
+      <code id="cmd-hermes">hermes mcp add coloradostartups --url https://coloradostartups.org/mcp</code>
+      <code id="prompt-zed" data-prompt-template="Add {name} ({id}) at {url}">Add Colorado Startups (coloradostartups) at https://coloradostartups.org/mcp</code>
+      <details data-plugin-row><code id="plugin-claude-code">claude plugin install colorado-startups@colorado-startups</code></details>
+      <ol data-asks>
+        ${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}
+      </ol>
+    `;
+
+    applyKeeperSelection(document, "calendriel");
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(false);
+    expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
+      "claude plugin install calendriel@colorado-startups",
+    );
+
+    applyKeeperSelection(document, "leaderbeard");
+    expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/leaderbeard");
+    expect(document.getElementById("cmd-hermes")?.textContent).toBe(
+      "hermes mcp add leaderbeard --url https://coloradostartups.org/mcp/leaderbeard",
+    );
+    expect(document.getElementById("prompt-zed")?.textContent).toBe(
+      "Add Leaderbeard (leaderbeard) at https://coloradostartups.org/mcp/leaderbeard",
+    );
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Leaderbeard MCP");
+    expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
+      "Leaderbeard is a Hero Agent run by Colorado Startups.",
+    );
+    expect(document.querySelector<HTMLElement>("[data-keeper-avatar]")?.style.getPropertyValue("--keeper-avatar-url")).toBe(
+      'url("/art/avatars/leaderbeard-256.webp")',
+    );
+    expect(document.querySelector("[data-asks] h3")?.textContent).toBe(KEEPER_BY_ID.leaderbeard!.asks[0]);
+    expect(document.querySelector<HTMLTextAreaElement>("[data-asks] textarea")?.value).toContain(
+      "https://coloradostartups.org/mcp/leaderbeard",
     );
   });
 
@@ -156,9 +230,10 @@ describe("applyKeeperSelection", () => {
       <code id="mcp-url">https://coloradostartups.org/mcp/eventus</code>
       <ol data-asks>${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}</ol>
     `;
-    for (const badId of ["toString", "constructor", "nonexistent-keeper"]) {
+    for (const badId of ["toString", "constructor", "valueOf", "nonexistent-keeper"]) {
       expect(applyKeeperSelection(document, badId).id).toBe("coloradostartups");
       expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp");
+      expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Colorado Startups MCP");
     }
   });
 });
@@ -182,7 +257,8 @@ describe("initConnectQuest", () => {
 
   it("detects cs_logged_in=1 accurately", () => {
     expect(hasLoggedInCookie("")).toBe(false);
-    expect(hasLoggedInCookie("foo=bar; cs_logged_in=1")).toBe(true);
+    expect(hasLoggedInCookie("foo=bar; cs_logged_in=0")).toBe(false);
+    expect(hasLoggedInCookie("foo=bar; cs_logged_in=1; baz=qux")).toBe(true);
   });
 
   it("makes zero API calls for guests", async () => {
@@ -191,22 +267,79 @@ describe("initConnectQuest", () => {
     await initConnectQuest(root, { cookie: () => "", fetchImpl: fetchMock as unknown as typeof fetch });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(root.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(true);
   });
 
-  it("lets signed-in members claim connect_mcp and handles errors gracefully", async () => {
+  it("lets signed-in members claim connect_mcp and shows completed state", async () => {
     const root = makeQuestDom();
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: false }] }), { status: 200 }),
       )
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, quest_id: "connect_mcp" }), { status: 200 }));
 
     await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
     root.querySelector<HTMLButtonElement>("[data-quest-claim]")!.click();
     await vi.waitFor(() => {
       expect(root.querySelector<HTMLElement>("[data-quest-complete]")?.hidden).toBe(false);
     });
+  });
+
+  it("handles 429 rate-limit and server errors on claim without losing the button", async () => {
+    const root = makeQuestDom();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: false }] }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "server_error" }), { status: 500 }));
+
+    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
+    const btn = root.querySelector<HTMLButtonElement>("[data-quest-claim]")!;
+    const status = root.querySelector<HTMLElement>("[data-quest-status]")!;
+
+    btn.click();
+    await vi.waitFor(() => {
+      expect(status.textContent).toBe("Too many attempts. Try again in a minute.");
+    });
+    expect(btn.disabled).toBe(false);
+
+    btn.click();
+    await vi.waitFor(() => {
+      expect(status.textContent).toBe("Could not record quest right now. Try again shortly.");
+    });
+    expect(btn.disabled).toBe(false);
+  });
+
+  it("falls back to guest view on 503 and 401, and shows completed when already done", async () => {
+    const root1 = makeQuestDom();
+    await initConnectQuest(root1, {
+      cookie: () => "cs_logged_in=1",
+      fetchImpl: vi.fn().mockResolvedValueOnce(new Response("boom", { status: 503 })) as unknown as typeof fetch,
+    });
+    expect(root1.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(false);
+
+    const root2 = makeQuestDom();
+    await initConnectQuest(root2, {
+      cookie: () => "cs_logged_in=1",
+      fetchImpl: vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 })) as unknown as typeof fetch,
+    });
+    expect(root2.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(false);
+
+    const root3 = makeQuestDom();
+    await initConnectQuest(root3, {
+      cookie: () => "cs_logged_in=1",
+      fetchImpl: vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: true }] }), { status: 200 }),
+        ) as unknown as typeof fetch,
+    });
+    expect(root3.querySelector<HTMLElement>("[data-quest-complete]")?.hidden).toBe(false);
   });
 });
 
@@ -270,10 +403,11 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
           <div data-variant-panel="cli" hidden></div>
         </li>
       </ul>
+      <details id="adv"><a data-keeper="ascendus">Ascendus</a></details>
     `;
   };
 
-  it("finds Grok Build when searching 'cursor' and auto-switches dual-surface apps under CLI filter", () => {
+  it("finds Grok Build when searching 'cursor', auto-switches dual-surface apps under CLI filter, and auto-opens alias <details>", () => {
     makeExplorerDom();
     initConnectorSwitcher(document);
 
@@ -288,6 +422,11 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
 
     applyVariantSelection(document.querySelector<HTMLElement>('[data-client="jan"]')!, "desktop");
     expect(document.querySelector<HTMLElement>('[data-client="jan"] [data-variant-panel="desktop"]')?.hidden).toBe(false);
+
+    const details = document.getElementById("adv") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    applyKeeperSelection(document, "ascendus");
+    expect(details.open).toBe(true);
   });
 
   it("deep-links legacy ?client=windsurf to Antigravity and ?client=gemini-cli to Gemini CLI", () => {

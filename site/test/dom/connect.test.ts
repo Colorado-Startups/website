@@ -1,6 +1,6 @@
 // /connect/ over the built site (run `npm run build` first):
-// calm master-detail AI App Explorer with 18 canonical 2026 app families
-// (10 open-source & open-weight first, 8 commercial & cloud), real official
+// calm master-detail AI App Explorer with 23 canonical 2026 app families
+// (13 open-source & open-weight first, 10 commercial & cloud), real official
 // brand logos via <img>, verified Desktop/CLI tabs, search & filters, dynamic
 // Keeper Armory, 5 Ask-your-AI rows, and the optional connect_mcp quest card.
 import { existsSync, readFileSync } from "node:fs";
@@ -118,6 +118,7 @@ describe("/connect/", () => {
     // Default active card is Hermes; others start hidden until chosen or Show all.
     expect(card("hermes").hasAttribute("hidden")).toBe(false);
     expect(card("claude").hasAttribute("hidden")).toBe(true);
+    expect(page.querySelector("[data-show-all-clients]")?.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("pins its tool and prompt counts to the server", () => {
@@ -126,21 +127,65 @@ describe("/connect/", () => {
     expect(fact("Key or sign in")).toBe("None");
   });
 
-  it("mounts the 3D Resourzeus quest giver and optional quest card", () => {
+  it("mounts the 3D Resourzeus quest giver with AI disclosure and optional quest card", () => {
     const npc = page.querySelector('[data-character-npc="resourzeus"]');
     expect(npc).not.toBeNull();
+    expect(npc?.querySelector('[data-npc-model="/art/quests/resourzeus.glb"]')).not.toBeNull();
+    expect(page.querySelector(".connect-hero__disclosure")).toBeNull();
+    expect(page.querySelector(".connect-hero [data-disclosure]")).toBeNull();
     expect(npc?.querySelector(".npc-parchment__giver")?.textContent?.trim()).toBe("Resourzeus · Hero Agent");
     expect(page.querySelector("[data-connect-quest]")).not.toBeNull();
     expect(page.querySelector("[data-quest-claim]")).not.toBeNull();
+    expect(page.querySelector("[data-keeper-avatar]")).not.toBeNull();
+  });
+
+  it("links guests to /login/?next=%2Fconnect%2F and /account/ without stale coming-soon copy", () => {
+    const quest = page.querySelector<HTMLElement>("[data-connect-quest]")!;
+    expect(quest.textContent).not.toMatch(/coming soon/i);
+    expect(quest.querySelector('[data-quest-guest] a[href="/login/?next=%2Fconnect%2F"]')).not.toBeNull();
+    expect(quest.querySelector('a[href="/account/"]')).not.toBeNull();
+  });
+
+  it("announces a copy in one status line, and its buttons wait for the script", () => {
+    expect(page.querySelectorAll("[data-copy-status][role='status']").length).toBe(1);
+    for (const button of page.querySelectorAll("button[data-copy]")) expect(button.hasAttribute("data-ready")).toBe(false);
+  });
+
+  it("shows the /mcp URL with a copy button", () => {
+    expect(page.querySelector("[data-mcp-url]")?.textContent).toBe(MCP_URL);
+    expect(page.querySelector('button[data-copy="mcp-url"]')).not.toBeNull();
+    expect(page.body.textContent).toContain("io.github.Colorado-Startups/coloradostartups");
+    expect(page.body.textContent).toContain("in apps that support MCP Apps");
   });
 
   it("lists all 10 served MCP targets in the Keeper Armory and direct endpoints", () => {
     const pickerIds = [...page.querySelectorAll<HTMLElement>("[data-keeper]")].map((el) => el.dataset.keeper);
+    expect(pickerIds).toEqual([
+      "coloradostartups",
+      "leaderbeard",
+      "resourcus",
+      "eventus",
+      "perkus",
+      "calendriel",
+      "ascendus",
+      "venturus",
+      "sponsorus",
+      "mentorus",
+    ]);
     expect([...pickerIds].sort()).toEqual([...SERVER_CARD_TARGETS].sort());
     expect(pickerIds).toHaveLength(10);
+
+    const directHrefs = [...page.querySelectorAll<HTMLAnchorElement>(".direct-endpoints a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    const expectedHrefs = SERVER_CARD_TARGETS.map((id) => (id === "coloradostartups" ? "/mcp" : `/mcp/${id}`));
+    expect(directHrefs).toEqual(expectedHrefs);
+    expect(directHrefs).toContain("/mcp/calendriel");
+    expect(directHrefs).toContain("/mcp/leaderbeard");
   });
 
   it("includes Claude Desktop skill ZIP and Claude Code plugin", () => {
+    expect(card("claude").textContent).toContain("No sign in");
     expect(card("claude").querySelector('a[href="/downloads/colorado-startups-skill.zip"]')).not.toBeNull();
     expect(page.getElementById("plugin-claude")?.textContent).toBe(
       "claude plugin marketplace add Colorado-Startups/website\n" +
@@ -153,11 +198,25 @@ describe("/connect/", () => {
     expect(any.querySelector("h2")?.textContent).toBe("Any other app that speaks MCP");
     expect(any.querySelector("code")?.textContent).toBe(MCP_URL);
     expect(any.querySelector("#prompt-any")?.textContent).toContain(MCP_URL);
+    expect(any.querySelector("#prompt-any")?.hasAttribute("data-prompt-template")).toBe(true);
+    expect(any.querySelector('button[data-copy="mcp-url-any"]')).not.toBeNull();
+    expect(any.querySelector('button[data-copy="prompt-any"]')?.textContent?.trim()).toBe("Copy prompt");
+    expect(any.textContent).toContain("no key and no sign in");
+    expect(any.textContent).toContain("remote MCP");
     expect(any.querySelectorAll("a")).toHaveLength(0);
   });
 
-  it("lists 5 asks and is linked from /ask/#connect and the home page", () => {
-    expect(page.querySelectorAll("[data-asks] > li")).toHaveLength(5);
+  it("lists 5 asks, each a shared row with Copy prompt only, and is linked from /ask/#connect and home", () => {
+    const asks = [...page.querySelectorAll("[data-asks] > li")];
+    expect(asks).toHaveLength(5);
+    for (const ask of asks) {
+      const row = ask.querySelector("[data-ask-ai]")!;
+      const actions = [...row.querySelectorAll(".btn-row > button, .btn-row > a")].map((a) => a.textContent?.trim());
+      expect(actions).toEqual(["Copy prompt"]);
+      expect(row.querySelectorAll("a")).toHaveLength(0);
+      expect(row.querySelector("textarea")?.textContent).toContain(MCP_URL);
+      expect(row.querySelector("textarea")?.textContent).toContain(row.querySelector("h3")!.textContent!);
+    }
     const ask = new DOMParser().parseFromString(readDist("ask/index.html"), "text/html");
     expect(ask.querySelector('#connect a[href="/connect/"]')).not.toBeNull();
     const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");

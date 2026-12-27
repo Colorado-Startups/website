@@ -41,15 +41,41 @@ describe("/login/ and /account/ built pages", () => {
       "privacy",
       "claims",
     ]);
+    for (const p of panels) {
+      const labelId = p.getAttribute("aria-labelledby");
+      expect(labelId).toBeTruthy();
+      expect(doc.getElementById(labelId!)).not.toBeNull();
+    }
+
+    // Discloses Hero Agents in the Quests tab.
+    expect(doc.getElementById("panel-quests")?.textContent).toContain("are Hero Agents");
+
+    // Native modal confirmation dialogs have no redundant role/aria-modal.
+    for (const dialogId of [
+      "delete-account-dialog",
+      "delete-passkey-dialog",
+      "disable-totp-dialog",
+      "regen-recovery-dialog",
+      "ai-app-pair-dialog",
+      "ai-app-revoke-all-dialog",
+    ]) {
+      const dlg = doc.getElementById(dialogId);
+      expect(dlg?.tagName, dialogId).toBe("DIALOG");
+      expect(dlg?.hasAttribute("role"), dialogId).toBe(false);
+      expect(dlg?.hasAttribute("aria-modal"), dialogId).toBe(false);
+    }
 
     const aiAppsPanel = doc.getElementById("panel-ai-apps")!;
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
+    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
 
     const aiAppCards = [...aiAppsPanel.querySelectorAll("[data-ai-app-card]")];
     expect(aiAppCards).toHaveLength(23);
     expect(aiAppCards.slice(0, 13).every((c) => c.getAttribute("data-ai-app-group") === "open")).toBe(true);
     expect(aiAppCards.slice(13).every((c) => c.getAttribute("data-ai-app-group") === "desktop")).toBe(true);
     expect(aiAppsPanel.querySelectorAll(".acct-ai-logo img")).toHaveLength(23);
+    expect(aiAppsPanel.querySelectorAll(".acct-ai-app-card svg")).toHaveLength(0);
 
     // Verified dual-surface apps expose both Desktop and CLI setup links.
     const hermesCard = aiAppsPanel.querySelector('[data-ai-app-card="hermes"]')!;
@@ -64,6 +90,18 @@ describe("/login/ and /account/ built pages", () => {
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="kilo"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="cline"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="kiro"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector("#ai-app-revoke-all-dialog [data-ai-revoke-all-cancel]")?.hasAttribute("autofocus")).toBe(true);
+
+    // Security panel includes passkey, TOTP, and recovery code controls.
+    const securityPanel = doc.getElementById("panel-security");
+    expect(securityPanel?.querySelector('form[data-form="passkey-register"]')).not.toBeNull();
+    expect(securityPanel?.querySelector('form[data-form="totp-confirm"] input[autocomplete="one-time-code"]')).not.toBeNull();
+    expect(securityPanel?.querySelector("[data-recovery-codes-box]")).not.toBeNull();
+
+    // Header includes Log in control and Join CTA (/community/ fallback).
+    expect(doc.querySelector("header [data-account-link]")?.getAttribute("href")).toBe("/login/");
+    expect(doc.querySelector("header a.cta")?.getAttribute("href")).toBe("/community/");
+    expect(doc.querySelector("header a.cta")?.textContent?.trim()).toBe("Join");
 
     document.documentElement.innerHTML = doc.documentElement.innerHTML;
     document.documentElement.setAttribute("lang", doc.documentElement.getAttribute("lang") ?? "en");
@@ -81,6 +119,8 @@ describe("/login/ and /account/ built pages", () => {
 
     const aiAppGroup = doc.querySelector('[data-oauth-group="ai-apps"]')!;
     expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
+    expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
     expect(aiAppGroup.querySelector("[data-login-app-search]")).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-login-surface-filter="all"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-login-surface-filter="open"]')).not.toBeNull();
@@ -90,6 +130,9 @@ describe("/login/ and /account/ built pages", () => {
     const aiTiles = [...aiAppGroup.querySelectorAll(".oauth-tile")];
     expect(aiTiles).toHaveLength(23);
     expect(aiAppGroup.querySelectorAll(".oauth-tile img")).toHaveLength(23);
+    expect(aiAppGroup.querySelectorAll(".oauth-tile svg")).toHaveLength(0);
+    expect(doc.querySelectorAll('[data-oauth-group="featured"] .oauth-logo img, [data-oauth-group="featured"] .oauth-logo')).toHaveLength(3);
+    expect(doc.querySelectorAll('[data-oauth-group="communities"] .oauth-logo img, [data-oauth-group="communities"] .oauth-logo')).toHaveLength(7);
     expect(aiAppGroup.querySelector('[data-mcp-app-btn="hermes"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="zed"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="claude"]')).not.toBeNull();
@@ -103,6 +146,23 @@ describe("/login/ and /account/ built pages", () => {
     expect(aiAppGroup.querySelector('[data-mcp-app-btn="kilo"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-mcp-app-btn="cline"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-mcp-app-btn="kiro"]')).not.toBeNull();
+
+    // AI communities include CivitAI.
+    const communities = [...doc.querySelectorAll('[data-oauth-group="communities"] [data-provider]')].map((el) =>
+      el.getAttribute("data-provider"),
+    );
+    expect(communities).toContain("civitai");
+
+    // Existing email forms + passkey button + MFA step-up + OAuth completion form.
+    expect(doc.querySelector("[data-passkey-login-btn]")).not.toBeNull();
+    expect(doc.querySelector('form[data-form="password"] input[autocomplete="username webauthn"]')).not.toBeNull();
+    expect(doc.querySelector('form[data-form="password"] input[autocomplete="current-password"]')).not.toBeNull();
+    expect(doc.querySelector('[data-mode-panel="mfa"] form[data-form="mfa-totp"] input[autocomplete="one-time-code"]')).not.toBeNull();
+    expect(doc.querySelector('[data-mode-panel="mfa"] form[data-form="mfa-recovery"]')).not.toBeNull();
+    expect(doc.querySelector('form[data-form="signup"] input[autocomplete="new-password"]')).not.toBeNull();
+    expect(doc.querySelector('form[data-form="magic"] input[type="email"]')).not.toBeNull();
+    expect(doc.querySelector('form[data-form="reset"] input[type="email"]')).not.toBeNull();
+    expect(doc.querySelector('form[data-form="oauth-complete"] input[type="email"]')).not.toBeNull();
 
     document.documentElement.innerHTML = doc.documentElement.innerHTML;
     document.documentElement.setAttribute("lang", doc.documentElement.getAttribute("lang") ?? "en");
