@@ -237,56 +237,90 @@ export function checkLiveDrift(contract, sites, observed) {
           detail: `nav link "${link.label}" points to ${matched.map((m) => m.href).join(", ")}, expected ${expectedHref}`,
         });
       }
-      if (site.region === null && obs.paths && link.mainHref in obs.paths && !answers(obs, link.mainHref)) {
-        issues.push({
-          site: site.id,
-          kind: "nav",
-          id: link.id,
-          detail: `${link.mainHref} did not answer 2xx`,
-        });
+      if (site.region === null) {
+        if (!obs.paths || !(link.mainHref in obs.paths)) {
+          issues.push({
+            site: site.id,
+            kind: "nav",
+            id: link.id,
+            detail: `${link.mainHref} was not observed`,
+          });
+        } else if (!answers(obs, link.mainHref)) {
+          issues.push({
+            site: site.id,
+            kind: "nav",
+            id: link.id,
+            detail: `${link.mainHref} did not answer 2xx`,
+          });
+        }
       }
     }
   }
 
   let checkedFeeds = 0;
   const mainFeeds = observed.main?.feeds;
-  if (dataFeeds.length > 0 && mainFeeds) {
-    const regionalPresent = presentSites.filter((s) => s.region !== null);
-    for (const feed of dataFeeds) {
-      checkedFeeds += 1;
-      const mainFeed = mainFeeds[feed];
-      if (!mainFeed || mainFeed.status !== 200 || !Number.isInteger(mainFeed.count)) {
-        issues.push({
-          site: "main",
-          kind: "feed",
-          id: feed,
-          detail: `/data/${feed}.json status ${mainFeed?.status ?? "missing"}${mainFeed?.invalid ? " (invalid JSON array)" : ""}`,
-        });
-        continue;
-      }
-      for (const site of regionalPresent) {
-        const regFeed = observed[site.id].feeds?.[feed];
-        if (!regFeed || regFeed.status !== 200 || !Number.isInteger(regFeed.count)) {
+  if (dataFeeds.length > 0) {
+    if (!mainFeeds) {
+      issues.push({
+        site: "main",
+        kind: "feed",
+        id: "*",
+        detail: "missing main open-data feed observations required for parity comparison",
+      });
+    } else {
+      const regionalPresent = presentSites.filter((s) => s.region !== null);
+      for (const feed of dataFeeds) {
+        checkedFeeds += 1;
+        const mainFeed = mainFeeds[feed];
+        if (!mainFeed || mainFeed.status !== 200 || !Number.isInteger(mainFeed.count)) {
           issues.push({
-            site: site.id,
+            site: "main",
             kind: "feed",
             id: feed,
-            detail: `/data/${feed}.json status ${regFeed?.status ?? "missing"} (main has ${mainFeed.count} records)`,
+            detail: `/data/${feed}.json status ${mainFeed?.status ?? "missing"}${mainFeed?.invalid ? " (invalid JSON array)" : ""}`,
           });
-        } else if (regFeed.count !== mainFeed.count) {
+          continue;
+        }
+        if (typeof mainFeed.idsHash !== "string" || mainFeed.idsHash.length === 0) {
           issues.push({
-            site: site.id,
+            site: "main",
             kind: "feed",
             id: feed,
-            detail: `/data/${feed}.json has ${regFeed.count} records, main has ${mainFeed.count}`,
+            detail: `/data/${feed}.json is missing a valid record ID hash (${mainFeed.count} records)`,
           });
-        } else if (mainFeed.idsHash && regFeed.idsHash && regFeed.idsHash !== mainFeed.idsHash) {
-          issues.push({
-            site: site.id,
-            kind: "feed",
-            id: feed,
-            detail: `/data/${feed}.json IDs differ from main (${regFeed.count} records, ${regFeed.idsHash.slice(0, 8)} != ${mainFeed.idsHash.slice(0, 8)})`,
-          });
+          continue;
+        }
+        for (const site of regionalPresent) {
+          const regFeed = observed[site.id].feeds?.[feed];
+          if (!regFeed || regFeed.status !== 200 || !Number.isInteger(regFeed.count)) {
+            issues.push({
+              site: site.id,
+              kind: "feed",
+              id: feed,
+              detail: `/data/${feed}.json status ${regFeed?.status ?? "missing"} (main has ${mainFeed.count} records)`,
+            });
+          } else if (regFeed.count !== mainFeed.count) {
+            issues.push({
+              site: site.id,
+              kind: "feed",
+              id: feed,
+              detail: `/data/${feed}.json has ${regFeed.count} records, main has ${mainFeed.count}`,
+            });
+          } else if (typeof regFeed.idsHash !== "string" || regFeed.idsHash.length === 0) {
+            issues.push({
+              site: site.id,
+              kind: "feed",
+              id: feed,
+              detail: `/data/${feed}.json is missing a valid record ID hash (${regFeed.count} records)`,
+            });
+          } else if (regFeed.idsHash !== mainFeed.idsHash) {
+            issues.push({
+              site: site.id,
+              kind: "feed",
+              id: feed,
+              detail: `/data/${feed}.json IDs differ from main (${regFeed.count} records, ${regFeed.idsHash.slice(0, 8)} != ${mainFeed.idsHash.slice(0, 8)})`,
+            });
+          }
         }
       }
     }

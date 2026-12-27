@@ -348,3 +348,29 @@ test("--live --site photon-mountain --drift fetches main as live reference witho
   assert.match(out.join("\n"), /Drift check: 0 config issues, 0 live parity\/data drift issues across 1 sites \(8 feeds checked\)\./);
   assert.ok(sites.some((s) => s.id === "main"));
 });
+
+test("--live --site photon-mountain --target --drift fails when main reference cannot be read", async () => {
+  const { contract } = load();
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  const observe = async (c, site) => {
+    if (site.id === "main") throw new CouldNotCheck("https://coloradostartups.org/: fetch failed");
+    const obs = structuredClone(data.sites[site.id]);
+    for (const link of contract.requiredNavLinks) {
+      if (!obs.home.nav.some((n) => n.label === link.label)) obs.home.nav.push({ label: link.label, href: link.regionHref });
+    }
+    obs.feeds = Object.fromEntries(contract.dataFeeds.map((f) => [f, { status: 200, count: 5, idsHash: "deadbeef" }]));
+    return obs;
+  };
+  const { out, io } = quiet();
+  assert.equal(
+    await run(["--live", "--site", "photon-mountain", "--target", "--drift"], {
+      ...io,
+      observe,
+      checkConfig: () => ({ ok: true, issues: [] }),
+    }),
+    1,
+  );
+  const text = out.join("\n");
+  assert.match(text, /NOT READ: main/);
+  assert.match(text, /DRIFT: main feed\/\*: missing main open-data feed observations/);
+});

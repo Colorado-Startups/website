@@ -74,15 +74,23 @@ test("checkLiveDrift flags missing Economic Dev & SBDC on all 7 regional sites i
   const { contract, sites } = load();
   const recorded = JSON.parse(readFileSync(RECORDED, "utf8")).sites;
   const res = checkLiveDrift(contract, sites, recorded);
-  const econMissing = res.issues.filter((i) => i.kind === "nav" && i.id === "economic-development");
+  const econMissing = res.issues.filter(
+    (i) => i.kind === "nav" && i.id === "economic-development" && i.detail.includes("missing nav link"),
+  );
   assert.equal(econMissing.length, 7);
   assert.deepEqual(
     econMissing.map((i) => i.site).sort(),
     sites.filter((s) => s.region !== null).map((s) => s.id).sort(),
   );
+  assert.ok(
+    res.issues.some((i) => i.site === "main" && i.kind === "nav" && i.id === "economic-development" && i.detail.includes("was not observed")),
+  );
+  assert.ok(
+    res.issues.some((i) => i.site === "main" && i.kind === "feed" && i.id === "*"),
+  );
 });
 
-test("checkLiveDrift detects wrong href, main 404, stale feed count, differing IDs hash, and 404 feed", () => {
+test("checkLiveDrift detects wrong href, main 404, unobserved main path, stale feed count, missing/differing IDs hash, and 404 feed", () => {
   const { contract, sites } = load();
   const observed = makeCleanObserved(contract, sites);
 
@@ -90,17 +98,38 @@ test("checkLiveDrift detects wrong href, main 404, stale feed count, differing I
     n.label === "Economic Dev & SBDC" ? { ...n, href: "/wrong/" } : n,
   );
   observed.main.paths["/economic-development/"] = { status: 404 };
+  delete observed.main.paths["/contributors/"];
   observed["space-peak"].feeds.companies = { status: 200, count: 11, idsHash: "hash-companies" };
   observed["fusion-canyon"].feeds.investors = { status: 200, count: 12, idsHash: "different-hash" };
+  observed["aero-plateau"].feeds.resources = { status: 200, count: 12 };
   observed["genome-basin"].feeds["mentor-leaderboard"] = { status: 404 };
 
   const res = checkLiveDrift(contract, sites, observed);
   const details = res.issues.map((i) => `${i.site}:${i.kind}:${i.id}:${i.detail}`).join("\n");
   assert.match(details, /photon-mountain:nav:economic-development:.*\/wrong\//);
   assert.match(details, /main:nav:economic-development:.*did not answer 2xx/);
+  assert.match(details, /main:nav:contributors:.*was not observed/);
   assert.match(details, /space-peak:feed:companies:.*11 records, main has 12/);
   assert.match(details, /fusion-canyon:feed:investors:.*IDs differ from main/);
+  assert.match(details, /aero-plateau:feed:resources:.*missing a valid record ID hash/);
   assert.match(details, /genome-basin:feed:mentor-leaderboard:.*status 404/);
+
+  const noMainFeeds = makeCleanObserved(contract, sites);
+  delete noMainFeeds.main.feeds;
+  const noFeedRes = checkLiveDrift(contract, sites, noMainFeeds);
+  assert.equal(noFeedRes.checkedFeeds, 0);
+  assert.match(
+    noFeedRes.issues.map((i) => `${i.site}:${i.kind}:${i.id}:${i.detail}`).join("\n"),
+    /main:feed:\*:missing main open-data feed observations/,
+  );
+
+  const mainNoHash = makeCleanObserved(contract, sites);
+  delete mainNoHash.main.feeds.companies.idsHash;
+  const mainHashRes = checkLiveDrift(contract, sites, mainNoHash);
+  assert.match(
+    mainHashRes.issues.map((i) => `${i.site}:${i.kind}:${i.id}:${i.detail}`).join("\n"),
+    /main:feed:companies:.*missing a valid record ID hash/,
+  );
 });
 
 test("checkLiveDrift passes with 0 issues when all 8 sites match nav links and 8 feeds", () => {
