@@ -13,10 +13,10 @@
 # Park to San Jose.
 
 photon-mountain:
-  # Broadway in Boulder to Broadway in Denver, I-70 Bus / W Colfax to Golden
-  # (Paul, 2026-12-11): CO-93/Broadway -> US-36/28th -> McCaslin/Indiana ->
-  # W 64th/McIntyre -> CO-58 -> I-70 -> Brighton Blvd -> Broadway ->
-  # W Colfax Ave (I-70 Bus) and US-6 -> Golden -> CO-93 (9 roads, 92 sq mi, 0.97x SV).
+  # Updated 2026-12-27 (Paul): CO-72 (W 64th Ave and Ward Rd) continues to I-70
+  # instead of turning west to CR 15 (McIntyre St) and CO-58: CO-93/Broadway ->
+  # US-36/28th -> McCaslin/Indiana -> CO-72 -> I-70 -> Brighton Blvd -> Broadway ->
+  # W Colfax Ave (I-70 Bus) and US-6 -> Golden -> CO-93 (8 roads, 97 sq mi, 1.02x SV).
   - road: CO-93 and Broadway
     names: [State Hwy 93, Broadway, Broadway St, S Broadway St]
     to: [-105.2816, 40.0651] # US-36, north Boulder
@@ -25,13 +25,10 @@ photon-mountain:
     to: [-105.1657, 39.9578] # McCaslin Blvd
   - road: McCaslin Blvd and Indiana St
     names: [S McCaslin Blvd, McCaslin Blvd, State Hwy 128, Co Rd 128, Indiana St, Co Rd 5]
-    to: [-105.1652, 39.8125] # W 64th Ave
-  - road: W 64th Ave and McIntyre St
-    names: [W 64th Ave, State Hwy 72, McIntyre Pkwy, McIntyre St, N McIntyre St]
-    to: [-105.1740, 39.7760] # CO-58
-  - road: CO-58
-    names: [State Hwy 58, W 44th Ave, Co Rd 58]
-    to: [-105.1416, 39.7783] # I-70
+    to: [-105.1652, 39.8125] # CO-72 / W 64th Ave
+  - road: CO-72
+    names: [State Hwy 72, W 64th Ave, Ward Rd]
+    to: [-105.1379, 39.7799] # I-70
   - road: I-70
     names: [I- 70]
     to: [-104.9675, 39.7791] # Brighton Blvd
