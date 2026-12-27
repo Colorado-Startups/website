@@ -18,12 +18,16 @@ import {
 
 <div class="cj" data-community-join>
   <div class="cj__gate" data-join-guest-gate>
-    <p class="cj__gate-title">Sign in or create your Colorado Startups account</p>
+    <p class="cj__gate-title">Join 13,000+ Colorado Startupers</p>
     <p class="cj__gate-text">
-      Getting a Slack invite and subscribing to the Startupers newsletter require a verified Colorado Startups
-      Community account. Already on our Slack or newsletter? Sign in with a 1-click email link or connected provider
-      to claim your account.
+      Whether you are a founder, on a startup team, an investor, mentor, or service provider, create or claim your
+      free Colorado Startups account to unlock your region, the Startupers newsletter, and Slack.
     </p>
+    <ul class="cj__beats" role="list">
+      <li>Build alongside peers across all 7 Colorado regions</li>
+      <li>Help each other win in Slack and the Startupers newsletter</li>
+      <li>Tap local capital, mentors, perks, events, and Hero Agents</li>
+    </ul>
     <a class="btn btn--gold btn--lg cj-submit" href="/login/?mode=signup&next=%2F%23join" data-join-signup-link>
       Create Community Account
     </a>
@@ -33,13 +37,17 @@ import {
         Send 1-click email link
       </a>
     </div>
+    <p class="cj__guild-note" data-join-founders-note>
+      Founder building a company? The private founders-only <a href="/founders/">Founders Guild</a> (run by Guildalf,
+      a Hero Agent, in <a href="/colympus/">Colympus</a>) uses its own application.
+    </p>
   </div>
 
   <div class="cj__gate" data-join-unverified-gate role="status" hidden>
-    <p class="cj__gate-title">Verify your email to finish the Starter Quest</p>
+    <p class="cj__gate-title">Verify your email to finish the Starter Quest, Startuper</p>
     <p class="cj__gate-text">
       Your Colorado Startups account is signed in, but your email address is not verified yet. Verify your email in
-      Account Settings, then return here to get your Slack invite and subscribe to Startupers.
+      Account Settings, then return here to pick your region, subscribe to Startupers, and get your Slack invite.
     </p>
     <a class="btn btn--gold btn--lg cj-submit" href="/account/?next=%2F%23join#settings" data-join-verify-link>
       Verify email in Account Settings
@@ -64,7 +72,7 @@ import {
     hidden
   >
     <p class="cj__verified-banner" role="status" aria-live="polite" data-join-verified-banner>
-      Signed in as a verified Colorado Startups member.
+      Signed in as a verified Colorado Startups member. Pick your region, Startuper role, and community channels below.
     </p>
     <input type="hidden" name="source_channel" value="hero_quest" />
     <div class="hp" aria-hidden="true">
@@ -160,7 +168,7 @@ import {
     </fieldset>
 
     <fieldset class="cj__group">
-      <legend>Where you are &amp; your role</legend>
+      <legend>Your region &amp; Startuper role</legend>
       <div class="cj-row">
         <div class="cj-field">
           <label for="cj-place-type">Place <span class="cj-req" aria-hidden="true">*</span></label>
@@ -225,12 +233,12 @@ import {
       <legend>Community options</legend>
       <div class="cj-check">
         <input id="cj-newsletter" name="newsletter_opt_in" type="checkbox" value="true" />
-        <label for="cj-newsletter">Join the email list (Startupers newsletter and Colorado community updates)</label>
+        <label for="cj-newsletter">Subscribe to the Startupers newsletter (Colorado wins, asks, offers, and events)</label>
       </div>
 
       <div class="cj-check">
         <input id="cj-slack" name="join_slack" type="checkbox" value="true" data-join-slack />
-        <label for="cj-slack">Join the Slack (we email your invite link; requires your LinkedIn profile below)</label>
+        <label for="cj-slack">Join the Slack to connect with Colorado Startupers (requires your LinkedIn profile below)</label>
       </div>
 
       <div class="cj-field">
@@ -322,12 +330,22 @@ import {
   </form>
 
   <div class="cj__success" data-join-success hidden tabindex="-1" role="status" aria-live="polite">
-    <p class="cj__success-badge">Quest Complete</p>
-    <p class="cj__success-title">Your profile and preferences are saved.</p>
+    <p class="cj__success-badge">Starter Quest Complete</p>
+    <p class="cj__success-title">Welcome to Colorado Startups, Startuper.</p>
     <p class="cj__success-text">
-      If you checked Join the Slack, your invite link is on the way to your verified email. Manage your email lists,
-      profile, and quests anytime in <a href="/account/#preferences">Account Preferences</a>.
+      Your profile and community preferences are saved. If you checked Join the Slack, your invite link is on the way
+      to your verified email. Manage your email lists in <a href="/account/#preferences">Account Preferences</a>, update
+      your region in <a href="/account/#profile">Profile &amp; Region</a>, and track your quests in{" "}
+      <a href="/account/#quests">Quests</a>.
     </p>
+    <ul class="cj__next" role="list" data-join-next-steps>
+      <li><a href="/regions/">Explore all 7 Colorado regions</a></li>
+      <li><a href="/resources/">Browse Startup Resources</a> &amp; <a href="/perks/">Perks</a></li>
+      <li>
+        Building as a founder? Apply to the private <a href="/founders/">Founders Guild</a> (run by Guildalf, a Hero
+        Agent, in <a href="/colympus/">Colympus</a>).
+      </li>
+    </ul>
     <p class="cj-hint">
       Need another Slack invite link later? Visit{" "}
       <a href="/join/slack/" {...joinAttrs("home-hero-success")}>/join/slack/</a>.
@@ -372,6 +390,49 @@ import {
     font-size: var(--t-step--1);
     line-height: 1.45;
     color: var(--c-text);
+  }
+
+  .cj__beats {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-step--1);
+    line-height: 1.4;
+    color: var(--c-text);
+  }
+
+  .cj__beats li {
+    position: relative;
+    padding-inline-start: 1.1rem;
+    font-weight: 700;
+  }
+
+  .cj__beats li::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0.55em;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--c-accent);
+    border: var(--line-hair) solid var(--c-accent-ledge);
+  }
+
+  .cj__guild-note {
+    margin: 0;
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid color-mix(in oklab, var(--c-border) 45%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--c-text-dim);
+  }
+
+  .cj__guild-note a {
+    color: var(--c-link);
+    font-weight: 700;
   }
 
   .cj-gate-links {
@@ -589,5 +650,29 @@ import {
   .cj__success-text {
     color: var(--c-text);
     line-height: 1.45;
+  }
+
+  .cj__next {
+    display: grid;
+    gap: var(--s-2);
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cj__next li {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 60%, transparent);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+    line-height: 1.4;
+  }
+
+  .cj__next a {
+    color: var(--c-link);
+    font-weight: 700;
   }
 </style>
