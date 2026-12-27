@@ -4,7 +4,7 @@
 // city hubs + real geocoded street-address pins), KPI summary pills, placement
 // filters, and an accessible data table, then lazy-loads Webseidon's interactive
 // 3D MapLibre view on button click or IntersectionObserver scroll entry.
-import type { GeoZoneFeature, MapPayloadInput } from "@cs/webseidon/map";
+import type { GeoZoneFeature, RawDatasets } from "@cs/webseidon/map";
 import { buildMapPayload, projectSvgPoster, serializeMapPayload } from "@cs/webseidon/map";
 
 interface Props {
@@ -14,10 +14,11 @@ interface Props {
   summary: string;
   siteName: string;
   features: readonly GeoZoneFeature[];
-  input: MapPayloadInput;
-  surroundingMaxKm: number;
+  input: RawDatasets;
+  surroundingMaxKm: number | Readonly<Record<string, number>>;
   columns: readonly [string, string];
   rows: readonly (readonly [string, number])[];
+  startupOnly?: boolean;
   note?: string;
 }
 
@@ -32,12 +33,25 @@ const {
   surroundingMaxKm,
   columns,
   rows,
+  startupOnly = false,
   note,
 } = Astro.props;
 
 const payload = buildMapPayload(siteName, null, [...features], input, { surroundingMaxKm });
+if (startupOnly) payload.startupOnly = true;
 const poster = projectSvgPoster(payload.regions, payload.cities, payload.pins, 720, 400);
 const payloadJson = serializeMapPayload(payload);
+const sortedPins = [...payload.pins].sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base" }));
+const safePinHref = (href?: string | null): string | null => {
+  if (!href) return null;
+  if (href.startsWith("/") || href.startsWith("https://") || href.startsWith("http://")) return href;
+  return null;
+};
+const placementLabel = (placement?: string): string => {
+  if (placement === "inside") return "Core Area";
+  if (placement === "surrounding") return "Nearby Area";
+  return "Outside loops";
+};
 
 const inBoundaryTotal = payload.counts
   ? payload.counts.inside.startups +
@@ -135,6 +149,40 @@ const titleId = `${id}-title`;
         </tbody>
       </table>
     </div>
+    {sortedPins.length > 0 && (
+      <div class="ws-table-wrap ws-address-list" role="region" aria-label="Mapped street addresses" tabindex="0">
+        <table>
+          <caption>Mapped street addresses ({sortedPins.length})</caption>
+          <thead>
+            <tr>
+              <th scope="col">Company</th>
+              <th scope="col">City</th>
+              <th scope="col">Address</th>
+              <th scope="col">Area</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sortedPins.map((p) => {
+              const link = safePinHref(p.href);
+              return (
+                <tr>
+                  <th scope="row">
+                    {link ? (
+                      <a href={link} target="_blank" rel="noopener noreferrer">{p.title}</a>
+                    ) : (
+                      p.title
+                    )}
+                  </th>
+                  <td>{p.city || p.regionName || ""}</td>
+                  <td>{p.address ?? "Geocoded location"}</td>
+                  <td>{placementLabel(p.placement)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    )}
   </details>
 </figure>
 
@@ -276,6 +324,14 @@ const titleId = `${id}-title`;
   .ws-table-wrap table {
     border-collapse: collapse;
     min-width: 16rem;
+  }
+  .ws-address-list {
+    margin-top: var(--s-4);
+  }
+  .ws-address-list caption {
+    text-align: left;
+    font-weight: 700;
+    padding-bottom: var(--s-2);
   }
   .ws-table-wrap th,
   .ws-table-wrap td {

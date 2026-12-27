@@ -353,6 +353,7 @@ export interface Map3DPayload {
   cities: CityEntry[];
   pins: MapPinRecord[];
   counts?: PlacementCounts;
+  startupOnly?: boolean;
 }
 
 export interface PillarProperties extends CityDatasetCounts {
@@ -615,7 +616,7 @@ export type PopupProps = Partial<Omit<PillarProperties, "kind"> & Omit<PinProper
   kind?: PillarProperties["kind"] | PinProperties["kind"];
 };
 
-export function renderPopupHtml(props: PopupProps): string {
+export function renderPopupHtml(props: PopupProps, options?: { startupOnly?: boolean }): string {
   const title = escapeHtml(String(props.title ?? props.city ?? "Colorado"));
   const sub = escapeHtml(String(props.regionName || props.city || "Colorado Startups"));
   const safeUrl = safeHref(props.href);
@@ -625,6 +626,18 @@ export function renderPopupHtml(props: PopupProps): string {
 
   if (typeof props.total === "number") {
     const s = Number(props.startups ?? 0);
+    if (options?.startupOnly) {
+      return `
+        <div style="color:#F8FAFC;font-size:13px;max-width:270px;line-height:1.45;">
+          <div style="font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:#93C5FD;font-weight:700;">${sub}</div>
+          <strong style="font-size:15px;color:#FFFFFF;">${title}</strong>
+          <div style="margin-top:6px;font-size:12px;color:#CBD5E1;display:flex;flex-wrap:wrap;gap:4px 8px;">
+            <span><strong style="color:#FFFFFF;">${s}</strong> ${s === 1 ? "startup" : "startups"}</span>
+          </div>
+          ${link}
+        </div>
+      `.trim();
+    }
     const inv = Number(props.investors ?? 0);
     const sp = Number(props.sponsors ?? 0);
     const m = Number(props.mentors ?? 0);
@@ -740,11 +753,15 @@ export function dedupePopupFeatures(features: readonly PopupProps[]): PopupProps
   return out;
 }
 
-export function renderPopupStackHtml(items: readonly PopupProps[], activeIndex = 0): string {
+export function renderPopupStackHtml(
+  items: readonly PopupProps[],
+  activeIndex = 0,
+  options?: { startupOnly?: boolean },
+): string {
   if (items.length === 0) return "";
-  if (items.length === 1) return renderPopupHtml(items[0]!);
+  if (items.length === 1) return renderPopupHtml(items[0]!, options);
   const safeIdx = ((activeIndex % items.length) + items.length) % items.length;
-  const body = renderPopupHtml(items[safeIdx]!);
+  const body = renderPopupHtml(items[safeIdx]!, options);
   const btnStyle =
     "border:1px solid rgba(255,255,255,0.28);border-radius:6px;background:rgba(255,255,255,0.12);color:#F8FAFC;font-size:11px;font-weight:700;padding:3px 9px;cursor:pointer;";
   return `

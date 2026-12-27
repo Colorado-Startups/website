@@ -63,12 +63,12 @@ const datedCount = years.reduce((n, y) => n + y.count, 0);
 
 const top = topWithTies(coloradoCities, 3).map((c) => `${c.key} (${c.count})`).join(", ");
 const mapSummary =
-  `Each dot is a Colorado city where honorees have their headquarters, sized by the number of companies. ` +
-  `The most are in ${top}.` +
+  `Geocoded street-address pins placed inside or near Colorado's seven Webseidon region road loops. ` +
+  `By listed HQ city in the table below, the most honorees are in ${top}.` +
   (outsideCount === 1
-    ? " One honoree lists a headquarters outside Colorado and is not mapped."
+    ? " One honoree lists a headquarters outside Colorado."
     : outsideCount > 1
-      ? ` ${outsideCount} honorees list a headquarters outside Colorado and are not mapped.`
+      ? ` ${outsideCount} honorees list a headquarters outside Colorado.`
       : "");
 const sectorSummary = `Honorees by the industry they serve. The largest sectors are ${topWithTies(sectors, 3)
   .map((s) => `${s.key} (${s.count})`)
@@ -143,9 +143,10 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
           events: [],
         }}
         surroundingMaxKm={SURROUNDING_RADIUS_KM}
+        startupOnly={true}
         columns={["HQ city", "Companies"]}
         rows={cities.map((c) => [c.key, c.count])}
-        note="Cities outside Colorado are written with their state. Road loops are descriptive guides powered by Webseidon."
+        note="Map hub totals follow geocoded street-address placement within the seven region loops; the HQ city table lists each edition record's reported hq_city, including cities outside the loops. Cities outside Colorado are written with their state."
       />
       <ChartFigure
         id="chart-sectors"

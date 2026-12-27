@@ -103,6 +103,7 @@ describe("/leaderboard/ Webseidon startup map", () => {
     regions?: unknown[];
     pins?: unknown[];
     cities?: unknown[];
+    startupOnly?: boolean;
   };
 
   it("renders seven Colorado region loops, city hubs, and real geocoded startup pins", () => {
@@ -112,12 +113,15 @@ describe("/leaderboard/ Webseidon startup map", () => {
     expect(payload.regions?.length).toBe(7);
     expect((payload.pins?.length ?? 0)).toBeGreaterThan(50);
     expect(poster.querySelectorAll("circle").length).toBeGreaterThan(50);
+    expect(payload.startupOnly).toBe(true);
   });
 
-  it("exposes KPI pills, placement filters, an open-3D button, and an accessible city table", () => {
+  it("exposes KPI pills, placement filters, an open-3D button, and keyboard-accessible tables", () => {
     expect(figure.querySelector("[data-map3d-open]")?.textContent?.trim()).toBe("Open 3D Interactive Map");
     expect(figure.querySelector("[data-map3d-status]")?.getAttribute("aria-live")).toBe("polite");
     expect(figure.querySelectorAll("details tbody tr").length).toBeGreaterThan(0);
+    const addrRows = figure.querySelectorAll(".ws-address-list tbody tr");
+    expect(addrRows.length).toBe(payload.pins?.length);
     const visible = figure.cloneNode(true) as HTMLElement;
     for (const script of visible.querySelectorAll('script[type="application/json"]')) script.remove();
     expect(visible.textContent).toContain("Mapped Addresses");

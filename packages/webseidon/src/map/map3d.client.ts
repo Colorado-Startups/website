@@ -705,15 +705,20 @@ function mountDistrictHud(
   const update = (category: MapCategory, placement: PlacementFilter) => {
     const model = buildDistrictHudModel(payload, category, placement);
     const t = model.telemetry;
-    const chips: [string, number][] = [
-      ["Total", t.total],
-      ["S", t.startups],
-      ["I", t.investors],
-      ["Sp", t.sponsors],
-      ["M", t.mentors],
-      ["R", t.resources],
-      ["E", t.events],
-    ];
+    const chips: [string, number][] = payload.startupOnly
+      ? [
+          ["Total", t.total],
+          ["Startups", t.startups],
+        ]
+      : [
+          ["Total", t.total],
+          ["S", t.startups],
+          ["I", t.investors],
+          ["Sp", t.sponsors],
+          ["M", t.mentors],
+          ["R", t.resources],
+          ["E", t.events],
+        ];
     telemetryRow.replaceChildren(
       ...chips.map(([k, v]) => {
         const span = document.createElement("span");
@@ -935,7 +940,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
         activePopup?.remove();
         const popup = new maplibre.Popup({ className: "ws-glass-popup" })
           .setLngLat(coords)
-          .setHTML(renderPopupStackHtml(items, 0))
+          .setHTML(renderPopupStackHtml(items, 0, { startupOnly: payload.startupOnly }))
           .addTo(map);
         activePopup = popup;
         popup.on("close", () => {
@@ -949,7 +954,7 @@ export async function mountMap3D(root: HTMLElement): Promise<void> {
             ev.stopPropagation();
             const dir = btn.dataset.map3dStep === "prev" ? -1 : 1;
             idx = (idx + dir + items.length) % items.length;
-            popup.setHTML(renderPopupStackHtml(items, idx));
+            popup.setHTML(renderPopupStackHtml(items, idx, { startupOnly: payload.startupOnly }));
           });
         }
       });
