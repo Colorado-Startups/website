@@ -41,6 +41,7 @@ describe("CIMD SSRF validation", () => {
       "https://demo-mcp.example/",
       "https://demo-mcp.example",
       "https://demo-mcp.example/../admin.json",
+      "https://demo-mcp.example/a\\..\\b",
       "https://demo-mcp.example/./client.json",
       "https://demo-mcp.example/%2e%2e/admin.json",
       "https://demo-mcp.example./client.json",
@@ -132,6 +133,12 @@ describe("resourceMatches", () => {
       ),
     ).toBe(false);
     expect(resourceMatches("https://coloradostartups.org/mcp", "https://evil.example/mcp")).toBe(false);
+    expect(
+      resourceMatches("https://coloradostartups.org/mcp?x=1", "https://coloradostartups.org/mcp/leaderbeard"),
+    ).toBe(false);
+    expect(
+      resourceMatches("https://coloradostartups.org/mcp", "https://coloradostartups.org/mcp/leaderbeard#frag"),
+    ).toBe(false);
   });
 });
 

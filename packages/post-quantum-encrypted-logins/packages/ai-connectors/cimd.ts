@@ -62,7 +62,7 @@ export function isSafePublicHttpsUrl(raw: string): URL | null {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_CIMD_URL_LENGTH) {
     return null;
   }
-  if (/[\s\u0000-\u001f\u007f]/.test(raw)) return null;
+  if (/[\s\u0000-\u001f\u007f\\]/.test(raw)) return null;
 
   let parsed: URL;
   try {
@@ -333,6 +333,14 @@ export function resourceMatches(grantedResource: string, requestedResource: stri
     return false;
   }
   if (granted.origin !== requested.origin) return false;
+  if (
+    granted.search !== "" ||
+    granted.hash !== "" ||
+    requested.search !== "" ||
+    requested.hash !== ""
+  ) {
+    return false;
+  }
   const gPath = granted.pathname.replace(/\/+$/, "");
   const rPath = requested.pathname.replace(/\/+$/, "");
   if (gPath === rPath) return true;

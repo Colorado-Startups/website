@@ -268,6 +268,58 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     const tokens = (await tokenRes.json()) as { access_token: string; refresh_token: string };
     expect(tokens.access_token).toMatch(/^pqat_/);
 
+    // Invalid scope tokens (e.g. foo!) must fail with 400 invalid_scope instead of silently falling back.
+    const badReg = await handleRegister(
+      makeReq("/api/ai-oauth/register", "POST", {
+        origin: null,
+        body: { client_name: "Bad Scope", redirect_uris: [redirectUri], scope: "foo!" },
+      }),
+      env,
+    );
+    expect(badReg.status).toBe(400);
+    expect(await badReg.json()).toEqual({ error: "invalid_scope" });
+
+    const badPrev = await handleAuthorize(
+      makeReq(`/api/ai-oauth/authorize?${qs}&scope=foo!`.replace("scope=mcp%3Aread+mcp%3Atools&", ""), "GET", {
+        cookie: member.cookie,
+      }),
+      env,
+    );
+    expect(badPrev.status).toBe(400);
+    expect(await badPrev.json()).toEqual({ error: "invalid_scope" });
+
+    const badApprove = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        body: {
+          response_type: "code",
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scope: "foo!",
+        },
+      }),
+      env,
+    );
+    expect(badApprove.status).toBe(400);
+    expect(await badApprove.json()).toEqual({ error: "invalid_scope" });
+
+    const badRefresh = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+          client_id: reg.client_id,
+          scope: "foo!",
+        },
+      }),
+      env,
+    );
+    expect(badRefresh.status).toBe(400);
+    expect(await badRefresh.json()).toEqual({ error: "invalid_scope" });
+
     // Refresh rotates tokens.
     const refreshRes = await handleToken(
       makeReq("/api/ai-oauth/token", "POST", {

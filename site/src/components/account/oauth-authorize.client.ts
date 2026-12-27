@@ -48,6 +48,7 @@ const ERROR_TEXT: Readonly<Record<string, string>> = {
   invalid_redirect_uri: "The requested callback redirect URI does not match this app's metadata.",
   invalid_pkce: "A valid PKCE S256 code challenge is required.",
   invalid_scope: "One or more requested scopes are not allowed for this app.",
+  invalid_ai_client: "That AI app identifier is not recognized.",
   invalid_resource: "The requested MCP resource URL is not served by this site.",
   client_capacity_exceeded: "Too many client registrations are active right now. Try again shortly.",
   "rate-limit": "Too many authorization attempts right now. Wait a minute and try again.",

@@ -102,6 +102,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     margin-top: var(--s-5);
     display: grid;
     gap: var(--s-4);
+    min-width: 0;
   }
   .authz-body {
     display: grid;
@@ -122,6 +123,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
   }
   .authz-app-head h2 {
     margin: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .authz-meta {
     margin: 0;

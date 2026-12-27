@@ -30,7 +30,6 @@ import {
   exchangeAuthorizationCode,
   matchesRegisteredRedirectUri,
   MAX_CIMD_URL_LENGTH,
-  parseScopeString,
   refreshAiClientGrant,
   registerDcrClient,
   resolveOAuthClient,
@@ -123,6 +122,10 @@ function discoveryResponse(request: Request, body: unknown): Response {
   });
 }
 
+function splitRawScope(raw: string): string[] {
+  return raw.trim().split(/\s+/).filter(Boolean);
+}
+
 async function readFormOrJson(request: Request): Promise<Record<string, unknown> | null> {
   const ct = request.headers.get("Content-Type")?.toLowerCase() ?? "";
   if (ct.includes("application/x-www-form-urlencoded")) {
@@ -130,7 +133,7 @@ async function readFormOrJson(request: Request): Promise<Record<string, unknown>
     if (!bytes) return null;
     try {
       const params = new URLSearchParams(textDecoder.decode(bytes));
-      const out: Record<string, unknown> = {};
+      const out = Object.create(null) as Record<string, unknown>;
       for (const [k, v] of params.entries()) out[k] = v;
       return out;
     } catch {
@@ -254,8 +257,8 @@ export async function handleRegister(request: Request, env: Env): Promise<Respon
   const scopes =
     parsed.data.scopes && parsed.data.scopes.length > 0
       ? parsed.data.scopes
-      : parsed.data.scope
-        ? parseScopeString(parsed.data.scope)
+      : parsed.data.scope !== undefined && parsed.data.scope.trim() !== ""
+        ? splitRawScope(parsed.data.scope)
         : undefined;
 
   const result = await registerDcrClient(
@@ -350,7 +353,7 @@ async function handleAuthorizePreview(request: Request, env: Env): Promise<Respo
     return jsonNoStore({ error: "invalid_redirect_uri" }, 400);
   }
 
-  const requestedScopes = rawScope ? parseScopeString(rawScope) : [];
+  const requestedScopes = rawScope && rawScope.trim() !== "" ? splitRawScope(rawScope) : [];
   const scopeResult = resolveScopesForClient(requestedScopes, resolved.client.allowedScopes);
   if (!scopeResult.ok) {
     return jsonNoStore({ error: "invalid_scope" }, 400);
@@ -416,8 +419,8 @@ async function handleAuthorizeApprove(request: Request, env: Env): Promise<Respo
   const rawScopes =
     parsed.data.scopes && parsed.data.scopes.length > 0
       ? parsed.data.scopes
-      : parsed.data.scope
-        ? parseScopeString(parsed.data.scope)
+      : parsed.data.scope !== undefined && parsed.data.scope.trim() !== ""
+        ? splitRawScope(parsed.data.scope)
         : [];
   const scopeResult = resolveScopesForClient(rawScopes, resolved.client.allowedScopes);
   if (!scopeResult.ok) {
@@ -502,7 +505,10 @@ export async function handleToken(request: Request, env: Env): Promise<Response>
     const parsed = TokenRefreshSchema.safeParse(fields);
     if (!parsed.success) return jsonNoStore({ error: "invalid_request" }, 400);
 
-    const scopes = parsed.data.scope ? parseScopeString(parsed.data.scope) : undefined;
+    const scopes =
+      parsed.data.scope !== undefined && parsed.data.scope.trim() !== ""
+        ? splitRawScope(parsed.data.scope)
+        : undefined;
     const refreshed = await refreshAiClientGrant(env.DB, {
       refreshToken: parsed.data.refresh_token,
       clientId: parsed.data.client_id,
