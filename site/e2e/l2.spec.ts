@@ -99,9 +99,18 @@ test.describe("/leaderboard/", () => {
     // WCAG 2.2 SC 2.5.8: each source link is a 24 px target (#119).
     test("gives every source link a 24 px tall target", async ({ page }) => {
       await page.goto("/leaderboard/");
-      // .lb-deferred uses content-visibility: auto (contain-intrinsic-size: 900px),
-      // so scroll the table into view before axe checks overlap with sections below.
-      await page.locator("[data-sortable-table]").scrollIntoViewIfNeeded();
+      // .lb-deferred uses content-visibility: auto (contain-intrinsic-size: auto 900px).
+      // Scroll the table's top edge into view so Chromium un-skips .lb-deferred to its
+      // full height before axe measures target overlap (scrollIntoViewIfNeeded centers
+      // the tall table and jumps past the 900px skipped box).
+      await page.locator("[data-sortable-table]").evaluate((el) => {
+        el.scrollIntoView({ block: "start", behavior: "instant" });
+      });
+      await page.waitForFunction(() => {
+        const table = document.querySelector("[data-sortable-table]");
+        const deferred = table?.closest(".lb-deferred");
+        return !deferred || deferred.getBoundingClientRect().height >= table!.getBoundingClientRect().height - 1;
+      });
       const heights = await page
         .locator("[data-sortable-table] .sources a")
         .evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height));
