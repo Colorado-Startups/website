@@ -9,6 +9,7 @@ import {
   CompanySchema,
   ContributorLeaderboardSnapshotSchema,
   DEFAULT_INVESTOR_VISIBILITY_MODE,
+  FAN_RATING_TARGET_TYPES,
   FanRatingSubmissionSchema,
   INVESTOR_CRITERIA,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
@@ -35,6 +36,8 @@ import {
   isInvestorTierVisible,
   normalizeContributorId,
   recencyDecayWeight,
+  tierForTargetScore,
+  tiersFor,
   weightedScore,
 } from "@cs/shared";
 
@@ -361,6 +364,55 @@ describe("investor tiers, recency decay, and visibility policy (#167)", () => {
     expect(isInvestorTierVisible(goblin, 12, "top-public")).toBe(false);
     expect(isInvestorTierVisible(rocky, 5, "full-public")).toBe(true);
     expect(isInvestorTierVisible(goblin, 5, "full-public")).toBe(true);
+  });
+
+  it("provides unique labels, low/high anchors, and board-tailored tiers for all 7 leaderboards", () => {
+    for (const targetType of FAN_RATING_TARGET_TYPES) {
+      const criteria = criteriaFor(targetType);
+      expect(criteria, targetType).toHaveLength(7);
+      const sum = criteria.reduce((acc, c) => acc + c.weight, 0);
+      expect(sum, targetType).toBeCloseTo(1, 10);
+      for (const criterion of criteria) {
+        expect(criterion.label.length, `${targetType}.${criterion.id} label`).toBeGreaterThan(0);
+        expect(criterion.lowAnchor.length, `${targetType}.${criterion.id} lowAnchor`).toBeGreaterThan(0);
+        expect(criterion.highAnchor.length, `${targetType}.${criterion.id} highAnchor`).toBeGreaterThan(0);
+      }
+
+      const boardTiers = tiersFor(targetType);
+      expect(boardTiers.map((t) => t.id), targetType).toEqual([
+        "peak-backer",
+        "basecamp-ally",
+        "trail-partner",
+        "rocky-path",
+        "greedy-goblin",
+      ]);
+      expect(boardTiers.map((t) => t.mascot), targetType).toEqual([
+        "titan",
+        "dwarf",
+        "gnome",
+        "gremlin",
+        "goblin",
+      ]);
+      expect(boardTiers.map((t) => t.mascotLabel), targetType).toEqual([
+        "Titan",
+        "Dwarf",
+        "Gnome",
+        "Gremlin",
+        "Goblin",
+      ]);
+      expect(tierForTargetScore(targetType, 4.5).id).toBe("peak-backer");
+      expect(tierForTargetScore(targetType, 1.5).id).toBe("greedy-goblin");
+    }
+    expect(tierForTargetScore("startup", 4.5).label).toBe("Rocket Titan");
+    expect(tierForTargetScore("investor", 4.5).label).toBe("Backer Titan");
+    expect(tierForTargetScore("investor", 1.5).label).toBe("Greedy Goblin");
+    expect(tierForTargetScore("angel-investor", 4.5).label).toBe("Angel Titan");
+    expect(tierForTargetScore("mentor", 4.5).label).toBe("Guide Titan");
+    expect(tierForTargetScore("sponsor", 4.5).label).toBe("Patron Titan");
+    expect(tierForTargetScore("economic-development", 4.5).label).toBe("Civic Titan");
+    expect(tierForTargetScore("contributor", 4.5).label).toBe("Shipper Titan");
+    expect(() => tierForTargetScore("startup", 0.5)).toThrow(/between 1 and 5/u);
+    expect(() => tierForTargetScore("startup", 5.5)).toThrow(/between 1 and 5/u);
   });
 });
 

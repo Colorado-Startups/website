@@ -224,7 +224,7 @@ describe("P3 hubs", () => {
     const textBody = page.body.textContent ?? "";
     expect(textBody).toContain("Founder Rating Tier Rubric");
     expect(textBody).toContain("24-month half-life");
-    for (const label of ["Peak Backer", "Basecamp Ally", "Trail Partner", "Rocky Path", "Greedy Goblin"]) {
+    for (const label of ["Backer Titan", "Ally Dwarf", "Partner Gnome", "Slow-Walk Gremlin", "Greedy Goblin"]) {
       expect(textBody).toContain(label);
     }
     expect(textBody).toContain("guild.coloradostartups.org");
@@ -286,7 +286,11 @@ describe("P3 hubs", () => {
     const rate = doc("contributors/rate/index.html");
     const rateText = rate.body.textContent ?? "";
     expect(rateText).toContain("Rate a Contributor (7 Criteria)");
-    expect(rateText).toContain("Code Craft");
+    expect(rateText).toContain("Clean Craft & Debt Slayer");
+    const craftGroup = rate.querySelector('[role="radiogroup"][aria-label="Clean Craft & Debt Slayer score"]');
+    const craftDescId = craftGroup?.getAttribute("aria-describedby") ?? "";
+    expect(craftDescId).not.toBe("");
+    expect(rate.getElementById(craftDescId)?.textContent).toContain("Fragile hacks");
     expect(rate.querySelector('input[name="target_type"]')?.getAttribute("value")).toBe("contributor");
   });
 });

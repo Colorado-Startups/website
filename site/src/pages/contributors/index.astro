@@ -1,5 +1,5 @@
 ---
-import { BAYESIAN_MIN_RATINGS, CONTRIBUTOR_CRITERIA, CONTRIBUTOR_LEADERBOARD_JSON_PATH, normalizeContributorId } from "@cs/shared";
+import { BAYESIAN_MIN_RATINGS, CONTRIBUTOR_CRITERIA, CONTRIBUTOR_LEADERBOARD_JSON_PATH, normalizeContributorId, tiersFor } from "@cs/shared";
 
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import Banner from "../../components/ui/Banner.astro";
@@ -233,6 +233,7 @@ const description =
           <thead>
             <tr>
               <th scope="col">Criterion</th>
+              <th scope="col">1 to 5 scale</th>
               <th scope="col">Weight</th>
             </tr>
           </thead>
@@ -241,6 +242,9 @@ const description =
               CONTRIBUTOR_CRITERIA.map((c) => (
                 <tr>
                   <th scope="row">{c.label}</th>
+                  <td>
+                    <strong>1:</strong> {c.lowAnchor} · <strong>5:</strong> {c.highAnchor}
+                  </td>
                   <td>{Math.round(c.weight * 100)}%</td>
                 </tr>
               ))
@@ -248,10 +252,35 @@ const description =
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">Total</th>
+              <th scope="row" colspan="2">Total</th>
               <td>100%</td>
             </tr>
           </tfoot>
+        </table>
+      </div>
+      <h3>Contributor Karma Tier Rubric</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Contributor Karma tier rubric">
+        <table data-tier-rubric>
+          <thead>
+            <tr>
+              <th scope="col">Tier</th>
+              <th scope="col">Mascot</th>
+              <th scope="col">Score range</th>
+              <th scope="col">Public visibility</th>
+              <th scope="col">Summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tiersFor("contributor").map((tier) => (
+              <tr data-tier-id={tier.id}>
+                <th scope="row">{tier.label}</th>
+                <td>{tier.mascotLabel}</td>
+                <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
+                <td>{`Public at N >= ${BAYESIAN_MIN_RATINGS}`}</td>
+                <td>{tier.summary}</td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       </div>
       <div class="btn-row">

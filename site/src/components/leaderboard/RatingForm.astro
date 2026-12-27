@@ -7,7 +7,7 @@ import Turnstile from "../forms/Turnstile.astro";
 interface Props {
   targetType: FanRatingTargetType;
   options: { id: string; name: string }[];
-  criteria: readonly { id: string; weight: number; label?: string }[];
+  criteria: readonly { id: string; weight: number; label?: string; lowAnchor?: string; highAnchor?: string }[];
   returnTo: string;
   targetLabel: string;
 }
@@ -94,10 +94,18 @@ const errors = {
     </div>
     {criteria.map((criterion) => {
       const label = criterion.label ?? criterion.id.replaceAll("_", " ");
+      const hasAnchors = Boolean(criterion.lowAnchor && criterion.highAnchor);
+      const anchorId = `criterion-${targetType}-${criterion.id}-anchors`;
       return (
         <fieldset class="criterion">
           <legend>{label} <span>{Math.round(criterion.weight * 100)}%</span></legend>
-          <div class="scores" role="radiogroup" aria-label={`${label} score`}>
+          {hasAnchors && (
+            <p class="criterion__anchors" id={anchorId}>
+              <span><strong>1:</strong> {criterion.lowAnchor}</span>
+              <span><strong>5:</strong> {criterion.highAnchor}</span>
+            </p>
+          )}
+          <div class="scores" role="radiogroup" aria-label={`${label} score`} aria-describedby={hasAnchors ? anchorId : undefined}>
             {[1, 2, 3, 4, 5].map((score) => <label><input type="radio" name={criterion.id} value={score} required /> <span>{score}</span></label>)}
           </div>
         </fieldset>
@@ -137,8 +145,9 @@ const errors = {
   .rating-lookup-error { display: grid; gap: var(--s-2); justify-items: start; }
   .rating-lookup-error p { margin: 0; }
   .criterion { margin: 0; padding: var(--s-3); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-card); }
-  .criterion legend { font-weight: 800; text-transform: capitalize; }
+  .criterion legend { font-weight: 800; }
   .criterion legend span { color: var(--c-text-dim); font-size: var(--t-step--1); }
+  .criterion__anchors { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2); margin: 0; font-size: var(--t-step--1); color: var(--c-text-dim); }
   .scores { display: flex; flex-wrap: wrap; gap: var(--s-2); }
   .scores label { display: inline-flex; align-items: center; gap: var(--s-1); min-width: var(--size-tap); min-height: var(--size-tap); padding-inline: var(--s-2); border: var(--line-hair) solid var(--c-border); border-radius: var(--r-chisel); cursor: pointer; }
   .scores input { width: 1.1rem; height: 1.1rem; }

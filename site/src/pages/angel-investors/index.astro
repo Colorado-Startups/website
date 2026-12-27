@@ -14,12 +14,12 @@ import {
   FAN_RATING_MIN,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
-  INVESTOR_RATING_TIERS,
   INVESTOR_STAGES,
   OpenFanFavoriteSchema,
   type PlaceRegion,
-  investorTierForScore,
   isInvestorTierVisible,
+  tierForTargetScore,
+  tiersFor,
 } from "@cs/shared";
 import * as z from "zod";
 
@@ -223,7 +223,7 @@ const jsonLd = {
           const validScore = fav && fav.bayesian_score >= FAN_RATING_MIN && fav.bayesian_score <= FAN_RATING_MAX;
           const tier =
             fav && validScore && fav.ratings_count >= INVESTOR_RATING_MIN_PUBLIC
-              ? investorTierForScore(fav.bayesian_score)
+              ? tierForTargetScore("angel-investor", fav.bayesian_score)
               : undefined;
           const showPublicTier =
             tier !== undefined &&
@@ -298,13 +298,17 @@ const jsonLd = {
       </p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion angel investor World Impact Karma weights">
         <table>
-          <thead><tr><th>Criterion</th><th>Weight</th></tr></thead>
+          <thead><tr><th>Criterion</th><th>1 to 5 scale</th><th>Weight</th></tr></thead>
           <tbody>
             {ANGEL_INVESTOR_CRITERIA.map((c) => (
-              <tr><th scope="row">{c.label}</th><td>{Math.round(c.weight * 100)}%</td></tr>
+              <tr>
+                <th scope="row">{c.label}</th>
+                <td><strong>1:</strong> {c.lowAnchor} · <strong>5:</strong> {c.highAnchor}</td>
+                <td>{Math.round(c.weight * 100)}%</td>
+              </tr>
             ))}
           </tbody>
-          <tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot>
+          <tfoot><tr><th scope="row" colspan="2">Total</th><td>100%</td></tr></tfoot>
         </table>
       </div>
       <h3 id="angel-rating-tiers">Founder Rating Tier Rubric</h3>
@@ -315,11 +319,12 @@ const jsonLd = {
       </p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Angel investor founder rating tier rubric and visibility">
         <table data-tier-rubric>
-          <thead><tr><th>Tier</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>
+          <thead><tr><th>Tier</th><th>Mascot</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>
           <tbody>
-            {INVESTOR_RATING_TIERS.map((tier) => (
+            {tiersFor("angel-investor").map((tier) => (
               <tr data-tier-id={tier.id}>
                 <th scope="row">{tier.label}</th>
+                <td>{tier.mascotLabel}</td>
                 <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
                 <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified founders)"}</td>
                 <td>{tier.summary}</td>

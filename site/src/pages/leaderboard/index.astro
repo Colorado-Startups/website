@@ -16,7 +16,7 @@
 // L3b: the honorees list has a Table and Cards switch (HonoreesTable), and
 // the "Ask your AI" row (A3a) sits once on the page, in a band between the
 // honorees and the nominate hearth. Its question asks about companies only.
-import { BAYESIAN_MIN_RATINGS, STARTUP_CRITERIA } from "@cs/shared";
+import { BAYESIAN_MIN_RATINGS, INVESTOR_RATING_MIN_PUBLIC, STARTUP_CRITERIA, tiersFor } from "@cs/shared";
 import { getCollection } from "astro:content";
 
 import AskAi from "../../components/ai/AskAi.astro";
@@ -180,7 +180,24 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
       </details>
       <h2 id="startup-fan-favorites">Startup Fan Favorites (7 Criteria)</h2>
       <p>World Impact Karma ratings are open now. Verified raters score every criterion from 1 to 5 with a 24-month half-life recency decay and Bayesian shrinkage (<strong>m = {BAYESIAN_MIN_RATINGS}</strong>); public tiers unlock at N &gt;= 5 verified ratings.</p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion startup Fan Favorites weights"><table class="rubric"><thead><tr><th>Criterion</th><th>Weight</th></tr></thead><tbody>{STARTUP_CRITERIA.map((c) => <tr><th scope="row">{c.id.replaceAll("_", " ")}</th><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row">Total</th><td>100%</td></tr></tfoot></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Seven-criterion startup Fan Favorites weights"><table class="rubric"><thead><tr><th>Criterion</th><th>1 to 5 scale</th><th>Weight</th></tr></thead><tbody>{STARTUP_CRITERIA.map((c) => <tr><th scope="row">{c.label}</th><td><strong>1:</strong> {c.lowAnchor} · <strong>5:</strong> {c.highAnchor}</td><td>{Math.round(c.weight * 100)}%</td></tr>)}</tbody><tfoot><tr><th scope="row" colspan="2">Total</th><td>100%</td></tr></tfoot></table></div>
+      <h3>Startup Karma Tier Rubric</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Startup Karma tier rubric and visibility">
+        <table data-tier-rubric>
+          <thead><tr><th>Tier</th><th>Mascot</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>
+          <tbody>
+            {tiersFor("startup").map((tier) => (
+              <tr data-tier-id={tier.id}>
+                <th scope="row">{tier.label}</th>
+                <td>{tier.mascotLabel}</td>
+                <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
+                <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified members)"}</td>
+                <td>{tier.summary}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p class="btn-row"><a class="btn btn--gold" href="/leaderboard/rate/">Rate a startup</a></p>
     </div>
   </section>

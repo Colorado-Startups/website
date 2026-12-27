@@ -13,7 +13,6 @@ import {
   type FanRatingTargetType,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
-  INVESTOR_RATING_TIERS,
   INVESTOR_STAGES,
   INVESTOR_TYPES,
   MENTOR_FOCUS_AREAS,
@@ -27,7 +26,8 @@ import {
   SPONSOR_SUPPORT_TYPES,
   SPONSOR_TYPES,
   STAGES,
-  investorTierForScore,
+  tierForTargetScore,
+  tiersFor,
   type AngelCheckSize,
   type CheckSize,
   type ContributorEntry,
@@ -171,7 +171,7 @@ function formatTargetFavoritesResponse(
     decay_half_life_months: INVESTOR_DECAY_HALF_LIFE_MONTHS,
     visibility_mode: isContributor ? "full-public" : DEFAULT_INVESTOR_VISIBILITY_MODE,
     rating_scale: { min: FAN_RATING_MIN, max: FAN_RATING_MAX },
-    tiers: INVESTOR_RATING_TIERS,
+    tiers: tiersFor(targetType),
     criteria: criteriaFor(targetType),
     entries: entries.map((f) => ({
       ...f,
@@ -191,7 +191,7 @@ function fanFavorites(data: OpenData, targetType: FanRatingTargetType, origin: s
     .sort((a, b) => b.bayesian_score - a.bayesian_score || a.target_id.localeCompare(b.target_id))
     .slice(0, MAX_RESULTS)
     .map((f) => {
-      const tier = investorTierForScore(f.bayesian_score);
+      const tier = tierForTargetScore(targetType, f.bayesian_score);
       return { ...f, tier: { id: tier.id, label: tier.label } };
     });
   return formatTargetFavoritesResponse(entries, targetType, origin);

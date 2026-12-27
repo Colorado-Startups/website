@@ -1,4 +1,4 @@
-// Client hydration for Leaderbeard's 5 Karma Quests on homepage Band 3.
+// Client hydration for Leaderbeard's 7 Karma Quests on homepage Band 3.
 // Strictly gated on cs_logged_in=1 so anonymous visitors trigger 0 Worker calls.
 // Zero external imports so up-front JS stays minimal.
 

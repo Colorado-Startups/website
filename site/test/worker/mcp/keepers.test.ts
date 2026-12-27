@@ -171,7 +171,13 @@ describe("/mcp/<keeper>", () => {
       expect(body.decay_half_life_months).toBe(24);
       expect(body.visibility_mode).toBe("top-public");
       expect(body.tiers).toHaveLength(5);
-      expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: "Basecamp Ally" });
+      const expectedLabel =
+        path === "/mcp/ascendus"
+          ? "Builder Dwarf"
+          : path === "/mcp/sponsorus"
+            ? "Perks Dwarf"
+            : "Ally Dwarf";
+      expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: expectedLabel });
     }
   });
 

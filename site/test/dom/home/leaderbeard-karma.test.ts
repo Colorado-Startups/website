@@ -12,7 +12,7 @@ const main = home.querySelector("main")!;
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 const readSource = (rel: string) => readFileSync(path.join(SITE_DIR, rel), "utf8");
 
-describe("Homepage Band 3: Leaderbeard 5-Quest Karma Guide + 5-Box Explore Row", () => {
+describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row", () => {
   const band3 = main.querySelector<HTMLElement>("section#karma-quests[data-leaderbeard-karma]")!;
   const explore = main.querySelector<HTMLElement>("section:has(> .wrap > ul.explore-grid)")!;
 
@@ -55,17 +55,19 @@ describe("Homepage Band 3: Leaderbeard 5-Quest Karma Guide + 5-Box Explore Row",
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  it("renders all 5 separate karma quests with pending badges and #rate-karma links", () => {
+  it("renders all 7 separate karma quests with pending badges, plain English copy, and #rate-karma links", () => {
     const expected = [
       { id: "karma_startups", href: "/startups/#rate-karma", file: "startups/index.html" },
       { id: "karma_investors", href: "/investors/#rate-karma", file: "investors/index.html" },
+      { id: "karma_angel_investors", href: "/angel-investors/#rate-karma", file: "angel-investors/index.html" },
       { id: "karma_mentors", href: "/mentors/#rate-karma", file: "mentors/index.html" },
       { id: "karma_sponsors", href: "/sponsors/#rate-karma", file: "sponsors/index.html" },
+      { id: "karma_economic_development", href: "/economic-development/#rate-karma", file: "economic-development/index.html" },
       { id: "karma_contributors", href: "/contributors/#rate-karma", file: "contributors/index.html" },
     ] as const;
 
     const cards = [...band3.querySelectorAll<HTMLElement>("[data-karma-quest-card]")];
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(7);
     expect(cards.map((c) => c.dataset.karmaQuestCard)).toEqual(expected.map((e) => e.id));
 
     for (const tc of expected) {
@@ -79,8 +81,12 @@ describe("Homepage Band 3: Leaderbeard 5-Quest Karma Guide + 5-Box Explore Row",
       expect(anchors, `${tc.file} #rate-karma`).toHaveLength(1);
     }
 
-    expect(text(band3.querySelector("[data-karma-quests-progress]"))).toBe("0 of 5 karma quests completed");
-    expect(band3.querySelector("[data-karma-quests-bar]")?.getAttribute("aria-valuemax")).toBe("5");
+    const bodyText = text(band3);
+    expect(bodyText).not.toContain("Bayesian");
+    expect(bodyText).not.toContain("m = 10");
+    expect(bodyText).not.toContain("salted hash");
+    expect(text(band3.querySelector("[data-karma-quests-progress]"))).toBe("0 of 7 karma quests completed");
+    expect(band3.querySelector("[data-karma-quests-bar]")?.getAttribute("aria-valuemax")).toBe("7");
   });
 
   it("renders the exact single 5-box Explore row with live counts", () => {

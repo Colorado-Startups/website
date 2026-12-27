@@ -1,12 +1,14 @@
-// Data for Leaderbeard's 5 individual World Impact Karma quests on homepage Band 3.
+// Data for Leaderbeard's 7 individual World Impact Karma quests on homepage Band 3.
 // Quest IDs match VALID_QUEST_IDS in worker/lib/auth.ts and KARMA_QUEST_BY_TARGET
 // in worker/routes/fan-rate.ts.
 
 export type KarmaQuestId =
   | "karma_startups"
   | "karma_investors"
+  | "karma_angel_investors"
   | "karma_mentors"
   | "karma_sponsors"
+  | "karma_economic_development"
   | "karma_contributors";
 
 export interface KarmaQuestItem {
@@ -25,7 +27,7 @@ export const KARMA_QUESTS: readonly KarmaQuestItem[] = [
     title: "Rate a Startup",
     href: "/startups/#rate-karma",
     rateHref: "/leaderboard/rate/",
-    summary: "Score 7 World Impact Karma criteria for a Colorado startup. Bayesian ranking opens at N >= 5.",
+    summary: "Products people love and founders with grit.",
   },
   {
     id: "karma_investors",
@@ -33,7 +35,15 @@ export const KARMA_QUESTS: readonly KarmaQuestItem[] = [
     title: "Rate an Investment Firm",
     href: "/investors/#rate-karma",
     rateHref: "/investors/rate/",
-    summary: "Share founder karma feedback on an active Colorado investment firm across 7 weighted criteria.",
+    summary: "Clean terms, fast answers, and real backup.",
+  },
+  {
+    id: "karma_angel_investors",
+    label: "Angel Investors",
+    title: "Rate an Angel Investor",
+    href: "/angel-investors/#rate-karma",
+    rateHref: "/angel-investors/rate/",
+    summary: "First-check believers who help without the ego.",
   },
   {
     id: "karma_mentors",
@@ -41,7 +51,7 @@ export const KARMA_QUESTS: readonly KarmaQuestItem[] = [
     title: "Rate a Mentor",
     href: "/mentors/#rate-karma",
     rateHref: "/mentors/rate/",
-    summary: "Score Colorado mentor programs and advisory centers that help founders move faster.",
+    summary: "No-strings advice that gets founders unstuck fast.",
   },
   {
     id: "karma_sponsors",
@@ -49,7 +59,15 @@ export const KARMA_QUESTS: readonly KarmaQuestItem[] = [
     title: "Rate a Sponsor",
     href: "/sponsors/#rate-karma",
     rateHref: "/sponsor-leaderboard/rate/",
-    summary: "Rate community sponsors backing Colorado founder programs and events with Impact Karma.",
+    summary: "Real perks and backing with zero spam.",
+  },
+  {
+    id: "karma_economic_development",
+    label: "Econ Dev & SBDC",
+    title: "Rate an Econ Dev / SBDC Org",
+    href: "/economic-development/#rate-karma",
+    rateHref: "/economic-development/rate/",
+    summary: "Low red tape, real grants, statewide reach.",
   },
   {
     id: "karma_contributors",
@@ -57,6 +75,6 @@ export const KARMA_QUESTS: readonly KarmaQuestItem[] = [
     title: "Rate a Contributor",
     href: "/contributors/#rate-karma",
     rateHref: "/contributors/rate/",
-    summary: "Recognize open-source builders shipping across Colorado Startups repositories.",
+    summary: "Clean code, helpful reviews, and open-source heart.",
   },
 ];
