@@ -1,6 +1,7 @@
 // Read-only, keyless A2A v1.0 HTTP+JSON SendMessage handler at /mcp/message:send.
 // Routes text queries to the existing open-data search() and siteDirectory()
 // helpers with zero AI/Neuron spend and zero mutation.
+import { readBodyCapped } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import { loadOpenData } from "./data";
 import { search, siteDirectory } from "./tools";
@@ -79,14 +80,14 @@ export async function handleA2aSendMessage(request: Request, env: Env, url: URL)
     return errorResponse(415, "Unsupported Media Type");
   }
 
-  const rawBody = await request.text();
-  if (rawBody.length > MAX_BODY_BYTES) {
+  const bytes = await readBodyCapped(request, MAX_BODY_BYTES);
+  if (!bytes) {
     return errorResponse(413, "Request body too large");
   }
 
   let payload: unknown;
   try {
-    payload = JSON.parse(rawBody);
+    payload = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return errorResponse(400, "Invalid JSON");
   }

@@ -72,6 +72,15 @@ describe("A2A v1.0 /mcp/message:send", () => {
     });
     expect(plainRes.status).toBe(415);
 
+    const oversizedRes = await SELF.fetch(`${BASE}/mcp/message:send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: { role: "ROLE_USER", parts: [{ text: "x".repeat(17_000) }] },
+      }),
+    });
+    expect(oversizedRes.status).toBe(413);
+
     for (const badBody of [
       "not-json",
       JSON.stringify({}),
