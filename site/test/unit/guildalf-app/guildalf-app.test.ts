@@ -12,6 +12,7 @@ import {
   GUILDALF_RELEASES,
   GUILDALF_REPO,
   guildalfAgent,
+  HIGHLIGHTS,
   HOST_ARCHITECTURE,
   INSTALL_STEPS,
   isPlaceholder,
@@ -47,6 +48,9 @@ describe("/guildalf-app/ config", () => {
     expect(JSON.stringify({ STORES, STORE_NOTES, COMPARE, INSTALL_STEPS, META_DESCRIPTION })).not.toMatch(/\$99\.99|\$499\.99/);
     expect(GUILDALF_RELEASES).toBe(`${GUILDALF_REPO}/releases`);
     expect(GUILDALF_DEMO).toBe("https://guildalf-demo.coloradostartups.workers.dev");
+    const boundary = HIGHLIGHTS.find((h) => h.id === "isolated-governance");
+    expect(boundary?.focus).toContain("isolated");
+    expect(boundary?.focus).toContain("human moderators");
     expect(NEEDS.length).toBe(3);
     expect(INSTALL_STEPS.length).toBe(6);
     expect(OWN_ACCOUNT.title).toContain("yours");

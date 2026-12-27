@@ -24,6 +24,7 @@ import {
   IAP_TIERS,
   MCP_SETUP_STEPS,
   PLATFORMS,
+  PQ_AUTH_REPO,
   PRICING,
   PRIVACY_CONTROLS,
   SECURITY_CONTROLS,
@@ -39,7 +40,7 @@ const jsonLd = {
   "@type": "SoftwareApplication",
   name: "Colympus",
   description:
-    "Download Colympus free ($0) on macOS, Windows, or Linux v1.1.0. StoreKit 2, WinRT StoreContext, Cloudflare Workers AI, local Ollama 127.0.0.1, BYOK Keychain, Wax Seal, and MCP setup.",
+    "Download Colympus free ($0) on macOS, Windows, or Linux v1.2.0. StoreKit 2, WinRT StoreContext, Cloudflare Workers AI, local Ollama 127.0.0.1, BYOK Keychain, Wax Seal, and MCP setup.",
   url: new URL("/colympus/app/", site).toString(),
   image: new URL("/og/colympus-app.jpg", site).toString(),
   applicationCategory: "BusinessApplication",
@@ -53,7 +54,7 @@ const jsonLd = {
 
 <BaseLayout
   title="Colympus App Guide"
-  description="Download Colympus free ($0) on macOS, Windows, or Linux v1.1.0. StoreKit 2, WinRT StoreContext, Cloudflare Workers AI, local Ollama 127.0.0.1, BYOK Keychain, Wax Seal, and MCP setup."
+  description="Download Colympus free ($0) on macOS, Windows, or Linux v1.2.0. StoreKit 2, WinRT StoreContext, Cloudflare Workers AI, local Ollama 127.0.0.1, BYOK Keychain, Wax Seal, and MCP setup."
   ogImage="colympus-app"
   jsonLd={jsonLd}
 >
@@ -67,7 +68,7 @@ const jsonLd = {
         Install Colympus free ({PRICING.download}) to join the Colorado Startups Founders Guild (plus a separate guild
         for founders anywhere). Optional unlocks run inside the app ({PRICING.teammateIap} per teammate or{" "}
         {PRICING.fullTeamPack} Full Team Pack) via StoreKit 2, WinRT <code>StoreContext</code>, or open-source Linux{" "}
-        <code>v1.1.0</code> (<code>AlwaysUnlocked</code>). Built on Hermes Desktop (MIT) with Cloudflare Workers AI,
+        <code>v1.2.0</code> (<code>AlwaysUnlocked</code>). Built on Hermes Desktop (MIT) with Cloudflare Workers AI,
         local Ollama on <code>127.0.0.1</code>, write-only OS Keychain BYOK, Wax Seal <code>approve-*</code> SHA-256
         gates, and MCP support.
       </p>
@@ -128,7 +129,7 @@ const jsonLd = {
         {
           buy.pending && (
             <p class="btn-row">
-              <Button variant="secondary" href="#linux-install">Download free for Linux (v1.1.0)</Button>
+              <Button variant="secondary" href="#linux-install">Download free for Linux (v1.2.0)</Button>
               <Button variant="secondary" href={WAYS_IN.discourse}>Founders Guild</Button>
               <Button variant="quiet" href={WAYS_IN.newsletter}>Get the newsletter</Button>
             </p>
@@ -213,7 +214,7 @@ const jsonLd = {
       </div>
 
       <article class="panel install-panel" id="linux-install">
-        <h3>Install free on Linux (v1.1.0, AlwaysUnlocked)</h3>
+        <h3>Install free on Linux (v1.2.0, AlwaysUnlocked)</h3>
         <p>
           Auto-detects <code>x64</code> or <code>arm64</code> and verifies <code>SHA256SUMS</code> over HTTPS before
           installing.
@@ -221,7 +222,7 @@ const jsonLd = {
         <pre class="install-cmd" tabindex="0"><code>{COLYMPUS_LINUX_INSTALL_CMD}</code></pre>
       </article>
       <p class="btn-row">
-        <Button variant="secondary" href={COLYMPUS_LINUX_RELEASE}>Download v1.1.0 for Linux</Button>
+        <Button variant="secondary" href={COLYMPUS_LINUX_RELEASE}>Download v1.2.0 for Linux</Button>
         <Button variant="secondary" href={COLYMPUS_REPO}>View source on GitHub</Button>
         <Button variant="quiet" href={COLYMPUS_WIKI}>Read the Wiki</Button>
       </p>
@@ -305,6 +306,7 @@ const jsonLd = {
       <p class="btn-row">
         <Button variant="primary" href="/privacy/#colympus-desktop-app">Read the Privacy Policy</Button>
         <Button variant="secondary" href="/support/">Get support</Button>
+        <Button variant="quiet" href={PQ_AUTH_REPO}>PQ Logins SDK on GitHub</Button>
       </p>
     </div>
   </section>

@@ -152,7 +152,7 @@ export function buildLlmsTxt(
     `- [Contact](${link("/contact/")}): Email ${CONTACT_EMAIL}, or write to the mailing address in Denver.`,
     `- [Support](${link("/support/")}): Email ${CONTACT_EMAIL}, report bugs or security issues, and get help with coloradostartups.org and Colympus.`,
     `- [Colympus](${link("/colympus/")}): Sunlit Lore & Cast showcase where Colorado's 7 startup regions meet 10 open-source Hero Agents in a free ($0) desktop coworking space with the Founders Guild (plus a separate guild for founders anywhere).`,
-    `- [Colympus App Guide](${link("/colympus/app/")}): Technical download and setup guide for Colympus ($0 app, $99.99 single teammate, $499.99 Full Team Pack, StoreKit 2, WinRT StoreContext, Linux v1.1.0 AlwaysUnlocked, Restore Purchases), Cloudflare Workers AI, local Ollama on 127.0.0.1, write-only OS Keychain BYOK, Wax Seal approve-* SHA-256 checks, and MCP setup.`,
+    `- [Colympus App Guide](${link("/colympus/app/")}): Technical download and setup guide for Colympus ($0 app, $99.99 single teammate, $499.99 Full Team Pack, StoreKit 2, WinRT StoreContext, Linux v1.2.0 AlwaysUnlocked, Restore Purchases), Cloudflare Workers AI, local Ollama on 127.0.0.1, write-only OS Keychain BYOK, Wax Seal approve-* SHA-256 checks, and MCP setup.`,
     `- [Sponsors](${link("/sponsors/")}): The people and companies who sponsor Colorado Startups through GitHub Sponsors.`,
     "",
     "## Data and feeds",

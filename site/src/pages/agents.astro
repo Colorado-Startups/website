@@ -20,6 +20,8 @@ import {
   ALL_IN_ONE_MCP_PROMPT,
   ALL_IN_ONE_MCP_URL,
   HERO_AGENT_CARDS,
+  PLATFORM_BOUNDARIES,
+  PQ_AUTH_REPO,
   PRIMARY_MCP_KEEPERS,
   ROOT_MCP_KEEPER,
   TEAMMATE_TRACKS,
@@ -556,6 +558,42 @@ const jsonLd = {
       <p class="meta mcp-count-note">
         Showing {PRIMARY_MCP_KEEPERS.length} Hero Agent topic servers plus the all-in-one <code>/mcp</code> server.
       </p>
+
+      <div class="panel agents-boundaries" id="platform-boundaries" data-platform-boundaries>
+        <div class="agents-boundaries__head">
+          <h3 class="agents-boundaries__title">Post-quantum auth, quests, and character boundaries</h3>
+          <p class="meta">
+            How live auth, split-auth MCP, declarative quests, and Hero Agent ownership stay separated on coloradostartups.org.
+          </p>
+        </div>
+        <div class="agents-boundaries__scroll" tabindex="0" role="region" aria-label="Post-quantum auth, quests, and Hero Agent boundaries">
+          <table class="agents-boundaries__table">
+            <thead>
+              <tr>
+                <th scope="col">Scope</th>
+                <th scope="col">Live on coloradostartups.org</th>
+                <th scope="col">Boundary</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                PLATFORM_BOUNDARIES.map((row) => (
+                  <tr data-boundary-row={row.id}>
+                    <th scope="row">{row.scope}</th>
+                    <td>{row.live}</td>
+                    <td>{row.boundary}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="btn-row">
+          <Button variant="secondary" href={PQ_AUTH_REPO}>Post-Quantum Logins SDK</Button>
+          <Button variant="quiet" href="/account/">Account Security &amp; AI Apps</Button>
+          <Button variant="quiet" href="/colympus/app/">Colympus App Guide</Button>
+        </p>
+      </div>
 
       <div class="panel panel--raised agents-bridge">
         <div class="agents-bridge__copy">
@@ -1322,6 +1360,49 @@ const jsonLd = {
     font-size: var(--t-step--1);
     font-weight: 700;
     color: var(--c-community);
+  }
+  .agents-boundaries {
+    display: grid;
+    gap: var(--s-4);
+    background: var(--c-ground);
+    border-top: var(--size-ledge) solid var(--c-link);
+  }
+  .agents-boundaries__head {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .agents-boundaries__title,
+  .agents-boundaries__head p,
+  .agents-boundaries .btn-row {
+    margin: 0;
+  }
+  .agents-boundaries__scroll {
+    overflow-x: auto;
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+  }
+  .agents-boundaries__table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--c-ground);
+  }
+  .agents-boundaries__table thead th {
+    background: linear-gradient(180deg, var(--c-surface) 0%, var(--c-surface-2) 100%);
+    font-size: var(--t-step--1);
+    color: var(--c-text);
+    border-bottom: var(--line-edge) solid var(--c-stone-edge);
+  }
+  .agents-boundaries__table th,
+  .agents-boundaries__table td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-3) var(--s-4);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+  }
+  .agents-boundaries__table tbody tr:last-child > * {
+    border-bottom: 0;
   }
   .agents-bridge {
     display: flex;
