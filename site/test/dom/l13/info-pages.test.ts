@@ -78,8 +78,12 @@ describe("/newsletter/", () => {
     expect(text(d.querySelector("h1"))).toBe(NEWSLETTER_NAME);
   });
 
-  it("carries the sign-up form, returning errors here", () => {
+  it("carries the sign-up form behind a verified-account gate, returning errors here", () => {
+    expect(d.querySelector<HTMLElement>("[data-newsletter-guest-gate]")?.hasAttribute("hidden")).toBe(false);
+    expect(d.querySelector('a[href="/login/?next=%2Fnewsletter%2F"]')).not.toBeNull();
+    expect(d.querySelector<HTMLElement>("[data-newsletter-unverified-gate]")?.hasAttribute("hidden")).toBe(true);
     const form = d.querySelector<HTMLFormElement>("form[data-newsletter]");
+    expect(form?.hasAttribute("hidden")).toBe(true);
     expect(form?.getAttribute("action")).toBe("/api/subscribe");
     expect(form?.querySelector<HTMLInputElement>('input[name="return_to"]')?.value).toBe("/newsletter/");
   });

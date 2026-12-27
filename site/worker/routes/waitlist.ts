@@ -22,9 +22,7 @@ import {
   WAITLIST_THANKS_PATH,
   waitlistPathWithInvalidFields,
 } from "../../src/components/founders/waitlist-fields";
-import { errText } from "../lib/errors";
 import { formIntake, redirect, turnstileError } from "../lib/forms";
-import { syncLegacyResendContactGuarded } from "../lib/resend";
 
 const ROUTE_PATH = "/api/waitlist";
 
@@ -46,7 +44,7 @@ export async function purgeWaitlist(db: D1Database, now = new Date()): Promise<n
 
 // Takes one waitlist form post. Answers 303: to the thanks page, or back to
 // the form with ?error=<reason>.
-export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+export async function handle(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
   const intake = await formIntake(request, env, {
     path: ROUTE_PATH,
     formPath: WAITLIST_FORM_PATH,
@@ -82,26 +80,12 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
         r.company,
         r.company_website,
         r.stage,
-        r.newsletter ? 1 : 0,
+        0,
       )
       .run();
   } catch (err) {
     console.error("waitlist: insert failed:", err instanceof Error ? err.message : err);
     return redirect(url, returnTo, "delivery");
-  }
-
-  if (r.newsletter && env.RESEND_API_KEY && env.RESEND_AUDIENCE_ID) {
-    ctx.waitUntil(
-      syncLegacyResendContactGuarded(env.DB, env, {
-        email: r.email,
-        firstName: r.first_name,
-        lastName: r.last_name,
-      }).catch((err) => {
-        console.error("waitlist: newsletter sync failed:", errText(err));
-      }),
-    );
-  } else if (r.newsletter) {
-    console.log("waitlist: newsletter skipped: Resend not configured");
   }
 
   return redirect(url, WAITLIST_THANKS_PATH);

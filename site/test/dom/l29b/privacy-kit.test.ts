@@ -124,7 +124,7 @@ describe("/privacy/ after L29b", () => {
   it("documents on-site Slack onboarding and Resend instead of Google Forms and Kit", () => {
     expect(body).toContain("The onboarding form (/join/slack/) collects");
     expect(body).toContain("It requires checkboxes agreeing to our Code of Conduct, Terms of Use and Privacy Policy");
-    expect(body).toContain("email the rotating Slack invite link to the email you gave using Resend");
+    expect(body).toContain("email the rotating Slack invite link to your verified account email using Resend");
     const resendRow = [...main.querySelectorAll("tr")].find((tr) => text(tr.querySelector("td")) === "Resend");
     expect(text(resendRow)).toContain("Slack invite emails");
     const googleRow = [...main.querySelectorAll("tr")].find((tr) => text(tr.querySelector("td")) === "Google");

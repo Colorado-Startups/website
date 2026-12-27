@@ -1,32 +1,29 @@
-// POST /api/community/join: unified community onboarding endpoint.
+// POST /api/community/join: account-gated community onboarding endpoint for
+// signed-in, email-verified Colorado Startups Community members only.
 // Supports both application/json (JS progressive enhancement & API callers) and
 // application/x-www-form-urlencoded / multipart/form-data (no-JS HTML fallback).
-// Runs CSRF check, rate limit, Turnstile verification, consent check,
-// append-only suppression check, D1 member upsert (separate from
-// founders_waitlist), guarded Resend Contacts sync (RESEND_FREE_CONTACT_CAP = 950),
-// optional Slack invite email, account password setup or 1-click magic-link
-// claim email to /account/, and completes the join_community quest.
-// Never logs emails, names, tokens, URLs, passwords, or Slack invite URLs.
+// Runs CSRF check, IP rate limit, verified session auth, per-member rate limit,
+// Turnstile verification, consent check, profile update in D1 (separate from
+// founders_waitlist), optional member_preferences + guarded Resend Contacts
+// sync (RESEND_FREE_CONTACT_CAP = 950), optional Slack invite email strictly
+// to the verified session member's email, and completes the join_community quest.
+// Never logs emails, names, tokens, URLs, or Slack invite URLs.
 
 import {
   COMMUNITY_CONSENT_VERSION,
   checkSameOriginCsrf,
-  createAuthToken,
-  hashPassword,
   isEmailSuppressed,
-  isValidEmail,
   isValidQuestId,
   normalizeEmail,
   readJsonCapped,
+  readSessionMember,
 } from "../lib/auth";
-import { FIELD_LIMITS, SITE_ORIGIN } from "../lib/config";
+import { FIELD_LIMITS } from "../lib/config";
 import { errText } from "../lib/errors";
 import { type FormError, json, readFormCapped, redirect } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import {
-  buildMagicLoginEmail,
   buildSlackInviteEmail,
-  buildVerifyEmail,
   isSafeSlackInviteUrl,
   sendResendEmail,
   syncResendContactGuarded,
@@ -63,6 +60,12 @@ function formRedirect(request: Request, error?: FormError): Response {
 
 function respondError(request: Request, isForm: boolean, status: number, error: string): Response {
   if (isForm) {
+    if (error === "auth_required") {
+      return redirect(new URL(request.url), "/login/?next=%2F%23join");
+    }
+    if (error === "verification_required") {
+      return redirect(new URL(request.url), "/account/?next=%2F%23join#settings");
+    }
     const mapped: FormError =
       error === "rate-limit"
         ? "ratelimit"
@@ -89,6 +92,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return respondError(request, isForm, 403, "forbidden");
   }
   if (await isRateLimited(env.AUTH_RATE_LIMIT, webKey(request, ROUTE_PATH))) {
+    return respondError(request, isForm, 429, "rate-limit");
+  }
+
+  const sessionMember = await readSessionMember(env.DB, request);
+  if (!sessionMember) {
+    return respondError(request, isForm, 401, "auth_required");
+  }
+  if (sessionMember.email_verified_at === null) {
+    return respondError(request, isForm, 403, "verification_required");
+  }
+
+  if (await isRateLimited(env.AUTH_RATE_LIMIT, `member:${sessionMember.id}:${ROUTE_PATH}`)) {
     return respondError(request, isForm, 429, "rate-limit");
   }
 
@@ -121,19 +136,35 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   const data = parsedData.data;
-  const email = normalizeEmail(data.email);
-  if (!isValidEmail(email)) return respondError(request, isForm, 400, "invalid");
-
+  const email = normalizeEmail(sessionMember.email);
   const firstName = singleLine(data.first_name);
   if (!firstName) return respondError(request, isForm, 400, "invalid");
   const lastName = data.last_name ? singleLine(data.last_name) || "" : "";
   const displayName = lastName ? `${firstName} ${lastName}`.slice(0, FIELD_LIMITS.name) : firstName;
 
-  const company = data.company ? singleLine(data.company).slice(0, FIELD_LIMITS.name) || null : null;
+  const hasCompany = data.company !== undefined;
+  const company =
+    typeof data.company === "string"
+      ? singleLine(data.company).slice(0, FIELD_LIMITS.name) || null
+      : data.company === null
+        ? null
+        : undefined;
   const role = data.role ?? null;
   const region = resolveCanonicalRegion(data);
-  const linkedinUrl = data.linkedin_url ? normalizeLinkedInUrl(data.linkedin_url) : null;
-  const websiteUrl = data.website_url ? normalizeWebsiteUrl(data.website_url) : null;
+  const hasLinkedin = data.linkedin_url !== undefined;
+  const linkedinUrl =
+    typeof data.linkedin_url === "string"
+      ? normalizeLinkedInUrl(data.linkedin_url)
+      : data.linkedin_url === null
+        ? null
+        : undefined;
+  const hasWebsite = data.website_url !== undefined;
+  const websiteUrl =
+    typeof data.website_url === "string"
+      ? normalizeWebsiteUrl(data.website_url)
+      : data.website_url === null
+        ? null
+        : undefined;
 
   const sourceChannel = data.source_channel
     ? singleLine(data.source_channel).replace(/[^a-z0-9_-]/gi, "_").toLowerCase().slice(0, 64) || "community_join"
@@ -154,66 +185,72 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return respondError(request, isForm, 403, "verification");
   }
 
+  if (data.join_slack === true && (!env.RESEND_API_KEY || !isSafeSlackInviteUrl(env.SLACK_INVITE_URL))) {
+    return respondError(request, isForm, 503, "unavailable");
+  }
+
   const now = new Date();
   const nowIso = now.toISOString();
-  const suppressed = await isEmailSuppressed(env.DB, email);
-  const wantNewsletter = data.newsletter_opt_in === true && !suppressed;
-  const rawPassword = data.password;
-  const hasPassword = typeof rawPassword === "string" && rawPassword.length > 0;
+  const memberId = sessionMember.id;
+  const wantNewsletter = data.newsletter_opt_in === true;
 
-  let memberId: string;
   try {
-    const existing = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
-      .bind(email)
-      .first<{ id: string }>();
-
-    // Never overwrite an existing member's profile, password, consent, or
-    // preferences from an unauthenticated join submission. Return neutral answer.
-    if (existing) {
-      return respondSuccess(request, isForm);
-    }
-
-    let passwordHash: string | null = null;
-    if (hasPassword) {
-      if (!env.PASSWORD_PEPPER) {
-        return respondError(request, isForm, 503, "unavailable");
-      }
-      passwordHash = await hashPassword(rawPassword, env.PASSWORD_PEPPER);
-    }
-
-    memberId = crypto.randomUUID();
+    const suppressed = wantNewsletter ? await isEmailSuppressed(env.DB, email) : false;
     const extraQuestIds = [
       ...new Set(
         (data.completed_quests ?? []).filter((q) => q !== "join_community" && isValidQuestId(q)),
       ),
     ];
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO community_members
-           (id, email, password_hash, display_name, company, role, region, website_url, linkedin_url, consent_terms_at, consent_privacy_at, consent_version, resend_sync_status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(
-        memberId,
-        email,
-        passwordHash,
-        displayName,
-        company,
-        role,
-        region,
-        websiteUrl,
-        linkedinUrl,
-        nowIso,
-        nowIso,
-        COMMUNITY_CONSENT_VERSION,
-        suppressed ? "suppressed" : "pending",
-        nowIso,
-        nowIso,
-      ),
-      env.DB.prepare(
-        `INSERT INTO member_preferences
-           (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at)
-         VALUES (?, ?, 0, 0, 'private', ?)`,
-      ).bind(memberId, wantNewsletter ? 1 : 0, nowIso),
+
+    const memberSets: string[] = [
+      "display_name = ?",
+      "role = COALESCE(?, role)",
+      "region = COALESCE(?, region)",
+      "consent_terms_at = ?",
+      "consent_privacy_at = ?",
+      "consent_version = ?",
+      "updated_at = ?",
+    ];
+    const memberBinds: Array<string | null> = [
+      displayName,
+      role,
+      region,
+      nowIso,
+      nowIso,
+      COMMUNITY_CONSENT_VERSION,
+      nowIso,
+    ];
+    if (hasCompany) {
+      memberSets.push("company = ?");
+      memberBinds.push(company ?? null);
+    }
+    if (hasWebsite) {
+      memberSets.push("website_url = ?");
+      memberBinds.push(websiteUrl ?? null);
+    }
+    if (hasLinkedin) {
+      memberSets.push("linkedin_url = ?");
+      memberBinds.push(linkedinUrl ?? null);
+    }
+    memberBinds.push(memberId);
+
+    const statements: D1PreparedStatement[] = [
+      env.DB.prepare(`UPDATE community_members SET ${memberSets.join(", ")} WHERE id = ?`).bind(...memberBinds),
+      wantNewsletter
+        ? env.DB.prepare(
+            `INSERT INTO member_preferences
+               (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at)
+             VALUES (?, 1, 0, 0, 'private', ?, ?)
+             ON CONFLICT(member_id) DO UPDATE SET
+               newsletter_opt_in = 1,
+               reopted_in_at = COALESCE(excluded.reopted_in_at, member_preferences.reopted_in_at),
+               updated_at = excluded.updated_at`,
+          ).bind(memberId, suppressed ? nowIso : null, nowIso)
+        : env.DB.prepare(
+            `INSERT OR IGNORE INTO member_preferences
+               (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at)
+             VALUES (?, 0, 0, 0, 'private', ?)`,
+          ).bind(memberId, nowIso),
       env.DB.prepare(
         `INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at)
          VALUES (?, ?, ?, ?)`,
@@ -228,63 +265,44 @@ export async function handle(request: Request, env: Env): Promise<Response> {
            VALUES (?, ?, ?)`,
         ).bind(memberId, questId, nowIso),
       ),
-    ]);
+    ];
+
+    await env.DB.batch(statements);
   } catch (err) {
-    if (/UNIQUE constraint/i.test(errText(err))) {
-      return respondSuccess(request, isForm);
-    }
     console.error("community join db failed:", errText(err));
     return respondError(request, isForm, 503, "unavailable");
   }
 
   if (wantNewsletter) {
-    await syncResendContactGuarded(
-      env.DB,
-      env,
-      {
-        memberId,
-        email,
-        firstName,
-        lastName: lastName || undefined,
-        optedIn: true,
-      },
-      now,
-    );
-  }
-
-  if (env.RESEND_API_KEY) {
     try {
-      if (hasPassword) {
-        const verify = await createAuthToken(env.DB, memberId, "verify_email", undefined, now);
-        const verifyUrl = `${SITE_ORIGIN}/account/?verify=${encodeURIComponent(verify.token)}`;
-        const verifyMsg = buildVerifyEmail(verifyUrl, displayName);
-        await sendResendEmail(env.RESEND_API_KEY, {
-          from: env.RESEND_FROM,
-          to: email,
-          ...verifyMsg,
-        });
-      } else {
-        const magic = await createAuthToken(env.DB, memberId, "magic_login", undefined, now);
-        const loginUrl = `${SITE_ORIGIN}/account/?magic=${encodeURIComponent(magic.token)}`;
-        const magicMsg = buildMagicLoginEmail(loginUrl, displayName);
-        await sendResendEmail(env.RESEND_API_KEY, {
-          from: env.RESEND_FROM,
-          to: email,
-          ...magicMsg,
-        });
-      }
+      await syncResendContactGuarded(
+        env.DB,
+        env,
+        {
+          memberId,
+          email,
+          firstName,
+          lastName: lastName || undefined,
+          optedIn: true,
+          allowVerifiedReoptIn: true,
+        },
+        now,
+      );
     } catch (err) {
-      console.error("community join auth email failed:", errText(err));
+      console.error("community join resend sync failed:", errText(err));
     }
   }
 
   if (data.join_slack === true && env.RESEND_API_KEY && isSafeSlackInviteUrl(env.SLACK_INVITE_URL)) {
     const inviteEmail = buildSlackInviteEmail(firstName, env.SLACK_INVITE_URL.trim());
-    await sendResendEmail(env.RESEND_API_KEY, {
+    const sent = await sendResendEmail(env.RESEND_API_KEY, {
       from: env.RESEND_FROM,
       to: email,
       ...inviteEmail,
     });
+    if (sent !== "ok") {
+      return respondError(request, isForm, 503, "unavailable");
+    }
   }
 
   return respondSuccess(request, isForm);

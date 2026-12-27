@@ -89,7 +89,7 @@ export function buildLlmsTxt(
     `- [Home](${link("/")}): The ways into the community, and a welcome desk that points each visitor to the right place.`,
     `- [Startup Resources](${link("/ecosystem-canvas/")}): A directory of Colorado programs, events, investors and services for founders, sorted by company stage. Resourcus, a Hero Agent, answers questions about it.`,
     `- [Community](${link("/community/")}): Pick a way in (the Slack, the LinkedIn Group, the LinkedIn Page or the Startupers newsletter), the house rules, and a welcome desk that points each visitor to the right place.`,
-    `- [Join the Slack](${link("/join/slack/")}): The one public way to join the Colorado Startups Slack. Requires Turnstile and Code of Conduct consent.`,
+    `- [Join the Slack](${link("/join/slack/")}): The one public way to join the Colorado Startups Slack. Requires a verified Colorado Startups Community account, Turnstile, and Code of Conduct consent.`,
     `- [Leaderboards](${link("/leaderboards/")}): Unified hub comparing all seven dual-pillar Colorado Startups leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors), powered by canonical /mcp/leaderbeard.`,
     `- [Leaderboard](${link("/leaderboard/")}): Colorado companies that Colorado Startups recognizes, and the form to nominate one.`,
     `- [Startups](${link("/startups/")}): The Leaderboard's honoree startups in one directory, filterable by region.`,

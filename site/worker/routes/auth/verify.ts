@@ -25,7 +25,12 @@ import { FIELD_LIMITS } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
-import { deleteResendEmail, syncResendContactGuarded, unsubscribeResendEmail } from "../../lib/resend";
+import {
+  deleteResendEmail,
+  syncResendContactGuarded,
+  syncVerifiedNewsletterIfPending,
+  unsubscribeResendEmail,
+} from "../../lib/resend";
 
 const ROUTE_PATH = "/api/auth/verify";
 
@@ -229,6 +234,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     .first<MemberRow>();
   if (!member) {
     return json({ error: "invalid_token" }, 400);
+  }
+
+  if (!hasNewEmail) {
+    try {
+      await syncVerifiedNewsletterIfPending(env.DB, env, member.id, now);
+    } catch (err) {
+      console.error("auth verify resend sync failed:", errText(err));
+    }
   }
 
   const session = await createMemberSession(env.DB, member.id, now);

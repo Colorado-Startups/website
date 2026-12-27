@@ -41,7 +41,7 @@ describe("sunlit panoramic homepage hero", () => {
     expect(video?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("renders the full-size 3D Gameia Join Community Quest with Hero Agent nameplate and no disclaimer under the CTA", () => {
+  it("renders the full-size 3D Gameia Join Community Quest with Hero Agent nameplate and guest sign-in gate", () => {
     expect(hero.id).toBe("join");
     const npc = hero.querySelector('[data-character-npc="gameia"][data-npc-instance="home-hero"]');
     expect(npc).not.toBeNull();
@@ -57,10 +57,24 @@ describe("sunlit panoramic homepage hero", () => {
     expect(dialogDisclosure).toBe("Gameia is a Hero Agent.");
     expect(dialogDisclosure).not.toContain("AI agent");
 
+    const guestGate = hero.querySelector<HTMLElement>("[data-join-guest-gate]");
+    expect(guestGate).not.toBeNull();
+    expect(guestGate?.hasAttribute("hidden")).toBe(false);
+    expect(guestGate?.querySelector('a[href="/login/?mode=signup&next=%2F%23join"]')).not.toBeNull();
+    expect(guestGate?.querySelector('a[href="/login/?next=%2F%23join"]')).not.toBeNull();
+    expect(guestGate?.querySelector('a[href="/login/?mode=magic&next=%2F%23join"]')).not.toBeNull();
+
+    const unverifiedGate = hero.querySelector<HTMLElement>("[data-join-unverified-gate]");
+    expect(unverifiedGate?.hasAttribute("hidden")).toBe(true);
+    expect(unverifiedGate?.querySelector('a[href="/account/?next=%2F%23join#settings"]')).not.toBeNull();
+
     const form = hero.querySelector<HTMLFormElement>("form[data-community-join-form]");
     expect(form).not.toBeNull();
+    expect(form?.hasAttribute("hidden")).toBe(true);
     expect(form?.getAttribute("action")).toBe("/api/community/join");
     expect(form?.getAttribute("method")).toBe("post");
+    expect(form?.querySelector('[name="password"]')).toBeNull();
+    expect(form?.querySelector('[name="email"]')?.hasAttribute("readonly")).toBe(true);
     for (const name of [
       "first_name",
       "last_name",
@@ -91,19 +105,21 @@ describe("sunlit panoramic homepage hero", () => {
     expect(dialog?.querySelector(".npc-parchment__title")?.textContent?.trim()).toBe("Join Colorado Startups");
     expect(dialog?.querySelector(".npc-parchment__giver")?.textContent?.trim()).toBe("Gameia · Hero Agent");
     expect(dialog?.querySelector(".npc-parchment__dialogue")?.textContent).toContain(
-      "Tell me who you are and where you're building. I'll plug you into your region, the newsletter, and Slack.",
+      "Tell me who you are and where you're building. Sign in to plug into your region, the newsletter, and Slack.",
     );
     expect(form?.querySelector('button[type="submit"]')?.textContent?.trim()).toBe("Accept Quest & Join");
 
     const actions = hero.querySelector(".hero__actions");
     expect(actions).not.toBeNull();
     const gold = [...hero.querySelectorAll(".btn--gold")];
-    // One gold CTA in hero actions, plus one gold submit button inside Gameia's quest dialog.
-    expect(gold).toHaveLength(2);
+    // Hero CTA, guest gate Create Community Account, unverified gate Verify, and verified form submit.
+    expect(gold).toHaveLength(4);
     expect(actions?.contains(gold[0]!)).toBe(true);
     expect(gold[0]?.hasAttribute("data-hero-quest-open")).toBe(true);
     expect(gold[0]?.textContent?.trim()).toBe("Join Colorado Startups");
-    expect(form?.contains(gold[1]!)).toBe(true);
+    expect(guestGate?.contains(gold[1]!)).toBe(true);
+    expect(unverifiedGate?.contains(gold[2]!)).toBe(true);
+    expect(form?.contains(gold[3]!)).toBe(true);
 
     const linkTexts = [...hero.querySelectorAll(".hero__actions a")].map((a) => a.textContent?.trim());
     expect(linkTexts).toEqual(["Join Colorado Startups"]);

@@ -9,10 +9,14 @@ export const SAFE_RETURN_PATH_PREFIXES = [
   "/sponsor-leaderboard/rate/",
   "/mentors/rate/",
   "/economic-development/rate/",
+  "/join/slack/",
+  "/newsletter/",
   "/connect/",
   "/directory/",
   "/account/",
 ] as const;
+
+export const SAFE_RETURN_EXACT_PATHS = ["/#join"] as const;
 
 const CANONICAL_ORIGIN = "https://coloradostartups.org";
 
@@ -37,9 +41,13 @@ export function sanitizeReturnPath(raw: string | null | undefined): string | nul
     return null;
   }
   if (parsed.origin !== CANONICAL_ORIGIN) return null;
-  if (!SAFE_RETURN_PATH_PREFIXES.some((prefix) => parsed.pathname.startsWith(prefix))) {
+  const normalized = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  if (
+    !SAFE_RETURN_PATH_PREFIXES.some((prefix) => parsed.pathname.startsWith(prefix)) &&
+    !(SAFE_RETURN_EXACT_PATHS as readonly string[]).includes(normalized)
+  ) {
     return null;
   }
 
-  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  return normalized;
 }

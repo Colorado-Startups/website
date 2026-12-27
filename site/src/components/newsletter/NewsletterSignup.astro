@@ -24,19 +24,62 @@ const { variant, returnTo } = Astro.props;
 const uid = `nl-${crypto.randomUUID().slice(0, 8)}`;
 ---
 
-<section class="panel newsletter" data-variant={variant} aria-labelledby={`${uid}-title`}>
+<section class="panel newsletter" data-newsletter-shell data-variant={variant} aria-labelledby={`${uid}-title`}>
   <h3 id={`${uid}-title`}>{copy.title}</h3>
   <p class="meta">{copy.description}</p>
   {variant === "full" && copy.why.map((line) => <p>{line}</p>)}
 
-  <form method="post" action="/api/subscribe" data-newsletter data-return-to={returnTo} data-submit-event="newsletter_submit">
+  <div class="nl-gate" data-newsletter-guest-gate>
+    <p>
+      Subscribe with a Colorado Startups Community account. Already on Startupers or our Slack? Sign in with a 1-click
+      email link or connected provider to claim your account.
+    </p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href="/login/?next=%2Fnewsletter%2F" data-newsletter-login-link>Sign in to subscribe</a>
+      <a class="btn btn--stone" href="/login/?mode=signup&next=%2Fnewsletter%2F" data-newsletter-signup-link>
+        Create account
+      </a>
+      <a class="btn btn--quiet" href="/login/?mode=magic&next=%2Fnewsletter%2F" data-newsletter-magic-link>
+        Send 1-click email link
+      </a>
+    </p>
+  </div>
+
+  <div class="nl-gate" data-newsletter-unverified-gate role="status" hidden>
+    <p>Verify your email in Account Settings to subscribe to Startupers.</p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href="/account/?next=%2Fnewsletter%2F#settings" data-newsletter-verify-link>
+        Verify email in Account Settings
+      </a>
+    </p>
+  </div>
+
+  <div class="nl-gate" data-newsletter-subscribed role="status" hidden>
+    <p>You are subscribed to Startupers with your verified account.</p>
+    <p class="btn-row">
+      <a class="btn btn--stone" href="/account/#preferences">Manage email preferences</a>
+    </p>
+  </div>
+
+  <form
+    method="post"
+    action="/api/subscribe"
+    data-newsletter
+    data-return-to={returnTo}
+    data-submit-event="newsletter_submit"
+    hidden
+  >
+    <p class="verified-banner" role="status" aria-live="polite" data-newsletter-email-display>
+      Subscribing with your verified Colorado Startups Community account.
+    </p>
+
     <div class="field">
       <label for={`${uid}-email`}>Email</label>
       <input
         id={`${uid}-email`}
         name="email"
         type="email"
-        required
+        readonly
         maxlength="254"
         autocomplete="email"
         aria-describedby={`${uid}-hint ${uid}-error`}
@@ -73,11 +116,33 @@ const uid = `nl-${crypto.randomUUID().slice(0, 8)}`;
 </section>
 
 <script>
-  import { initNewsletterForms } from "./signup";
+  import { initNewsletterAuth, initNewsletterForms } from "./signup";
   initNewsletterForms(document, window.location);
+  void initNewsletterAuth(document);
 </script>
 
 <style>
+  .newsletter [hidden],
+  form[data-newsletter][hidden] {
+    display: none;
+  }
+  .nl-gate {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+  }
+  .nl-gate p {
+    margin: 0;
+  }
+  .verified-banner {
+    margin: 0;
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-left: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface-2);
+    font-weight: 700;
+  }
   form {
     display: grid;
     /* The track never grows past the panel, whatever a child's minimum width. */

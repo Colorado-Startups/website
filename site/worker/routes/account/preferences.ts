@@ -58,6 +58,7 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
           profile_visibility: prefs?.profile_visibility ?? "private",
           reopted_in_at: prefs?.reopted_in_at ?? null,
           suppressed,
+          resend_sync_status: member.resend_sync_status,
           updated_at: prefs?.updated_at ?? member.updated_at,
         },
       },

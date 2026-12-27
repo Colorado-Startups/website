@@ -17,10 +17,40 @@ import {
 ---
 
 <div class="cj" data-community-join>
+  <div class="cj__gate" data-join-guest-gate>
+    <p class="cj__gate-title">Sign in or create your Colorado Startups account</p>
+    <p class="cj__gate-text">
+      Getting a Slack invite and subscribing to the Startupers newsletter require a verified Colorado Startups
+      Community account. Already on our Slack or newsletter? Sign in with a 1-click email link or connected provider
+      to claim your account.
+    </p>
+    <a class="btn btn--gold btn--lg cj-submit" href="/login/?mode=signup&next=%2F%23join" data-join-signup-link>
+      Create Community Account
+    </a>
+    <div class="cj-gate-links">
+      <a class="btn btn--quiet" href="/login/?next=%2F%23join" data-join-login-link>Sign in</a>
+      <a class="btn btn--quiet" href="/login/?mode=magic&next=%2F%23join" data-join-magic-link>
+        Send 1-click email link
+      </a>
+    </div>
+  </div>
+
+  <div class="cj__gate" data-join-unverified-gate role="status" hidden>
+    <p class="cj__gate-title">Verify your email to finish the Starter Quest</p>
+    <p class="cj__gate-text">
+      Your Colorado Startups account is signed in, but your email address is not verified yet. Verify your email in
+      Account Settings, then return here to get your Slack invite and subscribe to Startupers.
+    </p>
+    <a class="btn btn--gold btn--lg cj-submit" href="/account/?next=%2F%23join#settings" data-join-verify-link>
+      Verify email in Account Settings
+    </a>
+  </div>
+
   <noscript>
     <p class="cj__noscript">
-      JavaScript is needed to complete the bot check on this form. Without it, use{" "}
-      <a href="/join/slack/" {...joinAttrs("home-hero-noscript")}>/join/slack/</a> or email info@coloradostartups.org.
+      JavaScript and a verified Colorado Startups Community account are needed to complete this quest. Use{" "}
+      <a href="/login/?next=%2F%23join">/login/</a> or visit{" "}
+      <a href="/join/slack/" {...joinAttrs("home-hero-noscript")}>/join/slack/</a>.
     </p>
   </noscript>
 
@@ -31,7 +61,11 @@ import {
     class="cj__form"
     data-community-join-form
     data-submit-event="join_submit"
+    hidden
   >
+    <p class="cj__verified-banner" role="status" aria-live="polite" data-join-verified-banner>
+      Signed in as a verified Colorado Startups member.
+    </p>
     <input type="hidden" name="source_channel" value="hero_quest" />
     <div class="hp" aria-hidden="true">
       <label for="cj-website-hp">Leave this empty</label>
@@ -74,16 +108,18 @@ import {
 
       <div class="cj-field">
         <label for="cj-email">Email <span class="cj-req" aria-hidden="true">*</span></label>
+        <span class="cj-hint" id="cj-email-hint">Locked to your verified account email.</span>
         <input
           id="cj-email"
           name="email"
           type="email"
-          required
+          readonly
           maxlength={COMMUNITY_JOIN_LIMITS.email}
           autocomplete="email"
           autocorrect="off"
           autocapitalize="none"
           spellcheck="false"
+          aria-describedby="cj-email-hint"
           data-error="cj-email-err"
         />
         <p id="cj-email-err" class="cj-err" hidden></p>
@@ -222,37 +258,6 @@ import {
         />
         <p id="cj-linkedin-err" class="cj-err" hidden></p>
       </div>
-
-      <div class="cj-field">
-        <label for="cj-password">Account password</label>
-        <span class="cj-hint" id="cj-password-hint">
-          Optional ({COMMUNITY_JOIN_LIMITS.minPassword}+ characters). Leave blank to receive a 1-click sign-in link to
-          your account.
-        </span>
-        <div class="cj-pw-wrap">
-          <input
-            id="cj-password"
-            name="password"
-            type="password"
-            minlength={COMMUNITY_JOIN_LIMITS.minPassword}
-            maxlength={COMMUNITY_JOIN_LIMITS.maxPassword}
-            autocomplete="new-password"
-            aria-describedby="cj-password-hint"
-            data-join-password
-            data-error="cj-password-err"
-          />
-          <button
-            type="button"
-            class="cj-pw-toggle"
-            aria-controls="cj-password"
-            aria-pressed="false"
-            data-toggle-password
-          >
-            Show
-          </button>
-        </div>
-        <p id="cj-password-err" class="cj-err" hidden></p>
-      </div>
     </fieldset>
 
     <fieldset class="cj__group">
@@ -318,15 +323,14 @@ import {
 
   <div class="cj__success" data-join-success hidden tabindex="-1" role="status" aria-live="polite">
     <p class="cj__success-badge">Quest Complete</p>
-    <p class="cj__success-title">Your submission is received.</p>
+    <p class="cj__success-title">Your profile and preferences are saved.</p>
     <p class="cj__success-text">
-      New members who checked Join the Slack will get an invite link by email. Already joined earlier and still need
-      Slack? Use the{" "}
-      <a href="/join/slack/" {...joinAttrs("home-hero-success")}>Slack join page</a>.
+      If you checked Join the Slack, your invite link is on the way to your verified email. Manage your email lists,
+      profile, and quests anytime in <a href="/account/#preferences">Account Preferences</a>.
     </p>
     <p class="cj-hint">
-      Check your inbox for your one-time sign-in or verification link, or visit{" "}
-      <a href="/login/">/login/</a> anytime.
+      Need another Slack invite link later? Visit{" "}
+      <a href="/join/slack/" {...joinAttrs("home-hero-success")}>/join/slack/</a>.
     </p>
   </div>
 </div>
@@ -340,6 +344,53 @@ import {
   .cj {
     display: grid;
     gap: var(--s-3);
+  }
+
+  .cj__gate {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 65%, transparent);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 92%, transparent);
+  }
+
+  .cj__gate[hidden] {
+    display: none;
+  }
+
+  .cj__gate-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--t-step-1);
+    font-weight: 800;
+    color: var(--c-text);
+  }
+
+  .cj__gate-text {
+    margin: 0;
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+    color: var(--c-text);
+  }
+
+  .cj-gate-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    align-items: center;
+  }
+
+  .cj__verified-banner {
+    margin: 0;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-left: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface-2);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text);
   }
 
   .cj__noscript {
@@ -450,30 +501,6 @@ import {
   .cj-field :is(input, select)[aria-invalid="true"],
   .cj-check input[aria-invalid="true"] {
     border-color: var(--c-danger);
-  }
-
-  .cj-pw-wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--s-2);
-    align-items: center;
-  }
-
-  .cj-pw-toggle {
-    min-height: var(--size-tap);
-    padding-inline: var(--s-3);
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: var(--r-chisel);
-    background: var(--c-ground);
-    color: var(--c-text);
-    font: inherit;
-    font-size: var(--t-step--1);
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .cj-pw-toggle:hover {
-    background: var(--c-surface);
   }
 
   .cj-check {

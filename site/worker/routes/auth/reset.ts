@@ -25,7 +25,11 @@ import { FIELD_LIMITS, SITE_ORIGIN } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
-import { buildPasswordResetEmail, sendResendEmail } from "../../lib/resend";
+import {
+  buildPasswordResetEmail,
+  sendResendEmail,
+  syncVerifiedNewsletterIfPending,
+} from "../../lib/resend";
 
 const ROUTE_PATH = "/api/auth/reset";
 
@@ -87,6 +91,12 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     ]);
 
     const revoked = await revokeAllMemberSessions(env.DB, consumed.memberId);
+    try {
+      await syncVerifiedNewsletterIfPending(env.DB, env, consumed.memberId, now);
+    } catch (err) {
+      console.error("auth reset resend sync failed:", errText(err));
+    }
+
     return jsonWithCookies(
       { ok: true, reset: true, sessions_revoked: revoked },
       200,

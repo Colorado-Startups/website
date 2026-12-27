@@ -22,10 +22,13 @@ import {
 } from "../../lib/community/url-normalize";
 import { track } from "../../lib/track";
 import { resetFormTurnstile } from "../forms/turnstile";
+import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid: "Please check the highlighted fields and try again.",
   verification: "We could not confirm this form came from a person. Complete the check and try again.",
+  auth_required: "Sign in with a verified Colorado Startups Community account to finish this quest.",
+  verification_required: "Verify your email address in Account Settings before completing this quest.",
   "rate-limit": "Too many attempts right now. Wait a minute and try again.",
   ratelimit: "Too many attempts right now. Wait a minute and try again.",
   unavailable: "Community sign-up is paused for a moment. Try again soon or email info@coloradostartups.org.",
@@ -34,12 +37,30 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 const JOIN_BANNER_MESSAGES: Record<string, string> = {
-  ok: "Submission received! Check your inbox for your one-time sign-in or verification link (and Slack invite if requested), or visit /login/ anytime.",
+  ok: "Profile saved! If you checked Join the Slack, your invite link is on the way to your verified email.",
   invalid: "Some answers needed a fix. Open Gameia's quest to try again.",
   verification: "We could not confirm the form came from a person. Open Gameia's quest and try again.",
   ratelimit: "Too many tries right now. Wait a minute and try again.",
   unavailable: "Community sign-up is paused for a moment. Try again later or email info@coloradostartups.org.",
 };
+
+const US_STATE_CODES = new Set([
+  "AL", "AK", "AZ", "AR", "CA", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN",
+  "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV",
+  "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN",
+  "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+]);
+
+const CO_REGION_IDS = new Set([
+  "photon-mountain",
+  "space-peak",
+  "fusion-canyon",
+  "genome-basin",
+  "aero-plateau",
+  "therma-caldera",
+  "helios-mesa",
+  "elsewhere-co",
+]);
 
 const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -150,10 +171,6 @@ function fieldMessage(form: HTMLFormElement, field: FormControl): string | null 
       return `Website URL must be ${COMMUNITY_URL_MAX} characters or fewer (including https://).`;
     }
     return "Enter a valid website like https://example.com or leave this blank.";
-  }
-
-  if (field.name === "password" && (field.value.length < 10 || field.value.length > 256)) {
-    return "Password must be 10 to 256 characters, or leave blank for a 1-click sign-in link.";
   }
 
   return null;
@@ -309,6 +326,9 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     form.dataset.joinInit = "true";
 
     const container = form.closest("[data-community-join]");
+    const guestGate = asHtmlEl(container?.querySelector("[data-join-guest-gate]"));
+    const unverifiedGate = asHtmlEl(container?.querySelector("[data-join-unverified-gate]"));
+    const verifiedBanner = asHtmlEl(form.querySelector("[data-join-verified-banner]"));
     const summary = asHtmlEl(form.querySelector("[data-join-error-summary]"));
     const submitBtnNode = form.querySelector("[data-join-submit]");
     const submitBtn = submitBtnNode instanceof HTMLButtonElement ? submitBtnNode : null;
@@ -323,20 +343,10 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     const slackBox = asInput(form.querySelector("[data-join-slack]"));
     const linkedinField = asInput(form.querySelector("[data-linkedin-field]"));
     const linkedinReqMark = asHtmlEl(form.querySelector("[data-linkedin-required-mark]"));
-    const pwToggleNode = form.querySelector("[data-toggle-password]");
-    const pwToggle = pwToggleNode instanceof HTMLButtonElement ? pwToggleNode : null;
-    const pwField = asInput(form.querySelector("[data-join-password]"));
-
-    const onPwToggle = () => {
-      if (!pwToggle || !pwField) return;
-      const showing = pwField.type === "text";
-      pwField.type = showing ? "password" : "text";
-      pwToggle.setAttribute("aria-pressed", String(!showing));
-      pwToggle.textContent = showing ? "Show" : "Hide";
-    };
 
     const touched = new WeakSet<object>();
     let submitting = false;
+    let verifiedMemberEmail = "";
 
     const showSummary = (text: string | null) => {
       if (!summary) return;
@@ -381,6 +391,119 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
 
     syncPlaceFields();
     syncSlackRequirement();
+
+    // Hydrate auth gate strictly when cs_logged_in=1 is set (0 Worker calls for guests).
+    if (guestGate && unverifiedGate && hasLoggedInCookie()) {
+      void (async () => {
+        try {
+          const meRes = await fetch("/api/auth/me", {
+            credentials: "same-origin",
+            headers: { Accept: "application/json" },
+          });
+          if (meRes.status === 401) {
+            clearLoggedInCookie();
+            return;
+          }
+          if (!meRes.ok) return;
+          const meData = (await meRes.json()) as {
+            member?: {
+              email?: string;
+              email_verified?: boolean;
+              display_name?: string | null;
+              company?: string | null;
+              website_url?: string | null;
+              linkedin_url?: string | null;
+              role?: string | null;
+              region?: string | null;
+            };
+          };
+          const member = meData?.member;
+          if (!member || member.email_verified !== true) {
+            guestGate.hidden = true;
+            unverifiedGate.hidden = false;
+            form.hidden = true;
+            return;
+          }
+
+          guestGate.hidden = true;
+          unverifiedGate.hidden = true;
+          form.hidden = false;
+
+          verifiedMemberEmail = typeof member.email === "string" ? member.email.trim() : "";
+          const emailInput = asInput(form.elements.namedItem("email"));
+          if (emailInput && verifiedMemberEmail) {
+            emailInput.value = verifiedMemberEmail;
+            emailInput.readOnly = true;
+          }
+          if (verifiedBanner && verifiedMemberEmail) {
+            verifiedBanner.textContent = `Signed in as ${verifiedMemberEmail} (verified community account).`;
+          }
+
+          if (typeof member.display_name === "string" && member.display_name.trim()) {
+            const parts = member.display_name.trim().split(/\s+/);
+            const firstInput = asInput(form.elements.namedItem("first_name"));
+            const lastInput = asInput(form.elements.namedItem("last_name"));
+            if (firstInput && !firstInput.value) firstInput.value = parts[0] ?? "";
+            if (lastInput && !lastInput.value && parts.length > 1) lastInput.value = parts.slice(1).join(" ");
+          }
+          const companyInput = asInput(form.elements.namedItem("company"));
+          if (companyInput && !companyInput.value && member.company) companyInput.value = member.company;
+          const webInput = asInput(form.elements.namedItem("website_url"));
+          if (webInput && !webInput.value && member.website_url) webInput.value = member.website_url;
+          if (linkedinField && !linkedinField.value && member.linkedin_url) {
+            linkedinField.value = member.linkedin_url;
+          }
+          const roleSelect = asSelect(form.elements.namedItem("role"));
+          if (
+            roleSelect &&
+            !roleSelect.value &&
+            member.role &&
+            [...roleSelect.options].some((opt) => opt.value === member.role)
+          ) {
+            roleSelect.value = member.role;
+          }
+          if (placeSelect && !placeSelect.value && member.region) {
+            if (CO_REGION_IDS.has(member.region)) {
+              placeSelect.value = "colorado";
+              syncPlaceFields();
+              if (coField) coField.value = member.region;
+            } else if (member.region.startsWith("us:")) {
+              const code = member.region.slice(3).toUpperCase();
+              if (US_STATE_CODES.has(code)) {
+                placeSelect.value = "us_state";
+                syncPlaceFields();
+                if (usField) usField.value = code;
+              }
+            } else if (member.region.startsWith("intl:")) {
+              const country = member.region.slice(5).trim();
+              if (country) {
+                placeSelect.value = "international";
+                syncPlaceFields();
+                if (intlField) intlField.value = country;
+              }
+            }
+          }
+
+          try {
+            const prefsRes = await fetch("/api/account/preferences", {
+              credentials: "same-origin",
+              headers: { Accept: "application/json" },
+            });
+            if (prefsRes.ok) {
+              const prefsData = (await prefsRes.json()) as { preferences?: { newsletter_opt_in?: boolean } };
+              const nlBox = asInput(form.elements.namedItem("newsletter_opt_in"));
+              if (nlBox && prefsData?.preferences?.newsletter_opt_in === true) {
+                nlBox.checked = true;
+              }
+            }
+          } catch {
+            // Keep checkbox usable if preferences read fails.
+          }
+        } catch {
+          // Leave guest gate visible on transient network failure.
+        }
+      })();
+    }
 
     const controls: FormControl[] = [];
     for (const node of form.querySelectorAll(
@@ -466,17 +589,15 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         return typeof v === "string" ? v.trim() : "";
       };
 
-      const rawPassword = fd.get("password");
-      const passwordValue = typeof rawPassword === "string" && rawPassword.length > 0 ? rawPassword : undefined;
       const turnstileToken = raw("cf-turnstile-response");
       const guestQuests = readGuestQuests();
       const payload: Record<string, unknown> = {
-        email: raw("email"),
+        email: verifiedMemberEmail || raw("email") || undefined,
         first_name: raw("first_name"),
         last_name: raw("last_name") || undefined,
-        company: raw("company") || undefined,
-        website_url: raw("website_url") || undefined,
-        linkedin_url: raw("linkedin_url") || undefined,
+        company: raw("company") || null,
+        website_url: raw("website_url") || null,
+        linkedin_url: raw("linkedin_url") || null,
         place_type: raw("place_type") || undefined,
         colorado_region: raw("colorado_region") || undefined,
         us_state: raw("us_state") || undefined,
@@ -485,7 +606,6 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         source_channel: raw("source_channel") || "hero_quest",
         newsletter_opt_in: fd.has("newsletter_opt_in"),
         join_slack: Boolean(slackBox?.checked),
-        password: passwordValue,
         consent_code_of_conduct: fd.has("consent_code_of_conduct"),
         consent_terms: fd.has("consent_terms"),
         consent_privacy: fd.has("consent_privacy"),
@@ -504,7 +624,8 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         if (res.ok) {
           let questNote: string | null = null;
           if (guestQuests.length > 0) {
-            const boundOk = await bindGuestQuestsToEmail(raw("email"), guestQuests);
+            const bindEmail = verifiedMemberEmail || raw("email");
+            const boundOk = bindEmail ? await bindGuestQuestsToEmail(bindEmail, guestQuests) : true;
             if (!boundOk) {
               questNote =
                 "Browser storage could not save your earlier quest completions for returning-account sign-in. You can mark them anytime in /account/#quests.";
@@ -560,7 +681,6 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
 
     placeSelect?.addEventListener("change", onPlaceChange);
     slackBox?.addEventListener("change", onSlackChange);
-    pwToggle?.addEventListener("click", onPwToggle);
     form.addEventListener("focusout", onControlBlur);
     form.addEventListener("input", onControlInput);
     form.addEventListener("change", onControlInput);
@@ -570,7 +690,6 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     cleanups.push(() => {
       placeSelect?.removeEventListener("change", onPlaceChange);
       slackBox?.removeEventListener("change", onSlackChange);
-      pwToggle?.removeEventListener("click", onPwToggle);
       form.removeEventListener("focusout", onControlBlur);
       form.removeEventListener("input", onControlInput);
       form.removeEventListener("change", onControlInput);
