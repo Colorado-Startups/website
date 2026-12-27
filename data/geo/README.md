@@ -24,12 +24,12 @@ flowchart LR
 
 Cities sit on the corners. Major roads between them are the edges. Each loop stays under 100 sq mi, calibrated against Silicon Valley's 95 sq mi yardstick (Paul, 2026-12-09, 0.75 to 1.05 times Silicon Valley).
 
-Loops also aim for a soft target of at most 8 major roads (Paul, 2026-12-09). This target is a recommendation, not a hard build gate. Photon Mountain keeps 9 roads because Census lines along Indiana St break in three places. Routing east via CO-72 on Ward Rd grows that loop over the 100 sq mi cap. Sizes are measured from the Census road lines; one block is 10 sq mi.
+Loops also aim for a soft target of at most 8 major roads (Paul, 2026-12-09). This target is a recommendation, not a hard build gate. Photon Mountain follows 8 roads (97 sq mi) along CO-72 (W 64th Ave and Ward Rd) to I-70. Sizes are measured from the Census road lines; one block is 10 sq mi.
 
 | Loop | Roads | Area | Widest span | |
 | --- | --- | --- | --- | --- |
 | Silicon Valley, the yardstick | US-101 · I-280 · CA-84 | 95 sq mi | 22.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Photon Mountain | CO-93/Broadway · US-36/28th · McCaslin/Indiana · W 64th/McIntyre · CO-58 · I-70 · Brighton · Broadway · W Colfax (I-70 Bus)/US-6 | 92 sq mi | 27.3 mi | ▇▇▇▇▇▇▇▇▇ |
+| Photon Mountain | CO-93/Broadway · US-36/28th · McCaslin/Indiana · CO-72 · I-70 · Brighton · Broadway · W Colfax (I-70 Bus)/US-6 | 97 sq mi | 27.3 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Space Peak | I-25 · Northgate Blvd · CO-83 · CO-21 · CO-16 | 93 sq mi | 22.7 mi | ▇▇▇▇▇▇▇▇▇ |
 | Genome Basin | I-70 · I-225 · I-25 · US-285 · CO-95 · W Colfax (I-70 Bus) · Broadway · Brighton | 95 sq mi | 14.6 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Aero Plateau | I-70 · E-470 · I-25 · I-225 | 98 sq mi | 15.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
