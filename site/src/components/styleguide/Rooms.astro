@@ -44,12 +44,12 @@ import Panel from "../ui/Panel.astro";
     <Panel as="form" action="/styleguide/" method="get">
       <div class="field">
         <label for="sg-email">Email</label>
-        <input id="sg-email" name="sg-email" type="email" autocomplete="email" />
+        <input id="sg-email" type="email" autocomplete="email" />
         <span class="hint">We send the newsletter every other week.</span>
       </div>
       <div class="field">
         <label for="sg-stage">Stage</label>
-        <select id="sg-stage" name="sg-stage"><option>Idea</option><option>Launch</option><option>Growth</option></select>
+        <select id="sg-stage"><option>Idea</option><option>Launch</option><option>Growth</option></select>
       </div>
       <p class="form-error">Enter an email address that includes an @.</p>
       <Button type="submit">Subscribe</Button>

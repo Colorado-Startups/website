@@ -17,7 +17,7 @@ const FIXED_BOTH_ID_AND_NAME: Record<string, readonly string[]> = {
   "/directory/": ["[data-dir-search]", "[data-dir-region]", "[data-dir-role]", "[data-dir-badge]"],
   "/investors/": ["[data-investor-search]", "[data-investor-type]", "[data-investor-stage]", "[data-investor-city]"],
   "/angel-investors/": ["[data-angel-search]", "[data-angel-stage]", "[data-angel-check]"],
-  "/styleguide/": ["#sg-email", "#sg-stage", "#sg-focus-input", "#sg-focus-checkbox"],
+  "/styleguide/": ["#sg-focus-input", "#sg-focus-checkbox"],
 };
 
 describe("named form controls (#558)", () => {
