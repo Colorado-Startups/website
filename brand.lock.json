@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v5.11.0 (36b5d3c, Decisions 131, 143, 144, 145, 146, 147, and 148). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v5.12.0 (Decisions 131, 143, 144, 145, 146, 147, 148, and 149). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "v5.11.0",
+  "tag": "v5.12.0",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -42,7 +42,7 @@
     "dist/social/assistwen.jpg": "cd592967791ea26923667fcbafc412ea103ff235dda31243635528986ab62781",
     "dist/social/perkules.jpg": "17b847dad21701ee4d672ee088e93dde20512f7c7eb5cd7f5e74d2a3331a6c3a",
     "dist/social/calendriel.jpg": "170dec13bb3b17be0711150990f547dd20f477c650bd61b97dde7aa9623e3c5a",
-    "dist/brand.json": "80360af4fb5e9d2e53364ca3cc41c7eb7d85b808fc3050405cbffda67ab9e3c5",
+    "dist/brand.json": "f0cc374a2b03dba0d9c33dd7efeaf675a52b9772c3531461c701a215c3c8d4c7",
     "dist/crests/genome-basin-512.png": "bc4fe36ddf52746c4799b864ffc8539c45cb50fd70e5f94b6e303e81ad3ebd44",
     "dist/crests/aero-plateau-512.png": "ec18292ab765d0f503cf4988d9a539330c1ad6375ad20b18fb5a9ce4fac75ba2",
     "dist/crests/therma-caldera-512.png": "5a3426cbe7e666dad3283a795178bf29bab4807addfeffb19ee23108ffbfde6e",
@@ -183,6 +183,11 @@
     "dist/scenes/scene-whiteboard-algorithm.jpg": "a50ad97f7c8707d5a701fa2c8dd4652f8a62a8908e5b080a1ffc9db72cc1c09c",
     "dist/scenes/scene-pearl-street-vc-room.jpg": "4900b4a6889b28ac0b89ac16ee09ad91b793a214eb4cbbad6ea3c077fbaaaff4",
     "dist/scenes/scene-garage-server-crunch.jpg": "840195e9dbd2e6a1dfe814a56e3752b2513cedc147d3578ba67b9e566016dbdb",
-    "dist/scenes/scene-incubator-couch-group.jpg": "d7118694d1145fb1995b56b7fca4340fbea8a434a8897670d67b0069fd0daa96"
+    "dist/scenes/scene-incubator-couch-group.jpg": "d7118694d1145fb1995b56b7fca4340fbea8a434a8897670d67b0069fd0daa96",
+    "dist/karma-tiers/karma-tier-titan.jpg": "368a51214fb1678bfe40240ca7765fc1488e4664c3bf10265d3b62950e66242e",
+    "dist/karma-tiers/karma-tier-dwarf.jpg": "806406320158c9a15cf1e56e5b6351df9a60c1d8d609478fcea85b6cf9ac51f9",
+    "dist/karma-tiers/karma-tier-gnome.jpg": "b7a3b8ddb479be4272d2a493624bd06951abd9c4c1b981f8070eb26f397724f3",
+    "dist/karma-tiers/karma-tier-gremlin.jpg": "39685dc736dd2570f54561b7e4440e6c1ca177bf3ecd80978a8c1f836be43e76",
+    "dist/karma-tiers/karma-tier-goblin.jpg": "9b75df95f81473961cd511b67841c08a60039a241c6c4dedb7b623ac86bb8336"
   }
 }

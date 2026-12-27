@@ -1,0 +1,127 @@
+---
+import type { InvestorRatingTier } from "@cs/shared";
+
+import { brandArt } from "../art/art-assets";
+
+interface Props {
+  tiers: readonly InvestorRatingTier[];
+  ariaLabel: string;
+  minPublic: number;
+  gatedLabel?: string;
+  allPublic?: boolean;
+  showPortraits?: boolean;
+}
+
+const {
+  tiers,
+  ariaLabel,
+  minPublic,
+  gatedLabel = "Gated (verified founders)",
+  allPublic = false,
+  showPortraits = true,
+} = Astro.props;
+---
+
+<div class="table-wrap" tabindex="0" role="region" aria-label={ariaLabel}>
+  <table class="karma-rubric-table" data-tier-rubric>
+    <thead>
+      <tr>
+        <th scope="col">Tier</th>
+        <th scope="col">Mascot</th>
+        <th scope="col">Score range</th>
+        <th scope="col">Public visibility</th>
+        <th scope="col">Summary</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        tiers.map((tier) => {
+          const portrait = showPortraits ? brandArt(`brand/karma-tier-${tier.mascot}`) : undefined;
+          return (
+            <tr data-tier-id={tier.id}>
+              <th scope="row">{tier.label}</th>
+              <td>
+                {showPortraits && portrait ? (
+                  <span class="karma-rubric__mascot">
+                    <img
+                      class:list={["karma-rubric__portrait", `karma-rubric__portrait--${tier.mascot}`]}
+                      src={portrait.src}
+                      srcset={portrait.srcset}
+                      sizes="48px"
+                      width="48"
+                      height="48"
+                      alt=""
+                      aria-hidden="true"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span>{tier.mascotLabel}</span>
+                  </span>
+                ) : (
+                  tier.mascotLabel
+                )}
+              </td>
+              <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
+              <td>{allPublic || tier.publicDefault ? `Public at N >= ${minPublic}` : gatedLabel}</td>
+              <td>{tier.summary}</td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .karma-rubric-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 34rem;
+  }
+  .karma-rubric-table th,
+  .karma-rubric-table td {
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    text-align: left;
+    vertical-align: middle;
+  }
+  .karma-rubric__mascot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .karma-rubric__portrait {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid var(--c-border);
+    background: var(--c-ground);
+    flex-shrink: 0;
+  }
+  .karma-rubric__portrait--titan {
+    border-color: #9e8107;
+    background: #faf3dd;
+  }
+  .karma-rubric__portrait--dwarf {
+    border-color: #0689d7;
+    background: #ebf5fe;
+  }
+  .karma-rubric__portrait--gnome {
+    border-color: #269836;
+    background: #e8f9e7;
+  }
+  .karma-rubric__portrait--gremlin {
+    border-color: #d26600;
+    background: #fef0e9;
+  }
+  .karma-rubric__portrait--goblin {
+    border-color: #de565d;
+    background: #feefef;
+  }
+</style>

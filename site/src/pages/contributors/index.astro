@@ -2,6 +2,7 @@
 import { BAYESIAN_MIN_RATINGS, CONTRIBUTOR_CRITERIA, CONTRIBUTOR_LEADERBOARD_JSON_PATH, normalizeContributorId, tiersFor } from "@cs/shared";
 
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
+import KarmaTierRubricTable from "../../components/leaderboard/KarmaTierRubricTable.astro";
 import Banner from "../../components/ui/Banner.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { CONTRIBUTOR_REGION_MAP, CONTRIBUTOR_SUMMARY, CONTRIBUTORS_SNAPSHOT } from "../../lib/leaderboard/contributors";
@@ -259,30 +260,12 @@ const description =
         </table>
       </div>
       <h3>Contributor Karma Tier Rubric</h3>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Contributor Karma tier rubric">
-        <table data-tier-rubric>
-          <thead>
-            <tr>
-              <th scope="col">Tier</th>
-              <th scope="col">Mascot</th>
-              <th scope="col">Score range</th>
-              <th scope="col">Public visibility</th>
-              <th scope="col">Summary</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tiersFor("contributor").map((tier) => (
-              <tr data-tier-id={tier.id}>
-                <th scope="row">{tier.label}</th>
-                <td>{tier.mascotLabel}</td>
-                <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
-                <td>{`Public at N >= ${BAYESIAN_MIN_RATINGS}`}</td>
-                <td>{tier.summary}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <KarmaTierRubricTable
+        tiers={tiersFor("contributor")}
+        ariaLabel="Contributor Karma tier rubric"
+        minPublic={BAYESIAN_MIN_RATINGS}
+        allPublic
+      />
       <div class="btn-row">
         <a class="btn btn--gold" href="/contributors/rate/">Rate a Contributor</a>
         <a class="btn btn--stone" href="/leaderboard/">Startups Leaderboard</a>

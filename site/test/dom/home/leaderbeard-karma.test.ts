@@ -85,8 +85,17 @@ describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row",
     expect(bodyText).not.toContain("Bayesian");
     expect(bodyText).not.toContain("m = 10");
     expect(bodyText).not.toContain("salted hash");
+    expect(readSource("src/components/home/sections/LeaderbeardKarma.astro")).toContain("5 verified ratings (10 for Contributors)");
+    expect(text(band3)).toContain("5 verified ratings (10 for Contributors)");
     expect(text(band3.querySelector("[data-karma-quests-progress]"))).toBe("0 of 7 karma quests completed");
     expect(band3.querySelector("[data-karma-quests-bar]")?.getAttribute("aria-valuemax")).toBe("7");
+
+    const mascots = [...band3.querySelectorAll<HTMLImageElement>("img.karma-ladder__portrait")];
+    expect(mascots).toHaveLength(5);
+    for (const img of mascots) {
+      expect(img.getAttribute("src")).toMatch(/^\/art\/brand\/karma-tier-(titan|dwarf|gnome|gremlin|goblin)-512\.webp\?v=[0-9a-f]{8}$/);
+      expect(img.getAttribute("loading")).toBe("lazy");
+    }
   });
 
   it("renders the exact single 5-box Explore row with live counts", () => {

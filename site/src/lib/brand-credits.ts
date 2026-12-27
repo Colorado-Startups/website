@@ -86,4 +86,9 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["scene-pearl-street-vc-room"], picture: "Behind-the-scenes Hero Agents tableau: Assistwen, Legallas, and Perkules redlining a giant term-sheet scroll in a sunlit Boulder boardroom.", made: TEXT_TO_IMAGE },
   { names: ["scene-garage-server-crunch"], picture: "Behind-the-scenes Hero Agents tableau: Webseidon, Gameia, and Calendriel finishing a sunrise edge-server launch sprint in a Colorado mountain garage.", made: TEXT_TO_IMAGE },
   { names: ["scene-incubator-couch-group"], picture: "Behind-the-scenes Hero Agents tableau: all ten Colympus Hero Agents crammed onto one cozy incubator couch in a sunlit Colorado living room.", made: TEXT_TO_IMAGE },
+  { names: ["karma-tier-titan"], picture: "Colympus Karma Tier mascot portrait (Titan, Aspen Gold): towering sunlit sandstone-and-gold guardian framed by white-gold prism rays.", made: TEXT_TO_IMAGE },
+  { names: ["karma-tier-dwarf"], picture: "Colympus Karma Tier mascot portrait (Dwarf, Bluebird): warm-smiling Colorado Mountain Dwarf craftsperson in Bluebird enamel and brass forge gear.", made: TEXT_TO_IMAGE },
+  { names: ["karma-tier-gnome"], picture: "Colympus Karma Tier mascot portrait (Gnome, Meadow): cheerful brass-goggled Gnome tinkerer in a Meadow green field coat with a surveyor's compass and blueprint.", made: TEXT_TO_IMAGE },
+  { names: ["karma-tier-gremlin"], picture: "Colympus Karma Tier mascot portrait (Gremlin, Alpenglow): goofy frazzled aviation-style Gremlin in crooked goggles tangled in brass gears and splashing coffee.", made: TEXT_TO_IMAGE },
+  { names: ["karma-tier-goblin"], picture: "Colympus Karma Tier mascot portrait (Goblin, Red Rocks): comedic stumbling Goblin tripping over a sandstone pebble with fake gold coins, red ribbon tape, and blank flyers.", made: TEXT_TO_IMAGE },
 ];
