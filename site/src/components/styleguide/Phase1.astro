@@ -28,7 +28,6 @@ const sampleRegions = SAMPLE_REGION_IDS.flatMap((id) => {
 const RIVE_KEEPERS: { id: KeeperId; scene: RiveSceneId; name: string; title: string }[] = [
   { id: "communitas", scene: "keeper-communitas", name: "Guildalf", title: "Keeper of the Doors" },
   { id: "resourcus", scene: "keeper-resourcus", name: "Resourcus", title: "Keeper of Startup Resources" },
-  { id: "publicus", scene: "keeper-publicus", name: "Publicus", title: "Herald of Colorado Startups" },
 ];
 ---
 
@@ -72,7 +71,7 @@ const RIVE_KEEPERS: { id: KeeperId; scene: RiveSceneId; name: string; title: str
         ))
       }
     </ul>
-    <p class="ai-note">Guildalf, Resourcus, and Publicus are Colorado Startups Hero Agents.</p>
+    <p class="ai-note">Guildalf and Resourcus are Colorado Startups Hero Agents.</p>
 
     <Panel>
       <AskAi id="sg-ask-ai" subject="the Colorado Startups style guide" path="/styleguide/" where="styleguide" />

@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { DwarfSchema, FeedSchema } from "@cs/shared";
+import { FeedSchema } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -33,10 +33,6 @@ const resourceSource = new Map(
       }),
     ),
 );
-const publicus = (parse(readFileSync(path.join(DATA, "team", "dwarves.yaml"), "utf8")) as unknown[])
-  .map((d) => DwarfSchema.parse(d))
-  .find((d) => d.id === "publicus")!;
-
 const html = (s: string) => new DOMParser().parseFromString(s, "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
@@ -111,8 +107,9 @@ describe("/dispatches/", () => {
     expect(links).toEqual(dispatchIds.map((id) => `/dispatches/${id}/`));
   });
 
-  it("names Publicus with its disclosure in full", () => {
-    expect(text(page.querySelector("main [data-disclosure]"))).toBe(publicus.disclosure);
+  it("does not display retired Publicus", () => {
+    expect(text(page.querySelector("main"))).not.toContain("Publicus");
+    expect(page.querySelector("[data-portrait='publicus']")).toBeNull();
   });
 
   it("links both feeds", () => {

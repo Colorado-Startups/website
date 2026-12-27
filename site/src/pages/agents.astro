@@ -1,21 +1,18 @@
 ---
 // /agents/: Interactive Sunlit Olympus Hero Agents directory.
-// Three clearly separated layers so founders immediately see what runs where:
-//   1. Open-source Hero Agents (#in-your-ai-tool): 10 interactive 3D characters
-//      (<= 2 active WebGL LRU pool, defer3D on cards 2..9), search, track pills,
+// Two clear layers so founders immediately see what powers what:
+//   1. Hero Agents (#in-your-ai-tool): all 10 open-source characters in interactive
+//      3D (<= 2 active WebGL LRU pool, defer3D on cards 2..9), each wired directly
+//      to the feature it powers on coloradostartups.org, search, track pills,
 //      founder goal chips, Colympus/CLI copyable tabs, and Team Combos.
 //   2. Live open-data MCP servers (#mcp-servers): all-in-one /mcp banner,
 //      5 primary topic server cards, and 4 legacy single-board aliases neatly
 //      tucked inside a collapsible <details>.
-//   3. On this site (#on-this-site): the 3 keepers active on coloradostartups.org
-//      (Guildalf, Resourcus, Publicus), word-for-word from dwarves.yaml.
-import AgentCard from "../components/agents/AgentCard.astro";
 import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
 import { TOTAL_APP_COUNT } from "../components/connect/client-variants";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE_AGENTS } from "../lib/agents/agents";
 import {
   AGENT_COMBOS,
   AGENT_GOALS,
@@ -39,7 +36,7 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
 
 <BaseLayout
   title="Hero Agents"
-  description="Meet Colorado Startups' 10 open-source Hero Agents in interactive 3D, live read-only open-data MCP servers, and the 3 keepers working on coloradostartups.org."
+  description="Meet the 10 open-source Hero Agents powering features across coloradostartups.org, Colympus, and live read-only Colorado open-data MCP servers."
   ogImage="agents"
 >
   <section class="section section--lit agents-hero" aria-labelledby="agents-title">
@@ -61,57 +58,48 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
             <p class="kicker">Colorado Startups · Open-Source AI Roster</p>
             <h1 id="agents-title">Hero Agents</h1>
             <p class="lede">
-              Pick the right open-source tool for your startup, connect live Colorado data to your AI app, or meet the
-              three keepers working right on this site.
+              Ten open-source Hero Agents powering features across coloradostartups.org, Colympus, and live Colorado
+              open-data MCP servers.
             </p>
             <p class="btn-row agents-hero__ctas">
               <Button variant="primary" href="#in-your-ai-tool">Explore 10 Hero Agents</Button>
               <Button variant="secondary" href="/connect/">Connect your AI</Button>
-              <Button variant="quiet" href="/colympus/">Colympus ($0)</Button>
+              <Button variant="quiet" href="/colympus/">Colympus</Button>
             </p>
           </div>
 
           <figure class="agents-arch">
             <svg
-              viewBox="0 0 420 268"
+              viewBox="0 0 420 202"
               width="420"
-              height="268"
+              height="202"
               role="img"
-              aria-label="How Colorado Startups Hero Agents fit together: 10 open-source desktop and CLI agents, 1 all-in-one plus 5 topic live MCP servers, and 3 on-site keepers."
+              aria-label="Two ways to use Hero Agents: 10 open-source Hero Agents running features on coloradostartups.org and inside Colympus, plus 1 all-in-one and 5 topic live MCP servers."
             >
-              <rect x="0" y="0" width="420" height="268" rx="14" fill="#F2F4F8" stroke="#AEC1CB" stroke-width="2" />
+              <rect x="0" y="0" width="420" height="202" rx="14" fill="#F2F4F8" stroke="#AEC1CB" stroke-width="2" />
               <text x="20" y="28" fill="#384C8F" font-size="11" font-weight="800" letter-spacing="0.8">
-                THREE WAYS TO USE HERO AGENTS
+                TWO WAYS TO USE HERO AGENTS
               </text>
 
-              <rect x="20" y="44" width="380" height="58" rx="10" fill="#FFFFFF" stroke="#001970" stroke-width="2" />
-              <rect x="20" y="44" width="8" height="58" rx="4" fill="#FFD100" />
-              <text x="42" y="69" fill="#001970" font-size="15" font-weight="800">10 Open-Source Hero Agents</text>
-              <text x="42" y="88" fill="#384C8F" font-size="11">Colympus ($0 Linux) · Apache-2.0 · 3D roster</text>
-              <rect x="338" y="57" width="48" height="32" rx="16" fill="#FFD100" stroke="#001970" stroke-width="1.5" />
-              <text x="362" y="78" text-anchor="middle" fill="#001970" font-size="14" font-weight="800">10</text>
+              <rect x="20" y="44" width="380" height="62" rx="10" fill="#FFFFFF" stroke="#001970" stroke-width="2" />
+              <rect x="20" y="44" width="8" height="62" rx="4" fill="#FFD100" />
+              <text x="42" y="70" fill="#001970" font-size="15" font-weight="800">10 Hero Agents</text>
+              <text x="42" y="90" fill="#384C8F" font-size="11">Live on this site · Colympus · Apache-2.0</text>
+              <rect x="338" y="59" width="48" height="32" rx="16" fill="#FFD100" stroke="#001970" stroke-width="1.5" />
+              <text x="362" y="80" text-anchor="middle" fill="#001970" font-size="14" font-weight="800">10</text>
 
-              <line x1="210" y1="102" x2="210" y2="116" stroke="#6675A9" stroke-width="2" />
+              <line x1="210" y1="106" x2="210" y2="122" stroke="#6675A9" stroke-width="2" />
 
-              <rect x="20" y="116" width="380" height="58" rx="10" fill="#FFFFFF" stroke="#0568A4" stroke-width="2" />
-              <rect x="20" y="116" width="8" height="58" rx="4" fill="#0568A4" />
-              <text x="42" y="141" fill="#001970" font-size="15" font-weight="800">Live Open-Data MCP Servers</text>
-              <text x="42" y="160" fill="#384C8F" font-size="11">/mcp + 5 topic feeds · Free, read-only</text>
-              <rect x="330" y="129" width="56" height="32" rx="16" fill="#EBF5FE" stroke="#0568A4" stroke-width="1.5" />
-              <text x="358" y="150" text-anchor="middle" fill="#0568A4" font-size="13" font-weight="800">6+4</text>
-
-              <line x1="210" y1="174" x2="210" y2="188" stroke="#6675A9" stroke-width="2" />
-
-              <rect x="20" y="188" width="380" height="58" rx="10" fill="#FFFFFF" stroke="#067272" stroke-width="2" />
-              <rect x="20" y="188" width="8" height="58" rx="4" fill="#067272" />
-              <text x="42" y="213" fill="#001970" font-size="15" font-weight="800">3 On-Site Keepers</text>
-              <text x="42" y="232" fill="#384C8F" font-size="11">Guildalf, Resourcus &amp; Publicus · Live here</text>
-              <rect x="338" y="201" width="48" height="32" rx="16" fill="#DDFAFA" stroke="#067272" stroke-width="1.5" />
-              <text x="362" y="222" text-anchor="middle" fill="#067272" font-size="14" font-weight="800">3</text>
+              <rect x="20" y="122" width="380" height="62" rx="10" fill="#FFFFFF" stroke="#0568A4" stroke-width="2" />
+              <rect x="20" y="122" width="8" height="62" rx="4" fill="#0568A4" />
+              <text x="42" y="148" fill="#001970" font-size="15" font-weight="800">Live Open-Data MCP Servers</text>
+              <text x="42" y="168" fill="#384C8F" font-size="11">/mcp + 5 topic feeds · Free, read-only</text>
+              <rect x="330" y="137" width="56" height="32" rx="16" fill="#EBF5FE" stroke="#0568A4" stroke-width="1.5" />
+              <text x="358" y="158" text-anchor="middle" fill="#0568A4" font-size="13" font-weight="800">6+4</text>
             </svg>
             <figcaption class="visually-hidden">
-              Colorado Startups Hero Agents are organized into 10 open-source desktop and CLI tools, live read-only MCP
-              servers, and 3 on-site keepers.
+              Colorado Startups has 10 open-source Hero Agents powering site features and Colympus, plus live read-only
+              MCP servers.
             </figcaption>
           </figure>
         </div>
@@ -120,10 +108,10 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
       <nav class="wayfinder-grid" aria-label="Jump to Hero Agent sections">
         <a class="wayfinder-card wayfinder-card--gold" href="#in-your-ai-tool">
           <span class="wayfinder-card__top">
-            <span class="wayfinder-card__title">Open-source Hero Agents</span>
+            <span class="wayfinder-card__title">Hero Agents</span>
             <span class="wayfinder-card__count">{HERO_AGENT_CARDS.length}</span>
           </span>
-          <span class="wayfinder-card__desc">Interactive 3D roster, Colympus desktop unlocks, and Apache-2.0 repos.</span>
+          <span class="wayfinder-card__desc">Interactive 3D roster, live site roles, Colympus, and Apache-2.0 repos.</span>
         </a>
 
         <a class="wayfinder-card wayfinder-card--blue" href="#mcp-servers">
@@ -133,14 +121,6 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
           </span>
           <span class="wayfinder-card__desc">Connect 758 resources, events, perks, and all 7 leaderboards with no key.</span>
         </a>
-
-        <a class="wayfinder-card wayfinder-card--teal" href="#on-this-site">
-          <span class="wayfinder-card__top">
-            <span class="wayfinder-card__title">On this site</span>
-            <span class="wayfinder-card__count">{SITE_AGENTS.length}</span>
-          </span>
-          <span class="wayfinder-card__desc">Meet the keepers welcoming founders, answering questions, and drafting news.</span>
-        </a>
       </nav>
     </div>
   </section>
@@ -148,10 +128,10 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
   <section class="section section--band" id="in-your-ai-tool" aria-labelledby="in-your-ai-tool-title">
     <div class="wrap stack" data-agents-explorer>
       <div class="section-head">
-        <h2 id="in-your-ai-tool-title">Open-source Hero Agents</h2>
+        <h2 id="in-your-ai-tool-title">Meet all 10 Hero Agents</h2>
         <p class="section-head__lede">
-          Click any 3D avatar to hear what they build and ask them about real founder workflows. Every repo is Apache-2.0
-          on GitHub and runs free in Colympus on Linux v1.1.0.
+          Click any 3D avatar to hear what they build, jump straight to what they power on coloradostartups.org, or run
+          them in Colympus.
         </p>
       </div>
 
@@ -296,6 +276,15 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
                   </div>
 
                   <p class="agent-3d-card__what" data-what>{agent.what}</p>
+                  <div class="agent-site-role" data-site-links>
+                    <p class="agent-site-role__label">On coloradostartups.org</p>
+                    <p class="agent-site-role__summary">{agent.onSiteSummary}</p>
+                    <div class="agent-site-role__links">
+                      {agent.siteLinks.map((link) => (
+                        <a class="agent-site-pill" href={link.href}>{link.label}</a>
+                      ))}
+                    </div>
+                  </div>
                   <p class="meta agent-3d-card__note">{agent.note}</p>
 
                   <div class="agent-setup">
@@ -568,34 +557,6 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
       <p class="meta mcp-count-note">
         Showing {totalIndividualMcps} individual topic and compatibility endpoints plus the all-in-one <code>/mcp</code> server.
       </p>
-    </div>
-  </section>
-
-  <section class="section section--band" id="on-this-site" aria-labelledby="on-this-site-title">
-    <div class="wrap stack">
-      <div class="section-head">
-        <h2 id="on-this-site-title">On this site</h2>
-        <p class="section-head__lede">
-          These three keepers work directly on coloradostartups.org with nothing to install. Guildalf also leads the
-          open-source Guildalf project above, and Resourcus answers live Startup Resources questions alongside
-          Resourzeus.
-        </p>
-      </div>
-      <ul class="hall-grid agents-grid" aria-label="On this site" data-group="site">
-        {
-          SITE_AGENTS.map((agent) => (
-            <AgentCard agent={agent}>
-              <p data-what>{agent.what}</p>
-              <p class="btn-row">
-                <Button variant="secondary" href={agent.where.href} data-where>
-                  {agent.where.label}
-                </Button>
-              </p>
-              <p class="ai-note" data-disclosure>{agent.disclosure}</p>
-            </AgentCard>
-          ))
-        }
-      </ul>
 
       <div class="panel panel--raised agents-bridge">
         <div class="agents-bridge__copy">
@@ -1371,9 +1332,41 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
     margin: 0;
   }
 
-  /* Band 4: On this site */
-  .agents-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  .agent-site-role {
+    display: grid;
+    gap: 0.25rem;
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-inline-start: 3px solid var(--c-community);
+    border-radius: var(--r-chisel);
+    background: var(--c-sky-wash);
+  }
+  .agent-site-role__label {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-community);
+  }
+  .agent-site-role__summary {
+    margin: 0;
+    font-size: var(--t-step--1);
+    line-height: 1.35;
+    color: var(--c-text);
+  }
+  .agent-site-role__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--s-3);
+  }
+  .agent-site-pill {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-tap);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-community);
   }
   .agents-bridge {
     display: flex;

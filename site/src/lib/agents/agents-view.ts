@@ -67,6 +67,11 @@ export interface AgentSetupTab {
   installPaths?: readonly InstallPath[];
 }
 
+export interface AgentSiteLink {
+  label: string;
+  href: string;
+}
+
 export interface HeroAgentCard {
   id: string;
   name: string;
@@ -74,6 +79,8 @@ export interface HeroAgentCard {
   role: string;
   what: string;
   note: string;
+  onSiteSummary: string;
+  siteLinks: readonly AgentSiteLink[];
   track: TeammateTrack;
   trackLabel: string;
   goals: readonly AgentGoalId[];
@@ -93,6 +100,58 @@ export interface HeroAgentCard {
   mcpServerId?: ConnectKeeperId;
   setupTabs: readonly [AgentSetupTab, AgentSetupTab];
 }
+
+export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links: readonly AgentSiteLink[] }>> = {
+  webseidon: {
+    summary: "Powers edge architecture and the 23-app MCP explorer.",
+    links: [{ label: "Connect your AI", href: "/connect/" }],
+  },
+  perkules: {
+    summary: "Tracks 47 verified startup perks and cloud credit programs.",
+    links: [{ label: "Startup Perks & Credits", href: "/perks/" }],
+  },
+  resourzeus: {
+    summary: "Charts 758 Colorado resources with live AI Q&A via Ask Resourcus.",
+    links: [
+      { label: "Startup Resources", href: "/ecosystem-canvas/" },
+      { label: "Ask Resourcus AI", href: "/ask/" },
+    ],
+  },
+  linken: {
+    summary: "Highlights community sponsors and founder signal on LinkedIn.",
+    links: [{ label: "Sponsors & LinkedIn", href: "/sponsors/" }],
+  },
+  assistwen: {
+    summary: "Guides mentor discovery and site-wide search.",
+    links: [
+      { label: "Mentors", href: "/mentors/" },
+      { label: "Site Search", href: "/ask/" },
+    ],
+  },
+  legallas: {
+    summary: "Open-source legal data room and diligence prep (not a lawyer or law firm).",
+    links: [{ label: "Legallas App", href: "/legallas-app/" }],
+  },
+  gameia: {
+    summary: "Powers interactive 3D stages, quests, and the Colympus world.",
+    links: [{ label: "Colympus", href: "/colympus/" }],
+  },
+  guildalf: {
+    summary: "Runs the community welcome desk, Founders Guild onboarding, and Slack bot.",
+    links: [
+      { label: "Welcome Desk", href: "/community/" },
+      { label: "Founders Guild", href: "/founders/" },
+    ],
+  },
+  calendriel: {
+    summary: "Maintains regional Colorado startup events and .ics feeds.",
+    links: [{ label: "Event Calendar", href: "/event-calendar/" }],
+  },
+  leaderbeard: {
+    summary: "Tracks Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Econ Dev & SBDC, and Contributors.",
+    links: [{ label: "All 7 Leaderboards", href: "/leaderboards/" }],
+  },
+};
 
 export const AGENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   webseidon: ["astro", "cloudflare", "workers", "csp", "security", "audit", "website", "harbor", "edge", "deploy"],
@@ -216,6 +275,10 @@ export function buildHeroAgentCards(
     }
     byId.delete(member.slug);
     const mcpServerId = LIVE_MCP_BY_AGENT[member.slug];
+    const siteRole = AGENT_SITE_ROLES[member.slug];
+    if (!siteRole) {
+      throw new Error(`/agents/: missing AGENT_SITE_ROLES entry for "${member.slug}"`);
+    }
     const goals = goalsForSlug(member.slug);
     const keywords = AGENT_KEYWORDS[member.slug] ?? [];
     const searchText = [
@@ -223,6 +286,7 @@ export function buildHeroAgentCards(
       member.title,
       member.role,
       project.what,
+      siteRole.summary,
       member.track,
       TRACK_LABELS[member.track],
       ...goals,
@@ -238,6 +302,8 @@ export function buildHeroAgentCards(
       role: member.role,
       what: project.what,
       note: project.note,
+      onSiteSummary: siteRole.summary,
+      siteLinks: siteRole.links,
       track: member.track,
       trackLabel: TRACK_LABELS[member.track],
       goals,
@@ -259,7 +325,7 @@ export function buildHeroAgentCards(
         {
           id: "colympus",
           label: "Colympus App",
-          hint: "Run in the free ($0) Colympus desktop app on Linux v1.1.0, or unlock on Mac & Windows.",
+          hint: "Run in Colympus on Linux v1.1.0, or unlock on Mac & Windows.",
         },
         buildCliTab(project, mcpServerId),
       ],

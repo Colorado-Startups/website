@@ -10,7 +10,7 @@ import { EMBERS, emberStyle } from "../../../src/components/art/embers";
 import { KEEPERS, portraitAlt, portraitKeys } from "../../../src/components/art/keepers";
 
 describe("keepers", () => {
-  it("covers exactly the three agents in data/team/dwarves.yaml", () => {
+  it("covers the brand art registry keys for the three keeper assets (including retired Publicus)", () => {
     expect(Object.keys(KEEPERS).sort()).toEqual(["communitas", "publicus", "resourcus"]);
   });
 
