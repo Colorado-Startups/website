@@ -21,78 +21,78 @@ import { KEEPER_BY_ID, KEEPER_IDS } from "../../../src/components/connect/keeper
 import { SERVER_CARD_TARGETS } from "../../../worker/mcp/server-cards";
 
 describe("keeper list parity", () => {
-  it("matches all 10 served MCP targets from server-cards.ts", () => {
+  it("matches all 5 served MCP targets from server-cards.ts", () => {
     expect(KEEPER_IDS).toEqual(SERVER_CARD_TARGETS);
-    expect(KEEPER_IDS).toHaveLength(10);
+    expect(KEEPER_IDS).toHaveLength(5);
   });
 });
 
 describe("connect-page command and template rewriting", () => {
-  const perkus = KEEPER_BY_ID.perkus!;
+  const perkules = KEEPER_BY_ID.perkules!;
   const root = KEEPER_BY_ID.coloradostartups!;
 
   it("rewrites CLI commands across all one-command clients including kilo, jan, and agy", () => {
-    expect(replaceKeeperInCommand("hermes mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
-      "hermes mcp add perkus --url https://coloradostartups.org/mcp/perkus",
+    expect(replaceKeeperInCommand("hermes mcp add coloradostartups --url https://coloradostartups.org/mcp", perkules)).toBe(
+      "hermes mcp add perkules --url https://coloradostartups.org/mcp/perkules",
     );
     expect(
       replaceKeeperInCommand(
         "openclaw mcp add coloradostartups --transport streamable-http --url https://coloradostartups.org/mcp",
-        perkus,
+        perkules,
       ),
-    ).toBe("openclaw mcp add perkus --transport streamable-http --url https://coloradostartups.org/mcp/perkus");
+    ).toBe("openclaw mcp add perkules --transport streamable-http --url https://coloradostartups.org/mcp/perkules");
     expect(
-      replaceKeeperInCommand("openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp", perkus),
-    ).toBe("openhands mcp add perkus --transport http https://coloradostartups.org/mcp/perkus");
-    expect(replaceKeeperInCommand("opencode mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
-      "opencode mcp add perkus --url https://coloradostartups.org/mcp/perkus",
+      replaceKeeperInCommand("openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp", perkules),
+    ).toBe("openhands mcp add perkules --transport http https://coloradostartups.org/mcp/perkules");
+    expect(replaceKeeperInCommand("opencode mcp add coloradostartups --url https://coloradostartups.org/mcp", perkules)).toBe(
+      "opencode mcp add perkules --url https://coloradostartups.org/mcp/perkules",
     );
     expect(
       replaceKeeperInCommand(
         "kilo mcp add coloradostartups --url https://coloradostartups.org/mcp",
-        perkus,
+        perkules,
       ),
-    ).toBe("kilo mcp add perkus --url https://coloradostartups.org/mcp/perkus");
+    ).toBe("kilo mcp add perkules --url https://coloradostartups.org/mcp/perkules");
     expect(
       replaceKeeperInCommand(
         "jan cli mcp add coloradostartups --type http --url https://coloradostartups.org/mcp --active",
-        perkus,
+        perkules,
       ),
-    ).toBe("jan cli mcp add perkus --type http --url https://coloradostartups.org/mcp/perkus --active");
+    ).toBe("jan cli mcp add perkules --type http --url https://coloradostartups.org/mcp/perkules --active");
     expect(
-      replaceKeeperInCommand("ollmcp mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
-    ).toBe("ollmcp mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
-    expect(replaceKeeperInCommand("devin mcp add -s user coloradostartups https://coloradostartups.org/mcp", perkus)).toBe(
-      "devin mcp add -s user perkus https://coloradostartups.org/mcp/perkus",
+      replaceKeeperInCommand("ollmcp mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkules),
+    ).toBe("ollmcp mcp add --transport http perkules https://coloradostartups.org/mcp/perkules");
+    expect(replaceKeeperInCommand("devin mcp add -s user coloradostartups https://coloradostartups.org/mcp", perkules)).toBe(
+      "devin mcp add -s user perkules https://coloradostartups.org/mcp/perkules",
     );
     expect(
-      replaceKeeperInCommand("claude mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
-    ).toBe("claude mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
+      replaceKeeperInCommand("claude mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkules),
+    ).toBe("claude mcp add --transport http perkules https://coloradostartups.org/mcp/perkules");
     expect(
-      replaceKeeperInCommand("agy mcp add --type http coloradostartups https://coloradostartups.org/mcp", perkus),
-    ).toBe("agy mcp add --type http perkus https://coloradostartups.org/mcp/perkus");
-    expect(replaceKeeperInCommand("codex mcp add coloradostartups --url https://coloradostartups.org/mcp", perkus)).toBe(
-      "codex mcp add perkus --url https://coloradostartups.org/mcp/perkus",
+      replaceKeeperInCommand("agy mcp add --type http coloradostartups https://coloradostartups.org/mcp", perkules),
+    ).toBe("agy mcp add --type http perkules https://coloradostartups.org/mcp/perkules");
+    expect(replaceKeeperInCommand("codex mcp add coloradostartups --url https://coloradostartups.org/mcp", perkules)).toBe(
+      "codex mcp add perkules --url https://coloradostartups.org/mcp/perkules",
     );
     expect(
-      replaceKeeperInCommand("grok mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
-    ).toBe("grok mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
+      replaceKeeperInCommand("grok mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkules),
+    ).toBe("grok mcp add --transport http perkules https://coloradostartups.org/mcp/perkules");
     expect(
-      replaceKeeperInCommand("copilot mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkus),
-    ).toBe("copilot mcp add --transport http perkus https://coloradostartups.org/mcp/perkus");
+      replaceKeeperInCommand("copilot mcp add --transport http coloradostartups https://coloradostartups.org/mcp", perkules),
+    ).toBe("copilot mcp add --transport http perkules https://coloradostartups.org/mcp/perkules");
     expect(
-      renderKeeperPrompt("jan cli mcp add {id} --type http --url {url} --active", perkus),
-    ).toBe("jan cli mcp add perkus --type http --url https://coloradostartups.org/mcp/perkus --active");
+      renderKeeperPrompt("jan cli mcp add {id} --type http --url {url} --active", perkules),
+    ).toBe("jan cli mcp add perkules --type http --url https://coloradostartups.org/mcp/perkules --active");
     expect(
-      replaceKeeperInCommand("openhands mcp add perkus --transport http https://coloradostartups.org/mcp/perkus", root),
+      replaceKeeperInCommand("openhands mcp add perkules --transport http https://coloradostartups.org/mcp/perkules", root),
     ).toBe("openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp");
   });
 
   it("renders AI setup prompt templates with active keeper name, id, and URL", () => {
     const zedTemplate =
       'Add the {name} remote MCP server ({url}) under "context_servers" as "{id}": { "url": "{url}" }.';
-    expect(renderKeeperPrompt(zedTemplate, perkus)).toBe(
-      'Add the Perkus remote MCP server (https://coloradostartups.org/mcp/perkus) under "context_servers" as "perkus": { "url": "https://coloradostartups.org/mcp/perkus" }.',
+    expect(renderKeeperPrompt(zedTemplate, perkules)).toBe(
+      'Add the Perkules remote MCP server (https://coloradostartups.org/mcp/perkules) under "context_servers" as "perkules": { "url": "https://coloradostartups.org/mcp/perkules" }.',
     );
     expect(renderKeeperPrompt(zedTemplate, root)).toBe(
       'Add the Colorado Startups remote MCP server (https://coloradostartups.org/mcp) under "context_servers" as "coloradostartups": { "url": "https://coloradostartups.org/mcp" }.',
@@ -101,14 +101,14 @@ describe("connect-page command and template rewriting", () => {
 
   it("rewrites Claude Code plugin commands", () => {
     const text = "claude plugin install colorado-startups@colorado-startups";
-    expect(replaceKeeperInPlugin(text, "eventus")).toBe("claude plugin install eventus@colorado-startups");
-    expect(replaceKeeperInPlugin("claude plugin install eventus@colorado-startups", "coloradostartups")).toBe(text);
+    expect(replaceKeeperInPlugin(text, "calendriel")).toBe("claude plugin install calendriel@colorado-startups");
+    expect(replaceKeeperInPlugin("claude plugin install calendriel@colorado-startups", "coloradostartups")).toBe(text);
   });
 
   it("builds tailored prompts naming the active keeper and endpoint", () => {
-    const prompt = buildKeeperPrompt(perkus, perkus.asks[0]);
-    expect(prompt).toContain("Use the Perkus MCP server at https://coloradostartups.org/mcp/perkus");
-    expect(prompt).toContain(perkus.asks[0]);
+    const prompt = buildKeeperPrompt(perkules, perkules.asks[0]);
+    expect(prompt).toContain("Use the Perkules MCP server at https://coloradostartups.org/mcp/perkules");
+    expect(prompt).toContain(perkules.asks[0]);
   });
 });
 
@@ -121,7 +121,7 @@ describe("applyKeeperSelection", () => {
     document.body.innerHTML = `
       <nav>
         <a data-keeper="coloradostartups" aria-current="true">CS</a>
-        <a data-keeper="eventus">Eventus</a>
+        <a data-keeper="calendriel">Calendriel</a>
       </nav>
       <div data-keeper-panel>
         <span data-keeper-avatar style='--keeper-avatar-url: url("/art/avatars/resourzeus-256.webp")'></span>
@@ -143,31 +143,31 @@ describe("applyKeeperSelection", () => {
       </ol>
     `;
 
-    applyKeeperSelection(document, "eventus");
-    expect(document.querySelector('[data-keeper="eventus"]')?.getAttribute("aria-current")).toBe("true");
+    applyKeeperSelection(document, "calendriel");
+    expect(document.querySelector('[data-keeper="calendriel"]')?.getAttribute("aria-current")).toBe("true");
     expect(document.querySelector('[data-keeper="coloradostartups"]')?.hasAttribute("aria-current")).toBe(false);
-    expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/eventus");
+    expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/calendriel");
     expect(document.getElementById("cmd-openhands")?.textContent).toBe(
-      "openhands mcp add eventus --transport http https://coloradostartups.org/mcp/eventus",
+      "openhands mcp add calendriel --transport http https://coloradostartups.org/mcp/calendriel",
     );
     expect(document.getElementById("alt-jan-cli")?.textContent).toBe(
-      "jan cli mcp add eventus --type http --url https://coloradostartups.org/mcp/eventus --active",
+      "jan cli mcp add calendriel --type http --url https://coloradostartups.org/mcp/calendriel --active",
     );
     expect(document.getElementById("prompt-zed")?.textContent).toBe(
-      "Add Eventus (eventus) at https://coloradostartups.org/mcp/eventus",
+      "Add Calendriel (calendriel) at https://coloradostartups.org/mcp/calendriel",
     );
-    expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Eventus MCP");
-    expect(document.querySelector<HTMLElement>("[data-keeper-role]")?.textContent).toBe("Events Keeper");
+    expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Calendriel MCP");
+    expect(document.querySelector<HTMLElement>("[data-keeper-role]")?.textContent).toBe("Open Calendar Keeper");
     expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
-      "Eventus is a Hero Agent run by Colorado Startups.",
+      "Calendriel is a Hero Agent run by Colorado Startups.",
     );
     expect(document.querySelector<HTMLElement>("[data-keeper-avatar]")?.style.getPropertyValue("--keeper-avatar-url")).toBe(
       'url("/art/avatars/calendriel-256.webp")',
     );
     expect(document.querySelector<HTMLElement>("[data-skill-row]")?.hidden).toBe(true);
-    expect(document.querySelector("[data-asks] h3")?.textContent).toBe(KEEPER_BY_ID.eventus!.asks[0]);
+    expect(document.querySelector("[data-asks] h3")?.textContent).toBe(KEEPER_BY_ID.calendriel!.asks[0]);
     expect(document.querySelector<HTMLTextAreaElement>("[data-asks] textarea")?.value).toContain(
-      "https://coloradostartups.org/mcp/eventus",
+      "https://coloradostartups.org/mcp/calendriel",
     );
   });
 
@@ -209,7 +209,10 @@ describe("applyKeeperSelection", () => {
     expect(document.getElementById("prompt-zed")?.textContent).toBe(
       "Add Leaderbeard (leaderbeard) at https://coloradostartups.org/mcp/leaderbeard",
     );
-    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>("[data-plugin-row]")?.hidden).toBe(false);
+    expect(document.getElementById("plugin-claude-code")?.textContent).toBe(
+      "claude plugin install leaderbeard@colorado-startups",
+    );
     expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Leaderbeard MCP");
     expect(document.querySelector<HTMLElement>("[data-keeper-disclosure]")?.textContent).toBe(
       "Leaderbeard is a Hero Agent run by Colorado Startups.",
@@ -225,12 +228,12 @@ describe("applyKeeperSelection", () => {
 
   it("falls back safely to coloradostartups for prototype keys and unknown hashes", () => {
     document.body.innerHTML = `
-      <nav><a data-keeper="coloradostartups">CS</a><a data-keeper="eventus" aria-current="true">Eventus</a></nav>
+      <nav><a data-keeper="coloradostartups">CS</a><a data-keeper="calendriel" aria-current="true">Calendriel</a></nav>
       <div data-keeper-panel><span data-keeper-avatar></span><p data-keeper-role></p><h2></h2><p data-keeper-summary></p><p data-keeper-disclosure></p><a data-keeper-repo href="#"></a><a data-keeper-board href="#"></a></div>
-      <code id="mcp-url">https://coloradostartups.org/mcp/eventus</code>
+      <code id="mcp-url">https://coloradostartups.org/mcp/calendriel</code>
       <ol data-asks>${[1, 2, 3, 4, 5].map((n) => `<li data-ask-ai><h3>Q${n}</h3><textarea data-ask-prompt></textarea></li>`).join("")}</ol>
     `;
-    for (const badId of ["toString", "constructor", "valueOf", "nonexistent-keeper"]) {
+    for (const badId of ["toString", "constructor", "valueOf", "nonexistent-keeper", "ascendus", "eventus"]) {
       expect(applyKeeperSelection(document, badId).id).toBe("coloradostartups");
       expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp");
       expect(document.querySelector<HTMLElement>("[data-keeper-panel] h2")?.textContent).toBe("Colorado Startups MCP");
@@ -403,11 +406,11 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
           <div data-variant-panel="cli" hidden></div>
         </li>
       </ul>
-      <details id="adv"><a data-keeper="ascendus">Ascendus</a></details>
+      <details id="adv"><a data-keeper="leaderbeard">Leaderbeard</a></details>
     `;
   };
 
-  it("finds Grok Build when searching 'cursor', auto-switches dual-surface apps under CLI filter, and auto-opens alias <details>", () => {
+  it("finds Grok Build when searching 'cursor', auto-switches dual-surface apps under CLI filter, and auto-opens enclosing <details>", () => {
     makeExplorerDom();
     initConnectorSwitcher(document);
 
@@ -425,7 +428,7 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
 
     const details = document.getElementById("adv") as HTMLDetailsElement;
     expect(details.open).toBe(false);
-    applyKeeperSelection(document, "ascendus");
+    applyKeeperSelection(document, "leaderbeard");
     expect(details.open).toBe(true);
   });
 

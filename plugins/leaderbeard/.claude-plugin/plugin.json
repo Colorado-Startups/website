@@ -1,0 +1,12 @@
+{
+  "name": "leaderbeard",
+  "version": "1.0.1",
+  "description": "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups covering all 7 leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors).",
+  "author": {
+    "name": "Colorado Startups"
+  },
+  "homepage": "https://coloradostartups.org/leaderbeard-app/",
+  "repository": "https://github.com/Colorado-Startups/leaderbeard",
+  "license": "Apache-2.0",
+  "keywords": ["colorado", "startups", "leaderboards", "investors", "angels", "leaderbeard"]
+}

@@ -30,16 +30,6 @@ import { trackAttrs } from "../lib/track-attrs";
 const SERVER_ID = "coloradostartups";
 const mcpUrl = new URL("/mcp", Astro.site!).toString();
 const rootKeeper = KEEPERS[0]!;
-const PRIMARY_KEEPER_IDS = new Set(["coloradostartups", "leaderbeard", "resourcus", "eventus", "perkus", "calendriel"]);
-const PRIMARY_KEEPERS = [
-  KEEPERS.find((k) => k.id === "coloradostartups")!,
-  KEEPERS.find((k) => k.id === "leaderbeard")!,
-  KEEPERS.find((k) => k.id === "resourcus")!,
-  KEEPERS.find((k) => k.id === "eventus")!,
-  KEEPERS.find((k) => k.id === "perkus")!,
-  KEEPERS.find((k) => k.id === "calendriel")!,
-];
-const ALIAS_KEEPERS = KEEPERS.filter((k) => !PRIMARY_KEEPER_IDS.has(k.id));
 
 // The server's counts, read from worker/mcp/server.ts by the DOM test.
 const TOOLS = 9;
@@ -480,7 +470,7 @@ const DEFAULT_CLIENT_ID = "hermes";
       <nav class="keeper-picker" aria-label="MCP server selector">
         <div class="keeper-picker__group" role="group" aria-label="Primary MCP servers">
           {
-            PRIMARY_KEEPERS.map((keeper) => (
+            KEEPERS.map((keeper) => (
               <a
                 id={keeper.id}
                 href={`#${keeper.id}`}
@@ -498,37 +488,12 @@ const DEFAULT_CLIENT_ID = "hermes";
         </div>
 
         <details class="connect-advanced">
-          <summary>More servers, compatibility aliases &amp; direct URLs</summary>
+          <summary>Direct endpoints &amp; build your own</summary>
           <div class="connect-advanced__body">
-            <div
-              class="keeper-picker__group keeper-picker__group--aliases"
-              role="group"
-              aria-label="Single-board compatibility aliases covered by Leaderbeard"
-            >
-              <span class="meta keeper-picker__label">Single-board compatibility aliases (covered by Leaderbeard):</span>
-              {
-                ALIAS_KEEPERS.map((keeper) => (
-                  <a
-                    id={keeper.id}
-                    class="keeper-picker__alias"
-                    href={`#${keeper.id}`}
-                    data-keeper={keeper.id}
-                    data-path={keeper.path}
-                    data-name={keeper.name}
-                    data-repo={keeper.repo}
-                    data-board={keeper.board}
-                  >
-                    {keeper.name}
-                  </a>
-                ))
-              }
-            </div>
             <p class="meta direct-endpoints">
-              Direct endpoints: <a href="/mcp">Colorado Startups MCP</a>, <a href="/mcp/eventus">Eventus</a>,{" "}
-              <a href="/mcp/resourcus">Resourcus</a>, <a href="/mcp/perkus">Perkus</a>,{" "}
-              <a href="/mcp/ascendus">Ascendus</a>, <a href="/mcp/venturus">Venturus</a>,{" "}
-              <a href="/mcp/sponsorus">Sponsorus</a>, <a href="/mcp/mentorus">Mentorus</a>,{" "}
-              <a href="/mcp/calendriel">Calendriel</a> and <a href="/mcp/leaderbeard">Leaderbeard</a>.
+              Direct endpoints: <a href="/mcp">Colorado Startups MCP</a>,{" "}
+              <a href="/mcp/leaderbeard">Leaderbeard</a>, <a href="/mcp/resourzeus">Resourzeus</a>,{" "}
+              <a href="/mcp/perkules">Perkules</a> and <a href="/mcp/calendriel">Calendriel</a>.
             </p>
             <p class="meta">
               Listed in the MCP Registry as <code>io.github.Colorado-Startups/coloradostartups</code>. The this_week and
@@ -1261,9 +1226,6 @@ const DEFAULT_CLIENT_ID = "hermes";
     align-items: center;
     gap: var(--s-2);
   }
-  .keeper-picker__label {
-    margin: 0;
-  }
   .keeper-picker a {
     min-height: var(--size-tap);
     display: inline-flex;
@@ -1274,11 +1236,6 @@ const DEFAULT_CLIENT_ID = "hermes";
     background: var(--c-ground);
     font-weight: 800;
     text-decoration: none;
-  }
-  .keeper-picker a.keeper-picker__alias {
-    font-weight: 600;
-    font-size: var(--t-step--1);
-    color: var(--c-text-dim);
   }
   .keeper-picker a[aria-current="true"] {
     background: var(--c-text);

@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "mentorus": {
-      "type": "http",
-      "url": "https://coloradostartups.org/mcp/mentorus"
-    }
-  }
-}

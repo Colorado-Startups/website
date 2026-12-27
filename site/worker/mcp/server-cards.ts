@@ -17,7 +17,7 @@ export const SERVER_CARD_CORS_HEADERS: ReadonlyArray<readonly [string, string]> 
   ["Access-Control-Expose-Headers", "ETag"],
 ];
 
-export type ServerCardTarget = "coloradostartups" | KeeperId | "calendriel" | "leaderbeard";
+export type ServerCardTarget = "coloradostartups" | KeeperId;
 
 export interface ServerCardDocument {
   $schema: typeof SERVER_CARD_SCHEMA;
@@ -39,61 +39,29 @@ const CARDS: Readonly<Record<ServerCardTarget, ServerCardDocument>> = {
     version: "1.0.1",
     remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp` }],
   },
-  eventus: {
+  leaderbeard: {
     $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/eventus`,
-    title: "Eventus by Colorado Startups",
-    description: "Eventus is an AI-powered Hero Agent run by Colorado Startups.",
-    version: "1.0.0",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/eventus` }],
+    name: `${ORG_NAMESPACE}/leaderbeard`,
+    title: "Leaderbeard by Colorado Startups",
+    description: "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
+    version: "1.0.1",
+    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/leaderbeard` }],
   },
-  resourcus: {
+  resourzeus: {
     $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/resourcus`,
-    title: "Resourcus by Colorado Startups",
-    description: "Resourcus is an AI-powered Hero Agent run by Colorado Startups.",
+    name: `${ORG_NAMESPACE}/resourzeus`,
+    title: "Resourzeus by Colorado Startups",
+    description: "Resourzeus is an AI-powered Hero Agent run by Colorado Startups.",
     version: "1.0.0",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/resourcus` }],
+    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/resourzeus` }],
   },
-  perkus: {
+  perkules: {
     $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/perkus`,
-    title: "Perkus by Colorado Startups",
-    description: "Perkus is an AI-powered Hero Agent run by Colorado Startups.",
+    name: `${ORG_NAMESPACE}/perkules`,
+    title: "Perkules by Colorado Startups",
+    description: "Perkules is an AI-powered Hero Agent run by Colorado Startups.",
     version: "1.0.0",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/perkus` }],
-  },
-  ascendus: {
-    $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/ascendus`,
-    title: "Ascendus by Colorado Startups",
-    description: "Ascendus is an AI-powered Hero Agent run by Colorado Startups.",
-    version: "1.0.0",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/ascendus` }],
-  },
-  venturus: {
-    $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/venturus`,
-    title: "Venturus by Colorado Startups",
-    description: "Venturus is an AI-powered Hero Agent run by Colorado Startups.",
-    version: "1.0.0",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/venturus` }],
-  },
-  sponsorus: {
-    $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/sponsorus`,
-    title: "Sponsorus by Colorado Startups",
-    description: "Sponsorus is an AI-powered Hero Agent run by Colorado Startups.",
-    version: "1.0.0",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/sponsorus` }],
-  },
-  mentorus: {
-    $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/mentorus`,
-    title: "Mentorus by Colorado Startups",
-    description: "Mentorus is an AI-powered Hero Agent run by Colorado Startups.",
-    version: "1.0.0",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/mentorus` }],
+    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/perkules` }],
   },
   calendriel: {
     $schema: SERVER_CARD_SCHEMA,
@@ -102,14 +70,6 @@ const CARDS: Readonly<Record<ServerCardTarget, ServerCardDocument>> = {
     description: "Calendriel is an open-source, AI-powered Hero Agent run by Colorado Startups.",
     version: "1.0.0",
     remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/calendriel` }],
-  },
-  leaderbeard: {
-    $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/leaderbeard`,
-    title: "Leaderbeard by Colorado Startups",
-    description: "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
-    version: "1.0.1",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/leaderbeard` }],
   },
 };
 
@@ -133,33 +93,13 @@ const SERIALIZED: Readonly<Record<ServerCardTarget, { body: string; etag: string
     const body = JSON.stringify(CARDS.coloradostartups, null, 2) + "\n";
     return { body, etag: makeEtag(body), path: "/mcp/server-card" };
   })(),
-  eventus: (() => {
-    const body = JSON.stringify(CARDS.eventus, null, 2) + "\n";
-    return { body, etag: makeEtag(body), path: "/mcp/eventus/server-card" };
+  resourzeus: (() => {
+    const body = JSON.stringify(CARDS.resourzeus, null, 2) + "\n";
+    return { body, etag: makeEtag(body), path: "/mcp/resourzeus/server-card" };
   })(),
-  resourcus: (() => {
-    const body = JSON.stringify(CARDS.resourcus, null, 2) + "\n";
-    return { body, etag: makeEtag(body), path: "/mcp/resourcus/server-card" };
-  })(),
-  perkus: (() => {
-    const body = JSON.stringify(CARDS.perkus, null, 2) + "\n";
-    return { body, etag: makeEtag(body), path: "/mcp/perkus/server-card" };
-  })(),
-  ascendus: (() => {
-    const body = JSON.stringify(CARDS.ascendus, null, 2) + "\n";
-    return { body, etag: makeEtag(body), path: "/mcp/ascendus/server-card" };
-  })(),
-  venturus: (() => {
-    const body = JSON.stringify(CARDS.venturus, null, 2) + "\n";
-    return { body, etag: makeEtag(body), path: "/mcp/venturus/server-card" };
-  })(),
-  sponsorus: (() => {
-    const body = JSON.stringify(CARDS.sponsorus, null, 2) + "\n";
-    return { body, etag: makeEtag(body), path: "/mcp/sponsorus/server-card" };
-  })(),
-  mentorus: (() => {
-    const body = JSON.stringify(CARDS.mentorus, null, 2) + "\n";
-    return { body, etag: makeEtag(body), path: "/mcp/mentorus/server-card" };
+  perkules: (() => {
+    const body = JSON.stringify(CARDS.perkules, null, 2) + "\n";
+    return { body, etag: makeEtag(body), path: "/mcp/perkules/server-card" };
   })(),
   calendriel: (() => {
     const body = JSON.stringify(CARDS.calendriel, null, 2) + "\n";
@@ -195,7 +135,7 @@ export function parseServerCardTarget(subpath: string): ServerCardTarget | "inva
   if (
     parts.length === 2 &&
     parts[1] === "server-card" &&
-    (parts[0] === "calendriel" || parts[0] === "leaderbeard" || isKeeperId(parts[0]!))
+    isKeeperId(parts[0]!)
   ) {
     return parts[0] as ServerCardTarget;
   }

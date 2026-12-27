@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "sponsorus": {
-      "type": "http",
-      "url": "https://coloradostartups.org/mcp/sponsorus"
-    }
-  }
-}

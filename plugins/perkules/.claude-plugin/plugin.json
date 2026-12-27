@@ -1,0 +1,12 @@
+{
+  "name": "perkules",
+  "version": "1.0.0",
+  "description": "Perkules is an AI-powered Hero Agent run by Colorado Startups for startup credit programs, eligibility, comparisons, and trap checks.",
+  "author": {
+    "name": "Colorado Startups"
+  },
+  "homepage": "https://coloradostartups.org/perkules-app/",
+  "repository": "https://github.com/Colorado-Startups/perkules",
+  "license": "Apache-2.0",
+  "keywords": ["colorado", "startups", "perks", "credits", "perkules"]
+}

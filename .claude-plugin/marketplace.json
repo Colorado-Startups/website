@@ -13,39 +13,19 @@
       "description": "The read-only Colorado Startups MCP server, which needs no key, and a skill that tells Claude when and how to use it."
     },
     {
-      "name": "eventus",
-      "source": "./plugins/eventus",
-      "description": "Eventus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado startup events, this week, regions and calendar subscription links."
+      "name": "leaderbeard",
+      "source": "./plugins/leaderbeard",
+      "description": "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools across all 7 leaderboards: Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors."
     },
     {
-      "name": "resourcus",
-      "source": "./plugins/resourcus",
-      "description": "Resourcus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado Startup Resources, founder paths and the seven regions."
+      "name": "resourzeus",
+      "source": "./plugins/resourzeus",
+      "description": "Resourzeus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado Startup Resources, founder paths and the seven regions."
     },
     {
-      "name": "perkus",
-      "source": "./plugins/perkus",
-      "description": "Perkus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for startup credit programs, eligibility, amounts and traps."
-    },
-    {
-      "name": "ascendus",
-      "source": "./plugins/ascendus",
-      "description": "Ascendus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado Leaderboard startups, growth editions, fan favorites and sector counts."
-    },
-    {
-      "name": "venturus",
-      "source": "./plugins/venturus",
-      "description": "Venturus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for verified Colorado investors, capital deployment editions and investor fan favorites."
-    },
-    {
-      "name": "sponsorus",
-      "source": "./plugins/sponsorus",
-      "description": "Sponsorus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado community sponsors, sponsor dollar editions, Impact Karma and category counts."
-    },
-    {
-      "name": "mentorus",
-      "source": "./plugins/mentorus",
-      "description": "Mentorus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado mentor programs, time mentored editions, World Impact Karma and category counts."
+      "name": "perkules",
+      "source": "./plugins/perkules",
+      "description": "Perkules is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for startup credit programs, eligibility, amounts and traps."
     },
     {
       "name": "calendriel",

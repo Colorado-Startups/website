@@ -8,7 +8,6 @@ import {
   AGENT_GOALS,
   ALL_IN_ONE_MCP_URL,
   HERO_AGENT_CARDS,
-  LEGACY_ALIAS_KEEPERS,
   PRIMARY_MCP_KEEPERS,
   ROOT_MCP_KEEPER,
 } from "../../../src/lib/agents/agents-view";
@@ -81,21 +80,14 @@ describe("agents-view data model", () => {
     }
   });
 
-  it("organizes MCP keepers into root, 5 primary topic servers, and 4 legacy aliases", () => {
+  it("organizes MCP servers into root plus 4 canonical Hero Agent topic servers", () => {
     expect(ROOT_MCP_KEEPER.id).toBe("coloradostartups");
     expect(ALL_IN_ONE_MCP_URL).toBe("https://coloradostartups.org/mcp");
     expect(PRIMARY_MCP_KEEPERS.map((k) => k.id)).toEqual([
       "leaderbeard",
-      "resourcus",
-      "eventus",
-      "perkus",
+      "resourzeus",
+      "perkules",
       "calendriel",
-    ]);
-    expect(LEGACY_ALIAS_KEEPERS.map((k) => k.id)).toEqual([
-      "ascendus",
-      "venturus",
-      "sponsorus",
-      "mentorus",
     ]);
     expect(AGENT_GOALS).toHaveLength(5);
     expect(AGENT_COMBOS).toHaveLength(4);

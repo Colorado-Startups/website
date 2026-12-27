@@ -5,9 +5,9 @@
 //      3D (<= 2 active WebGL LRU pool, defer3D on cards 2..9), each wired directly
 //      to the feature it powers on coloradostartups.org, search, track pills,
 //      founder goal chips, Colympus/CLI copyable tabs, and Team Combos.
-//   2. Live open-data MCP servers (#mcp-servers): all-in-one /mcp banner,
-//      5 primary topic server cards, and 4 legacy single-board aliases neatly
-//      tucked inside a collapsible <details>.
+//   2. Live open-data MCP servers (#mcp-servers): all-in-one /mcp banner and
+//      4 Hero Agent topic server cards (Leaderbeard, Resourzeus, Perkules,
+//      Calendriel).
 import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
 import { TOTAL_APP_COUNT } from "../components/connect/client-variants";
 import Badge from "../components/ui/Badge.astro";
@@ -19,7 +19,6 @@ import {
   ALL_IN_ONE_MCP_PROMPT,
   ALL_IN_ONE_MCP_URL,
   HERO_AGENT_CARDS,
-  LEGACY_ALIAS_KEEPERS,
   PRIMARY_MCP_KEEPERS,
   ROOT_MCP_KEEPER,
   TEAMMATE_TRACKS,
@@ -31,7 +30,7 @@ const TRACK_ACCENTS: Record<string, string> = {
   growth: "--c-accent",
   community: "--c-community",
 };
-const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.length;
+const totalMcpServers = 1 + PRIMARY_MCP_KEEPERS.length;
 ---
 
 <BaseLayout
@@ -74,7 +73,7 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
               width="420"
               height="202"
               role="img"
-              aria-label="Two ways to use Hero Agents: 10 open-source Hero Agents running features on coloradostartups.org and inside Colympus, plus 1 all-in-one and 5 topic live MCP servers."
+              aria-label="Two ways to use Hero Agents: 10 open-source Hero Agents running features on coloradostartups.org and inside Colympus, plus 1 all-in-one and 4 Hero Agent topic live MCP servers."
             >
               <rect x="0" y="0" width="420" height="202" rx="14" fill="#F2F4F8" stroke="#AEC1CB" stroke-width="2" />
               <text x="20" y="28" fill="#384C8F" font-size="11" font-weight="800" letter-spacing="0.8">
@@ -93,9 +92,9 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
               <rect x="20" y="122" width="380" height="62" rx="10" fill="#FFFFFF" stroke="#0568A4" stroke-width="2" />
               <rect x="20" y="122" width="8" height="62" rx="4" fill="#0568A4" />
               <text x="42" y="148" fill="#001970" font-size="15" font-weight="800">Live Open-Data MCP Servers</text>
-              <text x="42" y="168" fill="#384C8F" font-size="11">/mcp + 5 topic feeds · Free, read-only</text>
-              <rect x="330" y="137" width="56" height="32" rx="16" fill="#EBF5FE" stroke="#0568A4" stroke-width="1.5" />
-              <text x="358" y="158" text-anchor="middle" fill="#0568A4" font-size="13" font-weight="800">6+4</text>
+              <text x="42" y="168" fill="#384C8F" font-size="11">/mcp + 4 Hero Agent feeds · Free, read-only</text>
+              <rect x="338" y="137" width="48" height="32" rx="16" fill="#EBF5FE" stroke="#0568A4" stroke-width="1.5" />
+              <text x="362" y="158" text-anchor="middle" fill="#0568A4" font-size="14" font-weight="800">{totalMcpServers}</text>
             </svg>
             <figcaption class="visually-hidden">
               Colorado Startups has 10 open-source Hero Agents powering site features and Colympus, plus live read-only
@@ -117,7 +116,7 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
         <a class="wayfinder-card wayfinder-card--blue" href="#mcp-servers">
           <span class="wayfinder-card__top">
             <span class="wayfinder-card__title">Live open-data MCP</span>
-            <span class="wayfinder-card__count">6 + {LEGACY_ALIAS_KEEPERS.length}</span>
+            <span class="wayfinder-card__count">{totalMcpServers}</span>
           </span>
           <span class="wayfinder-card__desc">Connect 758 resources, events, perks, and all 7 leaderboards with no key.</span>
         </a>
@@ -507,58 +506,8 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
         }
       </div>
 
-      <details class="panel mcp-aliases">
-        <summary class="mcp-aliases__summary">
-          Legacy single-board compatibility endpoints ({LEGACY_ALIAS_KEEPERS.length} aliases covered by Leaderbeard)
-        </summary>
-        <div class="mcp-aliases__body">
-          <p class="meta">
-            Existing clients pointing at these {LEGACY_ALIAS_KEEPERS.length} single-board URLs continue to work. For new
-            setups, use Leaderbeard (<code>https://coloradostartups.org/mcp/leaderbeard</code>) or the all-in-one server
-            above.
-          </p>
-          <div class="keeper-table-wrap">
-            <table class="keeper-table" data-keeper-mcps-aliases>
-              <thead>
-                <tr>
-                  <th scope="col">Keeper</th>
-                  <th scope="col">Endpoint</th>
-                  <th scope="col">Connect</th>
-                  <th scope="col">Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {
-                  LEGACY_ALIAS_KEEPERS.map((keeper) => (
-                    <tr id={`mcp-${keeper.id}`} data-keeper-mcp-row={keeper.id}>
-                      <th scope="row">
-                        {keeper.name}
-                        <span class="keeper-disclosure">{keeper.disclosure}</span>
-                      </th>
-                      <td>
-                        <div class="mcp-table-endpoint">
-                          <code id={`mcp-url-${keeper.id}`}>https://coloradostartups.org{keeper.path}</code>
-                          <button
-                            type="button"
-                            class="btn btn--stone agent-copy-btn agent-copy-btn--sm"
-                            data-copy={`mcp-url-${keeper.id}`}
-                          >
-                            Copy URL
-                          </button>
-                        </div>
-                      </td>
-                      <td><a href={`/connect/#${keeper.id}`}>Connect {keeper.name}</a></td>
-                      <td><a href={keeper.repo}>GitHub</a> · <a href={keeper.board}>Project board</a></td>
-                    </tr>
-                  ))
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </details>
       <p class="meta mcp-count-note">
-        Showing {totalIndividualMcps} individual topic and compatibility endpoints plus the all-in-one <code>/mcp</code> server.
+        Showing {PRIMARY_MCP_KEEPERS.length} Hero Agent topic servers plus the all-in-one <code>/mcp</code> server.
       </p>
 
       <div class="panel panel--raised agents-bridge">
@@ -1229,10 +1178,7 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
   }
   @media (min-width: 62rem) {
     .mcp-primary-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .mcp-primary-grid > :first-child {
-      grid-column: span 2;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   .mcp-card {
@@ -1284,52 +1230,6 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
     font-weight: 400;
   }
 
-  .mcp-aliases {
-    background: var(--c-surface);
-  }
-  .mcp-aliases__summary {
-    min-block-size: var(--size-tap);
-    display: flex;
-    align-items: center;
-    font-weight: 800;
-    cursor: pointer;
-    color: var(--c-text);
-  }
-  .mcp-aliases__body {
-    display: grid;
-    gap: var(--s-3);
-    margin-top: var(--s-3);
-  }
-  .mcp-aliases__body > p {
-    margin: 0;
-  }
-  .keeper-table-wrap {
-    overflow-x: auto;
-  }
-  .keeper-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: var(--c-ground);
-    border-radius: var(--r-chisel);
-  }
-  .keeper-table th,
-  .keeper-table td {
-    padding: var(--s-3);
-    border-bottom: var(--line-hair) solid var(--c-border);
-    text-align: left;
-    vertical-align: top;
-  }
-  .keeper-table a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--size-tap);
-  }
-  .mcp-table-endpoint {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-2);
-  }
   .mcp-count-note {
     margin: 0;
   }

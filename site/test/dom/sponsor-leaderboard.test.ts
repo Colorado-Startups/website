@@ -31,11 +31,11 @@ describe("/sponsor-leaderboard/", () => {
     expect(mainText("sponsor-leaderboard/index.html")).toContain("Unranked, alphabetical directory");
   });
 
-  it("shows the Dual-Pillar summary, 7 Impact Karma criteria, Sponsorus link and disclosure", () => {
+  it("shows the Dual-Pillar summary, 7 Impact Karma criteria, Leaderbeard link and disclosure", () => {
     const text = mainText("sponsor-leaderboard/index.html");
     expect(text).toContain("Past-Year Verified Amount Sponsored ($)");
     expect(text).toContain("Impact Karma");
-    expect(text).toContain("Sponsorus is a Colorado Startups Hero Agent.");
+    expect(text).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.");
     for (const criterion of SPONSOR_CRITERIA) {
       expect(text).toContain(criterion.label);
     }
