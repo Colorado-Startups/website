@@ -1,6 +1,7 @@
 import type { OpenCompany, OpenEvent } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
+import { COLYMPUS_LINUX_RELEASE } from "../../../src/lib/colympus/colympus";
 import { placeRegion } from "../../../src/lib/data/open-data";
 import type { OpenData } from "../../../worker/mcp/data";
 import { events, heroAgents, howToContribute, MAX_RESULTS, region, regionsRanking, search, siteDirectory, thisWeek, words } from "../../../worker/mcp/tools";
@@ -316,6 +317,8 @@ describe("howToContribute", () => {
     expect(c.colympus.disclosure).toContain("powered by AI");
     expect(c.colympus.links.colympus_download_guide).toBe(`${ORIGIN}/colympus/app/`);
     expect(c.colympus.links.founders_guild).toBe(`${ORIGIN}/founders/`);
+    expect(c.colympus.links.linux_release).toBe(COLYMPUS_LINUX_RELEASE);
+    expect(c.colympus.status).toContain("v1.2.0");
   });
 
   it("filters contributions to one requested area", () => {
