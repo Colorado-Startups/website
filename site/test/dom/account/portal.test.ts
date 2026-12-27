@@ -137,14 +137,14 @@ describe("/login/ and /account/ built pages", () => {
     expect(aiAppGroup.querySelectorAll(".oauth-tile img")).toHaveLength(23);
     expect(aiAppGroup.querySelectorAll(".oauth-tile svg")).toHaveLength(0);
     expect(doc.querySelectorAll('[data-oauth-group="featured"] .oauth-logo img, [data-oauth-group="featured"] .oauth-logo')).toHaveLength(3);
-    expect(doc.querySelectorAll('[data-oauth-group="communities"] .oauth-logo img, [data-oauth-group="communities"] .oauth-logo')).toHaveLength(7);
+    expect(doc.querySelectorAll('[data-oauth-group="communities"] .oauth-logo img, [data-oauth-group="communities"] .oauth-logo')).toHaveLength(8);
     expect(aiAppGroup.querySelector('[data-mcp-app-btn="hermes"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="zed"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="claude"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="openai"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="gemini"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="antigravity"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-ai-client="grok"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-mcp-app-btn="grok"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="github-copilot"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-ai-client="m365-copilot"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-mcp-app-btn="mistral-vibe"]')).not.toBeNull();
@@ -152,11 +152,14 @@ describe("/login/ and /account/ built pages", () => {
     expect(aiAppGroup.querySelector('[data-mcp-app-btn="cline"]')).not.toBeNull();
     expect(aiAppGroup.querySelector('[data-mcp-app-btn="kiro"]')).not.toBeNull();
 
-    // AI communities include CivitAI.
+    // AI communities follow Open Core order (Bluesky #6 before Discord #7, no X OAuth).
     const communities = [...doc.querySelectorAll('[data-oauth-group="communities"] [data-provider]')].map((el) =>
       el.getAttribute("data-provider"),
     );
     expect(communities).toContain("civitai");
+    expect(communities.indexOf("bluesky")).toBeGreaterThan(-1);
+    expect(communities.indexOf("bluesky")).toBeLessThan(communities.indexOf("discord"));
+    expect(doc.querySelector('[data-provider="x"]')).toBeNull();
 
     // Existing email forms + passkey button + MFA step-up + OAuth completion form.
     expect(doc.querySelector("[data-passkey-login-btn]")).not.toBeNull();

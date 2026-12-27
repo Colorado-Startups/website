@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -92,8 +93,22 @@ describe("oauth-catalog", () => {
     }
   });
 
-  it("includes CivitAI and all AI community providers", () => {
-    expect(AI_COMMUNITY_PROVIDER_IDS).toContain("civitai");
+  it("orders Open Core AI community providers with Bluesky before Discord and removes X OAuth", () => {
+    expect(AI_COMMUNITY_PROVIDER_IDS).toEqual([
+      "civitai",
+      "gitlab",
+      "orcid",
+      "bluesky",
+      "discord",
+      "kaggle",
+      "linkedin",
+      "slack",
+    ]);
+    expect(AI_COMMUNITY_PROVIDER_IDS.indexOf("bluesky")).toBeLessThan(
+      AI_COMMUNITY_PROVIDER_IDS.indexOf("discord"),
+    );
+    expect(isOAuthProviderId("x")).toBe(false);
+    expect(AI_DESKTOP_CLIENT_AUTH.grok.mode).toBe("mcp-guided");
     for (const id of AI_COMMUNITY_PROVIDER_IDS) {
       expect(OAUTH_PROVIDERS[id].tier).toBe("community");
       expect(isOAuthProviderId(id)).toBe(true);
@@ -102,7 +117,7 @@ describe("oauth-catalog", () => {
   });
 
   it("maps every canonical AI client, companion surface, and OAuth provider to a valid local logo (.svg/.png/.webp)", () => {
-    const publicDir = new URL("site/public", REPO_ROOT).pathname;
+    const publicDir = fileURLToPath(new URL("site/public", REPO_ROOT));
 
     for (const id of AI_DESKTOP_CLIENT_IDS) {
       assertValidLogoAsset(publicDir, id, CLIENT_LOGO_URLS[id]);

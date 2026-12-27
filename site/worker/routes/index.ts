@@ -102,6 +102,10 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/auth/verify": { methods: ["POST"], handle: authVerify.handle },
   "/api/auth/reset": { methods: ["POST"], handle: authReset.handle },
   "/api/auth/oauth/providers": { methods: ["GET"], handle: authOauth.handleProviders },
+  "/api/auth/oauth/bluesky/client-metadata.json": {
+    methods: ["GET"],
+    handle: authOauth.handleBlueskyClientMetadata,
+  },
   "/api/auth/oauth/complete": { methods: ["POST"], handle: authOauth.handleComplete },
   "/api/auth/passkey/register/options": { methods: ["POST"], handle: authPasskey.handleRegisterOptions },
   "/api/auth/passkey/register/verify": { methods: ["POST"], handle: authPasskey.handleRegisterVerify },

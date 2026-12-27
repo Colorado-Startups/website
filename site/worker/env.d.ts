@@ -61,8 +61,6 @@ interface Env {
   GOOGLE_OAUTH_CLIENT_SECRET?: string;
   MICROSOFT_OAUTH_CLIENT_ID?: string;
   MICROSOFT_OAUTH_CLIENT_SECRET?: string;
-  X_OAUTH_CLIENT_ID?: string;
-  X_OAUTH_CLIENT_SECRET?: string;
   CIVITAI_CLIENT_ID?: string;
   CIVITAI_CLIENT_SECRET?: string;
   DISCORD_CLIENT_ID?: string;

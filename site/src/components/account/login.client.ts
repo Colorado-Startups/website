@@ -399,7 +399,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     }
     const allowedProviders = meta.fallbackProviders?.length
       ? meta.fallbackProviders
-      : ["github", "huggingface", "google"];
+      : ["huggingface", "github", "google"];
     for (const node of mcpPanel.querySelectorAll("[data-mcp-fallback]")) {
       if (!(node instanceof HTMLAnchorElement)) continue;
       const provider = node.dataset.mcpFallback;

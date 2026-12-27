@@ -8,10 +8,46 @@ import { errText } from "./errors";
 import { singleLine } from "./validate";
 
 export const OAUTH_USER_AGENT = "coloradostartups-site (+https://coloradostartups.org)";
+export const BLUESKY_ISSUER = "https://bsky.social";
+export const BLUESKY_PAR_URL = "https://bsky.social/oauth/par";
+export const BLUESKY_TOKEN_URL = "https://bsky.social/oauth/token";
+export const BLUESKY_AUTHORIZE_URL = "https://bsky.social/oauth/authorize";
+export const BLUESKY_PUBLIC_PROFILE_URL = "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile";
+export const BLUESKY_CLIENT_METADATA_PATH = "/api/auth/oauth/bluesky/client-metadata.json";
 const OAUTH_FETCH_TIMEOUT_MS = 10_000;
 const APPLE_AUDIENCE = "https://appleid.apple.com";
 
-export type OAuthClientAuthMethod = "client_secret_post" | "client_secret_basic" | "apple_client_secret_jwt" | "pkce_public_or_basic";
+export type OAuthClientAuthMethod =
+  | "client_secret_post"
+  | "client_secret_basic"
+  | "apple_client_secret_jwt"
+  | "pkce_public_or_basic"
+  | "atproto_dpop_par";
+
+export interface DpopPrivateJwk {
+  d: string;
+  x: string;
+  y: string;
+}
+
+export function blueskyClientIdFor(origin: string): string {
+  return `${origin}${BLUESKY_CLIENT_METADATA_PATH}`;
+}
+
+export function buildBlueskyClientMetadata(origin: string) {
+  return {
+    client_id: blueskyClientIdFor(origin),
+    client_name: "Colorado Startups",
+    client_uri: origin,
+    redirect_uris: [`${origin}/api/auth/oauth/bluesky/callback`],
+    scope: "atproto",
+    grant_types: ["authorization_code"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+    dpop_bound_access_tokens: true,
+    application_type: "web",
+  };
+}
 
 interface ProviderConfig {
   id: OAuthProviderId;
@@ -100,14 +136,14 @@ export const PROVIDER_CONFIGS: Readonly<Record<OAuthProviderId, ProviderConfig>>
     pkce: true,
     clientAuth: "client_secret_post",
   },
-  x: {
-    id: "x",
-    authorizeUrl: "https://x.com/i/oauth2/authorize",
-    tokenUrl: "https://api.x.com/2/oauth2/token",
-    userinfoUrl: "https://api.x.com/2/users/me",
-    scope: "users.read tweet.read",
+  bluesky: {
+    id: "bluesky",
+    authorizeUrl: BLUESKY_AUTHORIZE_URL,
+    tokenUrl: BLUESKY_TOKEN_URL,
+    issuer: BLUESKY_ISSUER,
+    scope: "atproto",
     pkce: true,
-    clientAuth: "client_secret_basic",
+    clientAuth: "atproto_dpop_par",
   },
   civitai: {
     id: "civitai",
@@ -221,10 +257,8 @@ function getClientCredentials(provider: OAuthProviderId, env: Env): OAuthCredent
       return env.MICROSOFT_OAUTH_CLIENT_ID && env.MICROSOFT_OAUTH_CLIENT_SECRET
         ? { clientId: env.MICROSOFT_OAUTH_CLIENT_ID, clientSecret: env.MICROSOFT_OAUTH_CLIENT_SECRET }
         : null;
-    case "x":
-      return env.X_OAUTH_CLIENT_ID && env.X_OAUTH_CLIENT_SECRET
-        ? { clientId: env.X_OAUTH_CLIENT_ID, clientSecret: env.X_OAUTH_CLIENT_SECRET }
-        : null;
+    case "bluesky":
+      return null;
     case "civitai":
       return env.CIVITAI_CLIENT_ID && env.CIVITAI_CLIENT_SECRET
         ? { clientId: env.CIVITAI_CLIENT_ID, clientSecret: env.CIVITAI_CLIENT_SECRET }
@@ -257,6 +291,9 @@ function getClientCredentials(provider: OAuthProviderId, env: Env): OAuthCredent
 }
 
 export function isProviderConfigured(provider: OAuthProviderId, env: Env): boolean {
+  if (provider === "bluesky") {
+    return Boolean(getOAuthSigningSecret(env));
+  }
   return Boolean(getOAuthSigningSecret(env) && getClientCredentials(provider, env));
 }
 
@@ -608,6 +645,127 @@ interface TokenResponse {
   ok?: boolean;
 }
 
+export async function generateDpopKeyPair(): Promise<DpopPrivateJwk> {
+  const pair = (await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const jwk = (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey;
+  if (!jwk.d || !jwk.x || !jwk.y) {
+    throw new Error("Failed to export ECDSA P-256 DPoP key");
+  }
+  return { d: jwk.d, x: jwk.x, y: jwk.y };
+}
+
+export async function signDpopProof(
+  jwk: DpopPrivateJwk,
+  opts: { htm: "POST" | "GET"; htu: string; nonce?: string | null; now?: Date },
+): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    { kty: "EC", crv: "P-256", d: jwk.d, x: jwk.x, y: jwk.y, ext: false },
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"],
+  );
+  const nowSec = Math.floor((opts.now ?? new Date()).getTime() / 1000);
+  const header = textToBase64Url(
+    JSON.stringify({
+      typ: "dpop+jwt",
+      alg: "ES256",
+      jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y },
+    }),
+  );
+  const payload: Record<string, unknown> = {
+    jti: crypto.randomUUID(),
+    htm: opts.htm,
+    htu: opts.htu,
+    iat: nowSec,
+  };
+  if (opts.nonce) {
+    payload.nonce = opts.nonce;
+  }
+  const signingInput = `${header}.${textToBase64Url(JSON.stringify(payload))}`;
+  const signature = new Uint8Array(
+    await crypto.subtle.sign(
+      { name: "ECDSA", hash: "SHA-256" },
+      key,
+      new TextEncoder().encode(signingInput),
+    ),
+  );
+  return `${signingInput}.${bytesToBase64Url(signature)}`;
+}
+
+async function postWithDpopNonce(
+  url: string,
+  body: string,
+  dpopKey: DpopPrivateJwk,
+  initialNonce?: string | null,
+  now?: Date,
+): Promise<{ res: Response; nonce: string | null }> {
+  let nonce = initialNonce ?? null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const proof = await signDpopProof(dpopKey, { htm: "POST", htu: url, nonce, now });
+    const res = await fetchWithTimeout(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+        "User-Agent": OAUTH_USER_AGENT,
+        DPoP: proof,
+      },
+      body,
+    });
+    const nextNonce = res.headers.get("DPoP-Nonce");
+    if (nextNonce) nonce = nextNonce;
+    if (attempt === 0 && (res.status === 400 || res.status === 401) && nextNonce) {
+      let shouldRetry = false;
+      try {
+        const cloned = (await res.clone().json()) as { error?: string };
+        shouldRetry = cloned.error === "use_dpop_nonce";
+      } catch {
+        shouldRetry = false;
+      }
+      if (shouldRetry) continue;
+    }
+    return { res, nonce };
+  }
+  throw new Error("DPoP nonce negotiation exhausted");
+}
+
+export async function startBlueskyPar(opts: {
+  origin: string;
+  redirectUri: string;
+  state: string;
+  codeChallenge: string;
+  now?: Date;
+}): Promise<{ authorizeUrl: string; dpopKey: DpopPrivateJwk; dpopNonce: string | null }> {
+  const clientId = blueskyClientIdFor(opts.origin);
+  const dpopKey = await generateDpopKeyPair();
+  const form = new URLSearchParams({
+    client_id: clientId,
+    response_type: "code",
+    redirect_uri: opts.redirectUri,
+    scope: "atproto",
+    state: opts.state,
+    code_challenge: opts.codeChallenge,
+    code_challenge_method: "S256",
+  });
+  const { res, nonce } = await postWithDpopNonce(BLUESKY_PAR_URL, form.toString(), dpopKey, null, opts.now);
+  if (!res.ok) {
+    throw new Error(`Bluesky PAR failed (${res.status})`);
+  }
+  const parBody = (await res.json()) as { request_uri?: string };
+  if (typeof parBody.request_uri !== "string" || !parBody.request_uri) {
+    throw new Error("Missing request_uri from Bluesky PAR response");
+  }
+  const authUrl = new URL(BLUESKY_AUTHORIZE_URL);
+  authUrl.searchParams.set("client_id", clientId);
+  authUrl.searchParams.set("request_uri", parBody.request_uri);
+  return { authorizeUrl: authUrl.toString(), dpopKey, dpopNonce: nonce };
+}
+
 export async function exchangeAndFetchProfile(
   provider: OAuthProviderId,
   env: Env,
@@ -617,10 +775,62 @@ export async function exchangeAndFetchProfile(
     codeVerifier: string;
     nonce: string;
     appleUserJson?: string | null;
+    origin?: string;
+    dpopKey?: DpopPrivateJwk | null;
+    dpopNonce?: string | null;
     now?: Date;
   },
 ): Promise<OAuthProfile> {
   const cfg = PROVIDER_CONFIGS[provider];
+
+  // Bluesky AT Protocol OAuth uses public client metadata + DPoP (ES256) + PAR.
+  if (provider === "bluesky") {
+    if (!opts.dpopKey || !opts.origin) {
+      throw new Error("Missing Bluesky DPoP session state");
+    }
+    const clientId = blueskyClientIdFor(opts.origin);
+    const form = new URLSearchParams({
+      grant_type: "authorization_code",
+      code: opts.code,
+      redirect_uri: opts.redirectUri,
+      client_id: clientId,
+      code_verifier: opts.codeVerifier,
+    });
+    const { res } = await postWithDpopNonce(cfg.tokenUrl, form.toString(), opts.dpopKey, opts.dpopNonce, opts.now);
+    if (!res.ok) {
+      throw new Error(`Token exchange failed for bluesky (${res.status})`);
+    }
+    const tokens = (await res.json()) as { sub?: string };
+    if (typeof tokens.sub !== "string" || !/^did:[a-z]+:[A-Za-z0-9._:%-]+$/.test(tokens.sub)) {
+      throw new Error("Missing Bluesky DID subject");
+    }
+    const subject = cleanOptionalText(tokens.sub, 128);
+    if (!subject) throw new Error("Invalid Bluesky DID subject");
+    let username: string | null = null;
+    let displayName: string | null = null;
+    try {
+      const profileRes = await fetchWithTimeout(
+        `${BLUESKY_PUBLIC_PROFILE_URL}?actor=${encodeURIComponent(subject)}`,
+        { headers: { Accept: "application/json", "User-Agent": OAUTH_USER_AGENT } },
+      );
+      if (profileRes.ok) {
+        const profile = (await profileRes.json()) as { handle?: string; displayName?: string };
+        username = cleanOptionalText(profile.handle, 80);
+        displayName = cleanOptionalText(profile.displayName, 120) ?? username;
+      }
+    } catch (err) {
+      console.error("bluesky profile lookup failed:", errText(err));
+    }
+    return {
+      provider: "bluesky",
+      subject,
+      email: null,
+      emailVerified: false,
+      displayName,
+      username,
+    };
+  }
+
   const creds = getClientCredentials(provider, env);
   if (!creds) throw new Error(`Provider ${provider} not configured`);
 
@@ -775,22 +985,6 @@ export async function exchangeAndFetchProfile(
       emailVerified,
       displayName: cleanOptionalText(user.name, 120) ?? cleanOptionalText(user.login, 120),
       username: cleanOptionalText(user.login, 80),
-    };
-  }
-
-  // X OAuth 2.0 wraps profile in { data: { id, name, username } } and omits email.
-  if (provider === "x") {
-    const body = await fetchJsonRecord(cfg.userinfoUrl, accessToken);
-    const data = body.data && typeof body.data === "object" ? (body.data as Record<string, unknown>) : body;
-    const subject = cleanOptionalText(data.id, 128);
-    if (!subject) throw new Error("Missing X user id");
-    return {
-      provider,
-      subject,
-      email: null,
-      emailVerified: false,
-      displayName: cleanOptionalText(data.name, 120) ?? cleanOptionalText(data.username, 120),
-      username: cleanOptionalText(data.username, 80),
     };
   }
 

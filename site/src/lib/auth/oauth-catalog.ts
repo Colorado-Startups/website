@@ -10,14 +10,14 @@ export const OAUTH_PROVIDER_IDS = [
   "chatgpt",
   "google",
   "microsoft",
-  "x",
   "civitai",
-  "discord",
   "gitlab",
+  "orcid",
+  "bluesky",
+  "discord",
   "kaggle",
   "linkedin",
   "slack",
-  "orcid",
 ] as const;
 
 export type OAuthProviderId = (typeof OAUTH_PROVIDER_IDS)[number];
@@ -88,13 +88,6 @@ export const OAUTH_PROVIDERS: Readonly<Record<OAuthProviderId, OAuthProviderMeta
     shortNote: "Copilot & Entra / Outlook",
     iconId: "microsoft",
   },
-  x: {
-    id: "x",
-    label: "X",
-    tier: "ai-app",
-    shortNote: "Grok Build / X OAuth 2.0",
-    iconId: "x",
-  },
   civitai: {
     id: "civitai",
     label: "CivitAI",
@@ -102,19 +95,33 @@ export const OAUTH_PROVIDERS: Readonly<Record<OAuthProviderId, OAuthProviderMeta
     shortNote: "Open image & LoRA models",
     iconId: "civitai",
   },
-  discord: {
-    id: "discord",
-    label: "Discord",
-    tier: "community",
-    shortNote: "AI builder servers",
-    iconId: "discord",
-  },
   gitlab: {
     id: "gitlab",
     label: "GitLab",
     tier: "community",
     shortNote: "Open-source repositories",
     iconId: "gitlab",
+  },
+  orcid: {
+    id: "orcid",
+    label: "ORCID",
+    tier: "community",
+    shortNote: "AI & academic research ID",
+    iconId: "orcid",
+  },
+  bluesky: {
+    id: "bluesky",
+    label: "Bluesky",
+    tier: "community",
+    shortNote: "Open social (AT Protocol)",
+    iconId: "bluesky",
+  },
+  discord: {
+    id: "discord",
+    label: "Discord",
+    tier: "community",
+    shortNote: "AI builder servers",
+    iconId: "discord",
   },
   kaggle: {
     id: "kaggle",
@@ -137,25 +144,19 @@ export const OAUTH_PROVIDERS: Readonly<Record<OAuthProviderId, OAuthProviderMeta
     shortNote: "Workspace OpenID Connect",
     iconId: "slack",
   },
-  orcid: {
-    id: "orcid",
-    label: "ORCID",
-    tier: "community",
-    shortNote: "AI & academic research ID",
-    iconId: "orcid",
-  },
 };
 
 export const FEATURED_PROVIDER_IDS = ["huggingface", "apple", "github"] as const satisfies readonly OAuthProviderId[];
 
 export const AI_COMMUNITY_PROVIDER_IDS = [
   "civitai",
-  "discord",
   "gitlab",
+  "orcid",
+  "bluesky",
+  "discord",
   "kaggle",
   "linkedin",
   "slack",
-  "orcid",
 ] as const satisfies readonly OAuthProviderId[];
 
 // 23 canonical AI app families (13 open-source & open-weight first, 10 commercial & cloud).
@@ -286,55 +287,55 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
     mode: "mcp-guided",
     guidance:
       "Hermes runs locally with open-weight models and does not publish a third-party OAuth identity server. Pick a sign-in method below and we will tag Hermes as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   goose: {
     mode: "mcp-guided",
     guidance:
       "Goose runs locally as an open-source agent and does not expose a third-party OAuth identity server. Sign in below and we will save Goose as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   openclaw: {
     mode: "mcp-guided",
     guidance:
       "OpenClaw runs open-weight models without a public third-party OAuth identity server. Sign in below and we will save OpenClaw as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   openhands: {
     mode: "mcp-guided",
     guidance:
       "OpenHands is an open-source engineering agent without a public third-party OAuth login. Sign in below and we will save OpenHands as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   opencode: {
     mode: "mcp-guided",
     guidance:
       "OpenCode runs locally with open-weight or BYOK models and does not offer a public third-party OAuth login. Sign in below and we will save OpenCode as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   "mistral-vibe": {
     mode: "mcp-guided",
     guidance:
       "Mistral Vibe runs across Desktop, CLI, and vibe-acp with open-source Apache-2.0 tooling. Sign in below and we will save Mistral Vibe as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   kilo: {
     mode: "mcp-guided",
     guidance:
       "Kilo Code runs open-source coding agents across Desktop, IDE extensions, and CLI. Sign in below and we will save Kilo Code as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   cline: {
     mode: "mcp-guided",
     guidance:
       "Cline runs open-source coding agents across Desktop, IDE extensions, and CLI. Sign in below and we will save Cline as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   jan: {
     mode: "mcp-guided",
     guidance:
       "Jan runs offline-first local models across Desktop and CLI and connects via a 1-time pairing code inside your account. Sign in below and we will save Jan as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   zed: {
     mode: "oauth",
@@ -345,25 +346,25 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
     mode: "mcp-guided",
     guidance:
       "AnythingLLM runs locally and connects via a 1-time pairing code inside your account. Sign in below and we will save AnythingLLM as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   ollama: {
     mode: "mcp-guided",
     guidance:
       "Ollama runs local open-weight models on localhost:11434 and pairs through an MCP bridge (ollmcp, mcphost, Goose, or OpenCode). Sign in below and we will save Ollama as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   lmstudio: {
     mode: "mcp-guided",
     guidance:
       "LM Studio runs open-weight models locally without a public third-party OAuth identity server. Sign in below and we will save LM Studio as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   boodlebox: {
     mode: "mcp-guided",
     guidance:
       "BoodleBox (headquartered in Colorado Springs) uses institutional SSO rather than a public third-party OAuth login. Sign in below and we will save BoodleBox as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   claude: {
     mode: "oauth",
@@ -384,15 +385,16 @@ export const AI_DESKTOP_CLIENT_AUTH: Readonly<Record<AiDesktopClientId, AiDeskto
     provider: "chatgpt",
   },
   grok: {
-    mode: "oauth",
-    provider: "x",
-    viaLabel: "via X",
+    mode: "mcp-guided",
+    guidance:
+      "Grok Build connects via MCP and no longer uses pay-per-use X OAuth login. Sign in below and we will save Grok Build as your preferred MCP app.",
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   devin: {
     mode: "mcp-guided",
     guidance:
       "Devin uses enterprise SSO (SAML/OIDC) rather than a public third-party OAuth login. Sign in below and we will save Devin as your preferred MCP app.",
-    fallbackProviders: ["github", "huggingface", "google"],
+    fallbackProviders: ["huggingface", "github", "google"],
   },
   "github-copilot": {
     mode: "oauth",
