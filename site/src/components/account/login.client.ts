@@ -61,7 +61,7 @@ function oauthErrorMessage(code: string, provider: string | null): string {
     case "exchange_failed":
       return `Could not finish signing in with ${label}. Please try again or use a 1-click email link.`;
     case "verify_existing_account":
-      return "An unverified password account already uses that email. Verify your email or sign in with your password first, then link your provider inside Account Settings.";
+      return "An unverified account already uses that email. Verify your email or sign in with your existing method first, then link your provider inside Account Settings.";
     case "session_required":
       return "Sign in first to link another account in Account Settings.";
     case "rate-limit":
