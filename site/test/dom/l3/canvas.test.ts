@@ -155,6 +155,18 @@ describe("/ecosystem-canvas/", () => {
     expect(words.length, words.join(" ")).toBeLessThanOrEqual(40);
   });
 
+  it("renders a mobile jump nav outside the top section with filter and stage anchors", () => {
+    const top = canvas.querySelector("section[aria-labelledby='canvas-title']")!;
+    const jump = canvas.querySelector("nav[data-canvas-jump]")!;
+    expect(jump).not.toBeNull();
+    expect(top.contains(jump)).toBe(false);
+    expect(jump.hasAttribute("data-pagefind-ignore")).toBe(true);
+    expect(jump.getAttribute("aria-label")).toBe("Jump to filters and stages");
+    const hrefs = [...jump.querySelectorAll<HTMLAnchorElement>("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["#find-title", "#idea", "#launch", "#growth", "#support"]);
+    expect(jump.textContent ?? "").not.toMatch(/Canvas/i);
+  });
+
   it("orders headings without skipping a level", () => {
     const levels = [...canvas.querySelectorAll("main h1, main h2, main h3, main h4")].map((h) => Number(h.tagName[1]));
     for (let i = 1; i < levels.length; i += 1) expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
