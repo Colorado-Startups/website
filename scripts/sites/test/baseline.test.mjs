@@ -8,22 +8,35 @@ import { ROOT, SITES_DIR, load, problems } from "../lib/load.mjs";
 
 const { contract, sites } = load();
 
-test("sites/ holds eleven surfaces and eight sites, main first", () => {
+test("sites/ holds eleven surfaces, requiredNavLinks, dataFeeds, and eight sites, main first", () => {
   assert.equal(contract.surfaces.length, 11);
   assert.deepEqual(sites.map((s) => s.id), contract.sites);
   assert.equal(sites.length, 8);
   assert.equal(sites[0].id, "main");
+  assert.deepEqual(
+    contract.requiredNavLinks.map((l) => l.id),
+    ["economic-development", "contributors", "leaderboards"],
+  );
+  assert.equal(contract.dataFeeds.length, 8);
 });
 
 test("problems() names a missing baseline grade, an unknown stand-in and a site with no folder", () => {
   const bad = structuredClone(sites[1]);
   delete bad.baseline.grades.map;
   bad.standIns = { ...(bad.standIns ?? {}), nonsense: "directory" };
-  const found = problems(contract, [bad], [bad.id]).join("\n");
+  const badContract = structuredClone(contract);
+  badContract.requiredNavLinks.push({ id: "economic-development", label: "", mainHref: "economic-development/", regionHref: "http://bad" });
+  badContract.dataFeeds.push("BAD FEED");
+  const found = problems(badContract, [bad], [bad.id]).join("\n");
   assert.match(found, /baseline has no grade for "map"/);
   assert.match(found, /unknown surface "nonsense"/);
   assert.match(found, /must start and end with \//);
   assert.match(found, /contract\.json lists sites/);
+  assert.match(found, /repeats requiredNavLinks id "economic-development"/);
+  assert.match(found, /needs a label/);
+  assert.match(found, /mainHref must start with \//);
+  assert.match(found, /regionHref must start with https:\/\/ or \//);
+  assert.match(found, /dataFeeds entry "BAD FEED"/);
 });
 
 // The region domains have a second home in packages/shared until Phase 1 moves

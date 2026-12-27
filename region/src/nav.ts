@@ -9,6 +9,7 @@ export const MAIN_SITE_URL = "https://coloradostartups.org";
 export const COLYMPUS_URL = `${MAIN_SITE_URL}/colympus/`;
 export const FOUNDERS_GUILD_URL = `${MAIN_SITE_URL}/founders/`;
 export const REGION_GAMES_URL = `${MAIN_SITE_URL}/regions/#leaderboard-title`;
+export const ECONOMIC_DEVELOPMENT_URL = `${MAIN_SITE_URL}/economic-development/`;
 export const LEADERBOARDS_URL = `${MAIN_SITE_URL}/leaderboards/`;
 
 export interface RegionNavItem {
@@ -90,6 +91,7 @@ export function buildRegionNav(
         surfaceItem(surfaces, "angel-investors"),
         surfaceItem(surfaces, "sponsors"),
         surfaceItem(surfaces, "mentors"),
+        { href: ECONOMIC_DEVELOPMENT_URL, label: "Economic Dev & SBDC", external: true },
         { href: `${MAIN_SITE_URL}/contributors/`, label: "Contributors", external: true },
         { href: LEADERBOARDS_URL, label: "All Leaderboards", external: true },
       ],

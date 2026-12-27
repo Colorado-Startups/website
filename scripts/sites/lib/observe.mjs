@@ -2,6 +2,8 @@
 // a status per path, the home page's nav and links, and two facts from the map
 // and stand-in pages. Read-only: every request is a GET with no body.
 
+import { createHash } from "node:crypto";
+
 import { homeFacts, pageFacts } from "./extract.mjs";
 
 /** The site could not be read (network, timeout, 5xx). Not a grade: exit code 3. */
@@ -103,6 +105,11 @@ export async function observeSite(contract, site, options = {}) {
   const standIns = Object.values(site.standIns ?? {});
   const readPages = new Set([...contract.surfaces.filter((s) => s.kind === "map").flatMap((s) => s.paths), ...standIns]);
   const all = new Set([...contract.surfaces.flatMap((s) => s.paths), contract.endpoint, ...standIns]);
+  if (opts.includeFeeds && site.region === null) {
+    for (const link of contract.requiredNavLinks ?? []) {
+      if (link.mainHref) all.add(link.mainHref);
+    }
+  }
 
   const paths = {};
   const pages = {};
@@ -111,5 +118,35 @@ export async function observeSite(contract, site, options = {}) {
     paths[path] = record;
     if (body !== null && readPages.has(path)) pages[path] = pageFacts(body);
   }
-  return { site: site.id, origin, paths, home: homeFacts(home.body), pages };
+  const result = { site: site.id, origin, paths, home: homeFacts(home.body), pages };
+  if (opts.includeFeeds) {
+    const feeds = {};
+    for (const feed of contract.dataFeeds ?? []) {
+      const url = `${origin}/data/${feed}.json`;
+      const res = await get(url, "application/json", opts);
+      if (res.status >= 200 && res.status < 300) {
+        let rows;
+        try {
+          rows = JSON.parse(await res.text());
+        } catch {
+          feeds[feed] = { status: res.status, invalid: true };
+          continue;
+        }
+        if (!Array.isArray(rows)) {
+          feeds[feed] = { status: res.status, invalid: true };
+          continue;
+        }
+        const entry = { status: res.status, count: rows.length };
+        if (rows.every((r) => r && typeof r === "object" && typeof r.id === "string" && r.id.length > 0)) {
+          const ids = rows.map((r) => r.id).sort();
+          entry.idsHash = createHash("sha256").update(JSON.stringify(ids)).digest("hex");
+        }
+        feeds[feed] = entry;
+      } else {
+        feeds[feed] = { status: res.status };
+      }
+    }
+    result.feeds = feeds;
+  }
+  return result;
 }

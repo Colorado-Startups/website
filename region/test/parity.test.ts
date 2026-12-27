@@ -11,6 +11,7 @@ import { buildRegionConnectCards, buildRegionPrompts, CONNECT_CLIENT_IDS } from 
 import {
   buildRegionNav,
   COLYMPUS_URL,
+  ECONOMIC_DEVELOPMENT_URL,
   FOUNDERS_GUILD_URL,
   isEntryCurrent,
   isRegionNavGroup,
@@ -20,7 +21,10 @@ import { REGION_QUEST_HUBS, regionQuestEntry } from "../src/quests.ts";
 import { ASK_KEY_STORE, opensSearchDialog, readSearchKeyOn, saveSearchKeyOn } from "../src/scripts/search-dialog.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const contract = JSON.parse(readFileSync(join(ROOT, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
+const contract = JSON.parse(readFileSync(join(ROOT, "sites/contract.json"), "utf8")) as {
+  surfaces: Surface[];
+  requiredNavLinks?: { id: string; label: string; mainHref: string; regionHref: string }[];
+};
 
 function flattenNav(entries: ReturnType<typeof buildRegionNav>): RegionNavItem[] {
   return entries.flatMap((entry) => (isRegionNavGroup(entry) ? [...entry.items] : [entry]));
@@ -55,6 +59,29 @@ test("buildRegionNav produces 5 centered top-level slots with all 11 contract su
   assert.ok(links.some((l) => l.href === "/about/" && l.label === "About"));
   assert.ok(links.some((l) => l.href === SLACK_LINK && l.label === "Join Slack"));
   assert.ok(links.some((l) => l.href === FOUNDERS_GUILD_URL && l.label === "Founders Guild"));
+
+  assert.equal(ECONOMIC_DEVELOPMENT_URL, "https://coloradostartups.org/economic-development/");
+  const leaderboardsGroup = entries.find((e) => e.label === "Leaderboards")!;
+  assert.equal(isRegionNavGroup(leaderboardsGroup), true);
+  if (isRegionNavGroup(leaderboardsGroup)) {
+    assert.deepEqual(
+      leaderboardsGroup.items.map((item) => item.label),
+      [
+        "Startups",
+        "Investment Firms",
+        "Angel Investors",
+        "Sponsors",
+        "Mentors",
+        "Economic Dev & SBDC",
+        "Contributors",
+        "All Leaderboards",
+      ],
+    );
+  }
+  for (const required of contract.requiredNavLinks ?? []) {
+    const match = links.find((l) => l.label === required.label && l.href === required.regionHref);
+    assert.ok(match, `missing required nav link "${required.label}" -> "${required.regionHref}"`);
+  }
 
   // Active state checks including /ai/ alias for Connect your AI.
   const communityEntry = entries.find((e) => e.label === "Community")!;
