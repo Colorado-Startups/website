@@ -180,7 +180,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into OpenHands Agent Canvas (Desktop) chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.openhands/mcp.json as "{id}", preserving existing servers. Then verify the connection.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, Authentication: None) in OpenHands (Customize > MCP Servers > Add custom server) or ~/.openhands/mcp.json as "{id}", preserving existing servers. Then verify the connection.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.openhands.dev",
       },
@@ -217,7 +217,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into OpenCode Desktop chat so it updates ~/.config/opencode/opencode.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.config/opencode/opencode.json under "mcp" as "{id}", preserving existing servers. Then verify the connection.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, oauth: false) to ~/.config/opencode/opencode.json under "mcp" as "{id}", preserving existing servers. Then verify the connection.',
         copyLabel: "Copy prompt",
         docsUrl: "https://opencode.ai/docs/mcp-servers",
       },
@@ -329,7 +329,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         logo: CLIENT_LOGO_URLS.cline,
         kind: "command",
         hint: "Run in your terminal to update ~/.cline/data/settings/cline_mcp_settings.json:",
-        template: "cline mcp add {id} {url} --type streamableHttp",
+        template: "cline mcp add --type streamableHttp {id} {url}",
         copyLabel: "Copy command",
         docsUrl: "https://docs.cline.bot/mcp/configuring-mcp-servers",
       },

@@ -397,10 +397,14 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     if (mcpGuidance instanceof HTMLElement) {
       mcpGuidance.textContent = meta.guidance;
     }
+    const allowedProviders = meta.fallbackProviders?.length
+      ? meta.fallbackProviders
+      : ["github", "huggingface", "google"];
     for (const node of mcpPanel.querySelectorAll("[data-mcp-fallback]")) {
       if (!(node instanceof HTMLAnchorElement)) continue;
       const provider = node.dataset.mcpFallback;
       if (!provider) continue;
+      node.hidden = !allowedProviders.includes(provider);
       const q = new URLSearchParams({
         client: canonical,
         intent: currentMode === "signup" ? "signup" : "login",

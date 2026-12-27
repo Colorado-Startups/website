@@ -429,7 +429,7 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     expect(details.open).toBe(true);
   });
 
-  it("deep-links legacy ?client=windsurf to Antigravity and ?client=gemini-cli to Gemini CLI", () => {
+  it("deep-links legacy ?client=windsurf to Antigravity, ?client=gemini-cli to Gemini CLI, and ?client=vscode / ?client=github-copilot accurately", () => {
     window.history.replaceState(null, "", "/connect/?client=windsurf");
     makeExplorerDom();
     initConnectorSwitcher(document);
@@ -442,5 +442,31 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     initConnectorSwitcher(document);
     expect(document.querySelector<HTMLElement>('[data-client="gemini"]')?.hidden).toBe(false);
     expect(document.querySelector<HTMLElement>('[data-client="gemini"] [data-variant-panel="cli"]')?.hidden).toBe(false);
+
+    const makeCopilotDom = () => {
+      document.body.innerHTML = `
+        <button type="button" data-connector-tile="github-copilot" aria-pressed="true">GitHub Copilot</button>
+        <ul data-connector-stage data-show-all="false">
+          <li data-client="github-copilot" data-default-mode="desktop">
+            <button type="button" data-variant-btn="desktop" data-surface-kind="desktop" aria-pressed="true">Desktop</button>
+            <button type="button" data-variant-btn="vscode" data-surface-kind="desktop" aria-pressed="false">VS Code</button>
+            <button type="button" data-variant-btn="cli" data-surface-kind="cli" aria-pressed="false">CLI</button>
+            <div data-variant-panel="desktop"></div>
+            <div data-variant-panel="vscode" hidden></div>
+            <div data-variant-panel="cli" hidden></div>
+          </li>
+        </ul>
+      `;
+    };
+
+    window.history.replaceState(null, "", "/connect/?client=vscode");
+    makeCopilotDom();
+    initConnectorSwitcher(document);
+    expect(document.querySelector<HTMLElement>('[data-client="github-copilot"] [data-variant-panel="vscode"]')?.hidden).toBe(false);
+
+    window.history.replaceState(null, "", "/connect/?client=github-copilot");
+    makeCopilotDom();
+    initConnectorSwitcher(document);
+    expect(document.querySelector<HTMLElement>('[data-client="github-copilot"] [data-variant-panel="cli"]')?.hidden).toBe(false);
   });
 });

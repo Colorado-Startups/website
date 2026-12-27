@@ -137,14 +137,14 @@ beforeEach(async () => {
 });
 
 describe("ai-apps pairing Worker API (WEB-2A)", () => {
-  it("serves all 20 canonical AI apps in open-source-first order", async () => {
+  it("serves all 23 canonical AI apps in open-source-first order", async () => {
     const res = await handleCatalog();
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toContain("public");
     const data = (await res.json()) as { apps: Array<{ id: string; oss: boolean }> };
-    expect(data.apps).toHaveLength(20);
+    expect(data.apps).toHaveLength(23);
     expect(data.apps.map((a) => a.id)).toEqual([...AI_CLIENT_IDS]);
-    expect(data.apps.slice(0, 9).every((a) => a.oss)).toBe(true);
+    expect(data.apps.slice(0, 12).every((a) => a.oss)).toBe(true);
   });
 
   it("enforces authentication, email verification, CSRF, and rate limiting", async () => {

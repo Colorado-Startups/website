@@ -310,6 +310,10 @@ const mcpGuidedClientMeta = Object.fromEntries(
                   <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.google}")`} aria-hidden="true" />
                   <span>Continue with Google</span>
                 </a>
+                <a class="btn btn--stone mcp-fallback-btn" href="/api/auth/oauth/microsoft/start?intent=login" data-mcp-fallback="microsoft" hidden>
+                  <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.microsoft}")`} aria-hidden="true" />
+                  <span>Continue with Microsoft</span>
+                </a>
                 <button type="button" class="btn btn--gold" data-mcp-email-btn>
                   1-click email link
                 </button>

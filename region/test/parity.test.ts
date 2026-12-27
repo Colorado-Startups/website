@@ -87,11 +87,11 @@ test("regionQuestEntry covers all 10 regional hub surfaces with portraits and He
   }
 });
 
-test("regional Connect AI matches all 20 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
+test("regional Connect AI matches all 23 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
   const yamlRaw = readFileSync(join(ROOT, "data/ai-clients.yaml"), "utf8");
   const yamlIds = [...yamlRaw.matchAll(/^- id:\s*([a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
   assert.deepEqual([...CONNECT_CLIENT_IDS], yamlIds);
-  assert.equal(yamlIds.length, 20);
+  assert.equal(yamlIds.length, 23);
 
   const cards = buildRegionConnectCards({
     id: "photon-mountain",
@@ -108,8 +108,8 @@ test("regional Connect AI matches all 20 approved clients from data/ai-clients.y
     cards.map((c) => c.effort),
     yamlEfforts,
   );
-  assert.equal(cards.filter((c) => c.effort === "one-command").length, 11);
-  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 9);
+  assert.equal(cards.filter((c) => c.effort === "one-command").length, 16);
+  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 7);
 
   for (const card of cards) {
     const blob = JSON.stringify(card);

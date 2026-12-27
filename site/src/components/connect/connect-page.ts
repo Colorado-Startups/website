@@ -342,11 +342,21 @@ function inferDeepLink(rawClient: string, rawMode: string): { clientId: string; 
 
   let mode: string | undefined = rawMode.trim().toLowerCase() || undefined;
   if (!mode) {
-    if (clean === "gemini-cli" || clean.endsWith("-cli") || clean === "claude-code" || clean === "codex" || clean === "codex-cli") {
+    if (clean === "vscode" || clean === "copilot-vscode") {
+      mode = "vscode";
+    } else if (
+      clean === "gemini-cli" ||
+      clean === "github-copilot" ||
+      clean === "copilot-cli" ||
+      clean.endsWith("-cli") ||
+      clean === "claude-code" ||
+      clean === "codex" ||
+      clean === "codex-cli"
+    ) {
       mode = "cli";
     } else if (clean === "codex-desktop") {
       mode = "codex-desktop";
-    } else if (clean === "chatgpt" || clean === "vscode" || clean.endsWith("-desktop")) {
+    } else if (clean === "github-copilot-desktop" || clean === "chatgpt" || clean.endsWith("-desktop")) {
       mode = "desktop";
     }
   }

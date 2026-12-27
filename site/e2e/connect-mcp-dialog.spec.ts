@@ -54,7 +54,7 @@ test("opens the Connect your AI popup with benefits, Open State note above pills
     const img = dialog(page).locator(`[data-mcp-client='${client.id}'] .connect-mcp-dialog__pill-icon img`);
     await expect(img).toHaveAttribute("src", `/art/clients/${client.id}.svg`);
   }
-  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText("Using Grok Build, Antigravity, Devin, Claude, ChatGPT, or Copilot");
+  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText("Using Mistral Vibe, Kilo Code, Cline, Gemini, Antigravity, Grok Build, Devin, Claude, ChatGPT, Copilot, or Kiro");
   await expect(dialog(page)).not.toContainText("Copy command");
   await expect(dialog(page)).not.toContainText("Copy config");
 

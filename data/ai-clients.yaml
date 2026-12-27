@@ -57,7 +57,7 @@
   effort: one-command
   command: openhands mcp add coloradostartups --transport http {url}
   desktop_prompt_hint: Paste into OpenHands Agent Canvas chat
-  desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.openhands/mcp.json as "{id}", preserving existing servers. Then verify the connection.'
+  desktop_prompt: 'Connect the {name} remote MCP server ({url}, Streamable HTTP, Authentication: None) in OpenHands (Customize > MCP Servers > Add custom server) or ~/.openhands/mcp.json as "{id}", preserving existing servers. Then verify the connection.'
   note: Open-source engineering agent (MIT). Agent Canvas Desktop and CLI share ~/.openhands/mcp.json.
   docs: https://docs.openhands.dev
   read: 2026-12-26
@@ -68,7 +68,7 @@
   effort: one-command
   command: opencode mcp add coloradostartups --url {url}
   desktop_prompt_hint: Paste into OpenCode Desktop chat
-  desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.config/opencode/opencode.json under "mcp" as "{id}", preserving existing servers. Then verify the connection.'
+  desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, oauth: false) to ~/.config/opencode/opencode.json under "mcp" as "{id}", preserving existing servers. Then verify the connection.'
   note: Open-source coding agent (MIT) for open-weight models. Desktop and CLI share ~/.config/opencode/opencode.json.
   docs: https://opencode.ai/docs/mcp-servers
   read: 2026-12-26
@@ -99,7 +99,7 @@
   group: open
   name: Cline
   effort: one-command
-  command: cline mcp add coloradostartups {url} --type streamableHttp
+  command: cline mcp add --type streamableHttp coloradostartups {url}
   desktop_prompt_hint: Paste into Cline Desktop or IDE chat
   desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.cline/data/settings/cline_mcp_settings.json under "mcpServers" as "{id}", preserving existing servers. Then verify the connection.'
   note: Open-source coding agent (Apache-2.0). Cline Desktop, IDE extensions, and CLI share ~/.cline/data/settings/cline_mcp_settings.json.

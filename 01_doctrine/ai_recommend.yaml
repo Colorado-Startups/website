@@ -38,7 +38,7 @@ recommend:
   - name: Jan
     covers: [Jan, Jan Desktop, Jan CLI]
   - name: Zed
-    covers: [Zed, Zed IDE]
+    covers: [Zed, Zed Desktop, Zed IDE]
   - name: AnythingLLM
     covers: [AnythingLLM]
   - name: Ollama
@@ -60,7 +60,7 @@ recommend:
   - name: Devin
     covers: [Devin, Devin Desktop, Devin CLI, Windsurf]
   - name: GitHub Copilot
-    covers: [GitHub Copilot, GitHub Copilot Desktop, VS Code, Copilot CLI]
+    covers: [GitHub Copilot, GitHub Copilot Desktop, Copilot Desktop, VS Code, Copilot CLI]
   - name: Microsoft Copilot
     covers: [Microsoft Copilot, Microsoft 365 Copilot, Teams, wiqd]
   - name: Kiro
