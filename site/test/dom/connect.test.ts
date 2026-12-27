@@ -120,8 +120,9 @@ describe("/connect/", () => {
     expect(card("claude").hasAttribute("hidden")).toBe(true);
     expect(page.querySelector("[data-show-all-clients]")?.getAttribute("aria-expanded")).toBe("false");
 
-    // No-JS fallback reveals alternate CLI panels and labels while hiding JS tabs.
+    // No-JS fallback reveals alternate CLI panels and labels while hiding JS tabs and empty deep-link slot.
     const noscriptCss = page.querySelector(".workbench-pane noscript")?.innerHTML ?? "";
+    expect(noscriptCss).toContain(".connect-card:not(.connect-deeplink-card)[hidden]");
     expect(noscriptCss).toContain(".connect-variant-panel[hidden]");
     expect(noscriptCss).toContain(".connect-variant-panel__noscript-label");
     expect(noscriptCss).toContain(".workbench-tabs");
