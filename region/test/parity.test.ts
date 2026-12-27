@@ -135,8 +135,8 @@ test("regional Connect AI matches all 23 approved clients from data/ai-clients.y
     cards.map((c) => c.effort),
     yamlEfforts,
   );
-  assert.equal(cards.filter((c) => c.effort === "one-command").length, 15);
-  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 8);
+  assert.equal(cards.filter((c) => c.effort === "one-command").length, 14);
+  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 9);
 
   for (const card of cards) {
     const blob = JSON.stringify(card);
@@ -154,7 +154,7 @@ test("regional Connect AI matches all 23 approved clients from data/ai-clients.y
         `${card.id} prompt endpoint mismatch`,
       );
       assert.ok(card.prompt.includes("Photon Mountain"), `${card.id} prompt missing site name`);
-      if (card.id !== "boodlebox" && card.id !== "m365-copilot") {
+      if (card.id !== "boodlebox" && card.id !== "m365-copilot" && card.id !== "openai") {
         assert.ok(card.prompt.includes("photon-mountain"), `${card.id} prompt missing server id`);
       }
     }

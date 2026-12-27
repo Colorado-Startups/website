@@ -53,9 +53,9 @@ describe("/connect/", () => {
   it("lists the curated Top 7 open-source and Top 7 closed-weight apps in exact order", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
       "hermes",
-      "lmstudio",
       "openclaw",
       "opencode",
+      "openhands",
       "anythingllm",
       "goose",
       "zed",
@@ -76,9 +76,13 @@ describe("/connect/", () => {
     expect(zedTile.querySelector(".app-tile__co")?.textContent?.trim()).toBe("Boulder");
     const boodleTile = page.querySelector('[data-connector-tile="boodlebox"]')!;
     expect(boodleTile.querySelector(".app-tile__co")?.textContent?.trim()).toBe("Colorado Springs");
+    expect(boodleTile.querySelector(".app-tile__surfaces")?.textContent?.trim()).toBe("Web");
+    const chatgptTile = page.querySelector('[data-connector-tile="openai"]')!;
+    expect(chatgptTile.querySelector(".app-tile__name")?.textContent?.trim()).toBe("ChatGPT");
+    expect(chatgptTile.querySelector(".app-tile__surfaces")?.textContent?.trim()).toBe("Desktop · Web");
   });
 
-  it("renders 14 clean explorer tiles with local logos, zero IDE labels, and Desktop-first tabs", () => {
+  it("renders 14 clean explorer tiles with local logos, zero IDE labels, zero & names, and Desktop-first tabs", () => {
     const tiles = [...page.querySelectorAll<HTMLButtonElement>("[data-connector-tile]")];
     expect(tiles).toHaveLength(14);
     expect(page.querySelector("[data-connector-search]")).not.toBeNull();
@@ -94,6 +98,7 @@ describe("/connect/", () => {
       expect(src, tile.dataset.connectorTile).toMatch(/^\/art\/clients\/[a-z0-9-]+\.(svg|png|webp)$/);
       expect(existsSync(path.join(SITE_DIR, "public", src)), src).toBe(true);
       expect(tile.querySelector(".app-tile__surfaces")?.textContent ?? "").not.toMatch(/\bIDE\b/i);
+      expect(tile.querySelector(".app-tile__name")?.textContent ?? "").not.toContain("&");
     }
     for (const btn of page.querySelectorAll(".explorer-filter-btn, .workbench-tab")) {
       expect(btn.textContent ?? "").not.toMatch(/\bIDE\b/i);
