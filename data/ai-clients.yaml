@@ -76,19 +76,18 @@
 - id: mistral-vibe
   group: open
   name: Mistral Vibe
-  effort: one-command
-  command: vibe mcp add coloradostartups --transport http --url {url}
-  desktop_prompt_hint: Paste into Mistral Vibe Desktop chat
-  desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) under the mcp_servers table as "{id}" in ~/.vibe/config.toml, preserving existing servers. Then verify the connection.'
-  note: Open-source agent by Mistral AI (Apache-2.0). Vibe Desktop, CLI, and vibe-acp share ~/.vibe/config.toml.
-  docs: https://docs.mistral.ai/mistral-vibe/introduction
+  effort: one-prompt
+  prompt_hint: Paste into Mistral Vibe Desktop or CLI chat
+  prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) under the mcp_servers table as "{id}" with transport = "streamable-http" and url = "{url}" in ~/.vibe/config.toml, preserving existing servers. Do not configure OAuth. Then verify the connection.'
+  note: Open-source agent by Mistral AI (Apache-2.0). Vibe Desktop, CLI, and vibe-acp share ~/.vibe/config.toml (keyless Streamable HTTP, no OAuth).
+  docs: https://docs.mistral.ai/vibe/code/cli/mcp-servers
   read: 2026-12-26
 
 - id: kilo
   group: open
   name: Kilo Code
   effort: one-command
-  command: kilo mcp add --name coloradostartups --type remote --url {url}
+  command: kilo mcp add coloradostartups --url {url}
   desktop_prompt_hint: Paste into Kilo Code Desktop or IDE chat
   desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.config/kilo/kilo.json as "{id}", preserving existing servers. Then verify the connection.'
   note: Open-source coding agent by Kilo / Anaconda (Apache-2.0). Desktop, IDE extensions, and CLI share ~/.config/kilo/kilo.json.
@@ -99,7 +98,7 @@
   group: open
   name: Cline
   effort: one-command
-  command: cline mcp add --type streamableHttp coloradostartups {url}
+  command: cline mcp add --transport http coloradostartups {url}
   desktop_prompt_hint: Paste into Cline Desktop or IDE chat
   desktop_prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.cline/data/settings/cline_mcp_settings.json under "mcpServers" as "{id}", preserving existing servers. Then verify the connection.'
   note: Open-source coding agent (Apache-2.0). Cline Desktop, IDE extensions, and CLI share ~/.cline/data/settings/cline_mcp_settings.json.
@@ -227,7 +226,7 @@
   group: desktop
   name: GitHub Copilot
   effort: one-command
-  command: copilot mcp add coloradostartups --url {url}
+  command: copilot mcp add --transport http coloradostartups {url}
   note: Works in GitHub Copilot Desktop App (Customize > MCP > Add server), VS Code IDE (code --add-mcp), and GitHub Copilot CLI.
   docs: https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp
   read: 2026-12-26

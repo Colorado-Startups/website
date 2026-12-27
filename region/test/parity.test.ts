@@ -108,8 +108,8 @@ test("regional Connect AI matches all 23 approved clients from data/ai-clients.y
     cards.map((c) => c.effort),
     yamlEfforts,
   );
-  assert.equal(cards.filter((c) => c.effort === "one-command").length, 16);
-  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 7);
+  assert.equal(cards.filter((c) => c.effort === "one-command").length, 15);
+  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 8);
 
   for (const card of cards) {
     const blob = JSON.stringify(card);

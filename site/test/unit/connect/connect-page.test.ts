@@ -49,10 +49,10 @@ describe("connect-page command and template rewriting", () => {
     );
     expect(
       replaceKeeperInCommand(
-        "kilo mcp add --name coloradostartups --type remote --url https://coloradostartups.org/mcp",
+        "kilo mcp add coloradostartups --url https://coloradostartups.org/mcp",
         perkus,
       ),
-    ).toBe("kilo mcp add --name perkus --type remote --url https://coloradostartups.org/mcp/perkus");
+    ).toBe("kilo mcp add perkus --url https://coloradostartups.org/mcp/perkus");
     expect(
       replaceKeeperInCommand(
         "jan cli mcp add coloradostartups --type http --url https://coloradostartups.org/mcp --active",

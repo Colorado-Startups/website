@@ -205,7 +205,7 @@ describe("initAiAppsTab (WEB-2B)", () => {
     });
     expect(apiJson).toHaveBeenCalledWith(
       "/api/auth/ai-apps/grants/revoke",
-      expect.objectContaining({ method: "POST", body: JSON.stringify({ ai_client_id: "hermes" }) }),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ grant_id: "grant-1" }) }),
     );
   });
 

@@ -110,10 +110,11 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       id: "mistral-vibe",
       group: "open",
       name: "Mistral Vibe",
-      effort: "one-command",
-      effortLabel: "One command",
-      command: `vibe mcp add ${serverId} --transport http --url ${endpoint}`,
-      note: "Open-source agent by Mistral AI (Apache-2.0). Vibe Desktop, CLI, and vibe-acp share ~/.vibe/config.toml.",
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into Mistral Vibe Desktop or CLI chat",
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no OAuth, no auth headers) under the mcp_servers table as "${serverId}" with transport = "streamable-http" and url = "${endpoint}" in ~/.vibe/config.toml, preserving existing servers. Do not configure OAuth. Then verify the connection.`,
+      note: "Open-source agent by Mistral AI (Apache-2.0). Vibe Desktop, CLI, and vibe-acp share ~/.vibe/config.toml (keyless Streamable HTTP, no OAuth).",
     },
     {
       id: "kilo",
@@ -121,7 +122,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       name: "Kilo Code",
       effort: "one-command",
       effortLabel: "One command",
-      command: `kilo mcp add --name ${serverId} --type remote --url ${endpoint}`,
+      command: `kilo mcp add ${serverId} --url ${endpoint}`,
       note: "Open-source coding agent by Kilo / Anaconda (Apache-2.0). Desktop, IDE extensions, and CLI share ~/.config/kilo/kilo.json.",
     },
     {
@@ -130,7 +131,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       name: "Cline",
       effort: "one-command",
       effortLabel: "One command",
-      command: `cline mcp add --type streamableHttp ${serverId} ${endpoint}`,
+      command: `cline mcp add --transport http ${serverId} ${endpoint}`,
       note: "Open-source coding agent (Apache-2.0). Cline Desktop, IDE extensions, and CLI share ~/.cline/data/settings/cline_mcp_settings.json.",
     },
     {
@@ -252,7 +253,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       name: "GitHub Copilot",
       effort: "one-command",
       effortLabel: "One command",
-      command: `copilot mcp add ${serverId} --url ${endpoint}`,
+      command: `copilot mcp add --transport http ${serverId} ${endpoint}`,
       note: "Works in GitHub Copilot Desktop App (Customize > MCP > Add server), VS Code IDE (code --add-mcp), and GitHub Copilot CLI.",
     },
     {
