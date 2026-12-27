@@ -195,6 +195,7 @@ export interface ConnectorSelectionOptions {
   mode?: string;
   preferSurfaceKind?: "desktop" | "cli";
   scrollIntoView?: boolean;
+  scrollToAnyOnMissing?: boolean;
 }
 
 export function applyConnectorSelection(
@@ -207,6 +208,18 @@ export function applyConnectorSelection(
   if (cards.length === 0) return null;
 
   const canonical = resolveAiClientId(clientId) ?? clientId;
+  const matchedCard = cards.find((c) => c.dataset.client === canonical);
+
+  if (!matchedCard && options.scrollToAnyOnMissing) {
+    const anySection =
+      root instanceof Document ? root.getElementById("any-title") : root.querySelector("#any-title");
+    anySection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (anySection instanceof HTMLElement) {
+      anySection.setAttribute("tabindex", "-1");
+      anySection.focus({ preventScroll: true });
+    }
+    return null;
+  }
 
   const stage = root.querySelector<HTMLElement>("[data-connector-stage]");
   if (stage) {
@@ -218,7 +231,7 @@ export function applyConnectorSelection(
     showAllBtn.textContent = `Show all ${cards.length} setup cards`;
   }
 
-  const targetCard = cards.find((c) => c.dataset.client === canonical) ?? cards[0]!;
+  const targetCard = matchedCard ?? cards[0]!;
   const resolvedClientId = targetCard.dataset.client ?? "hermes";
 
   for (const card of cards) {
@@ -456,7 +469,7 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
     const params = new URLSearchParams(window.location.search);
     const link = inferDeepLink(params.get("client") ?? "", params.get("mode") ?? "");
     if (link) {
-      applyConnectorSelection(doc, link.clientId, { mode: link.mode });
+      applyConnectorSelection(doc, link.clientId, { mode: link.mode, scrollToAnyOnMissing: true });
     }
   }
 }
