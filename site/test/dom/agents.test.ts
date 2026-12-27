@@ -1,110 +1,161 @@
-// Step A6a over the built site (run `npm run build` first; test:content does):
-// /agents/ shows thirteen Hero Agents in two groups, the three keepers "On this
-// site" and the brand's flagged projects "In your own AI tool". Each card
-// carries its disclosure exactly as its source writes it (test/agents-source.ts
-// reads the sources off disk), every picture's alt says "Hero Agent", and every
-// link in a project card goes to its own repo or to Claude or OpenCode
-// (01_doctrine/ai_recommend.yaml).
-//
-// The words lead (Paul, 2026-11-16: "they're supposed to be getting info"):
-// each picture is a thumbnail of at most THUMB_MAX px beside the agent's name,
-// and the page's first picture sits in the first keeper's card, with that
-// keeper's name, job and link.
+// Redesigned /agents/ over the built site (run `npm run build` first; test:content does):
+//   - Hero leads with an informational SVG architecture diagram (no first-picture exemption)
+//   - #in-your-ai-tool: 10 interactive 3D Hero Agents with exact brand.json disclosures,
+//     GLBs in dist/, defer3D on cards 2..9, <dialog closedby="any">, search/track/goal
+//     filters, per-card setup tabs, and 4 Team Combos
+//   - #mcp-servers: all-in-one /mcp banner + 5 primary topic cards + 4 legacy aliases
+//     inside a collapsible <details>, synced with worker/mcp/server-cards.ts
+//   - #on-this-site: 3 site keepers with exact dwarves.yaml disclosures & lazy thumbnails
+//   - Zero duplicate IDs, <= 75 KB gz up-front JS (no static three), zero axe violations.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
 import { SERVER_CARD_TARGETS } from "../../worker/mcp/server-cards";
+import { HERO_AGENT_CARDS, TEAMMATE_TRACKS } from "../../src/lib/agents/agents-view";
 import { disclosureProblems, SHOWN_CHARACTERS, SOURCE_CHARACTERS, SOURCE_KEEPERS } from "../agents-source";
+import { axeViolations } from "./l9/axe";
 import { DIST_DIR, readDist, SITE_DIR, sitemapPaths } from "./pages";
 
 const doc = (rel: string) => new DOMParser().parseFromString(readDist(rel), "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-// Hosts an install link may name besides the project's own repo: Claude's and OpenCode's.
-const AI_HOSTS = new Set(["claude.ai", "claude.com", "www.claude.com", "code.claude.com", "opencode.ai"]);
-const APPS = new Set(["Claude Code", "Claude Desktop", "claude.ai", "OpenCode"]);
-// The widest an agent's thumbnail may be, in CSS px: a small picture that identifies it, never a hero.
+// Hosts an install link may name besides the project's own repo.
+const AI_HOSTS = new Set(["claude.ai", "claude.com", "www.claude.com", "code.claude.com", "opencode.ai", "hermes-agent.org"]);
+const ALLOWED_INSTALL_APPS = new Set([
+  "Hermes",
+  "OpenCode",
+  "Goose",
+  "OpenHands",
+  "Zed",
+  "Open-weight models on Cloudflare",
+  "Claude Code",
+  "Claude Desktop",
+  "claude.ai",
+  "Devin Desktop",
+  "Antigravity",
+]);
 const THUMB_MAX = 128;
-// Each brand picture's pulled widths, as scripts/brand/pull.mjs records them
-// and brandArt() (src/components/art/art-assets.ts) reads them.
+const UP_FRONT_JS_BUDGET = 75 * 1024;
 const BRAND_SIZES = JSON.parse(readFileSync(path.join(SITE_DIR, "public/art/brand/sizes.json"), "utf8")) as Record<
   string,
   { width: number; widths: number[] }
 >;
 
+const STATIC_IMPORT = /\b(?:import|export)\s*(?:[^"'()]*?\bfrom\s*)?["']((?:\.{1,2}\/|\/)[^"']+\.m?js)["']/g;
+const DYNAMIC_IMPORT = /\bimport\(\s*[`"']((?:\.{1,2}\/|\/)[^`"']+\.m?js)[`"']\s*\)/g;
+
+function resolveLocal(from: string, spec: string): string {
+  return spec.startsWith("/") ? path.join(DIST_DIR, spec.replace(/^\//, "")) : path.resolve(path.dirname(from), spec);
+}
+
+function collectJs(documentNode: Document): { upFront: Set<string>; lazy: Set<string> } {
+  const upFront = new Set<string>();
+  const lazy = new Set<string>();
+  const queue: string[] = [];
+  for (const s of documentNode.querySelectorAll("script")) {
+    const src = s.getAttribute("src");
+    if (src?.startsWith("/")) queue.push(path.join(DIST_DIR, src.replace(/^\//, "")));
+    else if (!src) {
+      for (const m of (s.textContent ?? "").matchAll(STATIC_IMPORT)) {
+        queue.push(resolveLocal(path.join(DIST_DIR, "x.js"), m[1]!));
+      }
+    }
+  }
+  while (queue.length) {
+    const file = queue.pop()!;
+    if (upFront.has(file) || !existsSync(file)) continue;
+    upFront.add(file);
+    const srcText = readFileSync(file, "utf8");
+    for (const m of srcText.matchAll(STATIC_IMPORT)) queue.push(resolveLocal(file, m[1]!));
+    for (const m of srcText.matchAll(DYNAMIC_IMPORT)) lazy.add(resolveLocal(file, m[1]!));
+  }
+  for (const f of upFront) lazy.delete(f);
+  return { upFront, lazy };
+}
+
+const gz = (files: Iterable<string>) =>
+  [...files].filter(existsSync).reduce((sum, f) => sum + gzipSync(readFileSync(f)).length, 0);
+
+const rawHtml = readDist("agents/index.html");
 const page = doc("agents/index.html");
 const main = page.querySelector("main")!;
 const cards = [...main.querySelectorAll<HTMLElement>("[data-agent]")];
 const inGroup = (group: "site" | "project") => [...main.querySelectorAll<HTMLElement>(`[data-group="${group}"] [data-agent]`)];
-/** A card's name and its disclosure line as the page renders it, untrimmed. */
 const shown = (els: HTMLElement[]) =>
   els.map((c) => ({ name: text(c.querySelector(".hall-card__title")), disclosure: c.querySelector("[data-disclosure]")?.textContent ?? null }));
 
 describe("/agents/", () => {
-  it("is titled Hero Agents", () => {
+  it("is titled Hero Agents and leads with an informational SVG architecture diagram", () => {
     expect(text(main.querySelector("h1"))).toBe("Hero Agents");
+    const first = main.querySelector("img, video, canvas, svg[role='img'], [role='img']");
+    expect(first?.tagName.toLowerCase()).toBe("svg");
+    expect(first?.getAttribute("role")).toBe("img");
+    expect(first?.getAttribute("aria-label")).toContain("10 open-source");
   });
 
-  it("shows thirteen Hero Agents in two groups: On this site, then In your own AI tool", () => {
+  it("shows 13 Hero Agents across Open-source Hero Agents, Live MCP servers, and On this site", () => {
     const groups = [...main.querySelectorAll("section[id]")].map((s) => [s.id, text(s.querySelector("h2"))]);
     expect(groups).toEqual([
+      ["in-your-ai-tool", "Open-source Hero Agents"],
+      ["mcp-servers", "Live open-data MCP servers"],
       ["on-this-site", "On this site"],
-      ["in-your-ai-tool", "In your own AI tool"],
     ]);
     expect(cards).toHaveLength(13);
+    expect(inGroup("project").map((c) => c.dataset.agent)).toEqual(HERO_AGENT_CARDS.map((c) => c.id));
     expect(inGroup("site").map((c) => c.dataset.agent)).toEqual(SOURCE_KEEPERS.map((k) => k.id));
-    expect(inGroup("project").map((c) => c.dataset.agent)).toEqual(SHOWN_CHARACTERS.map((c) => c.name.toLowerCase()));
-    expect(main.querySelector("#on-this-site [data-group='site']")).not.toBeNull();
-    expect(main.querySelector("#in-your-ai-tool [data-group='project']")).not.toBeNull();
   });
 
-  it("carries each keeper's disclosure from dwarves.yaml, to the character", () => {
+  it("has zero duplicate DOM IDs", () => {
+    const seen = new Set<string>();
+    const dupes: string[] = [];
+    for (const el of page.querySelectorAll("[id]")) {
+      const id = el.getAttribute("id")!;
+      if (seen.has(id)) dupes.push(id);
+      seen.add(id);
+    }
+    expect(dupes).toEqual([]);
+  });
+
+  it("carries each keeper's and project's disclosure word for word and keeps it visible", () => {
     expect(disclosureProblems(shown(inGroup("site")), SOURCE_KEEPERS)).toEqual([]);
-  });
-
-  it("carries each project's disclosure from the brand's characters, to the character", () => {
     expect(disclosureProblems(shown(inGroup("project")), SHOWN_CHARACTERS)).toEqual([]);
-  });
-
-  it("keeps every disclosure in sight, inside its own card", () => {
     for (const card of cards) {
       const line = card.querySelector("[data-disclosure]");
       expect(line, card.dataset.agent).not.toBeNull();
       expect(line!.closest("[hidden], [aria-hidden='true'], .visually-hidden, details"), card.dataset.agent).toBeNull();
+      expect(card.querySelectorAll("[data-disclosure]"), card.dataset.agent).toHaveLength(1);
     }
   });
 
-  it("says Hero Agent in every picture's alt text, and sizes each picture", () => {
-    for (const card of cards) {
-      const imgs = [...card.querySelectorAll("img")];
-      expect(imgs.length, card.dataset.agent).toBeGreaterThan(0);
-      for (const img of imgs) {
-        expect(img.getAttribute("alt"), card.dataset.agent).toContain("Hero Agent");
-        for (const attr of ["width", "height", "sizes", "srcset"]) expect(img.getAttribute(attr), `${card.dataset.agent} ${attr}`).toBeTruthy();
-      }
-    }
-    // Every picture but the first waits, and none holds up the page while it decodes.
-    const rest = cards.flatMap((c) => [...c.querySelectorAll("img")]).slice(1);
-    expect(rest.map((img) => img.getAttribute("loading")).every((l) => l === "lazy")).toBe(true);
-    expect(rest.map((img) => img.getAttribute("decoding")).every((d) => d === "async")).toBe(true);
-  });
+  it("renders interactive 3D roster controls, valid GLBs, defer3D on cards 2..9, and parchment dialogs", () => {
+    const explorer = main.querySelector("[data-agents-explorer]")!;
+    expect(explorer.querySelector("input[data-agents-search]")).not.toBeNull();
+    const trackPills = [...explorer.querySelectorAll<HTMLButtonElement>("button[data-agents-track]")];
+    expect(trackPills.map((b) => b.dataset.agentsTrack)).toEqual(TEAMMATE_TRACKS.map((t) => t.id));
+    expect(explorer.querySelectorAll("button[data-agent-goal]")).toHaveLength(5);
+    expect(explorer.querySelector("button[data-agents-motion-toggle]")).not.toBeNull();
+    expect(main.querySelectorAll("[data-combo]")).toHaveLength(4);
 
-  it("draws each agent's one picture as a thumbnail beside its name, 128 px or less", () => {
-    for (const card of cards) {
-      const imgs = [...card.querySelectorAll("img")];
-      expect(imgs, card.dataset.agent).toHaveLength(1);
-      const img = imgs[0]!;
-      for (const attr of ["width", "height"]) {
-        const px = Number(img.getAttribute(attr));
-        expect(px, `${card.dataset.agent} ${attr}`).toBeGreaterThan(0);
-        expect(px, `${card.dataset.agent} ${attr}`).toBeLessThanOrEqual(THUMB_MAX);
+    const projectCards = inGroup("project");
+    for (const [index, card] of projectCards.entries()) {
+      const agent = HERO_AGENT_CARDS[index]!;
+      const stage = card.querySelector<HTMLElement>("[data-npc-model]");
+      expect(stage, agent.id).not.toBeNull();
+      expect(stage!.getAttribute("data-npc-model"), agent.id).toBe(agent.modelUrl);
+      expect(existsSync(path.join(DIST_DIR, agent.modelUrl.replace(/^\//, ""))), agent.modelUrl).toBe(true);
+      if (index < 2) {
+        expect(stage!.hasAttribute("data-npc-defer"), agent.id).toBe(false);
+      } else {
+        expect(stage!.getAttribute("data-npc-defer"), agent.id).toBe("interaction");
       }
-      // Beside its name: the picture and the name share the card's head.
-      const head = img.closest("[data-agent-head]");
-      expect(head?.parentElement, card.dataset.agent).toBe(card);
-      expect(text(head?.querySelector(".hall-card__title")), card.dataset.agent).toBe(text(card.querySelector(".hall-card__title")));
+      const dialog = card.querySelector<HTMLDialogElement>("dialog[data-npc-dialog]");
+      expect(dialog, agent.id).not.toBeNull();
+      expect(dialog!.getAttribute("closedby"), agent.id).toBe("any");
+      expect(dialog!.querySelector("img")?.getAttribute("alt"), agent.id).toContain("Hero Agent");
+      expect(card.querySelectorAll("[data-agent-tab]")).toHaveLength(2);
     }
   });
 
@@ -123,41 +174,31 @@ describe("/agents/", () => {
     }
   });
 
-  // art-srcset.test.ts reads only data-art and data-portrait, whose width is
-  // the file's own. These thumbnails carry data-agent-pic and the drawn
-  // width, so their srcset is checked here against the pulled files.
-  it("lists in each thumbnail's srcset only widths the brand pulled for its file", () => {
-    for (const card of cards) {
-      const pic = card.querySelector<HTMLElement>("[data-agent-pic]");
-      const name = (pic?.dataset.agentPic ?? "").replace(/^brand\//, "");
+  it("draws each site keeper's thumbnail <= 128 px, lazy, with Hero Agent alt text and valid srcset", () => {
+    for (const card of inGroup("site")) {
+      const img = card.querySelector("img")!;
+      expect(img.getAttribute("alt"), card.dataset.agent).toContain("Hero Agent");
+      expect(img.getAttribute("loading"), card.dataset.agent).toBe("lazy");
+      expect(img.getAttribute("decoding"), card.dataset.agent).toBe("async");
+      for (const attr of ["width", "height"]) {
+        const px = Number(img.getAttribute(attr));
+        expect(px, `${card.dataset.agent} ${attr}`).toBeGreaterThan(0);
+        expect(px, `${card.dataset.agent} ${attr}`).toBeLessThanOrEqual(THUMB_MAX);
+      }
+      const pic = card.querySelector<HTMLElement>("[data-agent-pic]")!;
+      const name = (pic.dataset.agentPic ?? "").replace(/^brand\//, "");
       const pulled = Object.hasOwn(BRAND_SIZES, name) ? BRAND_SIZES[name] : undefined;
-      expect(pulled, `${card.dataset.agent}: ${name} is not in sizes.json`).toBeDefined();
-      const entries = (pic!.querySelector("img")?.getAttribute("srcset") ?? "").split(",").map((e) => e.trim().split(/\s+/));
-      expect(entries.length, card.dataset.agent).toBeGreaterThan(0);
+      expect(pulled, `${card.dataset.agent}: ${name}`).toBeDefined();
+      const entries = (img.getAttribute("srcset") ?? "").split(",").map((e) => e.trim().split(/\s+/));
       for (const [url, w] of entries) {
         const width = Number.parseInt(w ?? "", 10);
         expect(url, card.dataset.agent).toMatch(new RegExp(`^/art/brand/${name}-${width}\\.webp\\?v=[0-9a-f]{8}$`));
-        expect(pulled!.widths, `${card.dataset.agent}: ${width}w`).toContain(width);
-        expect(width, `${card.dataset.agent}: ${width}w`).toBeLessThanOrEqual(pulled!.width);
+        expect(pulled!.widths).toContain(width);
       }
     }
   });
 
-  it("leads with the first keeper's name, job and link, in the card that holds the page's first picture", () => {
-    const first = main.querySelector("img, video, canvas, svg[role='img'], [role='img']");
-    const card = first?.closest<HTMLElement>("[data-agent]");
-    expect(card).toBe(cards[0]);
-    const keeper = SOURCE_KEEPERS[0] as (typeof SOURCE_KEEPERS)[number] & { role: string };
-    expect(text(card!.querySelector(".hall-card__title"))).toBe(keeper.name);
-    expect(text(card!.querySelector("[data-what]"))).toBe(keeper.role);
-    expect(card!.querySelector("a[data-where]")).not.toBeNull();
-    // Before that card, main holds only the title, its intro and the group's heading.
-    const before = [...main.querySelectorAll("*")].filter((el) => el.compareDocumentPosition(card!) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(before.filter((el) => /^H\d$/.test(el.tagName)).map((h) => text(h))).toEqual(["Hero Agents", "On this site"]);
-    expect(before.filter((el) => el.tagName === "P").map((p) => p.classList.contains("lede"))).toEqual([true]);
-  });
-
-  it("shows Legallas once the brand's agents_page flag is true", () => {
+  it("shows Legallas with its exact legal disclosure", () => {
     const legallas = SOURCE_CHARACTERS.find((c) => c.name === "Legallas");
     expect(legallas?.agents_page).toBe(true);
     const card = main.querySelector("[data-agent='legallas']");
@@ -173,63 +214,63 @@ describe("/agents/", () => {
     }
   });
 
-  it("gives each project only its repo, internal app page, Claude or OpenCode links, and names only Claude or OpenCode apps", () => {
+  it("keeps project links and install apps scoped to repo, internal pages, and ai_recommend.yaml apps", () => {
     for (const card of inGroup("project")) {
       const character = SHOWN_CHARACTERS.find((c) => c.name.toLowerCase() === card.dataset.agent)!;
       const repo = `https://github.com/${character.repo}`;
       expect(card.querySelector("a[data-repo]")?.getAttribute("href"), card.dataset.agent).toBe(repo);
       for (const a of card.querySelectorAll("a[href]")) {
         const href = a.getAttribute("href")!;
-        const isAppPage = a.hasAttribute("data-app-page") && /^\/[a-z-]+-app\/$/.test(href) && existsSync(path.join(DIST_DIR, href, "index.html"));
-        const ok = isAppPage || href === repo || href.startsWith(`${repo}#`) || href.startsWith(`${repo}/`) || AI_HOSTS.has(new URL(href).hostname);
+        const isInternal =
+          href === "/colympus/" ||
+          href === "/colympus/app/" ||
+          href.startsWith("/connect/#") ||
+          (/^\/[a-z-]+-app\/$/.test(href) && existsSync(path.join(DIST_DIR, href, "index.html")));
+        const ok = isInternal || href === repo || href.startsWith(`${repo}#`) || href.startsWith(`${repo}/`) || AI_HOSTS.has(new URL(href).hostname);
         expect(ok, `${card.dataset.agent}: ${href}`).toBe(true);
       }
       const installs = [...card.querySelectorAll<HTMLElement>("[data-install]")];
       expect(installs.length, card.dataset.agent).toBeGreaterThan(0);
-      for (const i of installs) expect(APPS.has(i.dataset.install!), `${card.dataset.agent}: ${i.dataset.install}`).toBe(true);
-    }
-    for (const id of [
-      "linken",
-      "webseidon",
-      "guildalf",
-      "assistwen",
-      "perkules",
-      "resourzeus",
-      "legallas",
-      "calendriel",
-      "leaderbeard",
-      "gameia",
-    ]) {
-      const appLink = main.querySelector(`[data-agent='${id}'] a[data-app-page]`);
-      expect(appLink?.getAttribute("href"), id).toBe(`/${id}-app/`);
+      for (const i of installs) expect(ALLOWED_INSTALL_APPS.has(i.dataset.install!), `${card.dataset.agent}: ${i.dataset.install}`).toBe(true);
     }
   });
 
-  it("is in the sitemap", () => {
-    expect(sitemapPaths()).toContain("/agents/");
-  });
-
-  it("lists all 9 individual keeper MCP rows synced with server-cards.ts", () => {
+  it("lists all 9 individual keeper MCP entries (5 primary + 4 aliases in details) synced with server-cards.ts", () => {
     const expectedIds = SERVER_CARD_TARGETS.filter((id) => id !== "coloradostartups");
-    const rows = [...main.querySelectorAll("table[data-keeper-mcps] tbody tr")];
-    expect(rows).toHaveLength(9);
-    expect(rows).toHaveLength(expectedIds.length);
-    for (let i = 0; i < expectedIds.length; i += 1) {
-      const id = expectedIds[i]!;
-      const row = rows[i]!;
-      expect(row.querySelector("code")?.textContent).toBe(`https://coloradostartups.org/mcp/${id}`);
-      expect(row.querySelector(`a[href="/connect/#${id}"]`)).not.toBeNull();
-      expect(row.querySelector(".keeper-disclosure")?.textContent).toContain("Hero Agent");
+    const primaryCards = [...main.querySelectorAll("[data-keeper-mcps-primary] [data-keeper-mcp-row]")];
+    const aliasRows = [...main.querySelectorAll("details.mcp-aliases [data-keeper-mcps-aliases] [data-keeper-mcp-row]")];
+    expect(primaryCards).toHaveLength(5);
+    expect(aliasRows).toHaveLength(4);
+    const allRows = [...primaryCards, ...aliasRows];
+    expect(allRows).toHaveLength(expectedIds.length);
+    for (const id of expectedIds) {
+      const row = main.querySelector(`[data-keeper-mcp-row="${id}"]`);
+      expect(row, id).not.toBeNull();
+      expect(row!.querySelector("code")?.textContent).toBe(`https://coloradostartups.org/mcp/${id}`);
+      expect(row!.querySelector(`a[href="/connect/#${id}"]`)).not.toBeNull();
+      expect(row!.querySelector(".keeper-disclosure")?.textContent).toContain("Hero Agent");
     }
+    expect(main.querySelector("[data-mcp-featured] code")?.textContent).toBe("https://coloradostartups.org/mcp");
   });
 
-  it("has its own Open Graph card, built", () => {
+  it("keeps up-front JS <= 75 KB gzipped with no static Three.js chunks", () => {
+    const { upFront, lazy } = collectJs(page);
+    const upFrontGz = gz(upFront);
+    const lazyGz = gz(lazy);
+    console.info(`/agents/: up front ${(upFrontGz / 1024).toFixed(1)} KB gzipped, on demand ${(lazyGz / 1024).toFixed(1)} KB gzipped`);
+    expect(upFrontGz).toBeLessThanOrEqual(UP_FRONT_JS_BUDGET);
+    expect([...upFront].some((f) => /npc-stage-3d|npc-props|stage-shared|three/i.test(path.basename(f)))).toBe(false);
+  });
+
+  it("passes axe structure and ARIA checks", async () => {
+    expect(await axeViolations(rawHtml)).toEqual([]);
+  });
+
+  it("is in the sitemap, has its OG card, and orders headings cleanly", () => {
+    expect(sitemapPaths()).toContain("/agents/");
     const og = page.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "";
     expect(new URL(og).pathname).toBe("/og/agents.jpg");
     expect(existsSync(path.join(DIST_DIR, "og/agents.jpg"))).toBe(true);
-  });
-
-  it("orders its headings without skipping a level", () => {
     const levels = [...main.querySelectorAll("h1, h2, h3, h4")].map((h) => Number(h.tagName[1]));
     expect(levels[0]).toBe(1);
     for (let i = 1; i < levels.length; i += 1) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);

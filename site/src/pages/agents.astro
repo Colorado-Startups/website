@@ -1,43 +1,568 @@
 ---
-// /agents/ (step A6a): Colorado Startups' Hero Agents in two groups. "On this
-// site" holds the keepers, which run here; "In your own AI tool" holds the
-// open-source Hero Agents the brand flags for this page. Few words, and
-// the words lead (Paul, 2026-11-16: "they're supposed to be getting info").
-// Each card shows a small picture beside the name, then what the agent does,
-// how to use it, and its disclosure, word for word from its source, as the
-// card's last line (.claude/rules/ai-disclosure.md). At 1280 by 800 the first
-// screen shows the title, the intro and every keeper's name, job and link; at
-// 375 by 812, the first keeper's name and job. lib/agents/agents.ts builds
-// both lists from data/team/dwarves.yaml and the pulled brand.json; nothing
-// here types a name or a disclosure. Install paths name only Claude and
-// OpenCode (01_doctrine/ai_recommend.yaml).
+// /agents/: Interactive Sunlit Olympus Hero Agents directory.
+// Three clearly separated layers so founders immediately see what runs where:
+//   1. Open-source Hero Agents (#in-your-ai-tool): 10 interactive 3D characters
+//      (<= 2 active WebGL LRU pool, defer3D on cards 2..9), search, track pills,
+//      founder goal chips, Colympus/CLI copyable tabs, and Team Combos.
+//   2. Live open-data MCP servers (#mcp-servers): all-in-one /mcp banner,
+//      5 primary topic server cards, and 4 legacy single-board aliases neatly
+//      tucked inside a collapsible <details>.
+//   3. On this site (#on-this-site): the 3 keepers active on coloradostartups.org
+//      (Guildalf, Resourcus, Publicus), word-for-word from dwarves.yaml.
 import AgentCard from "../components/agents/AgentCard.astro";
-import { KEEPERS } from "../components/connect/keepers-data";
+import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
+import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { PROJECT_AGENTS, SITE_AGENTS } from "../lib/agents/agents";
+import { SITE_AGENTS } from "../lib/agents/agents";
+import {
+  AGENT_COMBOS,
+  AGENT_GOALS,
+  ALL_IN_ONE_MCP_PROMPT,
+  ALL_IN_ONE_MCP_URL,
+  HERO_AGENT_CARDS,
+  LEGACY_ALIAS_KEEPERS,
+  PRIMARY_MCP_KEEPERS,
+  ROOT_MCP_KEEPER,
+  TEAMMATE_TRACKS,
+} from "../lib/agents/agents-view";
 
-const KEEPER_MCPS = KEEPERS.filter((k) => k.id !== "coloradostartups");
+const cardBySlug = new Map(HERO_AGENT_CARDS.map((card) => [card.id, card]));
+const TRACK_ACCENTS: Record<string, string> = {
+  build: "--c-link",
+  growth: "--c-accent",
+  community: "--c-community",
+};
+const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.length;
 ---
 
 <BaseLayout
   title="Hero Agents"
-  description="Colorado Startups' Hero Agents: the keepers that run on this site, and the open-source Hero Agents you run in your own AI tool, each with its disclosure."
+  description="Meet Colorado Startups' 10 open-source Hero Agents in interactive 3D, live read-only open-data MCP servers, and the 3 keepers working on coloradostartups.org."
   ogImage="agents"
 >
-  <section class="section section--band agents-head" aria-labelledby="agents-title">
+  <section class="section section--lit agents-hero" aria-labelledby="agents-title">
     <div class="wrap stack">
-      <h1 id="agents-title">Hero Agents</h1>
-      <p class="lede">
-        Colorado Startups runs Hero Agents on this site and shares open-source ones for your own AI tool. Each one says
-        it is a Hero Agent powered by AI.
+      <div class="agents-hero__stage">
+        <svg
+          class="agents-hero__arcs"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 1200 280"
+          preserveAspectRatio="none"
+        >
+          <path class="agents-hero__arc agents-hero__arc--primary" d="M-40 232 C 280 110, 640 260, 1240 44" />
+          <path class="agents-hero__arc agents-hero__arc--secondary" d="M-40 256 C 360 170, 760 235, 1240 108" />
+        </svg>
+
+        <div class="agents-hero__grid">
+          <div class="agents-hero__copy stack">
+            <p class="kicker">Colorado Startups · Open-Source AI Roster</p>
+            <h1 id="agents-title">Hero Agents</h1>
+            <p class="lede">
+              Pick the right open-source tool for your startup, connect live Colorado data to your AI app, or meet the
+              three keepers working right on this site.
+            </p>
+            <p class="btn-row agents-hero__ctas">
+              <Button variant="primary" href="#in-your-ai-tool">Explore 10 Hero Agents</Button>
+              <Button variant="secondary" href="/connect/">Connect your AI</Button>
+              <Button variant="quiet" href="/colympus/">Colympus ($0)</Button>
+            </p>
+          </div>
+
+          <figure class="agents-arch">
+            <svg
+              viewBox="0 0 420 268"
+              width="420"
+              height="268"
+              role="img"
+              aria-label="How Colorado Startups Hero Agents fit together: 10 open-source desktop and CLI agents, 1 all-in-one plus 5 topic live MCP servers, and 3 on-site keepers."
+            >
+              <rect x="0" y="0" width="420" height="268" rx="14" fill="#F2F4F8" stroke="#AEC1CB" stroke-width="2" />
+              <text x="20" y="28" fill="#384C8F" font-size="11" font-weight="800" letter-spacing="0.8">
+                THREE WAYS TO USE HERO AGENTS
+              </text>
+
+              <rect x="20" y="44" width="380" height="58" rx="10" fill="#FFFFFF" stroke="#001970" stroke-width="2" />
+              <rect x="20" y="44" width="8" height="58" rx="4" fill="#FFD100" />
+              <text x="42" y="69" fill="#001970" font-size="15" font-weight="800">10 Open-Source Hero Agents</text>
+              <text x="42" y="88" fill="#384C8F" font-size="11">Colympus ($0 Linux) · Apache-2.0 · 3D roster</text>
+              <rect x="338" y="57" width="48" height="32" rx="16" fill="#FFD100" stroke="#001970" stroke-width="1.5" />
+              <text x="362" y="78" text-anchor="middle" fill="#001970" font-size="14" font-weight="800">10</text>
+
+              <line x1="210" y1="102" x2="210" y2="116" stroke="#6675A9" stroke-width="2" />
+
+              <rect x="20" y="116" width="380" height="58" rx="10" fill="#FFFFFF" stroke="#0568A4" stroke-width="2" />
+              <rect x="20" y="116" width="8" height="58" rx="4" fill="#0568A4" />
+              <text x="42" y="141" fill="#001970" font-size="15" font-weight="800">Live Open-Data MCP Servers</text>
+              <text x="42" y="160" fill="#384C8F" font-size="11">/mcp + 5 topic feeds · Free, read-only</text>
+              <rect x="330" y="129" width="56" height="32" rx="16" fill="#EBF5FE" stroke="#0568A4" stroke-width="1.5" />
+              <text x="358" y="150" text-anchor="middle" fill="#0568A4" font-size="13" font-weight="800">6+4</text>
+
+              <line x1="210" y1="174" x2="210" y2="188" stroke="#6675A9" stroke-width="2" />
+
+              <rect x="20" y="188" width="380" height="58" rx="10" fill="#FFFFFF" stroke="#067272" stroke-width="2" />
+              <rect x="20" y="188" width="8" height="58" rx="4" fill="#067272" />
+              <text x="42" y="213" fill="#001970" font-size="15" font-weight="800">3 On-Site Keepers</text>
+              <text x="42" y="232" fill="#384C8F" font-size="11">Guildalf, Resourcus &amp; Publicus · Live here</text>
+              <rect x="338" y="201" width="48" height="32" rx="16" fill="#DDFAFA" stroke="#067272" stroke-width="1.5" />
+              <text x="362" y="222" text-anchor="middle" fill="#067272" font-size="14" font-weight="800">3</text>
+            </svg>
+            <figcaption class="visually-hidden">
+              Colorado Startups Hero Agents are organized into 10 open-source desktop and CLI tools, live read-only MCP
+              servers, and 3 on-site keepers.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <nav class="wayfinder-grid" aria-label="Jump to Hero Agent sections">
+        <a class="wayfinder-card wayfinder-card--gold" href="#in-your-ai-tool">
+          <span class="wayfinder-card__top">
+            <span class="wayfinder-card__title">Open-source Hero Agents</span>
+            <span class="wayfinder-card__count">{HERO_AGENT_CARDS.length}</span>
+          </span>
+          <span class="wayfinder-card__desc">Interactive 3D roster, Colympus desktop unlocks, and Apache-2.0 repos.</span>
+        </a>
+
+        <a class="wayfinder-card wayfinder-card--blue" href="#mcp-servers">
+          <span class="wayfinder-card__top">
+            <span class="wayfinder-card__title">Live open-data MCP</span>
+            <span class="wayfinder-card__count">6 + {LEGACY_ALIAS_KEEPERS.length}</span>
+          </span>
+          <span class="wayfinder-card__desc">Connect 758 resources, events, perks, and all 7 leaderboards with no key.</span>
+        </a>
+
+        <a class="wayfinder-card wayfinder-card--teal" href="#on-this-site">
+          <span class="wayfinder-card__top">
+            <span class="wayfinder-card__title">On this site</span>
+            <span class="wayfinder-card__count">{SITE_AGENTS.length}</span>
+          </span>
+          <span class="wayfinder-card__desc">Meet the keepers welcoming founders, answering questions, and drafting news.</span>
+        </a>
+      </nav>
+    </div>
+  </section>
+
+  <section class="section section--band" id="in-your-ai-tool" aria-labelledby="in-your-ai-tool-title">
+    <div class="wrap stack" data-agents-explorer>
+      <div class="section-head">
+        <h2 id="in-your-ai-tool-title">Open-source Hero Agents</h2>
+        <p class="section-head__lede">
+          Click any 3D avatar to hear what they build and ask them about real founder workflows. Every repo is Apache-2.0
+          on GitHub and runs free in Colympus on Linux v1.1.0.
+        </p>
+      </div>
+
+      <div class="panel agents-toolbar">
+        <div class="agents-toolbar__row">
+          <div class="agents-search-wrap">
+            <label class="visually-hidden" for="agents-search">Search Hero Agents</label>
+            <input
+              id="agents-search"
+              type="search"
+              class="agents-search"
+              data-agents-search
+              placeholder="Search agents (credits, LinkedIn, legal, 3D...)"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="agents-toolbar__right">
+            <div class="agents-tracks" role="group" aria-label="Filter Hero Agents by track">
+              {
+                TEAMMATE_TRACKS.map((track) => (
+                  <button
+                    type="button"
+                    class="pill-btn"
+                    data-agents-track={track.id}
+                    aria-pressed={track.id === "all" ? "true" : "false"}
+                  >
+                    {track.label}
+                  </button>
+                ))
+              }
+            </div>
+
+            <button
+              type="button"
+              class="pill-btn pill-btn--motion"
+              data-agents-motion-toggle
+              aria-pressed="false"
+            >
+              Pause 3D motion
+            </button>
+          </div>
+        </div>
+
+        <div class="agents-toolbar__goals-row">
+          <div class="agents-goals" role="group" aria-label="Filter Hero Agents by founder goal">
+            {
+              AGENT_GOALS.map((goal) => (
+                <button
+                  type="button"
+                  class="goal-chip"
+                  data-agent-goal={goal.id}
+                  aria-pressed="false"
+                  title={goal.summary}
+                >
+                  {goal.label}
+                </button>
+              ))
+            }
+          </div>
+          <p class="meta agents-count" data-agents-count aria-live="polite">
+            Showing all {HERO_AGENT_CARDS.length} Hero Agents
+          </p>
+        </div>
+      </div>
+
+      <ul class="agents-roster" aria-label="Open-source Hero Agents" data-group="project">
+        {
+          HERO_AGENT_CARDS.map((agent, index) => {
+            const accentVar = TRACK_ACCENTS[agent.track] ?? "--c-accent";
+            const [colympusTab, cliTab] = agent.setupTabs;
+            return (
+              <li
+                id={agent.id}
+                class="panel agent-3d-card"
+                data-agent={agent.id}
+                data-agent-track={agent.track}
+                data-agent-goals={agent.goals.join(",")}
+                data-search-text={agent.searchText}
+                style={`--agent-accent: var(${accentVar})`}
+              >
+                <div class="agent-3d-card__aside">
+                  <div class="agent-3d-card__badges">
+                    <Badge tone="stone">{agent.trackLabel}</Badge>
+                    <Badge tone="stone">Hero Agent</Badge>
+                  </div>
+                  <div class="agent-3d-card__stage">
+                    <CharacterNpcStage
+                      slug={agent.id}
+                      instanceId={`agents-${agent.id}`}
+                      name={agent.name}
+                      title={agent.title}
+                      modelUrl={agent.modelUrl}
+                      posterSrc={agent.posterSrc}
+                      posterStyle="medallion"
+                      dialogAvatarSrc={agent.dialogAvatarSrc}
+                      dialogAvatarAlt={agent.dialogAvatarAlt}
+                      giverLabel={`${agent.name}, ${agent.title} (Hero Agent)`}
+                      questDialogue={agent.catchphrase}
+                      questTitle={`Meet ${agent.name}`}
+                      questBadge="Open-Source Hero Agent"
+                      questTask=""
+                      questWhy=""
+                      questReward=""
+                      ctaHref={agent.appPage?.href ?? "/colympus/"}
+                      ctaLabel={agent.appPage ? `Open ${agent.name} App` : "Explore Colympus"}
+                      plateHint="Click to talk"
+                      disclosure={agent.disclosure}
+                      prop={agent.prop}
+                      hidePauseButton
+                      compact
+                      defer3D={index >= 2}
+                      disclosureAttr={false}
+                      closeLabel="Close"
+                    >
+                      <div slot="quest-body" class="agent-talk">
+                        <div class="agent-talk__block">
+                          <p class="agent-talk__label">About me</p>
+                          <p class="agent-talk__text">{agent.intro}</p>
+                        </div>
+                        <div class="agent-talk__block">
+                          <p class="agent-talk__label">Ask me about</p>
+                          <ul class="agent-talk__list">
+                            {agent.askMeAbout.map((item) => (
+                              <li>{item}</li>
+                            ))}
+                          </ul>
+                          <p class="agent-talk__links">
+                            <a href="/colympus/">Explore Colympus</a>
+                            <a href={agent.repoUrl}>Source on GitHub</a>
+                          </p>
+                        </div>
+                      </div>
+                    </CharacterNpcStage>
+                  </div>
+                </div>
+
+                <div class="agent-3d-card__body">
+                  <div class="agent-3d-card__head" data-agent-head>
+                    <h3 class="hall-card__title agent-3d-card__name">{agent.name}</h3>
+                    <p class="agent-3d-card__role">{agent.title} · {agent.role}</p>
+                  </div>
+
+                  <p class="agent-3d-card__what" data-what>{agent.what}</p>
+                  <p class="meta agent-3d-card__note">{agent.note}</p>
+
+                  <div class="agent-setup">
+                    <div class="agent-setup__tabs" role="group" aria-label={`Setup options for ${agent.name}`} data-agent-tabs>
+                      <button
+                        type="button"
+                        class="agent-setup__tab"
+                        data-agent-tab={colympusTab.id}
+                        aria-pressed="true"
+                      >
+                        {colympusTab.label}
+                      </button>
+                      <button
+                        type="button"
+                        class="agent-setup__tab"
+                        data-agent-tab={cliTab.id}
+                        aria-pressed="false"
+                      >
+                        {cliTab.label}
+                      </button>
+                    </div>
+
+                    <div class="agent-setup__panel" data-agent-tab-panel={colympusTab.id}>
+                      <p class="meta agent-setup__hint">{colympusTab.hint}</p>
+                      <p class="agent-setup__links">
+                        {agent.appPage && (
+                          <a href={agent.appPage.href}>Open {agent.name} details</a>
+                        )}
+                        <a href="/colympus/app/">Colympus App Guide</a>
+                      </p>
+                    </div>
+
+                    <div
+                      class="agent-setup__panel"
+                      data-agent-tab-panel={cliTab.id}
+                      data-install={cliTab.app}
+                      hidden
+                    >
+                      <p class="meta agent-setup__hint">{cliTab.hint}</p>
+                      <pre class="agent-setup__code"><code id={`agent-cmd-${agent.id}`}>{cliTab.code}</code></pre>
+                      <div class="agent-setup__actions">
+                        <button
+                          type="button"
+                          class="btn btn--stone agent-copy-btn"
+                          data-copy={`agent-cmd-${agent.id}`}
+                        >
+                          {cliTab.copyLabel ?? "Copy command"}
+                        </button>
+                        {cliTab.connectHref && (
+                          <a class="agent-setup__link" href={cliTab.connectHref}>Open in /connect/</a>
+                        )}
+                        {cliTab.stepsUrl && (
+                          <a class="agent-setup__link" href={cliTab.stepsUrl}>
+                            Install steps<span class="visually-hidden"> for {agent.name}</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <p class="btn-row agent-3d-card__ctas">
+                    <Button variant="secondary" href={agent.repoUrl} data-repo>
+                      See {agent.name} on GitHub
+                    </Button>
+                    {
+                      agent.appPage && (
+                        <Button variant="quiet" href={agent.appPage.href} data-app-page>
+                          {agent.appPage.label}
+                        </Button>
+                      )
+                    }
+                  </p>
+                </div>
+
+                <p class="ai-note agent-3d-card__disclosure" data-disclosure>{agent.disclosure}</p>
+              </li>
+            );
+          })
+        }
+      </ul>
+
+      <div class="panel agents-empty" data-agents-empty hidden>
+        <p class="meta">No Hero Agents matched your search or filter.</p>
+        <button type="button" class="btn btn--stone" data-agents-reset>Reset filters</button>
+      </div>
+
+      <div class="combos-block" id="team-combos">
+        <div class="section-head">
+          <h3 class="combos-block__title">Team combos: how Hero Agents work together</h3>
+          <p class="meta">Select any teammate pill to jump straight to their 3D card above.</p>
+        </div>
+        <div class="combos-grid">
+          {
+            AGENT_COMBOS.map((combo) => (
+              <article class="panel combo-card" data-combo={combo.id}>
+                <h4 class="combo-card__title">{combo.title}</h4>
+                <div class="combo-card__chain">
+                  {combo.slugs.map((slug, idx) => {
+                    const member = cardBySlug.get(slug);
+                    return (
+                      <span class="combo-card__step">
+                        {idx > 0 && <span class="combo-card__arrow" aria-hidden="true">-&gt;</span>}
+                        <button
+                          type="button"
+                          class="combo-pill"
+                          data-combo-jump={slug}
+                        >
+                          {member?.name ?? slug}
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+                <p class="combo-card__summary">{combo.summary}</p>
+                <p class="meta combo-card__note">{combo.approvalNote}</p>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="mcp-servers" aria-labelledby="mcp-servers-title">
+    <div class="wrap stack">
+      <div class="section-head">
+        <h2 id="mcp-servers-title">Live open-data MCP servers</h2>
+        <p class="section-head__lede">
+          Connect one all-in-one endpoint to query Colorado Startups resources, events, perks, guides, and all 7
+          leaderboards inside your favorite AI app. Free, read-only, and keyless.
+        </p>
+      </div>
+
+      <article class="panel mcp-featured" data-mcp-featured>
+        <div class="mcp-featured__head">
+          <div>
+            <p class="kicker">Recommended · All-in-one</p>
+            <h3 class="mcp-featured__title">{ROOT_MCP_KEEPER.name} MCP</h3>
+            <p class="mcp-featured__summary">{ROOT_MCP_KEEPER.summary}</p>
+          </div>
+          <dl class="mcp-facts">
+            <div><dt>Cost</dt><dd>Free</dd></div>
+            <div><dt>Key</dt><dd>None</dd></div>
+            <div><dt>Access</dt><dd>Read-only</dd></div>
+            <div><dt>Tools</dt><dd>9</dd></div>
+            <div><dt>Prompts</dt><dd>3</dd></div>
+          </dl>
+        </div>
+
+        <div class="mcp-featured__url-row">
+          <pre class="mcp-code"><code id="agents-mcp-url">{ALL_IN_ONE_MCP_URL}</code></pre>
+          <button type="button" class="btn btn--stone agent-copy-btn" data-copy="agents-mcp-url">
+            Copy URL
+          </button>
+          <button type="button" class="btn btn--stone agent-copy-btn" data-copy="agents-mcp-prompt">
+            Copy AI prompt
+          </button>
+          <Button variant="primary" href="/connect/">Connect your AI (23 apps)</Button>
+        </div>
+        <pre class="visually-hidden" aria-hidden="true"><code id="agents-mcp-prompt">{ALL_IN_ONE_MCP_PROMPT}</code></pre>
+        <p class="ai-note mcp-featured__disclosure">{ROOT_MCP_KEEPER.disclosure}</p>
+      </article>
+
+      <div class="mcp-primary-grid" data-keeper-mcps-primary>
+        {
+          PRIMARY_MCP_KEEPERS.map((keeper) => (
+            <article
+              id={`mcp-${keeper.id}`}
+              class="panel mcp-card"
+              data-keeper-mcp-row={keeper.id}
+            >
+              <div class="mcp-card__head">
+                <span
+                  class="mcp-card__avatar"
+                  style={`--mcp-avatar-url: url("${keeper.avatar}")`}
+                  aria-hidden="true"
+                ></span>
+                <div class="mcp-card__meta">
+                  <h3 class="mcp-card__name">{keeper.name}</h3>
+                  <p class="meta mcp-card__role">{keeper.role}</p>
+                </div>
+              </div>
+              <p class="mcp-card__summary">{keeper.summary}</p>
+              <pre class="mcp-code mcp-code--sm"><code id={`mcp-url-${keeper.id}`}>https://coloradostartups.org{keeper.path}</code></pre>
+              <div class="mcp-card__actions">
+                <button
+                  type="button"
+                  class="btn btn--stone agent-copy-btn"
+                  data-copy={`mcp-url-${keeper.id}`}
+                >
+                  Copy URL
+                </button>
+                <a class="mcp-card__link" href={`/connect/#${keeper.id}`}>Connect {keeper.name}</a>
+                <a class="mcp-card__link" href={keeper.repo}>GitHub</a>
+                <a class="mcp-card__link" href={keeper.board}>Board</a>
+              </div>
+              <p class="keeper-disclosure">{keeper.disclosure}</p>
+            </article>
+          ))
+        }
+      </div>
+
+      <details class="panel mcp-aliases">
+        <summary class="mcp-aliases__summary">
+          Legacy single-board compatibility endpoints ({LEGACY_ALIAS_KEEPERS.length} aliases covered by Leaderbeard)
+        </summary>
+        <div class="mcp-aliases__body">
+          <p class="meta">
+            Existing clients pointing at these {LEGACY_ALIAS_KEEPERS.length} single-board URLs continue to work. For new
+            setups, use Leaderbeard (<code>https://coloradostartups.org/mcp/leaderbeard</code>) or the all-in-one server
+            above.
+          </p>
+          <div class="keeper-table-wrap">
+            <table class="keeper-table" data-keeper-mcps-aliases>
+              <thead>
+                <tr>
+                  <th scope="col">Keeper</th>
+                  <th scope="col">Endpoint</th>
+                  <th scope="col">Connect</th>
+                  <th scope="col">Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  LEGACY_ALIAS_KEEPERS.map((keeper) => (
+                    <tr id={`mcp-${keeper.id}`} data-keeper-mcp-row={keeper.id}>
+                      <th scope="row">
+                        {keeper.name}
+                        <span class="keeper-disclosure">{keeper.disclosure}</span>
+                      </th>
+                      <td>
+                        <div class="mcp-table-endpoint">
+                          <code id={`mcp-url-${keeper.id}`}>https://coloradostartups.org{keeper.path}</code>
+                          <button
+                            type="button"
+                            class="btn btn--stone agent-copy-btn agent-copy-btn--sm"
+                            data-copy={`mcp-url-${keeper.id}`}
+                          >
+                            Copy URL
+                          </button>
+                        </div>
+                      </td>
+                      <td><a href={`/connect/#${keeper.id}`}>Connect {keeper.name}</a></td>
+                      <td><a href={keeper.repo}>GitHub</a> · <a href={keeper.board}>Project board</a></td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+      <p class="meta mcp-count-note">
+        Showing {totalIndividualMcps} individual topic and compatibility endpoints plus the all-in-one <code>/mcp</code> server.
       </p>
     </div>
   </section>
 
-  <section class="section section--lit agents-first" id="on-this-site" aria-labelledby="on-this-site-title">
+  <section class="section section--band" id="on-this-site" aria-labelledby="on-this-site-title">
     <div class="wrap stack">
-      <h2 id="on-this-site-title">On this site</h2>
+      <div class="section-head">
+        <h2 id="on-this-site-title">On this site</h2>
+        <p class="section-head__lede">
+          These three keepers work directly on coloradostartups.org with nothing to install. Guildalf also leads the
+          open-source Guildalf project above, and Resourcus answers live Startup Resources questions alongside
+          Resourzeus.
+        </p>
+      </div>
       <ul class="hall-grid agents-grid" aria-label="On this site" data-group="site">
         {
           SITE_AGENTS.map((agent) => (
@@ -53,85 +578,744 @@ const KEEPER_MCPS = KEEPERS.filter((k) => k.id !== "coloradostartups");
           ))
         }
       </ul>
-    </div>
-  </section>
 
-  <section class="section section--band" id="in-your-ai-tool" aria-labelledby="in-your-ai-tool-title">
-    <div class="wrap stack">
-      <h2 id="in-your-ai-tool-title">In your own AI tool</h2>
-      <div class="keeper-table-wrap">
-        <table class="keeper-table" data-keeper-mcps>
-          <thead><tr><th>Keeper</th><th>Endpoint</th><th>Connect</th><th>Source</th></tr></thead>
-          <tbody>
-            {KEEPER_MCPS.map((keeper) => (
-              <tr>
-                <th scope="row">{keeper.name}<span class="keeper-disclosure">{keeper.disclosure}</span></th>
-                <td><code>https://coloradostartups.org{keeper.path}</code></td>
-                <td><a href={`/connect/#${keeper.id}`}>Connect {keeper.name}</a></td>
-                <td><a href={keeper.repo}>GitHub</a> · <a href={keeper.board}>Project board</a></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div class="panel panel--raised agents-bridge">
+        <div class="agents-bridge__copy">
+          <h3 class="agents-bridge__title">Want to meet the people behind Colorado Startups?</h3>
+          <p class="meta">
+            Founders and community builders run the community. Explore the Team page or step inside Colympus.
+          </p>
+        </div>
+        <p class="btn-row">
+          <Button variant="primary" href="/team/">Meet the Team</Button>
+          <Button variant="secondary" href="/colympus/">Explore Colympus</Button>
+        </p>
       </div>
-
-      <ul class="hall-grid agents-grid agents-grid--projects" aria-label="In your own AI tool" data-group="project">
-        {
-          PROJECT_AGENTS.map((agent) => (
-            <AgentCard agent={agent}>
-              <p data-what>{agent.what}</p>
-              <p class="meta">{agent.note}</p>
-              {agent.install.map((path) => (
-                <div class="agent-install" data-install={path.app}>
-                  <p class="agent-install__app">{path.app}</p>
-                  <pre class="agent-install__code"><code>{path.commands.join("\n")}</code></pre>
-                  <p class="meta">
-                    <a class="tap-target" href={path.steps}>
-                      Install steps<span class="visually-hidden"> for {agent.name}</span>
-                    </a>
-                  </p>
-                </div>
-              ))}
-              <p class="btn-row">
-                <Button variant="secondary" href={agent.repoUrl} data-repo>
-                  See {agent.name} on GitHub
-                </Button>
-                {
-                  agent.appPage && (
-                    <Button variant="quiet" href={agent.appPage.href} data-app-page>
-                      {agent.appPage.label}
-                    </Button>
-                  )
-                }
-              </p>
-              <p class="ai-note" data-disclosure>{agent.disclosure}</p>
-            </AgentCard>
-          ))
-        }
-      </ul>
-      <p class="btn-row">
-        <Button variant="primary" href="/colympus/">Meet all 10 Colympus Hero Agents in one desktop app</Button>
-      </p>
     </div>
   </section>
+
+  <p class="visually-hidden" role="status" data-agents-copy-status></p>
 </BaseLayout>
 
+<script>
+  import { initAgentsPage } from "../components/agents/agents-page.client";
+  initAgentsPage();
+</script>
+
 <style>
-  /* A shorter title band and a shorter gap above the first group, so every
-     keeper's name, job and link fit in the first screen at 1280 by 800. */
-  .agents-head {
-    padding-block: var(--s-7) var(--s-6);
+  :global(button[data-copy]:not([data-ready])) {
+    display: none;
   }
-  .agents-first {
-    padding-top: var(--s-6);
+
+  .section-head {
+    display: grid;
+    gap: var(--s-2);
   }
-  /* Three keepers side by side on a wide screen, one column on a phone. */
-  .agents-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  .section-head h2,
+  .section-head p {
+    margin: 0;
   }
-  /* The projects' cards hold install commands, so they take wider columns. */
-  .agents-grid--projects {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  .section-head__lede {
+    max-width: 66ch;
+    color: var(--c-text-dim);
+  }
+
+  /* Band 1: Sunlit Hero */
+  .agents-hero {
+    padding-block: var(--s-6) var(--s-6);
+  }
+  .agents-hero__stage {
+    position: relative;
+    overflow: hidden;
+    padding: var(--s-6) var(--s-5);
+    border: var(--line-edge) solid color-mix(in oklab, var(--c-stone-edge) 80%, var(--c-ground));
+    border-radius: var(--r-card);
+    background: linear-gradient(
+      118deg,
+      var(--c-ground) 0%,
+      color-mix(in oklab, var(--c-molten) 52%, var(--c-ground)) 56%,
+      var(--c-night) 100%
+    );
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+    isolation: isolate;
+  }
+  .agents-hero__arcs {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .agents-hero__arc {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .agents-hero__arc--primary {
+    stroke: color-mix(in oklab, var(--c-accent) 60%, transparent);
+    stroke-width: 2.5;
+  }
+  .agents-hero__arc--secondary {
+    stroke: color-mix(in oklab, var(--c-accent-ledge) 25%, transparent);
+    stroke-width: 1.5;
+  }
+  .agents-hero__grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--s-5);
+    align-items: center;
+  }
+  @media (min-width: 60rem) {
+    .agents-hero__grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+    }
+  }
+  .agents-hero__copy {
+    min-inline-size: 0;
+  }
+  .agents-hero__copy h1,
+  .agents-hero__copy p {
+    margin: 0;
+  }
+  .agents-hero__ctas {
+    margin-top: var(--s-2);
+    gap: var(--s-2) var(--s-3);
+  }
+  .agents-arch {
+    margin: 0;
+    min-inline-size: 0;
+  }
+  .agents-arch svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--r-card);
+  }
+
+  /* Wayfinder Jump Cards */
+  .wayfinder-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+  }
+  .wayfinder-card {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-4) var(--s-5);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-top: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-card);
+    background: var(--c-ground);
+    color: var(--c-text);
+    text-decoration: none;
+    box-shadow: var(--sh-edge), var(--sh-ledge);
+    transition: border-color 140ms ease, translate 140ms ease, box-shadow 140ms ease;
+  }
+  .wayfinder-card--blue {
+    border-top-color: var(--c-link);
+  }
+  .wayfinder-card--teal {
+    border-top-color: var(--c-community);
+  }
+  .wayfinder-card:hover,
+  .wayfinder-card:focus-visible {
+    border-color: var(--c-text);
+    box-shadow: var(--sh-edge), var(--sh-ledge-gold), var(--sh-glow);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .wayfinder-card:hover {
+      translate: 0 -2px;
+    }
+  }
+  .wayfinder-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .wayfinder-card__title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--t-step-0);
+  }
+  .wayfinder-card__count {
+    padding: 0.125rem var(--s-2);
+    border-radius: 999px;
+    background: var(--c-surface-2);
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .wayfinder-card__desc {
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    line-height: 1.4;
+  }
+
+  /* Band 2: Interactive Toolbar & 3D Roster */
+  #in-your-ai-tool,
+  #mcp-servers,
+  #on-this-site,
+  #team-combos {
+    scroll-margin-top: var(--s-7);
+  }
+  .agents-toolbar {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    background: var(--c-ground);
+    border: var(--line-edge) solid var(--c-stone-edge);
+  }
+  .agents-toolbar__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .agents-search-wrap {
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+  }
+  .agents-search {
+    inline-size: 100%;
+    min-block-size: var(--size-tap);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+  }
+  .agents-search:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .agents-toolbar__right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .agents-tracks,
+  .agents-goals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .agents-toolbar__goals-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .agents-count {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .pill-btn,
+  .goal-chip,
+  .combo-pill {
+    min-block-size: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .pill-btn:hover,
+  .goal-chip:hover,
+  .combo-pill:hover {
+    border-color: var(--c-text);
+    background: var(--c-surface);
+  }
+  .pill-btn[aria-pressed="true"] {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    border: var(--line-edge) solid var(--c-text);
+    font-weight: 800;
+  }
+  .pill-btn--motion[aria-pressed="true"] {
+    background: var(--c-surface-2);
+    border-color: var(--c-link);
+  }
+  .goal-chip[aria-pressed="true"] {
+    background: var(--c-copper-wash);
+    border: var(--line-edge) solid var(--c-link);
+    color: var(--c-link);
+    font-weight: 800;
+  }
+  .pill-btn:focus-visible,
+  .goal-chip:focus-visible,
+  .combo-pill:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pill-btn--motion {
+      display: none;
+    }
+  }
+
+  .agents-roster {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+  .agent-3d-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+    min-inline-size: 0;
+    background: linear-gradient(180deg, var(--c-ground) 0%, var(--c-surface) 100%);
+    border-top: var(--size-ledge) solid var(--agent-accent, var(--c-accent));
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+    scroll-margin-top: var(--s-7);
+  }
+  .agent-3d-card[hidden] {
+    display: none;
+  }
+  .agent-3d-card[data-agent-highlight="true"] {
+    border-color: var(--c-accent);
+    box-shadow: 0 0 0 3px var(--c-accent), var(--sh-glow);
+  }
+  .agent-3d-card__aside {
+    display: grid;
+    align-content: start;
+    gap: var(--s-3);
+    min-inline-size: 0;
+  }
+  .agent-3d-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s-2);
+  }
+  .agent-3d-card__stage {
+    min-inline-size: 0;
+    margin-top: var(--s-2);
+  }
+  .agent-3d-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    min-inline-size: 0;
+  }
+  .agent-3d-card__head {
+    display: grid;
+    gap: 0.125rem;
+  }
+  .agent-3d-card__name {
+    margin: 0;
+    font-size: var(--t-step-1);
+  }
+  .agent-3d-card__role {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+  .agent-3d-card__what,
+  .agent-3d-card__note,
+  .agent-3d-card__ctas {
+    margin: 0;
+  }
+  .agent-3d-card__what {
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
+  .agent-3d-card__note {
+    font-size: 0.85rem;
+  }
+  .agent-3d-card__ctas {
+    margin-top: auto;
+    padding-top: var(--s-1);
+  }
+  @media (min-width: 62rem) {
+    .agents-roster {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .agent-3d-card {
+      grid-template-columns: 12.75rem minmax(0, 1fr);
+      column-gap: var(--s-4);
+      row-gap: var(--s-3);
+      align-items: start;
+    }
+    .agent-3d-card__disclosure {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Per-card setup tabs */
+  .agent-setup {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+  }
+  .agent-setup__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .agent-setup__tab {
+    min-block-size: var(--size-tap);
+    padding: var(--s-1) var(--s-3);
+    white-space: nowrap;
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .agent-setup__tab[aria-pressed="true"] {
+    background: var(--c-accent);
+    border: var(--line-edge) solid var(--c-text);
+    color: var(--c-on-accent);
+    font-weight: 800;
+  }
+  .agent-setup__tab:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .agent-setup__panel {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .agent-setup__panel[hidden] {
+    display: none;
+  }
+  .agent-setup__hint {
+    margin: 0;
+  }
+  .agent-setup__code,
+  .mcp-code {
+    margin: 0;
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    font-size: var(--t-step--1);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .mcp-code--sm {
+    padding: var(--s-2) var(--s-3);
+  }
+  .agent-setup__actions,
+  .agent-setup__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+    margin: 0;
+  }
+  .agent-setup__link,
+  .agent-setup__links a,
+  .mcp-card__link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-tap);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
+  .agent-copy-btn {
+    min-block-size: var(--size-tap);
+    padding: var(--s-1) var(--s-3);
+    font-size: var(--t-step--1);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .agent-copy-btn--sm {
+    padding: 0.25rem var(--s-3);
+  }
+  .agent-3d-card__disclosure {
+    margin: auto 0 0;
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+
+  /* Dialog body */
+  .agent-talk {
+    display: grid;
+    gap: var(--s-3);
+    text-align: left;
+  }
+  .agent-talk__block {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 55%, transparent);
+    border-left: var(--size-ledge) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 88%, transparent);
+  }
+  .agent-talk__label {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-link);
+  }
+  .agent-talk__text {
+    margin: 0;
+    color: var(--c-text);
+    line-height: 1.45;
+  }
+  .agent-talk__list {
+    margin: 0;
+    padding-left: 1.25em;
+    display: grid;
+    gap: var(--s-1);
+    color: var(--c-text);
+    line-height: 1.4;
+  }
+  .agent-talk__links {
+    margin: var(--s-1) 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+  }
+  .agent-talk__links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-tap);
+  }
+
+  .agents-empty {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-3);
+    background: var(--c-ground);
+  }
+  .agents-empty[hidden] {
+    display: none;
+  }
+  .agents-empty p {
+    margin: 0;
+  }
+
+  /* Team Combos */
+  .combos-block {
+    display: grid;
+    gap: var(--s-4);
+    margin-top: var(--s-4);
+  }
+  .combos-block__title {
+    margin: 0;
+    font-size: var(--t-step-2);
+  }
+  .combos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+  }
+  .combo-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    background: var(--c-ground);
+    border-top: var(--size-ledge) solid var(--c-link);
+  }
+  .combo-card__title,
+  .combo-card__summary,
+  .combo-card__note {
+    margin: 0;
+  }
+  .combo-card__title {
+    font-size: var(--t-step-0);
+  }
+  .combo-card__chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .combo-card__step {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .combo-card__arrow {
+    color: var(--c-text-dim);
+    font-weight: 700;
+  }
+  .combo-card__note {
+    margin-top: auto;
+  }
+
+  /* Band 3: Live Open-Data MCP Servers */
+  .mcp-featured {
+    display: grid;
+    gap: var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-top-width: var(--size-ledge);
+    background: linear-gradient(
+      115deg,
+      var(--c-ground) 0%,
+      color-mix(in oklab, var(--c-molten) 55%, var(--c-ground)) 100%
+    );
+  }
+  .mcp-featured__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+  .mcp-featured__head p,
+  .mcp-featured__title {
+    margin: 0;
+  }
+  .mcp-featured__title {
+    margin-top: var(--s-1);
+    font-size: var(--t-step-2);
+  }
+  .mcp-featured__summary {
+    max-width: 58ch;
+    margin-top: var(--s-2);
+  }
+  .mcp-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-4);
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+  }
+  .mcp-facts dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .mcp-facts dd {
+    margin: 0;
+    font-weight: 800;
+    color: var(--c-text);
+  }
+  .mcp-featured__url-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .mcp-featured__url-row .mcp-code {
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+  }
+  .mcp-featured__disclosure {
+    margin: 0;
+  }
+
+  .mcp-primary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--s-4);
+  }
+  @media (min-width: 62rem) {
+    .mcp-primary-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .mcp-primary-grid > :first-child {
+      grid-column: span 2;
+    }
+  }
+  .mcp-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    min-inline-size: 0;
+    background: var(--c-ground);
+    border-top: var(--size-ledge) solid var(--c-link);
+  }
+  .mcp-card__head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .mcp-card__avatar {
+    flex: none;
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    border-radius: 50%;
+    background-color: var(--c-surface-2);
+    background-image: var(--mcp-avatar-url);
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 0 0 var(--line-edge) var(--c-accent);
+  }
+  .mcp-card__meta {
+    min-inline-size: 0;
+  }
+  .mcp-card__name,
+  .mcp-card__role,
+  .mcp-card__summary {
+    margin: 0;
+  }
+  .mcp-card__name {
+    font-size: var(--t-step-0);
+  }
+  .mcp-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+  }
+  .keeper-disclosure {
+    display: block;
+    margin: auto 0 0;
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    font-weight: 400;
+  }
+
+  .mcp-aliases {
+    background: var(--c-surface);
+  }
+  .mcp-aliases__summary {
+    min-block-size: var(--size-tap);
+    display: flex;
+    align-items: center;
+    font-weight: 800;
+    cursor: pointer;
+    color: var(--c-text);
+  }
+  .mcp-aliases__body {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-3);
+  }
+  .mcp-aliases__body > p {
+    margin: 0;
   }
   .keeper-table-wrap {
     overflow-x: auto;
@@ -139,7 +1323,8 @@ const KEEPER_MCPS = KEEPERS.filter((k) => k.id !== "coloradostartups");
   .keeper-table {
     width: 100%;
     border-collapse: collapse;
-    background: white;
+    background: var(--c-ground);
+    border-radius: var(--r-chisel);
   }
   .keeper-table th,
   .keeper-table td {
@@ -153,32 +1338,46 @@ const KEEPER_MCPS = KEEPERS.filter((k) => k.id !== "coloradostartups");
     align-items: center;
     min-height: var(--size-tap);
   }
-  .keeper-disclosure {
-    display: block;
-    margin-top: var(--s-1);
-    color: var(--c-text-dim);
-    font-size: var(--t-step--1);
-    font-weight: 400;
-  }
-  .agent-install {
-    display: grid;
+  .mcp-table-endpoint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--s-2);
   }
-  .agent-install > * {
+  .mcp-count-note {
     margin: 0;
   }
-  .agent-install__app {
-    font-weight: 700;
+
+  /* Band 4: On this site */
+  .agents-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   }
-  /* Commands wrap instead of scrolling, so a 375 px screen never overflows. */
-  .agent-install__code {
+  .agents-bridge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    border-top: var(--size-ledge) solid var(--c-accent);
+  }
+  .agents-bridge__title,
+  .agents-bridge__copy p,
+  .agents-bridge .btn-row {
     margin: 0;
-    padding: var(--s-3);
-    border: var(--line-hair) solid var(--c-border);
-    background: var(--c-surface);
-    border-radius: var(--r-chisel);
-    font-size: var(--t-step--1);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  }
+  .agents-bridge__copy {
+    display: grid;
+    gap: var(--s-1);
+    max-width: 54ch;
+  }
+
+  @media (max-width: 30rem) {
+    .agents-hero__stage {
+      padding: var(--s-4);
+    }
+    .mcp-featured__url-row .btn {
+      inline-size: 100%;
+      justify-content: center;
+    }
   }
 </style>
