@@ -197,12 +197,13 @@
 
 - id: openai
   group: desktop
-  name: ChatGPT & Codex
-  effort: one-command
-  command: codex mcp add coloradostartups --url {url}
-  note: Codex CLI, Codex Desktop, and IDE extensions share ~/.codex/config.toml. ChatGPT Desktop and web also accept this URL as a remote MCP connector with no auth.
-  docs: https://developers.openai.com/codex/mcp
-  read: 2026-12-26
+  name: ChatGPT
+  effort: one-prompt
+  prompt_hint: Paste into ChatGPT Desktop or web
+  prompt: 'Connect the {name} remote MCP server ({url}, Streamable HTTP, Authentication: None) in ChatGPT (Settings > Connectors). If you cannot add Connectors directly, guide me step by step and confirm once connected.'
+  note: Add this URL as a remote MCP connector with no auth in ChatGPT Desktop or chatgpt.com (Settings > Connectors).
+  docs: https://platform.openai.com/docs/mcp
+  read: 2026-12-27
 
 - id: grok
   group: desktop
