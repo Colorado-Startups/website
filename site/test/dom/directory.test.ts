@@ -31,6 +31,9 @@ describe("/directory/", () => {
     expect(page.querySelector("[data-dir-clear]")?.hasAttribute("hidden")).toBe(true);
     const back = page.querySelector<HTMLElement>("[data-dir-back]");
     expect(back?.hasAttribute("hidden")).toBe(true);
-    expect(back?.querySelector("a")?.getAttribute("href")).toBe("#dir-filters");
+    expect(back?.querySelector("a")?.getAttribute("href")).toBe("#dir-filters-top");
+    const anchor = page.querySelector<HTMLElement>("#dir-filters-top");
+    expect(anchor).not.toBeNull();
+    expect(filters!.contains(anchor)).toBe(false);
   });
 });

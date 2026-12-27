@@ -60,7 +60,7 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
       </div>
 
       <div class="stack" data-dir-app hidden>
-        <div class="dir-notice panel">
+        <div id="dir-filters-top" class="dir-notice panel" tabindex="-1">
           <strong>Opt-in privacy:</strong> Only members who set Profile Visibility to <em>Community</em> appear here.
           Email addresses are never included. Manage yours in <a href="/account/#settings">Account Settings</a> or earn
           verified badges in <a href="/account/#claims">Claims &amp; Profiles</a>.
@@ -127,7 +127,7 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
         </div>
         <div class="dir-grid" data-dir-grid></div>
         <p class="dir-back" data-dir-back hidden>
-          <a class="btn btn--quiet" href="#dir-filters">Back to filters</a>
+          <a class="btn btn--quiet" href="#dir-filters-top">Back to filters</a>
         </p>
       </div>
     </div>
@@ -214,6 +214,10 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
   .dir-notice {
     padding: var(--s-3) var(--s-4);
     border-left: var(--line-bold) solid var(--c-accent);
+    scroll-margin-top: var(--s-3);
+  }
+  #dir-filters-top:focus {
+    outline: none;
   }
   @media (max-width: 47.99rem) {
     .dir-section {

@@ -348,6 +348,47 @@ describe("initCanvasFilters", () => {
     await settle();
     expect(badge()).toBe("2 resources");
   });
+
+  it("scrolls to the count status when a stage jump destination is hidden by active filters", async () => {
+    window.history.replaceState(null, "", "/ecosystem-canvas/?type=investor");
+    const support = document.querySelector<HTMLElement>("#support")!;
+    const count = document.querySelector<HTMLElement>("[data-canvas-count]")!;
+    const supportScroll = vi.fn();
+    const countScroll = vi.fn();
+    support.scrollIntoView = supportScroll;
+    count.scrollIntoView = countScroll;
+
+    const { apply } = initCanvasFilters(root(), async () => null);
+    await apply();
+
+    window.history.pushState(null, "", "/ecosystem-canvas/?type=investor#support");
+    window.dispatchEvent(new Event("hashchange"));
+    await settle();
+
+    expect(support.hidden).toBe(true);
+    expect(supportScroll).not.toHaveBeenCalled();
+    expect(countScroll).toHaveBeenCalledWith({ block: "start" });
+    expect(status()).toBe("0 of 4 resources match.");
+  });
+
+  it("restores filter state when browser Back/Forward returns to a URL without a fragment", async () => {
+    const { apply } = initCanvasFilters(root(), async () => null);
+    await apply();
+    expect(shown()).toEqual(["ignite", "angels", "seedco", "sbdc"]);
+
+    window.history.pushState(null, "", "/ecosystem-canvas/#launch");
+    window.dispatchEvent(new Event("hashchange"));
+    await settle();
+    expect(document.querySelector<HTMLInputElement>('input[name="stage"][value="launch"]')!.checked).toBe(true);
+    expect(shown()).toEqual(["angels", "seedco", "sbdc"]);
+
+    window.history.replaceState(null, "", "/ecosystem-canvas/");
+    window.dispatchEvent(new Event("popstate"));
+    await settle();
+    expect(document.querySelector<HTMLInputElement>('input[name="stage"][value=""]')!.checked).toBe(true);
+    expect(shown()).toEqual(["ignite", "angels", "seedco", "sbdc"]);
+    expect(status()).toBe("All 4 resources.");
+  });
 });
 
 describe("initCanvasFilters, one page at a time", () => {

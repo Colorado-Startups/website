@@ -338,22 +338,27 @@ export function initCanvasFilters(
     });
   });
 
+  const isHiddenTarget = (el: HTMLElement) => el.hidden || Boolean(el.closest("[hidden]"));
   const scrollTo = (target: HTMLElement | null) => {
     // Feature-checked: an environment without scrollIntoView (jsdom, some
     // embedded browsers) just stays where it is.
     if (target && typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "start" });
   };
-  window.addEventListener("hashchange", () => {
+  const scrollTarget = (target: HTMLElement | null) => (target && isHiddenTarget(target) ? status : target);
+  const syncFromLocation = () => {
+    state = readState(window.location.search, allowed);
     const target = readHash();
-    if (!target) return;
+    limit = PAGE_SIZE;
     setControls();
-    void apply().then(() => scrollTo(target));
-  });
+    void apply().then(() => scrollTo(scrollTarget(target)));
+  };
+  window.addEventListener("hashchange", syncFromLocation);
+  window.addEventListener("popstate", syncFromLocation);
 
   form.hidden = false;
   for (const back of root.querySelectorAll<HTMLElement>("[data-canvas-back]")) back.hidden = false;
   const target = readHash() ?? (opensOnList(window.location.search) ? full : null);
   setControls();
-  void apply().then(() => scrollTo(target));
+  void apply().then(() => scrollTo(scrollTarget(target)));
   return { apply };
 }
