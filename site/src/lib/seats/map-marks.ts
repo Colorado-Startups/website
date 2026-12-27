@@ -94,12 +94,16 @@ const clearOfFrame = (x: number, y: number, pr: Proj) => x > 10 && x < pr.W - 10
 
 /** Cities: this view's towns as markers with labels, other outposts' as dim dots. Each label's box joins `taken`. */
 export function cityMarks(m: MapCtx, taken: Box[]): string[] {
-  const { region, narrow, geo, inside, pr } = m;
+  const { region, narrow, geo, inside, pr, regions } = m;
   const out: string[] = [];
   for (const c of geo.cities) {
     if (!inside(c.lat, c.lon)) continue;
     const [x, y] = pr.xy(c.lat, c.lon);
-    if (region === "all" || c.region === region) {
+    if (region === "all") {
+      if (regions.includes(c.region)) out.push(...cityMarker(m, c, x, y, taken));
+      continue;
+    }
+    if (c.region === region) {
       out.push(...cityMarker(m, c, x, y, taken));
       continue;
     }

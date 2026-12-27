@@ -28,6 +28,7 @@ export interface MapCtx {
 // REGIONS' `order`: the statewide map and its description list them so.
 export const REGION_NAMES = Object.fromEntries(REGIONS.map((r) => [r.id, r.name])) as Readonly<Record<RegionId, string>>;
 export const REGION_ORDER = ["photon-mountain", "fusion-canyon", "space-peak", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"] as const satisfies readonly RegionId[];
+export const FRONT_RANGE_ALL = ["photon-mountain", "fusion-canyon", "space-peak"] as const satisfies readonly RegionId[];
 
 // Label placement per city: dx, dy, text-anchor. Keeps the dense
 // Denver-Boulder-Golden cluster readable.
@@ -50,6 +51,18 @@ const LABEL: Readonly<Record<string, readonly [number, number, Anchor]>> = {
   // Above right, so the Pikes Peak marker west of it stays clear.
   "Manitou Springs": [9, -9, "start"],
   Cascade: [-10, 4, "end"],
+  Aurora: [11, -8, "start"],
+  Glendale: [-11, -6, "end"],
+  "Cherry Hills Village": [-11, 18, "end"],
+  Centennial: [11, 5, "start"],
+  "Lone Tree": [-11, 18, "end"],
+  "Greenwood Village": [-11, -10, "end"],
+  Durango: [-11, -8, "end"],
+  Bayfield: [11, -6, "start"],
+  Ignacio: [11, 14, "start"],
+  "Grand Junction": [0, 24, "middle"],
+  Fruita: [-10, -8, "end"],
+  Palisade: [10, -8, "start"],
 };
 // The phone drawing's overrides, where its larger relative labels would run
 // off an edge or into a neighbor (#329).
@@ -59,6 +72,12 @@ const NARROW_LABEL: Readonly<Record<string, readonly [number, number, Anchor]>> 
   "Colorado Springs": [0, 24, "middle"],
   Monument: [-9, -6, "end"],
   Fountain: [-9, 12, "end"],
+  "Cherry Hills Village": [0, 24, "middle"],
+  "Greenwood Village": [0, -14, "middle"],
+  "Lone Tree": [0, 24, "middle"],
+  Durango: [0, -14, "middle"],
+  Fruita: [0, -14, "middle"],
+  Palisade: [0, -14, "middle"],
 };
 // The statewide phone map leans east instead, so its few labels mostly keep
 // their wide-drawing sides.

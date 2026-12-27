@@ -103,6 +103,66 @@ cities:
     region: space-peak
     core: false
     gnis_id: 193326
+  - name: Aurora
+    lat: 39.729432
+    lon: -104.831919
+    region: genome-basin
+    core: true
+  - name: Glendale
+    lat: 39.704988
+    lon: -104.933589
+    region: genome-basin
+    core: false
+  - name: Cherry Hills Village
+    lat: 39.641655
+    lon: -104.959423
+    region: genome-basin
+    core: false
+  - name: Centennial
+    lat: 39.579155
+    lon: -104.876923
+    region: aero-plateau
+    core: true
+  - name: Lone Tree
+    lat: 39.531377
+    lon: -104.895257
+    region: aero-plateau
+    core: false
+  - name: Greenwood Village
+    lat: 39.61721
+    lon: -104.950814
+    region: aero-plateau
+    core: false
+  - name: Durango
+    lat: 37.27528
+    lon: -107.880067
+    region: therma-caldera
+    core: true
+  - name: Bayfield
+    lat: 37.22556
+    lon: -107.598114
+    region: therma-caldera
+    core: false
+  - name: Ignacio
+    lat: 37.115004
+    lon: -107.633115
+    region: therma-caldera
+    core: false
+  - name: Grand Junction
+    lat: 39.063871
+    lon: -108.550649
+    region: helios-mesa
+    core: true
+  - name: Fruita
+    lat: 39.158868
+    lon: -108.728988
+    region: helios-mesa
+    core: false
+  - name: Palisade
+    lat: 39.11026
+    lon: -108.350918
+    region: helios-mesa
+    core: false
 peaks:
   - name: Longs Peak
     lat: 40.2548614

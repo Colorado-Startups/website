@@ -5,6 +5,7 @@
 
 import type { Geo, GeoCity } from "./load";
 import {
+  FRONT_RANGE_ALL,
   labelOf,
   leftOf,
   mountains,
@@ -14,7 +15,6 @@ import {
   northOf,
   Proj,
   REGION_NAMES,
-  REGION_ORDER,
   ridgeLon,
   viewBounds,
   type MapCtx,
@@ -68,7 +68,9 @@ export function frontRangeMap(region: MapRegion, geo: Geo, { narrow = false }: F
 /** The projection for an outpost's view, or the statewide one. */
 function mapProjection(region: MapRegion, cities: readonly GeoCity[], narrow: boolean): Proj {
   if (region === "all") {
-    const all = cities.map((c) => [c.lat, c.lon] as const);
+    const all = cities
+      .filter((c) => (FRONT_RANGE_ALL as readonly string[]).includes(c.region))
+      .map((c) => [c.lat, c.lon] as const);
     const [west, east, south, north] = narrow
       ? viewBounds([...all, northOf(all)], NARROW_ASPECT.all, 0.22, 0.7, NARROW_LEAN.all)
       : viewBounds(all, 0.95, 0.22, 0.7, 0.12); // room east for the outpost names
@@ -93,7 +95,7 @@ function mapContext(region: MapRegion, geo: Geo, narrow: boolean): MapCtx {
     inside: (lat, lon) => pr.south <= lat && lat <= pr.north && pr.west <= lon && lon <= pr.east,
     strong: (c) => (region === "all" ? c.hub : c.core),
     narrowKind: narrow ? (region === "all" ? "all" : "outpost") : false,
-    regions: region === "all" ? REGION_ORDER : [region],
+    regions: region === "all" ? FRONT_RANGE_ALL : [region],
   };
 }
 
@@ -102,9 +104,10 @@ function mapHead(m: MapCtx): string[] {
   const { region, narrow, pr } = m;
   const id = `map-${region}${narrow ? "-n" : ""}`;
   const titleName = region === "all" ? "Photon Mountain, Fusion Canyon and Space Peak" : REGION_NAMES[region];
+  const mapScope = region === "therma-caldera" || region === "helios-mesa" ? "Colorado" : "the Front Range";
   return [
     openSvg(`sv sv-map${region === "all" ? " sv-map--all" : ""}`, pr.W, pr.H, `${id}-t ${id}-d`, narrow),
-    `<title id="${id}-t">Map of the Front Range showing ${esc(titleName)}</title>`,
+    `<title id="${id}-t">Map of ${mapScope} showing ${esc(titleName)}</title>`,
     `<desc id="${id}-d">${esc(mapDesc(m))}</desc>`,
     `<rect class="sv-plain" width="${pr.W.toFixed(0)}" height="${pr.H.toFixed(0)}"/>`,
   ];
@@ -159,12 +162,13 @@ function peakLabelBox(pr: Proj, p: Geo["peaks"][number]): Box {
 function obstacles(m: MapCtx): Obstacles {
   const { region, narrow, geo, pr, inside, strong } = m;
   const shownPeaks = geo.peaks.filter((p) => inside(p.lat, p.lon));
+  const inScope = (c: GeoCity) => inside(c.lat, c.lon) && (region === "all" ? m.regions.includes(c.region) : c.region === region);
   return {
     cityBoxes: geo.cities
-      .filter((c) => inside(c.lat, c.lon) && (strong(c) || (region !== "all" && c.region === region)))
+      .filter((c) => inScope(c) && (strong(c) || region !== "all"))
       .map((c) => cityLabelBox(m, c)),
     townDots: geo.cities
-      .filter((c) => inside(c.lat, c.lon) && (region === "all" || c.region === region))
+      .filter(inScope)
       .map((c) => pr.xy(c.lat, c.lon))
       .map(([x, y]): Box => [x - 7, y - 7, x + 7, y + 7]),
     peakMarks: shownPeaks.map((p) => pr.xy(p.lat, p.lon)).map(([x, y]): Box => [x - 10, y - 10, x + 10, y + 7]),
