@@ -444,7 +444,7 @@ export async function initConnectQuest(root: HTMLElement, deps: QuestDeps = {}):
         claimBtn.disabled = false;
         return;
       }
-      if (statusEl) statusEl.textContent = "Connect MCP quest recorded.";
+      if (statusEl) statusEl.textContent = "Connect your AI quest recorded.";
       show("complete");
     } catch {
       if (statusEl) statusEl.textContent = "Could not record quest right now. Try again shortly.";

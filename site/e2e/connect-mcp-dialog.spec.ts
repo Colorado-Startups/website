@@ -1,13 +1,13 @@
-// Header Connect MCP icon button and quick-connect popup. Runs against the built site.
+// Header Connect your AI icon button and quick-connect popup. Runs against the built site.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-const dialog = (page: Page) => page.getByRole("dialog", { name: "Connect MCP" });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Connect your AI" });
 const opener = (page: Page) => page.locator(".site-header [data-connect-mcp-open]");
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test("opens the Connect MCP popup with benefits, 5 desktop AI prompts, Open State note, and Full setup guide button", async ({ page, context }) => {
+test("opens the Connect your AI popup with benefits, Open State note above pills, 5 desktop AI prompts in order, and Full setup guide button", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   await expect(opener(page)).toBeVisible();
@@ -17,20 +17,37 @@ test("opens the Connect MCP popup with benefits, 5 desktop AI prompts, Open Stat
   await expect(dialog(page).locator("#connect-mcp-url")).toHaveCount(0);
   await expect(dialog(page).getByRole("button", { name: "Copy URL" })).toHaveCount(0);
   await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Live Colorado data");
+  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Contribute to the community");
+  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("GitHub repos");
+  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Leaderboards");
+  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Resources");
+  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Events");
+  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Colympus");
+  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Founders Guild");
   await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Zero manual setup");
-  await expect(dialog(page).locator(".connect-mcp-dialog__open-state")).toContainText("Colorado is the Open State.");
-  await expect(dialog(page).locator(".connect-mcp-dialog__open-state")).toContainText(
-    "Open Weight Models and Open Source Training Data",
+
+  const openState = dialog(page).locator(".connect-mcp-dialog__open-state");
+  await expect(openState).toContainText("Colorado is the Open State.");
+  await expect(openState).toContainText(
+    "We work with all AI providers, but feature Open Weight Models and Open Source Training Data.",
   );
+  const sectionChildren = await dialog(page)
+    .locator(".connect-mcp-dialog__section > *")
+    .evaluateAll((els) => els.map((el) => el.className));
+  expect(sectionChildren.slice(0, 3)).toEqual([
+    "connect-mcp-dialog__label",
+    "connect-mcp-dialog__open-state",
+    "connect-mcp-dialog__pills",
+  ]);
   await expect(dialog(page).getByRole("link", { name: "Full setup guide" })).toHaveAttribute("href", "/connect/");
 
   const pillLabels = await dialog(page).locator("[data-mcp-client]").allTextContents();
   const expectedClients = [
     { id: "hermes", name: "Hermes", snippet: ["~/.hermes/config.yaml", "mcp_servers"] },
-    { id: "zed", name: "Zed", snippet: ["context_servers", "settings.json"] },
     { id: "opencode", name: "OpenCode", snippet: ["opencode.json", "oauth: false"] },
     { id: "openhands", name: "OpenHands", snippet: ["Customize > MCP Servers > Add custom server", "Authentication: None"] },
     { id: "goose", name: "Goose", snippet: ["streamable_http", "config.yaml"] },
+    { id: "zed", name: "Zed", snippet: ["context_servers", "settings.json"] },
   ];
   expect(pillLabels.map((s) => s.trim())).toEqual(expectedClients.map((c) => c.name));
   for (const client of expectedClients) {
@@ -57,7 +74,7 @@ test("opens the Connect MCP popup with benefits, 5 desktop AI prompts, Open Stat
   await expect(dialog(page).locator("[data-mcp-panel='zed']")).not.toContainText("Settings › AI › MCP Servers");
   await expect(dialog(page).locator("[data-mcp-panel='goose']")).not.toContainText("Open the sidebar");
 
-  const copyBtn = dialog(page).locator("[data-mcp-panel='goose'] button[data-mcp-copy]");
+  const copyBtn = dialog(page).locator("[data-mcp-panel='zed'] button[data-mcp-copy]");
   await copyBtn.click();
   await expect(copyBtn).toHaveText("Copied");
 
@@ -67,7 +84,7 @@ test("opens the Connect MCP popup with benefits, 5 desktop AI prompts, Open Stat
 });
 
 for (const width of [1200, 1280, 1440]) {
-  test(`at ${width} px the header stays one row with Search and Connect MCP`, async ({ page }) => {
+  test(`at ${width} px the header stays one row with Search and Connect your AI`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     await expect(page.locator(".site-header .menu-toggle")).toBeHidden();
@@ -85,7 +102,7 @@ for (const width of [1200, 1280, 1440]) {
   });
 }
 
-test("in the phone menu, Escape closes Connect MCP and keeps the menu open", async ({ page }) => {
+test("in the phone menu, Escape closes Connect your AI and keeps the menu open", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await page.getByRole("button", { name: "Menu" }).click();
@@ -96,7 +113,7 @@ test("in the phone menu, Escape closes Connect MCP and keeps the menu open", asy
   await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible();
 });
 
-test("the open Connect MCP dialog passes axe", async ({ page }) => {
+test("the open Connect your AI dialog passes axe", async ({ page }) => {
   await page.goto("/");
   await opener(page).click();
   await expect(dialog(page)).toBeVisible();
