@@ -463,5 +463,60 @@
       1200
     ],
     "v": "d7118694"
+  },
+  "karma-tier-titan": {
+    "file": "karma-tier-titan.jpg",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      128,
+      256,
+      512
+    ],
+    "v": "368a5121"
+  },
+  "karma-tier-dwarf": {
+    "file": "karma-tier-dwarf.jpg",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      128,
+      256,
+      512
+    ],
+    "v": "80640632"
+  },
+  "karma-tier-gnome": {
+    "file": "karma-tier-gnome.jpg",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      128,
+      256,
+      512
+    ],
+    "v": "b7a3b8dd"
+  },
+  "karma-tier-gremlin": {
+    "file": "karma-tier-gremlin.jpg",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      128,
+      256,
+      512
+    ],
+    "v": "39685dc7"
+  },
+  "karma-tier-goblin": {
+    "file": "karma-tier-goblin.jpg",
+    "width": 512,
+    "height": 512,
+    "widths": [
+      128,
+      256,
+      512
+    ],
+    "v": "9b75df95"
   }
 }

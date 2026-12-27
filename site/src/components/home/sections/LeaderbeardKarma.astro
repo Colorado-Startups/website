@@ -4,8 +4,18 @@
 // Investors, Mentors, Sponsors, Econ Dev & SBDC, and Contributors. Lazy WebGL
 // + reduced-motion -256.webp fallback.
 // Zero Worker calls for anonymous visitors (gated on cs_logged_in=1).
+import { INVESTOR_RATING_TIERS, KARMA_TIER_MASCOTS } from "@cs/shared";
+
+import { brandArt } from "../../art/art-assets";
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
 import { KARMA_QUESTS } from "../leaderbeard-karma";
+
+const TIER_BY_MASCOT = new Map(INVESTOR_RATING_TIERS.map((tier) => [tier.mascot, tier]));
+const MASCOT_LADDER = KARMA_TIER_MASCOTS.map((mascot) => ({
+  ...mascot,
+  tier: TIER_BY_MASCOT.get(mascot.id)!,
+  portrait: brandArt(`brand/karma-tier-${mascot.id}`),
+}));
 ---
 
 <section
@@ -32,7 +42,7 @@ import { KARMA_QUESTS } from "../leaderbeard-karma";
         giverLabel="Leaderbeard · Hero Agent"
         questDialogue="Rate the Colorado startups, backers, and builders you know. Pick any board and score in under a minute."
         questTask="Drop one verified Karma rating on each of Colorado's 7 leaderboards."
-        questWhy="Honest founder feedback spotlights standout teams once a listing reaches 5 verified ratings."
+        questWhy="Honest founder feedback spotlights standout teams once a listing reaches 5 verified ratings (10 for Contributors)."
         questReward="7 Karma Quest Badges"
         ctaHref="/leaderboards/"
         ctaLabel="View All Leaderboards"
@@ -84,6 +94,36 @@ import { KARMA_QUESTS } from "../leaderbeard-karma";
         >
           <div class="karma-progress__fill" data-karma-quests-fill style="width: 0%;"></div>
         </div>
+      </div>
+
+      <div class="karma-ladder panel" aria-labelledby="karma-ladder-title">
+        <div class="karma-ladder__head">
+          <h3 id="karma-ladder-title">5-Tier Karma Ladder</h3>
+          <span class="meta">5 verified ratings (10 for Contributors)</span>
+        </div>
+        <ol class="karma-ladder__list" role="list">
+          {
+            MASCOT_LADDER.map((item) => (
+              <li class:list={["karma-ladder__item", `karma-ladder__item--${item.id}`]} data-karma-mascot={item.id}>
+                {item.portrait && (
+                  <img
+                    class="karma-ladder__portrait"
+                    src={item.portrait.src}
+                    srcset={item.portrait.srcset}
+                    sizes="64px"
+                    width="64"
+                    height="64"
+                    alt={`${item.label} Karma Tier mascot portrait: ${item.summary}`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                <strong>{item.label}</strong>
+                <span class="meta">{item.tier.min.toFixed(2)} to {item.tier.max.toFixed(2)}</span>
+              </li>
+            ))
+          }
+        </ol>
       </div>
 
       <ul class="karma-quests__list" role="list">
@@ -183,6 +223,78 @@ import { KARMA_QUESTS } from "../leaderbeard-karma";
     .karma-progress__fill {
       transition: none;
     }
+  }
+  .karma-ladder {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    background: var(--c-ground);
+  }
+  .karma-ladder__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .karma-ladder__head h3 {
+    margin: 0;
+    font-size: var(--t-step-0);
+  }
+  .karma-ladder__list {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .karma-ladder__item {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-1);
+    padding: var(--s-2);
+    border-radius: var(--r-chisel);
+    border: var(--line-hair) solid var(--c-rule);
+    background: var(--c-ground);
+    text-align: center;
+  }
+  .karma-ladder__item--titan {
+    background: #faf3dd;
+    border-color: #9e8107;
+  }
+  .karma-ladder__item--dwarf {
+    background: #ebf5fe;
+    border-color: #0689d7;
+  }
+  .karma-ladder__item--gnome {
+    background: #e8f9e7;
+    border-color: #269836;
+  }
+  .karma-ladder__item--gremlin {
+    background: #fef0e9;
+    border-color: #d26600;
+  }
+  .karma-ladder__item--goblin {
+    background: #feefef;
+    border-color: #de565d;
+  }
+  .karma-ladder__portrait {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid #001970;
+    background: #ffffff;
+  }
+  .karma-ladder__item strong {
+    font-size: var(--t-step--1);
+    line-height: 1.2;
+  }
+  .karma-ladder__item .meta {
+    font-size: 0.78rem;
+    line-height: 1.2;
   }
   .karma-quests__list {
     max-width: none;
@@ -288,6 +400,9 @@ import { KARMA_QUESTS } from "../leaderbeard-karma";
   @media (max-width: 56rem) {
     .leaderbeard-karma__grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .karma-ladder__list {
+      grid-template-columns: repeat(auto-fit, minmax(5.75rem, 1fr));
     }
     .karma-quests__list {
       grid-template-columns: minmax(0, 1fr);

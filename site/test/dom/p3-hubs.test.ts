@@ -228,6 +228,24 @@ describe("P3 hubs", () => {
       expect(textBody).toContain(label);
     }
     expect(textBody).toContain("guild.coloradostartups.org");
+
+    // Character-register rubric tables render all 5 mascot portraits; Core-register hubs stay text-only.
+    for (const file of [
+      "leaderboard/index.html",
+      "investors/index.html",
+      "mentors/index.html",
+      "contributors/index.html",
+    ]) {
+      const hubDoc = doc(file);
+      const portraits = [...hubDoc.querySelectorAll<HTMLImageElement>("[data-tier-rubric] img.karma-rubric__portrait")];
+      expect(portraits, file).toHaveLength(5);
+      for (const img of portraits) {
+        expect(img.getAttribute("src"), file).toMatch(/^\/art\/brand\/karma-tier-(titan|dwarf|gnome|gremlin|goblin)-512\.webp\?v=[0-9a-f]{8}$/);
+      }
+    }
+    const econDevDoc = doc("economic-development/index.html");
+    expect(econDevDoc.querySelector("[data-tier-rubric]")).not.toBeNull();
+    expect(econDevDoc.querySelectorAll("main img[src*='/art/brand/']")).toHaveLength(0);
   });
 
   it("new P3 pages carry no forbidden rating words or long dashes", () => {

@@ -61,6 +61,7 @@ export const sizeName = (path, w) => `${stem(path)}-${w}.webp`;
 export const LOGO_WIDTHS = [48, 96, 144];
 export const CREST_WIDTHS = [72, 144, 512];
 export const SCENE_WIDTHS = [800, 1200];
+export const KARMA_TIER_WIDTHS = [128, 256, 512];
 
 // The webp widths a pulled file gets, or null to copy it as it is. Place and
 // website pictures get widthsFor(); the header crest gets 1x to 3x of its 48 px
@@ -81,6 +82,7 @@ export function sizesFor(path, width) {
   if (path.startsWith("dist/logo/")) return path.endsWith("/emblem-512.png") ? LOGO_WIDTHS : null;
   if (path.startsWith("dist/crests/")) return path.endsWith("-512.png") ? CREST_WIDTHS : null;
   if (path.startsWith("dist/scenes/")) return SCENE_WIDTHS;
+  if (path.startsWith("dist/karma-tiers/")) return KARMA_TIER_WIDTHS;
   return widthsFor(width);
 }
 const asIs = (path) => sizesFor(path, Infinity) === null;
@@ -169,6 +171,7 @@ function selfTest() {
       sizesFor("dist/logo/emblem-512.png", 512) === LOGO_WIDTHS &&
       sizesFor("dist/crests/photon-mountain-512.png", 512) === CREST_WIDTHS &&
       sizesFor("dist/scenes/scene-incubator-standup.jpg", 1200) === SCENE_WIDTHS &&
+      sizesFor("dist/karma-tiers/karma-tier-titan.jpg", 512) === KARMA_TIER_WIDTHS &&
       sizesFor("dist/favicons/photon-mountain/favicon.ico", 48) === null &&
       sizesFor("dist/logo/favicon.ico", 48) === null &&
       sizesFor("dist/logo/icon-192.png", 192) === null;

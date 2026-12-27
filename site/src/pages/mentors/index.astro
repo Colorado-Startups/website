@@ -17,6 +17,7 @@ import {
 
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
+import KarmaTierRubricTable from "../../components/leaderboard/KarmaTierRubricTable.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
 import { ELSEWHERE, REGIONS } from "../../lib/regions/match";
@@ -199,34 +200,12 @@ const jsonLd = {
       </div>
 
       <h3>World Impact Karma Tier Rubric</h3>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="World Impact Karma tier rubric">
-        <table>
-          <thead>
-            <tr>
-              <th>Tier</th>
-              <th>Mascot</th>
-              <th>Score range</th>
-              <th>Public visibility</th>
-              <th>Summary</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              mentorTiers.map((tier) => (
-                <tr data-tier-id={tier.id}>
-                  <th scope="row">{tier.label}</th>
-                  <td>{tier.mascotLabel}</td>
-                  <td>
-                    {tier.min.toFixed(2)} to {tier.max.toFixed(2)}
-                  </td>
-                  <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified founders)"}</td>
-                  <td>{tier.summary}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
+      <KarmaTierRubricTable
+        tiers={mentorTiers}
+        ariaLabel="World Impact Karma tier rubric"
+        minPublic={INVESTOR_RATING_MIN_PUBLIC}
+        gatedLabel="Gated (verified founders)"
+      />
 
       <p class="btn-row">
         <a class="btn btn--gold" href="/mentors/rate/">Rate a mentor</a>
