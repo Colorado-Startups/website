@@ -442,13 +442,20 @@ function fnv1aHex(input: string, seed: number): string {
 }
 
 function handleServerCard(request: Request, env: Env, url: URL): Response {
+  if (!isAllowedHost(url.hostname, env)) {
+    return jsonResponse({ error: "Forbidden host" }, 403);
+  }
   const regionSlug = env.CS_REGION ?? "region";
+  const regionTitle = regionSlug
+    .split("-")
+    .map((part) => (part ? part[0]!.toUpperCase() + part.slice(1) : part))
+    .join(" ");
   const domain = env.CS_SITE_DOMAIN ?? url.hostname;
   const card = {
     $schema: SERVER_CARD_SCHEMA,
     name: `io.github.Colorado-Startups/${regionSlug}`,
-    title: `${regionSlug} by Colorado Startups`,
-    description: `Read-only, keyless MCP server for the ${regionSlug} region of Colorado Startups.`,
+    title: `${regionTitle} by Colorado Startups`,
+    description: `Read-only, keyless MCP server for the ${regionTitle} region of Colorado Startups.`,
     version: "1.1.0",
     remotes: [{ type: "streamable-http", url: `https://${domain}/mcp` }],
   };

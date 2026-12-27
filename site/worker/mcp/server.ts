@@ -74,7 +74,7 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     "search",
     {
       title: "Search Colorado Startups",
-      description: `Search Startup Resources, Leaderboard companies, founder guides, Hero Agents, perks, investment firms, angel investors, sponsors, mentors, economic development orgs, and contributors by words. Filter by type and region. Up to ${MAX_RESULTS} results, best first.`,
+      description: `Search Startup Resources, Leaderboard companies, founder guides, Hero Agents, perks, investment firms, angel investors, sponsors, mentors, economic development orgs, and contributors by words. Filter by type and region (region is ignored when type explicitly selects statewide agent, perk, or contributor). Up to ${MAX_RESULTS} results, best first.`,
       inputSchema: z.object({
         words: z.string().min(1).max(200).describe("What to look for, such as 'accelerator Boulder', 'space', or 'perkules'"),
         type: z.enum(SEARCH_TYPES).optional().describe("resource, company, guide, agent, perk, investor, angel-investor, sponsor, mentor, economic-development or contributor; all types when left out"),
@@ -221,7 +221,7 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
       const found = heroAgents(data, input, origin);
       return found
         ? result(found)
-        : { ...result({ error: `No Hero Agent with id ${input.id}. Call hero_agents with no id to list all 10.` }), isError: true };
+        : { ...result({ error: `No matching Hero Agent for id "${input.id}" with the provided filters. Call hero_agents with no filters to list all 10.` }), isError: true };
     },
   );
 

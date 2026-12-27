@@ -78,7 +78,7 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname, site).toString();
 const ogUrl = new URL(`/og/${ogImage}.jpg`, site).toString();
-const repoHref = openSource.ctas.find((c) => c.href.startsWith("https://github.com/Colorado-Startups/"))?.href;
+const repoHref = openSource.ctas.find((c) => /^https:\/\/github\.com\/Colorado-Startups\/[^/]+\/?$/.test(c.href))?.href;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
