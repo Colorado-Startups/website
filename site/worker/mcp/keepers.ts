@@ -1316,16 +1316,6 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
   return server;
 }
 
-/** Calendriel community calendar MCP handler powered by Colorado startup event open data. */
-export function calendrielMcpHandler(data: OpenData, origin: string, now?: () => Date): McpHttpHandler {
-  return createMcpHandler(() => buildCalendriel(data, origin, now ?? (() => new Date())), {
-    legacy: "stateless",
-    responseMode: "json",
-    maxRequestBodySize: 64 * 1024,
-    onerror: (err) => console.error("mcp calendriel:", err.message),
-  });
-}
-
 /** Leaderbeard unified dual-pillar leaderboard MCP handler across all 7 leaderboards: startups, investment firms, angel investors, sponsors, mentors, economic development/SBDC, and contributors. */
 export function leaderbeardMcpHandler(data: OpenData, origin: string, now?: () => Date, db?: D1Database): McpHttpHandler {
   return createMcpHandler(() => buildLeaderbeard(data, origin, now ?? (() => new Date()), db), {
