@@ -72,7 +72,10 @@ describe("agents-view data model", () => {
       const source = PROJECT_AGENTS.find((p) => p.id === card.id)!;
       expect(card.disclosure).toBe(source.disclosure);
       expect(card.repoUrl).toBe(source.repoUrl);
+      expect(card.onSiteSummary.length).toBeGreaterThan(10);
+      expect(card.siteLinks.length).toBeGreaterThan(0);
       expect(card.setupTabs).toHaveLength(2);
+      expect(card.setupTabs[0].hint).not.toContain("$0");
       expect(card.setupTabs[1].code).toBeTruthy();
       expect(card.goals.length).toBeGreaterThan(0);
     }

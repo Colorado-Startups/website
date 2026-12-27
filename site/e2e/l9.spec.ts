@@ -50,13 +50,14 @@ test.describe("/team/", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("shows every site keeper with its disclosure on /agents/", async ({ page }) => {
+  test("shows all 10 unified Hero Agents with site links and disclosures on /agents/", async ({ page }) => {
     await page.goto("/agents/");
-    const cards = page.locator('[data-group="site"] [data-agent]');
-    await expect(cards).toHaveCount(3);
+    const cards = page.locator('[data-group="project"] [data-agent]');
+    await expect(cards).toHaveCount(10);
     for (const card of await cards.all()) {
       await expect(card.locator("[data-disclosure]")).toBeVisible();
-      await expect(card.locator("[data-disclosure]")).toContainText("Hero Agent run by Colorado Startups");
+      await expect(card.locator("[data-disclosure]")).toContainText("Hero Agent");
+      await expect(card.locator("[data-site-links]")).toBeVisible();
     }
   });
 

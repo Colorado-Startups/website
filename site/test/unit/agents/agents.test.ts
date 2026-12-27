@@ -68,7 +68,7 @@ describe("On this site: the keepers", () => {
   });
 
   it("stops the build for a keeper with no place on the site (known bad)", () => {
-    expect(() => siteAgents(KEEPERS, { ...KEEPER_HOMES, publicus: undefined as never })).toThrow(/publicus/);
+    expect(() => siteAgents(KEEPERS, { ...KEEPER_HOMES, resourcus: undefined as never })).toThrow(/resourcus/);
   });
 });
 

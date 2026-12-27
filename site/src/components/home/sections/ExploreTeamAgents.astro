@@ -3,10 +3,10 @@
 // and Meet the Hero Agents (/agents/, live build-time count). Replaces the
 // retired circular keeper strip with zero Rive/portrait cards and zero
 // redundant disclaimer strip.
-import { PROJECT_AGENTS, SITE_AGENTS } from "../../../lib/agents/agents";
+import { PROJECT_AGENTS } from "../../../lib/agents/agents";
 import ExploreTile from "../ExploreTile.astro";
 
-const heroAgentsCount = SITE_AGENTS.length + PROJECT_AGENTS.length;
+const heroAgentsCount = PROJECT_AGENTS.length;
 ---
 
 <section
@@ -29,7 +29,7 @@ const heroAgentsCount = SITE_AGENTS.length + PROJECT_AGENTS.length;
           href="/agents/"
           count={heroAgentsCount}
           label="Meet the Hero Agents"
-          detail="Every Hero Agent on this site and in your own AI tool."
+          detail="All 10 Hero Agents powering this site, Colympus, and live MCP."
           icon="spark"
         />
       </li>

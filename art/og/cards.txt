@@ -69,7 +69,7 @@ art: brand/denver
 
 id: dispatches
 title: Dispatches
-art: brand/publicus
+art: brand/golden
 
 id: connect
 title: Connect your AI

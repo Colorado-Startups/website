@@ -84,8 +84,8 @@ describe("/styleguide/ Phase 1 gate entries (Z1)", () => {
     expect(ask!.querySelector('a[href="/connect/"]')).toBeTruthy();
 
     const scenes = [...phase1!.querySelectorAll("[data-rive-canvas]")].map((el) => el.getAttribute("data-rive-scene"));
-    expect(scenes).toEqual(["keeper-communitas", "keeper-resourcus", "keeper-publicus"]);
-    expect(phase1!.textContent).toContain("Guildalf, Resourcus, and Publicus are Colorado Startups Hero Agents");
+    expect(scenes).toEqual(["keeper-communitas", "keeper-resourcus"]);
+    expect(phase1!.textContent).toContain("Guildalf and Resourcus are Colorado Startups Hero Agents");
   });
 });
 
@@ -103,7 +103,7 @@ describe("/styleguide/ Phase 2 gate entries (Z2)", () => {
     expect(desk!.getAttribute("data-compact")).toBe("false");
 
     const agents = [...phase2!.querySelectorAll("[data-agent]")];
-    expect(agents.length).toBe(3);
+    expect(agents.length).toBe(2);
     for (const card of agents) {
       expect(card.querySelector("[data-disclosure]")?.textContent).toContain("Hero Agent");
     }

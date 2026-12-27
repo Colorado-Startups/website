@@ -61,13 +61,12 @@ describe.each([
   });
 });
 
-describe("/dispatches/ intro", () => {
+describe("/dispatches/ omits retired Publicus", () => {
   const main = doc("dispatches/index.html").querySelector("main")!;
 
-  it("shows Publicus beside the lines that name it, with the disclosure in full", () => {
-    const herald = main.querySelector(".herald")!;
-    expectSmallPortrait(herald, "publicus");
-    expect(herald.querySelector('a[href="/agents/#publicus"]')).not.toBeNull();
-    expect(text(herald.querySelector("[data-disclosure]"))).toBe(keeper("publicus").disclosure);
+  it("has no Publicus portrait or herald block", () => {
+    expect(main.querySelector(".herald")).toBeNull();
+    expect(main.querySelector("[data-portrait='publicus']")).toBeNull();
+    expect(text(main)).not.toContain("Publicus");
   });
 });

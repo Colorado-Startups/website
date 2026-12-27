@@ -103,15 +103,14 @@ export const KEEPERS: readonly Dwarf[] = (parse(dwarvesRaw) as unknown[]).map((d
 const CHARACTERS: readonly Character[] = z.array(CharacterSchema).parse(BRAND.characters);
 
 /**
- * Where each keeper works on this site, read from the pages (2026-11-16):
- * Communitas's welcome desk is on /community/ (WelcomeDesk), Resourcus answers
- * on /ask/ (ResourcusPanel; Startup Resources shows the same panel), and
- * Publicus keeps /dispatches/.
+ * Where each active keeper works on this site:
+ * Guildalf (id: communitas) runs the welcome desk on /community/ (WelcomeDesk),
+ * and Resourcus answers on /ask/ (ResourcusPanel; Startup Resources shows the same panel).
+ * Publicus was retired from active site use.
  */
-export const KEEPER_HOMES: Readonly<Record<KeeperId, { href: string; label: string }>> = {
+export const KEEPER_HOMES: Readonly<Partial<Record<KeeperId, { href: string; label: string }>>> = {
   communitas: { href: "/community/", label: "Visit the welcome desk" },
   resourcus: { href: "/ask/", label: "Ask Resourcus" },
-  publicus: { href: "/dispatches/", label: "Read the dispatches" },
 };
 
 /**
@@ -283,7 +282,7 @@ export function cardAlt(c: Pick<Character, "name" | "what">): string {
 /** The keepers, in file order, each with its place on the site. Throws for a keeper with none. */
 export function siteAgents(
   keepers: readonly Dwarf[] = KEEPERS,
-  homes: Readonly<Record<string, { href: string; label: string }>> = KEEPER_HOMES,
+  homes: Readonly<Partial<Record<string, { href: string; label: string }>>> = KEEPER_HOMES,
 ): SiteAgent[] {
   return keepers.map((k) => {
     const where = homes[k.id];

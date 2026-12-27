@@ -4,7 +4,7 @@ import path from "node:path";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
-import { PROJECT_AGENTS, SITE_AGENTS } from "../../../src/lib/agents/agents";
+import { PROJECT_AGENTS } from "../../../src/lib/agents/agents";
 import { SITE_DIR, readDist } from "../pages";
 
 const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
@@ -31,11 +31,11 @@ describe("Closing 2-box Explore row on home (HQ2)", () => {
     expect(team!.querySelector(".explore__count")).toBeNull();
     expect(team!.querySelector("svg")).not.toBeNull();
 
-    const expectedCount = SITE_AGENTS.length + PROJECT_AGENTS.length;
+    const expectedCount = PROJECT_AGENTS.length;
     expect(agents!.getAttribute("href")).toBe("/agents/");
     expect(text(agents!.querySelector(".explore__label"))).toBe("Meet the Hero Agents");
     expect(text(agents!.querySelector(".explore__detail"))).toBe(
-      "Every Hero Agent on this site and in your own AI tool.",
+      "All 10 Hero Agents powering this site, Colympus, and live MCP.",
     );
     expect(text(agents!.querySelector(".explore__count .count__text"))).toBe(String(expectedCount));
     expect(agents!.querySelector("svg")).not.toBeNull();

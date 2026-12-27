@@ -128,12 +128,13 @@ describe("one name, Startup Resources, for the directory (#141)", () => {
     }
   });
 
-  it("calls Resourcus the Keeper of Startup Resources, with its Hero Agent disclosure intact", () => {
-    const card = agentsPage.querySelector("#resourcus");
-    expect(card?.querySelector("h3")?.textContent?.trim()).toBe("Resourcus");
-    expect(card?.textContent).not.toMatch(/Canvas/);
-    expect(card?.querySelector("[data-disclosure]")?.textContent).toMatch(/^Resourcus is a Hero Agent run by Colorado Startups/);
-    expect(card?.querySelector("img")?.getAttribute("alt")).toMatch(/Keeper of Startup Resources: a Hero Agent/);
+  it("shows Resourcus on /agents/ with its exact on-site Hero Agent disclosure and Startup Resources links", () => {
+    const resourzeus = agentsPage.querySelector("#resourzeus");
+    expect(resourzeus?.querySelector("h3")?.textContent?.trim()).toBe("Resourzeus");
+    expect(resourzeus?.querySelector("[data-site-links]")?.textContent).toContain("Startup Resources");
+    expect(resourzeus?.querySelector("[data-site-links]")?.textContent).toContain("Ask Resourcus AI");
+    expect(resourzeus?.querySelector("[data-site-disclosure]")?.textContent).toMatch(/^Resourcus is a Hero Agent run by Colorado Startups/);
+    expect(resourzeus?.textContent).not.toMatch(/Canvas/);
   });
 });
 

@@ -10,30 +10,14 @@ import { readDist } from "../pages";
 const doc = (route: string) => new DOMParser().parseFromString(readDist(route), "text/html");
 
 describe("keeper portrait loading (#428)", () => {
-  it("puts the Publicus portrait under the log on /dispatches/, lazily, with no raised priority", () => {
-    const page = doc("dispatches/index.html");
-    const img = page.querySelector("main [data-portrait='publicus'] img");
-    expect(img).not.toBeNull();
-    expect(img?.getAttribute("loading")).toBe("lazy");
-    expect(img?.getAttribute("fetchpriority")).not.toBe("high");
-    expect(img?.getAttribute("alt")).toContain("Hero Agent");
-    const log = page.querySelector("main ol.log")!;
-    expect(log).not.toBeNull();
-    expect(log.compareDocumentPosition(img!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("keeps Hero Agent poster images on /team/ and keeper portraits on /agents/ lazy, with no raised priority", () => {
-    const teamImgs = [...doc("team/index.html").querySelectorAll("main .npc-stage__fallback")];
-    expect(teamImgs.length).toBeGreaterThan(0);
-    for (const img of teamImgs) {
-      expect(img.getAttribute("loading")).toBe("lazy");
-      expect(img.getAttribute("fetchpriority")).not.toBe("high");
-    }
-    const agentImgs = [...doc("agents/index.html").querySelectorAll("main [data-group='site'] [data-agent-pic] img")];
-    expect(agentImgs.length).toBe(3);
-    for (const img of agentImgs) {
-      expect(img.getAttribute("loading")).toBe("lazy");
-      expect(img.getAttribute("fetchpriority")).not.toBe("high");
+  it("keeps Hero Agent poster images on /team/ and /agents/ lazy, with no raised priority", () => {
+    for (const route of ["team/index.html", "agents/index.html"]) {
+      const imgs = [...doc(route).querySelectorAll("main .npc-stage__fallback")];
+      expect(imgs.length, route).toBeGreaterThan(0);
+      for (const img of imgs) {
+        expect(img.getAttribute("loading"), route).toBe("lazy");
+        expect(img.getAttribute("fetchpriority"), route).not.toBe("high");
+      }
     }
   });
 });
