@@ -636,7 +636,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         template: "{url}",
         copyLabel: "Copy URL",
         docsUrl: "https://platform.openai.com/docs/mcp",
-        note: "Works in ChatGPT Desktop and chatgpt.com. For Codex CLI, use Any other app that speaks MCP below.",
+        note: "Works in ChatGPT Desktop and ChatGPT web. For Codex CLI, use Any other app that speaks MCP below.",
       },
     ],
     keywords: ["openai", "chatgpt", "codex", "desktop", "cli", "web", "toml"],

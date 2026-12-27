@@ -228,7 +228,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effortLabel: "One prompt",
       promptHint: "Paste into ChatGPT Desktop or web",
       prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, Authentication: None) in ChatGPT (Settings > Connectors). If you cannot add Connectors directly, guide me step by step and confirm once connected.`,
-      note: "Add this URL as a remote MCP connector with no auth in ChatGPT Desktop or chatgpt.com (Settings > Connectors).",
+      note: "Add this URL as a remote MCP connector with no auth in ChatGPT Desktop or ChatGPT web (Settings > Connectors).",
     },
     {
       id: "grok",
