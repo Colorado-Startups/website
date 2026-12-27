@@ -19,7 +19,7 @@ describe("/login/ and /account/ built pages", () => {
     }
   });
 
-  it("renders all 9 accessible tabs and panels on /account/ with private shell hidden by default", async () => {
+  it("renders all 9 accessible tabs and panels on /account/ with 23 current AI apps", async () => {
     const doc = parse(readDist("account/index.html"));
     const shell = doc.querySelector("[data-account-shell]");
     const guest = doc.querySelector("[data-account-guest]");
@@ -65,27 +65,32 @@ describe("/login/ and /account/ built pages", () => {
       expect(dlg?.hasAttribute("aria-modal"), dialogId).toBe(false);
     }
 
-    // Connected AI Apps panel renders all 20 AI apps open-source first.
-    const aiAppsPanel = doc.getElementById("panel-ai-apps");
-    expect(aiAppsPanel).not.toBeNull();
-    // Open State banner at top of Connected AI Apps panel.
-    expect(aiAppsPanel!.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
-    expect(aiAppsPanel!.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
-    expect(aiAppsPanel!.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    const aiAppsPanel = doc.getElementById("panel-ai-apps")!;
+    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
+    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
 
-    const aiAppCards = [...aiAppsPanel!.querySelectorAll("[data-ai-app-card]")];
-    expect(aiAppCards).toHaveLength(20);
-    expect(aiAppCards.slice(0, 10).every((c) => c.getAttribute("data-ai-app-group") === "open")).toBe(true);
-    expect(aiAppCards.slice(10).every((c) => c.getAttribute("data-ai-app-group") === "desktop")).toBe(true);
-    expect(aiAppsPanel!.querySelectorAll(".acct-ai-logo")).toHaveLength(20);
-    expect(aiAppsPanel!.querySelectorAll(".acct-ai-app-card svg")).toHaveLength(0);
-    // Dual-surface apps expose separate Desktop and CLI setup links.
-    const hermesCard = aiAppsPanel!.querySelector('[data-ai-app-card="hermes"]')!;
-    expect(hermesCard.querySelector('a[href="/connect/?client=hermes-desktop#setup"]')).not.toBeNull();
-    expect(hermesCard.querySelector('a[href="/connect/?client=hermes-cli#setup"]')).not.toBeNull();
-    expect(aiAppsPanel?.querySelector('[data-ai-app-pair="hermes"]')).not.toBeNull();
-    expect(aiAppsPanel?.querySelector('[data-ai-app-pair="windsurf"]')).not.toBeNull();
-    expect(aiAppsPanel?.querySelector("#ai-app-revoke-all-dialog [data-ai-revoke-all-cancel]")?.hasAttribute("autofocus")).toBe(true);
+    const aiAppCards = [...aiAppsPanel.querySelectorAll("[data-ai-app-card]")];
+    expect(aiAppCards).toHaveLength(23);
+    expect(aiAppCards.slice(0, 13).every((c) => c.getAttribute("data-ai-app-group") === "open")).toBe(true);
+    expect(aiAppCards.slice(13).every((c) => c.getAttribute("data-ai-app-group") === "desktop")).toBe(true);
+    expect(aiAppsPanel.querySelectorAll(".acct-ai-logo img")).toHaveLength(23);
+    expect(aiAppsPanel.querySelectorAll(".acct-ai-app-card svg")).toHaveLength(0);
+
+    // Verified dual-surface apps expose both Desktop and CLI setup links.
+    const hermesCard = aiAppsPanel.querySelector('[data-ai-app-card="hermes"]')!;
+    expect(hermesCard.querySelector('a[href="/connect/?client=hermes&mode=desktop#setup"]')).not.toBeNull();
+    expect(hermesCard.querySelector('a[href="/connect/?client=hermes&mode=cli#setup"]')).not.toBeNull();
+    const janCard = aiAppsPanel.querySelector('[data-ai-app-card="jan"]')!;
+    expect(janCard.querySelector('a[href="/connect/?client=jan&mode=cli#setup"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="grok"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="antigravity"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="gemini"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="mistral-vibe"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="kilo"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="cline"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="kiro"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector("#ai-app-revoke-all-dialog [data-ai-revoke-all-cancel]")?.hasAttribute("autofocus")).toBe(true);
 
     // Security panel includes passkey, TOTP, and recovery code controls.
     const securityPanel = doc.getElementById("panel-security");
@@ -104,45 +109,43 @@ describe("/login/ and /account/ built pages", () => {
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
-  it("renders featured, AI desktop app (MCP), AI community logins, and email forms on /login/", async () => {
+  it("renders featured, 23 clean AI app tiles with real logos, communities, and email forms on /login/", async () => {
     const doc = parse(readDist("login/index.html"));
 
-    // 3 featured providers in order: Hugging Face, Apple, GitHub.
     const featured = [...doc.querySelectorAll('[data-oauth-group="featured"] [data-provider]')].map((el) =>
       el.getAttribute("data-provider"),
     );
     expect(featured).toEqual(["huggingface", "apple", "github"]);
 
-    // 30 separate, delineated Desktop & CLI pills inside the AI Desktop Apps & CLIs section.
-    const aiAppGroup = doc.querySelector('[data-oauth-group="ai-apps"]');
-    expect(aiAppGroup).not.toBeNull();
-    expect(aiAppGroup!.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
-    expect(aiAppGroup!.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
-    expect(aiAppGroup!.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    const aiAppGroup = doc.querySelector('[data-oauth-group="ai-apps"]')!;
+    expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
+    expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    expect(aiAppGroup.querySelector("[data-login-app-search]")).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-login-surface-filter="all"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-login-surface-filter="open"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-login-surface-filter="desktop"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-login-surface-filter="cli"]')).not.toBeNull();
 
-    const aiTiles = [...aiAppGroup!.querySelectorAll(".oauth-tile")];
-    expect(aiTiles).toHaveLength(30);
-    expect(aiTiles.filter((t) => t.getAttribute("data-surface-kind") === "desktop")).toHaveLength(18);
-    expect(aiTiles.filter((t) => t.getAttribute("data-surface-kind") === "cli")).toHaveLength(12);
-    // Surface filters exist.
-    expect(aiAppGroup!.querySelector('[data-login-surface-filter="all"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-login-surface-filter="desktop"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-login-surface-filter="cli"]')).not.toBeNull();
-    // Every AI app pill and featured/community button uses a dedicated full-color logo, zero inline fallback SVGs.
-    expect(aiAppGroup!.querySelectorAll(".oauth-tile .oauth-logo")).toHaveLength(30);
-    expect(aiAppGroup!.querySelectorAll(".mcp-fallback-btn .oauth-logo")).toHaveLength(3);
-    expect(aiAppGroup!.querySelectorAll(".oauth-tile svg")).toHaveLength(0);
-    expect(doc.querySelectorAll('[data-oauth-group="featured"] .oauth-logo')).toHaveLength(3);
-    expect(doc.querySelectorAll('[data-oauth-group="communities"] .oauth-logo')).toHaveLength(7);
-    expect(aiAppGroup!.querySelector('[data-mcp-app-btn="hermes"][data-connector-pill="hermes-desktop"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-mcp-app-btn="hermes"][data-connector-pill="hermes-cli"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="zed"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="claude"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="openai"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="antigravity"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="m365-copilot"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="grok"]')).not.toBeNull();
-    expect(aiAppGroup!.querySelector('[data-ai-client="github-copilot"]')).not.toBeNull();
+    const aiTiles = [...aiAppGroup.querySelectorAll(".oauth-tile")];
+    expect(aiTiles).toHaveLength(23);
+    expect(aiAppGroup.querySelectorAll(".oauth-tile img")).toHaveLength(23);
+    expect(aiAppGroup.querySelectorAll(".oauth-tile svg")).toHaveLength(0);
+    expect(doc.querySelectorAll('[data-oauth-group="featured"] .oauth-logo img, [data-oauth-group="featured"] .oauth-logo')).toHaveLength(3);
+    expect(doc.querySelectorAll('[data-oauth-group="communities"] .oauth-logo img, [data-oauth-group="communities"] .oauth-logo')).toHaveLength(7);
+    expect(aiAppGroup.querySelector('[data-mcp-app-btn="hermes"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-ai-client="zed"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-ai-client="claude"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-ai-client="openai"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-ai-client="gemini"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-ai-client="antigravity"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-ai-client="grok"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-ai-client="github-copilot"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-ai-client="m365-copilot"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-mcp-app-btn="mistral-vibe"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-mcp-app-btn="kilo"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-mcp-app-btn="cline"]')).not.toBeNull();
+    expect(aiAppGroup.querySelector('[data-mcp-app-btn="kiro"]')).not.toBeNull();
 
     // AI communities include CivitAI.
     const communities = [...doc.querySelectorAll('[data-oauth-group="communities"] [data-provider]')].map((el) =>

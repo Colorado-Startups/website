@@ -2,6 +2,7 @@
 // Hydrated strictly inside the authenticated account portal shell so anonymous
 // visitors make 0 /api/auth/* calls. Uses DOM APIs only (zero innerHTML).
 
+import { resolveAiClientId } from "../../lib/auth/oauth-catalog";
 import type { SecurityApiJsonFn } from "./security-tab.client";
 
 export interface SafeAiAppGrant {
@@ -228,7 +229,9 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
   const renderGrants = (grants: SafeAiAppGrant[]) => {
     currentGrants = grants;
     const connectedIds = new Set(
-      grants.map((g) => g.ai_client_id).filter((id): id is string => typeof id === "string" && id.length > 0),
+      grants
+        .map((g) => (typeof g.ai_client_id === "string" ? (resolveAiClientId(g.ai_client_id) ?? g.ai_client_id) : ""))
+        .filter((id): id is string => id.length > 0),
     );
     const totalCount = grants.length;
 

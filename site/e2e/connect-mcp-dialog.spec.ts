@@ -51,10 +51,10 @@ test("opens the Connect your AI popup with benefits, Open State note above pills
   ];
   expect(pillLabels.map((s) => s.trim())).toEqual(expectedClients.map((c) => c.name));
   for (const client of expectedClients) {
-    const icon = dialog(page).locator(`[data-mcp-client='${client.id}'] .connect-mcp-dialog__pill-icon`);
-    await expect(icon).toHaveAttribute("style", new RegExp(`/art/clients/${client.id}\\.svg`));
+    const img = dialog(page).locator(`[data-mcp-client='${client.id}'] .connect-mcp-dialog__pill-icon img`);
+    await expect(img).toHaveAttribute("src", `/art/clients/${client.id}.svg`);
   }
-  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText("Using another AI desktop app like Devin, Antigravity,");
+  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText("Using Mistral Vibe, Kilo Code, Cline, Gemini, Antigravity, Grok Build, Devin, Claude, ChatGPT, Copilot, or Kiro");
   await expect(dialog(page)).not.toContainText("Copy command");
   await expect(dialog(page)).not.toContainText("Copy config");
 

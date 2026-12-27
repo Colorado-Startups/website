@@ -1,12 +1,7 @@
 ---
 // Quick-connect MCP popup opened from the header's Connect your AI button.
-// Ships inside a <template> and is copied onto <body> on first open
-// (connect-mcp-dialog.ts), matching AskDialog.astro.
-// Keeps 5 focused desktop pills on one row (Hermes, OpenCode, OpenHands,
-// Goose, Zed). Pulls AI desktop setup prompts directly from
-// data/ai-clients.yaml so every pill connects with zero manual config editing.
-// Uses data-mcp-copy / data-mcp-copy-status so it never collides with /connect/'s
-// data-copy / data-copy-status selectors.
+// Keeps 5 focused open-source pills on one row (Hermes, OpenCode, OpenHands,
+// Goose, Zed) using real official logos rendered via <img>.
 import { parse } from "yaml";
 
 import aiClientsRaw from "../../../../data/ai-clients.yaml?raw";
@@ -91,7 +86,7 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
       <p class="connect-mcp-dialog__open-state">
         <strong>Colorado is the Open State.</strong> We work with all AI providers, but feature Open Weight Models and Open Source Training Data.
       </p>
-      <div class="connect-mcp-dialog__pills" role="group" aria-label="Quick setup by AI desktop app">
+      <div class="connect-mcp-dialog__pills" role="group" aria-label="Quick setup by AI app">
         {
           clients.map((item, i) => (
             <button
@@ -100,11 +95,9 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
               data-mcp-client={item.id}
               aria-pressed={i === 0 ? "true" : "false"}
             >
-              <span
-                class="connect-mcp-dialog__pill-icon"
-                style={`--client-icon: url("${item.icon}")`}
-                aria-hidden="true"
-              />
+              <span class="connect-mcp-dialog__pill-icon" aria-hidden="true">
+                <img src={item.icon} alt="" width="16" height="16" decoding="async" />
+              </span>
               <span>{item.name}</span>
             </button>
           ))
@@ -134,7 +127,7 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     <p class="visually-hidden" role="status" data-mcp-copy-status></p>
     <div class="connect-mcp-dialog__foot">
       <p class="connect-mcp-dialog__foot-copy">
-        Using another AI desktop app like Devin, Antigravity, Claude, ChatGPT, Copilot, Cursor, or Windsurf, or want individual Hero Agent servers?
+        Using Mistral Vibe, Kilo Code, Cline, Gemini, Antigravity, Grok Build, Devin, Claude, ChatGPT, Copilot, or Kiro, or want individual Hero Agent servers?
       </p>
       <a href="/connect/" class="btn btn--stone connect-mcp-dialog__guide" {...trackAttrs("connect_click", { where, target: "connect-page" })}>Full setup guide</a>
     </div>
@@ -142,8 +135,6 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
 </template>
 
 <style is:global>
-  /* Global, not scoped: the dialog is copied out of a <template> onto <body>.
-     Same stone-tablet surface as .ask-dialog. */
   .connect-mcp-dialog {
     width: min(100% - 2 * var(--s-4), 44rem);
     max-height: min(100% - 2 * var(--s-4), 54rem);
@@ -259,15 +250,22 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     white-space: nowrap;
   }
   .connect-mcp-dialog__pill-icon {
-    display: inline-block;
-    inline-size: 18px;
-    block-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 22px;
+    block-size: 22px;
     flex: none;
-    background-image: var(--client-icon);
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: contain;
+    border-radius: 5px;
+    background: #ffffff;
+    border: 1px solid color-mix(in oklab, var(--c-border) 60%, transparent);
     pointer-events: none;
+  }
+  .connect-mcp-dialog__pill-icon img {
+    display: block;
+    inline-size: 16px;
+    block-size: 16px;
+    object-fit: contain;
   }
   .connect-mcp-dialog__pill:hover {
     background: var(--c-surface);
@@ -285,13 +283,6 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     border-block-end: 3px solid var(--c-accent);
     border-radius: 0 0 7px 7px;
   }
-  .connect-mcp-dialog__pill[aria-pressed="true"] .connect-mcp-dialog__pill-icon {
-    background-color: #ffffff;
-    border-radius: 4px;
-    padding: 2px;
-    box-sizing: content-box;
-    background-origin: content-box;
-  }
   .connect-mcp-dialog__panel {
     min-width: 0;
     margin-top: 0;
@@ -300,7 +291,7 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     display: none;
   }
   .connect-mcp-dialog__open-state {
-    margin: 0;
+    margin: var(--s-1) 0 0;
     padding: var(--s-2) var(--s-3);
     border-inline-start: 3px solid var(--c-accent);
     border-radius: 0 var(--r-chisel) var(--r-chisel) 0;
