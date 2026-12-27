@@ -445,6 +445,9 @@ const jsonLd = {
                           data-variant-panel={surface.mode}
                           hidden={surface.mode !== app.defaultMode}
                         >
+                          {app.surfaces.length > 1 && (
+                            <p class="connect-variant-panel__noscript-label" hidden>{surface.label}</p>
+                          )}
                           <p class="meta connect-prompt-hint">{surface.hint}</p>
                           <pre
                             class:list={[
@@ -491,8 +494,15 @@ const jsonLd = {
           </ul>
           <noscript>
             <style>
-              .connect-card[hidden] {
+              .connect-card[hidden],
+              .connect-variant-panel[hidden] {
                 display: grid !important;
+              }
+              .workbench-tabs {
+                display: none !important;
+              }
+              .connect-variant-panel__noscript-label {
+                display: block !important;
               }
             </style>
           </noscript>
@@ -509,6 +519,8 @@ const jsonLd = {
           Add this remote MCP URL directly in any MCP-compatible app. No key and no sign in required.
         </p>
       </div>
+
+      <div class="panel stack connect-card connect-deeplink-card" data-deeplink-card hidden></div>
 
       <div class="connect-top-bar">
         <div class="connect-url connect-url--hero">
@@ -1207,6 +1219,18 @@ const jsonLd = {
     min-width: 0;
   }
   .connect-variant-panel[hidden] {
+    display: none;
+  }
+  .connect-variant-panel__noscript-label {
+    display: none;
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .connect-deeplink-card[hidden] {
     display: none;
   }
   .connect-card__cta {

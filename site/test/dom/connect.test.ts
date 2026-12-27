@@ -119,6 +119,13 @@ describe("/connect/", () => {
     expect(card("hermes").hasAttribute("hidden")).toBe(false);
     expect(card("claude").hasAttribute("hidden")).toBe(true);
     expect(page.querySelector("[data-show-all-clients]")?.getAttribute("aria-expanded")).toBe("false");
+
+    // No-JS fallback reveals alternate CLI panels and labels while hiding JS tabs.
+    const noscriptCss = page.querySelector(".workbench-pane noscript")?.innerHTML ?? "";
+    expect(noscriptCss).toContain(".connect-variant-panel[hidden]");
+    expect(noscriptCss).toContain(".connect-variant-panel__noscript-label");
+    expect(noscriptCss).toContain(".workbench-tabs");
+    expect(card("hermes").querySelectorAll(".connect-variant-panel__noscript-label")).toHaveLength(2);
   });
 
   it("pins its tool and prompt counts to the server", () => {
@@ -190,8 +197,9 @@ describe("/connect/", () => {
     );
   });
 
-  it("has one unified neutral block for any other MCP app, with URL, facts, prompt, and modes callout", () => {
+  it("has one unified neutral block for any other MCP app, with URL, facts, prompt, modes callout, and deep-link slot", () => {
     const any = page.querySelector<HTMLElement>("[data-any-mcp]")!;
+    expect(any.querySelector("[data-deeplink-card]")?.hasAttribute("hidden")).toBe(true);
     expect(any.querySelector("h2")?.textContent).toBe("Any other app that speaks MCP");
     expect(any.querySelector("[data-mcp-url]")?.textContent).toBe(MCP_URL);
     expect(any.querySelector("[data-facts]")).not.toBeNull();
