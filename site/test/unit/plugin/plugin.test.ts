@@ -102,8 +102,8 @@ describe("the skill", () => {
   });
 
   it("covers every tool and prompt the server registers", () => {
-    expect(TOOLS).toHaveLength(8);
-    expect(PROMPTS).toHaveLength(2);
+    expect(TOOLS).toHaveLength(9);
+    expect(PROMPTS).toHaveLength(3);
     for (const name of [...TOOLS, ...PROMPTS]) expect(skill).toContain(`\`${name}\``);
   });
 

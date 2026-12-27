@@ -439,11 +439,21 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
 
   const available_information = {
     summary:
-      "Connected AIs can query live Colorado Startups open data across Startup Resources, all 7 Leaderboards, Startup Perks & Credits, founder guides, the event calendar, and all 7 Colorado regions.",
+      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, upcoming events, all 7 regions, Activity Leaderboard rankings, and full contribution guides. For individual Startup Perks & Credits listings or all 7 Leaderboards (including Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors), connect the free, keyless specialized Hero Agent MCP servers below or link directly to coloradostartups.org and /data/.",
     umbrella_mcp: {
       url: abs("/mcp"),
       tools: ["search", "events", "this_week", "region", "regions_ranking", "path", "company", "guide", "how_to_contribute"],
+      queryable_here: [
+        "Startup Resources (search, path)",
+        "Startup Leaderboard honoree companies (search, company)",
+        "Founder guides (search, guide)",
+        "Colorado startup events (events, this_week)",
+        "All 7 regions and Activity Leaderboard (region, regions_ranking)",
+        "Contribution guides (how_to_contribute)",
+      ],
     },
+    hero_agent_mcp_servers_note:
+      "Each specialized Hero Agent MCP server below is free, read-only, keyless, and requires its own MCP connection.",
     hero_agent_mcp_servers: [
       {
         name: "Leaderbeard",
@@ -599,7 +609,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
     colympus: {
       label: "Download Colympus, unlock Hero Agents, and join the Founders Guild",
       status:
-        "Mac App Store and Microsoft Store launches are upcoming (free $0 app download once live); open-source Linux v1.1.0 is already available on GitHub.",
+        "Mac App Store and Microsoft Store launches are in review (free $0 app download once live); open-source Linux v1.1.0 is already available on GitHub.",
       summary:
         "Once Colympus is live, download the free ($0) desktop coworking app, optionally buy/unlock Hero Agents ($99.99 per Hero Agent teammate or $499.99 Full Team Pack) inside the app, and join the Colorado Startups Founders Guild.",
       disclosure:
