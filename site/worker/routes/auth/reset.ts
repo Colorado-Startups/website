@@ -90,13 +90,13 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
       ),
     ]);
 
+    const revoked = await revokeAllMemberSessions(env.DB, consumed.memberId);
     try {
       await syncVerifiedNewsletterIfPending(env.DB, env, consumed.memberId, now);
     } catch (err) {
       console.error("auth reset resend sync failed:", errText(err));
     }
 
-    const revoked = await revokeAllMemberSessions(env.DB, consumed.memberId);
     return jsonWithCookies(
       { ok: true, reset: true, sessions_revoked: revoked },
       200,
