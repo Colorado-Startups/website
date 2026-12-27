@@ -1,6 +1,6 @@
 ---
 name: leaderbeard
-description: Use for questions across all 7 Colorado Startups leaderboards: startups, investment firms, angel investors, sponsors, mentors, economic development & SBDC, and open-source contributors.
+description: "Use for questions across all 7 Colorado Startups leaderboards: startups, investment firms, angel investors, sponsors, mentors, economic development & SBDC, and open-source contributors."
 ---
 
 # Leaderbeard
