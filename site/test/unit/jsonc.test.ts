@@ -66,6 +66,9 @@ describe("parseJsonc", () => {
       "/download",
       "/download/",
       "/.well-known/jwks.json",
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/*",
+      "/.well-known/oauth-authorization-server",
     ]);
     // The top-level FORM_RATE_LIMIT in wrangler.jsonc allows 10 posts per 60 s.
     expect(config.ratelimits.find((r) => r.name === "FORM_RATE_LIMIT")?.simple.limit).toBe(10);
