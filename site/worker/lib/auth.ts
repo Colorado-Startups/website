@@ -18,6 +18,10 @@ import {
   type VerifyAssertionResult,
 } from "@colorado-startups/post-quantum-encrypted-logins/federation";
 
+import {
+  isValidQuestId as isCatalogQuestId,
+  VALID_QUEST_IDS,
+} from "../../src/lib/community/quests-catalog";
 import { errText } from "./errors";
 import { readBodyCapped } from "./forms";
 import {
@@ -67,34 +71,12 @@ export const AUTH_TOKEN_TTL_SECONDS = 3_600; // 1 hour
 
 export const COMMUNITY_CONSENT_VERSION = "2026-12-23";
 
-export const VALID_QUEST_IDS = [
-  "join_community",
-  "explore_regions",
-  "explore_map",
-  "explore_leaderboards",
-  "explore_resources",
-  "explore_perks",
-  "explore_credit_programs",
-  "explore_events",
-  "join_linkedin_group",
-  "connect_mcp",
-  "claim_certification",
-  "claim_profile",
-  "karma_startups",
-  "karma_investors",
-  "karma_angel_investors",
-  "karma_sponsors",
-  "karma_mentors",
-  "karma_contributors",
-  "karma_economic_development",
-  "founders_guild_apply",
-] as const;
+export { VALID_QUEST_IDS };
 
 export type QuestId = (typeof VALID_QUEST_IDS)[number];
-const VALID_QUEST_SET: ReadonlySet<string> = new Set(VALID_QUEST_IDS);
 
 export function isValidQuestId(value: string): value is QuestId {
-  return VALID_QUEST_SET.has(value);
+  return isCatalogQuestId(value);
 }
 
 export type AuthTokenPurpose = "verify_email" | "magic_login" | "password_reset";

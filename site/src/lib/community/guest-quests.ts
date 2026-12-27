@@ -5,43 +5,22 @@
 // so another account signing in on the same browser never replays them.
 // Zero third-party imports so up-front JS stays minimal.
 import { hasLoggedInCookie } from "../../components/ui/header/account-slot";
+import {
+  GUEST_SYNCABLE_QUEST_IDS,
+  isSyncableQuestId,
+  QUEST_STORAGE_KEY,
+} from "./quests-catalog";
 
-export const GUEST_QUESTS_STORAGE_KEY = "cs_guest_quests_v1";
+export const GUEST_QUESTS_STORAGE_KEY = QUEST_STORAGE_KEY;
 const MAX_BOUND_IDENTITIES = 5;
 
-export const GUEST_SYNCABLE_QUEST_IDS = [
-  "join_community",
-  "explore_regions",
-  "explore_map",
-  "explore_leaderboards",
-  "explore_resources",
-  "explore_perks",
-  "explore_credit_programs",
-  "explore_events",
-  "join_linkedin_group",
-  "connect_mcp",
-  "claim_certification",
-  "claim_profile",
-  "karma_startups",
-  "karma_investors",
-  "karma_angel_investors",
-  "karma_sponsors",
-  "karma_mentors",
-  "karma_contributors",
-  "karma_economic_development",
-  "founders_guild_apply",
-] as const;
+export { GUEST_SYNCABLE_QUEST_IDS, isSyncableQuestId };
 
-const SYNCABLE_SET: ReadonlySet<string> = new Set(GUEST_SYNCABLE_QUEST_IDS);
 const HEX_SHA256_RE = /^[0-9a-f]{64}$/;
 
 export interface PersistGuestQuestResult {
   quests: string[];
   persisted: boolean;
-}
-
-export function isSyncableQuestId(id: string): boolean {
-  return SYNCABLE_SET.has(id);
 }
 
 function defaultStorage(): Storage | null {
