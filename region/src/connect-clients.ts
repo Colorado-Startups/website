@@ -113,7 +113,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Mistral Vibe Desktop or CLI chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no OAuth, no auth headers) under the mcp_servers table as "${serverId}" with transport = "streamable-http" and url = "${endpoint}" in ~/.vibe/config.toml, preserving existing servers. Do not configure OAuth. Then verify the connection.`,
+      prompt: `Append a [[mcp_servers]] TOML array-of-tables entry for the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no OAuth, no auth headers) in ~/.vibe/config.toml with name = "${serverId}", transport = "streamable-http", and url = "${endpoint}", preserving existing entries. Do not configure OAuth or use a keyed [mcp_servers.${serverId}] table. Then verify the connection.`,
       note: "Open-source agent by Mistral AI (Apache-2.0). Vibe Desktop, CLI, and vibe-acp share ~/.vibe/config.toml (keyless Streamable HTTP, no OAuth).",
     },
     {

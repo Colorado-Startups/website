@@ -242,7 +242,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Mistral Vibe Desktop or CLI chat to write keyless Streamable HTTP to ~/.vibe/config.toml:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) under the mcp_servers table as "{id}" with transport = "streamable-http" and url = "{url}" in ~/.vibe/config.toml, preserving existing servers. Do not configure OAuth. Then verify the connection.',
+          'Append a [[mcp_servers]] TOML array-of-tables entry for the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) in ~/.vibe/config.toml with name = "{id}", transport = "streamable-http", and url = "{url}", preserving existing entries. Do not configure OAuth or use a keyed [mcp_servers.{id}] table. Then verify the connection.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.mistral.ai/vibe/code/cli/mcp-servers",
       },
@@ -255,7 +255,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Avoid vibe mcp add (it triggers OAuth). Add keyless Streamable HTTP directly to ~/.vibe/config.toml:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) under the mcp_servers table as "{id}" with transport = "streamable-http" and url = "{url}" in ~/.vibe/config.toml, preserving existing servers. Do not configure OAuth. Then verify the connection.',
+          'Append a [[mcp_servers]] TOML array-of-tables entry for the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) in ~/.vibe/config.toml with name = "{id}", transport = "streamable-http", and url = "{url}", preserving existing entries. Do not configure OAuth or use a keyed [mcp_servers.{id}] table. Then verify the connection.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.mistral.ai/vibe/code/cli/mcp-servers",
       },

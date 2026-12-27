@@ -377,36 +377,7 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
 
     revokeBtn?.addEventListener("click", () => {
       const name = labelFor(clientId);
-      const matching = currentGrants.filter((g) => {
-        const stored = typeof g.ai_client_id === "string" ? g.ai_client_id : "";
-        return stored.length > 0 && (resolveAiClientId(stored) ?? stored) === clientId;
-      });
-      if (matching.length === 0) {
-        void revokeSelection({ ai_client_id: clientId }, revokeBtn, `Disconnected ${name}.`);
-        return;
-      }
-      revokeBtn.disabled = true;
-      showFeedback(statusEl, null);
-      void (async () => {
-        try {
-          for (const grant of matching) {
-            const res = await apiJson<RevokePayload>("/api/auth/ai-apps/grants/revoke", {
-              method: "POST",
-              body: JSON.stringify(
-                grant.id ? { grant_id: grant.id } : { ai_client_id: grant.ai_client_id ?? clientId },
-              ),
-            });
-            if (!res.ok) {
-              showFeedback(statusEl, errMsg(res.data.error), "error");
-              return;
-            }
-          }
-          showFeedback(statusEl, `Disconnected ${name}.`, "ok");
-          await refreshGrants();
-        } finally {
-          revokeBtn.disabled = false;
-        }
-      })();
+      void revokeSelection({ ai_client_id: clientId }, revokeBtn, `Disconnected ${name}.`);
     });
   }
 
