@@ -60,16 +60,25 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
       </aside>
       <p class="meta">
         Connect, inspect, and revoke optional member pairings across all {TOTAL_APP_COUNT} supported AI apps (with
-        verified Desktop App and CLI setup links). All 10 public read-only <code>/mcp</code> endpoints remain open and
-        keyless.
+        verified Desktop App and CLI setup links).
       </p>
+      <div class="acct-modes-note" data-ai-apps-modes-note>
+        <p class="meta">
+          <strong>Public read-only <code>/mcp</code>:</strong> Always open and keyless on{" "}
+          <a href="/connect/">/connect/</a> (no pairing code or OAuth grant needed).
+        </p>
+        <p class="meta">
+          <strong>Paired member apps (opt-in):</strong> Use a 1-time pairing code below or OAuth 2.1 consent to link an
+          app to your account with 1-click revocation.
+        </p>
+      </div>
     </div>
 
     <div class="acct-status-card" data-ai-apps-summary>
       <div class="acct-badges">
         <span class="hall-badge" data-ai-apps-connected-badge>0 connected</span>
         <span class="hall-badge hall-badge--sky">{TOTAL_APP_COUNT} AI apps supported</span>
-        <span class="hall-badge hall-badge--pine">10 keyless /mcp endpoints</span>
+        <span class="hall-badge hall-badge--pine">5 keyless /mcp endpoints</span>
       </div>
       <p class="acct-feedback" data-ai-apps-verify-note hidden>
         Verify your email address on <a href="#settings">Account Settings</a> before creating pairing codes for AI apps.
@@ -260,3 +269,17 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
     </dialog>
   </div>
 </section>
+
+<style>
+  .acct-modes-note {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+  }
+  .acct-modes-note p {
+    margin: 0;
+  }
+</style>

@@ -223,7 +223,7 @@ describe("initLoginPage tab preservation", () => {
     completeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith(
-      "/account/?claim=economic-development&target=boulder-economic-council&ai_client=claude#claims",
+      "/account/?claim=economic-development&target=boulder-economic-council#claims",
     );
   });
 
@@ -343,29 +343,22 @@ describe("initLoginPage tab preservation", () => {
     expect(navigate).toHaveBeenLastCalledWith(nextUrl);
   });
 
-  it("saves valid cs_mcp_ai_choice on direct OAuth tile click and ignores invalid IDs (#551)", () => {
+  it("does not save cs_mcp_ai_choice on OAuth link clicks now that /login/ is decoupled from AI desktop apps", () => {
     document.body.innerHTML = `<div data-login-page>
       <div data-login-banner hidden></div>
-      <a data-oauth-link data-provider="github" data-ai-client="zed" href="/api/auth/oauth/github/start?client=zed&intent=login">Zed</a>
-      <a data-oauth-link data-provider="github" data-ai-client="bogus" href="/api/auth/oauth/github/start">Bogus</a>
+      <a data-oauth-link data-provider="github" href="/api/auth/oauth/github/start?intent=login">GitHub</a>
     </div>`;
 
     initLoginPage();
 
-    const zed = document.querySelector<HTMLAnchorElement>('[data-ai-client="zed"]')!;
-    const bogus = document.querySelector<HTMLAnchorElement>('[data-ai-client="bogus"]')!;
-    zed.addEventListener("click", (e) => e.preventDefault());
-    bogus.addEventListener("click", (e) => e.preventDefault());
-
-    zed.click();
-    expect(window.localStorage.getItem("cs_mcp_ai_choice")).toBe("zed");
-
-    bogus.click();
-    expect(window.localStorage.getItem("cs_mcp_ai_choice")).toBe("zed");
+    const gh = document.querySelector<HTMLAnchorElement>('[data-provider="github"]')!;
+    gh.addEventListener("click", (e) => e.preventDefault());
+    gh.click();
+    expect(window.localStorage.getItem("cs_mcp_ai_choice")).toBeNull();
   });
 
-  it("preserves ai_client on oauth-complete when server next targets /account/ (#551)", async () => {
-    window.history.replaceState(null, "", "/login/?mode=oauth-complete&provider=x");
+  it("navigates to sanitized server next on oauth-complete without appending ai_client", async () => {
+    window.history.replaceState(null, "", "/login/?mode=oauth-complete&provider=bluesky");
     const fetchMock = vi.fn(async () =>
       new Response(JSON.stringify({ ok: true, ai_client: "zed", next: "/account/#preferences" }), { status: 200 }),
     );
@@ -387,7 +380,8 @@ describe("initLoginPage tab preservation", () => {
     const completeForm = document.querySelector<HTMLFormElement>('form[data-form="oauth-complete"]')!;
     completeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
-    expect(navigate).toHaveBeenCalledWith("/account/?ai_client=zed#preferences");
+    expect(navigate).toHaveBeenCalledWith("/account/#preferences");
+    expect(window.localStorage.getItem("cs_mcp_ai_choice")).toBeNull();
   });
 
   it("makes 0 /api/auth/* calls on anonymous load", () => {

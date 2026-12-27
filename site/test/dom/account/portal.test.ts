@@ -77,6 +77,33 @@ describe("/login/ and /account/ built pages", () => {
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    const modesNote = aiAppsPanel.querySelector("[data-ai-apps-modes-note]")?.textContent ?? "";
+    expect(modesNote).toContain("keyless");
+    expect(modesNote).toContain("/connect/");
+    expect(modesNote).toContain("1-time pairing code");
+
+    // Account Settings lists Open Core 7 first, then 6 standard IdPs, with zero Claude/ChatGPT links.
+    const settingsPanel = doc.getElementById("panel-settings")!;
+    const linkHrefs = [...settingsPanel.querySelectorAll<HTMLAnchorElement>(".acct-oauth-link-btn")].map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(linkHrefs).toEqual([
+      "/api/auth/oauth/huggingface/start?intent=link",
+      "/api/auth/oauth/github/start?intent=link",
+      "/api/auth/oauth/civitai/start?intent=link",
+      "/api/auth/oauth/gitlab/start?intent=link",
+      "/api/auth/oauth/orcid/start?intent=link",
+      "/api/auth/oauth/bluesky/start?intent=link",
+      "/api/auth/oauth/discord/start?intent=link",
+      "/api/auth/oauth/kaggle/start?intent=link",
+      "/api/auth/oauth/linkedin/start?intent=link",
+      "/api/auth/oauth/slack/start?intent=link",
+      "/api/auth/oauth/google/start?intent=link",
+      "/api/auth/oauth/microsoft/start?intent=link",
+      "/api/auth/oauth/apple/start?intent=link",
+    ]);
+    expect(settingsPanel.textContent).not.toContain("Link Claude");
+    expect(settingsPanel.textContent).not.toContain("Link ChatGPT");
 
     const aiAppCards = [...aiAppsPanel.querySelectorAll("[data-ai-app-card]")];
     expect(aiAppCards).toHaveLength(23);
@@ -117,52 +144,52 @@ describe("/login/ and /account/ built pages", () => {
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
-  it("renders featured, 23 clean AI app tiles with real logos, communities, and email forms on /login/", async () => {
+  it("renders Open Core 7 primary providers, 6 standard IdPs, keyless /mcp link, and email forms on /login/", async () => {
     const doc = parse(readDist("login/index.html"));
 
-    const featured = [...doc.querySelectorAll('[data-oauth-group="featured"] [data-provider]')].map((el) =>
+    const primaryGroup = doc.querySelector('[data-oauth-group="primary"]')!;
+    expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
+    expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    const primary = [...primaryGroup.querySelectorAll("[data-provider]")].map((el) =>
       el.getAttribute("data-provider"),
     );
-    expect(featured).toEqual(["huggingface", "apple", "github"]);
+    expect(primary).toEqual([
+      "huggingface",
+      "github",
+      "civitai",
+      "gitlab",
+      "orcid",
+      "bluesky",
+      "discord",
+    ]);
+    expect(primary.indexOf("bluesky")).toBeLessThan(primary.indexOf("discord"));
 
-    const aiAppGroup = doc.querySelector('[data-oauth-group="ai-apps"]')!;
-    expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
-    expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
-    expect(aiAppGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
-    expect(aiAppGroup.querySelector("[data-login-app-search]")).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-login-surface-filter="all"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-login-surface-filter="open"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-login-surface-filter="desktop"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-login-surface-filter="cli"]')).not.toBeNull();
-
-    const aiTiles = [...aiAppGroup.querySelectorAll(".oauth-tile")];
-    expect(aiTiles).toHaveLength(23);
-    expect(aiAppGroup.querySelectorAll(".oauth-tile img")).toHaveLength(23);
-    expect(aiAppGroup.querySelectorAll(".oauth-tile svg")).toHaveLength(0);
-    expect(doc.querySelectorAll('[data-oauth-group="featured"] .oauth-logo img, [data-oauth-group="featured"] .oauth-logo')).toHaveLength(3);
-    expect(doc.querySelectorAll('[data-oauth-group="communities"] .oauth-logo img, [data-oauth-group="communities"] .oauth-logo')).toHaveLength(8);
-    expect(aiAppGroup.querySelector('[data-mcp-app-btn="hermes"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-ai-client="zed"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-ai-client="claude"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-ai-client="openai"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-ai-client="gemini"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-ai-client="antigravity"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-mcp-app-btn="grok"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-ai-client="github-copilot"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-ai-client="m365-copilot"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-mcp-app-btn="mistral-vibe"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-mcp-app-btn="kilo"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-mcp-app-btn="cline"]')).not.toBeNull();
-    expect(aiAppGroup.querySelector('[data-mcp-app-btn="kiro"]')).not.toBeNull();
-
-    // AI communities follow Open Core order (Bluesky #6 before Discord #7, no X OAuth).
-    const communities = [...doc.querySelectorAll('[data-oauth-group="communities"] [data-provider]')].map((el) =>
+    const standard = [...doc.querySelectorAll('[data-oauth-group="standard"] [data-provider]')].map((el) =>
       el.getAttribute("data-provider"),
     );
-    expect(communities).toContain("civitai");
-    expect(communities.indexOf("bluesky")).toBeGreaterThan(-1);
-    expect(communities.indexOf("bluesky")).toBeLessThan(communities.indexOf("discord"));
+    expect(standard).toEqual([
+      "kaggle",
+      "linkedin",
+      "slack",
+      "google",
+      "microsoft",
+      "apple",
+    ]);
+
+    // AI Desktop Apps & CLIs are completely decoupled from /login/.
+    expect(doc.querySelector('[data-oauth-group="ai-apps"]')).toBeNull();
+    expect(doc.getElementById("mcp-app-panel")).toBeNull();
+    expect(doc.querySelector('[data-provider="claude"]')).toBeNull();
+    expect(doc.querySelector('[data-provider="chatgpt"]')).toBeNull();
     expect(doc.querySelector('[data-provider="x"]')).toBeNull();
+    expect(doc.querySelectorAll('[data-oauth-group="primary"] .oauth-logo')).toHaveLength(7);
+    expect(doc.querySelectorAll('[data-oauth-group="standard"] .oauth-logo')).toHaveLength(6);
+
+    const mcpCallout = doc.querySelector("[data-login-mcp-callout]");
+    expect(mcpCallout).not.toBeNull();
+    expect(mcpCallout?.querySelector('a[href="/connect/"]')).not.toBeNull();
+    expect(mcpCallout?.querySelector('a[href="/account/#ai-apps"]')).not.toBeNull();
 
     // Existing email forms + passkey button + MFA step-up + OAuth completion form.
     expect(doc.querySelector("[data-passkey-login-btn]")).not.toBeNull();

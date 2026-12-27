@@ -29,6 +29,11 @@ describe("/connect/", () => {
     expect(banner?.textContent).toContain("Open Weight Models");
     expect(banner?.textContent).toContain("Open Source Training Data");
 
+    const modes = hero.querySelector<HTMLElement>("[data-mcp-modes-callout]");
+    expect(modes).not.toBeNull();
+    expect(modes?.textContent).toContain("Keyless public MCP");
+    expect(modes?.querySelector('a[href="/account/#ai-apps"]')).not.toBeNull();
+
     const setupEl = page.getElementById("setup")!;
     const armoryEl = page.getElementById("keeper-armory")!;
     expect(setupEl.compareDocumentPosition(armoryEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

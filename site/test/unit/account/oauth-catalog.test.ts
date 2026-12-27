@@ -1,3 +1,4 @@
+import { AI_CLIENTS } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,14 +12,14 @@ import {
 } from "../../../src/components/account/oauth-icons";
 
 import {
-  AI_COMMUNITY_PROVIDER_IDS,
-  AI_DESKTOP_CLIENT_AUTH,
   AI_DESKTOP_CLIENT_IDS,
-  FEATURED_PROVIDER_IDS,
+  COMMUNITY_LOGIN_PROVIDER_IDS,
   isOAuthProviderId,
   OAUTH_PROVIDER_IDS,
   OAUTH_PROVIDERS,
+  OPEN_CORE_PROVIDER_IDS,
   resolveAiClientId,
+  STANDARD_IDENTITY_PROVIDER_IDS,
 } from "../../../src/lib/auth/oauth-catalog";
 
 const REPO_ROOT = new URL("../../../../", import.meta.url);
@@ -36,11 +37,48 @@ function assertValidLogoAsset(publicDir: string, label: string, url: string): vo
 }
 
 describe("oauth-catalog", () => {
-  it("features Hugging Face, Apple, and GitHub in order", () => {
-    expect(FEATURED_PROVIDER_IDS).toEqual(["huggingface", "apple", "github"]);
-    for (const id of FEATURED_PROVIDER_IDS) {
-      expect(OAUTH_PROVIDERS[id].tier).toBe("featured");
+  it("puts the Open Core 7 primary providers first in impact order", () => {
+    expect(OPEN_CORE_PROVIDER_IDS).toEqual([
+      "huggingface",
+      "github",
+      "civitai",
+      "gitlab",
+      "orcid",
+      "bluesky",
+      "discord",
+    ]);
+    for (const id of OPEN_CORE_PROVIDER_IDS) {
+      expect(OAUTH_PROVIDERS[id].tier).toBe("open-core");
     }
+    expect(OPEN_CORE_PROVIDER_IDS.indexOf("bluesky")).toBeLessThan(
+      OPEN_CORE_PROVIDER_IDS.indexOf("discord"),
+    );
+  });
+
+  it("keeps 6 standard identity providers secondary and excludes claude, chatgpt, and x from community login", () => {
+    expect(STANDARD_IDENTITY_PROVIDER_IDS).toEqual([
+      "kaggle",
+      "linkedin",
+      "slack",
+      "google",
+      "microsoft",
+      "apple",
+    ]);
+    for (const id of STANDARD_IDENTITY_PROVIDER_IDS) {
+      expect(OAUTH_PROVIDERS[id].tier).toBe("standard");
+    }
+    expect(COMMUNITY_LOGIN_PROVIDER_IDS).toHaveLength(13);
+    expect(COMMUNITY_LOGIN_PROVIDER_IDS).toEqual([
+      ...OPEN_CORE_PROVIDER_IDS,
+      ...STANDARD_IDENTITY_PROVIDER_IDS,
+    ]);
+    expect(COMMUNITY_LOGIN_PROVIDER_IDS).not.toContain("claude");
+    expect(COMMUNITY_LOGIN_PROVIDER_IDS).not.toContain("chatgpt");
+    expect(COMMUNITY_LOGIN_PROVIDER_IDS).not.toContain("x");
+    expect(isOAuthProviderId("x")).toBe(false);
+    expect(OAUTH_PROVIDERS.claude.tier).toBe("ai-app");
+    expect(OAUTH_PROVIDERS.chatgpt.tier).toBe("ai-app");
+    expect(Object.keys(OAUTH_PROVIDERS).sort()).toEqual([...OAUTH_PROVIDER_IDS].sort());
   });
 
   it("maintains exact 1:1 parity with data/ai-clients.yaml (23 canonical 2026 families)", () => {
@@ -50,7 +88,6 @@ describe("oauth-catalog", () => {
 
     expect(yamlIds).toEqual([...AI_DESKTOP_CLIENT_IDS]);
     expect(yamlIds).toHaveLength(23);
-    expect(Object.keys(AI_DESKTOP_CLIENT_AUTH).sort()).toEqual([...yamlIds].sort());
 
     // Legacy 2025/2026 aliases resolve cleanly to latest canonical IDs.
     expect(resolveAiClientId("cursor")).toBe("grok");
@@ -79,41 +116,8 @@ describe("oauth-catalog", () => {
     expect(resolveAiClientId("github-copilot-desktop")).toBe("github-copilot");
     expect(resolveAiClientId("bogus-client")).toBeNull();
 
-    for (const id of AI_DESKTOP_CLIENT_IDS) {
-      const mapping = AI_DESKTOP_CLIENT_AUTH[id];
-      if (mapping.mode === "oauth") {
-        expect(isOAuthProviderId(mapping.provider), id).toBe(true);
-      } else {
-        expect(mapping.guidance.length).toBeGreaterThan(20);
-        expect(mapping.fallbackProviders.length).toBeGreaterThan(0);
-        for (const fb of mapping.fallbackProviders) {
-          expect(isOAuthProviderId(fb), `${id} fallback ${fb}`).toBe(true);
-        }
-      }
-    }
-  });
-
-  it("orders Open Core AI community providers with Bluesky before Discord and removes X OAuth", () => {
-    expect(AI_COMMUNITY_PROVIDER_IDS).toEqual([
-      "civitai",
-      "gitlab",
-      "orcid",
-      "bluesky",
-      "discord",
-      "kaggle",
-      "linkedin",
-      "slack",
-    ]);
-    expect(AI_COMMUNITY_PROVIDER_IDS.indexOf("bluesky")).toBeLessThan(
-      AI_COMMUNITY_PROVIDER_IDS.indexOf("discord"),
-    );
-    expect(isOAuthProviderId("x")).toBe(false);
-    expect(AI_DESKTOP_CLIENT_AUTH.grok.mode).toBe("mcp-guided");
-    for (const id of AI_COMMUNITY_PROVIDER_IDS) {
-      expect(OAUTH_PROVIDERS[id].tier).toBe("community");
-      expect(isOAuthProviderId(id)).toBe(true);
-    }
-    expect(Object.keys(OAUTH_PROVIDERS).sort()).toEqual([...OAUTH_PROVIDER_IDS].sort());
+    // Removed pay-per-use X OAuth must not remain as grok's recommended provider.
+    expect(AI_CLIENTS.grok.recommendedOAuthProvider).toBeNull();
   });
 
   it("maps every canonical AI client, companion surface, and OAuth provider to a valid local logo (.svg/.png/.webp)", () => {

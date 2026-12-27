@@ -2,7 +2,7 @@
 // visitors make 0 /api/auth/me or Worker calls.
 // Uses instanceof narrowing for clean astro check alongside workers-types.
 
-import { getProviderLabel, resolveAiClientId } from "../../lib/auth/oauth-catalog";
+import { getProviderLabel } from "../../lib/auth/oauth-catalog";
 import {
   isWebAuthnSupported,
   parseRequestOptions,
@@ -21,7 +21,6 @@ type LoginMode = "password" | "magic" | "signup" | "reset" | "oauth-complete" | 
 
 // Keep "mfa" out of URL-addressable modes: it requires a live cs_mfa_pending cookie.
 const URL_MODE_SET = new Set<LoginMode>(["password", "magic", "signup", "reset", "oauth-complete"]);
-const MCP_PREF_KEY = "cs_mcp_ai_choice";
 
 const ERROR_TEXT: Record<string, string> = {
   invalid: "Please check your entries and try again.",
@@ -39,15 +38,6 @@ const ERROR_TEXT: Record<string, string> = {
   forbidden: "This request could not be verified. Reload the page and try again.",
   network: "Could not reach the server. Check your connection and try again.",
 };
-
-interface McpGuidedMeta {
-  id: string;
-  name: string;
-  guidance: string;
-  fallbackProviders: string[];
-  desktopMode?: string | null;
-  cliMode?: string | null;
-}
 
 function oauthErrorMessage(code: string, provider: string | null): string {
   const label = getProviderLabel(provider);
@@ -116,7 +106,7 @@ function syncOAuthIntentLinks(
     next?: string | null;
   } = {},
 ): void {
-  for (const node of root.querySelectorAll("[data-oauth-link], [data-mcp-fallback]")) {
+  for (const node of root.querySelectorAll("[data-oauth-link]")) {
     if (!(node instanceof HTMLAnchorElement)) continue;
     try {
       const url = new URL(node.href, window.location.origin);
@@ -136,16 +126,6 @@ function syncOAuthIntentLinks(
   }
 }
 
-function saveMcpPreference(clientId: string): void {
-  const canonical = resolveAiClientId(clientId);
-  if (!canonical) return;
-  try {
-    window.localStorage.setItem(MCP_PREF_KEY, canonical);
-  } catch {
-    // Ignore storage restrictions.
-  }
-}
-
 export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   const root = document.querySelector("[data-login-page]");
   if (!(root instanceof HTMLElement)) return;
@@ -154,14 +134,6 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   const replace = deps.replace ?? ((url: string) => window.location.replace(url));
 
   wirePasswordToggles(root);
-
-  for (const node of root.querySelectorAll("[data-oauth-link][data-ai-client]")) {
-    if (!(node instanceof HTMLAnchorElement)) continue;
-    node.addEventListener("click", () => {
-      const clientId = node.dataset.aiClient;
-      if (clientId) saveMcpPreference(clientId);
-    });
-  }
 
   const bannerNode = root.querySelector("[data-login-banner]");
   const banner = bannerNode instanceof HTMLElement ? bannerNode : null;
@@ -280,193 +252,6 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         setMode(mode, true);
       }
     });
-  }
-
-  // Wire MCP-guided AI desktop app disclosure panel.
-  const mcpPanel = root.querySelector("[data-mcp-app-panel]");
-  const mcpTitle = root.querySelector("[data-mcp-app-title]");
-  const mcpGuidance = root.querySelector("[data-mcp-app-guidance]");
-  const mcpClose = root.querySelector("[data-mcp-app-close]");
-  const mcpEmailBtn = root.querySelector("[data-mcp-email-btn]");
-  const mcpConnectLink = root.querySelector("[data-mcp-connect-link]");
-  const mcpConnectCliLink = root.querySelector("[data-mcp-connect-cli-link]");
-  const mcpButtons: HTMLButtonElement[] = [];
-  for (const node of root.querySelectorAll("[data-mcp-app-btn]")) {
-    if (node instanceof HTMLButtonElement) mcpButtons.push(node);
-  }
-
-  let mcpMeta: Record<string, McpGuidedMeta> = {};
-  if (mcpPanel instanceof HTMLElement && mcpPanel.dataset.mcpAppMeta) {
-    try {
-      mcpMeta = JSON.parse(mcpPanel.dataset.mcpAppMeta) as Record<string, McpGuidedMeta>;
-    } catch {
-      mcpMeta = {};
-    }
-  }
-
-  let activeMcpClient: string | null = null;
-
-  // Wire search + category/surface filter on /login/.
-  const searchInputNode = root.querySelector("[data-login-app-search]");
-  const searchInput = searchInputNode instanceof HTMLInputElement ? searchInputNode : null;
-  const emptyMsgNode = root.querySelector("[data-login-app-empty]");
-  const emptyMsg = emptyMsgNode instanceof HTMLElement ? emptyMsgNode : null;
-  const surfaceFilterBtns: HTMLButtonElement[] = [];
-  for (const node of root.querySelectorAll("[data-login-surface-filter]")) {
-    if (node instanceof HTMLButtonElement) surfaceFilterBtns.push(node);
-  }
-  const pillItems: HTMLElement[] = [];
-  for (const node of root.querySelectorAll("[data-login-pill-item]")) {
-    if (node instanceof HTMLElement) pillItems.push(node);
-  }
-  const groupContainers: HTMLElement[] = [];
-  for (const node of root.querySelectorAll("[data-login-app-group]")) {
-    if (node instanceof HTMLElement) groupContainers.push(node);
-  }
-
-  let activeFilter = "all";
-  const applyLoginFilters = () => {
-    const q = (searchInput?.value ?? "").trim().toLowerCase();
-    let visible = 0;
-    for (const item of pillItems) {
-      const kinds = (item.dataset.surfaceKinds ?? "").split(",");
-      const matchesFilter =
-        activeFilter === "all" ||
-        (activeFilter === "open" ? item.dataset.appGroup === "open" : kinds.includes(activeFilter));
-      const haystack = (item.dataset.searchText ?? item.textContent ?? "").toLowerCase();
-      const matchesSearch = !q || haystack.includes(q);
-      const show = matchesFilter && matchesSearch;
-      item.hidden = !show;
-      if (show) visible += 1;
-    }
-    for (const group of groupContainers) {
-      const hasVisible = [...group.querySelectorAll("[data-login-pill-item]")].some(
-        (el) => el instanceof HTMLElement && !el.hidden,
-      );
-      group.hidden = !hasVisible;
-    }
-    if (emptyMsg) emptyMsg.hidden = visible > 0;
-    if (activeMcpClient) {
-      const activeBtn = mcpButtons.find((b) => b.dataset.mcpAppBtn === activeMcpClient);
-      const activeItem = activeBtn?.closest("[data-login-pill-item]");
-      if (activeItem instanceof HTMLElement && activeItem.hidden) {
-        closeMcpPanel(false);
-      }
-    }
-  };
-
-  for (const btn of surfaceFilterBtns) {
-    btn.addEventListener("click", () => {
-      activeFilter = btn.dataset.loginSurfaceFilter ?? "all";
-      for (const b of surfaceFilterBtns) {
-        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-      }
-      applyLoginFilters();
-    });
-  }
-  searchInput?.addEventListener("input", applyLoginFilters);
-
-  const closeMcpPanel = (returnFocus = false) => {
-    const prevClient = activeMcpClient;
-    activeMcpClient = null;
-    for (const btn of mcpButtons) {
-      btn.setAttribute("aria-expanded", "false");
-    }
-    if (mcpPanel instanceof HTMLElement) {
-      mcpPanel.hidden = true;
-    }
-    if (returnFocus && prevClient) {
-      const prevBtn = mcpButtons.find((b) => b.dataset.mcpAppBtn === prevClient);
-      prevBtn?.focus();
-    }
-  };
-
-  const openMcpPanel = (clientId: string, focusTitle = true) => {
-    const canonical = resolveAiClientId(clientId);
-    const meta = canonical ? mcpMeta[canonical] : undefined;
-    if (!canonical || !meta || !(mcpPanel instanceof HTMLElement)) return;
-    activeMcpClient = canonical;
-    saveMcpPreference(canonical);
-
-    for (const btn of mcpButtons) {
-      btn.setAttribute("aria-expanded", btn.dataset.mcpAppBtn === canonical ? "true" : "false");
-    }
-    if (mcpTitle instanceof HTMLElement) {
-      mcpTitle.textContent = `Sign in for ${meta.name}`;
-    }
-    if (mcpGuidance instanceof HTMLElement) {
-      mcpGuidance.textContent = meta.guidance;
-    }
-    const allowedProviders = meta.fallbackProviders?.length
-      ? meta.fallbackProviders
-      : ["huggingface", "github", "google"];
-    for (const node of mcpPanel.querySelectorAll("[data-mcp-fallback]")) {
-      if (!(node instanceof HTMLAnchorElement)) continue;
-      const provider = node.dataset.mcpFallback;
-      if (!provider) continue;
-      node.hidden = !allowedProviders.includes(provider);
-      const q = new URLSearchParams({
-        client: canonical,
-        intent: currentMode === "signup" ? "signup" : "login",
-      });
-      if (tabParam) q.set("tab", tabParam);
-      if (claimParam) {
-        q.set("claim", claimParam);
-        if (targetParam) q.set("target", targetParam);
-        if (entityKindParam) q.set("entity_kind", entityKindParam);
-      }
-      if (safeNext) q.set("next", safeNext);
-      node.href = `/api/auth/oauth/${provider}/start?${q.toString()}`;
-    }
-    if (mcpConnectLink instanceof HTMLAnchorElement) {
-      const modeQuery = meta.desktopMode ? `&mode=${encodeURIComponent(meta.desktopMode)}` : "";
-      mcpConnectLink.href = `/connect/?client=${encodeURIComponent(canonical)}${modeQuery}#setup`;
-      mcpConnectLink.textContent = meta.desktopMode
-        ? `${meta.name} Desktop setup guide`
-        : `Open ${meta.name} setup guide`;
-    }
-    if (mcpConnectCliLink instanceof HTMLAnchorElement) {
-      if (meta.cliMode) {
-        mcpConnectCliLink.hidden = false;
-        mcpConnectCliLink.href = `/connect/?client=${encodeURIComponent(canonical)}&mode=${encodeURIComponent(meta.cliMode)}#setup`;
-        mcpConnectCliLink.textContent = `${meta.name} CLI setup`;
-      } else {
-        mcpConnectCliLink.hidden = true;
-      }
-    }
-    mcpPanel.hidden = false;
-    if (focusTitle && mcpTitle instanceof HTMLElement) {
-      mcpTitle.focus();
-    }
-  };
-
-  for (const btn of mcpButtons) {
-    btn.addEventListener("click", () => {
-      const clientId = btn.dataset.mcpAppBtn;
-      if (!clientId) return;
-      if (activeMcpClient && activeMcpClient === clientId) {
-        closeMcpPanel(false);
-        return;
-      }
-      openMcpPanel(clientId, true);
-    });
-  }
-
-  mcpClose?.addEventListener("click", () => {
-    closeMcpPanel(true);
-  });
-
-  mcpEmailBtn?.addEventListener("click", () => {
-    if (activeMcpClient) saveMcpPreference(activeMcpClient);
-    setMode("magic", true);
-  });
-
-  const requestedClient = resolveAiClientId(params.get("client"));
-  if (requestedClient) {
-    saveMcpPreference(requestedClient);
-    if (Object.hasOwn(mcpMeta, requestedClient)) {
-      openMcpPanel(requestedClient, false);
-    }
   }
 
   const postAuthJson = async (
@@ -851,21 +636,13 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         },
         statusEl instanceof HTMLElement ? statusEl : null,
         async (data) => {
-          const aiClient = typeof data.ai_client === "string" ? data.ai_client : null;
-          if (aiClient) saveMcpPreference(aiClient);
           if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           const serverNext = sanitizeReturnPath(typeof data.next === "string" ? data.next : null);
           if (serverNext) {
-            const nextUrl = new URL(serverNext, window.location.origin);
-            if (aiClient && nextUrl.pathname.startsWith("/account/")) {
-              nextUrl.searchParams.set("ai_client", aiClient);
-            }
-            navigate(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+            navigate(serverNext);
             return;
           }
-          const nextUrl = new URL(accountDestination, window.location.origin);
-          if (aiClient && nextUrl.pathname.startsWith("/account/")) nextUrl.searchParams.set("ai_client", aiClient);
-          navigate(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+          navigate(accountDestination);
         },
         "Completing sign-up...",
       );
