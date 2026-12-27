@@ -11,7 +11,16 @@
 //    sends ok true (form-status.ts).
 
 import { stampLoadTime, trackRejected } from "../forms/form-status";
+import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import { newsletterCopy, type NewsletterErrorCode } from "./copy";
+
+export type NewsletterAuthState = "guest" | "unverified" | "subscribed" | "ready";
+
+export interface NewsletterAuthDeps {
+  cookie?: string;
+  fetchFn?: typeof fetch;
+  clearCookieFn?: () => void;
+}
 
 const isKnownCode = (value: string | null): value is NewsletterErrorCode =>
   value !== null && Object.hasOwn(newsletterCopy.errors, value);
@@ -34,4 +43,100 @@ export function initNewsletterForms(
     form.querySelector<HTMLInputElement>('input[name="email"]')?.setAttribute("aria-invalid", "true");
     trackRejected(form, referrer, loc, navType);
   }
+}
+
+/**
+ * Hydrates <NewsletterSignup> auth gates. Strictly gated on cs_logged_in=1 so
+ * anonymous visitors make 0 Worker calls.
+ */
+export async function initNewsletterAuth(
+  doc: Document = document,
+  deps: NewsletterAuthDeps = {},
+): Promise<NewsletterAuthState> {
+  const shell = doc.querySelector("[data-newsletter-shell]");
+  const guestGate = doc.querySelector("[data-newsletter-guest-gate]");
+  const unverifiedGate = doc.querySelector("[data-newsletter-unverified-gate]");
+  const subscribedPanel = doc.querySelector("[data-newsletter-subscribed]");
+  const form = doc.querySelector("form[data-newsletter]");
+  const emailDisplay = doc.querySelector("[data-newsletter-email-display]");
+
+  if (
+    !(shell instanceof HTMLElement) ||
+    !(guestGate instanceof HTMLElement) ||
+    !(unverifiedGate instanceof HTMLElement) ||
+    !(subscribedPanel instanceof HTMLElement) ||
+    !(form instanceof HTMLFormElement)
+  ) {
+    return "guest";
+  }
+
+  const cookie = deps.cookie ?? doc.cookie ?? "";
+  if (!hasLoggedInCookie(cookie)) {
+    return "guest";
+  }
+
+  const fetchImpl = deps.fetchFn ?? fetch;
+  const clearCookie = deps.clearCookieFn ?? clearLoggedInCookie;
+
+  let email = "";
+  let verified = false;
+  try {
+    const res = await fetchImpl("/api/auth/me", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    if (res.status === 401) {
+      clearCookie();
+      return "guest";
+    }
+    if (!res.ok) return "guest";
+    const data = (await res.json()) as { member?: { email?: string; email_verified?: boolean } };
+    email = typeof data?.member?.email === "string" ? data.member.email.trim() : "";
+    verified = data?.member?.email_verified === true;
+  } catch {
+    return "guest";
+  }
+
+  if (!verified) {
+    guestGate.hidden = true;
+    unverifiedGate.hidden = false;
+    subscribedPanel.hidden = true;
+    form.hidden = true;
+    return "unverified";
+  }
+
+  const emailInput = form.elements.namedItem("email");
+  if (emailInput instanceof HTMLInputElement && email) {
+    emailInput.value = email;
+    emailInput.readOnly = true;
+  }
+  if (emailDisplay instanceof HTMLElement && email) {
+    emailDisplay.textContent = `Subscribing as ${email} (verified community account).`;
+  }
+
+  let alreadySubscribed = false;
+  try {
+    const prefsRes = await fetchImpl("/api/account/preferences", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    if (prefsRes.ok) {
+      const prefsData = (await prefsRes.json()) as { preferences?: { newsletter_opt_in?: boolean } };
+      alreadySubscribed = prefsData?.preferences?.newsletter_opt_in === true;
+    }
+  } catch {
+    // Default to showing the form if preferences check fails.
+  }
+
+  guestGate.hidden = true;
+  unverifiedGate.hidden = true;
+  if (alreadySubscribed) {
+    subscribedPanel.hidden = false;
+    form.hidden = true;
+    return "subscribed";
+  }
+
+  subscribedPanel.hidden = true;
+  form.hidden = false;
+  return "ready";
 }

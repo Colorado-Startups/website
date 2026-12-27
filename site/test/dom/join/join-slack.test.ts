@@ -19,6 +19,19 @@ describe("/join/slack/", () => {
   const control = (name: string) => formEl.querySelector<HTMLInputElement | HTMLSelectElement>(`[name='${name}']`);
   const labelOf = (name: string) => text(formEl.querySelector(`label[for='${control(name)?.id}']`));
 
+  it("shows the guest sign-in gate by default and keeps the form hidden until verified", () => {
+    const guestGate = page.querySelector<HTMLElement>("[data-slack-guest-gate]");
+    const unverifiedGate = page.querySelector<HTMLElement>("[data-slack-unverified-gate]");
+    expect(guestGate).not.toBeNull();
+    expect(guestGate?.hasAttribute("hidden")).toBe(false);
+    expect(guestGate?.querySelector('a[href="/login/?next=%2Fjoin%2Fslack%2F"]')).not.toBeNull();
+    expect(guestGate?.querySelector('a[href="/login/?mode=signup&next=%2Fjoin%2Fslack%2F"]')).not.toBeNull();
+    expect(guestGate?.querySelector('a[href="/login/?mode=magic&next=%2Fjoin%2Fslack%2F"]')).not.toBeNull();
+    expect(unverifiedGate?.hasAttribute("hidden")).toBe(true);
+    expect(unverifiedGate?.querySelector('a[href="/account/?next=%2Fjoin%2Fslack%2F#settings"]')).not.toBeNull();
+    expect(formEl.hasAttribute("hidden")).toBe(true);
+  });
+
   it("posts to /api/join with the speed stamp and the honeypot", () => {
     expect(formEl.getAttribute("action")).toBe("/api/join");
     expect(formEl.getAttribute("method")).toBe("post");

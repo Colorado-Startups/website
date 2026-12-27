@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createAuthToken,
+  createMemberSession,
   hashPassword,
   LOGGED_IN_COOKIE_NAME,
   normalizeEmail,
@@ -463,17 +464,68 @@ describe("unified community member backend", () => {
     expect(statuses).toContain(429);
   });
 
-  it("handles /api/community/join with Turnstile, suppression permanence, Resend 950-cap guard, optional Slack invite, and quest completion", async () => {
+  it("handles /api/community/join (account-gated): 401 guest, 403 unverified, verified member updates profile, syncs Resend under 950 cap, sends Slack invite, and completes quest", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
     const warnSpy = vi.spyOn(console, "warn");
     const logSpy = vi.spyOn(console, "log");
 
-    // First member joins under cap -> synced to Resend, Slack invite sent, quest completed.
-    const first = await handleCommunityJoin(
+    // Guest gets 401 auth_required.
+    const guestRes = await handleCommunityJoin(
       makeReq("/api/community/join", "POST", {
         body: {
-          email: "Joiner@Example.org",
+          email: "guest@example.org",
+          first_name: "Guest",
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(guestRes.status).toBe(401);
+    expect(await guestRes.json()).toEqual({ error: "auth_required" });
+
+    // Unverified member gets 403 verification_required.
+    const unverified = await signupMember("unverified-join@example.org", "StrongPassword123!");
+    const unverifiedRes = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        cookie: unverified.cookie!,
+        body: {
+          first_name: "Unverified",
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        },
+      }),
+      env,
+    );
+    expect(unverifiedRes.status).toBe(403);
+    expect(await unverifiedRes.json()).toEqual({ error: "verification_required" });
+    expect(resend.contacts).toHaveLength(0);
+
+    // Verify helper for members.
+    const makeVerified = async (email: string) => {
+      const id = `cj-${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+      await env.DB.prepare(
+        "INSERT INTO community_members (id, email, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?)",
+      )
+        .bind(id, normalizeEmail(email), nowIso, nowIso, nowIso)
+        .run();
+      const s = await createMemberSession(env.DB, id);
+      return { id, email: normalizeEmail(email), cookie: `${SESSION_COOKIE_NAME}=${s.token}` };
+    };
+
+    const joiner = await makeVerified("joiner@example.org");
+    const emailsBefore = resend.emails.length;
+    const first = await handleCommunityJoin(
+      makeReq("/api/community/join", "POST", {
+        cookie: joiner.cookie,
+        body: {
+          email: "spoofed@example.org",
           first_name: "Grace",
           last_name: "Hopper",
           region: "photon-mountain",
@@ -492,19 +544,23 @@ describe("unified community member backend", () => {
     expect(first.status).toBe(200);
     expect(await first.json()).toEqual({ ok: true, status: "accepted" });
     expect(resend.contacts).toHaveLength(1);
-    // Magic-link claim email + Slack invite email.
-    expect(resend.emails).toHaveLength(2);
+    expect(resend.contacts[0]?.body.email).toBe("joiner@example.org");
+    // Only Slack invite email (already verified & signed in; no magic-link email).
+    expect(resend.emails.slice(emailsBefore)).toHaveLength(1);
+    expect(resend.emails.slice(emailsBefore)[0]?.body.to).toEqual(["joiner@example.org"]);
 
     const joinerRow = await env.DB.prepare(
-      "SELECT id, display_name, region, resend_synced, resend_sync_status, consent_terms_at FROM community_members WHERE email = 'joiner@example.org'",
-    ).first<{
-      id: string;
-      display_name: string;
-      region: string;
-      resend_synced: number;
-      resend_sync_status: string;
-      consent_terms_at: string;
-    }>();
+      "SELECT id, display_name, region, resend_synced, resend_sync_status, consent_terms_at FROM community_members WHERE id = ?",
+    )
+      .bind(joiner.id)
+      .first<{
+        id: string;
+        display_name: string;
+        region: string;
+        resend_synced: number;
+        resend_sync_status: string;
+        consent_terms_at: string;
+      }>();
     expect(joinerRow).toMatchObject({
       display_name: "Grace Hopper",
       region: "photon-mountain",
@@ -514,104 +570,13 @@ describe("unified community member backend", () => {
     const joinerQuest = await env.DB.prepare(
       "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'join_community'",
     )
-      .bind(joinerRow!.id)
+      .bind(joiner.id)
       .first<{ quest_id: string }>();
     expect(joinerQuest?.quest_id).toBe("join_community");
 
     // Strictly separate from founders_waitlist.
     const waitlistCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM founders_waitlist").first<{ n: number }>();
     expect(waitlistCount?.n).toBe(0);
-
-    // Unauthenticated re-submit for existing member MUST NOT overwrite fields,
-    // consent, preferences, or resend status, or mutate quests, and MUST return neutral response.
-    const overwriteAttempt = await handleCommunityJoin(
-      makeReq("/api/community/join", "POST", {
-        body: {
-          email: "joiner@example.org",
-          first_name: "Mallory",
-          last_name: "Attacker",
-          region: "other-region",
-          newsletter_opt_in: false,
-          join_slack: true,
-          linkedin_url: "https://linkedin.com/in/mallory-attacker",
-          consent_code_of_conduct: true,
-          consent_terms: true,
-          consent_privacy: true,
-          completed_quests: ["explore_perks", "join_linkedin_group"],
-          turnstileToken: "ok-token",
-        },
-      }),
-      env,
-    );
-    expect(overwriteAttempt.status).toBe(200);
-    expect(await overwriteAttempt.json()).toEqual({ ok: true, status: "accepted" });
-    expect(resend.contacts).toHaveLength(1);
-    expect(resend.emails).toHaveLength(2);
-    const existingQuests = await env.DB.prepare(
-      "SELECT quest_id FROM member_quests WHERE member_id = ? ORDER BY quest_id",
-    )
-      .bind(joinerRow!.id)
-      .all<{ quest_id: string }>();
-    expect((existingQuests.results ?? []).map((r) => r.quest_id)).toEqual(["join_community"]);
-
-    // Brand-new member syncs valid completed_quests later in its own test.
-    const afterOverwrite = await env.DB.prepare(
-      "SELECT display_name, region, resend_synced, resend_sync_status, consent_terms_at FROM community_members WHERE id = ?",
-    )
-      .bind(joinerRow!.id)
-      .first<{
-        display_name: string;
-        region: string;
-        resend_synced: number;
-        resend_sync_status: string;
-        consent_terms_at: string;
-      }>();
-    expect(afterOverwrite).toEqual({
-      display_name: "Grace Hopper",
-      region: "photon-mountain",
-      resend_synced: 1,
-      resend_sync_status: "synced",
-      consent_terms_at: joinerRow!.consent_terms_at,
-    });
-
-    // Suppressed email skips Resend contact sync but still receives requested
-    // transactional magic-link and Slack invite emails (website#542).
-    const suppressedEmail = "suppressed@example.org";
-    const suppressedHash = await sha256Hex(normalizeEmail(suppressedEmail));
-    await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', ?)")
-      .bind(suppressedHash, new Date().toISOString())
-      .run();
-
-    const supRes = await handleCommunityJoin(
-      makeReq("/api/community/join", "POST", {
-        body: {
-          email: suppressedEmail,
-          first_name: "OptedOut",
-          newsletter_opt_in: true,
-          join_slack: true,
-          linkedin_url: "https://www.linkedin.com/in/opted-out",
-          consent_code_of_conduct: true,
-          consent_terms: true,
-          consent_privacy: true,
-          turnstileToken: "ok-token",
-        },
-      }),
-      env,
-    );
-    expect(supRes.status).toBe(200);
-    expect(await supRes.json()).toEqual({ ok: true, status: "accepted" });
-    expect(resend.contacts).toHaveLength(1); // unchanged
-    expect(resend.emails).toHaveLength(4); // + magic_login + requested Slack invite
-    const supEmails = resend.emails.slice(2);
-    expect(supEmails.map((e) => e.body.to)).toEqual([[suppressedEmail], [suppressedEmail]]);
-    expect(supEmails.some((e) => String(e.body.text).includes("/account/?magic="))).toBe(true);
-    expect(supEmails.some((e) => String(e.body.subject).includes("Slack invite"))).toBe(true);
-    const supRow = await env.DB.prepare(
-      "SELECT m.resend_synced, m.resend_sync_status, p.newsletter_opt_in FROM community_members m JOIN member_preferences p ON p.member_id = m.id WHERE m.email = ?",
-    )
-      .bind(suppressedEmail)
-      .first<{ resend_synced: number; resend_sync_status: string; newsletter_opt_in: number }>();
-    expect(supRow).toEqual({ resend_synced: 0, resend_sync_status: "suppressed", newsletter_opt_in: 0 });
 
     // Seed up to RESEND_FREE_CONTACT_CAP (950) synced members.
     const nowIso = new Date().toISOString();
@@ -632,11 +597,12 @@ describe("unified community member backend", () => {
     }
     if (batchStmts.length > 0) await env.DB.batch(batchStmts);
 
-    // The 951st member MUST be cap_deferred with zero external Resend /contacts POST!
+    // The 951st verified member MUST be cap_deferred with zero external Resend /contacts POST!
+    const member951 = await makeVerified("member951@example.org");
     const deferredRes = await handleCommunityJoin(
       makeReq("/api/community/join", "POST", {
+        cookie: member951.cookie,
         body: {
-          email: "member951@example.org",
           first_name: "NineFiveOne",
           newsletter_opt_in: true,
           consent_code_of_conduct: true,
@@ -649,13 +615,14 @@ describe("unified community member backend", () => {
     );
     expect(deferredRes.status).toBe(200);
     expect(await deferredRes.json()).toEqual({ ok: true, status: "accepted" });
-    expect(resend.contacts).toHaveLength(1); // zero new external /contacts POST!
+    expect(resend.contacts).toHaveLength(1);
     const capRow = await env.DB.prepare(
-      "SELECT resend_synced, resend_sync_status FROM community_members WHERE email = 'member951@example.org'",
-    ).first<{ resend_synced: number; resend_sync_status: string }>();
+      "SELECT resend_synced, resend_sync_status FROM community_members WHERE id = ?",
+    )
+      .bind(member951.id)
+      .first<{ resend_synced: number; resend_sync_status: string }>();
     expect(capRow).toEqual({ resend_synced: 0, resend_sync_status: "cap_deferred" });
 
-    // Count-only warning with zero PII.
     const warns = warnSpy.mock.calls.map((c) => c.join(" ")).join("\n");
     expect(warns).toContain(`synced=${RESEND_FREE_CONTACT_CAP}`);
     expect(warns).toContain(`cap=${RESEND_FREE_CONTACT_CAP}`);
@@ -664,18 +631,25 @@ describe("unified community member backend", () => {
 
     const logs = logSpy.mock.calls.map((c) => c.join(" ")).join("\n");
     expect(logs).not.toContain("joiner@example.org");
-    expect(logs).not.toContain("suppressed@example.org");
     expect(logs).not.toContain("member951@example.org");
   });
 
-  it("syncs valid completed_quests on /api/community/join for new members and ignores invalid IDs", async () => {
+  it("syncs valid completed_quests on /api/community/join for verified members and ignores invalid IDs", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
+    const id = `cj-quest-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?)",
+    )
+      .bind(id, "quest-sync@example.org", nowIso, nowIso, nowIso)
+      .run();
+    const s = await createMemberSession(env.DB, id);
 
     const res = await handleCommunityJoin(
       makeReq("/api/community/join", "POST", {
+        cookie: `${SESSION_COOKIE_NAME}=${s.token}`,
         body: {
-          email: "quest-sync@example.org",
           first_name: "Ada",
           last_name: "Lovelace",
           region: "photon-mountain",
@@ -692,14 +666,10 @@ describe("unified community member backend", () => {
       env,
     );
     expect(res.status).toBe(200);
-    const syncedMember = await env.DB.prepare(
-      "SELECT id FROM community_members WHERE email = 'quest-sync@example.org'",
-    ).first<{ id: string }>();
-    expect(syncedMember).not.toBeNull();
     const syncedQuests = await env.DB.prepare(
       "SELECT quest_id FROM member_quests WHERE member_id = ? ORDER BY quest_id",
     )
-      .bind(syncedMember!.id)
+      .bind(id)
       .all<{ quest_id: string }>();
     expect((syncedQuests.results ?? []).map((r) => r.quest_id)).toEqual([
       "explore_perks",
@@ -711,10 +681,18 @@ describe("unified community member backend", () => {
   it("rejects /api/community/join without consent_code_of_conduct before writing or emailing", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
+    const id = `cj-nococ-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?)",
+    )
+      .bind(id, "nococ@example.org", nowIso, nowIso, nowIso)
+      .run();
+    const s = await createMemberSession(env.DB, id);
     const res = await handleCommunityJoin(
       makeReq("/api/community/join", "POST", {
+        cookie: `${SESSION_COOKIE_NAME}=${s.token}`,
         body: {
-          email: "nococ@example.org",
           first_name: "NoCoc",
           join_slack: true,
           consent_terms: true,
@@ -727,50 +705,36 @@ describe("unified community member backend", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "invalid" });
     expect(resend.emails).toHaveLength(0);
-    const row = await env.DB.prepare("SELECT id FROM community_members WHERE email = 'nococ@example.org'").first();
-    expect(row).toBeNull();
   });
 
-  it("sends verify_email and requested Slack invite for suppressed password signup while skipping contact sync (#542)", async () => {
+  it("defers Resend newsletter contact sync on /api/auth/signup until /api/auth/verify verifies the email", async () => {
     const resend = resendHandlers();
-    server.use(turnstileHandler(true), ...resend.handlers);
-    const suppressedEmail = "suppressed-pw@example.org";
-    const suppressedHash = await sha256Hex(normalizeEmail(suppressedEmail));
-    await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', ?)")
-      .bind(suppressedHash, new Date().toISOString())
-      .run();
-
-    const res = await handleCommunityJoin(
-      makeReq("/api/community/join", "POST", {
-        body: {
-          email: suppressedEmail,
-          first_name: "SuppressedPw",
-          password: "StrongPassword123!",
-          newsletter_opt_in: true,
-          join_slack: true,
-          linkedin_url: "https://www.linkedin.com/in/suppressed-pw",
-          consent_code_of_conduct: true,
-          consent_terms: true,
-          consent_privacy: true,
-          turnstileToken: "ok-token",
-        },
-      }),
-      env,
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, status: "accepted" });
+    server.use(...resend.handlers);
+    const email = "deferred-nl@example.org";
+    const { res } = await signupMember(email, "StrongPassword123!", {
+      display_name: "Grace Hopper",
+      newsletter_opt_in: true,
+    });
+    expect(res.status).toBe(201);
     expect(resend.contacts).toHaveLength(0);
-    expect(resend.emails).toHaveLength(2);
-    expect(resend.emails.map((e) => e.body.to)).toEqual([[suppressedEmail], [suppressedEmail]]);
-    expect(resend.emails.some((e) => String(e.body.text).includes("/account/?verify="))).toBe(true);
-    expect(resend.emails.some((e) => String(e.body.subject).includes("Slack invite"))).toBe(true);
+    expect(resend.emails).toHaveLength(1);
+    const verifyToken = String(resend.emails[0]?.body.text ?? "").match(/verify=([A-Za-z0-9_-]+)/)?.[1];
+    expect(verifyToken).toBeTruthy();
 
-    const row = await env.DB.prepare(
+    const beforeVerify = await env.DB.prepare(
       "SELECT m.resend_synced, m.resend_sync_status, p.newsletter_opt_in FROM community_members m JOIN member_preferences p ON p.member_id = m.id WHERE m.email = ?",
     )
-      .bind(suppressedEmail)
+      .bind(email)
       .first<{ resend_synced: number; resend_sync_status: string; newsletter_opt_in: number }>();
-    expect(row).toEqual({ resend_synced: 0, resend_sync_status: "suppressed", newsletter_opt_in: 0 });
+    expect(beforeVerify).toEqual({ resend_synced: 0, resend_sync_status: "pending", newsletter_opt_in: 1 });
+
+    const verifyRes = await handleVerify(
+      makeReq("/api/auth/verify", "POST", { body: { token: verifyToken, purpose: "verify_email" } }),
+      env,
+    );
+    expect(verifyRes.status).toBe(200);
+    expect(resend.contacts).toHaveLength(1);
+    expect(resend.contacts[0]?.body).toMatchObject({ email, first_name: "Grace", unsubscribed: false });
   });
 
   it("shares the 950-contact cap with resend_contact_slots and deduplicates promoted slots (#543)", async () => {
@@ -1395,10 +1359,18 @@ describe("unified community member backend", () => {
   it("rejects /api/community/join when join_slack is true without linkedin_url", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
+    const id = `cj-nolink-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?)",
+    )
+      .bind(id, "nolinkedin@example.org", nowIso, nowIso, nowIso)
+      .run();
+    const s = await createMemberSession(env.DB, id);
     const res = await handleCommunityJoin(
       makeReq("/api/community/join", "POST", {
+        cookie: `${SESSION_COOKIE_NAME}=${s.token}`,
         body: {
-          email: "nolinkedin@example.org",
           first_name: "NoLink",
           join_slack: true,
           consent_code_of_conduct: true,
@@ -1414,13 +1386,22 @@ describe("unified community member backend", () => {
     expect(resend.emails).toHaveLength(0);
   });
 
-  it("persists full Hero quest payload including company, website, linkedin, role, and region with password_hash NULL", async () => {
+  it("persists full Hero quest payload including company, website, linkedin, role, and region for a verified member", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
+    const id = `cj-hero-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?)",
+    )
+      .bind(id, "hero-founder@example.org", nowIso, nowIso, nowIso)
+      .run();
+    const s = await createMemberSession(env.DB, id);
     const res = await handleCommunityJoin(
       makeReq("/api/community/join", "POST", {
+        cookie: `${SESSION_COOKIE_NAME}=${s.token}`,
         body: {
-          email: "hero-founder@example.org",
+          email: "spoofed@example.org",
           first_name: "Ada",
           last_name: "Lovelace",
           company: "Analytical Engines",
@@ -1442,32 +1423,22 @@ describe("unified community member backend", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, status: "accepted" });
-    // Magic-link claim email + Slack invite email (deferred flow wired in C4).
-    expect(resend.emails).toHaveLength(2);
-    const magicEmail = resend.emails.find((e) => String(e.body.text ?? "").includes("magic="));
-    expect(magicEmail).toBeTruthy();
-    const magicToken = String(magicEmail?.body.text ?? "").match(/magic=([A-Za-z0-9_-]+)/)?.[1];
-    expect(magicToken).toBeTruthy();
-
-    // Redeeming the magic link verifies email and signs the member in.
-    const verifyRes = await handleVerify(
-      makeReq("/api/auth/verify", "POST", { body: { token: magicToken, purpose: "magic_login" } }),
-      env,
-    );
-    expect(verifyRes.status).toBe(200);
-    expect(extractCookiePair(verifyRes, SESSION_COOKIE_NAME)).toBeTruthy();
+    // Slack invite goes strictly to the verified account email.
+    expect(resend.emails).toHaveLength(1);
+    expect(resend.emails[0]?.body.to).toEqual(["hero-founder@example.org"]);
 
     const row = await env.DB.prepare(
-      "SELECT display_name, company, role, region, website_url, linkedin_url, password_hash FROM community_members WHERE email = 'hero-founder@example.org'",
-    ).first<{
-      display_name: string;
-      company: string;
-      role: string;
-      region: string;
-      website_url: string;
-      linkedin_url: string;
-      password_hash: string | null;
-    }>();
+      "SELECT display_name, company, role, region, website_url, linkedin_url FROM community_members WHERE id = ?",
+    )
+      .bind(id)
+      .first<{
+        display_name: string;
+        company: string;
+        role: string;
+        region: string;
+        website_url: string;
+        linkedin_url: string;
+      }>();
     expect(row).toMatchObject({
       display_name: "Ada Lovelace",
       company: "Analytical Engines",
@@ -1475,12 +1446,13 @@ describe("unified community member backend", () => {
       region: "helios-mesa",
       website_url: "https://analytical.example/",
       linkedin_url: "https://linkedin.com/in/ada-lovelace",
-      password_hash: null,
     });
 
     const source = await env.DB.prepare(
-      "SELECT ms.source_channel FROM member_sources ms JOIN community_members cm ON cm.id = ms.member_id WHERE cm.email = 'hero-founder@example.org'",
-    ).first<{ source_channel: string }>();
+      "SELECT source_channel FROM member_sources WHERE member_id = ?",
+    )
+      .bind(id)
+      .first<{ source_channel: string }>();
     expect(source?.source_channel).toBe("hero_quest");
   });
 
@@ -1488,8 +1460,32 @@ describe("unified community member backend", () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
 
+    // Unauthenticated no-JS form redirects to /login/?next=%2F%23join.
+    const guestRes = await handleCommunityJoin(
+      new Request("https://coloradostartups.org/api/community/join", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Origin: "https://coloradostartups.org",
+        },
+        body: new URLSearchParams({ first_name: "Guest" }).toString(),
+      }),
+      env,
+    );
+    expect(guestRes.status).toBe(303);
+    expect(guestRes.headers.get("Location")).toBe("https://coloradostartups.org/login/?next=%2F%23join");
+
+    const id = `cj-nojs-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?)",
+    )
+      .bind(id, "nojs@example.org", nowIso, nowIso, nowIso)
+      .run();
+    const s = await createMemberSession(env.DB, id);
+    const cookie = `${SESSION_COOKIE_NAME}=${s.token}`;
+
     const validBody = new URLSearchParams({
-      email: "nojs@example.org",
       first_name: "No",
       last_name: "Script",
       place_type: "us_state",
@@ -1506,6 +1502,7 @@ describe("unified community member backend", () => {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           Origin: "https://coloradostartups.org",
+          Cookie: cookie,
         },
         body: validBody.toString(),
       }),
@@ -1513,10 +1510,9 @@ describe("unified community member backend", () => {
     );
     expect(okRes.status).toBe(303);
     expect(okRes.headers.get("Location")).toBe("https://coloradostartups.org/?join=ok");
-    const saved = await env.DB.prepare("SELECT region, role FROM community_members WHERE email = 'nojs@example.org'").first<{
-      region: string;
-      role: string;
-    }>();
+    const saved = await env.DB.prepare("SELECT region, role FROM community_members WHERE id = ?")
+      .bind(id)
+      .first<{ region: string; role: string }>();
     expect(saved).toEqual({ region: "us:CA", role: "operator" });
 
     // Invalid form post redirects cleanly to ?join_error=invalid.
@@ -1526,24 +1522,25 @@ describe("unified community member backend", () => {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           Origin: "https://coloradostartups.org",
+          Cookie: cookie,
         },
-        body: new URLSearchParams({ email: "bad@example.org", first_name: "Bad" }).toString(),
+        body: new URLSearchParams({ first_name: "Bad" }).toString(),
       }),
       env,
     );
     expect(badRes.status).toBe(303);
     expect(badRes.headers.get("Location")).toBe("https://coloradostartups.org/?join_error=invalid");
 
-    // Honeypot redirects cleanly without storing row.
+    // Honeypot redirects cleanly without mutating row.
     const hpRes = await handleCommunityJoin(
       new Request("https://coloradostartups.org/api/community/join", {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           Origin: "https://coloradostartups.org",
+          Cookie: cookie,
         },
         body: new URLSearchParams({
-          email: "bot@example.org",
           first_name: "Bot",
           website_hp: "spam.example",
         }).toString(),
@@ -1552,50 +1549,10 @@ describe("unified community member backend", () => {
     );
     expect(hpRes.status).toBe(303);
     expect(hpRes.headers.get("Location")).toBe("https://coloradostartups.org/?join=ok");
-    const botRow = await env.DB.prepare("SELECT id FROM community_members WHERE email = 'bot@example.org'").first();
-    expect(botRow).toBeNull();
-  });
-
-  it("hashes optional password on /api/community/join, sends verify_email link, and allows password login", async () => {
-    const resend = resendHandlers();
-    server.use(turnstileHandler(true), ...resend.handlers);
-    const res = await handleCommunityJoin(
-      makeReq("/api/community/join", "POST", {
-        body: {
-          email: "pw-join@example.org",
-          first_name: "Alan",
-          last_name: "Turing",
-          password: "EnigmaBreakerPassword123!",
-          place_type: "colorado",
-          colorado_region: "photon-mountain",
-          role: "founder",
-          consent_code_of_conduct: true,
-          consent_terms: true,
-          consent_privacy: true,
-          turnstileToken: "ok-token",
-        },
-      }),
-      env,
-    );
-    expect(res.status).toBe(200);
-    expect(resend.emails).toHaveLength(1);
-    expect(String(resend.emails[0]?.body.text ?? "")).toContain("verify=");
-
-    const row = await env.DB.prepare(
-      "SELECT password_hash FROM community_members WHERE email = 'pw-join@example.org'",
-    ).first<{ password_hash: string | null }>();
-    expect(row?.password_hash?.startsWith("v1$pbkdf2-sha256$100000$")).toBe(true);
-
-    const loginRes = await runWithCtx((ctx) =>
-      handleLogin(
-        makeReq("/api/auth/login", "POST", {
-          body: { email: "pw-join@example.org", password: "EnigmaBreakerPassword123!", mode: "password" },
-        }),
-        env,
-        ctx,
-      ),
-    );
-    expect(loginRes.status).toBe(200);
+    const afterHp = await env.DB.prepare("SELECT display_name FROM community_members WHERE id = ?")
+      .bind(id)
+      .first<{ display_name: string }>();
+    expect(afterHp?.display_name).toBe("No Script");
   });
 
   it("supports extended /api/account/settings updates (display_name, email re-verify, password change, initial setup)", async () => {

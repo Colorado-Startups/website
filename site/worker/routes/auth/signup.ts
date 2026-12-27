@@ -1,8 +1,8 @@
 // POST /api/auth/signup: creates a community member account with a peppered
 // PBKDF2-SHA256 (100,000 iterations) password hash, stores source and initial
-// preferences, optionally syncs newsletter opt-in via the guarded Resend
-// 950-contact check, sends a verification email best-effort, and sets dual
-// session cookies (cs_session HttpOnly + cs_logged_in hint).
+// preferences, sends a verification email best-effort, and sets dual session
+// cookies (cs_session HttpOnly + cs_logged_in hint). Resend Contacts sync for
+// newsletter opt-in is deferred until email verification (/api/auth/verify).
 
 import * as z from "zod";
 
@@ -32,7 +32,7 @@ import { FIELD_LIMITS, SITE_ORIGIN } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
-import { buildVerifyEmail, sendResendEmail, syncResendContactGuarded } from "../../lib/resend";
+import { buildVerifyEmail, sendResendEmail } from "../../lib/resend";
 import { singleLine } from "../../lib/validate";
 
 const ROUTE_PATH = "/api/auth/signup";
@@ -140,22 +140,6 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     } catch (err) {
       console.error("auth signup verify email setup failed:", errText(err));
     }
-  }
-
-  if (marketingOptIn) {
-    ctx.waitUntil(
-      syncResendContactGuarded(
-        env.DB,
-        env,
-        {
-          memberId: id,
-          email,
-          firstName: displayName ?? undefined,
-          optedIn: true,
-        },
-        now,
-      ),
-    );
   }
 
   const session = await createMemberSession(env.DB, id, now);

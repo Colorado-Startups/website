@@ -9,8 +9,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WAITLIST_STAGES } from "../../src/components/founders/waitlist-fields";
 import worker from "../../worker/index";
-import { normalizeEmail, sha256Hex } from "../../worker/lib/auth";
-import { RESEND_FREE_CONTACT_CAP } from "../../worker/lib/resend";
 import { handle, purgeWaitlist, WAITLIST_RETENTION_DAYS } from "../../worker/routes/waitlist";
 import { expectLimitedBeforeRead, sendBrokenUploads } from "./broken-upload";
 import { turnstileAccepting, turnstileDown } from "./l3/turnstile-handlers";
@@ -97,93 +95,17 @@ describe("POST /api/waitlist", () => {
     expect(seen[0]?.get("remoteip")).toBe("198.51.100.60");
   });
 
-  it("adds a Resend contact only when the optional newsletter box is ticked, and still succeeds if Resend fails", async () => {
+  it("never subscribes to Resend Contacts from the anonymous waitlist form (even if legacy newsletter field is posted)", async () => {
     const resend = resendHandlers();
     server.use(turnstileAccepting(GOOD), ...resend.handlers);
     const unticked = valid();
     expect((await call(unticked)).headers.get("Location")).toBe(THANKS);
     expect((await rowFor(unticked.email))?.newsletter).toBe(0);
+
+    const legacyField = valid({ newsletter: "on" });
+    expect((await call(legacyField)).headers.get("Location")).toBe(THANKS);
+    expect((await rowFor(legacyField.email))?.newsletter).toBe(0);
     expect(resend.contacts).toHaveLength(0);
-
-    const ticked = valid({ newsletter: "on" });
-    expect((await call(ticked)).headers.get("Location")).toBe(THANKS);
-    expect((await rowFor(ticked.email))?.newsletter).toBe(1);
-    expect(resend.contacts).toHaveLength(1);
-    expect(resend.contacts[0]?.path).toBe("/contacts");
-    expect(resend.contacts[0]?.body).toMatchObject({
-      email: ticked.email,
-      unsubscribed: false,
-      segments: [{ id: "aud_test_1234" }],
-      first_name: ticked.first_name,
-      last_name: ticked.last_name,
-    });
-
-    const resendDown = resendHandlers({ contactStatus: 500 });
-    server.use(turnstileAccepting(GOOD), ...resendDown.handlers);
-    const failing = valid({ newsletter: "on" });
-    expect((await call(failing)).headers.get("Location")).toBe(THANKS);
-    expect((await rowFor(failing.email))?.newsletter).toBe(1);
-    expect(resendDown.contacts).toHaveLength(1);
-
-    const log = vi.spyOn(console, "log");
-    const missingEnv = valid({ newsletter: "on" });
-    expect((await call(missingEnv, { RESEND_API_KEY: undefined })).headers.get("Location")).toBe(THANKS);
-    expect((await rowFor(missingEnv.email))?.newsletter).toBe(1);
-    const logged = log.mock.calls.map((c) => c.map(String).join(" ")).join("\n");
-    expect(logged).toContain("waitlist: newsletter skipped: Resend not configured");
-    expect(logged).not.toContain(missingEnv.email);
-  });
-
-  it("skips Resend contact sync for a suppressed email while still saving the waitlist entry (#543)", async () => {
-    const resend = resendHandlers();
-    server.use(turnstileAccepting(GOOD), ...resend.handlers);
-    const suppressedEmail = "waitlist-suppressed@example.org";
-    const hash = await sha256Hex(normalizeEmail(suppressedEmail));
-    await env.DB.prepare("INSERT OR IGNORE INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', ?)")
-      .bind(hash, new Date().toISOString())
-      .run();
-    try {
-      const fields = valid({ email: suppressedEmail, newsletter: "on" });
-      expect((await call(fields)).headers.get("Location")).toBe(THANKS);
-      expect((await rowFor(suppressedEmail))?.newsletter).toBe(1);
-      expect(resend.contacts).toHaveLength(0);
-    } finally {
-      await env.DB.prepare("DELETE FROM email_suppressions WHERE email_sha256 = ?").bind(hash).run();
-    }
-  });
-
-  it("defers Resend contact sync at the 950-contact cap while still saving the waitlist entry (#543)", async () => {
-    const resend = resendHandlers();
-    server.use(turnstileAccepting(GOOD), ...resend.handlers);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const nowIso = new Date().toISOString();
-    const existing = await env.DB.prepare(
-      "SELECT (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
-    ).first<{ n: number }>();
-    const needed = RESEND_FREE_CONTACT_CAP - (existing?.n ?? 0);
-    const batch: D1PreparedStatement[] = [];
-    for (let i = 0; i < needed; i++) {
-      const id = `waitlist-cap-${i}`;
-      batch.push(
-        env.DB.prepare(
-          "INSERT INTO community_members (id, email, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, 1, 'synced', ?, ?)",
-        ).bind(id, `${id}@example.org`, nowIso, nowIso),
-      );
-      if (batch.length === 100) await env.DB.batch(batch.splice(0));
-    }
-    if (batch.length > 0) await env.DB.batch(batch);
-    try {
-      const fields = valid({ email: "waitlist-over-cap@example.org", newsletter: "on" });
-      expect((await call(fields)).headers.get("Location")).toBe(THANKS);
-      expect((await rowFor(fields.email))?.newsletter).toBe(1);
-      expect(resend.contacts).toHaveLength(0);
-      const warns = warn.mock.calls.map((c) => c.join(" ")).join("\n");
-      expect(warns).toContain(`synced=${RESEND_FREE_CONTACT_CAP}`);
-      expect(warns).toContain(`cap=${RESEND_FREE_CONTACT_CAP}`);
-      expect(warns).not.toContain(fields.email);
-    } finally {
-      await env.DB.prepare("DELETE FROM community_members WHERE id LIKE 'waitlist-cap-%'").run();
-    }
   });
 
   it("is routed through the Worker's route table", async () => {

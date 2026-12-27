@@ -84,8 +84,8 @@ export const WaitlistEntrySchema = z.object({
   stage: z.enum(WAITLIST_STAGES).nullable(),
   // The one required box: "I am a founder or cofounder of a company in Colorado".
   founder: z.literal(true),
-  // Optional unchecked opt-in to Startupers via Resend Contacts.
-  newsletter: z.boolean(),
+  // Optional legacy field kept defaulting to false; newsletter signup requires a verified community account.
+  newsletter: z.boolean().default(false),
 });
 
 export type WaitlistEntry = z.infer<typeof WaitlistEntrySchema>;
@@ -117,7 +117,7 @@ export function parseWaitlistForm(form: FormData): WaitlistParse {
     company_website: website ? (parseHttpsLink(website) ?? website) : null,
     stage: stage || null,
     founder: line(F.founder).length > 0,
-    newsletter: line(F.newsletter).length > 0,
+    newsletter: false,
   };
   const parsed = WaitlistEntrySchema.safeParse(candidate);
   if (!parsed.success) {

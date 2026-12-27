@@ -242,6 +242,9 @@ describe("initLoginPage tab preservation", () => {
       "/connect/#claim-quest",
       "/directory/",
       "/directory/?q=founder",
+      "/join/slack/",
+      "/newsletter/",
+      "/#join",
       "/account/#karma",
     ]) {
       expect(sanitizeReturnPath(valid), valid).toBe(valid);
@@ -256,6 +259,9 @@ describe("initLoginPage tab preservation", () => {
       "/leaderboard/rate/../../evil",
       "/login/",
       "/other/",
+      "/",
+      "/?foo=bar",
+      "/#other",
       "",
       null,
       undefined,

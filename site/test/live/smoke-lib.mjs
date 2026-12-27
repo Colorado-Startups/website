@@ -42,26 +42,12 @@ const CONTENT_TYPES = { html: "text/html", json: "json", xml: "xml" };
 // 3,000 ms in worker/lib/config.ts).
 const stamp = (now) => String(now - 10_000);
 
-// The three HTML form routes. Field values are fixed test values on the
-// reserved example.com and example.org domains (RFC 2606), never contact data.
-// `unavailable` says what an "unavailable" answer means for that route:
-// subscribe checks for its Resend secrets before Turnstile, so there it means
-// "Resend is not set up yet"; the other two return it only when
-// TURNSTILE_SECRET_KEY is missing.
+// The HTML form routes that accept anonymous POSTs. Field values are fixed
+// test values on the reserved example.com and example.org domains (RFC 2606),
+// never contact data.
+// Note: /api/subscribe and /api/join now require a verified community account
+// session and return 401 before Turnstile.
 export const FORM_ROUTES = [
-  {
-    path: "/api/subscribe",
-    thanks: "/newsletter/thanks/",
-    limiter: "FORM_RATE_LIMIT",
-    unavailable: "pending",
-    writes: "a Resend contact",
-    fields: (now) => ({
-      email: "smoke-test@example.com",
-      return_to: "/newsletter/",
-      ts: stamp(now),
-      "cf-turnstile-response": BAD_TOKEN,
-    }),
-  },
   {
     path: "/api/nominate",
     thanks: "/leaderboard/nominate/thanks/",
@@ -328,11 +314,10 @@ export const SELF_TEST_CASES = [
   ["page behind access", () => judgePage(NAV_PAGES[0], 302, "text/html", "https://cs.cloudflareaccess.com/cdn-cgi/access/login/x"), "CANNOT"],
   ["header ok", () => judgeHeaders([["X-Frame-Options", "DENY"]], new Headers({ "x-frame-options": "DENY" }), "t")[0], "ok"],
   ["header missing", () => judgeHeaders([["X-Frame-Options", "DENY"]], new Headers(), "t")[0], "FAIL"],
-  ["token rejected", () => judgeFormToken(FORM_ROUTES[1], 303, "https://h/leaderboard/nominate/?error=verification"), "ok"],
-  ["token accepted", () => judgeFormToken(FORM_ROUTES[1], 303, "https://h/leaderboard/nominate/thanks/"), "FAIL"],
-  ["kit unset", () => judgeFormToken(FORM_ROUTES[0], 303, "https://h/newsletter/?error=unavailable"), "PENDING"],
-  ["secret unset", () => judgeFormToken(FORM_ROUTES[2], 303, "https://h/ecosystem-canvas/suggest/?error=unavailable"), "FAIL"],
-  ["stale payload", () => judgeFormToken(FORM_ROUTES[2], 303, "https://h/ecosystem-canvas/suggest/?error=invalid"), "CANNOT"],
+  ["token rejected", () => judgeFormToken(FORM_ROUTES[0], 303, "https://h/leaderboard/nominate/?error=verification"), "ok"],
+  ["token accepted", () => judgeFormToken(FORM_ROUTES[0], 303, "https://h/leaderboard/nominate/thanks/"), "FAIL"],
+  ["secret unset", () => judgeFormToken(FORM_ROUTES[1], 303, "https://h/ecosystem-canvas/suggest/?error=unavailable"), "FAIL"],
+  ["stale payload", () => judgeFormToken(FORM_ROUTES[1], 303, "https://h/ecosystem-canvas/suggest/?error=invalid"), "CANNOT"],
   ["ask rejected", () => judgeAskToken(403, { error: "verification" }), "ok"],
   ["ask answered", () => judgeAskToken(200, { answer: "x" }), "FAIL"],
   ["burst limited", () => judgeBurst("/api/nominate", ["verification", "ratelimit"], 10), "ok"],

@@ -36,7 +36,7 @@ const ERRORS = {
 const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then send the form again.";
 ---
 
-<div class="join">
+<div class="join" data-slack-join-shell>
   {
     Object.entries(ERRORS).map(([code, text]) => (
       <p
@@ -51,10 +51,40 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
     ))
   }
 
+  <div class="panel join-gate" data-slack-guest-gate>
+    <h2>Sign in to join the Colorado Startups Slack</h2>
+    <p>
+      Getting a Slack invite requires a verified Colorado Startups Community account. Already on our Slack or
+      Startupers newsletter? Sign in with a 1-click email link or connected provider to claim your account.
+    </p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href="/login/?next=%2Fjoin%2Fslack%2F" data-slack-login-link>Sign in</a>
+      <a class="btn btn--stone" href="/login/?mode=signup&next=%2Fjoin%2Fslack%2F" data-slack-signup-link>
+        Create account
+      </a>
+      <a class="btn btn--quiet" href="/login/?mode=magic&next=%2Fjoin%2Fslack%2F" data-slack-magic-link>
+        Send 1-click email link
+      </a>
+    </p>
+  </div>
+
+  <div class="panel join-gate" data-slack-unverified-gate role="status" hidden>
+    <h2>Verify your email to get your Slack invite</h2>
+    <p>
+      Your account is signed in, but your email address is not verified yet. Verify your email in Account Settings,
+      then return here to receive your Slack invite link.
+    </p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href="/account/?next=%2Fjoin%2Fslack%2F#settings" data-slack-verify-link>
+        Verify email in Account Settings
+      </a>
+    </p>
+  </div>
+
   <noscript>
     <p class="noscript-note">
-      This form needs JavaScript to check that you are a person. Without it, write to info@coloradostartups.org with
-      your name, your LinkedIn profile and where you are based.
+      This form needs JavaScript and a verified Colorado Startups Community account to send your Slack invite. Without
+      it, write to info@coloradostartups.org with your name, your LinkedIn profile and where you are based.
     </p>
   </noscript>
 
@@ -65,7 +95,11 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
     data-submit-event="join_submit"
     data-draft-key={JOIN_DRAFT.key}
     data-draft-skip={[...JOIN_DRAFT.skip].join(" ")}
+    hidden
   >
+    <p class="verified-banner" role="status" aria-live="polite" data-slack-verified-banner>
+      Signed in as a verified Colorado Startups member. Your Slack invite will be emailed to your verified address.
+    </p>
     <input type="hidden" name="ts" value="" data-load-stamp />
     <div class="hp" aria-hidden="true">
       <label for="js-website-hp">Leave this empty</label>
@@ -199,6 +233,7 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
 <script>
   import { clearDraft, draftFrom, markInvalidFields, readDraft, saveDraft } from "../apply/client";
   import { showErrorMessage, stampLoadTime, trackRejected } from "../forms/form-status";
+  import { initSlackJoinAuth } from "./join-slack-auth.client";
 
   stampLoadTime(document);
 
@@ -245,11 +280,40 @@ const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then s
   });
   // Only right after the post: a reload of the ?error= page counts nothing.
   if (shown) trackRejected(form);
+
+  void initSlackJoinAuth(document);
 </script>
 
 <style>
   /* Fieldsets, hints, checks and hidden fields: the Forms section of
      global.css (#195). */
+  .join {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .join-gate {
+    display: grid;
+    gap: var(--s-3);
+    max-width: 42rem;
+    padding: var(--s-5);
+  }
+  .join-gate h2,
+  .join-gate p {
+    margin: 0;
+  }
+  .join-gate[hidden],
+  form[data-join-form][hidden] {
+    display: none;
+  }
+  .verified-banner {
+    margin: 0;
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-left: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface-2);
+    font-weight: 700;
+  }
   .noscript-note {
     max-width: 42rem;
     font-weight: 700;

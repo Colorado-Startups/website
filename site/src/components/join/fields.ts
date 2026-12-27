@@ -150,15 +150,16 @@ const F = JOIN_FIELDS;
  * On failure it returns the names of the failing fields, never their values,
  * so the route can log them without logging what a person typed.
  */
-export function parseJoinForm(form: FormData): JoinParse {
+export function parseJoinForm(form: FormData, opts?: { emailOverride?: string }): JoinParse {
   const line = (name: string) => cleanLine(raw(form, name));
   const linkedin = line(F.linkedin);
   const city = line(F.city);
   const heard = line(F.heard);
+  const emailValue = opts?.emailOverride !== undefined ? cleanLine(opts.emailOverride).toLowerCase() : line(F.email).toLowerCase();
   const candidate = {
     first_name: line(F.firstName),
     last_name: line(F.lastName),
-    email: line(F.email).toLowerCase(),
+    email: emailValue,
     // A link typed without https:// is normalized; one that fails the rule
     // stays as typed, so the schema rejects it instead of dropping it.
     linkedin: parseLinkedInLink(linkedin) ?? linkedin,

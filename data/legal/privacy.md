@@ -19,7 +19,7 @@ Colorado Startups, Ltd. runs this website for a community of entrepreneurs build
 
 ## What we collect, and why
 
-**The Startupers newsletter.** When you sign up, we collect your email address and send it to Resend, the service that manages our subscriber list and sends our newsletter. Sign-up uses single opt-in after Cloudflare Turnstile checks that a person submitted the form. This website does not keep a standalone copy of newsletter-only addresses. We use it only to send Startupers and occasional news from Colorado Startups, and every email includes a one-click unsubscribe link.
+**The Startupers newsletter.** Subscribing to Startupers requires a signed-in, email-verified Colorado Startups Community account (via `/newsletter/`, Gameia's quest on `/`, or `/account/#preferences`). We save your opt-in in your account preferences in Cloudflare D1 and sync your verified email address to Resend Contacts only after email verification and under our free-tier cap (`950` contacts). We use it only to send Startupers and occasional news from Colorado Startups, and every email includes a one-click unsubscribe link.
 
 **Leaderboard nominations.** The nomination form collects the company's name, website, HQ city and county, and founding year. It also asks whether the company is private, independent and for-profit, its sector, its reporting year, past-year revenue, optional past-year fundraised amount and operating costs, and its full-time-equivalent headcount. From you, it collects your name and email, your consent to publish and your signed attestation. We store nominations in our database on Cloudflare (D1), and we do not store your IP address with them.
 
@@ -63,22 +63,22 @@ How we use what you send:
 
 **Questions to Resourcus.** Resourcus is a Hero Agent powered by AI that answers questions about Colorado startup resources. We keep each question, its answer and a random session identifier for 90 days, so we can check answers and improve the directory, and then we delete them. We do not store your IP address with them. Please do not put personal details in a question.
 
-**Joining our Slack.** The onboarding form (`/join/slack/`) collects your first and last name, your email, your LinkedIn profile, where you are based and what best describes you. It needs your city or region if you are based in Colorado. Optional fields cover how you heard about us and subscribing to the Startupers newsletter. It requires checkboxes agreeing to our Code of Conduct, Terms of Use and Privacy Policy, plus Cloudflare Turnstile verification. We store your record and signed consent (timestamp and wording version) in Cloudflare D1, with no IP address.
+**Joining our Slack.** The onboarding form (`/join/slack/`) collects your first and last name, your verified account email, your LinkedIn profile, where you are based and what best describes you. It requires a signed-in, email-verified Colorado Startups Community account. It needs your city or region if you are based in Colorado. Optional fields cover how you heard about us and subscribing to the Startupers newsletter (saved to your account preferences). It requires checkboxes agreeing to our Code of Conduct, Terms of Use and Privacy Policy, plus Cloudflare Turnstile verification. We store your record and signed consent (timestamp and wording version) in Cloudflare D1, with no IP address.
 
-- After you pass Turnstile and check all three required agreements, we email the rotating Slack invite link to the email you gave using Resend. The invite link is kept as a server secret and never placed in public web pages.
+- After you sign in with a verified account, pass Turnstile and check all three required agreements, we email the rotating Slack invite link to your verified account email using Resend. The invite link is kept as a server secret and never placed in public web pages.
 - We do not sell or share your answers. The site stores your LinkedIn link as text and never visits it.
 - Each onboarding sends Paul a notice email with your answers and consent timestamp (never the invite URL). That email stays in his inbox. You can ask us to delete it, as under "Delete or correct" below.
-- We add you to the Startupers newsletter in Resend only if you tick the optional checkbox.
+- We add you to the Startupers newsletter in Resend only if you tick the optional checkbox on your verified account.
 - A weekly job deletes each request 90 days after you send it, whether or not an invite was sent. No request stays in our database longer than 97 days (our commitment).
 - Deleted requests can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 - To have your record deleted sooner, write to info@coloradostartups.org.
 
-**Joining the founders forum waitlist.** The waitlist form on the founders forum page (`/founders/`) collects your first and last name, your email and your company's name. It also collects your confirmation that you are a founder or cofounder of a company in Colorado. If you choose, it takes your company's website, its stage, and an optional unchecked box to also subscribe to the Startupers newsletter via Resend. We store entries in our database on Cloudflare (D1), and we do not store your IP address with them.
+**Joining the founders forum waitlist.** The waitlist form on the founders forum page (`/founders/`) collects your first and last name, your email and your company's name. It also collects your confirmation that you are a founder or cofounder of a company in Colorado. If you choose, it takes your company's website and its stage. We store entries in our database on Cloudflare (D1), and we do not store your IP address with them.
 
 - We use your entry only to email you once when the forum opens, and then to check that you are a founder. Joining the waitlist does not admit you to the forum.
 - Paul Foley reads the waitlist. We do not sell or share it, and it never leaves Colorado Startups.
 - The site stores your company's website as text and never visits it.
-- A new entry sends no notification email. It stays in our database unless you tick the newsletter box, which sends your name and email to Resend.
+- A new entry sends no notification email and does not subscribe you to the newsletter. Subscribing to Startupers requires a verified Colorado Startups Community account.
 - One email address holds one entry. If you join again while you are on the list, we keep your first entry.
 - A weekly job deletes each entry 365 days after you join, whether or not the forum has opened (our commitment). No entry stays in our database longer than 372 days (our commitment). If the forum has not opened by then, join again.
 - Deleted entries can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
@@ -111,7 +111,7 @@ How we use what you send:
 - Verification, magic sign-in, password reset, and session tokens are stored only as one-way SHA-256 hashes. A weekly job deletes expired member sessions.
 - If you sign in or link an external provider (such as Hugging Face, Apple, GitHub, Claude, ChatGPT, Google, Microsoft, X, CivitAI, Discord, GitLab, Kaggle, LinkedIn, Slack, or ORCID), we store only your provider name, provider user ID, optional username, email address and verification flag, optional preferred AI desktop app ID (`ai_client_id`), and timestamps in `member_oauth_identities`. We discard provider access and refresh tokens immediately after verifying your identity and never store them. Short-lived signed `HttpOnly` cookies (`cs_oauth_state` and `cs_oauth_pending`, 10-minute lifetime) protect the sign-in flow against cross-site attacks.
 - Profile links (`website_url` and `linkedin_url`) are stored as text and never fetched by our server.
-- When you opt in to the newsletter, we sync your contact to Resend Contacts only when our free-tier cap allows (`950` synced contacts) and your email hash is not suppressed. Above the cap, we defer sync locally without sending an external request.
+- When you opt in to the newsletter, we sync your contact to Resend Contacts only after your email address is verified (`email_verified_at` is set), when our free-tier cap allows (`950` synced contacts), and your email hash is not suppressed. Requesting a Slack invite also requires a signed-in, email-verified community account. Above the cap, we defer sync locally without sending an external request.
 - When you opt out of newsletter emails, we append a one-way SHA-256 hash of your email address to our append-only suppression ledger (`email_suppressions`) so future imports or sign-ups do not re-enable emails without verified consent. Re-opting in requires a verified email address.
 - You can export your account data (without password or token hashes) or delete your account at any time. Deleting your account removes your member record, sessions, tokens, preferences, sources, quests, certifications, claims, and claim edit requests, and preserves an existing suppression hash if you opted out or requested suppression.
 - Deleted account records can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
@@ -187,6 +187,8 @@ Each of these services handles information under its own privacy policy. We do n
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
+
+**December 26, 2026.** We now require a signed-in, email-verified Colorado Startups Community account to request a Slack invite (`/join/slack/`, Gameia's quest on `/`) or subscribe to the Startupers newsletter (`/newsletter/`, `/account/#preferences`). Newsletter Resend contact sync waits until email verification, and we removed the standalone newsletter checkbox from the Founders Guild waitlist (`/founders/`).
 
 **December 25, 2026.** We added Angel Investors nominations (`/angel-investors/nominate/`, Decision 27): private personal capital figures and contact details live in Cloudflare D1 with no IP address, purge 90 days after publication (or 180 days if unclaimed, maximum 187 days before the weekly sweep), and publish ranges and aggregates only. Public directory listings cover publicly self-disclosed individual angel investors only, with self-claim (Tier 2 manual review), edit, and opt-out removal rights.
 

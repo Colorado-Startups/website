@@ -65,7 +65,7 @@ import {
   type DpopPrivateJwk,
 } from "../../lib/oauth";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
-import { buildVerifyEmail, sendResendEmail, syncResendContactGuarded } from "../../lib/resend";
+import { buildVerifyEmail, sendResendEmail } from "../../lib/resend";
 import { singleLine } from "../../lib/validate";
 
 export const OAUTH_STATE_COOKIE = "cs_oauth_state";
@@ -822,22 +822,6 @@ export async function handleComplete(request: Request, env: Env, ctx: ExecutionC
     } catch (err) {
       console.error("oauth complete verify email setup failed:", errText(err));
     }
-  }
-
-  if (marketingOptIn) {
-    ctx.waitUntil(
-      syncResendContactGuarded(
-        env.DB,
-        env,
-        {
-          memberId,
-          email,
-          firstName: displayName ?? undefined,
-          optedIn: true,
-        },
-        now,
-      ),
-    );
   }
 
   const session = await createMemberSession(env.DB, memberId, now);

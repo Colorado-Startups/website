@@ -192,7 +192,7 @@ export function parseCanonicalRegion(region: string | null | undefined): ParsedR
 const optionalTrimmed = (max: number) => z.string().max(max).optional();
 
 const baseCommunityJoinObject = z.object({
-  email: z.string().min(1).max(COMMUNITY_JOIN_LIMITS.email),
+  email: optionalTrimmed(COMMUNITY_JOIN_LIMITS.email),
   first_name: z.string().min(1).max(COMMUNITY_JOIN_LIMITS.name),
   last_name: optionalTrimmed(COMMUNITY_JOIN_LIMITS.name),
   linkedin_url: optionalTrimmed(COMMUNITY_JOIN_LIMITS.link),
@@ -324,7 +324,7 @@ function optionalField(form: FormData, name: string): string | undefined {
  */
 export function parseCommunityJoinFormData(form: FormData) {
   const candidate = {
-    email: optionalField(form, "email") ?? "",
+    email: optionalField(form, "email"),
     first_name: optionalField(form, "first_name") ?? "",
     last_name: optionalField(form, "last_name"),
     linkedin_url: optionalField(form, "linkedin_url"),
