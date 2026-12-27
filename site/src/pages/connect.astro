@@ -1,25 +1,25 @@
 ---
-// /connect/: Calm, exploratory Open State AI Explorer & Instant Connector.
-// Master-detail workbench: 23 canonical 2026 app families (13 open-source &
-// open-weight first, 10 commercial & cloud) with real official brand logos,
-// instant search (including former names like Cursor and Windsurf), category
-// filters, and a sticky right-hand Setup Workbench with verified Desktop App
-// and CLI tabs.
+// /connect/: Clear, quest-first Connect your AI page and curated Open State AI Explorer.
+// Shows the top 7 open-source & open-weight apps (Hermes #1 .. Zed [Boulder] #7)
+// and top 7 closed-weight & commercial apps (Devin #1 .. BoodleBox [Colorado Springs] #7),
+// Desktop first and CLI second inside every workbench card, plus the unified
+// Remote MCP URL & facts block under "Any other app that speaks MCP".
 import { parse } from "yaml";
 import { z } from "zod";
 
 import clientsRaw from "../../../data/ai-clients.yaml?raw";
-import { EXTRA_CLIENT_LOGO_URLS } from "../components/account/oauth-icons";
 import AskAi from "../components/ai/AskAi.astro";
 import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
 import {
-  CLI_APP_COUNT,
-  COLORADO_APP_COUNT,
-  CONNECTOR_APP_BY_ID,
-  CONNECTOR_APPS,
-  DESKTOP_APP_COUNT,
-  OPEN_APP_COUNT,
-  TOTAL_APP_COUNT,
+  CONNECT_CLI_COUNT,
+  CONNECT_CLOSED_COUNT,
+  CONNECT_COLORADO_COUNT,
+  CONNECT_DESKTOP_COUNT,
+  CONNECT_FEATURED_APPS,
+  CONNECT_FEATURED_CLOSED_APPS,
+  CONNECT_FEATURED_OPEN_APPS,
+  CONNECT_OPEN_COUNT,
+  CONNECT_TOTAL_COUNT,
 } from "../components/connect/client-variants";
 import { KEEPERS } from "../components/connect/keepers-data";
 import Button from "../components/ui/Button.astro";
@@ -65,8 +65,7 @@ function renderPrompt(template: string, id: string, name: string, url: string): 
   return template.replaceAll("{url}", url).replaceAll("{id}", id).replaceAll("{name}", name);
 }
 
-const openApps = CONNECTOR_APPS.filter((a) => a.group === "open");
-const desktopApps = CONNECTOR_APPS.filter((a) => a.group === "desktop");
+const clientById = new Map(clients.map((c) => [c.id, c]));
 
 /** A copy button's click mark. */
 const copied = (target: string, where = "connect") => trackAttrs("connect_copy", { where, target });
@@ -91,7 +90,7 @@ const jsonLd = {
       "@type": "WebPage",
       name: "Connect your AI",
       description:
-        "Colorado is the Open State. We support Open Weight Models and Open Source Training Data. Explore 23 AI apps with verified Desktop and CLI MCP setup.",
+        "Connect your AI to Colorado Startups open data. Explore the top 7 open-source and top 7 closed-weight AI desktop apps with verified Desktop and CLI MCP setup.",
       url: abs("/connect/"),
       isPartOf: { "@id": websiteId(site) },
       publisher: organizationRef(site),
@@ -119,49 +118,80 @@ const jsonLd = {
 
 <BaseLayout
   title="Connect your AI"
-  description="Colorado is the Open State. We support Open Weight Models and Open Source Training Data. Explore 23 AI apps with verified Desktop and CLI MCP setup."
+  description="Connect your AI to Colorado Startups open data. Explore the top 7 open-source and top 7 closed-weight AI desktop apps with verified Desktop and CLI MCP setup."
   ogImage="connect"
   jsonLd={jsonLd}
 >
   <section class="section section--lit connect-hero" aria-labelledby="page-title">
-    <div class="wrap stack connect-hero__copy">
-      <div class="connect-hero__top">
-        <p class="kicker">Open State MCP Explorer</p>
-        <h1 id="page-title">Connect your AI</h1>
-      </div>
-
-      <aside class="open-state-banner" data-open-state-banner aria-label="Open State commitment">
-        <p>
-          <strong>Colorado is the Open State.</strong> Even though this connector works with every MCP app, we champion{" "}
-          <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>. Open-source apps lead the
-          explorer below.
-        </p>
-      </aside>
-
-      <div class="connect-top-bar">
-        <div class="connect-url connect-url--hero">
-          <span class="connect-url__label">Remote MCP URL</span>
-          <pre class="connect-code connect-code--url"><code id="mcp-url" data-mcp-url>{mcpUrl}</code></pre>
-          <Button variant="secondary" data-copy="mcp-url" {...copied("mcp-url")}>Copy URL</Button>
+    <div class="wrap connect-hero__grid">
+      <div class="stack connect-hero__copy">
+        <div class="connect-hero__top">
+          <p class="kicker">Connect your AI Quest</p>
+          <h1 id="page-title">Connect your AI</h1>
+          <p class="lede connect-hero__lede">
+            Give your AI live access to Colorado startup resources, events, leaderboards, and founder guides. Free,
+            read-only, and ready in one paste.
+          </p>
         </div>
 
-        <dl class="connect-facts" data-facts>
-          {
-            facts.map(([k, v]) => (
-              <div class="connect-fact">
-                <dt class="meta">{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))
-          }
-        </dl>
+        <div class="panel connect-quest-card" id="claim-quest" data-connect-quest>
+          <div class="connect-quest-card__head">
+            <div>
+              <p class="connect-step-badge">Optional Quest</p>
+              <h2>Claim the Connect your AI Quest</h2>
+            </div>
+            <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
+          </div>
+          <p class="meta">
+            Pick your AI app below to connect in seconds. Sign in with your{" "}
+            <a href="/account/">Community Account</a> to record this quest on your profile.
+          </p>
+
+          <div class="connect-quest-card__actions" data-quest-guest>
+            <Button href="/login/?next=%2Fconnect%2F">Sign in to claim</Button>
+            <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>
+              Join the Slack
+            </Button>
+            <a href="/community/">Explore community</a>
+          </div>
+
+          <div class="connect-quest-card__actions" data-quest-member hidden>
+            <button type="button" class="btn btn--gold" data-quest-claim>Claim Connect your AI Quest</button>
+          </div>
+
+          <div class="connect-quest-card__actions" data-quest-complete hidden>
+            <p class="connect-quest-card__done">Quest complete: Connect your AI</p>
+          </div>
+
+          <p class="meta" role="status" data-quest-status></p>
+        </div>
       </div>
 
-      <p class="mcp-modes-callout meta" data-mcp-modes-callout>
-        <strong>Keyless public MCP (default):</strong> All 5 served <code>/mcp*</code> endpoints work right away with
-        zero sign-in, zero API key, and zero pairing code. <strong>Optional paired member connection:</strong> Link or
-        revoke AI apps for your community account in <a href="/account/#ai-apps">/account/#ai-apps</a>.
-      </p>
+      <div class="connect-hero__stage">
+        <CharacterNpcStage
+          compact
+          slug="resourzeus"
+          instanceId="connect-resourzeus"
+          name="Resourzeus"
+          title="Open Data Keeper"
+          prop="scroll"
+          modelUrl="/art/quests/resourzeus.glb"
+          posterSrc="/art/avatars/resourzeus-256.webp"
+          posterStyle="medallion"
+          posterMode="css"
+          dialogAvatarSrc="/art/avatars/resourzeus.png"
+          dialogAvatarAlt="Resourzeus, an open-source open-data Hero Agent in a sunlit crest frame."
+          questTitle="Connect your AI"
+          questBadge="MCP Quest"
+          questTask="Link Hermes, LM Studio, OpenClaw, OpenCode, AnythingLLM, Goose, Zed, or any MCP-compatible AI app to Colorado Startups open data."
+          questWhy="Search 758 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
+          questReward="Live CO Data + Connect your AI Quest"
+          ctaHref="#setup"
+          ctaLabel="Pick your AI app"
+          giverLabel="Resourzeus · Hero Agent"
+          plateHint="Quest: Connect your AI"
+        />
+      </div>
     </div>
   </section>
 
@@ -169,10 +199,10 @@ const jsonLd = {
     <div class="wrap stack">
       <div class="connect-step-head connect-step-head--row">
         <div>
-          <h2 id="setup-title">Explore &amp; connect your AI tool</h2>
+          <h2 id="setup-title">Pick your AI app</h2>
           <p class="meta connect-step-lede">
-            Browse {TOTAL_APP_COUNT} current AI apps with official logos. Select any tool to switch between its Desktop
-            App, IDE, and CLI setup right next door.
+            Explore the top {CONNECT_OPEN_COUNT} open-source and top {CONNECT_CLOSED_COUNT} closed-weight AI desktop
+            apps. Select any app to switch between its Desktop and CLI setup right next door.
           </p>
         </div>
         <button
@@ -181,9 +211,17 @@ const jsonLd = {
           data-show-all-clients
           aria-expanded="false"
         >
-          Show all {TOTAL_APP_COUNT} setup cards
+          Show all {CONNECT_TOTAL_COUNT} setup cards
         </button>
       </div>
+
+      <aside class="open-state-banner" data-open-state-banner aria-label="Open State commitment">
+        <p>
+          <strong>Colorado is the Open State.</strong> Even though this connector works with every MCP app, we champion{" "}
+          <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>. Open-source apps lead
+          below.
+        </p>
+      </aside>
 
       <div class="panel explorer-toolbar">
         <div class="explorer-search-wrap">
@@ -193,29 +231,29 @@ const jsonLd = {
             type="search"
             class="explorer-search"
             data-connector-search
-            placeholder="Search apps (Cursor, Windsurf, local...)"
+            placeholder="Search apps (Hermes, ChatGPT, Cursor...)"
             autocomplete="off"
           />
           <p class="visually-hidden" role="status" aria-live="polite" data-connector-search-status>
-            Showing {TOTAL_APP_COUNT} apps.
+            Showing {CONNECT_TOTAL_COUNT} apps.
           </p>
         </div>
 
         <div class="explorer-filters" role="group" aria-label="Filter AI apps by category or surface">
           <button type="button" class="explorer-filter-btn" data-surface-filter="all" aria-pressed="true">
-            All ({TOTAL_APP_COUNT})
+            All ({CONNECT_TOTAL_COUNT})
           </button>
           <button type="button" class="explorer-filter-btn" data-surface-filter="open" aria-pressed="false">
-            Open-Source &amp; Local ({OPEN_APP_COUNT})
+            Open-Source ({CONNECT_OPEN_COUNT})
           </button>
           <button type="button" class="explorer-filter-btn" data-surface-filter="desktop" aria-pressed="false">
-            Desktop &amp; IDEs ({DESKTOP_APP_COUNT})
+            Desktop ({CONNECT_DESKTOP_COUNT})
           </button>
           <button type="button" class="explorer-filter-btn" data-surface-filter="cli" aria-pressed="false">
-            CLI &amp; Terminal ({CLI_APP_COUNT})
+            CLI ({CONNECT_CLI_COUNT})
           </button>
           <button type="button" class="explorer-filter-btn" data-surface-filter="colorado" aria-pressed="false">
-            Colorado-Built ({COLORADO_APP_COUNT})
+            Colorado-Built ({CONNECT_COLORADO_COUNT})
           </button>
         </div>
       </div>
@@ -226,24 +264,17 @@ const jsonLd = {
             <div class="explorer-group__head">
               <div>
                 <h3 id="group-open" class="explorer-group__title">
-                  Open-source &amp; open-weight ({openApps.length})
+                  Open-source &amp; open-weight ({CONNECT_FEATURED_OPEN_APPS.length})
                 </h3>
                 <p class="meta explorer-group__sub">
-                  Run local or open-weight models with community-owned tools first.
+                  Run local or open-weight models with community-owned AI desktop apps first.
                 </p>
               </div>
-              <span class="crusoe-badge" data-open-weight-host="crusoe">
-                <span class="brand-icon-frame brand-icon-frame--sm">
-                  <img src={EXTRA_CLIENT_LOGO_URLS.crusoe} alt="" width="18" height="18" decoding="async" />
-                </span>
-                <span>Crusoe Managed Inference</span>
-                <span class="connect-chip connect-chip--boulder">Denver, CO</span>
-              </span>
             </div>
 
             <div class="app-tile-grid" role="group" aria-label="Open-source and open-weight AI apps">
               {
-                openApps.map((app) => {
+                CONNECT_FEATURED_OPEN_APPS.map((app) => {
                   const surfaceKinds = [...new Set(app.surfaces.map((s) => s.surfaceKind))].join(",");
                   const searchText = [app.name, app.tagline, app.formerName ?? "", app.coloradoCity ?? "", ...app.keywords].join(" ");
                   return (
@@ -275,21 +306,21 @@ const jsonLd = {
             </div>
           </div>
 
-          <div class="explorer-group" data-explorer-group="desktop" data-group="desktop" aria-labelledby="group-desktop">
+          <div class="explorer-group explorer-group--closed" data-explorer-group="desktop" data-group="desktop" aria-labelledby="group-desktop">
             <div class="explorer-group__head">
               <div>
                 <h3 id="group-desktop" class="explorer-group__title">
-                  Commercial &amp; cloud AI apps ({desktopApps.length})
+                  Closed-weight &amp; commercial ({CONNECT_FEATURED_CLOSED_APPS.length})
                 </h3>
                 <p class="meta explorer-group__sub">
-                  Latest 2026 names. Cursor is now Grok Build; Windsurf became Antigravity / Devin Desktop. Google and Microsoft list each Desktop App and CLI.
+                  Connect the most used commercial AI desktop apps and CLIs.
                 </p>
               </div>
             </div>
 
-            <div class="app-tile-grid" role="group" aria-label="Commercial and cloud AI apps">
+            <div class="app-tile-grid" role="group" aria-label="Closed-weight and commercial AI apps">
               {
-                desktopApps.map((app) => {
+                CONNECT_FEATURED_CLOSED_APPS.map((app) => {
                   const surfaceKinds = [...new Set(app.surfaces.map((s) => s.surfaceKind))].join(",");
                   const searchText = [app.name, app.tagline, app.formerName ?? "", app.coloradoCity ?? "", ...app.keywords].join(" ");
                   return (
@@ -318,32 +349,21 @@ const jsonLd = {
                   );
                 })
               }
-
-              <button type="button" class="app-tile app-tile--other" data-connector-other>
-                <span class="brand-icon-frame" aria-hidden="true">
-                  <img src={EXTRA_CLIENT_LOGO_URLS.other} alt="" width="24" height="24" decoding="async" />
-                </span>
-                <span class="app-tile__body">
-                  <span class="app-tile__name">Any other MCP app</span>
-                  <span class="app-tile__tagline">Remote Streamable HTTP</span>
-                  <span class="app-tile__surfaces">Paste URL or prompt</span>
-                </span>
-              </button>
             </div>
           </div>
 
           <div class="panel explorer-empty" data-explorer-empty hidden>
             <p class="meta">No AI apps matched your search or filter.</p>
-            <button type="button" class="btn btn--stone" data-explorer-reset>Show all {TOTAL_APP_COUNT} apps</button>
+            <button type="button" class="btn btn--stone" data-explorer-reset>Show all {CONNECT_TOTAL_COUNT} apps</button>
           </div>
         </div>
 
         <aside class="workbench-pane" aria-label="Selected AI app setup instructions">
           <ul class="connect-cards" data-connector-stage data-show-all="false" role="list">
             {
-              clients.map((c) => {
-                const app = CONNECTOR_APP_BY_ID[c.id];
-                const isDefault = c.id === DEFAULT_CLIENT_ID;
+              CONNECT_FEATURED_APPS.map((app) => {
+                const c = clientById.get(app.id)!;
+                const isDefault = app.id === DEFAULT_CLIENT_ID;
                 const defaultSurface =
                   app.surfaces.find((s) => s.mode === app.defaultMode) ?? app.surfaces[0]!;
                 return (
@@ -383,7 +403,11 @@ const jsonLd = {
                     </div>
 
                     <div class="connect-card__badges">
-                      {app.group === "open" && <span class="connect-chip connect-chip--open">Open source / weight</span>}
+                      {app.group === "open" ? (
+                        <span class="connect-chip connect-chip--open">Open source / weight</span>
+                      ) : (
+                        <span class="connect-chip">Closed weight</span>
+                      )}
                       {app.coloradoCity && <span class="connect-chip connect-chip--boulder">{app.coloradoCity}</span>}
                       {app.formerName && <span class="connect-chip">{app.formerName}</span>}
                     </div>
@@ -421,6 +445,9 @@ const jsonLd = {
                           data-variant-panel={surface.mode}
                           hidden={surface.mode !== app.defaultMode}
                         >
+                          {app.surfaces.length > 1 && (
+                            <p class="connect-variant-panel__noscript-label" hidden>{surface.label}</p>
+                          )}
                           <p class="meta connect-prompt-hint">{surface.hint}</p>
                           <pre
                             class:list={[
@@ -467,8 +494,15 @@ const jsonLd = {
           </ul>
           <noscript>
             <style>
-              .connect-card[hidden] {
+              .connect-card:not(.connect-deeplink-card)[hidden],
+              .connect-variant-panel[hidden] {
                 display: grid !important;
+              }
+              .workbench-tabs {
+                display: none !important;
+              }
+              .connect-variant-panel__noscript-label {
+                display: block !important;
               }
             </style>
           </noscript>
@@ -477,23 +511,47 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="section section--lit" aria-labelledby="any-title" data-any-mcp>
+  <section class="section section--lit" id="any-mcp" aria-labelledby="any-title" data-any-mcp>
     <div class="wrap stack">
       <div class="connect-step-head">
         <h2 id="any-title">Any other app that speaks MCP</h2>
         <p class="meta connect-step-lede">
-          Add this remote MCP URL directly. It needs no key and no sign in, and works with any remote MCP client.
+          Add this remote MCP URL directly in any MCP-compatible app. No key and no sign in required.
         </p>
       </div>
-      <div class="connect-url">
-        <pre class="connect-code connect-code--url"><code id="mcp-url-any">{mcpUrl}</code></pre>
-        <Button variant="secondary" data-copy="mcp-url-any" {...copied("mcp-url", "connect-any")}>Copy URL</Button>
+
+      <div class="panel stack connect-card connect-deeplink-card" data-deeplink-card hidden></div>
+
+      <div class="connect-top-bar">
+        <div class="connect-url connect-url--hero">
+          <span class="connect-url__label">Remote MCP URL</span>
+          <pre class="connect-code connect-code--url"><code id="mcp-url" data-mcp-url>{mcpUrl}</code></pre>
+          <Button variant="secondary" data-copy="mcp-url" {...copied("mcp-url")}>Copy URL</Button>
+        </div>
+
+        <dl class="connect-facts" data-facts>
+          {
+            facts.map(([k, v]) => (
+              <div class="connect-fact">
+                <dt class="meta">{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))
+          }
+        </dl>
       </div>
+
       <p class="meta connect-prompt-hint">Or paste this prompt into your AI app so it sets it up for you:</p>
       <div class="connect-url">
         <pre class="connect-code connect-code--url connect-code--prompt"><code id="prompt-any" data-prompt-template={ANY_APP_PROMPT}>{renderPrompt(ANY_APP_PROMPT, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
         <Button variant="secondary" data-copy="prompt-any" {...copied("any-prompt", "connect-any")}>Copy prompt</Button>
       </div>
+
+      <p class="mcp-modes-callout meta" data-mcp-modes-callout>
+        <strong>Keyless public MCP (default):</strong> All 5 served <code>/mcp*</code> endpoints work right away with
+        zero sign-in, zero API key, and zero pairing code. <strong>Optional paired member connection:</strong> Link or
+        revoke AI apps for your community account in <a href="/account/#ai-apps">/account/#ai-apps</a>.
+      </p>
     </div>
   </section>
 
@@ -571,7 +629,7 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="section section--lit" id="claim-quest" aria-labelledby="asks-title">
+  <section class="section section--lit" id="asks" aria-labelledby="asks-title">
     <div class="wrap stack">
       <div class="connect-step-head">
         <h2 id="asks-title">5 things to ask</h2>
@@ -596,65 +654,6 @@ const jsonLd = {
         }
       </ol>
 
-      <div class="connect-quest-grid">
-        <div class="panel connect-quest-card" data-connect-quest>
-          <div class="connect-quest-card__head">
-            <div>
-              <p class="connect-step-badge">Optional Quest</p>
-              <h3>Claim the Connect your AI Quest</h3>
-            </div>
-            <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
-          </div>
-          <p class="meta">
-            All 5 public read-only <code>/mcp</code> endpoints stay open and keyless. Sign in with your{" "}
-            <a href="/account/">Community Account</a> to record this quest on your profile.
-          </p>
-
-          <div class="connect-quest-card__actions" data-quest-guest>
-            <Button href="/login/?next=%2Fconnect%2F">Sign in to claim</Button>
-            <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>
-              Join the Slack
-            </Button>
-            <a href="/community/">Explore community</a>
-          </div>
-
-          <div class="connect-quest-card__actions" data-quest-member hidden>
-            <button type="button" class="btn btn--gold" data-quest-claim>Claim Connect your AI Quest</button>
-          </div>
-
-          <div class="connect-quest-card__actions" data-quest-complete hidden>
-            <p class="connect-quest-card__done">Quest complete: Connect your AI</p>
-          </div>
-
-          <p class="meta" role="status" data-quest-status></p>
-        </div>
-
-        <div class="connect-hero__stage">
-          <CharacterNpcStage
-            slug="resourzeus"
-            instanceId="connect-resourzeus"
-            name="Resourzeus"
-            title="Open Data Keeper"
-            prop="scroll"
-            modelUrl="/art/quests/resourzeus.glb"
-            posterSrc="/art/avatars/resourzeus-256.webp"
-            posterStyle="medallion"
-            posterMode="css"
-            dialogAvatarSrc="/art/avatars/resourzeus.png"
-            dialogAvatarAlt="Resourzeus, an open-source open-data Hero Agent in a sunlit crest frame."
-            questTitle="Connect your AI"
-            questBadge="MCP Quest"
-            questTask="Link Hermes, OpenCode, OpenHands, Goose, Zed, or any MCP-compatible AI app to Colorado Startups open data."
-            questWhy="Search 758 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
-            questReward="Live CO Data + Connect your AI Quest"
-            ctaHref="#setup"
-            ctaLabel="Back to setup"
-            giverLabel="Resourzeus · Hero Agent"
-            plateHint="Quest: Connect your AI"
-          />
-        </div>
-      </div>
-
       <p class="meta"><a href="/data/">The open data</a> behind it is free under CC0 1.0.</p>
     </div>
   </section>
@@ -674,6 +673,18 @@ const jsonLd = {
   .connect-hero {
     padding-block: var(--s-5) var(--s-4);
   }
+  .connect-hero__grid {
+    display: grid;
+    gap: var(--s-5);
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+  @media (min-width: 56rem) {
+    .connect-hero__grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+    }
+  }
   .connect-setup {
     padding-block: var(--s-5);
   }
@@ -688,6 +699,10 @@ const jsonLd = {
   }
   .connect-hero__top h1 {
     margin: 0;
+  }
+  .connect-hero__lede {
+    margin: 0;
+    max-width: 58ch;
   }
   .open-state-banner {
     padding: var(--s-3) var(--s-4);
@@ -914,6 +929,10 @@ const jsonLd = {
     border-color: var(--c-stone-edge);
     box-shadow: inset 0 3px 0 var(--c-accent);
   }
+  .explorer-group--closed {
+    border-color: var(--c-stone-edge);
+    box-shadow: inset 0 3px 0 var(--c-stone-edge);
+  }
   .explorer-group__head {
     display: flex;
     flex-wrap: wrap;
@@ -928,19 +947,6 @@ const jsonLd = {
   .explorer-group__sub {
     margin: 0.15rem 0 0;
     font-size: 0.85rem;
-  }
-  .crusoe-badge {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.25rem 0.6rem;
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: 999px;
-    background: var(--c-surface);
-    color: var(--c-text);
-    font-size: 0.8rem;
-    font-weight: 700;
   }
 
   /* Calm, Scannable App Tile Grid */
@@ -1016,9 +1022,6 @@ const jsonLd = {
     border: 1.5px solid var(--c-text);
     border-radius: inherit;
     pointer-events: none;
-  }
-  .app-tile--other {
-    border-style: dashed;
   }
   .app-tile__body {
     display: grid;
@@ -1147,6 +1150,9 @@ const jsonLd = {
     font-weight: 700;
     white-space: nowrap;
   }
+  .connect-chip[hidden] {
+    display: none;
+  }
   .connect-chip--open {
     background: color-mix(in oklab, var(--c-accent) 20%, var(--c-ground));
     border-color: var(--c-stone-edge);
@@ -1213,6 +1219,18 @@ const jsonLd = {
     min-width: 0;
   }
   .connect-variant-panel[hidden] {
+    display: none;
+  }
+  .connect-variant-panel__noscript-label {
+    display: none;
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .connect-deeplink-card[hidden] {
     display: none;
   }
   .connect-card__cta {
@@ -1359,25 +1377,16 @@ const jsonLd = {
   .connect-asks {
     display: grid;
     gap: var(--s-4);
+    max-width: none;
     margin: 0;
     padding: 0;
     list-style: none;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
-  }
-  .connect-quest-grid {
-    display: grid;
-    gap: var(--s-4);
-    align-items: center;
-  }
-  @media (min-width: 56rem) {
-    .connect-quest-grid {
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
-    }
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
   }
   .connect-quest-card {
     display: grid;
     gap: var(--s-3);
-    padding: var(--s-5);
+    padding: var(--s-4) var(--s-5);
     border: var(--line-edge) solid var(--c-stone-edge);
     box-shadow:
       inset 0 3px 0 var(--c-accent),
@@ -1390,8 +1399,9 @@ const jsonLd = {
     justify-content: space-between;
     gap: var(--s-3);
   }
-  .connect-quest-card h3 {
+  .connect-quest-card h2 {
     margin: var(--s-1) 0 0;
+    font-size: var(--t-step-1);
   }
   .connect-quest-card__actions {
     display: flex;

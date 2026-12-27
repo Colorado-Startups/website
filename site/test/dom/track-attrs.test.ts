@@ -116,11 +116,6 @@ const NEEDS: Need[] = [
   { route: "/connect/", selector: `button[data-copy="mcp-url"]`, want: { event: "connect_copy", where: "connect", target: "mcp-url" } },
   {
     route: "/connect/",
-    selector: `button[data-copy="mcp-url-any"]`,
-    want: { event: "connect_copy", where: "connect-any", target: "mcp-url" },
-  },
-  {
-    route: "/connect/",
     selector: `button[data-copy="alt-claude-cli"]`,
     want: { event: "connect_copy", where: "connect", target: "claude-cli" },
   },
@@ -134,7 +129,8 @@ const NEEDS: Need[] = [
     selector: `button[data-copy="plugin-claude"]`,
     want: { event: "connect_copy", where: "connect", target: "claude-plugin" },
   },
-  { route: "/connect/", selector: `button[data-copy="cmd-opencode"]`, want: { event: "connect_copy", where: "connect", target: "opencode-cli" } },
+  { route: "/connect/", selector: `button[data-copy="prompt-opencode"]`, want: { event: "connect_copy", where: "connect", target: "opencode-desktop" } },
+  { route: "/connect/", selector: `button[data-copy="alt-opencode-cli"]`, want: { event: "connect_copy", where: "connect", target: "opencode-cli" } },
   {
     route: "/connect/",
     selector: `button[data-copy="prompt-zed"]`,
