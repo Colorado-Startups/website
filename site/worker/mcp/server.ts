@@ -1,9 +1,10 @@
 // The /mcp server: keyless, read-only and stateless. Each request gets a
 // fresh McpServer from createMcpHandler, which serves the 2026-07-28 protocol
-// and, for older clients, the stateless 2025 Streamable HTTP fallback. Nine
+// and, for older clients, the stateless 2025 Streamable HTTP fallback. Eleven
 // tools, each read-only and capped at 25 results (tools.ts), three prompts
-// that tell the model which of those tools to call, in order, and two MCP Apps
-// cards (ui/) that this_week and region point at.
+// that tell the model which of those tools to call, in order, two MCP Apps
+// cards (ui/) that this_week and region point at, and three open-data MCP
+// resources (overview, agents, regions).
 import { REGION_IDS, SlugSchema, STAGES } from "@cs/shared";
 import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextprotocol/server";
 import * as z from "zod";
@@ -15,6 +16,7 @@ import {
   events,
   guide,
   guideSlugs,
+  heroAgents,
   howToContribute,
   MAX_RESULTS,
   path,
@@ -23,6 +25,7 @@ import {
   regionsRanking,
   search,
   SEARCH_TYPES,
+  siteDirectory,
   thisWeek,
   WEEK_EVENTS,
 } from "./tools";
@@ -33,7 +36,8 @@ export const SERVER_NAME = "coloradostartups";
 export const INSTRUCTIONS = [
   "Colorado Startups (coloradostartups.org) is a community of entrepreneurs building companies in Colorado.",
   "This server is read-only and needs no key.",
-  "This server directly searches Startup Resources (programs, investors, coworking and services for founders), Startup Leaderboard honoree companies, founder guides, the event calendar, and all 7 Colorado regions. For individual Startup Perks & Credits listings (/perks/) or all 7 Leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors), point users to coloradostartups.org or the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent) and /mcp/leaderbeard (Leaderbeard, a Hero Agent), plus each region's standalone .co site and /mcp server.",
+  "This server directly searches Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, the event calendar, and all 7 Colorado regions. For deeper filtering, perk trap comparisons, and dual-pillar karma tools, connect the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent), /mcp/leaderbeard (Leaderbeard, a Hero Agent), /mcp/resourzeus (Resourzeus, a Hero Agent), and /mcp/calendriel (Calendriel, a Hero Agent), plus each region's standalone .co site and /mcp server.",
+  "Use hero_agents for details on any of the 10 open-source Hero Agents and Colympus. Use site_directory for the full map of pages, discovery endpoints, all 14 CC0 /data/*.json files, Markdown twins, and MCP servers.",
   "The community has seven regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Space Peak (Colorado Springs and Fountain), Fusion Canyon (Fort Collins, Loveland, Windsor and Greeley), Genome Basin (Aurora, Glendale and Cherry Hills Village), Aero Plateau (Centennial, Lone Tree and Greenwood Village), Therma Caldera (Durango, Bayfield and Ignacio) and Helios Mesa (Grand Junction, Fruita and Palisade).",
   "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investment firms plus angel investors plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
   `For a founder asking where to start, path gives up to ${PATH_STEPS} Startup Resources for their stage, each with one line on why it fits.`,
@@ -64,16 +68,16 @@ function result(data: unknown) {
 
 /** One server instance over the open data, linking to `origin`. */
 export function buildServer(data: OpenData, origin: string, now: () => Date = () => new Date()): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.1" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.2" }, { instructions: INSTRUCTIONS });
 
   server.registerTool(
     "search",
     {
       title: "Search Colorado Startups",
-      description: `Search Startup Resources, Leaderboard companies and guides by words. Filter by type and region. Up to ${MAX_RESULTS} results, best first.`,
+      description: `Search Startup Resources, Leaderboard companies, founder guides, Hero Agents, perks, investment firms, angel investors, sponsors, mentors, economic development orgs, and contributors by words. Filter by type and region. Up to ${MAX_RESULTS} results, best first.`,
       inputSchema: z.object({
-        words: z.string().min(1).max(200).describe("What to look for, such as 'accelerator Boulder' or 'space'"),
-        type: z.enum(SEARCH_TYPES).optional().describe("resource, company or guide; all three when left out"),
+        words: z.string().min(1).max(200).describe("What to look for, such as 'accelerator Boulder', 'space', or 'perkules'"),
+        type: z.enum(SEARCH_TYPES).optional().describe("resource, company, guide, agent, perk, investor, angel-investor, sponsor, mentor, economic-development or contributor; all types when left out"),
         region: RegionArg.optional(),
       }),
       annotations: READ_ONLY,
@@ -200,6 +204,39 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     async ({ area }) => result(howToContribute(origin, area ?? "all")),
   );
 
+  server.registerTool(
+    "hero_agents",
+    {
+      title: "Colorado Startups Hero Agents",
+      description:
+        "Lists all 10 open-source Hero Agents (and Colympus), with their roles, tracks, disclosures, app page URLs, GitHub repos, and live MCP endpoints. Filter by id, track, or keywords.",
+      inputSchema: z.object({
+        id: SlugSchema.optional().describe("Optional Hero Agent id such as 'webseidon', 'perkules', or 'leaderbeard'"),
+        track: z.enum(["build", "growth", "community"]).optional().describe("build, growth or community"),
+        words: z.string().min(1).max(200).optional().describe("Optional keyword search across agent roles and capabilities"),
+      }),
+      annotations: READ_ONLY,
+    },
+    async (input) => {
+      const found = heroAgents(data, input, origin);
+      return found
+        ? result(found)
+        : { ...result({ error: `No Hero Agent with id ${input.id}. Call hero_agents with no id to list all 10.` }), isError: true };
+    },
+  );
+
+  server.registerTool(
+    "site_directory",
+    {
+      title: "Colorado Startups site directory",
+      description:
+        "Returns the complete machine-readable map of coloradostartups.org: organization facts, discovery files (/llms.txt, /llms-full.txt, api-catalog, ai-catalog), all 5 MCP servers, key pages including all 10 Hero Agent pages, all 14 CC0 /data/*.json files, and all 7 regional sites.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => result(siteDirectory(data, origin)),
+  );
+
   // Prompts. Each names this server's tools in the order to call them. Neither
   // talks about funds or investing, and neither ties the Leaderboard to money.
   const PromptArgs = z.object({ region: RegionArg, stage: StageArg });
@@ -296,6 +333,82 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
 
   // The two MCP Apps cards (ui/index.ts). Read-only HTML, the same for every request.
   registerUiResources(server);
+
+  // Three read-only open-data MCP resources for agents that read resources directly.
+  server.registerResource(
+    "site_overview",
+    "coloradostartups://overview",
+    {
+      title: "Colorado Startups overview",
+      description: "Markdown overview of coloradostartups.org, its 5 MCP servers, 14 CC0 open-data files, Hero Agent pages, and 7 regions.",
+      mimeType: "text/markdown",
+    },
+    async (uri) => {
+      const dir = siteDirectory(data, origin);
+      const md = [
+        "# Colorado Startups",
+        "",
+        "Community of entrepreneurs building companies in Colorado. Founded 2014 in Denver by Paul Foley.",
+        "",
+        "## Discovery",
+        `- llms.txt: ${dir.discovery.llms_txt}`,
+        `- llms-full.txt: ${dir.discovery.llms_full_txt}`,
+        `- API Catalog: ${dir.discovery.api_catalog}`,
+        `- AI Catalog: ${dir.discovery.ai_catalog}`,
+        `- Sitemap: ${dir.discovery.sitemap}`,
+        `- Hero Agents Markdown: ${dir.discovery.agents_markdown}`,
+        "",
+        "## MCP Servers",
+        ...dir.mcp_servers.map((s) => `- ${s.name}: ${s.url} (card: ${s.server_card})`),
+        "",
+        "## Open Data (CC0 1.0)",
+        ...dir.open_data.json_files.map((u) => `- ${u}`),
+        "",
+        "## Regions",
+        ...dir.regions.map((r) => `- ${r.id}: ${r.site_url} (MCP: ${r.mcp_url})`),
+        "",
+      ].join("\n");
+      return { contents: [{ uri: uri.href, mimeType: "text/markdown", text: md }] };
+    },
+  );
+
+  server.registerResource(
+    "hero_agents_catalog",
+    "coloradostartups://agents",
+    {
+      title: "Colorado Startups Hero Agents JSON",
+      description: "All 10 open-source Colorado Startups Hero Agents, their roles, disclosures, repos, app pages, and live MCP endpoints.",
+      mimeType: "application/json",
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text: JSON.stringify(heroAgents(data, {}, origin)),
+        },
+      ],
+    }),
+  );
+
+  server.registerResource(
+    "regions_ranking_json",
+    "coloradostartups://regions",
+    {
+      title: "Colorado Startups regions ranking JSON",
+      description: "All 7 Colorado Startups regions ranked by the 8-metric Activity Leaderboard with site and MCP URLs.",
+      mimeType: "application/json",
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text: JSON.stringify(regionsRanking(data, origin)),
+        },
+      ],
+    }),
+  );
 
   return server;
 }

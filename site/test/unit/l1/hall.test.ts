@@ -76,6 +76,14 @@ describe("websiteJsonLd", () => {
     expect(site.url).toBe("https://coloradostartups.org/");
     expect(site.name).toBe("Colorado Startups");
     expect(site.publisher).toEqual({ "@id": organizationJsonLd(SITE)["@id"] });
+    expect(site.potentialAction).toEqual({
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: "https://coloradostartups.org/search/?q={search_term_string}",
+      },
+      "query-input": "required name=search_term_string",
+    });
   });
 });
 

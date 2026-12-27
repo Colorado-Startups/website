@@ -12,6 +12,7 @@ import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
 import { TOTAL_APP_COUNT } from "../components/connect/client-variants";
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
+import { organizationRef, websiteId } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   AGENT_COMBOS,
@@ -31,12 +32,58 @@ const TRACK_ACCENTS: Record<string, string> = {
   community: "--c-community",
 };
 const totalMcpServers = 1 + PRIMARY_MCP_KEEPERS.length;
+const site = Astro.site!;
+const abs = (p: string) => new URL(p, site).toString();
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      name: "Hero Agents",
+      description:
+        "Meet the 10 open-source Hero Agents powering features across coloradostartups.org, Colympus, and live read-only Colorado open-data MCP servers.",
+      url: abs("/agents/"),
+      isPartOf: { "@id": websiteId(site) },
+      publisher: organizationRef(site),
+    },
+    {
+      "@type": "ItemList",
+      name: "Colorado Startups Hero Agents",
+      numberOfItems: HERO_AGENT_CARDS.length,
+      itemListElement: HERO_AGENT_CARDS.map((agent, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "SoftwareApplication",
+          name: agent.name,
+          description: agent.what,
+          url: abs(agent.appPage?.href ?? `/agents/#${agent.id}`),
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "macOS, Windows, Linux",
+          isAccessibleForFree: true,
+          license: "https://www.apache.org/licenses/LICENSE-2.0",
+          codeRepository: agent.repoUrl,
+          author: organizationRef(site),
+        },
+      })),
+    },
+    ...[ROOT_MCP_KEEPER, ...PRIMARY_MCP_KEEPERS].map((keeper) => ({
+      "@type": "WebAPI",
+      name: `${keeper.name} MCP`,
+      description: keeper.summary,
+      url: keeper.path === "/mcp" ? ALL_IN_ONE_MCP_URL : abs(keeper.path),
+      documentation: abs(keeper.path === "/mcp" ? "/connect/" : `/connect/#${keeper.id}`),
+      provider: organizationRef(site),
+    })),
+  ],
+};
 ---
 
 <BaseLayout
   title="Hero Agents"
   description="Meet the 10 open-source Hero Agents powering features across coloradostartups.org, Colympus, and live read-only Colorado open-data MCP servers."
   ogImage="agents"
+  jsonLd={jsonLd}
 >
   <section class="section section--lit agents-hero" aria-labelledby="agents-title">
     <div class="wrap stack">
@@ -448,7 +495,7 @@ const totalMcpServers = 1 + PRIMARY_MCP_KEEPERS.length;
             <div><dt>Cost</dt><dd>Free</dd></div>
             <div><dt>Key</dt><dd>None</dd></div>
             <div><dt>Access</dt><dd>Read-only</dd></div>
-            <div><dt>Tools</dt><dd>9</dd></div>
+            <div><dt>Tools</dt><dd>11</dd></div>
             <div><dt>Prompts</dt><dd>3</dd></div>
           </dl>
         </div>

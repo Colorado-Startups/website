@@ -11,6 +11,7 @@ import { buildMapPayload, projectSvgPoster, serializeMapPayload, type GeoZoneFea
 
 import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../components/events/events";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { openCompanies, openEvents, openInvestors, openMentors, openSponsors } from "../../lib/data/open-data";
 import { buildBoard, latestEdition } from "../../lib/leaderboard/board";
@@ -96,7 +97,20 @@ const surroundingTotal = payload.counts
   : 0;
 ---
 
-<BaseLayout title="Colorado 3D Startup Map" description="Interactive 3D map of Colorado's seven startup regions, cities, startups, investors, sponsors, mentors, resources, and events.">
+<BaseLayout
+  title="Colorado 3D Startup Map"
+  description="Interactive 3D map of Colorado's seven startup regions, cities, startups, investors, sponsors, mentors, resources, and events."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Colorado 3D Startup Map",
+    description:
+      "Interactive 3D map of Colorado's seven startup regions, cities, startups, investors, sponsors, mentors, resources, and events.",
+    url: new URL("/map/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
+>
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
       <p class="kicker">Seven Regions, One Map</p>

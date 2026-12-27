@@ -165,7 +165,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       pending: "Sales open soon",
       note: "Assistwen is not a standalone app. Unlock Assistwen inside Colympus once the Mac App Store and Microsoft Store listings open. Free Assistwen on GitHub is open today.",
       options,
-      noindex: true,
+      noindex: false,
     };
   }
   return {

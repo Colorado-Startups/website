@@ -1,0 +1,61 @@
+---
+import { getCollection } from "astro:content";
+
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { placementForRecord } from "../../lib/data/open-data";
+import { REGIONS } from "../../lib/regions/match";
+
+export async function getStaticPaths() {
+  const sponsors = await getCollection("sponsorLeaderboard");
+  return sponsors.map((entry) => ({ params: { id: entry.data.id }, props: { sponsor: entry.data } }));
+}
+
+const { sponsor } = Astro.props;
+const region = placementForRecord(
+  { id: sponsor.id, region: sponsor.region, city: sponsor.hq_city, lat: sponsor.lat, lon: sponsor.lon },
+  REGIONS,
+).region;
+const labelFor = (value: string) =>
+  value
+    .split("-")
+    .map((part) => (part ? part[0]!.toUpperCase() + part.slice(1) : part))
+    .join(" ");
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  name: `${sponsor.name} | Colorado Community Sponsor`,
+  description: sponsor.description,
+  mainEntity: {
+    "@type": "Thing",
+    name: sponsor.name,
+    description: sponsor.description,
+    url: sponsor.website,
+  },
+};
+---
+
+<BaseLayout title={`${sponsor.name} | Colorado Community Sponsor`} description={sponsor.description} jsonLd={jsonLd}>
+  <section class="section section--lit"><div class="wrap stack narrow">
+    <h1>{sponsor.name}</h1>
+    <p class="lede">{sponsor.description}</p>
+    <dl class="facts">
+      <div><dt>Type</dt><dd>{labelFor(sponsor.sponsor_type)}</dd></div>
+      <div><dt>HQ city</dt><dd>{sponsor.hq_city}</dd></div>
+      <div><dt>Region</dt><dd>{region.replaceAll("-", " ")}</dd></div>
+    </dl>
+    <h2>Support types</h2><p>{sponsor.support_types.map(labelFor).join(", ")}</p>
+    <h2>Sources</h2>
+    <ul>{sponsor.sources.map((source: string, index: number) => <li><a href={source}>First-party source {index + 1}</a></li>)}</ul>
+    <p class="btn-row">
+      <a class="btn btn--gold" href="/sponsor-leaderboard/rate/">Rate This Sponsor</a>
+      <ClaimProfileCta directoryType="sponsor" targetId={sponsor.id} label="Claim this profile" variant="stone" />
+      <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
+      <a class="btn btn--quiet" href={sponsor.website}>Sponsor website</a>
+    </p>
+    <p class="meta">Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.</p>
+    <p><a href="/sponsor-leaderboard/">Back to Sponsor Leaderboard</a></p>
+  </div></section>
+</BaseLayout>
+<style>.narrow{max-width:48rem}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:var(--s-3);margin:0}.facts div{padding:var(--s-3);border:var(--line-hair) solid var(--c-border);border-radius:var(--r-card);background:white}.facts dt{color:var(--c-text-dim);font-size:var(--t-step--1)}.facts dd{margin:0;font-weight:800}</style>

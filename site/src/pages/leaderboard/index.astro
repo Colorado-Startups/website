@@ -29,6 +29,7 @@ import HonoreesTable from "../../components/leaderboard/HonoreesTable.astro";
 import KarmaTierRubricTable from "../../components/leaderboard/KarmaTierRubricTable.astro";
 import WebseidonEntityMap from "../../components/map/WebseidonEntityMap.astro";
 import Banner from "../../components/ui/Banner.astro";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { openCompanies } from "../../lib/data/open-data";
 import { buildBoard, countBy, foundingYears, latestEdition, topWithTies } from "../../lib/leaderboard/board";
@@ -98,6 +99,30 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
 <BaseLayout
   title="The Leaderboard"
   description={description}
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: "The Leaderboard",
+        description,
+        url: new URL("/leaderboard/", Astro.site!).toString(),
+        isPartOf: { "@id": websiteId(Astro.site!) },
+        publisher: organizationRef(Astro.site!),
+      },
+      {
+        "@type": "ItemList",
+        name: "Colorado Startup Leaderboard Honorees",
+        numberOfItems: rows.length,
+        itemListElement: rows.map((row, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: row.company.name,
+          url: new URL(`/leaderboard/${row.company.id}/`, Astro.site!).toString(),
+        })),
+      },
+    ],
+  }}
   ogImage="leaderboard"
 >
   {/* The /ask/ search filters by this type (Pagefind). */}

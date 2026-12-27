@@ -83,11 +83,16 @@ describe("/resourzeus-app/ DOM", () => {
     expect(text(main.querySelector("#open-source"))).toContain("Linux");
     expect(main.querySelector(`#open-source a[href='${RESOURZEUS_RELEASE_LINUX}']`)).not.toBeNull();
 
-    if (buy.noindex) {
-      expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(buy.noindex).toBe(false);
+    expect(page.querySelector("meta[name='robots']")).toBeNull();
+    expect(page.querySelector("link[rel='canonical']")?.getAttribute("href")).toBe(
+      "https://coloradostartups.org/resourzeus-app/",
+    );
+    expect(sitemapPaths()).toContain("/resourzeus-app/");
+    if (CHECKOUT.mode === "closed") {
       expect(main.querySelectorAll("[data-store], [data-checkout]").length).toBe(0);
-      expect(sitemapPaths()).not.toContain("/resourzeus-app/");
     }
+    expect(page.querySelector('script[type="application/ld+json"]')).not.toBeNull();
 
     const fullText = text(main);
     expect(fullText).not.toMatch(/`\/mcp`/);

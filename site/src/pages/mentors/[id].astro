@@ -1,0 +1,57 @@
+---
+import { getCollection } from "astro:content";
+
+import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { placementForRecord } from "../../lib/data/open-data";
+import { REGIONS } from "../../lib/regions/match";
+
+export async function getStaticPaths() {
+  const mentors = await getCollection("mentorLeaderboard");
+  return mentors.map((entry) => ({ params: { id: entry.data.id }, props: { mentor: entry.data } }));
+}
+
+const { mentor } = Astro.props;
+const region = placementForRecord(
+  { id: mentor.id, region: mentor.region, city: mentor.hq_city, lat: mentor.lat, lon: mentor.lon },
+  REGIONS,
+).region;
+const labelFor = (value: string) =>
+  value
+    .split("-")
+    .map((part) => (part ? part[0]!.toUpperCase() + part.slice(1) : part))
+    .join(" ");
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: mentor.name,
+  description: mentor.description,
+  url: mentor.website,
+  areaServed: "Colorado",
+};
+---
+
+<BaseLayout title={`${mentor.name} | Colorado Mentor Program`} description={mentor.description} jsonLd={jsonLd}>
+  <section class="section section--lit"><div class="wrap stack narrow">
+    <h1>{mentor.name}</h1>
+    <p class="lede">{mentor.description}</p>
+    <dl class="facts">
+      <div><dt>Type</dt><dd>{labelFor(mentor.mentor_type)}</dd></div>
+      <div><dt>City</dt><dd>{mentor.hq_city}</dd></div>
+      <div><dt>Region</dt><dd>{region.replaceAll("-", " ")}</dd></div>
+    </dl>
+    <h2>Focus areas</h2><p>{mentor.focus_areas.map(labelFor).join(", ")}</p>
+    <h2>Sources</h2>
+    <ul>{mentor.sources.map((source: string, index: number) => <li><a href={source}>First-party source {index + 1}</a></li>)}</ul>
+    <p class="btn-row">
+      <a class="btn btn--gold" href="/mentors/rate/">Rate This Mentor Program</a>
+      <ClaimProfileCta directoryType="mentor" targetId={mentor.id} label="Claim this profile" variant="stone" />
+      <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
+      <a class="btn btn--quiet" href={mentor.website}>Program website</a>
+    </p>
+    <p class="meta">Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.</p>
+    <p><a href="/mentors/">Back to Mentor Leaderboard</a></p>
+  </div></section>
+</BaseLayout>
+<style>.narrow{max-width:48rem}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:var(--s-3);margin:0}.facts div{padding:var(--s-3);border:var(--line-hair) solid var(--c-border);border-radius:var(--r-card);background:white}.facts dt{color:var(--c-text-dim);font-size:var(--t-step--1)}.facts dd{margin:0;font-weight:800}</style>

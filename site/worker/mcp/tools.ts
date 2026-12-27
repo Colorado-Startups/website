@@ -1,5 +1,6 @@
-// The nine /mcp tools as pure functions over the open data: search, events,
-// region, path, company, guide, this_week, regions_ranking and how_to_contribute.
+// The eleven /mcp tools as pure functions over the open data: search, events,
+// region, path, company, guide, this_week, regions_ranking, how_to_contribute,
+// hero_agents and site_directory.
 // No SDK imports, so test/unit/mcp/tools.test.ts runs them in plain Node. Every
 // list holds at most MAX_RESULTS items, and every link is absolute on the origin
 // the request came to.
@@ -8,7 +9,19 @@ import { REGION_META, SUBSTAGES, WAYS_IN, type OpenEvent, type OpenRegion, type 
 import type { OpenData } from "./data";
 
 export const MAX_RESULTS = 25;
-export const SEARCH_TYPES = ["resource", "company", "guide"] as const;
+export const SEARCH_TYPES = [
+  "resource",
+  "company",
+  "guide",
+  "agent",
+  "perk",
+  "investor",
+  "angel-investor",
+  "sponsor",
+  "mentor",
+  "economic-development",
+  "contributor",
+] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
 const TIME_ZONE = "America/Denver";
@@ -127,6 +140,178 @@ export function search(data: OpenData, input: SearchInput, origin: string): Hit[
         hits.push({
           score: s,
           hit: { type: "guide", id: g.id, name: g.title, description: g.description, url: abs(g.url), region: g.region },
+        });
+      }
+    }
+  }
+  if (want("agent") && (!input.region || input.type === "agent")) {
+    for (const a of data.agents ?? []) {
+      const s = score(query, a.name, `${a.title} ${a.role} ${a.summary} ${a.on_site_summary} ${a.keywords.join(" ")}`);
+      if (s > 0) {
+        hits.push({
+          score: s,
+          hit: {
+            type: "agent",
+            id: a.id,
+            name: a.name,
+            description: a.summary,
+            url: abs(a.app_url ?? a.url),
+            website: a.repo_url,
+            kind: a.track,
+          },
+        });
+      }
+    }
+  }
+  if (want("perk") && (!input.region || input.type === "perk")) {
+    for (const p of data.perks) {
+      const s = score(query, p.program, `${p.provider} ${p.category} ${p.amount_note} ${p.requirements.join(" ")} ${p.covers.join(" ")}`);
+      if (s > 0) {
+        hits.push({
+          score: s,
+          hit: {
+            type: "perk",
+            id: p.id,
+            name: p.program,
+            description: p.amount_note,
+            url: abs(`/perks/${p.id}/`),
+            website: p.url,
+            kind: p.category,
+          },
+        });
+      }
+    }
+  }
+  if (want("investor")) {
+    for (const inv of data.investors) {
+      if (!inRegion(inv.region)) continue;
+      const s = score(query, inv.name, `${inv.description} ${inv.hq_city} ${inv.investor_type} ${inv.stages.join(" ")} ${inv.sectors.join(" ")}`);
+      if (s > 0) {
+        hits.push({
+          score: s,
+          hit: {
+            type: "investor",
+            id: inv.id,
+            name: inv.name,
+            description: inv.description,
+            url: abs(`/investors/${inv.id}/`),
+            website: inv.website,
+            city: inv.hq_city,
+            region: inv.region,
+            kind: inv.investor_type,
+          },
+        });
+      }
+    }
+  }
+  if (want("angel-investor")) {
+    for (const a of data.angelInvestors ?? []) {
+      if (!inRegion(a.region)) continue;
+      const s = score(
+        query,
+        a.name,
+        `${a.description} ${a.hq_city} ${a.role_headline ?? ""} ${a.firm_affiliation ?? ""} ${a.stages.join(" ")} ${a.sectors.join(" ")}`,
+      );
+      if (s > 0) {
+        hits.push({
+          score: s,
+          hit: {
+            type: "angel-investor",
+            id: a.id,
+            name: a.name,
+            description: a.description,
+            url: abs(`/angel-investors/${a.id}/`),
+            website: a.website,
+            city: a.hq_city,
+            region: a.region,
+            kind: "angel-investor",
+          },
+        });
+      }
+    }
+  }
+  if (want("sponsor")) {
+    for (const sp of data.sponsors) {
+      if (!inRegion(sp.region)) continue;
+      const s = score(query, sp.name, `${sp.description} ${sp.hq_city} ${sp.sponsor_type} ${sp.support_types.join(" ")}`);
+      if (s > 0) {
+        hits.push({
+          score: s,
+          hit: {
+            type: "sponsor",
+            id: sp.id,
+            name: sp.name,
+            description: sp.description,
+            url: abs(`/sponsor-leaderboard/${sp.id}/`),
+            website: sp.website,
+            city: sp.hq_city,
+            region: sp.region,
+            kind: sp.sponsor_type,
+          },
+        });
+      }
+    }
+  }
+  if (want("mentor")) {
+    for (const m of data.mentors ?? []) {
+      if (!inRegion(m.region)) continue;
+      const s = score(query, m.name, `${m.description} ${m.hq_city} ${m.mentor_type} ${m.focus_areas.join(" ")}`);
+      if (s > 0) {
+        hits.push({
+          score: s,
+          hit: {
+            type: "mentor",
+            id: m.id,
+            name: m.name,
+            description: m.description,
+            url: abs(`/mentors/${m.id}/`),
+            website: m.website,
+            city: m.hq_city,
+            region: m.region,
+            kind: m.mentor_type,
+          },
+        });
+      }
+    }
+  }
+  if (want("economic-development")) {
+    for (const e of data.economicDevelopment ?? []) {
+      if (!inRegion(e.region)) continue;
+      const s = score(query, e.name, `${e.description} ${e.hq_city} ${e.org_type} ${e.focus_areas.join(" ")}`);
+      if (s > 0) {
+        hits.push({
+          score: s,
+          hit: {
+            type: "economic-development",
+            id: e.id,
+            name: e.name,
+            description: e.description,
+            url: abs(`/economic-development/${e.id}/`),
+            website: e.website,
+            city: e.hq_city,
+            region: e.region,
+            kind: e.org_type,
+          },
+        });
+      }
+    }
+  }
+  if (want("contributor") && (!input.region || input.type === "contributor")) {
+    for (const c of data.contributors?.contributors ?? []) {
+      const repoNames = c.repos && c.repos.length > 0 ? c.repos : c.top_repos.map((r) => r.repo);
+      const s = score(query, c.name ?? c.id, `${c.id} ${repoNames.join(" ")}`);
+      if (s > 0) {
+        hits.push({
+          score: s,
+          hit: {
+            type: "contributor",
+            id: c.id,
+            name: c.name ?? c.id,
+            description: `Open-source contributor across ${repoNames.slice(0, 3).join(", ") || "Colorado Startups repositories"} (${c.commits} commits, ${c.abs_lines_changed} lines changed).`,
+            url: abs(`/contributors/#contributor-${c.id}`),
+            website: c.github_url,
+            kind: "contributor",
+          },
         });
       }
     }
@@ -434,19 +619,197 @@ const COMMUNITY_AND_ECOSYSTEM_REPOS = [
  * across all six paths: community, github, leaderboards, resources, events,
  * and colympus.
  */
+export interface HeroAgentsInput {
+  id?: string;
+  track?: "build" | "growth" | "community";
+  words?: string;
+}
+
+/**
+ * The 10 open-source Colorado Startups Hero Agents, with their roles,
+ * disclosures, app pages, GitHub repos, and live MCP endpoints.
+ */
+export function heroAgents(data: OpenData, input: HeroAgentsInput, origin: string) {
+  const abs = (p: string) => new URL(p, origin).toString();
+  const queryWords = [...new Set(words(input.words ?? ""))];
+  const all = data.agents ?? [];
+  const filtered = all
+    .filter((a) => (!input.id || a.id === input.id) && (!input.track || a.track === input.track))
+    .map((a) => ({
+      agent: a,
+      rank:
+        queryWords.length === 0
+          ? 1
+          : score(queryWords, a.name, `${a.title} ${a.role} ${a.summary} ${a.on_site_summary} ${a.keywords.join(" ")}`),
+    }))
+    .filter(({ rank }) => rank > 0)
+    .sort((a, b) => b.rank - a.rank || a.agent.name.localeCompare(b.agent.name, "en"))
+    .map(({ agent }) => ({
+      ...agent,
+      url: abs(agent.url),
+      ...(agent.app_url ? { app_url: abs(agent.app_url) } : {}),
+      ...(agent.mcp_url ? { mcp_url: abs(agent.mcp_url) } : {}),
+    }));
+
+  if (input.id && filtered.length === 0) return null;
+
+  return {
+    disclosure:
+      "Colorado Startups Hero Agents are powered by AI and run by Colorado Startups. People review and approve their work.",
+    colympus: {
+      url: abs("/colympus/"),
+      app_url: abs("/colympus/app/"),
+      repo_url: "https://github.com/Colorado-Startups/colympus",
+      summary: "Free ($0) sunlit desktop coworking app for Colorado founders with 10 open-source Hero Agents.",
+    },
+    count: filtered.length,
+    agents: filtered,
+  };
+}
+
+/**
+ * Complete discovery map of coloradostartups.org: organization metadata,
+ * discovery endpoints, all 5 MCP servers, key pages (including all 10 Hero
+ * Agent pages), all 14 CC0 open-data JSON feeds, and all 7 regional sites.
+ */
+export function siteDirectory(data: OpenData, origin: string) {
+  const abs = (p: string) => new URL(p, origin).toString();
+  const agentPages = (data.agents ?? [])
+    .filter((a) => a.app_url)
+    .map((a) => ({ id: a.id, name: a.name, url: abs(a.app_url!) }));
+  const mcpServers = [
+    { id: "coloradostartups", name: "Colorado Startups", url: abs("/mcp"), server_card: abs("/mcp/server-card") },
+    { id: "leaderbeard", name: "Leaderbeard", url: abs("/mcp/leaderbeard"), server_card: abs("/mcp/leaderbeard/server-card") },
+    { id: "resourzeus", name: "Resourzeus", url: abs("/mcp/resourzeus"), server_card: abs("/mcp/resourzeus/server-card") },
+    { id: "perkules", name: "Perkules", url: abs("/mcp/perkules"), server_card: abs("/mcp/perkules/server-card") },
+    { id: "calendriel", name: "Calendriel", url: abs("/mcp/calendriel"), server_card: abs("/mcp/calendriel/server-card") },
+  ];
+  const openDataFiles = [
+    "resources.json",
+    "companies.json",
+    "events.json",
+    "guides.json",
+    "regions.json",
+    "investors.json",
+    "angel-investors.json",
+    "sponsor-leaderboard.json",
+    "mentor-leaderboard.json",
+    "economic-development-leaderboard.json",
+    "contributor-leaderboard.json",
+    "perks.json",
+    "fan-favorites.json",
+    "agents.json",
+  ].map((file) => abs(`/data/${file}`));
+
+  return {
+    organization: {
+      name: "Colorado Startups",
+      legal_name: "Colorado Startups, Ltd.",
+      url: abs("/"),
+      founded: 2014,
+      hq: "Denver, CO",
+      founder: "Paul Foley",
+      github: "https://github.com/Colorado-Startups",
+    },
+    discovery: {
+      llms_txt: abs("/llms.txt"),
+      llms_full_txt: abs("/llms-full.txt"),
+      agents_markdown: abs("/agents/index.md"),
+      robots_txt: abs("/robots.txt"),
+      sitemap: abs("/sitemap-index.xml"),
+      api_catalog: abs("/.well-known/api-catalog"),
+      ai_catalog: abs("/.well-known/ai-catalog.json"),
+      markdown_negotiation: "Send Accept: text/markdown on any coloradostartups.org HTML page to receive clean Markdown.",
+    },
+    mcp_servers: mcpServers,
+    pages: {
+      home: abs("/"),
+      agents: abs("/agents/"),
+      colympus: abs("/colympus/"),
+      colympus_app: abs("/colympus/app/"),
+      connect: abs("/connect/"),
+      ask: abs("/ask/"),
+      search: abs("/search/"),
+      ecosystem_canvas: abs("/ecosystem-canvas/"),
+      perks: abs("/perks/"),
+      event_calendar: abs("/event-calendar/"),
+      guides: abs("/guides/"),
+      regions: abs("/regions/"),
+      map: abs("/map/"),
+      leaderboards: abs("/leaderboards/"),
+      startups: abs("/startups/"),
+      leaderboard: abs("/leaderboard/"),
+      investors: abs("/investors/"),
+      angel_investors: abs("/angel-investors/"),
+      sponsors: abs("/sponsor-leaderboard/"),
+      mentors: abs("/mentors/"),
+      economic_development: abs("/economic-development/"),
+      contributors: abs("/contributors/"),
+      community: abs("/community/"),
+      founders: abs("/founders/"),
+      team: abs("/team/"),
+      dispatches: abs("/dispatches/"),
+      newsletter: abs("/newsletter/"),
+      contribute: abs("/contribute/"),
+      get_involved: abs("/get-involved/"),
+      data: abs("/data/"),
+      contact: abs("/contact/"),
+      support: abs("/support/"),
+      privacy: abs("/privacy/"),
+      terms: abs("/terms/"),
+      code_of_conduct: abs("/code-of-conduct/"),
+      hero_agent_pages: agentPages,
+    },
+    open_data: {
+      license: "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+      json_files: openDataFiles,
+      feed_json: abs("/feed.json"),
+      rss_xml: abs("/rss.xml"),
+      calendar_ics: abs("/calendar.ics"),
+      markdown_twins: [
+        abs("/agents/index.md"),
+        abs("/regions/index.md"),
+        abs("/startups/index.md"),
+        abs("/investors/index.md"),
+        abs("/angel-investors/index.md"),
+      ],
+    },
+    regions: Object.entries(REGION_META).map(([id, meta]) => ({
+      id,
+      page_url: abs(`/regions/${id}/`),
+      site_url: meta.siteUrl,
+      mcp_url: `${meta.siteUrl}/mcp`,
+    })),
+  };
+}
+
 export function howToContribute(origin: string, area: ContributionArea = "all") {
   const abs = (pathValue: string) => new URL(pathValue, origin).toString();
 
   const available_information = {
     summary:
-      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, upcoming events, all 7 regions, Activity Leaderboard rankings, and full contribution guides. For individual Startup Perks & Credits listings or all 7 Leaderboards (including Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors), connect the free, keyless specialized Hero Agent MCP servers below or link directly to coloradostartups.org and /data/.",
+      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, upcoming events, all 7 regions, Activity Leaderboard rankings, site directory, and full contribution guides. Specialized Hero Agent MCP servers below add deeper filtering, comparisons, and dual-pillar karma tools.",
     umbrella_mcp: {
       url: abs("/mcp"),
-      tools: ["search", "events", "this_week", "region", "regions_ranking", "path", "company", "guide", "how_to_contribute"],
+      tools: [
+        "search",
+        "events",
+        "this_week",
+        "region",
+        "regions_ranking",
+        "path",
+        "company",
+        "guide",
+        "how_to_contribute",
+        "hero_agents",
+        "site_directory",
+      ],
       queryable_here: [
-        "Startup Resources (search, path)",
-        "Startup Leaderboard honoree companies (search, company)",
-        "Founder guides (search, guide)",
+        "Startup Resources, Perks, Guides, Companies, Investors, Angels, Sponsors, Mentors, Econ Dev, Contributors, and Hero Agents (search)",
+        "All 10 Hero Agents and Colympus details (hero_agents)",
+        "Full site directory, discovery files, and open-data URLs (site_directory)",
+        "Startup Leaderboard honoree companies (company)",
+        "Founder guides (guide)",
         "Colorado startup events (events, this_week)",
         "All 7 regions and Activity Leaderboard (region, regions_ranking)",
         "Contribution guides (how_to_contribute)",

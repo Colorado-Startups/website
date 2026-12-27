@@ -28,9 +28,10 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  jsonLd?: Record<string, unknown>;
 }
 
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, jsonLd } = Astro.props;
 const root = join(process.cwd(), "..");
 const site = loadSite(root, process.env.CS_SITE_ID ?? "genome-basin");
 const contract = JSON.parse(readFileSync(join(root, "sites/contract.json"), "utf8")) as { surfaces: Surface[] };
@@ -42,6 +43,22 @@ const ownLinks = (site.extraLinks ?? []).map((e) => ({
 const navEntries = buildRegionNav(contract.surfaces, ownLinks);
 const here = Astro.url.pathname;
 const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
+const canonicalUrl = new URL(here, Astro.site).toString();
+const ogImageUrl = `https://coloradostartups.org/og/${site.region}.jpg`;
+const pageJsonLd =
+  jsonLd ??
+  (here === "/"
+    ? {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: site.name,
+        description,
+        url: new URL("/", Astro.site).toString(),
+        inLanguage: "en-US",
+        isPartOf: { "@id": "https://coloradostartups.org/#website" },
+      }
+    : undefined);
+const jsonLdText = pageJsonLd ? JSON.stringify(pageJsonLd).replace(/</g, "\\u003c") : undefined;
 ---
 
 <!doctype html>
@@ -52,9 +69,26 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
-    {!noindex && <link rel="canonical" href={new URL(here, Astro.site).toString()} />}
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={fullTitle} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
     <meta name="color-scheme" content="only light" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="alternate" type="text/plain" title={`${site.name} LLMs summary`} href="/llms.txt" />
+    <link rel="alternate" type="text/calendar" title={`${site.name} startup events`} href="/calendar.ics" />
+    {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
   </head>
   <body style={`--region: var(--c-region-${site.region}); --on-region: var(--c-on-region-${site.region})`}>
     <a class="skip" href="#main">Skip to content</a>

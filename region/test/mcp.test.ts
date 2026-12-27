@@ -8,6 +8,7 @@ const FIXTURES: Record<string, unknown> = {
     { id: "peakcraft", name: "PeakCraft", region: "space-peak" },
   ],
   "/data/investors.json": [{ id: "frv", name: "Front Range Ventures", region: "genome-basin" }],
+  "/data/angel-investors.json": [{ id: "ang1", name: "Alice Angel", region: "genome-basin" }],
   "/data/sponsor-leaderboard.json": [{ id: "bb", name: "Boulder Bank", region: "genome-basin" }],
   "/data/mentor-leaderboard.json": [{ id: "ci", name: "Colorado Bio Institute", region: "genome-basin" }],
   "/data/resources.json": [{ id: "lg", name: "Lab Grant", region: "genome-basin" }],
@@ -59,9 +60,10 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   assert.equal(initRes.status, 200);
   assert.equal(initRes.headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal(initRes.headers.get("Cache-Control"), "no-store");
-  const initJson = (await initRes.json()) as { result: { protocolVersion: string; serverInfo: { name: string } } };
+  const initJson = (await initRes.json()) as { result: { protocolVersion: string; instructions: string; serverInfo: { name: string } } };
   assert.equal(initJson.result.protocolVersion, "2025-06-18");
   assert.equal(initJson.result.serverInfo.name, "colorado-startups-genome-basin-mcp");
+  assert.match(initJson.result.instructions, /coloradostartups\.org\/mcp/);
 
   const listRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 2, method: "tools/list" }), env);
   assert.equal(listRes.status, 200);
@@ -80,7 +82,17 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   };
   assert.deepEqual(
     listJson.result.tools.map((t) => t.name),
-    ["list_startups", "list_investors", "list_sponsors", "list_mentors", "list_resources", "list_events", "get_region_summary", "list_anchors"],
+    [
+      "list_startups",
+      "list_investors",
+      "list_angel_investors",
+      "list_sponsors",
+      "list_mentors",
+      "list_resources",
+      "list_events",
+      "get_region_summary",
+      "list_anchors",
+    ],
   );
   for (const tool of listJson.result.tools) {
     assert.deepEqual(
@@ -167,7 +179,16 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   assert.equal(parsedSummary.region, "genome-basin");
   assert.equal(parsedSummary.info?.name, "Genome Basin");
   assert.equal(parsedSummary.info?.url, "https://coloradostartups.org/regions/genome-basin/");
-  assert.deepEqual(parsedSummary.counts, { startups: 1, investors: 1, sponsors: 1, mentors: 1, resources: 1, events: 1 });
+  assert.deepEqual(parsedSummary.counts, { startups: 1, investors: 1, angelInvestors: 1, sponsors: 1, mentors: 1, resources: 1, events: 1 });
+
+  const angelCall = await worker.fetch(
+    mcpPost({ jsonrpc: "2.0", id: 23, method: "tools/call", params: { name: "list_angel_investors", arguments: {} } }),
+    env,
+  );
+  const angelBody = (await angelCall.json()) as { result: { content: Array<{ text: string }> } };
+  const parsedAngels = JSON.parse(angelBody.result.content[0]!.text) as { count: number; items: Array<{ id: string }> };
+  assert.equal(parsedAngels.count, 1);
+  assert.equal(parsedAngels.items[0]!.id, "ang1");
 
   const batchRes = await worker.fetch(
     mcpPost([
@@ -237,4 +258,30 @@ test("region worker validates Host, Origin, Content-Type, GET Accept header, and
 
   const assetFallback = await worker.fetch(new Request("https://genomebasin.co/map/"), env);
   assert.equal(await assetFallback.text(), "static-asset");
+});
+
+test("region worker serves SEP-2127 /mcp/server-card with CORS, ETag, 304, HEAD, and OPTIONS", async () => {
+  const env = makeEnv();
+  const cardRes = await worker.fetch(new Request("https://genomebasin.co/mcp/server-card"), env);
+  assert.equal(cardRes.status, 200);
+  assert.equal(cardRes.headers.get("Content-Type"), "application/mcp-server-card+json; charset=utf-8");
+  assert.equal(cardRes.headers.get("Access-Control-Allow-Origin"), "*");
+  const etag = cardRes.headers.get("ETag");
+  assert.ok(etag);
+  const card = (await cardRes.json()) as { name: string; remotes: Array<{ type: string; url: string }> };
+  assert.equal(card.name, "io.github.Colorado-Startups/genome-basin");
+  assert.deepEqual(card.remotes, [{ type: "streamable-http", url: "https://genomebasin.co/mcp" }]);
+
+  const cond = await worker.fetch(
+    new Request("https://genomebasin.co/mcp/server-card", { headers: { "If-None-Match": etag! } }),
+    env,
+  );
+  assert.equal(cond.status, 304);
+
+  const head = await worker.fetch(new Request("https://genomebasin.co/mcp/server-card", { method: "HEAD" }), env);
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+
+  const opt = await worker.fetch(new Request("https://genomebasin.co/mcp/server-card", { method: "OPTIONS" }), env);
+  assert.equal(opt.status, 204);
 });

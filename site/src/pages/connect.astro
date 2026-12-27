@@ -23,6 +23,7 @@ import {
 } from "../components/connect/client-variants";
 import { KEEPERS } from "../components/connect/keepers-data";
 import Button from "../components/ui/Button.astro";
+import { organizationRef, websiteId } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { AI_DESKTOP_CLIENT_IDS } from "../lib/auth/oauth-catalog";
 import { trackAttrs } from "../lib/track-attrs";
@@ -32,7 +33,7 @@ const mcpUrl = new URL("/mcp", Astro.site!).toString();
 const rootKeeper = KEEPERS[0]!;
 
 // The server's counts, read from worker/mcp/server.ts by the DOM test.
-const TOOLS = 9;
+const TOOLS = 11;
 const PROMPTS = 3;
 
 const Client = z
@@ -81,12 +82,46 @@ const facts = [
 ] as const;
 
 const DEFAULT_CLIENT_ID = "hermes";
+const site = Astro.site!;
+const abs = (p: string) => new URL(p, site).toString();
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      name: "Connect your AI",
+      description:
+        "Colorado is the Open State. We support Open Weight Models and Open Source Training Data. Explore 23 AI apps with verified Desktop and CLI MCP setup.",
+      url: abs("/connect/"),
+      isPartOf: { "@id": websiteId(site) },
+      publisher: organizationRef(site),
+    },
+    {
+      "@type": "ItemList",
+      name: "Colorado Startups MCP Servers",
+      numberOfItems: KEEPERS.length,
+      itemListElement: KEEPERS.map((keeper, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "WebAPI",
+          name: `${keeper.name} MCP`,
+          description: keeper.summary,
+          url: abs(keeper.path),
+          documentation: abs(keeper.path === "/mcp" ? "/connect/" : `/connect/#${keeper.id}`),
+          provider: organizationRef(site),
+        },
+      })),
+    },
+  ],
+};
 ---
 
 <BaseLayout
   title="Connect your AI"
   description="Colorado is the Open State. We support Open Weight Models and Open Source Training Data. Explore 23 AI apps with verified Desktop and CLI MCP setup."
   ogImage="connect"
+  jsonLd={jsonLd}
 >
   <section class="section section--lit connect-hero" aria-labelledby="page-title">
     <div class="wrap stack connect-hero__copy">

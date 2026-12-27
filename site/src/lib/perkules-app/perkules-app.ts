@@ -168,7 +168,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       pending: "Sales open soon",
       note: "Perkules is not a standalone app. Unlock Perkules inside Colympus once the Mac App Store and Microsoft Store listings open. Free Perkules on GitHub is open today.",
       options,
-      noindex: true,
+      noindex: false,
     };
   }
   return {

@@ -3,6 +3,7 @@
 import { dispatchesNewestFirst, dispatchPath } from "../../components/dispatches/collect";
 import DispatchDate from "../../components/dispatches/DispatchDate.astro";
 import Card from "../../components/ui/Card.astro";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const dispatches = await dispatchesNewestFirst();
@@ -11,6 +12,15 @@ const dispatches = await dispatchesNewestFirst();
 <BaseLayout
   title="Dispatches"
   description="News from Colorado Startups, newest first. Follow along by RSS or JSON Feed."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "Colorado Startups Dispatches",
+    description: "News from Colorado Startups, newest first. Follow along by RSS or JSON Feed.",
+    url: new URL("/dispatches/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
   ogImage="dispatches"
 >
   <section class="section section--band" aria-labelledby="dispatches-title">

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { placeRegion } from "../../../src/lib/data/open-data";
 import type { OpenData } from "../../../worker/mcp/data";
-import { events, howToContribute, MAX_RESULTS, region, regionsRanking, search, thisWeek, words } from "../../../worker/mcp/tools";
+import { events, heroAgents, howToContribute, MAX_RESULTS, region, regionsRanking, search, siteDirectory, thisWeek, words } from "../../../worker/mcp/tools";
 
 const ORIGIN = "https://coloradostartups.org";
 
@@ -322,5 +322,88 @@ describe("howToContribute", () => {
     const res = howToContribute(ORIGIN, "events");
     expect(res.area).toBe("events");
     expect(Object.keys(res.contributions)).toEqual(["events"]);
+  });
+});
+
+describe("expanded search, heroAgents, and siteDirectory", () => {
+  const RICH: OpenData = {
+    ...DATA,
+    perks: [
+      {
+        id: "cloud-perk",
+        program: "Cloud Startup Credits",
+        provider: "CloudCo",
+        category: "cloud-gpu",
+        bucket: "incorporated",
+        covers: ["cloud"],
+        credit_first: 1000,
+        credit_max: 5000,
+        amount_note: "$5,000 in GPU credits.",
+        requirements: ["Incorporated"],
+        term: "1 year",
+        traps: { card_required: false, expiry: "1 year", overage: "stops", trains_on_data: false },
+        url: "https://example.org/perk",
+        source: "https://example.org/perk",
+        checked: "2026-12-01",
+      } as never,
+    ],
+    agents: [
+      {
+        id: "perkules",
+        name: "Perkules",
+        title: "Lord of Perks",
+        role: "Tracks startup credits",
+        track: "growth",
+        summary: "Tracks trap-checked cloud credits.",
+        on_site_summary: "Tracks verified startup perks.",
+        note: "Apache-2.0",
+        disclosure: "Perkules is a Hero Agent powered by AI.",
+        url: "/agents/#perkules",
+        app_url: "/perkules-app/",
+        repo_url: "https://github.com/Colorado-Startups/perkules",
+        mcp_url: "/mcp/perkules",
+        keywords: ["credits", "perks"],
+      },
+    ],
+    angelInvestors: [
+      {
+        id: "jane-angel",
+        name: "Jane Angel",
+        website: "https://example.org/jane",
+        hq_city: "Boulder",
+        region: "photon-mountain",
+        stages: ["pre-seed"],
+        sectors: ["Climate"],
+        description: "Personal checks in climate tech.",
+        sources: ["https://example.org/jane"],
+        groups: ["2026"],
+      } as never,
+    ],
+  };
+
+  it("finds perks, agents, and angel investors via unified search", () => {
+    expect(search(RICH, { words: "credits", type: "perk" }, ORIGIN)[0]).toMatchObject({
+      type: "perk",
+      id: "cloud-perk",
+      url: `${ORIGIN}/perks/cloud-perk/`,
+    });
+    expect(search(RICH, { words: "perkules", type: "agent" }, ORIGIN)[0]).toMatchObject({
+      type: "agent",
+      id: "perkules",
+      url: `${ORIGIN}/perkules-app/`,
+    });
+    expect(search(RICH, { words: "climate", region: "photon-mountain" }, ORIGIN).map((h) => h.type)).toEqual(["angel-investor"]);
+  });
+
+  it("returns Hero Agents and full site directory with absolute URLs", () => {
+    const ha = heroAgents(RICH, { track: "growth" }, ORIGIN)!;
+    expect(ha.count).toBe(1);
+    expect(ha.agents[0]?.mcp_url).toBe(`${ORIGIN}/mcp/perkules`);
+    expect(heroAgents(RICH, { id: "missing" }, ORIGIN)).toBeNull();
+
+    const dir = siteDirectory(RICH, ORIGIN);
+    expect(dir.mcp_servers).toHaveLength(5);
+    expect(dir.open_data.json_files).toHaveLength(14);
+    expect(dir.discovery.llms_txt).toBe(`${ORIGIN}/llms.txt`);
   });
 });

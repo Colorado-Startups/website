@@ -6,6 +6,7 @@ import { WAYS_IN } from "@cs/shared";
 
 import InfoHeader from "../components/info/InfoHeader.astro";
 import { CONTACT_EMAIL, mailto, POSTAL_ADDRESS } from "../components/info/links";
+import { organizationRef, websiteId } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { joinAttrs } from "../lib/track-attrs";
 
@@ -30,6 +31,15 @@ const DOORS = [
 <BaseLayout
   title="Contact"
   description={`Email Colorado Startups at ${CONTACT_EMAIL}, or write to our mailing address in Denver.`}
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    name: "Contact Colorado Startups",
+    description: `Email Colorado Startups at ${CONTACT_EMAIL}, or write to our mailing address in Denver.`,
+    url: new URL("/contact/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
 >
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">

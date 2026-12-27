@@ -3,6 +3,7 @@
 // Pagefind indexes dist/ after the build, so it is empty in `astro dev`.
 import { otherSearchSites } from "@cs/webseidon/search";
 
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const otherSites = otherSearchSites("main");
@@ -11,6 +12,16 @@ const otherSites = otherSearchSites("main");
 <BaseLayout
   title="Search"
   description="Search startups, investors, sponsors, mentors, resources, guides, and events across Colorado Startups and all seven regional sites."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "SearchResultsPage",
+    name: "Search Colorado Startups",
+    description:
+      "Search startups, investors, sponsors, mentors, resources, guides, and events across Colorado Startups and all seven regional sites.",
+    url: new URL("/search/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
 >
   <section class="section section--band" aria-labelledby="search-title" data-pagefind-ignore>
     <div class="wrap stack">

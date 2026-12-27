@@ -175,7 +175,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       pending: "Sales open soon",
       note: "Guildalf is not a standalone app. Unlock Guildalf inside Colympus once the Mac App Store and Microsoft Store listings open. Free Guildalf on GitHub is open today.",
       options,
-      noindex: true,
+      noindex: false,
     };
   }
   return {

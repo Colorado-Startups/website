@@ -75,11 +75,16 @@ describe("/legallas-app/ DOM", () => {
     expect(text(main.querySelector("#free"))).toContain("Apache-2.0");
     expect(text(main.querySelector("#free"))).toContain("Linux");
 
-    if (buy.noindex) {
-      expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(buy.noindex).toBe(false);
+    expect(page.querySelector("meta[name='robots']")).toBeNull();
+    expect(page.querySelector("link[rel='canonical']")?.getAttribute("href")).toBe(
+      "https://coloradostartups.org/legallas-app/",
+    );
+    expect(sitemapPaths()).toContain("/legallas-app/");
+    if (CHECKOUT.mode === "closed") {
       expect(main.querySelectorAll("[data-store], [data-checkout]").length).toBe(0);
-      expect(sitemapPaths()).not.toContain("/legallas-app/");
     }
+    expect(page.querySelector('script[type="application/ld+json"]')).not.toBeNull();
 
     const fullText = text(main);
     expect(fullText).not.toMatch(/`\/mcp`/);

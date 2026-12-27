@@ -156,7 +156,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       pending: "Sales open soon",
       note: "Calendriel is not a standalone app. Unlock Calendriel inside Colympus once the Mac App Store and Microsoft Store listings open. Free Apache-2.0 Calendriel on GitHub is open today for Linux, Mac, and Windows.",
       options,
-      noindex: true,
+      noindex: false,
     };
   }
   return {

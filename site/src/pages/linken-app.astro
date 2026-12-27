@@ -19,6 +19,7 @@ import ColympusPrimaryCta from "../components/colympus/ColympusPrimaryCta.astro"
 import Badge from "../components/ui/Badge.astro";
 import Button from "../components/ui/Button.astro";
 import Panel from "../components/ui/Panel.astro";
+import { organizationRef } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   ADVENTURES,
@@ -39,6 +40,22 @@ import {
 
 const buy = buyState();
 const linken = linkenAgent();
+const site = Astro.site!;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Linken App",
+  description: META_DESCRIPTION,
+  url: new URL(Astro.url.pathname, site).toString(),
+  image: new URL("/og/linken-app.jpg", site).toString(),
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "macOS, Windows, Linux",
+  isAccessibleForFree: true,
+  license: "https://www.apache.org/licenses/LICENSE-2.0",
+  codeRepository: LINKEN_REPO,
+  author: organizationRef(site),
+  publisher: organizationRef(site),
+};
 ---
 
 <BaseLayout
@@ -46,6 +63,7 @@ const linken = linkenAgent();
   description={META_DESCRIPTION}
   ogImage="linken-app"
   noindex={buy.noindex}
+  jsonLd={jsonLd}
 >
   <!-- 1. Header + Full-Body Ocarina-Playing Linken NPC Beside Marketing Copy -->
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>

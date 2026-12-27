@@ -57,7 +57,7 @@ describe("/leaderbeard-app/ config", () => {
   });
 
   it("supports Windows-first live sales with Mac coming soon, and blocks live sales when all links are placeholders", () => {
-    expect(buyState(CHECKOUT).noindex).toBe(true);
+    expect(buyState(CHECKOUT).noindex).toBe(false);
     expect(buyState(CHECKOUT).options.every((o) => o.store === null && o.comingSoon === null)).toBe(true);
     const allEmpty = STORES.map((s) => ({ ...s, url: "" }));
     expect(() => buyState({ mode: "live" }, allEmpty)).toThrow(/still a placeholder/);

@@ -17,6 +17,7 @@ import type { APIContext } from "astro";
 import { parse } from "yaml";
 
 import { CONTACT_EMAIL } from "../components/info/links";
+import { HERO_AGENT_CARDS, type HeroAgentCard } from "../lib/agents/agents-view";
 import { CARD_FIELDS, DATA_FILES, DATA_PAGE_PATH, LICENSE } from "../lib/data/license";
 import { GUIDE_GROUPS, GUIDES, GUIDES_INDEX, guidePath } from "../lib/guides/core";
 import { ACTIVITY_FORMULA } from "../lib/regions/activity";
@@ -64,10 +65,25 @@ function dataFileLine(f: (typeof DATA_FILES)[number], link: (path: string) => st
   return `- [${f.path.split("/").at(-1)}](${link(f.path)}): ${what}. Free to reuse under ${LICENSE.name}; credit to Colorado Startups is welcome, not required.`;
 }
 
+const noDash = (s: string) => s.replace(/—/g, ", ").replace(/\s–\s/g, ", ").replace(/\s+/g, " ").trim();
+
+function heroAgentLine(a: HeroAgentCard, link: (path: string) => string): string {
+  const target = a.appPage?.href ?? `/agents/#${a.id}`;
+  const mcpNote = a.mcpServerId ? ` Live MCP: ${link(`/mcp/${a.mcpServerId}`)}.` : "";
+  const extraDisclosure = a.onSiteDisclosure ? ` ${a.onSiteDisclosure}` : "";
+  return noDash(
+    `- [${a.name}](${link(target)}): ${a.name}, a Hero Agent (${a.title}), ${lowerFirst(a.what)} ${a.disclosure}${extraDisclosure} Source: ${a.repoUrl}.${mcpNote}`,
+  );
+}
+
 /** The whole llms.txt. Pure: the data comes in as arguments, with the site's own as defaults. */
 export function buildLlmsTxt(
   site: URL,
-  { regions = REGIONS, keepers = KEEPERS }: { regions?: readonly Region[]; keepers?: readonly LlmsKeeper[] } = {},
+  {
+    regions = REGIONS,
+    keepers = KEEPERS,
+    heroAgents = HERO_AGENT_CARDS,
+  }: { regions?: readonly Region[]; keepers?: readonly LlmsKeeper[]; heroAgents?: readonly HeroAgentCard[] } = {},
 ): string {
   const link = (path: string) => new URL(path, site).href;
   const guideSlugs = GUIDE_GROUPS.flatMap((g) => g.slugs);
@@ -98,7 +114,10 @@ export function buildLlmsTxt(
     `- [Colorado Angel Investors](${link("/angel-investors/")}): Publicly self-disclosed individual Colorado angel investors writing personal checks, filterable by region, stage, and check size.`,
     `- [Sponsor Leaderboard](${link("/sponsor-leaderboard/")}): Unranked directory of Colorado community sponsors backing startup programs and events, with Past-Year Verified Amount Sponsored and World Impact Karma.`,
     `- [Mentors Leaderboard](${link("/mentors/")}): Unranked directory of Colorado mentor programs, tracked by Past-Year Verified Time Mentored (Hours) and World Impact Karma.`,
+    `- [Economic Development & SBDC](${link("/economic-development/")}): Colorado SBDC centers and economic development organizations supporting founders statewide.`,
     `- [Contributor Leaderboard](${link("/contributors/")}): Open-source contributors across Colorado Startups public repositories, tracked by |additions| + |deletions| and World Impact Karma.`,
+    `- [3D Map](${link("/map/")}): Interactive 3D map of Colorado's 7 startup regions, companies, investors, resources, and events.`,
+    `- [Search](${link("/search/")}): Search across coloradostartups.org and all 7 regional .co websites.`,
     `- [How the Leaderboard works](${link("/leaderboard/#method")}): How each edition is chosen and checked. The first verified edition will rank companies by past-year verified economic activity (Revenue + Fundraised Amount + Costs) and World Impact Karma.`,
     `- [Founders Guild](${link("/founders/")}): A private guild for Colorado founders on guild.coloradostartups.org. Acceptance required; apply on this page.`,
     "",
@@ -107,6 +126,11 @@ export function buildLlmsTxt(
     `- [${GUIDES_INDEX.title}](${link(GUIDES_INDEX.path)}): ${GUIDES_INDEX.description}`,
     ...guideSlugs.map((slug) => `- [${GUIDES[slug].title}](${link(guidePath(slug))}): ${GUIDES[slug].description}`),
     `- [Startup credits for founders](${link("/perks/")}): Cloud, GPU and AI credit programs a founder can claim, grouped by what each one asks. Amounts come from each provider's own page, and computed totals are labeled. Colorado Startups is not affiliated with these programs.`,
+    "",
+    "## Hero Agents",
+    "",
+    `- [Hero Agents directory](${link("/agents/")}): Interactive roster of all 10 open-source Hero Agents powering features across coloradostartups.org, Colympus, and live read-only MCP servers.`,
+    ...heroAgents.map((a) => heroAgentLine(a, link)),
     "",
     "## Regions",
     "",
@@ -135,12 +159,16 @@ export function buildLlmsTxt(
     `- [Open data](${link(DATA_PAGE_PATH)}): Every /data/ file, the ${LICENSE.name} dedication, the fields and an optional credit line to copy.`,
     ...DATA_FILES.map((f) => dataFileLine(f, link)),
     `- [Ask](${link("/ask/")}): Search the whole site by type, ask Resourcus, a Hero Agent, or connect any MCP-compatible AI app.`,
-    `- [MCP server](${link("/mcp")}): A free, read-only, keyless MCP server (Streamable HTTP). Its tools search, events, this_week, region, regions_ranking, path, company, guide and how_to_contribute expose the /data/ files and contribution guides (at most ${MAX_RESULTS} results per data query).`,
+    `- [MCP server](${link("/mcp")}): A free, read-only, keyless MCP server (Streamable HTTP). Its tools search, events, this_week, region, regions_ranking, path, company, guide, how_to_contribute, hero_agents and site_directory expose all /data/ files, Hero Agents and contribution guides (at most ${MAX_RESULTS} results per data query), plus open-data MCP resources coloradostartups://overview, coloradostartups://agents and coloradostartups://regions.`,
     `- [Leaderbeard MCP](${link("/mcp/leaderbeard")}): Leaderbeard is a Hero Agent powered by AI and run by Colorado Startups covering all 7 leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors).`,
     `- [Resourzeus MCP](${link("/mcp/resourzeus")}): Resourzeus is a Hero Agent powered by AI and run by Colorado Startups for Colorado startup resources.`,
     `- [Perkules MCP](${link("/mcp/perkules")}): Perkules is a Hero Agent powered by AI and run by Colorado Startups for startup credits and perk traps.`,
     `- [Calendriel MCP](${link("/mcp/calendriel")}): Calendriel is a Hero Agent powered by AI and run by Colorado Startups for Colorado startup events and calendar links.`,
-    `- [Full machine digest](${link("/llms-full.txt")}): A compact digest of the MCP servers, startups, investors, perks, resources and events.`,
+    `- [Hero Agents Markdown](${link("/agents/index.md")}): Clean Markdown digest of all 10 open-source Hero Agents and all 5 live MCP servers.`,
+    `- [API Catalog](${link("/.well-known/api-catalog")}): RFC 9727 linkset listing all 5 MCP endpoints, server cards and 14 CC0 JSON data files.`,
+    `- [AI Catalog](${link("/.well-known/ai-catalog.json")}): AI Catalog 0.9 index pointing to all 5 SEP-2127 MCP server cards.`,
+    `- [Full machine digest](${link("/llms-full.txt")}): A compact digest of the MCP servers, Hero Agents, guides, startups, investors, angels, sponsors, mentors, economic development orgs, contributors, perks, resources and events.`,
+    `- [Markdown content negotiation](${link("/")}): Send Accept: text/markdown on any HTML page to receive clean Markdown instead of HTML.`,
     `- [Dispatches JSON Feed](${link("/feed.json")}): News from Colorado Startups as a JSON Feed.`,
     `- [Dispatches RSS](${link("/rss.xml")}): The same news as an RSS feed.`,
     "",

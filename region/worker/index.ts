@@ -31,6 +31,9 @@ interface ToolDef {
 
 const SUPPORTED_VERSIONS = new Set(["2025-03-26", "2025-06-18"]);
 const MAX_BATCH_SIZE = 20;
+const SERVER_CARD_SCHEMA = "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json";
+const SERVER_CARD_MEDIA_TYPE = "application/mcp-server-card+json; charset=utf-8";
+const SERVER_CARD_CACHE_CONTROL = "public, max-age=3600";
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -41,6 +44,7 @@ const READ_ONLY_ANNOTATIONS = {
 const DATA_FILES: Record<string, string> = {
   list_startups: "/data/companies.json",
   list_investors: "/data/investors.json",
+  list_angel_investors: "/data/angel-investors.json",
   list_sponsors: "/data/sponsor-leaderboard.json",
   list_mentors: "/data/mentor-leaderboard.json",
   list_resources: "/data/resources.json",
@@ -61,7 +65,18 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: "list_investors",
-    description: "List investors active in the region.",
+    description: "List investment firms active in the region.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        region: { type: "string", description: "Optional region slug filter or 'all'." },
+        limit: { type: "number", description: "Max items to return (default 20, max 100)." },
+      },
+    },
+  },
+  {
+    name: "list_angel_investors",
+    description: "List publicly self-disclosed individual angel investors active in the region.",
     inputSchema: {
       type: "object",
       properties: {
@@ -116,7 +131,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: "get_region_summary",
-    description: "Return region metadata and record counts across all six datasets.",
+    description: "Return region metadata and record counts across all seven datasets.",
     inputSchema: {
       type: "object",
       properties: {
@@ -246,7 +261,7 @@ async function runTool(
       rawInfo && typeof rawInfo.url === "string" && rawInfo.url.startsWith("/") && !rawInfo.url.startsWith("//")
         ? { ...rawInfo, url: new URL(rawInfo.url, "https://coloradostartups.org").href }
         : rawInfo;
-    const keys = ["startups", "investors", "sponsors", "mentors", "resources", "events"];
+    const keys = ["startups", "investors", "angelInvestors", "sponsors", "mentors", "resources", "events"];
     const counts = Object.fromEntries(
       keys.map((k, i) => [k, toRows(datasets[i]).filter((r) => matchesDatasetRegion(r, region)).length]),
     );
@@ -307,6 +322,7 @@ async function dispatchRpc(
   if (rpc.method === "initialize") {
     const requested = typeof rpc.params?.protocolVersion === "string" ? rpc.params.protocolVersion : "";
     const protocolVersion = SUPPORTED_VERSIONS.has(requested) ? requested : "2025-03-26";
+    const regionSlug = env.CS_REGION ?? "region";
     return {
       status: 200,
       body: {
@@ -315,9 +331,10 @@ async function dispatchRpc(
         result: {
           protocolVersion,
           capabilities: { tools: {} },
+          instructions: `Read-only, keyless MCP server for the ${regionSlug} region of Colorado Startups (CC0 1.0 open data). For statewide guides, perks, Hero Agents, and all 7 leaderboards, also query https://coloradostartups.org/mcp.`,
           serverInfo: {
-            name: `colorado-startups-${env.CS_REGION ?? "region"}-mcp`,
-            version: "1.0.0",
+            name: `colorado-startups-${regionSlug}-mcp`,
+            version: "1.1.0",
           },
         },
       },
@@ -415,9 +432,55 @@ export async function handleMcpRequest(request: Request, env: Env): Promise<Resp
   return jsonResponse(res.body, res.status);
 }
 
+function fnv1aHex(input: string, seed: number): string {
+  let hash = seed >>> 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+function handleServerCard(request: Request, env: Env, url: URL): Response {
+  const regionSlug = env.CS_REGION ?? "region";
+  const domain = env.CS_SITE_DOMAIN ?? url.hostname;
+  const card = {
+    $schema: SERVER_CARD_SCHEMA,
+    name: `io.github.Colorado-Startups/${regionSlug}`,
+    title: `${regionSlug} by Colorado Startups`,
+    description: `Read-only, keyless MCP server for the ${regionSlug} region of Colorado Startups.`,
+    version: "1.1.0",
+    remotes: [{ type: "streamable-http", url: `https://${domain}/mcp` }],
+  };
+  const body = JSON.stringify(card, null, 2) + "\n";
+  const etag = `"sc-${fnv1aHex(body, 0x811c9dc5)}${fnv1aHex(body, 0x9e3779b1)}"`;
+  const corsHeaders: Record<string, string> = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+    "Access-Control-Allow-Headers": "Accept, Content-Type, If-None-Match",
+    "Access-Control-Expose-Headers": "ETag",
+    "Cache-Control": SERVER_CARD_CACHE_CONTROL,
+  };
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(null, { status: 405, headers: { ...corsHeaders, Allow: "GET, HEAD, OPTIONS" } });
+  }
+  const headers = { ...corsHeaders, "Content-Type": SERVER_CARD_MEDIA_TYPE, ETag: etag };
+  const inm = request.headers.get("If-None-Match");
+  if (inm && inm.split(",").some((p) => p.trim() === "*" || p.trim().replace(/^W\//i, "") === etag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/mcp/server-card" || url.pathname === "/mcp/server-card/") {
+      return handleServerCard(request, env, url);
+    }
     if (url.pathname === "/mcp" || url.pathname === "/mcp/") {
       return handleMcpRequest(request, env);
     }

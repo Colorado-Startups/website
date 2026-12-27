@@ -178,7 +178,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       pending: "Sales open soon",
       note: "Legallas is not a standalone app. Unlock Legallas inside Colympus once the Mac App Store and Microsoft Store listings open. Free Apache-2.0 Legallas on GitHub is open today for Linux, Mac, and Windows.",
       options,
-      noindex: true,
+      noindex: false,
     };
   }
   return {

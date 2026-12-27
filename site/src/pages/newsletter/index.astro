@@ -12,6 +12,7 @@ import { WAYS_IN } from "@cs/shared";
 import InfoHeader from "../../components/info/InfoHeader.astro";
 import { NEWSLETTER_NAME, newsletterCopy } from "../../components/newsletter/copy";
 import NewsletterSignup from "../../components/newsletter/NewsletterSignup.astro";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const SECTIONS = [
@@ -27,6 +28,15 @@ const SECTIONS = [
 <BaseLayout
   title={`${NEWSLETTER_NAME} newsletter`}
   description={`${NEWSLETTER_NAME} is the Colorado Startups newsletter. ${newsletterCopy.description}`}
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: `${NEWSLETTER_NAME} newsletter`,
+    description: `${NEWSLETTER_NAME} is the Colorado Startups newsletter. ${newsletterCopy.description}`,
+    url: new URL("/newsletter/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
 >
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">

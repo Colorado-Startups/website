@@ -20,6 +20,7 @@ import { getCollection } from "astro:content";
 import { groupByArea, holderOf, RAISE_HAND_EMAIL } from "../../components/positions/positions";
 import SeatCard from "../../components/positions/SeatCard.astro";
 import Button from "../../components/ui/Button.astro";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { REGIONS } from "../../lib/regions/match";
 import { icon, type IconName } from "../../lib/seats/icons";
@@ -42,6 +43,16 @@ const STEPS: readonly { icon: IconName; title: string; body: string }[] = [
 <BaseLayout
   title="Get involved"
   description="Open seats at Colorado Startups: 3 Community Captains, 6 Regional Connectors, 15 City Hosts, and 6 Public Repo Maintainers. Finish four free courses and apply online."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Get involved with Colorado Startups",
+    description:
+      "Open seats at Colorado Startups: 3 Community Captains, 6 Regional Connectors, 15 City Hosts, and 6 Public Repo Maintainers. Finish four free courses and apply online.",
+    url: new URL("/get-involved/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
   ogImage="get-involved"
 >
   <section class="section section--band" aria-labelledby="involved-title">

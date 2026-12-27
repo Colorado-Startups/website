@@ -10,24 +10,64 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: cross-origin
   Content-Signal: search=yes, ai-input=yes, ai-train=yes
+/
+  Link: </.well-known/api-catalog>; rel="api-catalog", </llms.txt>; rel="describedby"; type="text/plain", </.well-known/ai-catalog.json>; rel="describedby"; type="application/ai-catalog+json"
 /data/resources.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /data/companies.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /data/events.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /data/guides.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /data/regions.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /data/investors.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
+/data/angel-investors.json
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
+/data/sponsor-leaderboard.json
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
+/data/mentor-leaderboard.json
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
+/data/economic-development-leaderboard.json
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /data/contributor-leaderboard.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /data/perks.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /data/fan-favorites.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
+/data/agents.json
+  Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD
 /art/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /pagefind/*
@@ -42,3 +82,7 @@
   Cache-Control: public, max-age=3600
 /.well-known/api-catalog
   Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET
+  Access-Control-Expose-Headers: ETag
+  Cache-Control: public, max-age=3600

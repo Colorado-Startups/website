@@ -57,7 +57,7 @@ describe("/legallas-app/ config", () => {
   });
 
   it("blocks live sales when any placeholder remains, and accepts valid store URLs", () => {
-    expect(buyState(CHECKOUT).noindex).toBe(true);
+    expect(buyState(CHECKOUT).noindex).toBe(false);
     expect(buyState(CHECKOUT).options.every((o) => o.store === null)).toBe(true);
     expect(() => buyState({ mode: "live" }, STORES)).toThrow(/still a placeholder/);
     expect(() =>

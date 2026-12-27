@@ -30,6 +30,7 @@ import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.a
 import ResourcusPanel from "../../components/resourcus/ResourcusPanel.astro";
 import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const cards = await activeGeoCards();
@@ -39,6 +40,16 @@ const groups = groupByStage(cards);
 <BaseLayout
   title="Startup Resources"
   description="Startup Resources: the Colorado programs, events, investors, service providers and support a founder needs, from a first idea to growth."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Startup Resources",
+    description:
+      "Startup Resources: the Colorado programs, events, investors, service providers and support a founder needs, from a first idea to growth.",
+    url: new URL("/ecosystem-canvas/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
   ogImage="ecosystem-canvas"
 >
   {/* The /ask/ search filters by this type (Pagefind). */}

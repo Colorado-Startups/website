@@ -70,11 +70,16 @@ describe("/guildalf-app/ DOM", () => {
     expect(text(buySection.querySelector("[data-buy-note]"))).toBe(buy.note);
     expect([...buySection.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
 
-    if (buy.noindex) {
-      expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(buy.noindex).toBe(false);
+    expect(page.querySelector("meta[name='robots']")).toBeNull();
+    expect(page.querySelector("link[rel='canonical']")?.getAttribute("href")).toBe(
+      "https://coloradostartups.org/guildalf-app/",
+    );
+    expect(sitemapPaths()).toContain("/guildalf-app/");
+    if (CHECKOUT.mode === "closed") {
       expect(main.querySelectorAll("[data-store], [data-checkout]").length).toBe(0);
-      expect(sitemapPaths()).not.toContain("/guildalf-app/");
     }
+    expect(page.querySelector('script[type="application/ld+json"]')).not.toBeNull();
 
     const fullText = text(main);
     expect(fullText).not.toMatch(/`\/mcp`/);

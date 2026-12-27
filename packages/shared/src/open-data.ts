@@ -34,6 +34,25 @@ export const FAN_FAVORITES_JSON_PATH = "/data/fan-favorites.json";
 export const SPONSOR_LEADERBOARD_JSON_PATH = "/data/sponsor-leaderboard.json";
 export const MENTOR_LEADERBOARD_JSON_PATH = "/data/mentor-leaderboard.json";
 export const ECON_DEV_LEADERBOARD_JSON_PATH = "/data/economic-development-leaderboard.json";
+export const AGENTS_JSON_PATH = "/data/agents.json";
+
+export const OpenAgentSchema = z.object({
+  id: SlugSchema,
+  name: z.string().min(1),
+  title: z.string().min(1),
+  role: z.string().min(1),
+  track: z.enum(["build", "growth", "community"]),
+  summary: z.string().min(1),
+  on_site_summary: z.string().min(1),
+  note: z.string().min(1),
+  disclosure: z.string().min(1),
+  url: z.string().min(1),
+  app_url: z.string().min(1).optional(),
+  repo_url: z.string().url(),
+  mcp_url: z.string().min(1).optional(),
+  keywords: z.array(z.string()),
+});
+export type OpenAgent = z.infer<typeof OpenAgentSchema>;
 
 // A region id, or "elsewhere" for a place no region lists (statewide, online,
 // or a city outside the three).
