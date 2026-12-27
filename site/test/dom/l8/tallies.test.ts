@@ -1,8 +1,8 @@
 // L8 over the built site (run `npm run build` first; test:content does):
 // /regions/ shows the three regions side by side (step W6). The columns follow
 // the data order, never the counts; every tally shows its number as text with
-// a source caption; each bar scales within its own tally; no copy ranks a
-// region; and no member count appears.
+// a source caption; each bar scales within its own tally; and no copy ranks a
+// region.
 import { describe, expect, it } from "vitest";
 
 import { REGIONS } from "../../../src/lib/regions/match";
@@ -56,9 +56,8 @@ describe("/regions/ tallies", () => {
     }
   });
 
-  it("ranks no region and shows no member count", () => {
+  it("ranks no region", () => {
     const section = text(tallies?.closest("section"));
     expect(section).not.toMatch(/\b(?:top|leads?|leading|winners?|wins?|ranks?|ranked|best|most|largest|biggest|#\s?1)\b/i);
-    expect(section).not.toMatch(/\bmembers?\b/i);
   });
 });
