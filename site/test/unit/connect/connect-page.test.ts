@@ -168,7 +168,7 @@ describe("initConnectQuest", () => {
     document.body.innerHTML = `
       <div data-connect-quest>
         <div data-quest-guest></div>
-        <div data-quest-member hidden><button type="button" data-quest-claim>Claim Connect MCP Quest</button></div>
+        <div data-quest-member hidden><button type="button" data-quest-claim>Claim Connect your AI Quest</button></div>
         <div data-quest-complete hidden></div>
         <p data-quest-status></p>
       </div>

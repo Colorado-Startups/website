@@ -21,6 +21,7 @@ Startup Resources are programs, investors, coworking and services for founders. 
 | Events between two days | `events` | `from` and `to` as YYYY-MM-DD; add `region` |
 | What is in my part of Colorado? | `region` | `id` |
 | Which region is most active? | `regions_ranking` | none |
+| How do I contribute, or what data is available? | `how_to_contribute` | `area` (optional: all, community, github, leaderboards, resources, events, or colympus) |
 
 ## In what order
 
@@ -37,6 +38,7 @@ For a whole plan, use a prompt. Each one sets out the tools to call, in order.
 | --- | --- |
 | `plan_my_founder_week` | a plan for the week ahead: events, next steps and a guide |
 | `find_my_first_resources` | their first Startup Resources, with the region's overview and a guide |
+| `contribute_to_colorado_startups` | a step-by-step guide to all available data and how to contribute (community, GitHub, leaderboards, resources, events, Colympus) |
 
 ## Stages and regions
 

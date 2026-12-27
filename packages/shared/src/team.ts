@@ -11,7 +11,7 @@ import { COURSE_IDS } from "./apply";
 // appears.
 export const DWARF_IDS = ["communitas", "resourcus", "publicus"] as const;
 
-// Decision 43: the keepers are dwarves and gnomes. Resourcus is the gnome.
+// The keepers are dwarves and gnomes. Resourcus is the gnome.
 export const AGENT_KINDS = ["dwarf", "gnome"] as const;
 
 export const DwarfSchema = z.object({
@@ -42,8 +42,7 @@ export const PersonSchema = z.object({
 });
 export type Person = z.infer<typeof PersonSchema>;
 
-// Open positions for people (decision 44). Humans fill every moderator and
-// organizer seat; the Hero Agents never moderate. data/team/positions.yaml is
+// Open positions for people (decision 44). data/team/positions.yaml is
 // the source; /get-involved/, the Team page and region pages render it.
 export const POSITION_AREAS = ["community", "region", "city", "project"] as const;
 export type PositionArea = (typeof POSITION_AREAS)[number];

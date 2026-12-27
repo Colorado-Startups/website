@@ -4,8 +4,7 @@
 #
 # Founders come first in every message (decision 46). The wider startup
 # community (talent, capital and service providers) comes second, and service
-# providers share offers in the Wednesday Asks and Offers thread. Guildalf
-# never moderates; people do (decision 43). "Startup Resources" is the
+# providers share offers in the Wednesday Asks and Offers thread. "Startup Resources" is the
 # Ecosystem Canvas's new title (decision 46).
 #
 # The Worker reads a generated copy. After any edit here, in threads.yaml or in
@@ -22,7 +21,7 @@ welcome:
     - Welcome to the Colorado Startups Slack, where Colorado founders help each other build. I'm Guildalf, the keeper of the doors.
     - If you are building a company, say hello in this week's Monday Welcome thread and tell us what you are building.
     - Bring your asks to the Wednesday Asks and Offers thread. It is also the one place for service providers to share offers.
-    - Read the Code of Conduct before you post. People moderate this Slack. I never do.
+    - Read the Code of Conduct before you post.
     - Have a question about Colorado startup resources? Mention @Guildalf in a channel I am in, and I will answer in a thread.
     - This is the only message I will send you unprompted.
   links:
@@ -40,7 +39,6 @@ help:
     - The weekly threads are Monday Welcome, Wednesday Asks and Offers, and Friday Colorado Wins.
     - Founders bring asks on Wednesday. Service providers share offers in that same thread, the one place for offers.
     - I send one welcome message to each new member. I never message anyone else unprompted.
-    - I never moderate. People moderate this Slack, under the Code of Conduct.
   links:
     - label: Code of Conduct
       path: /code-of-conduct/

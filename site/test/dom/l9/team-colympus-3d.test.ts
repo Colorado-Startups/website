@@ -96,7 +96,6 @@ describe("/team/ Colympus 10-teammate 3D roster", () => {
       if (member.slug === "legallas") {
         expect(text(cardDisclosure)).toContain("Not a lawyer or law firm");
       }
-      expect(text(cardDisclosure), member.slug).not.toContain("People moderate");
 
       const dialog = card.querySelector<HTMLDialogElement>("dialog[data-npc-dialog]");
       expect(dialog, member.slug).not.toBeNull();
@@ -113,7 +112,6 @@ describe("/team/ Colympus 10-teammate 3D roster", () => {
       const dialogDisclosure = dialog!.querySelector("[data-disclosure]");
       expect(dialogDisclosure, member.slug).not.toBeNull();
       expect(text(dialogDisclosure), member.slug).toContain("Hero Agent");
-      expect(text(dialogDisclosure), member.slug).not.toContain("People moderate");
     }
   });
 

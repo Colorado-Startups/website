@@ -1,7 +1,7 @@
 // The /mcp server: keyless, read-only and stateless. Each request gets a
 // fresh McpServer from createMcpHandler, which serves the 2026-07-28 protocol
-// and, for older clients, the stateless 2025 Streamable HTTP fallback. Eight
-// tools, each read-only and capped at 25 results (tools.ts), two prompts
+// and, for older clients, the stateless 2025 Streamable HTTP fallback. Nine
+// tools, each read-only and capped at 25 results (tools.ts), three prompts
 // that tell the model which of those tools to call, in order, and two MCP Apps
 // cards (ui/) that this_week and region point at.
 import { REGION_IDS, SlugSchema, STAGES } from "@cs/shared";
@@ -11,9 +11,11 @@ import * as z from "zod";
 import type { OpenData } from "./data";
 import {
   company,
+  CONTRIBUTION_AREAS,
   events,
   guide,
   guideSlugs,
+  howToContribute,
   MAX_RESULTS,
   path,
   PATH_STEPS,
@@ -31,15 +33,16 @@ export const SERVER_NAME = "coloradostartups";
 export const INSTRUCTIONS = [
   "Colorado Startups (coloradostartups.org) is a community of entrepreneurs building companies in Colorado.",
   "This server is read-only and needs no key.",
-  "It searches the site's open data: Startup Resources (programs, investors, coworking and services for founders), the Leaderboard's honoree companies, the guides for founders, and the event calendar.",
+  "This server directly searches Startup Resources (programs, investors, coworking and services for founders), Startup Leaderboard honoree companies, founder guides, the event calendar, and all 7 Colorado regions. For individual Startup Perks & Credits listings (/perks/) or all 7 Leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors), point users to coloradostartups.org or the separate free, keyless Hero Agent MCP servers /mcp/perkus (Perkus, a Hero Agent) and /mcp/leaderbeard (Leaderbeard, a Hero Agent), plus each region's standalone .co site and /mcp server.",
   "The community has seven regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Space Peak (Colorado Springs and Fountain), Fusion Canyon (Fort Collins, Loveland, Windsor and Greeley), Genome Basin (Aurora, Glendale and Cherry Hills Village), Aero Plateau (Centennial, Lone Tree and Greenwood Village), Therma Caldera (Durango, Bayfield and Ignacio) and Helios Mesa (Grand Junction, Fruita and Palisade).",
   "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investment firms plus angel investors plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
   `For a founder asking where to start, path gives up to ${PATH_STEPS} Startup Resources for their stage, each with one line on why it fits.`,
   "For one Leaderboard honoree, company gives its public record by id; search finds the id.",
   "For one founder guide, guide gives its full answer by slug; search with type guide finds the slug.",
   `For the week ahead, this_week gives up to ${WEEK_EVENTS} events in the next 7 days, Mountain Time.`,
-  "Two prompts, Plan my founder week and Find my first resources, set out which tools to call and in what order.",
-  `Each tool returns at most ${MAX_RESULTS} results, each with a link to its page on the site.`,
+  "When a user asks what information is available or how to contribute to Colorado Startups, call how_to_contribute (or use the Contribute to Colorado Startups prompt) to guide them through: (A) joining the Colorado Startups community, (B) contributing to the GitHub repos for the website, the 7 region websites, and the community, (C) suggesting additions and reviewing on the 7 Leaderboards, (D) suggesting additions and editing Startup Resources, (E) adding Events and subscribing in Google Calendar, Apple Calendar, or Outlook Calendar, and (F) once Colympus is live, downloading Colympus, buying Hero Agents, and joining the Founders Guild.",
+  "Three prompts, Plan my founder week, Find my first resources, and Contribute to Colorado Startups, set out which tools to call and in what order.",
+  `Each data tool returns at most ${MAX_RESULTS} results, each with a link to its page on the site.`,
   "The data is free under CC0 1.0 (https://coloradostartups.org/data/): credit to Colorado Startups is welcome, not required.",
   "Listings change, so tell people to check each organization's own site.",
   "In hosts that support MCP Apps, this_week and region also show their answer as a small card with links.",
@@ -183,6 +186,20 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     async () => result(regionsRanking(data, origin)),
   );
 
+  server.registerTool(
+    "how_to_contribute",
+    {
+      title: "How to contribute to Colorado Startups",
+      description:
+        "Guides founders and community members on all available Colorado Startups data and how to contribute: joining the community, GitHub repos (website, 7 region sites, community), Leaderboard additions and reviews, Resource additions and edits, adding Events and subscribing in Google, Apple, or Outlook Calendar, and Colympus, Hero Agents, and the Founders Guild.",
+      inputSchema: z.object({
+        area: z.enum(CONTRIBUTION_AREAS).optional().describe("all, community, github, leaderboards, resources, events or colympus; defaults to all"),
+      }),
+      annotations: READ_ONLY,
+    },
+    async ({ area }) => result(howToContribute(origin, area ?? "all")),
+  );
+
   // Prompts. Each names this server's tools in the order to call them. Neither
   // talks about funds or investing, and neither ties the Leaderboard to money.
   const PromptArgs = z.object({ region: RegionArg, stage: StageArg });
@@ -243,6 +260,38 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
         },
       ],
     }),
+  );
+
+  server.registerPrompt(
+    "contribute_to_colorado_startups",
+    {
+      title: "Contribute to Colorado Startups",
+      description:
+        "Guide a user on available Colorado Startups information and how to contribute across the community, GitHub repos, leaderboards, resources, events, and Colympus.",
+      argsSchema: z.object({
+        area: z.enum(CONTRIBUTION_AREAS).optional().describe("all, community, github, leaderboards, resources, events or colympus"),
+      }),
+    },
+    ({ area }) => {
+      const targetArea = area ?? "all";
+      return {
+        messages: [
+          {
+            role: "user" as const,
+            content: {
+              type: "text" as const,
+              text: [
+                `Help me understand all the information available through Colorado Startups and how I can contribute (area: "${targetArea}").`,
+                `1. Call how_to_contribute with area "${targetArea}".`,
+                "2. Briefly summarize what is directly queryable on this /mcp server (Startup Resources, Startup Leaderboard honoree companies, founder guides, events, all 7 regions, and Activity Leaderboard rankings) and note that individual Startup Perks & Credits listings and all 7 Leaderboards are available via the separate free, keyless Hero Agent MCP servers /mcp/perkus (Perkus, a Hero Agent) and /mcp/leaderbeard (Leaderbeard, a Hero Agent) or on coloradostartups.org.",
+                "3. Give clear step-by-step links for each returned contribution path covering: (A) joining the Colorado Startups community, (B) contributing to the GitHub repos for the website, the 7 region websites, and the community, (C) suggesting additions and reviewing on the 7 Leaderboards, (D) suggesting additions and editing Startup Resources, (E) adding Events and subscribing in Google Calendar, Apple Calendar, or Outlook Calendar, and (F) once Colympus is live, downloading Colympus, buying Hero Agents, and joining the Founders Guild.",
+                "Include the AI disclosure line for Hero Agents when mentioning them, and remind me that listings change and to check each organization's own site.",
+              ].join("\n"),
+            },
+          },
+        ],
+      };
+    },
   );
 
   // The two MCP Apps cards (ui/index.ts). Read-only HTML, the same for every request.

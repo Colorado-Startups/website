@@ -56,7 +56,6 @@ describe("sunlit panoramic homepage hero", () => {
     const dialogDisclosure = npc?.querySelector(".npc-parchment__disclosure")?.textContent?.trim() ?? "";
     expect(dialogDisclosure).toBe("Gameia is a Hero Agent.");
     expect(dialogDisclosure).not.toContain("AI agent");
-    expect(dialogDisclosure).not.toContain("People moderate");
 
     const form = hero.querySelector<HTMLFormElement>("form[data-community-join-form]");
     expect(form).not.toBeNull();

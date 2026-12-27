@@ -44,11 +44,11 @@ describe("header slots", () => {
     expect(ask).not.toMatch(/<script[^>]*is:inline/);
   });
 
-  it("ConnectMcpButton (MCP) renders a link to /connect/, a hidden Connect MCP button and the Connect MCP dialog", () => {
+  it("ConnectMcpButton (MCP) renders a link to /connect/, a hidden Connect your AI button and the Connect your AI dialog", () => {
     const mcp = template(read("header/ConnectMcpButton.astro"));
-    expect(mcp).toMatch(/<a class="btn btn--stone connect-mcp-trigger" href="\/connect\/" aria-label="Connect MCP" title="Connect MCP" data-connect-mcp-link>/);
-    expect(mcp).toMatch(/<button class="btn btn--stone connect-mcp-trigger" type="button" aria-label="Connect MCP" title="Connect MCP" aria-haspopup="dialog" data-connect-mcp-open hidden>/);
-    expect(mcp).toContain('<span class="connect-mcp-trigger__label">Connect MCP</span>');
+    expect(mcp).toMatch(/<a class="btn btn--stone connect-mcp-trigger" href="\/connect\/" aria-label="Connect your AI" title="Connect your AI" data-connect-mcp-link>/);
+    expect(mcp).toMatch(/<button class="btn btn--stone connect-mcp-trigger" type="button" aria-label="Connect your AI" title="Connect your AI" aria-haspopup="dialog" data-connect-mcp-open hidden>/);
+    expect(mcp).toContain('<span class="connect-mcp-trigger__label">Connect your AI</span>');
     expect(mcp).toContain("<ConnectMcpDialog />");
     // Bundled, never inline: no is:inline script in the slot.
     expect(mcp).not.toMatch(/<script[^>]*is:inline/);
@@ -80,7 +80,7 @@ describe("header slots", () => {
     });
   }
 
-  it("sit in the nav after the links and before Join, Ask then Connect MCP then AccountSlot", () => {
+  it("sit in the nav after the links and before Join, Ask then Connect your AI then AccountSlot", () => {
     const at = (needle: string) => header.indexOf(needle);
     expect(at("</ul>")).toBeGreaterThan(at('<nav id="site-nav"'));
     expect(at("<AskButton />")).toBeGreaterThan(at("</ul>"));

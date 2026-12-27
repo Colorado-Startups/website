@@ -226,11 +226,10 @@ describe("community page", () => {
     ]);
   });
 
-  it("shows the Code of Conduct's three promotion rules as icons, says people moderate, and links the Code", () => {
+  it("shows the Code of Conduct's three promotion rules as icons and links the Code", () => {
     const rules = [...main.querySelectorAll("[data-rules] li")];
     expect(rules.map((li) => text(li.querySelector("strong")))).toEqual(["Promote in One Place", "No Investment Offers", "No Cold Pitches"]);
     for (const li of rules) expect(li.querySelector("svg[aria-hidden='true']")).not.toBeNull();
-    expect(text(main)).toContain("People moderate. The Hero Agents never do.");
     expect(main.querySelector('a[href="/code-of-conduct/"]')).not.toBeNull();
     expect(main.querySelector('a[href="/get-involved/"]')).not.toBeNull();
   });
