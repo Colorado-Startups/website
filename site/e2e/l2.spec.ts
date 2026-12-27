@@ -99,6 +99,9 @@ test.describe("/leaderboard/", () => {
     // WCAG 2.2 SC 2.5.8: each source link is a 24 px target (#119).
     test("gives every source link a 24 px tall target", async ({ page }) => {
       await page.goto("/leaderboard/");
+      // .lb-deferred uses content-visibility: auto (contain-intrinsic-size: 900px),
+      // so scroll the table into view before axe checks overlap with sections below.
+      await page.locator("[data-sortable-table]").scrollIntoViewIfNeeded();
       const heights = await page
         .locator("[data-sortable-table] .sources a")
         .evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height));
