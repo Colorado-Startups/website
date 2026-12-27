@@ -141,7 +141,7 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
 </script>
 
 <style is:global>
-  .dir-filters {
+  .dir-filters.panel {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
     gap: var(--s-3);
@@ -153,7 +153,7 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
     .dir-filters__more {
       display: contents;
     }
-    .dir-filter-toggle {
+    .btn.dir-filter-toggle {
       display: none;
     }
   }
@@ -188,7 +188,7 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
     gap: var(--s-4);
   }
-  .dir-card {
+  .dir-card.panel {
     display: grid;
     gap: var(--s-2);
     padding: var(--s-4);
@@ -211,7 +211,7 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
     gap: var(--s-3);
     font-weight: 700;
   }
-  .dir-notice {
+  .dir-notice.panel {
     padding: var(--s-3) var(--s-4);
     border-left: var(--line-bold) solid var(--c-accent);
     scroll-margin-top: var(--s-3);
@@ -227,17 +227,19 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
       font-size: var(--t-step-0);
       margin-bottom: 0;
     }
-    .dir-notice {
+    .dir-notice.panel {
       padding: var(--s-2) var(--s-3);
       font-size: var(--t-step--1);
     }
-    .dir-filters {
+    .dir-filters.panel {
       position: sticky;
       top: 0;
       z-index: 20;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--s-2);
+      max-height: calc(100dvh - var(--s-4));
+      overflow-y: auto;
       padding: var(--s-2) var(--s-3);
       background: var(--c-surface);
       box-shadow: 0 2px 8px color-mix(in oklab, var(--c-text) 8%, transparent);
@@ -260,7 +262,7 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .dir-filter-toggle {
+    .btn.dir-filter-toggle {
       min-height: var(--size-tap);
       padding-inline: var(--s-3);
       white-space: nowrap;
@@ -277,7 +279,7 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
     .dir-grid {
       gap: var(--s-3);
     }
-    .dir-card {
+    .dir-card.panel {
       padding: var(--s-3);
       gap: var(--s-2);
     }

@@ -106,7 +106,7 @@ describe("initStartupersDirectory role labels", () => {
         <p data-dir-count></p>
         <button type="button" data-dir-clear hidden>Clear filters</button>
         <div data-dir-grid></div>
-        <p data-dir-back hidden><a href="#dir-filters">Back to filters</a></p>
+        <p data-dir-back hidden><a href="#dir-filters-top">Back to filters</a></p>
       </div>
     </div>`;
 

@@ -1,8 +1,11 @@
 // /directory/ over the built site: confirms guest sign-in CTAs preserve
 // ?next=%2Fdirectory%2F through /login/ (#557).
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { readDist } from "./pages";
+import { readDist, SITE_DIR } from "./pages";
 
 const page = new DOMParser().parseFromString(readDist("directory/index.html"), "text/html");
 
@@ -35,5 +38,12 @@ describe("/directory/", () => {
     const anchor = page.querySelector<HTMLElement>("#dir-filters-top");
     expect(anchor).not.toBeNull();
     expect(filters!.contains(anchor)).toBe(false);
+    const inlineCss = [...page.querySelectorAll("style")].map((s) => s.textContent ?? "").join(" ");
+    const linkedCss = [...page.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href^="/_astro/"]')]
+      .map((l) => readFileSync(path.join(SITE_DIR, "dist", l.getAttribute("href")!.slice(1)), "utf8"))
+      .join(" ");
+    const css = `${inlineCss} ${linkedCss}`;
+    expect(css).toContain(".dir-filters.panel");
+    expect(css).toContain(".btn.dir-filter-toggle");
   });
 });
