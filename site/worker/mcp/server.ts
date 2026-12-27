@@ -230,7 +230,7 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     {
       title: "Colorado Startups site directory",
       description:
-        "Returns the complete machine-readable map of coloradostartups.org: organization facts, discovery files (/llms.txt, /llms-full.txt, api-catalog, ai-catalog), all 5 MCP servers, key pages including all 10 Hero Agent pages, all 14 CC0 /data/*.json files, and all 7 regional sites.",
+        "Returns the complete machine-readable map of coloradostartups.org: organization facts, discovery files (/llms.txt, /llms-full.txt, api-catalog, ard.json, ai-catalog, agent-card.json), all 5 MCP servers, key pages including all 10 Hero Agent pages, all 14 CC0 /data/*.json files, and all 7 regional sites.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
@@ -354,7 +354,9 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
         `- llms.txt: ${dir.discovery.llms_txt}`,
         `- llms-full.txt: ${dir.discovery.llms_full_txt}`,
         `- API Catalog: ${dir.discovery.api_catalog}`,
+        `- ARD Manifest: ${dir.discovery.ard}`,
         `- AI Catalog: ${dir.discovery.ai_catalog}`,
+        `- A2A Agent Card: ${dir.discovery.agent_card}`,
         `- Sitemap: ${dir.discovery.sitemap}`,
         `- Hero Agents Markdown: ${dir.discovery.agents_markdown}`,
         "",

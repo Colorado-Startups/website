@@ -23,6 +23,7 @@ export const GET: APIRoute = () => {
         anchor: `${base}/`,
         "service-desc": [
           { href: `${base}/llms.txt`, type: "text/plain" },
+          { href: `${base}/.well-known/ard.json`, type: "application/json" },
           { href: `${base}/.well-known/ai-catalog.json`, type: "application/ai-catalog+json" },
           { href: `${base}/mcp/server-card`, type: "application/mcp-server-card+json" },
         ],

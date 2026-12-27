@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "a2a/1.0",
+  "slug": "colorado-startups",
+  "name": "Colorado Startups",
+  "role": "Colorado startup ecosystem open-data and Hero Agent discovery hub",
+  "description": "Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups. Keyless, read-only discovery hub for Colorado startup resources, all 7 leaderboards, events, perks, founder guides, 7 regional sites, and 10 open-source Hero Agents (CC0 1.0 open data).",
+  "version": "1.0.2",
+  "provider": {
+    "organization": "Colorado Startups, Ltd.",
+    "url": "https://coloradostartups.org/"
+  },
+  "documentationUrl": "https://coloradostartups.org/connect/",
+  "iconUrl": "https://coloradostartups.org/art/brand/icon-192.png",
+  "supportedInterfaces": [
+    {
+      "url": "https://coloradostartups.org/mcp",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "url": "https://coloradostartups.org/mcp",
+  "mcpUrl": "https://coloradostartups.org/mcp",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extendedAgentCard": false,
+    "mcpApps": true,
+    "humanApprovalGate": true
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["text/plain", "application/json"],
+  "securitySchemes": {
+    "none": {
+      "type": "none",
+      "description": "Read-only keyless public access; no API key or sign-in required."
+    }
+  },
+  "skills": [
+    {
+      "id": "colorado-startups-ecosystem",
+      "name": "Colorado Startups Ecosystem Directory",
+      "description": "Search Colorado startup resources, all 7 leaderboards, events, founder guides, 7 regions, and all 10 open-source Hero Agents.",
+      "tags": ["colorado", "startups", "open-data", "cc0", "mcp"]
+    },
+    {
+      "id": "leaderbeard-leaderboards",
+      "name": "Leaderbeard 7 Leaderboards",
+      "description": "Query Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors.",
+      "tags": ["leaderboards", "startups", "investors", "angels", "mentors"]
+    },
+    {
+      "id": "resourzeus-resources",
+      "name": "Resourzeus Startup Resources",
+      "description": "Find stage-matched Colorado programs, grants, accelerators, coworking spaces, and founder paths.",
+      "tags": ["resources", "grants", "accelerators", "founders"]
+    },
+    {
+      "id": "perkules-perks",
+      "name": "Perkules Startup Credits & Perks",
+      "description": "Compare verified cloud, GPU, and AI startup credit programs with eligibility rules and trap checks.",
+      "tags": ["perks", "credits", "cloud", "runway"]
+    },
+    {
+      "id": "calendriel-events",
+      "name": "Calendriel Startup Events",
+      "description": "Browse upcoming Colorado startup events by date range and region with calendar links.",
+      "tags": ["events", "calendar", "meetups", "colorado"]
+    }
+  ],
+  "handoffTargets": ["leaderbeard", "resourzeus", "perkules", "calendriel"],
+  "mcpServers": [
+    {
+      "id": "coloradostartups",
+      "url": "https://coloradostartups.org/mcp",
+      "serverCard": "https://coloradostartups.org/mcp/server-card"
+    },
+    {
+      "id": "leaderbeard",
+      "url": "https://coloradostartups.org/mcp/leaderbeard",
+      "serverCard": "https://coloradostartups.org/mcp/leaderbeard/server-card"
+    },
+    {
+      "id": "resourzeus",
+      "url": "https://coloradostartups.org/mcp/resourzeus",
+      "serverCard": "https://coloradostartups.org/mcp/resourzeus/server-card"
+    },
+    {
+      "id": "perkules",
+      "url": "https://coloradostartups.org/mcp/perkules",
+      "serverCard": "https://coloradostartups.org/mcp/perkules/server-card"
+    },
+    {
+      "id": "calendriel",
+      "url": "https://coloradostartups.org/mcp/calendriel",
+      "serverCard": "https://coloradostartups.org/mcp/calendriel/server-card"
+    }
+  ]
+}

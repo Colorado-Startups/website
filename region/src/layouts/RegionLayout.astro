@@ -87,6 +87,7 @@ const jsonLdText = pageJsonLd ? JSON.stringify(pageJsonLd).replace(/</g, "\\u003
     <meta name="color-scheme" content="only light" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="alternate" type="text/plain" title={`${site.name} LLMs summary`} href="/llms.txt" />
+    <link rel="ard" type="application/json" href="/.well-known/ard.json" />
     <link rel="alternate" type="text/calendar" title={`${site.name} startup events`} href="/calendar.ics" />
     {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
   </head>

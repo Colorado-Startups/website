@@ -15,7 +15,10 @@ describe("P4 GEO and programmatic SEO", () => {
     const headers = readFileSync(path.join(SITE_DIR, "public", "_headers"), "utf8");
     expect(headers).toContain("Content-Signal: search=yes, ai-input=yes, ai-train=yes");
     expect(headers).not.toContain("/.well-known/mcp/*");
+    expect(headers).toContain('</.well-known/ard.json>; rel="ard"');
     expect(headers).toContain("/.well-known/ai-catalog.json\n  Content-Type: application/ai-catalog+json; charset=utf-8");
+    expect(headers).toContain("/.well-known/ard.json\n  Content-Type: application/json; charset=utf-8");
+    expect(headers).toContain("/.well-known/agent-card.json\n  Content-Type: application/json; charset=utf-8");
     expect(headers).toContain("Access-Control-Allow-Origin: *");
     expect(headers).toContain("Access-Control-Allow-Methods: GET");
     expect(headers).toContain("Access-Control-Expose-Headers: ETag");
@@ -26,6 +29,9 @@ describe("P4 GEO and programmatic SEO", () => {
     const llms = readDist("llms.txt");
     for (const needle of [
       "/perks/",
+      "/directory/",
+      "/.well-known/ard.json",
+      "/.well-known/agent-card.json",
       "/startups/",
       "/investors/",
       "/angel-investors/",
@@ -65,6 +71,9 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).toContain("/startups/");
     expect(full).toContain("/investors/");
     expect(full).toContain("/angel-investors/");
+    expect(full).toContain("/directory/");
+    expect(full).toContain("https://coloradostartups.org/.well-known/ard.json");
+    expect(full).toContain("https://coloradostartups.org/.well-known/agent-card.json");
     for (const keeper of ["Leaderbeard", "Resourzeus", "Perkules", "Calendriel"]) {
       expect(full).toContain(`${keeper} is a Hero Agent powered by AI and run by Colorado Startups`);
     }
@@ -92,9 +101,54 @@ describe("P4 GEO and programmatic SEO", () => {
     const apiCatalog = JSON.parse(readDist(".well-known/api-catalog"));
     expect(Array.isArray(apiCatalog.linkset)).toBe(true);
     expect(apiCatalog.linkset[0].anchor).toBe("https://coloradostartups.org/");
+    const serviceDescs = apiCatalog.linkset[0]["service-desc"].map((entry: { href: string }) => entry.href);
+    expect(serviceDescs).toContain("https://coloradostartups.org/.well-known/ard.json");
+    expect(serviceDescs).toContain("https://coloradostartups.org/.well-known/agent-card.json");
     const headers = readFileSync(path.join(SITE_DIR, "public", "_headers"), "utf8");
     expect(headers).toContain("/.well-known/api-catalog");
     expect(headers).toContain('application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"');
+  });
+
+  it("ships valid A2A v1.0 agent-card.json and ARD v0.91 ard.json with rel=ard links", () => {
+    const rawAgentCard = readDist(".well-known/agent-card.json");
+    expect(rawAgentCard).not.toMatch(/—|\s–\s/);
+    expect(rawAgentCard).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
+    const agentCard = JSON.parse(rawAgentCard);
+    expect(agentCard.schemaVersion).toBe("a2a/1.0");
+    expect(agentCard.url).toBe("https://coloradostartups.org/mcp");
+    expect(agentCard.mcpUrl).toBe("https://coloradostartups.org/mcp");
+    expect(agentCard.securitySchemes?.none?.type).toBe("none");
+    expect(agentCard.skills.length).toBeGreaterThanOrEqual(5);
+    expect(agentCard.handoffTargets).toEqual(["leaderbeard", "resourzeus", "perkules", "calendriel"]);
+    expect(agentCard.mcpServers).toHaveLength(5);
+
+    const catalog = JSON.parse(readDist(".well-known/ai-catalog.json"));
+    const ard = JSON.parse(readDist(".well-known/ard.json"));
+    expect(ard.specVersion).toBe("0.91");
+    expect(ard.entries).toHaveLength(6);
+    for (const entry of ard.entries) {
+      expect(entry.identifier).toMatch(/^urn:air:coloradostartups\.org:/);
+      expect(typeof entry.displayName).toBe("string");
+      expect(entry.displayName.trim().length).toBeGreaterThan(0);
+      expect(entry.type).toMatch(/^application\//);
+      expect(entry.url).toMatch(/^https:\/\/coloradostartups\.org\//);
+      expect(entry.data).toBeUndefined();
+      expect(Array.isArray(entry.representativeQueries)).toBe(true);
+      expect(entry.representativeQueries.length).toBeGreaterThanOrEqual(2);
+      expect(entry.representativeQueries.length).toBeLessThanOrEqual(5);
+    }
+    const ardById = new Map(ard.entries.map((entry: { identifier: string; url: string }) => [entry.identifier, entry.url]));
+    for (const legacy of catalog.entries) {
+      expect(ardById.get(legacy.identifier)).toBe(legacy.url);
+    }
+    expect(ardById.get("urn:air:coloradostartups.org:a2a:coloradostartups")).toBe(
+      "https://coloradostartups.org/.well-known/agent-card.json",
+    );
+
+    for (const file of ["index.html", "webseidon-app/index.html"]) {
+      const page = doc(file);
+      expect(page.querySelector('link[rel="ard"][href="/.well-known/ard.json"]'), file).not.toBeNull();
+    }
   });
 
   it("links every listing card to its detail page across all four hubs", () => {

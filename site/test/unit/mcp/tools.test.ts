@@ -405,5 +405,8 @@ describe("expanded search, heroAgents, and siteDirectory", () => {
     expect(dir.mcp_servers).toHaveLength(5);
     expect(dir.open_data.json_files).toHaveLength(14);
     expect(dir.discovery.llms_txt).toBe(`${ORIGIN}/llms.txt`);
+    expect(dir.discovery.ard).toBe(`${ORIGIN}/.well-known/ard.json`);
+    expect(dir.discovery.agent_card).toBe(`${ORIGIN}/.well-known/agent-card.json`);
+    expect(dir.pages.directory).toBe(`${ORIGIN}/directory/`);
   });
 });

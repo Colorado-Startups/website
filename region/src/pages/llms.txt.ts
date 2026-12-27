@@ -24,6 +24,7 @@ export const GET: APIRoute = () => {
     `- [Connect your AI](${base}/ai/): Keyless MCP server at ${base}/mcp`,
     `- [MCP Server Card](${base}/mcp/server-card): SEP-2127 discovery card for ${base}/mcp`,
     `- [API Catalog](${base}/.well-known/api-catalog): RFC 9727 linkset of the regional MCP server and JSON datasets`,
+    `- [Agentic Resource Discovery](${base}/.well-known/ard.json): ARD v0.91 manifest for the regional and statewide MCP server cards`,
     `- [AI Catalog](${base}/.well-known/ai-catalog.json): AI Catalog 0.9 discovery index`,
     `- [About](${base}/about/): Local anchors and regional overview`,
     `- [Directory](${base}/directory/): Category summary counts`,

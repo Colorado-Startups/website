@@ -106,6 +106,7 @@ test("machine-readable routes (robots.txt, llms.txt, security.txt, anchors.json)
     const robots = await import("../src/pages/robots.txt.ts");
     const llms = await import("../src/pages/llms.txt.ts");
     const security = await import("../src/pages/.well-known/security.txt.ts");
+    const ard = await import("../src/pages/.well-known/ard.json.ts");
     const anchors = await import("../src/pages/data/anchors.json.ts");
 
     const robotsText = await (await robots.GET({} as never)).text();
@@ -115,9 +116,24 @@ test("machine-readable routes (robots.txt, llms.txt, security.txt, anchors.json)
     assert.match(llmsText, /- \[Startups\]\(https:\/\/genomebasin\.co\/startups\/\):/);
     assert.match(llmsText, /- \[About\]\(https:\/\/genomebasin\.co\/about\/\):/);
     assert.match(llmsText, /- \[Anchors JSON\]\(https:\/\/genomebasin\.co\/data\/anchors\.json\):/);
+    assert.match(llmsText, /- \[Agentic Resource Discovery\]\(https:\/\/genomebasin\.co\/\.well-known\/ard\.json\):/);
 
     const secText = await (await security.GET({} as never)).text();
     assert.match(secText, /Canonical: https:\/\/genomebasin\.co\/\.well-known\/security\.txt/);
+
+    const ardJson = JSON.parse(await (await ard.GET({} as never)).text()) as {
+      specVersion: string;
+      entries: Array<{ identifier: string; displayName: string; type: string; url: string; representativeQueries: string[] }>;
+    };
+    assert.equal(ardJson.specVersion, "0.91");
+    assert.equal(ardJson.entries.length, 2);
+    for (const entry of ardJson.entries) {
+      assert.match(entry.identifier, /^urn:air:/);
+      assert.ok(entry.displayName.length > 0);
+      assert.equal(entry.type, "application/mcp-server-card+json");
+      assert.match(entry.url, /^https:\/\//);
+      assert.ok(entry.representativeQueries.length >= 2 && entry.representativeQueries.length <= 5);
+    }
 
     const anchorsJson = JSON.parse(await (await anchors.GET({} as never)).text()) as { anchors: unknown[] };
     assert.equal(anchorsJson.anchors.length, 9);

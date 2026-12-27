@@ -5,7 +5,9 @@
       "service-desc": [
         { "href": "https://coloradostartups.org/llms.txt", "type": "text/plain" },
         { "href": "https://coloradostartups.org/llms-full.txt", "type": "text/plain" },
+        { "href": "https://coloradostartups.org/.well-known/ard.json", "type": "application/json" },
         { "href": "https://coloradostartups.org/.well-known/ai-catalog.json", "type": "application/ai-catalog+json" },
+        { "href": "https://coloradostartups.org/.well-known/agent-card.json", "type": "application/a2a-agent-card+json" },
         { "href": "https://coloradostartups.org/mcp/server-card", "type": "application/mcp-server-card+json" },
         { "href": "https://coloradostartups.org/mcp/leaderbeard/server-card", "type": "application/mcp-server-card+json" },
         { "href": "https://coloradostartups.org/mcp/resourzeus/server-card", "type": "application/mcp-server-card+json" },
