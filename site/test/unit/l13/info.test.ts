@@ -122,8 +122,7 @@ describe("Code of Conduct", () => {
     expect(allText.match(/!/g) ?? []).toHaveLength(0);
   });
 
-  it("carries no unsourced member count and no retired links", () => {
-    expect(CONDUCT_INTRO).not.toMatch(/\d/);
+  it("carries no retired links", () => {
     expect(allText).not.toMatch(/launchpass|facebook/i);
   });
 

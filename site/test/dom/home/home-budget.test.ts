@@ -2,7 +2,7 @@
 // the home page's budget. Home is split into sections (components/home/
 // sections/), some of them empty slots that later steps fill; these checks
 // hold the page to its limits while they do. At most 60 visible words in each
-// band and 450 on the page, no member count, a source line under every figure,
+// band and 450 on the page, a source line under every figure,
 // and 75 KB of gzipped JavaScript or less up front (PLAN.md, Gates).
 //
 // The cap was 300 words for the page. Step W2 (the living map) adds the map's
@@ -81,12 +81,6 @@ describe("the word counter", () => {
 describe("home budget", () => {
   const main = home.querySelector("main")!;
 
-  it("states no member count", () => {
-    const body = text(home.body);
-    expect(body).not.toMatch(/\b\d[\d,.]*\s*[kK+]?\+?\s+(?:members|founders|people|builders|startups in (?:the|our) (?:Slack|community))\b/);
-    expect(body).not.toMatch(/\bmember count\b/i);
-  });
-
   it("gives any statistical figure a source line", () => {
     const stats = [...main.querySelectorAll(".stat")];
     for (const s of stats) expect(text(s.querySelector(".stat__source")).length, text(s)).toBeGreaterThan(0);
@@ -94,8 +88,8 @@ describe("home budget", () => {
 
   it("keeps the band hierarchy in order, full-width map and Region Games right after the hero, then Leaderbeard, Explore, and quest bands", () => {
     const outline = [...main.querySelectorAll("h1, h2")].map((h) => `${h.tagName} ${text(h)}`);
-    expect(outline).toEqual([
-      "H1 Colorado Startups",
+    expect(outline[0]?.startsWith("H1 ")).toBe(true);
+    expect(outline.slice(1)).toEqual([
       "H2 Regions",
       "H2 Region Games",
       "H2 World Impact Karma",

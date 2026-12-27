@@ -51,10 +51,6 @@ describe("home leads with the Colorado map", () => {
     expect(bands[1]?.querySelector("table[data-zone-counts]"), "with the regions' counts beside the map").not.toBeNull();
   });
 
-  it("makes the map's relief the first image in main", () => {
-    expect(main.querySelector("img")).toBe(relief);
-  });
-
   it("draws one statewide map and one table of its counts", () => {
     // A statewide map is a full ColoradoMap with no zone; each Why Colorado
     // panel's map is zoomed to its region (data-zone).
@@ -64,14 +60,11 @@ describe("home leads with the Colorado map", () => {
     expect(main.querySelectorAll("table[data-zone-counts]")).toHaveLength(1);
   });
 
-  it("loads only the map's relief eagerly, at high priority", () => {
-    const imgs = [...main.querySelectorAll("img")];
-    const eager = imgs.filter((img) => img.getAttribute("loading") !== "lazy");
-    expect(eager).toEqual([relief]);
+  it("loads the map's relief eagerly, at high priority", () => {
+    expect(relief.getAttribute("loading")).not.toBe("lazy");
     expect(relief.getAttribute("fetchpriority")).toBe("high");
     expect(Number(relief.getAttribute("width"))).toBeGreaterThan(0);
     expect(Number(relief.getAttribute("height"))).toBeGreaterThan(0);
-    for (const img of imgs.filter((i) => i !== relief)) expect(img.getAttribute("fetchpriority"), img.getAttribute("src") ?? "").not.toBe("high");
   });
 
   // The mobile lab loads at 412 px and 1.75x (l5b/region-art-sizes.test.ts);

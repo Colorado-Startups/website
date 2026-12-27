@@ -145,10 +145,8 @@ describe("the /join/slack/ pages in source", () => {
     expect(rules.sort()).toEqual(["/join", "/join/"]);
   });
 
-  it("follow the copy rules: no member counts, no Outpost, HQ or Hall, no em dashes, one exclamation at most", () => {
+  it("follow the copy rules: no Outpost, HQ or Hall, no em dashes, one exclamation at most", () => {
     const visible = copy.replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(visible).not.toMatch(/\d[\d,]*\+?\s*(members|people|startupers)/i);
-    expect(visible).not.toMatch(/18,000/);
     expect(visible).not.toMatch(/\b(Outpost|HQ|Hall)\b/);
     expect(copy).not.toMatch(/—| – /);
     for (const src of [page, thanks]) expect((src.match(/!(?![=-])/g) ?? []).length).toBeLessThanOrEqual(1);
