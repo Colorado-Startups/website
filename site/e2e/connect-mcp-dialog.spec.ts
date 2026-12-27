@@ -74,7 +74,7 @@ test("opens the Connect your AI popup with benefits, Open State note above pills
   await expect(dialog(page).locator("[data-mcp-panel='zed']")).not.toContainText("Settings › AI › MCP Servers");
   await expect(dialog(page).locator("[data-mcp-panel='goose']")).not.toContainText("Open the sidebar");
 
-  const copyBtn = dialog(page).locator("[data-mcp-panel='goose'] button[data-mcp-copy]");
+  const copyBtn = dialog(page).locator("[data-mcp-panel='zed'] button[data-mcp-copy]");
   await copyBtn.click();
   await expect(copyBtn).toHaveText("Copied");
 
