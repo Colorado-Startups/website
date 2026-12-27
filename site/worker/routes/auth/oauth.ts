@@ -492,30 +492,60 @@ export async function handleCallback(
       // Pre-hijacking defense: never auto-link an OAuth identity onto any
       // unverified existing account that already has a credential or session
       // (password, OAuth link, passkey, TOTP, or active session). Credential-less
-      // imported/newsletter rows can be safely claimed and verified via an
-      // atomic guarded UPDATE.
-      let wasUnverifiedClaim = false;
+      // imported/newsletter rows can be safely claimed and verified in one
+      // atomic D1 batch transaction so any error or UNIQUE collision rolls back
+      // cleanly with zero partial state.
+      const identityId = crypto.randomUUID();
       if (existingMember.email_verified_at === null) {
-        let claim: D1Result;
+        let results: D1Result[];
         try {
-          claim = await env.DB.prepare(
-            `UPDATE community_members
-             SET email_verified_at = ?,
-                 display_name = COALESCE(display_name, ?),
-                 consent_terms_at = COALESCE(consent_terms_at, ?),
-                 consent_privacy_at = COALESCE(consent_privacy_at, ?),
-                 consent_version = COALESCE(consent_version, ?),
-                 last_login_at = ?,
-                 updated_at = ?
-             WHERE id = ?
-               AND email_verified_at IS NULL
-               AND password_hash IS NULL
-               AND NOT EXISTS (SELECT 1 FROM member_oauth_identities WHERE member_id = ?)
-               AND NOT EXISTS (SELECT 1 FROM member_passkeys WHERE member_id = ?)
-               AND NOT EXISTS (SELECT 1 FROM member_totp_factors WHERE member_id = ?)
-               AND NOT EXISTS (SELECT 1 FROM member_sessions WHERE member_id = ?)`,
-          )
-            .bind(
+          results = await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO member_oauth_identities
+                 (id, member_id, provider, provider_subject, provider_username, provider_email, email_verified, ai_client_id, created_at, updated_at, last_used_at)
+               SELECT ?, id, ?, ?, ?, ?, 1, ?, ?, ?, ?
+               FROM community_members
+               WHERE id = ?
+                 AND email_verified_at IS NULL
+                 AND password_hash IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM member_oauth_identities WHERE member_id = ?)
+                 AND NOT EXISTS (SELECT 1 FROM member_passkeys WHERE member_id = ?)
+                 AND NOT EXISTS (SELECT 1 FROM member_totp_factors WHERE member_id = ?)
+                 AND NOT EXISTS (SELECT 1 FROM member_sessions WHERE member_id = ?)`,
+            ).bind(
+              identityId,
+              provider,
+              profile.subject,
+              profile.username,
+              email,
+              aiClient,
+              nowIso,
+              nowIso,
+              nowIso,
+              existingMember.id,
+              existingMember.id,
+              existingMember.id,
+              existingMember.id,
+              existingMember.id,
+            ),
+            env.DB.prepare(
+              `DELETE FROM member_auth_tokens
+               WHERE member_id = ?
+                 AND EXISTS (SELECT 1 FROM member_oauth_identities WHERE id = ?)`,
+            ).bind(existingMember.id, identityId),
+            env.DB.prepare(
+              `UPDATE community_members
+               SET email_verified_at = ?,
+                   display_name = COALESCE(display_name, ?),
+                   consent_terms_at = COALESCE(consent_terms_at, ?),
+                   consent_privacy_at = COALESCE(consent_privacy_at, ?),
+                   consent_version = COALESCE(consent_version, ?),
+                   last_login_at = ?,
+                   updated_at = ?
+               WHERE id = ?
+                 AND email_verified_at IS NULL
+                 AND EXISTS (SELECT 1 FROM member_oauth_identities WHERE id = ?)`,
+            ).bind(
               nowIso,
               profile.displayName,
               nowIso,
@@ -524,56 +554,51 @@ export async function handleCallback(
               nowIso,
               nowIso,
               existingMember.id,
-              existingMember.id,
-              existingMember.id,
-              existingMember.id,
-              existingMember.id,
-            )
-            .run();
+              identityId,
+            ),
+            env.DB.prepare(
+              `INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at)
+               SELECT ?, ?, ?, ?
+               WHERE EXISTS (SELECT 1 FROM member_oauth_identities WHERE id = ?)`,
+            ).bind(existingMember.id, `oauth_${provider}`, aiClient, nowIso, identityId),
+          ]);
         } catch (err) {
           console.error(`oauth claim failed (${provider}):`, errText(err));
           return oauthErrorRedirect(provider, "exchange_failed", "login", [clearState]);
         }
-        if ((claim.meta.changes ?? 0) === 0) {
+        if ((results[0]?.meta.changes ?? 0) === 0) {
           return oauthErrorRedirect(provider, "verify_existing_account", "login", [clearState]);
         }
-        wasUnverifiedClaim = true;
-      }
-
-      const identityId = crypto.randomUUID();
-      const batch = [
-        env.DB.prepare(
-          `INSERT INTO member_oauth_identities
-             (id, member_id, provider, provider_subject, provider_username, provider_email, email_verified, ai_client_id, created_at, updated_at, last_used_at)
-           VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
-        ).bind(
-          identityId,
-          existingMember.id,
-          provider,
-          profile.subject,
-          profile.username,
-          email,
-          aiClient,
-          nowIso,
-          nowIso,
-          nowIso,
-        ),
-        wasUnverifiedClaim
-          ? env.DB.prepare("DELETE FROM member_auth_tokens WHERE member_id = ?").bind(
+      } else {
+        try {
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO member_oauth_identities
+                 (id, member_id, provider, provider_subject, provider_username, provider_email, email_verified, ai_client_id, created_at, updated_at, last_used_at)
+               VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+            ).bind(
+              identityId,
               existingMember.id,
-            )
-          : env.DB.prepare(
+              provider,
+              profile.subject,
+              profile.username,
+              email,
+              aiClient,
+              nowIso,
+              nowIso,
+              nowIso,
+            ),
+            env.DB.prepare(
               "UPDATE community_members SET last_login_at = ?, updated_at = ? WHERE id = ?",
             ).bind(nowIso, nowIso, existingMember.id),
-        env.DB.prepare(
-          "INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at) VALUES (?, ?, ?, ?)",
-        ).bind(existingMember.id, `oauth_${provider}`, aiClient, nowIso),
-      ];
-      try {
-        await env.DB.batch(batch);
-      } catch (err) {
-        console.error(`oauth auto-link failed (${provider}):`, errText(err));
-        return oauthErrorRedirect(provider, "exchange_failed", "login", [clearState]);
+            env.DB.prepare(
+              "INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at) VALUES (?, ?, ?, ?)",
+            ).bind(existingMember.id, `oauth_${provider}`, aiClient, nowIso),
+          ]);
+        } catch (err) {
+          console.error(`oauth auto-link failed (${provider}):`, errText(err));
+          return oauthErrorRedirect(provider, "exchange_failed", "login", [clearState]);
+        }
       }
 
       const session = await createMemberSession(env.DB, existingMember.id, now);
