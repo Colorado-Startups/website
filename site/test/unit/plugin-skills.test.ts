@@ -1,6 +1,7 @@
 // Verifies every plugin SKILL.md frontmatter parses cleanly with strict YAML.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -14,7 +15,7 @@ function findSkillFiles(dir: URL): string[] {
     if (entry.isDirectory()) {
       results.push(...findSkillFiles(child));
     } else if (entry.name === "SKILL.md") {
-      results.push(child.pathname);
+      results.push(fileURLToPath(child));
     }
   }
   return results.sort();

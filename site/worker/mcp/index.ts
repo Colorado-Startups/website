@@ -8,6 +8,7 @@
 import { originValidationResponse } from "@modelcontextprotocol/server";
 
 import { isRateLimited, webKey } from "../lib/ratelimit";
+import { A2A_SEND_MESSAGE_SUBPATH, handleA2aSendMessage } from "./a2a";
 import { loadOpenData } from "./data";
 import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
 import { mcpHandler } from "./server";
@@ -45,6 +46,14 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   const serverCardTarget = parseServerCardTarget(subpath);
   if (serverCardTarget === "invalid") return unknownServerCardResponse();
   if (serverCardTarget) return handleServerCard(request, serverCardTarget, env);
+
+  if (subpath === A2A_SEND_MESSAGE_SUBPATH) {
+    if (request.method !== "OPTIONS") {
+      const rejected = originValidationResponse(request, allowedHosts(url.hostname));
+      if (rejected) return rejected;
+    }
+    return handleA2aSendMessage(request, env, url);
+  }
 
   const isRoot = subpath === "";
   let keeper: KeeperId | null = null;

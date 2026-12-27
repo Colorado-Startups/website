@@ -122,9 +122,10 @@ const ROOT_DISCOVERY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ],
 ];
 
-const DISCOVERY_CORS: ReadonlyArray<readonly [string, string]> = [
+const DISCOVERY_GET_HEAD_CORS: ReadonlyArray<readonly [string, string]> = [
+  ["Content-Type", "application/json; charset=utf-8"],
   ["Access-Control-Allow-Origin", "*"],
-  ["Access-Control-Allow-Methods", "GET"],
+  ["Access-Control-Allow-Methods", "GET, HEAD"],
   ["Access-Control-Expose-Headers", "ETag"],
   ["Cache-Control", "public, max-age=3600"],
 ];
@@ -146,27 +147,18 @@ export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonl
   ...DATA_PATH_HEADERS,
   ["/art/*", ART_CACHE_HEADERS],
   ["/pagefind/*", PAGEFIND_CORS],
-  ["/.well-known/ai-catalog.json", [["Content-Type", "application/ai-catalog+json; charset=utf-8"], ...DISCOVERY_CORS]],
   [
-    "/.well-known/ard.json",
+    "/.well-known/ai-catalog.json",
     [
-      ["Content-Type", "application/json; charset=utf-8"],
+      ["Content-Type", "application/ai-catalog+json; charset=utf-8"],
       ["Access-Control-Allow-Origin", "*"],
-      ["Access-Control-Allow-Methods", "GET, HEAD"],
+      ["Access-Control-Allow-Methods", "GET"],
       ["Access-Control-Expose-Headers", "ETag"],
       ["Cache-Control", "public, max-age=3600"],
     ],
   ],
-  [
-    "/.well-known/agent-card.json",
-    [
-      ["Content-Type", "application/json; charset=utf-8"],
-      ["Access-Control-Allow-Origin", "*"],
-      ["Access-Control-Allow-Methods", "GET, HEAD"],
-      ["Access-Control-Expose-Headers", "ETag"],
-      ["Cache-Control", "public, max-age=3600"],
-    ],
-  ],
+  ["/.well-known/ard.json", DISCOVERY_GET_HEAD_CORS],
+  ["/.well-known/agent-card.json", DISCOVERY_GET_HEAD_CORS],
   // RFC 9727: the API catalog is a linkset, served with its registered type.
   [
     "/.well-known/api-catalog",
