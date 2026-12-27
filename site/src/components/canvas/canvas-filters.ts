@@ -346,9 +346,10 @@ export function initCanvasFilters(
   };
   const scrollTarget = (target: HTMLElement | null) => (target && isHiddenTarget(target) ? status : target);
   const syncFromLocation = () => {
+    const prev = writeState(state);
     state = readState(window.location.search, allowed);
     const target = readHash();
-    limit = PAGE_SIZE;
+    if (writeState(state) !== prev) limit = PAGE_SIZE;
     setControls();
     void apply().then(() => scrollTo(scrollTarget(target)));
   };

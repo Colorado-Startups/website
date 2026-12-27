@@ -399,6 +399,20 @@ describe("initCanvasFilters, one page at a time", () => {
   const moreRow = () => document.querySelector<HTMLElement>("[data-canvas-more-row]")!;
   const more = () => document.querySelector<HTMLButtonElement>("[data-canvas-more]")!;
 
+  it("keeps expanded rows when jumping to a non-filter fragment such as #find-title", async () => {
+    const { apply } = initCanvasFilters(root(), async () => null);
+    await apply();
+    more().click();
+    await settle();
+    const expandedCount = shown().length;
+    expect(expandedCount).toBeGreaterThan(24);
+
+    window.history.pushState(null, "", "/ecosystem-canvas/#find-title");
+    window.dispatchEvent(new Event("hashchange"));
+    await settle();
+    expect(shown().length).toBe(expandedCount);
+  });
+
   it("shows the first 24 matches, hides a stage with none showing, and offers the rest", async () => {
     const { apply } = initCanvasFilters(root(), async () => null);
     await apply();
