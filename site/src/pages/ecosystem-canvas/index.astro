@@ -82,6 +82,16 @@ const groups = groupByStage(cards);
       </div>
     </section>
 
+    <nav class="canvas-jump" aria-label="Jump to filters and stages" data-canvas-jump data-pagefind-ignore>
+      <div class="wrap canvas-jump__inner">
+        <a class="canvas-jump__link canvas-jump__link--primary" href="#find-title">Filters</a>
+        <a class="canvas-jump__link" href="#idea">Idea</a>
+        <a class="canvas-jump__link" href="#launch">Launch</a>
+        <a class="canvas-jump__link" href="#growth">Growth</a>
+        <a class="canvas-jump__link" href="#support">Support</a>
+      </div>
+    </nav>
+
     <section class="section section--lit canvas-quest-band" aria-label="Founder quest guide and startup perks" data-pagefind-ignore>
       <div class="wrap stack">
         <ColympusQuestBanner hub="ecosystem-canvas" />
@@ -226,6 +236,75 @@ const groups = groupByStage(cards);
     background: var(--c-surface);
     font-weight: 700;
     text-decoration: none;
+  }
+  @media (max-width: 40rem) {
+    .resource-cats {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: var(--s-1);
+      scrollbar-width: thin;
+    }
+    .resource-cats a {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      min-height: var(--size-tap);
+      white-space: nowrap;
+    }
+  }
+  .canvas-jump {
+    display: none;
+  }
+  @media (max-width: 47.99rem) {
+    .canvas-jump {
+      display: block;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--c-surface);
+      border-top: var(--line-hair) solid var(--c-rule);
+      border-bottom: var(--line-hair) solid var(--c-rule);
+      box-shadow: 0 2px 8px color-mix(in oklab, var(--c-text) 8%, transparent);
+      padding-block: var(--s-2);
+    }
+    .canvas-jump__inner {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--s-2);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .canvas-jump__link {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--size-tap);
+      padding: 0 var(--s-3);
+      border: var(--line-hair) solid var(--c-border);
+      border-radius: 999px;
+      background: var(--c-ground);
+      color: var(--c-text);
+      font-size: var(--t-step--1);
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .canvas-jump__link--primary {
+      border: var(--line-edge) solid var(--c-accent-ledge);
+      background: var(--c-accent);
+      color: var(--c-on-accent);
+      font-weight: 800;
+    }
+    .canvas-jump__link:focus-visible {
+      outline: var(--line-bold) solid var(--c-focus);
+      outline-offset: var(--line-hair);
+    }
+    #find-title,
+    .canvas-stage {
+      scroll-margin-top: calc(var(--size-tap) + var(--s-5));
+    }
   }
   .resource-actions {
     margin: 0;

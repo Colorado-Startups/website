@@ -93,6 +93,10 @@ export function initStartupersDirectory(): void {
   const statusEl = asHtml(root.querySelector("[data-dir-status]"));
   const countEl = asHtml(root.querySelector("[data-dir-count]"));
   const gridEl = asHtml(root.querySelector("[data-dir-grid]"));
+  const filtersEl = asHtml(root.querySelector("[data-dir-filters]"));
+  const filterToggle = root.querySelector<HTMLButtonElement>("[data-dir-filter-toggle]");
+  const clearBtn = root.querySelector<HTMLButtonElement>("[data-dir-clear]");
+  const backRow = asHtml(root.querySelector("[data-dir-back]"));
 
   const qInput = asInput(root.querySelector("[data-dir-search]"));
   const regionSelect = asSelect(root.querySelector("[data-dir-region]"));
@@ -109,6 +113,9 @@ export function initStartupersDirectory(): void {
     if (!gridEl) return;
     if (countEl) {
       countEl.textContent = `${members.length} ${members.length === 1 ? "member" : "members"} shown`;
+    }
+    if (backRow) {
+      backRow.hidden = members.length <= 4;
     }
     if (members.length === 0) {
       const p = document.createElement("p");
@@ -192,6 +199,15 @@ export function initStartupersDirectory(): void {
     const role = (roleSelect?.value ?? "all").toLowerCase();
     const badge = badgeSelect?.value ?? "all";
 
+    const activeDropdowns =
+      (region !== "all" ? 1 : 0) + (role !== "all" ? 1 : 0) + (badge !== "all" ? 1 : 0);
+    if (filterToggle) {
+      filterToggle.textContent = activeDropdowns > 0 ? `Filters (${activeDropdowns})` : "Filters";
+    }
+    if (clearBtn) {
+      clearBtn.hidden = !(q.length > 0 || activeDropdowns > 0);
+    }
+
     const filtered = allMembers.filter((m) => {
       if (region !== "all" && m.region !== region) return false;
       if (role !== "all" && (m.role ?? "").toLowerCase() !== role) return false;
@@ -218,6 +234,24 @@ export function initStartupersDirectory(): void {
   regionSelect?.addEventListener("change", applyFilters);
   roleSelect?.addEventListener("change", applyFilters);
   badgeSelect?.addEventListener("change", applyFilters);
+
+  filterToggle?.addEventListener("click", () => {
+    const open = filterToggle.getAttribute("aria-expanded") !== "true";
+    filterToggle.setAttribute("aria-expanded", String(open));
+    if (filtersEl) {
+      if (open) filtersEl.dataset.filtersOpen = "true";
+      else delete filtersEl.dataset.filtersOpen;
+    }
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    if (qInput) qInput.value = "";
+    if (regionSelect) regionSelect.value = "all";
+    if (roleSelect) roleSelect.value = "all";
+    if (badgeSelect) badgeSelect.value = "all";
+    applyFilters();
+    (qInput ?? countEl)?.focus();
+  });
 
   void fetch("/api/directory", { credentials: "same-origin", headers: { Accept: "application/json" } })
     .then(async (res) => {

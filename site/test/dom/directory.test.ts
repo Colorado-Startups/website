@@ -20,4 +20,20 @@ describe("/directory/", () => {
       { text: "Claim your profile", href: "/account/?claim=startuper#claims" },
     ]);
   });
+
+  it("renders accessible mobile filter toggle, clear button, and back-to-filters link", () => {
+    const filters = page.querySelector<HTMLElement>("#dir-filters[role='search']");
+    expect(filters).not.toBeNull();
+    const toggle = filters!.querySelector<HTMLButtonElement>("[data-dir-filter-toggle]");
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle?.getAttribute("aria-controls")).toBe("dir-more-filters");
+    expect(filters!.querySelector("#dir-more-filters")).not.toBeNull();
+    expect(page.querySelector("[data-dir-clear]")?.hasAttribute("hidden")).toBe(true);
+    const back = page.querySelector<HTMLElement>("[data-dir-back]");
+    expect(back?.hasAttribute("hidden")).toBe(true);
+    expect(back?.querySelector("a")?.getAttribute("href")).toBe("#dir-filters-top");
+    const anchor = page.querySelector<HTMLElement>("#dir-filters-top");
+    expect(anchor).not.toBeNull();
+    expect(filters!.contains(anchor)).toBe(false);
+  });
 });

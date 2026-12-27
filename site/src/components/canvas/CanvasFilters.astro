@@ -374,6 +374,11 @@ const LEVELS = STAGES.filter((s) => s !== "support");
     margin: 0;
     font-weight: 700;
   }
+  @media (max-width: 47.99rem) {
+    .canvas-count {
+      scroll-margin-top: calc(var(--size-tap) + var(--s-5));
+    }
+  }
   .canvas-count:focus {
     outline: none;
   }

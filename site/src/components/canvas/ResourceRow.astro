@@ -76,8 +76,13 @@ const out = trackAttrs("resource_out", { where: "ecosystem-canvas", resource: sh
     }
   }
   /* A row that has been scrolled to, from a guide or a search result, stays
-     clear of the top edge. */
+     clear of the top edge (and the mobile sticky jump bar). */
   .canvas-row__name {
     scroll-margin-top: var(--s-5);
+  }
+  @media (max-width: 47.99rem) {
+    .canvas-row__name {
+      scroll-margin-top: calc(var(--size-tap) + var(--s-5));
+    }
   }
 </style>
