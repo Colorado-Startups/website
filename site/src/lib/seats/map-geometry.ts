@@ -76,6 +76,8 @@ const NARROW_LABEL: Readonly<Record<string, readonly [number, number, Anchor]>> 
   "Greenwood Village": [0, -14, "middle"],
   "Lone Tree": [0, 24, "middle"],
   Durango: [0, -14, "middle"],
+  Bayfield: [0, -14, "middle"],
+  Ignacio: [0, 22, "middle"],
   Fruita: [0, -14, "middle"],
   Palisade: [0, -14, "middle"],
 };

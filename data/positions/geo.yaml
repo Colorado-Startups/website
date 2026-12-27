@@ -104,63 +104,63 @@ cities:
     core: false
     gnis_id: 193326
   - name: Aurora
-    lat: 39.729432
-    lon: -104.831919
+    lat: 39.695833
+    lon: -104.808056
     region: genome-basin
     core: true
   - name: Glendale
-    lat: 39.704988
-    lon: -104.933589
+    lat: 39.7030524
+    lon: -104.9361568
     region: genome-basin
     core: false
   - name: Cherry Hills Village
-    lat: 39.641655
-    lon: -104.959423
+    lat: 39.6374175
+    lon: -104.9474697
     region: genome-basin
     core: false
   - name: Centennial
-    lat: 39.579155
-    lon: -104.876923
+    lat: 39.5905942
+    lon: -104.863519
     region: aero-plateau
     core: true
   - name: Lone Tree
-    lat: 39.531377
-    lon: -104.895257
+    lat: 39.5309647
+    lon: -104.8710532
     region: aero-plateau
     core: false
   - name: Greenwood Village
-    lat: 39.61721
-    lon: -104.950814
+    lat: 39.6159336
+    lon: -104.9116883
     region: aero-plateau
     core: false
   - name: Durango
-    lat: 37.27528
-    lon: -107.880067
+    lat: 37.2645342
+    lon: -107.8741239
     region: therma-caldera
     core: true
   - name: Bayfield
-    lat: 37.22556
-    lon: -107.598114
+    lat: 37.2346153
+    lon: -107.5937437
     region: therma-caldera
     core: false
   - name: Ignacio
-    lat: 37.115004
-    lon: -107.633115
+    lat: 37.1177841
+    lon: -107.6375347
     region: therma-caldera
     core: false
   - name: Grand Junction
-    lat: 39.063871
-    lon: -108.550649
+    lat: 39.0890618
+    lon: -108.567452
     region: helios-mesa
     core: true
   - name: Fruita
-    lat: 39.158868
-    lon: -108.728988
+    lat: 39.1555672
+    lon: -108.7295837
     region: helios-mesa
     core: false
   - name: Palisade
-    lat: 39.11026
-    lon: -108.350918
+    lat: 39.1079309
+    lon: -108.3573295
     region: helios-mesa
     core: false
 peaks:
