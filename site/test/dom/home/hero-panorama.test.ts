@@ -112,6 +112,9 @@ describe("sunlit panoramic homepage hero", () => {
 
     const successPanel = hero.querySelector<HTMLElement>("[data-join-success]");
     expect(successPanel?.hasAttribute("hidden")).toBe(true);
+    expect(successPanel?.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
+    expect(successPanel?.querySelector('a[href="/account/#profile"]')).not.toBeNull();
+    expect(successPanel?.querySelector('a[href="/account/#quests"]')).not.toBeNull();
     const nextSteps = successPanel?.querySelector("[data-join-next-steps]");
     expect(nextSteps).not.toBeNull();
     expect(nextSteps?.querySelector('a[href="/regions/"]')).not.toBeNull();
