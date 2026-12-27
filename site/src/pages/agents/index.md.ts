@@ -36,9 +36,11 @@ export function GET({ site }: APIContext): Response {
     "",
     ...HERO_AGENT_CARDS.flatMap((agent) => {
       const cliTab = agent.setupTabs[1];
-      const installLines = (cliTab.installPaths ?? []).flatMap((p) => [
-        `  - ${p.app}: \`${p.commands.join(" && ")}\` (docs: ${p.steps})`,
-      ]);
+      const installLines = (cliTab.installPaths ?? []).flatMap((p) =>
+        p.commands.length === 1
+          ? [`  - ${p.app}: \`${p.commands[0]}\` (docs: ${p.steps})`]
+          : [`  - ${p.app} (docs: ${p.steps}):`, ...p.commands.map((cmd) => `    - \`${cmd}\``)],
+      );
       const siteLinks = agent.siteLinks.map((l) => `[${l.label}](${abs(l.href)})`).join(", ");
       return [
         `### ${agent.name} (${agent.title})`,

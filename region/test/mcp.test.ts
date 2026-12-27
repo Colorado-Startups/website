@@ -262,14 +262,18 @@ test("region worker validates Host, Origin, Content-Type, GET Accept header, and
 
 test("region worker serves SEP-2127 /mcp/server-card with CORS, ETag, 304, HEAD, and OPTIONS", async () => {
   const env = makeEnv();
+  const badHostCard = await worker.fetch(new Request("https://evil.example/mcp/server-card"), env);
+  assert.equal(badHostCard.status, 403);
+
   const cardRes = await worker.fetch(new Request("https://genomebasin.co/mcp/server-card"), env);
   assert.equal(cardRes.status, 200);
   assert.equal(cardRes.headers.get("Content-Type"), "application/mcp-server-card+json; charset=utf-8");
   assert.equal(cardRes.headers.get("Access-Control-Allow-Origin"), "*");
   const etag = cardRes.headers.get("ETag");
   assert.ok(etag);
-  const card = (await cardRes.json()) as { name: string; remotes: Array<{ type: string; url: string }> };
+  const card = (await cardRes.json()) as { name: string; title: string; remotes: Array<{ type: string; url: string }> };
   assert.equal(card.name, "io.github.Colorado-Startups/genome-basin");
+  assert.equal(card.title, "Genome Basin by Colorado Startups");
   assert.deepEqual(card.remotes, [{ type: "streamable-http", url: "https://genomebasin.co/mcp" }]);
 
   const cond = await worker.fetch(

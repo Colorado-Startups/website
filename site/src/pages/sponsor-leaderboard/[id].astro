@@ -49,7 +49,7 @@ const jsonLd = {
     <h2>Sources</h2>
     <ul>{sponsor.sources.map((source: string, index: number) => <li><a href={source}>First-party source {index + 1}</a></li>)}</ul>
     <p class="btn-row">
-      <a class="btn btn--gold" href="/sponsor-leaderboard/rate/">Rate This Sponsor</a>
+      <a class="btn btn--gold" href={`/sponsor-leaderboard/rate/?target=${encodeURIComponent(sponsor.id)}`}>Rate This Sponsor</a>
       <ClaimProfileCta directoryType="sponsor" targetId={sponsor.id} label="Claim this profile" variant="stone" />
       <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
       <a class="btn btn--quiet" href={sponsor.website}>Sponsor website</a>

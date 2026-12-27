@@ -24,8 +24,9 @@
   Cache-Control: public, max-age=3600
 /.well-known/api-catalog
   Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
+  Link: </.well-known/api-catalog>; rel="api-catalog"
   Access-Control-Allow-Origin: *
-  Access-Control-Allow-Methods: GET
+  Access-Control-Allow-Methods: GET, HEAD
   Access-Control-Expose-Headers: ETag
   Cache-Control: public, max-age=3600
 /pagefind/*

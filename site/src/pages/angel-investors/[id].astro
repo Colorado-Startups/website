@@ -4,7 +4,6 @@ import { getCollection } from "astro:content";
 import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
-import { isColoradoPlace } from "../../lib/leaderboard/place-counties";
 import { REGIONS } from "../../lib/regions/match";
 
 export async function getStaticPaths() {
@@ -32,15 +31,6 @@ const jsonLd = {
   url: angel.website,
   ...(angel.linkedin ? { sameAs: [angel.linkedin] } : {}),
   ...(angel.role_headline ? { jobTitle: angel.role_headline } : {}),
-  homeLocation: {
-    "@type": "Place",
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: angel.hq_city,
-      ...(isColoradoPlace(angel.hq_city) ? { addressRegion: "Colorado" } : {}),
-      addressCountry: "US",
-    },
-  },
 };
 ---
 

@@ -45,7 +45,7 @@ const jsonLd = {
     <h2>Sources</h2>
     <ul>{mentor.sources.map((source: string, index: number) => <li><a href={source}>First-party source {index + 1}</a></li>)}</ul>
     <p class="btn-row">
-      <a class="btn btn--gold" href="/mentors/rate/">Rate This Mentor Program</a>
+      <a class="btn btn--gold" href={`/mentors/rate/?target=${encodeURIComponent(mentor.id)}`}>Rate This Mentor Program</a>
       <ClaimProfileCta directoryType="mentor" targetId={mentor.id} label="Claim this profile" variant="stone" />
       <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
       <a class="btn btn--quiet" href={mentor.website}>Program website</a>
