@@ -1,7 +1,15 @@
 // The connector diagrams' layouts (network.ts): the nodes and links per
 // seat, and their phone positions (#329). Tables only.
 
-export type NetworkSeat = "slack-community-lead" | "photon-mountain-connector" | "fusion-canyon-connector" | "space-peak-connector";
+export type NetworkSeat =
+  | "slack-community-lead"
+  | "photon-mountain-connector"
+  | "fusion-canyon-connector"
+  | "space-peak-connector"
+  | "genome-basin-connector"
+  | "aero-plateau-connector"
+  | "therma-caldera-connector"
+  | "helios-mesa-connector";
 export type NodeKind = "you" | "hub" | "sat" | "ai" | "far" | "label";
 export type EdgeStyle = "main" | "bridge" | "thin" | "faint" | "ai";
 export interface DiagramNode {
@@ -85,6 +93,10 @@ export const LAYOUTS: Readonly<Record<NetworkSeat, Layout>> = {
   },
   "fusion-canyon-connector": outpostLayout("Fort Collins", ["Photon Mountain", "Space Peak"]),
   "space-peak-connector": outpostLayout("Colorado Springs", ["Photon Mountain", "Fusion Canyon"]),
+  "genome-basin-connector": outpostLayout("Aurora", ["Photon Mountain", "Aero Plateau"]),
+  "aero-plateau-connector": outpostLayout("Centennial", ["Genome Basin", "Space Peak"]),
+  "therma-caldera-connector": outpostLayout("Durango", ["Helios Mesa", "Photon Mountain"]),
+  "helios-mesa-connector": outpostLayout("Grand Junction", ["Therma Caldera", "Photon Mountain"]),
   "slack-community-lead": {
     nodes: [
       node("you", "You", 330, 215, "you"),

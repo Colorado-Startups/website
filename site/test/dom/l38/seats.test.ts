@@ -39,7 +39,16 @@ const common = parse(readFileSync(path.join(DATA, "common.yaml"), "utf8")) as {
   courses: Record<string, { title: string; url: string }>;
   steps: { title: string; body: string }[];
 };
-const SEATS = ["slack-community-lead", "photon-mountain-connector", "space-peak-connector", "fusion-canyon-connector"];
+const SEATS = [
+  "slack-community-lead",
+  "photon-mountain-connector",
+  "space-peak-connector",
+  "fusion-canyon-connector",
+  "genome-basin-connector",
+  "aero-plateau-connector",
+  "therma-caldera-connector",
+  "helios-mesa-connector",
+];
 const titleOf = (id: string) => (parse(readFileSync(path.join(DATA, `${id}.yaml`), "utf8")) as { title: string }).title;
 
 const doc = (html: string) => new DOMParser().parseFromString(html, "text/html");
@@ -304,7 +313,7 @@ describe.each(SEATS)("/get-involved/%s/", (id) => {
     expect(main.querySelector("[data-question='why'] figure[data-map]")).not.toBeNull();
   });
 
-  it("links the other three seats", () => {
+  it("links the other seven seats", () => {
     const others = SEATS.filter((s) => s !== id);
     const hrefs = [...main.querySelectorAll("[data-other-seats] a")].map((a) => a.getAttribute("href"));
     for (const other of others) expect(hrefs).toContain(`/get-involved/${other}/`);
@@ -334,21 +343,21 @@ describe.each(SEATS)("/get-involved/%s/", (id) => {
   });
 });
 
-describe("the four pages together", () => {
+describe("the eight pages together", () => {
   const heads = SEATS.map((id) => doc(readDist(`get-involved/${id}/index.html`)));
 
   it("have unique titles and descriptions", () => {
     const titles = heads.map((p) => text(p.querySelector("title")));
     const descriptions = heads.map((p) => p.querySelector("meta[name='description']")?.getAttribute("content"));
-    expect(new Set(titles).size).toBe(4);
-    expect(new Set(descriptions).size).toBe(4);
+    expect(new Set(titles).size).toBe(SEATS.length);
+    expect(new Set(descriptions).size).toBe(SEATS.length);
   });
 });
 
 describe("/get-involved/ links each seat that takes applications to its page", () => {
   const page = doc(readDist("get-involved/index.html"));
 
-  it("gives exactly the four seat cards one Read about the role link, to a page that exists", () => {
+  it("gives all eight seat cards one Read about the role link, to a page that exists", () => {
     const links = [...page.querySelectorAll<HTMLAnchorElement>("[data-position] a[data-seat-page]")];
     expect(links.map((a) => a.closest<HTMLElement>("[data-position]")!.dataset.position).sort()).toEqual([...SEATS].sort());
     for (const a of links) {

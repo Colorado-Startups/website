@@ -33,6 +33,10 @@ const NET_TITLES: Readonly<Record<NetworkSeat, string>> = {
   "photon-mountain-connector": "Diagram: the Photon Mountain Connector links Boulder, Golden and Denver",
   "fusion-canyon-connector": "Diagram: the Fusion Canyon Connector links Northern Colorado with the other regions",
   "space-peak-connector": "Diagram: the Space Peak Connector links the Pikes Peak area with the other regions",
+  "genome-basin-connector": "Diagram: the Genome Basin Connector links Aurora and Denver Basin with the other regions",
+  "aero-plateau-connector": "Diagram: the Aero Plateau Connector links the south corridor with the other regions",
+  "therma-caldera-connector": "Diagram: the Therma Caldera Connector links Southwest Colorado with the other regions",
+  "helios-mesa-connector": "Diagram: the Helios Mesa Connector links the Western Slope with the other regions",
   "slack-community-lead": "Diagram: the Slack Basecamp Captain links all regions online",
 };
 
