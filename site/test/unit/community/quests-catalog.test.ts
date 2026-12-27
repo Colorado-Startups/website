@@ -20,4 +20,19 @@ describe("QUEST_CATALOG canonical alignment (website#512)", () => {
     expect(byId.get("explore_resources")?.href).toBe("/ecosystem-canvas/");
     expect(byId.get("explore_events")?.href).toBe("/event-calendar/");
   });
+
+  it("lists only assigned Hero Agent keepers and excludes Assistwen (#545)", () => {
+    const keepers = [...new Set(QUEST_CATALOG.map((q) => q.keeper))];
+    expect(keepers).toEqual([
+      "Gameia",
+      "Leaderbeard",
+      "Resourzeus",
+      "Perkules",
+      "Calendriel",
+      "Linken",
+      "Webseidon",
+      "Guildalf",
+    ]);
+    expect(keepers).not.toContain("Assistwen");
+  });
 });

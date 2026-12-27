@@ -71,11 +71,11 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
         <div class="dir-filters panel">
           <label>
             Search
-            <input type="search" data-dir-search placeholder="Name, company, role, or bio" />
+            <input id="dir-search" name="dir-search" type="search" data-dir-search placeholder="Name, company, role, or bio" />
           </label>
           <label>
             Region
-            <select data-dir-region>
+            <select id="dir-region" name="dir-region" data-dir-region>
               <option value="all">All regions</option>
               {REGIONS.map((r) => <option value={r.id}>{r.name}</option>)}
               <option value="elsewhere-co">Elsewhere in Colorado</option>
@@ -83,14 +83,14 @@ const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
           </label>
           <label>
             Role
-            <select data-dir-role>
+            <select id="dir-role" name="dir-role" data-dir-role>
               <option value="all">All roles</option>
               {DESCRIBES_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
             </select>
           </label>
           <label>
             Verified badge
-            <select data-dir-badge>
+            <select id="dir-badge" name="dir-badge" data-dir-badge>
               <option value="all">All members</option>
               <option value="startuper">Certified Startuper</option>
               <option value="startup">Startup Steward</option>

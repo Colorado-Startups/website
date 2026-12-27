@@ -158,10 +158,10 @@ const jsonLd = {
       </div>
 
       <div class="filters panel">
-        <label>Search <input type="search" data-investor-search placeholder="Name, sector or city" /></label>
-        <label>Type <select data-investor-type><option value="all">All types</option>{INVESTOR_TYPES.map((t) => <option value={t}>{t.replaceAll("-", " ")}</option>)}</select></label>
-        <label>Stage <select data-investor-stage><option value="all">All stages</option>{INVESTOR_STAGES.map((s) => <option value={s}>{s.replaceAll("-", " ")}</option>)}</select></label>
-        <label>HQ city <select data-investor-city><option value="all">All cities</option>{cities.map((c) => <option value={c}>{cityLabel(c)}</option>)}</select></label>
+        <label>Search <input id="investor-search" name="investor-search" type="search" data-investor-search placeholder="Name, sector or city" /></label>
+        <label>Type <select id="investor-type" name="investor-type" data-investor-type><option value="all">All types</option>{INVESTOR_TYPES.map((t) => <option value={t}>{t.replaceAll("-", " ")}</option>)}</select></label>
+        <label>Stage <select id="investor-stage" name="investor-stage" data-investor-stage><option value="all">All stages</option>{INVESTOR_STAGES.map((s) => <option value={s}>{s.replaceAll("-", " ")}</option>)}</select></label>
+        <label>HQ city <select id="investor-city" name="investor-city" data-investor-city><option value="all">All cities</option>{cities.map((c) => <option value={c}>{cityLabel(c)}</option>)}</select></label>
       </div>
       <div class="karma-sort" role="group" aria-label="Sort investors" data-karma-sort-controls>
         <button type="button" class="filter-pill filter-pill--on" data-sort-mode="alpha" aria-pressed="true">A to Z</button>

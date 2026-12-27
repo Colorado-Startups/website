@@ -1,6 +1,7 @@
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
+import { QUEST_CATALOG } from "../../../src/lib/community/quests-catalog";
 import { readDist, sitemapPaths } from "../pages";
 
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
@@ -47,8 +48,12 @@ describe("/login/ and /account/ built pages", () => {
       expect(doc.getElementById(labelId!)).not.toBeNull();
     }
 
-    // Discloses Hero Agents in the Quests tab.
-    expect(doc.getElementById("panel-quests")?.textContent).toContain("are Hero Agents");
+    // Discloses Hero Agents in the Quests tab matching QUEST_CATALOG (#545).
+    const keepers = [...new Set(QUEST_CATALOG.map((q) => q.keeper))];
+    const expectedKeepersText = `${keepers.slice(0, -1).join(", ")}, and ${keepers[keepers.length - 1]}`;
+    const questsNote = doc.querySelector("#panel-quests .ai-note")?.textContent?.replace(/\s+/g, " ").trim();
+    expect(questsNote).toBe(`Quest keepers (${expectedKeepersText}) are Hero Agents.`);
+    expect(questsNote).not.toContain("Assistwen");
 
     // Native modal confirmation dialogs have no redundant role/aria-modal.
     for (const dialogId of [
