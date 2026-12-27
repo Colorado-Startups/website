@@ -13,15 +13,17 @@ import {
 function makeKarmaDom(): Document {
   return new DOMParser().parseFromString(
     `<section data-leaderbeard-karma>
-      <strong data-karma-quests-progress>0 of 5 karma quests completed</strong>
+      <strong data-karma-quests-progress>0 of 7 karma quests completed</strong>
       <div role="progressbar" aria-valuenow="0" data-karma-quests-bar>
         <div data-karma-quests-fill style="width: 0%;"></div>
       </div>
       <ul>
         <li data-karma-quest-card="karma_startups" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_startups">Pending</span></li>
         <li data-karma-quest-card="karma_investors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_investors">Pending</span></li>
+        <li data-karma-quest-card="karma_angel_investors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_angel_investors">Pending</span></li>
         <li data-karma-quest-card="karma_mentors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_mentors">Pending</span></li>
         <li data-karma-quest-card="karma_sponsors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_sponsors">Pending</span></li>
+        <li data-karma-quest-card="karma_economic_development" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_economic_development">Pending</span></li>
         <li data-karma-quest-card="karma_contributors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_contributors">Pending</span></li>
       </ul>
     </section>`,
@@ -66,9 +68,9 @@ describe("initLeaderbeardKarma", () => {
     expect(doc.querySelector('[data-karma-quest-status="karma_startups"]')?.className).toBe("hall-badge hall-badge--pine");
     expect(doc.querySelector('[data-karma-quest-card="karma_investors"]')?.getAttribute("data-quest-state")).toBe("pending");
     expect(doc.querySelector('[data-karma-quest-status="karma_investors"]')?.textContent).toBe("Pending");
-    expect(doc.querySelector("[data-karma-quests-progress]")?.textContent).toBe("2 of 5 karma quests completed");
+    expect(doc.querySelector("[data-karma-quests-progress]")?.textContent).toBe("2 of 7 karma quests completed");
     expect(doc.querySelector("[data-karma-quests-bar]")?.getAttribute("aria-valuenow")).toBe("2");
-    expect(doc.querySelector<HTMLElement>("[data-karma-quests-fill]")?.style.width).toBe("40%");
+    expect(doc.querySelector<HTMLElement>("[data-karma-quests-fill]")?.style.width).toBe("29%");
   });
 
   it("fails silently on 401 or network error", async () => {
@@ -78,7 +80,7 @@ describe("initLeaderbeardKarma", () => {
       fetchImpl: (async () => new Response("{}", { status: 401 })) as typeof fetch,
     });
     expect(unauthorized).toBe(false);
-    expect(doc.querySelector("[data-karma-quests-progress]")?.textContent).toBe("0 of 5 karma quests completed");
+    expect(doc.querySelector("[data-karma-quests-progress]")?.textContent).toBe("0 of 7 karma quests completed");
 
     const networkErr = await initLeaderbeardKarma(doc, {
       cookie: "cs_logged_in=1",

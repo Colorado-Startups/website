@@ -11,6 +11,7 @@ import {
   ECON_DEV_LEADERBOARD_JSON_PATH,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
+  tiersFor,
 } from "@cs/shared";
 
 import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
@@ -148,10 +149,27 @@ const jsonLd = {
         {ECON_DEV_CRITERIA.map((c) => (
           <li class="panel criteria-card">
             <strong>{c.label}</strong>
+            <span class="meta"><strong>1:</strong> {c.lowAnchor} · <strong>5:</strong> {c.highAnchor}</span>
             <span class="meta">{Math.round(c.weight * 100)}% weight</span>
           </li>
         ))}
       </ul>
+      <h3>Economic Development &amp; SBDC Tier Rubric</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Economic development and SBDC Karma tier rubric">
+        <table data-tier-rubric>
+          <thead><tr><th>Tier</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>
+          <tbody>
+            {tiersFor("economic-development").map((tier) => (
+              <tr data-tier-id={tier.id}>
+                <th scope="row">{tier.label}</th>
+                <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
+                <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified members)"}</td>
+                <td>{tier.summary}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p class="meta">
         Note: Some SBDC centers also appear on the <a href="/mentors/">Mentors Leaderboard</a> for advising hours, and
         local economic development councils may cross-list on the <a href="/sponsor-leaderboard/">Sponsors Leaderboard</a>.

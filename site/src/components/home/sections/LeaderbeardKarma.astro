@@ -1,7 +1,8 @@
 ---
-// Homepage Band 3: full-size 3D Leaderbeard with 5 individual World Impact
-// Karma ranking quests guiding visitors to Startups, Investors, Mentors,
-// Sponsors, and Contributors. Lazy WebGL + reduced-motion -256.webp fallback.
+// Homepage Band 3: full-size 3D Leaderbeard with 7 individual World Impact
+// Karma ranking quests guiding visitors to Startups, Investment Firms, Angel
+// Investors, Mentors, Sponsors, Econ Dev & SBDC, and Contributors. Lazy WebGL
+// + reduced-motion -256.webp fallback.
 // Zero Worker calls for anonymous visitors (gated on cs_logged_in=1).
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
 import { KARMA_QUESTS } from "../leaderbeard-karma";
@@ -26,22 +27,22 @@ import { KARMA_QUESTS } from "../leaderbeard-karma";
         posterStyle="medallion"
         dialogAvatarSrc="/art/avatars/leaderbeard-256.webp"
         dialogAvatarAlt="Leaderbeard, a Hero Agent chronicling Colorado Startup Karma in a sunlit crest frame."
-        questTitle="Leaderbeard's 5 Karma Quests"
+        questTitle="Leaderbeard's 7 Karma Quests"
         questBadge="Karma Guide"
         giverLabel="Leaderbeard · Hero Agent"
-        questDialogue="Score 7 World Impact Karma criteria across Colorado's five hubs. Verified members rate in one step with no extra confirmation emails."
-        questTask="Complete all 5 World Impact Karma rating quests across Startups, Investors, Mentors, Sponsors, and Contributors."
-        questWhy="Transparent community karma surfaces standout organizations across Colorado once entries reach N >= 5 verified ratings (m = 10)."
-        questReward="5 Karma Quest Badges"
+        questDialogue="Rate the Colorado startups, backers, and builders you know. Pick any board and score in under a minute."
+        questTask="Drop one verified Karma rating on each of Colorado's 7 leaderboards."
+        questWhy="Honest founder feedback spotlights standout teams once a listing reaches 5 verified ratings."
+        questReward="7 Karma Quest Badges"
         ctaHref="/leaderboards/"
         ctaLabel="View All Leaderboards"
-        plateHint="5 Karma Quests"
+        plateHint="7 Karma Quests"
         dialogWide
       >
         <div slot="quest-body" class="leaderbeard-karma__dialog-list">
           <p class="leaderbeard-karma__dialog-intro">
-            Pick a hub to score 7 criteria (1 to 5). Verified community members submit in one step and auto-complete
-            that quest. Only a salted hash of your email enters the ratings table.
+            Pick a leaderboard and score 7 quick criteria from 1 to 5. Your rating stays private and unlocks that badge
+            right away.
           </p>
           <ul class="leaderbeard-karma__dialog-items" role="list">
             {
@@ -63,8 +64,8 @@ import { KARMA_QUESTS } from "../leaderbeard-karma";
       <p class="kicker">Leaderbeard's Karma Guide</p>
       <h2 id="karma-quests-title">World Impact Karma</h2>
       <p class="leaderbeard-karma__lede">
-        Every hub runs a 7-criteria karma rubric (1 to 5, Bayesian public tier at N &gt;= 5, m = 10). Only a salted hash
-        is stored. <a href="/login/">Sign in</a> with a verified email to rate in one step with no confirmation link loop.
+        Rate the Colorado startups, backers, and builders you know. <a href="/login/">Sign in</a> to drop a quick score
+        and unlock your badges.
       </p>
 
       <div class="karma-progress panel">
@@ -94,12 +95,12 @@ import { KARMA_QUESTS } from "../leaderbeard-karma";
               data-quest-state="pending"
             >
               <div class="karma-quest-card__head">
-                <h3>{quest.label}: {quest.title}</h3>
+                <h3>{quest.label}</h3>
                 <span class="hall-badge" data-karma-quest-status={quest.id}>Pending</span>
               </div>
               <p class="meta karma-quest-card__summary">{quest.summary}</p>
-              <a class="karma-quest-card__link" href={quest.href}>
-                <span>Rate {quest.label}</span>
+              <a class="karma-quest-card__link" href={quest.href} aria-label={`Rate ${quest.label}`}>
+                <span>Rate</span>
                 <span aria-hidden="true">→</span>
               </a>
             </li>

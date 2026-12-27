@@ -274,7 +274,7 @@ describe("P3 hubs", () => {
     const rate = doc("contributors/rate/index.html");
     const rateText = rate.body.textContent ?? "";
     expect(rateText).toContain("Rate a Contributor (7 Criteria)");
-    expect(rateText).toContain("Code Craft");
+    expect(rateText).toContain("Clean Craft & Debt Slayer");
     expect(rate.querySelector('input[name="target_type"]')?.getAttribute("value")).toBe("contributor");
   });
 });

@@ -21,6 +21,7 @@ import {
   decayedWeightedMean,
   investorTierForScore,
   isInvestorTierVisible,
+  tierForTargetScore,
 } from "@cs/shared";
 
 const MS_PER_MONTH = (365.25 * 86_400_000) / 12;
@@ -168,7 +169,7 @@ export async function computeTargetRatingAggregates(
     if (rawWeighted === null) continue;
     const weighted = clampRating(rawWeighted);
     const roundedBayesian = roundRating(bayesianScore(weighted, count, BAYESIAN_PRIOR_MEAN, BAYESIAN_MIN_RATINGS));
-    const tier = investorTierForScore(roundedBayesian);
+    const tier = tierForTargetScore(targetType, roundedBayesian);
 
     if (!isInvestorTierVisible(tier, count, mode)) {
       gatedTargetIds.push(targetId);

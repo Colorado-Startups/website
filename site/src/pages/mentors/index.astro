@@ -11,8 +11,8 @@ import {
   DEFAULT_INVESTOR_VISIBILITY_MODE,
   INVESTOR_DECAY_HALF_LIFE_MONTHS,
   INVESTOR_RATING_MIN_PUBLIC,
-  INVESTOR_RATING_TIERS,
   MENTOR_CRITERIA,
+  tiersFor,
 } from "@cs/shared";
 
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
@@ -46,13 +46,7 @@ const labelFor = (slug: string) =>
     .map((part) => (part === "sbdc" ? "SBDC" : part === "to" ? "to" : part.charAt(0).toUpperCase() + part.slice(1)))
     .join(" ");
 
-const MENTOR_TIER_SUMMARIES: Readonly<Record<(typeof INVESTOR_RATING_TIERS)[number]["id"], string>> = {
-  "peak-backer": "Standout world impact, generosity, and no-strings founder help.",
-  "basecamp-ally": "Supportive mentor program with clear founder outcomes and responsiveness.",
-  "trail-partner": "Reliable advising with mixed scheduling or depth.",
-  "rocky-path": "Reported friction in responsiveness or practical value.",
-  "greedy-goblin": "Persistent founder-reported concerns; gated to verified founders on guild.coloradostartups.org.",
-};
+const mentorTiers = tiersFor("mentor");
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -178,6 +172,7 @@ const jsonLd = {
           <thead>
             <tr>
               <th>Criterion</th>
+              <th>1 to 5 scale</th>
               <th>Weight</th>
             </tr>
           </thead>
@@ -186,6 +181,9 @@ const jsonLd = {
               MENTOR_CRITERIA.map((criterion) => (
                 <tr>
                   <th scope="row">{criterion.label}</th>
+                  <td>
+                    <strong>1:</strong> {criterion.lowAnchor} · <strong>5:</strong> {criterion.highAnchor}
+                  </td>
                   <td>{Math.round(criterion.weight * 100)}%</td>
                 </tr>
               ))
@@ -193,7 +191,7 @@ const jsonLd = {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">Total</th>
+              <th scope="row" colspan="2">Total</th>
               <td>100%</td>
             </tr>
           </tfoot>
@@ -213,14 +211,14 @@ const jsonLd = {
           </thead>
           <tbody>
             {
-              INVESTOR_RATING_TIERS.map((tier) => (
+              mentorTiers.map((tier) => (
                 <tr data-tier-id={tier.id}>
                   <th scope="row">{tier.label}</th>
                   <td>
                     {tier.min.toFixed(2)} to {tier.max.toFixed(2)}
                   </td>
                   <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified founders)"}</td>
-                  <td>{MENTOR_TIER_SUMMARIES[tier.id]}</td>
+                  <td>{tier.summary}</td>
                 </tr>
               ))
             }
