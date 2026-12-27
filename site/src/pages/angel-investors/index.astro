@@ -188,17 +188,17 @@ const jsonLd = {
       </div>
 
       <div class="filters panel">
-        <label>Search <input type="search" data-angel-search placeholder="Name, city, affiliation, or sector" /></label>
+        <label>Search <input id="angel-search" name="angel-search" type="search" data-angel-search placeholder="Name, city, affiliation, or sector" /></label>
         <label>
           Stage
-          <select data-angel-stage>
+          <select id="angel-stage" name="angel-stage" data-angel-stage>
             <option value="all">All stages</option>
             {INVESTOR_STAGES.map((s) => <option value={s}>{s.replaceAll("-", " ")}</option>)}
           </select>
         </label>
         <label>
           Typical check size
-          <select data-angel-check>
+          <select id="angel-check" name="angel-check" data-angel-check>
             <option value="all">All check sizes</option>
             {ANGEL_CHECK_SIZES.map((s) => <option value={s}>{checkSizeLabel(s)}</option>)}
           </select>

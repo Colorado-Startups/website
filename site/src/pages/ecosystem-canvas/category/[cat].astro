@@ -60,7 +60,7 @@ const jsonLd = {
   </section>
   <section class="section section--lit">
     <div class="wrap stack">
-      <label class="filter-box">Filter this category <input type="search" data-resource-filter placeholder="Type a word, city or stage" /></label>
+      <label class="filter-box">Filter this category <input id="resource-filter" name="resource-filter" type="search" data-resource-filter placeholder="Type a word, city or stage" /></label>
       <ul class="resource-list" data-resource-list>
         {cards.map((card) => (
           <li class="panel resource-card" data-search={`${card.name} ${card.city} ${card.stage} ${card.description}`.toLowerCase()}>

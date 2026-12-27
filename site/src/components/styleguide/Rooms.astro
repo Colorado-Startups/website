@@ -44,12 +44,12 @@ import Panel from "../ui/Panel.astro";
     <Panel as="form" action="/styleguide/" method="get">
       <div class="field">
         <label for="sg-email">Email</label>
-        <input id="sg-email" type="email" autocomplete="email" />
+        <input id="sg-email" name="sg-email" type="email" autocomplete="email" />
         <span class="hint">We send the newsletter every other week.</span>
       </div>
       <div class="field">
         <label for="sg-stage">Stage</label>
-        <select id="sg-stage"><option>Idea</option><option>Launch</option><option>Growth</option></select>
+        <select id="sg-stage" name="sg-stage"><option>Idea</option><option>Launch</option><option>Growth</option></select>
       </div>
       <p class="form-error">Enter an email address that includes an @.</p>
       <Button type="submit">Subscribe</Button>
@@ -97,8 +97,8 @@ import Panel from "../ui/Panel.astro";
     <div class="sg-focus">
       <a href="/styleguide/">A link</a>
       <Button variant="stone">A button</Button>
-      <label class="sg-focus__field" for="sg-focus-input">A field <input id="sg-focus-input" type="text" /></label>
-      <label class="sg-focus__check"><input type="checkbox" /> A checkbox</label>
+      <label class="sg-focus__field" for="sg-focus-input">A field <input id="sg-focus-input" name="sg-focus-input" type="text" /></label>
+      <label class="sg-focus__check"><input id="sg-focus-checkbox" name="sg-focus-checkbox" type="checkbox" /> A checkbox</label>
     </div>
     <Callout title="Reduced motion">
       <p>
