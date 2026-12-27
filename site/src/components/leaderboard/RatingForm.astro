@@ -94,16 +94,18 @@ const errors = {
     </div>
     {criteria.map((criterion) => {
       const label = criterion.label ?? criterion.id.replaceAll("_", " ");
+      const hasAnchors = Boolean(criterion.lowAnchor && criterion.highAnchor);
+      const anchorId = `criterion-${targetType}-${criterion.id}-anchors`;
       return (
         <fieldset class="criterion">
           <legend>{label} <span>{Math.round(criterion.weight * 100)}%</span></legend>
-          {criterion.lowAnchor && criterion.highAnchor && (
-            <p class="criterion__anchors">
+          {hasAnchors && (
+            <p class="criterion__anchors" id={anchorId}>
               <span><strong>1:</strong> {criterion.lowAnchor}</span>
               <span><strong>5:</strong> {criterion.highAnchor}</span>
             </p>
           )}
-          <div class="scores" role="radiogroup" aria-label={`${label} score`}>
+          <div class="scores" role="radiogroup" aria-label={`${label} score`} aria-describedby={hasAnchors ? anchorId : undefined}>
             {[1, 2, 3, 4, 5].map((score) => <label><input type="radio" name={criterion.id} value={score} required /> <span>{score}</span></label>)}
           </div>
         </fieldset>

@@ -287,6 +287,10 @@ describe("P3 hubs", () => {
     const rateText = rate.body.textContent ?? "";
     expect(rateText).toContain("Rate a Contributor (7 Criteria)");
     expect(rateText).toContain("Clean Craft & Debt Slayer");
+    const craftGroup = rate.querySelector('[role="radiogroup"][aria-label="Clean Craft & Debt Slayer score"]');
+    const craftDescId = craftGroup?.getAttribute("aria-describedby") ?? "";
+    expect(craftDescId).not.toBe("");
+    expect(rate.getElementById(craftDescId)?.textContent).toContain("Fragile hacks");
     expect(rate.querySelector('input[name="target_type"]')?.getAttribute("value")).toBe("contributor");
   });
 });
