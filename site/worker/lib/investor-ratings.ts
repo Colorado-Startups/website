@@ -1,7 +1,7 @@
 // Computes public investor Fan Favorite aggregates from verified D1 rows
 // using 24-month exponential recency decay, Bayesian shrinkage (m = 10) toward
 // the scale midpoint (3.0) so hidden below-quorum or caution-tier ratings cannot
-// perturb published scores or flip visibility between passes, and top-public gating.
+// perturb published scores or flip visibility between passes, and default full-public visibility.
 
 import {
   BAYESIAN_MIN_RATINGS,
@@ -203,7 +203,7 @@ export async function computeTargetRatingAggregates(
   return { entries, gatedTargetIds };
 }
 
-/** Aggregates verified investor ratings from D1 using the unified 5-rating / 24m / m=10 / top-public rubric. */
+/** Aggregates verified ratings from D1 using the unified 5-rating / 24m / m=10 / full-public rubric. */
 export async function computeInvestorRatingAggregates(
   db: D1Database,
   now: Date = new Date(),

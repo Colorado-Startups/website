@@ -938,7 +938,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       entries: Array<{ target_id: string; ratings_count: number; bayesian_score: number; tier: { id: string; label: string } }>;
       gated_target_ids: string[];
     };
-    expect(apiBody.visibility_mode).toBe("top-public");
+    expect(apiBody.visibility_mode).toBe("full-public");
     expect(apiBody.minimum_public_ratings).toBe(5);
     expect(apiBody.bayesian_m).toBe(10);
     expect(apiBody.decay_half_life_months).toBe(24);
@@ -1076,13 +1076,13 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     expect(summary.entries[0]!.weighted_score).toBeCloseTo(3.667, 1);
   });
 
-  it("filterPublicFanFavorites enforces N >= 5, score bounds, and top-public gating", () => {
+  it("filterPublicFanFavorites enforces N >= 5, score bounds, and default full-public vs explicit top-public gating", () => {
     const base = {
       weighted_score: 4.5,
       criteria_averages: { founder_friendliness: 4.5 },
       updated_at: "2026-12-10T00:00:00Z",
     };
-    const filtered = filterPublicFanFavorites([
+    const sample = [
       { ...base, target_type: "investor" as const, target_id: "too-few", ratings_count: 4, bayesian_score: 4.8 },
       { ...base, target_type: "investor" as const, target_id: "zero-score", ratings_count: 6, bayesian_score: 0 },
       { ...base, target_type: "investor" as const, target_id: "caution", ratings_count: 6, bayesian_score: 2.2 },
@@ -1091,8 +1091,17 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       { ...base, target_type: "startup" as const, target_id: "startup-zero-score", ratings_count: 10, bayesian_score: 0 },
       { ...base, target_type: "startup" as const, target_id: "startup-caution", ratings_count: 10, bayesian_score: 2.2 },
       { ...base, target_type: "startup" as const, target_id: "startup-qualified-min", ratings_count: 5, bayesian_score: 3.9 },
+    ];
+    expect(filterPublicFanFavorites(sample).map((f) => f.target_id)).toEqual([
+      "caution",
+      "qualified-min",
+      "startup-caution",
+      "startup-qualified-min",
     ]);
-    expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min", "startup-qualified-min"]);
+    expect(filterPublicFanFavorites(sample, "top-public").map((f) => f.target_id)).toEqual([
+      "qualified-min",
+      "startup-qualified-min",
+    ]);
   });
 
   it("wires live D1 startup and sponsor ratings into /mcp/leaderbeard", async () => {
@@ -1159,7 +1168,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
         expect(fav.minimum_verified_ratings).toBeUndefined();
       }
       expect(fav.decay_half_life_months).toBe(24);
-      expect(fav.visibility_mode).toBe("top-public");
+      expect(fav.visibility_mode).toBe("full-public");
       expect(fav.entries.map((e) => e.target_id)).toEqual([targetId]);
       expect(fav.entries[0]!.ratings_count).toBe(5);
       expect(fav.entries[0]!.tier.id).toBe(expectedTier);

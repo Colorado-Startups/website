@@ -40,7 +40,7 @@ describe("hydrateBoardRatings", () => {
 
     await vi.waitFor(() => {
       expect(document.querySelector('[data-startup-rating-slot="acme"]')?.textContent).toContain("Top tier");
-      expect(document.querySelector('[data-startup-rating-slot="beta"]')?.textContent).toContain("verified members");
+      expect(document.querySelector('[data-startup-rating-slot="beta"]')?.textContent).toContain("Community rating pending quorum.");
     });
 
     expect(document.querySelector('a[href="/leaderboard/rate/?target=acme"]')).not.toBeNull();
@@ -230,7 +230,7 @@ describe("hydrateBoardRatings", () => {
 
     const ids = [...document.querySelectorAll<HTMLElement>(".board article.card")].map((el) => el.dataset.id);
     expect(ids).toEqual(["valid-item", "nan-item", "inf-item", "gated-item"]);
-    expect(document.querySelector('[data-startup-rating-slot="gated-item"]')?.textContent).toContain("verified members");
+    expect(document.querySelector('[data-startup-rating-slot="gated-item"]')?.textContent).toContain("Community rating pending quorum.");
     expect(document.querySelector('[data-startup-rating-slot="gated-item"]')?.textContent).not.toContain("4.90");
     expect(document.querySelector("[data-karma-sort-status]")?.textContent).toContain("1 entry with 6+ verified ratings");
   });

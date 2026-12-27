@@ -250,9 +250,6 @@ const jsonLd = {
                 {tier && showPublicTier && (
                   <p class="pills"><span data-angel-tier={tier.id}>{tier.label}</span></p>
                 )}
-                {tier && !showPublicTier && (
-                  <p class="meta">Founder feedback gated to <a href="https://guild.coloradostartups.org/">verified founders</a>.</p>
-                )}
               </div>
               <p><strong>Sectors:</strong> {angel.sectors.join(", ")}</p>
               {angel.colorado_portfolio && angel.colorado_portfolio.length > 0 && (
@@ -313,9 +310,8 @@ const jsonLd = {
       </div>
       <h3 id="angel-rating-tiers">Founder Rating Tier Rubric</h3>
       <p>
-        Default visibility shows the top three tiers publicly once an entry reaches {INVESTOR_RATING_MIN_PUBLIC}{" "}
-        verified ratings and gates caution tiers to verified founders on{" "}
-        <a href="https://guild.coloradostartups.org/">guild.coloradostartups.org</a>.
+        All five tiers, including Gremlin and Goblin caution tiers, publish publicly once an entry reaches{" "}
+        {INVESTOR_RATING_MIN_PUBLIC} verified ratings.
       </p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Angel investor founder rating tier rubric and visibility">
         <table data-tier-rubric>

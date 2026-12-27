@@ -227,7 +227,8 @@ describe("P3 hubs", () => {
     for (const label of ["Backer Titan", "Ally Dwarf", "Partner Gnome", "Slow-Walk Gremlin", "Greedy Goblin"]) {
       expect(textBody).toContain(label);
     }
-    expect(textBody).toContain("guild.coloradostartups.org");
+    expect(textBody).toContain("All five tiers, including Gremlin and Goblin caution tiers, publish publicly");
+    expect(textBody).not.toContain("Gated (verified");
 
     // Character-register rubric tables render all 5 mascot portraits; Core-register hubs stay text-only.
     for (const file of [
@@ -310,5 +311,23 @@ describe("P3 hubs", () => {
     expect(craftDescId).not.toBe("");
     expect(rate.getElementById(craftDescId)?.textContent).toContain("Fragile hacks");
     expect(rate.querySelector('input[name="target_type"]')?.getAttribute("value")).toBe("contributor");
+  });
+
+  it("publishes all five Karma tiers publicly across all seven leaderboard hubs with zero gated labels", () => {
+    for (const [file, min] of [
+      ["leaderboard/index.html", 5],
+      ["investors/index.html", 5],
+      ["angel-investors/index.html", 5],
+      ["sponsor-leaderboard/index.html", 5],
+      ["mentors/index.html", 5],
+      ["economic-development/index.html", 5],
+      ["contributors/index.html", 10],
+    ] as const) {
+      const html = doc(file).body.textContent ?? "";
+      expect(html, file).not.toContain("Gated (verified");
+      expect(html, file).not.toContain("Founder feedback gated to");
+      const matches = html.match(new RegExp(`Public at N >= ${min}`, "g")) ?? [];
+      expect(matches, `${file} expected 5 public tiers`).toHaveLength(5);
+    }
   });
 });

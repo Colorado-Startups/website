@@ -132,12 +132,7 @@ export function hydrateBoardRatings(options: HydrateBoardRatingsOptions): Promis
         if (!slot) continue;
         const p = document.createElement("p");
         p.className = "meta";
-        const link = document.createElement("a");
-        link.href = "https://guild.coloradostartups.org/";
-        link.textContent = "verified members";
-        p.appendChild(document.createTextNode("Community feedback gated to "));
-        p.appendChild(link);
-        p.appendChild(document.createTextNode("."));
+        p.textContent = "Community rating pending quorum.";
         slot.replaceChildren(p);
       }
 
