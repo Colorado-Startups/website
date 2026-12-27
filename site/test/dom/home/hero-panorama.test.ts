@@ -53,8 +53,8 @@ describe("sunlit panoramic homepage hero", () => {
     expect(hero.querySelector("[data-disclosure]")).toBeNull();
     expect(npc?.querySelector(".npc-stage__name")?.textContent?.trim()).toBe("Gameia");
     expect(npc?.querySelector(".npc-stage__hint")?.textContent?.trim()).toBe("Quest: Join Colorado Startups");
-    const dialogDisclosure = npc?.querySelector(".npc-parchment__disclosure")?.textContent ?? "";
-    expect(dialogDisclosure).toContain("Hero Agent");
+    const dialogDisclosure = npc?.querySelector(".npc-parchment__disclosure")?.textContent?.trim() ?? "";
+    expect(dialogDisclosure).toBe("Gameia is a Hero Agent.");
     expect(dialogDisclosure).not.toContain("AI agent");
 
     const form = hero.querySelector<HTMLFormElement>("form[data-community-join-form]");

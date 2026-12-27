@@ -30,9 +30,12 @@ describe("/mcp", () => {
     const body = await rpcBody(res);
     expect(body.result.serverInfo.name).toBe(SERVER_NAME);
     expect(body.result.instructions).toContain("Colorado Startups");
+    expect(body.result.instructions).toContain("how_to_contribute");
+    expect(body.result.instructions).toContain("Google Calendar, Apple Calendar, or Outlook Calendar");
+    expect(body.result.instructions).toContain("Colympus");
   });
 
-  it("lists eight read-only tools, each with a title", async () => {
+  it("lists nine read-only tools, each with a title", async () => {
     const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("tools/list") });
     expect(res.status).toBe(200);
     const { result } = await rpcBody(res);
@@ -40,6 +43,7 @@ describe("/mcp", () => {
       "company",
       "events",
       "guide",
+      "how_to_contribute",
       "path",
       "region",
       "regions_ranking",
@@ -52,12 +56,20 @@ describe("/mcp", () => {
     }
   });
 
-  it("lists two prompts, each with region and stage arguments", async () => {
+  it("lists three prompts, with region/stage args on founder prompts and optional area on contribute", async () => {
     const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("prompts/list") });
     expect(res.status).toBe(200);
     const { result } = await rpcBody(res);
-    expect(result.prompts.map((p: { title: string }) => p.title).sort()).toEqual(["Find my first resources", "Plan my founder week"]);
-    for (const p of result.prompts) {
+    const prompts = [...result.prompts].sort((a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title));
+    expect(prompts.map((p: { title: string }) => p.title)).toEqual([
+      "Contribute to Colorado Startups",
+      "Find my first resources",
+      "Plan my founder week",
+    ]);
+    const contribute = prompts.find((p: { name: string }) => p.name === "contribute_to_colorado_startups");
+    expect(contribute.arguments.map((a: { name: string }) => a.name)).toEqual(["area"]);
+    expect(contribute.arguments[0].required).toBeFalsy();
+    for (const p of prompts.filter((x: { name: string }) => x.name !== "contribute_to_colorado_startups")) {
       expect(p.arguments.map((a: { name: string }) => a.name).sort()).toEqual(["region", "stage"]);
     }
   });
@@ -362,6 +374,35 @@ describe("tools/call", () => {
       expect(body.result).toBeUndefined();
     });
   }
+
+  it("returns full and filtered contribution guides via how_to_contribute tool", async () => {
+    const allRes = await rpcBody(await mcpHandler(DATA, BASE).fetch(call("how_to_contribute", {})));
+    const allPayload = JSON.parse(allRes.result.content[0].text);
+    expect(allPayload.area).toBe("all");
+    expect(Object.keys(allPayload.contributions).sort()).toEqual([
+      "colympus",
+      "community",
+      "events",
+      "github",
+      "leaderboards",
+      "resources",
+    ]);
+    expect(allPayload.contributions.leaderboards.boards).toHaveLength(7);
+
+    const eventsRes = await rpcBody(await mcpHandler(DATA, BASE).fetch(call("how_to_contribute", { area: "events" })));
+    const eventsPayload = JSON.parse(eventsRes.result.content[0].text);
+    expect(eventsPayload.area).toBe("events");
+    expect(Object.keys(eventsPayload.contributions)).toEqual(["events"]);
+    expect(eventsPayload.contributions.events.subscribe.apple_calendar).toBe("webcal://coloradostartups.org/calendar.ics");
+  });
+
+  it("gets the contribute_to_colorado_startups prompt with tool call instructions", async () => {
+    const body = await rpcBody(await mcpHandler(DATA, BASE).fetch(getPrompt("contribute_to_colorado_startups", { area: "github" })));
+    const text: string = body.result.messages.map((m: { content: { text: string } }) => m.content.text).join("\n");
+    expect(text).toContain('Call how_to_contribute with area "github"');
+    expect(text).toContain("Founders Guild");
+    expect(text).toContain("Hero Agents");
+  });
 });
 
 // MCP Apps (worker/mcp/ui/): this_week and region point at a card; the other
@@ -376,7 +417,7 @@ describe("MCP Apps cards", () => {
     const meta = Object.fromEntries(result.tools.map((t: { name: string; _meta?: Record<string, any> }) => [t.name, t._meta]));
     expect(meta.this_week).toEqual({ ui: { resourceUri: THIS_WEEK_UI }, "ui/resourceUri": THIS_WEEK_UI });
     expect(meta.region).toEqual({ ui: { resourceUri: REGION_UI }, "ui/resourceUri": REGION_UI });
-    for (const name of ["search", "events", "path", "company", "guide"]) {
+    for (const name of ["search", "events", "path", "company", "guide", "how_to_contribute"]) {
       expect(meta[name]?.ui, name).toBeUndefined();
       expect(meta[name]?.["ui/resourceUri"], name).toBeUndefined();
     }

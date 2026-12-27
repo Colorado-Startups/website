@@ -41,13 +41,14 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     board: "https://github.com/orgs/Colorado-Startups/projects/13",
     avatar: "/art/avatars/resourzeus-256.webp",
     disclosure: "Colorado Startups MCP is a read-only Hero Agent server run by Colorado Startups.",
-    summary: "Search Startup Resources, Leaderboard companies, founder guides, events, and all 7 regions from one server.",
+    summary:
+      "Search Startup Resources, Leaderboard companies, founder guides, events, and all 7 regions, and get step-by-step guidance on how to contribute to Colorado Startups.",
     asks: [
       "What startup events are on in Colorado this week?",
       "I have an idea and no customers yet. What should I do first?",
       "Find Colorado resources for hardware founders.",
       "Which guide covers free startup credits?",
-      "Show me a Leaderboard company in my sector, with its sources.",
+      "How can I contribute to Colorado Startups across GitHub, leaderboards, resources, events, and Colympus?",
     ],
   },
   {

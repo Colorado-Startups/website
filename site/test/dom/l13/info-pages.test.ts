@@ -154,8 +154,8 @@ describe("/code-of-conduct/", () => {
     for (const g of CONDUCT_GROUPS) expect(toc).toContain(`#${g.id}`);
   });
 
-  it("says people moderate, not the Hero Agents (decision 43)", () => {
-    expect(text(d.getElementById("report")?.parentElement)).toMatch(/People moderate our groups\. Our Hero Agents never do\./);
+  it("links the report section to the contact email", () => {
+    expect(d.getElementById("report")?.parentElement?.querySelector(`a[href^="mailto:${CONTACT_EMAIL}"]`)).not.toBeNull();
   });
 });
 

@@ -58,6 +58,7 @@ test("regional /community/ page links to the Contributor Leaderboard and rating 
   assert.match(communityAstro, /https:\/\/coloradostartups\.org\/contributors\//);
   assert.match(communityAstro, /https:\/\/coloradostartups\.org\/contributors\/rate\//);
   assert.match(communityAstro, /https:\/\/github\.com\/Colorado-Startups\/\$\{site\.id\}/);
+  assert.match(communityAstro, /<p class="ai-note">Guildalf is a Hero Agent\.<\/p>/);
 });
 
 test("every regional site has a locked Brand favicon.ico served at /favicon.ico", () => {

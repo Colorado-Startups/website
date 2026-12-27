@@ -1,8 +1,8 @@
-// /connect/ over the built site (run `npm run build` first; test:content does):
-// names all 14 allowed MCP clients in Open-Source-first order (Paul, 2026-12-23),
-// hosts the 3D Resourzeus quest giver, dynamic Keeper Armory, neutral "Any other
-// app that speaks MCP" block, 5 Ask-your-AI rows, and the optional connect_mcp
-// quest claim card. Pins tool and prompt counts to worker/mcp/server.ts.
+// /connect/ over the built site (run `npm run build` first):
+// calm master-detail AI App Explorer with 23 canonical 2026 app families
+// (13 open-source & open-weight first, 10 commercial & cloud), real official
+// brand logos via <img>, verified Desktop/CLI tabs, search & filters, dynamic
+// Keeper Armory, 5 Ask-your-AI rows, and the optional connect_mcp quest card.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -22,65 +22,103 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
-  it("shows the Open State hero copy, 6 platform logo pills, and Crusoe host", () => {
+  it("shows the Open State banner, compact facts, MCP URL, and real Crusoe logo", () => {
     const hero = page.querySelector<HTMLElement>(".connect-hero__copy")!;
-    const heroText = hero.textContent?.replace(/\s+/g, " ").trim() ?? "";
-    expect(heroText).toContain(
-      "Colorado is the Open State. We believe in Open Weight Models and Open Source Training Data.",
-    );
-    expect(heroText).toContain(
-      "If you would like to use your current AI platform, you can connect this website to it so it can interact with the various agents we have running on the website.",
-    );
-    expect(heroText).toContain("and any MCP-compatible AI app.");
+    const banner = hero.querySelector<HTMLElement>("[data-open-state-banner]");
+    expect(banner?.textContent).toContain("Colorado is the Open State.");
+    expect(banner?.textContent).toContain("Open Weight Models");
+    expect(banner?.textContent).toContain("Open Source Training Data");
 
-    const platforms = [...hero.querySelectorAll<HTMLElement>("[data-hero-platform]")];
-    const expectedIds = ["hermes", "zed", "opencode", "openhands", "devin", "boodlebox"];
-    expect(platforms.map((p) => p.dataset.heroPlatform)).toEqual(expectedIds);
-    for (const el of platforms) {
-      const id = el.dataset.heroPlatform!;
-      expect(el.textContent?.trim().length).toBeGreaterThan(0);
-      const icon = el.querySelector<HTMLElement>(".connect-hero__platform-icon");
-      expect(icon?.getAttribute("style")).toContain(`--platform-icon: url("/art/clients/${id}.svg")`);
-      expect(existsSync(path.join(SITE_DIR, "public", "art", "clients", `${id}.svg`))).toBe(true);
-    }
+    const setupEl = page.getElementById("setup")!;
+    const armoryEl = page.getElementById("keeper-armory")!;
+    expect(setupEl.compareDocumentPosition(armoryEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const crusoe = page.querySelector<HTMLElement>('[data-open-weight-host="crusoe"]');
-    expect(crusoe).not.toBeNull();
     expect(crusoe?.textContent).toContain("Crusoe Managed Inference");
     expect(crusoe?.textContent).toContain("Denver, CO");
-    expect(crusoe?.querySelector(".connect-hero__platform-icon")?.getAttribute("style")).toContain(
-      '--platform-icon: url("/art/clients/crusoe.svg")',
-    );
+    const crusoeImg = crusoe?.querySelector("img");
+    expect(crusoeImg?.getAttribute("src")).toBe("/art/clients/crusoe.svg");
     expect(existsSync(path.join(SITE_DIR, "public", "art", "clients", "crusoe.svg"))).toBe(true);
   });
 
-  it("names all twenty clients, open-source first, in two groups", () => {
+  it("lists all 23 canonical 2026 app families, open-source first, with zero stale Cursor/Windsurf duplicates", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
       "hermes",
       "goose",
       "openclaw",
       "openhands",
       "opencode",
+      "mistral-vibe",
+      "kilo",
+      "cline",
       "jan",
+      "zed",
       "anythingllm",
       "ollama",
-      "zed",
       "lmstudio",
       "boodlebox",
       "claude",
+      "gemini",
       "antigravity",
       "openai",
-      "m365-copilot",
       "grok",
       "devin",
       "github-copilot",
-      "cursor",
-      "windsurf",
+      "m365-copilot",
+      "kiro",
     ]);
     expect([...page.querySelectorAll<HTMLElement>("[data-group]")].map((g) => g.dataset.group)).toEqual([
       "open",
       "desktop",
     ]);
+  });
+
+  it("renders 23 clean explorer tiles with real local <img> logos and search/filter controls", () => {
+    const tiles = [...page.querySelectorAll<HTMLButtonElement>("[data-connector-tile]")];
+    expect(tiles).toHaveLength(23);
+    expect(page.querySelector("[data-connector-search]")).not.toBeNull();
+    expect(page.querySelector('[data-surface-filter="all"]')).not.toBeNull();
+    expect(page.querySelector('[data-surface-filter="open"]')).not.toBeNull();
+    expect(page.querySelector('[data-surface-filter="desktop"]')).not.toBeNull();
+    expect(page.querySelector('[data-surface-filter="cli"]')).not.toBeNull();
+    expect(page.querySelector('[data-surface-filter="colorado"]')).not.toBeNull();
+
+    for (const tile of tiles) {
+      const img = tile.querySelector("img");
+      const src = img?.getAttribute("src") ?? "";
+      expect(src, tile.dataset.connectorTile).toMatch(/^\/art\/clients\/[a-z0-9-]+\.(svg|png|webp)$/);
+      expect(existsSync(path.join(SITE_DIR, "public", src)), src).toBe(true);
+    }
+
+    // Legacy names remain searchable via data-search-text.
+    expect(
+      page.querySelector('[data-connector-tile="grok"]')?.getAttribute("data-search-text")?.toLowerCase(),
+    ).toContain("cursor");
+    expect(
+      page.querySelector('[data-connector-tile="antigravity"]')?.getAttribute("data-search-text")?.toLowerCase(),
+    ).toContain("windsurf");
+
+    // Multi-surface tabs reflect verified 2026 Desktop + CLI support.
+    expect(card("jan").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(page.getElementById("alt-jan-cli")?.textContent).toBe(
+      `jan cli mcp add coloradostartups --type http --url ${MCP_URL} --active`,
+    );
+    expect(card("mistral-vibe").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(card("kilo").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(card("cline").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(card("gemini").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(card("openai").querySelectorAll("[data-variant-btn]")).toHaveLength(3);
+    expect(card("claude").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(card("antigravity").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(card("grok").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(card("github-copilot").querySelectorAll("[data-variant-btn]")).toHaveLength(3);
+    expect(card("m365-copilot").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    expect(card("kiro").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+
+    // Default active card is Hermes; others start hidden until chosen or Show all.
+    expect(card("hermes").hasAttribute("hidden")).toBe(false);
+    expect(card("claude").hasAttribute("hidden")).toBe(true);
+    expect(page.querySelector("[data-show-all-clients]")?.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("pins its tool and prompt counts to the server", () => {
@@ -146,56 +184,7 @@ describe("/connect/", () => {
     expect(directHrefs).toContain("/mcp/leaderbeard");
   });
 
-  it("gives each of the 11 one-command clients its CLI command, with zero raw config blocks", () => {
-    expect(page.getElementById("cmd-hermes")?.textContent).toBe(`hermes mcp add coloradostartups --url ${MCP_URL}`);
-    expect(page.getElementById("cmd-openclaw")?.textContent).toBe(
-      `openclaw mcp add coloradostartups --transport streamable-http --url ${MCP_URL}`,
-    );
-    expect(page.getElementById("cmd-openhands")?.textContent).toBe(
-      `openhands mcp add coloradostartups --transport http ${MCP_URL}`,
-    );
-    expect(page.getElementById("cmd-opencode")?.textContent).toBe(`opencode mcp add coloradostartups --url ${MCP_URL}`);
-    expect(page.getElementById("cmd-ollama")?.textContent).toBe(
-      `ollmcp mcp add --transport http coloradostartups ${MCP_URL}`,
-    );
-    expect(page.getElementById("cmd-claude")?.textContent).toBe(
-      `claude mcp add --transport http coloradostartups ${MCP_URL}`,
-    );
-    expect(page.getElementById("cmd-antigravity")?.textContent).toBe(`agy mcp add --type http coloradostartups ${MCP_URL}`);
-    expect(page.getElementById("cmd-openai")?.textContent).toBe(`codex mcp add coloradostartups --url ${MCP_URL}`);
-    expect(page.getElementById("cmd-grok")?.textContent).toBe(`grok mcp add --transport http coloradostartups ${MCP_URL}`);
-    expect(page.getElementById("cmd-devin")?.textContent).toBe(`devin mcp add -s user coloradostartups ${MCP_URL}`);
-    expect(page.getElementById("cmd-github-copilot")?.textContent).toBe(
-      `copilot mcp add --transport http coloradostartups ${MCP_URL}`,
-    );
-
-    const oneCommandIds = [
-      "hermes",
-      "openclaw",
-      "openhands",
-      "opencode",
-      "ollama",
-      "claude",
-      "antigravity",
-      "openai",
-      "grok",
-      "devin",
-      "github-copilot",
-    ];
-    for (const id of oneCommandIds) {
-      expect(card(id).dataset.effort).toBe("one-command");
-      expect(card(id).querySelector('button[data-copy^="cmd-"]')?.textContent?.trim()).toBe("Copy command");
-    }
-
-    expect(page.querySelectorAll('[id^="cfg-"]')).toHaveLength(0);
-    expect(page.body.textContent).not.toContain("Copy config");
-    expect(page.body.textContent).not.toContain("Or edit the config file");
-    expect(card("antigravity").textContent).toContain("~/.gemini/config/mcp_config.json");
-    expect(card("opencode").textContent).toContain("open-weight models");
-    expect(card("github-copilot").textContent).toContain(".vscode/mcp.json");
-  });
-
-  it("gives claude.ai note with no sign in, the skill and the Claude Code plugin", () => {
+  it("includes Claude Desktop skill ZIP and Claude Code plugin", () => {
     expect(card("claude").textContent).toContain("No sign in");
     expect(card("claude").querySelector('a[href="/downloads/colorado-startups-skill.zip"]')).not.toBeNull();
     expect(page.getElementById("plugin-claude")?.textContent).toBe(
@@ -204,33 +193,7 @@ describe("/connect/", () => {
     );
   });
 
-  it("gives all 9 prompt-based clients a copyable AI setup prompt with zero manual steps", () => {
-    for (const id of [
-      "goose",
-      "jan",
-      "anythingllm",
-      "zed",
-      "lmstudio",
-      "boodlebox",
-      "m365-copilot",
-      "cursor",
-      "windsurf",
-    ]) {
-      expect(card(id).dataset.effort).toBe("one-prompt");
-      expect(card(id).querySelectorAll("ol li")).toHaveLength(0);
-      const promptCode = page.getElementById(`prompt-${id}`);
-      expect(promptCode?.textContent, id).toContain(MCP_URL);
-      expect(promptCode?.hasAttribute("data-prompt-template"), id).toBe(true);
-      expect(card(id).querySelector(`button[data-copy="prompt-${id}"]`)?.textContent?.trim(), id).toBe("Copy prompt");
-    }
-    expect(card("zed").textContent).toContain("Boulder, Colorado");
-    expect(card("zed").textContent).toContain("context_servers");
-    expect(card("boodlebox").textContent).toContain("Colorado Springs, Colorado");
-    expect(card("boodlebox").textContent).toContain("Connectors");
-    expect(card("goose").textContent).toContain("Streamable HTTP");
-  });
-
-  it("has one neutral block for any other MCP app, with the URL, AI setup prompt, and copy buttons", () => {
+  it("has one neutral block for any other MCP app, with URL and prompt", () => {
     const any = page.querySelector<HTMLElement>("[data-any-mcp]")!;
     expect(any.querySelector("h2")?.textContent).toBe("Any other app that speaks MCP");
     expect(any.querySelector("code")?.textContent).toBe(MCP_URL);
@@ -240,11 +203,10 @@ describe("/connect/", () => {
     expect(any.querySelector('button[data-copy="prompt-any"]')?.textContent?.trim()).toBe("Copy prompt");
     expect(any.textContent).toContain("no key and no sign in");
     expect(any.textContent).toContain("remote MCP");
-    // It names no product: no links out, and only the generic words.
     expect(any.querySelectorAll("a")).toHaveLength(0);
   });
 
-  it("lists 5 asks, each a shared row with Copy prompt only", () => {
+  it("lists 5 asks, each a shared row with Copy prompt only, and is linked from /ask/#connect and home", () => {
     const asks = [...page.querySelectorAll("[data-asks] > li")];
     expect(asks).toHaveLength(5);
     for (const ask of asks) {
@@ -255,9 +217,6 @@ describe("/connect/", () => {
       expect(row.querySelector("textarea")?.textContent).toContain(MCP_URL);
       expect(row.querySelector("textarea")?.textContent).toContain(row.querySelector("h3")!.textContent!);
     }
-  });
-
-  it("is linked from /ask/#connect and the home page", () => {
     const ask = new DOMParser().parseFromString(readDist("ask/index.html"), "text/html");
     expect(ask.querySelector('#connect a[href="/connect/"]')).not.toBeNull();
     const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");

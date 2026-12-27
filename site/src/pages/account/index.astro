@@ -807,19 +807,45 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     gap: var(--s-2);
     min-width: 0;
   }
-  .acct-ai-app-card__title-row .oauth-icon,
-  .acct-ai-app-card__title-row .oauth-mask-icon {
-    flex: none;
-    inline-size: 1.15rem;
-    block-size: 1.15rem;
+  .acct-open-state {
+    margin: var(--s-2) 0 var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-inline-start-width: 5px;
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-molten);
+    color: var(--c-text);
   }
-  .acct-ai-app-card__title-row .oauth-mask-icon {
-    display: inline-block;
-    background-color: currentColor;
-    -webkit-mask: var(--oauth-mask) no-repeat center / contain;
-    mask: var(--oauth-mask) no-repeat center / contain;
+  .acct-open-state p {
+    margin: 0;
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
+  .hall-badge--cli {
+    background: #ede9fe;
+    color: #4338ca;
+    border-color: #c4b5fd;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .acct-ai-app-card__title-row .acct-ai-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    inline-size: 28px;
+    block-size: 28px;
+    padding: 3px;
+    border-radius: 7px;
+    background-color: #ffffff;
+    border: var(--line-hair) solid var(--c-rule);
     pointer-events: none;
-    forced-color-adjust: none;
+    overflow: hidden;
+  }
+  .acct-ai-app-card__title-row .acct-ai-logo img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
   }
   .acct-ai-app-card__actions {
     margin-top: auto;

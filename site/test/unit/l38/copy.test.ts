@@ -9,9 +9,9 @@ import { formatHours, seatPageDescription, seatPageTitle } from "../../../src/li
 import { COURSES_REF, factSentence, numberSources, readDate } from "../../../src/lib/seats/sources";
 
 describe("withKeeperDisclosure", () => {
-  it("adds the words to a sentence that names Guildalf without them (known bad, from roles.json)", () => {
-    expect(withKeeperDisclosure("People moderate this Slack. Guildalf never does, so the judgment calls are yours.")).toBe(
-      "People moderate this Slack. Guildalf, a Hero Agent, never does, so the judgment calls are yours.",
+  it("adds the words to a sentence that names Guildalf without them (known bad)", () => {
+    expect(withKeeperDisclosure("Guildalf greets new members in Slack.")).toBe(
+      "Guildalf, a Hero Agent, greets new members in Slack.",
     );
   });
 

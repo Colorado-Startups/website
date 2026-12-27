@@ -1,11 +1,16 @@
 // Client-side logic for /connect/:
 // 1. Copy buttons with accessible status announcement and session-local progress hint.
-// 2. Dynamic Keeper Armory switching across URLs, CLI commands (including Hermes,
-//    OpenHands, and Copilot --transport http), AI setup prompts, plugin commands,
-//    spotlight card, and the 5 tailored starter prompts.
-// 3. Optional Community Account connect_mcp quest status & claim bar. Guests make
+// 2. Calm master-detail AI App Explorer & Setup Workbench: instant search (including
+//    legacy names like Cursor and Windsurf), category/surface filters, context-smart
+//    Desktop/CLI tab selection, dynamic brand logo switching, ?client= / ?mode=
+//    deep-linking, and optional "Show all 23 setup cards" overview toggle.
+// 3. Dynamic Keeper Armory switching across URLs, CLI commands, AI setup prompts,
+//    plugin commands, spotlight card, and the 5 tailored starter prompts.
+// 4. Optional Community Account connect_mcp quest status & claim bar. Guests make
 //    zero /api/quests/* requests (checked via cs_logged_in=1 cookie hint).
+import { resolveAiClientId } from "../../lib/auth/oauth-catalog";
 import { copyText } from "../kit/copy";
+import type { ConnectorFilter } from "./client-variants";
 import { KEEPER_BY_ID, KEEPERS, type ConnectKeeper } from "./keepers-data";
 
 export const SITE_ORIGIN = "https://coloradostartups.org";
@@ -19,13 +24,15 @@ const ENDPOINT_RE = new RegExp(
   "g",
 );
 const CMD_KEY_RE = new RegExp(
-  `\\b(?:${KEEPER_ID_ALTERNATION})\\b(?=\\s+(?:(?:--url|--transport\\s+(?:http|streamable-http)(?:\\s+--url)?)\\s+)?https://coloradostartups\\.org/mcp)`,
+  `\\b(?:${KEEPER_ID_ALTERNATION})\\b(?=\\s+(?:(?:--url|--type\\s+(?:http|remote)(?:\\s+--url)?|--transport\\s+(?:http|streamable-http)(?:\\s+--url)?)\\s+)?https://coloradostartups\\.org/mcp)`,
   "g",
 );
 const PLUGIN_RE = new RegExp(
   `(/plugin install|claude plugin install)\\s+(?:colorado-startups|${KEEPER_PATH_ALTERNATION})@colorado-startups`,
   "g",
 );
+
+export type SurfaceFilter = ConnectorFilter;
 
 export function keeperEndpoint(keeper: Pick<ConnectKeeper, "path">): string {
   return `${SITE_ORIGIN}${keeper.path}`;
@@ -80,19 +87,33 @@ export function applyKeeperSelection(
   const pluginId = picked.id;
 
   for (const link of pickerLinks) {
-    if (link.dataset.keeper === picked.id) link.setAttribute("aria-current", "true");
-    else link.removeAttribute("aria-current");
+    if (link.dataset.keeper === picked.id) {
+      link.setAttribute("aria-current", "true");
+      const details = link.closest("details");
+      if (details) details.open = true;
+    } else {
+      link.removeAttribute("aria-current");
+    }
   }
 
   for (const el of root.querySelectorAll<HTMLElement>("#mcp-url, #mcp-url-any")) {
     el.textContent = endpoint;
   }
   for (const el of root.querySelectorAll<HTMLElement>('[id^="cmd-"]')) {
-    if (el.textContent) el.textContent = replaceKeeperInCommand(el.textContent, picked);
+    if (el.dataset.variantTemplate) {
+      el.textContent = renderKeeperPrompt(el.dataset.variantTemplate, picked);
+    } else if (el.textContent) {
+      el.textContent = replaceKeeperInCommand(el.textContent, picked);
+    }
   }
   for (const el of root.querySelectorAll<HTMLElement>('[id^="prompt-"]')) {
     if (el.dataset.promptTemplate) {
       el.textContent = renderKeeperPrompt(el.dataset.promptTemplate, picked);
+    }
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-variant-template]")) {
+    if (el.dataset.variantTemplate) {
+      el.textContent = renderKeeperPrompt(el.dataset.variantTemplate, picked);
     }
   }
   const hasPlugin = picked.hasPlugin !== false;
@@ -141,6 +162,305 @@ export function applyKeeperSelection(
   return picked;
 }
 
+export function applyVariantSelection(card: HTMLElement, mode: string): void {
+  const buttons = [...card.querySelectorAll<HTMLButtonElement>("[data-variant-btn]")];
+  const panels = [...card.querySelectorAll<HTMLElement>("[data-variant-panel]")];
+  if (panels.length === 0) return;
+
+  const hasMatch = panels.some((p) => p.dataset.variantPanel === mode);
+  const resolved = hasMatch ? mode : (panels[0]?.dataset.variantPanel ?? "desktop");
+
+  let activeBtn: HTMLButtonElement | undefined;
+  for (const btn of buttons) {
+    const active = btn.dataset.variantBtn === resolved;
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    if (active) activeBtn = btn;
+  }
+  for (const panel of panels) {
+    panel.hidden = panel.dataset.variantPanel !== resolved;
+  }
+
+  const cardLogo = card.querySelector<HTMLImageElement>("[data-card-logo]");
+  if (cardLogo && activeBtn?.dataset.variantLogo) {
+    cardLogo.src = activeBtn.dataset.variantLogo;
+  }
+
+  const docsLink = card.querySelector<HTMLAnchorElement>("[data-docs-link]");
+  if (docsLink && activeBtn?.dataset.variantDocs) {
+    docsLink.href = activeBtn.dataset.variantDocs;
+  }
+}
+
+export interface ConnectorSelectionOptions {
+  mode?: string;
+  preferSurfaceKind?: "desktop" | "cli";
+  scrollIntoView?: boolean;
+}
+
+export function applyConnectorSelection(
+  root: Document | HTMLElement,
+  clientId: string,
+  options: ConnectorSelectionOptions = {},
+): string | null {
+  const cards = [...root.querySelectorAll<HTMLElement>("[data-client]")];
+  const tiles = [...root.querySelectorAll<HTMLButtonElement>("[data-connector-tile]")];
+  if (cards.length === 0) return null;
+
+  const canonical = resolveAiClientId(clientId) ?? clientId;
+
+  const stage = root.querySelector<HTMLElement>("[data-connector-stage]");
+  if (stage) {
+    stage.dataset.showAll = "false";
+  }
+  const showAllBtn = root.querySelector<HTMLButtonElement>("[data-show-all-clients]");
+  if (showAllBtn) {
+    showAllBtn.setAttribute("aria-expanded", "false");
+    showAllBtn.textContent = `Show all ${cards.length} setup cards`;
+  }
+
+  const targetCard = cards.find((c) => c.dataset.client === canonical) ?? cards[0]!;
+  const resolvedClientId = targetCard.dataset.client ?? "hermes";
+
+  for (const card of cards) {
+    card.hidden = card !== targetCard;
+  }
+
+  for (const tile of tiles) {
+    tile.setAttribute("aria-pressed", tile.dataset.connectorTile === resolvedClientId ? "true" : "false");
+  }
+
+  if (options.mode) {
+    applyVariantSelection(targetCard, options.mode);
+  } else if (options.preferSurfaceKind) {
+    const surfaceBtn = targetCard.querySelector<HTMLButtonElement>(
+      `[data-variant-btn][data-surface-kind="${options.preferSurfaceKind}"]`,
+    );
+    if (surfaceBtn?.dataset.variantBtn) {
+      applyVariantSelection(targetCard, surfaceBtn.dataset.variantBtn);
+    }
+  } else {
+    const defaultMode = targetCard.dataset.defaultMode;
+    if (defaultMode) applyVariantSelection(targetCard, defaultMode);
+  }
+
+  if (options.scrollIntoView && typeof window !== "undefined" && window.matchMedia?.("(max-width: 63.99rem)").matches) {
+    targetCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  return resolvedClientId;
+}
+
+function tileMatchesFilter(tile: HTMLButtonElement, filter: SurfaceFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "open") return tile.dataset.appGroup === "open";
+  if (filter === "colorado") return tile.dataset.colorado === "true";
+  const kinds = (tile.dataset.surfaceKinds ?? "").split(",").map((s) => s.trim());
+  return kinds.includes(filter);
+}
+
+export function applyExplorerFilters(
+  root: Document | HTMLElement,
+  filter: SurfaceFilter,
+  query = "",
+): number {
+  const filterBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-surface-filter]")];
+  const tiles = [...root.querySelectorAll<HTMLButtonElement>("[data-connector-tile]")];
+  const otherTile = root.querySelector<HTMLButtonElement>("[data-connector-other]");
+  const groups = [...root.querySelectorAll<HTMLElement>("[data-explorer-group]")];
+  const emptyEl = root.querySelector<HTMLElement>("[data-explorer-empty]");
+  const statusEl = root.querySelector<HTMLElement>("[data-connector-search-status]");
+
+  const cleanQuery = query.trim().toLowerCase();
+
+  for (const btn of filterBtns) {
+    btn.setAttribute("aria-pressed", btn.dataset.surfaceFilter === filter ? "true" : "false");
+  }
+
+  let visibleCount = 0;
+  let activeVisible = false;
+  let firstVisible: HTMLButtonElement | null = null;
+
+  for (const tile of tiles) {
+    const matchesFilter = tileMatchesFilter(tile, filter);
+    const haystack = (tile.dataset.searchText ?? tile.textContent ?? "").toLowerCase();
+    const matchesQuery = !cleanQuery || haystack.includes(cleanQuery);
+    const show = matchesFilter && matchesQuery;
+    tile.hidden = !show;
+    if (show) {
+      visibleCount += 1;
+      if (!firstVisible) firstVisible = tile;
+      if (tile.getAttribute("aria-pressed") === "true") activeVisible = true;
+    }
+  }
+
+  if (otherTile) {
+    otherTile.hidden = Boolean(cleanQuery) || (filter !== "all" && filter !== "desktop" && filter !== "cli");
+  }
+
+  for (const group of groups) {
+    const hasVisibleTile = [...group.querySelectorAll<HTMLButtonElement>("[data-connector-tile]")].some(
+      (t) => !t.hidden,
+    );
+    const hasVisibleOther = otherTile && group.contains(otherTile) && !otherTile.hidden;
+    group.hidden = !hasVisibleTile && !hasVisibleOther;
+  }
+
+  if (emptyEl) {
+    emptyEl.hidden = visibleCount > 0;
+  }
+  if (statusEl) {
+    statusEl.textContent = cleanQuery
+      ? `${visibleCount} ${visibleCount === 1 ? "app matches" : "apps match"} "${query.trim()}".`
+      : `Showing ${visibleCount} ${visibleCount === 1 ? "app" : "apps"}.`;
+  }
+
+  const preferSurfaceKind = filter === "cli" || filter === "desktop" ? filter : undefined;
+  if (!activeVisible && firstVisible) {
+    applyConnectorSelection(root, firstVisible.dataset.connectorTile ?? "hermes", {
+      preferSurfaceKind,
+    });
+  } else if (activeVisible && preferSurfaceKind) {
+    const activeTile = tiles.find((t) => t.getAttribute("aria-pressed") === "true");
+    if (activeTile?.dataset.connectorTile) {
+      applyConnectorSelection(root, activeTile.dataset.connectorTile, {
+        preferSurfaceKind,
+      });
+    }
+  }
+
+  return visibleCount;
+}
+
+export function applySurfaceFilter(root: Document | HTMLElement, filter: SurfaceFilter): void {
+  const searchInput = root.querySelector<HTMLInputElement>("[data-connector-search]");
+  applyExplorerFilters(root, filter, searchInput?.value ?? "");
+}
+
+function inferDeepLink(rawClient: string, rawMode: string): { clientId: string; mode?: string } | null {
+  const clean = rawClient.trim().toLowerCase();
+  if (!clean) return null;
+
+  let mode: string | undefined = rawMode.trim().toLowerCase() || undefined;
+  if (!mode) {
+    if (clean === "vscode" || clean === "copilot-vscode") {
+      mode = "vscode";
+    } else if (
+      clean === "gemini-cli" ||
+      clean === "github-copilot" ||
+      clean === "copilot-cli" ||
+      clean.endsWith("-cli") ||
+      clean === "claude-code" ||
+      clean === "codex" ||
+      clean === "codex-cli"
+    ) {
+      mode = "cli";
+    } else if (clean === "codex-desktop") {
+      mode = "codex-desktop";
+    } else if (clean === "github-copilot-desktop" || clean === "chatgpt" || clean.endsWith("-desktop")) {
+      mode = "desktop";
+    }
+  }
+
+  const canonical = resolveAiClientId(clean);
+  if (!canonical) return null;
+  return { clientId: canonical, mode };
+}
+
+export function initConnectorSwitcher(doc: Document | HTMLElement = document): void {
+  const tiles = [...doc.querySelectorAll<HTMLButtonElement>("[data-connector-tile]")];
+  const filterBtns = [...doc.querySelectorAll<HTMLButtonElement>("[data-surface-filter]")];
+  const searchInput = doc.querySelector<HTMLInputElement>("[data-connector-search]");
+  const resetBtn = doc.querySelector<HTMLButtonElement>("[data-explorer-reset]");
+  const stage = doc.querySelector<HTMLElement>("[data-connector-stage]");
+  const cards = [...doc.querySelectorAll<HTMLElement>("[data-client]")];
+  const showAllBtn = doc.querySelector<HTMLButtonElement>("[data-show-all-clients]");
+  const otherBtn = doc.querySelector<HTMLButtonElement>("[data-connector-other]");
+
+  if (cards.length === 0) return;
+
+  let currentFilter: SurfaceFilter = "all";
+
+  for (const btn of filterBtns) {
+    btn.addEventListener("click", () => {
+      currentFilter = (btn.dataset.surfaceFilter as SurfaceFilter | undefined) ?? "all";
+      applyExplorerFilters(doc, currentFilter, searchInput?.value ?? "");
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      applyExplorerFilters(doc, currentFilter, searchInput.value);
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      currentFilter = "all";
+      if (searchInput) searchInput.value = "";
+      applyExplorerFilters(doc, "all", "");
+      searchInput?.focus();
+    });
+  }
+
+  for (const tile of tiles) {
+    tile.addEventListener("click", () => {
+      const clientId = tile.dataset.connectorTile ?? "hermes";
+      const preferSurfaceKind =
+        currentFilter === "cli" || currentFilter === "desktop" ? currentFilter : undefined;
+      applyConnectorSelection(doc, clientId, {
+        preferSurfaceKind,
+        scrollIntoView: true,
+      });
+    });
+  }
+
+  for (const card of cards) {
+    for (const btn of card.querySelectorAll<HTMLButtonElement>("[data-variant-btn]")) {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.variantBtn ?? "desktop";
+        applyVariantSelection(card, mode);
+      });
+    }
+  }
+
+  if (showAllBtn && stage) {
+    showAllBtn.addEventListener("click", () => {
+      const showingAll = stage.dataset.showAll === "true";
+      const next = !showingAll;
+      stage.dataset.showAll = String(next);
+      showAllBtn.setAttribute("aria-expanded", String(next));
+      showAllBtn.textContent = next ? "Focus single setup card" : `Show all ${cards.length} setup cards`;
+      if (next) {
+        for (const card of cards) card.hidden = false;
+      } else {
+        const activeTile = tiles.find((t) => t.getAttribute("aria-pressed") === "true");
+        applyConnectorSelection(doc, activeTile?.dataset.connectorTile ?? "hermes");
+      }
+    });
+  }
+
+  if (otherBtn) {
+    otherBtn.addEventListener("click", () => {
+      const anySection =
+        doc instanceof Document ? doc.getElementById("any-title") : doc.querySelector("#any-title");
+      anySection?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (anySection instanceof HTMLElement) {
+        anySection.setAttribute("tabindex", "-1");
+        anySection.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  // Deep-link support: ?client=<canonical-or-legacy-alias>&mode=<desktop|cli|codex-desktop>
+  if (typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    const link = inferDeepLink(params.get("client") ?? "", params.get("mode") ?? "");
+    if (link) {
+      applyConnectorSelection(doc, link.clientId, { mode: link.mode });
+    }
+  }
+}
+
 export interface QuestDeps {
   cookie?: () => string;
   fetchImpl?: typeof fetch;
@@ -173,11 +493,7 @@ export async function initConnectQuest(root: HTMLElement, deps: QuestDeps = {}):
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
-    if (res.status === 401) {
-      show("guest");
-      return;
-    }
-    if (!res.ok) {
+    if (res.status === 401 || !res.ok) {
       show("guest");
       return;
     }
@@ -185,11 +501,7 @@ export async function initConnectQuest(root: HTMLElement, deps: QuestDeps = {}):
       quests?: Array<{ quest_id?: string; completed?: boolean }>;
     };
     const alreadyDone = payload.quests?.some((q) => q.quest_id === "connect_mcp" && q.completed === true) ?? false;
-    if (alreadyDone) {
-      show("complete");
-      return;
-    }
-    show("member");
+    show(alreadyDone ? "complete" : "member");
   } catch {
     show("guest");
     return;
@@ -221,7 +533,7 @@ export async function initConnectQuest(root: HTMLElement, deps: QuestDeps = {}):
         claimBtn.disabled = false;
         return;
       }
-      if (statusEl) statusEl.textContent = "Connect MCP quest recorded.";
+      if (statusEl) statusEl.textContent = "Connect your AI quest recorded.";
       show("complete");
     } catch {
       if (statusEl) statusEl.textContent = "Could not record quest right now. Try again shortly.";
@@ -261,6 +573,8 @@ export function initConnectPage(doc: Document = document): void {
       }, 2000);
     });
   }
+
+  initConnectorSwitcher(doc);
 
   const pickerLinks = [...doc.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
   for (const link of pickerLinks) {

@@ -72,13 +72,12 @@ const TEAM_BIO_SEEDS: Readonly<Record<string, TeamBioSeed>> = {
     modelUrl: "/art/quests/guildalf.glb",
     catchphrase: "Every good founder guild starts with a warm door and zero gatekeeping.",
     intro:
-      "I am Guildalf, the community wizard who helps greet newcomers, spin up peer circles, and point founders to the right chapter across Colorado. I love connecting builders who solve adjacent problems. People moderate every room; Guildalf never moderates.",
+      "I am Guildalf, the community wizard who helps greet newcomers, spin up peer circles, and point founders to the right chapter across Colorado. I love connecting builders who solve adjacent problems.",
     askMeAbout: [
       "Welcoming new founders into peer circles and local chapters",
       "Setting up mentor matching and weekly ask-and-offer threads",
       "Designing open community forums with human moderators in charge",
     ],
-    disclosureExtra: " People moderate; Guildalf never does.",
   },
   leaderbeard: {
     prop: "spyglass",

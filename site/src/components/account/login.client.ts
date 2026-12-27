@@ -2,7 +2,7 @@
 // visitors make 0 /api/auth/me or Worker calls.
 // Uses instanceof narrowing for clean astro check alongside workers-types.
 
-import { getProviderLabel, isValidAiClientId } from "../../lib/auth/oauth-catalog";
+import { getProviderLabel, resolveAiClientId } from "../../lib/auth/oauth-catalog";
 import {
   isWebAuthnSupported,
   parseRequestOptions,
@@ -45,6 +45,8 @@ interface McpGuidedMeta {
   name: string;
   guidance: string;
   fallbackProviders: string[];
+  desktopMode?: string | null;
+  cliMode?: string | null;
 }
 
 function oauthErrorMessage(code: string, provider: string | null): string {
@@ -135,9 +137,10 @@ function syncOAuthIntentLinks(
 }
 
 function saveMcpPreference(clientId: string): void {
-  if (!isValidAiClientId(clientId)) return;
+  const canonical = resolveAiClientId(clientId);
+  if (!canonical) return;
   try {
-    window.localStorage.setItem(MCP_PREF_KEY, clientId);
+    window.localStorage.setItem(MCP_PREF_KEY, canonical);
   } catch {
     // Ignore storage restrictions.
   }
@@ -286,6 +289,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
   const mcpClose = root.querySelector("[data-mcp-app-close]");
   const mcpEmailBtn = root.querySelector("[data-mcp-email-btn]");
   const mcpConnectLink = root.querySelector("[data-mcp-connect-link]");
+  const mcpConnectCliLink = root.querySelector("[data-mcp-connect-cli-link]");
   const mcpButtons: HTMLButtonElement[] = [];
   for (const node of root.querySelectorAll("[data-mcp-app-btn]")) {
     if (node instanceof HTMLButtonElement) mcpButtons.push(node);
@@ -302,8 +306,68 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
 
   let activeMcpClient: string | null = null;
 
+  // Wire search + category/surface filter on /login/.
+  const searchInputNode = root.querySelector("[data-login-app-search]");
+  const searchInput = searchInputNode instanceof HTMLInputElement ? searchInputNode : null;
+  const emptyMsgNode = root.querySelector("[data-login-app-empty]");
+  const emptyMsg = emptyMsgNode instanceof HTMLElement ? emptyMsgNode : null;
+  const surfaceFilterBtns: HTMLButtonElement[] = [];
+  for (const node of root.querySelectorAll("[data-login-surface-filter]")) {
+    if (node instanceof HTMLButtonElement) surfaceFilterBtns.push(node);
+  }
+  const pillItems: HTMLElement[] = [];
+  for (const node of root.querySelectorAll("[data-login-pill-item]")) {
+    if (node instanceof HTMLElement) pillItems.push(node);
+  }
+  const groupContainers: HTMLElement[] = [];
+  for (const node of root.querySelectorAll("[data-login-app-group]")) {
+    if (node instanceof HTMLElement) groupContainers.push(node);
+  }
+
+  let activeFilter = "all";
+  const applyLoginFilters = () => {
+    const q = (searchInput?.value ?? "").trim().toLowerCase();
+    let visible = 0;
+    for (const item of pillItems) {
+      const kinds = (item.dataset.surfaceKinds ?? "").split(",");
+      const matchesFilter =
+        activeFilter === "all" ||
+        (activeFilter === "open" ? item.dataset.appGroup === "open" : kinds.includes(activeFilter));
+      const haystack = (item.dataset.searchText ?? item.textContent ?? "").toLowerCase();
+      const matchesSearch = !q || haystack.includes(q);
+      const show = matchesFilter && matchesSearch;
+      item.hidden = !show;
+      if (show) visible += 1;
+    }
+    for (const group of groupContainers) {
+      const hasVisible = [...group.querySelectorAll("[data-login-pill-item]")].some(
+        (el) => el instanceof HTMLElement && !el.hidden,
+      );
+      group.hidden = !hasVisible;
+    }
+    if (emptyMsg) emptyMsg.hidden = visible > 0;
+    if (activeMcpClient) {
+      const activeBtn = mcpButtons.find((b) => b.dataset.mcpAppBtn === activeMcpClient);
+      const activeItem = activeBtn?.closest("[data-login-pill-item]");
+      if (activeItem instanceof HTMLElement && activeItem.hidden) {
+        closeMcpPanel(false);
+      }
+    }
+  };
+
+  for (const btn of surfaceFilterBtns) {
+    btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.loginSurfaceFilter ?? "all";
+      for (const b of surfaceFilterBtns) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      }
+      applyLoginFilters();
+    });
+  }
+  searchInput?.addEventListener("input", applyLoginFilters);
+
   const closeMcpPanel = (returnFocus = false) => {
-    const prev = activeMcpClient;
+    const prevClient = activeMcpClient;
     activeMcpClient = null;
     for (const btn of mcpButtons) {
       btn.setAttribute("aria-expanded", "false");
@@ -311,20 +375,21 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     if (mcpPanel instanceof HTMLElement) {
       mcpPanel.hidden = true;
     }
-    if (returnFocus && prev) {
-      const prevBtn = mcpButtons.find((b) => b.dataset.mcpAppBtn === prev);
+    if (returnFocus && prevClient) {
+      const prevBtn = mcpButtons.find((b) => b.dataset.mcpAppBtn === prevClient);
       prevBtn?.focus();
     }
   };
 
   const openMcpPanel = (clientId: string, focusTitle = true) => {
-    const meta = mcpMeta[clientId];
-    if (!meta || !(mcpPanel instanceof HTMLElement)) return;
-    activeMcpClient = clientId;
-    saveMcpPreference(clientId);
+    const canonical = resolveAiClientId(clientId);
+    const meta = canonical ? mcpMeta[canonical] : undefined;
+    if (!canonical || !meta || !(mcpPanel instanceof HTMLElement)) return;
+    activeMcpClient = canonical;
+    saveMcpPreference(canonical);
 
     for (const btn of mcpButtons) {
-      btn.setAttribute("aria-expanded", btn.dataset.mcpAppBtn === clientId ? "true" : "false");
+      btn.setAttribute("aria-expanded", btn.dataset.mcpAppBtn === canonical ? "true" : "false");
     }
     if (mcpTitle instanceof HTMLElement) {
       mcpTitle.textContent = `Sign in for ${meta.name}`;
@@ -332,12 +397,16 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     if (mcpGuidance instanceof HTMLElement) {
       mcpGuidance.textContent = meta.guidance;
     }
+    const allowedProviders = meta.fallbackProviders?.length
+      ? meta.fallbackProviders
+      : ["github", "huggingface", "google"];
     for (const node of mcpPanel.querySelectorAll("[data-mcp-fallback]")) {
       if (!(node instanceof HTMLAnchorElement)) continue;
       const provider = node.dataset.mcpFallback;
       if (!provider) continue;
+      node.hidden = !allowedProviders.includes(provider);
       const q = new URLSearchParams({
-        client: clientId,
+        client: canonical,
         intent: currentMode === "signup" ? "signup" : "login",
       });
       if (tabParam) q.set("tab", tabParam);
@@ -350,7 +419,20 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
       node.href = `/api/auth/oauth/${provider}/start?${q.toString()}`;
     }
     if (mcpConnectLink instanceof HTMLAnchorElement) {
-      mcpConnectLink.href = `/connect/#${encodeURIComponent(clientId)}`;
+      const modeQuery = meta.desktopMode ? `&mode=${encodeURIComponent(meta.desktopMode)}` : "";
+      mcpConnectLink.href = `/connect/?client=${encodeURIComponent(canonical)}${modeQuery}#setup`;
+      mcpConnectLink.textContent = meta.desktopMode
+        ? `${meta.name} Desktop setup guide`
+        : `Open ${meta.name} setup guide`;
+    }
+    if (mcpConnectCliLink instanceof HTMLAnchorElement) {
+      if (meta.cliMode) {
+        mcpConnectCliLink.hidden = false;
+        mcpConnectCliLink.href = `/connect/?client=${encodeURIComponent(canonical)}&mode=${encodeURIComponent(meta.cliMode)}#setup`;
+        mcpConnectCliLink.textContent = `${meta.name} CLI setup`;
+      } else {
+        mcpConnectCliLink.hidden = true;
+      }
     }
     mcpPanel.hidden = false;
     if (focusTitle && mcpTitle instanceof HTMLElement) {
@@ -362,7 +444,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     btn.addEventListener("click", () => {
       const clientId = btn.dataset.mcpAppBtn;
       if (!clientId) return;
-      if (activeMcpClient === clientId) {
+      if (activeMcpClient && activeMcpClient === clientId) {
         closeMcpPanel(false);
         return;
       }
@@ -379,8 +461,8 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     setMode("magic", true);
   });
 
-  const requestedClient = params.get("client")?.trim() ?? "";
-  if (requestedClient && isValidAiClientId(requestedClient)) {
+  const requestedClient = resolveAiClientId(params.get("client"));
+  if (requestedClient) {
     saveMcpPreference(requestedClient);
     if (Object.hasOwn(mcpMeta, requestedClient)) {
       openMcpPanel(requestedClient, false);

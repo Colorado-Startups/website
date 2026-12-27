@@ -1077,13 +1077,15 @@ export async function revokeMemberAiGrant(
   }
   const canonical = resolveAiClientId(selector.aiClientId);
   if (!canonical) return 0;
+  const familyIds = [canonical, ...AI_CLIENTS[canonical].aliases];
+  const placeholders = familyIds.map(() => "?").join(", ");
   const res = await db
     .prepare(
       `UPDATE ai_client_grants
        SET revoked_at = ?, updated_at = ?
-       WHERE member_id = ? AND ai_client_id = ? AND revoked_at IS NULL`,
+       WHERE member_id = ? AND ai_client_id IN (${placeholders}) AND revoked_at IS NULL`,
     )
-    .bind(nowIso, nowIso, memberId, canonical)
+    .bind(nowIso, nowIso, memberId, ...familyIds)
     .run();
   return res.meta.changes ?? 0;
 }

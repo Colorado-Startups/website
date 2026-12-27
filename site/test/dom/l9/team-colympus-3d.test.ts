@@ -96,10 +96,6 @@ describe("/team/ Colympus 10-teammate 3D roster", () => {
       if (member.slug === "legallas") {
         expect(text(cardDisclosure)).toContain("Not a lawyer or law firm");
       }
-      if (member.slug === "guildalf") {
-        expect(text(cardDisclosure)).toContain("People moderate");
-        expect(text(cardDisclosure)).toContain("never");
-      }
 
       const dialog = card.querySelector<HTMLDialogElement>("dialog[data-npc-dialog]");
       expect(dialog, member.slug).not.toBeNull();

@@ -24,9 +24,8 @@ display_information:
     hosted on Cloudflare.
 
     Guildalf is its own Slack app with its own bot token, running on Cloudflare
-    Workers. It is not connected to any Claude account. It never moderates, and it
-    never messages you unprompted after the welcome. It can make mistakes, and a
-    person reviews its work.
+    Workers. It is not connected to any Claude account. It never messages you
+    unprompted after the welcome. It can make mistakes, and a person reviews its work.
   background_color: "#001970"
 
 features:
