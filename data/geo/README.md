@@ -104,7 +104,7 @@ This repo holds the loops. Six other places show them, and two of the six follow
 | 4 | [`brand`](https://github.com/Colorado-Startups/brand) `data/world.yaml` | no | Each region's `plain_label` lists its cities |
 | 5 | [`fusion-canyon`](https://github.com/Colorado-Startups/fusion-canyon) `03_deliverables/map/fusion_canyon_corridor.geojson` | no | Copy the loop in, with this repo's commit in `source_url` and `coord_detail` |
 | 6 | [`space-peak`](https://github.com/Colorado-Startups/space-peak) `04_tools/space_peak_map.py` | no | Set `WEBSITE_COMMIT`, and the same commit in `.github/workflows/ci.yml`. Rebuild |
-| 7 | [`photon-mountain`](https://github.com/Colorado-Startups/photon-mountain) `03_deliverables/maps/` and `data/cs-regions.json` | no | Sync `data/cs-regions.json` and update the corridor polygon in `03_deliverables/maps/`, `site/`, and `MAP_NOTES.md` |
+| 7 | [`photon-mountain`](https://github.com/Colorado-Startups/photon-mountain) `03_deliverables/maps/` | no | Update the corridor polygon in `03_deliverables/maps/`, regenerate `03_deliverables/infographics/photon_mountain_vision.html`, and record the revision in `MAP_NOTES.md` |
 
 ## Commands
 
