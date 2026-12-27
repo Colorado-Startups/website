@@ -279,6 +279,9 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
                   <div class="agent-site-role" data-site-links>
                     <p class="agent-site-role__label">On coloradostartups.org</p>
                     <p class="agent-site-role__summary">{agent.onSiteSummary}</p>
+                    {agent.onSiteDisclosure && (
+                      <p class="agent-site-role__disclosure" data-site-disclosure>{agent.onSiteDisclosure}</p>
+                    )}
                     <div class="agent-site-role__links">
                       {agent.siteLinks.map((link) => (
                         <a class="agent-site-pill" href={link.href}>{link.label}</a>
@@ -737,7 +740,6 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
   /* Band 2: Interactive Toolbar & 3D Roster */
   #in-your-ai-tool,
   #mcp-servers,
-  #on-this-site,
   #team-combos {
     scroll-margin-top: var(--s-7);
   }
@@ -1354,6 +1356,12 @@ const totalIndividualMcps = PRIMARY_MCP_KEEPERS.length + LEGACY_ALIAS_KEEPERS.le
     font-size: var(--t-step--1);
     line-height: 1.35;
     color: var(--c-text);
+  }
+  .agent-site-role__disclosure {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--c-text-dim);
   }
   .agent-site-role__links {
     display: flex;

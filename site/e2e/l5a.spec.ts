@@ -193,12 +193,12 @@ function provenanceBytes(webp: Buffer): number | null {
 // (home/ThemePanel.astro) carry maps, not paintings, since 2026-11-15, so
 // /regions/ has no art left; a region page's hero painting stands in for it.
 // Similarly, / and /team/ no longer render .art-frame portraits after HQ2
-// removed KeeperStrip and /team/ retired the Site keepers block, so
-// /community/ and /dispatches/ stand in for the keeper art provenance checks.
+// removed KeeperStrip and /team/ retired the Site keepers block, and /dispatches/
+// retired Publicus, so /community/ and /regions/photon-mountain/ cover art provenance.
 const ART = ".art-frame img";
 
 test.describe("served art carries its provenance", () => {
-  for (const path of ["/community/", "/regions/photon-mountain/", "/dispatches/"]) {
+  for (const path of ["/community/", "/regions/photon-mountain/"]) {
     test(`${path} art images carry their XMP record`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: LAB.viewport, deviceScaleFactor: LAB.deviceScaleFactor, isMobile: true, hasTouch: true });
       try {

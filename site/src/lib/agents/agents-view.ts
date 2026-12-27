@@ -9,7 +9,7 @@ import { KEEPERS as MCP_KEEPERS, type ConnectKeeper, type ConnectKeeperId } from
 import type { NpcPropId } from "../../components/colympus/npc-props";
 import type { TeammateTrack } from "../colympus/colympus";
 import { COLYMPUS_TEAM_ROSTER, TEAMMATE_TRACKS } from "../colympus/team-bios";
-import { type InstallApp, type InstallPath, PROJECT_AGENTS, type ProjectAgent } from "./agents";
+import { type InstallApp, type InstallPath, PROJECT_AGENTS, type ProjectAgent, SITE_AGENTS } from "./agents";
 
 export { TEAMMATE_TRACKS };
 
@@ -80,6 +80,7 @@ export interface HeroAgentCard {
   what: string;
   note: string;
   onSiteSummary: string;
+  onSiteDisclosure?: string;
   siteLinks: readonly AgentSiteLink[];
   track: TeammateTrack;
   trackLabel: string;
@@ -164,6 +165,11 @@ export const AGENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   guildalf: ["community", "forum", "slack", "sparks", "karma", "peers", "onboarding", "chapters", "guild"],
   calendriel: ["events", "calendar", "ics", "rss", "rsvp", "meetups", "schedule", "time zone"],
   leaderbeard: ["leaderboards", "metrics", "investors", "angels", "sponsors", "mentors", "startups", "contributors", "karma"],
+};
+
+const SITE_DISCLOSURE_BY_PROJECT: Readonly<Record<string, string | undefined>> = {
+  guildalf: SITE_AGENTS.find((a) => a.id === "communitas")?.disclosure,
+  resourzeus: SITE_AGENTS.find((a) => a.id === "resourcus")?.disclosure,
 };
 
 const LIVE_MCP_BY_AGENT: Readonly<Record<string, ConnectKeeperId>> = {
@@ -287,6 +293,7 @@ export function buildHeroAgentCards(
       member.role,
       project.what,
       siteRole.summary,
+      ...siteRole.links.map((link) => link.label),
       member.track,
       TRACK_LABELS[member.track],
       ...goals,
@@ -294,6 +301,8 @@ export function buildHeroAgentCards(
     ]
       .join(" ")
       .toLowerCase();
+
+    const onSiteDisclosure = SITE_DISCLOSURE_BY_PROJECT[member.slug];
 
     return {
       id: project.id,
@@ -303,6 +312,7 @@ export function buildHeroAgentCards(
       what: project.what,
       note: project.note,
       onSiteSummary: siteRole.summary,
+      ...(onSiteDisclosure ? { onSiteDisclosure } : {}),
       siteLinks: siteRole.links,
       track: member.track,
       trackLabel: TRACK_LABELS[member.track],
