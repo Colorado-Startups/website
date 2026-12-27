@@ -5,7 +5,7 @@
 
 import { getProviderLabel, resolveAiClientId } from "../../lib/auth/oauth-catalog";
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
-import { GENERAL_QUESTS } from "../../lib/community/quests-catalog";
+import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { fanRatePathFor } from "../../lib/leaderboard/fan-rating-paths";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
@@ -532,7 +532,7 @@ export function initAccountPortal(): void {
 
     let generalDone = 0;
     for (const q of quests) {
-      if (q.completed && q.quest_id !== "founders_guild_apply") generalDone += 1;
+      if (q.completed && q.quest_id !== FOUNDERS_GUILD_QUEST.id) generalDone += 1;
 
       const badge = asHtml(root.querySelector(`[data-quest-badge="${q.quest_id}"]`));
       const dateEl = asHtml(root.querySelector(`[data-quest-date="${q.quest_id}"]`));
@@ -543,7 +543,7 @@ export function initAccountPortal(): void {
           badge.textContent = "Completed";
           badge.className = "hall-badge hall-badge--pine";
         } else {
-          badge.textContent = q.quest_id === "founders_guild_apply" ? "Not completed" : "Available";
+          badge.textContent = q.quest_id === FOUNDERS_GUILD_QUEST.id ? "Not completed" : "Available";
           badge.className = "hall-badge";
         }
       }

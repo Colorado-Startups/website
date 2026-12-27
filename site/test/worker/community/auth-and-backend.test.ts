@@ -1190,13 +1190,36 @@ describe("unified community member backend", () => {
     const listBody = (await listRes.json()) as {
       completed_count: number;
       total_count: number;
-      quests: Array<{ quest_id: string; completed: boolean }>;
+      quests: Array<{ quest_id: string; completed: boolean; completed_at: string | null }>;
     };
     expect(listBody.completed_count).toBe(4);
     expect(listBody.total_count).toBe(VALID_QUEST_IDS.length);
+    expect(listBody.total_count).toBe(20);
     expect(listBody.quests.some((q) => q.quest_id === "explore_perks" && q.completed)).toBe(true);
     expect(listBody.quests.some((q) => q.quest_id === "explore_credit_programs" && q.completed)).toBe(true);
     expect(listBody.quests.some((q) => q.quest_id === "join_linkedin_group" && q.completed)).toBe(true);
+
+    // Pre-existing D1 member_quests rows (including karma_angel_investors and founders_guild_apply) stay intact.
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)")
+        .bind(memberRow!.id, "join_community", "2026-12-01T00:00:00.000Z"),
+      env.DB.prepare("INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)")
+        .bind(memberRow!.id, "karma_angel_investors", "2026-12-02T00:00:00.000Z"),
+      env.DB.prepare("INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)")
+        .bind(memberRow!.id, "founders_guild_apply", "2026-12-03T00:00:00.000Z"),
+    ]);
+    const seededListRes = await handleQuestList(makeReq("/api/quests/list", "GET", { cookie: cookie! }), env);
+    expect(seededListRes.status).toBe(200);
+    const seededBody = (await seededListRes.json()) as {
+      completed_count: number;
+      total_count: number;
+      quests: Array<{ quest_id: string; completed: boolean; completed_at: string | null }>;
+    };
+    expect(seededBody.completed_count).toBe(7);
+    expect(seededBody.total_count).toBe(20);
+    expect(seededBody.quests.find((q) => q.quest_id === "join_community")?.completed_at).toBe("2026-12-01T00:00:00.000Z");
+    expect(seededBody.quests.find((q) => q.quest_id === "karma_angel_investors")?.completed_at).toBe("2026-12-02T00:00:00.000Z");
+    expect(seededBody.quests.find((q) => q.quest_id === "founders_guild_apply")?.completed_at).toBe("2026-12-03T00:00:00.000Z");
 
     // Export strips password_hash and token_hash.
     const exportRes = await handleExport(makeReq("/api/account/export", "GET", { cookie: cookie! }), env);
@@ -1206,7 +1229,7 @@ describe("unified community member backend", () => {
     expect(exportText).not.toContain("token_hash");
     const exportJson = JSON.parse(exportText) as { quests: unknown[]; member: { company: string } };
     expect(exportJson.member.company).toBe("Orbital Labs");
-    expect(exportJson.quests).toHaveLength(4);
+    expect(exportJson.quests).toHaveLength(7);
 
     // Delete cascades all child tables, clears cookies, and preserves suppression hash.
     const delRes = await handleDelete(
