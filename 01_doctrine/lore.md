@@ -34,9 +34,9 @@ flowchart LR
 
 | Keeper | Kind | Title and job |
 | --- | --- | --- |
-| [Guildalf](../data/team/dwarves.yaml#L12) (internal slug `communitas`) | Dwarf | Keeper of the Doors. Welcomes founders on `coloradostartups.org` and Slack |
-| [Resourcus](../data/team/dwarves.yaml#L46) | Gnome | Keeper of Startup Resources. Answers from Startup Resources on `/resources/` and `/mcp/resourcus` |
-| [Publicus](../data/team/dwarves.yaml#L77) | Dwarf | Herald of Colorado Startups. Drafts news for people to review and publish |
+| [Guildalf](../data/team/dwarves.yaml#L11) (internal slug `communitas`) | Dwarf | Keeper of the Doors. Welcomes founders on `coloradostartups.org` and Slack |
+| [Resourcus](../data/team/dwarves.yaml#L44) | Gnome | Keeper of Startup Resources. Answers from Startup Resources on `/resources/` and `/mcp/resourcus` |
+| Publicus | Dwarf | Retired from the site (2026-12-26, `website#588`); retained in pinned `brand` `v5.11.0` `data/brand/brand.json` until the next upstream brand release |
 | Ascendus | Dwarf | Keeper of the Startup Leaderboard. Read-only answers on `/leaderboard/` and `/mcp/ascendus` |
 | Venturus | Dwarf | Keeper of the Investor Leaderboard. Read-only answers on `/investors/` and `/mcp/venturus` |
 | Sponsorus | Dwarf | Keeper of the Sponsor Leaderboard. Read-only answers on `/mcp/sponsorus` |
