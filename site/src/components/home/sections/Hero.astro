@@ -7,6 +7,7 @@
 // The backdrop and Gameia stage both use posterMode="css" with zero <img> tags
 // anywhere in .hero so the Colorado map relief remains the first <img> in
 // <main> (map-first.test.ts) and the LCP element on mobile and desktop.
+import { REGIONS } from "../../../lib/regions/match";
 import { joinAttrs } from "../../../lib/track-attrs";
 import { brandArtUrl } from "../../art/art-assets";
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
@@ -15,6 +16,11 @@ import AmbientClip from "../../media/AmbientClip.astro";
 
 const heroPosterLg = brandArtUrl("brand/boulder", 1440);
 const heroPosterSm = brandArtUrl("brand/boulder", 720);
+const HERO_PROOF = [
+  "Founded in 2014",
+  "13,000+ Startupers",
+  `${REGIONS.length} Colorado Regions`,
+] as const;
 ---
 
 <section class="hero" id="join" aria-labelledby="home-title">
@@ -44,7 +50,12 @@ const heroPosterSm = brandArtUrl("brand/boulder", 720);
       <div class="hero__layout">
         <div class="hero__content">
           <h1 id="home-title">Colorado Startups</h1>
-          <p class="lede">Connect with the startup community in Colorado</p>
+          <p class="lede">
+            Build alongside peers, help each other win, and surround yourself with Colorado's capital, mentors, and resources.
+          </p>
+          <ul class="hero__proof" role="list" aria-label="Colorado Startups highlights" data-hero-proof>
+            {HERO_PROOF.map((item) => <li class="hero__pill">{item}</li>)}
+          </ul>
           <div class="hero__actions">
             <a
               class="btn btn--gold btn--lg"
@@ -73,17 +84,17 @@ const heroPosterSm = brandArtUrl("brand/boulder", 720);
             posterMode="css"
             dialogAvatarSrc="/art/avatars/gameia-256.webp"
             dialogAvatarAlt="Gameia, a Hero Agent in a sunlit crest frame."
-            questTitle="Join Colorado Startups"
+            questTitle="Welcome, Startuper"
             questBadge="Starter Quest"
             giverLabel="Gameia · Hero Agent"
-            questDialogue="Tell me who you are and where you're building. Sign in to plug into your region, the newsletter, and Slack."
-            questTask="Join the Colorado Startups community, pick your region, and opt in to email or Slack."
-            questWhy="Connect with founders, operators, investors, and builders across Colorado."
-            questReward="Community Member + Email & Slack Options"
+            questDialogue="Building a startup is better with peers beside you, friends helping first, and Colorado's resources within reach. Plug into your region, the Startupers newsletter, and Slack."
+            questTask="Join Colorado's Startuper community across all 7 regions, pick your role, and opt in to the Startupers newsletter or Slack."
+            questWhy="Connect with founders, startup teams, investors, mentors, and service providers building and helping each other across Colorado."
+            questReward="Verified Startuper + Slack & Newsletter"
             ctaHref="/join/slack/"
             ctaLabel="Join Colorado Startups"
             actorAttrs={joinAttrs("home-hero")}
-            plateHint="Quest: Join Colorado Startups"
+            plateHint="Starter Quest: Join Startupers"
             disclosure="Gameia is a Hero Agent."
             hideDefaultActions
             hidePauseButton
@@ -276,6 +287,25 @@ const heroPosterSm = brandArtUrl("brand/boulder", 720);
     font-size: var(--t-step--1);
     line-height: 1.38;
   }
+  .hero__proof {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hero__pill {
+    padding: 0.1875rem 0.55rem;
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 75%, transparent);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
   .hero__actions {
     display: flex;
     flex-wrap: wrap;
@@ -317,13 +347,13 @@ const heroPosterSm = brandArtUrl("brand/boulder", 720);
     padding-block: 0;
   }
   .hero__npc :global(.npc-stage__viewport) {
-    block-size: 10.25rem;
+    block-size: 8.75rem;
   }
   .hero__npc :global(.npc-stage__fallback--medallion) {
-    inline-size: 8rem;
-    block-size: 8rem;
-    max-inline-size: 8rem;
-    max-block-size: 8rem;
+    inline-size: 7rem;
+    block-size: 7rem;
+    max-inline-size: 7rem;
+    max-block-size: 7rem;
   }
   .hero__npc :global(.npc-stage__quest-mark) {
     margin-bottom: -0.9rem;
