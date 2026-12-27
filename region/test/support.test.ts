@@ -87,13 +87,14 @@ test("all seven region wrangler.jsonc configs resolve main, assets, and disable 
       main: string;
       workers_dev: boolean;
       vars: { CS_REGION: string; CS_SITE_DOMAIN: string };
-      assets: { directory: string; binding: string };
+      assets: { directory: string; binding: string; run_worker_first?: string[] };
     };
     assert.equal(cfg.name, expected.name);
     assert.equal(cfg.workers_dev, false);
     assert.equal(cfg.vars.CS_REGION, id);
     assert.equal(cfg.vars.CS_SITE_DOMAIN, expected.domain);
     assert.equal(cfg.assets.binding, "ASSETS");
+    assert.deepEqual(cfg.assets.run_worker_first, ["/mcp", "/mcp/*"]);
     assert.equal(existsSync(resolve(siteDir, cfg.main)), true);
   }
 });

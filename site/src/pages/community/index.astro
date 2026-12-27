@@ -20,6 +20,7 @@ import { communityIcon, type RuleIcon } from "../../components/community/icons";
 import WelcomeDesk from "../../components/communitas/WelcomeDesk.astro";
 import { CHANNELS } from "../../components/hall/channels";
 import { WAYS } from "../../components/hall/ways";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 // The tiles follow WAYS, the four ways in; each draws its icon from its channel.
@@ -47,6 +48,16 @@ const BANNER_SIZES = "(max-width: 480px) 120px, (max-width: 760px) 150px, 240px"
 <BaseLayout
   title="Community"
   description="Pick your way into Colorado Startups: the Slack, the LinkedIn Group, the LinkedIn Page or the Startupers newsletter. Founders come first."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Colorado Startups Community",
+    description:
+      "Pick your way into Colorado Startups: the Slack, the LinkedIn Group, the LinkedIn Page or the Startupers newsletter. Founders come first.",
+    url: new URL("/community/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
   ogImage="community"
 >
   <section class="section section--night hero" aria-labelledby="community-title">

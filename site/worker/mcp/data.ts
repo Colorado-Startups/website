@@ -4,6 +4,7 @@
 // isolate. A missing or malformed file reads as an empty list, and a failed
 // read is not kept, so the next request tries again.
 import {
+  AGENTS_JSON_PATH,
   ANGEL_INVESTORS_JSON_PATH,
   COMPANIES_JSON_PATH,
   CONTRIBUTOR_LEADERBOARD_JSON_PATH,
@@ -14,6 +15,7 @@ import {
   GUIDES_JSON_PATH,
   INVESTORS_JSON_PATH,
   MENTOR_LEADERBOARD_JSON_PATH,
+  OpenAgentSchema,
   OpenAngelInvestorSchema,
   OpenEconDevSchema,
   OpenFanFavoriteSchema,
@@ -31,6 +33,7 @@ import {
   RESOURCES_JSON_PATH,
   SPONSOR_LEADERBOARD_JSON_PATH,
   type ContributorLeaderboardSnapshot,
+  type OpenAgent,
   type OpenAngelInvestor,
   type OpenCompany,
   type OpenEconDev,
@@ -62,6 +65,7 @@ export interface OpenData {
   contributors?: ContributorLeaderboardSnapshot;
   perks: readonly OpenPerk[];
   fanFavorites: readonly OpenFanFavorite[];
+  agents?: readonly OpenAgent[];
 }
 
 export type AssetsFetcher = Pick<Fetcher, "fetch">;
@@ -95,7 +99,7 @@ async function readOptionalObject<T>(assets: AssetsFetcher, path: string, schema
 
 /** Reads every file. Throws when one cannot be read, so nothing half-loaded is kept. */
 async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
-  const [resources, companies, events, guides, regions, investors, angelInvestors, sponsors, mentors, economicDevelopment, contributors, perks, fanFavorites] = await Promise.all([
+  const [resources, companies, events, guides, regions, investors, angelInvestors, sponsors, mentors, economicDevelopment, contributors, perks, fanFavorites, agents] = await Promise.all([
     readList(assets, RESOURCES_JSON_PATH, OpenResourceCardSchema),
     readList(assets, COMPANIES_JSON_PATH, OpenCompanySchema),
     readList(assets, EVENTS_JSON_PATH, OpenEventSchema),
@@ -109,11 +113,12 @@ async function readOpenData(assets: AssetsFetcher): Promise<OpenData> {
     readOptionalObject(assets, CONTRIBUTOR_LEADERBOARD_JSON_PATH, ContributorLeaderboardSnapshotSchema),
     readList(assets, PERKS_JSON_PATH, OpenPerkSchema),
     readList(assets, FAN_FAVORITES_JSON_PATH, OpenFanFavoriteSchema),
+    readOptionalList(assets, AGENTS_JSON_PATH, OpenAgentSchema),
   ]);
-  return { resources, companies, events, guides, regions, investors, angelInvestors, sponsors, mentors, economicDevelopment, contributors, perks, fanFavorites };
+  return { resources, companies, events, guides, regions, investors, angelInvestors, sponsors, mentors, economicDevelopment, contributors, perks, fanFavorites, agents };
 }
 
-const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [], investors: [], angelInvestors: [], sponsors: [], mentors: [], economicDevelopment: [], perks: [], fanFavorites: [] };
+const NO_DATA: OpenData = { resources: [], companies: [], events: [], guides: [], regions: [], investors: [], angelInvestors: [], sponsors: [], mentors: [], economicDevelopment: [], perks: [], fanFavorites: [], agents: [] };
 
 let cached: Promise<OpenData> | null = null;
 

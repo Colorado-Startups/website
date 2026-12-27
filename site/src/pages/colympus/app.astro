@@ -9,6 +9,7 @@ import ColympusSwitcher from "../../components/colympus/ColympusSwitcher.astro";
 import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
 import Panel from "../../components/ui/Panel.astro";
+import { organizationRef } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
   AI_RUNTIME_LANES,
@@ -32,12 +33,29 @@ import {
 
 const buy = buyState();
 const providerList = `${BYOK_PROVIDERS.slice(0, -1).join(", ")}, and ${BYOK_PROVIDERS.at(-1)}`;
+const site = Astro.site!;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Colympus",
+  description:
+    "Download Colympus free ($0) on macOS, Windows, or Linux v1.1.0. StoreKit 2, WinRT StoreContext, Cloudflare Workers AI, local Ollama 127.0.0.1, BYOK Keychain, Wax Seal, and MCP setup.",
+  url: new URL("/colympus/app/", site).toString(),
+  image: new URL("/og/colympus-app.jpg", site).toString(),
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "macOS, Windows, Linux",
+  codeRepository: COLYMPUS_REPO,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  author: organizationRef(site),
+  publisher: organizationRef(site),
+};
 ---
 
 <BaseLayout
   title="Colympus App Guide"
   description="Download Colympus free ($0) on macOS, Windows, or Linux v1.1.0. StoreKit 2, WinRT StoreContext, Cloudflare Workers AI, local Ollama 127.0.0.1, BYOK Keychain, Wax Seal, and MCP setup."
   ogImage="colympus-app"
+  jsonLd={jsonLd}
 >
   <ColympusSwitcher active="app" />
 

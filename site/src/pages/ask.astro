@@ -9,6 +9,7 @@
 // Each search's result count goes out as search_used (search-used.ts, step
 // M1c), never its words. See how to connect counts as connect_click.
 import ResourcusPanel from "../components/resourcus/ResourcusPanel.astro";
+import { organizationRef, websiteId } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { trackAttrs } from "../lib/track-attrs";
 ---
@@ -16,6 +17,16 @@ import { trackAttrs } from "../lib/track-attrs";
 <BaseLayout
   title="Ask"
   description="Search Colorado Startups, ask Resourcus, a Hero Agent, or connect your AI app to the site's free MCP server."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Ask Colorado Startups",
+    description:
+      "Search Colorado Startups, ask Resourcus, a Hero Agent, or connect your AI app to the site's free MCP server.",
+    url: new URL("/ask/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
 >
   <section class="section section--band" aria-labelledby="ask-title" data-pagefind-ignore>
     <div class="wrap stack">

@@ -186,9 +186,17 @@ describe("Organization and WebSite JSON-LD on the home page", () => {
     expect(footer).toContain(`${address.addressLocality}, ${address.addressRegion} ${address.postalCode}`);
   });
 
-  it("appears on no other page", () => {
+  it("does not re-declare the full Organization or WebSite graph on other pages", () => {
     for (const key of ["community", "links", "founders"] as const) {
-      expect(doc(key).querySelector('script[type="application/ld+json"]'), key).toBeNull();
+      const blocks = [...doc(key).querySelectorAll('script[type="application/ld+json"]')];
+      for (const block of blocks) {
+        const parsed = JSON.parse(block.textContent ?? "{}") as Record<string, unknown>;
+        const nodes = Array.isArray(parsed["@graph"]) ? (parsed["@graph"] as Record<string, unknown>[]) : [parsed];
+        for (const node of nodes) {
+          expect(node["@type"], key).not.toBe("Organization");
+          expect(node["@type"], key).not.toBe("WebSite");
+        }
+      }
     }
   });
 });

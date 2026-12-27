@@ -19,7 +19,7 @@ const GOOD_LINKS = {
 describe("/resourzeus-app/ config", () => {
   it("allows closed mode with empty Mac URL, validates Microsoft Store ID 9NC58FVRGBF2, and requires real links when live", () => {
     const closed = buyState({ mode: "closed" });
-    expect(closed.noindex).toBe(true);
+    expect(closed.noindex).toBe(false);
     expect(closed.options.every((o) => o.store === null)).toBe(true);
     expect(isPlaceholder(STORES[0]!)).toBe(true);
     expect(isPlaceholder(STORES[1]!)).toBe(false);

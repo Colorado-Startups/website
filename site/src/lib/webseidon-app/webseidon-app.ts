@@ -174,7 +174,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       pending: "Sales open soon",
       note: "Webseidon is not a standalone app. Unlock Webseidon inside Colympus once the Mac App Store and Microsoft Store listings open. Free Webseidon on GitHub is open today.",
       options,
-      noindex: true,
+      noindex: false,
     };
   }
   return {

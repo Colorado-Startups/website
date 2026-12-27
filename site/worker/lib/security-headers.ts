@@ -92,7 +92,11 @@ export function applySecurityHeaders(headers: Headers): Headers {
 // Resources JSON names its license the way RFC 8288 lets a client read it
 // without parsing the body. The URL must equal LICENSE.url in
 // src/lib/data/license.ts; test/unit/security-headers.test.ts checks that.
-const LICENSE_LINK: ReadonlyArray<readonly [string, string]> = [["Link", '<https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"']];
+const DATA_HEADERS: ReadonlyArray<readonly [string, string]> = [
+  ["Link", '<https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"'],
+  ["Access-Control-Allow-Origin", "*"],
+  ["Access-Control-Allow-Methods", "GET, HEAD"],
+];
 
 const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
   "/data/resources.json",
@@ -101,10 +105,22 @@ const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly 
   "/data/guides.json",
   "/data/regions.json",
   "/data/investors.json",
+  "/data/angel-investors.json",
+  "/data/sponsor-leaderboard.json",
+  "/data/mentor-leaderboard.json",
+  "/data/economic-development-leaderboard.json",
   "/data/contributor-leaderboard.json",
   "/data/perks.json",
   "/data/fan-favorites.json",
-].map((path) => [path, LICENSE_LINK] as const);
+  "/data/agents.json",
+].map((path) => [path, DATA_HEADERS] as const);
+
+const ROOT_DISCOVERY_HEADERS: ReadonlyArray<readonly [string, string]> = [
+  [
+    "Link",
+    '</.well-known/api-catalog>; rel="api-catalog", </llms.txt>; rel="describedby"; type="text/plain", </.well-known/ai-catalog.json>; rel="describedby"; type="application/ai-catalog+json"',
+  ],
+];
 
 const DISCOVERY_CORS: ReadonlyArray<readonly [string, string]> = [
   ["Access-Control-Allow-Origin", "*"],
@@ -126,12 +142,23 @@ const ART_CACHE_HEADERS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 export const PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
+  ["/", ROOT_DISCOVERY_HEADERS],
   ...DATA_PATH_HEADERS,
   ["/art/*", ART_CACHE_HEADERS],
   ["/pagefind/*", PAGEFIND_CORS],
   ["/.well-known/ai-catalog.json", [["Content-Type", "application/ai-catalog+json; charset=utf-8"], ...DISCOVERY_CORS]],
   // RFC 9727: the API catalog is a linkset, served with its registered type.
-  ["/.well-known/api-catalog", [["Content-Type", 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"']]],
+  [
+    "/.well-known/api-catalog",
+    [
+      ["Content-Type", 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'],
+      ["Link", '</.well-known/api-catalog>; rel="api-catalog"'],
+      ["Access-Control-Allow-Origin", "*"],
+      ["Access-Control-Allow-Methods", "GET, HEAD"],
+      ["Access-Control-Expose-Headers", "ETag"],
+      ["Cache-Control", "public, max-age=3600"],
+    ],
+  ],
 ];
 
 // The text of public/_headers: the security headers under /*, then each

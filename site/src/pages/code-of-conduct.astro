@@ -5,12 +5,22 @@
 import { CONDUCT_GROUPS, CONDUCT_INTRO } from "../components/info/code-of-conduct";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import { CONTACT_EMAIL, mailto } from "../components/info/links";
+import { organizationRef, websiteId } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
 <BaseLayout
   title="Code of Conduct"
   description="How we post and treat each other in the Colorado Startups Slack and LinkedIn Group."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Colorado Startups Code of Conduct",
+    description: "How we post and treat each other in the Colorado Startups Slack and LinkedIn Group.",
+    url: new URL("/code-of-conduct/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
 >
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">

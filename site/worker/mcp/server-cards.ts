@@ -36,7 +36,7 @@ const CARDS: Readonly<Record<ServerCardTarget, ServerCardDocument>> = {
     name: `${ORG_NAMESPACE}/coloradostartups`,
     title: "Colorado Startups",
     description: "Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups.",
-    version: "1.0.1",
+    version: "1.0.2",
     remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp` }],
   },
   leaderbeard: {

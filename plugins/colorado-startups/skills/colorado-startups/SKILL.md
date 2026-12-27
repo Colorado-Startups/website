@@ -14,7 +14,7 @@ Startup Resources are programs, investors, coworking and services for founders. 
 | The founder asks | Call | Arguments |
 | --- | --- | --- |
 | Where do I start, or what next at my stage? | `path` | `stage`; add `need` and `region` to narrow it |
-| A program, investor, space, company or guide by words | `search` | `words`; add `type` and `region` |
+| A program, investor, angel, sponsor, mentor, econ dev org, contributor, perk, company, guide or Hero Agent by words | `search` | `words`; add `type` and `region` |
 | One Leaderboard company | `search` with type company, then `company` | `id` from the search |
 | One founder guide in full | `search` with type guide, then `guide` | `slug` from the search |
 | What is on this week? | `this_week` | `region` |
@@ -22,6 +22,8 @@ Startup Resources are programs, investors, coworking and services for founders. 
 | What is in my part of Colorado? | `region` | `id` |
 | Which region is most active? | `regions_ranking` | none |
 | How do I contribute, or what data is available? | `how_to_contribute` | `area` (optional: all, community, github, leaderboards, resources, events, or colympus) |
+| Open-source Hero Agents and Colympus | `hero_agents` | `id`, `track` or `words` (all optional) |
+| Full map of pages, feeds, open data and MCP servers | `site_directory` | none |
 
 ## In what order
 

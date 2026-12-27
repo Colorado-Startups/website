@@ -44,12 +44,19 @@ const fullTitle = title === "Colorado Startups" ? title : `${title} | Colorado S
     <meta name="google-site-verification" content="MasSRxNF93yU-Ejfs2kjL-sEXttLYOLkZV-3CtlkBHY" />
     <meta name="google-site-verification" content="F7Z7mKLCmYVKSVe98UjyfnvYoTKlnuy8snAhkuMUXfQ" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Colorado Startups" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={fullTitle} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogUrl} />
     {/* The site is light only (brand decision 69). */}
     <meta name="color-scheme" content="only light" />
     <meta name="theme-color" content={themeLight} />
@@ -60,6 +67,7 @@ const fullTitle = title === "Colorado Startups" ? title : `${title} | Colorado S
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="alternate" type="application/feed+json" title="Colorado Startups dispatches" href="/feed.json" />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Colorado Startups dispatches" />
+    <link rel="alternate" type="text/plain" title="Colorado Startups LLMs summary" href="/llms.txt" />
     {/* Only the faces the first screen draws: Aileron 700 for h1 and h2, Atkinson Hyperlegible 400 and 700 for text. */}
     <Font cssVariable="--font-display" preload={[{ weight: 700, style: "normal" }]} />
     <Font cssVariable="--font-body" preload={[{ weight: 400, style: "normal" }, { weight: 700, style: "normal" }]} />

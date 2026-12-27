@@ -7,21 +7,29 @@ import { REGION_META } from "@cs/shared";
 
 import perks from "../../../data/perks/open-perks.json";
 import { SNAPSHOT, upcomingEvents } from "../components/events/events";
+import { HERO_AGENT_CARDS } from "../lib/agents/agents-view";
+import { GUIDE_GROUPS, GUIDES, guidePath } from "../lib/guides/core";
+import { CONTRIBUTORS_SNAPSHOT } from "../lib/leaderboard/contributors";
 import { REGIONS } from "../lib/regions/match";
 
 const clean = (value: unknown) => String(value ?? "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
 const yn = (value: unknown) => (value === true ? "yes" : value === false ? "no" : "unknown");
 
 export async function GET(_context: APIContext): Promise<Response> {
-  const [companies, investors, angels, sponsors, mentors, resources, editions] = await Promise.all([
+  const [companies, investors, angels, sponsors, mentors, econDev, resources, editions] = await Promise.all([
     getCollection("companies"),
     getCollection("investors"),
     getCollection("angelInvestors"),
     getCollection("sponsorLeaderboard"),
     getCollection("mentorLeaderboard"),
+    getCollection("econDevLeaderboard"),
     getCollection("resources", (entry) => entry.data.status === "active"),
     getCollection("editions"),
   ]);
+  const guideSlugs = GUIDE_GROUPS.flatMap((g) => g.slugs);
+  const topContributors = [...CONTRIBUTORS_SNAPSHOT.contributors]
+    .sort((a, b) => b.lines_changed - a.lines_changed)
+    .slice(0, 25);
   const typeCounts = new Map<string, number>();
   for (const resource of resources) typeCounts.set(resource.data.type, (typeCounts.get(resource.data.type) ?? 0) + 1);
   const editionByCompany = new Map<string, string[]>();
@@ -37,10 +45,19 @@ export async function GET(_context: APIContext): Promise<Response> {
     "canonical: https://coloradostartups.org/llms-full.txt",
     "",
     "## MCP servers",
+    "Colorado Startups MCP is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp. Read-only keyless Streamable HTTP with 11 tools (search, events, this_week, region, regions_ranking, path, company, guide, how_to_contribute, hero_agents, site_directory), 3 prompts, 2 MCP App cards, and 3 open-data resources covering the entire site.",
     "Leaderbeard is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/leaderbeard. Read-only keyless Streamable HTTP covering all 7 leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors).",
     "Resourzeus is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/resourzeus. Read-only keyless Streamable HTTP. Tools cover resources, categories, regions and founder paths.",
     "Perkules is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/perkules. Read-only keyless Streamable HTTP. Tools cover perk matching, comparisons, details and trap checks.",
     "Calendriel is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/calendriel. Read-only keyless Streamable HTTP. Tools cover events, regions, details and calendar links.",
+    "",
+    "## Hero Agents",
+    "Colympus overview: https://coloradostartups.org/colympus/ | App guide: https://coloradostartups.org/colympus/app/ | JSON: https://coloradostartups.org/data/agents.json | Markdown: https://coloradostartups.org/agents/index.md",
+    ...HERO_AGENT_CARDS.map((a) =>
+      clean(
+        `${a.id} | ${a.name} (${a.title}) | track ${a.trackLabel} | ${a.what} | ${a.disclosure} | https://coloradostartups.org${a.appPage?.href ?? `/agents/#${a.id}`} | ${a.repoUrl}${a.mcpServerId ? ` | https://coloradostartups.org/mcp/${a.mcpServerId}` : ""}`,
+      ),
+    ),
     "",
     "## Regions",
     ...REGIONS.map((r) => {
@@ -88,6 +105,21 @@ export async function GET(_context: APIContext): Promise<Response> {
       const m = entry.data;
       return clean(`${m.id} | ${m.name} | ${m.mentor_type} | ${m.hq_city} | focus ${m.focus_areas.join(", ")} | ${m.description} | ${m.website}`);
     }).sort(),
+    "",
+    "## Economic Development & SBDC",
+    ...econDev.map((entry) => {
+      const org = entry.data;
+      return clean(`${org.id} | ${org.name} | ${org.org_type} | ${org.hq_city} | focus ${org.focus_areas.join(", ")} | ${org.description} | ${org.website}`);
+    }).sort(),
+    "",
+    "## Founder guides",
+    ...guideSlugs.map((slug) => clean(`${slug} | ${GUIDES[slug].title} | ${GUIDES[slug].description} | https://coloradostartups.org${guidePath(slug)}`)),
+    "",
+    "## Open-source contributors (top 25 by lines changed)",
+    ...topContributors.map((c) => {
+      const repos = (c.repos && c.repos.length > 0 ? c.repos : c.top_repos.map((r) => r.repo)).slice(0, 3).join(", ");
+      return clean(`${c.id} | ${c.name ?? c.id} | commits ${c.commits} | lines ${c.lines_changed} | repos ${repos} | ${c.profile_url}`);
+    }),
     "",
     "## Resource type counts",
     ...[...typeCounts.entries()].sort().map(([type, count]) => `${type}: ${count}`),

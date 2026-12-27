@@ -22,6 +22,7 @@ import { WAITLIST_ANCHOR } from "../../components/founders/waitlist-fields";
 import FounderLevels from "../../components/home/sections/FounderLevels.astro";
 import Button from "../../components/ui/Button.astro";
 import Callout from "../../components/ui/Callout.astro";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { joinAttrs } from "../../lib/track-attrs";
 ---
@@ -29,6 +30,16 @@ import { joinAttrs } from "../../lib/track-attrs";
 <BaseLayout
   title="Founders Guild"
   description="Apply to join the Colorado Startups Founders Guild on guild.coloradostartups.org. Acceptance required. Level up from L0 Trailhead to L5 14er, earn Sparks karma, and trade founder advice."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Founders Guild",
+    description:
+      "Apply to join the Colorado Startups Founders Guild on guild.coloradostartups.org. Acceptance required. Level up from L0 Trailhead to L5 14er, earn Sparks karma, and trade founder advice.",
+    url: new URL("/founders/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
   ogImage="founders"
 >
   <section class="section section--lit hero" aria-labelledby="founders-title">

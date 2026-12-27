@@ -4,6 +4,7 @@ import { BAYESIAN_MIN_RATINGS, CONTRIBUTOR_CRITERIA, CONTRIBUTOR_LEADERBOARD_JSO
 import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import KarmaTierRubricTable from "../../components/leaderboard/KarmaTierRubricTable.astro";
 import Banner from "../../components/ui/Banner.astro";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { CONTRIBUTOR_REGION_MAP, CONTRIBUTOR_SUMMARY, CONTRIBUTORS_SNAPSHOT } from "../../lib/leaderboard/contributors";
 import { REGIONS } from "../../lib/regions/match";
@@ -30,9 +31,38 @@ const updatedDate = new Intl.DateTimeFormat("en-US", {
 
 const description =
   "Colorado Startups Open-Source Contributor Leaderboard, tracking public-repo builders by absolute lines changed (|additions| + |deletions|) and World Impact Karma.";
+const site = Astro.site!;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      name: "Contributor Leaderboard",
+      description,
+      url: new URL("/contributors/", site).toString(),
+      isPartOf: { "@id": websiteId(site) },
+      publisher: organizationRef(site),
+    },
+    {
+      "@type": "ItemList",
+      name: "Colorado Startups Open-Source Contributors",
+      numberOfItems: contributors.length,
+      itemListElement: contributors.map((c, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "Person",
+          name: c.name ?? c.login,
+          sameAs: c.profile_url,
+          url: new URL(`/contributors/#contributor-${c.id}`, site).toString(),
+        },
+      })),
+    },
+  ],
+};
 ---
 
-<BaseLayout title="Contributor Leaderboard" description={description}>
+<BaseLayout title="Contributor Leaderboard" description={description} jsonLd={jsonLd}>
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap stack">
       <Banner as="h1" id="page-title" variant="lintel" class="cb-title">Contributor Leaderboard</Banner>

@@ -11,6 +11,7 @@ import AmbientClip from "../../components/media/AmbientClip.astro";
 import CrestViewer3D from "../../components/media/CrestViewer3D.astro";
 import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
+import { organizationRef } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
   COLYMPUS_DISCLOSURE,
@@ -26,12 +27,29 @@ import {
 const teammateBySlug = new Map(TEAMMATES.map((t) => [t.slug, t]));
 const heroPosterLg = brandArtUrl("brand/boulder", 1440);
 const heroPosterSm = brandArtUrl("brand/boulder", 720);
+const site = Astro.site!;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Colympus",
+  description:
+    "Meet Colympus, where Colorado's 7 startup regions meet 10 open-source Hero Agents in a sunlit desktop coworking space. Free ($0) app with the Founders Guild.",
+  url: new URL("/colympus/", site).toString(),
+  image: new URL("/og/colympus.jpg", site).toString(),
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "macOS, Windows, Linux",
+  codeRepository: "https://github.com/Colorado-Startups/colympus",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  author: organizationRef(site),
+  publisher: organizationRef(site),
+};
 ---
 
 <BaseLayout
   title="Colympus"
   description="Meet Colympus, where Colorado's 7 startup regions meet 10 open-source Hero Agents in a sunlit desktop coworking space. Free ($0) app with the Founders Guild."
   ogImage="colympus"
+  jsonLd={jsonLd}
 >
   <ColympusSwitcher active="lore" />
 

@@ -172,7 +172,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       pending: "Sales open soon",
       note: "Gameia is not a standalone app. Unlock Gameia inside Colympus once the Mac App Store and Microsoft Store listings open. Free Gameia on GitHub is open today.",
       options,
-      noindex: true,
+      noindex: false,
     };
   }
   return {

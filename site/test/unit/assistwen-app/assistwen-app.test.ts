@@ -57,7 +57,7 @@ describe("/assistwen-app/ config", () => {
 
   it("blocks live sales when any placeholder remains, describes Colympus unlock when live, and keeps zero Linux copy", () => {
     const closed = buyState(CHECKOUT);
-    expect(closed.noindex).toBe(true);
+    expect(closed.noindex).toBe(false);
     expect(closed.options.every((o) => o.store === null)).toBe(true);
     expect(closed.note).not.toMatch(/\bLinux\b/i);
     expect(() => buyState({ mode: "live" }, STORES)).toThrow(/still a placeholder/);

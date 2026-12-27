@@ -7,6 +7,7 @@
 // data-attributes and anchors expected by each page's DOM tests.
 import { WAYS_IN } from "@cs/shared";
 
+import { organizationRef } from "../hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Badge from "../ui/Badge.astro";
 import Button from "../ui/Button.astro";
@@ -74,6 +75,25 @@ const {
 const isFourHighlights = highlights.cards.length === 4;
 const isSixSteps = setup.steps.length === 6;
 const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Get ${character} free`;
+const site = Astro.site!;
+const canonical = new URL(Astro.url.pathname, site).toString();
+const ogUrl = new URL(`/og/${ogImage}.jpg`, site).toString();
+const repoHref = openSource.ctas.find((c) => /^https:\/\/github\.com\/Colorado-Startups\/[^/]+\/?$/.test(c.href))?.href;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: title,
+  description: metaDescription,
+  url: canonical,
+  image: ogUrl,
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "macOS, Windows, Linux",
+  isAccessibleForFree: true,
+  license: "https://www.apache.org/licenses/LICENSE-2.0",
+  author: organizationRef(site),
+  publisher: organizationRef(site),
+  ...(repoHref ? { codeRepository: repoHref } : {}),
+};
 ---
 
 <BaseLayout
@@ -81,6 +101,7 @@ const ossCtaLabel = openSource.id === "open-source" ? "Free Linux release" : `Ge
   description={metaDescription}
   ogImage={ogImage}
   noindex={buy.noindex}
+  jsonLd={jsonLd}
 >
   <!-- 1. Header + Optional Live 3D NPC Stage Beside Value Prop -->
   <section class="section section--lit lp-hero" aria-labelledby="lp-title" data-buy-mode={buy.mode}>

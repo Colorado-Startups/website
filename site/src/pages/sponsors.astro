@@ -10,6 +10,7 @@ import sponsorsRaw from "../../../data/sponsors/sponsors.yaml?raw";
 import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import Button from "../components/ui/Button.astro";
+import { organizationRef, websiteId } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { placementForRecord } from "../lib/data/open-data";
 import { ELSEWHERE, REGIONS } from "../lib/regions/match";
@@ -44,7 +45,17 @@ const labelFor = (slug: string) =>
 
 <BaseLayout
   title="Sponsors"
-  description="The Colorado Community Sponsor Leaderboard (14 sponsors tracked by past-year amount sponsored and Impact Karma) plus GitHub Sponsors backing Colorado Startups."
+  description={`The Colorado Community Sponsor Leaderboard (${sponsorRows.length} sponsors tracked by past-year amount sponsored and Impact Karma) plus GitHub Sponsors backing Colorado Startups.`}
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Colorado Startups Sponsors",
+    description:
+      `The Colorado Community Sponsor Leaderboard (${sponsorRows.length} sponsors tracked by past-year amount sponsored and Impact Karma) plus GitHub Sponsors backing Colorado Startups.`,
+    url: new URL("/sponsors/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
 >
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap stack">

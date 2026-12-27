@@ -18,12 +18,25 @@ import {
   RUN_COMMANDS,
 } from "../../components/info/contribute";
 import InfoHeader from "../../components/info/InfoHeader.astro";
+import { organizationRef, websiteId } from "../../components/hall/org";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies GetStaticPaths;
 ---
 
-<BaseLayout title="Contribute" description="Improve coloradostartups.org: share an idea, pick an issue or open a pull request.">
+<BaseLayout
+  title="Contribute"
+  description="Improve coloradostartups.org: share an idea, pick an issue or open a pull request."
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Contribute to Colorado Startups",
+    description: "Improve coloradostartups.org: share an idea, pick an issue or open a pull request.",
+    url: new URL("/contribute/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
+>
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
       <InfoHeader kicker="Built by the community" title="Contribute">

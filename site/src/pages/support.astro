@@ -4,6 +4,7 @@
 // this page collects nothing.
 import InfoHeader from "../components/info/InfoHeader.astro";
 import { CONTACT_EMAIL, mailto, POSTAL_ADDRESS } from "../components/info/links";
+import { organizationRef, websiteId } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const CHANNELS = [
@@ -57,6 +58,15 @@ const RELATED = [
 <BaseLayout
   title="Support"
   description={`Get support for coloradostartups.org and the Colympus desktop app. Email ${CONTACT_EMAIL}, report bugs on GitHub, or send private security disclosures.`}
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Colorado Startups Support",
+    description: `Get support for coloradostartups.org and the Colympus desktop app. Email ${CONTACT_EMAIL}, report bugs on GitHub, or send private security disclosures.`,
+    url: new URL("/support/", Astro.site!).toString(),
+    isPartOf: { "@id": websiteId(Astro.site!) },
+    publisher: organizationRef(Astro.site!),
+  }}
 >
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">

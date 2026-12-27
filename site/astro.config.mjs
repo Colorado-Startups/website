@@ -12,11 +12,11 @@ import { dataDates, lastmodSerializer } from "./src/lib/seo/lastmod.mjs";
 const assetsInlineLimit = (/** @type {string} */ filePath) =>
   filePath.endsWith(".js") ? false : undefined;
 
-// Review-only and thank-you pages stay out of the sitemap. /get-featured/
-// stays out until step P3b links it (noindex until then too). /linken-app/
-// is indexable and included in the sitemap (matching /colympus/); the other
-// character unlock pages stay out until their sales open.
-const SITEMAP_EXCLUDE = /\/(styleguide|thanks|get-featured|webseidon-app|guildalf-app|assistwen-app|perkules-app|resourzeus-app|legallas-app|calendriel-app|leaderbeard-app|gameia-app|download|account|login)\//;
+// Review-only, thank-you, and member-only pages stay out of the sitemap.
+// /get-featured/ stays out until step P3b links it (noindex until then too).
+// All 10 Hero Agent /*-app/ pages are indexable and included in the sitemap
+// so search engines and AI crawlers can discover every Hero Agent.
+const SITEMAP_EXCLUDE = /\/(styleguide|thanks|get-featured|download|account|login)\//;
 
 export default defineConfig({
   site: "https://coloradostartups.org",

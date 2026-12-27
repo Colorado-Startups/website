@@ -131,6 +131,7 @@ const jsonLd = {
                 <td>{org.regionName}</td>
                 <td>{org.focus_areas.map(labelFor).join(", ")}</td>
                 <td class="dir-actions">
+                  <a href={`/economic-development/${org.id}/`}>Profile</a>
                   <a href={`/economic-development/rate/?target=${encodeURIComponent(org.id)}#rate-karma`}>Rate</a>
                   <ClaimProfileCta directoryType="economic-development" targetId={org.id} />
                 </td>

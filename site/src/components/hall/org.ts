@@ -59,7 +59,7 @@ export function organizationJsonLd(site: URL): Record<string, unknown> {
   };
 }
 
-/** The schema.org WebSite node. The site has no search URL, so no SearchAction. */
+/** The schema.org WebSite node, with SearchAction pointing at /search/?q=. */
 export function websiteJsonLd(site: URL): Record<string, unknown> {
   return {
     "@type": "WebSite",
@@ -69,6 +69,14 @@ export function websiteJsonLd(site: URL): Record<string, unknown> {
     description: DESCRIPTOR,
     inLanguage: "en-US",
     publisher: { "@id": orgId(site) },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: new URL("/search/?q={search_term_string}", site).toString(),
+      },
+      "query-input": "required name=search_term_string",
+    },
   };
 }
 

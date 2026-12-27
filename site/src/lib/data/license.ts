@@ -5,9 +5,11 @@
 // One source for the license words. The /data/ page, its Dataset JSON-LD and
 // the optional attribution text people copy all read from here, so they cannot drift.
 import {
+  AGENTS_JSON_PATH,
   ANGEL_INVESTORS_JSON_PATH,
   COMPANIES_JSON_PATH,
   CONTRIBUTOR_LEADERBOARD_JSON_PATH,
+  ECON_DEV_LEADERBOARD_JSON_PATH,
   EVENTS_JSON_PATH,
   FAN_FAVORITES_JSON_PATH,
   GUIDES_JSON_PATH,
@@ -16,6 +18,7 @@ import {
   PERKS_JSON_PATH,
   REGIONS_JSON_PATH,
   RESOURCES_JSON_PATH,
+  SPONSOR_LEADERBOARD_JSON_PATH,
 } from "@cs/shared";
 
 import { ORG_NAME, organizationRef } from "../../components/hall/org";
@@ -42,10 +45,13 @@ export const DATA_FILES = [
   { path: REGIONS_JSON_PATH, what: "the seven regions, their cities and their listings" },
   { path: INVESTORS_JSON_PATH, what: "verified investment firms, with type, stage, city and region" },
   { path: ANGEL_INVESTORS_JSON_PATH, what: "publicly self-disclosed individual Colorado angel investors writing personal checks, with stages, sectors, city and region" },
+  { path: SPONSOR_LEADERBOARD_JSON_PATH, what: "verified community sponsors, with support types, city, region and sources" },
   { path: MENTOR_LEADERBOARD_JSON_PATH, what: "verified mentor programs, with focus areas, city, region and methodology" },
+  { path: ECON_DEV_LEADERBOARD_JSON_PATH, what: "Colorado SBDC centers and economic development organizations, with focus areas, city and region" },
   { path: CONTRIBUTOR_LEADERBOARD_JSON_PATH, what: "open-source contributors across public Colorado Startups repos, ranked by absolute lines changed" },
   { path: PERKS_JSON_PATH, what: "startup credit and perk programs, with requirements and traps" },
   { path: FAN_FAVORITES_JSON_PATH, what: "verified fan favorite aggregates, empty while ratings are collecting" },
+  { path: AGENTS_JSON_PATH, what: "the 10 open-source Hero Agents, their roles, disclosures, app pages, repos and live MCP endpoints" },
 ] as const;
 
 /** The fields every listing in /data/resources.json carries, in toGeoCard's order. */

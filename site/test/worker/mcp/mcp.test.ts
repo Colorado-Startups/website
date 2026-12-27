@@ -35,7 +35,7 @@ describe("/mcp", () => {
     expect(body.result.instructions).toContain("Colympus");
   });
 
-  it("lists nine read-only tools, each with a title", async () => {
+  it("lists eleven read-only tools, each with a title", async () => {
     const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("tools/list") });
     expect(res.status).toBe(200);
     const { result } = await rpcBody(res);
@@ -43,11 +43,13 @@ describe("/mcp", () => {
       "company",
       "events",
       "guide",
+      "hero_agents",
       "how_to_contribute",
       "path",
       "region",
       "regions_ranking",
       "search",
+      "site_directory",
       "this_week",
     ]);
     for (const t of result.tools) {
@@ -215,6 +217,23 @@ const DATA: OpenData = {
   sponsors: [],
   perks: [],
   fanFavorites: [],
+  agents: [
+    {
+      id: "webseidon",
+      name: "Webseidon",
+      title: "Sovereign of Edge",
+      role: "Builds and ships fast Astro sites on Cloudflare Workers",
+      track: "build",
+      summary: "Builds and ships Astro sites on Cloudflare Workers.",
+      on_site_summary: "Powers edge architecture and the AI explorer.",
+      note: "Apache-2.0 source on GitHub.",
+      disclosure: "Webseidon is a Hero Agent powered by AI.",
+      url: "/agents/#webseidon",
+      app_url: "/webseidon-app/",
+      repo_url: "https://github.com/Colorado-Startups/webseidon",
+      keywords: ["astro", "cloudflare", "workers"],
+    },
+  ],
   regions: [
     {
       id: "photon-mountain",
@@ -403,6 +422,26 @@ describe("tools/call", () => {
     expect(text).toContain("Founders Guild");
     expect(text).toContain("Hero Agents");
   });
+
+  it("answers hero_agents and site_directory tools", async () => {
+    const agentsRes = await rpcBody(await mcpHandler(DATA, BASE).fetch(call("hero_agents", { id: "webseidon" })));
+    const agentsPayload = JSON.parse(agentsRes.result.content[0].text);
+    expect(agentsPayload.count).toBe(1);
+    expect(agentsPayload.agents[0]).toMatchObject({
+      id: "webseidon",
+      url: `${BASE}/agents/#webseidon`,
+      app_url: `${BASE}/webseidon-app/`,
+    });
+
+    const missingAgent = await rpcBody(await mcpHandler(DATA, BASE).fetch(call("hero_agents", { id: "no-such-agent" })));
+    expect(missingAgent.result.isError).toBe(true);
+
+    const dirRes = await rpcBody(await mcpHandler(DATA, BASE).fetch(call("site_directory", {})));
+    const dirPayload = JSON.parse(dirRes.result.content[0].text);
+    expect(dirPayload.mcp_servers).toHaveLength(5);
+    expect(dirPayload.open_data.json_files).toHaveLength(14);
+    expect(dirPayload.pages.hero_agent_pages[0]).toMatchObject({ id: "webseidon", url: `${BASE}/webseidon-app/` });
+  });
 });
 
 // MCP Apps (worker/mcp/ui/): this_week and region point at a card; the other
@@ -423,14 +462,21 @@ describe("MCP Apps cards", () => {
     }
   });
 
-  it("lists both cards as resources with the MCP Apps MIME type", async () => {
+  it("lists both cards and three open-data resources", async () => {
     const { result } = await rpcBody(await mcpHandler(DATA, BASE).fetch(post("resources/list")));
     const listed = result.resources.map((r: { uri: string; mimeType: string }) => [r.uri, r.mimeType]).sort();
     expect(listed).toEqual([
+      ["coloradostartups://agents", "application/json"],
+      ["coloradostartups://overview", "text/markdown"],
+      ["coloradostartups://regions", "application/json"],
       [REGION_UI, "text/html;profile=mcp-app"],
       [THIS_WEEK_UI, "text/html;profile=mcp-app"],
     ]);
     expect(UI_MIME_TYPE).toBe("text/html;profile=mcp-app");
+
+    const overview = await rpcBody(await mcpHandler(DATA, BASE).fetch(post("resources/read", { uri: "coloradostartups://overview" })));
+    expect(overview.result.contents[0].mimeType).toBe("text/markdown");
+    expect(overview.result.contents[0].text).toContain("https://coloradostartups.org/data/agents.json");
   });
 
   for (const uri of [THIS_WEEK_UI, REGION_UI]) {

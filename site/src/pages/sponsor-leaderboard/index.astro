@@ -123,7 +123,7 @@ const jsonLd = {
                 ))}
               </div>
               <p class="meta">
-                <a href={sponsor.sources[0]}>First-party source</a> · <a href={sponsor.website}>Website</a> · <ClaimProfileCta directoryType="sponsor" targetId={sponsor.id} />
+                <a href={`/sponsor-leaderboard/${sponsor.id}/`}>Profile</a> · <a href={sponsor.sources[0]}>First-party source</a> · <a href={sponsor.website}>Website</a> · <ClaimProfileCta directoryType="sponsor" targetId={sponsor.id} />
               </p>
               <div data-sponsor-rating-slot={sponsor.id}></div>
             </article>

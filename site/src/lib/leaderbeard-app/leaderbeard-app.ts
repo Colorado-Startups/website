@@ -199,7 +199,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       pending: "Sales open soon",
       note: "Leaderbeard is not a standalone app. Unlock Leaderbeard inside Colympus once the Mac App Store and Microsoft Store listings open. Free Open-Source Linux Leaderbeard on GitHub is open today.",
       options,
-      noindex: true,
+      noindex: false,
     };
   }
   return {

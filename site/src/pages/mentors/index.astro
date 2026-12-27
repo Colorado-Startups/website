@@ -135,7 +135,7 @@ const jsonLd = {
                 ))}
               </div>
               <p class="meta">
-                <a href={mentor.sources[0]}>First-party source</a> · <a href={mentor.website}>Website</a> · <ClaimProfileCta directoryType="mentor" targetId={mentor.id} />
+                <a href={`/mentors/${mentor.id}/`}>Profile</a> · <a href={mentor.sources[0]}>First-party source</a> · <a href={mentor.website}>Website</a> · <ClaimProfileCta directoryType="mentor" targetId={mentor.id} />
               </p>
               <div data-mentor-rating-slot={mentor.id}></div>
             </article>
