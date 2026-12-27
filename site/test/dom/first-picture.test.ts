@@ -47,11 +47,6 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
     reason:
       "Resourcus's small portrait is part of its own ask box, beside its disclosure line. The site search above it has no picture.",
   },
-  "/agents/": {
-    widest: 128,
-    reason:
-      "Each Hero Agent's portrait is a small identifying thumbnail, 128 px at most, beside its name, its job, its link and its disclosure line.",
-  },
   "/startups/": {
     widest: 128,
     reason:
@@ -389,7 +384,7 @@ describe("first picture: the rule on known samples", () => {
   it("fails a page with no <main>, exempt or not", () => {
     const bare = '<!doctype html><title>T</title><h1>T</h1><figure data-art="brand/golden"><img loading="eager"></figure>';
     expect(leadProblem(mainOf(bare))).toBe("it has no <main>");
-    expect(leadProblem(mainOf(bare), EXEMPT["/agents/"])).toBe("it has no <main>");
+    expect(leadProblem(mainOf(bare), EXEMPT["/ask/"])).toBe("it has no <main>");
     expect(leadProblem(mainOf("<!doctype html><title>T</title><main><h1>T</h1><p>Words.</p></main>"))).toBeNull();
   });
 });

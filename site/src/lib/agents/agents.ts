@@ -31,15 +31,17 @@ import { portraitAlt, type KeeperId } from "../../components/art/keepers";
  * this list to it.
  */
 export const INSTALL_APPS = [
+  "Hermes",
+  "OpenCode",
+  "Goose",
+  "OpenHands",
+  "Zed",
+  "Open-weight models on Cloudflare",
   "Claude Code",
   "Claude Desktop",
   "claude.ai",
-  "OpenCode",
   "Devin Desktop",
-  "Zed Desktop",
-  "Goose Desktop",
-  "Copilot Desktop",
-  "Gemini Desktop",
+  "Antigravity",
 ] as const;
 export type InstallApp = (typeof INSTALL_APPS)[number];
 
@@ -125,7 +127,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/linken": {
     // README's "Clean up" row, then its second tagline sentence.
     what: "Keeps the contacts who matter, removes clear spam, paced. Nothing posts until you click.",
-    note: "Mac and Windows app at /linken-app/ inside Colympus; free Linux source on GitHub. Not affiliated with LinkedIn or Anthropic.",
+    note: "Free Linux source on GitHub; Mac and Windows inside Colympus. Not affiliated with LinkedIn.",
     appPage: { href: "/linken-app/", label: "Linken App" },
     install: [
       {
@@ -139,7 +141,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/legallas": {
     // README & web/connect/claude-code.md: private legal data room (Startup Formation, Fundraising, Litigation) on free Cloudflare Workers, D1, and R2 with Remote /mcp.
     what: "Runs private startup formation, fundraising, and litigation data rooms on free Cloudflare Workers, D1, and R2 with Remote /mcp.",
-    note: "Mac and Windows app at /legallas-app/. Not a lawyer or law firm; not affiliated with Cloudflare or Anthropic.",
+    note: "Free Linux source on GitHub; Mac and Windows inside Colympus. Not a lawyer or law firm; not affiliated with Cloudflare.",
     appPage: { href: "/legallas-app/", label: "Legallas App" },
     install: [
       {
@@ -153,7 +155,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/webseidon": {
     // README role and architecture table: Astro 7 starter, Remote /mcp Worker, and 3D Harbor audits on $0 Cloudflare Workers.
     what: "Builds and ships Astro sites on $0 Cloudflare Workers paired with desktop AI tools over Remote /mcp.",
-    note: "Mac and Windows app at /webseidon-app/. Not affiliated with Cloudflare or Anthropic.",
+    note: "Free Linux source on GitHub; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
     appPage: { href: "/webseidon-app/", label: "Webseidon App" },
     install: [
       {
@@ -167,11 +169,11 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/guildalf": {
     // README Architecture & Quickstart: Cloudflare Workers + D1 + R2 + Remote /mcp community platform.
     what: "Runs open-source founder forums, L0-L5 peer halls, and 30-day Sparks karma on $0 Cloudflare Workers with Remote /mcp.",
-    note: "Mac and Windows app at /guildalf-app/. Not affiliated with Cloudflare or Anthropic.",
+    note: "Apache-2.0 source on GitHub; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
     appPage: { href: "/guildalf-app/", label: "Guildalf App" },
     install: [
       {
-        app: "Claude Code",
+        app: "Open-weight models on Cloudflare",
         // README "Quickstart".
         commands: ["npx wrangler d1 migrations apply guildalf-db --remote", "npx wrangler deploy"],
         steps: "https://github.com/Colorado-Startups/guildalf#quickstart",
@@ -179,18 +181,19 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     ],
   },
   "Colorado-Startups/assistwen": {
-    // README & AI-Desktop-Setup: Worker deploy ($0 Free Edge + SQLite DO) + connect-ai CLI for Claude Code.
+    // README & AI-Desktop-Setup: separate self-host Worker deploy from Claude pairing CLI.
     what: "Runs Mirror Spire Inbox Zero, Chrono Calendar scheduling, and Scroll Vault Drive triage on $0 Cloudflare Workers with Remote /mcp.",
-    note: "Mac and Windows app at /assistwen-app/. Not affiliated with Google, Microsoft, Apple, or Anthropic.",
+    note: "Apache-2.0 source on GitHub; Mac and Windows inside Colympus. Not affiliated with Google, Microsoft, or Apple.",
     appPage: { href: "/assistwen-app/", label: "Assistwen App" },
     install: [
       {
+        app: "Open-weight models on Cloudflare",
+        commands: ["cp worker/wrangler.example.jsonc worker/wrangler.jsonc && npx wrangler deploy --cwd worker"],
+        steps: "https://github.com/Colorado-Startups/assistwen#governance--links",
+      },
+      {
         app: "Claude Code",
-        // Worker deploy + docs/wiki/AI-Desktop-Setup.md connect-ai CLI.
-        commands: [
-          "cp worker/wrangler.example.jsonc worker/wrangler.jsonc && npx wrangler deploy --cwd worker",
-          "node tools/connect-ai.mjs --client claude --url https://your-worker.workers.dev/mcp",
-        ],
+        commands: ["node tools/connect-ai.mjs --client claude --url https://your-worker.workers.dev/mcp"],
         steps: "https://github.com/Colorado-Startups/assistwen#governance--links",
       },
     ],
@@ -198,13 +201,19 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/perkules": {
     // README Capabilities & Quickstart: topic-first Workers + D1 + dual-spec Remote /mcp perks hub + free Linux app.
     what: "Launches a branded, topic-first, trap-checked Perks Hub and free Linux app on $0 cardless Cloudflare Workers and D1 with Remote /mcp.",
-    note: "Free Linux app on GitHub; Mac and Windows app at /perkules-app/. Not affiliated with Cloudflare or Anthropic.",
+    note: "Free Linux app on GitHub; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
     appPage: { href: "/perkules-app/", label: "Perkules App" },
     install: [
       {
-        app: "Claude Code",
-        // README "Quickstart".
-        commands: ["npm test", "npx wrangler deploy"],
+        app: "Hermes",
+        // Live Colorado Startups MCP endpoint for Perkus (Perks & Credits).
+        commands: ["hermes mcp add perkus --url https://coloradostartups.org/mcp/perkus"],
+        steps: "https://github.com/Colorado-Startups/perkules#quickstart",
+      },
+      {
+        app: "Open-weight models on Cloudflare",
+        // README "Quickstart": tests run at repo root, Worker deploy runs from worker/ (D1 + sync secret steps in Repo docs).
+        commands: ["npm test", "cd worker && npx wrangler deploy"],
         steps: "https://github.com/Colorado-Startups/perkules#quickstart",
       },
     ],
@@ -212,49 +221,51 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/calendriel": {
     // README Architecture & Dual AI Desktop Pack: topic-and-region event calendar on $0 Cloudflare Workers + Remote /mcp.
     what: "Runs a topic-and-region event calendar, .ics and RSS feeds, and read-only Remote /mcp on $0 Cloudflare Workers.",
-    note: "Free Linux desktop app; Mac and Windows app at /calendriel-app/. Not affiliated with Cloudflare or Anthropic.",
+    note: "Free Linux desktop app on GitHub; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
     appPage: { href: "/calendriel-app/", label: "Calendriel App" },
     install: [
       {
-        app: "Claude Code",
-        // README "Connect to Claude Code" remote MCP connect command.
-        commands: ["claude mcp add --transport http calendriel https://coloradostartups.org/mcp/calendriel"],
+        app: "Hermes",
+        // Live Colorado Startups MCP endpoint for Calendriel.
+        commands: ["hermes mcp add calendriel --url https://coloradostartups.org/mcp/calendriel"],
         steps: "https://github.com/Colorado-Startups/calendriel#connect-to-claude-code",
       },
     ],
   },
   "Colorado-Startups/resourzeus": {
     what: "Runs an open-source exhaustive resource directory engine with Atlas Mastery, static CDN output, and stateless /mcp on $0 Cloudflare Workers.",
-    note: "Apache-2.0 engine and free Linux desktop installer; Mac and Windows app at /resourzeus-app/. Not affiliated with Cloudflare or Anthropic.",
+    note: "Apache-2.0 engine and free Linux desktop installer; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
     appPage: { href: "/resourzeus-app/", label: "Resourzeus App" },
     install: [
       {
-        app: "Claude Code",
-        commands: ["claude mcp add --transport http resourzeus https://resourzeus.coloradostartups.org/mcp"],
+        app: "Hermes",
+        // Live Colorado Startups MCP endpoint for Resourcus (Resources).
+        commands: ["hermes mcp add resourcus --url https://coloradostartups.org/mcp/resourcus"],
         steps: "https://github.com/Colorado-Startups/resourzeus#architecture",
       },
     ],
   },
   "Colorado-Startups/gameia": {
     what: "Builds AI-connected 3D game repos across GitHub, Cloudflare Free Tier Workers (/mcp), Linux desktop apps, and companion apps.",
-    note: "Apache-2.0 engine and free Linux app; Mac and Windows app at /gameia-app/. Not affiliated with Cloudflare or Anthropic.",
+    note: "Apache-2.0 engine and free Linux app; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
     appPage: { href: "/gameia-app/", label: "Gameia App" },
     install: [
       {
-        app: "Claude Code",
-        commands: ["claude mcp add --transport http gameia https://gameia-demo.coloradostartups.workers.dev/mcp"],
+        app: "Hermes",
+        commands: ["hermes mcp add gameia --url https://gameia-demo.coloradostartups.workers.dev/mcp"],
         steps: "https://github.com/Colorado-Startups/gameia#quick-cli",
       },
     ],
   },
   "Colorado-Startups/leaderbeard": {
     what: "Runs an open-source dual-pillar Proof and Community Karma leaderboard engine with a verified A-to-Z Directory and Remote /mcp on $0 Cloudflare Workers.",
-    note: "Apache-2.0 engine and free Linux desktop app; Mac and Windows app at /leaderbeard-app/. Not affiliated with Cloudflare or Anthropic.",
+    note: "Apache-2.0 engine and free Linux desktop app; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
     appPage: { href: "/leaderbeard-app/", label: "Leaderbeard App" },
     install: [
       {
-        app: "Claude Code",
-        commands: ["claude mcp add --transport http leaderbeard https://coloradostartups.org/mcp/leaderbeard"],
+        app: "Hermes",
+        // Live Colorado Startups MCP endpoint for Leaderbeard (all 7 leaderboards).
+        commands: ["hermes mcp add leaderbeard --url https://coloradostartups.org/mcp/leaderbeard"],
         steps: "https://github.com/Colorado-Startups/leaderbeard#quickstart",
       },
     ],
