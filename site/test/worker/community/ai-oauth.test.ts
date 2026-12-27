@@ -250,7 +250,7 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     expect(approved.callback_url).toContain(`code=${encodeURIComponent(approved.code)}`);
     expect(approved.callback_url).toContain("state=xyz-state");
 
-    // Exchange auth code with PKCE verifier.
+    // Exchange auth code with trailing-slash resource variant (must normalize cleanly, not burn code).
     const tokenRes = await handleToken(
       makeReq("/api/ai-oauth/token", "POST", {
         origin: null,
@@ -260,6 +260,7 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
           client_id: reg.client_id,
           redirect_uri: redirectUri,
           code_verifier: pkce.verifier,
+          resource: `${ORIGIN}/mcp/`,
         },
       }),
       env,
@@ -286,7 +287,9 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
       env,
     );
     expect(badPrev.status).toBe(400);
-    expect(await badPrev.json()).toEqual({ error: "invalid_scope" });
+    const badPrevJson = (await badPrev.json()) as { error: string; error_redirect_url?: string };
+    expect(badPrevJson.error).toBe("invalid_scope");
+    expect(badPrevJson.error_redirect_url).toBe(`${redirectUri}?error=invalid_scope&state=xyz-state`);
 
     const badApprove = await handleAuthorize(
       makeReq("/api/ai-oauth/authorize", "POST", {

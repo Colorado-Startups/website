@@ -356,7 +356,13 @@ async function handleAuthorizePreview(request: Request, env: Env): Promise<Respo
   const requestedScopes = rawScope && rawScope.trim() !== "" ? splitRawScope(rawScope) : [];
   const scopeResult = resolveScopesForClient(requestedScopes, resolved.client.allowedScopes);
   if (!scopeResult.ok) {
-    return jsonNoStore({ error: "invalid_scope" }, 400);
+    const errCallback = new URL(redirectUri);
+    errCallback.searchParams.set("error", "invalid_scope");
+    if (state !== undefined) errCallback.searchParams.set("state", state);
+    return jsonNoStore(
+      { error: "invalid_scope", error_redirect_url: errCallback.toString() },
+      400,
+    );
   }
 
   return jsonNoStore(
@@ -476,12 +482,20 @@ export async function handleToken(request: Request, env: Env): Promise<Response>
     const parsed = TokenAuthCodeSchema.safeParse(fields);
     if (!parsed.success) return jsonNoStore({ error: "invalid_request" }, 400);
 
+    let normalizedResource: string | undefined;
+    if (parsed.data.resource !== undefined && parsed.data.resource.trim() !== "") {
+      const origin = new URL(request.url).origin;
+      const canonical = parseCanonicalResource(parsed.data.resource, origin);
+      if (!canonical) return jsonNoStore({ error: "invalid_resource" }, 400);
+      normalizedResource = canonical;
+    }
+
     const exchanged = await exchangeAuthorizationCode(env.DB, {
       code: parsed.data.code,
       clientId: parsed.data.client_id,
       redirectUri: parsed.data.redirect_uri,
       codeVerifier: parsed.data.code_verifier,
-      resource: parsed.data.resource,
+      resource: normalizedResource,
       accessTokenTtlSeconds: DEFAULT_ACCESS_TOKEN_TTL_SECONDS,
       refreshTokenTtlSeconds: DEFAULT_REFRESH_TOKEN_TTL_SECONDS,
     });

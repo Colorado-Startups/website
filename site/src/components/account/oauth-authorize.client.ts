@@ -8,6 +8,7 @@ import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slo
 interface AuthorizePreviewPayload {
   ok?: boolean;
   error?: string;
+  error_redirect_url?: string;
   client?: {
     client_id: string;
     client_name: string;
@@ -159,6 +160,10 @@ export function initOAuthAuthorizePage(deps: InitOAuthAuthorizeDeps = {}): void 
     }
 
     if (!res.ok || !data.ok || !data.client || !data.redirect_uri || !data.scopes || !data.resource) {
+      if (data.error_redirect_url) {
+        replace(data.error_redirect_url);
+        return;
+      }
       showError(data.error ?? "unavailable");
       return;
     }

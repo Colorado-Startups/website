@@ -274,14 +274,32 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
           const info = document.createElement("div");
           info.className = "acct-session-info";
           const title = document.createElement("strong");
-          const appName = labelFor(grant.ai_client_id);
+          const isCimd = typeof grant.client_id === "string" && grant.client_id.startsWith("https://");
+          let appName = labelFor(grant.ai_client_id);
+          if (!grant.ai_client_id && grant.client_id) {
+            if (isCimd) {
+              try {
+                appName = new URL(grant.client_id).hostname;
+              } catch {
+                appName = grant.client_id;
+              }
+            } else {
+              appName = grant.client_id;
+            }
+          }
           title.textContent = grant.label ? `${appName}: ${grant.label}` : appName;
           const meta = document.createElement("span");
           meta.className = "meta";
-          const methodLabel = grant.link_method === "pairing_code" ? "Pairing code" : "OAuth 2.1 DCR";
+          const methodLabel =
+            grant.link_method === "pairing_code"
+              ? "Pairing code"
+              : isCimd
+                ? "OAuth 2.1 CIMD"
+                : "OAuth 2.1 DCR";
           const scopeLabel = grant.scopes.length > 0 ? grant.scopes.join(", ") : "mcp:read";
           const lastUsed = grant.last_used_at ? ` · Last used ${formatDate(grant.last_used_at)}` : "";
-          meta.textContent = `${methodLabel} · ${scopeLabel} · Paired ${formatDate(grant.created_at)}${lastUsed}`;
+          const clientRef = !grant.ai_client_id && isCimd && grant.client_id ? ` · ${grant.client_id}` : "";
+          meta.textContent = `${methodLabel} · ${scopeLabel} · Paired ${formatDate(grant.created_at)}${lastUsed}${clientRef}`;
           info.appendChild(title);
           info.appendChild(meta);
 

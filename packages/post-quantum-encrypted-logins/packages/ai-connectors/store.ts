@@ -264,6 +264,58 @@ function sanitizeOptionalResource(raw: string | null | undefined): string | null
   }
 }
 
+async function ensureOAuthClientCapacity(
+  db: D1LikeDatabase,
+  pool: "dcr" | "cimd",
+  maxClients: number,
+  nowIso: string,
+): Promise<boolean> {
+  const poolPredicate =
+    pool === "cimd" ? "client_id LIKE 'https://%'" : "client_id NOT LIKE 'https://%'";
+  const aliasPredicate =
+    pool === "cimd" ? "c.client_id LIKE 'https://%'" : "c.client_id NOT LIKE 'https://%'";
+
+  // Keep CIMD metadata cache entries in a separate quota/eviction pool from
+  // durable DCR registrations so unapproved CIMD previews never evict DCR apps.
+  const countRow = await db
+    .prepare(`SELECT COUNT(*) AS cnt FROM ai_oauth_clients WHERE ${poolPredicate}`)
+    .first<{ cnt: number }>();
+  let currentCount = countRow?.cnt ?? 0;
+  if (currentCount < maxClients) return true;
+
+  const excess = currentCount - maxClients + 1;
+  const evictedIdle = await db
+    .prepare(
+      `DELETE FROM ai_oauth_clients
+       WHERE client_id IN (
+         SELECT c.client_id
+         FROM ai_oauth_clients c
+         WHERE ${aliasPredicate}
+         AND NOT EXISTS (
+           SELECT 1 FROM ai_client_grants g
+           WHERE g.client_id = c.client_id
+             AND g.revoked_at IS NULL
+             AND (
+               g.access_expires_at > ?
+               OR (g.refresh_expires_at IS NOT NULL AND g.refresh_expires_at > ?)
+             )
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM ai_oauth_auth_codes a
+           WHERE a.client_id = c.client_id
+             AND a.consumed_at IS NULL
+             AND a.expires_at > ?
+         )
+         ORDER BY c.last_used_at ASC, c.created_at ASC
+         LIMIT ?
+       )`,
+    )
+    .bind(nowIso, nowIso, nowIso, excess)
+    .run();
+  currentCount -= evictedIdle.meta.changes ?? 0;
+  return currentCount < maxClients;
+}
+
 export async function registerDcrClient(
   db: D1LikeDatabase,
   input: {
@@ -334,48 +386,9 @@ export async function registerDcrClient(
 
   const maxClients = Math.max(1, opts?.maxClients ?? DEFAULT_MAX_DCR_CLIENTS);
   const nowIso = (opts?.now ?? new Date()).toISOString();
-
-  // Enforce LRU cap before inserting a new DCR client. Only evict idle
-  // clients with no active access/refresh grants and no unexpired auth codes;
-  // never evict active clients (deleting them breaks refresh tokens via ON DELETE SET NULL).
-  const countRow = await db
-    .prepare("SELECT COUNT(*) AS cnt FROM ai_oauth_clients")
-    .first<{ cnt: number }>();
-  let currentCount = countRow?.cnt ?? 0;
-
-  if (currentCount >= maxClients) {
-    const excess = currentCount - maxClients + 1;
-    const evictedIdle = await db
-      .prepare(
-        `DELETE FROM ai_oauth_clients
-         WHERE client_id IN (
-           SELECT c.client_id
-           FROM ai_oauth_clients c
-           WHERE NOT EXISTS (
-             SELECT 1 FROM ai_client_grants g
-             WHERE g.client_id = c.client_id
-               AND g.revoked_at IS NULL
-               AND (
-                 g.access_expires_at > ?
-                 OR (g.refresh_expires_at IS NOT NULL AND g.refresh_expires_at > ?)
-               )
-           )
-           AND NOT EXISTS (
-             SELECT 1 FROM ai_oauth_auth_codes a
-             WHERE a.client_id = c.client_id
-               AND a.consumed_at IS NULL
-               AND a.expires_at > ?
-           )
-           ORDER BY c.last_used_at ASC, c.created_at ASC
-           LIMIT ?
-         )`,
-      )
-      .bind(nowIso, nowIso, nowIso, excess)
-      .run();
-    currentCount -= evictedIdle.meta.changes ?? 0;
-    if (currentCount >= maxClients) {
-      return { ok: false, code: "client_capacity_exceeded" };
-    }
+  const hasCapacity = await ensureOAuthClientCapacity(db, "dcr", maxClients, nowIso);
+  if (!hasCapacity) {
+    return { ok: false, code: "client_capacity_exceeded" };
   }
 
   const clientId = `pqai_${generateOpaqueToken(16)}`;
@@ -436,44 +449,9 @@ export async function upsertCimdClient(
 
   if (!existing) {
     const maxClients = Math.max(1, opts?.maxClients ?? DEFAULT_MAX_DCR_CLIENTS);
-    const countRow = await db
-      .prepare("SELECT COUNT(*) AS cnt FROM ai_oauth_clients")
-      .first<{ cnt: number }>();
-    let currentCount = countRow?.cnt ?? 0;
-
-    if (currentCount >= maxClients) {
-      const excess = currentCount - maxClients + 1;
-      const evictedIdle = await db
-        .prepare(
-          `DELETE FROM ai_oauth_clients
-           WHERE client_id IN (
-             SELECT c.client_id
-             FROM ai_oauth_clients c
-             WHERE NOT EXISTS (
-               SELECT 1 FROM ai_client_grants g
-               WHERE g.client_id = c.client_id
-                 AND g.revoked_at IS NULL
-                 AND (
-                   g.access_expires_at > ?
-                   OR (g.refresh_expires_at IS NOT NULL AND g.refresh_expires_at > ?)
-                 )
-             )
-             AND NOT EXISTS (
-               SELECT 1 FROM ai_oauth_auth_codes a
-               WHERE a.client_id = c.client_id
-                 AND a.consumed_at IS NULL
-                 AND a.expires_at > ?
-             )
-             ORDER BY c.last_used_at ASC, c.created_at ASC
-             LIMIT ?
-           )`,
-        )
-        .bind(nowIso, nowIso, nowIso, excess)
-        .run();
-      currentCount -= evictedIdle.meta.changes ?? 0;
-      if (currentCount >= maxClients) {
-        return { ok: false, code: "client_capacity_exceeded" };
-      }
+    const hasCapacity = await ensureOAuthClientCapacity(db, "cimd", maxClients, nowIso);
+    if (!hasCapacity) {
+      return { ok: false, code: "client_capacity_exceeded" };
     }
   }
 
