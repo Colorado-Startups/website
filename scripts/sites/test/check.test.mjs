@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -14,9 +14,26 @@ const quiet = () => {
   return { out, io: { log: (s) => out.push(s), warn: (s) => out.push(s) } };
 };
 
+function tempFile(t, name, contents) {
+  const dir = mkdtempSync(join(tmpdir(), "site-contract-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, name);
+  if (contents !== undefined) writeFileSync(file, contents);
+  return file;
+}
+
 test("parseArgs takes exactly one of --live and --from, and --record only with --live", () => {
-  assert.deepEqual(parseArgs(["--live"]), { live: true, from: null, record: null, sites: [], origin: null, target: false });
-  assert.deepEqual(parseArgs(["--from", "x.json"]), { live: false, from: "x.json", record: null, sites: [], origin: null, target: false });
+  assert.deepEqual(parseArgs(["--live"]), { live: true, from: null, record: null, sites: [], origin: null, target: false, drift: false });
+  assert.deepEqual(parseArgs(["--from", "x.json"]), { live: false, from: "x.json", record: null, sites: [], origin: null, target: false, drift: false });
+  assert.deepEqual(parseArgs(["--live", "--target", "--drift"]), {
+    live: true,
+    from: null,
+    record: null,
+    sites: [],
+    origin: null,
+    target: true,
+    drift: true,
+  });
   assert.equal(parseArgs([]), null);
   assert.equal(parseArgs(["--live", "--from", "x.json"]), null);
   assert.equal(parseArgs(["--from", "x.json", "--record", "y.json"]), null);
@@ -34,25 +51,23 @@ test("exit 0 and a whole grid on the recorded observations", async () => {
   assert.match(out.join("\n"), /\d+ present, \d+ partial, \d+ missing of 88/);
 });
 
-test("exit 1 and a FELL line when a cell drops below its baseline", async () => {
+test("exit 1 and a FELL line when a cell drops below its baseline", async (t) => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   data.sites.main.paths["/community/"] = { status: 404 };
-  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "fell.json");
-  writeFileSync(file, JSON.stringify(data));
+  const file = tempFile(t, "fell.json", JSON.stringify(data));
   const { out, io } = quiet();
   assert.equal(await run(["--from", file], io), 1);
   assert.match(out.join("\n"), /FELL: main community was present, is partial/);
 });
 
-test("exit 0 and a ROSE line when a cell beats its baseline", async () => {
+test("exit 0 and a ROSE line when a cell beats its baseline", async (t) => {
   const loaded = load();
   const sites = loaded.sites.map((s) =>
     s.id === "aero-plateau" ? { ...s, baseline: { ...s.baseline, grades: { ...s.baseline.grades, startups: "missing" } } } : s,
   );
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   data.sites["aero-plateau"].home.nav = data.sites["aero-plateau"].home.nav.filter((n) => n.label !== "Startups");
-  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "rose.json");
-  writeFileSync(file, JSON.stringify(data));
+  const file = tempFile(t, "rose.json", JSON.stringify(data));
   const { out, io } = quiet();
   assert.equal(await run(["--from", file], { ...io, loadSites: () => ({ contract: loaded.contract, sites }) }), 0);
   assert.match(out.join("\n"), /ROSE: aero-plateau startups was missing, is partial/);
@@ -86,8 +101,8 @@ test("exit 1 when sites/ is not sound", async () => {
   assert.match(out.join("\n"), /not sound/);
 });
 
-test("exit 2 when the --from file is not an observation file", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "bad.json");
+test("exit 2 when the --from file is not an observation file", async (t) => {
+  const file = tempFile(t, "bad.json");
   const { io } = quiet();
   // Valid JSON with no sites object is not "every site unread": CI would pass that as exit 3.
   for (const text of ["{ not json", "{}", '{"sites":[]}', "null"]) {
@@ -123,22 +138,22 @@ test("one unreadable site and a fallen cell elsewhere: exit 1 wins", async () =>
 });
 
 // A recording is the evidence for a baseline. One with a site missing would look whole.
-test("--record writes nothing while a site is unread", async () => {
+test("--record writes nothing while a site is unread", async (t) => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   const observe = async (contract, site) => {
     if (site.id === "genome-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
     return data.sites[site.id];
   };
-  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "partial.json");
+  const file = tempFile(t, "partial.json");
   const { out, io } = quiet();
   assert.equal(await run(["--live", "--record", file], { ...io, observe }), 3);
   assert.equal(existsSync(file), false);
   assert.match(out.join("\n"), /not recorded/);
 });
 
-test("--record writes every site when all were read", async () => {
+test("--record writes every site when all were read", async (t) => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
-  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "whole.json");
+  const file = tempFile(t, "whole.json");
   const { io } = quiet();
   assert.equal(await run(["--live", "--record", file], { ...io, observe: async (c, site) => data.sites[site.id] }), 0);
   assert.equal(Object.keys(JSON.parse(readFileSync(file, "utf8")).sites).length, 8);
@@ -182,12 +197,11 @@ test("--origin reads the one site from that origin", async () => {
   assert.deepEqual(calls, [["genome-basin", { origin: "http://localhost:8787" }]]);
 });
 
-test("--target: exit 1 and a SHORT line for each cell not at the contract path and label", async () => {
+test("--target: exit 1 and a SHORT line for each cell not at the contract path and label", async (t) => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   data.sites["aero-plateau"].paths["/startups/"] = { status: 404 };
   data.sites["aero-plateau"].home.nav = data.sites["aero-plateau"].home.nav.filter((n) => n.label !== "Connect your AI");
-  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "short.json");
-  writeFileSync(file, JSON.stringify(data));
+  const file = tempFile(t, "short.json", JSON.stringify(data));
   const { out, io } = quiet();
   assert.equal(await run(["--from", file, "--site", "aero-plateau", "--target"], io), 1);
   const text = out.join("\n");
@@ -196,7 +210,7 @@ test("--target: exit 1 and a SHORT line for each cell not at the contract path a
   assert.doesNotMatch(text, /ROSE/);
 });
 
-test("--target: exit 0 when every cell conforms", async () => {
+test("--target: exit 0 when every cell conforms", async (t) => {
   const { contract } = (await import("../lib/load.mjs")).load();
   const paths = Object.fromEntries(contract.surfaces.flatMap((s) => s.paths).map((p) => [p, { status: 200 }]));
   paths[contract.endpoint] = { status: 405 };
@@ -210,8 +224,7 @@ test("--target: exit 0 when every cell conforms", async () => {
     },
     pages: { "/map/": { liveMap: true, filter: false } },
   };
-  const file = join(mkdtempSync(join(tmpdir(), "site-contract-")), "whole-site.json");
-  writeFileSync(file, JSON.stringify({ sites: { "genome-basin": whole } }));
+  const file = tempFile(t, "whole-site.json", JSON.stringify({ sites: { "genome-basin": whole } }));
   const { out, io } = quiet();
   assert.equal(await run(["--from", file, "--site", "genome-basin", "--target"], io), 0, out.join("\n"));
   assert.match(out.join("\n"), /11 of 11 at the contract path and label/);
@@ -251,4 +264,127 @@ test("--target: exit 1 when the site could not be read", async () => {
   const { out, io } = quiet();
   assert.equal(await run(["--live", "--site", "genome-basin", "--origin", "http://localhost:8787", "--target"], { ...io, observe }), 1);
   assert.match(out.join("\n"), /NOT READ: genome-basin/);
+});
+
+test("--drift: exit 1 on CONFIG DRIFT and DRIFT lines, exit 0 when clean", async (t) => {
+  const { contract, sites } = load();
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  const file = tempFile(t, "recorded-drift.json", JSON.stringify(data));
+  const bad = quiet();
+  assert.equal(
+    await run(["--from", file, "--drift"], {
+      ...bad.io,
+      checkConfig: () => ({ ok: false, issues: ["synthetic config mismatch"] }),
+    }),
+    1,
+  );
+  const badText = bad.out.join("\n");
+  assert.match(badText, /CONFIG DRIFT: synthetic config mismatch/);
+  assert.match(badText, /DRIFT: photon-mountain nav\/economic-development:/);
+
+  const cleanObs = Object.fromEntries(
+    sites.map((site) => {
+      const obs = structuredClone(data.sites[site.id]);
+      for (const link of contract.requiredNavLinks) {
+        const href = site.region === null ? link.mainHref : link.regionHref;
+        if (!obs.home.nav.some((n) => n.label === link.label)) {
+          obs.home.nav.push({ label: link.label, href });
+        }
+        if (site.region === null) obs.paths[link.mainHref] = { status: 200 };
+      }
+      obs.feeds = Object.fromEntries(
+        contract.dataFeeds.map((f) => [f, { status: 200, count: 10, idsHash: "abc12345" }]),
+      );
+      return [site.id, obs];
+    }),
+  );
+  const cleanFile = tempFile(t, "clean-drift.json", JSON.stringify({ sites: cleanObs }));
+  const good = quiet();
+  assert.equal(
+    await run(["--from", cleanFile, "--drift"], {
+      ...good.io,
+      checkConfig: () => ({ ok: true, issues: [] }),
+    }),
+    0,
+  );
+  assert.match(
+    good.out.join("\n"),
+    /Drift check: 0 config issues, 0 live parity\/data drift issues across 8 sites \(8 feeds checked\)\./,
+  );
+});
+
+test("--live --site photon-mountain --drift fetches main as live reference without --origin override", async () => {
+  const { contract, sites } = load();
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  const calls = [];
+  const observe = async (c, site, options) => {
+    calls.push([site.id, options]);
+    const obs = structuredClone(data.sites[site.id]);
+    for (const link of contract.requiredNavLinks) {
+      const href = site.region === null ? link.mainHref : link.regionHref;
+      if (!obs.home.nav.some((n) => n.label === link.label)) {
+        obs.home.nav.push({ label: link.label, href });
+      }
+      if (site.region === null) obs.paths[link.mainHref] = { status: 200 };
+    }
+    obs.feeds = Object.fromEntries(
+      contract.dataFeeds.map((f) => [f, { status: 200, count: 5, idsHash: "deadbeef" }]),
+    );
+    return obs;
+  };
+  const { out, io } = quiet();
+  assert.equal(
+    await run(["--live", "--site", "photon-mountain", "--origin", "http://localhost:8787", "--drift"], {
+      ...io,
+      observe,
+      checkConfig: () => ({ ok: true, issues: [] }),
+    }),
+    0,
+  );
+  assert.deepEqual(calls, [
+    ["photon-mountain", { origin: "http://localhost:8787", includeFeeds: true }],
+    ["main", { includeFeeds: true }],
+  ]);
+  assert.match(out.join("\n"), /Drift check: 0 config issues, 0 live parity\/data drift issues across 1 sites \(8 feeds checked\)\./);
+  assert.ok(sites.some((s) => s.id === "main"));
+});
+
+test("--live --site photon-mountain --drift handles unread main reference (exit 1 with --target, exit 3 without)", async () => {
+  const { contract } = load();
+  const data = JSON.parse(readFileSync(RECORDED, "utf8"));
+  const observe = async (c, site) => {
+    if (site.id === "main") throw new CouldNotCheck("https://coloradostartups.org/: fetch failed");
+    const obs = structuredClone(data.sites[site.id]);
+    for (const link of contract.requiredNavLinks) {
+      if (!obs.home.nav.some((n) => n.label === link.label)) obs.home.nav.push({ label: link.label, href: link.regionHref });
+    }
+    obs.feeds = Object.fromEntries(contract.dataFeeds.map((f) => [f, { status: 200, count: 5, idsHash: "deadbeef" }]));
+    return obs;
+  };
+  const strict = quiet();
+  assert.equal(
+    await run(["--live", "--site", "photon-mountain", "--target", "--drift"], {
+      ...strict.io,
+      observe,
+      checkConfig: () => ({ ok: true, issues: [] }),
+    }),
+    1,
+  );
+  const strictText = strict.out.join("\n");
+  assert.match(strictText, /NOT READ: main/);
+  assert.doesNotMatch(strictText, /DRIFT: main feed\/\*/);
+
+  const nonStrict = quiet();
+  assert.equal(
+    await run(["--live", "--site", "photon-mountain", "--drift"], {
+      ...nonStrict.io,
+      observe,
+      checkConfig: () => ({ ok: true, issues: [] }),
+    }),
+    3,
+  );
+  const nonStrictText = nonStrict.out.join("\n");
+  assert.match(nonStrictText, /NOT READ: main/);
+  assert.doesNotMatch(nonStrictText, /DRIFT: main feed\/\*/);
+  assert.doesNotMatch(nonStrictText, /Drift check: 0 config issues/);
 });

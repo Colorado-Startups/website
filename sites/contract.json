@@ -101,5 +101,35 @@
         "/connect/"
       ]
     }
+  ],
+  "requiredNavLinks": [
+    {
+      "id": "economic-development",
+      "label": "Economic Dev & SBDC",
+      "mainHref": "/economic-development/",
+      "regionHref": "https://coloradostartups.org/economic-development/"
+    },
+    {
+      "id": "contributors",
+      "label": "Contributors",
+      "mainHref": "/contributors/",
+      "regionHref": "https://coloradostartups.org/contributors/"
+    },
+    {
+      "id": "leaderboards",
+      "label": "All Leaderboards",
+      "mainHref": "/leaderboards/",
+      "regionHref": "https://coloradostartups.org/leaderboards/"
+    }
+  ],
+  "dataFeeds": [
+    "companies",
+    "investors",
+    "angel-investors",
+    "sponsor-leaderboard",
+    "mentor-leaderboard",
+    "resources",
+    "events",
+    "regions"
   ]
 }

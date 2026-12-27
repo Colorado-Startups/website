@@ -20,6 +20,45 @@ export function problems(contract, sites, folders) {
     if (!s.label || !s.kind || !s.paths?.length) out.push(`surface "${s.id}" needs a label, a kind and a path`);
     for (const p of s.paths ?? []) if (!/^\/.*\/$/.test(p)) out.push(`surface "${s.id}" path "${p}" must start and end with /`);
   }
+  if (contract.requiredNavLinks !== undefined) {
+    if (!Array.isArray(contract.requiredNavLinks)) {
+      out.push("contract.json requiredNavLinks must be an array");
+    } else {
+      const seenNavIds = new Set();
+      for (const link of contract.requiredNavLinks) {
+        if (!link || typeof link !== "object") {
+          out.push("contract.json requiredNavLinks entry must be an object");
+          continue;
+        }
+        if (typeof link.id !== "string" || !link.id.trim()) out.push("contract.json requiredNavLinks entry needs an id");
+        else if (seenNavIds.has(link.id)) out.push(`contract.json repeats requiredNavLinks id "${link.id}"`);
+        else seenNavIds.add(link.id);
+        if (typeof link.label !== "string" || !link.label.trim()) out.push(`requiredNavLinks "${link.id}" needs a label`);
+        if (typeof link.mainHref !== "string" || !link.mainHref.startsWith("/")) {
+          out.push(`requiredNavLinks "${link.id}" mainHref must start with /`);
+        }
+        if (typeof link.regionHref !== "string" || !/^(https:\/\/|\/)/.test(link.regionHref)) {
+          out.push(`requiredNavLinks "${link.id}" regionHref must start with https:// or /`);
+        }
+      }
+    }
+  }
+  if (contract.dataFeeds !== undefined) {
+    if (!Array.isArray(contract.dataFeeds) || contract.dataFeeds.length === 0) {
+      out.push("contract.json dataFeeds must be a non-empty array");
+    } else {
+      const seenFeeds = new Set();
+      for (const feed of contract.dataFeeds) {
+        if (typeof feed !== "string" || !/^[a-z0-9-]+$/.test(feed)) {
+          out.push(`contract.json dataFeeds entry "${String(feed)}" must match /^[a-z0-9-]+$/`);
+        } else if (seenFeeds.has(feed)) {
+          out.push(`contract.json repeats dataFeeds entry "${feed}"`);
+        } else {
+          seenFeeds.add(feed);
+        }
+      }
+    }
+  }
   const listed = [...contract.sites].sort().join(",");
   if (listed !== [...folders].sort().join(",")) out.push(`contract.json lists sites [${listed}] but sites/ holds [${[...folders].sort().join(",")}]`);
   for (const site of sites) {

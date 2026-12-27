@@ -1,20 +1,19 @@
 name: site-contract
 
-# ADVISORY. No ruleset requires this check. It grades nine surfaces on the
-# seven live sites (coloradostartups.org and the six region sites) against
-# sites/contract.json, and draws the grid in the run summary.
+# ADVISORY. No ruleset requires this check. It grades eleven surfaces on the
+# eight live sites (coloradostartups.org and the seven regional .co sites)
+# against sites/contract.json, checks required nav link parity (including the
+# 6th Economic Dev & SBDC leaderboard), and verifies open-data feed parity
+# across all 8 feeds on schedule and dispatch.
 #
-# Two steps. The unit tests run offline on recorded observations, so they are
-# exact: they fail if the grader, the contract or a baseline stops adding up.
-# The live step reads the seven sites with GET requests only. It goes red when
-# a surface falls below the baseline its sites/<id>/site.json records. A site
-# that does not answer is exit 3, which 04_tools/ci_gate.sh turns into a
-# warning: could not check is not the same as checked and red.
-#
-# A pull request cannot change what the live sites serve, so the live step on
-# a pull request shows the grid a reviewer should expect, and catches a
-# baseline raised above what is live. `gh workflow run site-contract.yml`
-# runs it on demand, for example after a region deploys.
+# Two steps. The unit tests run offline on recorded observations and repo config
+# drift checks, so they fail if the grader, contract, baseline, wrangler config,
+# or nav parity stops adding up.
+# The live step reads the eight sites with GET requests only. On PR/push it
+# runs --live baseline grading; on schedule and workflow_dispatch it runs
+# strict --live --target --drift (88/88 contract + config + nav parity + 8 feeds).
+# A site that does not answer is exit 3, which 04_tools/ci_gate.sh turns into a
+# warning on baseline checks; with --target, unread sites fail loudly (exit 1).
 #
 # No secret, no install and no build: the check uses Node's own fetch and test
 # runner, so it needs no node_modules.
@@ -23,15 +22,25 @@ on:
     paths:
       - "sites/**"
       - "scripts/sites/**"
+      - "scripts/sources/pull.mjs"
+      - "region/**"
+      - "data/regions/**"
       - "packages/shared/src/regions.ts"
+      - "site/src/components/ui/nav.ts"
       - ".github/workflows/site-contract.yml"
   push:
     branches: [main]
     paths:
       - "sites/**"
       - "scripts/sites/**"
+      - "scripts/sources/pull.mjs"
+      - "region/**"
+      - "data/regions/**"
       - "packages/shared/src/regions.ts"
+      - "site/src/components/ui/nav.ts"
       - ".github/workflows/site-contract.yml"
+  schedule:
+    - cron: "41 12 * * *"
   workflow_dispatch:
 
 permissions:
@@ -56,8 +65,13 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Unit tests (the grader, the readers and the recorded grid)
+      - name: Unit tests and offline config drift checks
         run: node --test scripts/sites/test/
 
-      - name: Live check (nine surfaces on seven sites, against each baseline)
+      - name: Live baseline check (PR and push)
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         run: bash 04_tools/ci_gate.sh node scripts/sites/check.mjs --live
+
+      - name: Live 7-.co strict parity and data drift check (schedule and dispatch)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: bash 04_tools/ci_gate.sh node scripts/sites/check.mjs --live --target --drift

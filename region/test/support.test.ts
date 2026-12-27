@@ -114,6 +114,7 @@ test("machine-readable routes (robots.txt, llms.txt, security.txt, anchors.json)
 
     const llmsText = await (await llms.GET({} as never)).text();
     assert.match(llmsText, /- \[Startups\]\(https:\/\/genomebasin\.co\/startups\/\):/);
+    assert.match(llmsText, /- \[Economic Dev & SBDC\]\(https:\/\/coloradostartups\.org\/economic-development\/\):/);
     assert.match(llmsText, /- \[About\]\(https:\/\/genomebasin\.co\/about\/\):/);
     assert.match(llmsText, /- \[Anchors JSON\]\(https:\/\/genomebasin\.co\/data\/anchors\.json\):/);
     assert.match(llmsText, /- \[Agentic Resource Discovery\]\(https:\/\/genomebasin\.co\/\.well-known\/ard\.json\):/);
