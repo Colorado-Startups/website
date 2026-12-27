@@ -1,8 +1,9 @@
-// The seven /mcp tools as pure functions over the open data: search, events,
-// region, path, company, guide and this_week. No SDK imports, so test/unit/mcp/tools.test.ts
-// runs them in plain Node. Every list holds at most MAX_RESULTS items, and
-// every link is absolute on the origin the request came to.
-import { SUBSTAGES, type OpenEvent, type OpenRegion, type RegionId, type ResourceCard, type Stage } from "@cs/shared";
+// The nine /mcp tools as pure functions over the open data: search, events,
+// region, path, company, guide, this_week, regions_ranking and how_to_contribute.
+// No SDK imports, so test/unit/mcp/tools.test.ts runs them in plain Node. Every
+// list holds at most MAX_RESULTS items, and every link is absolute on the origin
+// the request came to.
+import { REGION_META, SUBSTAGES, WAYS_IN, type OpenEvent, type OpenRegion, type RegionId, type ResourceCard, type Stage } from "@cs/shared";
 
 import type { OpenData } from "./data";
 
@@ -403,5 +404,225 @@ export function regionsRanking(data: OpenData, origin: string) {
     totalRegions: rows.length,
     note: "Activity reflects current open-data listings across coloradostartups.org, not intrinsic regional worth.",
     regions: rows,
+  };
+}
+
+export const CONTRIBUTION_AREAS = ["all", "community", "github", "leaderboards", "resources", "events", "colympus"] as const;
+export type ContributionArea = (typeof CONTRIBUTION_AREAS)[number];
+
+const COMMUNITY_AND_ECOSYSTEM_REPOS = [
+  "guild",
+  "guildalf",
+  "resources",
+  "events",
+  "perks",
+  "leaderbeard",
+  "startup-leaderboard",
+  "investor-leaderboard",
+  "sponsor-leaderboard",
+  "mentor-leaderboard",
+  "colympus",
+  "brand",
+  "webseidon",
+  "resourzeus",
+  "calendriel",
+  "perkules",
+] as const;
+
+/**
+ * Full map of available Colorado Startups information and how to contribute
+ * across all six paths: community, github, leaderboards, resources, events,
+ * and colympus.
+ */
+export function howToContribute(origin: string, area: ContributionArea = "all") {
+  const abs = (pathValue: string) => new URL(pathValue, origin).toString();
+
+  const available_information = {
+    summary:
+      "Connected AIs can query live Colorado Startups open data across Startup Resources, all 7 Leaderboards, Startup Perks & Credits, founder guides, the event calendar, and all 7 Colorado regions.",
+    umbrella_mcp: {
+      url: abs("/mcp"),
+      tools: ["search", "events", "this_week", "region", "regions_ranking", "path", "company", "guide", "how_to_contribute"],
+    },
+    hero_agent_mcp_servers: [
+      {
+        name: "Leaderbeard",
+        role: "Hero Agent covering all 7 leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors)",
+        url: abs("/mcp/leaderbeard"),
+      },
+      { name: "Resourcus", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/resourcus") },
+      { name: "Perkus", role: "Hero Agent covering startup perks and credit programs", url: abs("/mcp/perkus") },
+      { name: "Eventus", role: "Hero Agent covering Colorado startup events and calendar links", url: abs("/mcp/eventus") },
+      { name: "Calendriel", role: "Hero Agent covering the open-source Colorado startup calendar feed", url: abs("/mcp/calendriel") },
+    ],
+    regions: Object.entries(REGION_META).map(([id, meta]) => ({
+      id,
+      page_url: abs(`/regions/${id}/`),
+      site_url: meta.siteUrl,
+      mcp_url: `${meta.siteUrl}/mcp`,
+    })),
+    open_data: {
+      license: "CC0 1.0",
+      data_url: abs("/data/"),
+      llms_txt_url: abs("/llms.txt"),
+    },
+  };
+
+  const allContributions = {
+    community: {
+      label: "Join the Colorado Startups community",
+      summary:
+        "Join founders and builders across Colorado via Slack, LinkedIn, the Startupers newsletter, an optional Community Account, or open community seats.",
+      links: {
+        community_hub: abs("/community/"),
+        slack: abs(WAYS_IN.slack),
+        linkedin_group: WAYS_IN["linkedin-group"],
+        linkedin_page: WAYS_IN["linkedin-page"],
+        newsletter: abs(WAYS_IN.newsletter),
+        login: abs("/login/"),
+        account: abs("/account/"),
+        get_involved: abs("/get-involved/"),
+      },
+    },
+    github: {
+      label: "Contribute to GitHub repos",
+      summary:
+        "Pick an issue or open a pull request across Colorado Startups open-source repositories (website, all 7 regional websites, leaderboards, resources, events, perks, and community tools). Merged PRs earn +25 Sparks karma via Guildalf, a Hero Agent, and appear on the Contributor Leaderboard.",
+      links: {
+        contribute_guide: abs("/contribute/"),
+        contributor_leaderboard: abs("/contributors/"),
+        github_org: "https://github.com/Colorado-Startups",
+        website_repo: "https://github.com/Colorado-Startups/website",
+        good_first_issues: "https://github.com/Colorado-Startups/website/labels/good%20first%20issue",
+        ideas_discussions: "https://github.com/Colorado-Startups/website/discussions/categories/ideas",
+        contributing_md: "https://github.com/Colorado-Startups/website/blob/main/CONTRIBUTING.md",
+      },
+      region_repos: Object.entries(REGION_META).map(([id, meta]) => ({
+        id,
+        site_url: meta.siteUrl,
+        repo_url: `https://github.com/${meta.repo}`,
+        board_url: `https://github.com/orgs/Colorado-Startups/projects/${meta.boardNumber}`,
+      })),
+      community_and_ecosystem_repos: COMMUNITY_AND_ECOSYSTEM_REPOS.map((name) => ({
+        name,
+        repo_url: `https://github.com/Colorado-Startups/${name}`,
+      })),
+    },
+    leaderboards: {
+      label: "Suggest additions and review on the Leaderboards",
+      summary:
+        "Suggest additions (nominate or submit) and review/rate entries across all 7 dual-pillar Colorado Startups leaderboards, also queryable via Leaderbeard, a Hero Agent.",
+      hub_url: abs("/leaderboards/"),
+      mcp_url: abs("/mcp/leaderbeard"),
+      boards: [
+        {
+          name: "Startups",
+          url: abs("/startups/"),
+          suggest_url: abs("/leaderboard/nominate/"),
+          review_url: abs("/leaderboard/rate/"),
+        },
+        {
+          name: "Investment Firms",
+          url: abs("/investors/"),
+          suggest_url: abs("/investors/nominate/"),
+          review_url: abs("/investors/rate/"),
+        },
+        {
+          name: "Angel Investors",
+          url: abs("/angel-investors/"),
+          suggest_url: abs("/angel-investors/nominate/"),
+          review_url: abs("/angel-investors/rate/"),
+        },
+        {
+          name: "Sponsors",
+          url: abs("/sponsors/"),
+          suggest_url: abs("/sponsor-leaderboard/nominate/"),
+          review_url: abs("/sponsor-leaderboard/rate/"),
+        },
+        {
+          name: "Mentors",
+          url: abs("/mentors/"),
+          suggest_url: abs("/mentors/nominate/"),
+          review_url: abs("/mentors/rate/"),
+        },
+        {
+          name: "Economic Dev & SBDC",
+          url: abs("/economic-development/"),
+          suggest_url: abs("/economic-development/nominate/"),
+          review_url: abs("/economic-development/rate/"),
+        },
+        {
+          name: "Contributors",
+          url: abs("/contributors/"),
+          suggest_url: abs("/contribute/"),
+          review_url: abs("/contributors/rate/"),
+        },
+      ],
+    },
+    resources: {
+      label: "Suggest additions and edit Startup Resources",
+      summary:
+        "Suggest new Colorado founder resources or submit edits and corrections to existing listings and startup perks.",
+      links: {
+        directory: abs("/ecosystem-canvas/"),
+        suggest_addition: abs("/ecosystem-canvas/suggest/"),
+        edit_or_update_repo: "https://github.com/Colorado-Startups/resources",
+        edit_via_contact: abs("/contact/"),
+        perks_directory: abs("/perks/"),
+        perks_repo: "https://github.com/Colorado-Startups/perks",
+        mcp_url: abs("/mcp/resourcus"),
+      },
+      how_to_edit:
+        "Open a pull request or issue on https://github.com/Colorado-Startups/resources to edit an existing listing, or send an update through the suggest form or contact page.",
+    },
+    events: {
+      label: "Add events and subscribe to the calendar",
+      summary:
+        "Submit Colorado startup events to the community calendar and subscribe to live updates in Google Calendar, Apple Calendar, or Outlook Calendar.",
+      links: {
+        calendar_page: abs("/event-calendar/"),
+        add_event: abs("/event-calendar/submit/"),
+        events_repo: "https://github.com/Colorado-Startups/events",
+        mcp_url: abs("/mcp/eventus"),
+        calendriel_mcp_url: abs("/mcp/calendriel"),
+      },
+      subscribe: {
+        google_calendar: "https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics",
+        apple_calendar: "webcal://coloradostartups.org/calendar.ics",
+        outlook_365:
+          "https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
+        outlook_com:
+          "https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
+        ics_download: abs("/calendar.ics"),
+      },
+    },
+    colympus: {
+      label: "Download Colympus, unlock Hero Agents, and join the Founders Guild",
+      status:
+        "Mac App Store and Microsoft Store launches are upcoming (free $0 app download once live); open-source Linux v1.1.0 is already available on GitHub.",
+      summary:
+        "Once Colympus is live, download the free ($0) desktop coworking app, optionally buy/unlock Hero Agents ($99.99 per Hero Agent teammate or $499.99 Full Team Pack) inside the app, and join the Colorado Startups Founders Guild.",
+      disclosure:
+        "The 10 Colympus Hero Agents are powered by AI, not people. They can make mistakes, and you review and approve their work.",
+      links: {
+        colympus_overview: abs("/colympus/"),
+        colympus_download_guide: abs("/colympus/app/"),
+        hero_agents: abs("/agents/"),
+        founders_guild: abs("/founders/"),
+        guild_portal: "https://guild.coloradostartups.org",
+        colympus_repo: "https://github.com/Colorado-Startups/colympus",
+        linux_release: "https://github.com/Colorado-Startups/colympus/releases/tag/v1.1.0",
+      },
+    },
+  };
+
+  const contributions =
+    area === "all" ? allContributions : { [area]: allContributions[area] };
+
+  return {
+    disclosure: "Colorado Startups MCP and its specialized keepers are Hero Agents powered by AI and run by Colorado Startups.",
+    area,
+    available_information,
+    contributions,
   };
 }

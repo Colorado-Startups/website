@@ -42,8 +42,8 @@ const PRIMARY_KEEPERS = [
 const ALIAS_KEEPERS = KEEPERS.filter((k) => !PRIMARY_KEEPER_IDS.has(k.id));
 
 // The server's counts, read from worker/mcp/server.ts by the DOM test.
-const TOOLS = 8;
-const PROMPTS = 2;
+const TOOLS = 9;
+const PROMPTS = 3;
 
 const Client = z
   .object({
@@ -560,7 +560,7 @@ const DEFAULT_PILL_ID = "hermes-cli";
           <div class="connect-quest-card__head">
             <div>
               <p class="connect-step-badge">Optional Quest</p>
-              <h3>Claim the Connect MCP Quest</h3>
+              <h3>Claim the Connect your AI Quest</h3>
             </div>
             <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
           </div>
@@ -578,7 +578,7 @@ const DEFAULT_PILL_ID = "hermes-cli";
           </div>
 
           <div class="connect-quest-card__actions" data-quest-member hidden>
-            <button type="button" class="btn btn--gold" data-quest-claim>Claim Connect MCP Quest</button>
+            <button type="button" class="btn btn--gold" data-quest-claim>Claim Connect your AI Quest</button>
           </div>
 
           <div class="connect-quest-card__actions" data-quest-complete hidden>
@@ -605,7 +605,7 @@ const DEFAULT_PILL_ID = "hermes-cli";
             questBadge="MCP Quest"
             questTask="Link Hermes, Zed, OpenCode, OpenHands, or any MCP-compatible AI app to Colorado Startups open data."
             questWhy="Search 758 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
-            questReward="Live CO Data + Connect MCP Quest"
+            questReward="Live CO Data + Connect your AI Quest"
             ctaHref="#setup"
             ctaLabel="Back to setup"
             giverLabel="Resourzeus · Hero Agent"

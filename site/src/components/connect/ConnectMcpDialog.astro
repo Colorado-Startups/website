@@ -1,9 +1,9 @@
 ---
-// Quick-connect MCP popup opened from the header's Connect MCP button.
+// Quick-connect MCP popup opened from the header's Connect your AI button.
 // Ships inside a <template> and is copied onto <body> on first open
 // (connect-mcp-dialog.ts), matching AskDialog.astro.
-// Keeps 5 focused desktop pills on one row (Hermes #1, Boulder's Zed #2,
-// OpenCode, OpenHands, Goose). Pulls AI desktop setup prompts directly from
+// Keeps 5 focused desktop pills on one row (Hermes, OpenCode, OpenHands,
+// Goose, Zed). Pulls AI desktop setup prompts directly from
 // data/ai-clients.yaml so every pill connects with zero manual config editing.
 // Uses data-mcp-copy / data-mcp-copy-status so it never collides with /connect/'s
 // data-copy / data-copy-status selectors.
@@ -30,10 +30,10 @@ const rawById = new Map(rawClients.map((c) => [c.id, c]));
 
 const FEATURED = [
   { id: "hermes", label: "Hermes" },
-  { id: "zed", label: "Zed" },
   { id: "opencode", label: "OpenCode" },
   { id: "openhands", label: "OpenHands" },
   { id: "goose", label: "Goose" },
+  { id: "zed", label: "Zed" },
 ] as const;
 
 interface ClientItem {
@@ -73,21 +73,24 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
 <template data-connect-mcp-template>
   <dialog class="connect-mcp-dialog" aria-labelledby="connect-mcp-dialog-title" closedby="any">
     <div class="connect-mcp-dialog__head">
-      <h2 id="connect-mcp-dialog-title">Connect MCP</h2>
+      <h2 id="connect-mcp-dialog-title">Connect your AI</h2>
       <form method="dialog">
         <button type="submit" class="btn btn--stone connect-mcp-dialog__close">Close</button>
       </form>
     </div>
-    <p class="connect-mcp-dialog__lede">Give your AI desktop app live access to Colorado Startups. Free, read-only, no key or sign in.</p>
+    <p class="connect-mcp-dialog__lede">Give your AI live access to Colorado Startups data and contribution guides. Free, read-only, no key or sign in.</p>
 
     <ul class="connect-mcp-dialog__benefits">
-      <li><strong>Live Colorado data:</strong> Search startups, investment firms, angel investors, mentors, sponsors, resources, and upcoming events across all 7 regions.</li>
-      <li><strong>Perks &amp; founder guides:</strong> Find startup perks, cloud and AI credit programs, and local guides right inside your chat.</li>
-      <li><strong>Zero manual setup:</strong> Pick your AI desktop app below, copy one prompt, and paste it in. Your AI connects itself.</li>
+      <li><strong>Live Colorado data:</strong> Search startups, investment firms, angel investors, mentors, sponsors, perks, resources, founder guides, and events across all 7 regions.</li>
+      <li><strong>Contribute to the community:</strong> Ask your AI how to join Colorado Startups, contribute to our GitHub repos (website, region sites, community), suggest or review on Leaderboards, suggest or edit Resources, add Events and subscribe in Google, Apple, or Outlook Calendar, and download Colympus, unlock Hero Agents, and join the Founders Guild once live.</li>
+      <li><strong>Zero manual setup:</strong> Pick your AI app below, copy one prompt, and paste it in. Your AI connects itself.</li>
     </ul>
 
     <div class="connect-mcp-dialog__section">
       <p class="connect-mcp-dialog__label">Quick setup</p>
+      <p class="connect-mcp-dialog__open-state">
+        <strong>Colorado is the Open State.</strong> We work with all AI providers, but feature Open Weight Models and Open Source Training Data.
+      </p>
       <div class="connect-mcp-dialog__pills" role="group" aria-label="Quick setup by AI desktop app">
         {
           clients.map((item, i) => (
@@ -126,9 +129,6 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
           </div>
         ))
       }
-      <p class="connect-mcp-dialog__open-state">
-        <strong>Colorado is the Open State.</strong> We work with all AI providers, but support Open Weight Models and Open Source Training Data.
-      </p>
     </div>
 
     <p class="visually-hidden" role="status" data-mcp-copy-status></p>
@@ -300,7 +300,7 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     display: none;
   }
   .connect-mcp-dialog__open-state {
-    margin: var(--s-1) 0 0;
+    margin: 0;
     padding: var(--s-2) var(--s-3);
     border-inline-start: 3px solid var(--c-accent);
     border-radius: 0 var(--r-chisel) var(--r-chisel) 0;

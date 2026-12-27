@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { placeRegion } from "../../../src/lib/data/open-data";
 import type { OpenData } from "../../../worker/mcp/data";
-import { events, MAX_RESULTS, region, regionsRanking, search, thisWeek, words } from "../../../worker/mcp/tools";
+import { events, howToContribute, MAX_RESULTS, region, regionsRanking, search, thisWeek, words } from "../../../worker/mcp/tools";
 
 const ORIGIN = "https://coloradostartups.org";
 
@@ -266,5 +266,61 @@ describe("thisWeek", () => {
     expect(w.moreEvents).toBe(2);
     const starts = w.events.map((e) => e.start);
     expect(starts).toEqual([...starts].sort());
+  });
+});
+
+describe("howToContribute", () => {
+  it("returns available information and all six contribution areas with absolute URLs", () => {
+    const res = howToContribute(ORIGIN);
+    expect(res.area).toBe("all");
+    expect(res.disclosure).toContain("Hero Agents");
+    expect(res.available_information.umbrella_mcp.tools).toContain("how_to_contribute");
+    expect(res.available_information.regions).toHaveLength(7);
+
+    const c = res.contributions as Record<string, any>;
+    expect(Object.keys(c).sort()).toEqual(["colympus", "community", "events", "github", "leaderboards", "resources"]);
+
+    // (A) Community
+    expect(c.community.links.community_hub).toBe(`${ORIGIN}/community/`);
+    expect(c.community.links.slack).toBe(`${ORIGIN}/join/slack/`);
+
+    // (B) GitHub repos (website + all 7 regions + community)
+    expect(c.github.links.website_repo).toBe("https://github.com/Colorado-Startups/website");
+    expect(c.github.region_repos).toHaveLength(7);
+    expect(c.github.summary).toContain("Guildalf, a Hero Agent");
+    expect(c.github.community_and_ecosystem_repos.map((r: { name: string }) => r.name)).toContain("colympus");
+
+    // (C) Leaderboards: all 7 suggest + review paths
+    expect(c.leaderboards.boards).toHaveLength(7);
+    for (const board of c.leaderboards.boards) {
+      expect(board.suggest_url).toMatch(/^https:\/\/coloradostartups\.org\//);
+      expect(board.review_url).toMatch(/^https:\/\/coloradostartups\.org\//);
+    }
+
+    // (D) Resources: suggest addition + edit path
+    expect(c.resources.links.suggest_addition).toBe(`${ORIGIN}/ecosystem-canvas/suggest/`);
+    expect(c.resources.links.edit_or_update_repo).toBe("https://github.com/Colorado-Startups/resources");
+
+    // (E) Events: add + Google, Apple, Outlook 365, Outlook.com, ICS
+    expect(c.events.links.add_event).toBe(`${ORIGIN}/event-calendar/submit/`);
+    expect(c.events.subscribe.google_calendar).toContain("calendar.google.com");
+    expect(c.events.subscribe.apple_calendar).toBe("webcal://coloradostartups.org/calendar.ics");
+    expect(c.events.subscribe.outlook_365).toContain("outlook.office.com");
+    expect(c.events.subscribe.outlook_com).toContain("outlook.live.com");
+    expect(c.events.subscribe.ics_download).toBe(`${ORIGIN}/calendar.ics`);
+
+    // (F) Colympus, Hero Agents, Founders Guild
+    expect(c.colympus.summary).toContain("$0");
+    expect(c.colympus.summary).toContain("Hero Agents");
+    expect(c.colympus.summary).toContain("Founders Guild");
+    expect(c.colympus.disclosure).toContain("powered by AI");
+    expect(c.colympus.links.colympus_download_guide).toBe(`${ORIGIN}/colympus/app/`);
+    expect(c.colympus.links.founders_guild).toBe(`${ORIGIN}/founders/`);
+  });
+
+  it("filters contributions to one requested area", () => {
+    const res = howToContribute(ORIGIN, "events");
+    expect(res.area).toBe("events");
+    expect(Object.keys(res.contributions)).toEqual(["events"]);
   });
 });

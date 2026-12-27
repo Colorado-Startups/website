@@ -13,11 +13,11 @@ const ZED_PROMPT = `Add the Colorado Startups remote MCP server (${MCP_URL}, no 
 
 const SLOT = `
 <div data-connect-mcp-slot>
-  <a href="/connect/" data-connect-mcp-link>Connect MCP</a>
-  <button type="button" data-connect-mcp-open hidden>Connect MCP</button>
+  <a href="/connect/" data-connect-mcp-link>Connect your AI</a>
+  <button type="button" data-connect-mcp-open hidden>Connect your AI</button>
   <template data-connect-mcp-template>
     <dialog class="connect-mcp-dialog" aria-labelledby="connect-mcp-dialog-title" closedby="any">
-      <h2 id="connect-mcp-dialog-title">Connect MCP</h2>
+      <h2 id="connect-mcp-dialog-title">Connect your AI</h2>
       <div role="group">
         <button type="button" data-mcp-client="hermes" aria-pressed="true">
           <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
@@ -43,7 +43,7 @@ const SLOT = `
   </template>
 </div>`;
 
-describe("Connect MCP dialog", () => {
+describe("Connect your AI dialog", () => {
   let stop = () => {};
 
   beforeAll(() => {
