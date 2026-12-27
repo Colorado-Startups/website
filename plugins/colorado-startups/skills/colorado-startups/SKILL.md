@@ -1,6 +1,6 @@
 ---
 name: colorado-startups
-description: Use for questions about starting or growing a company in Colorado: startup resources, events, Leaderboard companies, founder guides and the seven regions, from the read-only Colorado Startups server.
+description: "Use for Colorado startup questions: resources, events, Leaderboard companies, founder guides and the seven regions, from the read-only Colorado Startups server."
 ---
 
 # Colorado Startups

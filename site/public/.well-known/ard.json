@@ -1,0 +1,71 @@
+{
+  "specVersion": "0.91",
+  "entries": [
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:coloradostartups",
+      "displayName": "Colorado Startups MCP",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/server-card",
+      "representativeQueries": [
+        "What startup resources and events are active in Colorado this week?",
+        "Show me Colorado Startups Hero Agents and open data endpoints",
+        "Which Colorado startup region is most active right now?"
+      ]
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:leaderbeard",
+      "displayName": "Leaderbeard by Colorado Startups",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/leaderbeard/server-card",
+      "representativeQueries": [
+        "List Colorado investment firms and angel investors active in Photon Mountain",
+        "Who is on the Colorado Startups Leaderboard and Contributor Leaderboard?",
+        "Find Colorado SBDC centers, sponsors, and mentor programs"
+      ]
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:resourzeus",
+      "displayName": "Resourzeus by Colorado Startups",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/resourzeus/server-card",
+      "representativeQueries": [
+        "What accelerators, grants, and coworking spaces fit an idea-stage founder in Boulder?",
+        "Find Colorado startup resources for fundraising and prototyping",
+        "Suggest a founder resource path for Space Peak"
+      ]
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:perkules",
+      "displayName": "Perkules by Colorado Startups",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/perkules/server-card",
+      "representativeQueries": [
+        "Which cloud and AI startup credit programs have zero overage traps?",
+        "Compare AWS, Google Cloud, and Cloudflare startup perks for early-stage founders",
+        "Check eligibility requirements and credit card rules for startup perks"
+      ]
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:mcp:calendriel",
+      "displayName": "Calendriel by Colorado Startups",
+      "type": "application/mcp-server-card+json",
+      "url": "https://coloradostartups.org/mcp/calendriel/server-card",
+      "representativeQueries": [
+        "What startup events are happening in Denver and Boulder this week?",
+        "List upcoming Colorado founder meetups in Fusion Canyon",
+        "Get calendar links for Colorado Startups community events"
+      ]
+    },
+    {
+      "identifier": "urn:air:coloradostartups.org:a2a:coloradostartups",
+      "displayName": "Colorado Startups A2A Agent Card",
+      "type": "application/a2a-agent-card+json",
+      "url": "https://coloradostartups.org/.well-known/agent-card.json",
+      "representativeQueries": [
+        "Discover Colorado Startups A2A capabilities and Hero Agent handoff targets",
+        "Connect an autonomous AI agent to Colorado Startups open data without an API key",
+        "Inspect supported A2A interfaces and skills for coloradostartups.org"
+      ]
+    }
+  ]
+}
