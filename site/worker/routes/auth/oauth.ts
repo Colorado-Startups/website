@@ -11,7 +11,10 @@
 //     cleared on every callback response.
 //   - Apple uses SameSite=None on cs_oauth_state for its cross-site form_post;
 //     all other providers use SameSite=Lax.
-//   - Existing unverified password accounts are never silently auto-linked.
+//   - Existing unverified accounts with any credential or active session
+//     (password, OAuth link, passkey, TOTP, or session) are never silently
+//     auto-linked; credential-less imported/newsletter rows may be claimed and
+//     verified by a verified-email OAuth provider.
 //   - Missing or unverified provider emails route through /login/?mode=oauth-complete.
 
 import * as z from "zod";
@@ -487,40 +490,115 @@ export async function handleCallback(
 
     if (existingMember) {
       // Pre-hijacking defense: never auto-link an OAuth identity onto any
-      // unverified existing account (password or unverified oauth-complete).
-      if (existingMember.email_verified_at === null) {
-        return oauthErrorRedirect(provider, "verify_existing_account", "login", [clearState]);
-      }
-
+      // unverified existing account that already has a credential or session
+      // (password, OAuth link, passkey, TOTP, or active session). Credential-less
+      // imported/newsletter rows can be safely claimed and verified in one
+      // atomic D1 batch transaction so any error or UNIQUE collision rolls back
+      // cleanly with zero partial state.
       const identityId = crypto.randomUUID();
-      try {
-        await env.DB.batch([
-          env.DB.prepare(
-            `INSERT INTO member_oauth_identities
-               (id, member_id, provider, provider_subject, provider_username, provider_email, email_verified, ai_client_id, created_at, updated_at, last_used_at)
-             VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
-          ).bind(
-            identityId,
-            existingMember.id,
-            provider,
-            profile.subject,
-            profile.username,
-            email,
-            aiClient,
-            nowIso,
-            nowIso,
-            nowIso,
-          ),
-          env.DB.prepare(
-            "UPDATE community_members SET email_verified_at = COALESCE(email_verified_at, ?), last_login_at = ?, updated_at = ? WHERE id = ?",
-          ).bind(nowIso, nowIso, nowIso, existingMember.id),
-          env.DB.prepare(
-            "INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at) VALUES (?, ?, ?, ?)",
-          ).bind(existingMember.id, `oauth_${provider}`, aiClient, nowIso),
-        ]);
-      } catch (err) {
-        console.error(`oauth auto-link failed (${provider}):`, errText(err));
-        return oauthErrorRedirect(provider, "exchange_failed", "login", [clearState]);
+      if (existingMember.email_verified_at === null) {
+        let results: D1Result[];
+        try {
+          results = await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO member_oauth_identities
+                 (id, member_id, provider, provider_subject, provider_username, provider_email, email_verified, ai_client_id, created_at, updated_at, last_used_at)
+               SELECT ?, id, ?, ?, ?, ?, 1, ?, ?, ?, ?
+               FROM community_members
+               WHERE id = ?
+                 AND email_verified_at IS NULL
+                 AND password_hash IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM member_oauth_identities WHERE member_id = ?)
+                 AND NOT EXISTS (SELECT 1 FROM member_passkeys WHERE member_id = ?)
+                 AND NOT EXISTS (SELECT 1 FROM member_totp_factors WHERE member_id = ?)
+                 AND NOT EXISTS (SELECT 1 FROM member_sessions WHERE member_id = ?)`,
+            ).bind(
+              identityId,
+              provider,
+              profile.subject,
+              profile.username,
+              email,
+              aiClient,
+              nowIso,
+              nowIso,
+              nowIso,
+              existingMember.id,
+              existingMember.id,
+              existingMember.id,
+              existingMember.id,
+              existingMember.id,
+            ),
+            env.DB.prepare(
+              `DELETE FROM member_auth_tokens
+               WHERE member_id = ?
+                 AND EXISTS (SELECT 1 FROM member_oauth_identities WHERE id = ?)`,
+            ).bind(existingMember.id, identityId),
+            env.DB.prepare(
+              `UPDATE community_members
+               SET email_verified_at = ?,
+                   display_name = COALESCE(display_name, ?),
+                   consent_terms_at = COALESCE(consent_terms_at, ?),
+                   consent_privacy_at = COALESCE(consent_privacy_at, ?),
+                   consent_version = COALESCE(consent_version, ?),
+                   last_login_at = ?,
+                   updated_at = ?
+               WHERE id = ?
+                 AND email_verified_at IS NULL
+                 AND EXISTS (SELECT 1 FROM member_oauth_identities WHERE id = ?)`,
+            ).bind(
+              nowIso,
+              profile.displayName,
+              nowIso,
+              nowIso,
+              COMMUNITY_CONSENT_VERSION,
+              nowIso,
+              nowIso,
+              existingMember.id,
+              identityId,
+            ),
+            env.DB.prepare(
+              `INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at)
+               SELECT ?, ?, ?, ?
+               WHERE EXISTS (SELECT 1 FROM member_oauth_identities WHERE id = ?)`,
+            ).bind(existingMember.id, `oauth_${provider}`, aiClient, nowIso, identityId),
+          ]);
+        } catch (err) {
+          console.error(`oauth claim failed (${provider}):`, errText(err));
+          return oauthErrorRedirect(provider, "exchange_failed", "login", [clearState]);
+        }
+        if ((results[0]?.meta.changes ?? 0) === 0) {
+          return oauthErrorRedirect(provider, "verify_existing_account", "login", [clearState]);
+        }
+      } else {
+        try {
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO member_oauth_identities
+                 (id, member_id, provider, provider_subject, provider_username, provider_email, email_verified, ai_client_id, created_at, updated_at, last_used_at)
+               VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+            ).bind(
+              identityId,
+              existingMember.id,
+              provider,
+              profile.subject,
+              profile.username,
+              email,
+              aiClient,
+              nowIso,
+              nowIso,
+              nowIso,
+            ),
+            env.DB.prepare(
+              "UPDATE community_members SET last_login_at = ?, updated_at = ? WHERE id = ?",
+            ).bind(nowIso, nowIso, existingMember.id),
+            env.DB.prepare(
+              "INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at) VALUES (?, ?, ?, ?)",
+            ).bind(existingMember.id, `oauth_${provider}`, aiClient, nowIso),
+          ]);
+        } catch (err) {
+          console.error(`oauth auto-link failed (${provider}):`, errText(err));
+          return oauthErrorRedirect(provider, "exchange_failed", "login", [clearState]);
+        }
       }
 
       const session = await createMemberSession(env.DB, existingMember.id, now);

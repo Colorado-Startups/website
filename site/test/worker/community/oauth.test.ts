@@ -899,12 +899,15 @@ describe("OAuth 2.0 / OIDC routes", () => {
     expect(hijackCb.status).toBe(303);
     expect(hijackCb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
 
-    // Unverified passwordless account (e.g., oauth-complete) also blocks silent auto-linking.
-    await env.DB.prepare(
-      "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
-    )
-      .bind("unver-oauth-id", "unver-oauth@example.org", nowIso, nowIso)
-      .run();
+    // Unverified passwordless account with an existing OAuth link (e.g., oauth-complete) also blocks silent auto-linking.
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
+      ).bind("unver-oauth-id", "unver-oauth@example.org", nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_oauth_identities (id, member_id, provider, provider_subject, email_verified, created_at, updated_at) VALUES (?, ?, 'orcid', '0000-0000-0000-0001', 0, ?, ?)",
+      ).bind("unver-oauth-link-id", "unver-oauth-id", nowIso, nowIso),
+    ]);
     server.use(
       http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-t2" })),
       http.get("https://huggingface.co/oauth/userinfo", () =>
@@ -929,6 +932,240 @@ describe("OAuth 2.0 / OIDC routes", () => {
     );
     expect(hijack2Cb.status).toBe(303);
     expect(hijack2Cb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
+
+    // Unverified passwordless account with an active session also blocks silent auto-linking.
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
+    )
+      .bind("unver-session-id", "unver-session@example.org", nowIso, nowIso)
+      .run();
+    await createMemberSession(env.DB, "unver-session-id");
+    server.use(
+      http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-t3" })),
+      http.get("https://huggingface.co/oauth/userinfo", () =>
+        HttpResponse.json({
+          sub: "attacker-sub-3",
+          email: "unver-session@example.org",
+          email_verified: true,
+        }),
+      ),
+    );
+    const hijack3Start = await startOAuth("huggingface", e);
+    const hijack3State = hijack3Start.authUrl!.searchParams.get("state")!;
+    const hijack3Cb = await runWithCtx((ctx) =>
+      handleCallback(
+        "huggingface",
+        new Request(`${ORIGIN}/api/auth/oauth/huggingface/callback?code=c3&state=${encodeURIComponent(hijack3State)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: hijack3Start.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(hijack3Cb.status).toBe(303);
+    expect(hijack3Cb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
+    expect(
+      await env.DB.prepare("SELECT email_verified_at FROM community_members WHERE id = 'victim-id'").first(),
+    ).toEqual({ email_verified_at: null });
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS cnt FROM member_oauth_identities WHERE member_id = 'victim-id'").first(),
+    ).toEqual({ cnt: 0 });
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS cnt FROM member_oauth_identities WHERE member_id = 'unver-oauth-id'").first(),
+    ).toEqual({ cnt: 1 });
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS cnt FROM member_oauth_identities WHERE member_id = 'unver-session-id'").first(),
+    ).toEqual({ cnt: 0 });
+
+    // Unverified passwordless account with a passkey also blocks silent auto-linking.
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
+      ).bind("unver-passkey-id", "unver-passkey@example.org", nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_passkeys (credential_id, member_id, cose_alg, public_key_cose, created_at, updated_at) VALUES (?, ?, -7, 'cose-pub', ?, ?)",
+      ).bind("pk-cred-1", "unver-passkey-id", nowIso, nowIso),
+    ]);
+    server.use(
+      http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-t4" })),
+      http.get("https://huggingface.co/oauth/userinfo", () =>
+        HttpResponse.json({ sub: "attacker-sub-4", email: "unver-passkey@example.org", email_verified: true }),
+      ),
+    );
+    const hijack4Start = await startOAuth("huggingface", e);
+    const hijack4State = hijack4Start.authUrl!.searchParams.get("state")!;
+    const hijack4Cb = await runWithCtx((ctx) =>
+      handleCallback(
+        "huggingface",
+        new Request(`${ORIGIN}/api/auth/oauth/huggingface/callback?code=c4&state=${encodeURIComponent(hijack4State)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: hijack4Start.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(hijack4Cb.status).toBe(303);
+    expect(hijack4Cb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
+    expect(
+      await env.DB.prepare("SELECT email_verified_at FROM community_members WHERE id = 'unver-passkey-id'").first(),
+    ).toEqual({ email_verified_at: null });
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS cnt FROM member_oauth_identities WHERE member_id = 'unver-passkey-id'").first(),
+    ).toEqual({ cnt: 0 });
+
+    // Unverified passwordless account with a TOTP factor also blocks silent auto-linking.
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
+      ).bind("unver-totp-id", "unver-totp@example.org", nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_totp_factors (member_id, encrypted_secret, created_at, updated_at) VALUES (?, 'enc-secret', ?, ?)",
+      ).bind("unver-totp-id", nowIso, nowIso),
+    ]);
+    server.use(
+      http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-t5" })),
+      http.get("https://huggingface.co/oauth/userinfo", () =>
+        HttpResponse.json({ sub: "attacker-sub-5", email: "unver-totp@example.org", email_verified: true }),
+      ),
+    );
+    const hijack5Start = await startOAuth("huggingface", e);
+    const hijack5State = hijack5Start.authUrl!.searchParams.get("state")!;
+    const hijack5Cb = await runWithCtx((ctx) =>
+      handleCallback(
+        "huggingface",
+        new Request(`${ORIGIN}/api/auth/oauth/huggingface/callback?code=c5&state=${encodeURIComponent(hijack5State)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: hijack5Start.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(hijack5Cb.status).toBe(303);
+    expect(hijack5Cb.headers.get("Location")).toBe("/login/?oauth_error=verify_existing_account&provider=huggingface");
+    expect(
+      await env.DB.prepare("SELECT email_verified_at FROM community_members WHERE id = 'unver-totp-id'").first(),
+    ).toEqual({ email_verified_at: null });
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS cnt FROM member_oauth_identities WHERE member_id = 'unver-totp-id'").first(),
+    ).toEqual({ cnt: 0 });
+
+    // Atomic rollback: if INSERT into member_oauth_identities fails inside the batch
+    // (e.g., concurrent UNIQUE collision), community_members and stale auth tokens stay untouched.
+    const tokenExpiresIso = new Date(Date.now() + 3600_000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, password_hash, display_name, email_verified_at, consent_terms_at, consent_privacy_at, consent_version, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, NULL, NULL, NULL, NULL, 'synced', ?, ?)",
+      ).bind("rollback-id", "rollback@example.org", nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_auth_tokens (token_hash, member_id, purpose, expires_at, created_at) VALUES (?, ?, 'magic_login', ?, ?)",
+      ).bind("stale-token-hash-rollback", "rollback-id", tokenExpiresIso, nowIso),
+    ]);
+    await env.DB.prepare(
+      "CREATE TRIGGER test_fail_oauth_insert BEFORE INSERT ON member_oauth_identities WHEN NEW.provider_subject = 'rollback-test-sub' BEGIN SELECT RAISE(ABORT, 'UNIQUE constraint failed: member_oauth_identities.provider, member_oauth_identities.provider_subject'); END",
+    ).run();
+    try {
+      server.use(
+        http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-rb" })),
+        http.get("https://huggingface.co/oauth/userinfo", () =>
+          HttpResponse.json({ sub: "rollback-test-sub", email: "rollback@example.org", email_verified: true }),
+        ),
+      );
+      const rbStart = await startOAuth("huggingface", e);
+      const rbState = rbStart.authUrl!.searchParams.get("state")!;
+      const rbCb = await runWithCtx((ctx) =>
+        handleCallback(
+          "huggingface",
+          new Request(`${ORIGIN}/api/auth/oauth/huggingface/callback?code=c-rb&state=${encodeURIComponent(rbState)}`, {
+            headers: { "CF-Connecting-IP": nextIp(), Cookie: rbStart.stateCookie! },
+          }),
+          e,
+          ctx,
+        ),
+      );
+      expect(rbCb.status).toBe(303);
+      expect(rbCb.headers.get("Location")).toBe("/login/?oauth_error=exchange_failed&provider=huggingface");
+    } finally {
+      await env.DB.prepare("DROP TRIGGER IF EXISTS test_fail_oauth_insert").run();
+    }
+    expect(
+      await env.DB.prepare(
+        "SELECT email_verified_at, consent_terms_at, consent_privacy_at FROM community_members WHERE id = 'rollback-id'",
+      ).first(),
+    ).toEqual({ email_verified_at: null, consent_terms_at: null, consent_privacy_at: null });
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS cnt FROM member_auth_tokens WHERE member_id = 'rollback-id'").first(),
+    ).toEqual({ cnt: 1 });
+
+    // Credential-less imported historical member (no password, OAuth, passkey, TOTP, or session)
+    // can be claimed and verified by a verified-email OAuth provider, clearing stale auth tokens.
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO community_members (id, email, password_hash, display_name, email_verified_at, consent_terms_at, consent_privacy_at, consent_version, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, NULL, NULL, NULL, NULL, 'synced', ?, ?)",
+      ).bind("imported-id", "imported@example.org", nowIso, nowIso),
+      env.DB.prepare(
+        "INSERT INTO member_auth_tokens (token_hash, member_id, purpose, expires_at, created_at) VALUES (?, ?, 'magic_login', ?, ?)",
+      ).bind("stale-token-hash-imported", "imported-id", tokenExpiresIso, nowIso),
+    ]);
+    server.use(
+      http.post("https://huggingface.co/oauth/token", () => HttpResponse.json({ access_token: "hf-imp" })),
+      http.get("https://huggingface.co/oauth/userinfo", () =>
+        HttpResponse.json({
+          sub: "imported-hf-sub",
+          preferred_username: "importeduser",
+          name: "Imported Member",
+          email: "imported@example.org",
+          email_verified: true,
+        }),
+      ),
+    );
+    const impStart = await startOAuth("huggingface", e);
+    const impState = impStart.authUrl!.searchParams.get("state")!;
+    const impCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "huggingface",
+        new Request(`${ORIGIN}/api/auth/oauth/huggingface/callback?code=c-imp&state=${encodeURIComponent(impState)}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: impStart.stateCookie! },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(impCb.status).toBe(303);
+    expect(impCb.headers.get("Location")).toBe("/account/");
+    const impCookies = impCb.headers.getSetCookie();
+    expect(impCookies.some((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`))).toBe(true);
+    expect(impCookies.some((c) => c.startsWith(`${LOGGED_IN_COOKIE_NAME}=1`))).toBe(true);
+
+    const impMember = await env.DB.prepare(
+      "SELECT display_name, email_verified_at, consent_terms_at, consent_privacy_at, consent_version, last_login_at FROM community_members WHERE id = 'imported-id'",
+    ).first<{
+      display_name: string | null;
+      email_verified_at: string | null;
+      consent_terms_at: string | null;
+      consent_privacy_at: string | null;
+      consent_version: string | null;
+      last_login_at: string | null;
+    }>();
+    expect(impMember?.display_name).toBe("Imported Member");
+    expect(impMember?.email_verified_at).toBeTruthy();
+    expect(impMember?.consent_terms_at).toBeTruthy();
+    expect(impMember?.consent_privacy_at).toBeTruthy();
+    expect(impMember?.consent_version).toBeTruthy();
+    expect(impMember?.last_login_at).toBeTruthy();
+
+    const impOauth = await env.DB.prepare(
+      "SELECT provider, provider_subject, email_verified FROM member_oauth_identities WHERE member_id = 'imported-id'",
+    ).first<{ provider: string; provider_subject: string; email_verified: number }>();
+    expect(impOauth).toEqual({
+      provider: "huggingface",
+      provider_subject: "imported-hf-sub",
+      email_verified: 1,
+    });
+
+    const impTokens = await env.DB.prepare(
+      "SELECT COUNT(*) AS cnt FROM member_auth_tokens WHERE member_id = 'imported-id'",
+    ).first<{ cnt: number }>();
+    expect(impTokens?.cnt).toBe(0);
 
     // Lockout guard on unlink: member with no password, unverified email, and only 1 OAuth identity.
     await env.DB.batch([
