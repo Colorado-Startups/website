@@ -17,27 +17,34 @@
 // the "Ask your AI" row (A3a) sits once on the page, in a band between the
 // honorees and the nominate hearth. Its question asks about companies only.
 import { BAYESIAN_MIN_RATINGS, INVESTOR_RATING_MIN_PUBLIC, STARTUP_CRITERIA, tiersFor } from "@cs/shared";
+import type { GeoZoneFeature } from "@cs/webseidon/map";
 import { getCollection } from "astro:content";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import AskAi from "../../components/ai/AskAi.astro";
 import HallSeal from "../../components/hall/HallSeal.astro";
 import ChartFigure from "../../components/leaderboard/ChartFigure.astro";
-import CityPanel from "../../components/leaderboard/CityPanel.astro";
 import HonoreesTable from "../../components/leaderboard/HonoreesTable.astro";
 import KarmaTierRubricTable from "../../components/leaderboard/KarmaTierRubricTable.astro";
+import WebseidonEntityMap from "../../components/map/WebseidonEntityMap.astro";
 import Banner from "../../components/ui/Banner.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { buildBoard, companiesByCity, countBy, foundingYears, latestEdition, topWithTies } from "../../lib/leaderboard/board";
+import { openCompanies } from "../../lib/data/open-data";
+import { buildBoard, countBy, foundingYears, latestEdition, topWithTies } from "../../lib/leaderboard/board";
 import {
   foundingTimeline,
   foundingTimelineNarrow,
-  hqMap,
-  hqMapNarrow,
   sectorBars,
   sectorBarsNarrow,
 } from "../../lib/leaderboard/charts";
 import { COMPANY_NOTES } from "../../lib/leaderboard/notes";
 import { isColoradoCity } from "../../lib/leaderboard/places";
+import { SURROUNDING_RADIUS_KM } from "../../lib/regions/match";
+
+const geoJson = JSON.parse(readFileSync(join(process.cwd(), "..", "data/geo/regions.geojson"), "utf8")) as {
+  features: GeoZoneFeature[];
+};
 
 const companies = (await getCollection("companies")).map((e) => e.data);
 const edition = latestEdition((await getCollection("editions")).map((e) => e.data));
@@ -45,11 +52,10 @@ if (!edition) throw new Error("no Leaderboard edition in data/leaderboard/editio
 
 const rows = buildBoard(edition, companies);
 const total = rows.length;
+const mapStartups = openCompanies(rows);
 
 const cities = countBy(rows, (r) => r.company.hq_city);
 const coloradoCities = cities.filter((c) => isColoradoCity(c.key));
-// The map panel lists only the cities the map draws a dot for (L3a).
-const mappedCities = companiesByCity(rows, isColoradoCity);
 const outsideCount = rows.filter((r) => !isColoradoCity(r.company.hq_city)).length;
 const sectors = countBy(rows, (r) => r.company.sector);
 const years = foundingYears(rows);
@@ -121,18 +127,26 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
         {total} companies in the {edition.title}, as of <time datetime={edition.published}>{published}</time>.
         Source: Colorado Startups.
       </p>
-      <ChartFigure
+      <WebseidonEntityMap
         id="chart-map"
         title="Where they are"
+        label={mapText.label}
         summary={mapSummary}
-        svg={hqMap(coloradoCities, mapText)}
-        narrowSvg={hqMapNarrow(coloradoCities, mapText)}
+        siteName="Colorado Startups"
+        features={geoJson.features}
+        input={{
+          startups: mapStartups,
+          investors: [],
+          sponsors: [],
+          mentors: [],
+          resources: [],
+          events: [],
+        }}
+        surroundingMaxKm={SURROUNDING_RADIUS_KM}
         columns={["HQ city", "Companies"]}
         rows={cities.map((c) => [c.key, c.count])}
-        note="Cities outside Colorado are written with their state."
-      >
-        <CityPanel id="chart-map-panel" cities={mappedCities} />
-      </ChartFigure>
+        note="Cities outside Colorado are written with their state. Road loops are descriptive guides powered by Webseidon."
+      />
       <ChartFigure
         id="chart-sectors"
         title="What they build"

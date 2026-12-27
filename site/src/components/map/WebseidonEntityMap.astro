@@ -1,0 +1,441 @@
+---
+// Reusable Webseidon real-location map figure for leaderboard hubs.
+// Renders an instant 0 KB JS static SVG poster (7 Colorado region road loops +
+// city hubs + real geocoded street-address pins), KPI summary pills, placement
+// filters, and an accessible data table, then lazy-loads Webseidon's interactive
+// 3D MapLibre view on button click or IntersectionObserver scroll entry.
+import type { GeoZoneFeature, MapPayloadInput } from "@cs/webseidon/map";
+import { buildMapPayload, projectSvgPoster, serializeMapPayload } from "@cs/webseidon/map";
+
+interface Props {
+  id: string;
+  title: string;
+  label: string;
+  summary: string;
+  siteName: string;
+  features: readonly GeoZoneFeature[];
+  input: MapPayloadInput;
+  surroundingMaxKm: number;
+  columns: readonly [string, string];
+  rows: readonly (readonly [string, number])[];
+  note?: string;
+}
+
+const {
+  id,
+  title,
+  label,
+  summary,
+  siteName,
+  features,
+  input,
+  surroundingMaxKm,
+  columns,
+  rows,
+  note,
+} = Astro.props;
+
+const payload = buildMapPayload(siteName, null, [...features], input, { surroundingMaxKm });
+const poster = projectSvgPoster(payload.regions, payload.cities, payload.pins, 720, 400);
+const payloadJson = serializeMapPayload(payload);
+
+const inBoundaryTotal = payload.counts
+  ? payload.counts.inside.startups +
+    payload.counts.inside.investors +
+    payload.counts.inside.sponsors +
+    (payload.counts.inside.mentors ?? 0) +
+    payload.counts.inside.resources +
+    payload.counts.inside.events
+  : 0;
+const surroundingTotal = payload.counts
+  ? payload.counts.surrounding.startups +
+    payload.counts.surrounding.investors +
+    payload.counts.surrounding.sponsors +
+    (payload.counts.surrounding.mentors ?? 0) +
+    payload.counts.surrounding.resources +
+    payload.counts.surrounding.events
+  : 0;
+const totalPins = payload.counts?.totalPins ?? payload.pins.length;
+const titleId = `${id}-title`;
+---
+
+<figure class="chart ws-entity-map" id={id} aria-labelledby={titleId}>
+  <h3 id={titleId}>{title}</h3>
+
+  <div class="ws-map-kpis" role="region" aria-label="Placement summary">
+    <span class="ws-kpi"><strong>{inBoundaryTotal}</strong> Core Area</span>
+    <span class="ws-kpi"><strong>{surroundingTotal}</strong> Nearby Area</span>
+    <span class="ws-kpi"><strong>{totalPins}</strong> Mapped Addresses</span>
+  </div>
+
+  <div class="ws-map-shell" data-map3d-root>
+    <div class="ws-toolbar">
+      <button type="button" class="ws-open-btn" data-map3d-open hidden>Open 3D Interactive Map</button>
+      <div class="ws-filters" data-map3d-filters hidden role="group" aria-label="Filter map area">
+        <button type="button" class="ws-filter-btn" data-map3d-placement="all" aria-pressed="true">All Areas</button>
+        <button type="button" class="ws-filter-btn" data-map3d-placement="inside" aria-pressed="false">Core Area</button>
+        <button type="button" class="ws-filter-btn" data-map3d-placement="surrounding" aria-pressed="false">Nearby Area</button>
+      </div>
+    </div>
+
+    <p class="ws-status" data-map3d-status aria-live="polite">
+      Seven Colorado region road loops with {totalPins} geocoded street addresses. Open the 3D map for terrain, buildings, and interactive pins.
+    </p>
+
+    <div class="ws-frame">
+      <div class="ws-live-canvas" data-map3d-canvas data-live-map hidden></div>
+      <svg class="ws-poster" viewBox={`0 0 ${poster.width} ${poster.height}`} role="img" aria-label={label}>
+        <rect width={poster.width} height={poster.height} rx="8" fill="var(--c-surface)" />
+        {poster.rings.map((r) => (
+          <path d={r.d} fill={r.color} fill-opacity="0.16" fill-rule="evenodd" stroke={r.color} stroke-width="2.5" stroke-linejoin="round" />
+        ))}
+        {poster.cities.map((c) => (
+          <circle cx={c.cx} cy={c.cy} r={c.r} fill={c.color} stroke="var(--c-ground)" stroke-width="1.5">
+            <title>{`${c.name} (${c.regionName}): ${c.total}`}</title>
+          </circle>
+        ))}
+        {poster.addressPins.map((p) => (
+          <circle
+            cx={p.cx}
+            cy={p.cy}
+            r="3.2"
+            fill={p.placement === "surrounding" ? "#ffffff" : p.color}
+            stroke={p.placement === "surrounding" ? p.color : "#ffffff"}
+            stroke-width={p.placement === "surrounding" ? "1.6" : "1"}
+          >
+            <title>{`${p.title}${p.address ? `: ${p.address}` : ""}`}</title>
+          </circle>
+        ))}
+      </svg>
+    </div>
+
+    <script type="application/json" data-map3d-payload set:html={payloadJson} />
+  </div>
+
+  <figcaption>{summary}</figcaption>
+  {note && <p class="meta ws-note">{note}</p>}
+
+  <details class="ws-table-details">
+    <summary>Show as a table</summary>
+    <div class="ws-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{columns[0]}</th>
+            <th scope="col">{columns[1]}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([k, v]) => (
+            <tr>
+              <th scope="row">{k}</th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>
+
+<script>
+  import { bindMap3D } from "@cs/webseidon/map/client";
+
+  bindMap3D();
+
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const root = entry.target as HTMLElement;
+          observer.unobserve(root);
+          const canvas = root.querySelector<HTMLElement>("[data-map3d-canvas]");
+          const openBtn = root.querySelector<HTMLButtonElement>("[data-map3d-open]");
+          if (openBtn && !openBtn.hidden && canvas?.dataset.state !== "open" && canvas?.dataset.state !== "loading") {
+            openBtn.click();
+          }
+        }
+      },
+      { threshold: 0.35 },
+    );
+    for (const root of document.querySelectorAll<HTMLElement>(".ws-entity-map [data-map3d-root]")) {
+      observer.observe(root);
+    }
+  }
+</script>
+
+<style>
+  .ws-entity-map {
+    margin: 0 0 var(--s-6);
+  }
+  .ws-entity-map h3 {
+    margin: 0 0 var(--s-3);
+  }
+  .ws-map-kpis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-bottom: var(--s-3);
+  }
+  .ws-kpi {
+    padding: 0.4rem 0.7rem;
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel);
+    background: var(--c-ground);
+    font-size: var(--t-step--1);
+  }
+  .ws-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    align-items: center;
+    margin-bottom: var(--s-2);
+  }
+  .ws-open-btn {
+    min-height: var(--size-tap);
+    padding: 0 var(--s-4);
+    border: 0;
+    border-radius: var(--r-bevel);
+    background: var(--c-accent);
+    color: var(--c-on-accent, #001970);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ws-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .ws-filters[hidden] {
+    display: none;
+  }
+  .ws-filter-btn {
+    min-height: 2.25rem;
+    padding: 0 var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    cursor: pointer;
+  }
+  .ws-filter-btn[aria-pressed="true"] {
+    border-color: var(--c-accent);
+    background: color-mix(in srgb, var(--c-accent) 18%, var(--c-ground));
+    font-weight: 700;
+  }
+  .ws-status {
+    margin: 0 0 var(--s-2);
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+  }
+  .ws-frame {
+    position: relative;
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-card);
+    overflow: hidden;
+    background: var(--c-surface);
+  }
+  .ws-poster {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .ws-live-canvas {
+    width: 100%;
+    height: clamp(360px, 56vh, 560px);
+  }
+  .ws-live-canvas[data-state="open"] + .ws-poster {
+    display: none;
+  }
+  .ws-entity-map figcaption {
+    margin-top: var(--s-2);
+    max-width: var(--t-measure);
+    color: var(--c-text-dim);
+  }
+  .ws-note {
+    margin: var(--s-1) 0 0;
+  }
+  .ws-table-details {
+    margin-top: var(--s-2);
+    max-width: var(--t-measure);
+  }
+  .ws-table-details summary {
+    min-height: var(--size-tap);
+    padding-block: var(--s-2);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ws-table-wrap {
+    overflow-x: auto;
+  }
+  .ws-table-wrap table {
+    border-collapse: collapse;
+    min-width: 16rem;
+  }
+  .ws-table-wrap th,
+  .ws-table-wrap td {
+    padding: var(--s-1) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    text-align: left;
+  }
+  :global(.ws-map3d-dock) {
+    position: relative;
+    z-index: 4;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.35rem;
+    background: rgba(12, 23, 52, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 26px rgba(0, 12, 48, 0.35);
+  }
+  :global(.ws-live-canvas .maplibregl-ctrl-top-right) {
+    z-index: 4;
+  }
+  :global(.ws-map3d-dock button) {
+    min-width: 3.1rem;
+    min-height: 2rem;
+    padding: 0 0.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  :global(.ws-map3d-dock button:hover) {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  :global(.ws-live-canvas .ws-map3d-dock button[aria-pressed="true"]),
+  :global(.ws-live-canvas .ws-map3d-dock button[aria-pressed="true"]:hover),
+  :global(.ws-live-canvas .ws-map3d-dock button[aria-pressed="true"]:active) {
+    background: var(--c-accent, #d4af37);
+    border-color: var(--c-accent, #d4af37);
+    color: #001970;
+    font-weight: 800;
+  }
+  :global(.ws-glass-popup .maplibregl-popup-content) {
+    background: rgba(12, 23, 52, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    color: #f8fafc;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 14px 34px rgba(0, 10, 40, 0.45);
+    padding: 0.75rem 0.9rem;
+  }
+  :global(.ws-glass-popup .maplibregl-popup-tip) {
+    border-top-color: rgba(12, 23, 52, 0.92);
+  }
+  :global(.ws-glass-popup .maplibregl-popup-close-button) {
+    color: #cbd5e1;
+    font-size: 1rem;
+    padding: 0.25rem 0.45rem;
+  }
+  :global(.ws-hud) {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 4;
+    max-width: min(30rem, calc(100% - 1.5rem));
+    padding: 0.6rem 0.75rem;
+    border: var(--line-hair) solid rgba(255, 255, 255, 0.22);
+    border-radius: var(--r-bevel);
+    background: rgba(18, 30, 62, 0.9);
+    color: #f8fafc;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 10px 28px rgba(0, 12, 48, 0.35);
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+  }
+  :global(.ws-hud-head) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  :global(.ws-hud-title) {
+    font-size: 0.84rem;
+    letter-spacing: 0.02em;
+    color: #fde68a;
+  }
+  :global(.ws-hud-link) {
+    color: #93c5fd;
+    text-decoration: underline;
+    font-size: 0.75rem;
+  }
+  :global(.ws-hud-toggle) {
+    margin-left: auto;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+  :global(.ws-hud-body) {
+    display: grid;
+    gap: 0.45rem;
+  }
+  :global(.ws-hud-body[hidden]) {
+    display: none;
+  }
+  :global(.ws-hud-telemetry) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    color: #cbd5e1;
+  }
+  :global(.ws-hud-stat strong) {
+    color: #ffffff;
+  }
+  :global(.ws-hud-presets),
+  :global(.ws-hud-targets) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  :global(.ws-hud-presets button),
+  :global(.ws-hud-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font: inherit;
+    font-size: 0.74rem;
+    cursor: pointer;
+  }
+  :global(.ws-hud-presets button[aria-pressed="true"]),
+  :global(.ws-hud-chip[aria-pressed="true"]) {
+    background: var(--c-accent, #d4af37);
+    border-color: var(--c-accent, #d4af37);
+    color: #001970;
+    font-weight: 700;
+  }
+  :global(.ws-hud-dot) {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--hud-dot, #60a5fa);
+  }
+  :global(.ws-hud-count) {
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
