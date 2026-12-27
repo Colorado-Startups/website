@@ -95,9 +95,53 @@ export const INVESTOR_VISIBILITY_MODES = ["top-public", "full-public"] as const;
 export type InvestorVisibilityMode = (typeof INVESTOR_VISIBILITY_MODES)[number];
 export const DEFAULT_INVESTOR_VISIBILITY_MODE: InvestorVisibilityMode = "top-public";
 
+export type KarmaTierMascotId = "titan" | "dwarf" | "gnome" | "gremlin" | "goblin";
+
+export interface KarmaTierMascot {
+  readonly id: KarmaTierMascotId;
+  readonly label: string;
+  readonly prismHue: string;
+  readonly summary: string;
+}
+
+export const KARMA_TIER_MASCOTS: readonly KarmaTierMascot[] = [
+  {
+    id: "titan",
+    label: "Titan",
+    prismHue: "Aspen Gold",
+    summary: "Towering sunlit Colympus Titan in carved sandstone and Aspen Gold armor with prism rays.",
+  },
+  {
+    id: "dwarf",
+    label: "Dwarf",
+    prismHue: "Bluebird",
+    summary: "Heroic, warm-smiling Colorado Mountain Dwarf in Bluebird and brass forge gear.",
+  },
+  {
+    id: "gnome",
+    label: "Gnome",
+    prismHue: "Meadow",
+    summary: "Cheerful brass-goggled Gnome tinkerer with surveyor's compass and blueprint.",
+  },
+  {
+    id: "gremlin",
+    label: "Gremlin",
+    prismHue: "Alpenglow",
+    summary: "Goofy, frazzled aviation-style Gremlin in crooked goggles tangled in loose gears and spilled coffee.",
+  },
+  {
+    id: "goblin",
+    label: "Goblin",
+    prismHue: "Red Rocks",
+    summary: "Comedic smug-then-tripping loser Goblin slipping on a pebble with fake gold, spam flyers, or red tape.",
+  },
+] as const;
+
 export interface InvestorRatingTier {
   readonly id: "peak-backer" | "basecamp-ally" | "trail-partner" | "rocky-path" | "greedy-goblin";
   readonly label: string;
+  readonly mascot: KarmaTierMascotId;
+  readonly mascotLabel: string;
   readonly min: number;
   readonly max: number;
   readonly tone: "positive" | "neutral" | "caution";
@@ -108,7 +152,9 @@ export interface InvestorRatingTier {
 export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
   {
     id: "peak-backer",
-    label: "Peak Backer",
+    label: "Backer Titan",
+    mascot: "titan",
+    mascotLabel: "Titan",
     min: 4.3,
     max: 5.0,
     tone: "positive",
@@ -117,7 +163,9 @@ export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
   },
   {
     id: "basecamp-ally",
-    label: "Basecamp Ally",
+    label: "Ally Dwarf",
+    mascot: "dwarf",
+    mascotLabel: "Dwarf",
     min: 3.6,
     max: 4.29,
     tone: "positive",
@@ -126,7 +174,9 @@ export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
   },
   {
     id: "trail-partner",
-    label: "Trail Partner",
+    label: "Partner Gnome",
+    mascot: "gnome",
+    mascotLabel: "Gnome",
     min: 2.8,
     max: 3.59,
     tone: "neutral",
@@ -135,7 +185,9 @@ export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
   },
   {
     id: "rocky-path",
-    label: "Rocky Path",
+    label: "Slow-Walk Gremlin",
+    mascot: "gremlin",
+    mascotLabel: "Gremlin",
     min: 2.0,
     max: 2.79,
     tone: "caution",
@@ -145,6 +197,8 @@ export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
   {
     id: "greedy-goblin",
     label: "Greedy Goblin",
+    mascot: "goblin",
+    mascotLabel: "Goblin",
     min: 1.0,
     max: 1.99,
     tone: "caution",
@@ -236,7 +290,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
   startup: [
     {
       id: "peak-backer",
-      label: "Fourteener Rocket",
+      label: "Rocket Titan",
+      mascot: "titan",
+      mascotLabel: "Titan",
       min: 4.3,
       max: 5.0,
       tone: "positive",
@@ -245,7 +301,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "basecamp-ally",
-      label: "Rising Climber",
+      label: "Builder Dwarf",
+      mascot: "dwarf",
+      mascotLabel: "Dwarf",
       min: 3.6,
       max: 4.29,
       tone: "positive",
@@ -254,7 +312,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "trail-partner",
-      label: "Steady Hiker",
+      label: "Tinker Gnome",
+      mascot: "gnome",
+      mascotLabel: "Gnome",
       min: 2.8,
       max: 3.59,
       tone: "neutral",
@@ -263,7 +323,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "rocky-path",
-      label: "Rocky Launch",
+      label: "Bug Gremlin",
+      mascot: "gremlin",
+      mascotLabel: "Gremlin",
       min: 2.0,
       max: 2.79,
       tone: "caution",
@@ -272,7 +334,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "greedy-goblin",
-      label: "Hype Mirage",
+      label: "Hype Goblin",
+      mascot: "goblin",
+      mascotLabel: "Goblin",
       min: 1.0,
       max: 1.99,
       tone: "caution",
@@ -283,7 +347,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
   "angel-investor": [
     {
       id: "peak-backer",
-      label: "Summit Angel",
+      label: "Angel Titan",
+      mascot: "titan",
+      mascotLabel: "Titan",
       min: 4.3,
       max: 5.0,
       tone: "positive",
@@ -292,7 +358,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "basecamp-ally",
-      label: "First-Check Ally",
+      label: "First-Check Dwarf",
+      mascot: "dwarf",
+      mascotLabel: "Dwarf",
       min: 3.6,
       max: 4.29,
       tone: "positive",
@@ -301,7 +369,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "trail-partner",
-      label: "Trail Angel",
+      label: "Seed Gnome",
+      mascot: "gnome",
+      mascotLabel: "Gnome",
       min: 2.8,
       max: 3.59,
       tone: "neutral",
@@ -310,7 +380,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "rocky-path",
-      label: "Rocky Check",
+      label: "Flaky Gremlin",
+      mascot: "gremlin",
+      mascotLabel: "Gremlin",
       min: 2.0,
       max: 2.79,
       tone: "caution",
@@ -319,7 +391,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "greedy-goblin",
-      label: "Ghost Angel",
+      label: "Ghost Goblin",
+      mascot: "goblin",
+      mascotLabel: "Goblin",
       min: 1.0,
       max: 1.99,
       tone: "caution",
@@ -330,7 +404,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
   mentor: [
     {
       id: "peak-backer",
-      label: "Summit Guide",
+      label: "Guide Titan",
+      mascot: "titan",
+      mascotLabel: "Titan",
       min: 4.3,
       max: 5.0,
       tone: "positive",
@@ -339,7 +415,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "basecamp-ally",
-      label: "Basecamp Mentor",
+      label: "Mentor Dwarf",
+      mascot: "dwarf",
+      mascotLabel: "Dwarf",
       min: 3.6,
       max: 4.29,
       tone: "positive",
@@ -348,7 +426,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "trail-partner",
-      label: "Trail Advisor",
+      label: "Advisor Gnome",
+      mascot: "gnome",
+      mascotLabel: "Gnome",
       min: 2.8,
       max: 3.59,
       tone: "neutral",
@@ -357,7 +437,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "rocky-path",
-      label: "Foggy Advice",
+      label: "Foggy Gremlin",
+      mascot: "gremlin",
+      mascotLabel: "Gremlin",
       min: 2.0,
       max: 2.79,
       tone: "caution",
@@ -367,6 +449,8 @@ const BOARD_TIER_OVERRIDES: Readonly<
     {
       id: "greedy-goblin",
       label: "Pitch Goblin",
+      mascot: "goblin",
+      mascotLabel: "Goblin",
       min: 1.0,
       max: 1.99,
       tone: "caution",
@@ -377,7 +461,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
   sponsor: [
     {
       id: "peak-backer",
-      label: "Peak Patron",
+      label: "Patron Titan",
+      mascot: "titan",
+      mascotLabel: "Titan",
       min: 4.3,
       max: 5.0,
       tone: "positive",
@@ -386,7 +472,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "basecamp-ally",
-      label: "Basecamp Patron",
+      label: "Perks Dwarf",
+      mascot: "dwarf",
+      mascotLabel: "Dwarf",
       min: 3.6,
       max: 4.29,
       tone: "positive",
@@ -395,7 +483,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "trail-partner",
-      label: "Trail Sponsor",
+      label: "Event Gnome",
+      mascot: "gnome",
+      mascotLabel: "Gnome",
       min: 2.8,
       max: 3.59,
       tone: "neutral",
@@ -404,7 +494,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "rocky-path",
-      label: "Banner Dropper",
+      label: "Banner Gremlin",
+      mascot: "gremlin",
+      mascotLabel: "Gremlin",
       min: 2.0,
       max: 2.79,
       tone: "caution",
@@ -414,6 +506,8 @@ const BOARD_TIER_OVERRIDES: Readonly<
     {
       id: "greedy-goblin",
       label: "Spam Goblin",
+      mascot: "goblin",
+      mascotLabel: "Goblin",
       min: 1.0,
       max: 1.99,
       tone: "caution",
@@ -424,7 +518,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
   "economic-development": [
     {
       id: "peak-backer",
-      label: "Trailblazer Hub",
+      label: "Civic Titan",
+      mascot: "titan",
+      mascotLabel: "Titan",
       min: 4.3,
       max: 5.0,
       tone: "positive",
@@ -433,7 +529,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "basecamp-ally",
-      label: "Main Street Ally",
+      label: "Grant Dwarf",
+      mascot: "dwarf",
+      mascotLabel: "Dwarf",
       min: 3.6,
       max: 4.29,
       tone: "positive",
@@ -442,7 +540,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "trail-partner",
-      label: "Steady Outpost",
+      label: "Office Gnome",
+      mascot: "gnome",
+      mascotLabel: "Gnome",
       min: 2.8,
       max: 3.59,
       tone: "neutral",
@@ -451,7 +551,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "rocky-path",
-      label: "Red-Tape Detour",
+      label: "Red-Tape Gremlin",
+      mascot: "gremlin",
+      mascotLabel: "Gremlin",
       min: 2.0,
       max: 2.79,
       tone: "caution",
@@ -460,7 +562,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "greedy-goblin",
-      label: "Paperwork Labyrinth",
+      label: "Paperwork Goblin",
+      mascot: "goblin",
+      mascotLabel: "Goblin",
       min: 1.0,
       max: 1.99,
       tone: "caution",
@@ -471,7 +575,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
   contributor: [
     {
       id: "peak-backer",
-      label: "Summit Shipper",
+      label: "Shipper Titan",
+      mascot: "titan",
+      mascotLabel: "Titan",
       min: 4.3,
       max: 5.0,
       tone: "positive",
@@ -480,7 +586,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "basecamp-ally",
-      label: "Core Builder",
+      label: "Craft Dwarf",
+      mascot: "dwarf",
+      mascotLabel: "Dwarf",
       min: 3.6,
       max: 4.29,
       tone: "positive",
@@ -489,7 +597,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "trail-partner",
-      label: "Trail Committer",
+      label: "Commit Gnome",
+      mascot: "gnome",
+      mascotLabel: "Gnome",
       min: 2.8,
       max: 3.59,
       tone: "neutral",
@@ -498,7 +608,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "rocky-path",
-      label: "Flaky Build",
+      label: "Merge Gremlin",
+      mascot: "gremlin",
+      mascotLabel: "Gremlin",
       min: 2.0,
       max: 2.79,
       tone: "caution",
@@ -507,7 +619,9 @@ const BOARD_TIER_OVERRIDES: Readonly<
     },
     {
       id: "greedy-goblin",
-      label: "Merge Gremlin",
+      label: "Nitpick Goblin",
+      mascot: "goblin",
+      mascotLabel: "Goblin",
       min: 1.0,
       max: 1.99,
       tone: "caution",

@@ -204,6 +204,7 @@ const jsonLd = {
           <thead>
             <tr>
               <th>Tier</th>
+              <th>Mascot</th>
               <th>Score range</th>
               <th>Public visibility</th>
               <th>Summary</th>
@@ -214,6 +215,7 @@ const jsonLd = {
               mentorTiers.map((tier) => (
                 <tr data-tier-id={tier.id}>
                   <th scope="row">{tier.label}</th>
+                  <td>{tier.mascotLabel}</td>
                   <td>
                     {tier.min.toFixed(2)} to {tier.max.toFixed(2)}
                   </td>

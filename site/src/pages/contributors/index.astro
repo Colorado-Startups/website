@@ -264,6 +264,7 @@ const description =
           <thead>
             <tr>
               <th scope="col">Tier</th>
+              <th scope="col">Mascot</th>
               <th scope="col">Score range</th>
               <th scope="col">Public visibility</th>
               <th scope="col">Summary</th>
@@ -273,6 +274,7 @@ const description =
             {tiersFor("contributor").map((tier) => (
               <tr data-tier-id={tier.id}>
                 <th scope="row">{tier.label}</th>
+                <td>{tier.mascotLabel}</td>
                 <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
                 <td>{`Public at N >= ${BAYESIAN_MIN_RATINGS}`}</td>
                 <td>{tier.summary}</td>

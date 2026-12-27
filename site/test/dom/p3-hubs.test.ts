@@ -212,7 +212,7 @@ describe("P3 hubs", () => {
     const textBody = page.body.textContent ?? "";
     expect(textBody).toContain("Founder Rating Tier Rubric");
     expect(textBody).toContain("24-month half-life");
-    for (const label of ["Peak Backer", "Basecamp Ally", "Trail Partner", "Rocky Path", "Greedy Goblin"]) {
+    for (const label of ["Backer Titan", "Ally Dwarf", "Partner Gnome", "Slow-Walk Gremlin", "Greedy Goblin"]) {
       expect(textBody).toContain(label);
     }
     expect(textBody).toContain("guild.coloradostartups.org");

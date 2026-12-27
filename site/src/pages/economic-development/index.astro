@@ -157,11 +157,12 @@ const jsonLd = {
       <h3>Economic Development &amp; SBDC Tier Rubric</h3>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Economic development and SBDC Karma tier rubric">
         <table data-tier-rubric>
-          <thead><tr><th>Tier</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>
+          <thead><tr><th>Tier</th><th>Mascot</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>
           <tbody>
             {tiersFor("economic-development").map((tier) => (
               <tr data-tier-id={tier.id}>
                 <th scope="row">{tier.label}</th>
+                <td>{tier.mascotLabel}</td>
                 <td>{tier.min.toFixed(2)} to {tier.max.toFixed(2)}</td>
                 <td>{tier.publicDefault ? `Public at N >= ${INVESTOR_RATING_MIN_PUBLIC}` : "Gated (verified members)"}</td>
                 <td>{tier.summary}</td>

@@ -173,10 +173,10 @@ describe("/mcp/<keeper>", () => {
       expect(body.tiers).toHaveLength(5);
       const expectedLabel =
         path === "/mcp/ascendus"
-          ? "Rising Climber"
+          ? "Builder Dwarf"
           : path === "/mcp/sponsorus"
-            ? "Basecamp Patron"
-            : "Basecamp Ally";
+            ? "Perks Dwarf"
+            : "Ally Dwarf";
       expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: expectedLabel });
     }
   });

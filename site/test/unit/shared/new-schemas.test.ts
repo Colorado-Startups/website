@@ -386,17 +386,31 @@ describe("investor tiers, recency decay, and visibility policy (#167)", () => {
         "rocky-path",
         "greedy-goblin",
       ]);
+      expect(boardTiers.map((t) => t.mascot), targetType).toEqual([
+        "titan",
+        "dwarf",
+        "gnome",
+        "gremlin",
+        "goblin",
+      ]);
+      expect(boardTiers.map((t) => t.mascotLabel), targetType).toEqual([
+        "Titan",
+        "Dwarf",
+        "Gnome",
+        "Gremlin",
+        "Goblin",
+      ]);
       expect(tierForTargetScore(targetType, 4.5).id).toBe("peak-backer");
       expect(tierForTargetScore(targetType, 1.5).id).toBe("greedy-goblin");
     }
-    expect(tierForTargetScore("startup", 4.5).label).toBe("Fourteener Rocket");
-    expect(tierForTargetScore("investor", 4.5).label).toBe("Peak Backer");
+    expect(tierForTargetScore("startup", 4.5).label).toBe("Rocket Titan");
+    expect(tierForTargetScore("investor", 4.5).label).toBe("Backer Titan");
     expect(tierForTargetScore("investor", 1.5).label).toBe("Greedy Goblin");
-    expect(tierForTargetScore("angel-investor", 4.5).label).toBe("Summit Angel");
-    expect(tierForTargetScore("mentor", 4.5).label).toBe("Summit Guide");
-    expect(tierForTargetScore("sponsor", 4.5).label).toBe("Peak Patron");
-    expect(tierForTargetScore("economic-development", 4.5).label).toBe("Trailblazer Hub");
-    expect(tierForTargetScore("contributor", 4.5).label).toBe("Summit Shipper");
+    expect(tierForTargetScore("angel-investor", 4.5).label).toBe("Angel Titan");
+    expect(tierForTargetScore("mentor", 4.5).label).toBe("Guide Titan");
+    expect(tierForTargetScore("sponsor", 4.5).label).toBe("Patron Titan");
+    expect(tierForTargetScore("economic-development", 4.5).label).toBe("Civic Titan");
+    expect(tierForTargetScore("contributor", 4.5).label).toBe("Shipper Titan");
     expect(() => tierForTargetScore("startup", 0.5)).toThrow(/between 1 and 5/u);
     expect(() => tierForTargetScore("startup", 5.5)).toThrow(/between 1 and 5/u);
   });
