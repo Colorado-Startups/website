@@ -78,7 +78,7 @@
   name: Mistral Vibe
   effort: one-prompt
   prompt_hint: Paste into Mistral Vibe Desktop or CLI chat
-  prompt: 'Append a [[mcp_servers]] TOML array-of-tables entry for the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) in ~/.vibe/config.toml with name = "{id}", transport = "streamable-http", and url = "{url}", preserving existing entries. Do not configure OAuth or use a keyed [mcp_servers.{id}] table. Then verify the connection.'
+  prompt: 'Add the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) to ~/.vibe/config.toml under mcp_servers with name = "{id}", transport = "streamable-http", and url = "{url}". Use [[mcp_servers]] (replacing any empty mcp_servers = [] line, or appending to an existing inline array), preserve existing servers, validate the TOML before saving, and do not configure OAuth or a keyed [mcp_servers.{id}] table. Then verify the connection.'
   note: Open-source agent by Mistral AI (Apache-2.0). Vibe Desktop, CLI, and vibe-acp share ~/.vibe/config.toml (keyless Streamable HTTP, no OAuth).
   docs: https://docs.mistral.ai/vibe/code/cli/mcp-servers
   read: 2026-12-26
