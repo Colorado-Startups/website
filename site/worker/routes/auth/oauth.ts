@@ -183,8 +183,12 @@ export async function handleProviders(_request: Request, env: Env): Promise<Resp
 /** GET /api/auth/oauth/bluesky/client-metadata.json */
 export async function handleBlueskyClientMetadata(request: Request): Promise<Response> {
   const origin = new URL(request.url).origin;
-  return json(buildBlueskyClientMetadata(origin), 200, {
-    "Cache-Control": "public, max-age=300",
+  return new Response(JSON.stringify(buildBlueskyClientMetadata(origin)), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+    },
   });
 }
 
@@ -307,11 +311,12 @@ async function readCallbackParams(provider: OAuthProviderId, request: Request): 
   }
 
   const url = new URL(request.url);
+  const issValues = url.searchParams.getAll("iss");
   return {
     code: url.searchParams.get("code"),
     state: url.searchParams.get("state"),
     error: url.searchParams.get("error"),
-    iss: url.searchParams.get("iss"),
+    iss: issValues.length === 1 ? issValues[0] ?? null : null,
     appleUser: null,
   };
 }

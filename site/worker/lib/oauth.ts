@@ -801,7 +801,7 @@ export async function exchangeAndFetchProfile(
       throw new Error(`Token exchange failed for bluesky (${res.status})`);
     }
     const tokens = (await res.json()) as { sub?: string };
-    if (typeof tokens.sub !== "string" || !tokens.sub.startsWith("did:")) {
+    if (typeof tokens.sub !== "string" || !/^did:[a-z]+:[A-Za-z0-9._:%-]+$/.test(tokens.sub)) {
       throw new Error("Missing Bluesky DID subject");
     }
     const subject = cleanOptionalText(tokens.sub, 128);

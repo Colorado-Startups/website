@@ -209,6 +209,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
       new Request(`${ORIGIN}/api/auth/oauth/bluesky/client-metadata.json`),
     );
     expect(metaRes.status).toBe(200);
+    expect(metaRes.headers.get("Cache-Control")).toBe("public, max-age=300");
     const meta = (await metaRes.json()) as Record<string, unknown>;
     expect(meta.client_id).toBe(`${ORIGIN}/api/auth/oauth/bluesky/client-metadata.json`);
     expect(meta.redirect_uris).toEqual([`${ORIGIN}/api/auth/oauth/bluesky/callback`]);
@@ -1073,7 +1074,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
           },
           body: JSON.stringify({
             email: "orcid-claim-verify@example.org",
-            display_name: "X Claim",
+            display_name: "ORCID Claim",
             consent_terms: true,
             consent_privacy: true,
           }),
@@ -1100,12 +1101,6 @@ describe("OAuth 2.0 / OIDC routes", () => {
       ),
       http.get("https://api.github.com/user/emails", () =>
         HttpResponse.json([{ email: "next-rater@example.org", primary: true, verified: true }]),
-      ),
-      http.post("https://api.x.com/2/oauth2/token", () =>
-        HttpResponse.json({ access_token: "x-tok-next" }),
-      ),
-      http.get("https://api.x.com/2/users/me", () =>
-        HttpResponse.json({ data: { id: "x-next-1", name: "X Next", username: "xnext" } }),
       ),
     );
 
