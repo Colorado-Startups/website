@@ -986,7 +986,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     const fixedNow = new Date("2026-12-10T18:00:00Z");
     const allow = new Set(["ally-firm", "peak-firm", "caution-firm", "collecting-firm", "border-b", "border-c", "border-d"]);
 
-    // 20 all-5 ratings at distinct timestamps reach Peak Backer (>= 4.30) with zero float overshoot
+    // 20 all-5 ratings at distinct timestamps reach Backer Titan (>= 4.30) with zero float overshoot
     for (let i = 0; i < 20; i++) {
       const ts = new Date(fixedNow.getTime() - (i + 1) * 3_600_000).toISOString();
       await env.DB.prepare(
