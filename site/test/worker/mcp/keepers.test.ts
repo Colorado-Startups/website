@@ -169,7 +169,7 @@ describe("/mcp/<keeper>", () => {
         expect(body.minimum_verified_ratings).toBeUndefined();
       }
       expect(body.decay_half_life_months).toBe(24);
-      expect(body.visibility_mode).toBe("top-public");
+      expect(body.visibility_mode).toBe("full-public");
       expect(body.tiers).toHaveLength(5);
       const expectedLabel =
         path === "/mcp/ascendus"
@@ -214,7 +214,7 @@ describe("/mcp/<keeper>", () => {
     expect(body.minimum_verified_ratings).toBe(5);
     expect(body.bayesian_m).toBe(10);
     expect(body.decay_half_life_months).toBe(24);
-    expect(body.visibility_mode).toBe("top-public");
+    expect(body.visibility_mode).toBe("full-public");
     expect(body.tiers).toHaveLength(5);
   });
 

@@ -1,5 +1,5 @@
 // GET /api/investor-ratings: live D1 investor rating tiers with 24m recency
-// decay, Bayesian shrinkage (m = 10), directory allowlist, and top-public gating.
+// decay, Bayesian shrinkage (m = 10), directory allowlist, and default full-public visibility.
 
 import { respondWithTargetRatings } from "../lib/ratings-route";
 import { loadOpenData } from "../mcp/data";

@@ -132,8 +132,8 @@ export const DUAL_PILLARS: readonly PillarSummary[] = [
     name: "Community Karma (1 to 5)",
     pillar: "Community Karma (1 to 5)",
     cadence: "Always on",
-    focus: "Five to seven weighted criteria (sum 1.00), Bayesian m = 10 (C = 3.0), 24-month half-life decay, and top-public display at N >= 5.",
-    rule: "Five to seven weighted criteria (sum 1.00), Bayesian m = 10 (C = 3.0), 24-month half-life decay, and top-public display at N >= 5.",
+    focus: "Five to seven weighted criteria (sum 1.00), Bayesian m = 10 (C = 3.0), 24-month half-life decay, and full-public display across all five tiers at N >= 5.",
+    rule: "Five to seven weighted criteria (sum 1.00), Bayesian m = 10 (C = 3.0), 24-month half-life decay, and full-public display across all five tiers at N >= 5.",
   },
   {
     id: "quadrant",

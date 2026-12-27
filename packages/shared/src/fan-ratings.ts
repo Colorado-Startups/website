@@ -93,7 +93,7 @@ export const BAYESIAN_PRIOR_MEAN = (FAN_RATING_MIN + FAN_RATING_MAX) / 2;
 
 export const INVESTOR_VISIBILITY_MODES = ["top-public", "full-public"] as const;
 export type InvestorVisibilityMode = (typeof INVESTOR_VISIBILITY_MODES)[number];
-export const DEFAULT_INVESTOR_VISIBILITY_MODE: InvestorVisibilityMode = "top-public";
+export const DEFAULT_INVESTOR_VISIBILITY_MODE: InvestorVisibilityMode = "full-public";
 
 export type KarmaTierMascotId = "titan" | "dwarf" | "gnome" | "gremlin" | "goblin";
 
@@ -191,7 +191,7 @@ export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
     min: 2.0,
     max: 2.79,
     tone: "caution",
-    publicDefault: false,
+    publicDefault: true,
     summary: "Reported friction in responsiveness, terms, or founder alignment.",
   },
   {
@@ -202,8 +202,8 @@ export const INVESTOR_RATING_TIERS: readonly InvestorRatingTier[] = [
     min: 1.0,
     max: 1.99,
     tone: "caution",
-    publicDefault: false,
-    summary: "Persistent founder-reported red flags; gated to verified founders on guild.coloradostartups.org.",
+    publicDefault: true,
+    summary: "Persistent founder-reported red flags across Colorado startups.",
   },
 ] as const;
 
@@ -252,7 +252,7 @@ export function isInvestorTierVisible(
   mode: InvestorVisibilityMode = DEFAULT_INVESTOR_VISIBILITY_MODE,
 ): boolean {
   if (!Number.isInteger(ratingsCount) || ratingsCount < INVESTOR_RATING_MIN_PUBLIC) return false;
-  return mode === "full-public" || tier.publicDefault;
+  return mode === "full-public" || tier.tone !== "caution";
 }
 
 type Criterion = { readonly id: string; readonly weight: number };
@@ -329,7 +329,7 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 2.0,
       max: 2.79,
       tone: "caution",
-      publicDefault: false,
+      publicDefault: true,
       summary: "Reported bumps in product delivery, culture, or traction.",
     },
     {
@@ -340,8 +340,8 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 1.0,
       max: 1.99,
       tone: "caution",
-      publicDefault: false,
-      summary: "Persistent community red flags; gated to verified members on guild.coloradostartups.org.",
+      publicDefault: true,
+      summary: "Persistent community red flags in product delivery, culture, or follow-through.",
     },
   ],
   "angel-investor": [
@@ -386,7 +386,7 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 2.0,
       max: 2.79,
       tone: "caution",
-      publicDefault: false,
+      publicDefault: true,
       summary: "Reported friction on speed, terms, or follow-through.",
     },
     {
@@ -397,8 +397,8 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 1.0,
       max: 1.99,
       tone: "caution",
-      publicDefault: false,
-      summary: "Persistent founder-reported red flags; gated to verified founders on guild.coloradostartups.org.",
+      publicDefault: true,
+      summary: "Persistent founder-reported red flags in responsiveness, terms, or follow-through.",
     },
   ],
   mentor: [
@@ -443,7 +443,7 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 2.0,
       max: 2.79,
       tone: "caution",
-      publicDefault: false,
+      publicDefault: true,
       summary: "Reported friction in responsiveness or practical value.",
     },
     {
@@ -454,8 +454,8 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 1.0,
       max: 1.99,
       tone: "caution",
-      publicDefault: false,
-      summary: "Persistent hidden-pitch or trust concerns; gated to verified founders on guild.coloradostartups.org.",
+      publicDefault: true,
+      summary: "Persistent hidden-pitch or trust concerns reported by founders.",
     },
   ],
   sponsor: [
@@ -500,7 +500,7 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 2.0,
       max: 2.79,
       tone: "caution",
-      publicDefault: false,
+      publicDefault: true,
       summary: "Reported friction in perks value, pitch pressure, or follow-through.",
     },
     {
@@ -511,8 +511,8 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 1.0,
       max: 1.99,
       tone: "caution",
-      publicDefault: false,
-      summary: "Persistent founder-reported red flags; gated to verified founders on guild.coloradostartups.org.",
+      publicDefault: true,
+      summary: "Persistent founder-reported red flags in perks, spam, or follow-through.",
     },
   ],
   "economic-development": [
@@ -557,7 +557,7 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 2.0,
       max: 2.79,
       tone: "caution",
-      publicDefault: false,
+      publicDefault: true,
       summary: "Reported friction in responsiveness, access, or bureaucracy.",
     },
     {
@@ -568,8 +568,8 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 1.0,
       max: 1.99,
       tone: "caution",
-      publicDefault: false,
-      summary: "Persistent community concerns; gated to verified members on guild.coloradostartups.org.",
+      publicDefault: true,
+      summary: "Persistent community red flags in responsiveness, access, or bureaucracy.",
     },
   ],
   contributor: [
@@ -614,7 +614,7 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 2.0,
       max: 2.79,
       tone: "caution",
-      publicDefault: false,
+      publicDefault: true,
       summary: "Reported friction in code follow-through or review tone.",
     },
     {
@@ -625,7 +625,7 @@ const BOARD_TIER_OVERRIDES: Readonly<
       min: 1.0,
       max: 1.99,
       tone: "caution",
-      publicDefault: false,
+      publicDefault: true,
       summary: "Persistent community conduct or quality red flags.",
     },
   ],

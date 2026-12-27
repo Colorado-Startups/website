@@ -352,14 +352,16 @@ describe("investor tiers, recency decay, and visibility policy (#167)", () => {
     expect(() => recencyDecayWeight(-1)).toThrow(/nonnegative/u);
   });
 
-  it("requires N >= 5 verified ratings and gates caution tiers in default top-public mode", () => {
+  it("requires N >= 5 verified ratings and publishes all five tiers in default full-public mode", () => {
     expect(INVESTOR_RATING_MIN_PUBLIC).toBe(5);
-    expect(DEFAULT_INVESTOR_VISIBILITY_MODE).toBe("top-public");
+    expect(DEFAULT_INVESTOR_VISIBILITY_MODE).toBe("full-public");
     const peak = investorTierForScore(4.5);
     const rocky = investorTierForScore(2.4);
     const goblin = investorTierForScore(1.5);
     expect(isInvestorTierVisible(peak, 4)).toBe(false);
     expect(isInvestorTierVisible(peak, 5)).toBe(true);
+    expect(isInvestorTierVisible(rocky, 5)).toBe(true);
+    expect(isInvestorTierVisible(goblin, 5)).toBe(true);
     expect(isInvestorTierVisible(rocky, 12, "top-public")).toBe(false);
     expect(isInvestorTierVisible(goblin, 12, "top-public")).toBe(false);
     expect(isInvestorTierVisible(rocky, 5, "full-public")).toBe(true);
