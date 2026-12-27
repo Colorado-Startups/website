@@ -114,6 +114,35 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.ok(!html.includes("javascript:"));
   });
 
+  it("omits non-startup categories from city popups when startupOnly is set", () => {
+    const cityItem = {
+      title: "Boulder",
+      city: "Boulder",
+      regionName: "Photon Mountain",
+      total: 32,
+      startups: 32,
+      investors: 0,
+      sponsors: 0,
+      resources: 0,
+      events: 0,
+    };
+    const html = renderPopupHtml(cityItem, { startupOnly: true });
+    assert.ok(html.includes("32</strong> startups"));
+    assert.ok(!/invest|sponsor|mentor|resource|event/i.test(html));
+
+    const singular = renderPopupHtml({ ...cityItem, total: 1, startups: 1 }, { startupOnly: true });
+    assert.ok(singular.includes("1</strong> startup"));
+    assert.ok(!singular.includes("startups"));
+
+    const stacked = renderPopupStackHtml(
+      [cityItem, { ...cityItem, title: "Denver", city: "Denver", total: 10, startups: 10 }],
+      0,
+      { startupOnly: true },
+    );
+    assert.ok(stacked.includes("32</strong> startups"));
+    assert.ok(!/invest|sponsor|mentor|resource|event/i.test(stacked));
+  });
+
   it("aggregates region city counts, projects SVG poster, and safely serializes JSON", () => {
     const payload = buildMapPayload(
       "Genome Basin",

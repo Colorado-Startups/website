@@ -57,8 +57,9 @@ test.describe("/leaderboard/", () => {
     const figures = page.locator("figure.chart");
     await expect(figures).toHaveCount(3);
     for (const figure of await figures.all()) {
-      // A phone version sits beside each chart, display: none at this width (#329).
-      await expect(figure.locator("svg[aria-label]:visible")).toHaveCount(1);
+      // A phone version sits beside each chart, display: none at this width (#329);
+      // the Webseidon map swaps its SVG poster for an interactive 3D canvas once scrolled in.
+      await expect(figure.locator('svg[aria-label]:visible, [data-map3d-canvas][data-state="open"]')).toHaveCount(1);
       await expect(figure.locator("figcaption")).not.toBeEmpty();
       await figure.locator("details summary").click();
       expect(await figure.locator("details tbody tr").count()).toBeGreaterThan(0);
