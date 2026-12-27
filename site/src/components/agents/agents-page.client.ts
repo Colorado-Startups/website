@@ -283,7 +283,7 @@ export function initAgentsPage(
       const text = targetEl.textContent ?? "";
       let ok = await copyText(text, resolvedClipboard);
       if (disposed) return;
-      if (!ok && !isHiddenSource && targetEl.ownerDocument) {
+      if (!ok && targetEl.ownerDocument) {
         ok = selectAndCopy(targetEl.ownerDocument, targetEl);
       }
       const prevTimer = copyTimers.get(btn);
@@ -299,6 +299,7 @@ export function initAgentsPage(
           }, 1800),
         );
       } else if (copyStatus) {
+        btn.textContent = originalLabel;
         copyStatus.textContent = isHiddenSource
           ? "Copy was blocked. Copy the visible endpoint URL or open /connect/ for setup steps."
           : "Copy was blocked. The snippet is selected; press Ctrl+C or Cmd+C.";

@@ -212,8 +212,8 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
       },
       {
         app: "Open-weight models on Cloudflare",
-        // README "Quickstart".
-        commands: ["npm test", "npx wrangler deploy"],
+        // README "Quickstart": tests run at repo root, Worker deploy runs from worker/ (D1 + sync secret steps in Repo docs).
+        commands: ["npm test", "cd worker && npx wrangler deploy"],
         steps: "https://github.com/Colorado-Startups/perkules#quickstart",
       },
     ],
