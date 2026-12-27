@@ -4,8 +4,8 @@
 //     coloradostartups.org links, exact brand.json disclosures, GLBs in dist/,
 //     defer3D on cards 2..9, <dialog closedby="any">, search/track/goal filters,
 //     per-card setup tabs, and 4 Team Combos
-//   - #mcp-servers: all-in-one /mcp banner + 5 primary topic cards + 4 legacy aliases
-//     inside a collapsible <details>, synced with worker/mcp/server-cards.ts
+//   - #mcp-servers: all-in-one /mcp banner + 4 canonical Hero Agent topic cards,
+//     no legacy alias drawer, synced with worker/mcp/server-cards.ts
 //   - Zero Publicus, zero "$0" next to Colympus, zero duplicate IDs, <= 75 KB gz
 //     up-front JS (no static three), zero axe violations.
 import { existsSync, readFileSync } from "node:fs";
@@ -207,14 +207,15 @@ describe("/agents/", () => {
     }
   });
 
-  it("lists all 9 individual keeper MCP entries (5 primary + 4 aliases in details) synced with server-cards.ts", () => {
+  it("lists all 4 Hero Agent topic MCP entries (plus all-in-one /mcp = 5 total) synced with server-cards.ts", () => {
     const expectedIds = SERVER_CARD_TARGETS.filter((id) => id !== "coloradostartups");
     const primaryCards = [...main.querySelectorAll("[data-keeper-mcps-primary] [data-keeper-mcp-row]")];
-    const aliasRows = [...main.querySelectorAll("details.mcp-aliases [data-keeper-mcps-aliases] [data-keeper-mcp-row]")];
-    expect(primaryCards).toHaveLength(5);
-    expect(aliasRows).toHaveLength(4);
-    const allRows = [...primaryCards, ...aliasRows];
-    expect(allRows).toHaveLength(expectedIds.length);
+    expect(primaryCards).toHaveLength(4);
+    expect(main.querySelector("details.mcp-aliases")).toBeNull();
+    expect(text(main.querySelector(".wayfinder-card--blue .wayfinder-card__count"))).toBe("5");
+    expect(main.querySelector(".agents-arch")?.textContent).not.toContain("6+4");
+    expect(main.querySelector(".agents-arch")?.textContent).toContain("5");
+    expect(primaryCards).toHaveLength(expectedIds.length);
     for (const id of expectedIds) {
       const row = main.querySelector(`[data-keeper-mcp-row="${id}"]`);
       expect(row, id).not.toBeNull();

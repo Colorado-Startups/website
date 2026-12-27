@@ -30,8 +30,8 @@ const trapText = (value: unknown) =>
     <h2>Traps</h2><div class="table-wrap"><table><tbody>{Object.entries(perk.traps).map(([key, value]) => <tr><th scope="row">{key.replaceAll("_", " ")}</th><td>{trapText(value)}</td></tr>)}</tbody></table></div>
     <h2>Requirements</h2><ul>{perk.requirements.map((item: string) => <li>{item}</li>)}</ul>
     <h2>Apply steps</h2><ol>{perk.apply_steps.map((item: string) => <li>{item}</li>)}</ol>
-    <p class="btn-row"><a class="btn btn--gold" href={perk.link}>Apply</a><a class="btn btn--quiet" href={perk.source}>First-party source</a><a class="btn btn--stone" href="/connect/#perkus">Connect Perkus MCP</a></p>
-    <p class="meta">Perkus is a Colorado Startups Hero Agent.</p>
+    <p class="btn-row"><a class="btn btn--gold" href={perk.link}>Apply</a><a class="btn btn--quiet" href={perk.source}>First-party source</a><a class="btn btn--stone" href="/connect/#perkules">Connect Perkules MCP</a></p>
+    <p class="meta">Perkules is a Colorado Startups Hero Agent.</p>
     <p><a href={`/perks/#p-${perk.id}`}>Back to startup perks</a></p>
   </div></section>
 </BaseLayout>

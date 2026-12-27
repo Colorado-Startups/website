@@ -27,11 +27,11 @@ describe("P3 hubs", () => {
       "https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
       "/calendar.ics",
       "/event-calendar/submit/",
-      "/connect/#eventus",
+      "/connect/#calendriel",
       "https://github.com/Colorado-Startups/events/issues",
       "https://github.com/orgs/Colorado-Startups/projects/20",
     ]) expect(page.querySelector(`a[href="${href}"]`), href).not.toBeNull();
-    expect(page.body.textContent).toContain("Eventus is a Colorado Startups Hero Agent");
+    expect(page.body.textContent).toContain("Calendriel is a Colorado Startups Hero Agent");
   });
 
   it("/event-calendar/submit/ posts the backend fields with Turnstile, honeypot and dynamic regions", () => {
@@ -48,7 +48,7 @@ describe("P3 hubs", () => {
   it("/ecosystem-canvas/category/funding/ is crawlable and has ItemList JSON-LD", () => {
     const page = doc("ecosystem-canvas/category/funding/index.html");
     expect(page.querySelector('a[href="/ecosystem-canvas/"]')).not.toBeNull();
-    expect(page.querySelector('a[href="/connect/#resourcus"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/connect/#resourzeus"]')).not.toBeNull();
     expect(page.querySelectorAll(".resource-card").length).toBeGreaterThan(50);
     expect(jsonLd(page, "ItemList")).toBeTruthy();
   });
@@ -61,7 +61,7 @@ describe("P3 hubs", () => {
     expect(page.querySelectorAll("[data-category-filter]")).toHaveLength(6);
     expect(page.querySelectorAll("[data-bucket-filter]")).toHaveLength(3);
     expect(page.body.textContent).toContain("card required");
-    expect(page.body.textContent).toContain("Perkus is a Colorado Startups Hero Agent");
+    expect(page.body.textContent).toContain("Perkules is a Colorado Startups Hero Agent");
     expect(jsonLd(page, "OfferCatalog")).toBeTruthy();
   });
 
@@ -162,12 +162,12 @@ describe("P3 hubs", () => {
     expect(page.body.textContent).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups");
   });
 
-  it("/connect/ exposes the selector anchors while keeping all twenty-three app cards as commands, prompts, or URLs", () => {
+  it("/connect/ exposes the 5 canonical MCP selector anchors while keeping all twenty-three app cards as commands, prompts, or URLs", () => {
     const page = doc("connect/index.html");
-    for (const id of ["coloradostartups", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus", "calendriel", "leaderbeard"]) {
+    for (const id of ["coloradostartups", "leaderbeard", "resourzeus", "perkules", "calendriel"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
-    expect(page.body.textContent).toContain("Single-board compatibility aliases (covered by Leaderbeard)");
+    expect(page.body.textContent).not.toContain("Single-board compatibility aliases");
     expect(page.querySelectorAll("[data-client]")).toHaveLength(23);
     expect(page.querySelectorAll('[id^="cfg-"]')).toHaveLength(0);
     for (const id of [
@@ -209,9 +209,9 @@ describe("P3 hubs", () => {
     }
   });
 
-  it("/agents/ discloses all keeper MCP agents", () => {
+  it("/agents/ discloses the 4 canonical Hero Agent topic MCP servers", () => {
     const page = doc("agents/index.html");
-    for (const keeper of ["Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus", "Mentorus", "Calendriel", "Leaderbeard"]) {
+    for (const keeper of ["Leaderbeard", "Resourzeus", "Perkules", "Calendriel"]) {
       expect(page.body.textContent).toContain(`${keeper} is a Hero Agent run by Colorado Startups`);
       expect(page.querySelector(`a[href="/connect/#${keeper.toLowerCase()}"]`), keeper).not.toBeNull();
     }

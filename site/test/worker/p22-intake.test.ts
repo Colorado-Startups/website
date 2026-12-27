@@ -904,7 +904,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     }
   }
 
-  it("unlocks public tiers at N >= 5, applies 24m recency decay, gates caution tiers, and feeds /mcp/venturus", async () => {
+  it("unlocks public tiers at N >= 5, applies 24m recency decay, gates caution tiers, and feeds /mcp/leaderbeard", async () => {
     // 1. 4 ratings stay hidden ("collecting")
     await verifyInvestorRatings("example-vc", 5, 4, "collect");
     const beforeUnlock = await SELF.fetch(`${ORIGIN}/api/investor-ratings`);
@@ -948,7 +948,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     expect(apiBody.entries[0]!.tier.id).toBe("basecamp-ally");
     expect(apiBody.gated_target_ids).toEqual([]);
 
-    const mcpRes = await SELF.fetch(`${ORIGIN}/mcp/venturus`, {
+    const mcpRes = await SELF.fetch(`${ORIGIN}/mcp/leaderbeard`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -958,7 +958,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
         jsonrpc: "2.0",
         id: 1,
         method: "tools/call",
-        params: { name: "investor_fan_favorites", arguments: {} },
+        params: { name: "karma_leaderboard", arguments: { kind: "investor" } },
       }),
     });
     expect(mcpRes.status).toBe(200);
@@ -1095,7 +1095,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     expect(filtered.map((f) => f.target_id)).toEqual(["qualified-min", "startup-qualified-min"]);
   });
 
-  it("wires live D1 startup and sponsor ratings into /mcp/ascendus and /mcp/sponsorus", async () => {
+  it("wires live D1 startup and sponsor ratings into /mcp/leaderbeard", async () => {
     for (let i = 0; i < 5; i++) {
       const m = await seedFanRatingMember(`startup-${i}@example.com`, true);
       server.use(turnstilePasses());
@@ -1118,11 +1118,11 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       expect(res.headers.get("Location")).toBe(`${ORIGIN}/sponsor-leaderboard/rate/thanks/`);
     }
 
-    for (const [mcpPath, tool, targetId, expectedTier] of [
-      ["/mcp/ascendus", "fan_favorites", "peak-robotics", "trail-partner"],
-      ["/mcp/sponsorus", "sponsor_impact_karma", "example-sponsor", "basecamp-ally"],
+    for (const [kind, targetId, expectedTier] of [
+      ["startup", "peak-robotics", "trail-partner"],
+      ["sponsor", "example-sponsor", "basecamp-ally"],
     ] as const) {
-      const mcpRes = await SELF.fetch(`${ORIGIN}${mcpPath}`, {
+      const mcpRes = await SELF.fetch(`${ORIGIN}/mcp/leaderbeard`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1132,7 +1132,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
           jsonrpc: "2.0",
           id: 1,
           method: "tools/call",
-          params: { name: tool, arguments: {} },
+          params: { name: "karma_leaderboard", arguments: { kind } },
         }),
       });
       expect(mcpRes.status).toBe(200);
@@ -1153,7 +1153,7 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       expect(fav.status).toBe("qualified");
       expect(fav.minimum_public_ratings).toBe(5);
       expect(fav.bayesian_m).toBe(10);
-      if (mcpPath === "/mcp/ascendus") {
+      if (kind === "startup") {
         expect(fav.minimum_verified_ratings).toBe(5);
       } else {
         expect(fav.minimum_verified_ratings).toBeUndefined();

@@ -9,7 +9,7 @@ import { originValidationResponse } from "@modelcontextprotocol/server";
 
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import { loadOpenData } from "./data";
-import { calendrielMcpHandler, isKeeperId, keeperMcpHandler, leaderbeardMcpHandler, type KeeperId } from "./keepers";
+import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
 import { mcpHandler } from "./server";
 import { handleServerCard, parseServerCardTarget, unknownServerCardResponse } from "./server-cards";
 
@@ -47,29 +47,20 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   if (serverCardTarget) return handleServerCard(request, serverCardTarget, env);
 
   const isRoot = subpath === "";
-  const isCalendriel = subpath === "calendriel";
-  const isLeaderbeard = subpath === "leaderbeard";
   let keeper: KeeperId | null = null;
-  if (!isRoot && !isCalendriel && !isLeaderbeard && !subpath.includes("/") && isKeeperId(subpath)) keeper = subpath;
-  if (!isRoot && !isCalendriel && !isLeaderbeard && !keeper) return unknownServer();
+  if (!isRoot && !subpath.includes("/") && isKeeperId(subpath)) keeper = subpath;
+  if (!isRoot && !keeper) return unknownServer();
 
   const accept = request.headers.get("Accept") ?? "";
   if (request.method === "GET" && accept.includes("text/html")) {
-    if (isLeaderbeard) {
+    if (keeper === "leaderbeard") {
       return new Response(null, { status: 303, headers: { Location: "/leaderbeard-app/" } });
     }
-    const hashTarget = isCalendriel ? "calendriel" : keeper;
-    return new Response(null, { status: 303, headers: { Location: hashTarget ? `${MCP_HUMAN_PAGE}#${hashTarget}` : MCP_HUMAN_PAGE } });
+    return new Response(null, { status: 303, headers: { Location: keeper ? `${MCP_HUMAN_PAGE}#${keeper}` : MCP_HUMAN_PAGE } });
   }
   const rejected = originValidationResponse(request, allowedHosts(url.hostname));
   if (rejected) return rejected;
-  const canonicalPath = isRoot
-    ? MCP_PATH
-    : isLeaderbeard
-      ? `${MCP_PATH}/leaderbeard`
-      : isCalendriel
-        ? `${MCP_PATH}/calendriel`
-        : `${MCP_PATH}/${keeper}`;
+  const canonicalPath = isRoot ? MCP_PATH : `${MCP_PATH}/${keeper}`;
   if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, canonicalPath))) {
     return Response.json(
       { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests. Try again in a minute." } },
@@ -79,10 +70,6 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   const data = await loadOpenData(env.ASSETS);
   const handler = isRoot
     ? mcpHandler(data, url.origin)
-    : isLeaderbeard
-      ? leaderbeardMcpHandler(data, url.origin, undefined, env.DB)
-      : isCalendriel
-        ? calendrielMcpHandler(data, url.origin)
-        : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
+    : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   return handler.fetch(request);
 }

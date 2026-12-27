@@ -34,14 +34,10 @@ describe("P4 GEO and programmatic SEO", () => {
       "/calendar.ics",
       "/llms-full.txt",
       "/connect/",
-      "/mcp/eventus",
-      "/mcp/resourcus",
-      "/mcp/perkus",
-      "/mcp/ascendus",
-      "/mcp/venturus",
-      "/mcp/sponsorus",
-      "/mcp/mentorus",
       "/mcp/leaderbeard",
+      "/mcp/resourzeus",
+      "/mcp/perkules",
+      "/mcp/calendriel",
       "Photon Mountain",
       "Space Peak",
       "Fusion Canyon",
@@ -69,7 +65,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).toContain("/startups/");
     expect(full).toContain("/investors/");
     expect(full).toContain("/angel-investors/");
-    for (const keeper of ["Leaderbeard", "Eventus", "Resourcus", "Perkus", "Ascendus", "Venturus", "Sponsorus", "Mentorus"]) {
+    for (const keeper of ["Leaderbeard", "Resourzeus", "Perkules", "Calendriel"]) {
       expect(full).toContain(`${keeper} is a Hero Agent powered by AI and run by Colorado Startups`);
     }
     expect(full).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
@@ -79,18 +75,13 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(existsSync(path.join(DIST_DIR, ".well-known", "mcp"))).toBe(false);
     const catalog = JSON.parse(readDist(".well-known/ai-catalog.json"));
     expect(catalog.specVersion).toBe("0.9");
-    expect(catalog.entries).toHaveLength(10);
+    expect(catalog.entries).toHaveLength(5);
     const expectedUrls = new Map([
       ["urn:air:coloradostartups.org:mcp:coloradostartups", "https://coloradostartups.org/mcp/server-card"],
-      ["urn:air:coloradostartups.org:mcp:eventus", "https://coloradostartups.org/mcp/eventus/server-card"],
-      ["urn:air:coloradostartups.org:mcp:resourcus", "https://coloradostartups.org/mcp/resourcus/server-card"],
-      ["urn:air:coloradostartups.org:mcp:perkus", "https://coloradostartups.org/mcp/perkus/server-card"],
-      ["urn:air:coloradostartups.org:mcp:ascendus", "https://coloradostartups.org/mcp/ascendus/server-card"],
-      ["urn:air:coloradostartups.org:mcp:venturus", "https://coloradostartups.org/mcp/venturus/server-card"],
-      ["urn:air:coloradostartups.org:mcp:sponsorus", "https://coloradostartups.org/mcp/sponsorus/server-card"],
-      ["urn:air:coloradostartups.org:mcp:mentorus", "https://coloradostartups.org/mcp/mentorus/server-card"],
-      ["urn:air:coloradostartups.org:mcp:calendriel", "https://coloradostartups.org/mcp/calendriel/server-card"],
       ["urn:air:coloradostartups.org:mcp:leaderbeard", "https://coloradostartups.org/mcp/leaderbeard/server-card"],
+      ["urn:air:coloradostartups.org:mcp:resourzeus", "https://coloradostartups.org/mcp/resourzeus/server-card"],
+      ["urn:air:coloradostartups.org:mcp:perkules", "https://coloradostartups.org/mcp/perkules/server-card"],
+      ["urn:air:coloradostartups.org:mcp:calendriel", "https://coloradostartups.org/mcp/calendriel/server-card"],
     ]);
     for (const entry of catalog.entries) {
       expect(entry.type).toBe("application/mcp-server-card+json");
@@ -126,8 +117,8 @@ describe("P4 GEO and programmatic SEO", () => {
     const samples = [
       ["leaderboard/acudocx/index.html", "/leaderboard/rate/", "/connect/#leaderbeard", "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups"],
       ["investors/access-venture-partners/index.html", "/investors/rate/", "/connect/#leaderbeard", "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups"],
-      ["perks/aws-activate/index.html", "/perks/#p-aws-activate", "/connect/#perkus", "Perkus is a Colorado Startups Hero Agent"],
-      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourcus", "Resourcus is a Colorado Startups Hero Agent"],
+      ["perks/aws-activate/index.html", "/perks/#p-aws-activate", "/connect/#perkules", "Perkules is a Colorado Startups Hero Agent"],
+      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourzeus", "Resourzeus is a Colorado Startups Hero Agent"],
     ] as const;
     for (const [file, action, connect, disclosure] of samples) {
       const page = doc(file);

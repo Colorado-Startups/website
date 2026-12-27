@@ -460,10 +460,9 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         role: "Hero Agent covering all 7 leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors)",
         url: abs("/mcp/leaderbeard"),
       },
-      { name: "Resourcus", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/resourcus") },
-      { name: "Perkus", role: "Hero Agent covering startup perks and credit programs", url: abs("/mcp/perkus") },
-      { name: "Eventus", role: "Hero Agent covering Colorado startup events and calendar links", url: abs("/mcp/eventus") },
-      { name: "Calendriel", role: "Hero Agent covering the open-source Colorado startup calendar feed", url: abs("/mcp/calendriel") },
+      { name: "Resourzeus", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/resourzeus") },
+      { name: "Perkules", role: "Hero Agent covering startup perks and credit programs", url: abs("/mcp/perkules") },
+      { name: "Calendriel", role: "Hero Agent covering Colorado startup events and calendar links", url: abs("/mcp/calendriel") },
     ],
     regions: Object.entries(REGION_META).map(([id, meta]) => ({
       id,
@@ -580,7 +579,8 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         edit_via_contact: abs("/contact/"),
         perks_directory: abs("/perks/"),
         perks_repo: "https://github.com/Colorado-Startups/perks",
-        mcp_url: abs("/mcp/resourcus"),
+        mcp_url: abs("/mcp/resourzeus"),
+        perks_mcp_url: abs("/mcp/perkules"),
       },
       how_to_edit:
         "Open a pull request or issue on https://github.com/Colorado-Startups/resources to edit an existing listing, or send an update through the suggest form or contact page.",
@@ -593,8 +593,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         calendar_page: abs("/event-calendar/"),
         add_event: abs("/event-calendar/submit/"),
         events_repo: "https://github.com/Colorado-Startups/events",
-        mcp_url: abs("/mcp/eventus"),
-        calendriel_mcp_url: abs("/mcp/calendriel"),
+        mcp_url: abs("/mcp/calendriel"),
       },
       subscribe: {
         google_calendar: "https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics",

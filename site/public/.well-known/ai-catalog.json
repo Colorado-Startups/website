@@ -7,49 +7,24 @@
       "url": "https://coloradostartups.org/mcp/server-card"
     },
     {
-      "identifier": "urn:air:coloradostartups.org:mcp:eventus",
+      "identifier": "urn:air:coloradostartups.org:mcp:leaderbeard",
       "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/eventus/server-card"
+      "url": "https://coloradostartups.org/mcp/leaderbeard/server-card"
     },
     {
-      "identifier": "urn:air:coloradostartups.org:mcp:resourcus",
+      "identifier": "urn:air:coloradostartups.org:mcp:resourzeus",
       "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/resourcus/server-card"
+      "url": "https://coloradostartups.org/mcp/resourzeus/server-card"
     },
     {
-      "identifier": "urn:air:coloradostartups.org:mcp:perkus",
+      "identifier": "urn:air:coloradostartups.org:mcp:perkules",
       "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/perkus/server-card"
-    },
-    {
-      "identifier": "urn:air:coloradostartups.org:mcp:ascendus",
-      "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/ascendus/server-card"
-    },
-    {
-      "identifier": "urn:air:coloradostartups.org:mcp:venturus",
-      "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/venturus/server-card"
-    },
-    {
-      "identifier": "urn:air:coloradostartups.org:mcp:sponsorus",
-      "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/sponsorus/server-card"
-    },
-    {
-      "identifier": "urn:air:coloradostartups.org:mcp:mentorus",
-      "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/mentorus/server-card"
+      "url": "https://coloradostartups.org/mcp/perkules/server-card"
     },
     {
       "identifier": "urn:air:coloradostartups.org:mcp:calendriel",
       "type": "application/mcp-server-card+json",
       "url": "https://coloradostartups.org/mcp/calendriel/server-card"
-    },
-    {
-      "identifier": "urn:air:coloradostartups.org:mcp:leaderbeard",
-      "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/leaderbeard/server-card"
     }
   ]
 }

@@ -18,15 +18,10 @@ async function rpcBody(res: Response): Promise<any> {
 
 const EXPECTED = [
   { id: "coloradostartups", endpoint: "/mcp", cardPath: "/mcp/server-card", title: "Colorado Startups", version: "1.0.1" },
-  { id: "eventus", endpoint: "/mcp/eventus", cardPath: "/mcp/eventus/server-card", title: "Eventus by Colorado Startups", version: "1.0.0" },
-  { id: "resourcus", endpoint: "/mcp/resourcus", cardPath: "/mcp/resourcus/server-card", title: "Resourcus by Colorado Startups", version: "1.0.0" },
-  { id: "perkus", endpoint: "/mcp/perkus", cardPath: "/mcp/perkus/server-card", title: "Perkus by Colorado Startups", version: "1.0.0" },
-  { id: "ascendus", endpoint: "/mcp/ascendus", cardPath: "/mcp/ascendus/server-card", title: "Ascendus by Colorado Startups", version: "1.0.0" },
-  { id: "venturus", endpoint: "/mcp/venturus", cardPath: "/mcp/venturus/server-card", title: "Venturus by Colorado Startups", version: "1.0.0" },
-  { id: "sponsorus", endpoint: "/mcp/sponsorus", cardPath: "/mcp/sponsorus/server-card", title: "Sponsorus by Colorado Startups", version: "1.0.0" },
-  { id: "mentorus", endpoint: "/mcp/mentorus", cardPath: "/mcp/mentorus/server-card", title: "Mentorus by Colorado Startups", version: "1.0.0" },
-  { id: "calendriel", endpoint: "/mcp/calendriel", cardPath: "/mcp/calendriel/server-card", title: "Calendriel by Colorado Startups", version: "1.0.0" },
   { id: "leaderbeard", endpoint: "/mcp/leaderbeard", cardPath: "/mcp/leaderbeard/server-card", title: "Leaderbeard by Colorado Startups", version: "1.0.1" },
+  { id: "resourzeus", endpoint: "/mcp/resourzeus", cardPath: "/mcp/resourzeus/server-card", title: "Resourzeus by Colorado Startups", version: "1.0.0" },
+  { id: "perkules", endpoint: "/mcp/perkules", cardPath: "/mcp/perkules/server-card", title: "Perkules by Colorado Startups", version: "1.0.0" },
+  { id: "calendriel", endpoint: "/mcp/calendriel", cardPath: "/mcp/calendriel/server-card", title: "Calendriel by Colorado Startups", version: "1.0.0" },
 ] as const;
 
 describe("SEP-2127 Worker Server Cards", () => {
@@ -103,8 +98,18 @@ describe("SEP-2127 Worker Server Cards", () => {
     });
   }
 
-  it("returns 404 with CORS headers for unknown or malformed server-card routes", async () => {
-    for (const badPath of ["/mcp/not-a-keeper/server-card", "/mcp/eventus/server-card/extra"]) {
+  it("returns 404 with CORS headers for unknown, retired, or malformed server-card routes", async () => {
+    for (const badPath of [
+      "/mcp/not-a-keeper/server-card",
+      "/mcp/eventus/server-card",
+      "/mcp/resourcus/server-card",
+      "/mcp/perkus/server-card",
+      "/mcp/ascendus/server-card",
+      "/mcp/venturus/server-card",
+      "/mcp/sponsorus/server-card",
+      "/mcp/mentorus/server-card",
+      "/mcp/calendriel/server-card/extra",
+    ]) {
       const res = await SELF.fetch(`${BASE}${badPath}`);
       expect(res.status, badPath).toBe(404);
       expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");

@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "venturus": {
-      "type": "http",
-      "url": "https://coloradostartups.org/mcp/venturus"
-    }
-  }
-}

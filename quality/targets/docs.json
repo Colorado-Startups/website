@@ -161,52 +161,24 @@
           ]
         },
         {
-          "doc": "plugins/eventus/skills/eventus/SKILL.md",
+          "doc": "plugins/leaderbeard/skills/leaderbeard/SKILL.md",
           "area": [
             "site/worker/mcp/keepers.ts",
-            "plugins/eventus/.mcp.json"
+            "plugins/leaderbeard/.mcp.json"
           ]
         },
         {
-          "doc": "plugins/resourcus/skills/resourcus/SKILL.md",
+          "doc": "plugins/resourzeus/skills/resourzeus/SKILL.md",
           "area": [
             "site/worker/mcp/keepers.ts",
-            "plugins/resourcus/.mcp.json"
+            "plugins/resourzeus/.mcp.json"
           ]
         },
         {
-          "doc": "plugins/perkus/skills/perkus/SKILL.md",
+          "doc": "plugins/perkules/skills/perkules/SKILL.md",
           "area": [
             "site/worker/mcp/keepers.ts",
-            "plugins/perkus/.mcp.json"
-          ]
-        },
-        {
-          "doc": "plugins/ascendus/skills/ascendus/SKILL.md",
-          "area": [
-            "site/worker/mcp/keepers.ts",
-            "plugins/ascendus/.mcp.json"
-          ]
-        },
-        {
-          "doc": "plugins/venturus/skills/venturus/SKILL.md",
-          "area": [
-            "site/worker/mcp/keepers.ts",
-            "plugins/venturus/.mcp.json"
-          ]
-        },
-        {
-          "doc": "plugins/sponsorus/skills/sponsorus/SKILL.md",
-          "area": [
-            "site/worker/mcp/keepers.ts",
-            "plugins/sponsorus/.mcp.json"
-          ]
-        },
-        {
-          "doc": "plugins/mentorus/skills/mentorus/SKILL.md",
-          "area": [
-            "site/worker/mcp/keepers.ts",
-            "plugins/mentorus/.mcp.json"
+            "plugins/perkules/.mcp.json"
           ]
         },
         {

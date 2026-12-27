@@ -158,22 +158,17 @@ describe("/connect/", () => {
     expect(page.body.textContent).toContain("in apps that support MCP Apps");
   });
 
-  it("lists all 10 served MCP targets in the Keeper Armory and direct endpoints", () => {
+  it("lists all 5 served MCP targets in the Keeper Armory and direct endpoints", () => {
     const pickerIds = [...page.querySelectorAll<HTMLElement>("[data-keeper]")].map((el) => el.dataset.keeper);
     expect(pickerIds).toEqual([
       "coloradostartups",
       "leaderbeard",
-      "resourcus",
-      "eventus",
-      "perkus",
+      "resourzeus",
+      "perkules",
       "calendriel",
-      "ascendus",
-      "venturus",
-      "sponsorus",
-      "mentorus",
     ]);
     expect([...pickerIds].sort()).toEqual([...SERVER_CARD_TARGETS].sort());
-    expect(pickerIds).toHaveLength(10);
+    expect(pickerIds).toHaveLength(5);
 
     const directHrefs = [...page.querySelectorAll<HTMLAnchorElement>(".direct-endpoints a")].map((a) =>
       a.getAttribute("href"),
@@ -182,6 +177,8 @@ describe("/connect/", () => {
     expect(directHrefs).toEqual(expectedHrefs);
     expect(directHrefs).toContain("/mcp/calendriel");
     expect(directHrefs).toContain("/mcp/leaderbeard");
+    expect(directHrefs).toContain("/mcp/resourzeus");
+    expect(directHrefs).toContain("/mcp/perkules");
   });
 
   it("includes Claude Desktop skill ZIP and Claude Code plugin", () => {

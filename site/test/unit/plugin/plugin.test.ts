@@ -42,17 +42,13 @@ function filesUnder(dir: string): string[] {
 }
 
 describe("the marketplace", () => {
-  it("lists the umbrella plugin first and the keeper plugins after it", () => {
+  it("lists the umbrella plugin first and the 4 canonical Hero Agent plugins after it", () => {
     expect(marketplace.name).toBe("colorado-startups");
     expect(marketplace.plugins).toEqual([
       expect.objectContaining({ name: "colorado-startups", source: "./plugins/colorado-startups" }),
-      expect.objectContaining({ name: "eventus", source: "./plugins/eventus" }),
-      expect.objectContaining({ name: "resourcus", source: "./plugins/resourcus" }),
-      expect.objectContaining({ name: "perkus", source: "./plugins/perkus" }),
-      expect.objectContaining({ name: "ascendus", source: "./plugins/ascendus" }),
-      expect.objectContaining({ name: "venturus", source: "./plugins/venturus" }),
-      expect.objectContaining({ name: "sponsorus", source: "./plugins/sponsorus" }),
-      expect.objectContaining({ name: "mentorus", source: "./plugins/mentorus" }),
+      expect.objectContaining({ name: "leaderbeard", source: "./plugins/leaderbeard" }),
+      expect.objectContaining({ name: "resourzeus", source: "./plugins/resourzeus" }),
+      expect.objectContaining({ name: "perkules", source: "./plugins/perkules" }),
       expect.objectContaining({ name: "calendriel", source: "./plugins/calendriel" }),
     ]);
   });
@@ -129,7 +125,10 @@ describe("the plugin's files", () => {
   const files = [
     path.join(ROOT, ".claude-plugin", "marketplace.json"),
     ...filesUnder(PLUGIN),
-    ...filesUnder(path.join(ROOT, "plugins", "sponsorus")),
+    ...filesUnder(path.join(ROOT, "plugins", "leaderbeard")),
+    ...filesUnder(path.join(ROOT, "plugins", "resourzeus")),
+    ...filesUnder(path.join(ROOT, "plugins", "perkules")),
+    ...filesUnder(path.join(ROOT, "plugins", "calendriel")),
   ];
 
   it.each(files.map((f) => [path.relative(ROOT, f), f]))("%s has no em dash or spaced en dash", (_rel, f) => {

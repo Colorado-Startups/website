@@ -23,7 +23,7 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 | [Colympus](https://coloradostartups.org/colympus/) | Colympus app to join the Colorado Startups Founders Guild and build with other founders in the state, plus paid AI teammate unlocks | `site/src/pages/colympus.astro` |
 | [Team](https://coloradostartups.org/team/) | Paul Foley, alumni, and the 10 Hero Agents | `data/team/` |
 | [Hero Agents](https://coloradostartups.org/agents/) | All 10 interactive 3D Hero Agents, their live site roles, Colympus, and open-data MCP servers | `site/src/pages/agents.astro` |
-| [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella, `/mcp/calendriel`, `/mcp/leaderbeard`, and 7 named keepers (`Eventus`, `Resourcus`, `Perkus`, `Ascendus`, `Venturus`, `Sponsorus`, `Mentorus`) | `site/worker/mcp/` |
+| [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella plus 4 Hero Agent topic servers (`/mcp/leaderbeard`, `/mcp/resourzeus`, `/mcp/perkules`, `/mcp/calendriel`) | `site/worker/mcp/` |
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#EBF5FE","primaryTextColor":"#001970","primaryBorderColor":"#001970","lineColor":"#001970","textColor":"#001970"}}}%%
@@ -31,7 +31,7 @@ flowchart LR
   V["Visitor or AI"] --> P["Astro static site<br/>Workers static assets"]
   V --> W["Worker<br/>/api/* and /mcp/*"]
   W --> D["D1"]
-  W --> K["Keepers<br/>Eventus · Resourcus · Perkus<br/>Ascendus · Venturus · Sponsorus · Mentorus"]
+  W --> K["Hero Agent MCPs<br/>Leaderbeard · Resourzeus<br/>Perkules · Calendriel"]
   S["Slack"] --> C["Guildalf (id: communitas)<br/>its own Worker"]
   C --> R["ResourcusRPC<br/>Service binding"]
   R --> W

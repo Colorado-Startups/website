@@ -22,41 +22,23 @@ const post = (path: string, method: string, params: unknown = {}) =>
 const callTool = (path: string, name: string, args: unknown) => post(path, "tools/call", { name, arguments: args });
 
 const KEEPERS = {
-  eventus: {
-    title: "Eventus",
+  calendriel: {
+    title: "Calendriel",
     tools: ["calendar_subscribe_links", "event_details", "events_by_region", "search_events", "this_week"],
     sample: ["event_details", { id: "ev-pitch" }],
     id: "ev-pitch",
   },
-  resourcus: {
-    title: "Resourcus",
+  resourzeus: {
+    title: "Resourzeus",
     tools: ["by_category", "by_region", "founder_path", "resource_details", "search_resources"],
     sample: ["resource_details", { id: "fx-headframe-accelerator" }],
     id: "fx-headframe-accelerator",
   },
-  perkus: {
-    title: "Perkus",
+  perkules: {
+    title: "Perkules",
     tools: ["check_traps", "compare_credits", "match_perks", "perk_details", "search_perks"],
     sample: ["perk_details", { id: "cloud-credits" }],
     id: "cloud-credits",
-  },
-  ascendus: {
-    title: "Ascendus",
-    tools: ["fan_favorites", "search_startups", "sector_stats", "startup_profile", "top_growth"],
-    sample: ["startup_profile", { id: "peak-robotics" }],
-    id: "peak-robotics",
-  },
-  venturus: {
-    title: "Venturus",
-    tools: ["investor_fan_favorites", "investor_profile", "match_investor", "search_investors", "top_deployers"],
-    sample: ["investor_profile", { id: "example-vc" }],
-    id: "example-vc",
-  },
-  sponsorus: {
-    title: "Sponsorus",
-    tools: ["search_sponsors", "sponsor_category_stats", "sponsor_impact_karma", "sponsor_profile", "top_sponsors"],
-    sample: ["sponsor_profile", { id: "example-sponsor" }],
-    id: "example-sponsor",
   },
 } as const;
 
@@ -79,7 +61,7 @@ describe("/mcp/<keeper>", () => {
       expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual([...spec.tools].sort());
       expect(result.tools).toHaveLength(5);
       for (const tool of result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
-      if (keeper === "resourcus") {
+      if (keeper === "resourzeus") {
         for (const tool of result.tools) expect(tool.annotations.title?.length ?? 0).toBeGreaterThan(0);
       } else {
         for (const tool of result.tools) expect(tool.annotations.title).toBeUndefined();
@@ -120,15 +102,17 @@ describe("/mcp/<keeper>", () => {
     });
   }
 
-  it("returns a JSON-RPC 404 for an unknown keeper path", async () => {
-    const res = await post("/mcp/not-a-keeper", "initialize", INIT);
-    expect(res.status).toBe(404);
-    const body = await rpcBody(res);
-    expect(body.error.message).toBe("Unknown MCP server");
+  it("returns a JSON-RPC 404 for unknown and retired legacy keeper paths", async () => {
+    for (const retired of ["not-a-keeper", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus"]) {
+      const res = await post(`/mcp/${retired}`, "initialize", INIT);
+      expect(res.status, retired).toBe(404);
+      const body = await rpcBody(res);
+      expect(body.error.message, retired).toBe("Unknown MCP server");
+    }
   });
 
-  it("keeps Eventus calendar links exact", async () => {
-    const res = await callTool("/mcp/eventus", "calendar_subscribe_links", {});
+  it("keeps Calendriel calendar links exact", async () => {
+    const res = await callTool("/mcp/calendriel", "calendar_subscribe_links", {});
     const { result } = await rpcBody(res);
     const links = JSON.parse(result.content[0].text);
     expect(links.google).toBe("https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics");
@@ -138,24 +122,24 @@ describe("/mcp/<keeper>", () => {
     expect(links.ics).toBe("https://coloradostartups.org/calendar.ics");
   });
 
-  it("keeps Perkus compare limits and reports unknown trap ids", async () => {
-    const compare = await rpcBody(await callTool("/mcp/perkus", "compare_credits", { ids: ["cloud-credits"], limit: 1 }));
+  it("keeps Perkules compare limits and reports unknown trap ids", async () => {
+    const compare = await rpcBody(await callTool("/mcp/perkules", "compare_credits", { ids: ["cloud-credits"], limit: 1 }));
     const compared = JSON.parse(compare.result.content[0].text);
     expect(compared).toHaveLength(1);
     expect(compared[0].requirements).toEqual(["Incorporated startup", "New customer"]);
-    const traps = await rpcBody(await callTool("/mcp/perkus", "check_traps", { ids: ["cloud-credits", "missing-perk"] }));
+    const traps = await rpcBody(await callTool("/mcp/perkules", "check_traps", { ids: ["cloud-credits", "missing-perk"] }));
     const body = JSON.parse(traps.result.content[0].text);
     expect(body.traps.map((t: { id: string }) => t.id)).toEqual(["cloud-credits"]);
     expect(body.unknown_ids).toEqual(["missing-perk"]);
   });
 
-  it("returns qualified startup, investor, and sponsor fan favorites", async () => {
-    for (const [path, tool, id] of [
-      ["/mcp/ascendus", "fan_favorites", "peak-robotics"],
-      ["/mcp/venturus", "investor_fan_favorites", "example-vc"],
-      ["/mcp/sponsorus", "sponsor_impact_karma", "example-sponsor"],
+  it("returns qualified startup, investor, and sponsor karma on Leaderbeard", async () => {
+    for (const [kind, id, expectedLabel] of [
+      ["startup", "peak-robotics", "Builder Dwarf"],
+      ["investor", "example-vc", "Ally Dwarf"],
+      ["sponsor", "example-sponsor", "Perks Dwarf"],
     ] as const) {
-      const res = await callTool(path, tool, {});
+      const res = await callTool("/mcp/leaderbeard", "karma_leaderboard", { kind });
       const { result } = await rpcBody(res);
       const body = JSON.parse(result.content[0].text);
       expect(body.status).toBe("qualified");
@@ -163,7 +147,7 @@ describe("/mcp/<keeper>", () => {
       expect(body.entries[0].target_id).toBe(id);
       expect(body.minimum_public_ratings).toBe(5);
       expect(body.bayesian_m).toBe(10);
-      if (path === "/mcp/ascendus" || path === "/mcp/venturus") {
+      if (kind === "startup" || kind === "investor") {
         expect(body.minimum_verified_ratings).toBe(5);
       } else {
         expect(body.minimum_verified_ratings).toBeUndefined();
@@ -171,19 +155,13 @@ describe("/mcp/<keeper>", () => {
       expect(body.decay_half_life_months).toBe(24);
       expect(body.visibility_mode).toBe("top-public");
       expect(body.tiers).toHaveLength(5);
-      const expectedLabel =
-        path === "/mcp/ascendus"
-          ? "Builder Dwarf"
-          : path === "/mcp/sponsorus"
-            ? "Perks Dwarf"
-            : "Ally Dwarf";
       expect(body.entries[0].tier).toEqual({ id: "basecamp-ally", label: expectedLabel });
     }
   });
 
-  it("returns unified N>=5 collecting quorum for Ascendus fan_favorites when empty", async () => {
+  it("returns unified N>=5 collecting quorum for Leaderbeard karma_leaderboard when empty", async () => {
     const handler = keeperMcpHandler(
-      "ascendus",
+      "leaderbeard",
       {
         resources: [],
         companies: [],
@@ -199,10 +177,10 @@ describe("/mcp/<keeper>", () => {
       BASE,
     );
     const res = await handler.fetch(
-      new Request(`${BASE}/mcp/ascendus`, {
+      new Request(`${BASE}/mcp/leaderbeard`, {
         method: "POST",
         headers: HEADERS,
-        body: rpc("tools/call", { name: "fan_favorites", arguments: {} }),
+        body: rpc("tools/call", { name: "karma_leaderboard", arguments: { kind: "startup" } }),
       }),
     );
     expect(res.status).toBe(200);
@@ -218,8 +196,8 @@ describe("/mcp/<keeper>", () => {
     expect(body.tiers).toHaveLength(5);
   });
 
-  it("supports region: elsewhere in Sponsorus search_sponsors for statewide sponsors", async () => {
-    const res = await callTool("/mcp/sponsorus", "search_sponsors", { region: "elsewhere" });
+  it("supports region: elsewhere in Leaderbeard search_directory for statewide sponsors", async () => {
+    const res = await callTool("/mcp/leaderbeard", "search_directory", { kind: "sponsors", region: "elsewhere" });
     expect(res.status).toBe(200);
     const { result } = await rpcBody(res);
     expect(result.isError).not.toBe(true);
@@ -228,51 +206,27 @@ describe("/mcp/<keeper>", () => {
     expect(hits[0]!.region).toBe("elsewhere");
   });
 
-  it("keeps growth, capital, and sponsor dollar rankings honest future-tense notices", async () => {
-    const growth = await rpcBody(await callTool("/mcp/ascendus", "top_growth", {}));
-    const growthBody = JSON.parse(growth.result.content[0].text);
-    expect(growthBody.status).toBe("not_published");
-    expect(growthBody.notice).toContain("will rank past-year verified economic activity (Revenue + Fundraised Amount + Costs)");
-    const capital = await rpcBody(await callTool("/mcp/venturus", "top_deployers", {}));
-    const capitalBody = JSON.parse(capital.result.content[0].text);
-    expect(capitalBody.status).toBe("not_published");
-    expect(capitalBody.notice).toContain("will rank past-year verified Amount Invested ($)");
-    const sponsors = await rpcBody(await callTool("/mcp/sponsorus", "top_sponsors", {}));
-    const sponsorsBody = JSON.parse(sponsors.result.content[0].text);
-    expect(sponsorsBody.status).toBe("not_published");
-    expect(sponsorsBody.collection_window).toBe("March");
-    expect(sponsorsBody.reveal_window).toBe("April");
-    expect(sponsorsBody.notice).toContain("will rank past-year verified Amount Sponsored ($)");
-
-    const sponsorStatsRes = await rpcBody(await callTool("/mcp/sponsorus", "sponsor_category_stats", {}));
-    const sponsorStats = JSON.parse(sponsorStatsRes.result.content[0].text);
-    expect(sponsorStats.total_sponsors).toBeGreaterThanOrEqual(1);
-    expect(sponsorStats.sponsor_types.length).toBeGreaterThanOrEqual(1);
+  it("keeps growth, capital, and sponsor dollar rankings honest future-tense notices on Leaderbeard", async () => {
+    const proof = await rpcBody(await callTool("/mcp/leaderbeard", "proof_leaderboard_status", { kind: "all" }));
+    const proofBody = JSON.parse(proof.result.content[0].text);
+    const byKind = new Map(proofBody.leaderboards.map((b: { kind: string; keeper: string; notice: string; status: string }) => [b.kind, b]));
+    expect((byKind.get("startups") as any).status).toBe("not_published");
+    expect((byKind.get("startups") as any).notice).toContain("will rank past-year verified economic activity (Revenue + Fundraised Amount + Costs)");
+    expect((byKind.get("investors") as any).status).toBe("not_published");
+    expect((byKind.get("investors") as any).notice).toContain("will rank past-year verified Amount Invested ($)");
+    expect((byKind.get("sponsors") as any).status).toBe("not_published");
+    expect((byKind.get("sponsors") as any).notice).toContain("will rank past-year verified Amount Sponsored ($)");
+    for (const board of proofBody.leaderboards as Array<{ keeper: string }>) {
+      expect(board.keeper).toBe("Leaderbeard");
+    }
   });
 
-  it("requires incorporation for funded-or-partner perks and caps sector_stats", async () => {
+  it("requires incorporation for funded-or-partner perks on Perkules", async () => {
     const perksRes = await rpcBody(
-      await callTool("/mcp/perkus", "match_perks", { incorporated: false, funded: true, has_partner: true }),
+      await callTool("/mcp/perkules", "match_perks", { incorporated: false, funded: true, has_partner: true }),
     );
     const perks = JSON.parse(perksRes.result.content[0].text);
     expect(perks.every((p: { status: string }) => p.status === "no")).toBe(true);
-
-    const statsRes = await rpcBody(await callTool("/mcp/ascendus", "sector_stats", {}));
-    const stats = JSON.parse(statsRes.result.content[0].text);
-    expect(stats.sectors.length).toBeLessThanOrEqual(25);
-    expect(stats.cities.length).toBeLessThanOrEqual(25);
-    expect(stats.total_sectors).toBeGreaterThanOrEqual(stats.sectors.length);
-  });
-
-  it("serves /mcp/calendriel alongside legacy /mcp/eventus", async () => {
-    for (const [endpoint, expectedName] of [
-      ["/mcp/eventus", "eventus"],
-      ["/mcp/calendriel", "calendriel"],
-    ] as const) {
-      const init = await rpcBody(await post(endpoint, "initialize", INIT));
-      expect(init.result.serverInfo.name).toBe(expectedName);
-      expect(init.result.instructions).toContain("AI-powered Hero Agent run by Colorado Startups");
-    }
   });
 
   it("serves unified /mcp/leaderbeard across all 7 leaderboards including Angel Investors", async () => {
@@ -295,16 +249,6 @@ describe("/mcp/<keeper>", () => {
       "search_directory",
     ]);
     for (const tool of listed.result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
-
-    // Legacy single-board MCP instructions point to consolidated /mcp/leaderbeard
-    for (const legacyKeeper of ["ascendus", "venturus", "sponsorus", "mentorus"] as const) {
-      const legacyInit = await rpcBody(await post(`/mcp/${legacyKeeper}`, "initialize", INIT));
-      expect(legacyInit.result.instructions).toContain("https://coloradostartups.org/mcp/leaderbeard");
-      if (legacyKeeper === "venturus") {
-        expect(legacyInit.result.instructions).toContain("Investment Firms");
-        expect(legacyInit.result.instructions).toContain("Angel Investors");
-      }
-    }
 
     const searchRes = await rpcBody(await callTool("/mcp/leaderbeard", "search_directory", { kind: "all", q: "example" }));
     expect(searchRes.result.isError).not.toBe(true);

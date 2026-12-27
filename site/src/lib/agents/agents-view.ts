@@ -3,8 +3,8 @@
 //     GitHub repo URLs, README summaries, app links, and install commands.
 //   - COLYMPUS_TEAM_ROSTER (lib/colympus/team-bios.ts): startup-usefulness order,
 //     3D model URLs, props, avatars, tracks, titles, catchphrases, and dialogs.
-//   - KEEPERS (components/connect/keepers-data.ts): root, primary topic, and
-//     legacy single-board compatibility MCP servers.
+//   - KEEPERS (components/connect/keepers-data.ts): root and 4 Hero Agent topic
+//     MCP servers.
 import { KEEPERS as MCP_KEEPERS, type ConnectKeeper, type ConnectKeeperId } from "../../components/connect/keepers-data";
 import type { NpcPropId } from "../../components/colympus/npc-props";
 import type { TeammateTrack } from "../colympus/colympus";
@@ -173,8 +173,8 @@ const SITE_DISCLOSURE_BY_PROJECT: Readonly<Record<string, string | undefined>> =
 };
 
 const LIVE_MCP_BY_AGENT: Readonly<Record<string, ConnectKeeperId>> = {
-  perkules: "perkus",
-  resourzeus: "resourcus",
+  perkules: "perkules",
+  resourzeus: "resourzeus",
   calendriel: "calendriel",
   leaderbeard: "leaderbeard",
 };
@@ -229,18 +229,11 @@ export const ALL_IN_ONE_MCP_PROMPT =
   'Add the Colorado Startups remote MCP server (https://coloradostartups.org/mcp, Streamable HTTP, no key or sign-in required) under "coloradostartups" in my MCP configuration, preserving existing servers. Then verify the connection.';
 
 export const ROOT_MCP_KEEPER: ConnectKeeper = MCP_KEEPERS.find((k) => k.id === "coloradostartups")!;
-const PRIMARY_MCP_IDS: readonly ConnectKeeperId[] = ["leaderbeard", "resourcus", "eventus", "perkus", "calendriel"];
-const LEGACY_ALIAS_IDS: readonly ConnectKeeperId[] = ["ascendus", "venturus", "sponsorus", "mentorus"];
+const PRIMARY_MCP_IDS: readonly ConnectKeeperId[] = ["leaderbeard", "resourzeus", "perkules", "calendriel"];
 
 export const PRIMARY_MCP_KEEPERS: readonly ConnectKeeper[] = PRIMARY_MCP_IDS.map((id) => {
   const found = MCP_KEEPERS.find((k) => k.id === id);
   if (!found) throw new Error(`/agents/: missing primary MCP keeper "${id}"`);
-  return found;
-});
-
-export const LEGACY_ALIAS_KEEPERS: readonly ConnectKeeper[] = LEGACY_ALIAS_IDS.map((id) => {
-  const found = MCP_KEEPERS.find((k) => k.id === id);
-  if (!found) throw new Error(`/agents/: missing alias MCP keeper "${id}"`);
   return found;
 });
 

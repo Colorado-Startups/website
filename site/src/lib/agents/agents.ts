@@ -205,8 +205,8 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     install: [
       {
         app: "Hermes",
-        // Live Colorado Startups MCP endpoint for Perkus (Perks & Credits).
-        commands: ["hermes mcp add perkus --url https://coloradostartups.org/mcp/perkus"],
+        // Live Colorado Startups MCP endpoint for Perkules (Perks & Credits).
+        commands: ["hermes mcp add perkules --url https://coloradostartups.org/mcp/perkules"],
         steps: "https://github.com/Colorado-Startups/perkules#quickstart",
       },
       {
@@ -238,8 +238,8 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
     install: [
       {
         app: "Hermes",
-        // Live Colorado Startups MCP endpoint for Resourcus (Resources).
-        commands: ["hermes mcp add resourcus --url https://coloradostartups.org/mcp/resourcus"],
+        // Live Colorado Startups MCP endpoint for Resourzeus (Resources).
+        commands: ["hermes mcp add resourzeus --url https://coloradostartups.org/mcp/resourzeus"],
         steps: "https://github.com/Colorado-Startups/resourzeus#architecture",
       },
     ],
