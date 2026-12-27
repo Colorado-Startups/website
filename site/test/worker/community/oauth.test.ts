@@ -16,6 +16,7 @@ import { handle as handleExport } from "../../../worker/routes/account/export";
 import { handleUnlink } from "../../../worker/routes/account/oauth";
 import { handle as handleSettings } from "../../../worker/routes/account/settings";
 import {
+  handleBlueskyClientMetadata,
   handleCallback,
   handleComplete,
   handleProviders,
@@ -129,8 +130,6 @@ function testEnv(overrides: Partial<Env> = {}): Env {
     GOOGLE_OAUTH_CLIENT_SECRET: "google-secret",
     MICROSOFT_OAUTH_CLIENT_ID: "ms-id",
     MICROSOFT_OAUTH_CLIENT_SECRET: "ms-secret",
-    X_OAUTH_CLIENT_ID: "x-id",
-    X_OAUTH_CLIENT_SECRET: "x-secret",
     CIVITAI_CLIENT_ID: "civitai-id",
     CIVITAI_CLIENT_SECRET: "civitai-secret",
     DISCORD_CLIENT_ID: "discord-id",
@@ -192,7 +191,30 @@ describe("OAuth 2.0 / OIDC routes", () => {
     expect(findRoute("/api/auth/oauth/huggingface/start")?.methods).toEqual(["GET"]);
     expect(findRoute("/api/auth/oauth/apple/callback")?.methods).toEqual(["GET", "POST"]);
     expect(findRoute("/api/auth/oauth/github/callback")?.methods).toEqual(["GET"]);
+    expect(findRoute("/api/auth/oauth/bluesky/client-metadata.json")?.methods).toEqual(["GET"]);
+    expect(findRoute("/api/auth/oauth/x/start")).toBeUndefined();
     expect(findRoute("/api/auth/oauth/unknown-provider/start")).toBeUndefined();
+
+    // Bluesky ATProto OAuth is active with only OAUTH_STATE_SECRET (no vendor secrets).
+    const bskyOnlyEnv = { ...emptyEnv, OAUTH_STATE_SECRET: STATE_SECRET };
+    const bskyProvidersRes = await handleProviders(
+      new Request(`${ORIGIN}/api/auth/oauth/providers`),
+      bskyOnlyEnv,
+    );
+    const bskyProvidersBody = (await bskyProvidersRes.json()) as { providers: Record<string, boolean> };
+    expect(bskyProvidersBody.providers.bluesky).toBe(true);
+    expect(bskyProvidersBody.providers.x).toBeUndefined();
+
+    const metaRes = await handleBlueskyClientMetadata(
+      new Request(`${ORIGIN}/api/auth/oauth/bluesky/client-metadata.json`),
+    );
+    expect(metaRes.status).toBe(200);
+    const meta = (await metaRes.json()) as Record<string, unknown>;
+    expect(meta.client_id).toBe(`${ORIGIN}/api/auth/oauth/bluesky/client-metadata.json`);
+    expect(meta.redirect_uris).toEqual([`${ORIGIN}/api/auth/oauth/bluesky/callback`]);
+    expect(meta.scope).toBe("atproto");
+    expect(meta.token_endpoint_auth_method).toBe("none");
+    expect(meta.dpop_bound_access_tokens).toBe(true);
   });
 
   it("redirects cleanly when unconfigured or when intent=link lacks a session", async () => {
@@ -580,32 +602,85 @@ describe("OAuth 2.0 / OIDC routes", () => {
     expect(cbRes.headers.get("Location")).toBe("/account/?welcome=oauth&provider=chatgpt&ai_client=openai");
   });
 
-  it("routes email-less (X, Kaggle, ORCID) and unverified (Discord) providers to oauth-complete and handles completion + conflict", async () => {
+  it("routes email-less (Bluesky, Kaggle, ORCID) and unverified (Discord) providers to oauth-complete and handles completion + conflict", async () => {
     const e = testEnv();
+    let parAttempts = 0;
+    let tokenAttempts = 0;
+    let capturedState = "";
 
-    // Test X -> pending -> POST /complete -> 201
+    // Test Bluesky ATProto PAR (with use_dpop_nonce retry) -> callback iss check -> token exchange -> pending -> POST /complete -> 201
     server.use(
-      http.post("https://api.x.com/2/oauth2/token", () => HttpResponse.json({ access_token: "x-tok" })),
-      http.get("https://api.x.com/2/users/me", () =>
-        HttpResponse.json({ data: { id: "x-777", name: "X Builder", username: "xbuilder" } }),
+      http.post("https://bsky.social/oauth/par", async ({ request }) => {
+        parAttempts++;
+        const raw = await request.text();
+        const params = new URLSearchParams(raw);
+        capturedState = params.get("state") ?? "";
+        if (parAttempts === 1) {
+          return HttpResponse.json(
+            { error: "use_dpop_nonce" },
+            { status: 400, headers: { "DPoP-Nonce": "par-nonce-1" } },
+          );
+        }
+        expect(request.headers.get("DPoP")).toBeTruthy();
+        return HttpResponse.json(
+          { request_uri: "urn:ietf:params:oauth:request_uri:bsky-test-1" },
+          { status: 201, headers: { "DPoP-Nonce": "par-nonce-2" } },
+        );
+      }),
+      http.post("https://bsky.social/oauth/token", ({ request }) => {
+        tokenAttempts++;
+        expect(request.headers.get("DPoP")).toBeTruthy();
+        if (tokenAttempts === 1) {
+          return HttpResponse.json(
+            { error: "use_dpop_nonce" },
+            { status: 400, headers: { "DPoP-Nonce": "tok-nonce-1" } },
+          );
+        }
+        return HttpResponse.json({ sub: "did:plc:bsky777" });
+      }),
+      http.get("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile", () =>
+        HttpResponse.json({ handle: "builder.bsky.social", displayName: "Bluesky Builder" }),
       ),
       http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "email-test-1" })),
     );
-    const xStart = await startOAuth("x", e, "?client=grok-build");
-    const xState = xStart.authUrl!.searchParams.get("state")!;
-    const xCb = await runWithCtx((ctx) =>
+    const bskyStart = await startOAuth("bluesky", e, "?client=grok-build");
+    expect(bskyStart.res.status).toBe(302);
+    expect(bskyStart.authUrl?.origin).toBe("https://bsky.social");
+    expect(bskyStart.authUrl?.searchParams.get("request_uri")).toBe(
+      "urn:ietf:params:oauth:request_uri:bsky-test-1",
+    );
+    expect(parAttempts).toBe(2);
+
+    // Reject missing or wrong iss on Bluesky callback.
+    const badIssCb = await runWithCtx((ctx) =>
       handleCallback(
-        "x",
-        new Request(`${ORIGIN}/api/auth/oauth/x/callback?code=xc&state=${encodeURIComponent(xState)}`, {
-          headers: { "CF-Connecting-IP": nextIp(), Cookie: xStart.stateCookie! },
-        }),
+        "bluesky",
+        new Request(
+          `${ORIGIN}/api/auth/oauth/bluesky/callback?code=bc&state=${encodeURIComponent(capturedState)}&iss=https://evil.example`,
+          { headers: { "CF-Connecting-IP": nextIp(), Cookie: bskyStart.stateCookie! } },
+        ),
         e,
         ctx,
       ),
     );
-    expect(xCb.status).toBe(303);
-    expect(xCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=x");
-    const pendingCookie = extractCookiePair(xCb, OAUTH_PENDING_COOKIE);
+    expect(badIssCb.status).toBe(303);
+    expect(badIssCb.headers.get("Location")).toBe("/login/?oauth_error=state_invalid&provider=bluesky");
+
+    const bskyCb = await runWithCtx((ctx) =>
+      handleCallback(
+        "bluesky",
+        new Request(
+          `${ORIGIN}/api/auth/oauth/bluesky/callback?code=bc&state=${encodeURIComponent(capturedState)}&iss=${encodeURIComponent("https://bsky.social")}`,
+          { headers: { "CF-Connecting-IP": nextIp(), Cookie: bskyStart.stateCookie! } },
+        ),
+        e,
+        ctx,
+      ),
+    );
+    expect(tokenAttempts).toBe(2);
+    expect(bskyCb.status).toBe(303);
+    expect(bskyCb.headers.get("Location")).toBe("/login/?mode=oauth-complete&provider=bluesky");
+    const pendingCookie = extractCookiePair(bskyCb, OAUTH_PENDING_COOKIE);
     expect(pendingCookie).toBeTruthy();
 
     const completeRes = await runWithCtx((ctx) =>
@@ -619,7 +694,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
             Cookie: pendingCookie!,
           },
           body: JSON.stringify({
-            email: "x-new@example.org",
+            email: "bsky-new@example.org",
             consent_terms: true,
             consent_privacy: true,
           }),
@@ -860,7 +935,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
         "INSERT INTO community_members (id, email, password_hash, email_verified_at, resend_sync_status, created_at, updated_at) VALUES (?, ?, NULL, NULL, 'pending', ?, ?)",
       ).bind("solo-id", "solo@example.org", nowIso, nowIso),
       env.DB.prepare(
-        "INSERT INTO member_oauth_identities (id, member_id, provider, provider_subject, email_verified, created_at, updated_at) VALUES (?, ?, 'x', 'x-solo', 0, ?, ?)",
+        "INSERT INTO member_oauth_identities (id, member_id, provider, provider_subject, email_verified, created_at, updated_at) VALUES (?, ?, 'bluesky', 'did:plc:solo', 0, ?, ?)",
       ).bind("solo-link-id", "solo-id", nowIso, nowIso),
     ]);
     const session = await createMemberSession(env.DB, "solo-id");
@@ -890,7 +965,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
     expect(settingsRes.status).toBe(200);
     const settingsData = (await settingsRes.json()) as { linked_providers: Array<{ id: string; provider: string }> };
     expect(settingsData.linked_providers).toHaveLength(1);
-    expect(settingsData.linked_providers[0]?.provider).toBe("x");
+    expect(settingsData.linked_providers[0]?.provider).toBe("bluesky");
 
     const exportRes = await handleExport(
       new Request(`${ORIGIN}/api/account/export`, { headers: { Cookie: cookie } }),
@@ -934,11 +1009,11 @@ describe("OAuth 2.0 / OIDC routes", () => {
       http.get("https://api.github.com/user/emails", () =>
         HttpResponse.json([{ email: "claim-founder@example.org", primary: true, verified: true }]),
       ),
-      http.post("https://api.x.com/2/oauth2/token", () =>
-        HttpResponse.json({ access_token: "x-tok-claim" }),
+      http.post("https://orcid.org/oauth/token", () =>
+        HttpResponse.json({ access_token: "orcid-tok-claim", orcid: "0000-0001-0002-0003", name: "ORCID Claim" }),
       ),
-      http.get("https://api.x.com/2/users/me", () =>
-        HttpResponse.json({ data: { id: "x-claim-1", name: "X Claim", username: "xclaim" } }),
+      http.get("https://orcid.org/oauth/userinfo", () =>
+        HttpResponse.json({ sub: "0000-0001-0002-0003", name: "ORCID Claim" }),
       ),
     );
 
@@ -962,30 +1037,30 @@ describe("OAuth 2.0 / OIDC routes", () => {
       "/account/?welcome=oauth&provider=github&claim=economic-development&target=boulder-economic-council#claims",
     );
 
-    const xStart = await startOAuth(
-      "x",
+    const orcidStart = await startOAuth(
+      "orcid",
       e,
       "?intent=login&tab=claims&claim=economic-development&target=boulder-economic-council",
     );
-    const xState = xStart.authUrl?.searchParams.get("state") ?? "";
-    const xCb = await runWithCtx((ctx) =>
+    const orcidState = orcidStart.authUrl?.searchParams.get("state") ?? "";
+    const orcidCb = await runWithCtx((ctx) =>
       handleCallback(
-        "x",
-        new Request(`${ORIGIN}/api/auth/oauth/x/callback?code=c2&state=${xState}`, {
-          headers: { "CF-Connecting-IP": nextIp(), Cookie: xStart.stateCookie ?? "" },
+        "orcid",
+        new Request(`${ORIGIN}/api/auth/oauth/orcid/callback?code=c2&state=${orcidState}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: orcidStart.stateCookie ?? "" },
         }),
         e,
         ctx,
       ),
     );
-    expect(xCb.headers.get("Location")).toBe(
-      "/login/?mode=oauth-complete&provider=x&tab=claims&claim=economic-development&target=boulder-economic-council",
+    expect(orcidCb.headers.get("Location")).toBe(
+      "/login/?mode=oauth-complete&provider=orcid&tab=claims&claim=economic-development&target=boulder-economic-council",
     );
 
     const resend = resendHandlers();
     server.use(...resend.handlers);
-    const xPendingCookie = extractCookiePair(xCb, OAUTH_PENDING_COOKIE) ?? "";
-    expect(xPendingCookie).toBeTruthy();
+    const orcidPendingCookie = extractCookiePair(orcidCb, OAUTH_PENDING_COOKIE) ?? "";
+    expect(orcidPendingCookie).toBeTruthy();
     const completeRes = await runWithCtx((ctx) =>
       handleComplete(
         new Request(`${ORIGIN}/api/auth/oauth/complete`, {
@@ -994,10 +1069,10 @@ describe("OAuth 2.0 / OIDC routes", () => {
             "CF-Connecting-IP": nextIp(),
             Origin: ORIGIN,
             "Content-Type": "application/json",
-            Cookie: xPendingCookie,
+            Cookie: orcidPendingCookie,
           },
           body: JSON.stringify({
-            email: "x-claim-verify@example.org",
+            email: "orcid-claim-verify@example.org",
             display_name: "X Claim",
             consent_terms: true,
             consent_privacy: true,
@@ -1065,25 +1140,33 @@ describe("OAuth 2.0 / OIDC routes", () => {
     expect(evilCb.headers.get("Location")).toBe("/account/");
 
     // Provider without verified email preserves ?next= through oauth-complete and verification email.
-    const xStart = await startOAuth("x", e, `?intent=login&next=${encodeURIComponent(nextTarget)}`);
-    const xState = xStart.authUrl?.searchParams.get("state") ?? "";
-    const xCb = await runWithCtx((ctx) =>
+    server.use(
+      http.post("https://orcid.org/oauth/token", () =>
+        HttpResponse.json({ access_token: "orcid-tok-next", orcid: "0000-0001-0002-0004", name: "ORCID Next" }),
+      ),
+      http.get("https://orcid.org/oauth/userinfo", () =>
+        HttpResponse.json({ sub: "0000-0001-0002-0004", name: "ORCID Next" }),
+      ),
+    );
+    const orcidStart = await startOAuth("orcid", e, `?intent=login&next=${encodeURIComponent(nextTarget)}`);
+    const orcidState = orcidStart.authUrl?.searchParams.get("state") ?? "";
+    const orcidCb = await runWithCtx((ctx) =>
       handleCallback(
-        "x",
-        new Request(`${ORIGIN}/api/auth/oauth/x/callback?code=c-xnext&state=${xState}`, {
-          headers: { "CF-Connecting-IP": nextIp(), Cookie: xStart.stateCookie ?? "" },
+        "orcid",
+        new Request(`${ORIGIN}/api/auth/oauth/orcid/callback?code=c-onext&state=${orcidState}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: orcidStart.stateCookie ?? "" },
         }),
         e,
         ctx,
       ),
     );
-    expect(xCb.headers.get("Location")).toBe(
-      `/login/?mode=oauth-complete&provider=x&next=${encodeURIComponent(nextTarget)}`,
+    expect(orcidCb.headers.get("Location")).toBe(
+      `/login/?mode=oauth-complete&provider=orcid&next=${encodeURIComponent(nextTarget)}`,
     );
 
     const resend = resendHandlers();
     server.use(...resend.handlers);
-    const xPendingCookie = extractCookiePair(xCb, OAUTH_PENDING_COOKIE) ?? "";
+    const orcidPendingCookie = extractCookiePair(orcidCb, OAUTH_PENDING_COOKIE) ?? "";
     const completeRes = await runWithCtx((ctx) =>
       handleComplete(
         new Request(`${ORIGIN}/api/auth/oauth/complete`, {
@@ -1092,11 +1175,11 @@ describe("OAuth 2.0 / OIDC routes", () => {
             "CF-Connecting-IP": nextIp(),
             Origin: ORIGIN,
             "Content-Type": "application/json",
-            Cookie: xPendingCookie,
+            Cookie: orcidPendingCookie,
           },
           body: JSON.stringify({
-            email: "x-next-verify@example.org",
-            display_name: "X Next",
+            email: "orcid-next-verify@example.org",
+            display_name: "ORCID Next",
             consent_terms: true,
             consent_privacy: true,
           }),

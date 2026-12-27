@@ -47,15 +47,19 @@ import { FIELD_LIMITS, SITE_ORIGIN } from "../../lib/config";
 import { errText } from "../../lib/errors";
 import { json, readBodyCapped } from "../../lib/forms";
 import {
+  BLUESKY_ISSUER,
   buildAuthorizeUrl,
+  buildBlueskyClientMetadata,
   createPkce,
   exchangeAndFetchProfile,
   getOAuthSigningSecret,
   isProviderConfigured,
   listConfiguredProviders,
   signPayload,
+  startBlueskyPar,
   timingSafeStringEqual,
   verifySignedPayload,
+  type DpopPrivateJwk,
 } from "../../lib/oauth";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { buildVerifyEmail, sendResendEmail, syncResendContactGuarded } from "../../lib/resend";
@@ -84,6 +88,8 @@ interface OAuthStatePayload {
   target?: string | null;
   entity_kind?: ClaimEntityKind | null;
   next?: string | null;
+  dpopKey?: DpopPrivateJwk | null;
+  dpopNonce?: string | null;
   exp: number;
 }
 
@@ -174,6 +180,14 @@ export async function handleProviders(_request: Request, env: Env): Promise<Resp
   });
 }
 
+/** GET /api/auth/oauth/bluesky/client-metadata.json */
+export async function handleBlueskyClientMetadata(request: Request): Promise<Response> {
+  const origin = new URL(request.url).origin;
+  return json(buildBlueskyClientMetadata(origin), 200, {
+    "Cache-Control": "public, max-age=300",
+  });
+}
+
 /** GET /api/auth/oauth/<provider>/start */
 export async function handleStart(provider: OAuthProviderId, request: Request, env: Env): Promise<Response> {
   if (await isRateLimited(env.AUTH_RATE_LIMIT, webKey(request, "/api/auth/oauth/start"))) {
@@ -212,6 +226,34 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
   const { codeVerifier, codeChallenge } = await createPkce();
   const nowSec = Math.floor(Date.now() / 1000);
 
+  let authorizeUrl: string;
+  let dpopKey: DpopPrivateJwk | null = null;
+  let dpopNonce: string | null = null;
+  const redirectUri = callbackUrlFor(request, provider);
+  if (provider === "bluesky") {
+    try {
+      const par = await startBlueskyPar({
+        origin: url.origin,
+        redirectUri,
+        state,
+        codeChallenge,
+      });
+      authorizeUrl = par.authorizeUrl;
+      dpopKey = par.dpopKey;
+      dpopNonce = par.dpopNonce;
+    } catch (err) {
+      console.error("bluesky PAR start failed:", errText(err));
+      return oauthErrorRedirect(provider, "exchange_failed", intent, [], next);
+    }
+  } else {
+    authorizeUrl = buildAuthorizeUrl(provider, env, {
+      redirectUri,
+      state,
+      codeChallenge,
+      nonce,
+    });
+  }
+
   const statePayload: OAuthStatePayload = {
     v: 1,
     provider,
@@ -226,16 +268,11 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
     target,
     entity_kind,
     next,
+    ...(dpopKey ? { dpopKey, dpopNonce } : {}),
     exp: nowSec + OAUTH_STATE_TTL_SECONDS,
   };
   const signedState = await signPayload(signingSecret, statePayload);
   const sameSite = provider === "apple" ? "None" : "Lax";
-  const authorizeUrl = buildAuthorizeUrl(provider, env, {
-    redirectUri: callbackUrlFor(request, provider),
-    state,
-    codeChallenge,
-    nonce,
-  });
 
   return redirectWithCookies(authorizeUrl, 302, [
     buildOAuthCookie(OAUTH_STATE_COOKIE, signedState, OAUTH_STATE_TTL_SECONDS, sameSite),
@@ -246,6 +283,7 @@ interface CallbackParams {
   code: string | null;
   state: string | null;
   error: string | null;
+  iss: string | null;
   appleUser: string | null;
 }
 
@@ -263,6 +301,7 @@ async function readCallbackParams(provider: OAuthProviderId, request: Request): 
       code: params.get("code"),
       state: params.get("state"),
       error: params.get("error"),
+      iss: null,
       appleUser: params.get("user"),
     };
   }
@@ -272,6 +311,7 @@ async function readCallbackParams(provider: OAuthProviderId, request: Request): 
     code: url.searchParams.get("code"),
     state: url.searchParams.get("state"),
     error: url.searchParams.get("error"),
+    iss: url.searchParams.get("iss"),
     appleUser: null,
   };
 }
@@ -325,6 +365,10 @@ export async function handleCallback(
     return oauthErrorRedirect(provider, "state_invalid", intent, [clearState], safeNext);
   }
 
+  if (provider === "bluesky" && params.iss !== BLUESKY_ISSUER) {
+    return oauthErrorRedirect(provider, "state_invalid", intent, [clearState], safeNext);
+  }
+
   let profile;
   try {
     profile = await exchangeAndFetchProfile(provider, env, {
@@ -333,6 +377,9 @@ export async function handleCallback(
       codeVerifier: statePayload.codeVerifier,
       nonce: statePayload.nonce,
       appleUserJson: params.appleUser,
+      origin: new URL(request.url).origin,
+      dpopKey: statePayload.dpopKey,
+      dpopNonce: statePayload.dpopNonce,
       now,
     });
   } catch (err) {

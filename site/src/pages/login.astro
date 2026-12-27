@@ -294,10 +294,6 @@ const mcpGuidedClientMeta = Object.fromEntries(
               </div>
               <p class="meta" data-mcp-app-guidance></p>
               <div class="mcp-app-panel__actions" data-mcp-app-actions>
-                <a class="btn btn--stone mcp-fallback-btn" href="/api/auth/oauth/github/start?intent=login" data-mcp-fallback="github">
-                  <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.github}")`} aria-hidden="true" />
-                  <span>Continue with GitHub</span>
-                </a>
                 <a
                   class="btn btn--stone mcp-fallback-btn"
                   href="/api/auth/oauth/huggingface/start?intent=login"
@@ -305,6 +301,10 @@ const mcpGuidedClientMeta = Object.fromEntries(
                 >
                   <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.huggingface}")`} aria-hidden="true" />
                   <span>Continue with Hugging Face</span>
+                </a>
+                <a class="btn btn--stone mcp-fallback-btn" href="/api/auth/oauth/github/start?intent=login" data-mcp-fallback="github">
+                  <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.github}")`} aria-hidden="true" />
+                  <span>Continue with GitHub</span>
                 </a>
                 <a class="btn btn--stone mcp-fallback-btn" href="/api/auth/oauth/google/start?intent=login" data-mcp-fallback="google">
                   <span class="oauth-logo" style={`--oauth-logo: url("${PROVIDER_LOGO_URLS.google}")`} aria-hidden="true" />
