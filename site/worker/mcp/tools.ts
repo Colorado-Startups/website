@@ -307,9 +307,9 @@ export function search(data: OpenData, input: SearchInput, origin: string): Hit[
             type: "contributor",
             id: c.id,
             name: c.name ?? c.id,
-            description: `Open-source contributor across ${repoNames.slice(0, 3).join(", ") || "Colorado Startups repositories"} (${c.commits} commits, ${c.abs_lines_changed} lines changed).`,
+            description: `Open-source contributor across ${repoNames.slice(0, 3).join(", ") || "Colorado Startups repositories"} (${c.commits} commits, ${c.lines_changed} lines changed).`,
             url: abs(`/contributors/#contributor-${c.id}`),
-            website: c.github_url,
+            website: c.profile_url,
             kind: "contributor",
           },
         });

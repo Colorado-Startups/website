@@ -53,7 +53,7 @@ const jsonLd = {
         item: {
           "@type": "Person",
           name: c.name ?? c.login,
-          sameAs: c.github_url,
+          sameAs: c.profile_url,
           url: new URL(`/contributors/#contributor-${c.id}`, site).toString(),
         },
       })),

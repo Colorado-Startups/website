@@ -28,7 +28,7 @@ export async function GET(_context: APIContext): Promise<Response> {
   ]);
   const guideSlugs = GUIDE_GROUPS.flatMap((g) => g.slugs);
   const topContributors = [...CONTRIBUTORS_SNAPSHOT.contributors]
-    .sort((a, b) => b.abs_lines_changed - a.abs_lines_changed)
+    .sort((a, b) => b.lines_changed - a.lines_changed)
     .slice(0, 25);
   const typeCounts = new Map<string, number>();
   for (const resource of resources) typeCounts.set(resource.data.type, (typeCounts.get(resource.data.type) ?? 0) + 1);
@@ -118,7 +118,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "## Open-source contributors (top 25 by lines changed)",
     ...topContributors.map((c) => {
       const repos = (c.repos && c.repos.length > 0 ? c.repos : c.top_repos.map((r) => r.repo)).slice(0, 3).join(", ");
-      return clean(`${c.id} | ${c.name ?? c.id} | commits ${c.commits} | lines ${c.abs_lines_changed} | repos ${repos} | ${c.github_url}`);
+      return clean(`${c.id} | ${c.name ?? c.id} | commits ${c.commits} | lines ${c.lines_changed} | repos ${repos} | ${c.profile_url}`);
     }),
     "",
     "## Resource type counts",
