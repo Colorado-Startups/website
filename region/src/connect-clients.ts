@@ -223,11 +223,12 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
     {
       id: "openai",
       group: "desktop",
-      name: "ChatGPT & Codex",
-      effort: "one-command",
-      effortLabel: "One command",
-      command: `codex mcp add ${serverId} --url ${endpoint}`,
-      note: "Codex CLI, Codex Desktop, and IDE extensions share ~/.codex/config.toml. ChatGPT Desktop and web also accept this URL with no auth.",
+      name: "ChatGPT",
+      effort: "one-prompt",
+      effortLabel: "One prompt",
+      promptHint: "Paste into ChatGPT Desktop or web",
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, Authentication: None) in ChatGPT (Settings > Connectors). If you cannot add Connectors directly, guide me step by step and confirm once connected.`,
+      note: "Add this URL as a remote MCP connector with no auth in ChatGPT Desktop or chatgpt.com (Settings > Connectors).",
     },
     {
       id: "grok",
