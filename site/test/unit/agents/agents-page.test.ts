@@ -8,6 +8,8 @@ import {
   AGENT_GOALS,
   ALL_IN_ONE_MCP_URL,
   HERO_AGENT_CARDS,
+  PLATFORM_BOUNDARIES,
+  PQ_AUTH_REPO,
   PRIMARY_MCP_KEEPERS,
   ROOT_MCP_KEEPER,
 } from "../../../src/lib/agents/agents-view";
@@ -75,6 +77,7 @@ describe("agents-view data model", () => {
       expect(card.siteLinks.length).toBeGreaterThan(0);
       expect(card.setupTabs).toHaveLength(2);
       expect(card.setupTabs[0].hint).not.toContain("$0");
+      expect(card.setupTabs[0].hint).toContain("v1.2.0");
       expect(card.setupTabs[1].code).toBeTruthy();
       expect(card.goals.length).toBeGreaterThan(0);
     }
@@ -91,6 +94,14 @@ describe("agents-view data model", () => {
     ]);
     expect(AGENT_GOALS).toHaveLength(5);
     expect(AGENT_COMBOS).toHaveLength(4);
+    expect(PQ_AUTH_REPO).toBe("https://github.com/Colorado-Startups/post-quantum-encrypted-logins");
+    expect(PLATFORM_BOUNDARIES).toHaveLength(4);
+    expect(PLATFORM_BOUNDARIES.map((r) => r.id)).toEqual([
+      "pq-auth",
+      "split-mcp",
+      "site-quests",
+      "character-boundaries",
+    ]);
   });
 });
 

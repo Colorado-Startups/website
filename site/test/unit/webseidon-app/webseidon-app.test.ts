@@ -7,12 +7,14 @@ import {
   buyState,
   CHECKOUT,
   COMPARE,
+  HIGHLIGHTS,
   HOST_ARCHITECTURE,
   INSTALL_STEPS,
   isPlaceholder,
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
+  PQ_AUTH_REPO,
   type Store,
   storeProblem,
   STORE_NOTES,
@@ -47,6 +49,8 @@ describe("/webseidon-app/ config", () => {
     expect(JSON.stringify({ STORES, STORE_NOTES, COMPARE, INSTALL_STEPS, META_DESCRIPTION })).not.toMatch(/\$99\.99|\$499\.99/);
     expect(WEBSEIDON_RELEASES).toBe(`${WEBSEIDON_REPO}/releases`);
     expect(WEBSEIDON_STUDIO).toBe("https://webseidon-game.coloradostartups.workers.dev");
+    expect(PQ_AUTH_REPO).toBe("https://github.com/Colorado-Startups/post-quantum-encrypted-logins");
+    expect(HIGHLIGHTS.map((h) => h.id)).toContain("pq-auth-boundaries");
     expect(NEEDS.length).toBe(3);
     expect(INSTALL_STEPS.length).toBe(6);
     expect(OWN_ACCOUNT.title).toContain("yours");

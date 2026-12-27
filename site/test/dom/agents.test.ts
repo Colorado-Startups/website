@@ -15,7 +15,7 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { SERVER_CARD_TARGETS } from "../../worker/mcp/server-cards";
-import { HERO_AGENT_CARDS, TEAMMATE_TRACKS } from "../../src/lib/agents/agents-view";
+import { HERO_AGENT_CARDS, PLATFORM_BOUNDARIES, PQ_AUTH_REPO, TEAMMATE_TRACKS } from "../../src/lib/agents/agents-view";
 import { disclosureProblems, SHOWN_CHARACTERS, SOURCE_CHARACTERS } from "../agents-source";
 import { axeViolations } from "./l9/axe";
 import { DIST_DIR, readDist, sitemapPaths } from "./pages";
@@ -224,6 +224,10 @@ describe("/agents/", () => {
       expect(row!.querySelector(".keeper-disclosure")?.textContent).toContain("Hero Agent");
     }
     expect(main.querySelector("[data-mcp-featured] code")?.textContent).toBe("https://coloradostartups.org/mcp");
+    const boundaries = main.querySelector("[data-platform-boundaries]");
+    expect(boundaries).not.toBeNull();
+    expect(boundaries!.querySelectorAll("[data-boundary-row]")).toHaveLength(PLATFORM_BOUNDARIES.length);
+    expect(boundaries!.querySelector(`a[href="${PQ_AUTH_REPO}"]`)).not.toBeNull();
   });
 
   it("keeps up-front JS <= 75 KB gzipped with no static Three.js chunks", () => {

@@ -96,8 +96,10 @@ describe("/webseidon-app/ DOM", () => {
 
     for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       const href = a.getAttribute("href") ?? "";
-      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/webseidon(\/|$)|https:\/\/webseidon-game\.coloradostartups\.workers\.dev(\/|$))/);
+      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/(?:webseidon|post-quantum-encrypted-logins)(\/|$)|https:\/\/webseidon-game\.coloradostartups\.workers\.dev(\/|$))/);
     }
+    expect(fullText).toContain("Post-Quantum Auth & Clear Boundaries");
+    expect(main.querySelector('a[href="https://github.com/Colorado-Startups/post-quantum-encrypted-logins"]')).not.toBeNull();
 
     const heroCtas = [...main.querySelectorAll("[data-colympus-cta] a")];
     expect(heroCtas).toHaveLength(1);

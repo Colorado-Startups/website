@@ -67,6 +67,7 @@ export const WEBSEIDON_REPO = "https://github.com/Colorado-Startups/webseidon";
 export const WEBSEIDON_RELEASES = `${WEBSEIDON_REPO}/releases`;
 export const WEBSEIDON_STUDIO = "https://webseidon-game.coloradostartups.workers.dev";
 export const WEBSEIDON_WIKI = `${WEBSEIDON_REPO}/wiki`;
+export const PQ_AUTH_REPO = "https://github.com/Colorado-Startups/post-quantum-encrypted-logins";
 
 /** Webseidon's entry from the brand release, word for word (lib/agents/agents.ts). */
 export function webseidonAgent() {
@@ -127,6 +128,13 @@ export const HIGHLIGHTS: readonly HighlightCard[] = [
     tone: "sky",
     name: "3D Harbor Audits & Previews",
     focus: "Inspect Lighthouse, CSP hardening, and mobile layouts before you click Approve to ship.",
+  },
+  {
+    id: "pq-auth-boundaries",
+    badge: "Auth & Scope",
+    tone: "gold",
+    name: "Post-Quantum Auth & Clear Boundaries",
+    focus: "Works alongside the Apache-2.0 post-quantum-encrypted-logins SDK (ML-DSA-65, ML-KEM-768, Passkeys, TOTP) and declarative data/quests.json on coloradostartups.org, while forums, perks, events, and leaderboards stay in their own Hero Agents.",
   },
 ];
 

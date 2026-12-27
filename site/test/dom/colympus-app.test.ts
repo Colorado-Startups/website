@@ -4,6 +4,7 @@ import {
   BYOK_PROVIDERS,
   COLYMPUS_DISCLOSURE,
   COLYMPUS_LINUX_RELEASE,
+  PQ_AUTH_REPO,
   PRICING,
   STORE_NOTES,
 } from "../../src/lib/colympus/colympus";
@@ -49,7 +50,7 @@ describe("/colympus/app/ DOM (Technical Guide)", () => {
       "StoreContext",
       "AlwaysUnlocked",
       "Restore Purchases",
-      "v1.1.0",
+      "v1.2.0",
       "Cloudflare",
       "Ollama",
       "127.0.0.1",
@@ -63,6 +64,9 @@ describe("/colympus/app/ DOM (Technical Guide)", () => {
       "MCP",
       "Only you see your data.",
       "No one but you sees your data.",
+      "post-quantum-encrypted-logins",
+      "ML-DSA-65",
+      "ML-KEM-768",
     ]) {
       expect(fullText, term).toContain(term);
     }
@@ -73,7 +77,7 @@ describe("/colympus/app/ DOM (Technical Guide)", () => {
 
     // Links to /colympus/, /connect/, /support/, privacy, and Linux release.
     const hrefs = [...main.querySelectorAll("a[href]")].map((a) => a.getAttribute("href") ?? "");
-    for (const target of ["/colympus/", "/connect/", "/support/", "/privacy/#colympus-desktop-app", COLYMPUS_LINUX_RELEASE]) {
+    for (const target of ["/colympus/", "/connect/", "/support/", "/privacy/#colympus-desktop-app", COLYMPUS_LINUX_RELEASE, PQ_AUTH_REPO]) {
       expect(hrefs, target).toContain(target);
     }
 

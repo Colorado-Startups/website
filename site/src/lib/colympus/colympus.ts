@@ -10,9 +10,10 @@ export const COLYMPUS_DISCLOSURE =
 
 export const COLYMPUS_REPO = "https://github.com/Colorado-Startups/colympus";
 export const COLYMPUS_WIKI = "https://github.com/Colorado-Startups/colympus/wiki";
-export const COLYMPUS_LINUX_RELEASE = "https://github.com/Colorado-Startups/colympus/releases/tag/v1.1.0";
+export const COLYMPUS_LINUX_RELEASE = "https://github.com/Colorado-Startups/colympus/releases/tag/v1.2.0";
 export const COLYMPUS_LINUX_INSTALL_CMD =
-  "curl -fsSL https://raw.githubusercontent.com/Colorado-Startups/colympus/v1.1.0/scripts/install-linux.sh | bash";
+  "curl -fsSL https://raw.githubusercontent.com/Colorado-Startups/colympus/v1.2.0/scripts/install-linux.sh | bash";
+export const PQ_AUTH_REPO = "https://github.com/Colorado-Startups/post-quantum-encrypted-logins";
 
 export type CheckoutMode = "closed" | "live";
 
@@ -109,7 +110,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
   const soonStores = stores.filter(isPlaceholder);
   const partialLive = live && soonStores.length > 0;
   const note = partialLive
-    ? `${liveStores.map((s) => `${s.store} is live for ${s.computer}`).join(" and ")}. ${soonStores.map((s) => s.store).join(" and ")} ${soonStores.length === 1 ? "is" : "are"} in review; free open-source Linux v1.1.0 is available today.`
+    ? `${liveStores.map((s) => `${s.store} is live for ${s.computer}`).join(" and ")}. ${soonStores.map((s) => s.store).join(" and ")} ${soonStores.length === 1 ? "is" : "are"} in review; free open-source Linux v1.2.0 is available today.`
     : "Download the Colympus app free ($0) and join the Colorado Startups Founders Guild to build with other founders in the state. Unlock individual Hero Agents or the Full Team Pack inside Colympus.";
 
   const options = stores.map(
@@ -129,7 +130,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Free $0 desktop coworking space",
       pending: "In store review",
-      note: "Mac App Store and Microsoft Store listings are in review. Free open-source Linux v1.1.0 with all 10 teammates unlocked is ready to install today.",
+      note: "Mac App Store and Microsoft Store listings are in review. Free open-source Linux v1.2.0 with all 10 teammates unlocked is ready to install today.",
       options,
     };
   }
@@ -166,7 +167,7 @@ export const IAP_TIERS = [
     detail: "One-time bundle unlocking all 10 Hero Agents inside Colympus.",
   },
   {
-    tier: "Open-Source Repos & Linux (v1.1.0)",
+    tier: "Open-Source Repos & Linux (v1.2.0)",
     price: PRICING.download,
     platforms: "GitHub (Apache-2.0) & Linux x64/arm64",
     detail: "Every character repo is open source on GitHub, plus the Apache-2.0 Linux release (.AppImage and .deb).",
@@ -388,7 +389,7 @@ export const PLATFORMS = [
   },
   {
     platform: "Linux (Apache-2.0 Open Source)",
-    id: "v1.1.0 (x64 & arm64 .AppImage and .deb)",
+    id: "v1.2.0 (x64 & arm64 .AppImage and .deb)",
     pricing: `Free (${PRICING.download}) open-source release on GitHub with all 10 teammates unlocked.`,
   },
 ] as const;
@@ -553,7 +554,7 @@ export const STORE_CHANNELS = [
   {
     platform: "Linux (x64 & arm64)",
     store: "GitHub Releases (Apache-2.0)",
-    appId: "v1.1.0 (.AppImage and .deb)",
+    appId: "v1.2.0 (.AppImage and .deb)",
     billing: "AlwaysUnlocked",
     unlocks: `${PRICING.download} open-source build with all 10 teammates unlocked`,
   },
@@ -604,13 +605,17 @@ export const SECURITY_CONTROLS = [
     name: "Hermes Desktop (MIT) + MCP",
     detail: "Built on Hermes Desktop (MIT) with standard MCP support so you can pair Colympus with the AI apps you already use.",
   },
+  {
+    name: "Post-Quantum Auth SDK & Clear Boundaries",
+    detail: "Colorado Startups publishes the open-source Apache-2.0 post-quantum-encrypted-logins SDK (ML-DSA-65, ML-KEM-768, WebAuthn L3 Passkeys, and zero-WebView Rust/Tauri Keychain storage) powering coloradostartups.org, while each Colympus Hero Agent stays scoped to its own domain and isolated from Founders Guild credentials.",
+  },
 ] as const;
 
 export const MCP_SETUP_STEPS = [
   {
     step: "1",
     title: "Install Colympus",
-    detail: `Download the ${PRICING.download} desktop app on macOS (Mac App Store), Windows (Microsoft Store), or Linux v1.1.0 (.AppImage or .deb with SHA256SUMS).`,
+    detail: `Download the ${PRICING.download} desktop app on macOS (Mac App Store), Windows (Microsoft Store), or Linux v1.2.0 (.AppImage or .deb with SHA256SUMS).`,
   },
   {
     step: "2",
@@ -620,7 +625,7 @@ export const MCP_SETUP_STEPS = [
   {
     step: "3",
     title: "Unlock teammates or run Linux",
-    detail: `Unlock a single teammate (${PRICING.teammateIap}) or the Full Team Pack (${PRICING.fullTeamPack}) via StoreKit 2 or WinRT StoreContext, or run Linux v1.1.0 with AlwaysUnlocked.`,
+    detail: `Unlock a single teammate (${PRICING.teammateIap}) or the Full Team Pack (${PRICING.fullTeamPack}) via StoreKit 2 or WinRT StoreContext, or run Linux v1.2.0 with AlwaysUnlocked.`,
   },
   {
     step: "4",

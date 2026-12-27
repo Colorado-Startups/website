@@ -129,6 +129,13 @@ export const HIGHLIGHTS: readonly HighlightCard[] = [
     name: "Remote /mcp & Bridges",
     focus: "Connect desktop AI tools over Streamable HTTP /mcp with optional Discourse bridge and 8 built-in trophies.",
   },
+  {
+    id: "isolated-governance",
+    badge: "Boundaries",
+    tone: "gold",
+    name: "Isolated Auth & Human Governance",
+    focus: "Keeps community D1 tables and host-only sessions strictly isolated from your main website (as on guild.coloradostartups.org), with human moderators governing rooms and membership while website builds and leaderboards stay in their own Hero Agents.",
+  },
 ];
 
 export interface BuyOption {
