@@ -58,7 +58,7 @@ test("checkConfigDrift catches drifted wrangler.jsonc and missing requiredNavLin
   writeFileSync(wranglerPath, JSON.stringify(cfg, null, 2));
 
   const regionNavPath = join(tmpRoot, "region/src/nav.ts");
-  const regionNav = readFileSync(regionNavPath, "utf8").replace("Economic Dev & SBDC", "Removed Link");
+  const regionNav = readFileSync(regionNavPath, "utf8").replace("Agencies", "Removed Link");
   writeFileSync(regionNavPath, regionNav);
 
   const res = checkConfigDrift({ root: tmpRoot, sitesDir: join(tmpRoot, "sites") });
@@ -67,15 +67,15 @@ test("checkConfigDrift catches drifted wrangler.jsonc and missing requiredNavLin
   assert.match(joined, /fluxon-ridge\/wrangler\.jsonc compatibility_date/);
   assert.match(joined, /fluxon-ridge\/wrangler\.jsonc vars\.CS_SITE_DOMAIN/);
   assert.match(joined, /fluxon-ridge\/wrangler\.jsonc workers_dev must be false/);
-  assert.match(joined, /region\/src\/nav\.ts missing label "Economic Dev & SBDC"/);
+  assert.match(joined, /region\/src\/nav\.ts missing label "Agencies"/);
 });
 
-test("checkLiveDrift flags missing Economic Dev & SBDC on all 7 regional sites in pre-rollout observations", () => {
+test("checkLiveDrift flags missing Agencies on all 7 regional sites in pre-rollout observations", () => {
   const { contract, sites } = load();
   const recorded = JSON.parse(readFileSync(RECORDED, "utf8")).sites;
   const res = checkLiveDrift(contract, sites, recorded);
   const econMissing = res.issues.filter(
-    (i) => i.kind === "nav" && i.id === "economic-development" && i.detail.includes("missing nav link"),
+    (i) => i.site !== "main" && i.kind === "nav" && i.id === "economic-development" && i.detail.includes("missing nav link"),
   );
   assert.equal(econMissing.length, 7);
   assert.deepEqual(
@@ -95,7 +95,7 @@ test("checkLiveDrift detects wrong href, main 404, unobserved main path, stale f
   const observed = makeCleanObserved(contract, sites);
 
   observed["photon-mountain"].home.nav = observed["photon-mountain"].home.nav.map((n) =>
-    n.label === "Economic Dev & SBDC" ? { ...n, href: "/wrong/" } : n,
+    n.label === "Agencies" ? { ...n, href: "/wrong/" } : n,
   );
   observed.main.paths["/economic-development/"] = { status: 404 };
   delete observed.main.paths["/contributors/"];

@@ -380,13 +380,13 @@ describe("activity math", () => {
     const link = (p: string) => `https://coloradostartups.org${p}`;
     const indexMd = regionsMarkdown(REGIONS, ranked, () => ({ area_sq_mi: 100, span_mi: 10, vs_silicon_valley: 0.5, roads: ["I-25"] }), link);
     expect(indexMd).toContain(ACTIVITY_FORMULA);
-    expect(indexMd).toContain("| Rank | Region | Score | Startups | Investment Firms | Angel Investors | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |");
+    expect(indexMd).toContain("| Rank | Region | Score | Startups | Investors | Angels | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |");
     expect(indexMd).toContain("Photon Mountain");
     expect(indexMd).toContain("Neuron Basin");
     const singleMd = regionMarkdown(REGIONS[0]!, ranked[0]!, undefined, link);
     expect(singleMd).toContain(`# ${REGIONS[0]!.name}`);
     expect(singleMd).toContain("Activity rank: #1 of 7");
-    expect(singleMd).toContain("investment firms 0, angel investors 2, sponsors 1, mentors 1, contributors 0");
+    expect(singleMd).toContain("investors 0, angels 2, sponsors 1, mentors 1, contributors 0");
   });
 
   it("places west-slope-angels in zeolite-plateau so Region Games credits Zeolite Plateau", () => {

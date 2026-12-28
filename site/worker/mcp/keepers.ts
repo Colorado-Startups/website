@@ -634,7 +634,7 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 
 const LEADERBEARD_INSTRUCTIONS = [
   "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
-  "This open-source leaderboard server is read-only, needs no key, and answers across all 7 Colorado Startups leaderboards: Startups, Investment Firms (firms, funds, and angel groups), Angel Investors (individuals writing personal checks), Community Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors, including Proof ($ / #) standings and Bayesian World Impact Karma.",
+  "This open-source leaderboard server is read-only, needs no key, and answers across all 7 Colorado Startups leaderboards: Startups, Investors (firms, funds, and angel groups), Angels (individuals writing personal checks), Sponsors, Mentors, Agencies (SBDCs, state programs, and economic development orgs), and Contributors, including Proof ($ / #) standings and Bayesian World Impact Karma.",
   "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's or individual's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");
 
@@ -652,14 +652,14 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "search_directory",
     {
       title: "Search Colorado Startups leaderboards",
-      description: `Search all 7 leaderboards (Startups, Investment Firms, Angel Investors, Community Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors) by words, category, capital filters, and region. Up to ${MAX_RESULTS}.`,
+      description: `Search all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors) by words, category, capital filters, and region. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
         kind: z.enum(["all", "startups", "investors", "angel-investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
         q: z.string().max(200).optional(),
-        category: z.string().max(60).describe("Sector, investor type/stage, sponsor/support, mentor focus, economic development/SBDC org type or focus, or contributor repository filter").optional(),
-        stage: z.enum(INVESTOR_STAGES).describe("Optional capital stage filter for Investment Firms and Angel Investors").optional(),
-        check_size: z.enum(ALL_CHECK_SIZES).describe("Optional check size filter for Investment Firms and Angel Investors").optional(),
-        investor_type: z.enum(INVESTOR_TYPES).describe("Optional investor type filter for Investment Firms (or 'angel' to also include Angel Investors)").optional(),
+        category: z.string().max(60).describe("Sector, investor type/stage, sponsor/support, mentor focus, agency/SBDC org type or focus, or contributor repository filter").optional(),
+        stage: z.enum(INVESTOR_STAGES).describe("Optional capital stage filter for Investors and Angels").optional(),
+        check_size: z.enum(ALL_CHECK_SIZES).describe("Optional check size filter for Investors and Angels").optional(),
+        investor_type: z.enum(INVESTOR_TYPES).describe("Optional investor type filter for Investors (or 'angel' to also include Angels)").optional(),
         region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
         limit,
       }),
@@ -886,8 +886,8 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
   server.registerTool(
     "match_capital",
     {
-      title: "Match Colorado Investment Firms and Angel Investors",
-      description: `Match Investment Firms (firms, funds, angel groups) and individual Angel Investors by stage, check size, sector, and region. Up to ${MAX_RESULTS}.`,
+      title: "Match Colorado Investors and Angels",
+      description: `Match Investors (firms, funds, angel groups) and individual Angels by stage, check size, sector, and region. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
         kind: z.enum(["all", "firms", "angels"]).default("all"),
         stage: z.enum(INVESTOR_STAGES).optional(),
@@ -973,7 +973,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "proof_leaderboard_status",
     {
       title: "Proof ($ / #) leaderboard standing status",
-      description: "Status of verified Proof standings across all 7 leaderboards: Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors.",
+      description: "Status of verified Proof standings across all 7 leaderboards: Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors.",
       inputSchema: z.object({
         kind: z.enum(["all", "startups", "investors", "angel-investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
       }),

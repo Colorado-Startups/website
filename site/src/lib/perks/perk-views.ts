@@ -39,7 +39,7 @@ export function resolvePerksRedirect(
 ): { redirectTo: string | null; cleanSearch: string | null } {
   const params = new URLSearchParams(search);
   const hashId = hash.startsWith("#p-") ? hash.slice(3) : "";
-  if (params.get("view") === "programs" || (hashId !== "" && creditIds.has(hashId))) {
+  if (params.get("view") === "programs" || hash === "#individual-offers" || (hashId !== "" && creditIds.has(hashId))) {
     params.delete("view");
     const qs = params.toString();
     return { redirectTo: `${CREDITS_PATH}${qs ? `?${qs}` : ""}${hash}`, cleanSearch: null };

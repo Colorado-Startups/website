@@ -13,8 +13,8 @@
     "date": "2026-12-26",
     "grades": {
       "startups": "present",
-      "investors": "present",
-      "angel-investors": "present",
+      "investors": "partial",
+      "angel-investors": "partial",
       "sponsors": "present",
       "mentors": "present",
       "resources": "present",

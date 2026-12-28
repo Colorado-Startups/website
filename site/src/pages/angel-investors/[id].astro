@@ -34,7 +34,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={`${angel.name} | Colorado Angel Investor`} description={angel.description} jsonLd={jsonLd}>
+<BaseLayout title={`${angel.name} | Colorado Angel`} description={angel.description} jsonLd={jsonLd}>
   <section class="section section--lit"><div class="wrap stack narrow">
     <h1>{angel.name}</h1>
     {angel.role_headline && <p class="meta">{angel.role_headline}</p>}
@@ -55,7 +55,7 @@ const jsonLd = {
     <h2>Sources</h2>
     <ul>{angel.sources.map((source: string, index: number) => <li><a href={source}>First-party source {index + 1}</a></li>)}</ul>
     <p class="btn-row">
-      <a class="btn btn--gold" href={`/angel-investors/rate/?target=${encodeURIComponent(angel.id)}`}>Rate This Angel Investor</a>
+      <a class="btn btn--gold" href={`/angel-investors/rate/?target=${encodeURIComponent(angel.id)}`}>Rate This Angel</a>
       <ClaimProfileCta directoryType="investor" entityKind="individual" targetId={angel.id} label="Claim this profile" variant="stone" />
       <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
       {angel.linkedin && (
@@ -64,7 +64,7 @@ const jsonLd = {
       <a class="btn btn--quiet" href={angel.website}>Website</a>
     </p>
     <p class="meta">Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.</p>
-    <p><a href="/angel-investors/">Back to Colorado Angel Investors</a> · <a href="/investors/">Browse Investment Firms</a></p>
+    <p><a href="/angel-investors/">Back to Colorado Angels</a> · <a href="/investors/">Browse Investors</a></p>
   </div></section>
 </BaseLayout>
 <style>.narrow{max-width:48rem}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:var(--s-3);margin:0}.facts div{padding:var(--s-3);border:var(--line-hair) solid var(--c-border);border-radius:var(--r-card);background:white}.facts dt{color:var(--c-text-dim);font-size:var(--t-step--1)}.facts dd{margin:0;font-weight:800}</style>

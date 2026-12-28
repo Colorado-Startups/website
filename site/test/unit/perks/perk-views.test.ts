@@ -82,6 +82,10 @@ describe("perk-views split helper", () => {
       redirectTo: "/startup-credits/#p-aws-activate",
       cleanSearch: null,
     });
+    expect(resolvePerksRedirect("", "#individual-offers", creditIds)).toEqual({
+      redirectTo: "/startup-credits/#individual-offers",
+      cleanSearch: null,
+    });
     expect(resolvePerksRedirect("?view=perks&foo=bar", "#p-notion-startups", creditIds)).toEqual({
       redirectTo: null,
       cleanSearch: "?foo=bar",

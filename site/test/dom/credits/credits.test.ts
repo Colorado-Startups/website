@@ -80,6 +80,14 @@ describe(PERKS_PATH, () => {
     }
   });
 
+  it("publishes /startup-credits/ in built /data/guides.json for startup-credits and how-to-get-involved", () => {
+    const dataGuides = JSON.parse(readDist("data/guides.json")) as { id: string; url: string; answer: string }[];
+    expect(dataGuides.find((g) => g.id === "startup-credits")?.url).toBe("/startup-credits/");
+    const communityAnswer = dataGuides.find((g) => g.id === "how-to-get-involved")?.answer ?? "";
+    expect(communityAnswer).toContain("https://coloradostartups.org/startup-credits/");
+    expect(communityAnswer).not.toContain("explore verified startup credits at https://coloradostartups.org/perks/");
+  });
+
   it("carries one JSON-LD OfferCatalog matching the 12 Startup Perks", () => {
     const blocks = perksPage.querySelectorAll("script[type='application/ld+json']");
     expect(blocks).toHaveLength(1);

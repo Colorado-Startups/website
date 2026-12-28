@@ -37,10 +37,10 @@ export const SERVER_NAME = "coloradostartups";
 export const INSTRUCTIONS = [
   "Colorado Startups (coloradostartups.org) is a community of entrepreneurs building companies in Colorado.",
   "This server is read-only and needs no key.",
-  "This server directly searches Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks and Startup Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, the event calendar, and all 7 Colorado regions. For deeper filtering, perk trap comparisons, and dual-pillar karma tools, connect the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent), /mcp/leaderbeard (Leaderbeard, a Hero Agent), /mcp/resourzeus (Resourzeus, a Hero Agent), and /mcp/calendriel (Calendriel, a Hero Agent), plus each region's standalone .co site and /mcp server.",
+  "This server directly searches Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks and Startup Credits, Investors, Angels, Sponsors, Mentors, Agencies, Contributors, the event calendar, and all 7 Colorado regions. For deeper filtering, perk trap comparisons, and dual-pillar karma tools, connect the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent), /mcp/leaderbeard (Leaderbeard, a Hero Agent), /mcp/resourzeus (Resourzeus, a Hero Agent), and /mcp/calendriel (Calendriel, a Hero Agent), plus each region's standalone .co site and /mcp server.",
   "Use hero_agents for details on any of the 10 open-source Hero Agents and Colympus. Use site_directory for the full map of pages, discovery endpoints, all 14 CC0 /data/*.json files, Markdown twins, and MCP servers.",
   "The community has seven regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Fluxon Ridge (Colorado Springs and Fountain), Plasma Prairie (Fort Collins, Loveland, Windsor and Greeley), Neuron Basin (Aurora, Glendale and Cherry Hills Village), Graviton Upland (Centennial, Lone Tree and Greenwood Village), Therma Mesa (Durango, Bayfield and Ignacio) and Zeolite Plateau (Grand Junction, Fruita and Palisade).",
-  "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investment firms plus angel investors plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
+  "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investors plus angels plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
   `For a founder asking where to start, path gives up to ${PATH_STEPS} Startup Resources for their stage, each with one line on why it fits.`,
   "For one Leaderboard honoree, company gives its public record by id; search finds the id.",
   "For one founder, community, contribution, or volunteer leadership guide, guide gives its full answer by slug (including how-to-get-involved, how-to-help-build, and volunteer-leadership-playbook); search with type guide finds the slug.",
@@ -192,7 +192,7 @@ export function buildServer(
     {
       title: "The seven regions ranked by activity",
       description:
-        "The Activity Leaderboard: all seven Colorado Startups regions ranked #1 to #7. Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources. Each row carries the counts, the region's standalone site and its /mcp URL.",
+        "The Activity Leaderboard: all seven Colorado Startups regions ranked #1 to #7. Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources. Each row carries the counts, the region's standalone site and its /mcp URL.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },

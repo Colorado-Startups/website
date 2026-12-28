@@ -43,7 +43,7 @@ const labelFor = (slug: string) =>
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  name: edition?.title ?? "Colorado Economic Development & SBDC Directory",
+  name: edition?.title ?? "Colorado Agencies Directory",
   numberOfItems: rows.length,
   itemListElement: rows.map((org, idx) => ({
     "@type": "ListItem",
@@ -55,13 +55,13 @@ const jsonLd = {
 ---
 
 <BaseLayout
-  title="Economic Development & SBDC Leaderboard"
+  title="Agencies Leaderboard"
   description="Unranked directory of Colorado Small Business Development Centers, state programs, and economic development organizations."
   jsonLd={jsonLd}
 >
   <section class="section section--band" aria-labelledby="econ-dev-title">
     <div class="wrap stack">
-      <h1 id="econ-dev-title">Colorado Economic Development &amp; SBDC Leaderboard</h1>
+      <h1 id="econ-dev-title">Colorado Agencies Leaderboard</h1>
       <p class="lede">
         Alphabetical directory of Colorado Small Business Development Centers, state programs, regional economic
         development districts, and local economic development organizations supporting founders and small businesses.
@@ -85,7 +85,7 @@ const jsonLd = {
         </p>
       </div>
       <p class="btn-row" id="rate-karma">
-        <a class="btn btn--gold" href="/economic-development/rate/">Rate an Org (7 Criteria)</a>
+        <a class="btn btn--gold" href="/economic-development/rate/">Rate an Agency (7 Criteria)</a>
         <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
         <a class="btn btn--quiet" href="/leaderboards/">All 7 Leaderboards</a>
         <a class="btn btn--quiet" href={ECON_DEV_LEADERBOARD_JSON_PATH}>Open data JSON</a>
@@ -155,7 +155,7 @@ const jsonLd = {
           </li>
         ))}
       </ul>
-      <h3>Economic Development &amp; SBDC Tier Rubric</h3>
+      <h3>Agencies Tier Rubric</h3>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Economic development and SBDC Karma tier rubric">
         <table data-tier-rubric>
           <thead><tr><th>Tier</th><th>Mascot</th><th>Score range</th><th>Public visibility</th><th>Summary</th></tr></thead>

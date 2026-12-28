@@ -61,8 +61,8 @@ describe("P4 GEO and programmatic SEO", () => {
   it("ships a machine-readable llms-full.txt digest without contact addresses", () => {
     const full = readDist("llms-full.txt");
     expect(full).toContain("Startup perks");
-    expect(full).toContain("Colorado Investment Firms");
-    expect(full).toContain("Colorado Angel Investors");
+    expect(full).toContain("Colorado Investors");
+    expect(full).toContain("Colorado Angels");
     expect(full).toContain("Leaderboard honorees");
     expect(full).toContain("Resource type counts");
     expect(full).toContain("Upcoming events");
