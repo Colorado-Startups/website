@@ -17,6 +17,11 @@ const openPerks = JSON.parse(
 
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const prevNonScript = (el: Element): Element | null => {
+  let cur = el.previousElementSibling;
+  while (cur?.tagName === "SCRIPT") cur = cur.previousElementSibling;
+  return cur;
+};
 
 const CUSTOM_HERO_ROUTES = new Set([
   "/",
@@ -71,7 +76,7 @@ describe("Universal top-of-<main> quest header across all built pages", () => {
         continue;
       }
       if (CUSTOM_HERO_ROUTES.has(page.route)) {
-        if (main.querySelector("[data-page-quest-header]")) {
+        if (parsed.querySelector("[data-page-quest-header]")) {
           failures.push(`${page.route}: custom hero route must not render duplicate <PageQuestHeader>`);
         }
         const firstSection = main.querySelector("section");
@@ -79,9 +84,12 @@ describe("Universal top-of-<main> quest header across all built pages", () => {
           failures.push(`${page.route}: custom hero route missing [data-character-npc] inside first <section>`);
         }
       } else {
-        const first = main.firstElementChild;
-        if (!first?.matches("aside[data-page-quest-header]")) {
-          failures.push(`${page.route}: main.firstElementChild is ${first?.tagName ?? "null"}, expected aside[data-page-quest-header]`);
+        const beforeMain = prevNonScript(main);
+        if (!beforeMain?.matches("aside[data-page-quest-header]")) {
+          failures.push(`${page.route}: element before <main> is ${beforeMain?.tagName ?? "null"}, expected aside[data-page-quest-header]`);
+        }
+        if (main.querySelector("[data-page-quest-header]")) {
+          failures.push(`${page.route}: <PageQuestHeader> must sit before <main>, not inside <main>`);
         }
       }
     }
@@ -95,8 +103,9 @@ describe("Universal top-of-<main> quest header across all built pages", () => {
       const html = readDist(file);
       const page = new DOMParser().parseFromString(html, "text/html");
       const main = page.querySelector("main")!;
-      const header = main.firstElementChild as HTMLElement | null;
+      const header = prevNonScript(main) as HTMLElement | null;
       expect(header?.matches("aside[data-page-quest-header]"), file).toBe(true);
+      expect(main.querySelector("[data-page-quest-header]"), file).toBeNull();
       expect(header!.dataset.questCharacter, file).toBe(character);
       if (questId) expect(header!.dataset.questId, file).toBe(questId);
       expect(text(header!.querySelector(".pqh__disclosure")), file).toBe(disclosure);
@@ -122,10 +131,11 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     const page = new DOMParser().parseFromString(html, "text/html");
     const main = page.querySelector("main")!;
     const quest = HUB_QUESTS[hub];
-    const banners = main.querySelectorAll(`[data-colympus-quest="${hub}"]`);
+    const banners = page.querySelectorAll(`[data-colympus-quest="${hub}"]`);
     expect(banners, hub).toHaveLength(1);
     const banner = banners[0]!;
-    expect(banner, `${hub} must be first element of <main>`).toBe(main.firstElementChild);
+    expect(banner, `${hub} must immediately precede <main>`).toBe(prevNonScript(main));
+    expect(main.querySelector(`[data-colympus-quest="${hub}"]`), hub).toBeNull();
     expect(banner.matches("aside[data-page-quest-header]"), hub).toBe(true);
     expect(banner.getAttribute("data-colympus-character")).toBe(quest.teammateSlug);
 
@@ -195,7 +205,8 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     const html = readDist("founders/index.html");
     const page = new DOMParser().parseFromString(html, "text/html");
     const main = page.querySelector("main")!;
-    expect(main.firstElementChild?.matches('aside[data-page-quest-header][data-quest-character="guildalf"]')).toBe(true);
+    expect(prevNonScript(main)?.matches('aside[data-page-quest-header][data-quest-character="guildalf"]')).toBe(true);
+    expect(main.querySelector("[data-page-quest-header]")).toBeNull();
     expect(main.querySelectorAll('[data-colympus-quest="founders"]')).toHaveLength(0);
     const npcs = main.querySelectorAll<HTMLElement>('[data-character-npc="guildalf"][data-npc-instance="founders-guildalf"]');
     expect(npcs).toHaveLength(1);

@@ -95,8 +95,8 @@ const fullTitle = title === "Colorado Startups" ? title : `${title} | Colorado S
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <SiteHeader />
+    {!customQuestHeader && <PageQuestHeader pathname={Astro.url.pathname} />}
     <main id="main" tabindex="-1">
-      {!customQuestHeader && <PageQuestHeader pathname={Astro.url.pathname} />}
       <slot />
     </main>
     <SiteFooter />

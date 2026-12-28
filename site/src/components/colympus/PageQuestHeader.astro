@@ -6,7 +6,10 @@
 // HTML so LCP, first-picture.test.ts, Core-register zero-art checks, and page
 // heading outlines stay untouched. Portraits render via CSS background-image
 // and the 3D Hero Agent <canvas> is created dynamically on client hydration.
+import { WAYS_IN } from "@cs/shared";
+
 import { resolvePageQuestHeader } from "../../lib/colympus/page-quest-header";
+import { joinAttrs } from "../../lib/track-attrs";
 
 interface Props {
   pathname: string;
@@ -26,6 +29,12 @@ if (!SAFE_ART_PATH_RE.test(keeper.avatarSmallSrc) || hasDotDot(keeper.avatarSmal
 }
 
 const canSelfComplete = Boolean(spec.questId && spec.verification === "self_report");
+const ctaTrackAttrs =
+  spec.ctaHref === WAYS_IN.slack
+    ? joinAttrs("quest-header", "slack")
+    : spec.ctaHref === WAYS_IN["linkedin-group"]
+      ? joinAttrs("quest-header", "linkedin-group")
+      : {};
 const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: url("${keeper.avatarSmallSrc}");`;
 ---
 
@@ -52,7 +61,7 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
       data-quest-yaw={keeper.baseYaw}
       data-quest-look-y={keeper.cameraLookY}
       data-quest-zoom={keeper.cameraZoom}
-      aria-label={`Open ${spec.questTitle} from ${keeper.name}`}
+      aria-label={`Open ${spec.questTitle} from ${keeper.name} (Hero Agent)`}
       aria-haspopup="dialog"
       aria-controls="pqh-dialog"
     >
@@ -76,7 +85,7 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
     <div class="pqh__actions">
       <button
         type="button"
-        class="btn btn--gold pqh__open"
+        class="btn btn--gold pqh__open pqh__open--js"
         data-quest-open
         aria-haspopup="dialog"
         aria-controls="pqh-dialog"
@@ -84,14 +93,31 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
         View Quest
       </button>
       <noscript>
-        <a
-          class="pqh__noscript"
-          href={spec.ctaHref}
-          target={spec.ctaExternal ? "_blank" : undefined}
-          rel={spec.ctaExternal ? "noopener noreferrer" : undefined}
-        >
-          {spec.ctaLabel}
-        </a>
+        <style is:inline>
+          .page-quest-header .pqh-stage,
+          .page-quest-header .pqh__open--js {
+            display: none !important;
+          }
+        </style>
+        <details class="pqh__noscript-details">
+          <summary class="btn btn--gold pqh__open">View Quest</summary>
+          <div class="pqh__noscript-body">
+            <p><strong>The Task:</strong> {spec.questTask}</p>
+            <p><strong>Why Do It:</strong> {spec.questWhy}</p>
+            <p><strong>Reward:</strong> {spec.reward}</p>
+            <p>
+              <a
+                class="pqh__noscript"
+                href={spec.ctaHref}
+                {...ctaTrackAttrs}
+                target={spec.ctaExternal ? "_blank" : undefined}
+                rel={spec.ctaExternal ? "noopener noreferrer" : undefined}
+              >
+                {spec.ctaLabel}
+              </a>
+            </p>
+          </div>
+        </details>
       </noscript>
     </div>
   </div>
@@ -115,7 +141,7 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
         <div class="pqh-parchment__meta">
           <p class="pqh-parchment__badge">{spec.badge}</p>
           <p class="pqh-parchment__title" id="pqh-title">{spec.questTitle}</p>
-          <p class="pqh-parchment__giver">Quest Giver: {keeper.name}, {keeper.title}</p>
+          <p class="pqh-parchment__giver">Quest Giver: {keeper.name}, {keeper.title} (Hero Agent)</p>
         </div>
       </div>
 
@@ -140,6 +166,7 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
             class="btn btn--gold pqh-parchment__accept"
             href={spec.ctaHref}
             data-pqh-cta
+            {...ctaTrackAttrs}
             target={spec.ctaExternal ? "_blank" : undefined}
             rel={spec.ctaExternal ? "noopener noreferrer" : undefined}
           >
@@ -157,7 +184,7 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
         {canSelfComplete && <p class="pqh-parchment__status" role="status" data-pqh-dialog-status></p>}
         <div class="pqh-parchment__meta-foot">
           <p class="pqh-parchment__disclosure">{spec.disclosure}</p>
-          <a class="pqh-parchment__all" href="/account/#quests">All Quests</a>
+          <a class="pqh-parchment__all" href="/account/#quests" data-pqh-all>All Quests</a>
         </div>
       </div>
     </div>
@@ -381,6 +408,28 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
     font-size: 0.8125rem;
     font-weight: 700;
     text-align: center;
+  }
+  .pqh__noscript-details summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .pqh__noscript-details summary::-webkit-details-marker {
+    display: none;
+  }
+  .pqh__noscript-body {
+    margin-top: var(--s-2);
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    display: grid;
+    gap: var(--s-1);
+    max-inline-size: min(22rem, calc(100vw - 2rem));
+  }
+  .pqh__noscript-body p {
+    margin: 0;
   }
 
   /* High-tech sunlit quest parchment dialog */
@@ -625,27 +674,45 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
 
   @media (max-width: 47.99rem) {
     .pqh__wrap {
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: var(--s-2) var(--s-3);
-      padding-block: var(--s-3);
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--s-2);
+      padding-block: 0.375rem;
     }
     .pqh-stage,
     .pqh-stage__pedestal {
-      inline-size: 3.5rem;
-      block-size: 3.5rem;
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
     }
     .pqh-stage__beacon {
-      inline-size: 1.5rem;
-      block-size: 1.5rem;
-      font-size: 0.875rem;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      font-size: 0.75rem;
+      top: -0.25rem;
+      right: -0.125rem;
+    }
+    .pqh__eyebrow {
+      font-size: 0.75rem;
+      gap: 0.15rem var(--s-1);
+    }
+    .pqh__badge,
+    .pqh__3d,
+    .pqh__hook {
+      display: none;
+    }
+    .pqh__line {
+      font-size: 0.8125rem;
+      line-height: 1.25;
     }
     .pqh__actions {
-      grid-column: 1 / -1;
-      flex-direction: row;
-      flex-wrap: wrap;
+      grid-column: auto;
+      flex-direction: column;
+      align-items: stretch;
     }
     .pqh__open {
-      inline-size: 100%;
+      inline-size: auto;
+      min-height: var(--size-tap);
+      padding: 0.25rem 0.6875rem;
+      font-size: 0.8125rem;
     }
     .pqh-parchment__head {
       grid-template-columns: auto minmax(0, 1fr);

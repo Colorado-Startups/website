@@ -161,6 +161,7 @@ export function initPageQuestHeader(
   const openButtons = [...header.querySelectorAll<HTMLButtonElement>("[data-quest-open]")];
   const closeButtons = [...header.querySelectorAll<HTMLButtonElement>("[data-quest-close]")];
   const ctaLink = header.querySelector<HTMLAnchorElement>("[data-pqh-cta]");
+  const allLink = header.querySelector<HTMLAnchorElement>("[data-pqh-all]");
   const completeBtn = header.querySelector<HTMLButtonElement>("[data-pqh-complete]");
 
   const questId = header.dataset.questId ?? "";
@@ -427,13 +428,26 @@ export function initPageQuestHeader(
     void recordCompletion();
   };
 
-  const handleCtaClick = () => {
-    if (canSelfComplete) {
-      void recordCompletion();
-    }
-    const href = ctaLink?.getAttribute("href") ?? "";
+  const handleInPageLinkClick = (event: Event) => {
+    const link = event.currentTarget instanceof HTMLAnchorElement ? event.currentTarget : null;
+    const href = link?.getAttribute("href") ?? "";
+    if (!href) return;
     if (href.startsWith("#")) {
       handleClose();
+      return;
+    }
+    if (typeof window === "undefined") return;
+    try {
+      const target = new URL(href, window.location.href);
+      if (
+        target.origin === window.location.origin &&
+        target.pathname === window.location.pathname &&
+        target.hash
+      ) {
+        handleClose();
+      }
+    } catch {
+      // Ignore malformed hrefs.
     }
   };
 
@@ -463,7 +477,8 @@ export function initPageQuestHeader(
     dialog.addEventListener("keydown", handleDialogKeydown);
   }
   if (completeBtn) completeBtn.addEventListener("click", handleCompleteClick);
-  if (ctaLink) ctaLink.addEventListener("click", handleCtaClick);
+  if (ctaLink) ctaLink.addEventListener("click", handleInPageLinkClick);
+  if (allLink) allLink.addEventListener("click", handleInPageLinkClick);
   header.addEventListener("pointermove", handlePointerMove);
   header.addEventListener("pointerleave", handlePointerLeave);
   if (typeof window !== "undefined") {
@@ -486,7 +501,8 @@ export function initPageQuestHeader(
       dialog.removeEventListener("keydown", handleDialogKeydown);
     }
     if (completeBtn) completeBtn.removeEventListener("click", handleCompleteClick);
-    if (ctaLink) ctaLink.removeEventListener("click", handleCtaClick);
+    if (ctaLink) ctaLink.removeEventListener("click", handleInPageLinkClick);
+    if (allLink) allLink.removeEventListener("click", handleInPageLinkClick);
     header.removeEventListener("pointermove", handlePointerMove);
     header.removeEventListener("pointerleave", handlePointerLeave);
     if (typeof window !== "undefined") {

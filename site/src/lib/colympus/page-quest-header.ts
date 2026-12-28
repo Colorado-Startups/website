@@ -173,8 +173,8 @@ function fromHub(
   routeKey: string,
   options: {
     includeHubId: boolean;
-    questId: string;
-    verification: "self_report" | "server_action";
+    questId?: string;
+    verification?: "self_report" | "server_action";
     ctaExternal?: boolean;
     ctaHref?: string;
     ctaLabel?: string;
@@ -326,20 +326,16 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     });
   }
 
-  // /contributors/*
+  // /contributors/* (informational PR quest: karma_contributors tracks ratings, not PRs)
   if (inSection(pathname, "/contributors/")) {
     return fromHub("contributors", "contributors", {
       includeHubId: pathname === "/contributors/",
-      questId: "karma_contributors",
-      verification: "server_action",
     });
   }
 
-  // /contribute/*
+  // /contribute/* (informational PR quest: karma_contributors tracks ratings, not PRs)
   if (inSection(pathname, "/contribute/")) {
     return makeSpec("contribute", "leaderbeard", {
-      questId: "karma_contributors",
-      verification: "server_action",
       badge: "Builder Quest",
       questTitle: "Leaderbeard's Open-Source Quest",
       promptLine: "Ship a pull request across public repositories and climb the standings.",
@@ -515,7 +511,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       questId: "claim_profile",
       verification: "server_action",
       badge: "Community Stewards Quest",
-      questTitle: "Guildalf's Community Builder Quest",
+      questTitle: "Community Builder Quest",
       promptLine: "Connect with Colorado stewards, claim your profile, or step into a local role.",
       questTask:
         "Meet the people organizing Colorado's seven regions, browse open community seats, or claim your verified Startuper profile.",
@@ -549,15 +545,13 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     });
   }
 
-  // /colympus/*, /agents/*, /download/*
+  // /colympus/*, /agents/*, /download/* (informational desktop app quest: keep connect_mcp separate)
   if (
     inSection(pathname, "/colympus/") ||
     inSection(pathname, "/agents/") ||
     inSection(pathname, "/download/")
   ) {
     return makeSpec("colympus", "gameia", {
-      questId: "connect_mcp",
-      verification: "self_report",
       badge: "Colympus Quest",
       questTitle: "Gameia's Colympus Hero Agents Quest",
       promptLine: "Meet all 10 open-source Hero Agents and bring live Colorado tools to your desktop.",
@@ -565,7 +559,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
         "Explore the Colympus coworking space, review each Hero Agent's capabilities, and download the free desktop app.",
       questWhy:
         "Colympus pairs local-first privacy with open-source Hero Agents that wait for your approval before acting.",
-      reward: "Free Colympus App & MCP",
+      reward: "Free Colympus App",
       ctaLabel: "Open App Guide",
       ctaHref: "/colympus/app/",
     });

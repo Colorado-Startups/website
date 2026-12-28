@@ -56,6 +56,7 @@ function makeHeaderDom(opts: { questId?: string; verification?: string } = {}) {
       <dialog id="pqh-dialog" data-quest-dialog hidden>
         <a href="/startups/" data-pqh-cta>Explore Startups</a>
         ${completeBtn}
+        <a href="/account/#quests" data-pqh-all>All Quests</a>
         <button type="button" data-quest-close>Close</button>
       </dialog>
     </aside>
@@ -290,6 +291,59 @@ describe("initPageQuestHeader", () => {
 
     openBtn.click();
     expect(stage.dataset.questGreet).toBeUndefined();
+    cleanup();
+  });
+
+  it("keeps navigation CTA separate from self-report completion", async () => {
+    const { header } = makeHeaderDom({ questId: "explore_leaderboards", verification: "self_report" });
+    const storage = makeMemoryStorage();
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ quests: [], completed_count: 0, total_count: 21 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const cleanup = initPageQuestHeader(document, {
+      cookie: "cs_logged_in=1",
+      storage,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+    });
+    await vi.waitFor(() => {
+      expect(fetchImpl).toHaveBeenCalledWith("/api/quests/list", expect.anything());
+    });
+    fetchImpl.mockClear();
+
+    const cta = header.querySelector<HTMLAnchorElement>("[data-pqh-cta]")!;
+    cta.addEventListener("click", (e) => e.preventDefault());
+    cta.click();
+
+    expect(header.dataset.questState).toBe("pending");
+    expect(storage.getItem(GUEST_QUESTS_STORAGE_KEY)).toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalledWith("/api/quests/complete", expect.anything());
+    cleanup();
+  });
+
+  it("closes the modal when clicking All Quests on /account/", () => {
+    const { header, openBtn, dialog } = makeHeaderDom({ questId: "claim_profile", verification: "server_action" });
+    window.history.replaceState({}, "", "/account/");
+    const cleanup = initPageQuestHeader(document, {
+      cookie: "",
+      storage: makeMemoryStorage(),
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+    });
+
+    openBtn.click();
+    expect(dialog.hidden).toBe(false);
+
+    const allLink = header.querySelector<HTMLAnchorElement>("[data-pqh-all]")!;
+    allLink.addEventListener("click", (e) => e.preventDefault());
+    allLink.click();
+
+    expect(dialog.hidden).toBe(true);
+    expect(dialog.hasAttribute("open")).toBe(false);
     cleanup();
   });
 });

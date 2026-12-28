@@ -127,11 +127,8 @@ describe("404 way back and art (#212)", () => {
     const input = form.querySelector<HTMLInputElement>("input[type='search'][name='q']")!;
     expect(input).not.toBeNull();
     expect(form.querySelector(`label[for="${input.id}"]`)?.textContent?.trim()).toBe("Search the site");
-    // Nothing in the 404 body comes before the search except its words
-    // (the universal top-of-<main> <aside data-page-quest-header> sits above it).
-    const before = [...main.querySelectorAll(`form, .btn, ${PICTURE}`)].filter(
-      (el) => !el.closest("[data-page-quest-header]"),
-    )[0];
+    // Nothing on the page comes before the search but its words.
+    const before = [...main.querySelectorAll(`form, .btn, ${PICTURE}`)][0];
     expect(before).toBe(form);
   });
 
