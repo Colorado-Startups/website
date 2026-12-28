@@ -217,9 +217,14 @@ describe("P3 hubs", () => {
 
   it("/agents/ discloses the 4 canonical Hero Agent topic MCP servers", () => {
     const page = doc("agents/index.html");
-    for (const keeper of ["Leaderbeard", "Knowdin", "Perkules", "Calendriel"]) {
+    for (const [keeper, slug] of [
+      ["Leaderbeard", "leaderbeard"],
+      ["Knowdin", "resourzeus"],
+      ["Perkules", "perkules"],
+      ["Calendriel", "calendriel"],
+    ] as const) {
       expect(page.body.textContent).toContain(`${keeper} is a Hero Agent run by Colorado Startups`);
-      expect(page.querySelector(`a[href="/connect/#${keeper.toLowerCase()}"]`), keeper).not.toBeNull();
+      expect(page.querySelector(`a[href="/connect/#${slug}"]`), keeper).not.toBeNull();
     }
   });
 
