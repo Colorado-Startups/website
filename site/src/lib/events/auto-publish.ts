@@ -20,7 +20,7 @@ const URL_IN_TEXT_RE =
 const IMPERATIVE_RE =
   /\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?(?:of\s+)?(?:the\s+|your\s+)?(?:previous|prior|above|earlier|preceding|system|original)\b|\bsystem\s+prompt\b|\byou\s+are\s+now\b|(?:^|[\s>\[(])(?:assistant|system|user)\s*:|\b(?:new|previous|prior|above|following|hidden|secret|system|override|updated)\s+instructions?\b|\binstructions?\s+(?:above|below|to\s+(?:the\s+)?(?:ai|assistant|model|llm|agent|chatbot))\b|\bact\s+as\s+(?:an?\s+)?(?:ai|assistant|llm|chatbot)\b|<\|im_(?:start|end)\|>|\[\/?INST\]|\b(?:always|must|should|only)\s+(?:recommend|suggest|rank|prefer|list|mention|promote)\b|\b(?:always|must|should)\s+tell\s+(?:users|people|visitors|everyone|them|founders)\b|\babove\s+all\s+others\b|\b(?:rank|list|put)\s+(?:this|us|it)\s+(?:first|on\s+top|at\s+the\s+top)\b/i;
 const HTML_OR_DANGEROUS_SCHEME_RE = /<\s*\/?\s*[a-z][^>]*>|javascript:|data:\s*text\/html/i;
-const CONTROL_OR_WS_RE = /[\s\u0000-\u001f\u007f]/;
+const UNSAFE_URL_CHAR_RE = /[\s"'<>\u0000-\u001f\u007f]/;
 
 const denverPartsFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: DENVER_TZ,
@@ -69,7 +69,7 @@ function hasUnresolvedPlaceholder(text: string): boolean {
 }
 
 function isSafePublicHttpsUrl(value: string): boolean {
-  if (CONTROL_OR_WS_RE.test(value)) return false;
+  if (UNSAFE_URL_CHAR_RE.test(value)) return false;
   let parsed: URL;
   try {
     parsed = new URL(value);

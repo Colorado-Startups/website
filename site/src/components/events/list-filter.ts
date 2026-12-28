@@ -5,6 +5,7 @@
 // &type=online) so a filtered list can be shared. Past events drop out first
 // through prune.ts's showNext, as the next-events cards do. Owner: L2a.
 import { eventDedupKey } from "../../lib/events/auto-publish";
+import { denverMidnight } from "../dispatches/feed";
 import { CALENDAR_TIMEZONE } from "../info/links";
 import { formatLabel, formatOf, formatTokens } from "./format";
 import { showNext } from "./prune";
@@ -162,6 +163,8 @@ const HTTPS_URL_RE = /^https:\/\/[^\s\u0000-\u001f\u007f]+$/;
 const ICS_PATH_RE = /^\/(?:api\/)?events\/\d{4}-\d{2}-\d{2}-[0-9a-f]{12}\.ics$/;
 const STATE_ZIP_RE = /^[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?$/;
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const nextDayIso = (day: string) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const liveDayFormat = new Intl.DateTimeFormat("en-US", {
@@ -357,8 +360,8 @@ export async function hydrateLiveEvents(
   for (const raw of eventsRaw) {
     if (!isLiveEventRecord(raw)) continue;
     const allDay = Boolean(raw.allDay);
-    const startMs = Date.parse(DATE_ONLY_RE.test(raw.start) ? `${raw.start}T12:00:00Z` : raw.start);
-    const endMs = Date.parse(DATE_ONLY_RE.test(raw.end) ? `${raw.end}T23:59:59Z` : raw.end);
+    const startMs = DATE_ONLY_RE.test(raw.start) ? Date.parse(denverMidnight(raw.start)) : Date.parse(raw.start);
+    const endMs = DATE_ONLY_RE.test(raw.end) ? Date.parse(denverMidnight(nextDayIso(raw.end))) : Date.parse(raw.end);
     if (endMs <= nowMs) continue;
 
     const startDay = DATE_ONLY_RE.test(raw.start) ? raw.start : denverDay(startMs);

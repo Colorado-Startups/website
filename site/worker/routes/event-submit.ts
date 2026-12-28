@@ -2,13 +2,18 @@
 // published directly into D1 (status = 'published'). The notice names the event
 // and row only; the submitter's email stays out of email and all public feeds.
 
-import { formatDenverIso, validateAutoPublishEvent } from "../../src/lib/events/auto-publish";
+import {
+  formatDenverIso,
+  normalizeEventTitleKey,
+  validateAutoPublishEvent,
+} from "../../src/lib/events/auto-publish";
 import {
   EVENT_SUBMIT_PATH,
   EVENT_SUBMIT_RETURN_PATHS,
   EVENT_SUBMIT_THANKS_PATH,
   parseEventSubmissionForm,
 } from "../../src/lib/events/submit";
+import { errText } from "../lib/errors";
 import { formIntake, makeSafeReturnTo, redirect, turnstileError } from "../lib/forms";
 import { notify } from "../lib/notify";
 
@@ -56,13 +61,17 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
 
   let id: number | undefined;
   try {
-    const existing = await env.DB.prepare(
-      `SELECT id FROM event_submissions
-       WHERE status = 'published' AND lower(trim(title)) = lower(trim(?)) AND start_iso = ?
-       LIMIT 1`,
+    const targetTitleKey = normalizeEventTitleKey(event.title);
+    const candidates = await env.DB.prepare(
+      `SELECT id, title FROM event_submissions
+       WHERE status = 'published' AND datetime(start_iso) = datetime(?)
+       LIMIT 50`,
     )
-      .bind(event.title, startIso)
-      .first<{ id: number }>();
+      .bind(startIso)
+      .all<{ id: number; title: string }>();
+    const existing = (candidates.results ?? []).find(
+      (r) => normalizeEventTitleKey(r.title) === targetTitleKey,
+    );
     if (existing) {
       return redirect(url, EVENT_SUBMIT_THANKS_PATH);
     }
@@ -87,7 +96,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
       .first<{ id: number }>();
     id = row?.id;
   } catch (err) {
-    console.error("event-submit: insert failed:", err instanceof Error ? err.message : err);
+    console.error("event-submit: insert failed:", errText(err));
     return redirect(url, returnTo, "delivery");
   }
 

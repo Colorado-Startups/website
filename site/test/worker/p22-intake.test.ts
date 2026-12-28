@@ -375,7 +375,7 @@ describe("POST /api/event-submit", () => {
     expect(afterMcp).not.toContain("Example Founder Meetup");
   });
 
-  it("deduplicates identical published (title, start_iso) submissions", async () => {
+  it("deduplicates identical published (normalized title, start_iso) submissions", async () => {
     server.use(turnstilePasses());
     const email = fakeEmail();
     const first = await callPost(eventSubmit, "/api/event-submit", eventFields(), email.binding);
@@ -384,13 +384,31 @@ describe("POST /api/event-submit", () => {
     const second = await callPost(
       eventSubmit,
       "/api/event-submit",
-      eventFields({ title: "  example founder meetup " }),
+      eventFields({ title: "  Example: Founder, Meetup! " }),
       email.binding,
     );
     expect(second.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/`);
     const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM event_submissions").first<{ n: number }>();
     expect(count!.n).toBe(1);
     expect(email.sent).toHaveLength(1);
+  });
+
+  it("does not starve upcoming published events behind >200 ended historical rows", async () => {
+    const stmt = env.DB.prepare(
+      `INSERT INTO event_submissions (created_at, status, title, start_iso, end_iso, organizer, region)
+       VALUES ('2026-12-01T15:00:00Z', 'published', ?, '2026-12-01T18:00:00-07:00', '2026-12-01T19:00:00-07:00', 'Old Org', ?)`,
+    );
+    await env.DB.batch(Array.from({ length: 205 }, (_, i) => stmt.bind(`Past Event ${i}`, region)));
+    await env.DB.prepare(
+      `INSERT INTO event_submissions (created_at, status, title, start_iso, end_iso, organizer, region)
+       VALUES ('2026-12-28T15:00:00Z', 'published', 'Future Surviving Event', '2027-03-15T18:00:00-06:00', '2027-03-15T20:00:00-06:00', 'Future Org', ?)`,
+    )
+      .bind(region)
+      .run();
+
+    const apiText = await (await SELF.fetch(`${ORIGIN}/api/events`)).text();
+    expect(apiText).toContain("Future Surviving Event");
+    expect(apiText).not.toContain("Past Event 0");
   });
 
   it("rejects prompt injection, HTML markup, and past events with 0 D1 writes", async () => {

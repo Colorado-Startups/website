@@ -35,11 +35,11 @@ const nextDay = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 function eventStartsAt(e: Pick<OpenEvent, "start" | "allDay">): number {
-  return e.allDay || DATE_ONLY_RE.test(e.start) ? Date.parse(denverMidnight(e.start)) : Date.parse(e.start);
+  return DATE_ONLY_RE.test(e.start) ? Date.parse(denverMidnight(e.start)) : Date.parse(e.start);
 }
 
 function eventEndsAt(e: Pick<OpenEvent, "end" | "allDay">): number {
-  return e.allDay || DATE_ONLY_RE.test(e.end) ? Date.parse(denverMidnight(nextDay(e.end))) : Date.parse(e.end);
+  return DATE_ONLY_RE.test(e.end) ? Date.parse(denverMidnight(nextDay(e.end))) : Date.parse(e.end);
 }
 
 /** Async WebCrypto twin of src/components/events/ics.ts eventSlug(). */
@@ -93,14 +93,18 @@ export async function loadPublishedSubmissionEvents(
 ): Promise<OpenEvent[]> {
   if (!db) return [];
   try {
+    // Filter out ended rows in SQL before LIMIT 200 so 90 days of past rows never starve upcoming events.
+    const cutoff = formatDenverIso(now.getTime() - 24 * 60 * 60 * 1000);
     const res = await db
       .prepare(
         `SELECT id, created_at, title, start_iso, end_iso, location, url, organizer, region
          FROM event_submissions
          WHERE status = 'published'
-         ORDER BY start_iso ASC, id ASC
+           AND datetime(COALESCE(end_iso, start_iso)) >= datetime(?)
+         ORDER BY datetime(start_iso) ASC, id ASC
          LIMIT 200`,
       )
+      .bind(cutoff)
       .all<PublishedSubmissionRow>();
     const nowMs = now.getTime();
     const out: OpenEvent[] = [];

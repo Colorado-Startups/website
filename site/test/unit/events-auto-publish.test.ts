@@ -89,6 +89,8 @@ describe("validateAutoPublishEvent", () => {
       "https://secret.internal/event",
       ["https://", "u", ":", "p", "@example.com/event"].join(""),
       "https://example.com/bad url",
+      'https://example.com/a"b',
+      "https://example.com/<a>",
     ]) {
       const res = validateAutoPublishEvent(validEvent({ url }), NOW);
       expect(res.ok, url).toBe(false);
