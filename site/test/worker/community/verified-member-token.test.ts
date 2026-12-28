@@ -112,6 +112,7 @@ async function signupMember(
         email,
         password: "correct-horse-battery-staple",
         display_name: "Founder One",
+        consent_code_of_conduct: true,
         consent_terms: true,
         consent_privacy: true,
       },

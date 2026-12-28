@@ -32,7 +32,7 @@ export const JOIN_FIELDS = {
   consentPrivacy: "consent_privacy",
 } as const;
 
-export const JOIN_CONSENT_VERSION = "2026-12-21";
+export const JOIN_CONSENT_VERSION = "2026-12-28";
 
 export const JOIN_CONSENT = {
   codeOfConduct: "I agree to follow the Colorado Startups Code of Conduct.",

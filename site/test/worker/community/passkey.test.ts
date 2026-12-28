@@ -257,7 +257,19 @@ async function signupMember(
   opts: { verifyEmail?: boolean } = {},
 ) {
   const res = await runWithCtx((ctx) =>
-    handleSignup(makeReq("/api/auth/signup", "POST", { body: { email, password } }), env, ctx),
+    handleSignup(
+      makeReq("/api/auth/signup", "POST", {
+        body: {
+          email,
+          password,
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+        },
+      }),
+      env,
+      ctx,
+    ),
   );
   expect(res.status).toBe(201);
   const cookie = extractCookiePair(res, SESSION_COOKIE_NAME)!;

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { CONDUCT_GROUPS, CONDUCT_INTRO } from "../../../src/components/info/code-of-conduct";
+import {
+  CONDUCT_ENFORCEMENT_LADDER,
+  CONDUCT_GROUPS,
+  CONDUCT_INTRO,
+  CONDUCT_SPACES,
+  CONDUCT_UPDATED,
+} from "../../../src/components/info/code-of-conduct";
 import {
   CALENDAR_ID,
   calendarEmbedUrl,
@@ -8,7 +14,7 @@ import {
   CONTACT_EMAIL,
   mailto,
 } from "../../../src/components/info/links";
-import { formatUpdated, isDraftPolicy, stripHtmlComments } from "../../../src/components/info/privacy";
+import { formatUpdated, isDraftPolicy, stripHtmlComments, wrapScrollableTables } from "../../../src/components/info/privacy";
 import { CSP_DIRECTIVES } from "../../../worker/lib/security-headers";
 
 // L13: the pure pieces behind the info pages. The built pages are checked in
@@ -68,6 +74,11 @@ describe("privacy draft switch", () => {
   it("formats the updated date without a time zone shift", () => {
     expect(formatUpdated(new Date("2026-10-08"))).toBe("October 8, 2026");
   });
+
+  it("wraps tables in keyboard-focusable scroll containers without region landmarks", () => {
+    const out = wrapScrollableTables("<p>Intro</p><table><tr><td>A</td></tr></table><p>End</p>");
+    expect(out).toBe('<p>Intro</p><div class="table-scroll" tabindex="0"><table><tr><td>A</td></tr></table></div><p>End</p>');
+  });
 });
 
 // The replacement rules from the LinkedIn project's W1-page-kit/
@@ -106,6 +117,20 @@ describe("Code of Conduct", () => {
       "Promote in One Place",
       "No Investment Offers",
       "No Cold Pitches",
+      "Respect Privacy and No Scraping",
+      "Honest Ratings and Steward Claims",
+      "AI and Bot Etiquette",
+    ]);
+  });
+
+  it("tracks update date, all community spaces, and Contributor Covenant 3.0 ladder", () => {
+    expect(CONDUCT_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(CONDUCT_SPACES.length).toBeGreaterThanOrEqual(7);
+    expect(CONDUCT_ENFORCEMENT_LADDER.map((r) => r.rung)).toEqual([
+      "1. Warning",
+      "2. Temporarily Limited Activities",
+      "3. Temporary Suspension",
+      "4. Permanent Ban",
     ]);
   });
 
