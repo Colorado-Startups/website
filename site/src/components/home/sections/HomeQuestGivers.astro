@@ -104,6 +104,12 @@ const where = "home-ask";
                         </Button>
                       </div>
                     </form>
+                    <p class="hqg-dialog__meta">
+                      Have a specific question?{" "}
+                      <a href="/ask/#resourcus" {...trackAttrs("ask_used", { where, kind: "resourcus" })}>
+                        Ask Resourcus
+                      </a>
+                    </p>
                   </div>
                 )}
 
@@ -259,10 +265,15 @@ const where = "home-ask";
     text-transform: uppercase;
     color: var(--c-link);
   }
-  .hqg-dialog__text {
+  .hqg-dialog__text,
+  .hqg-dialog__meta {
     margin: 0;
     color: var(--c-text);
     line-height: 1.45;
+  }
+  .hqg-dialog__meta {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
   }
   .hqg-dialog__list {
     margin: 0;

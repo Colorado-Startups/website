@@ -147,6 +147,11 @@ describe("Homepage Bottom Band: 3 Full-Body 3D Quest Givers (HQ1)", () => {
     expect(submitBtn?.getAttribute("data-track-where")).toBe("home-ask");
     expect(submitBtn?.getAttribute("data-track-kind")).toBe("search");
     expect(searchCard.querySelector("a.npc-parchment__accept")).toBeNull();
+    const resourcusLink = searchCard.querySelector<HTMLAnchorElement>('a[href="/ask/#resourcus"]');
+    expect(resourcusLink).not.toBeNull();
+    expect(resourcusLink?.getAttribute("data-track")).toBe("ask_used");
+    expect(resourcusLink?.getAttribute("data-track-where")).toBe("home-ask");
+    expect(resourcusLink?.getAttribute("data-track-kind")).toBe("resourcus");
 
     const colympusCard = section.querySelector<HTMLElement>('[data-home-quest-giver="home-colympus"]')!;
     expect(colympusCard.querySelector('a.btn--gold[href="/colympus/"]')).not.toBeNull();
