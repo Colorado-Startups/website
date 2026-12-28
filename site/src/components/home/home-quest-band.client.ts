@@ -1,7 +1,8 @@
 // Client controller for the 6 homepage quest bands (Resourzeus, Perkules for
 // Perks, Calendriel, Linken, Perkules for Credit Programs, and Gameia MCP).
-// Zero Worker calls for anonymous visitors: guest quest completions save locally in localStorage and sync idempotently to
-// /api/quests/complete when signed in. Zero third-party imports.
+// Clicking the single primary CTA naturally navigates while recording quest
+// completion automatically: localStorage for guests (zero Worker calls) and a
+// keepalive POST to /api/quests/complete when signed in. Zero third-party imports.
 import {
   persistGuestQuest,
   readGuestQuests,
@@ -29,7 +30,6 @@ function applyBandState(band: HTMLElement, state: BandVisualState, noteText?: st
   band.dataset.questState = state;
 
   const badge = band.querySelector(`[data-home-quest-status="${questId}"]`);
-  const btn = band.querySelector(`[data-home-quest-complete="${questId}"]`);
   const note = band.querySelector(`[data-home-quest-note="${questId}"]`);
 
   if (badge instanceof HTMLElement) {
@@ -45,30 +45,13 @@ function applyBandState(band: HTMLElement, state: BandVisualState, noteText?: st
     }
   }
 
-  if (btn instanceof HTMLButtonElement) {
-    btn.removeAttribute("aria-busy");
-    if (state === "completed") {
-      btn.textContent = "Quest Completed";
-      btn.setAttribute("aria-pressed", "true");
-      btn.disabled = true;
-    } else if (state === "saved-local") {
-      btn.textContent = "Saved on Device";
-      btn.setAttribute("aria-pressed", "true");
-      btn.disabled = true;
-    } else {
-      btn.textContent = btn.dataset.defaultLabel ?? "Complete Quest";
-      btn.setAttribute("aria-pressed", "false");
-      btn.disabled = false;
-    }
-  }
-
   if (note instanceof HTMLElement) {
     if (noteText !== undefined) {
       note.textContent = noteText;
     } else if (state === "completed") {
       note.textContent = "Quest synced to your account.";
     } else if (state === "saved-local") {
-      note.textContent = "Saved on this device. Sign up or sign in to sync this quest to your account.";
+      note.textContent = "Saved on this device. Sign in to sync this quest to your account.";
     } else {
       note.textContent = "";
     }
@@ -107,14 +90,12 @@ export async function initHomeQuestBands(
     if (!questId) continue;
     bandById.set(questId, band);
 
-    const btn = band.querySelector(`[data-home-quest-complete="${questId}"]`);
-    if (btn instanceof HTMLButtonElement) {
-      if (!btn.dataset.defaultLabel) {
-        btn.dataset.defaultLabel = (btn.textContent ?? "Complete Quest").trim() || "Complete Quest";
-      }
+    const cta = band.querySelector(`[data-home-quest-cta="${questId}"]`);
+    if (cta instanceof HTMLElement) {
+      let inFlight = false;
 
-      const onClick = async () => {
-        if (btn.disabled) return;
+      const onClick = () => {
+        if (band.dataset.questState === "completed" || inFlight) return;
         const loggedIn = hasLoggedInCookie(deps.cookie);
 
         if (!loggedIn || !fetchFn) {
@@ -131,64 +112,64 @@ export async function initHomeQuestBands(
           return;
         }
 
-        btn.disabled = true;
-        btn.setAttribute("aria-busy", "true");
+        inFlight = true;
         const note = band.querySelector(`[data-home-quest-note="${questId}"]`);
         if (note instanceof HTMLElement) {
           note.textContent = "Recording quest...";
         }
 
-        let res: Response;
-        try {
-          res = await fetchFn("/api/quests/complete", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ quest_id: questId }),
-          });
-        } catch {
-          btn.disabled = false;
-          btn.removeAttribute("aria-busy");
+        void (async () => {
+          let res: Response;
+          try {
+            res = await fetchFn("/api/quests/complete", {
+              method: "POST",
+              credentials: "same-origin",
+              keepalive: true,
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ quest_id: questId }),
+            });
+          } catch {
+            if (note instanceof HTMLElement) {
+              note.textContent = "Could not record quest right now. Try again shortly.";
+            }
+            return;
+          } finally {
+            inFlight = false;
+          }
+
+          if (res.ok) {
+            removeGuestQuests([questId], deps.storage);
+            applyBandState(band, "completed", "Quest completed and synced to your account.");
+            return;
+          }
+
+          if (res.status === 401) {
+            if (deps.cookie === undefined) clearLoggedInCookie();
+            const saved = persistGuestQuest(questId, deps.storage);
+            if (saved.persisted) {
+              applyBandState(band, "saved-local", "Session expired. Saved on this device; sign in to sync.");
+            } else {
+              applyBandState(
+                band,
+                "pending",
+                "Session expired and browser storage is unavailable, so this quest was not saved.",
+              );
+            }
+            return;
+          }
+
           if (note instanceof HTMLElement) {
-            note.textContent = "Could not record quest right now. Try again shortly.";
+            note.textContent =
+              res.status === 429
+                ? "Too many attempts. Try again in a minute."
+                : "Could not record quest right now. Try again shortly.";
           }
-          return;
-        }
-
-        if (res.ok) {
-          removeGuestQuests([questId], deps.storage);
-          applyBandState(band, "completed", "Quest completed and synced to your account.");
-          return;
-        }
-
-        if (res.status === 401) {
-          if (deps.cookie === undefined) clearLoggedInCookie();
-          const saved = persistGuestQuest(questId, deps.storage);
-          if (saved.persisted) {
-            applyBandState(band, "saved-local", "Session expired. Saved on this device; sign in to sync.");
-          } else {
-            applyBandState(
-              band,
-              "pending",
-              "Session expired and browser storage is unavailable, so this quest was not saved.",
-            );
-          }
-          return;
-        }
-
-        btn.disabled = false;
-        btn.removeAttribute("aria-busy");
-        if (note instanceof HTMLElement) {
-          note.textContent =
-            res.status === 429
-              ? "Too many attempts. Try again in a minute."
-              : "Could not record quest right now. Try again shortly.";
-        }
+        })();
       };
 
-      btn.addEventListener("click", onClick);
+      cta.addEventListener("click", onClick);
       cleanups.push(() => {
-        btn.removeEventListener("click", onClick);
+        cta.removeEventListener("click", onClick);
         delete band.dataset.homeQuestInit;
       });
     } else {

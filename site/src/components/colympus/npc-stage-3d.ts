@@ -1,6 +1,7 @@
 // Dynamically imported full-body 3D WebGL stage for frameless Colympus NPCs.
 // Kept strictly out of up-front JS bundles via dynamic import() in
-// npc-stage.client.ts. Held IK props live in the modular npc-props.ts registry.
+// npc-stage.client.ts. Embedded motion-captured animation clips play natively
+// via AnimationMixer; static/unanimated GLBs fall back to npc-props.ts IK rigs.
 import {
   AnimationMixer,
   Box3,
@@ -47,7 +48,9 @@ const TARGET_HEIGHT = 1.9;
 const CAMERA_FOV = 32;
 const MAX_YAW_OFFSET = 0.28;
 const MAX_PITCH_OFFSET = 0.06;
-const CELEBRATE_DURATION = 0.55;
+const CELEBRATE_DURATION = 0.65;
+const MAX_ROOT_DRIFT_X = 0.14;
+const MAX_ROOT_DRIFT_Z = 0.1;
 
 function createContactShadowTexture(): CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -76,6 +79,10 @@ function parseFiniteAttr(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === "") return fallback;
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
 }
 
 function findBone(root: Object3D, pattern: RegExp): Object3D | null {
@@ -211,9 +218,10 @@ export async function mountNpcStage3D(
   }
 
   modelRoot = gltf.scene;
+  const hasEmbeddedAnimation = gltf.animations.length > 0;
   const skinnedMesh = findFirstSkinnedMesh(modelRoot);
-  if (propId && skinnedMesh?.skeleton) {
-    // Reset cleanly to the symmetrical bind skeleton before procedural IK.
+  if (!hasEmbeddedAnimation && propId && skinnedMesh?.skeleton) {
+    // Reset cleanly to the symmetrical bind skeleton before procedural IK fallback.
     skinnedMesh.skeleton.pose();
   }
 
@@ -233,23 +241,15 @@ export async function mountNpcStage3D(
   const bones = extractNpcBones(modelRoot);
   hipsBone = bones.hips;
 
-  // Capture clean bind-pose local quaternions & hip position for procedural IK loops.
   const bindQuats = new Map<Object3D, Quaternion>();
   for (const b of Object.values(bones)) {
     if (b) bindQuats.set(b, b.quaternion.clone());
   }
   const bindHipsPos = bones.hips ? bones.hips.position.clone() : new Vector3();
 
-  if (propId) {
-    const candidate = createNpcPropRig(propId);
-    if (candidate.attach(bones, scale, scene, pivot)) {
-      propRig = candidate;
-    } else {
-      candidate.dispose();
-    }
-  }
-
-  if (!propRig && gltf.animations.length > 0) {
+  if (hasEmbeddedAnimation) {
+    // Play real motion-captured animation clip natively (freeing arms and torso
+    // from static chest-locked props just like WoW /dance).
     mixer = new AnimationMixer(modelRoot);
     const clip = gltf.animations[0]!;
     const action = mixer.clipAction(clip);
@@ -260,6 +260,8 @@ export async function mountNpcStage3D(
       hipsRestZ = hipsBone.position.z;
       hipsRestCaptured = true;
     }
+
+    // Center X/Z and ground Y at t = 0 while sampling full clip bounds.
     modelRoot.updateMatrixWorld(true);
     const posedBounds = new Box3().setFromObject(modelRoot);
     const posedCenter = new Vector3();
@@ -267,6 +269,13 @@ export async function mountNpcStage3D(
     modelRoot.position.x -= posedCenter.x;
     modelRoot.position.z -= posedCenter.z;
     modelRoot.position.y -= posedBounds.min.y;
+  } else if (propId) {
+    const candidate = createNpcPropRig(propId);
+    if (candidate.attach(bones, scale, scene, pivot)) {
+      propRig = candidate;
+    } else {
+      candidate.dispose();
+    }
   }
 
   if (propRig && modelRoot) {
@@ -282,6 +291,9 @@ export async function mountNpcStage3D(
       scene,
     });
   }
+
+  const maxDriftX = MAX_ROOT_DRIFT_X / (scale > 0.001 ? scale : 1);
+  const maxDriftZ = MAX_ROOT_DRIFT_Z / (scale > 0.001 ? scale : 1);
 
   const lifecycle = createStageLifecycle({
     container,
@@ -299,21 +311,31 @@ export async function mountNpcStage3D(
       let hopY = 0;
       let celebrateEnergy = 0;
       let celebrateScale = 1;
+      let celebrateYaw = 0;
       if (celebrateTimer > 0) {
         celebrateTimer = Math.max(0, celebrateTimer - dt);
         const p = 1 - celebrateTimer / CELEBRATE_DURATION;
         celebrateEnergy = Math.sin(p * Math.PI);
         hopY += celebrateEnergy * 0.14;
-        celebrateScale = 1 + celebrateEnergy * 0.04;
+        celebrateScale = 1 + celebrateEnergy * 0.045;
+        celebrateYaw = Math.sin(p * Math.PI * 2) * 0.2;
       }
 
       const lerp = Math.min(1, dt * 7.5);
-      pivot.rotation.y += (targetYaw - pivot.rotation.y) * lerp;
+      pivot.rotation.y += (targetYaw + celebrateYaw - pivot.rotation.y) * lerp;
       pivot.rotation.x += (targetPitch - pivot.rotation.x) * lerp;
       pivot.position.y = hopY;
       pivot.scale.setScalar(celebrateScale);
 
-      if (propRig && modelRoot) {
+      if (mixer) {
+        mixer.update(dt);
+        if (hipsBone && hipsRestCaptured) {
+          // Clamp horizontal root drift so the dancer stays centered in the card
+          // while leaving vertical Y motion 100% free for natural bounces and hops.
+          hipsBone.position.x = clamp(hipsBone.position.x, hipsRestX - maxDriftX, hipsRestX + maxDriftX);
+          hipsBone.position.z = clamp(hipsBone.position.z, hipsRestZ - maxDriftZ, hipsRestZ + maxDriftZ);
+        }
+      } else if (propRig && modelRoot) {
         propRig.update({
           t: elapsed,
           celebrateEnergy,
@@ -325,20 +347,15 @@ export async function mountNpcStage3D(
           modelRoot,
           scene,
         });
-      } else if (mixer) {
-        mixer.update(dt);
-        if (hipsBone && hipsRestCaptured) {
-          hipsBone.position.x = hipsRestX;
-          hipsBone.position.z = hipsRestZ;
-        }
       } else {
         pivot.position.y += Math.sin(elapsed * 2.4) * 0.018;
         pivot.rotation.z = Math.sin(elapsed * 1.4) * 0.018;
       }
 
-      const shadowScale = Math.max(0.76, 1 - hopY * 0.9) + Math.sin(elapsed * 3.1) * 0.025;
+      const danceBounce = Math.abs(Math.sin(elapsed * 4.0)) * 0.04;
+      const shadowScale = Math.max(0.74, 1 - hopY * 0.9) + danceBounce;
       shadowMesh.scale.setScalar(shadowScale);
-      shadowMat.opacity = (shadowTexture ? 0.82 : 0) * Math.max(0.55, 1 - hopY * 1.8);
+      shadowMat.opacity = (shadowTexture ? 0.82 : 0) * Math.max(0.52, 1 - hopY * 1.8 - danceBounce * 0.9);
 
       renderer.render(scene, camera);
     },

@@ -25,7 +25,6 @@ const EXPECTED_BANDS = [
     surface: "section--band",
     flip: false,
     primaryHref: "/ecosystem-canvas/",
-    secondaryHref: "/resourzeus-app/",
     external: false,
     disclosureName: "Resourzeus",
   },
@@ -40,7 +39,6 @@ const EXPECTED_BANDS = [
     surface: "section--lit",
     flip: true,
     primaryHref: "/perks/?view=perks",
-    secondaryHref: "/perkules-app/",
     external: false,
     disclosureName: "Perkules",
   },
@@ -55,7 +53,6 @@ const EXPECTED_BANDS = [
     surface: "section--band",
     flip: false,
     primaryHref: "/event-calendar/",
-    secondaryHref: "/calendriel-app/",
     external: false,
     disclosureName: "Calendriel",
   },
@@ -70,7 +67,6 @@ const EXPECTED_BANDS = [
     surface: "section--lit",
     flip: true,
     primaryHref: WAYS_IN["linkedin-group"],
-    secondaryHref: "/linken-app/",
     external: true,
     disclosureName: "Linken",
   },
@@ -85,7 +81,6 @@ const EXPECTED_BANDS = [
     surface: "section--band",
     flip: false,
     primaryHref: "/perks/?view=programs",
-    secondaryHref: "/perkules-app/",
     external: false,
     disclosureName: "Perkules",
   },
@@ -100,7 +95,6 @@ const EXPECTED_BANDS = [
     surface: "section--lit",
     flip: true,
     primaryHref: "/connect/",
-    secondaryHref: "/gameia-app/",
     external: false,
     disclosureName: "Gameia",
   },
@@ -156,25 +150,54 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     expect(allIds.filter((id, i) => allIds.indexOf(id) !== i)).toEqual([]);
   });
 
-  it("wires the Gameia MCP quest band and Ask section to /mcp, /connect/, and /account/#preferences", () => {
+  it("wires the Gameia MCP quest band and Ask section to /mcp and /connect/", () => {
     const mcpBand = main.querySelector<HTMLElement>('section#mcp-quest[data-home-quest-band="connect_mcp"]')!;
     expect(text(mcpBand)).toContain("https://coloradostartups.org/mcp");
-    expect(mcpBand.querySelector('code')?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
+    expect(mcpBand.querySelector("code")?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
 
     const connectCta = mcpBand.querySelector<HTMLAnchorElement>('.hq-band__actions a.btn--gold[href="/connect/"]')!;
+    expect(connectCta.getAttribute("data-home-quest-cta")).toBe("connect_mcp");
     expect(connectCta.getAttribute("data-track")).toBe("connect_click");
     expect(connectCta.getAttribute("data-track-where")).toBe("home-mcp");
     expect(connectCta.getAttribute("data-track-target")).toBe("connect-page");
 
-    expect(mcpBand.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
-    expect(mcpBand.querySelector('button[data-home-quest-complete="connect_mcp"]')).not.toBeNull();
-
     expect(ask.id).toBe("quest-givers");
     expect(ask.hasAttribute("data-home-quest-givers")).toBe(true);
-    expect(ask.querySelector('#home-q')).not.toBeNull();
+    expect(ask.querySelector("#home-q")).not.toBeNull();
     expect(ask.querySelector('a[href="/connect/"]')).not.toBeNull();
-    expect(ask.querySelector('code')?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
+    expect(ask.querySelector("code")?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
     expect(ask.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
+  });
+
+  it("renders visual WHAT/WHY brief cards and strictly one primary CTA with zero extra links or buttons per band", () => {
+    for (const spec of EXPECTED_BANDS) {
+      const band = main.querySelector<HTMLElement>(`section[data-home-quest-band="${spec.questId}"]`)!;
+      const body = band.querySelector<HTMLElement>(".hq-band__body")!;
+      expect(body, spec.questId).not.toBeNull();
+
+      const brief = body.querySelector<HTMLElement>(".hq-band__brief");
+      expect(brief, spec.questId).not.toBeNull();
+      const whatCard = brief!.querySelector<HTMLElement>(".hq-brief-card--what");
+      const whyCard = brief!.querySelector<HTMLElement>(".hq-brief-card--why");
+      expect(whatCard, `${spec.questId} what card`).not.toBeNull();
+      expect(whyCard, `${spec.questId} why card`).not.toBeNull();
+
+      expect(text(whatCard!.querySelector(".hq-brief-card__label"))).toBe("The Quest");
+      expect(text(whyCard!.querySelector(".hq-brief-card__label"))).toBe("Your Benefit");
+
+      expect(whatCard!.querySelector('svg[aria-hidden="true"]'), `${spec.questId} what svg`).not.toBeNull();
+      expect(whyCard!.querySelector('svg[aria-hidden="true"]'), `${spec.questId} why svg`).not.toBeNull();
+      expect(text(whatCard!.querySelector(".hq-brief-card__stat")).length, `${spec.questId} stat`).toBeGreaterThan(0);
+      expect(text(whyCard!.querySelector(".hq-brief-card__reward")).length, `${spec.questId} reward`).toBeGreaterThan(0);
+
+      // Strict single-CTA discipline inside .hq-band__body.
+      const bodyLinks = [...body.querySelectorAll<HTMLAnchorElement>("a[href]")];
+      expect(bodyLinks, `${spec.questId} body links`).toHaveLength(1);
+      expect(bodyLinks[0]!.classList.contains("btn--gold"), `${spec.questId} gold btn`).toBe(true);
+      expect(bodyLinks[0]!.getAttribute("data-home-quest-cta"), `${spec.questId} cta attr`).toBe(spec.questId);
+      expect(bodyLinks[0]!.getAttribute("href"), `${spec.questId} cta href`).toBe(spec.primaryHref);
+      expect(body.querySelectorAll("button"), `${spec.questId} body buttons`).toHaveLength(0);
+    }
   });
 
   it("reuses CharacterNpcStage with valid lazy assets, props, disclosures, and unique DOM IDs", () => {
@@ -207,19 +230,15 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
       expect(text(band), spec.slug).not.toContain("powered by AI");
       expect(band.querySelector(".btn--stone"), spec.slug).toBeNull();
 
-      const btn = band.querySelector<HTMLButtonElement>(`[data-home-quest-complete="${spec.questId}"]`);
-      expect(btn, spec.slug).not.toBeNull();
-      expect(btn?.getAttribute("type")).toBe("button");
-      expect(btn?.getAttribute("aria-pressed")).toBe("false");
-
-      const primary = band.querySelector<HTMLAnchorElement>(`.hq-band__actions a.btn--gold[href="${spec.primaryHref}"]`);
+      const primary = band.querySelector<HTMLAnchorElement>(
+        `.hq-band__actions a.btn--gold[data-home-quest-cta="${spec.questId}"][href="${spec.primaryHref}"]`,
+      );
       expect(primary, spec.primaryHref).not.toBeNull();
       if (spec.external) {
         expect(primary?.getAttribute("target")).toBe("_blank");
         expect(primary?.getAttribute("rel")).toContain("noopener");
         expect(primary?.getAttribute("rel")).toContain("noreferrer");
       }
-      expect(band.querySelector(`a[href="${spec.secondaryHref}"]`), spec.secondaryHref).not.toBeNull();
     }
 
     const resourzeusLink = main.querySelector('section#resources-quest a[href="/ecosystem-canvas/"]');
