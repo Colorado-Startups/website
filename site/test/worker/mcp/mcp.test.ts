@@ -335,7 +335,7 @@ describe("/mcp", () => {
     });
     expect(writeDenied.status).toBe(403);
     expect(writeDenied.headers.get("WWW-Authenticate")).toContain('error="insufficient_scope"');
-    expect(writeDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:write"');
+    expect(writeDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:read mcp:write"');
     expect(writeDenied.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
 
     // Batched JSON-RPC containing a write tool also triggers step-up 403 for read-only token.
@@ -348,7 +348,7 @@ describe("/mcp", () => {
       ]),
     });
     expect(batchDenied.status).toBe(403);
-    expect(batchDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:write"');
+    expect(batchDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:read mcp:write"');
 
     // Full grant (mcp:read, mcp:write, profile:read).
     const writePair = await createPairingCode(env.DB, {
@@ -472,6 +472,30 @@ describe("/mcp", () => {
       quest_id: "explore_map",
       already_completed: false,
     });
+
+    // Requesting the exact advertised scope string ("mcp:read mcp:write") succeeds.
+    const advertisedScope = writeDenied.headers
+      .get("WWW-Authenticate")
+      ?.match(/scope="([^"]+)"/)?.[1]
+      ?.split(/\s+/);
+    expect(advertisedScope).toEqual(["mcp:read", "mcp:write"]);
+    const stepUpPair = await createPairingCode(env.DB, {
+      memberId,
+      aiClientId: "hermes",
+      scopes: advertisedScope,
+      resource: `${BASE}/mcp`,
+    });
+    expect(stepUpPair.ok).toBe(true);
+    if (!stepUpPair.ok) return;
+    const stepUpTokens = await redeemPairingCode(env.DB, { pairingCode: stepUpPair.pairingCode });
+    expect(stepUpTokens.ok).toBe(true);
+    if (!stepUpTokens.ok) return;
+    const stepUpOk = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: `Bearer ${stepUpTokens.accessToken}` },
+      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
+    });
+    expect(stepUpOk.status).toBe(200);
 
     // Cleanup.
     await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(memberId).run();

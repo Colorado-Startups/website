@@ -37,6 +37,7 @@ import {
 import * as z from "zod";
 
 import { MAX_AUTH_JSON_BYTES, readJsonCapped, readSessionMember } from "../../lib/auth";
+import { errText } from "../../lib/errors";
 import { json, readBodyCapped } from "../../lib/forms";
 import { guardAuthMutation, guardMemberRateLimit } from "../../lib/mfa";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
@@ -217,7 +218,11 @@ export async function handleRedeemPairing(request: Request, env: Env): Promise<R
   });
   if (!redeemed.ok) return jsonPublicNoStore({ error: redeemed.code }, 400);
 
-  await recordConnectMcpQuest(env.DB, redeemed.memberId);
+  try {
+    await recordConnectMcpQuest(env.DB, redeemed.memberId);
+  } catch (err) {
+    console.error("connect_mcp quest auto-complete failed:", errText(err));
+  }
 
   return jsonPublicNoStore(
     {

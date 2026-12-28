@@ -11,6 +11,7 @@ import {
 } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { originValidationResponse } from "@modelcontextprotocol/server";
 
+import { readBodyCapped } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import { A2A_SEND_MESSAGE_SUBPATH, handleA2aSendMessage } from "./a2a";
 import { loadOpenData } from "./data";
@@ -20,7 +21,6 @@ import { mcpHandler } from "./server";
 import { handleServerCard, parseServerCardTarget, unknownServerCardResponse } from "./server-cards";
 
 const MAX_RPC_BODY_BYTES = 64 * 1024;
-const utf8Encoder = new TextEncoder();
 
 function bearerErrorResponse(
   status: 401 | 403,
@@ -49,8 +49,9 @@ function bearerErrorResponse(
 
 async function detectRequiredWriteScope(request: Request): Promise<string | null> {
   try {
-    const raw = await request.clone().text();
-    if (!raw || utf8Encoder.encode(raw).byteLength > MAX_RPC_BODY_BYTES) return null;
+    const bytes = await readBodyCapped(request.clone() as unknown as Parameters<typeof readBodyCapped>[0], MAX_RPC_BODY_BYTES);
+    if (!bytes || bytes.byteLength === 0) return null;
+    const raw = new TextDecoder().decode(bytes);
     const parsed: unknown = JSON.parse(raw);
     const messages = Array.isArray(parsed) ? parsed : [parsed];
     for (const msg of messages) {
@@ -165,7 +166,7 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
       const requiredWriteScope = await detectRequiredWriteScope(request);
       if (requiredWriteScope) {
         return bearerErrorResponse(403, prmUrl, "insufficient_scope", {
-          scope: requiredWriteScope,
+          scope: requiredWriteScope === "mcp:read" ? "mcp:read" : `mcp:read ${requiredWriteScope}`,
         });
       }
     }
