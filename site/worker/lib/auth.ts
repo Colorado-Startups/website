@@ -69,7 +69,7 @@ export const SESSION_TTL_SECONDS = 2_592_000; // 30 days
 export const SESSION_LAST_SEEN_TOUCH_MS = 10 * 60 * 1000; // 10 minutes
 export const AUTH_TOKEN_TTL_SECONDS = 3_600; // 1 hour
 
-export const COMMUNITY_CONSENT_VERSION = "2026-12-23";
+export const COMMUNITY_CONSENT_VERSION = "2026-12-28";
 
 export { VALID_QUEST_IDS };
 

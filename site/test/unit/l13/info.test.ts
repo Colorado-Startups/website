@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { CONDUCT_GROUPS, CONDUCT_INTRO } from "../../../src/components/info/code-of-conduct";
+import {
+  CONDUCT_ENFORCEMENT_LADDER,
+  CONDUCT_GROUPS,
+  CONDUCT_INTRO,
+  CONDUCT_SPACES,
+  CONDUCT_UPDATED,
+} from "../../../src/components/info/code-of-conduct";
 import {
   CALENDAR_ID,
   calendarEmbedUrl,
@@ -106,6 +112,20 @@ describe("Code of Conduct", () => {
       "Promote in One Place",
       "No Investment Offers",
       "No Cold Pitches",
+      "Respect Privacy and No Scraping",
+      "Honest Ratings and Steward Claims",
+      "AI and Bot Etiquette",
+    ]);
+  });
+
+  it("tracks update date, all community spaces, and Contributor Covenant 3.0 ladder", () => {
+    expect(CONDUCT_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(CONDUCT_SPACES.length).toBeGreaterThanOrEqual(7);
+    expect(CONDUCT_ENFORCEMENT_LADDER.map((r) => r.rung)).toEqual([
+      "1. Warning",
+      "2. Temporarily Limited Activities",
+      "3. Temporary Suspension",
+      "4. Permanent Ban",
     ]);
   });
 

@@ -696,6 +696,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
           },
           body: JSON.stringify({
             email: "bsky-new@example.org",
+            consent_code_of_conduct: true,
             consent_terms: true,
             consent_privacy: true,
           }),
@@ -1312,6 +1313,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
           body: JSON.stringify({
             email: "orcid-claim-verify@example.org",
             display_name: "ORCID Claim",
+            consent_code_of_conduct: true,
             consent_terms: true,
             consent_privacy: true,
           }),
@@ -1399,6 +1401,55 @@ describe("OAuth 2.0 / OIDC routes", () => {
     const resend = resendHandlers();
     server.use(...resend.handlers);
     const orcidPendingCookie = extractCookiePair(orcidCb, OAUTH_PENDING_COOKIE) ?? "";
+    const missingCocRes = await runWithCtx((ctx) =>
+      handleComplete(
+        new Request(`${ORIGIN}/api/auth/oauth/complete`, {
+          method: "POST",
+          headers: {
+            "CF-Connecting-IP": nextIp(),
+            Origin: ORIGIN,
+            "Content-Type": "application/json",
+            Cookie: orcidPendingCookie,
+          },
+          body: JSON.stringify({
+            email: "orcid-next-verify@example.org",
+            display_name: "ORCID Next",
+            consent_terms: true,
+            consent_privacy: true,
+          }),
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(missingCocRes.status).toBe(400);
+    expect(await missingCocRes.json()).toEqual({ error: "invalid" });
+
+    const falseCocRes = await runWithCtx((ctx) =>
+      handleComplete(
+        new Request(`${ORIGIN}/api/auth/oauth/complete`, {
+          method: "POST",
+          headers: {
+            "CF-Connecting-IP": nextIp(),
+            Origin: ORIGIN,
+            "Content-Type": "application/json",
+            Cookie: orcidPendingCookie,
+          },
+          body: JSON.stringify({
+            email: "orcid-next-verify@example.org",
+            display_name: "ORCID Next",
+            consent_code_of_conduct: false,
+            consent_terms: true,
+            consent_privacy: true,
+          }),
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(falseCocRes.status).toBe(400);
+    expect(await falseCocRes.json()).toEqual({ error: "invalid" });
+
     const completeRes = await runWithCtx((ctx) =>
       handleComplete(
         new Request(`${ORIGIN}/api/auth/oauth/complete`, {
@@ -1412,6 +1463,7 @@ describe("OAuth 2.0 / OIDC routes", () => {
           body: JSON.stringify({
             email: "orcid-next-verify@example.org",
             display_name: "ORCID Next",
+            consent_code_of_conduct: true,
             consent_terms: true,
             consent_privacy: true,
           }),

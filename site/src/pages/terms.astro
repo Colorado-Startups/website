@@ -20,6 +20,13 @@ const listed = entry.rendered?.metadata?.headings;
 const sections = (Array.isArray(listed) ? (listed as MarkdownHeading[]) : []).filter((h) => h.depth === 2);
 const split = sections[1] ? body.indexOf(`<h2 id="${sections[1].slug}"`) : -1;
 const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [body, ""];
+
+const HIGHLIGHTS = [
+  { label: "Open data: CC0 1.0", summary: "Public /data/*.json datasets are free to reuse; repo code follows its own license." },
+  { label: "AI Hero Agents", summary: "Informational community tools only, never legal, tax, financial, or investment advice." },
+  { label: "App Store EULA", summary: "Covers Colympus and companion desktop apps across Mac App Store and Microsoft Store." },
+  { label: "Colorado law", summary: "Governed by Colorado law with exclusive venue in Denver County, Colorado." },
+];
 ---
 
 <BaseLayout title={entry.data.title} description={entry.data.summary}>
@@ -35,6 +42,16 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
           </Callout>
         )
       }
+      <div class="legal-cards" role="list" aria-label="Key terms at a glance">
+        {
+          HIGHLIGHTS.map((item) => (
+            <div class="legal-card" role="listitem">
+              <strong class="legal-card__label">{item.label}</strong>
+              <p class="legal-card__summary">{item.summary}</p>
+            </div>
+          ))
+        }
+      </div>
       <div class="prose" set:html={intro} />
       {
         rest && (
@@ -58,6 +75,31 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
 </BaseLayout>
 
 <style>
+  .legal-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--s-4);
+    margin: var(--s-5) 0 var(--s-6);
+  }
+  .legal-card {
+    padding: var(--s-4);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-top: 4px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+  }
+  .legal-card__label {
+    display: block;
+    margin-bottom: var(--s-2);
+    color: var(--c-text);
+    font-size: var(--t-step-0);
+  }
+  .legal-card__summary {
+    margin: 0;
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
   .jump {
     margin-top: var(--s-6);
     max-width: var(--t-measure);
@@ -81,6 +123,8 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
   }
   .prose :global(h2) {
     margin-top: var(--s-7);
+    padding-bottom: var(--s-2);
+    border-bottom: var(--line-edge) solid var(--c-accent);
     font-size: var(--t-step-2);
   }
   .prose :global(li) {
@@ -100,5 +144,76 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
     .prose :global(h2:first-of-type + ul) {
       corner-shape: bevel;
     }
+  }
+  .prose :global(table) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: var(--s-4) 0 var(--s-5);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+  }
+  .prose :global(th),
+  .prose :global(td) {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-3) var(--s-4);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
+  .prose :global(th) {
+    background: var(--c-surface);
+    color: var(--c-text);
+    border-bottom: var(--line-edge) solid var(--c-accent);
+    font-weight: 700;
+  }
+  .prose :global(tbody tr:last-child td) {
+    border-bottom: 0;
+  }
+  .prose :global(details) {
+    margin: var(--s-4) 0;
+    max-width: var(--t-measure);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-surface);
+  }
+  .prose :global(summary) {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--s-3) var(--s-4);
+    font-weight: 700;
+    color: var(--c-text);
+    cursor: pointer;
+    list-style: none;
+  }
+  .prose :global(summary::-webkit-details-marker) {
+    display: none;
+  }
+  .prose :global(summary::before) {
+    content: "+";
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-right: var(--s-3);
+    border-radius: var(--r-chisel);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 800;
+    flex: none;
+  }
+  .prose :global(details[open] summary::before) {
+    content: "-";
+  }
+  .prose :global(details > :not(summary)) {
+    margin-inline: var(--s-4);
+  }
+  .prose :global(details > :last-child) {
+    margin-bottom: var(--s-4);
   }
 </style>

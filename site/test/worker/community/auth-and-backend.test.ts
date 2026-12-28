@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  COMMUNITY_CONSENT_VERSION,
   createAuthToken,
   createMemberSession,
   hashPassword,
@@ -115,7 +116,16 @@ async function clearCommunityTables() {
 async function signupMember(email: string, password = "CorrectHorseBattery123!", extra: Record<string, unknown> = {}) {
   const res = await runWithCtx((ctx) =>
     handleSignup(
-      makeReq("/api/auth/signup", "POST", { body: { email, password, ...extra } }),
+      makeReq("/api/auth/signup", "POST", {
+        body: {
+          email,
+          password,
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          ...extra,
+        },
+      }),
       env,
       ctx,
     ),
@@ -276,6 +286,37 @@ describe("unified community member backend", () => {
     expect(allLogs).not.toContain("founder@example.org");
     expect(allLogs).not.toContain("StrongPassword123!");
     expect(allLogs).not.toContain("Ada Lovelace");
+  });
+
+  it("rejects /api/auth/signup without required legal consent and records consent version when accepted", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ["missing all consent fields", { consent_code_of_conduct: undefined, consent_terms: undefined, consent_privacy: undefined }],
+      ["false consent_code_of_conduct", { consent_code_of_conduct: false }],
+      ["missing consent_code_of_conduct", { consent_code_of_conduct: undefined }],
+      ["false consent_terms", { consent_terms: false }],
+      ["missing consent_terms", { consent_terms: undefined }],
+      ["false consent_privacy", { consent_privacy: false }],
+      ["missing consent_privacy", { consent_privacy: undefined }],
+    ];
+    for (const [label, override] of cases) {
+      const { res } = await signupMember(`noconsent-${Math.random().toString(36).slice(2)}@example.org`, "StrongPassword123!", override);
+      expect(res.status, label).toBe(400);
+      expect(await res.json(), label).toEqual({ error: "invalid" });
+    }
+
+    const email = "consented-signup@example.org";
+    const { res } = await signupMember(email, "StrongPassword123!");
+    expect(res.status).toBe(201);
+    const row = await env.DB.prepare(
+      "SELECT consent_terms_at, consent_privacy_at, consent_version FROM community_members WHERE email = ?",
+    )
+      .bind(email)
+      .first<{ consent_terms_at: string | null; consent_privacy_at: string | null; consent_version: string | null }>();
+    expect(row?.consent_terms_at).toBeTruthy();
+    expect(row?.consent_privacy_at).toBeTruthy();
+    expect(row?.consent_version).toBe(COMMUNITY_CONSENT_VERSION);
   });
 
   it("claims an imported passwordless contact via single-use magic link", async () => {

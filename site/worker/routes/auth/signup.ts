@@ -42,8 +42,9 @@ const SignupSchema = z.object({
   password: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
   display_name: z.string().max(FIELD_LIMITS.name).optional(),
   newsletter_opt_in: z.boolean().optional(),
-  consent_terms: z.boolean().optional(),
-  consent_privacy: z.boolean().optional(),
+  consent_code_of_conduct: z.literal(true),
+  consent_terms: z.literal(true),
+  consent_privacy: z.literal(true),
   tab: z.string().max(32).optional(),
   claim: z.string().max(40).optional(),
   target: z.string().max(80).optional(),
@@ -90,9 +91,9 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   const id = crypto.randomUUID();
   const now = new Date();
   const nowIso = now.toISOString();
-  const consentTermsAt = parsed.data.consent_terms === true ? nowIso : null;
-  const consentPrivacyAt = parsed.data.consent_privacy === true ? nowIso : null;
-  const consentVersion = consentTermsAt || consentPrivacyAt ? COMMUNITY_CONSENT_VERSION : null;
+  const consentTermsAt = nowIso;
+  const consentPrivacyAt = nowIso;
+  const consentVersion = COMMUNITY_CONSENT_VERSION;
 
   try {
     await env.DB.batch([

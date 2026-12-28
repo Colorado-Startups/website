@@ -698,6 +698,7 @@ const CompleteSchema = z.object({
   email: z.string().min(1).max(FIELD_LIMITS.email),
   display_name: z.string().max(FIELD_LIMITS.name).optional(),
   newsletter_opt_in: z.boolean().optional(),
+  consent_code_of_conduct: z.literal(true),
   consent_terms: z.literal(true),
   consent_privacy: z.literal(true),
 });
