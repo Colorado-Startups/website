@@ -225,4 +225,51 @@ describe("Hero quest progression hydration", () => {
     expect(String((postCall?.[1] as RequestInit | undefined)?.body)).toContain("connect_mcp");
     expect(cta.textContent?.trim()).toBe("Explore 7 Regions");
   });
+
+  it("also records self_report Hero CTA on Ctrl/Meta/Shift modified clicks without preventing default", async () => {
+    document.cookie = "cs_logged_in=1; Path=/";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/auth/me") {
+        return new Response(
+          JSON.stringify({ member: { email: "mod@example.org", email_verified: true } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url === "/api/quests/list") {
+        return new Response(
+          JSON.stringify({
+            quests: [
+              { quest_id: "join_community", completed: true, completed_at: "2026-12-28T00:00:00Z" },
+              { quest_id: "complete_profile", completed: true, completed_at: "2026-12-28T00:00:00Z" },
+            ],
+            completed_count: 2,
+            total_count: 21,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url === "/api/quests/complete") {
+        return new Response(JSON.stringify({ ok: true, quest_id: "connect_mcp" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`unexpected: ${url}`);
+    });
+
+    cleanup = initCommunityJoinForm(document);
+    await flush();
+    await flush();
+
+    const cta = document.querySelector<HTMLAnchorElement>("[data-hero-quest-open]")!;
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, metaKey: true });
+    cta.dispatchEvent(ev);
+    await flush();
+
+    expect(ev.defaultPrevented).toBe(false);
+    const postCall = fetchSpy.mock.calls.find(([u]) => u === "/api/quests/complete");
+    expect(postCall).toBeTruthy();
+    expect(String((postCall?.[1] as RequestInit | undefined)?.body)).toContain("connect_mcp");
+  });
 });

@@ -252,18 +252,14 @@ export function initCommunityJoinForm(
     if (!(ctaNode instanceof HTMLAnchorElement)) continue;
     const cta = ctaNode;
     const onCtaClick = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
+      if (event.defaultPrevented || event.button !== 0) {
         return;
       }
       if (cta.dataset.heroQuestMode === "navigate") {
-        recordSelfReportVisit(activeHeroQuestRef?.quest ?? null);
+        if (!event.altKey) recordSelfReportVisit(activeHeroQuestRef?.quest ?? null);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
         return;
       }
       const npcTrigger = asHtmlEl(document.querySelector('[data-npc-instance="home-hero"] [data-npc-open]'));
