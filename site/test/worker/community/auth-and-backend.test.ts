@@ -675,7 +675,7 @@ describe("unified community member backend", () => {
     expect(logs).not.toContain("member951@example.org");
   });
 
-  it("syncs valid completed_quests on /api/community/join for verified members and ignores invalid IDs", async () => {
+  it("ignores client-supplied completed_quests on /api/community/join and records only server-verified quests", async () => {
     const resend = resendHandlers();
     server.use(turnstileHandler(true), ...resend.handlers);
     const id = `cj-quest-${crypto.randomUUID()}`;
@@ -714,9 +714,7 @@ describe("unified community member backend", () => {
       .all<{ quest_id: string }>();
     expect((syncedQuests.results ?? []).map((r) => r.quest_id)).toEqual([
       "complete_profile",
-      "explore_perks",
       "join_community",
-      "join_linkedin_group",
     ]);
   });
 

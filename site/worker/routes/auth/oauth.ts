@@ -28,14 +28,6 @@ import {
 } from "../../../src/components/account/account-tabs";
 import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 import { recordVerifiedQuest } from "../quests";
-
-async function recordLinkedInQuestSafe(db: D1Database, memberId: string, nowIso: string): Promise<void> {
-  try {
-    await recordVerifiedQuest(db, memberId, "join_linkedin_group", nowIso);
-  } catch (err) {
-    console.error("oauth linkedin quest backfill failed:", errText(err));
-  }
-}
 import { resolveAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import {
   buildSessionCookieHeaders,
@@ -76,6 +68,14 @@ import {
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { buildVerifyEmail, sendResendEmail } from "../../lib/resend";
 import { singleLine } from "../../lib/validate";
+
+async function recordLinkedInQuestSafe(db: D1Database, memberId: string, nowIso: string): Promise<void> {
+  try {
+    await recordVerifiedQuest(db, memberId, "join_linkedin_group", nowIso);
+  } catch (err) {
+    console.error("oauth linkedin quest backfill failed:", errText(err));
+  }
+}
 
 export const OAUTH_STATE_COOKIE = "cs_oauth_state";
 export const OAUTH_PENDING_COOKIE = "cs_oauth_pending";
