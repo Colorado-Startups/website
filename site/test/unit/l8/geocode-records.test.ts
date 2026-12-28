@@ -66,18 +66,18 @@ describe("Phase D real-address geocoding helpers", () => {
     expect(mlHits.some((h) => h.address === "2101 Pearl St, Boulder, CO 80302")).toBe(true);
   });
 
-  it("splits Denver metro across Photon Mountain, Genome Basin, and closest surrounding region", () => {
+  it("splits Denver metro across Photon Mountain, Neuron Basin, and closest surrounding region", () => {
     const features = loadRegionFeatures();
     const westDenver = classifyCoords({ id: "w", lat: 39.7575, lon: -105.0085 }, features);
     expect(westDenver.region).toBe("photon-mountain");
     expect(westDenver.placement).toBe("inside");
 
     const aurora = classifyCoords({ id: "a", lat: 39.744, lon: -104.842 }, features);
-    expect(aurora.region).toBe("genome-basin");
+    expect(aurora.region).toBe("neuron-basin");
     expect(aurora.placement).toBe("inside");
 
     const centennial = classifyCoords({ id: "c", lat: 39.591, lon: -104.863 }, features);
-    expect(centennial.region).toBe("aero-plateau");
+    expect(centennial.region).toBe("graviton-upland");
     expect(centennial.placement).toBe("inside");
 
     const lakewood = classifyCoords({ id: "l", lat: 39.704, lon: -105.117 }, features);
@@ -168,13 +168,13 @@ describe("Phase D real-address geocoding helpers", () => {
           "id: colorado-bioscience-institute",
           "name: Colorado BioScience Institute",
           "hq_city: Denver",
-          "region: genome-basin",
+          "region: neuron-basin",
           "website: https://cobioscience.com",
         ].join("\n") + "\n",
       );
       const report = await runPipeline({ wave: "1", dryRun: true, workspaceRoot: tmpWorkspace });
       const cbi = report.records.find((r) => r.dataset === "mentors" && r.id === "colorado-bioscience-institute");
-      expect(cbi?.region).toBe("genome-basin");
+      expect(cbi?.region).toBe("neuron-basin");
       expect(report.summary.reassigned).toBe(0);
     } finally {
       rmSync(tmpWorkspace, { recursive: true, force: true });

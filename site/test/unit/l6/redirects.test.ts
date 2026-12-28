@@ -61,11 +61,20 @@ function isRealTarget(page: string): boolean {
   const stem = page === "/" ? "index" : page.slice(1, -1);
   if ([`${stem}.astro`, `${stem}/index.astro`].some((file) => existsSync(path.join(PAGES_DIR, file)))) return true;
   const regionMatch = /^regions\/([a-z0-9-]+)$/.exec(stem);
-  return Boolean(
-    regionMatch &&
+  if (regionMatch) {
+    return (
       existsSync(path.join(PAGES_DIR, "regions/[id].astro")) &&
-      existsSync(path.join(REGIONS_DIR, `${regionMatch[1]}.yaml`)),
-  );
+      existsSync(path.join(REGIONS_DIR, `${regionMatch[1]}.yaml`))
+    );
+  }
+  const seatMatch = /^get-involved\/([a-z0-9-]+)$/.exec(stem);
+  if (seatMatch) {
+    return (
+      existsSync(path.join(PAGES_DIR, "get-involved/[seat].astro")) &&
+      existsSync(path.join(REGIONS_DIR, "../positions", `${seatMatch[1]}.yaml`))
+    );
+  }
+  return false;
 }
 
 describe("redirect map", () => {

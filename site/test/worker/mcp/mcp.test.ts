@@ -307,7 +307,7 @@ const DATA: OpenData = {
       location: "Colorado Springs",
       url: null,
       inPerson: true,
-      region: "space-peak",
+      region: "fluxon-ridge",
     },
     {
       id: "ev-late",
@@ -363,10 +363,10 @@ const DATA: OpenData = {
       resources: ["boulder-lab", "boulder-angels"],
     },
     {
-      id: "space-peak",
-      name: "Space Peak",
+      id: "fluxon-ridge",
+      name: "Fluxon Ridge",
       summary: "The region for Colorado Springs.",
-      url: "/regions/space-peak/",
+      url: "/regions/fluxon-ridge/",
       cities: ["Colorado Springs"],
       nearby: [],
       resources: ["springs-space"],
@@ -471,7 +471,7 @@ describe("tools/call", () => {
   });
 
   it("narrows this week to a region", async () => {
-    const { result } = await rpcBody(await mcpHandler(DATA, BASE, NOW).fetch(call("this_week", { region: "space-peak" })));
+    const { result } = await rpcBody(await mcpHandler(DATA, BASE, NOW).fetch(call("this_week", { region: "fluxon-ridge" })));
     expect(JSON.parse(result.content[0].text).events.map((e: { id: string }) => e.id)).toEqual(["ev-springs"]);
   });
 
@@ -485,7 +485,7 @@ describe("tools/call", () => {
 
   for (const name of ["plan_my_founder_week", "find_my_first_resources"]) {
     it(`gets the ${name} prompt with its tools named in order`, async () => {
-      const body = await rpcBody(await mcpHandler(DATA, BASE).fetch(getPrompt(name, { region: "space-peak", stage: "idea" })));
+      const body = await rpcBody(await mcpHandler(DATA, BASE).fetch(getPrompt(name, { region: "fluxon-ridge", stage: "idea" })));
       const text: string = body.result.messages.map((m: { content: { text: string } }) => m.content.text).join("\n");
       for (const tool of ["this_week", "path", "guide", "region", "search"]) expect(text).toMatch(new RegExp(`[Cc]all ${tool} `));
       // The order the prompt sets: first this_week or region, then path, then search, then guide.
@@ -493,7 +493,7 @@ describe("tools/call", () => {
       expect(at(name === "plan_my_founder_week" ? "this_week" : "region")).toBeLessThan(at("path"));
       expect(at("path")).toBeLessThan(at("search"));
       expect(at("search")).toBeLessThan(at("guide"));
-      expect(text).toContain("space-peak");
+      expect(text).toContain("fluxon-ridge");
       expect(text).not.toMatch(/invest|fund/i);
     });
 
@@ -506,7 +506,7 @@ describe("tools/call", () => {
     });
 
     it(`rejects the ${name} prompt with a stage the Canvas does not have`, async () => {
-      const body = await rpcBody(await mcpHandler(DATA, BASE).fetch(getPrompt(name, { region: "space-peak", stage: "zzz" })));
+      const body = await rpcBody(await mcpHandler(DATA, BASE).fetch(getPrompt(name, { region: "fluxon-ridge", stage: "zzz" })));
       expect(body.error).toBeTruthy();
       expect(body.result).toBeUndefined();
     });
@@ -620,7 +620,7 @@ describe("MCP Apps cards", () => {
     expect(week.result).toEqual({
       content: [{ type: "text", text: JSON.stringify(thisWeek(DATA, { region: "photon-mountain" }, BASE, NOW())) }],
     });
-    const r = await rpcBody(await mcpHandler(DATA, BASE, NOW).fetch(call("region", { id: "space-peak" })));
-    expect(r.result).toEqual({ content: [{ type: "text", text: JSON.stringify(region(DATA, "space-peak", BASE, NOW())) }] });
+    const r = await rpcBody(await mcpHandler(DATA, BASE, NOW).fetch(call("region", { id: "fluxon-ridge" })));
+    expect(r.result).toEqual({ content: [{ type: "text", text: JSON.stringify(region(DATA, "fluxon-ridge", BASE, NOW())) }] });
   });
 });

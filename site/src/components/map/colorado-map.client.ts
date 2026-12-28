@@ -94,12 +94,12 @@ function byFocus(zone: RegionId | undefined, on: number, off: number): number | 
 
 const ZONE_DASHES: ReadonlyArray<{ id: RegionId; dash?: number[] }> = [
   { id: "photon-mountain" },
-  { id: "fusion-canyon", dash: [8, 4] },
-  { id: "space-peak", dash: [2, 3] },
-  { id: "therma-caldera", dash: [12, 4] },
-  { id: "helios-mesa", dash: [4, 4] },
-  { id: "aero-plateau", dash: [8, 3, 2, 3] },
-  { id: "genome-basin", dash: [8, 3, 2, 3, 2, 3] },
+  { id: "plasma-prairie", dash: [8, 4] },
+  { id: "fluxon-ridge", dash: [2, 3] },
+  { id: "therma-mesa", dash: [12, 4] },
+  { id: "zeolite-plateau", dash: [4, 4] },
+  { id: "graviton-upland", dash: [8, 3, 2, 3] },
+  { id: "neuron-basin", dash: [8, 3, 2, 3, 2, 3] },
 ];
 
 interface LiveState {
@@ -541,17 +541,17 @@ async function mount(figure: HTMLElement) {
   const west = host.clientWidth < 480;
   const wideLivePlacement: Partial<Record<RegionId, { side: "east" | "west"; anchor: "left" | "right"; offset: [number, number] }>> = {
     "photon-mountain": { side: "west", anchor: "right", offset: [-6, 0] },
-    "genome-basin": { side: "east", anchor: "left", offset: [6, -16] },
-    "aero-plateau": { side: "east", anchor: "left", offset: [6, 12] },
+    "neuron-basin": { side: "east", anchor: "left", offset: [6, -16] },
+    "graviton-upland": { side: "east", anchor: "left", offset: [6, 12] },
   };
   const phoneLivePlacement: Partial<Record<RegionId, { side: "east" | "west"; anchor: "left" | "right"; offset: [number, number] }>> = {
-    "fusion-canyon": { side: "west", anchor: "right", offset: [-6, -2] },
+    "plasma-prairie": { side: "west", anchor: "right", offset: [-6, -2] },
     "photon-mountain": { side: "west", anchor: "right", offset: [-6, -10] },
-    "genome-basin": { side: "west", anchor: "right", offset: [-12, 10] },
-    "aero-plateau": { side: "west", anchor: "right", offset: [-18, 30] },
-    "space-peak": { side: "west", anchor: "right", offset: [-6, 12] },
-    "therma-caldera": { side: "east", anchor: "left", offset: [6, 0] },
-    "helios-mesa": { side: "east", anchor: "left", offset: [6, 0] },
+    "neuron-basin": { side: "west", anchor: "right", offset: [-12, 10] },
+    "graviton-upland": { side: "west", anchor: "right", offset: [-18, 30] },
+    "fluxon-ridge": { side: "west", anchor: "right", offset: [-6, 12] },
+    "therma-mesa": { side: "east", anchor: "left", offset: [6, 0] },
+    "zeolite-plateau": { side: "east", anchor: "left", offset: [6, 0] },
   };
   for (const z of zone ? [] : ZONES.features) {
     const el = document.createElement("span");

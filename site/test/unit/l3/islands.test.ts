@@ -118,23 +118,23 @@ describe("filter logic", () => {
   });
 
   it("reads, writes and matches region and exclude filters for Activity Leaderboard drill-downs", () => {
-    const withRegion = { ...allowed, region: new Set(["aero-plateau", "photon-mountain"]), exclude: new Set(["investor"]) };
-    expect(readState("?region=aero-plateau&exclude=investor", withRegion)).toEqual({
+    const withRegion = { ...allowed, region: new Set(["graviton-upland", "photon-mountain"]), exclude: new Set(["investor"]) };
+    expect(readState("?region=graviton-upland&exclude=investor", withRegion)).toEqual({
       stage: "",
       type: "",
       city: "",
       q: "",
-      region: "aero-plateau",
+      region: "graviton-upland",
       exclude: "investor",
     });
     expect(readState("?region=bogus&exclude=bogus", withRegion)).toEqual({ stage: "", type: "", city: "", q: "" });
-    expect(writeState({ stage: "", type: "", city: "", q: "", region: "aero-plateau", exclude: "investor" })).toBe(
-      "?region=aero-plateau&exclude=investor",
+    expect(writeState({ stage: "", type: "", city: "", q: "", region: "graviton-upland", exclude: "investor" })).toBe(
+      "?region=graviton-upland&exclude=investor",
     );
-    const inv = { id: "a", stage: "launch", type: "investor", city: "Centennial", region: "aero-plateau", text: "" };
-    const lab = { id: "b", stage: "launch", type: "coworking", city: "Centennial", region: "aero-plateau", text: "" };
+    const inv = { id: "a", stage: "launch", type: "investor", city: "Centennial", region: "graviton-upland", text: "" };
+    const lab = { id: "b", stage: "launch", type: "coworking", city: "Centennial", region: "graviton-upland", text: "" };
     const bld = { id: "c", stage: "launch", type: "coworking", city: "Boulder", region: "photon-mountain", text: "" };
-    const f = { stage: "", type: "", city: "", q: "", region: "aero-plateau", exclude: "investor" };
+    const f = { stage: "", type: "", city: "", q: "", region: "graviton-upland", exclude: "investor" };
     expect(matches(inv, f, null)).toBe(false);
     expect(matches(lab, f, null)).toBe(true);
     expect(matches(bld, f, null)).toBe(false);

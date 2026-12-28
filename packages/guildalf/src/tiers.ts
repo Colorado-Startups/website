@@ -96,14 +96,17 @@ export const CANONICAL_TIERS: readonly GuildTier[] = [
   },
 ];
 
+// Note: plasma-prairie, fluxon-ridge, neuron-basin, and graviton-upland keep their
+// live guild.coloradostartups.org hallUrl slugs until Colorado-Startups/guild renames them.
+// therma-mesa already returns HTTP 200 live; zeolite-plateau awaits guild rollout.
 export const REGIONAL_HALLS: readonly RegionalHall[] = [
   { regionId: "photon-mountain", name: "Photon Mountain Hall", corridor: "Boulder, Denver, US-36", hallUrl: `${GUILD_URL}/halls/photon-mountain` },
-  { regionId: "fusion-canyon", name: "Fusion Canyon Hall", corridor: "Fort Collins, Greeley, Loveland", hallUrl: `${GUILD_URL}/halls/fusion-canyon` },
-  { regionId: "space-peak", name: "Space Peak Hall", corridor: "Colorado Springs, Pikes Peak", hallUrl: `${GUILD_URL}/halls/space-peak` },
-  { regionId: "genome-basin", name: "Genome Basin Hall", corridor: "Aurora, Fitzsimons, DTC", hallUrl: `${GUILD_URL}/halls/genome-basin` },
-  { regionId: "aero-plateau", name: "Aero Plateau Hall", corridor: "DIA, Pena Blvd, E-470", hallUrl: `${GUILD_URL}/halls/aero-plateau` },
-  { regionId: "therma-caldera", name: "Therma Caldera Hall", corridor: "Durango, Bayfield, Ignacio", hallUrl: `${GUILD_URL}/halls/therma-caldera` },
-  { regionId: "helios-mesa", name: "Helios Mesa Hall", corridor: "Grand Junction, Fruita, Palisade", hallUrl: `${GUILD_URL}/halls/helios-mesa` },
+  { regionId: "plasma-prairie", name: "Plasma Prairie Hall", corridor: "Fort Collins, Greeley, Loveland", hallUrl: `${GUILD_URL}/halls/fusion-canyon` },
+  { regionId: "fluxon-ridge", name: "Fluxon Ridge Hall", corridor: "Colorado Springs, Fountain", hallUrl: `${GUILD_URL}/halls/space-peak` },
+  { regionId: "neuron-basin", name: "Neuron Basin Hall", corridor: "Aurora, Fitzsimons, DTC", hallUrl: `${GUILD_URL}/halls/genome-basin` },
+  { regionId: "graviton-upland", name: "Graviton Upland Hall", corridor: "DIA, Pena Blvd, E-470", hallUrl: `${GUILD_URL}/halls/aero-plateau` },
+  { regionId: "therma-mesa", name: "Therma Mesa Hall", corridor: "Durango, Bayfield, Ignacio", hallUrl: `${GUILD_URL}/halls/therma-mesa` },
+  { regionId: "zeolite-plateau", name: "Zeolite Plateau Hall", corridor: "Grand Junction, Fruita, Palisade", hallUrl: `${GUILD_URL}/halls/zeolite-plateau` },
 ];
 
 /** Returns the founder's tier from the larger of revenue or capital (Decision 131). */

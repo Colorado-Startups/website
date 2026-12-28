@@ -7,12 +7,12 @@
 # the seven official region ids:
 #
 #   photon-mountain  (Boulder, Golden, Arvada, Denver)
-#   space-peak       (Colorado Springs)
-#   fusion-canyon    (Fort Collins)
-#   genome-basin     (Aurora, central Denver east)
-#   aero-plateau     (Centennial, south metro aerospace corridor)
-#   therma-caldera   (Durango, southwest Colorado)
-#   helios-mesa      (Grand Junction, western slope)
+#   fluxon-ridge       (Colorado Springs)
+#   plasma-prairie    (Fort Collins)
+#   neuron-basin     (Aurora, central Denver east)
+#   graviton-upland     (Centennial, south metro aerospace corridor)
+#   therma-mesa   (Durango, southwest Colorado)
+#   zeolite-plateau      (Grand Junction, western slope)
 #
 # Example entry:
 #   contributors:

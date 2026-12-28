@@ -201,7 +201,7 @@ describe("filtering the built list", () => {
 describe("the filter in the URL", () => {
   it("round-trips and leaves the plain URL plain", () => {
     expect(filterQuery(NO_FILTER)).toBe("");
-    const filter = { region: "space-peak", when: "week", type: "in-person" };
+    const filter = { region: "fluxon-ridge", when: "week", type: "in-person" };
     expect(readFilter(filterQuery(filter))).toEqual(filter);
   });
 

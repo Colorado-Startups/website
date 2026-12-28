@@ -1,0 +1,24 @@
+# Locked 2026-12-27 (Decision 150): renamed from Genome Basin to Neuron Basin.
+# Fitzsimons Innovation Community and CU Anschutz west toward central Denver.
+# The summary leaves the organizer out: the seat's state lives in
+# data/team/positions.yaml, and the region page shows it.
+id: neuron-basin
+name: Neuron Basin
+summary: >-
+  Neuron Basin is the Colorado Startups region from Fitzsimons Innovation
+  Community and CU Anschutz in central Aurora west toward Denver. It anchors
+  Colorado's neural interface, biotech, cell and gene therapy, genomics and life
+  sciences corridor across the Denver Basin.
+cities: [Aurora, Glendale, Cherry Hills Village]
+nearby: [Sheridan, Commerce City]
+art: brand/genome-basin
+# Hotspots on brand/genome-basin (dist/regions/genome-basin.jpg, paired with
+# dist/clips/region-genome-basin.{webm,mp4} in brand v5.12.0). x and y are
+# percent of the painting from its top left. No place hotspot until a source
+# shows the landmark is not a place that matters to the Ute or other tribes.
+hotspots:
+  - { x: 77, y: 68, kind: companies, label: Who builds here }
+  - { x: 53, y: 73, kind: event, label: Next event }
+  - { x: 86, y: 46, kind: resources, label: Where to get help }
+  - { x: 31, y: 49, kind: seat, label: The organizer seat }
+order: 4

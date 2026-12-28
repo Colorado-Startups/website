@@ -80,7 +80,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
       "Find Colorado resources for hardware founders.",
       "Show coworking spaces and hubs in Photon Mountain.",
       "What non-dilutive programs support Colorado startups at the launch stage?",
-      "List founder resources in Western Slope regions like Helios Mesa and Therma Caldera.",
+      "List founder resources in Western Slope regions like Zeolite Plateau and Therma Mesa.",
     ],
   },
   {

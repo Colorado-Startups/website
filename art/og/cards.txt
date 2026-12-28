@@ -33,23 +33,23 @@ art: brand/boulder
 id: photon-mountain
 region: photon-mountain
 
-id: space-peak
-region: space-peak
+id: fluxon-ridge
+region: fluxon-ridge
 
-id: fusion-canyon
-region: fusion-canyon
+id: plasma-prairie
+region: plasma-prairie
 
-id: genome-basin
-region: genome-basin
+id: neuron-basin
+region: neuron-basin
 
-id: aero-plateau
-region: aero-plateau
+id: graviton-upland
+region: graviton-upland
 
-id: therma-caldera
-region: therma-caldera
+id: therma-mesa
+region: therma-mesa
 
-id: helios-mesa
-region: helios-mesa
+id: zeolite-plateau
+region: zeolite-plateau
 
 id: team
 title: Team

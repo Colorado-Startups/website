@@ -10,7 +10,7 @@ Plain-English, non-blocking guidance for `coloradostartups.org`. Write like a sh
 4. **Simple privacy.** Say it plainly: "No one but you sees your data." Detailed privacy and compliance notes live in `/privacy/` and engineering docs, not on product pages.
 5. **One clear action.** Character pages point to one primary CTA ("Unlock inside Colympus" -> `/colympus/app/`) and a quiet GitHub link. Pricing lives on `/colympus/app/` and the app stores.
 6. **AI transparency.** Disclose Hero Agents (powered by AI) wherever they appear.
-7. **Real places first.** Seven regions: Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera, and Helios Mesa.
+7. **Real places first.** Seven regions: Photon Mountain, Fluxon Ridge, Plasma Prairie, Neuron Basin, Graviton Upland, Therma Mesa, and Zeolite Plateau.
 
 ## Automated checks vs. guidance
 

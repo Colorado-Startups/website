@@ -43,12 +43,12 @@ const REQUIRED = [
   "ecosystem-canvas",
   "regions",
   "photon-mountain",
-  "space-peak",
-  "fusion-canyon",
-  "genome-basin",
-  "aero-plateau",
-  "therma-caldera",
-  "helios-mesa",
+  "fluxon-ridge",
+  "plasma-prairie",
+  "neuron-basin",
+  "graviton-upland",
+  "therma-mesa",
+  "zeolite-plateau",
   "team",
   // /agents/ (step A6a): titled "Hero Agents", on the Communitas portrait.
   "agents",
@@ -205,7 +205,7 @@ describe("keeper disclosure on cards (L17, hard constraint 10)", () => {
     for (const key of ["passage", "founders", "guides", "stone", "boulder", "golden", "denver", "springs", "fortcollins"]) {
       expect(isKeeperArt(`brand/${key}`), key).toBe(false);
     }
-    for (const key of ["hero/hall", "agents/publicus", "regions/space-peak", "brand/communitas-large", undefined]) {
+    for (const key of ["hero/hall", "agents/publicus", "regions/fluxon-ridge", "brand/communitas-large", undefined]) {
       expect(isKeeperArt(key), String(key)).toBe(false);
     }
     const card = { id: "x", title: "Startup Resources", art: "brand/resourcus" };

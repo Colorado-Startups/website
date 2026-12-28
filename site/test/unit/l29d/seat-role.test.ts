@@ -7,14 +7,14 @@ import { seatRole } from "../../../src/lib/regions/page";
 describe("seatRole", () => {
   it("takes the role word after the region's name", () => {
     expect(seatRole({ title: "Photon Mountain Connector" }, "Photon Mountain")).toBe("Connector");
-    expect(seatRole({ title: "Space Peak Connector" }, "Space Peak")).toBe("Connector");
+    expect(seatRole({ title: "Fluxon Ridge Connector" }, "Fluxon Ridge")).toBe("Connector");
   });
 
   it("returns the whole title when it does not start with the region's name", () => {
-    expect(seatRole({ title: "Community organizer, statewide" }, "Fusion Canyon")).toBe("Community organizer, statewide");
+    expect(seatRole({ title: "Community organizer, statewide" }, "Plasma Prairie")).toBe("Community organizer, statewide");
   });
 
   it("needs the space after the name, so a longer name is not clipped", () => {
-    expect(seatRole({ title: "Space Peaks Connector" }, "Space Peak")).toBe("Space Peaks Connector");
+    expect(seatRole({ title: "Fluxon Ridges Connector" }, "Fluxon Ridge")).toBe("Fluxon Ridges Connector");
   });
 });

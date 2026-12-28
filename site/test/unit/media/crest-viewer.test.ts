@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { REGION_BRAND_STEM, type RegionArtId } from "../../../src/components/art/keepers";
 import { CREST_3D_MODELS, type Crest3DId } from "../../../src/components/media/crest-models";
 import type { CrestStage3DController, CrestStage3DOptions } from "../../../src/components/media/crest-stage-3d";
 import { initCrestViewers } from "../../../src/components/media/crest-viewer.client";
@@ -48,21 +49,22 @@ describe("CREST_3D_MODELS Brand lock and disk integrity", () => {
   const glbIds: Crest3DId[] = [
     "colorado-startups",
     "photon-mountain",
-    "space-peak",
-    "fusion-canyon",
-    "genome-basin",
-    "aero-plateau",
-    "therma-caldera",
-    "helios-mesa",
+    "fluxon-ridge",
+    "plasma-prairie",
+    "neuron-basin",
+    "graviton-upland",
+    "therma-mesa",
+    "zeolite-plateau",
   ];
 
   it("pins and ships all 8 GLBs and posters outside sizes.json", () => {
     for (const id of glbIds) {
       const meta = CREST_3D_MODELS[id];
-      expect(meta.glb, id).toBe(`/art/brand/3d/${id}.glb`);
-      expect(meta.poster, id).toBe(`/art/brand/3d/${id}-poster.jpg`);
-      expect(lock.files[`dist/3d/${id}.glb`], `${id}.glb locked`).toMatch(/^[0-9a-f]{64}$/);
-      expect(lock.files[`dist/3d/${id}-poster.jpg`], `${id}-poster.jpg locked`).toMatch(/^[0-9a-f]{64}$/);
+      const stem = id === "colorado-startups" ? id : REGION_BRAND_STEM[id as RegionArtId];
+      expect(meta.glb, id).toBe(`/art/brand/3d/${stem}.glb`);
+      expect(meta.poster, id).toBe(`/art/brand/3d/${stem}-poster.jpg`);
+      expect(lock.files[`dist/3d/${stem}.glb`], `${stem}.glb locked`).toMatch(/^[0-9a-f]{64}$/);
+      expect(lock.files[`dist/3d/${stem}-poster.jpg`], `${stem}-poster.jpg locked`).toMatch(/^[0-9a-f]{64}$/);
       expect(existsSync(path.join(REPO, "site/public", meta.glb!)), meta.glb).toBe(true);
       expect(existsSync(path.join(REPO, "site/public", meta.poster)), meta.poster).toBe(true);
     }

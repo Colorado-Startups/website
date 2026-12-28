@@ -12,13 +12,13 @@ const REGION_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(REGION_DIR, "..");
 
 const EXPECTED_WORKERS: Record<string, { name: string; domain: string }> = {
-  "genome-basin": { name: "genome-basin-site", domain: "genomebasin.co" },
-  "aero-plateau": { name: "aero-plateau-site", domain: "aeroplateau.co" },
-  "therma-caldera": { name: "therma-caldera-site", domain: "thermacaldera.co" },
-  "fusion-canyon": { name: "fusion-canyon-site", domain: "fusioncanyon.co" },
-  "space-peak": { name: "spacepeak", domain: "spacepeak.co" },
+  "neuron-basin": { name: "genome-basin-site", domain: "genomebasin.co" },
+  "graviton-upland": { name: "aero-plateau-site", domain: "aeroplateau.co" },
+  "therma-mesa": { name: "therma-caldera-site", domain: "thermacaldera.co" },
+  "plasma-prairie": { name: "fusion-canyon-site", domain: "fusioncanyon.co" },
+  "fluxon-ridge": { name: "spacepeak", domain: "spacepeak.co" },
   "photon-mountain": { name: "photon-mountain-site", domain: "photonmountain.co" },
-  "helios-mesa": { name: "helios-mesa-site", domain: "heliosmesa.co" },
+  "zeolite-plateau": { name: "helios-mesa-site", domain: "heliosmesa.co" },
 };
 
 const REGION_IDS = Object.keys(EXPECTED_WORKERS);
@@ -71,7 +71,7 @@ test("all pack/anchors.json files have valid https URLs and zero em dashes", () 
       }
     }
   }
-  const aero = JSON.parse(readFileSync(join(ROOT, "sites/aero-plateau/pack/anchors.json"), "utf8")) as {
+  const aero = JSON.parse(readFileSync(join(ROOT, "sites/graviton-upland/pack/anchors.json"), "utf8")) as {
     anchors: Array<{ id: string; sources?: Array<{ title?: string; url?: string }> }>;
   };
   const buckley = aero.anchors.find((a) => a.id === "buckley-space-force-base");

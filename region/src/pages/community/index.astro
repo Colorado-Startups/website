@@ -16,7 +16,7 @@ import RegionLayout from "../../layouts/RegionLayout.astro";
 import { COLYMPUS_URL, FOUNDERS_GUILD_URL, LEADERBOARDS_URL, REGION_GAMES_URL } from "../../nav.ts";
 import { loadSite } from "../../site";
 
-const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "neuron-basin");
 const hall = hallForRegion(site.region);
 const initialTier = CANONICAL_TIERS[0]!;
 ---

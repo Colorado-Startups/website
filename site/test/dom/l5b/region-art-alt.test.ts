@@ -1,7 +1,7 @@
 import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
-import { PLACE_ART_ALT, REGION_ART_ALT, type RegionArtId } from "../../../src/components/art/keepers";
+import { PLACE_ART_ALT, REGION_ART_ALT, REGION_BRAND_STEM, type RegionArtId } from "../../../src/components/art/keepers";
 import { contentPages } from "../pages";
 
 // Brand v3 place paintings (brand/<place>) carry PLACE_ART_ALT captions, and
@@ -11,7 +11,10 @@ import { contentPages } from "../pages";
 type Place = keyof typeof PLACE_ART_ALT;
 
 const isPlace = (name: string): name is Place => Object.hasOwn(PLACE_ART_ALT, name);
-const isRegion = (name: string): name is RegionArtId => Object.hasOwn(REGION_ART_ALT, name);
+const STEM_TO_REGION = new Map<string, RegionArtId>(
+  (Object.entries(REGION_BRAND_STEM) as [RegionArtId, string][]).map(([id, stem]) => [stem, id]),
+);
+const isRegionStem = (name: string) => STEM_TO_REGION.has(name);
 
 const allBrandFigures = contentPages()
   .filter((p) => p.html.includes("brand/"))
@@ -26,14 +29,14 @@ const allBrandFigures = contentPages()
 const shownPlaces = allBrandFigures.filter(
   (row): row is readonly [string, Place, string | null | undefined] => isPlace(row[1]),
 );
-const shownRegions = allBrandFigures.filter(
-  (row): row is readonly [string, RegionArtId, string | null | undefined] => isRegion(row[1]),
-);
+const shownRegions = allBrandFigures
+  .filter((row) => isRegionStem(row[1]))
+  .map((row) => [row[0], STEM_TO_REGION.get(row[1])!, row[2]] as const);
 
 describe("the brand place paintings", () => {
   it("appear on the seat pages and city guides", () => {
     const routes = new Set(shownPlaces.map(([route]) => route));
-    for (const r of ["/get-involved/space-peak-connector/", "/guides/startups-in-boulder/"]) {
+    for (const r of ["/get-involved/fluxon-ridge-connector/", "/guides/startups-in-boulder/"]) {
       expect(routes.has(r), r).toBe(true);
     }
     for (const place of ["boulder", "springs", "fortcollins", "golden"] as const) {

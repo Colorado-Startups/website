@@ -21,12 +21,12 @@ describe("community join schema", () => {
   it("lists all 7 canonical Colorado regions plus Elsewhere in Colorado", () => {
     expect(COLORADO_REGION_CHOICES.map(([id]) => id)).toEqual([
       "photon-mountain",
-      "space-peak",
-      "fusion-canyon",
-      "genome-basin",
-      "aero-plateau",
-      "therma-caldera",
-      "helios-mesa",
+      "fluxon-ridge",
+      "plasma-prairie",
+      "neuron-basin",
+      "graviton-upland",
+      "therma-mesa",
+      "zeolite-plateau",
       "elsewhere-co",
     ]);
   });
@@ -71,9 +71,9 @@ describe("community join schema", () => {
   });
 
   it("parses canonical region strings back into structured Place fields", () => {
-    expect(parseCanonicalRegion("helios-mesa")).toEqual({
+    expect(parseCanonicalRegion("zeolite-plateau")).toEqual({
       place_type: "colorado",
-      colorado_region: "helios-mesa",
+      colorado_region: "zeolite-plateau",
       us_state: "",
       country: "",
     });
@@ -150,7 +150,7 @@ describe("community join schema", () => {
       first_name: "Ada",
       last_name: "Lovelace",
       place_type: "colorado",
-      colorado_region: "helios-mesa",
+      colorado_region: "zeolite-plateau",
       role: "founder",
       company: "Analytical Engines",
       website_url: "https://example.org",
@@ -189,7 +189,7 @@ describe("community join schema", () => {
     fd.set("first_name", "Grace");
     fd.set("last_name", "Hopper");
     fd.set("place_type", "colorado");
-    fd.set("colorado_region", "space-peak");
+    fd.set("colorado_region", "fluxon-ridge");
     fd.set("role", "founder");
     fd.set("join_slack", "on");
     fd.set("linkedin_url", "https://linkedin.com/in/grace-hopper");
@@ -204,7 +204,7 @@ describe("community join schema", () => {
     if (parsed.success) {
       expect(parsed.data.join_slack).toBe(true);
       expect(parsed.data.newsletter_opt_in).toBe(true);
-      expect(parsed.data.colorado_region).toBe("space-peak");
+      expect(parsed.data.colorado_region).toBe("fluxon-ridge");
     }
   });
 });

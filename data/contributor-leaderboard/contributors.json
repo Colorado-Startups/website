@@ -23,18 +23,18 @@
         "website",
         "brand",
         "photon-mountain",
-        "space-peak",
+        "fluxon-ridge",
         "character-kit",
         "webseidon",
         "guildalf",
         "linken",
         "assistwen",
-        "fusion-canyon",
+        "plasma-prairie",
         "colympus",
-        "therma-caldera",
+        "therma-mesa",
         "resources",
-        "aero-plateau",
-        "genome-basin",
+        "graviton-upland",
+        "neuron-basin",
         "perks",
         "startup-leaderboard",
         "perkules",
@@ -49,7 +49,7 @@
         "sponsor-leaderboard",
         "mentor-leaderboard",
         ".github",
-        "helios-mesa",
+        "zeolite-plateau",
         "guild"
       ],
       "top_repos": [
@@ -94,7 +94,7 @@
           "commits": 92
         },
         {
-          "repo": "space-peak",
+          "repo": "fluxon-ridge",
           "additions": 43567,
           "deletions": 29584,
           "lines_changed": 73151,
@@ -154,7 +154,7 @@
           "commits": 36
         },
         {
-          "repo": "fusion-canyon",
+          "repo": "plasma-prairie",
           "additions": 19023,
           "deletions": 16486,
           "lines_changed": 35509,
@@ -174,7 +174,7 @@
           "commits": 25
         },
         {
-          "repo": "therma-caldera",
+          "repo": "therma-mesa",
           "additions": 17042,
           "deletions": 14540,
           "lines_changed": 31582,
@@ -194,7 +194,7 @@
           "commits": 33
         },
         {
-          "repo": "aero-plateau",
+          "repo": "graviton-upland",
           "additions": 14746,
           "deletions": 12972,
           "lines_changed": 27718,
@@ -204,7 +204,7 @@
           "commits": 7
         },
         {
-          "repo": "genome-basin",
+          "repo": "neuron-basin",
           "additions": 14368,
           "deletions": 12979,
           "lines_changed": 27347,
@@ -354,7 +354,7 @@
           "commits": 21
         },
         {
-          "repo": "helios-mesa",
+          "repo": "zeolite-plateau",
           "additions": 2268,
           "deletions": 155,
           "lines_changed": 2423,
@@ -490,8 +490,8 @@
         "website",
         "brand",
         "photon-mountain",
-        "space-peak",
-        "fusion-canyon",
+        "fluxon-ridge",
+        "plasma-prairie",
         "perks"
       ],
       "top_repos": [
@@ -556,7 +556,7 @@
           "commits": 3
         },
         {
-          "repo": "space-peak",
+          "repo": "fluxon-ridge",
           "additions": 2,
           "deletions": 1,
           "lines_changed": 3,
@@ -566,7 +566,7 @@
           "commits": 2
         },
         {
-          "repo": "fusion-canyon",
+          "repo": "plasma-prairie",
           "additions": 1,
           "deletions": 0,
           "lines_changed": 1,

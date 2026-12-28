@@ -50,7 +50,7 @@ test("checkConfigDrift catches drifted wrangler.jsonc and missing requiredNavLin
   cpSync(join(ROOT, "region/src/nav.ts"), join(tmpRoot, "region/src/nav.ts"));
   cpSync(join(ROOT, "site/src/components/ui/nav.ts"), join(tmpRoot, "site/src/components/ui/nav.ts"));
 
-  const wranglerPath = join(tmpRoot, "sites/space-peak/wrangler.jsonc");
+  const wranglerPath = join(tmpRoot, "sites/fluxon-ridge/wrangler.jsonc");
   const cfg = JSON.parse(readFileSync(wranglerPath, "utf8"));
   cfg.compatibility_date = "2025-01-01";
   cfg.vars.CS_SITE_DOMAIN = "wrong.co";
@@ -64,9 +64,9 @@ test("checkConfigDrift catches drifted wrangler.jsonc and missing requiredNavLin
   const res = checkConfigDrift({ root: tmpRoot, sitesDir: join(tmpRoot, "sites") });
   assert.equal(res.ok, false);
   const joined = res.issues.join("\n");
-  assert.match(joined, /space-peak\/wrangler\.jsonc compatibility_date/);
-  assert.match(joined, /space-peak\/wrangler\.jsonc vars\.CS_SITE_DOMAIN/);
-  assert.match(joined, /space-peak\/wrangler\.jsonc workers_dev must be false/);
+  assert.match(joined, /fluxon-ridge\/wrangler\.jsonc compatibility_date/);
+  assert.match(joined, /fluxon-ridge\/wrangler\.jsonc vars\.CS_SITE_DOMAIN/);
+  assert.match(joined, /fluxon-ridge\/wrangler\.jsonc workers_dev must be false/);
   assert.match(joined, /region\/src\/nav\.ts missing label "Economic Dev & SBDC"/);
 });
 
@@ -99,20 +99,20 @@ test("checkLiveDrift detects wrong href, main 404, unobserved main path, stale f
   );
   observed.main.paths["/economic-development/"] = { status: 404 };
   delete observed.main.paths["/contributors/"];
-  observed["space-peak"].feeds.companies = { status: 200, count: 11, idsHash: "hash-companies" };
-  observed["fusion-canyon"].feeds.investors = { status: 200, count: 12, idsHash: "different-hash" };
-  observed["aero-plateau"].feeds.resources = { status: 200, count: 12 };
-  observed["genome-basin"].feeds["mentor-leaderboard"] = { status: 404 };
+  observed["fluxon-ridge"].feeds.companies = { status: 200, count: 11, idsHash: "hash-companies" };
+  observed["plasma-prairie"].feeds.investors = { status: 200, count: 12, idsHash: "different-hash" };
+  observed["graviton-upland"].feeds.resources = { status: 200, count: 12 };
+  observed["neuron-basin"].feeds["mentor-leaderboard"] = { status: 404 };
 
   const res = checkLiveDrift(contract, sites, observed);
   const details = res.issues.map((i) => `${i.site}:${i.kind}:${i.id}:${i.detail}`).join("\n");
   assert.match(details, /photon-mountain:nav:economic-development:.*\/wrong\//);
   assert.match(details, /main:nav:economic-development:.*did not answer 2xx/);
   assert.match(details, /main:nav:contributors:.*was not observed/);
-  assert.match(details, /space-peak:feed:companies:.*11 records, main has 12/);
-  assert.match(details, /fusion-canyon:feed:investors:.*IDs differ from main/);
-  assert.match(details, /aero-plateau:feed:resources:.*missing a valid record ID hash/);
-  assert.match(details, /genome-basin:feed:mentor-leaderboard:.*status 404/);
+  assert.match(details, /fluxon-ridge:feed:companies:.*11 records, main has 12/);
+  assert.match(details, /plasma-prairie:feed:investors:.*IDs differ from main/);
+  assert.match(details, /graviton-upland:feed:resources:.*missing a valid record ID hash/);
+  assert.match(details, /neuron-basin:feed:mentor-leaderboard:.*status 404/);
 
   const noMainFeeds = makeCleanObserved(contract, sites);
   delete noMainFeeds.main.feeds;

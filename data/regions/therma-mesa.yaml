@@ -1,0 +1,22 @@
+# Locked 2026-12-27 (Decision 150): renamed from Therma Caldera back to Therma Mesa.
+# Durango, Bayfield, Ignacio and Southwest Colorado across Florida Mesa (98 sq mi,
+# 8 roads in data/geo/boundaries.yaml).
+id: therma-mesa
+name: Therma Mesa
+summary: >-
+  Therma Mesa is the Colorado Startups region for Durango, Bayfield, Ignacio and
+  Southwest Colorado across Florida Mesa. It connects geothermal energy on
+  Florida Mesa and in Pagosa Springs with solar, space, AI and regional founders.
+cities: [Durango, Bayfield, Ignacio]
+nearby: [Pagosa Springs, Cortez, Mancos, Dolores, Telluride, Mountain Village, Silverton, Ouray, Ridgway, Rico]
+art: brand/therma-caldera
+# Hotspots on brand/therma-caldera (Durango and Florida Mesa geothermal painting
+# in brand v5.12.0). x and y are percent of the painting from its top left. No
+# place hotspot until a source shows the landmark is not a place that matters
+# to the Ute or other tribes.
+hotspots:
+  - { x: 20, y: 40, kind: companies, label: Who builds here }
+  - { x: 50, y: 72, kind: event, label: Next event }
+  - { x: 80, y: 45, kind: resources, label: Where to get help }
+  - { x: 52, y: 26, kind: seat, label: The organizer seat }
+order: 6

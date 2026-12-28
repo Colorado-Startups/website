@@ -2,7 +2,7 @@ id: odell-and-company
 name: "O'Dell & Company"
 website: "https://odellandco.com/"
 hq_city: "Fort Collins"
-region: fusion-canyon
+region: plasma-prairie
 sponsor_type: accounting-firm
 support_types:
   - "ecosystem-ops"

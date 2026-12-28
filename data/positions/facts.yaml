@@ -33,7 +33,7 @@ slack-weekly-threads:
   short: per coloradostartups.org
 hall-outposts:
   value: "3"
-  label: "regional outposts: Photon Mountain, Fusion Canyon and Space Peak"
+  label: "regional outposts: Photon Mountain, Plasma Prairie and Fluxon Ridge"
   source: Colorado Startups, Regions page
   url: https://coloradostartups.org/regions/
   read: "2026-10-18"
@@ -261,7 +261,7 @@ pop-colorado-springs:
   url: https://www.census.gov/data/tables/time-series/demo/popest/2020s-total-cities-and-towns.html
   read: "2026-10-18"
   short: Census estimate, 2025
-space-peak-metro-pop:
+fluxon-ridge-metro-pop:
   value: 781,796
   label: people in the Colorado Springs metro area, El Paso and Teller counties (Census estimate, 2025)
   source: US Census Bureau, Vintage 2025 metro area population estimates, July 1, 2025
@@ -670,7 +670,7 @@ honorees-quantum-photonics:
   url: https://coloradostartups.org/leaderboard/
   read: "2026-11-15"
   short: per Colorado Startups, 2026 Honorees
-# Fusion and energy: Fusion Canyon (Fort Collins).
+# Fusion and energy: Plasma Prairie (Fort Collins).
 csu-atlas-facility:
   value: $160 million
   label: for ATLAS, the laser research facility Colorado State University is building with Marvel Fusion in Fort Collins (per CSU, 2026)
@@ -755,7 +755,7 @@ honorees-energy-climate:
   url: https://coloradostartups.org/leaderboard/
   read: "2026-11-15"
   short: per Colorado Startups, 2026 Honorees
-# Space: Space Peak (Colorado Springs), with Buckley in Aurora.
+# Space: Fluxon Ridge (Colorado Springs), with Buckley in Aurora.
 guardians-in-colorado:
   value: Nearly half
   label: of all uniformed Space Force Guardians are in Colorado (per the Secretary of the Air Force, 2026)

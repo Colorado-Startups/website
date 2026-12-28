@@ -63,14 +63,14 @@ test("exit 1 and a FELL line when a cell drops below its baseline", async (t) =>
 test("exit 0 and a ROSE line when a cell beats its baseline", async (t) => {
   const loaded = load();
   const sites = loaded.sites.map((s) =>
-    s.id === "aero-plateau" ? { ...s, baseline: { ...s.baseline, grades: { ...s.baseline.grades, startups: "missing" } } } : s,
+    s.id === "graviton-upland" ? { ...s, baseline: { ...s.baseline, grades: { ...s.baseline.grades, startups: "missing" } } } : s,
   );
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
-  data.sites["aero-plateau"].home.nav = data.sites["aero-plateau"].home.nav.filter((n) => n.label !== "Startups");
+  data.sites["graviton-upland"].home.nav = data.sites["graviton-upland"].home.nav.filter((n) => n.label !== "Startups");
   const file = tempFile(t, "rose.json", JSON.stringify(data));
   const { out, io } = quiet();
   assert.equal(await run(["--from", file], { ...io, loadSites: () => ({ contract: loaded.contract, sites }) }), 0);
-  assert.match(out.join("\n"), /ROSE: aero-plateau startups was missing, is partial/);
+  assert.match(out.join("\n"), /ROSE: graviton-upland startups was missing, is partial/);
 });
 
 test("exit 3 when a site cannot be read or a file is missing", async () => {
@@ -115,13 +115,13 @@ test("exit 2 when the --from file is not an observation file", async (t) => {
 test("one unreadable site: the rest are graded, and the exit is 3 when nothing fell", async () => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   const observe = async (contract, site) => {
-    if (site.id === "genome-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    if (site.id === "neuron-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
     return data.sites[site.id];
   };
   const { out, io } = quiet();
   assert.equal(await run(["--live"], { ...io, observe }), 3);
   const text = out.join("\n");
-  assert.match(text, /could not check genome-basin/);
+  assert.match(text, /could not check neuron-basin/);
   assert.match(text, /\| Startups \| ● ✓ \| ● ✓ \| ● ✓ \| ● ✓ \| \? \| ● ✓ \| ● ✓ \|/);
 });
 
@@ -129,7 +129,7 @@ test("one unreadable site and a fallen cell elsewhere: exit 1 wins", async () =>
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   data.sites.main.paths["/community/"] = { status: 404 };
   const observe = async (contract, site) => {
-    if (site.id === "genome-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    if (site.id === "neuron-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
     return data.sites[site.id];
   };
   const { out, io } = quiet();
@@ -141,7 +141,7 @@ test("one unreadable site and a fallen cell elsewhere: exit 1 wins", async () =>
 test("--record writes nothing while a site is unread", async (t) => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   const observe = async (contract, site) => {
-    if (site.id === "genome-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    if (site.id === "neuron-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
     return data.sites[site.id];
   };
   const file = tempFile(t, "partial.json");
@@ -161,7 +161,7 @@ test("--record writes every site when all were read", async (t) => {
 
 // Phase 1 grades one site's new build before it goes live: one site, another origin, the full target.
 test("parseArgs: --site repeats, --origin needs --live and one --site, --record takes every site", () => {
-  assert.deepEqual(parseArgs(["--live", "--site", "main", "--site", "genome-basin"]).sites, ["main", "genome-basin"]);
+  assert.deepEqual(parseArgs(["--live", "--site", "main", "--site", "neuron-basin"]).sites, ["main", "neuron-basin"]);
   assert.equal(parseArgs(["--live", "--site", "main", "--origin", "http://localhost:8787"]).origin, "http://localhost:8787");
   assert.equal(parseArgs(["--live", "--origin", "http://localhost:8787"]), null, "no site named");
   assert.equal(parseArgs(["--live", "--site", "a", "--site", "b", "--origin", "http://localhost:8787"]), null, "two sites");
@@ -173,9 +173,9 @@ test("parseArgs: --site repeats, --origin needs --live and one --site, --record 
 
 test("--site grades only the sites named", async () => {
   const { out, io } = quiet();
-  assert.equal(await run(["--from", RECORDED, "--site", "genome-basin"], io), 0);
+  assert.equal(await run(["--from", RECORDED, "--site", "neuron-basin"], io), 0);
   const text = out.join("\n");
-  assert.match(text, /\| Surface \| Genome Basin \|\n/);
+  assert.match(text, /\| Surface \| Neuron Basin \|\n/);
   assert.match(text, /of 11\./);
 });
 
@@ -193,20 +193,20 @@ test("--origin reads the one site from that origin", async () => {
     return data.sites[site.id];
   };
   const { io } = quiet();
-  assert.equal(await run(["--live", "--site", "genome-basin", "--origin", "http://localhost:8787"], { ...io, observe }), 0);
-  assert.deepEqual(calls, [["genome-basin", { origin: "http://localhost:8787" }]]);
+  assert.equal(await run(["--live", "--site", "neuron-basin", "--origin", "http://localhost:8787"], { ...io, observe }), 0);
+  assert.deepEqual(calls, [["neuron-basin", { origin: "http://localhost:8787" }]]);
 });
 
 test("--target: exit 1 and a SHORT line for each cell not at the contract path and label", async (t) => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
-  data.sites["aero-plateau"].paths["/startups/"] = { status: 404 };
-  data.sites["aero-plateau"].home.nav = data.sites["aero-plateau"].home.nav.filter((n) => n.label !== "Connect your AI");
+  data.sites["graviton-upland"].paths["/startups/"] = { status: 404 };
+  data.sites["graviton-upland"].home.nav = data.sites["graviton-upland"].home.nav.filter((n) => n.label !== "Connect your AI");
   const file = tempFile(t, "short.json", JSON.stringify(data));
   const { out, io } = quiet();
-  assert.equal(await run(["--from", file, "--site", "aero-plateau", "--target"], io), 1);
+  assert.equal(await run(["--from", file, "--site", "graviton-upland", "--target"], io), 1);
   const text = out.join("\n");
-  assert.match(text, /SHORT: aero-plateau startups is missing/);
-  assert.match(text, /SHORT: aero-plateau connect is present, but not at the contract path and label/);
+  assert.match(text, /SHORT: graviton-upland startups is missing/);
+  assert.match(text, /SHORT: graviton-upland connect is present, but not at the contract path and label/);
   assert.doesNotMatch(text, /ROSE/);
 });
 
@@ -224,9 +224,9 @@ test("--target: exit 0 when every cell conforms", async (t) => {
     },
     pages: { "/map/": { liveMap: true, filter: false } },
   };
-  const file = tempFile(t, "whole-site.json", JSON.stringify({ sites: { "genome-basin": whole } }));
+  const file = tempFile(t, "whole-site.json", JSON.stringify({ sites: { "neuron-basin": whole } }));
   const { out, io } = quiet();
-  assert.equal(await run(["--from", file, "--site", "genome-basin", "--target"], io), 0, out.join("\n"));
+  assert.equal(await run(["--from", file, "--site", "neuron-basin", "--target"], io), 0, out.join("\n"));
   assert.match(out.join("\n"), /11 of 11 at the contract path and label/);
 });
 
@@ -262,8 +262,8 @@ test("--target: exit 1 when the site could not be read", async () => {
     throw new CouldNotCheck("http://localhost:8787/: fetch failed");
   };
   const { out, io } = quiet();
-  assert.equal(await run(["--live", "--site", "genome-basin", "--origin", "http://localhost:8787", "--target"], { ...io, observe }), 1);
-  assert.match(out.join("\n"), /NOT READ: genome-basin/);
+  assert.equal(await run(["--live", "--site", "neuron-basin", "--origin", "http://localhost:8787", "--target"], { ...io, observe }), 1);
+  assert.match(out.join("\n"), /NOT READ: neuron-basin/);
 });
 
 test("--drift: exit 1 on CONFIG DRIFT and DRIFT lines, exit 0 when clean", async (t) => {

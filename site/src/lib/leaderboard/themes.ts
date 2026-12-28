@@ -18,8 +18,8 @@ export interface Theme {
 
 const NAMED: readonly { id: string; label: string; sector: Sector; region: RegionId }[] = [
   { id: "photonics", label: "Photonics and quantum", sector: "Quantum and photonics", region: "photon-mountain" },
-  { id: "energy", label: "Energy and climate", sector: "Energy and climate", region: "fusion-canyon" },
-  { id: "space", label: "Space and aerospace", sector: "Space and aerospace", region: "space-peak" },
+  { id: "energy", label: "Energy and climate", sector: "Energy and climate", region: "plasma-prairie" },
+  { id: "space", label: "Space and aerospace", sector: "Space and aerospace", region: "fluxon-ridge" },
 ];
 
 export const OTHER_THEME = "other";

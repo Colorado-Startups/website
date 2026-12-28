@@ -151,7 +151,7 @@
 - id: v27
   topic: investors
   region: colorado-springs
-  question: Which investors are active around Colorado Springs and Space Peak?
+  question: Which investors are active around Colorado Springs and Fluxon Ridge?
 
 - id: v28
   topic: investors
@@ -176,7 +176,7 @@
 - id: v32
   topic: leaderboard
   region: fort-collins
-  question: What startup companies are based near Fort Collins and Fusion Canyon?
+  question: What startup companies are based near Fort Collins and Plasma Prairie?
 
 - id: v33
   topic: events

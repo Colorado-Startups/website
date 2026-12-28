@@ -2,7 +2,7 @@ id: aurora-south-metro-sbdc
 name: "Aurora-South Metro SBDC"
 website: "https://sbdc.colorado.gov/aurorasouthmetro"
 hq_city: "Aurora"
-region: genome-basin
+region: neuron-basin
 org_type: sbdc-office
 focus_areas:
   - "business-advising"

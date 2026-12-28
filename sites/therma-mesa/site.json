@@ -1,0 +1,28 @@
+{
+  "id": "therma-mesa",
+  "name": "Therma Mesa",
+  "domain": "thermacaldera.co",
+  "region": "therma-mesa",
+  "extraLinks": [
+    {
+      "label": "About",
+      "href": "/about/"
+    }
+  ],
+  "baseline": {
+    "date": "2026-12-26",
+    "grades": {
+      "startups": "present",
+      "investors": "present",
+      "angel-investors": "present",
+      "sponsors": "present",
+      "mentors": "present",
+      "resources": "present",
+      "events": "present",
+      "map": "present",
+      "community": "present",
+      "search": "present",
+      "connect": "present"
+    }
+  }
+}

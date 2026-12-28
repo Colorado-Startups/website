@@ -27,8 +27,8 @@ export interface MapCtx {
 // Region names from data/regions/. The drawing order below is the kit's, not
 // REGIONS' `order`: the statewide map and its description list them so.
 export const REGION_NAMES = Object.fromEntries(REGIONS.map((r) => [r.id, r.name])) as Readonly<Record<RegionId, string>>;
-export const REGION_ORDER = ["photon-mountain", "fusion-canyon", "space-peak", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"] as const satisfies readonly RegionId[];
-export const FRONT_RANGE_ALL = ["photon-mountain", "fusion-canyon", "space-peak"] as const satisfies readonly RegionId[];
+export const REGION_ORDER = ["photon-mountain", "plasma-prairie", "fluxon-ridge", "neuron-basin", "graviton-upland", "therma-mesa", "zeolite-plateau"] as const satisfies readonly RegionId[];
+export const FRONT_RANGE_ALL = ["photon-mountain", "plasma-prairie", "fluxon-ridge"] as const satisfies readonly RegionId[];
 
 // Label placement per city: dx, dy, text-anchor. Keeps the dense
 // Denver-Boulder-Golden cluster readable.
@@ -88,7 +88,7 @@ const NARROW_LABEL_ALL: Readonly<Record<string, readonly [number, number, Anchor
   Denver: [0, 24, "middle"],
   // Under its dot, 12 units east: in the brand v3 text stack the name (about
   // 160 units) fits on neither side of its dot at x 157 of 310, between the
-  // inset (x 11 to 81) and Space Peak's name (x 252 to 302) (e2e/l38.spec.ts, PR #33).
+  // inset (x 11 to 81) and Fluxon Ridge's name (x 252 to 302) (e2e/l38.spec.ts, PR #33).
   "Colorado Springs": [12, 24, "middle"],
 };
 // Which drawing a label is for: the wide one, an outpost's phone map or the statewide phone map.

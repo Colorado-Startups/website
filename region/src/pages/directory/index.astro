@@ -4,7 +4,7 @@ import { join } from "node:path";
 import RegionLayout from "../../layouts/RegionLayout.astro";
 import { loadData, loadSite } from "../../site.ts";
 
-const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "neuron-basin");
 const data = loadData(join(process.cwd(), ".data"));
 const own = <T extends { region: string | null }>(rows: T[]) => rows.filter((r) => r.region === site.region);
 

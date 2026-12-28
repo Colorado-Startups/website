@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 import { mainNav } from "@cs/webseidon/nav";
 
-import { loadData, loadSite, regionFaviconPath, tabGroups } from "../src/site.ts";
+import { loadData, loadSite, REGION_FAVICON_STEM, regionFaviconPath, tabGroups } from "../src/site.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const contract = JSON.parse((await import("node:fs")).readFileSync(join(root, "sites/contract.json"), "utf8"));
@@ -45,12 +45,12 @@ test("loadData maps the pulled files to the seven tabs and names a missing file"
 });
 
 test("tabGroups keeps every own row, caps statewide rows and counts the rest", () => {
-  const rows = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, title: "", href: null, facts: [], text: "", region: i < 2 ? "therma-caldera" : "photon-mountain" }));
-  const g = tabGroups(rows, "therma-caldera", 10);
+  const rows = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, title: "", href: null, facts: [], text: "", region: i < 2 ? "therma-mesa" : "photon-mountain" }));
+  const g = tabGroups(rows, "therma-mesa", 10);
   assert.equal(g.own.length, 2);
   assert.equal(g.statewide.length, 10);
   assert.equal(g.more, 18);
-  assert.deepEqual(tabGroups([], "therma-caldera"), { own: [], statewide: [], more: 0 });
+  assert.deepEqual(tabGroups([], "therma-mesa"), { own: [], statewide: [], more: 0 });
 });
 
 test("regional /community/ page links to the Contributor Leaderboard and rating flow", () => {
@@ -71,7 +71,8 @@ test("every regional site has a locked Brand favicon.ico served at /favicon.ico"
     const buf = readFileSync(icoPath);
     assert.deepEqual([...buf.subarray(0, 4)], [0, 0, 1, 0], `${id} favicon is not a valid ICO`);
     const digest = createHash("sha256").update(buf).digest("hex");
-    assert.equal(digest, lock.files[`dist/favicons/${id}/favicon.ico`], `${id} favicon sha256 mismatch`);
+    const stem = REGION_FAVICON_STEM[id] ?? id;
+    assert.equal(digest, lock.files[`dist/favicons/${stem}/favicon.ico`], `${id} favicon sha256 mismatch`);
   }
   assert.equal(existsSync(join(root, "region/src/pages/favicon.ico.ts")), true);
   const layout = readFileSync(join(root, "region/src/layouts/RegionLayout.astro"), "utf8");

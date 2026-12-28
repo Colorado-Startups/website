@@ -213,7 +213,7 @@
     "params": {
       "measure": {
         "read": "pages",
-        "pages": ["/regions/fusion-canyon/", "/regions/photon-mountain/", "/regions/space-peak/"],
+        "pages": ["/regions/plasma-prairie/", "/regions/photon-mountain/", "/regions/fluxon-ridge/"],
         "marks": ["data-region-clip"]
       }
     }
@@ -236,7 +236,7 @@
     "params": {
       "measure": {
         "read": "pages",
-        "pages": ["/regions/fusion-canyon/", "/regions/photon-mountain/", "/regions/space-peak/"],
+        "pages": ["/regions/plasma-prairie/", "/regions/photon-mountain/", "/regions/fluxon-ridge/"],
         "marks": ["data-hotspot=companies", "data-hotspot=event"]
       }
     }

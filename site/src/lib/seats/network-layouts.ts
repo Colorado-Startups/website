@@ -4,12 +4,12 @@
 export type NetworkSeat =
   | "slack-community-lead"
   | "photon-mountain-connector"
-  | "fusion-canyon-connector"
-  | "space-peak-connector"
-  | "genome-basin-connector"
-  | "aero-plateau-connector"
-  | "therma-caldera-connector"
-  | "helios-mesa-connector";
+  | "plasma-prairie-connector"
+  | "fluxon-ridge-connector"
+  | "neuron-basin-connector"
+  | "graviton-upland-connector"
+  | "therma-mesa-connector"
+  | "zeolite-plateau-connector";
 export type NodeKind = "you" | "hub" | "sat" | "ai" | "far" | "label";
 export type EdgeStyle = "main" | "bridge" | "thin" | "faint" | "ai";
 export interface DiagramNode {
@@ -27,7 +27,7 @@ interface Layout {
 
 const node = (id: string, label: string, x: number, y: number, kind: NodeKind): DiagramNode => ({ id, label, x, y, kind });
 
-/** Fusion Canyon's or Space Peak's diagram: its helpers around you, and the other two outposts. */
+/** Plasma Prairie's or Fluxon Ridge's diagram: its helpers around you, and the other two outposts. */
 function outpostLayout(home: string, others: readonly [string, string]): Layout {
   return {
     nodes: [
@@ -91,19 +91,19 @@ export const LAYOUTS: Readonly<Record<NetworkSeat, Layout>> = {
       ["den", "d3", "thin"],
     ],
   },
-  "fusion-canyon-connector": outpostLayout("Fort Collins", ["Photon Mountain", "Space Peak"]),
-  "space-peak-connector": outpostLayout("Colorado Springs", ["Photon Mountain", "Fusion Canyon"]),
-  "genome-basin-connector": outpostLayout("Aurora", ["Photon Mountain", "Aero Plateau"]),
-  "aero-plateau-connector": outpostLayout("Centennial", ["Genome Basin", "Space Peak"]),
-  "therma-caldera-connector": outpostLayout("Durango", ["Helios Mesa", "Photon Mountain"]),
-  "helios-mesa-connector": outpostLayout("Grand Junction", ["Therma Caldera", "Photon Mountain"]),
+  "plasma-prairie-connector": outpostLayout("Fort Collins", ["Photon Mountain", "Fluxon Ridge"]),
+  "fluxon-ridge-connector": outpostLayout("Colorado Springs", ["Photon Mountain", "Plasma Prairie"]),
+  "neuron-basin-connector": outpostLayout("Aurora", ["Photon Mountain", "Graviton Upland"]),
+  "graviton-upland-connector": outpostLayout("Centennial", ["Neuron Basin", "Fluxon Ridge"]),
+  "therma-mesa-connector": outpostLayout("Durango", ["Zeolite Plateau", "Photon Mountain"]),
+  "zeolite-plateau-connector": outpostLayout("Grand Junction", ["Therma Mesa", "Photon Mountain"]),
   "slack-community-lead": {
     nodes: [
       node("you", "You", 330, 215, "you"),
       node("ai", "Guildalf, Hero Agent", 330, 80, "ai"),
       node("pm", "Photon Mountain", 120, 140, "hub"),
-      node("fc", "Fusion Canyon", 540, 140, "hub"),
-      node("sp", "Space Peak", 120, 330, "hub"),
+      node("fc", "Plasma Prairie", 540, 140, "hub"),
+      node("sp", "Fluxon Ridge", 120, 330, "hub"),
       node("on", "Founders everywhere", 540, 330, "hub"),
       node("t1", "Monday Welcome", 330, 395, "sat"),
       node("t2", "Wednesday Asks and Offers", 150, 420, "sat"),

@@ -1075,7 +1075,7 @@ describe("unified community member backend", () => {
         body: {
           company: "Orbital Labs",
           role: "Founder",
-          region: "space-peak",
+          region: "fluxon-ridge",
           bio: "Building flight software in Colorado Springs.",
           website_url: "https://example.org/orbital",
           linkedin_url: "https://www.linkedin.com/in/example",
@@ -1500,7 +1500,7 @@ describe("unified community member backend", () => {
           website_url: "analytical.example",
           linkedin_url: "linkedin.com/in/ada-lovelace",
           place_type: "colorado",
-          colorado_region: "helios-mesa",
+          colorado_region: "zeolite-plateau",
           role: "founder",
           source_channel: "hero_quest",
           newsletter_opt_in: false,
@@ -1535,7 +1535,7 @@ describe("unified community member backend", () => {
       display_name: "Ada Lovelace",
       company: "Analytical Engines",
       role: "founder",
-      region: "helios-mesa",
+      region: "zeolite-plateau",
       website_url: "https://analytical.example/",
       linkedin_url: "https://linkedin.com/in/ada-lovelace",
     });

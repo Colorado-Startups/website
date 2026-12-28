@@ -33,11 +33,23 @@ export function loadSite(root: string, id: string): SiteFile {
   return site;
 }
 
+/** Maps current region IDs to their Brand v5.12.0 favicon folder stem until Decision 150 releases. */
+export const REGION_FAVICON_STEM: Readonly<Record<string, string>> = {
+  "photon-mountain": "photon-mountain",
+  "fluxon-ridge": "space-peak",
+  "plasma-prairie": "fusion-canyon",
+  "neuron-basin": "genome-basin",
+  "graviton-upland": "aero-plateau",
+  "therma-mesa": "therma-caldera",
+  "zeolite-plateau": "helios-mesa",
+};
+
 /** Path to a region site's pinned Brand favicon.ico under `root`. */
 export function regionFaviconPath(root: string, id: string): string {
   const site = loadSite(root, id);
   if (!/^[a-z0-9-]+$/.test(site.id)) throw new Error(`invalid site id for favicon: ${site.id}`);
-  return join(root, "site/public/art/brand/favicons", site.id, "favicon.ico");
+  const stem = REGION_FAVICON_STEM[site.id] ?? site.id;
+  return join(root, "site/public/art/brand/favicons", stem, "favicon.ico");
 }
 
 /** The files scripts/sources/pull.mjs wrote to `dir`, as the tabs read them. */

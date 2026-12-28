@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib";
 import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
+import { REGION_BRAND_STEM, type RegionArtId } from "../../src/components/art/keepers";
 import { axeViolations } from "./l9/axe";
 import { DIST_DIR, readDist } from "./pages";
 
@@ -56,7 +57,8 @@ describe("lazy 3D crest viewers over the built site", () => {
     const viewer = page.querySelector<HTMLElement>(`[data-crest-viewer="${id}"]`);
     expect(viewer, file).not.toBeNull();
     const modelUrl = viewer!.getAttribute("data-crest-model");
-    expect(modelUrl, file).toBe(`/art/brand/3d/${id}.glb`);
+    const stem = id === "colorado-startups" ? id : REGION_BRAND_STEM[id as RegionArtId];
+    expect(modelUrl, file).toBe(`/art/brand/3d/${stem}.glb`);
     expect(existsSync(path.join(DIST_DIR, modelUrl!.replace(/^\//, ""))), modelUrl!).toBe(true);
 
     const img = viewer!.querySelector<HTMLImageElement>("img.crest-viewer__poster");
@@ -76,12 +78,12 @@ describe("lazy 3D crest viewers over the built site", () => {
     expect([...lazy].some((f) => /crest-stage-3d/i.test(path.basename(f))), "crest-stage-3d lazy").toBe(true);
   });
 
-  it("passes axe-core checks across /, /regions/, /regions/photon-mountain/, /regions/helios-mesa/, /leaderboards/, and /colympus/", { timeout: 60_000 }, async () => {
+  it("passes axe-core checks across /, /regions/, /regions/photon-mountain/, /regions/zeolite-plateau/, /leaderboards/, and /colympus/", { timeout: 60_000 }, async () => {
     for (const file of [
       "index.html",
       "regions/index.html",
       "regions/photon-mountain/index.html",
-      "regions/helios-mesa/index.html",
+      "regions/zeolite-plateau/index.html",
       "leaderboards/index.html",
       "colympus/index.html",
     ]) {

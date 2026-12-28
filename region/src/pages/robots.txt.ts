@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { loadSite } from "../site.ts";
 
 export const GET: APIRoute = () => {
-  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "neuron-basin");
   const body = [
     "User-agent: *",
     "Content-Signal: search=yes, ai-input=yes, ai-train=yes",

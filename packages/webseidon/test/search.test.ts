@@ -34,7 +34,7 @@ test("resolveResultUrl accepts first-party and staging same-origin paths while r
 });
 
 test("identifySiteForUrl matches exact origin badge or falls back cleanly", () => {
-  assert.equal(identifySiteForUrl("https://thermacaldera.co/startups/", "main").id, "therma-caldera");
+  assert.equal(identifySiteForUrl("https://thermacaldera.co/startups/", "main").id, "therma-mesa");
   assert.equal(identifySiteForUrl("http://127.0.0.1:4321/events/", "photon-mountain").id, "photon-mountain");
 });
 

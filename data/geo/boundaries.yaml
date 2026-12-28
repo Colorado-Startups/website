@@ -42,7 +42,7 @@ photon-mountain:
     names: [W Colfax Ave, I- 70 Bus, US Hwy 40, US Hwy 6]
     to: [-105.2364, 39.7546] # CO-93, Golden
 
-fusion-canyon:
+plasma-prairie:
   - road: US-287
     names: [US Hwy 287]
     to: [-105.0760, 40.5895] # CO-14 leaves College Ave, Fort Collins
@@ -68,7 +68,7 @@ fusion-canyon:
     names: [US Hwy 34]
     to: [-105.0744, 40.4072] # US-287, Loveland
 
-space-peak:
+fluxon-ridge:
   # Smoothed north-to-south loop under 100 sq mi (Paul, 2026-12-11):
   # I-25 -> Northgate Blvd -> CO-83 -> CO-21 (Powers Blvd) -> CO-16 (Mesa Ridge Pkwy) -> I-25
   # (5 roads, 93 sq mi, 0.98x SV; removes the jagged US-85 Fountain tail).
@@ -99,7 +99,7 @@ silicon-valley:
     names: [US Hwy 101]
     to: [-121.8521, 37.3397] # I-280, San Jose
 
-genome-basin:
+neuron-basin:
   # Expanded to I-70, I-225, I-25, US-285, CO-95 (Sheridan), W Colfax (I-70 Bus),
   # Broadway, and Brighton Blvd (Paul, 2026-12-11): 8 roads, 95 sq mi, 1.00x SV.
   - road: I-70
@@ -128,7 +128,7 @@ genome-basin:
     names: [Brighton Blvd, E Brighton Blvd, N Brighton Blvd]
     to: [-104.9675, 39.7791] # I-70
 
-aero-plateau:
+graviton-upland:
   # Pure 4-highway loop under 100 sq mi (Paul, 2026-12-11):
   # I-70 -> E-470 -> I-25 -> I-225 (4 roads, under 100 sq mi).
   - road: I-70
@@ -145,7 +145,7 @@ aero-plateau:
     ramps: true
     to: [-104.8259, 39.7722] # I-70
 
-therma-caldera:
+therma-mesa:
   # Expanded 2026-12-11 (Paul): east of Bayfield and south to Ignacio via
   # CR 526/523, CR 334, and CO-151/CO-172 (98 sq mi, 1.03x SV, 8 roads).
   - road: Florida Rd
@@ -173,7 +173,7 @@ therma-caldera:
     names: [US Hwy 160, US Hwy 550, S Cam del Rio, Cam del Rio, W 14th St, Main Ave]
     to: [-107.87861, 37.27987] # Florida Rd, Durango
 
-helios-mesa:
+zeolite-plateau:
   # Updated 2026-12-19 (Paul): Mack (Exit 11) to Palisade (Exit 44) and Whitewater
   # via US-6/50, Ottley Ave/K Rd, 24 Rd, I-70, US-6/I-70 Bus, CO-141, US-50, Coffman Rd, CO-340
   # (86 sq mi, 0.91x SV, 30.2 mi span, 11 roads).

@@ -15,7 +15,7 @@ const DATA_FILES = [
 ] as const;
 
 export const GET: APIRoute = () => {
-  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "neuron-basin");
   const base = `https://${site.domain}`;
   const catalog = {
     linkset: [

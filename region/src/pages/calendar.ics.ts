@@ -68,7 +68,7 @@ const DENVER_VTIMEZONE = [
 ];
 
 export function GET() {
-  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "neuron-basin");
   const data = loadData(join(process.cwd(), ".data"));
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const regional = data.events.filter((e) => e.region === site.region);

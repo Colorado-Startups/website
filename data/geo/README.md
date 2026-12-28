@@ -30,12 +30,12 @@ Loops also aim for a soft target of at most 8 major roads (Paul, 2026-12-09). Th
 | --- | --- | --- | --- | --- |
 | Silicon Valley, the yardstick | US-101 · I-280 · CA-84 | 95 sq mi | 22.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
 | Photon Mountain | CO-93/Broadway · US-36/28th · McCaslin/Indiana · CO-72 · I-70 · Brighton · Broadway · W Colfax (I-70 Bus)/US-6 | 97 sq mi | 27.3 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Space Peak | I-25 · Northgate Blvd · CO-83 · CO-21 · CO-16 | 93 sq mi | 22.7 mi | ▇▇▇▇▇▇▇▇▇ |
-| Genome Basin | I-70 · I-225 · I-25 · US-285 · CO-95 · W Colfax (I-70 Bus) · Broadway · Brighton | 95 sq mi | 14.6 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Aero Plateau | I-70 · E-470 · I-25 · I-225 | 98 sq mi | 15.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Fusion Canyon | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 Bus · US-85 · US-34 | 98 sq mi | 24.9 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Therma Caldera | Florida Rd · CR 234 · US-160 · CR 526/CR 523 · CR 334 · CO-151/CO-172 · CR 302 · US-550/Camino del Rio | 98 sq mi | 21.8 mi | ▇▇▇▇▇▇▇▇▇▇ |
-| Helios Mesa | 10 1/2 Rd · US-6/US-50 · Ottley Ave/K Rd · 24 Rd/I-70 · US-6/I-70 Bus · CO-141 · US-50 (Whitewater) · Coffman Rd · US-50 · CO-340 · I-70 | 86 sq mi | 30.2 mi | ▇▇▇▇▇▇▇▇▇ |
+| Fluxon Ridge | I-25 · Northgate Blvd · CO-83 · CO-21 · CO-16 | 93 sq mi | 22.7 mi | ▇▇▇▇▇▇▇▇▇ |
+| Neuron Basin | I-70 · I-225 · I-25 · US-285 · CO-95 · W Colfax (I-70 Bus) · Broadway · Brighton | 95 sq mi | 14.6 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Graviton Upland | I-70 · E-470 · I-25 · I-225 | 98 sq mi | 15.5 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Plasma Prairie | US-287 · CO-14 · I-25 · CO-392 · CO-257 · US-34 Bus · US-85 · US-34 | 98 sq mi | 24.9 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Therma Mesa | Florida Rd · CR 234 · US-160 · CR 526/CR 523 · CR 334 · CO-151/CO-172 · CR 302 · US-550/Camino del Rio | 98 sq mi | 21.8 mi | ▇▇▇▇▇▇▇▇▇▇ |
+| Zeolite Plateau | 10 1/2 Rd · US-6/US-50 · Ottley Ave/K Rd · 24 Rd/I-70 · US-6/I-70 Bus · CO-141 · US-50 (Whitewater) · Coffman Rd · US-50 · CO-340 · I-70 | 86 sq mi | 30.2 mi | ▇▇▇▇▇▇▇▇▇ |
 
 A zone is **a proposal, not a legal line**.
 
@@ -68,7 +68,7 @@ Every view is Web Mercator, so the three layers line up.
 | File | Shows |
 | --- | --- |
 | [`/maps/colorado.svg`](https://coloradostartups.org/maps/colorado.svg) | The state and all seven regions |
-| [`/maps/photon-mountain.svg`](https://coloradostartups.org/maps/photon-mountain.svg) · [`fusion-canyon.svg`](https://coloradostartups.org/maps/fusion-canyon.svg) · [`space-peak.svg`](https://coloradostartups.org/maps/space-peak.svg) · [`genome-basin.svg`](https://coloradostartups.org/maps/genome-basin.svg) · [`aero-plateau.svg`](https://coloradostartups.org/maps/aero-plateau.svg) · [`therma-caldera.svg`](https://coloradostartups.org/maps/therma-caldera.svg) · [`helios-mesa.svg`](https://coloradostartups.org/maps/helios-mesa.svg) | One region, its roads named |
+| [`/maps/photon-mountain.svg`](https://coloradostartups.org/maps/photon-mountain.svg) · [`plasma-prairie.svg`](https://coloradostartups.org/maps/plasma-prairie.svg) · [`fluxon-ridge.svg`](https://coloradostartups.org/maps/fluxon-ridge.svg) · [`neuron-basin.svg`](https://coloradostartups.org/maps/neuron-basin.svg) · [`graviton-upland.svg`](https://coloradostartups.org/maps/graviton-upland.svg) · [`therma-mesa.svg`](https://coloradostartups.org/maps/therma-mesa.svg) · [`zeolite-plateau.svg`](https://coloradostartups.org/maps/zeolite-plateau.svg) | One region, its roads named |
 
 Each is the relief and the drawing in one standalone SVG, built with the site by [`map-file.ts`](../../site/src/lib/regions/map-file.ts). A README shows one with an image tag, and it follows the zones.
 
@@ -102,8 +102,8 @@ This repo holds the loops. Six other places show them, and two of the six follow
 | 2 | The site's maps and [`/maps/*.svg`](https://coloradostartups.org/maps/colorado.svg) | yes, on deploy | Nothing |
 | 3 | The map image in each README: this repo, the [org profile](https://github.com/Colorado-Startups/.github), the three region repos | yes, it is `/maps/*.svg` | Nothing |
 | 4 | [`brand`](https://github.com/Colorado-Startups/brand) `data/world.yaml` | no | Each region's `plain_label` lists its cities |
-| 5 | [`fusion-canyon`](https://github.com/Colorado-Startups/fusion-canyon) `03_deliverables/map/fusion_canyon_corridor.geojson` | no | Copy the loop in, with this repo's commit in `source_url` and `coord_detail` |
-| 6 | [`space-peak`](https://github.com/Colorado-Startups/space-peak) `04_tools/space_peak_map.py` | no | Set `WEBSITE_COMMIT`, and the same commit in `.github/workflows/ci.yml`. Rebuild |
+| 5 | [`plasma-prairie`](https://github.com/Colorado-Startups/plasma-prairie) `03_deliverables/map/fusion_canyon_corridor.geojson` | no | Copy the loop in, with this repo's commit in `source_url` and `coord_detail` |
+| 6 | [`fluxon-ridge`](https://github.com/Colorado-Startups/fluxon-ridge) `04_tools/space_peak_map.py` | no | Set `WEBSITE_COMMIT`, and the same commit in `.github/workflows/ci.yml`. Rebuild |
 | 7 | [`photon-mountain`](https://github.com/Colorado-Startups/photon-mountain) `03_deliverables/maps/` | no | Update the corridor polygon in `03_deliverables/maps/`, regenerate `03_deliverables/infographics/photon_mountain_vision.html`, and record the revision in `MAP_NOTES.md` |
 
 ## Commands

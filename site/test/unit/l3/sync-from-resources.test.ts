@@ -123,9 +123,9 @@ describe("sync-from-resources", () => {
     const rec = {
       ...sampleRecord(),
       category: "universities-and-research",
-      region: "helios-mesa",
-      corridors: ["helios-mesa"],
-      corridor: "helios-mesa",
+      region: "zeolite-plateau",
+      corridors: ["zeolite-plateau"],
+      corridor: "zeolite-plateau",
       canonical_domain: "coloradomesa.edu",
     };
 

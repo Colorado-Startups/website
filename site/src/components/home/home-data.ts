@@ -53,8 +53,8 @@ const SPEC = [
   },
   {
     title: "Fusion & energy",
-    region: "fusion-canyon",
-    regionName: "Fusion Canyon",
+    region: "plasma-prairie",
+    regionName: "Plasma Prairie",
     tiles: [
       ["csu-atlas-facility", "for ATLAS, CSU's laser facility with Marvel Fusion"],
       ["xcimer-raised", "raised by Xcimer Energy for laser fusion"],
@@ -64,8 +64,8 @@ const SPEC = [
   },
   {
     title: "Space",
-    region: "space-peak",
-    regionName: "Space Peak",
+    region: "fluxon-ridge",
+    regionName: "Fluxon Ridge",
     tiles: [
       ["guardians-in-colorado", "of all uniformed Space Force Guardians are in Colorado"],
       ["co-aerospace-jobs-edc", "private jobs in Colorado's aerospace cluster, an economic development group's estimate"],

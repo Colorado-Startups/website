@@ -23,7 +23,7 @@
   "width": 368,
   "height": 207
  },
- "zone-space-peak": {
+ "zone-fluxon-ridge": {
   "west": -105.20653,
   "south": 38.60011,
   "east": -104.3118,
@@ -31,7 +31,7 @@
   "width": 640,
   "height": 470
  },
- "thumb-space-peak": {
+ "thumb-fluxon-ridge": {
   "west": -105.4211,
   "south": 38.56587,
   "east": -104.09723,
@@ -39,7 +39,7 @@
   "width": 368,
   "height": 207
  },
- "zone-fusion-canyon": {
+ "zone-plasma-prairie": {
   "west": -105.1797,
   "south": 40.3241,
   "east": -104.5843,
@@ -47,7 +47,7 @@
   "width": 640,
   "height": 470
  },
- "thumb-fusion-canyon": {
+ "thumb-plasma-prairie": {
   "west": -105.27273,
   "south": 40.32322,
   "east": -104.49127,
@@ -55,7 +55,7 @@
   "width": 368,
   "height": 207
  },
- "zone-genome-basin": {
+ "zone-neuron-basin": {
   "west": -105.1214,
   "south": 39.59942,
   "east": -104.73986,
@@ -63,7 +63,7 @@
   "width": 640,
   "height": 470
  },
- "thumb-genome-basin": {
+ "thumb-neuron-basin": {
   "west": -105.2129,
   "south": 39.58502,
   "east": -104.64836,
@@ -71,7 +71,7 @@
   "width": 368,
   "height": 207
  },
- "zone-aero-plateau": {
+ "zone-graviton-upland": {
   "west": -105.12603,
   "south": 39.47409,
   "east": -104.49868,
@@ -79,7 +79,7 @@
   "width": 640,
   "height": 470
  },
- "thumb-aero-plateau": {
+ "thumb-graviton-upland": {
   "west": -105.27647,
   "south": 39.45038,
   "east": -104.34824,
@@ -87,7 +87,7 @@
   "width": 368,
   "height": 207
  },
- "zone-therma-caldera": {
+ "zone-therma-mesa": {
   "west": -107.98197,
   "south": 37.0532,
   "east": -107.45292,
@@ -95,7 +95,7 @@
   "width": 640,
   "height": 470
  },
- "thumb-therma-caldera": {
+ "thumb-therma-mesa": {
   "west": -108.10885,
   "south": 37.03253,
   "east": -107.32604,
@@ -103,7 +103,7 @@
   "width": 368,
   "height": 207
  },
- "zone-helios-mesa": {
+ "zone-zeolite-plateau": {
   "west": -108.99625,
   "south": 38.86388,
   "east": -108.19063,
@@ -111,7 +111,7 @@
   "width": 640,
   "height": 470
  },
- "thumb-helios-mesa": {
+ "thumb-zeolite-plateau": {
   "west": -109.08579,
   "south": 38.87857,
   "east": -108.10109,

@@ -38,7 +38,7 @@ export const INSTRUCTIONS = [
   "This server is read-only and needs no key.",
   "This server directly searches Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, the event calendar, and all 7 Colorado regions. For deeper filtering, perk trap comparisons, and dual-pillar karma tools, connect the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent), /mcp/leaderbeard (Leaderbeard, a Hero Agent), /mcp/resourzeus (Resourzeus, a Hero Agent), and /mcp/calendriel (Calendriel, a Hero Agent), plus each region's standalone .co site and /mcp server.",
   "Use hero_agents for details on any of the 10 open-source Hero Agents and Colympus. Use site_directory for the full map of pages, discovery endpoints, all 14 CC0 /data/*.json files, Markdown twins, and MCP servers.",
-  "The community has seven regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Space Peak (Colorado Springs and Fountain), Fusion Canyon (Fort Collins, Loveland, Windsor and Greeley), Genome Basin (Aurora, Glendale and Cherry Hills Village), Aero Plateau (Centennial, Lone Tree and Greenwood Village), Therma Caldera (Durango, Bayfield and Ignacio) and Helios Mesa (Grand Junction, Fruita and Palisade).",
+  "The community has seven regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Fluxon Ridge (Colorado Springs and Fountain), Plasma Prairie (Fort Collins, Loveland, Windsor and Greeley), Neuron Basin (Aurora, Glendale and Cherry Hills Village), Graviton Upland (Centennial, Lone Tree and Greenwood Village), Therma Mesa (Durango, Bayfield and Ignacio) and Zeolite Plateau (Grand Junction, Fruita and Palisade).",
   "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investment firms plus angel investors plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
   `For a founder asking where to start, path gives up to ${PATH_STEPS} Startup Resources for their stage, each with one line on why it fits.`,
   "For one Leaderboard honoree, company gives its public record by id; search finds the id.",
@@ -54,7 +54,7 @@ export const INSTRUCTIONS = [
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
-const RegionArg = z.enum(REGION_IDS).describe("photon-mountain, space-peak, fusion-canyon, genome-basin, aero-plateau, therma-caldera or helios-mesa");
+const RegionArg = z.enum(REGION_IDS).describe("photon-mountain, fluxon-ridge, plasma-prairie, neuron-basin, graviton-upland, therma-mesa or zeolite-plateau");
 const DayArg = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)

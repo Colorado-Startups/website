@@ -10,18 +10,18 @@ import { assignRegionPlacement, REGIONS, SURROUNDING_RADIUS_KM, type GeoFeature 
 import { inRegion } from "../../../src/lib/regions/page";
 
 describe("coordinate-based region placement and breakdowns", () => {
-  it("splits Denver coordinates into Photon Mountain vs Genome Basin and tracks surrounding distances", () => {
+  it("splits Denver coordinates into Photon Mountain vs Neuron Basin and tracks surrounding distances", () => {
     const downtown = placementForRecord({ id: "dt", city: "Denver", lat: 39.7527, lon: -105.0002 }, REGIONS);
     expect(downtown.region).toBe("photon-mountain");
     expect(downtown.placement).toBe("inside");
     expect(downtown.distance_km).toBe(0);
 
     const eastDenver = placementForRecord({ id: "east", city: "Denver", lat: 39.7482, lon: -104.8397 }, REGIONS);
-    expect(eastDenver.region).toBe("genome-basin");
+    expect(eastDenver.region).toBe("neuron-basin");
     expect(eastDenver.placement).toBe("inside");
 
     const lakewood = placementForRecord({ id: "lkw", city: "Lakewood", lat: 39.7097, lon: -105.0814 }, REGIONS);
-    expect(lakewood.region).toBe("genome-basin");
+    expect(lakewood.region).toBe("neuron-basin");
     expect(lakewood.placement).toBe("surrounding");
     expect((lakewood.distance_km ?? 0) > 0).toBe(true);
   });
@@ -67,16 +67,16 @@ describe("coordinate-based region placement and breakdowns", () => {
     ];
 
     const shaped = openCompanies(companies.map((c) => ({ company: c, groups: ["Overall"] })), REGIONS);
-    expect(shaped.find((c) => c.id === "east-co")?.region).toBe("genome-basin");
+    expect(shaped.find((c) => c.id === "east-co")?.region).toBe("neuron-basin");
     expect(shaped.find((c) => c.id === "near-co")?.placement).toBe("surrounding");
 
-    const genomeCompanies = inRegion("genome-basin", companies, (c) => c.hq_city, REGIONS);
+    const genomeCompanies = inRegion("neuron-basin", companies, (c) => c.hq_city, REGIONS);
     expect(genomeCompanies.map((c) => c.id)).toEqual(["east-co", "near-co"]);
 
-    const genomeCounts = regionCounts("genome-basin", companies, [], [], [], REGIONS);
+    const genomeCounts = regionCounts("neuron-basin", companies, [], [], [], REGIONS);
     expect(genomeCounts.startups).toBe(2);
 
-    const breakdown = regionPlacementBreakdown("genome-basin", companies, [], [], [], REGIONS);
+    const breakdown = regionPlacementBreakdown("neuron-basin", companies, [], [], [], REGIONS);
     expect(breakdown.inBoundary.startups).toBe(1);
     expect(breakdown.surrounding.startups).toBe(1);
 
@@ -99,7 +99,7 @@ describe("coordinate-based region placement and breakdowns", () => {
       [],
       REGIONS,
     );
-    expect(invs[0]?.region).toBe("genome-basin");
+    expect(invs[0]?.region).toBe("neuron-basin");
 
     const evs = openEvents(
       [
@@ -118,10 +118,10 @@ describe("coordinate-based region placement and breakdowns", () => {
       ],
       REGIONS,
     );
-    expect(evs[0]?.region).toBe("genome-basin");
+    expect(evs[0]?.region).toBe("neuron-basin");
     expect(evs[0]?.placement).toBe("inside");
 
-    const reg = openRegions(REGIONS, [], { board: companies, investors: [], events: [] }).find((r) => r.id === "genome-basin");
+    const reg = openRegions(REGIONS, [], { board: companies, investors: [], events: [] }).find((r) => r.id === "neuron-basin");
     expect(reg?.counts?.inBoundary?.startups).toBe(1);
     expect(reg?.counts?.surrounding?.startups).toBe(1);
   });
@@ -132,7 +132,7 @@ describe("coordinate-based region placement and breakdowns", () => {
     expect(preTaggedNearby.placement).toBe("surrounding");
 
     const untaggedNearby = placementForRecord({ id: "parker-co", city: "Parker" }, REGIONS);
-    expect(untaggedNearby.region).toBe("aero-plateau");
+    expect(untaggedNearby.region).toBe("graviton-upland");
     expect(untaggedNearby.placement).toBe("surrounding");
 
     const boulderEvent = {
@@ -169,7 +169,7 @@ describe("coordinate-based region placement and breakdowns", () => {
     const geoPath = fileURLToPath(new URL("../../../../data/geo/regions.geojson", import.meta.url));
     const geo = JSON.parse(readFileSync(path.resolve(geoPath), "utf8")) as { features: GeoFeature[] };
     const puebloAssigned = assignRegionPlacement({ id: "pueblo", lat: 38.2544, lon: -104.6091 }, REGIONS, geo.features);
-    expect(puebloAssigned.region).toBe("space-peak");
+    expect(puebloAssigned.region).toBe("fluxon-ridge");
     expect(puebloAssigned.placement).toBe("surrounding");
 
     const mapPayload = buildMapPayload(
@@ -179,7 +179,7 @@ describe("coordinate-based region placement and breakdowns", () => {
       { startups: [{ id: "pueblo", name: "Pueblo Co", hq_city: "Pueblo", lat: 38.2544, lon: -104.6091 }] },
       { surroundingMaxKm: SURROUNDING_RADIUS_KM },
     );
-    expect(mapPayload.pins[0]?.regionId).toBe("space-peak");
+    expect(mapPayload.pins[0]?.regionId).toBe("fluxon-ridge");
     expect(mapPayload.pins[0]?.placement).toBe("surrounding");
   });
 

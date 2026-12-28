@@ -42,12 +42,12 @@ export type PlaceTypeId = (typeof PLACE_TYPE_CHOICES)[number][0];
 // plus Elsewhere in Colorado.
 export const COLORADO_REGION_CHOICES = [
   ["photon-mountain", "Photon Mountain (Boulder, Golden, Arvada, Denver)"],
-  ["space-peak", "Space Peak (Colorado Springs, Fountain)"],
-  ["fusion-canyon", "Fusion Canyon (Fort Collins, Loveland, Windsor, Greeley)"],
-  ["genome-basin", "Genome Basin (Aurora, Glendale, Cherry Hills Village)"],
-  ["aero-plateau", "Aero Plateau (Centennial, Lone Tree, Greenwood Village)"],
-  ["therma-caldera", "Therma Caldera (Durango, Bayfield, Ignacio, Southwest CO)"],
-  ["helios-mesa", "Helios Mesa (Grand Junction, Fruita, Palisade, Western Slope)"],
+  ["fluxon-ridge", "Fluxon Ridge (Colorado Springs, Fountain)"],
+  ["plasma-prairie", "Plasma Prairie (Fort Collins, Loveland, Windsor, Greeley)"],
+  ["neuron-basin", "Neuron Basin (Aurora, Glendale, Cherry Hills Village)"],
+  ["graviton-upland", "Graviton Upland (Centennial, Lone Tree, Greenwood Village)"],
+  ["therma-mesa", "Therma Mesa (Durango, Bayfield, Ignacio, Southwest CO)"],
+  ["zeolite-plateau", "Zeolite Plateau (Grand Junction, Fruita, Palisade, Western Slope)"],
   ["elsewhere-co", "Elsewhere in Colorado"],
 ] as const;
 

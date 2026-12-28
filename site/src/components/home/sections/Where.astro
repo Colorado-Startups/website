@@ -6,7 +6,7 @@
 import { getCollection } from "astro:content";
 
 import { brandArt } from "../../art/art-assets";
-import { REGION_CREST_ALT, regionCrestKey } from "../../art/keepers";
+import { REGION_BRAND_STEM, REGION_CREST_ALT, regionCrestKey } from "../../art/keepers";
 import { activeGeoCards } from "../../canvas/canvas-data";
 import { SNAPSHOT, upcomingEvents } from "../../events/events";
 import { CALENDAR_TIMEZONE } from "../../info/links";
@@ -59,7 +59,7 @@ const asOf = new Intl.DateTimeFormat("en-US", {
 const asOfDay = new Intl.DateTimeFormat("en-CA", { timeZone: CALENDAR_TIMEZONE }).format(now);
 
 const rows = ranked.map((r) => {
-  const clipKey = `crest-${r.id}`;
+  const clipKey = `crest-${REGION_BRAND_STEM[r.id]}`;
   const clip = Object.hasOwn(AMBIENT_CLIPS, clipKey) ? AMBIENT_CLIPS[clipKey as AmbientClipId] : undefined;
   return {
     ...r,

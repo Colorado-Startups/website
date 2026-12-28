@@ -2,7 +2,7 @@ id: western-colorado-sbdc
 name: "Western Colorado SBDC"
 website: "https://sbdc.colorado.gov/mesa"
 hq_city: "Grand Junction"
-region: helios-mesa
+region: zeolite-plateau
 org_type: sbdc-office
 focus_areas:
   - "business-advising"

@@ -23,14 +23,14 @@ export function coreLinks({ region, geo, inside, pr }: MapCtx): string[] {
 
 /** Ute Pass: the route up from Manitou Springs to Woodland Park, drawn as a schematic line. */
 export function utePass({ region, geo, inside, pr }: MapCtx): string[] {
-  if (region !== "space-peak" && region !== "all") return [];
+  if (region !== "fluxon-ridge" && region !== "all") return [];
   const a = geo.cities.find((c) => c.name === "Manitou Springs");
   const b = geo.cities.find((c) => c.name === "Woodland Park");
   if (!a || !b || !inside(a.lat, a.lon) || !inside(b.lat, b.lon)) return [];
   const [x1, y1] = pr.xy(a.lat, a.lon);
   const [x2, y2] = pr.xy(b.lat, b.lon);
   const out = [`<path class="sv-route" d="M${f1(x1)} ${f1(y1)}Q${f1((x1 + x2) / 2 - 18)} ${f1((y1 + y2) / 2 + 6)} ${f1(x2)} ${f1(y2)}"/>`];
-  if (region === "space-peak") {
+  if (region === "fluxon-ridge") {
     out.push(
       `<text class="sv-label sv-halo sv-route-label" x="${f1((x1 + x2) / 2 - 26)}" y="${f1((y1 + y2) / 2 - 10)}" text-anchor="end">Ute Pass</text>`,
     );

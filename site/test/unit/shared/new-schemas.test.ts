@@ -312,7 +312,7 @@ describe("SponsorEntrySchema, SponsorEditionSchema, and openSponsors", () => {
 
     const shaped = openSponsors([sponsor], [edition]);
     expect(shaped).toHaveLength(1);
-    expect(OpenSponsorSchema.parse(shaped[0]).region).toBe("aero-plateau");
+    expect(OpenSponsorSchema.parse(shaped[0]).region).toBe("graviton-upland");
     expect(shaped[0]!.groups).toEqual(["Colorado Community Sponsor Directory"]);
   });
 });

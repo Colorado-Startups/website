@@ -85,7 +85,7 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
     const extraRows = [...page.querySelectorAll<HTMLElement>("#ecosystem-investors .ecosystem-investor-row")];
     expect(extraRows.length).toBeGreaterThan(0);
     const pioneerFund = cards.find((r) => text(r.querySelector("h3")) === "Pioneer Fund");
-    expect(pioneerFund?.dataset.region).toBe("space-peak");
+    expect(pioneerFund?.dataset.region).toBe("fluxon-ridge");
     expect(pioneerFund?.dataset.city).toBe("Colorado Springs");
     expect(extraRows.some((r) => text(r.querySelector("h3")) === "Pioneer Fund")).toBe(false);
     expect(page.querySelector('[data-investor-city] option[value="Colorado Springs"]')).not.toBeNull();
@@ -103,7 +103,7 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
         extraRows.filter((r) => r.dataset.region === regionId).length;
       expect(Number(text(kpi.querySelector(".region-kpis__n"))), regionId).toBe(expectedCount);
     }
-    expect(Number(text(page.querySelector('[data-region-kpi="fusion-canyon"] .region-kpis__n')))).toBeGreaterThanOrEqual(2);
+    expect(Number(text(page.querySelector('[data-region-kpi="plasma-prairie"] .region-kpis__n')))).toBeGreaterThanOrEqual(2);
     expect(Number(text(page.querySelector('[data-region-kpi="photon-mountain"] .region-kpis__n')))).toBeGreaterThanOrEqual(46);
     const md = readDist("investors/index.md");
     expect(md).toContain("# Colorado Investment Firms");

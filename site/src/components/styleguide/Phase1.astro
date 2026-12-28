@@ -19,7 +19,7 @@ import Panel from "../ui/Panel.astro";
 const positions = (await getCollection("positions")).map((e) => e.data);
 const people = (await getCollection("people")).map((e) => e.data);
 
-const SAMPLE_REGION_IDS = ["photon-mountain", "space-peak", "helios-mesa"] as const;
+const SAMPLE_REGION_IDS = ["photon-mountain", "fluxon-ridge", "zeolite-plateau"] as const;
 const sampleRegions = SAMPLE_REGION_IDS.flatMap((id) => {
   const region = REGIONS.find((r) => r.id === id);
   return region ? [region] : [];

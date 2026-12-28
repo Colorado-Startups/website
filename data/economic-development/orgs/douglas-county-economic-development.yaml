@@ -2,7 +2,7 @@ id: douglas-county-economic-development
 name: "Douglas County Economic Development"
 website: "https://www.douglasco.gov/planning/economic-development/"
 hq_city: "Castle Rock"
-region: aero-plateau
+region: graviton-upland
 org_type: municipal-county-edo
 focus_areas:
   - "regional-growth"

@@ -208,12 +208,12 @@ function selfTest() {
         "dist/3d/colorado-startups.glb": sha256(crestGlb),
         "dist/3d/colorado-startups-poster.jpg": sha256(crestPoster),
         "dist/favicons/photon-mountain/favicon.ico": sha256(photonFavicon),
-        "dist/favicons/space-peak/favicon.ico": sha256(spaceFavicon),
+        "dist/favicons/fluxon-ridge/favicon.ico": sha256(spaceFavicon),
         "dist/crests/ascent/l0-trailhead.svg": sha256(ascentSvg),
       },
     };
     const photonFavDir = join(FAVICONS_OUT, "photon-mountain");
-    const spaceFavDir = join(FAVICONS_OUT, "space-peak");
+    const spaceFavDir = join(FAVICONS_OUT, "fluxon-ridge");
     for (const d of [RIVE_OUT, RIVE_DATA_OUT, CLIPS_DATA_OUT, THREED_OUT, photonFavDir, spaceFavDir, ASCENT_OUT]) mkdirSync(join(dir, d), { recursive: true });
     writeFileSync(join(dir, RIVE_OUT, "crest-master.riv"), riveBin);
     writeFileSync(join(dir, RIVE_OUT, "crest-master-poster.jpg"), rivePoster);
@@ -245,7 +245,7 @@ function selfTest() {
       outDir("dist/3d/colorado-startups.glb") === THREED_OUT &&
       outDir("dist/3d/colorado-startups-poster.jpg") === THREED_OUT &&
       outDir("dist/favicons/photon-mountain/favicon.ico") === photonFavDir &&
-      outDir("dist/favicons/space-peak/favicon.ico") === spaceFavDir &&
+      outDir("dist/favicons/fluxon-ridge/favicon.ico") === spaceFavDir &&
       outDir("dist/crests/ascent/l0-trailhead.svg") === ASCENT_OUT &&
       badFaviconRejected &&
       sizesFor("dist/rive/crest-master.riv", 600) === null &&
@@ -257,7 +257,7 @@ function selfTest() {
       sizesFor("dist/3d/colorado-startups.glb", 600) === null &&
       sizesFor("dist/3d/colorado-startups-poster.jpg", 600) === null &&
       sizesFor("dist/favicons/photon-mountain/favicon.ico", 48) === null &&
-      sizesFor("dist/favicons/space-peak/favicon.ico", 48) === null &&
+      sizesFor("dist/favicons/fluxon-ridge/favicon.ico", 48) === null &&
       sizesFor("dist/crests/ascent/l0-trailhead.svg", 256) === null &&
       new Set(targets).size === targets.length &&
       checkFiles(mediaLock, dir).length === 0;

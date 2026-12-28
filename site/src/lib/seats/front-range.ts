@@ -103,8 +103,8 @@ function mapContext(region: MapRegion, geo: Geo, narrow: boolean): MapCtx {
 function mapHead(m: MapCtx): string[] {
   const { region, narrow, pr } = m;
   const id = `map-${region}${narrow ? "-n" : ""}`;
-  const titleName = region === "all" ? "Photon Mountain, Fusion Canyon and Space Peak" : REGION_NAMES[region];
-  const mapScope = region === "therma-caldera" || region === "helios-mesa" ? "Colorado" : "the Front Range";
+  const titleName = region === "all" ? "Photon Mountain, Plasma Prairie and Fluxon Ridge" : REGION_NAMES[region];
+  const mapScope = region === "therma-mesa" || region === "zeolite-plateau" ? "Colorado" : "the Front Range";
   return [
     openSvg(`sv sv-map${region === "all" ? " sv-map--all" : ""}`, pr.W, pr.H, `${id}-t ${id}-d`, narrow),
     `<title id="${id}-t">Map of ${mapScope} showing ${esc(titleName)}</title>`,

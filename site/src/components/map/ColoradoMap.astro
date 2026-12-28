@@ -1,5 +1,5 @@
 ---
-// The map: Colorado with Photon Mountain, Fusion Canyon and Space Peak drawn
+// The map: Colorado with Photon Mountain, Plasma Prairie and Fluxon Ridge drawn
 // along their roads. Three layers in one fixed-ratio box, so nothing shifts:
 //   1. a shaded-relief image of the frame (USGS 3DEP; scripts/geo/views.mjs),
 //      lazy-loaded, tinted by the box's own colors;
@@ -571,7 +571,7 @@ const hits = zone
     visibility: hidden;
     opacity: 0;
   }
-  .colorado-map__card[data-zone="helios-mesa"] {
+  .colorado-map__card[data-zone="zeolite-plateau"] {
     left: auto;
     right: var(--s-3);
   }
@@ -580,7 +580,7 @@ const hits = zone
       margin-bottom: 18rem;
     }
     .colorado-map__card,
-    .colorado-map__card[data-zone="helios-mesa"] {
+    .colorado-map__card[data-zone="zeolite-plateau"] {
       top: calc(100% + var(--s-2));
       left: 0;
       right: auto;

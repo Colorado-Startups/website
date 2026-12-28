@@ -1,0 +1,23 @@
+# Hand-authored seat data for the Therma Mesa Connector seat.
+id: therma-mesa-connector
+title: Therma Mesa Connector
+kind: region
+region: Therma Mesa
+eyebrow: Durango, Bayfield, Ignacio and Southwest Colorado
+where: Durango, Bayfield, Ignacio and Southwest Colorado
+one_liner: Be the friendly face at Southwest Colorado startup events, meet everybody, and connect Therma Mesa founders with each other and with the rest of the state.
+do:
+  - Go to as many startup events in Durango, Bayfield, Ignacio and Southwest Colorado as you can.
+  - Greet newcomers, and introduce them to the people they should know.
+  - Connect Therma Mesa founders with founders in Zeolite Plateau and Photon Mountain.
+  - Have coffee with people who raise their hand to help, and match them to a project.
+  - Invite the people you meet to the Slack, the Startupers newsletter and the next event.
+  - Follow up within two days with the next step you promised.
+  - Share local wins with the whole community.
+bring:
+  - You love meeting people, and you love introducing them to each other.
+  - You love building, and you like being around people who build.
+  - You can get to events in Durango, Bayfield and Ignacio.
+  - You are curious about what people are building, and you ask good questions.
+rules_extra: []
+extra_courses: []

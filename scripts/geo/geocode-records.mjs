@@ -27,12 +27,12 @@ export const WORKSPACE_ROOT = detectWorkspaceRoot(WEBSITE_ROOT);
 
 export const SURROUNDING_RADIUS_KM = {
   "photon-mountain": 40,
-  "genome-basin": 40,
-  "aero-plateau": 40,
-  "fusion-canyon": 40,
-  "space-peak": 55,
-  "therma-caldera": 95,
-  "helios-mesa": 95,
+  "neuron-basin": 40,
+  "graviton-upland": 40,
+  "plasma-prairie": 40,
+  "fluxon-ridge": 55,
+  "therma-mesa": 95,
+  "zeolite-plateau": 95,
 };
 
 const METRO_DENVER_CITIES = new Set([
@@ -706,7 +706,7 @@ export function loadAllRecords(workspaceRoot = WORKSPACE_ROOT) {
 export function isWave1Record(rec) {
   if (rec.dataset === "events" || rec.dataset === "mentors") return true;
   if (METRO_DENVER_CITIES.has(normalizePlaceKey(rec.city))) return true;
-  if (rec.currentRegion === "photon-mountain" || rec.currentRegion === "genome-basin" || rec.currentRegion === "aero-plateau") {
+  if (rec.currentRegion === "photon-mountain" || rec.currentRegion === "neuron-basin" || rec.currentRegion === "graviton-upland") {
     return true;
   }
   return false;

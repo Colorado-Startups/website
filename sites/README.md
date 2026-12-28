@@ -89,10 +89,10 @@ A ✓ is stricter. Every contract path answers, the main nav carries the contrac
 | `npm run sites:check` | Reads the eight live sites and draws the 11-by-8 grid | The network |
 | `npm run sites:drift` | Runs `check.mjs --live --target --drift` (88/88 + config + nav parity + 8 feeds) | The network |
 | `node scripts/sites/check.mjs --from sites/baseline/observations.json` | Redraws the recorded grid, with no network | Node only |
-| `node scripts/sites/check.mjs --live --site genome-basin` | Grades one site. Repeat `--site` for more | The network |
-| `node scripts/sites/check.mjs --live --site genome-basin --origin http://localhost:8787` | Grades that site's build where it is served, before it goes live. The origin has no path or query | A served build |
-| `node scripts/sites/check.mjs --live --site genome-basin --target` | Fails unless every cell is present at the contract path and label, and lists each short cell | The network |
-| `node scripts/sites/check.mjs --live --site genome-basin --drift` | Also fetches `main` as live reference and checks config, nav parity, and feed drift | The network |
+| `node scripts/sites/check.mjs --live --site neuron-basin` | Grades one site. Repeat `--site` for more | The network |
+| `node scripts/sites/check.mjs --live --site neuron-basin --origin http://localhost:8787` | Grades that site's build where it is served, before it goes live. The origin has no path or query | A served build |
+| `node scripts/sites/check.mjs --live --site neuron-basin --target` | Fails unless every cell is present at the contract path and label, and lists each short cell | The network |
+| `node scripts/sites/check.mjs --live --site neuron-basin --drift` | Also fetches `main` as live reference and checks config, nav parity, and feed drift | The network |
 
 | Exit | Means |
 | --- | --- |

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import RegionLayout from "../layouts/RegionLayout.astro";
 import { loadSite } from "../site.ts";
 
-const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "neuron-basin");
 ---
 
 <RegionLayout title="Not Found" description={`Page not found on ${site.name}.`} noindex>

@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import { CARD_COMPANIES, CARD_RESOURCES, hotspotCards, type CardInputs } from "../../../src/components/regions/hotspots";
 
 const region: Pick<Region, "id" | "name" | "hotspots"> = {
-  id: "space-peak",
-  name: "Space Peak",
+  id: "fluxon-ridge",
+  name: "Fluxon Ridge",
   hotspots: [
     { x: 39, y: 49, kind: "companies", label: "Who builds here" },
     { x: 61, y: 74, kind: "event", label: "Next event" },
@@ -23,13 +23,13 @@ const full: CardInputs = {
   region,
   companies: Array.from({ length: 8 }, (_, i) => company(i)),
   companiesTotal: 8,
-  companiesHref: "/leaderboard/?region=space-peak",
+  companiesHref: "/leaderboard/?region=fluxon-ridge",
   event: { title: "Pitch night", url: "https://event.example", when: "Wed, Nov 18, 5:30 PM to 7:30 PM" },
   eventsHref: "https://calendar.example",
   resources: Array.from({ length: 5 }, (_, i) => resource(i)),
   resourcesTotal: 12,
-  resourcesHref: "/ecosystem-canvas/?region=space-peak",
-  seat: { title: "Space Peak Connector", open: true, href: "/get-involved/space-peak-connector/" },
+  resourcesHref: "/ecosystem-canvas/?region=fluxon-ridge",
+  seat: { title: "Fluxon Ridge Connector", open: true, href: "/get-involved/fluxon-ridge-connector/" },
   seatsHref: "/get-involved/",
 };
 const empty: CardInputs = {
@@ -39,7 +39,7 @@ const empty: CardInputs = {
   event: undefined,
   resources: [],
   resourcesTotal: 0,
-  seat: { title: "Space Peak Connector", open: false, holder: "Ada", href: "#organizer" },
+  seat: { title: "Fluxon Ridge Connector", open: false, holder: "Ada", href: "#organizer" },
 };
 const byKind = (input: CardInputs) => Object.fromEntries(hotspotCards(input).map((c) => [c.kind, c]));
 
@@ -48,7 +48,7 @@ describe("hotspot cards", () => {
     const cards = hotspotCards(full);
     expect(cards.map((c) => c.label)).toEqual(region.hotspots!.map((h) => h.label));
     expect(new Set(cards.map((c) => c.id)).size).toBe(4);
-    for (const c of cards) expect(c.id).toMatch(/^hotspot-space-peak-/);
+    for (const c of cards) expect(c.id).toMatch(/^hotspot-fluxon-ridge-/);
   });
 
   it("lists up to 5 companies, the next event with its date, 3 resources and the open seat", () => {
@@ -59,7 +59,7 @@ describe("hotspot cards", () => {
     expect(c.event!.more.href).toBe(full.eventsHref);
     expect(c.resources!.links).toHaveLength(CARD_RESOURCES);
     expect(c.resources!.more.text).toBe("See all 12 Startup Resources here");
-    expect(c.seat!.links[0]).toMatchObject({ text: "Space Peak Connector", href: full.seat.href });
+    expect(c.seat!.links[0]).toMatchObject({ text: "Fluxon Ridge Connector", href: full.seat.href });
     for (const card of Object.values(c)) expect(card.empty).toBeUndefined();
   });
 
@@ -69,7 +69,7 @@ describe("hotspot cards", () => {
       expect(card.empty, card.kind).toBeTruthy();
       expect(card.more.href, card.kind).toBeTruthy();
     }
-    expect(byKind(empty).seat!.empty).toContain("Ada holds the Space Peak Connector seat");
+    expect(byKind(empty).seat!.empty).toContain("Ada holds the Fluxon Ridge Connector seat");
   });
 
   it("opens no card for a place hotspot", () => {

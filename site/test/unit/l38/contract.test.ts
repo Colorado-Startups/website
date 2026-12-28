@@ -84,14 +84,14 @@ describe("data/positions/ against positions.yaml and REQUIRED_COURSES", () => {
   it("names the eight seats, the same titles and the same courses", () => {
     expect(contractProblems(seats, common.core_courses, positions, REQUIRED_COURSES)).toEqual([]);
     expect(seats.map((s) => s.id).sort()).toEqual([
-      "aero-plateau-connector",
-      "fusion-canyon-connector",
-      "genome-basin-connector",
-      "helios-mesa-connector",
+      "fluxon-ridge-connector",
+      "graviton-upland-connector",
+      "neuron-basin-connector",
       "photon-mountain-connector",
+      "plasma-prairie-connector",
       "slack-community-lead",
-      "space-peak-connector",
-      "therma-caldera-connector",
+      "therma-mesa-connector",
+      "zeolite-plateau-connector",
     ]);
   });
 
@@ -118,12 +118,12 @@ describe("the layouts and the synced data", () => {
     const geo = loadGeo();
     for (const region of [
       "photon-mountain",
-      "fusion-canyon",
-      "space-peak",
-      "genome-basin",
-      "aero-plateau",
-      "therma-caldera",
-      "helios-mesa",
+      "plasma-prairie",
+      "fluxon-ridge",
+      "neuron-basin",
+      "graviton-upland",
+      "therma-mesa",
+      "zeolite-plateau",
     ]) {
       expect(geo.cities.filter((c) => c.region === region && c.core).length, region).toBeGreaterThan(0);
     }
@@ -144,7 +144,7 @@ describe("the layouts and the synced data", () => {
 
   it("puts every core map city in the region data/regions/ gives it", () => {
     // Nearby-city assignments in the frozen kit predate the re-cut (Castle Rock
-    // moved from Photon Mountain to Aero Plateau), so only the core cities a
+    // moved from Photon Mountain to Graviton Upland), so only the core cities a
     // seat page highlights are checked against today's data/regions/.
     for (const c of loadGeo().cities.filter((c) => c.core)) expect(regionForCity(c.name), c.name).toBe(c.region);
   });

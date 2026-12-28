@@ -32,7 +32,7 @@ interface RegionRow {
 }
 
 const root = join(process.cwd(), "..");
-const site = loadSite(root, process.env.CS_SITE_ID ?? "genome-basin");
+const site = loadSite(root, process.env.CS_SITE_ID ?? "neuron-basin");
 const regions = JSON.parse(readFileSync(join(process.cwd(), ".data", "regions.json"), "utf8")) as RegionRow[];
 const region = regions.find((r) => r.id === site.region);
 

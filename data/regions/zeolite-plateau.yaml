@@ -1,0 +1,21 @@
+# Locked 2026-12-27 (Decision 150): renamed from Helios Mesa to Zeolite Plateau
+# on the Colorado Plateau (Grand Junction, Fruita, Palisade and the Western Slope).
+id: zeolite-plateau
+name: Zeolite Plateau
+summary: >-
+  Zeolite Plateau is the Colorado Startups region for Grand Junction, Fruita,
+  Palisade, Mack, Whitewater and the Western Slope on the Colorado Plateau. It
+  connects solar, water, energy, thermal geo-exchange networks (including
+  Colorado Mesa University) and clean tech founders across the Grand Valley.
+cities: [Grand Junction, Fruita, Palisade]
+nearby: [Clifton, Orchard Mesa, Redlands, Loma, Rifle, Delta, Montrose, Glenwood Springs, Parachute, Silt]
+art: brand/helios-mesa
+# Hotspots on brand/helios-mesa (Grand Mesa, Colorado National Monument, and
+# Grand Valley painting in brand v5.12.0). x and y are percent of the painting
+# from its top left, spaced at least 12 points apart and clear of the outer 6%.
+hotspots:
+  - { x: 47, y: 58, kind: companies, label: Who builds here }
+  - { x: 68, y: 74, kind: event, label: Next event }
+  - { x: 78, y: 30, kind: resources, label: Where to get help }
+  - { x: 30, y: 22, kind: seat, label: The organizer seat }
+order: 7

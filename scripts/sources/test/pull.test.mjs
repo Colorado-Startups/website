@@ -7,11 +7,11 @@ import { after, test } from "node:test";
 import { FILES, loadGeoFeatures, pull, tagResources } from "../pull.mjs";
 
 const regions = [
-  { id: "genome-basin", resources: ["r1"] },
+  { id: "neuron-basin", resources: ["r1"] },
   { id: "photon-mountain", resources: ["r2"] },
 ];
 const data = {
-  companies: [{ id: "c1", region: "genome-basin" }],
+  companies: [{ id: "c1", region: "neuron-basin" }],
   investors: [],
   "angel-investors": [{ id: "a1", region: "photon-mountain" }],
   "sponsor-leaderboard": [{ id: "s1", region: "elsewhere" }],
@@ -36,7 +36,7 @@ const dir = () => {
 
 test("tagResources gives each resource the region that lists it, or elsewhere", () => {
   assert.deepEqual(tagResources(data.resources, regions), [
-    { id: "r1", region: "genome-basin" },
+    { id: "r1", region: "neuron-basin" },
     { id: "r2", region: "photon-mountain" },
     { id: "r3", region: "elsewhere" },
   ]);
@@ -98,7 +98,7 @@ test("tagResources classifies geocoded resources by regions.geojson polygons and
   const geoFeatures = loadGeoFeatures();
   const geoRegions = [
     { id: "photon-mountain", cities: ["Boulder", "Denver"], nearby: ["Longmont"], resources: ["accenture", "csu-spur", "ungeocoded"] },
-    { id: "genome-basin", cities: ["Aurora"], nearby: [], resources: ["adams-county-economic-development"] },
+    { id: "neuron-basin", cities: ["Aurora"], nearby: [], resources: ["adams-county-economic-development"] },
   ];
   const tagged = tagResources(
     [
@@ -122,7 +122,7 @@ test("tagResources classifies geocoded resources by regions.geojson polygons and
   assert.equal(tagged[1].placement, "surrounding");
   assert.equal(typeof tagged[1].distance_km, "number");
   assert.ok(tagged[1].distance_km > 0);
-  assert.equal(tagged[2].region, "genome-basin");
+  assert.equal(tagged[2].region, "neuron-basin");
   assert.equal(tagged[2].placement, "surrounding");
   assert.equal(tagged[2].distance_km, 16.9);
   assert.deepEqual(tagged[3], {

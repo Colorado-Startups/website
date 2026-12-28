@@ -54,7 +54,7 @@
   summary: Meet founders across Colorado, support every Regional Connector, grow your network with AI tools, and carry the Statewide Community Captain title on LinkedIn.
   what_you_do:
     - Coordinate statewide meetups and flagship community gatherings with our seven Regional Connectors.
-    - Connect founders across Photon Mountain, Space Peak, Fusion Canyon, Genome Basin, Aero Plateau, Therma Caldera, and Helios Mesa.
+    - Connect founders across Photon Mountain, Fluxon Ridge, Plasma Prairie, Neuron Basin, Graviton Upland, Therma Mesa, and Zeolite Plateau.
     - Welcome founders in outlying Colorado towns so every builder has a seat at the table.
     - Help shape shared community playbooks in GitHub using AI desktop tools.
   status: open
@@ -86,15 +86,15 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: space-peak-connector
-  title: Space Peak Connector
+- id: fluxon-ridge-connector
+  title: Fluxon Ridge Connector
   area: region
-  region: space-peak
-  summary: Meet founders in Colorado Springs, Fountain, and the rest of Space Peak, give back to the community, and carry the Space Peak Connector title on LinkedIn.
+  region: fluxon-ridge
+  summary: Meet founders in Colorado Springs, Fountain, and the rest of Fluxon Ridge, give back to the community, and carry the Fluxon Ridge Connector title on LinkedIn.
   what_you_do:
-    - Visit local startup gatherings across Colorado Springs, Fountain, Monument, and the rest of Space Peak.
-    - Support your three Space Peak City Hosts and weave their neighborhood circles together.
-    - Share Pikes Peak founder wins and events with founders statewide.
+    - Visit local startup gatherings across Colorado Springs, Fountain, Monument, and the rest of Fluxon Ridge.
+    - Support your three Fluxon Ridge City Hosts and weave their neighborhood circles together.
+    - Share Colorado Springs and Fountain founder wins and events with founders statewide.
   status: open
   apply:
     open: true
@@ -104,11 +104,11 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: fusion-canyon-connector
-  title: Fusion Canyon Connector
+- id: plasma-prairie-connector
+  title: Plasma Prairie Connector
   area: region
-  region: fusion-canyon
-  summary: Meet the founders of Fort Collins, Loveland, Windsor, Greeley, and the rest of Fusion Canyon, grow your network, and carry the Fusion Canyon Connector title on LinkedIn.
+  region: plasma-prairie
+  summary: Meet the founders of Fort Collins, Loveland, Windsor, Greeley, and the rest of Plasma Prairie, grow your network, and carry the Plasma Prairie Connector title on LinkedIn.
   what_you_do:
     - Show up at Northern Colorado founder events across Fort Collins, Loveland, Windsor, Greeley, and nearby towns.
     - Support the Fort Collins, Loveland, and Windsor Hosts and connect founders across the region.
@@ -122,14 +122,14 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: genome-basin-connector
-  title: Genome Basin Connector
+- id: neuron-basin-connector
+  title: Neuron Basin Connector
   area: region
-  region: genome-basin
-  summary: Meet founders in Aurora, Glendale, Cherry Hills Village, and the rest of Genome Basin, give back with AI, and carry the Genome Basin Connector title on LinkedIn.
+  region: neuron-basin
+  summary: Meet founders in Aurora, Glendale, Cherry Hills Village, and the rest of Neuron Basin, give back with AI, and carry the Neuron Basin Connector title on LinkedIn.
   what_you_do:
-    - Attend biotech, health tech, and startup gatherings across Aurora, central Denver, and Genome Basin.
-    - Support your Genome Basin Hosts and bridge founders into the statewide community.
+    - Attend biotech, health tech, and startup gatherings across Aurora, central Denver, and Neuron Basin.
+    - Support your Neuron Basin Hosts and bridge founders into the statewide community.
     - Share Fitzsimons and Basin founder wins across Colorado Startups.
   status: open
   apply:
@@ -140,14 +140,14 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: aero-plateau-connector
-  title: Aero Plateau Connector
+- id: graviton-upland-connector
+  title: Graviton Upland Connector
   area: region
-  region: aero-plateau
-  summary: Meet founders in Centennial, Lone Tree, Greenwood Village, and the rest of Aero Plateau, grow your network, and carry the Aero Plateau Connector title on LinkedIn.
+  region: graviton-upland
+  summary: Meet founders in Centennial, Lone Tree, Greenwood Village, and the rest of Graviton Upland, grow your network, and carry the Graviton Upland Connector title on LinkedIn.
   what_you_do:
     - Join aerospace, aviation, and tech meetups across Centennial, Lone Tree, Greenwood Village, and Watkins.
-    - Support the local Aero Plateau Hosts and spark warm founder introductions along the corridor.
+    - Support the local Graviton Upland Hosts and spark warm founder introductions along the corridor.
     - Share corridor wins and events with founders across Colorado.
   status: open
   apply:
@@ -158,14 +158,14 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: therma-caldera-connector
-  title: Therma Caldera Connector
+- id: therma-mesa-connector
+  title: Therma Mesa Connector
   area: region
-  region: therma-caldera
-  summary: Meet the founders of Durango, Bayfield, Ignacio, and the rest of Therma Caldera, give back locally, and carry the Therma Caldera Connector title on LinkedIn.
+  region: therma-mesa
+  summary: Meet the founders of Durango, Bayfield, Ignacio, and the rest of Therma Mesa, give back locally, and carry the Therma Mesa Connector title on LinkedIn.
   what_you_do:
     - Attend local startup gatherings across Durango, Bayfield, Ignacio, Pagosa Springs, and Southwest Colorado.
-    - Support your Therma Caldera Hosts and bridge Four Corners founders to the Front Range.
+    - Support your Therma Mesa Hosts and bridge Four Corners founders to the Front Range.
     - Share regional founder stories and events with the statewide community.
   status: open
   apply:
@@ -176,14 +176,14 @@
       - github-contribute-open-source
       - github-mcp-server
 
-- id: helios-mesa-connector
-  title: Helios Mesa Connector
+- id: zeolite-plateau-connector
+  title: Zeolite Plateau Connector
   area: region
-  region: helios-mesa
-  summary: Meet the founders of Grand Junction, Fruita, Palisade, and the rest of Helios Mesa, give back locally, and carry the Helios Mesa Connector title on LinkedIn.
+  region: zeolite-plateau
+  summary: Meet the founders of Grand Junction, Fruita, Palisade, and the rest of Zeolite Plateau, give back locally, and carry the Zeolite Plateau Connector title on LinkedIn.
   what_you_do:
     - Attend local startup gatherings across Grand Junction, Fruita, Palisade, and the Western Slope.
-    - Support your Helios Mesa Hosts and bridge Grand Valley founders to the statewide community.
+    - Support your Zeolite Plateau Hosts and bridge Grand Valley founders to the statewide community.
     - Share regional founder stories and events across Colorado Startups.
   status: open
   apply:
@@ -253,12 +253,12 @@
 - id: downtown-springs-host
   title: Downtown Springs Host
   area: city
-  region: space-peak
+  region: fluxon-ridge
   summary: Meet Downtown Colorado Springs and Westside founders, spark fun local meetups, and carry the Downtown Springs Host title on LinkedIn.
   what_you_do:
     - Host energizing coffees and casual meetups in Downtown Colorado Springs and Old Colorado City.
     - Connect urban builders with Manitou Springs and Westside peers without long drives.
-    - Pair with the Space Peak Connector and your fellow Springs hosts on regional gatherings.
+    - Pair with the Fluxon Ridge Connector and your fellow Springs hosts on regional gatherings.
   status: open
   apply:
     open: true
@@ -271,12 +271,12 @@
 - id: north-springs-host
   title: North Springs Host
   area: city
-  region: space-peak
+  region: fluxon-ridge
   summary: Meet Northgate, InterQuest, and Briargate founders, expand your network, and carry the North Springs Host title on LinkedIn.
   what_you_do:
     - Host fun north-corridor founder mornings near InterQuest, Northgate, Monument, and USAFA.
-    - Welcome new defense, space, and software builders into the Space Peak circle.
-    - Share local momentum with the Space Peak Connector and the Downtown Springs and South Springs Hosts.
+    - Welcome new defense, space, and software builders into the Fluxon Ridge circle.
+    - Share local momentum with the Fluxon Ridge Connector and the Downtown Springs and South Springs Hosts.
   status: open
   apply:
     open: true
@@ -289,12 +289,12 @@
 - id: south-springs-host
   title: South Springs Host
   area: city
-  region: space-peak
+  region: fluxon-ridge
   summary: Meet South Colorado Springs and Fountain founders, give back to the corridor, and carry the South Springs Host title on LinkedIn.
   what_you_do:
     - Host friendly founder coffees connecting South Colorado Springs and Fountain builders.
     - Make warm introductions across aerospace, cyber, and local startups in the southern corridor.
-    - Team up with the Space Peak Connector to lift South Springs and Fountain onto the map.
+    - Team up with the Fluxon Ridge Connector to lift South Springs and Fountain onto the map.
   status: open
   apply:
     open: true
@@ -307,12 +307,12 @@
 - id: fort-collins-host
   title: Fort Collins Host
   area: city
-  region: fusion-canyon
+  region: plasma-prairie
   summary: Meet Fort Collins founders, build a welcoming CSU-to-Old Town circle, and carry the Fort Collins Host title on LinkedIn.
   what_you_do:
     - Run casual Old Town and campus-corridor founder coffees in Fort Collins.
     - Greet new technical founders and connect them with peers building across Northern Colorado.
-    - Partner with the Fusion Canyon Connector and Loveland and Windsor hosts.
+    - Partner with the Plasma Prairie Connector and Loveland and Windsor hosts.
   status: open
   apply:
     open: true
@@ -325,12 +325,12 @@
 - id: loveland-host
   title: Loveland Host
   area: city
-  region: fusion-canyon
+  region: plasma-prairie
   summary: Meet Loveland founders, grow a fun hometown startup circle, and carry the Loveland Host title on LinkedIn.
   what_you_do:
     - Host relaxed founder coffees and builder check-ins in Loveland and nearby Berthoud.
     - Introduce local makers and software founders so nobody builds alone.
-    - Collaborate with the Fusion Canyon Connector on regional events across Northern Colorado.
+    - Collaborate with the Plasma Prairie Connector on regional events across Northern Colorado.
   status: open
   apply:
     open: true
@@ -343,12 +343,12 @@
 - id: windsor-host
   title: Windsor Host
   area: city
-  region: fusion-canyon
+  region: plasma-prairie
   summary: Meet Windsor founders, give back to East Larimer and West Weld builders, and carry the Windsor Host title on LinkedIn.
   what_you_do:
     - Host local founder breakfasts and casual coworking meetups in Windsor.
     - Connect Windsor, Timnath, and Severance builders with Northern Colorado peers.
-    - Share Windsor wins with the Fusion Canyon Connector and the statewide Slack.
+    - Share Windsor wins with the Plasma Prairie Connector and the statewide Slack.
   status: open
   apply:
     open: true
@@ -361,12 +361,12 @@
 - id: aurora-host
   title: Aurora Host
   area: city
-  region: genome-basin
+  region: neuron-basin
   summary: Meet Aurora and Fitzsimons founders, spark life-science and startup intros, and carry the Aurora Host title on LinkedIn.
   what_you_do:
     - Host fun coffees near Fitzsimons Innovation Community, CU Anschutz, and central Aurora.
     - Connect biotech scientists and software builders with local startup peers.
-    - Team up with the Genome Basin Connector to knit Aurora and Denver founders together.
+    - Team up with the Neuron Basin Connector to knit Aurora and Denver founders together.
   status: open
   apply:
     open: true
@@ -379,12 +379,12 @@
 - id: glendale-host
   title: Glendale Host
   area: city
-  region: genome-basin
+  region: neuron-basin
   summary: Meet Glendale and Cherry Hills Village founders, expand your network, and carry the Glendale Host title on LinkedIn.
   what_you_do:
     - Host welcoming coffees connecting Glendale, Cherry Hills Village, and east Denver founders.
     - Make warm one-to-one introductions so West Basin builders know the wider network.
-    - Coordinate with the Genome Basin Connector and Aurora Host on basin gatherings.
+    - Coordinate with the Neuron Basin Connector and Aurora Host on basin gatherings.
   status: open
   apply:
     open: true
@@ -397,12 +397,12 @@
 - id: centennial-host
   title: Centennial Host
   area: city
-  region: aero-plateau
+  region: graviton-upland
   summary: Meet Centennial and Greenwood Village founders, build an energized Tech Center circle, and carry the Centennial Host title on LinkedIn.
   what_you_do:
     - Host casual founder coffees across Centennial, Greenwood Village, and the DTC corridor.
     - Greet local enterprise, aerospace, and AI founders looking for real peer friendships.
-    - Pair with the Aero Plateau Connector and Lone Tree Host on regional events.
+    - Pair with the Graviton Upland Connector and Lone Tree Host on regional events.
   status: open
   apply:
     open: true
@@ -415,12 +415,12 @@
 - id: lone-tree-host
   title: Lone Tree Host
   area: city
-  region: aero-plateau
+  region: graviton-upland
   summary: Meet Lone Tree and High Plains aviation founders, grow your network, and carry the Lone Tree Host title on LinkedIn.
   what_you_do:
     - Host energizing founder coffees from Lone Tree out to Centennial Airport and Watkins.
     - Connect supersonic, defense, and B2B founders across the southern aerospace corridor.
-    - Team up with the Aero Plateau Connector to spotlight local launches statewide.
+    - Team up with the Graviton Upland Connector to spotlight local launches statewide.
   status: open
   apply:
     open: true
@@ -433,12 +433,12 @@
 - id: bayfield-host
   title: Bayfield Host
   area: city
-  region: therma-caldera
+  region: therma-mesa
   summary: Meet Bayfield and Pagosa Springs founders, spark east-basin connections, and carry the Bayfield Host title on LinkedIn.
   what_you_do:
     - Host warm local coffees connecting founders across Bayfield, Pine River, and Pagosa Springs.
-    - Welcome rural, clean-tech, and remote builders into the Therma Caldera community.
-    - Pair with the Therma Caldera Connector and Durango Host on Southwest Colorado meetups.
+    - Welcome rural, clean-tech, and remote builders into the Therma Mesa community.
+    - Pair with the Therma Mesa Connector and Durango Host on Southwest Colorado meetups.
   status: open
   apply:
     open: true
@@ -451,12 +451,12 @@
 - id: durango-host
   title: Durango Host
   area: city
-  region: therma-caldera
+  region: therma-mesa
   summary: Meet Durango founders, strengthen Southwest Colorado's startup circle, and carry the Durango Host title on LinkedIn.
   what_you_do:
     - Host relaxed downtown and college-hill founder coffees in Durango and the Animas Valley.
     - Help founders meet local peers and connect across Four Corners communities.
-    - Team up with the Therma Caldera Connector to share Southwest Colorado wins statewide.
+    - Team up with the Therma Mesa Connector to share Southwest Colorado wins statewide.
   status: open
   apply:
     open: true
@@ -469,12 +469,12 @@
 - id: grand-junction-host
   title: Grand Junction Host
   area: city
-  region: helios-mesa
+  region: zeolite-plateau
   summary: Meet Grand Junction founders, strengthen the Grand Valley startup circle, and carry the Grand Junction Host title on LinkedIn.
   what_you_do:
     - Host relaxed downtown and Colorado Mesa University corridor founder coffees in Grand Junction.
     - Help founders meet local peers and connect across Western Slope communities.
-    - Team up with the Helios Mesa Connector to share Grand Valley wins statewide.
+    - Team up with the Zeolite Plateau Connector to share Grand Valley wins statewide.
   status: open
   apply:
     open: true
@@ -487,12 +487,12 @@
 - id: fruita-host
   title: Fruita Host
   area: city
-  region: helios-mesa
+  region: zeolite-plateau
   summary: Meet Fruita and Palisade founders, spark west-valley connections, and carry the Fruita Host title on LinkedIn.
   what_you_do:
     - Host warm local coffees connecting founders across Fruita, Palisade, and the western Grand Valley.
-    - Welcome clean-tech, outdoor, and remote builders into the Helios Mesa community.
-    - Pair with the Helios Mesa Connector and Grand Junction Host on Western Slope meetups.
+    - Welcome clean-tech, outdoor, and remote builders into the Zeolite Plateau community.
+    - Pair with the Zeolite Plateau Connector and Grand Junction Host on Western Slope meetups.
   status: open
   apply:
     open: true

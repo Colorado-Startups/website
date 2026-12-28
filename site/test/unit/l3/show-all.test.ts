@@ -36,7 +36,7 @@ const settle = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
 describe("opensOnList", () => {
   it("is true for any filter, search or region parameter with a value", () => {
-    for (const q of ["?stage=idea", "?type=event", "?city=Denver", "?q=law", "?region=fusion-canyon", "?utm_source=x&q=a"]) {
+    for (const q of ["?stage=idea", "?type=event", "?city=Denver", "?q=law", "?region=plasma-prairie", "?utm_source=x&q=a"]) {
       expect(opensOnList(q), q).toBe(true);
     }
   });
@@ -78,7 +78,7 @@ describe("the open catalog on /ecosystem-canvas/", () => {
   });
 
   it("keeps the list open when the URL carries a filter or a search", async () => {
-    for (const search of ["?stage=launch", "?q=b", "?region=fusion-canyon"]) {
+    for (const search of ["?stage=launch", "?q=b", "?region=plasma-prairie"]) {
       document.body.innerHTML = PAGE;
       window.history.replaceState(null, "", `/ecosystem-canvas/${search}`);
       await initCanvasFilters(root(), async () => null).apply();

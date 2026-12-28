@@ -14,7 +14,7 @@ export function getStaticPaths() {
 }
 
 const { tab } = Astro.props as { tab: Tab };
-const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "neuron-basin");
 const data = loadData(join(process.cwd(), ".data"));
 const { own, statewide, more } = tabGroups(tabRows(tab.id, data), site.region);
 const { inside, surrounding } = splitOwnByPlacement(own);

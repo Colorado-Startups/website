@@ -194,7 +194,7 @@ describe("sync-hub", () => {
       lon: -104.993114,
     });
     expect(merged.events[1]).toMatchObject({
-      region: "space-peak",
+      region: "fluxon-ridge",
       placement: "surrounding",
       lat: 38.791728,
       lon: -104.847028,

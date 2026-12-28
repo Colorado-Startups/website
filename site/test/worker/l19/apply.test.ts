@@ -27,7 +27,7 @@ function form(fields: Record<string, string>): FormData {
 }
 
 const valid = (over: Record<string, string> = {}) => ({
-  role: "space-peak-connector",
+  role: "fluxon-ridge-connector",
   name: `Test Applicant ${++n}`,
   email: "applicant@example.org",
   based_in: "Colorado Springs",
@@ -75,7 +75,7 @@ describe("POST /api/apply", () => {
     const row = await rowFor(fields.name);
     expect(row).toMatchObject({
       status: "new",
-      role: "space-peak-connector",
+      role: "fluxon-ridge-connector",
       email: "applicant@example.org",
       based_in: "Colorado Springs",
       linkedin: "https://www.linkedin.com/in/test-applicant",
@@ -153,7 +153,7 @@ describe("POST /api/apply", () => {
   it.each([
     "linkedin-network-captain",
     "community-organizer",
-    "genome-basin-connector",
+    "neuron-basin-connector",
     "golden-host",
     "downtown-springs-host",
     "north-springs-host",
@@ -204,7 +204,7 @@ describe("POST /api/apply", () => {
     server.use(turnstileAccepting(GOOD));
     const fields = valid(over);
     const res = await post(fields);
-    expect(res.headers.get("Location")).toBe(`${BASE}/get-involved/apply/?role=space-peak-connector&error=invalid`);
+    expect(res.headers.get("Location")).toBe(`${BASE}/get-involved/apply/?role=fluxon-ridge-connector&error=invalid`);
     expect(await rowFor(fields.name)).toBeNull();
   });
 
@@ -227,7 +227,7 @@ describe("POST /api/apply", () => {
     server.use(turnstileAccepting(GOOD));
     const fields = valid({ ts: String(Date.now()) });
     expect((await post(fields)).headers.get("Location")).toBe(
-      `${BASE}/get-involved/apply/?role=space-peak-connector&error=verification`,
+      `${BASE}/get-involved/apply/?role=fluxon-ridge-connector&error=verification`,
     );
     expect(await rowFor(fields.name)).toBeNull();
   });
@@ -235,7 +235,7 @@ describe("POST /api/apply", () => {
   it("rejects a bad Turnstile token and fails closed when Turnstile is down", async () => {
     server.use(turnstileAccepting(GOOD));
     const bad = valid({ "cf-turnstile-response": "forged" });
-    expect((await post(bad)).headers.get("Location")).toMatch(/\?role=space-peak-connector&error=verification$/);
+    expect((await post(bad)).headers.get("Location")).toMatch(/\?role=fluxon-ridge-connector&error=verification$/);
     expect(await rowFor(bad.name)).toBeNull();
 
     server.use(turnstileDown());
@@ -249,7 +249,7 @@ describe("POST /api/apply", () => {
     const ctx = createExecutionContext();
     const request = new Request(ENDPOINT, { method: "POST", body: form(fields), headers: { "CF-Connecting-IP": "192.0.2.62" } });
     const res = await handle(request, { ...env, TURNSTILE_SECRET_KEY: undefined }, ctx);
-    expect(res.headers.get("Location")).toBe(`${BASE}/get-involved/apply/?role=space-peak-connector&error=unavailable`);
+    expect(res.headers.get("Location")).toBe(`${BASE}/get-involved/apply/?role=fluxon-ridge-connector&error=unavailable`);
     expect(await rowFor(fields.name)).toBeNull();
   });
 
@@ -264,7 +264,7 @@ describe("POST /api/apply", () => {
     const request = new Request(ENDPOINT, { method: "POST", body: form(valid()), headers: { "CF-Connecting-IP": "192.0.2.63" } });
     const res = await handle(request, { ...env, DB: brokenDb }, ctx);
     await waitOnExecutionContext(ctx);
-    expect(res.headers.get("Location")).toBe(`${BASE}/get-involved/apply/?role=space-peak-connector&error=delivery`);
+    expect(res.headers.get("Location")).toBe(`${BASE}/get-involved/apply/?role=fluxon-ridge-connector&error=delivery`);
   });
 
   it("parses a multipart body with non-ASCII answers inside the byte cap", async () => {
@@ -322,11 +322,11 @@ describe("the applications table's CHECKs", () => {
   });
 
   it("refuses badges that are not JSON", async () => {
-    await expect(insert("space-peak-connector", "not json")).rejects.toThrow(/CHECK constraint failed/);
+    await expect(insert("fluxon-ridge-connector", "not json")).rejects.toThrow(/CHECK constraint failed/);
   });
 
   it("refuses a decided row that still holds an applicant field", async () => {
-    await insert("space-peak-connector", "{}");
+    await insert("fluxon-ridge-connector", "{}");
     await expect(
       env.DB.prepare("UPDATE applications SET status = 'accepted' WHERE name = 'Check Applicant'").run(),
     ).rejects.toThrow(/CHECK constraint failed/);
@@ -338,7 +338,7 @@ describe("the applications table's CHECKs", () => {
 describe("the weekly applications sweep", () => {
   const insert = (createdAt: string, name: string, status = "new") =>
     env.DB.prepare(
-      "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, ?, 'fusion-canyon-connector', ?, 'sweep@example.org', 'Greeley', 'why', '{}', ?)",
+      "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, ?, 'plasma-prairie-connector', ?, 'sweep@example.org', 'Greeley', 'why', '{}', ?)",
     )
       .bind(createdAt, status, name, createdAt)
       .run();
@@ -354,7 +354,7 @@ describe("the weekly applications sweep", () => {
     await worker.scheduled!(createScheduledController({ cron: "17 9 * * 1" }), env, ctx);
     await waitOnExecutionContext(ctx);
 
-    const swept = await env.DB.prepare("SELECT * FROM applications WHERE created_at = ? AND role = 'fusion-canyon-connector'")
+    const swept = await env.DB.prepare("SELECT * FROM applications WHERE created_at = ? AND role = 'plasma-prairie-connector'")
       .bind(old)
       .all<Row>();
     expect(swept.results).toHaveLength(2);
@@ -414,7 +414,7 @@ describe.skipIf(!HAVE_RUNBOOK)("the runbook's Applications commands", () => {
     await env.DB.prepare(decide).run();
 
     const row = await env.DB.prepare("SELECT * FROM applications WHERE id = ?").bind(id).first<Row>();
-    expect(row).toMatchObject({ status, role: "space-peak-connector" });
+    expect(row).toMatchObject({ status, role: "fluxon-ridge-connector" });
     for (const col of APPLICANT) expect(row?.[col], col).toBeNull();
     expect(row?.decided_at).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(row?.contact_deleted_at).toMatch(/^\d{4}-\d\d-\d\dT/);
@@ -423,7 +423,7 @@ describe.skipIf(!HAVE_RUNBOOK)("the runbook's Applications commands", () => {
   it("sweeps undecided rows older than 180 days, and the confirm count is 0", async () => {
     const insert = (createdAt: string, name: string) =>
       env.DB.prepare(
-        "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, 'new', 'space-peak-connector', ?, 'applicant@example.org', 'Colorado Springs', 'why', '{}', ?)",
+        "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, 'new', 'fluxon-ridge-connector', ?, 'applicant@example.org', 'Colorado Springs', 'why', '{}', ?)",
       )
         .bind(createdAt, name, createdAt)
         .run();

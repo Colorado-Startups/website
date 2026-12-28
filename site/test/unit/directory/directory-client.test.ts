@@ -74,7 +74,7 @@ describe("initStartupersDirectory role labels", () => {
       display_name: `Member ${i + 1}`,
       company: "Peak Lab",
       role: i === 0 ? "founder" : "investor",
-      region: i === 0 ? "photon-mountain" : "space-peak",
+      region: i === 0 ? "photon-mountain" : "fluxon-ridge",
       bio: "Colorado builder",
       website_url: null,
       linkedin_url: null,
@@ -93,7 +93,7 @@ describe("initStartupersDirectory role labels", () => {
             <select data-dir-region>
               <option value="all">All</option>
               <option value="photon-mountain">Photon Mountain</option>
-              <option value="space-peak">Space Peak</option>
+              <option value="fluxon-ridge">Fluxon Ridge</option>
             </select>
             <select data-dir-role>
               <option value="all">All</option>

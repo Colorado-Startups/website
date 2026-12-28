@@ -2,7 +2,7 @@ id: bank-of-colorado
 name: "Bank of Colorado"
 website: "https://www.bankofcolorado.com/"
 hq_city: "Fort Collins"
-region: fusion-canyon
+region: plasma-prairie
 sponsor_type: corporate-partner
 support_types:
   - "event-backing"

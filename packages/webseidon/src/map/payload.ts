@@ -64,12 +64,12 @@ export interface RawDatasets {
 
 export const REGION_ACCENT: Record<string, string> = {
   "photon-mountain": "#0568A4",
-  "fusion-canyon": "#067272",
-  "space-peak": "#384C8F",
-  "genome-basin": "#9A4901",
-  "aero-plateau": "#7A3B8E",
-  "therma-caldera": "#269836",
-  "helios-mesa": "#0689D7",
+  "plasma-prairie": "#067272",
+  "fluxon-ridge": "#384C8F",
+  "neuron-basin": "#9A4901",
+  "graviton-upland": "#7A3B8E",
+  "therma-mesa": "#269836",
+  "zeolite-plateau": "#0689D7",
 };
 
 function emptyCounts(): CityDatasetCounts {

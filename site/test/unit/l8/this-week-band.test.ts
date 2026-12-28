@@ -20,7 +20,7 @@ function strip(starts: readonly string[], { region }: { region: boolean }) {
   const html = `<div data-this-week data-count="3">
     <ol>${starts.map(item).join("")}</ol>
     <p data-events-empty${starts.length > 0 ? " hidden" : ""}>No events listed here yet.</p>
-    ${region ? `<p data-events-more${starts.length >= 3 ? " hidden" : ""}><a href="/event-calendar/?region=space-peak#all-events">Events in Space Peak</a></p>` : ""}
+    ${region ? `<p data-events-more${starts.length >= 3 ? " hidden" : ""}><a href="/event-calendar/?region=fluxon-ridge#all-events">Events in Fluxon Ridge</a></p>` : ""}
   </div>`;
   const doc = new JSDOM(html).window.document;
   const root = doc.querySelector<HTMLElement>("[data-this-week]")!;

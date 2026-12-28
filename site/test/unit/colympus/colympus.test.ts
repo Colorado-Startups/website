@@ -5,6 +5,7 @@ import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
 import { brandArtUrl } from "../../../src/components/art/art-assets";
+import { REGION_BRAND_STEM } from "../../../src/components/art/keepers";
 import { WEBSITE_ART_CREDITS } from "../../../src/lib/brand-credits";
 import {
   AI_RUNTIME_LANES,
@@ -134,7 +135,7 @@ describe("/colympus/ config", () => {
     for (const r of COLYMPUS_REGION_LORE) {
       expect(r.href).toBe(`/regions/${r.id}/`);
       expect(r.accentVar).toBe(`--c-region-${r.id}`);
-      expect(r.crest).toBe(brandArtUrl(`brand/${r.id}-512`, 512));
+      expect(r.crest).toBe(brandArtUrl(`brand/${REGION_BRAND_STEM[r.id]}-512`, 512));
       expect(r.crest).toMatch(/\?v=[0-9a-f]{8}$/);
       expect(existsSync(path.join(repo, "site/public", r.crest.split("?")[0]!.replace(/^\//, ""))), r.crest).toBe(true);
     }
