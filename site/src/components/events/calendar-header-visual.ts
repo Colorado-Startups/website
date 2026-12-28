@@ -201,12 +201,19 @@ function isProvider(value: string | undefined): value is CalendarProvider {
   return value === "google" || value === "apple" || value === "outlook";
 }
 
-function isSafeHttpUrl(url: string | null): url is string {
-  return typeof url === "string" && /^https?:\/\/\S+$/.test(url);
+export function safeHttpUrl(url: string | null): string | null {
+  if (typeof url !== "string" || !url.trim()) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
 }
 
-function isSafeIcsPath(path: string): boolean {
-  return typeof path === "string" && /^\/[A-Za-z0-9/_-]+\.ics$/.test(path);
+export function safeIcsPath(path: string): string | null {
+  if (typeof path !== "string") return null;
+  return /^\/events\/\d{4}-\d{2}-\d{2}-[a-f0-9]{12}\.ics$/.test(path) ? path : null;
 }
 
 function parseEvents(root: HTMLElement): VisualEvent[] {
@@ -392,18 +399,20 @@ function buildDetailCard(event: VisualEvent, isPast: boolean): HTMLLIElement {
 
   const actions = document.createElement("div");
   actions.className = "cal-detail-card__actions";
-  if (isSafeHttpUrl(event.url)) {
+  const rsvpUrl = safeHttpUrl(event.url);
+  if (rsvpUrl) {
     const rsvp = document.createElement("a");
     rsvp.className = "cal-detail-btn cal-detail-btn--primary";
-    rsvp.href = event.url;
+    rsvp.href = rsvpUrl;
     rsvp.rel = "nofollow noopener";
     rsvp.textContent = "Event details & RSVP";
     actions.appendChild(rsvp);
   }
-  if (isSafeIcsPath(event.icsPath)) {
+  const icsHref = safeIcsPath(event.icsPath);
+  if (icsHref) {
     const ics = document.createElement("a");
     ics.className = "cal-detail-btn";
-    ics.href = event.icsPath;
+    ics.href = icsHref;
     ics.setAttribute("download", "");
     ics.dataset.calEventIcs = "";
     ics.textContent = "Add event (.ics)";
@@ -435,9 +444,10 @@ function buildAgendaRow(event: VisualEvent, isPast: boolean): HTMLLIElement {
   body.className = "cal-agenda-row__body";
   const titleP = document.createElement("p");
   titleP.className = "cal-agenda-row__title";
-  if (isSafeHttpUrl(event.url)) {
+  const rowUrl = safeHttpUrl(event.url);
+  if (rowUrl) {
     const a = document.createElement("a");
-    a.href = event.url;
+    a.href = rowUrl;
     a.rel = "nofollow noopener";
     a.textContent = event.title;
     titleP.appendChild(a);
@@ -460,10 +470,11 @@ function buildAgendaRow(event: VisualEvent, isPast: boolean): HTMLLIElement {
 
   const actions = document.createElement("div");
   actions.className = "cal-agenda-row__actions";
-  if (isSafeIcsPath(event.icsPath)) {
+  const rowIcs = safeIcsPath(event.icsPath);
+  if (rowIcs) {
     const ics = document.createElement("a");
     ics.className = "cal-detail-btn";
-    ics.href = event.icsPath;
+    ics.href = rowIcs;
     ics.setAttribute("download", "");
     ics.dataset.calEventIcs = "";
     ics.textContent = "Add (.ics)";
@@ -676,31 +687,45 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
     });
   }
 
+  const findGridBtn = (attr: string, key: "calEventId" | "calMoreDay" | "calDay", value: string) => {
+    if (!gridEl) return null;
+    for (const candidate of gridEl.querySelectorAll<HTMLButtonElement>(`button[${attr}]`)) {
+      if (candidate.dataset[key] === value) return candidate;
+    }
+    return null;
+  };
+
   gridEl?.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     const pill = event.target.closest<HTMLButtonElement>("button[data-cal-event-id]");
     if (pill?.dataset.calEventId) {
+      const id = pill.dataset.calEventId;
       selectedDay = null;
-      selectedEventId = pill.dataset.calEventId;
+      selectedEventId = id;
       renderGrid();
       renderDetail();
+      findGridBtn("data-cal-event-id", "calEventId", id)?.focus();
       return;
     }
     const more = event.target.closest<HTMLButtonElement>("button[data-cal-more-day]");
     if (more?.dataset.calMoreDay) {
+      const day = more.dataset.calMoreDay;
       selectedEventId = null;
-      selectedDay = more.dataset.calMoreDay;
+      selectedDay = day;
       renderGrid();
       renderDetail();
+      (findGridBtn("data-cal-more-day", "calMoreDay", day) ?? findGridBtn("data-cal-day", "calDay", day))?.focus();
       return;
     }
     const dayBtn = event.target.closest<HTMLButtonElement>("button[data-cal-day]");
     if (dayBtn?.dataset.calDay) {
+      const day = dayBtn.dataset.calDay;
       selectedEventId = null;
-      selectedDay = selectedDay === dayBtn.dataset.calDay ? null : dayBtn.dataset.calDay;
+      selectedDay = selectedDay === day ? null : day;
       if (!selectedDay) selectedEventId = defaultEvent?.id ?? null;
       renderGrid();
       renderDetail();
+      findGridBtn("data-cal-day", "calDay", day)?.focus();
     }
   });
 
@@ -709,6 +734,11 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
     selectedEventId = defaultEvent?.id ?? null;
     renderGrid();
     renderDetail();
+    const target =
+      (selectedEventId ? findGridBtn("data-cal-event-id", "calEventId", selectedEventId) : null) ??
+      todayBtn ??
+      providerButtons[0];
+    target?.focus();
   });
 
   renderProvider();

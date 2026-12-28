@@ -10,6 +10,8 @@ import {
   monthLabel,
   nextUpcomingEvent,
   pickInitialMonth,
+  safeHttpUrl,
+  safeIcsPath,
   shiftMonth,
   shortMonthLabel,
   type VisualEvent,
@@ -69,6 +71,16 @@ describe("calendar-header-visual pure helpers", () => {
     expect(pickInitialMonth(SAMPLE_EVENTS, "2026-12-28")).toBe("2026-12");
     expect(pickInitialMonth([SAMPLE_EVENTS.at(-1)!], "2026-12-28")).toBe("2027-01");
     expect(nextUpcomingEvent(SAMPLE_EVENTS, Date.parse("2026-12-28T15:00:00Z"))?.id).toBe("ev-1");
+  });
+
+  it("validates external RSVP URLs and local .ics paths strictly", () => {
+    expect(safeHttpUrl("https://luma.com/example")).toBe("https://luma.com/example");
+    expect(safeHttpUrl("javascript:alert(1)")).toBeNull();
+    expect(safeHttpUrl("data:text/html,<script>alert(1)</script>")).toBeNull();
+    expect(safeHttpUrl("//evil.example/x")).toBeNull();
+    expect(safeIcsPath("/events/2026-12-29-1234567890ab.ics")).toBe("/events/2026-12-29-1234567890ab.ics");
+    expect(safeIcsPath("//evil.example/a.ics")).toBeNull();
+    expect(safeIcsPath("/events/../secret.ics")).toBeNull();
   });
 
   it("builds a Monday-start month grid with overflow events attached", () => {
@@ -173,6 +185,7 @@ describe("initCalendarHeaderVisual interactions", () => {
 
     const pill = root.querySelector<HTMLButtonElement>('button[data-cal-event-id="ev-2"]')!;
     pill.click();
+    expect(document.activeElement?.getAttribute("data-cal-event-id")).toBe("ev-2");
     expect(detail.textContent).toContain("1 Million Cups Denver");
     expect(detail.querySelector("a[data-cal-event-ics]")?.getAttribute("href")).toBe(
       "/events/2026-12-29-1234567890ab.ics",
@@ -181,10 +194,12 @@ describe("initCalendarHeaderVisual interactions", () => {
 
     const more = root.querySelector<HTMLButtonElement>('button[data-cal-more-day="2026-12-30"]')!;
     more.click();
+    expect(document.activeElement?.getAttribute("data-cal-more-day")).toBe("2026-12-30");
     expect(detail.querySelectorAll(".cal-detail-card")).toHaveLength(4);
     expect(root.querySelector("[data-cal-detail-heading]")?.textContent).toBe("Wed, Dec 30 · 4 events");
 
     reset.click();
+    expect(document.activeElement?.getAttribute("data-cal-event-id")).toBe("ev-1");
     expect(detail.querySelectorAll(".cal-detail-card")).toHaveLength(1);
     expect(detail.textContent).toContain("Boulder Open Coffee Club");
     expect(reset.hidden).toBe(true);

@@ -27,6 +27,7 @@ import {
   pickInitialMonth,
   PROVIDER_META,
   PROVIDER_ORDER,
+  safeHttpUrl,
   shortMonthLabel,
   type VisualEvent,
 } from "./calendar-header-visual";
@@ -93,8 +94,6 @@ const googleMeta = PROVIDER_META.google;
 const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
 const safeJson = JSON.stringify(visualEvents).replace(/</g, "\\u003c");
 const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}` : "cal-pill__dot");
-const isSafeHttpUrl = (url: string | null): url is string =>
-  typeof url === "string" && /^https?:\/\/\S+$/.test(url);
 ---
 
 <div
@@ -328,8 +327,8 @@ const isSafeHttpUrl = (url: string | null): url is string =>
                 </div>
                 <div class="cal-agenda-row__body">
                   <p class="cal-agenda-row__title">
-                    {isSafeHttpUrl(ev.url) ? (
-                      <a href={ev.url} rel="nofollow noopener">{ev.title}</a>
+                    {safeHttpUrl(ev.url) ? (
+                      <a href={safeHttpUrl(ev.url)!} rel="nofollow noopener">{ev.title}</a>
                     ) : (
                       ev.title
                     )}
@@ -380,8 +379,8 @@ const isSafeHttpUrl = (url: string | null): url is string =>
                 </p>
               )}
               <div class="cal-detail-card__actions">
-                {isSafeHttpUrl(initialDetail.url) && (
-                  <a class="cal-detail-btn cal-detail-btn--primary" href={initialDetail.url} rel="nofollow noopener">
+                {safeHttpUrl(initialDetail.url) && (
+                  <a class="cal-detail-btn cal-detail-btn--primary" href={safeHttpUrl(initialDetail.url)!} rel="nofollow noopener">
                     Event details &amp; RSVP
                   </a>
                 )}
