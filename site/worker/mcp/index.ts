@@ -15,8 +15,58 @@ import { isRateLimited, webKey } from "../lib/ratelimit";
 import { A2A_SEND_MESSAGE_SUBPATH, handleA2aSendMessage } from "./a2a";
 import { loadOpenData } from "./data";
 import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
+import { WRITE_MCP_TOOLS, type McpAuthContext } from "./member-tools";
 import { mcpHandler } from "./server";
 import { handleServerCard, parseServerCardTarget, unknownServerCardResponse } from "./server-cards";
+
+const MAX_RPC_BODY_BYTES = 64 * 1024;
+
+function bearerErrorResponse(
+  status: 401 | 403,
+  prmUrl: string,
+  error: "invalid_token" | "insufficient_scope",
+  opts: { errorDescription?: string; scope?: string } = {},
+): Response {
+  return Response.json(
+    { error },
+    {
+      status,
+      headers: {
+        "WWW-Authenticate": buildWwwAuthenticateHeader({
+          resourceMetadataUrl: prmUrl,
+          error,
+          ...(opts.errorDescription ? { errorDescription: opts.errorDescription } : {}),
+          ...(opts.scope ? { scope: opts.scope } : {}),
+        }),
+        "Access-Control-Expose-Headers": "WWW-Authenticate",
+        "Cache-Control": "no-store",
+        Vary: "Authorization",
+      },
+    },
+  );
+}
+
+async function detectRequiredWriteScope(request: Request): Promise<string | null> {
+  try {
+    const raw = await request.clone().text();
+    if (!raw || raw.length > MAX_RPC_BODY_BYTES) return null;
+    const parsed: unknown = JSON.parse(raw);
+    const messages = Array.isArray(parsed) ? parsed : [parsed];
+    for (const msg of messages) {
+      if (!msg || typeof msg !== "object" || Array.isArray(msg)) continue;
+      const rpc = msg as { method?: unknown; params?: unknown };
+      if (rpc.method !== "tools/call") continue;
+      if (!rpc.params || typeof rpc.params !== "object" || Array.isArray(rpc.params)) continue;
+      const name = (rpc.params as { name?: unknown }).name;
+      if (typeof name === "string" && Object.hasOwn(WRITE_MCP_TOOLS, name)) {
+        return WRITE_MCP_TOOLS[name]!;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 export const MCP_PATH = "/mcp";
 
@@ -86,26 +136,15 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   // it strictly and never downgrade an invalid/expired/revoked token to anonymous.
   const authHeader = request.headers.get("Authorization");
   const hasAuthHeader = authHeader !== null;
+  let authContext: McpAuthContext | undefined;
   if (hasAuthHeader) {
     const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${canonicalPath}`;
     const trimmed = authHeader.trim();
     const bearerToken = /^Bearer\s+/i.test(trimmed) ? trimmed.replace(/^Bearer\s+/i, "").trim() : "";
     if (!bearerToken) {
-      return Response.json(
-        { error: "invalid_token" },
-        {
-          status: 401,
-          headers: {
-            "WWW-Authenticate": buildWwwAuthenticateHeader({
-              resourceMetadataUrl: prmUrl,
-              error: "invalid_token",
-              errorDescription: "Malformed Authorization Bearer header",
-            }),
-            "Cache-Control": "no-store",
-            Vary: "Authorization",
-          },
-        },
-      );
+      return bearerErrorResponse(401, prmUrl, "invalid_token", {
+        errorDescription: "Malformed Authorization Bearer header",
+      });
     }
 
     const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
@@ -114,47 +153,40 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     });
     if (!verified.ok) {
       if (verified.code === "insufficient_scope") {
-        return Response.json(
-          { error: "insufficient_scope" },
-          {
-            status: 403,
-            headers: {
-              "WWW-Authenticate": buildWwwAuthenticateHeader({
-                resourceMetadataUrl: prmUrl,
-                error: "insufficient_scope",
-                scope: "mcp:read",
-              }),
-              "Cache-Control": "no-store",
-              Vary: "Authorization",
-            },
-          },
-        );
+        return bearerErrorResponse(403, prmUrl, "insufficient_scope", { scope: "mcp:read" });
       }
-      return Response.json(
-        { error: "invalid_token" },
-        {
-          status: 401,
-          headers: {
-            "WWW-Authenticate": buildWwwAuthenticateHeader({
-              resourceMetadataUrl: prmUrl,
-              error: "invalid_token",
-              errorDescription: "Access token is invalid, expired, or revoked",
-            }),
-            "Cache-Control": "no-store",
-            Vary: "Authorization",
-          },
-        },
-      );
+      return bearerErrorResponse(401, prmUrl, "invalid_token", {
+        errorDescription: "Access token is invalid, expired, or revoked",
+      });
     }
+
+    if (isRoot && request.method === "POST" && !verified.scopes.includes("mcp:write")) {
+      const requiredWriteScope = await detectRequiredWriteScope(request);
+      if (requiredWriteScope) {
+        return bearerErrorResponse(403, prmUrl, "insufficient_scope", {
+          scope: requiredWriteScope,
+        });
+      }
+    }
+
+    authContext = {
+      memberId: verified.memberId,
+      grantId: verified.grantId,
+      clientId: verified.clientId,
+      aiClientId: verified.aiClientId,
+      scopes: verified.scopes,
+      db: env.DB,
+    };
   }
 
   const data = await loadOpenData(env.ASSETS);
   const handler = isRoot
-    ? mcpHandler(data, url.origin)
+    ? mcpHandler(data, url.origin, undefined, authContext)
     : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   const res = await handler.fetch(request);
   if (!hasAuthHeader) return res;
   const headers = new Headers(res.headers);
+  headers.set("Cache-Control", "no-store");
   headers.append("Vary", "Authorization");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }

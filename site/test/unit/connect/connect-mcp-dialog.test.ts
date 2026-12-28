@@ -38,6 +38,7 @@ const SLOT = `
         <pre><code id="connect-mcp-code-zed">${ZED_PROMPT}</code></pre>
         <button type="button" command="--copy" commandfor="connect-mcp-code-zed" data-mcp-copy="connect-mcp-code-zed">Copy prompt</button>
       </div>
+      <a href="/account/#ai-apps" data-mcp-account-link hidden>Manage paired AI apps</a>
       <p role="status" data-mcp-copy-status></p>
     </dialog>
   </template>
@@ -62,10 +63,10 @@ describe("Connect your AI dialog", () => {
     vi.useRealTimers();
   });
 
-  const setUp = (clipboard?: Pick<Clipboard, "writeText">) => {
+  const setUp = (clipboard?: Pick<Clipboard, "writeText">, cookie = "") => {
     document.body.innerHTML = SLOT;
     const slot = document.querySelector<HTMLElement>("[data-connect-mcp-slot]")!;
-    stop = initConnectMcpDialog(slot, () => clipboard);
+    stop = initConnectMcpDialog(slot, () => clipboard, () => cookie);
     return slot;
   };
 
@@ -171,5 +172,34 @@ describe("Connect your AI dialog", () => {
     document.removeEventListener("keydown", onDocEscape);
 
     expect(onDocEscape).not.toHaveBeenCalled();
+  });
+
+  it("shows the /account/#ai-apps shortcut only when cs_logged_in=1 with zero fetch calls", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    let cookie = "";
+    document.body.innerHTML = SLOT;
+    const slot = document.querySelector<HTMLElement>("[data-connect-mcp-slot]")!;
+    stop = initConnectMcpDialog(slot, () => ({ writeText: vi.fn() }), () => cookie);
+
+    const open = slot.querySelector<HTMLButtonElement>("[data-connect-mcp-open]")!;
+    open.click();
+    const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
+    const manageLink = dialog.querySelector<HTMLAnchorElement>("[data-mcp-account-link]")!;
+    expect(manageLink.hidden).toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    dialog.close();
+    cookie = "cs_logged_in=1";
+    open.click();
+    expect(manageLink.hidden).toBe(false);
+    expect(manageLink.getAttribute("href")).toBe("/account/#ai-apps");
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    dialog.close();
+    cookie = "cs_logged_in=0";
+    open.click();
+    expect(manageLink.hidden).toBe(true);
+
+    fetchSpy.mockRestore();
   });
 });

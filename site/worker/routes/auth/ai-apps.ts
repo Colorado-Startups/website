@@ -40,6 +40,7 @@ import { MAX_AUTH_JSON_BYTES, readJsonCapped, readSessionMember } from "../../li
 import { json, readBodyCapped } from "../../lib/forms";
 import { guardAuthMutation, guardMemberRateLimit } from "../../lib/mfa";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
+import { recordConnectMcpQuest } from "../quests";
 
 const ROUTE_PAIRING_CREATE = "/api/auth/ai-apps/pairing/create";
 const ROUTE_PAIRING_REDEEM = "/api/auth/ai-apps/pairing/redeem";
@@ -53,6 +54,13 @@ const DAY_MS = 86_400_000;
 const NO_STORE_HEADERS: HeadersInit = {
   "Cache-Control": "no-store",
   Pragma: "no-cache",
+};
+
+const PUBLIC_POST_CORS_HEADERS: HeadersInit = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type, MCP-Protocol-Version",
+  "Access-Control-Max-Age": "86400",
 };
 
 const textDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -93,6 +101,18 @@ function jsonNoStore(body: unknown, status: number, extra: HeadersInit = {}): Re
   for (const [k, v] of Object.entries(NO_STORE_HEADERS)) headers.set(k, v);
   for (const [k, v] of new Headers(extra).entries()) headers.set(k, v);
   return new Response(res.body, { status: res.status, headers });
+}
+
+function jsonPublicNoStore(body: unknown, status: number, extra: HeadersInit = {}): Response {
+  const headers = new Headers(PUBLIC_POST_CORS_HEADERS);
+  for (const [k, v] of new Headers(extra).entries()) headers.set(k, v);
+  return jsonNoStore(body, status, headers);
+}
+
+function preflightPublicPostResponse(): Response {
+  const headers = new Headers(PUBLIC_POST_CORS_HEADERS);
+  for (const [k, v] of Object.entries(NO_STORE_HEADERS)) headers.set(k, v);
+  return new Response(null, { status: 204, headers });
 }
 
 async function readFormOrJson(request: Request): Promise<Record<string, unknown> | null> {
@@ -176,15 +196,16 @@ export async function handleCreatePairing(request: Request, env: Env): Promise<R
   );
 }
 
-/** POST /api/auth/ai-apps/pairing/redeem (desktop/CLI client endpoint; no browser CSRF) */
+/** POST, OPTIONS /api/auth/ai-apps/pairing/redeem (desktop/CLI client endpoint; no browser CSRF) */
 export async function handleRedeemPairing(request: Request, env: Env): Promise<Response> {
+  if (request.method === "OPTIONS") return preflightPublicPostResponse();
   if (await isRateLimited(env.AUTH_RATE_LIMIT, webKey(request, ROUTE_PAIRING_REDEEM))) {
-    return jsonNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
+    return jsonPublicNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
   }
 
   const fields = await readFormOrJson(request);
   const parsed = RedeemPairingSchema.safeParse(fields);
-  if (!parsed.success) return jsonNoStore({ error: "invalid_request" }, 400);
+  if (!parsed.success) return jsonPublicNoStore({ error: "invalid_request" }, 400);
 
   const redeemed = await redeemPairingCode(env.DB, {
     pairingCode: parsed.data.pairing_code,
@@ -194,9 +215,11 @@ export async function handleRedeemPairing(request: Request, env: Env): Promise<R
     accessTokenTtlSeconds: DEFAULT_ACCESS_TOKEN_TTL_SECONDS,
     refreshTokenTtlSeconds: DEFAULT_REFRESH_TOKEN_TTL_SECONDS,
   });
-  if (!redeemed.ok) return jsonNoStore({ error: redeemed.code }, 400);
+  if (!redeemed.ok) return jsonPublicNoStore({ error: redeemed.code }, 400);
 
-  return jsonNoStore(
+  await recordConnectMcpQuest(env.DB, redeemed.memberId);
+
+  return jsonPublicNoStore(
     {
       access_token: redeemed.accessToken,
       token_type: "Bearer",
@@ -210,15 +233,16 @@ export async function handleRedeemPairing(request: Request, env: Env): Promise<R
   );
 }
 
-/** POST /api/auth/ai-apps/token/refresh (desktop/CLI client endpoint; no browser CSRF) */
+/** POST, OPTIONS /api/auth/ai-apps/token/refresh (desktop/CLI client endpoint; no browser CSRF) */
 export async function handleRefreshToken(request: Request, env: Env): Promise<Response> {
+  if (request.method === "OPTIONS") return preflightPublicPostResponse();
   if (await isRateLimited(env.AUTH_RATE_LIMIT, webKey(request, ROUTE_TOKEN_REFRESH))) {
-    return jsonNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
+    return jsonPublicNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
   }
 
   const fields = await readFormOrJson(request);
   const parsed = RefreshTokenSchema.safeParse(fields);
-  if (!parsed.success) return jsonNoStore({ error: "invalid_request" }, 400);
+  if (!parsed.success) return jsonPublicNoStore({ error: "invalid_request" }, 400);
 
   const scopes = parsed.data.scope ? parsed.data.scope.split(/\s+/).filter(Boolean) : undefined;
   const refreshed = await refreshAiClientGrant(env.DB, {
@@ -228,9 +252,9 @@ export async function handleRefreshToken(request: Request, env: Env): Promise<Re
     accessTokenTtlSeconds: DEFAULT_ACCESS_TOKEN_TTL_SECONDS,
     refreshTokenTtlSeconds: DEFAULT_REFRESH_TOKEN_TTL_SECONDS,
   });
-  if (!refreshed.ok) return jsonNoStore({ error: refreshed.code }, 400);
+  if (!refreshed.ok) return jsonPublicNoStore({ error: refreshed.code }, 400);
 
-  return jsonNoStore(
+  return jsonPublicNoStore(
     {
       access_token: refreshed.accessToken,
       token_type: "Bearer",
@@ -271,20 +295,21 @@ export async function handleRevokeGrant(request: Request, env: Env): Promise<Res
   return jsonNoStore({ ok: true, revoked }, 200);
 }
 
-/** POST /api/auth/ai-apps/token/revoke (RFC 7009: always 200) */
+/** POST, OPTIONS /api/auth/ai-apps/token/revoke (RFC 7009: always 200) */
 export async function handleRevokeToken(request: Request, env: Env): Promise<Response> {
+  if (request.method === "OPTIONS") return preflightPublicPostResponse();
   if (await isRateLimited(env.AUTH_RATE_LIMIT, webKey(request, ROUTE_TOKEN_REVOKE))) {
-    return jsonNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
+    return jsonPublicNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
   }
 
   const fields = await readFormOrJson(request);
   const parsed = RevokeTokenSchema.safeParse(fields);
-  if (!parsed.success) return jsonNoStore({ error: "invalid_request" }, 400);
+  if (!parsed.success) return jsonPublicNoStore({ error: "invalid_request" }, 400);
 
   if (parsed.data.token) {
     await revokeTokenByValue(env.DB, parsed.data.token, { clientId: parsed.data.client_id });
   }
-  return jsonNoStore({ ok: true }, 200);
+  return jsonPublicNoStore({ ok: true }, 200);
 }
 
 /** Weekly retention sweep for expired pairing codes, OAuth auth codes, and stale revoked/expired grants. */
