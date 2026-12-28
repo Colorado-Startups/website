@@ -22,11 +22,16 @@ describe("/event-calendar/ top visual month calendar", () => {
     expect(board.compareDocumentPosition(allEvents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("exposes Google, Apple / iCal, and Outlook switchers plus all 5 subscribe links", () => {
+  it("exposes Google, Apple / iCal, and Outlook switchers with one primary CTA and moves all 5 subscribe links below", () => {
     const providers = [...board.querySelectorAll<HTMLButtonElement>("button[data-cal-provider]")].map(
       (b) => b.dataset.calProvider,
     );
     expect(providers).toEqual(["google", "apple", "outlook"]);
+    expect(board.querySelector("[data-cal-primary-cta]")).not.toBeNull();
+    expect(board.querySelector(".cal-board__sub-bar")).toBeNull();
+    expect(board.querySelector(".cal-board__sub-links")).toBeNull();
+    const subNav = doc.querySelector('#subscribe-calendar nav[aria-label="Subscribe to the Colorado Startups event calendar"]')!;
+    expect(subNav).not.toBeNull();
     for (const href of [
       CALENDAR_GOOGLE_ICS_URL,
       CALENDAR_WEBCAL_URL,
@@ -34,7 +39,7 @@ describe("/event-calendar/ top visual month calendar", () => {
       CALENDAR_OUTLOOK_COM_URL,
       CALENDAR_ICS_PATH,
     ]) {
-      expect(board.querySelector(`nav.cal-board__sub-links a[href="${href}"]`), href).not.toBeNull();
+      expect(subNav.querySelector(`a[href="${href}"]`), href).not.toBeNull();
     }
   });
 

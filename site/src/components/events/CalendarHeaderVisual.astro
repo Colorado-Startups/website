@@ -12,10 +12,7 @@ import { REGIONS } from "../../lib/regions/match";
 import { trackAttrs } from "../../lib/track-attrs";
 import {
   CALENDAR_GOOGLE_ICS_URL,
-  CALENDAR_ICS_PATH,
-  CALENDAR_OUTLOOK_365_URL,
   CALENDAR_OUTLOOK_COM_URL,
-  CALENDAR_WEBCAL_URL,
 } from "../info/links";
 import {
   availableMonths,
@@ -172,27 +169,6 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
           Outlook.com
         </a>
       </div>
-    </div>
-
-    <div class="cal-board__sub-bar">
-      <p class="cal-board__note" data-cal-provider-note>{googleMeta.note}</p>
-      <nav class="cal-board__sub-links" aria-label="Subscribe to the Colorado Startups event calendar">
-        <a class="cal-sub-link" data-cal-link="google" data-active="true" href={CALENDAR_GOOGLE_ICS_URL}>
-          Google Calendar (ICS)
-        </a>
-        <a class="cal-sub-link" data-cal-link="apple" data-active="false" href={CALENDAR_WEBCAL_URL}>
-          Apple / iCal
-        </a>
-        <a class="cal-sub-link" data-cal-link="outlook" data-active="false" href={CALENDAR_OUTLOOK_365_URL}>
-          Outlook 365
-        </a>
-        <a class="cal-sub-link" data-cal-link="outlook" data-active="false" href={CALENDAR_OUTLOOK_COM_URL}>
-          Outlook.com
-        </a>
-        <a class="cal-sub-link" data-cal-link="ics" data-active="false" href={CALENDAR_ICS_PATH}>
-          Download .ics
-        </a>
-      </nav>
     </div>
   </div>
 
@@ -581,54 +557,6 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
   }
   .cal-board__secondary-cta[hidden] {
     display: none;
-  }
-  .cal-board__sub-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-2) var(--s-4);
-    padding-top: var(--s-2);
-    border-top: var(--line-hair) solid var(--c-rule);
-  }
-  .cal-board__note {
-    font-size: 0.875rem;
-    color: var(--c-text-dim);
-  }
-  .cal-board__sub-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2);
-  }
-  .cal-sub-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.25rem;
-    padding: 0.125rem var(--s-2);
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: var(--r-chisel);
-    background: var(--c-ground);
-    color: var(--c-text);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .cal-sub-link:hover {
-    background: var(--c-molten);
-    border-color: var(--c-text);
-    color: var(--c-text);
-  }
-  .cal-sub-link[data-active="true"] {
-    background: var(--c-molten);
-    border-color: var(--c-accent-ledge);
-    color: var(--c-on-accent);
-  }
-  @media (max-width: 40rem) {
-    .cal-sub-link {
-      min-height: var(--size-tap);
-      padding-inline: var(--s-3);
-    }
   }
 
   /* Calendar window frame */

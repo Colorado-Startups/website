@@ -16,8 +16,8 @@
 // the header holds the title and the two actions, and the next events follow
 // at once. The Denver painting closes the page under "Add your event", lazily.
 //
-// Each way out to Luma or Google Calendar counts as event_out (step M1c):
-// "event-calendar-top" in the header, "event-calendar-more" in More ways.
+// Each way out to Luma, Meetup, or calendar apps counts as event_out (step M1c):
+// "event-calendar-widget" in the calendar switcher, "event-calendar-more" in More ways.
 import AskAi from "../components/ai/AskAi.astro";
 import ArtImage from "../components/art/ArtImage.astro";
 import { PLACE_ART_ALT } from "../components/art/keepers";
@@ -26,7 +26,16 @@ import { eventsJsonLd, NEXT_COUNT, SNAPSHOT, startsAt, upcomingEvents } from "..
 import EventList from "../components/events/EventList.astro";
 import CalendarEmbed from "../components/info/CalendarEmbed.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
-import { calendarSubscribeUrl, LUMA_CS, LUMA_SCP } from "../components/info/links";
+import {
+  CALENDAR_GOOGLE_ICS_URL,
+  CALENDAR_ICS_PATH,
+  CALENDAR_OUTLOOK_365_URL,
+  CALENDAR_OUTLOOK_COM_URL,
+  CALENDAR_WEBCAL_URL,
+  LUMA_CS,
+  LUMA_SCP,
+  MEETUP_GROUPS,
+} from "../components/info/links";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { eventSource, trackAttrs } from "../lib/track-attrs";
 
@@ -35,14 +44,14 @@ const allSnapshotEvents = SNAPSHOT
   ? [...SNAPSHOT.events].sort((a, b) => startsAt(a) - startsAt(b) || a.title.localeCompare(b.title))
   : [];
 
-/** A way out's click mark: a host page by its name, the calendar add as "google-calendar". */
-const out = (where: string, href: string | null) =>
-  trackAttrs("event_out", { where, source: href ? eventSource(href) : "google-calendar" });
+/** A way out's click mark: explicit source when provided, otherwise derived from href. */
+const out = (where: string, href: string | null, source?: string) =>
+  trackAttrs("event_out", { where, source: source ?? (href ? eventSource(href) : "google-calendar") });
 ---
 
 <BaseLayout
   title="Event calendar"
-  description="Startup events across Colorado in one calendar, plus Colorado Startups events on Luma and where to find Startup Hikes and Startup Ski Days."
+  description="Startup events across Colorado in one calendar, plus Colorado Startups events on Luma, our Boulder, Louisville, and Denver Meetup chapters, and where to find Startup Hikes and Startup Ski Days."
   jsonLd={eventsJsonLd(events.slice(0, NEXT_COUNT))}
 >
   {/* The /ask/ search filters by this type (Pagefind). */}
@@ -50,21 +59,9 @@ const out = (where: string, href: string | null) =>
   <section class="section section--lit cal-hero-section" aria-labelledby="page-title">
     <div class="wrap">
       <div class="cal-top-bar">
-        <InfoHeader kicker="Gatherings across Colorado" title="Event calendar">
-          <div class="btn-row hero-actions">
-            <a class="btn btn--gold" href={LUMA_CS} {...out("event-calendar-top", LUMA_CS)}>See our events on Luma</a>
-            <a class="btn btn--stone" href={calendarSubscribeUrl()} {...out("event-calendar-top", null)}>Add to Google Calendar</a>
-          </div>
-        </InfoHeader>
+        <InfoHeader kicker="Gatherings across Colorado" title="Event calendar" />
         <div class="cal-top-bar__side">
           <a class="btn btn--stone" href="/event-calendar/submit/">Add Your Event</a>
-          <p class="meta keeper-note">
-            Calendriel is a Colorado Startups Hero Agent.{" "}
-            <a href="/connect/#calendriel">Connect Calendriel MCP</a> ·{" "}
-            <a href="https://github.com/Colorado-Startups/events">Open-source repo</a> ·{" "}
-            <a href="https://github.com/Colorado-Startups/events/issues">GitHub issues</a> ·{" "}
-            <a href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
-          </p>
         </div>
       </div>
       <CalendarHeaderVisual
@@ -83,6 +80,13 @@ const out = (where: string, href: string | null) =>
         </summary>
         <CalendarEmbed deferred />
       </details>
+      <p class="meta keeper-note">
+        Calendriel is a Colorado Startups Hero Agent.{" "}
+        <a href="/connect/#calendriel">Connect Calendriel MCP</a> ·{" "}
+        <a href="https://github.com/Colorado-Startups/events">Open-source repo</a> ·{" "}
+        <a href="https://github.com/Colorado-Startups/events/issues">GitHub issues</a> ·{" "}
+        <a href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
+      </p>
       <div class="ask-row">
         <AskAi
           subject="Startup events in Colorado"
@@ -102,10 +106,45 @@ const out = (where: string, href: string | null) =>
           <p>We post the events we host on Luma, where you can RSVP and get reminders.</p>
           <a class="btn btn--gold" href={LUMA_CS} {...out("event-calendar-more", LUMA_CS)}>See our events on Luma</a>
         </article>
-        <article class="panel">
-          <h3>Add the calendar to yours</h3>
-          <p>This link opens Google Calendar and asks to add our calendar to your own. It needs a Google account.</p>
-          <a class="btn btn--stone" href={calendarSubscribeUrl()} {...out("event-calendar-more", null)}>Add to Google Calendar</a>
+        <article class="panel" id="meetup-groups">
+          <h3>Colorado Startups on Meetup</h3>
+          <p>
+            View our three regional Meetup chapters to check for upcoming gatherings or join a group to hear when new
+            events post.
+          </p>
+          <ul class="meetup-list">
+            {MEETUP_GROUPS.map((group) => (
+              <li>
+                <a href={group.url} rel="noopener" {...out("event-calendar-more", group.url)}>
+                  {group.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </article>
+        <article class="panel" id="subscribe-calendar">
+          <h3>Subscribe in any calendar app</h3>
+          <p>
+            Auto-sync upcoming Colorado startup events in Google Calendar, Apple / iCal, or Outlook, or download the
+            .ics file directly.
+          </p>
+          <nav class="sub-links" aria-label="Subscribe to the Colorado Startups event calendar">
+            <a class="sub-link" href={CALENDAR_GOOGLE_ICS_URL} {...out("event-calendar-more", CALENDAR_GOOGLE_ICS_URL, "google-calendar")}>
+              Google Calendar (ICS)
+            </a>
+            <a class="sub-link" href={CALENDAR_WEBCAL_URL} {...out("event-calendar-more", CALENDAR_WEBCAL_URL, "ical")}>
+              Apple / iCal
+            </a>
+            <a class="sub-link" href={CALENDAR_OUTLOOK_365_URL} {...out("event-calendar-more", CALENDAR_OUTLOOK_365_URL, "outlook-365")}>
+              Outlook 365
+            </a>
+            <a class="sub-link" href={CALENDAR_OUTLOOK_COM_URL} {...out("event-calendar-more", CALENDAR_OUTLOOK_COM_URL, "outlook-com")}>
+              Outlook.com
+            </a>
+            <a class="sub-link" href={CALENDAR_ICS_PATH} {...out("event-calendar-more", CALENDAR_ICS_PATH, "ics")}>
+              Download .ics
+            </a>
+          </nav>
         </article>
         <article class="panel" id="hikes-and-ski-days">
           <h3>Startup Hikes and Startup Ski Days</h3>
@@ -208,7 +247,7 @@ const out = (where: string, href: string | null) =>
   }
   @media (min-width: 56rem) {
     .cal-top-bar {
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: end;
     }
   }
@@ -216,18 +255,20 @@ const out = (where: string, href: string | null) =>
     margin-bottom: 0;
   }
   .cal-top-bar :global(h1) {
-    margin-bottom: var(--s-3);
+    margin-bottom: 0;
   }
   .cal-top-bar__side {
     display: grid;
     justify-items: start;
     gap: var(--s-2);
   }
-  .hero-actions {
-    margin-top: var(--s-2);
+  @media (min-width: 56rem) {
+    .cal-top-bar__side {
+      justify-items: end;
+    }
   }
   .keeper-note {
-    margin: 0;
+    margin: var(--s-4) 0 0;
   }
   /* The Denver painting, cropped to its town and riders, closes the page at
      most 40rem wide. ArtImage renders the figure in its own scope, so this
@@ -244,7 +285,7 @@ const out = (where: string, href: string | null) =>
 
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
     gap: var(--s-5);
   }
   .cards .panel {
@@ -252,7 +293,56 @@ const out = (where: string, href: string | null) =>
     flex-direction: column;
     align-items: flex-start;
   }
-  .cards .btn {
+  .cards .btn,
+  .cards .meetup-list,
+  .cards .sub-links {
     margin-top: auto;
+  }
+  .meetup-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+    list-style: none;
+    padding: 0;
+    margin-bottom: 0;
+  }
+  .meetup-list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    font-weight: 700;
+  }
+  .sub-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .sub-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.125rem var(--s-2);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .sub-link:hover {
+    background: var(--c-molten);
+    border-color: var(--c-text);
+    color: var(--c-text);
+  }
+  @media (max-width: 40rem) {
+    .meetup-list a,
+    .sub-link {
+      min-height: var(--size-tap);
+    }
+    .sub-link {
+      padding-inline: var(--s-3);
+    }
   }
 </style>
