@@ -5,12 +5,12 @@ import { safeHref, TABS, tabRows, type Data } from "../src/tabs.ts";
 import { splitOwnByPlacement } from "../src/site.ts";
 
 const data: Data = {
-  startups: [{ id: "acme", name: "Acme", website: "https://acme.example", hq_city: "Aurora", sector: "Biotech", description: "Makes things.", region: "genome-basin" }],
+  startups: [{ id: "acme", name: "Acme", website: "https://acme.example", hq_city: "Aurora", sector: "Biotech", description: "Makes things.", region: "neuron-basin" }],
   investors: [{ id: "fund", name: "Fund", website: "https://fund.example/", hq_city: "Denver", investor_type: "vc", stages: ["seed", "series-a"], description: "Invests.", region: "photon-mountain" }],
   "angel-investors": [{ id: "angel", name: "Alex Angel", website: "https://angel.example/", hq_city: "Boulder", role_headline: "Operator angel", stages: ["pre-seed"], description: "Backs Colorado founders.", region: "photon-mountain" }],
-  sponsors: [{ id: "edc", name: "EDC", website: "https://edc.example/", hq_city: "Aurora", sponsor_type: "economic-development", description: "Backs founders.", region: "genome-basin" }],
+  sponsors: [{ id: "edc", name: "EDC", website: "https://edc.example/", hq_city: "Aurora", sponsor_type: "economic-development", description: "Backs founders.", region: "neuron-basin" }],
   mentors: [{ id: "sbdc", name: "Denver SBDC", website: "https://sbdc.example/", hq_city: "Denver", mentor_type: "sbdc-office", description: "Advises founders.", region: "photon-mountain" }],
-  resources: [{ id: "lab", name: "Lab", url: "https://lab.example/", stage: "support", city: "Aurora", type: "nonprofit", description: "Bench space.", region: "genome-basin" }],
+  resources: [{ id: "lab", name: "Lab", url: "https://lab.example/", stage: "support", city: "Aurora", type: "nonprofit", description: "Bench space.", region: "neuron-basin" }],
   events: [
     { id: "e1", title: "Demo night", start: "2026-12-15T18:30:00-07:00", end: "2026-12-15T20:00:00-07:00", allDay: false, location: "Taft, 675 15th Street, Denver, Colorado", url: "https://ev.example/1", inPerson: true, region: "photon-mountain" },
     { id: "e2", title: "Online office hours", start: "2026-12-16", end: "2026-12-16", allDay: true, location: null, url: null, inPerson: false, region: "elsewhere" },
@@ -34,7 +34,7 @@ test("the seven tabs are the contract's seven, in its order, each linking to its
 
 test("each dataset becomes rows with a title, a link, a line of facts and its region", () => {
   assert.deepEqual(tabRows("startups", data), [
-    { id: "acme", title: "Acme", href: "https://acme.example/", facts: ["Biotech", "Aurora"], text: "Makes things.", region: "genome-basin" },
+    { id: "acme", title: "Acme", href: "https://acme.example/", facts: ["Biotech", "Aurora"], text: "Makes things.", region: "neuron-basin" },
   ]);
   assert.deepEqual(tabRows("investors", data)[0].facts, ["Venture capital", "Seed, Series A", "Denver"]);
   assert.deepEqual(tabRows("angel-investors", data)[0].facts, ["Operator angel", "Pre-seed", "Boulder"]);
@@ -64,8 +64,8 @@ test("safeHref keeps http(s) links and drops script, data and broken ones", () =
 test("tabRows preserves placement metadata when present and splitOwnByPlacement separates inside vs surrounding", () => {
   const geoData: Data = {
     startups: [
-      { ...data.startups[0], id: "in-co", region: "genome-basin", placement: "inside", address: "12635 E Montview Blvd, Aurora, CO" },
-      { ...data.startups[0], id: "sur-co", region: "genome-basin", placement: "surrounding", distance_km: 4.2, address: "24000 E Colfax Ave, Aurora, CO" },
+      { ...data.startups[0], id: "in-co", region: "neuron-basin", placement: "inside", address: "12635 E Montview Blvd, Aurora, CO" },
+      { ...data.startups[0], id: "sur-co", region: "neuron-basin", placement: "surrounding", distance_km: 4.2, address: "24000 E Colfax Ave, Aurora, CO" },
     ],
     investors: [],
     "angel-investors": [],

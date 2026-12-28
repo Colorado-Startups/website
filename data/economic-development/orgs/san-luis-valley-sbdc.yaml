@@ -2,7 +2,7 @@ id: san-luis-valley-sbdc
 name: "San Luis Valley SBDC"
 website: "https://sbdc.colorado.gov/sanluisvalley"
 hq_city: "Alamosa"
-region: therma-caldera
+region: therma-mesa
 org_type: sbdc-office
 focus_areas:
   - "business-advising"

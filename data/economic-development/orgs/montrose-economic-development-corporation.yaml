@@ -2,7 +2,7 @@ id: montrose-economic-development-corporation
 name: "Montrose Economic Development Corporation"
 website: "https://www.montroseedc.org/"
 hq_city: "Montrose"
-region: helios-mesa
+region: zeolite-plateau
 org_type: regional-edo
 focus_areas:
   - "regional-growth"

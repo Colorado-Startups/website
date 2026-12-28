@@ -2,7 +2,7 @@ id: northwest-colorado-sbdc
 name: "Northwest Colorado SBDC"
 website: "https://sbdc.colorado.gov/northwest"
 hq_city: "Eagle"
-region: helios-mesa
+region: zeolite-plateau
 org_type: sbdc-office
 focus_areas:
   - "business-advising"

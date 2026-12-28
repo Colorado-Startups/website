@@ -27,10 +27,10 @@
     ]
   },
   {
-    "id": "space-peak",
-    "name": "Space Peak",
+    "id": "fluxon-ridge",
+    "name": "Fluxon Ridge",
     "summary": "The Colorado Springs test region.",
-    "url": "/regions/space-peak/",
+    "url": "/regions/fluxon-ridge/",
     "cities": [
       "Colorado Springs"
     ],
@@ -43,10 +43,10 @@
     ]
   },
   {
-    "id": "fusion-canyon",
-    "name": "Fusion Canyon",
+    "id": "plasma-prairie",
+    "name": "Plasma Prairie",
     "summary": "The western Colorado test region.",
-    "url": "/regions/fusion-canyon/",
+    "url": "/regions/plasma-prairie/",
     "cities": [
       "Grand Junction"
     ],

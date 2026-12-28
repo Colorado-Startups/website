@@ -1,7 +1,7 @@
 // The filters on /event-calendar/'s full events list (EventList.astro): region,
 // "This week", "Next 7 days" (step R1: the window a region's events count
 // covers, so the count's link lands on the same events) and in person or online. They run on the visitor's clock with no
-// page load, and the choice lives in the URL (?region=space-peak&when=week
+// page load, and the choice lives in the URL (?region=fluxon-ridge&when=week
 // &type=online) so a filtered list can be shared. Past events drop out first
 // through prune.ts's showNext, as the next-events cards do. Owner: L2a.
 import { CALENDAR_TIMEZONE } from "../info/links";

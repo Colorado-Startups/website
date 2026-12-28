@@ -9,12 +9,12 @@ const read = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.met
 
 const REGION_TOKENS = [
   "--c-region-photon-mountain",
-  "--c-region-fusion-canyon",
-  "--c-region-aero-plateau",
-  "--c-region-space-peak",
-  "--c-region-helios-mesa",
-  "--c-region-genome-basin",
-  "--c-region-therma-caldera",
+  "--c-region-plasma-prairie",
+  "--c-region-graviton-upland",
+  "--c-region-fluxon-ridge",
+  "--c-region-zeolite-plateau",
+  "--c-region-neuron-basin",
+  "--c-region-therma-mesa",
 ] as const;
 
 const LIGHT_ONLY_FILES = [

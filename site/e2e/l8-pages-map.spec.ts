@@ -21,7 +21,7 @@ test.describe("/regions/ map and chips at 1280 px", () => {
 // region page the real map is in the first screen, beside the title on a
 // laptop and right under the buttons on a phone, and the painting is far
 // below it.
-const REGION_PAGES = ["/regions/photon-mountain/", "/regions/space-peak/", "/regions/fusion-canyon/"];
+const REGION_PAGES = ["/regions/photon-mountain/", "/regions/fluxon-ridge/", "/regions/plasma-prairie/"];
 
 test.describe("region pages at 1280 px", () => {
   test.use({ viewport: { width: 1280, height: 800 } });

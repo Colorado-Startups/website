@@ -23,22 +23,22 @@ const geo = loadGeo();
 const REGIONS: MapRegion[] = [
   "all",
   "photon-mountain",
-  "fusion-canyon",
-  "space-peak",
-  "genome-basin",
-  "aero-plateau",
-  "therma-caldera",
-  "helios-mesa",
+  "plasma-prairie",
+  "fluxon-ridge",
+  "neuron-basin",
+  "graviton-upland",
+  "therma-mesa",
+  "zeolite-plateau",
 ];
 const SEATS: NetworkSeat[] = [
   "slack-community-lead",
   "photon-mountain-connector",
-  "fusion-canyon-connector",
-  "space-peak-connector",
-  "genome-basin-connector",
-  "aero-plateau-connector",
-  "therma-caldera-connector",
-  "helios-mesa-connector",
+  "plasma-prairie-connector",
+  "fluxon-ridge-connector",
+  "neuron-basin-connector",
+  "graviton-upland-connector",
+  "therma-mesa-connector",
+  "zeolite-plateau-connector",
 ];
 
 /** The SVG parsed as XML. Throws on a parse error, which jsdom reports as a <parsererror> document. */
@@ -78,11 +78,11 @@ describe("frontRangeMap", () => {
 
   it("names every outpost on the statewide map, and the Slack seat's reach", () => {
     const text = svgOf(frontRangeMap("all", geo)).textContent ?? "";
-    for (const name of ["Photon", "Mountain", "Fusion", "Canyon", "Space Peak", "Slack seat: statewide"]) expect(text).toContain(name);
+    for (const name of ["Photon", "Mountain", "Plasma", "Prairie", "Fluxon Ridge", "Slack seat: statewide"]) expect(text).toContain(name);
   });
 
   it("labels each outpost's own towns on its map", () => {
-    const text = svgOf(frontRangeMap("space-peak", geo)).textContent ?? "";
+    const text = svgOf(frontRangeMap("fluxon-ridge", geo)).textContent ?? "";
     for (const town of ["Colorado Springs", "Monument", "Fountain", "Woodland Park", "Manitou Springs", "Ute Pass", "Pikes Peak"]) {
       expect(text).toContain(town);
     }
@@ -95,12 +95,12 @@ describe("frontRangeMap", () => {
   // The core cities are data/regions' own, not the kit's narrower set (#180).
   it.each([
     ["photon-mountain", ["Boulder", "Golden", "Arvada", "Denver"]],
-    ["fusion-canyon", ["Fort Collins", "Loveland", "Windsor", "Greeley"]],
-    ["space-peak", ["Colorado Springs", "Fountain"]],
-    ["genome-basin", ["Aurora", "Glendale", "Cherry Hills Village"]],
-    ["aero-plateau", ["Centennial", "Lone Tree", "Greenwood Village"]],
-    ["therma-caldera", ["Durango", "Bayfield", "Ignacio"]],
-    ["helios-mesa", ["Grand Junction", "Fruita", "Palisade"]],
+    ["plasma-prairie", ["Fort Collins", "Loveland", "Windsor", "Greeley"]],
+    ["fluxon-ridge", ["Colorado Springs", "Fountain"]],
+    ["neuron-basin", ["Aurora", "Glendale", "Cherry Hills Village"]],
+    ["graviton-upland", ["Centennial", "Lone Tree", "Greenwood Village"]],
+    ["therma-mesa", ["Durango", "Bayfield", "Ignacio"]],
+    ["zeolite-plateau", ["Grand Junction", "Fruita", "Palisade"]],
   ] as const)("draws %s's core cities as core", (region, cities) => {
     const svg = svgOf(frontRangeMap(region, geo));
     expect(svg.querySelectorAll(".sv-city-core")).toHaveLength(cities.length);

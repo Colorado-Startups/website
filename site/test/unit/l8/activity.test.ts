@@ -150,7 +150,7 @@ describe("activity math", () => {
         hq_city: "Colorado Springs",
         stages: ["seed"],
         sectors: ["Software"],
-        description: "Space Peak investor.",
+        description: "Fluxon Ridge investor.",
         sources: ["https://firstmilevc.example/"],
       },
       {
@@ -201,7 +201,7 @@ describe("activity math", () => {
       },
     ] as never;
 
-    const spacePeak = dedupeRegionInvestors("space-peak", investors, cards, REGIONS);
+    const spacePeak = dedupeRegionInvestors("fluxon-ridge", investors, cards, REGIONS);
     expect(spacePeak.firms.map((f) => f.id)).toEqual(["firstmile-ventures"]);
     expect(spacePeak.extraCards).toEqual([]);
     expect(spacePeak.total).toBe(1);
@@ -214,7 +214,7 @@ describe("activity math", () => {
 
   it("counts sponsors, mentors, and opt-in contributors scored by |additions| + |deletions|", () => {
     const contributorRegions = buildContributorRegionMap([
-      { id: "delete-hero", login: "delete-hero", region: "space-peak" },
+      { id: "delete-hero", login: "delete-hero", region: "fluxon-ridge" },
       { id: "add-builder", login: "add-builder", region: "photon-mountain" },
     ]);
     const contributors = [
@@ -271,7 +271,7 @@ describe("activity math", () => {
           name: "Peak Angel",
           website: "https://angel.example",
           hq_city: "Colorado Springs",
-          region: "space-peak" as const,
+          region: "fluxon-ridge" as const,
           stages: ["pre-seed" as const],
           sectors: ["Software"],
           description: "Angel investor in Colorado Springs.",
@@ -284,7 +284,7 @@ describe("activity math", () => {
           name: "Peak Sponsor",
           website: "https://sponsor.example",
           hq_city: "Colorado Springs",
-          region: "space-peak" as const,
+          region: "fluxon-ridge" as const,
           sponsor_type: "corporate-partner" as const,
           support_types: ["event-backing" as const],
           description: "x",
@@ -297,7 +297,7 @@ describe("activity math", () => {
           name: "Peak Mentor",
           website: "https://mentor.example",
           hq_city: "Colorado Springs",
-          region: "space-peak" as const,
+          region: "fluxon-ridge" as const,
           mentor_type: "mentor-network" as const,
           focus_areas: ["founder-coaching" as const],
           description: "x",
@@ -308,7 +308,7 @@ describe("activity math", () => {
       contributorRegions,
     };
 
-    const peakCounts = regionCounts("space-peak", [], [], [], [], REGIONS, extra);
+    const peakCounts = regionCounts("fluxon-ridge", [], [], [], [], REGIONS, extra);
     expect(peakCounts).toEqual({
       startups: 0,
       investors: 0,
@@ -319,11 +319,11 @@ describe("activity math", () => {
       events: 0,
       resources: 0,
     });
-    expect(regionContributorLines("space-peak", extra)).toBe(42);
+    expect(regionContributorLines("fluxon-ridge", extra)).toBe(42);
     expect(regionContributorLines("photon-mountain", extra)).toBe(42);
-    expect(regionContributorLines("fusion-canyon", extra)).toBe(0);
+    expect(regionContributorLines("plasma-prairie", extra)).toBe(0);
 
-    const breakdown = regionPlacementBreakdown("space-peak", [], [], [], [], REGIONS, extra);
+    const breakdown = regionPlacementBreakdown("fluxon-ridge", [], [], [], [], REGIONS, extra);
     expect(breakdown.inBoundary.contributors).toBe(0);
     expect(breakdown.surrounding.contributors).toBe(0);
     expect(breakdown.inBoundary.angelInvestors).toBe(1);
@@ -335,12 +335,12 @@ describe("activity math", () => {
     const ranked = rankRegions(
       REGIONS,
       (id) =>
-        id === "space-peak"
+        id === "fluxon-ridge"
           ? { startups: 5, investors: 2, angelInvestors: 1, sponsors: 2, mentors: 1, contributors: 1, events: 3, resources: 6 }
           : id === "photon-mountain"
             ? { startups: 10, investors: 5, angelInvestors: 2, sponsors: 4, mentors: 3, contributors: 2, events: 5, resources: 21 }
             : { startups: 0, investors: 0, angelInvestors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 },
-      (id) => (id === "photon-mountain" ? 1000 : id === "space-peak" ? 250 : 0),
+      (id) => (id === "photon-mountain" ? 1000 : id === "fluxon-ridge" ? 250 : 0),
     );
     expect(ranked).toHaveLength(7);
     expect(ranked[0]!.id).toBe("photon-mountain");
@@ -348,7 +348,7 @@ describe("activity math", () => {
     expect(ranked[0]!.score).toBe(52);
     expect(ranked[0]!.contributorLinesChanged).toBe(1000);
     expect(ranked[0]!.shareOfLeader).toBe(1);
-    expect(ranked[1]!.id).toBe("space-peak");
+    expect(ranked[1]!.id).toBe("fluxon-ridge");
     expect(ranked[1]!.rank).toBe(2);
     expect(ranked[1]!.score).toBe(21);
     expect(ranked[1]!.contributorLinesChanged).toBe(250);
@@ -357,13 +357,13 @@ describe("activity math", () => {
     const tieRanked = rankRegions(
       REGIONS,
       (id) =>
-        id === "fusion-canyon" || id === "genome-basin"
+        id === "plasma-prairie" || id === "neuron-basin"
           ? { startups: 0, investors: 0, angelInvestors: 0, sponsors: 0, mentors: 0, contributors: 1, events: 0, resources: 0 }
           : { startups: 0, investors: 0, angelInvestors: 0, sponsors: 0, mentors: 0, contributors: 0, events: 0, resources: 0 },
-      (id) => (id === "genome-basin" ? 500 : id === "fusion-canyon" ? 100 : 0),
+      (id) => (id === "neuron-basin" ? 500 : id === "plasma-prairie" ? 100 : 0),
     );
-    expect(tieRanked[0]!.id).toBe("genome-basin");
-    expect(tieRanked[1]!.id).toBe("fusion-canyon");
+    expect(tieRanked[0]!.id).toBe("neuron-basin");
+    expect(tieRanked[1]!.id).toBe("plasma-prairie");
   });
 
   it("renders /regions/index.md and /regions/<id>/index.md with 8-metric formula and columns", () => {
@@ -382,14 +382,14 @@ describe("activity math", () => {
     expect(indexMd).toContain(ACTIVITY_FORMULA);
     expect(indexMd).toContain("| Rank | Region | Score | Startups | Investment Firms | Angel Investors | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |");
     expect(indexMd).toContain("Photon Mountain");
-    expect(indexMd).toContain("Genome Basin");
+    expect(indexMd).toContain("Neuron Basin");
     const singleMd = regionMarkdown(REGIONS[0]!, ranked[0]!, undefined, link);
     expect(singleMd).toContain(`# ${REGIONS[0]!.name}`);
     expect(singleMd).toContain("Activity rank: #1 of 7");
     expect(singleMd).toContain("investment firms 0, angel investors 2, sponsors 1, mentors 1, contributors 0");
   });
 
-  it("places west-slope-angels in helios-mesa so Region Games credits Helios Mesa", () => {
+  it("places west-slope-angels in zeolite-plateau so Region Games credits Zeolite Plateau", () => {
     const firmsDir = path.resolve(import.meta.dirname, "../../../../data/investors/firms");
     const firms = readdirSync(firmsDir)
       .filter((f) => f.endsWith(".yaml"))
@@ -401,14 +401,14 @@ describe("activity math", () => {
     expect(
       assignRegionPlacement({ id: wsa!.id, region: wsa!.region, city: wsa!.hq_city, lat: wsa!.lat, lon: wsa!.lon }, REGIONS),
     ).toEqual({
-      region: "helios-mesa",
+      region: "zeolite-plateau",
       placement: "inside",
     });
 
-    const helios = dedupeRegionInvestors("helios-mesa", firms, [], REGIONS);
+    const helios = dedupeRegionInvestors("zeolite-plateau", firms, [], REGIONS);
     expect(helios.firms.map((f) => f.id)).toContain("west-slope-angels");
-    expect(countRegionInvestors("helios-mesa", firms, [], REGIONS)).toBeGreaterThanOrEqual(1);
-    const genome = dedupeRegionInvestors("genome-basin", firms, [], REGIONS);
+    expect(countRegionInvestors("zeolite-plateau", firms, [], REGIONS)).toBeGreaterThanOrEqual(1);
+    const genome = dedupeRegionInvestors("neuron-basin", firms, [], REGIONS);
     expect(genome.firms.map((f) => f.id)).not.toContain("west-slope-angels");
   });
 
@@ -470,12 +470,12 @@ describe("activity math", () => {
     }
 
     expect(seenFirmIds.size).toBe(firms.length);
-    expect(regionFirmCounts["helios-mesa"]).toBeGreaterThanOrEqual(1);
-    expect(regionFirmCounts["fusion-canyon"]).toBeGreaterThanOrEqual(1);
-    expect(regionFirmCounts["space-peak"]).toBeGreaterThanOrEqual(2);
-    expect(regionFirmCounts["aero-plateau"]).toBeGreaterThanOrEqual(2);
-    expect(regionFirmCounts["genome-basin"]).toBeGreaterThanOrEqual(10);
+    expect(regionFirmCounts["zeolite-plateau"]).toBeGreaterThanOrEqual(1);
+    expect(regionFirmCounts["plasma-prairie"]).toBeGreaterThanOrEqual(1);
+    expect(regionFirmCounts["fluxon-ridge"]).toBeGreaterThanOrEqual(2);
+    expect(regionFirmCounts["graviton-upland"]).toBeGreaterThanOrEqual(2);
+    expect(regionFirmCounts["neuron-basin"]).toBeGreaterThanOrEqual(10);
     expect(regionFirmCounts["photon-mountain"]).toBeGreaterThanOrEqual(45);
-    expect(regionFirmCounts["therma-caldera"]).toBeGreaterThanOrEqual(2);
+    expect(regionFirmCounts["therma-mesa"]).toBeGreaterThanOrEqual(2);
   });
 });

@@ -46,122 +46,122 @@ cities:
   - name: Fort Collins
     lat: 40.585267
     lon: -105.084433
-    region: fusion-canyon
+    region: plasma-prairie
     core: true
     gnis_id: 204673
   - name: Loveland
     lat: 40.397768
     lon: -105.07499
-    region: fusion-canyon
+    region: plasma-prairie
     core: false
     gnis_id: 177720
   - name: Windsor
     lat: 40.477488
     lon: -104.901372
-    region: fusion-canyon
+    region: plasma-prairie
     core: false
     gnis_id: 204693
   - name: Greeley
     lat: 40.423321
     lon: -104.709142
-    region: fusion-canyon
+    region: plasma-prairie
     core: false
     gnis_id: 180649
   - name: Colorado Springs
     lat: 38.833888
     lon: -104.821373
-    region: space-peak
+    region: fluxon-ridge
     core: true
     gnis_id: 204797
   - name: Monument
     lat: 39.091665
     lon: -104.872768
-    region: space-peak
+    region: fluxon-ridge
     core: false
     gnis_id: 204795
   - name: Fountain
     lat: 38.682225
     lon: -104.700816
-    region: space-peak
+    region: fluxon-ridge
     core: false
     gnis_id: 193616
   - name: Woodland Park
     lat: 38.993887
     lon: -105.05694
-    region: space-peak
+    region: fluxon-ridge
     core: false
     gnis_id: 204768
   - name: Manitou Springs
     lat: 38.859719
     lon: -104.917209
-    region: space-peak
+    region: fluxon-ridge
     core: false
     gnis_id: 193457
   - name: Cascade
     lat: 38.896663
     lon: -104.972211
-    region: space-peak
+    region: fluxon-ridge
     core: false
     gnis_id: 193326
   - name: Aurora
     lat: 39.695833
     lon: -104.808056
-    region: genome-basin
+    region: neuron-basin
     core: true
   - name: Glendale
     lat: 39.7030524
     lon: -104.9361568
-    region: genome-basin
+    region: neuron-basin
     core: false
   - name: Cherry Hills Village
     lat: 39.6374175
     lon: -104.9474697
-    region: genome-basin
+    region: neuron-basin
     core: false
   - name: Centennial
     lat: 39.5905942
     lon: -104.863519
-    region: aero-plateau
+    region: graviton-upland
     core: true
   - name: Lone Tree
     lat: 39.5309647
     lon: -104.8710532
-    region: aero-plateau
+    region: graviton-upland
     core: false
   - name: Greenwood Village
     lat: 39.6159336
     lon: -104.9116883
-    region: aero-plateau
+    region: graviton-upland
     core: false
   - name: Durango
     lat: 37.2645342
     lon: -107.8741239
-    region: therma-caldera
+    region: therma-mesa
     core: true
   - name: Bayfield
     lat: 37.2346153
     lon: -107.5937437
-    region: therma-caldera
+    region: therma-mesa
     core: false
   - name: Ignacio
     lat: 37.1177841
     lon: -107.6375347
-    region: therma-caldera
+    region: therma-mesa
     core: false
   - name: Grand Junction
     lat: 39.0890618
     lon: -108.567452
-    region: helios-mesa
+    region: zeolite-plateau
     core: true
   - name: Fruita
     lat: 39.1555672
     lon: -108.7295837
-    region: helios-mesa
+    region: zeolite-plateau
     core: false
   - name: Palisade
     lat: 39.1079309
     lon: -108.3573295
-    region: helios-mesa
+    region: zeolite-plateau
     core: false
 peaks:
   - name: Longs Peak

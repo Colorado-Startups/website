@@ -52,12 +52,12 @@ describe("Animated Region Games stage in Where.astro", () => {
   const rows = [...home.querySelectorAll<HTMLTableRowElement>("table[data-zone-counts] tbody tr[data-zone-row]")];
   const expectedClipRegions = [
     "photon-mountain",
-    "space-peak",
-    "fusion-canyon",
-    "genome-basin",
-    "aero-plateau",
-    "therma-caldera",
-    "helios-mesa",
+    "fluxon-ridge",
+    "plasma-prairie",
+    "neuron-basin",
+    "graviton-upland",
+    "therma-mesa",
+    "zeolite-plateau",
   ].sort();
 
   it("gives all 7 regions distinct --region-color styles, crests, and momentum bars", () => {

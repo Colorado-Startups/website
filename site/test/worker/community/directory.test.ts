@@ -95,7 +95,7 @@ describe("GET /api/directory", () => {
       email: "secret-private@example.org",
       name: "Hidden Private",
       role: "founder",
-      region: "fusion-canyon",
+      region: "plasma-prairie",
       visibility: "private",
       verified: true,
     });
@@ -105,7 +105,7 @@ describe("GET /api/directory", () => {
         email: "unverified@example.org",
         name: "Unverified Member",
         role: "mentor",
-        region: "fusion-canyon",
+        region: "plasma-prairie",
         visibility: "community",
         verified: false,
         createSession: true,
@@ -115,7 +115,7 @@ describe("GET /api/directory", () => {
       email: "angel@example.org",
       name: "Maya Angel",
       role: "investor",
-      region: "fusion-canyon",
+      region: "plasma-prairie",
       visibility: "community",
       verified: true,
       company: "Front Range Angels",
@@ -186,7 +186,7 @@ describe("GET /api/directory", () => {
     expect(allBadgeRes.status).toBe(200);
 
     const res = await directoryRoute.handle(
-      new Request(`${ORIGIN}/api/directory?region=fusion-canyon&role=investor&badge=investor&q=climate`, {
+      new Request(`${ORIGIN}/api/directory?region=plasma-prairie&role=investor&badge=investor&q=climate`, {
         headers: { Cookie: viewerCookie },
       }),
       env,

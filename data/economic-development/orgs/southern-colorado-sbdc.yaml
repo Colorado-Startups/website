@@ -2,7 +2,7 @@ id: southern-colorado-sbdc
 name: "Southern Colorado SBDC"
 website: "https://sbdc.colorado.gov/southern"
 hq_city: "Pueblo"
-region: space-peak
+region: fluxon-ridge
 org_type: sbdc-office
 focus_areas:
   - "business-advising"

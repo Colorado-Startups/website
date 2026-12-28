@@ -76,12 +76,12 @@ export const OPEN_SOURCE_REPOS: RepoGroup[] = [
     group: "7 Colorado Regions",
     repos: [
       { name: "photon-mountain", repoUrl: "https://github.com/Colorado-Startups/photon-mountain", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/7", role: "Boulder, Golden, Arvada, and Denver" },
-      { name: "genome-basin", repoUrl: "https://github.com/Colorado-Startups/genome-basin", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/24", role: "Aurora, Glendale, and Cherry Hills Village" },
-      { name: "space-peak", repoUrl: "https://github.com/Colorado-Startups/space-peak", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/11", role: "Colorado Springs and Fountain" },
-      { name: "fusion-canyon", repoUrl: "https://github.com/Colorado-Startups/fusion-canyon", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/8", role: "Fort Collins, Loveland, Windsor, and Greeley" },
-      { name: "aero-plateau", repoUrl: "https://github.com/Colorado-Startups/aero-plateau", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/25", role: "Centennial, Lone Tree, Greenwood Village, and Watkins" },
-      { name: "therma-caldera", repoUrl: "https://github.com/Colorado-Startups/therma-caldera", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/26", role: "Durango, Bayfield, and Ignacio" },
-      { name: "helios-mesa", repoUrl: "https://github.com/Colorado-Startups/helios-mesa", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/50", role: "Grand Junction, Fruita, and Palisade" },
+      { name: "neuron-basin", repoUrl: "https://github.com/Colorado-Startups/neuron-basin", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/24", role: "Aurora, Glendale, and Cherry Hills Village" },
+      { name: "fluxon-ridge", repoUrl: "https://github.com/Colorado-Startups/fluxon-ridge", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/11", role: "Colorado Springs and Fountain" },
+      { name: "plasma-prairie", repoUrl: "https://github.com/Colorado-Startups/plasma-prairie", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/8", role: "Fort Collins, Loveland, Windsor, and Greeley" },
+      { name: "graviton-upland", repoUrl: "https://github.com/Colorado-Startups/graviton-upland", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/25", role: "Centennial, Lone Tree, Greenwood Village, and Watkins" },
+      { name: "therma-mesa", repoUrl: "https://github.com/Colorado-Startups/therma-mesa", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/26", role: "Durango, Bayfield, and Ignacio" },
+      { name: "zeolite-plateau", repoUrl: "https://github.com/Colorado-Startups/zeolite-plateau", boardUrl: "https://github.com/orgs/Colorado-Startups/projects/50", role: "Grand Junction, Fruita, and Palisade" },
     ],
   },
 ];

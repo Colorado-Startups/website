@@ -60,7 +60,7 @@ test("calendar.ics emits RFC 5545 calendar with DENVER_VTIMEZONE, safe URLs, and
         location: "Aurora, Colorado",
         url: "javascript:alert(1)",
         inPerson: true,
-        region: "genome-basin",
+        region: "neuron-basin",
       },
     ],
     async () => {

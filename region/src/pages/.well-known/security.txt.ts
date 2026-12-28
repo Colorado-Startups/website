@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { loadSite } from "../../site.ts";
 
 export const GET: APIRoute = () => {
-  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "genome-basin");
+  const site = loadSite(join(process.cwd(), ".."), process.env.CS_SITE_ID ?? "neuron-basin");
   const body = [
     `Contact: https://github.com/Colorado-Startups/${site.id}/security/advisories/new`,
     "Expires: 2027-12-09T00:00:00Z",

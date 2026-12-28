@@ -4,20 +4,21 @@ import path from "node:path";
 import { REGION_IDS } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
-import { REGION_CLIP, type RegionArtId } from "../../../src/components/art/keepers";
+import { REGION_BRAND_STEM, REGION_CLIP, type RegionArtId } from "../../../src/components/art/keepers";
 import { DIST_DIR, readDist } from "../pages";
 
-// Brand v5.9.0 (Decision 146): all 7 regions have a sunlit BT.709 hero video
-// loop over their dist/regions/<region>.jpg painting and a crest on their chip.
+// Brand v5.9.0 (Decision 146) bridged via REGION_BRAND_STEM until Decision 150
+// brand assets release: all 7 regions have a sunlit BT.709 hero video loop
+// over their dist/regions/<stem>.jpg painting and a crest on their chip.
 const doc = (rel: string) => new DOMParser().parseFromString(readDist(rel), "text/html");
 const WANT_CLIP: Record<RegionArtId, string> = {
   "photon-mountain": "region-photon-mountain",
-  "space-peak": "region-space-peak",
-  "fusion-canyon": "region-fusion-canyon",
-  "genome-basin": "region-genome-basin",
-  "aero-plateau": "region-aero-plateau",
-  "therma-caldera": "region-therma-caldera",
-  "helios-mesa": "region-helios-mesa",
+  "fluxon-ridge": "region-space-peak",
+  "plasma-prairie": "region-fusion-canyon",
+  "neuron-basin": "region-genome-basin",
+  "graviton-upland": "region-aero-plateau",
+  "therma-mesa": "region-therma-caldera",
+  "zeolite-plateau": "region-helios-mesa",
 };
 
 describe("brand v5.9.0 region hero clips", () => {
@@ -53,8 +54,9 @@ describe("brand v4.3.0 crests", () => {
       expect(img!.getAttribute("alt"), id).toMatch(/crest/);
       const name = page.querySelector(`.region-chips [data-region='${id}'] .region-chip__name`)?.textContent?.trim();
       expect(img!.getAttribute("alt"), id).toContain(name);
+      const stem = REGION_BRAND_STEM[id];
       const src = img!.getAttribute("src")!;
-      expect(src, id).toMatch(new RegExp(`^/art/brand/${id}-512-512\\.webp\\?v=[0-9a-f]{8}$`));
+      expect(src, id).toMatch(new RegExp(`^/art/brand/${stem}-512-512\\.webp\\?v=[0-9a-f]{8}$`));
       expect(existsSync(path.join(DIST_DIR, src.split("?")[0]!)), src).toBe(true);
       return img!.getAttribute("alt");
     });

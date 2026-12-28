@@ -42,7 +42,7 @@ const DATA: OpenData = {
       substage: "develop",
       city: "Colorado Springs",
       type: "coworking",
-      description: "Coworking for Space Peak founders.",
+      description: "Coworking for Fluxon Ridge founders.",
     },
     {
       id: "springs-ventures",
@@ -55,10 +55,10 @@ const DATA: OpenData = {
       description: "Seed capital in Colorado Springs.",
     },
   ],
-  companies: Array.from({ length: 30 }, (_, i) => company(`co-${i}`, `Orbit ${i}`, i % 2 ? "space-peak" : "photon-mountain")),
+  companies: Array.from({ length: 30 }, (_, i) => company(`co-${i}`, `Orbit ${i}`, i % 2 ? "fluxon-ridge" : "photon-mountain")),
   events: [
     event("a", "2026-11-10T18:00:00-07:00", "2026-11-10T20:00:00-07:00", "photon-mountain"),
-    event("b", "2026-11-16T18:00:00-07:00", "2026-11-16T20:00:00-07:00", "space-peak"),
+    event("b", "2026-11-16T18:00:00-07:00", "2026-11-16T20:00:00-07:00", "fluxon-ridge"),
     event("c", "2026-11-20T18:00:00-07:00", "2026-11-20T20:00:00-07:00", "photon-mountain"),
   ],
   guides: [
@@ -77,10 +77,10 @@ const DATA: OpenData = {
   fanFavorites: [],
   regions: [
     {
-      id: "space-peak",
-      name: "Space Peak",
+      id: "fluxon-ridge",
+      name: "Fluxon Ridge",
       summary: "Colorado Springs.",
-      url: "/regions/space-peak/",
+      url: "/regions/fluxon-ridge/",
       cities: ["Colorado Springs"],
       nearby: [],
       resources: ["springs-space", "springs-ventures"],
@@ -109,9 +109,9 @@ describe("search", () => {
   });
 
   it("filters by type and region", () => {
-    const hits = search(DATA, { words: "orbit", type: "company", region: "space-peak" }, ORIGIN);
+    const hits = search(DATA, { words: "orbit", type: "company", region: "fluxon-ridge" }, ORIGIN);
     expect(hits.length).toBe(15);
-    expect(hits.every((h) => h.region === "space-peak")).toBe(true);
+    expect(hits.every((h) => h.region === "fluxon-ridge")).toBe(true);
     expect(search(DATA, { words: "orbit", type: "guide" }, ORIGIN)).toEqual([]);
   });
 
@@ -141,17 +141,17 @@ describe("events", () => {
 
 describe("region", () => {
   it("counts a region's companies and upcoming events and exposes activity counts separately", () => {
-    const r = region(DATA, "space-peak", ORIGIN, new Date("2026-11-15T17:00:00Z"))!;
+    const r = region(DATA, "fluxon-ridge", ORIGIN, new Date("2026-11-15T17:00:00Z"))!;
     expect(r.counts).toEqual({ resources: 2, companies: 15, upcomingEvents: 1 });
     expect(r.resources).toHaveLength(2);
     expect(r.counts.resources).toBe(r.resources.length);
     expect(r.activity?.counts).toEqual({ startups: 7, investors: 2, events: 5, resources: 36 });
     expect(r.companies).toHaveLength(10);
-    expect(r.url).toBe(`${ORIGIN}/regions/space-peak/`);
+    expect(r.url).toBe(`${ORIGIN}/regions/fluxon-ridge/`);
   });
 
   it("answers null for a region with no data", () => {
-    expect(region(DATA, "fusion-canyon", ORIGIN, new Date())).toBeNull();
+    expect(region(DATA, "plasma-prairie", ORIGIN, new Date())).toBeNull();
   });
 });
 
@@ -159,14 +159,14 @@ describe("regionsRanking", () => {
   it("ranks every region by the activity regions.json carries, with counts and links", () => {
     const out = regionsRanking(DATA, ORIGIN);
     expect(out.totalRegions).toBe(2);
-    expect(out.regions.map((r) => r.id)).toEqual(["photon-mountain", "space-peak"]);
-    const peak = out.regions.find((r) => r.id === "space-peak")!;
+    expect(out.regions.map((r) => r.id)).toEqual(["photon-mountain", "fluxon-ridge"]);
+    const peak = out.regions.find((r) => r.id === "fluxon-ridge")!;
     expect(peak.rank).toBe(2);
     expect(peak.score).toBe(50);
     expect(peak.counts).toEqual({ startups: 7, investors: 2, events: 5, resources: 36 });
     expect(peak.siteUrl).toBe("https://spacepeak.co");
     expect(peak.mcpUrl).toBe("https://spacepeak.co/mcp");
-    expect(peak.url).toBe(`${ORIGIN}/regions/space-peak/`);
+    expect(peak.url).toBe(`${ORIGIN}/regions/fluxon-ridge/`);
     expect(out.formula).toBe("Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
   });
 
@@ -175,10 +175,10 @@ describe("regionsRanking", () => {
       ...DATA,
       regions: [
         {
-          id: "fusion-canyon",
-          name: "Fusion Canyon",
+          id: "plasma-prairie",
+          name: "Plasma Prairie",
           summary: "Fort Collins.",
-          url: "/regions/fusion-canyon/",
+          url: "/regions/plasma-prairie/",
           cities: ["Fort Collins"],
           nearby: [],
           resources: [],
@@ -186,14 +186,14 @@ describe("regionsRanking", () => {
       ],
     };
     const out = regionsRanking(data, ORIGIN);
-    expect(out.regions[0]).toMatchObject({ id: "fusion-canyon", rank: null, score: 0, counts: null });
+    expect(out.regions[0]).toMatchObject({ id: "plasma-prairie", rank: null, score: 0, counts: null });
   });
 });
 
 describe("placeRegion", () => {
   it("reads the city out of a street address", () => {
     expect(placeRegion("Junkyard Social Club, 2525 Frontier Ave Suite A, Boulder, CO 80301, USA")).toBe("photon-mountain");
-    expect(placeRegion("Exponential Impact, 2 N Cascade Ave, Colorado Springs, CO 80903")).toBe("space-peak");
+    expect(placeRegion("Exponential Impact, 2 N Cascade Ave, Colorado Springs, CO 80903")).toBe("fluxon-ridge");
   });
 
   it("leaves an online or missing location elsewhere", () => {
@@ -260,7 +260,7 @@ describe("thisWeek", () => {
   it("keeps at most 10 events, soonest first, and counts the rest", () => {
     const many: OpenData = {
       ...DATA,
-      events: Array.from({ length: 12 }, (_, i) => event(`m${String(11 - i).padStart(2, "0")}`, `2026-11-1${i % 6}T0${i % 10}:00:00-07:00`, `2026-11-1${i % 6}T23:00:00-07:00`, "space-peak")),
+      events: Array.from({ length: 12 }, (_, i) => event(`m${String(11 - i).padStart(2, "0")}`, `2026-11-1${i % 6}T0${i % 10}:00:00-07:00`, `2026-11-1${i % 6}T23:00:00-07:00`, "fluxon-ridge")),
     };
     const w = thisWeek(many, {}, ORIGIN, new Date("2026-11-10T15:00:00Z"));
     expect(w.events).toHaveLength(10);

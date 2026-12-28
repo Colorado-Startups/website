@@ -358,8 +358,8 @@
         }
       }
     },
-    "fusion-canyon": {
-      "site": "fusion-canyon",
+    "plasma-prairie": {
+      "site": "plasma-prairie",
       "origin": "https://fusioncanyon.co",
       "paths": {
         "/startups/": {
@@ -528,8 +528,8 @@
         }
       }
     },
-    "space-peak": {
-      "site": "space-peak",
+    "fluxon-ridge": {
+      "site": "fluxon-ridge",
       "origin": "https://spacepeak.co",
       "paths": {
         "/startups/": {
@@ -698,8 +698,8 @@
         }
       }
     },
-    "genome-basin": {
-      "site": "genome-basin",
+    "neuron-basin": {
+      "site": "neuron-basin",
       "origin": "https://genomebasin.co",
       "paths": {
         "/startups/": {
@@ -868,8 +868,8 @@
         }
       }
     },
-    "aero-plateau": {
-      "site": "aero-plateau",
+    "graviton-upland": {
+      "site": "graviton-upland",
       "origin": "https://aeroplateau.co",
       "paths": {
         "/startups/": {
@@ -1038,8 +1038,8 @@
         }
       }
     },
-    "therma-caldera": {
-      "site": "therma-caldera",
+    "therma-mesa": {
+      "site": "therma-mesa",
       "origin": "https://thermacaldera.co",
       "paths": {
         "/startups/": {
@@ -1208,8 +1208,8 @@
         }
       }
     },
-    "helios-mesa": {
-      "site": "helios-mesa",
+    "zeolite-plateau": {
+      "site": "zeolite-plateau",
       "origin": "https://heliosmesa.co",
       "paths": {
         "/startups/": {

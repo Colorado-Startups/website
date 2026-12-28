@@ -1,0 +1,28 @@
+{
+  "id": "fluxon-ridge",
+  "name": "Fluxon Ridge",
+  "domain": "spacepeak.co",
+  "region": "fluxon-ridge",
+  "extraLinks": [
+    {
+      "label": "About",
+      "href": "/about/"
+    }
+  ],
+  "baseline": {
+    "date": "2026-12-26",
+    "grades": {
+      "startups": "present",
+      "investors": "present",
+      "angel-investors": "present",
+      "sponsors": "present",
+      "mentors": "present",
+      "resources": "present",
+      "events": "present",
+      "map": "present",
+      "community": "present",
+      "search": "present",
+      "connect": "present"
+    }
+  }
+}

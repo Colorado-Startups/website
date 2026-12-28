@@ -1,7 +1,7 @@
 // GET /llms.txt: the site summary for AI assistants (llmstxt.org shape), built
 // at build time from the data the pages read, so it cannot drift from them.
 // It replaced the hand-written site/public/llms.txt (step A2a, 2026-11-15),
-// which had listed Greeley as a Fusion Canyon city and described Space Peak
+// which had listed Greeley as a Plasma Prairie city and described Fluxon Ridge
 // as "Colorado Springs and the Pikes Peak region".
 //
 // Sources: data/regions/*.yaml (REGIONS), data/team/dwarves.yaml (each

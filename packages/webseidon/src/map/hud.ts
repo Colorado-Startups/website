@@ -32,12 +32,12 @@ export const CAMERA_PRESETS: readonly CameraPreset[] = [
 
 export const REGION_SITE_URLS: Readonly<Record<string, string>> = {
   "photon-mountain": "https://photonmountain.co",
-  "fusion-canyon": "https://fusioncanyon.co",
-  "space-peak": "https://spacepeak.co",
-  "genome-basin": "https://genomebasin.co",
-  "aero-plateau": "https://aeroplateau.co",
-  "therma-caldera": "https://thermacaldera.co",
-  "helios-mesa": "https://heliosmesa.co",
+  "plasma-prairie": "https://fusioncanyon.co",
+  "fluxon-ridge": "https://spacepeak.co",
+  "neuron-basin": "https://genomebasin.co",
+  "graviton-upland": "https://aeroplateau.co",
+  "therma-mesa": "https://thermacaldera.co",
+  "zeolite-plateau": "https://heliosmesa.co",
 };
 
 export interface DistrictHudTarget {

@@ -25,8 +25,8 @@ describe("@cs/guildalf tiers and regional halls", () => {
   it("includes all seven canonical regional halls and valid guild URLs", () => {
     assert.equal(CANONICAL_TIERS.length, 6);
     assert.equal(REGIONAL_HALLS.length, 7);
-    assert.equal(hallForRegion("therma-caldera")?.name, "Therma Caldera Hall");
-    assert.equal(hallForRegion("therma-caldera")?.hallUrl, `${GUILD_URL}/halls/therma-caldera`);
+    assert.equal(hallForRegion("therma-mesa")?.name, "Therma Mesa Hall");
+    assert.equal(hallForRegion("therma-mesa")?.hallUrl, `${GUILD_URL}/halls/therma-mesa`);
     assert.equal(hallForRegion("unknown"), undefined);
     assert.equal(tierUrl("l2-basecamp"), `${GUILD_URL}/halls/l2-basecamp`);
     assert.equal(SLACK_LINK, "https://coloradostartups.org/join/slack/");

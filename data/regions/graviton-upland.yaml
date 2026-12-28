@@ -1,0 +1,25 @@
+# Locked 2026-12-27 (Decision 150): renamed from Aero Plateau to Graviton Upland
+# across the USGS Cherry Creek Uplands. 4-highway loop (I-70, E-470, I-25, I-225)
+# through Buckley Space Force Base to Centennial Airport, with DIA and Colorado
+# Air and Space Port nearby.
+id: graviton-upland
+name: Graviton Upland
+summary: >-
+  Graviton Upland is the Colorado Startups region for Centennial, Lone Tree and
+  Greenwood Village across the Cherry Creek Uplands. Its line follows I-70,
+  E-470, I-25 and I-225 through Buckley Space Force Base to Centennial Airport.
+  Denver International Airport and Colorado Air and Space Port in Watkins are
+  nearby.
+cities: [Centennial, Lone Tree, Greenwood Village]
+nearby: [Watkins, Englewood, Parker, Littleton, Highlands Ranch, Castle Rock, Bennett, Foxfield, Dove Valley, Inverness, Meridian]
+art: brand/aero-plateau
+# Hotspots on brand/aero-plateau (Colorado High Plains aviation painting in
+# brand v5.12.0). x and y are percent of the painting from its top left. No
+# place hotspot until a source shows the landmark is not a place that matters
+# to the Ute or other tribes.
+hotspots:
+  - { x: 20, y: 40, kind: companies, label: Who builds here }
+  - { x: 50, y: 72, kind: event, label: Next event }
+  - { x: 80, y: 45, kind: resources, label: Where to get help }
+  - { x: 52, y: 26, kind: seat, label: The organizer seat }
+order: 5

@@ -164,7 +164,7 @@ for (const viewport of [
 ]) {
   test(`clicking every #home-map region hit target at ${viewport.width} px opens its own region page`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    const regions = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera"];
+    const regions = ["photon-mountain", "fluxon-ridge", "plasma-prairie", "neuron-basin", "graviton-upland", "therma-mesa"];
     for (const id of regions) {
       await page.goto("/");
       const hit = page.locator(`#home-map a.colorado-map__hit[href="/regions/${id}/"]`);

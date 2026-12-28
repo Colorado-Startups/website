@@ -2,7 +2,7 @@ id: west-central-sbdc
 name: "West Central SBDC"
 website: "https://sbdc.colorado.gov/westcentral"
 hq_city: "Montrose"
-region: helios-mesa
+region: zeolite-plateau
 org_type: sbdc-office
 focus_areas:
   - "business-advising"

@@ -16,12 +16,12 @@ import { expect, test } from "@playwright/test";
 
 const REGIONS = [
   { id: "photon-mountain", name: "Photon Mountain" },
-  { id: "space-peak", name: "Space Peak" },
-  { id: "fusion-canyon", name: "Fusion Canyon" },
-  { id: "genome-basin", name: "Genome Basin" },
-  { id: "aero-plateau", name: "Aero Plateau" },
-  { id: "therma-caldera", name: "Therma Caldera" },
-  { id: "helios-mesa", name: "Helios Mesa" },
+  { id: "fluxon-ridge", name: "Fluxon Ridge" },
+  { id: "plasma-prairie", name: "Plasma Prairie" },
+  { id: "neuron-basin", name: "Neuron Basin" },
+  { id: "graviton-upland", name: "Graviton Upland" },
+  { id: "therma-mesa", name: "Therma Mesa" },
+  { id: "zeolite-plateau", name: "Zeolite Plateau" },
 ];
 const PAGES = ["/regions/", ...REGIONS.map((r) => `/regions/${r.id}/`)];
 

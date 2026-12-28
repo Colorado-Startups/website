@@ -10,14 +10,13 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 import { cityKey, ELSEWHERE, parseRegions, REGIONS, regionForCity } from "../../../src/lib/regions/match";
-import { INSIDE_A_CANYON } from "./canyon-rule";
 
 const DATA = fileURLToPath(new URL("../../../../data/regions/", import.meta.url));
 const yamlOf = (id: string) => parse(readFileSync(path.join(DATA, `${id}.yaml`), "utf8")) as Record<string, unknown>;
 
 describe("REGIONS", () => {
   it("loads the seven regions from data/regions/ in display order", () => {
-    expect(REGIONS.map((r) => r.id)).toEqual(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"]);
+    expect(REGIONS.map((r) => r.id)).toEqual(["photon-mountain", "fluxon-ridge", "plasma-prairie", "neuron-basin", "graviton-upland", "therma-mesa", "zeolite-plateau"]);
     expect(REGIONS.map((r) => r.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
@@ -27,12 +26,12 @@ describe("REGIONS", () => {
     const cities = Object.fromEntries(REGIONS.map((r) => [r.id, r.cities]));
     expect(cities).toEqual({
       "photon-mountain": ["Boulder", "Golden", "Arvada", "Denver"],
-      "space-peak": ["Colorado Springs", "Fountain"],
-      "fusion-canyon": ["Fort Collins", "Loveland", "Windsor", "Greeley"],
-      "genome-basin": ["Aurora", "Glendale", "Cherry Hills Village"],
-      "aero-plateau": ["Centennial", "Lone Tree", "Greenwood Village"],
-      "therma-caldera": ["Durango", "Bayfield", "Ignacio"],
-      "helios-mesa": ["Grand Junction", "Fruita", "Palisade"],
+      "fluxon-ridge": ["Colorado Springs", "Fountain"],
+      "plasma-prairie": ["Fort Collins", "Loveland", "Windsor", "Greeley"],
+      "neuron-basin": ["Aurora", "Glendale", "Cherry Hills Village"],
+      "graviton-upland": ["Centennial", "Lone Tree", "Greenwood Village"],
+      "therma-mesa": ["Durango", "Bayfield", "Ignacio"],
+      "zeolite-plateau": ["Grand Junction", "Fruita", "Palisade"],
     });
   });
 });
@@ -43,21 +42,21 @@ describe("regionForCity", () => {
     ["Golden", "photon-mountain"],
     ["Arvada", "photon-mountain"],
     ["Denver", "photon-mountain"],
-    ["Colorado Springs", "space-peak"],
-    ["Fountain", "space-peak"],
-    ["Fort Collins", "fusion-canyon"],
-    ["Loveland", "fusion-canyon"],
-    ["Windsor", "fusion-canyon"],
-    ["Greeley", "fusion-canyon"],
-    ["Aurora", "genome-basin"],
-    ["Glendale", "genome-basin"],
-    ["Cherry Hills Village", "genome-basin"],
-    ["Centennial", "aero-plateau"],
-    ["Lone Tree", "aero-plateau"],
-    ["Greenwood Village", "aero-plateau"],
-    ["Durango", "therma-caldera"],
-    ["Bayfield", "therma-caldera"],
-    ["Ignacio", "therma-caldera"],
+    ["Colorado Springs", "fluxon-ridge"],
+    ["Fountain", "fluxon-ridge"],
+    ["Fort Collins", "plasma-prairie"],
+    ["Loveland", "plasma-prairie"],
+    ["Windsor", "plasma-prairie"],
+    ["Greeley", "plasma-prairie"],
+    ["Aurora", "neuron-basin"],
+    ["Glendale", "neuron-basin"],
+    ["Cherry Hills Village", "neuron-basin"],
+    ["Centennial", "graviton-upland"],
+    ["Lone Tree", "graviton-upland"],
+    ["Greenwood Village", "graviton-upland"],
+    ["Durango", "therma-mesa"],
+    ["Bayfield", "therma-mesa"],
+    ["Ignacio", "therma-mesa"],
   ])("maps the core city %s to %s", (city, region) => {
     expect(regionForCity(city)).toBe(region);
   });
@@ -65,26 +64,26 @@ describe("regionForCity", () => {
   it.each([
     ["Louisville", "photon-mountain"],
     ["Longmont", "photon-mountain"],
-    ["Castle Rock", "aero-plateau"],
-    ["Parker", "aero-plateau"],
-    ["Pagosa Springs", "therma-caldera"],
-    ["Monument", "space-peak"],
-    ["Manitou Springs", "space-peak"],
-    ["Cascade", "space-peak"],
-    ["Security-Widefield", "space-peak"],
-    ["Pueblo", "space-peak"],
-    ["Wellington", "fusion-canyon"],
-    ["Timnath", "fusion-canyon"],
-    ["Estes Park", "fusion-canyon"],
+    ["Castle Rock", "graviton-upland"],
+    ["Parker", "graviton-upland"],
+    ["Pagosa Springs", "therma-mesa"],
+    ["Monument", "fluxon-ridge"],
+    ["Manitou Springs", "fluxon-ridge"],
+    ["Cascade", "fluxon-ridge"],
+    ["Security-Widefield", "fluxon-ridge"],
+    ["Pueblo", "fluxon-ridge"],
+    ["Wellington", "plasma-prairie"],
+    ["Timnath", "plasma-prairie"],
+    ["Estes Park", "plasma-prairie"],
   ])("maps the nearby city %s to %s", (city, region) => {
     expect(regionForCity(city)).toBe(region);
   });
 
   it("ignores case, extra spaces and a trailing Colorado", () => {
     expect(regionForCity("  boulder ")).toBe("photon-mountain");
-    expect(regionForCity("Fort   Collins")).toBe("fusion-canyon");
+    expect(regionForCity("Fort   Collins")).toBe("plasma-prairie");
     expect(regionForCity("Denver, CO")).toBe("photon-mountain");
-    expect(regionForCity("Colorado Springs, Colorado")).toBe("space-peak");
+    expect(regionForCity("Colorado Springs, Colorado")).toBe("fluxon-ridge");
   });
 
   // The default fallback (fallbackRegion in src/lib/regions/match.ts; Paul's
@@ -119,16 +118,16 @@ describe("parseRegions", () => {
   const docs = REGION_IDS.map(yamlOf);
 
   it("accepts the real files", () => {
-    expect(parseRegions(docs).map((r) => r.id)).toEqual(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"]);
+    expect(parseRegions(docs).map((r) => r.id)).toEqual(["photon-mountain", "fluxon-ridge", "plasma-prairie", "neuron-basin", "graviton-upland", "therma-mesa", "zeolite-plateau"]);
   });
 
   it("refuses a city listed by two regions", () => {
-    const clash = docs.map((d) => (d.id === "space-peak" ? { ...d, nearby: ["Boulder"] } : d));
-    expect(() => parseRegions(clash)).toThrow(/"Boulder" is listed by both photon-mountain and space-peak/);
+    const clash = docs.map((d) => (d.id === "fluxon-ridge" ? { ...d, nearby: ["Boulder"] } : d));
+    expect(() => parseRegions(clash)).toThrow(/"Boulder" is listed by both photon-mountain and fluxon-ridge/);
   });
 
   it("refuses the same city spelled two ways", () => {
-    const clash = docs.map((d) => (d.id === "fusion-canyon" ? { ...d, nearby: ["denver, co"] } : d));
+    const clash = docs.map((d) => (d.id === "plasma-prairie" ? { ...d, nearby: ["denver, co"] } : d));
     expect(() => parseRegions(clash)).toThrow(/listed by both/);
   });
 
@@ -138,7 +137,7 @@ describe("parseRegions", () => {
   });
 
   it("validates each file with RegionSchema", () => {
-    const bad = docs.map((d) => (d.id === "space-peak" ? { ...d, cities: [] } : d));
+    const bad = docs.map((d) => (d.id === "fluxon-ridge" ? { ...d, cities: [] } : d));
     expect(() => parseRegions(bad)).toThrow();
   });
 });
@@ -151,21 +150,12 @@ describe("cityKey", () => {
   });
 });
 
-describe("Fusion Canyon copy", () => {
-  const fc = yamlOf("fusion-canyon");
+describe("Plasma Prairie copy", () => {
+  const pp = yamlOf("plasma-prairie");
 
-  it("never places the region inside a canyon", () => {
-    for (const field of ["summary"]) expect(String(fc[field]), field).not.toMatch(INSIDE_A_CANYON);
-  });
-
-  it("says it is named for the canyon and built on the plain", () => {
-    expect(String(fc.summary)).toMatch(/named for the canyon and built on the plain/i);
-    expect(String(fc.note)).toMatch(/^Named for the canyon\. Built on the plain\./);
-  });
-
-  it("has a rule that catches the phrasing it forbids", () => {
-    expect("Founders building in the canyon.").toMatch(INSIDE_A_CANYON);
-    expect("Startups line the canyon walls.").toMatch(INSIDE_A_CANYON);
-    expect("Named for the canyon. Built on the plain.").not.toMatch(INSIDE_A_CANYON);
+  it("describes the Front Range shortgrass prairie with zero stale Fusion Canyon disclaimer", () => {
+    expect(String(pp.summary)).toMatch(/shortgrass prairie/i);
+    expect(String(pp.summary)).not.toMatch(/fusion canyon/i);
+    expect(pp.note).toBeUndefined();
   });
 });

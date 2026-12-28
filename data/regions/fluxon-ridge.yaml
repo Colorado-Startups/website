@@ -1,0 +1,25 @@
+# Locked 2026-12-27 (Decision 150): renamed from Space Peak to Fluxon Ridge
+# across Mesa Ridge and Austin Bluffs (Colorado Springs and Fountain).
+# Pueblo, 41.6 miles south of Colorado Springs (GNIS points), is nearby, outside the line.
+# The summary leaves the organizer out: the seat's state lives in
+# data/team/positions.yaml, and the region page shows it.
+id: fluxon-ridge
+name: Fluxon Ridge
+summary: >-
+  Fluxon Ridge is the Colorado Startups region for Colorado Springs and Fountain
+  across Mesa Ridge and Austin Bluffs. Its line follows Interstate 25, Northgate
+  Boulevard, CO-83, CO-21 (Powers Boulevard) and CO-16 (Mesa Ridge Parkway).
+  Monument, Manitou Springs, Woodland Park and Pueblo are nearby.
+cities: [Colorado Springs, Fountain]
+nearby: [Security-Widefield, Manitou Springs, Monument, Woodland Park, Cascade, Pueblo]
+art: brand/space-peak
+# Hotspots on brand/space-peak (dist/regions/space-peak.jpg, paired with
+# dist/clips/region-space-peak.{webm,mp4} in brand v5.12.0). x and y are percent
+# of the painting from its top left. No place hotspot: Pikes Peak is Tava,
+# sacred to the Ute, and never decoration.
+hotspots:
+  - { x: 27, y: 26, kind: companies, label: Who builds here }
+  - { x: 51, y: 79, kind: event, label: Next event }
+  - { x: 56, y: 49, kind: resources, label: Where to get help }
+  - { x: 68, y: 27, kind: seat, label: The organizer seat }
+order: 2

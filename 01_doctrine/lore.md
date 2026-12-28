@@ -23,12 +23,12 @@ flowchart LR
 | Region, from `world.yaml` `regions` | Site data | Core cities |
 | --- | --- | --- |
 | Photon Mountain | [`photon-mountain.yaml`](../data/regions/photon-mountain.yaml) | Boulder, Golden, Arvada, Denver |
-| Fusion Canyon | [`fusion-canyon.yaml`](../data/regions/fusion-canyon.yaml) | Fort Collins, Loveland, Windsor, Greeley |
-| Space Peak | [`space-peak.yaml`](../data/regions/space-peak.yaml) | Colorado Springs, Fountain |
-| Therma Caldera | [`therma-caldera.yaml`](../data/regions/therma-caldera.yaml) | Durango, Bayfield, Ignacio |
-| Aero Plateau | [`aero-plateau.yaml`](../data/regions/aero-plateau.yaml) | Centennial, Lone Tree, Greenwood Village |
-| Genome Basin | [`genome-basin.yaml`](../data/regions/genome-basin.yaml) | Aurora, Glendale, Cherry Hills Village |
-| Helios Mesa | [`helios-mesa.yaml`](../data/regions/helios-mesa.yaml) | Grand Junction, Fruita, Palisade |
+| Plasma Prairie | [`plasma-prairie.yaml`](../data/regions/plasma-prairie.yaml) | Fort Collins, Loveland, Windsor, Greeley |
+| Fluxon Ridge | [`fluxon-ridge.yaml`](../data/regions/fluxon-ridge.yaml) | Colorado Springs, Fountain |
+| Therma Mesa | [`therma-mesa.yaml`](../data/regions/therma-mesa.yaml) | Durango, Bayfield, Ignacio |
+| Graviton Upland | [`graviton-upland.yaml`](../data/regions/graviton-upland.yaml) | Centennial, Lone Tree, Greenwood Village |
+| Neuron Basin | [`neuron-basin.yaml`](../data/regions/neuron-basin.yaml) | Aurora, Glendale, Cherry Hills Village |
+| Zeolite Plateau | [`zeolite-plateau.yaml`](../data/regions/zeolite-plateau.yaml) | Grand Junction, Fruita, Palisade |
 
 ## The nine keepers
 

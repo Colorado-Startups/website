@@ -174,15 +174,15 @@ describe("data/geo/views.json", () => {
 
   it("has highways for every view, each region's trunk road among them", () => {
     // I-25 is the Front Range's trunk; it never reaches Southwest Colorado,
-    // where Therma Caldera's trunks are US-160 and US-550.
+    // where Therma Mesa's trunks are US-160 and US-550.
     const trunk: Record<string, string> = {
       "photon-mountain": "I-25",
-      "space-peak": "I-25",
-      "fusion-canyon": "I-25",
-      "genome-basin": "I-25",
-      "aero-plateau": "I-25",
-      "therma-caldera": "US-160",
-      "helios-mesa": "I-70",
+      "fluxon-ridge": "I-25",
+      "plasma-prairie": "I-25",
+      "neuron-basin": "I-25",
+      "graviton-upland": "I-25",
+      "therma-mesa": "US-160",
+      "zeolite-plateau": "I-70",
     };
     for (const view of ["state", ...REGION_IDS]) {
       expect(HIGHWAYS.filter((h) => h.view === view).length, view).toBeGreaterThan(0);
@@ -276,7 +276,7 @@ describe("coloradoMapSvg", () => {
 
   it("is drawn to its frame, with every zone inside it", () => {
     // The frame fits Colorado plus a thin margin, so a zone on the state's own
-    // border sits near the frame's edge: Therma Caldera reaches the 37th parallel,
+    // border sits near the frame's edge: Therma Mesa reaches the 37th parallel,
     // Colorado's southern line. Inside with a 2% margin is the meaningful rule;
     // the old 5% rule assumed every zone was a Front Range zone.
     const { frame } = viewOf();
@@ -337,11 +337,11 @@ describe.each(REGION_IDS)("coloradoMapSvg zoomed to %s", (id) => {
     expect(svg).toContain(`fill="${REGION_COLOR[id]}" fill-opacity="0.18"`);
     expect(svg).toContain('stroke="var(--c-text)"');
     expect(svg).not.toContain('stroke="var(--c-night)"');
-    if (id === "fusion-canyon") expect(svg).toContain('stroke-dasharray="8 4"');
-    if (id === "space-peak") expect(svg).toContain('stroke-dasharray="2 3"');
-    if (id === "therma-caldera") expect(svg).toContain('stroke-dasharray="12 4"');
-    if (id === "aero-plateau") expect(svg).toContain('stroke-dasharray="8 3 2 3"');
-    if (id === "genome-basin") expect(svg).toContain('stroke-dasharray="8 3 2 3 2 3"');
+    if (id === "plasma-prairie") expect(svg).toContain('stroke-dasharray="8 4"');
+    if (id === "fluxon-ridge") expect(svg).toContain('stroke-dasharray="2 3"');
+    if (id === "therma-mesa") expect(svg).toContain('stroke-dasharray="12 4"');
+    if (id === "graviton-upland") expect(svg).toContain('stroke-dasharray="8 3 2 3"');
+    if (id === "neuron-basin") expect(svg).toContain('stroke-dasharray="8 3 2 3 2 3"');
     for (const other of REGION_IDS.filter((o) => o !== id)) expect(svg).not.toContain(REGION_COLOR[other]);
   });
 

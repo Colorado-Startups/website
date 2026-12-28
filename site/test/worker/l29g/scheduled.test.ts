@@ -54,7 +54,7 @@ const JOBS: Job[] = [
     log: /^applications sweep: \d+ declined and cleared$/,
     seed: () =>
       env.DB.prepare(
-        "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, 'new', 'fusion-canyon-connector', 'Old', 'sweep@example.org', 'Greeley', 'why', '{}', ?), (?, 'new', 'fusion-canyon-connector', 'Recent', 'sweep@example.org', 'Greeley', 'why', '{}', ?)",
+        "INSERT INTO applications (created_at, status, role, name, email, based_in, why, badges, consent_at) VALUES (?, 'new', 'plasma-prairie-connector', 'Old', 'sweep@example.org', 'Greeley', 'why', '{}', ?), (?, 'new', 'plasma-prairie-connector', 'Recent', 'sweep@example.org', 'Greeley', 'why', '{}', ?)",
       )
         .bind(OLD, OLD, RECENT, RECENT)
         .run(),

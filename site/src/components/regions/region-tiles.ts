@@ -20,14 +20,14 @@ export const REGION_TILES: Partial<Record<RegionId, readonly (readonly [factId: 
     ["cu-boulder-startups", "startups spun out of CU Boulder technology"],
     ["quantum-commons-acres", "acres for the Quantum Commons, a campus for quantum companies in Arvada"],
   ],
-  "fusion-canyon": [
+  "plasma-prairie": [
     ["noco-population", "people in Larimer and Weld counties"],
     ["csu-ife-hub", "national inertial fusion energy hubs the Energy Department funded in 2023 is led by CSU"],
     ["csu-research", "in sponsored research spending at CSU"],
     ["csu-enrollment", "students at CSU in Fort Collins, a record"],
   ],
-  "space-peak": [
-    ["space-peak-metro-pop", "people in the Colorado Springs metro area"],
+  "fluxon-ridge": [
+    ["fluxon-ridge-metro-pop", "people in the Colorado Springs metro area"],
     ["peterson-personnel-fy2025", "military and civilian personnel at Peterson Space Force Base"],
     ["schriever-staff", "military and civilian staff at Schriever Space Force Base"],
     ["usafa-cadets", "cadets at the US Air Force Academy"],
@@ -40,25 +40,25 @@ export const REGION_TILES: Partial<Record<RegionId, readonly (readonly [factId: 
 // research release, the 2020 Census, Centennial Airport, US Space Force (2024),
 // the FAA, Guinness World Records, and Fort Lewis College.
 const INLINE_TILES: Partial<Record<RegionId, readonly StatTileData[]>> = {
-  "genome-basin": [
+  "neuron-basin": [
     { value: "184 acres", label: "Fitzsimons Innovation Community campus in Aurora", source: "Fitzsimons Innovation Community master plan" },
     { value: "30,000", label: "researchers, faculty and staff the Fitzsimons campus supports", source: "Fitzsimons Innovation Community master plan" },
     { value: "$910M", label: "sponsored research funding and gifts at CU Anschutz, fiscal 2024, a record", source: "University of Colorado, September 2024" },
     { value: "386,261", label: "people in Aurora, Colorado's third largest city, 2020 census", source: "US Census Bureau, 2020" },
   ],
-  "aero-plateau": [
+  "graviton-upland": [
     { value: "360,725", label: "aircraft operations at Centennial Airport in 2023, the busiest general aviation airport in the nation", source: "Centennial Airport fact sheet" },
     { value: "125+", label: "aviation businesses based at Centennial Airport", source: "Centennial Airport" },
     { value: "12,000+", label: "base personnel at Buckley Space Force Base", source: "US Space Force, 2024" },
     { value: "11th", label: "commercial launch site license the FAA issued in the United States, to nearby Colorado Air and Space Port in Watkins in 2018", source: "Federal Aviation Administration, August 2018" },
   ],
-  "therma-caldera": [
+  "therma-mesa": [
     { value: "1,002 ft", label: "measured depth of Pagosa Springs' Mother Spring, the deepest geothermal hot spring measured by a plumb line", source: "Guinness World Records, 2011" },
     { value: "3,544", label: "students at Fort Lewis College in Durango, fall 2024", source: "Fort Lewis College fact sheet" },
     { value: "1882", label: "the year trains first ran on what is now the Durango and Silverton Narrow Gauge Railroad", source: "Durango and Silverton Narrow Gauge Railroad" },
     { value: "55,638", label: "people in La Plata County, 2020 census", source: "US Census Bureau, 2020" },
   ],
-  "helios-mesa": [
+  "zeolite-plateau": [
     { value: "155,703", label: "people in Mesa County, 2020 census", source: "US Census Bureau, 2020" },
     { value: "9,785", label: "students at Colorado Mesa University in Grand Junction, fall 2024", source: "IPEDS, Fall 2024" },
     { value: "500 sq mi", label: "approximate area of Grand Mesa, the world's largest flat-topped mountain", source: "Wikipedia: Grand Mesa" },

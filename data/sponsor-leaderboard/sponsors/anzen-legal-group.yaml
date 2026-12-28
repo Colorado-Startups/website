@@ -2,7 +2,7 @@ id: anzen-legal-group
 name: "Anzen Legal Group"
 website: "https://anzenlegal.com/"
 hq_city: "Fort Collins"
-region: fusion-canyon
+region: plasma-prairie
 sponsor_type: legal-firm
 support_types:
   - "mentorship"

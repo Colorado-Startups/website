@@ -9,25 +9,25 @@ import type { RegionId } from "@cs/shared";
 // value in the dark theme. A region color is a fill, never text, and the
 // region's name rides beside it; text set on the fill takes --c-on-region-<id>.
 // On ground and surface every fill meets the 3:1 a shape needs (brand_tokens.yaml
-// contrast block; Space Peak is the lowest, 3.15:1 on surface).
+// contrast block; Fluxon Ridge is the lowest, 3.15:1 on surface).
 export const REGION_TOKENS: Readonly<Record<RegionId, `--c-region-${RegionId}`>> = {
   "photon-mountain": "--c-region-photon-mountain",
-  "space-peak": "--c-region-space-peak",
-  "fusion-canyon": "--c-region-fusion-canyon",
-  "genome-basin": "--c-region-genome-basin",
-  "aero-plateau": "--c-region-aero-plateau",
-  "therma-caldera": "--c-region-therma-caldera",
-  "helios-mesa": "--c-region-helios-mesa",
+  "fluxon-ridge": "--c-region-fluxon-ridge",
+  "plasma-prairie": "--c-region-plasma-prairie",
+  "neuron-basin": "--c-region-neuron-basin",
+  "graviton-upland": "--c-region-graviton-upland",
+  "therma-mesa": "--c-region-therma-mesa",
+  "zeolite-plateau": "--c-region-zeolite-plateau",
 };
 
 // The same colors as CSS values, for a style attribute, an SVG fill or a
 // stroke. map-file.ts resolves them to hex for the standalone SVG files.
 export const REGION_COLORS: Readonly<Record<RegionId, string>> = {
   "photon-mountain": `var(${REGION_TOKENS["photon-mountain"]})`,
-  "space-peak": `var(${REGION_TOKENS["space-peak"]})`,
-  "fusion-canyon": `var(${REGION_TOKENS["fusion-canyon"]})`,
-  "genome-basin": `var(${REGION_TOKENS["genome-basin"]})`,
-  "aero-plateau": `var(${REGION_TOKENS["aero-plateau"]})`,
-  "therma-caldera": `var(${REGION_TOKENS["therma-caldera"]})`,
-  "helios-mesa": `var(${REGION_TOKENS["helios-mesa"]})`,
+  "fluxon-ridge": `var(${REGION_TOKENS["fluxon-ridge"]})`,
+  "plasma-prairie": `var(${REGION_TOKENS["plasma-prairie"]})`,
+  "neuron-basin": `var(${REGION_TOKENS["neuron-basin"]})`,
+  "graviton-upland": `var(${REGION_TOKENS["graviton-upland"]})`,
+  "therma-mesa": `var(${REGION_TOKENS["therma-mesa"]})`,
+  "zeolite-plateau": `var(${REGION_TOKENS["zeolite-plateau"]})`,
 };

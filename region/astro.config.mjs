@@ -1,13 +1,13 @@
 // @ts-check
 // The region app: one build per region site. CS_SITE_ID names the site in
-// sites/<id>/site.json (default genome-basin, the Phase 1 pilot). Static, no
+// sites/<id>/site.json (default neuron-basin, the Phase 1 pilot). Static, no
 // adapter, the same as site/astro.config.mjs.
 import { readFileSync } from "node:fs";
 
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 
-const id = process.env.CS_SITE_ID ?? "genome-basin";
+const id = process.env.CS_SITE_ID ?? "neuron-basin";
 const site = JSON.parse(readFileSync(new URL(`../sites/${id}/site.json`, import.meta.url), "utf8"));
 if (!site.region) throw new Error(`sites/${id}/site.json has no region; the region app builds region sites only`);
 

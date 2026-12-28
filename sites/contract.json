@@ -3,12 +3,12 @@
   "sites": [
     "main",
     "photon-mountain",
-    "fusion-canyon",
-    "space-peak",
-    "genome-basin",
-    "aero-plateau",
-    "therma-caldera",
-    "helios-mesa"
+    "plasma-prairie",
+    "fluxon-ridge",
+    "neuron-basin",
+    "graviton-upland",
+    "therma-mesa",
+    "zeolite-plateau"
   ],
   "endpoint": "/mcp",
   "surfaces": [

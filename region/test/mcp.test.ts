@@ -4,26 +4,26 @@ import worker, { type Env } from "../worker/index.ts";
 
 const FIXTURES: Record<string, unknown> = {
   "/data/companies.json": [
-    { id: "bioapex", name: "BioApex", region: "genome-basin" },
-    { id: "peakcraft", name: "PeakCraft", region: "space-peak" },
+    { id: "bioapex", name: "BioApex", region: "neuron-basin" },
+    { id: "peakcraft", name: "PeakCraft", region: "fluxon-ridge" },
   ],
-  "/data/investors.json": [{ id: "frv", name: "Front Range Ventures", region: "genome-basin" }],
-  "/data/angel-investors.json": [{ id: "ang1", name: "Alice Angel", region: "genome-basin" }],
-  "/data/sponsor-leaderboard.json": [{ id: "bb", name: "Boulder Bank", region: "genome-basin" }],
-  "/data/mentor-leaderboard.json": [{ id: "ci", name: "Colorado Bio Institute", region: "genome-basin" }],
-  "/data/resources.json": [{ id: "lg", name: "Lab Grant", region: "genome-basin" }],
-  "/data/events.json": [{ id: "fd", name: "Founder Demo", region: "genome-basin" }],
+  "/data/investors.json": [{ id: "frv", name: "Front Range Ventures", region: "neuron-basin" }],
+  "/data/angel-investors.json": [{ id: "ang1", name: "Alice Angel", region: "neuron-basin" }],
+  "/data/sponsor-leaderboard.json": [{ id: "bb", name: "Boulder Bank", region: "neuron-basin" }],
+  "/data/mentor-leaderboard.json": [{ id: "ci", name: "Colorado Bio Institute", region: "neuron-basin" }],
+  "/data/resources.json": [{ id: "lg", name: "Lab Grant", region: "neuron-basin" }],
+  "/data/events.json": [{ id: "fd", name: "Founder Demo", region: "neuron-basin" }],
   "/data/anchors.json": {
-    region: "genome-basin",
+    region: "neuron-basin",
     anchors: [{ id: "cu-anschutz", name: "CU Anschutz", city: "Aurora", url: "https://www.cuanschutz.edu/" }],
   },
   "/data/regions.json": [
-    { id: "genome-basin", name: "Genome Basin", url: "/regions/genome-basin/" },
-    { id: "space-peak", name: "Space Peak", url: "/regions/space-peak/" },
+    { id: "neuron-basin", name: "Neuron Basin", url: "/regions/neuron-basin/" },
+    { id: "fluxon-ridge", name: "Fluxon Ridge", url: "/regions/fluxon-ridge/" },
   ],
 };
 
-function makeEnv(csRegion = "genome-basin"): Env {
+function makeEnv(csRegion = "neuron-basin"): Env {
   return {
     CS_REGION: csRegion,
     CS_SITE_DOMAIN: "genomebasin.co",
@@ -62,7 +62,7 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   assert.equal(initRes.headers.get("Cache-Control"), "no-store");
   const initJson = (await initRes.json()) as { result: { protocolVersion: string; instructions: string; serverInfo: { name: string } } };
   assert.equal(initJson.result.protocolVersion, "2025-06-18");
-  assert.equal(initJson.result.serverInfo.name, "colorado-startups-genome-basin-mcp");
+  assert.equal(initJson.result.serverInfo.name, "colorado-startups-neuron-basin-mcp");
   assert.match(initJson.result.instructions, /coloradostartups\.org\/mcp/);
 
   const listRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 2, method: "tools/list" }), env);
@@ -112,12 +112,12 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   assert.equal(parsedAnchors.anchors[0]!.id, "cu-anschutz");
 
   const otherAnchorsCall = await worker.fetch(
-    mcpPost({ jsonrpc: "2.0", id: 22, method: "tools/call", params: { name: "list_anchors", arguments: { region: "space-peak" } } }),
+    mcpPost({ jsonrpc: "2.0", id: 22, method: "tools/call", params: { name: "list_anchors", arguments: { region: "fluxon-ridge" } } }),
     env,
   );
   const otherAnchorsBody = (await otherAnchorsCall.json()) as { result: { content: Array<{ text: string }> } };
   const parsedOther = JSON.parse(otherAnchorsBody.result.content[0]!.text) as { region: string; count: number; anchors: unknown[] };
-  assert.equal(parsedOther.region, "space-peak");
+  assert.equal(parsedOther.region, "fluxon-ridge");
   assert.equal(parsedOther.count, 0);
   assert.equal(parsedOther.anchors.length, 0);
 
@@ -127,7 +127,7 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
   );
   const defaultBody = (await defaultCall.json()) as { result: { content: Array<{ text: string }> } };
   const parsedDefault = JSON.parse(defaultBody.result.content[0]!.text) as { region: string; count: number };
-  assert.equal(parsedDefault.region, "genome-basin");
+  assert.equal(parsedDefault.region, "neuron-basin");
   assert.equal(parsedDefault.count, 1);
 
   const overrideCall = await worker.fetch(
@@ -135,7 +135,7 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
       jsonrpc: "2.0",
       id: 4,
       method: "tools/call",
-      params: { name: "list_startups", arguments: { region: "space-peak" } },
+      params: { name: "list_startups", arguments: { region: "fluxon-ridge" } },
     }),
     env,
   );
@@ -144,7 +144,7 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
     region: string;
     items: Array<{ name: string }>;
   };
-  assert.equal(parsedOverride.region, "space-peak");
+  assert.equal(parsedOverride.region, "fluxon-ridge");
   assert.equal(parsedOverride.items[0]!.name, "PeakCraft");
 
   const allCall = await worker.fetch(
@@ -176,9 +176,9 @@ test("region worker MCP handles initialize, tools/list, tools/call, and JSON-RPC
     info: { name: string; url?: string } | null;
     counts: Record<string, number>;
   };
-  assert.equal(parsedSummary.region, "genome-basin");
-  assert.equal(parsedSummary.info?.name, "Genome Basin");
-  assert.equal(parsedSummary.info?.url, "https://coloradostartups.org/regions/genome-basin/");
+  assert.equal(parsedSummary.region, "neuron-basin");
+  assert.equal(parsedSummary.info?.name, "Neuron Basin");
+  assert.equal(parsedSummary.info?.url, "https://coloradostartups.org/regions/neuron-basin/");
   assert.deepEqual(parsedSummary.counts, { startups: 1, investors: 1, angelInvestors: 1, sponsors: 1, mentors: 1, resources: 1, events: 1 });
 
   const angelCall = await worker.fetch(
@@ -272,8 +272,8 @@ test("region worker serves SEP-2127 /mcp/server-card with CORS, ETag, 304, HEAD,
   const etag = cardRes.headers.get("ETag");
   assert.ok(etag);
   const card = (await cardRes.json()) as { name: string; title: string; remotes: Array<{ type: string; url: string }> };
-  assert.equal(card.name, "io.github.Colorado-Startups/genome-basin");
-  assert.equal(card.title, "Genome Basin by Colorado Startups");
+  assert.equal(card.name, "io.github.Colorado-Startups/neuron-basin");
+  assert.equal(card.title, "Neuron Basin by Colorado Startups");
   assert.deepEqual(card.remotes, [{ type: "streamable-http", url: "https://genomebasin.co/mcp" }]);
 
   const cond = await worker.fetch(

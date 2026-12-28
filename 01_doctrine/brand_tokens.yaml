@@ -67,18 +67,18 @@ color:
   pine-wash: "#E8F9E7"        # badge ground for pine ink
   region-photon-mountain: "#FFD100"     # Photon Mountain's fill: Aspen Gold glow, never text
   on-region-photon-mountain: "#001970"  # text on Photon Mountain's fill
-  region-space-peak: "#B296FF"          # Space Peak's fill: Columbine glow, never text
-  on-region-space-peak: "#001970"       # text on Space Peak's fill
-  region-fusion-canyon: "#FF9B5A"       # Fusion Canyon's fill: Alpenglow glow, never text
-  on-region-fusion-canyon: "#001970"    # text on Fusion Canyon's fill
-  region-therma-caldera: "#75E07C"      # Therma Caldera's fill: Meadow glow, never text
-  on-region-therma-caldera: "#001970"   # text on Therma Caldera's fill
-  region-helios-mesa: "#71BFFF"         # Helios Mesa's fill: Bluebird glow, never text
-  on-region-helios-mesa: "#001970"      # text on Helios Mesa's fill
-  region-aero-plateau: "#FD7276"        # Aero Plateau's fill: Red Rocks glow, never text
-  on-region-aero-plateau: "#001970"     # text on Aero Plateau's fill
-  region-genome-basin: "#14DFE0"        # Genome Basin's fill: Hanging Lake glow, never text
-  on-region-genome-basin: "#001970"     # text on Genome Basin's fill
+  region-fluxon-ridge: "#B296FF"          # Fluxon Ridge's fill: Columbine glow, never text
+  on-region-fluxon-ridge: "#001970"       # text on Fluxon Ridge's fill
+  region-plasma-prairie: "#FF9B5A"       # Plasma Prairie's fill: Alpenglow glow, never text
+  on-region-plasma-prairie: "#001970"    # text on Plasma Prairie's fill
+  region-therma-mesa: "#75E07C"      # Therma Mesa's fill: Meadow glow, never text
+  on-region-therma-mesa: "#001970"   # text on Therma Mesa's fill
+  region-zeolite-plateau: "#71BFFF"         # Zeolite Plateau's fill: Bluebird glow, never text
+  on-region-zeolite-plateau: "#001970"      # text on Zeolite Plateau's fill
+  region-graviton-upland: "#FD7276"        # Graviton Upland's fill: Red Rocks glow, never text
+  on-region-graviton-upland: "#001970"     # text on Graviton Upland's fill
+  region-neuron-basin: "#14DFE0"        # Neuron Basin's fill: Hanging Lake glow, never text
+  on-region-neuron-basin: "#001970"     # text on Neuron Basin's fill
 # Old names from the dark v1 palette, kept so lane code written against them
 # still renders. New code uses the names above; these go away after Wave 2.
 alias:
@@ -200,12 +200,12 @@ contrast:
   - { fg: focus, bg: stone, ratio: 12.49, min: 3 }
   - { fg: focus-on-night, bg: night, ratio: 13.86, min: 3 }
   - { fg: on-region-photon-mountain, bg: region-photon-mountain, ratio: 10.47, min: 4.5 }
-  - { fg: on-region-space-peak, bg: region-space-peak, ratio: 6.34, min: 4.5 }
-  - { fg: on-region-fusion-canyon, bg: region-fusion-canyon, ratio: 7.35, min: 4.5 }
-  - { fg: on-region-therma-caldera, bg: region-therma-caldera, ratio: 9.26, min: 4.5 }
-  - { fg: on-region-helios-mesa, bg: region-helios-mesa, ratio: 7.72, min: 4.5 }
-  - { fg: on-region-aero-plateau, bg: region-aero-plateau, ratio: 5.71, min: 4.5 }
-  - { fg: on-region-genome-basin, bg: region-genome-basin, ratio: 9.22, min: 4.5 }
+  - { fg: on-region-fluxon-ridge, bg: region-fluxon-ridge, ratio: 6.34, min: 4.5 }
+  - { fg: on-region-plasma-prairie, bg: region-plasma-prairie, ratio: 7.35, min: 4.5 }
+  - { fg: on-region-therma-mesa, bg: region-therma-mesa, ratio: 9.26, min: 4.5 }
+  - { fg: on-region-zeolite-plateau, bg: region-zeolite-plateau, ratio: 7.72, min: 4.5 }
+  - { fg: on-region-graviton-upland, bg: region-graviton-upland, ratio: 5.71, min: 4.5 }
+  - { fg: on-region-neuron-basin, bg: region-neuron-basin, ratio: 9.22, min: 4.5 }
 # Texture limits (L12 and L7 contract, 2026-10-18). A light tile in
 # site/src/assets/art/textures/ never goes darker than its floor color; a dark
 # tile never goes lighter than its ceiling. The CSS lays the veil color over

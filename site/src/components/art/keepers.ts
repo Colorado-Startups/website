@@ -50,50 +50,61 @@ export const PLACE_ART_ALT = {
 /** The Hall picture: Golden's forge gate (brand/golden). */
 export const HALL_ART_ALT = PLACE_ART_ALT.golden;
 
-/** Each region's picture (data/regions/<id>.yaml art, brand dist/regions/<id>.jpg). RegionArt reads these. */
+/** Each region's picture (data/regions/<id>.yaml art, brand dist/regions/<stem>.jpg). RegionArt reads these. */
 export const REGION_ART_ALT = {
   "photon-mountain": "The Flatirons above Boulder, a white dragon of light, angels with a prism and mirrors.",
-  "space-peak": "Cheyenne Mountain above Colorado Springs, griffins, dwarves with flying machines.",
-  "fusion-canyon": "The Cache la Poudre River canyon, a plasma phoenix, gnomes and halflings at a brass fusion workshop.",
-  "genome-basin": "The plains east of Denver at dawn, a dawn unicorn, elf healers in glowing glass gardens.",
-  "aero-plateau": "Aero Plateau: Colorado High Plains aviation plateau with horizontal-launch hangars, red sandstone outcrops, pegasi launching and Valkyries signaling with gold horns.",
-  "therma-caldera": "Therma Caldera: Durango, Florida Mesa, and the San Juan Calderas with geothermal steam pools, solar arrays, sky brachiosaurs and gentle giants.",
-  "helios-mesa": "Helios Mesa: Grand Mesa, Colorado National Monument, and the sunlit Grand Valley along the Colorado River with solar arrays, thermal geo-exchange pavilions, golden solar falcons, and sunward builders.",
+  "fluxon-ridge": "Fluxon Ridge: Colorado Springs and Mesa Ridge foothills with griffins and dwarves building flying machines.",
+  "plasma-prairie": "Plasma Prairie: Front Range shortgrass prairie with a plasma phoenix, gnomes and halflings at a brass fusion workshop.",
+  "neuron-basin": "Neuron Basin: the plains east of Denver at dawn, a dawn unicorn, elf healers in glowing glass gardens.",
+  "graviton-upland": "Graviton Upland: Cherry Creek Uplands aviation landscape with horizontal-launch hangars, red sandstone outcrops, pegasi launching and Valkyries signaling with gold horns.",
+  "therma-mesa": "Therma Mesa: Durango, Florida Mesa, and Southwest Colorado with geothermal steam pools, solar arrays, sky brachiosaurs and gentle giants.",
+  "zeolite-plateau": "Zeolite Plateau: Grand Mesa, Colorado National Monument, and the sunlit Grand Valley along the Colorado River with solar arrays, thermal geo-exchange pavilions, golden solar falcons, and sunward builders.",
 } as const;
 
 export type RegionArtId = keyof typeof REGION_ART_ALT;
 
-/**
- * Each region's brand hero video loop (brand/<clip>.webm and .mp4, brand
- * v5.9.0, Decision 146). It plays over the region's matching
- * dist/regions/<region>.jpg painting on its page (RegionArt).
- */
-export const REGION_CLIP: Record<RegionArtId, AmbientClipId> = {
-  "photon-mountain": "region-photon-mountain",
-  "space-peak": "region-space-peak",
-  "fusion-canyon": "region-fusion-canyon",
-  "genome-basin": "region-genome-basin",
-  "aero-plateau": "region-aero-plateau",
-  "therma-caldera": "region-therma-caldera",
-  "helios-mesa": "region-helios-mesa",
+/** Maps current locked region IDs to Brand v5.12.0 pulled asset stems until Decision 150 releases. */
+export const REGION_BRAND_STEM: Readonly<Record<RegionArtId, string>> = {
+  "photon-mountain": "photon-mountain",
+  "fluxon-ridge": "space-peak",
+  "plasma-prairie": "fusion-canyon",
+  "neuron-basin": "genome-basin",
+  "graviton-upland": "aero-plateau",
+  "therma-mesa": "therma-caldera",
+  "zeolite-plateau": "helios-mesa",
 };
 
 /**
- * Alt text for each region's crest (brand dist/crests/<id>-512.png, v5.7.0 Prism
+ * Each region's brand hero video loop (brand/<clip>.webm and .mp4, brand
+ * v5.9.0, Decision 146). It plays over the region's matching
+ * dist/regions/<stem>.jpg painting on its page (RegionArt).
+ */
+export const REGION_CLIP: Record<RegionArtId, AmbientClipId> = {
+  "photon-mountain": "region-photon-mountain",
+  "fluxon-ridge": "region-space-peak",
+  "plasma-prairie": "region-fusion-canyon",
+  "neuron-basin": "region-genome-basin",
+  "graviton-upland": "region-aero-plateau",
+  "therma-mesa": "region-therma-caldera",
+  "zeolite-plateau": "region-helios-mesa",
+};
+
+/**
+ * Alt text for each region's crest (brand dist/crests/<stem>-512.png, v5.7.0 Prism
  * crests). The brand says to show a crest at 32 px and up; RegionChip does.
  */
 export const REGION_CREST_ALT: Record<RegionArtId, string> = {
   "photon-mountain": "Photon Mountain's crest: a white-and-gold light dragon on an Aspen Gold shield.",
-  "space-peak": "Space Peak's crest: a golden eagle griffin under a white star on a Bluebird and Columbine shield.",
-  "fusion-canyon": "Fusion Canyon's crest: a plasma phoenix with a white-gold star on an Alpenglow shield.",
-  "genome-basin": "Genome Basin's crest: a dawn unicorn on a Hanging Lake shield.",
-  "aero-plateau": "Aero Plateau's crest: a pegasus on a Red Rocks shield.",
-  "therma-caldera": "Therma Caldera's crest: a sky brachiosaur on a Meadow shield.",
-  "helios-mesa": "Helios Mesa's crest: a golden solar falcon on a Bluebird shield.",
+  "fluxon-ridge": "Fluxon Ridge's crest: a golden eagle griffin under a white star on a Bluebird and Columbine shield.",
+  "plasma-prairie": "Plasma Prairie's crest: a plasma phoenix with a white-gold star on an Alpenglow shield.",
+  "neuron-basin": "Neuron Basin's crest: a dawn unicorn on a Hanging Lake shield.",
+  "graviton-upland": "Graviton Upland's crest: a pegasus on a Red Rocks shield.",
+  "therma-mesa": "Therma Mesa's crest: a sky brachiosaur on a Meadow shield.",
+  "zeolite-plateau": "Zeolite Plateau's crest: a golden solar falcon on a Bluebird shield.",
 };
 
-/** Art key for a region's crest (art-assets.ts brandArt). */
-export const regionCrestKey = (id: RegionArtId) => `brand/${id}-512`;
+/** Art key for a region's crest (art-assets.ts brandArt), bridged via REGION_BRAND_STEM until Brand Decision 150 releases. */
+export const regionCrestKey = (id: RegionArtId) => `brand/${REGION_BRAND_STEM[id]}-512`;
 
 /** A region scene's alt. Throws for a region with no entry, so no scene ships an undisclosed alt. */
 export function regionArtAlt(id: string): string {

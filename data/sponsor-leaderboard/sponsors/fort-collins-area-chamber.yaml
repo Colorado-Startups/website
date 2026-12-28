@@ -2,7 +2,7 @@ id: fort-collins-area-chamber
 name: "Fort Collins Area Chamber of Commerce"
 website: "https://fortcollinschamber.com/"
 hq_city: "Fort Collins"
-region: fusion-canyon
+region: plasma-prairie
 sponsor_type: economic-development
 support_types:
   - "event-backing"

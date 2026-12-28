@@ -42,12 +42,12 @@ const common = parse(readFileSync(path.join(DATA, "common.yaml"), "utf8")) as {
 const SEATS = [
   "slack-community-lead",
   "photon-mountain-connector",
-  "space-peak-connector",
-  "fusion-canyon-connector",
-  "genome-basin-connector",
-  "aero-plateau-connector",
-  "therma-caldera-connector",
-  "helios-mesa-connector",
+  "fluxon-ridge-connector",
+  "plasma-prairie-connector",
+  "neuron-basin-connector",
+  "graviton-upland-connector",
+  "therma-mesa-connector",
+  "zeolite-plateau-connector",
 ];
 const titleOf = (id: string) => (parse(readFileSync(path.join(DATA, `${id}.yaml`), "utf8")) as { title: string }).title;
 

@@ -2,7 +2,7 @@ id: colorado-bioscience-institute
 name: "Colorado BioScience Institute"
 website: "https://www.cobioinstitute.org/"
 hq_city: "Denver"
-region: genome-basin
+region: neuron-basin
 mentor_type: civic-nonprofit
 focus_areas:
   - "founder-coaching"

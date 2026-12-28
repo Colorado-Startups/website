@@ -41,8 +41,8 @@ describe("open positions", () => {
       "linkedin-network-captain",
       "community-organizer",
       "photon-mountain-connector",
-      "space-peak-connector",
-      "fusion-canyon-connector",
+      "fluxon-ridge-connector",
+      "plasma-prairie-connector",
     ]) {
       expect(ids).toContain(id);
     }
@@ -102,8 +102,9 @@ describe("regions", () => {
     }
   });
 
-  it("keeps the Fusion Canyon rule in its note", () => {
-    const fc = regions.find((r) => r.id === "fusion-canyon");
-    expect(fc?.note).toContain("Built on the plain");
+  it("describes Plasma Prairie on the shortgrass prairie without the retired Fusion Canyon note", () => {
+    const pp = regions.find((r) => r.id === "plasma-prairie");
+    expect(pp?.summary).toMatch(/shortgrass prairie/i);
+    expect(pp?.note).toBeUndefined();
   });
 });

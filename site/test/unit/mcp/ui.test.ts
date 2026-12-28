@@ -37,7 +37,7 @@ import {
 const ROOT = path.resolve(__dirname, "../../../..");
 const TOKENS = YAML.parse(readFileSync(path.join(ROOT, "01_doctrine/brand_tokens.yaml"), "utf8"));
 const CARDS = { thisWeek: THIS_WEEK_HTML, region: REGION_HTML };
-const NAMES = { "photon-mountain": "Photon Mountain", "space-peak": "Space Peak", "fusion-canyon": "Fusion Canyon" };
+const NAMES = { "photon-mountain": "Photon Mountain", "fluxon-ridge": "Fluxon Ridge", "plasma-prairie": "Plasma Prairie" };
 
 describe("generated cards", () => {
   // The generator runs by hand, not in the build: this test is what keeps its output current.
@@ -110,7 +110,7 @@ const EVENTS = [
     location: "Colorado Springs",
     url: "https://example.org/pitch",
     inPerson: true,
-    region: "space-peak",
+    region: "fluxon-ridge",
   },
   {
     id: "ev-today",
@@ -143,7 +143,7 @@ describe("renderWeek", () => {
     expect(html).toContain('<span class="day">Wed, Nov 18</span> <span class="time">6:30 pm</span>');
     expect(html).toContain('<span class="time">All day</span>');
     expect(html).toContain('<span>Online</span> <span class="tag">Elsewhere in Colorado</span>');
-    expect(html).toContain('<span>Colorado Springs</span> <span class="tag">Space Peak</span>');
+    expect(html).toContain('<span>Colorado Springs</span> <span class="tag">Fluxon Ridge</span>');
     // An event links its own https page; without one, or with a script URL, the calendar.
     expect(html).toContain('data-link="https://example.org/pitch"');
     expect(html).not.toContain("javascript:");
@@ -152,8 +152,8 @@ describe("renderWeek", () => {
   });
 
   it("names the region and the events past the first ten", () => {
-    const html = renderWeek({ ...WEEK, region: "space-peak", moreEvents: 4 }, NAMES);
-    expect(html).toContain("<h1>This week in Space Peak</h1>");
+    const html = renderWeek({ ...WEEK, region: "fluxon-ridge", moreEvents: 4 }, NAMES);
+    expect(html).toContain("<h1>This week in Fluxon Ridge</h1>");
     expect(html).toContain(">4 more on the calendar</a>");
   });
 
@@ -195,10 +195,10 @@ describe("renderWeek", () => {
 
 describe("renderRegion", () => {
   const REGION = {
-    id: "space-peak",
-    name: "Space Peak",
+    id: "fluxon-ridge",
+    name: "Fluxon Ridge",
     summary: "The region for Colorado Springs.",
-    url: "https://coloradostartups.org/regions/space-peak/",
+    url: "https://coloradostartups.org/regions/fluxon-ridge/",
     cities: ["Colorado Springs", "Fountain"],
     nearby: [],
     counts: { resources: 1, companies: 1, upcomingEvents: 1 },
@@ -206,17 +206,17 @@ describe("renderRegion", () => {
     companies: [{ id: "peak-robotics", name: "Peak Robotics", city: "Boulder", sector: "Robotics", website: "https://example.org/peak" }],
     events: [EVENTS[0]],
   };
-  const MAPS = { "space-peak": "<svg>map</svg>" };
+  const MAPS = { "fluxon-ridge": "<svg>map</svg>" };
 
   it("renders the name, cities, map, next events and companies, with links", () => {
     const html = renderRegion(toolData(asResult(REGION)), NAMES, MAPS);
-    expect(html).toContain("<h1>Space Peak</h1>");
+    expect(html).toContain("<h1>Fluxon Ridge</h1>");
     expect(html).toContain('<p class="sub">Colorado Springs &#183; Fountain</p>');
-    expect(html).toContain('<figure class="map"><svg>map</svg><figcaption>Space Peak is filled in its region color; the corner map shows where it sits in Colorado.</figcaption></figure>');
+    expect(html).toContain('<figure class="map"><svg>map</svg><figcaption>Fluxon Ridge is filled in its region color; the corner map shows where it sits in Colorado.</figcaption></figure>');
     expect(html).toContain("Space Pitch Night");
     expect(html).toContain('data-link="https://coloradostartups.org/leaderboard/#company-peak-robotics"');
-    expect(html).toContain('data-link="https://coloradostartups.org/regions/space-peak/"');
-    expect(html).toContain(">Open the Space Peak page</a>");
+    expect(html).toContain('data-link="https://coloradostartups.org/regions/fluxon-ridge/"');
+    expect(html).toContain(">Open the Fluxon Ridge page</a>");
     // No counts: the card shows listings, never how many.
     expect(html).not.toMatch(/\b1 (?:resource|compan|event)/);
   });
@@ -232,8 +232,8 @@ describe("renderRegion", () => {
   });
 
   it("shows the fallback, with the region's page as text, for an error or non-JSON result", () => {
-    const err = { isError: true, content: [{ type: "text", text: JSON.stringify({ error: "No data for region space-peak" }) }] };
-    expect(renderRegion(toolData(err), NAMES, MAPS, { id: "space-peak" })).toContain('<span class="url">coloradostartups.org/regions/space-peak/</span>');
+    const err = { isError: true, content: [{ type: "text", text: JSON.stringify({ error: "No data for region fluxon-ridge" }) }] };
+    expect(renderRegion(toolData(err), NAMES, MAPS, { id: "fluxon-ridge" })).toContain('<span class="url">coloradostartups.org/regions/fluxon-ridge/</span>');
     const junk = { content: [{ type: "text", text: "<html>oops" }] };
     expect(renderRegion(toolData(junk), NAMES, MAPS, { id: "constructor" })).toContain('<span class="url">coloradostartups.org/regions/</span>');
     expect(regionPage(null, NAMES)).toBe("coloradostartups.org/regions/");
@@ -417,24 +417,24 @@ describe("startCard", () => {
     startCard(c.win, c.doc, (r: unknown, input: unknown) => renderRegion(toolData(r), NAMES, {}, input), (input: unknown) =>
       fallbackHtml(regionPage(input, NAMES)),
     );
-    c.deliver({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: { id: "fusion-canyon" } } });
+    c.deliver({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: { id: "plasma-prairie" } } });
     await vi.advanceTimersByTimeAsync(WAIT_MS);
-    expect(c.app.innerHTML).toContain('<span class="url">coloradostartups.org/regions/fusion-canyon/</span>');
+    expect(c.app.innerHTML).toContain('<span class="url">coloradostartups.org/regions/plasma-prairie/</span>');
     // A non-JSON result after that keeps the fallback, with the same page.
     c.deliver({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: { content: [{ type: "text", text: "nope" }] } });
-    expect(c.app.innerHTML).toContain("coloradostartups.org/regions/fusion-canyon/");
+    expect(c.app.innerHTML).toContain("coloradostartups.org/regions/plasma-prairie/");
   });
 });
 
 describe("map labels", () => {
   // The map's drawn width at a viewport width: the card's padding and border off, up to the cap.
   const drawn = (viewport: number) => Math.min(MAP_MAX_PX, viewport - 2 * APP_PAD_PX - 2);
-  const labelPx = (viewport: number) => (LABEL_PX * drawn(viewport)) / VIEWS["zone-space-peak"].width;
+  const labelPx = (viewport: number) => (LABEL_PX * drawn(viewport)) / VIEWS["zone-fluxon-ridge"].width;
 
   it("are 12 px or more wherever they show, and hidden below that width", () => {
     expect(MIN_LABEL_PX).toBe(12);
     expect(APP_PAD_PX).toBe(Number.parseInt(TOKENS.space["4"], 10));
-    for (const id of Object.keys(NAMES)) expect(VIEWS[`zone-${id}` as keyof typeof VIEWS].width).toBe(VIEWS["zone-space-peak"].width);
+    for (const id of Object.keys(NAMES)) expect(VIEWS[`zone-${id}` as keyof typeof VIEWS].width).toBe(VIEWS["zone-fluxon-ridge"].width);
     for (let vw = LABELS_MIN_VIEWPORT; vw <= 1200; vw += 4) expect(labelPx(vw), `${vw}px`).toBeGreaterThanOrEqual(MIN_LABEL_PX);
     // At 320 px they would be about 11 px, so the CSS hides them there.
     expect(labelPx(320)).toBeLessThan(MIN_LABEL_PX);

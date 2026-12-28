@@ -21,7 +21,7 @@ import {
   parseApplicationForm,
 } from "../../../src/components/apply/fields";
 
-const ROLES = ["slack-community-lead", "photon-mountain-connector", "fusion-canyon-connector", "space-peak-connector"];
+const ROLES = ["slack-community-lead", "photon-mountain-connector", "plasma-prairie-connector", "fluxon-ridge-connector"];
 
 function form(fields: Record<string, string>): FormData {
   const f = new FormData();
@@ -59,20 +59,20 @@ describe("roleFromSearch: the ?role= preselect", () => {
   });
 
   it("takes the first known value when the parameter repeats, and keeps other parameters apart", () => {
-    expect(roleFromSearch("?role=nope&role=space-peak-connector", ROLES)).toBe("space-peak-connector");
-    expect(roleFromSearch("?error=invalid&role=fusion-canyon-connector", ROLES)).toBe("fusion-canyon-connector");
+    expect(roleFromSearch("?role=nope&role=fluxon-ridge-connector", ROLES)).toBe("fluxon-ridge-connector");
+    expect(roleFromSearch("?error=invalid&role=plasma-prairie-connector", ROLES)).toBe("plasma-prairie-connector");
   });
 
   it("only preselects a seat the page lists", () => {
-    expect(roleFromSearch("?role=space-peak-connector", ["slack-community-lead"])).toBeNull();
+    expect(roleFromSearch("?role=fluxon-ridge-connector", ["slack-community-lead"])).toBeNull();
   });
 });
 
 describe("courseShownFor: each seat shows only its courses", () => {
   it("shows a course tagged with the chosen seat, and hides the rest", () => {
     expect(courseShownFor("slack-community-lead", "slack-community-lead")).toBe(true);
-    expect(courseShownFor("space-peak-connector", "photon-mountain-connector fusion-canyon-connector space-peak-connector")).toBe(true);
-    expect(courseShownFor("slack-community-lead", "photon-mountain-connector space-peak-connector")).toBe(false);
+    expect(courseShownFor("fluxon-ridge-connector", "photon-mountain-connector plasma-prairie-connector fluxon-ridge-connector")).toBe(true);
+    expect(courseShownFor("slack-community-lead", "photon-mountain-connector fluxon-ridge-connector")).toBe(false);
   });
 
   it("shows no course before a seat is chosen", () => {
@@ -80,14 +80,14 @@ describe("courseShownFor: each seat shows only its courses", () => {
   });
 
   it("matches whole seat ids, not parts of them", () => {
-    expect(courseShownFor("space-peak", "space-peak-connector")).toBe(false);
+    expect(courseShownFor("fluxon-ridge", "fluxon-ridge-connector")).toBe(false);
   });
 });
 
 describe("applyPathFor: where an error sends the applicant", () => {
   it("keeps a known seat selected, trimmed the way the parser trims it", () => {
-    expect(applyPathFor("fusion-canyon-connector")).toBe("/get-involved/apply/?role=fusion-canyon-connector");
-    expect(applyPathFor(" fusion-canyon-connector ")).toBe("/get-involved/apply/?role=fusion-canyon-connector");
+    expect(applyPathFor("plasma-prairie-connector")).toBe("/get-involved/apply/?role=plasma-prairie-connector");
+    expect(applyPathFor(" plasma-prairie-connector ")).toBe("/get-involved/apply/?role=plasma-prairie-connector");
   });
 
   it("reflects nothing else", () => {

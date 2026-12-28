@@ -2,7 +2,7 @@ id: colorado-springs-economic-development
 name: "Colorado Springs Economic Development"
 website: "https://coloradosprings.gov/economic-development"
 hq_city: "Colorado Springs"
-region: space-peak
+region: fluxon-ridge
 org_type: municipal-county-edo
 focus_areas:
   - "regional-growth"

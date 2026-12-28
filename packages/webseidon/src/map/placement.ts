@@ -132,12 +132,12 @@ export function distanceToFeatureKm(lat: number, lon: number, feature: PolygonFe
 
 const DEFAULT_SURROUNDING_RADIUS_KM: Readonly<Record<string, number>> = {
   "photon-mountain": 40,
-  "genome-basin": 40,
-  "aero-plateau": 40,
-  "fusion-canyon": 40,
-  "space-peak": 55,
-  "therma-caldera": 95,
-  "helios-mesa": 95,
+  "neuron-basin": 40,
+  "graviton-upland": 40,
+  "plasma-prairie": 40,
+  "fluxon-ridge": 55,
+  "therma-mesa": 95,
+  "zeolite-plateau": 95,
 };
 
 function maxKmFor(regionId: string, options?: ClassifyOptions): number {

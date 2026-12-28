@@ -2,7 +2,7 @@ id: southwest-colorado-sbdc
 name: "Southwest Colorado SBDC"
 website: "https://sbdc.colorado.gov/southwest"
 hq_city: "Durango"
-region: therma-caldera
+region: therma-mesa
 org_type: sbdc-office
 focus_areas:
   - "business-advising"

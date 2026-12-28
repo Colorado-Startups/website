@@ -2,7 +2,7 @@ id: colorado-enterprise-fund
 name: "Colorado Enterprise Fund"
 website: "https://coloradoenterprisefund.org/"
 hq_city: "Statewide"
-region: genome-basin
+region: neuron-basin
 sponsor_type: civic-nonprofit
 support_types:
   - "program-grants"

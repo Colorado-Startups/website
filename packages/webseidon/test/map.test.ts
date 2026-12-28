@@ -65,8 +65,8 @@ describe("@cs/webseidon/map geo helpers", () => {
         name: "Aurora",
         lon: -104.83,
         lat: 39.73,
-        regionId: "genome-basin",
-        regionName: "Genome Basin",
+        regionId: "neuron-basin",
+        regionName: "Neuron Basin",
         color: "#067272",
         startups: 12,
         investors: 2,
@@ -145,14 +145,14 @@ describe("@cs/webseidon/map geo helpers", () => {
 
   it("aggregates region city counts, projects SVG poster, and safely serializes JSON", () => {
     const payload = buildMapPayload(
-      "Genome Basin",
-      "genome-basin",
+      "Neuron Basin",
+      "neuron-basin",
       [
         {
-          id: "genome-basin",
+          id: "neuron-basin",
           properties: {
-            id: "genome-basin",
-            name: "Genome Basin",
+            id: "neuron-basin",
+            name: "Neuron Basin",
             cityPoints: [{ name: "Aurora", lon: -104.83, lat: 39.73 }],
           },
           geometry: {
@@ -162,8 +162,8 @@ describe("@cs/webseidon/map geo helpers", () => {
         },
       ],
       {
-        startups: [{ id: "1", name: "Bio</script>", hq_city: "Aurora", region: "genome-basin" }],
-        events: [{ id: "e1", title: "Lab", location: "1234 Colfax Ave, Aurora, CO 80045", region: "genome-basin", lat: 39.74, lon: -104.84 }],
+        startups: [{ id: "1", name: "Bio</script>", hq_city: "Aurora", region: "neuron-basin" }],
+        events: [{ id: "e1", title: "Lab", location: "1234 Colfax Ave, Aurora, CO 80045", region: "neuron-basin", lat: 39.74, lon: -104.84 }],
       },
     );
 
@@ -189,7 +189,7 @@ describe("@cs/webseidon/map geo helpers", () => {
           name: "Denver",
           lon: -105.0,
           lat: 39.75,
-          regionId: "genome-basin",
+          regionId: "neuron-basin",
           startups: 3,
           investors: 0,
           sponsors: 0,
@@ -245,14 +245,14 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.equal(surroundingFc.features[0]!.properties.total, 1);
 
     const aeroPayload = buildMapPayload(
-      "Aero Plateau",
-      "aero-plateau",
+      "Graviton Upland",
+      "graviton-upland",
       [
         {
-          id: "aero-plateau",
+          id: "graviton-upland",
           properties: {
-            id: "aero-plateau",
-            name: "Aero Plateau",
+            id: "graviton-upland",
+            name: "Graviton Upland",
             cities: ["Centennial"],
             nearby: ["Dove Valley", "Inverness"],
             cityPoints: [{ name: "Centennial", lon: -104.8635, lat: 39.5906 }],
@@ -269,12 +269,12 @@ describe("@cs/webseidon/map geo helpers", () => {
       ],
       {
         startups: [
-          { id: "c1", name: "Centennial Co", hq_city: "Centennial", region: "aero-plateau" },
-          { id: "c2", name: "Inverness Co", hq_city: "Inverness", region: "aero-plateau" },
-          { id: "c3", name: "Dove Valley Co", hq_city: "Dove Valley", region: "aero-plateau" },
+          { id: "c1", name: "Centennial Co", hq_city: "Centennial", region: "graviton-upland" },
+          { id: "c2", name: "Inverness Co", hq_city: "Inverness", region: "graviton-upland" },
+          { id: "c3", name: "Dove Valley Co", hq_city: "Dove Valley", region: "graviton-upland" },
         ],
         mentors: [
-          { id: "m1", name: "Mentor Ctr", hq_city: "Centennial", region: "aero-plateau", lat: 39.591, lon: -104.863, address: "100 Main, Centennial, Colorado 80112" },
+          { id: "m1", name: "Mentor Ctr", hq_city: "Centennial", region: "graviton-upland", lat: 39.591, lon: -104.863, address: "100 Main, Centennial, Colorado 80112" },
         ],
       },
     );
@@ -287,10 +287,10 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.ok(visibleLabels.length < 3, "colliding surrounding town labels should be omitted on the static SVG poster");
   });
 
-  it("synthesizes a city entry when a split-metro city like Denver resolves inside genome-basin", () => {
+  it("synthesizes a city entry when a split-metro city like Denver resolves inside neuron-basin", () => {
     const splitPayload = buildMapPayload(
-      "Genome Basin",
-      "genome-basin",
+      "Neuron Basin",
+      "neuron-basin",
       [
         {
           id: "photon-mountain",
@@ -308,10 +308,10 @@ describe("@cs/webseidon/map geo helpers", () => {
           },
         },
         {
-          id: "genome-basin",
+          id: "neuron-basin",
           properties: {
-            id: "genome-basin",
-            name: "Genome Basin",
+            id: "neuron-basin",
+            name: "Neuron Basin",
             cities: ["Aurora"],
             cityPoints: [{ name: "Aurora", lon: -104.83, lat: 39.73 }],
           },
@@ -323,22 +323,22 @@ describe("@cs/webseidon/map geo helpers", () => {
       ],
       {
         startups: [
-          { id: "gb-un", name: "Ungeocoded Denver", hq_city: "Denver", region: "genome-basin" },
-          { id: "gb-sur", name: "Surrounding Denver", hq_city: "Denver", region: "genome-basin", lat: 39.71, lon: -104.69, address: "20000 E Colfax Ave, Denver, Colorado 80249" },
+          { id: "gb-un", name: "Ungeocoded Denver", hq_city: "Denver", region: "neuron-basin" },
+          { id: "gb-sur", name: "Surrounding Denver", hq_city: "Denver", region: "neuron-basin", lat: 39.71, lon: -104.69, address: "20000 E Colfax Ave, Denver, Colorado 80249" },
           { id: "gb-s1", name: "East Denver Bio", hq_city: "Denver", lat: 39.726, lon: -104.94, address: "1400 Jackson St, Denver, Colorado 80206" },
         ],
         investors: [
-          { id: "wsa", name: "West Slope Angels", hq_city: "Grand Junction", region: "genome-basin", lat: 39.7202, lon: -104.9533, address: "250 Filmore St #225, Denver, Colorado 80206" },
-          { id: "chi", name: "Out Of State Office", hq_city: "Chicago", region: "genome-basin", lat: 39.722, lon: -104.945 },
+          { id: "wsa", name: "West Slope Angels", hq_city: "Grand Junction", region: "neuron-basin", lat: 39.7202, lon: -104.9533, address: "250 Filmore St #225, Denver, Colorado 80206" },
+          { id: "chi", name: "Out Of State Office", hq_city: "Chicago", region: "neuron-basin", lat: 39.722, lon: -104.945 },
         ],
         resources: [
-          { id: "gd-1", name: "Gizmo Dojo", city: "Northglenn", region: "genome-basin" },
+          { id: "gd-1", name: "Gizmo Dojo", city: "Northglenn", region: "neuron-basin" },
         ],
-        mentors: [{ id: "gb-m1", name: "CBSA", hq_city: "Denver", region: "genome-basin", lat: 39.7258, lon: -104.9834, address: "600 Grant St, Denver, Colorado 80203" }],
+        mentors: [{ id: "gb-m1", name: "CBSA", hq_city: "Denver", region: "neuron-basin", lat: 39.7258, lon: -104.9834, address: "600 Grant St, Denver, Colorado 80203" }],
       },
     );
-    const denverRow = splitPayload.cities.find((c) => c.name === "Denver" && c.regionId === "genome-basin");
-    assert.ok(denverRow, "expected Denver city entry synthesized for genome-basin");
+    const denverRow = splitPayload.cities.find((c) => c.name === "Denver" && c.regionId === "neuron-basin");
+    assert.ok(denverRow, "expected Denver city entry synthesized for neuron-basin");
     assert.equal(denverRow.startups, 3);
     assert.equal(denverRow.investors, 1);
     assert.equal(denverRow.mentors, 1);
@@ -373,10 +373,10 @@ describe("@cs/webseidon/map geo helpers", () => {
         },
       },
       {
-        id: "genome-basin",
+        id: "neuron-basin",
         properties: {
-          id: "genome-basin",
-          name: "Genome Basin",
+          id: "neuron-basin",
+          name: "Neuron Basin",
           cities: ["Aurora"],
           cityPoints: [{ name: "Aurora", lon: -104.83, lat: 39.73 }],
         },
@@ -386,10 +386,10 @@ describe("@cs/webseidon/map geo helpers", () => {
         },
       },
       {
-        id: "aero-plateau",
+        id: "graviton-upland",
         properties: {
-          id: "aero-plateau",
-          name: "Aero Plateau",
+          id: "graviton-upland",
+          name: "Graviton Upland",
           cities: ["Centennial", "Englewood"],
           cityPoints: [
             { name: "Centennial", lon: -104.86, lat: 39.58 },
@@ -408,7 +408,7 @@ describe("@cs/webseidon/map geo helpers", () => {
           id: "centennial-airport",
           name: "Centennial Airport",
           city: "Centennial",
-          region: "aero-plateau",
+          region: "graviton-upland",
           lat: 39.5701,
           lon: -104.8493,
           address: "7565 South Peoria Street, Unit D9, Englewood, Colorado 80112",
@@ -419,7 +419,7 @@ describe("@cs/webseidon/map geo helpers", () => {
           id: "cbsa",
           name: "Colorado BioScience Association",
           hq_city: "Aurora",
-          region: "genome-basin",
+          region: "neuron-basin",
           lat: 39.7258,
           lon: -104.9834,
           address: "600 Grant St, Suite 306, Denver, Colorado 80203",
@@ -427,16 +427,16 @@ describe("@cs/webseidon/map geo helpers", () => {
       ],
     });
 
-    const centennial = payload.cities.find((c) => c.name === "Centennial" && c.regionId === "aero-plateau");
-    const englewood = payload.cities.find((c) => c.name === "Englewood" && c.regionId === "aero-plateau");
+    const centennial = payload.cities.find((c) => c.name === "Centennial" && c.regionId === "graviton-upland");
+    const englewood = payload.cities.find((c) => c.name === "Englewood" && c.regionId === "graviton-upland");
     assert.equal(centennial?.resources, 1, "explicit resource city overrides Englewood mailing address");
     assert.equal(englewood?.resources, 0);
 
-    const gbDenver = payload.cities.find((c) => c.name === "Denver" && c.regionId === "genome-basin");
+    const gbDenver = payload.cities.find((c) => c.name === "Denver" && c.regionId === "neuron-basin");
     const pmDenver = payload.cities.find((c) => c.name === "Denver" && c.regionId === "photon-mountain");
-    assert.ok(gbDenver, "statewide map synthesizes genome-basin Denver entry for verified split-metro record");
+    assert.ok(gbDenver, "statewide map synthesizes neuron-basin Denver entry for verified split-metro record");
     assert.equal(gbDenver.sponsors, 1);
-    assert.equal(pmDenver?.sponsors, 0, "does not misattribute Genome Basin sponsor to Photon Mountain Denver");
+    assert.equal(pmDenver?.sponsors, 0, "does not misattribute Neuron Basin sponsor to Photon Mountain Denver");
   });
 
   it("builds realistic 3D building layer spec, picks primary city center, and deduplicates overlapping popups", () => {
@@ -461,16 +461,16 @@ describe("@cs/webseidon/map geo helpers", () => {
       title: "Doida Crow Legal <Corp>",
       category: "resources" as const,
       city: "Denver",
-      regionId: "aero-plateau",
+      regionId: "graviton-upland",
     };
     const cityFeature = {
       kind: "pin" as const,
-      id: "city-aero-plateau-denver",
+      id: "city-graviton-upland-denver",
       title: "Denver",
       category: "all" as const,
       city: "Denver",
-      regionId: "aero-plateau",
-      regionName: "Aero Plateau",
+      regionId: "graviton-upland",
+      regionName: "Graviton Upland",
       total: 4,
       startups: 1,
       investors: 0,
@@ -498,7 +498,7 @@ describe("@cs/webseidon/map geo helpers", () => {
     assert.ok(firstPage.includes('data-map3d-step="next"'));
     const wrappedPage = renderPopupStackHtml(deduped, -1);
     assert.ok(wrappedPage.includes("2 of 2"));
-    assert.ok(wrappedPage.includes("Aero Plateau"));
+    assert.ok(wrappedPage.includes("Graviton Upland"));
   });
 
   it("skips 'United States' suffix and keeps unlisted city counts order-independent", () => {
@@ -566,22 +566,22 @@ describe("@cs/webseidon/map geo helpers", () => {
           coordinates: [[[-105.3, 39.7], [-105.0, 39.7], [-105.0, 40.0], [-105.3, 40.0], [-105.3, 39.7]]],
         },
         {
-          id: "space-peak",
-          name: "Space Peak",
+          id: "fluxon-ridge",
+          name: "Fluxon Ridge",
           color: "#7A3B8E",
           coordinates: [[[-104.9, 38.7], [-104.7, 38.7], [-104.7, 38.9], [-104.9, 38.9], [-104.9, 38.7]]],
         },
         {
-          id: "helios-mesa",
-          name: "Helios Mesa",
+          id: "zeolite-plateau",
+          name: "Zeolite Plateau",
           color: "#067272",
           coordinates: [[[-108.6, 39.0], [-108.4, 39.0], [-108.4, 39.2], [-108.6, 39.2], [-108.6, 39.0]]],
         },
       ],
       [
         { name: "Boulder", lon: -105.27, lat: 40.01, regionId: "photon-mountain", startups: 20, investors: 3, sponsors: 1, resources: 5, events: 2 },
-        { name: "Colorado Springs", lon: -104.82, lat: 38.83, regionId: "space-peak", startups: 10, investors: 1, sponsors: 1, resources: 3, events: 1 },
-        { name: "Grand Junction", lon: -108.55, lat: 39.06, regionId: "helios-mesa", startups: 4, investors: 0, sponsors: 0, resources: 2, events: 0 },
+        { name: "Colorado Springs", lon: -104.82, lat: 38.83, regionId: "fluxon-ridge", startups: 10, investors: 1, sponsors: 1, resources: 3, events: 1 },
+        { name: "Grand Junction", lon: -108.55, lat: 39.06, regionId: "zeolite-plateau", startups: 4, investors: 0, sponsors: 0, resources: 2, events: 0 },
       ],
     );
     assert.equal(arcs.features.length, 2);

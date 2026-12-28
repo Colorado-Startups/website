@@ -36,7 +36,7 @@ const liCert = (id: string) => `https://www.linkedin.com/learning/certificates/$
 const hfCert = (id: string) => `https://huggingface.co/datasets/mcp-course/certificates/resolve/main/${id}.pdf`;
 
 const valid = (over: Record<string, unknown> = {}) => ({
-  role: "space-peak-connector",
+  role: "fluxon-ridge-connector",
   name: "Test Applicant",
   email: "applicant@example.org",
   based_in: "Colorado Springs",
@@ -60,12 +60,12 @@ describe("the seats and their courses", () => {
       "slack-community-lead",
       "community-organizer",
       "photon-mountain-connector",
-      "space-peak-connector",
-      "fusion-canyon-connector",
-      "genome-basin-connector",
-      "aero-plateau-connector",
-      "therma-caldera-connector",
-      "helios-mesa-connector",
+      "fluxon-ridge-connector",
+      "plasma-prairie-connector",
+      "neuron-basin-connector",
+      "graviton-upland-connector",
+      "therma-mesa-connector",
+      "zeolite-plateau-connector",
       "boulder-host",
       "denver-host",
       "golden-host",
@@ -161,12 +161,12 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
       "slack-community-lead": "Slack Basecamp Captain",
       "community-organizer": "Statewide Community Captain",
       "photon-mountain-connector": "Photon Mountain Connector",
-      "space-peak-connector": "Space Peak Connector",
-      "fusion-canyon-connector": "Fusion Canyon Connector",
-      "genome-basin-connector": "Genome Basin Connector",
-      "aero-plateau-connector": "Aero Plateau Connector",
-      "therma-caldera-connector": "Therma Caldera Connector",
-      "helios-mesa-connector": "Helios Mesa Connector",
+      "fluxon-ridge-connector": "Fluxon Ridge Connector",
+      "plasma-prairie-connector": "Plasma Prairie Connector",
+      "neuron-basin-connector": "Neuron Basin Connector",
+      "graviton-upland-connector": "Graviton Upland Connector",
+      "therma-mesa-connector": "Therma Mesa Connector",
+      "zeolite-plateau-connector": "Zeolite Plateau Connector",
       "boulder-host": "Boulder Host",
       "denver-host": "Denver Host",
       "golden-host": "Golden Host",
@@ -200,7 +200,7 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
 
   // Old ids appear in tests only to prove they are rejected or not
   // preselected (orchestrator's L19 review, item 8). Nowhere else.
-  const OLD_IDS = ["slack-moderator", "linkedin-moderator", "organizer-photon-mountain", "organizer-space-peak", "organizer-fusion-canyon"];
+  const OLD_IDS = ["slack-moderator", "linkedin-moderator", "organizer-photon-mountain", "organizer-fluxon-ridge", "organizer-plasma-prairie"];
 
   it("keeps the old seat ids out of the data", () => {
     const ids = positions.map((p) => p.id);
@@ -329,20 +329,21 @@ describe("LINK_HOSTS: where an applicant's links may point", () => {
   });
 });
 
-describe("0400, 0800, 0900, 1000, and 1200 applications migrations agree with the contract", () => {
+describe("0400, 0800, 0900, 1000, 1200, and 2300 applications migrations agree with the contract", () => {
   const sql400 = readFileSync(new URL("migrations/0400_applications.sql", SITE), "utf8");
   const sql800 = readFileSync(new URL("migrations/0800_applications_roles.sql", SITE), "utf8");
   const sql900 = readFileSync(new URL("migrations/0900_applications_roles.sql", SITE), "utf8");
   const sql1000 = readFileSync(new URL("migrations/1000_applications_roles.sql", SITE), "utf8");
   const sql1200 = readFileSync(new URL("migrations/1200_applications_roles_helios_caldera.sql", SITE), "utf8");
+  const sql2300 = readFileSync(new URL("migrations/2300_applications_roles_regions_v2.sql", SITE), "utf8");
 
-  it("checks role against exactly APPLY_ROLE_IDS in 1200_applications_roles_helios_caldera.sql", () => {
-    const list = sql1200.match(/CHECK \(role IN \(([^)]+)\)\)/)?.[1] ?? "";
+  it("checks role against exactly APPLY_ROLE_IDS in 2300_applications_roles_regions_v2.sql", () => {
+    const list = sql2300.match(/CHECK \(role IN \(([^)]+)\)\)/)?.[1] ?? "";
     expect(list.split(",").map((v) => v.trim().replace(/'/g, ""))).toEqual([...APPLY_ROLE_IDS]);
   });
 
   it("checks badges is JSON and that a decided row keeps no applicant field", () => {
-    for (const sql of [sql400, sql800, sql900, sql1000, sql1200]) {
+    for (const sql of [sql400, sql800, sql900, sql1000, sql1200, sql2300]) {
       expect(sql).toContain("CHECK (badges IS NULL OR json_valid(badges))");
       const decided = sql.slice(sql.indexOf("status IN ('new', 'reviewing')"));
       for (const col of ["name", "email", "based_in", "linkedin", "why", "badges", "anything_else"]) {

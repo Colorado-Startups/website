@@ -11,8 +11,8 @@ const PAGES = [
   { route: "/founders/", action: { role: "link", name: "Apply to join the Guild" } },
   { route: "/founders/", action: { role: "link", name: "Join the Slack" } },
   { route: "/regions/photon-mountain/", action: { role: "link", name: "Join the Slack" } },
-  { route: "/regions/space-peak/", action: { role: "link", name: "Join the Slack" } },
-  { route: "/regions/fusion-canyon/", action: { role: "link", name: "Join the Slack" } },
+  { route: "/regions/fluxon-ridge/", action: { role: "link", name: "Join the Slack" } },
+  { route: "/regions/plasma-prairie/", action: { role: "link", name: "Join the Slack" } },
   { route: "/newsletter/", action: { role: "link", name: "Sign in to subscribe" } },
   { route: "/get-involved/apply/", action: { role: "link", name: "Start your application" } },
   // #723 and #724: the calendar's two ways in, and the directory's own task.

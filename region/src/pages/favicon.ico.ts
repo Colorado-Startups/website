@@ -8,7 +8,7 @@ export const prerender = true;
 
 export const GET: APIRoute = () => {
   const root = join(process.cwd(), "..");
-  const id = process.env.CS_SITE_ID ?? "genome-basin";
+  const id = process.env.CS_SITE_ID ?? "neuron-basin";
   const ico = readFileSync(regionFaviconPath(root, id));
   return new Response(ico, {
     headers: { "Content-Type": "image/x-icon" },

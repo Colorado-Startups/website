@@ -9,7 +9,7 @@ import { COLORADO_BOUNDS, zoneBounds } from "../../../src/lib/regions/colorado-g
 describe("colorado-map 3D startup and reset bounds", () => {
   it("selects statewide or single-zone bounds", () => {
     expect(initialFitBounds(undefined)).toEqual(COLORADO_BOUNDS);
-    expect(initialFitBounds("fusion-canyon")).toEqual(zoneBounds("fusion-canyon"));
+    expect(initialFitBounds("plasma-prairie")).toEqual(zoneBounds("plasma-prairie"));
   });
 
   it("returns shared tilted fitBounds options for statewide and zone maps", () => {
@@ -24,7 +24,7 @@ describe("colorado-map 3D startup and reset bounds", () => {
       duration: 750,
     });
 
-    expect(tiltedFitBoundsOptions("helios-mesa", false, 750)).toEqual({
+    expect(tiltedFitBoundsOptions("zeolite-plateau", false, 750)).toEqual({
       padding: 32,
       pitch: 46,
       bearing: -14,
@@ -38,7 +38,7 @@ describe("colorado-map 3D startup and reset bounds", () => {
       duration: 0,
     });
 
-    expect(tiltedFitBoundsOptions("helios-mesa", true)).toEqual({
+    expect(tiltedFitBoundsOptions("zeolite-plateau", true)).toEqual({
       padding: 32,
       pitch: 46,
       bearing: -14,

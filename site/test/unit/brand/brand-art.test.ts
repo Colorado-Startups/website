@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { BRAND_NAMES, brandArt, brandArtUrl } from "../../../src/components/art/art-assets";
-import { PLACE_ART_ALT } from "../../../src/components/art/keepers";
+import { PLACE_ART_ALT, REGION_BRAND_STEM } from "../../../src/components/art/keepers";
 import { AMBIENT_CLIPS } from "../../../src/components/media/rive-scenes";
 import { PLACE_CREDITS, WEBSITE_ART_CREDITS } from "../../../src/lib/brand-credits";
 import { COLYMPUS_REGION_LORE } from "../../../src/lib/colympus/colympus";
@@ -56,7 +56,7 @@ describe("brand art", () => {
     expect(AMBIENT_CLIPS.photonics.poster).toBe(brandArtUrl("brand/boulder", 1440));
     expect(AMBIENT_CLIPS.fusion.poster).toBe(brandArtUrl("brand/fortcollins", 1440));
     for (const region of COLYMPUS_REGION_LORE) {
-      expect(region.crest).toBe(brandArtUrl(`brand/${region.id}-512`, 512));
+      expect(region.crest).toBe(brandArtUrl(`brand/${REGION_BRAND_STEM[region.id]}-512`, 512));
     }
 
     const srcDir = path.join(repo, "site/src");

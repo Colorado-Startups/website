@@ -22,10 +22,10 @@ import {
 } from "../../../src/lib/regions/page";
 
 const seat = (over: Partial<Position> = {}): Position => ({
-  id: "space-peak-connector",
-  title: "Space Peak Connector",
+  id: "fluxon-ridge-connector",
+  title: "Fluxon Ridge Connector",
   area: "region",
-  region: "space-peak",
+  region: "fluxon-ridge",
   summary: "Gather the founders of Colorado Springs and the Pikes Peak region.",
   what_you_do: ["Host founder meetups in the region."],
   status: "open",
@@ -35,7 +35,7 @@ const seat = (over: Partial<Position> = {}): Position => ({
 const person: Person = {
   id: "ada-founder",
   name: "Ada Founder",
-  title: "Space Peak Connector",
+  title: "Fluxon Ridge Connector",
   group: "community",
   bio: "Ada builds a company in Colorado Springs.",
   links: [],
@@ -43,14 +43,14 @@ const person: Person = {
 
 describe("organizerFor", () => {
   it("returns an open seat with no holder", () => {
-    const got = organizerFor("space-peak", [seat()], [person]);
-    expect(got.position.id).toBe("space-peak-connector");
+    const got = organizerFor("fluxon-ridge", [seat()], [person]);
+    expect(got.position.id).toBe("fluxon-ridge-connector");
     expect(got.holder).toBeUndefined();
   });
 
   it("returns the person in a filled seat", () => {
     const filled = seat({ status: "filled", holder: "ada-founder" });
-    expect(organizerFor("space-peak", [filled], [person]).holder?.name).toBe("Ada Founder");
+    expect(organizerFor("fluxon-ridge", [filled], [person]).holder?.name).toBe("Ada Founder");
   });
 
   it("ignores seats for other regions and other areas", () => {
@@ -58,16 +58,16 @@ describe("organizerFor", () => {
       seat({ id: "photon-mountain-connector", region: "photon-mountain" }),
       { ...seat({ id: "slack-community-lead", area: "community" }), region: undefined },
     ];
-    expect(() => organizerFor("space-peak", others, [])).toThrow(/needs one organizer seat for space-peak; found 0/);
+    expect(() => organizerFor("fluxon-ridge", others, [])).toThrow(/needs one organizer seat for fluxon-ridge; found 0/);
   });
 
   it("refuses two seats for one region", () => {
-    expect(() => organizerFor("space-peak", [seat(), seat({ id: "second" })], [])).toThrow(/found 2/);
+    expect(() => organizerFor("fluxon-ridge", [seat(), seat({ id: "second" })], [])).toThrow(/found 2/);
   });
 
   it("refuses a filled seat whose holder is not in people.yaml", () => {
     const filled = seat({ status: "filled", holder: "nobody" });
-    expect(() => organizerFor("space-peak", [filled], [person])).toThrow(/"nobody", who is not in people.yaml/);
+    expect(() => organizerFor("fluxon-ridge", [filled], [person])).toThrow(/"nobody", who is not in people.yaml/);
   });
 });
 
@@ -78,7 +78,7 @@ describe("the call to action for a region seat", () => {
   it("links a seat that takes applications to the form, with the seat preselected", () => {
     const applying = seat({ apply: { open: true, courses: ["linkedin-microsoft-genai"] } });
     expect(takesApplications(applying)).toBe(true);
-    expect(applyHref(applying)).toBe("/get-involved/apply/?role=space-peak-connector");
+    expect(applyHref(applying)).toBe("/get-involved/apply/?role=fluxon-ridge-connector");
   });
 
   it("opens an email to info@ with the seat in the subject for any other open seat", () => {
@@ -86,8 +86,8 @@ describe("the call to action for a region seat", () => {
     expect(takesApplications(seat({ apply: { open: false, courses: ["linkedin-microsoft-genai"] } }))).toBe(false);
     const href = raiseHandHref(seat());
     expect(RAISE_HAND_EMAIL).toBe("info@coloradostartups.org");
-    expect(href).toMatch(/^mailto:info@coloradostartups\.org\?subject=Raise%20my%20hand%3A%20Space%20Peak%20Connector&/);
-    expect(decodeURIComponent(new URL(href).searchParams.get("subject") ?? "")).toBe("Raise my hand: Space Peak Connector");
+    expect(href).toMatch(/^mailto:info@coloradostartups\.org\?subject=Raise%20my%20hand%3A%20Fluxon%20Ridge%20Connector&/);
+    expect(decodeURIComponent(new URL(href).searchParams.get("subject") ?? "")).toBe("Raise my hand: Fluxon Ridge Connector");
   });
 
   it("never sends a filled seat to the form", () => {
@@ -126,8 +126,8 @@ describe("inRegion and honoreesIn", () => {
 
   it("keeps the companies headquartered in the region, in input order", () => {
     expect(honoreesIn("photon-mountain", companies).map((c) => c.id)).toEqual(["a", "e"]);
-    expect(honoreesIn("space-peak", companies).map((c) => c.id)).toEqual(["b"]);
-    expect(honoreesIn("fusion-canyon", companies).map((c) => c.id)).toEqual(["c"]);
+    expect(honoreesIn("fluxon-ridge", companies).map((c) => c.id)).toEqual(["b"]);
+    expect(honoreesIn("plasma-prairie", companies).map((c) => c.id)).toEqual(["c"]);
   });
 
   it("filters resources by their city, leaving statewide and online out", () => {
@@ -167,7 +167,7 @@ describe("spread", () => {
 describe("regionFilterHref", () => {
   it("opens the directory or the Leaderboard filtered to one region", () => {
     expect(regionFilterHref("/ecosystem-canvas/", "photon-mountain")).toBe("/ecosystem-canvas/?region=photon-mountain");
-    expect(regionFilterHref("/leaderboard/", "space-peak")).toBe("/leaderboard/?region=space-peak");
+    expect(regionFilterHref("/leaderboard/", "fluxon-ridge")).toBe("/leaderboard/?region=fluxon-ridge");
   });
 });
 

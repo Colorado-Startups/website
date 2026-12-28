@@ -4,20 +4,20 @@ import { test } from "node:test";
 import { regionFirst } from "../src/records.ts";
 
 const rows = [
-  { id: "a", region: "genome-basin" },
+  { id: "a", region: "neuron-basin" },
   { id: "b", region: "photon-mountain" },
   { id: "c", region: "elsewhere" },
-  { id: "d", region: "genome-basin" },
+  { id: "d", region: "neuron-basin" },
 ];
 
 test("a region's own records come first, and the rest of Colorado follows in its order", () => {
-  const { own, statewide } = regionFirst(rows, "genome-basin");
+  const { own, statewide } = regionFirst(rows, "neuron-basin");
   assert.deepEqual(own.map((r) => r.id), ["a", "d"]);
   assert.deepEqual(statewide.map((r) => r.id), ["b", "c"]);
 });
 
 test("a region with no record of its own still has the statewide group, so no tab is empty", () => {
-  const { own, statewide } = regionFirst(rows, "therma-caldera");
+  const { own, statewide } = regionFirst(rows, "therma-mesa");
   assert.deepEqual(own, []);
   assert.equal(statewide.length, 4);
 });

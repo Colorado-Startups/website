@@ -9,12 +9,12 @@ import { expect, test } from "@playwright/test";
 const SEATS = [
   "slack-community-lead",
   "photon-mountain-connector",
-  "space-peak-connector",
-  "fusion-canyon-connector",
-  "genome-basin-connector",
-  "aero-plateau-connector",
-  "therma-caldera-connector",
-  "helios-mesa-connector",
+  "fluxon-ridge-connector",
+  "plasma-prairie-connector",
+  "neuron-basin-connector",
+  "graviton-upland-connector",
+  "therma-mesa-connector",
+  "zeolite-plateau-connector",
 ];
 
 for (const width of [1280, 375]) {
@@ -83,7 +83,7 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test("the hero button lands on the steps, before the apply button", async ({ page }) => {
-    await page.goto("/get-involved/space-peak-connector/");
+    await page.goto("/get-involved/fluxon-ridge-connector/");
     await page.locator("[data-hero-cta]").click();
     await expect(page).toHaveURL(/#how-to-apply$/);
     await expect(page.locator("#how-to-apply [data-steps]")).toBeInViewport();

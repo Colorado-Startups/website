@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
+import { REGION_BRAND_STEM } from "../../../src/components/art/keepers";
 import { SOURCE, TARGET } from "../../../scripts/sync-brand.mjs";
 
 // The contrast block in 01_doctrine/brand_tokens.yaml is the record of every
@@ -77,8 +78,15 @@ describe("brand_tokens.yaml contrast block", () => {
     const brand = JSON.parse(readFileSync(new URL("../../../public/art/brand/tokens.json", import.meta.url), "utf8")) as {
       $extensions: { "org.coloradostartups.brand": { contrast: Pairing[] } };
     };
+    const toBrandKey = (k: string) => {
+      for (const [id, stem] of Object.entries(REGION_BRAND_STEM)) {
+        if (k === `region-${id}`) return `region-${stem}`;
+        if (k === `on-region-${id}`) return `on-region-${stem}`;
+      }
+      return k;
+    };
     const brandPairs = brand.$extensions["org.coloradostartups.brand"].contrast;
-    expect(doc.contrast).toEqual(brandPairs);
+    expect(doc.contrast.map((p) => ({ ...p, fg: toBrandKey(p.fg), bg: toBrandKey(p.bg) }))).toEqual(brandPairs);
   });
 
   it("covers every ink role that sits on night", () => {

@@ -4,7 +4,7 @@
 
 import * as z from "zod";
 
-export const REGION_IDS = ["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa"] as const;
+export const REGION_IDS = ["photon-mountain", "fluxon-ridge", "plasma-prairie", "neuron-basin", "graviton-upland", "therma-mesa", "zeolite-plateau"] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 
 // A hotspot on the region's painting (step W3a). x and y are percentages of the
@@ -76,10 +76,10 @@ export interface RegionMeta {
 
 export const REGION_META: Record<RegionId, RegionMeta> = {
   "photon-mountain": { domain: "photonmountain.co", siteUrl: "https://photonmountain.co", repo: "Colorado-Startups/photon-mountain", boardNumber: 7 },
-  "space-peak": { domain: "spacepeak.co", siteUrl: "https://spacepeak.co", repo: "Colorado-Startups/space-peak", boardNumber: 11 },
-  "fusion-canyon": { domain: "fusioncanyon.co", siteUrl: "https://fusioncanyon.co", repo: "Colorado-Startups/fusion-canyon", boardNumber: 8 },
-  "genome-basin": { domain: "genomebasin.co", siteUrl: "https://genomebasin.co", repo: "Colorado-Startups/genome-basin", boardNumber: 24 },
-  "aero-plateau": { domain: "aeroplateau.co", siteUrl: "https://aeroplateau.co", repo: "Colorado-Startups/aero-plateau", boardNumber: 25 },
-  "therma-caldera": { domain: "thermacaldera.co", siteUrl: "https://thermacaldera.co", repo: "Colorado-Startups/therma-caldera", boardNumber: 26 },
-  "helios-mesa": { domain: "heliosmesa.co", siteUrl: "https://heliosmesa.co", repo: "Colorado-Startups/helios-mesa", boardNumber: 50 },
+  "fluxon-ridge": { domain: "spacepeak.co", siteUrl: "https://spacepeak.co", repo: "Colorado-Startups/fluxon-ridge", boardNumber: 11 },
+  "plasma-prairie": { domain: "fusioncanyon.co", siteUrl: "https://fusioncanyon.co", repo: "Colorado-Startups/plasma-prairie", boardNumber: 8 },
+  "neuron-basin": { domain: "genomebasin.co", siteUrl: "https://genomebasin.co", repo: "Colorado-Startups/neuron-basin", boardNumber: 24 },
+  "graviton-upland": { domain: "aeroplateau.co", siteUrl: "https://aeroplateau.co", repo: "Colorado-Startups/graviton-upland", boardNumber: 25 },
+  "therma-mesa": { domain: "thermacaldera.co", siteUrl: "https://thermacaldera.co", repo: "Colorado-Startups/therma-mesa", boardNumber: 26 },
+  "zeolite-plateau": { domain: "heliosmesa.co", siteUrl: "https://heliosmesa.co", repo: "Colorado-Startups/zeolite-plateau", boardNumber: 50 },
 };

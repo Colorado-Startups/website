@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import YAML from "yaml";
 
+import { REGION_BRAND_STEM } from "../../src/components/art/keepers";
 import { SOURCE, TARGET, renderTokens } from "../../scripts/sync-brand.mjs";
 
 // tokens.css is generated from 01_doctrine/brand_tokens.yaml. A hand edit to the
@@ -22,16 +23,26 @@ describe("brand tokens", () => {
 
   // The color block copies brand v3's light set (Colorado-Startups/brand
   // dist/tokens.json, pulled at the brand.lock.json tag by scripts/brand/pull.mjs):
-  // no role missing, none extra, no hex drift. The region roles are checked
-  // like any other.
+  // no role missing, none extra, no hex drift. Region roles are bridged via
+  // REGION_BRAND_STEM until Brand Decision 150 releases new token names.
   it("matches the brand's tokens.json, role for role", () => {
     const brand = JSON.parse(readFileSync(path.join(__dirname, "../../public/art/brand/tokens.json"), "utf8")) as {
       color: Record<string, { $value?: { hex: string } }>;
     };
     const site = (YAML.parse(readFileSync(SOURCE, "utf8")) as { color: Record<string, string> }).color;
+    const toBrandKey = (k: string) => {
+      for (const [id, stem] of Object.entries(REGION_BRAND_STEM)) {
+        if (k === `region-${id}`) return `region-${stem}`;
+        if (k === `on-region-${id}`) return `on-region-${stem}`;
+      }
+      return k;
+    };
     const roles = Object.keys(brand.color).filter((k) => !k.startsWith("$"));
-    expect(Object.keys(site).sort()).toEqual(roles.sort());
-    for (const role of roles) expect(site[role].toUpperCase(), role).toBe(brand.color[role].$value!.hex.toUpperCase());
+    expect(Object.keys(site).map(toBrandKey).sort()).toEqual(roles.sort());
+    for (const [k, v] of Object.entries(site)) {
+      const bk = toBrandKey(k);
+      expect(v.toUpperCase(), k).toBe(brand.color[bk].$value!.hex.toUpperCase());
+    }
   });
 
   // Light only (brand decision 69): no night color overrides, and no dark media

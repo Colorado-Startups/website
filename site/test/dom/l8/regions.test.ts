@@ -4,7 +4,7 @@
 // (step R1), then four sourced figures, This week with the region's next
 // events and the weekly threads (step P2b), its Connector seat, six resources
 // and six honorees that really belong to it, each with a "see all" link, and
-// its painting as an extra further down; Fusion Canyon's copy rule holds; and
+// its painting as an extra further down; Plasma Prairie's copy rule holds; and
 // MapLibre stays out of every page's entry JavaScript.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -26,7 +26,6 @@ import { CALENDAR_TIMEZONE } from "../../../src/components/info/links";
 import { SLACK_JOIN } from "../../../src/lib/communitas/join";
 import { regionForCity, REGIONS } from "../../../src/lib/regions/match";
 import { summaryAfterLede } from "../../../src/lib/regions/page";
-import { INSIDE_A_CANYON } from "../../unit/l8/canyon-rule";
 import { DIST_DIR, readDist, SITE_DIR } from "../pages";
 
 const regionsApi = JSON.parse(readDist("data/regions.json")) as Array<{ id: string; resources: string[] }>;
@@ -525,12 +524,12 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
   });
 });
 
-describe("Fusion Canyon on the page", () => {
-  const body = text(pages["fusion-canyon"]!.querySelector("main"));
+describe("Plasma Prairie on the page", () => {
+  const body = text(pages["plasma-prairie"]!.querySelector("main"));
 
-  it("is named for the canyon and built on the plain, never inside it", () => {
-    expect(body).toMatch(/named for the canyon and built on the plain/i);
-    expect(body).not.toMatch(INSIDE_A_CANYON);
+  it("describes the shortgrass prairie with zero stale Fusion Canyon copy", () => {
+    expect(body).toMatch(/shortgrass prairie/i);
+    expect(body).not.toMatch(/fusion canyon/i);
   });
 });
 

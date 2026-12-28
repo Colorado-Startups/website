@@ -15,8 +15,8 @@ const statewidePayload: Map3DPayload = {
       coordinates: [[[-105.1, 39.7], [-104.8, 39.7], [-104.8, 39.95], [-105.1, 39.95], [-105.1, 39.7]]],
     },
     {
-      id: "space-peak",
-      name: "Space Peak",
+      id: "fluxon-ridge",
+      name: "Fluxon Ridge",
       color: "#384C8F",
       coordinates: [[[-104.9, 38.7], [-104.6, 38.7], [-104.6, 39.0], [-104.9, 39.0], [-104.9, 38.7]]],
     },
@@ -54,7 +54,7 @@ const statewidePayload: Map3DPayload = {
       name: "Colorado Springs",
       lon: -104.82,
       lat: 38.83,
-      regionId: "space-peak",
+      regionId: "fluxon-ridge",
       startups: 5,
       investors: 1,
       sponsors: 1,
@@ -69,8 +69,8 @@ const statewidePayload: Map3DPayload = {
   pins: [
     { id: "s1", title: "Alpha", category: "startups", city: "Denver North", regionId: "photon-mountain", placement: "inside", lon: -104.99, lat: 39.77 },
     { id: "i1", title: "Peak VC", category: "investors", city: "Denver North", regionId: "photon-mountain", placement: "surrounding", lon: -105.0, lat: 39.8 },
-    { id: "m1", title: "COS Mentor", category: "mentors", city: "Colorado Springs", regionId: "space-peak", placement: "inside", lon: -104.82, lat: 38.83 },
-    { id: "e-vail", title: "Ski Day", category: "events", city: "Vail", regionId: "therma-caldera", placement: "elsewhere", lon: -106.37, lat: 39.64 },
+    { id: "m1", title: "COS Mentor", category: "mentors", city: "Colorado Springs", regionId: "fluxon-ridge", placement: "inside", lon: -104.82, lat: 38.83 },
+    { id: "e-vail", title: "Ski Day", category: "events", city: "Vail", regionId: "therma-mesa", placement: "elsewhere", lon: -106.37, lat: 39.64 },
   ],
 };
 
@@ -176,7 +176,7 @@ test("buildDistrictHudModel uses authoritative payload.counts and byRegion so un
           inside: { startups: 21, investors: 5, sponsors: 4, mentors: 0, resources: 11, events: 4 },
           surrounding: { startups: 2, investors: 1, sponsors: 0, mentors: 0, resources: 1, events: 0 },
         },
-        "space-peak": {
+        "fluxon-ridge": {
           inside: { startups: 4, investors: 1, sponsors: 0, mentors: 2, resources: 2, events: 0 },
           surrounding: { startups: 0, investors: 0, sponsors: 0, mentors: 0, resources: 0, events: 0 },
         },

@@ -45,12 +45,12 @@ describe("P4 GEO and programmatic SEO", () => {
       "/mcp/perkules",
       "/mcp/calendriel",
       "Photon Mountain",
-      "Space Peak",
-      "Fusion Canyon",
-      "Genome Basin",
-      "Aero Plateau",
-      "Therma Caldera",
-      "Helios Mesa",
+      "Fluxon Ridge",
+      "Plasma Prairie",
+      "Neuron Basin",
+      "Graviton Upland",
+      "Therma Mesa",
+      "Zeolite Plateau",
     ]) {
       expect(llms).toContain(needle);
     }
@@ -65,7 +65,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).toContain("Leaderboard honorees");
     expect(full).toContain("Resource type counts");
     expect(full).toContain("Upcoming events");
-    for (const place of ["Photon Mountain", "Space Peak", "Fusion Canyon", "Genome Basin", "Aero Plateau", "Therma Caldera"]) {
+    for (const place of ["Photon Mountain", "Fluxon Ridge", "Plasma Prairie", "Neuron Basin", "Graviton Upland", "Therma Mesa"]) {
       expect(full).toContain(place);
     }
     expect(full).toContain("/startups/");

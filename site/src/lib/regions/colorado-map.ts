@@ -120,12 +120,12 @@ function nearest(lines: readonly LonLat[][], to: LonLat): LonLat {
 }
 
 const ZONE_DASH: Partial<Record<RegionId, string>> = {
-  "fusion-canyon": "8 4",
-  "space-peak": "2 3",
-  "therma-caldera": "12 4",
-  "helios-mesa": "4 4",
-  "aero-plateau": "8 3 2 3",
-  "genome-basin": "8 3 2 3 2 3",
+  "plasma-prairie": "8 4",
+  "fluxon-ridge": "2 3",
+  "therma-mesa": "12 4",
+  "zeolite-plateau": "4 4",
+  "graviton-upland": "8 3 2 3",
+  "neuron-basin": "8 3 2 3 2 3",
 };
 
 /** A zone's three strokes: a soft glow, a navy casing so a light color holds on light ground, and the line itself. */
@@ -362,22 +362,22 @@ export function stateCallouts(frame: Frame, narrow = false): StateCallout[] {
     swatchEdgeX: number;
   }> = narrow
     ? [
-        { id: "fusion-canyon", anchorSide: "west", labelSide: "west", labelY: 34, swatchEdgeX: 165 },
+        { id: "plasma-prairie", anchorSide: "west", labelSide: "west", labelY: 34, swatchEdgeX: 165 },
         { id: "photon-mountain", anchorSide: "west", targetY: 66, labelSide: "west", labelY: 66, swatchEdgeX: 162 },
-        { id: "genome-basin", anchorSide: "south", labelSide: "west", elbow: true, labelY: 89, swatchEdgeX: 162 },
-        { id: "aero-plateau", anchorSide: "south", labelSide: "west", elbow: true, labelY: 112, swatchEdgeX: 162 },
-        { id: "space-peak", anchorSide: "west", targetY: 130, labelSide: "west", labelY: 135, swatchEdgeX: 165 },
-        { id: "helios-mesa", anchorSide: "south", labelSide: "east", elbow: true, labelY: 168, swatchEdgeX: 48 },
-        { id: "therma-caldera", anchorSide: "east", labelSide: "east", labelY: 210, swatchEdgeX: 78 },
+        { id: "neuron-basin", anchorSide: "south", labelSide: "west", elbow: true, labelY: 89, swatchEdgeX: 162 },
+        { id: "graviton-upland", anchorSide: "south", labelSide: "west", elbow: true, labelY: 112, swatchEdgeX: 162 },
+        { id: "fluxon-ridge", anchorSide: "west", targetY: 130, labelSide: "west", labelY: 135, swatchEdgeX: 165 },
+        { id: "zeolite-plateau", anchorSide: "south", labelSide: "east", elbow: true, labelY: 168, swatchEdgeX: 48 },
+        { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 210, swatchEdgeX: 78 },
       ]
     : [
-        { id: "fusion-canyon", anchorSide: "east", labelSide: "east", labelY: 71, swatchEdgeX: 414 },
+        { id: "plasma-prairie", anchorSide: "east", labelSide: "east", labelY: 71, swatchEdgeX: 414 },
         { id: "photon-mountain", anchorSide: "west", targetY: 138, labelSide: "west", labelY: 138, swatchEdgeX: 322 },
-        { id: "genome-basin", anchorSide: "north", labelSide: "east", elbow: true, labelY: 126, swatchEdgeX: 406 },
-        { id: "aero-plateau", anchorSide: "east", targetY: 168, labelSide: "east", labelY: 168, swatchEdgeX: 414 },
-        { id: "space-peak", anchorSide: "east", labelSide: "east", labelY: 256, swatchEdgeX: 414 },
-        { id: "helios-mesa", anchorSide: "east", labelSide: "east", labelY: 226, swatchEdgeX: 108 },
-        { id: "therma-caldera", anchorSide: "east", labelSide: "east", labelY: 434, swatchEdgeX: 162 },
+        { id: "neuron-basin", anchorSide: "north", labelSide: "east", elbow: true, labelY: 126, swatchEdgeX: 406 },
+        { id: "graviton-upland", anchorSide: "east", targetY: 168, labelSide: "east", labelY: 168, swatchEdgeX: 414 },
+        { id: "fluxon-ridge", anchorSide: "east", labelSide: "east", labelY: 256, swatchEdgeX: 414 },
+        { id: "zeolite-plateau", anchorSide: "east", labelSide: "east", labelY: 226, swatchEdgeX: 108 },
+        { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 434, swatchEdgeX: 162 },
       ];
 
   for (const s of specs) {
@@ -424,7 +424,7 @@ function svgEl(doc: Document, name: string, attrs: Record<string, string | numbe
 
 /**
  * Wide statewide Denver Metro zoom inset in the empty southeastern plains.
- * Shows Photon Mountain, Genome Basin, and Aero Plateau clearly at ~5x scale
+ * Shows Photon Mountain, Neuron Basin, and Graviton Upland clearly at ~5x scale
  * using only token colors, <path> polygons, and a 15px title (zero <circle>).
  */
 function denverMetroInset(layout: Layout, roads: readonly Highway[]): Plot.Markish {
@@ -436,7 +436,7 @@ function denverMetroInset(layout: Layout, roads: readonly Highway[]): Plot.Marki
 
   const [mLeft, mTop] = toPx(frame, [metro.west, metro.north]);
   const [mRight, mBottom] = toPx(frame, [metro.east, metro.south]);
-  const denverZones = ZONES.features.filter((z) => z.id === "photon-mountain" || z.id === "genome-basin" || z.id === "aero-plateau");
+  const denverZones = ZONES.features.filter((z) => z.id === "photon-mountain" || z.id === "neuron-basin" || z.id === "graviton-upland");
 
   return (_index: unknown, _scales: unknown, _values: unknown, _dimensions: unknown, context: { document: Document }) => {
     const d = context.document;
@@ -776,8 +776,8 @@ export interface ZoneHitTarget {
 // SE Centennial/Air & Space Port) while outer zones stay at their centroids.
 const METRO_ANCHORS: Partial<Record<RegionId, [number, number]>> = {
   "photon-mountain": [0.54, 0.276],
-  "genome-basin": [0.582, 0.336],
-  "aero-plateau": [0.625, 0.375],
+  "neuron-basin": [0.582, 0.336],
+  "graviton-upland": [0.625, 0.375],
 };
 
 /**

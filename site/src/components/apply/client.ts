@@ -5,7 +5,7 @@
 // nomination form. Owner: L19.
 
 /**
- * The seat to preselect from a query string such as "?role=space-peak-connector".
+ * The seat to preselect from a query string such as "?role=fluxon-ridge-connector".
  * Returns null when the parameter is missing, empty, repeated with no known
  * value, or not one of the allowed seats.
  */
