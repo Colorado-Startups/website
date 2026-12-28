@@ -18,6 +18,7 @@ import {
   createStageRenderer,
   disposeObject,
   guardContextLossDuringLoad,
+  versionGlbUrl,
 } from "../../lib/three/stage-shared";
 
 export interface QuestStage3DController {
@@ -88,7 +89,7 @@ export async function mountQuestStage3D(
   const releasePreloadGuard = guardContextLossDuringLoad(canvas);
   let gltf;
   try {
-    gltf = await loader.loadAsync(modelUrl);
+    gltf = await loader.loadAsync(versionGlbUrl(modelUrl));
   } catch (err) {
     renderer.dispose();
     throw err;
