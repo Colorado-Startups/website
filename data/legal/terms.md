@@ -37,7 +37,7 @@ When you register a community member account, you agree to provide accurate, cur
 - Notify us promptly at `info@coloradostartups.org` if you suspect unauthorized access to your account.
 - Maintain only one personal account for Karma ratings, quests, and Steward Claims. Do not create duplicate or automated accounts to manipulate rankings.
 - We may suspend, limit, or terminate access to your account or community spaces if you violate these Terms, the [Code of Conduct](/code-of-conduct/), or applicable law, or if necessary to protect platform security.
-- You may export your account data or delete your account at any time in [Account Settings](/account/#settings).
+- You may export your account data, sign out active sessions, or delete your account at any time in [Privacy & Sessions](/account/#privacy).
 
 ## Using the site and community spaces
 

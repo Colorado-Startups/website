@@ -7,7 +7,13 @@ import { getEntry } from "astro:content";
 
 import InfoHeader from "../components/info/InfoHeader.astro";
 import Callout from "../components/ui/Callout.astro";
-import { DRAFT_NOTICE, formatUpdated, isDraftPolicy, stripHtmlComments } from "../components/info/privacy";
+import {
+  DRAFT_NOTICE,
+  formatUpdated,
+  isDraftPolicy,
+  stripHtmlComments,
+  wrapScrollableTables,
+} from "../components/info/privacy";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const entry = await getEntry("legal", "privacy");
@@ -23,7 +29,7 @@ const updated = entry.data.updated;
 // every heading an id from its words and lists them in metadata.headings, so
 // each link and its heading come from the same list. The policy splits at the
 // second H2; if it has fewer than two, the page renders whole, with no list.
-const body = stripHtmlComments(html);
+const body = wrapScrollableTables(stripHtmlComments(html));
 const listed = entry.rendered?.metadata?.headings;
 const sections = (Array.isArray(listed) ? (listed as MarkdownHeading[]) : []).filter((h) => h.depth === 2);
 const split = sections[1] ? body.indexOf(`<h2 id="${sections[1].slug}"`) : -1;
@@ -121,16 +127,24 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
       corner-shape: bevel;
     }
   }
-  .prose :global(table) {
-    display: block;
-    width: 100%;
-    max-width: 100%;
+  .prose :global(.table-scroll) {
     overflow-x: auto;
-    border-collapse: collapse;
+    max-width: 100%;
     margin: var(--s-4) 0 var(--s-5);
     border: var(--line-hair) solid var(--c-rule);
     border-radius: var(--r-bevel-sm);
     background: var(--c-ground);
+  }
+  .prose :global(.table-scroll:focus-visible) {
+    outline: 3px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+  .prose :global(.table-scroll table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    border: 0;
+    background: transparent;
   }
   .prose :global(th),
   .prose :global(td) {

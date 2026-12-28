@@ -23,7 +23,7 @@ Here is an overview of every live data flow in Cloudflare D1 and our Worker. Ope
 
 | Flow or feature | What we store | IP stored? | Retention window | How to delete or control |
 | --- | --- | --- | --- | --- |
-| Community accounts & preferences | Email, profile, PBKDF2 hash, consent timestamps & version, opt-ins, quests | No | Until you delete your account (sessions purged weekly when expired) | `/account/#settings` |
+| Community accounts & preferences | Email, profile, PBKDF2 hash, consent timestamps & version, opt-ins, quests | No | Until you delete your account (sessions purged weekly when expired) | `/account/#settings` & `/account/#privacy` |
 | Passkeys, TOTP MFA & recovery codes | Public key metadata, ML-KEM-768 encrypted TOTP seed, hashed recovery codes | No | Until removed or account deleted (challenges purged weekly) | `/account/#security` |
 | OAuth 2.1 AI apps & pairing codes | Scoped client grants, SHA-256 hashed codes & local tokens | No | Revoked/expired grants purged weekly past 30 days (max 37 days) | `/account/#ai-apps` |
 | ML-DSA-65 verified-member tokens | Stateless 5-minute signed assertion (`leaderbeard`, `perkules`, `guildalf`) | No | Not stored in D1 (expires in 300 seconds) | Sign out or delete account |
@@ -262,9 +262,10 @@ Each of these services handles information under its own privacy policy. We do n
 
 | Control | Where to go | What you can do |
 | --- | --- | --- |
-| Account data & visibility | [`/account/#settings`](/account/#settings) | Export your JSON data, toggle `/directory/` visibility, or delete your account |
+| Account visibility & login | [`/account/#settings`](/account/#settings) | Update display name, login email, password, linked sign-in accounts, or `/directory/` visibility |
+| Privacy, export, deletion & sessions | [`/account/#privacy`](/account/#privacy) | Download a JSON data export, sign out other sessions, or permanently delete your account |
 | Email preferences | [`/account/#preferences`](/account/#preferences) | Subscribe or opt out of Startupers, product updates, and event emails |
-| Security & sessions | [`/account/#security`](/account/#security) | Manage passkeys, TOTP MFA, recovery codes, and sign out active sessions |
+| Passkeys & two-factor auth | [`/account/#security`](/account/#security) | Manage WebAuthn passkeys, TOTP authenticator apps, and recovery codes |
 | Connected AI apps | [`/account/#ai-apps`](/account/#ai-apps) | Create pairing codes, review scopes, or revoke OAuth 2.1 grants |
 | Steward Claims & opt-outs | [`/account/#claims`](/account/#claims) | Claim, edit, unclaim, or request removal of listed profiles |
 | Privacy & legal requests | `info@coloradostartups.org` | Request access, correction, deletion, or appeal a privacy decision |
@@ -279,7 +280,7 @@ Whether or not Colorado Startups, Ltd. meets statutory thresholds under the Colo
 
 - **Confirm and access.** Ask whether we process personal data about you and receive a copy (or download it instantly via `/api/account/export`).
 - **Correct.** Update inaccurate profile fields yourself in Account Settings or email `info@coloradostartups.org`.
-- **Delete.** Delete your account directly in `/account/#settings` or email `info@coloradostartups.org` (see the `fan_ratings` `ON DELETE SET NULL` note and 30-day D1 restore-point window above).
+- **Delete.** Delete your account directly in `/account/#privacy` or email `info@coloradostartups.org` (see the `fan_ratings` `ON DELETE SET NULL` note and 30-day D1 restore-point window above).
 - **Data portability.** Download your account records in structured JSON format.
 - **Opt out of sale, targeted advertising, and profiling.** We do not sell personal data, run targeted advertising, or perform legal/consequential profiling. Sending Global Privacy Control (`GPC`) or Do Not Track (`DNT`) automatically disables all anonymous click events.
 - **Non-discrimination.** We will never discriminate against you for exercising your privacy rights.

@@ -14,7 +14,7 @@ import {
   CONTACT_EMAIL,
   mailto,
 } from "../../../src/components/info/links";
-import { formatUpdated, isDraftPolicy, stripHtmlComments } from "../../../src/components/info/privacy";
+import { formatUpdated, isDraftPolicy, stripHtmlComments, wrapScrollableTables } from "../../../src/components/info/privacy";
 import { CSP_DIRECTIVES } from "../../../worker/lib/security-headers";
 
 // L13: the pure pieces behind the info pages. The built pages are checked in
@@ -73,6 +73,11 @@ describe("privacy draft switch", () => {
 
   it("formats the updated date without a time zone shift", () => {
     expect(formatUpdated(new Date("2026-10-08"))).toBe("October 8, 2026");
+  });
+
+  it("wraps tables in keyboard-focusable scroll containers without region landmarks", () => {
+    const out = wrapScrollableTables("<p>Intro</p><table><tr><td>A</td></tr></table><p>End</p>");
+    expect(out).toBe('<p>Intro</p><div class="table-scroll" tabindex="0"><table><tr><td>A</td></tr></table></div><p>End</p>');
   });
 });
 
